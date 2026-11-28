@@ -353,6 +353,18 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.75.0: VRChat stage toolkit
+
+[ADR 0069](adr/0069-vrchat-stage-toolkit-on-existing-dmx-and-osc.md). A diagnostic window on top of the existing Art-Net, strip and VRChat output. It is closed at the start, and while it is closed the program does what it did before. All numbers come from a shared machine with two processor cores, a software OpenGL renderer (`llvmpipe`) and the loopback of that machine, so they say nothing about a real network, a real graphics card or VRChat.
+
+- **Window closed.** No socket, no report, no file work: the cost per frame is one boolean check, and nothing is read from `stageprofiles.json` until the window is first opened (the interface test checks that no socket is open and the state is empty).
+- **Processor.** The channel report, the checks and the parameter preview for 128 rows and 32 parameters took 21.7 to 34.7 microseconds per round in `nvj_stagetool_tests` and 27.8 microseconds in the self test; the window works them out four times a second. A probe that is not running costs 0.003 microseconds per frame. Saving the profile file took 134 to 229 microseconds and loading it 95 to 107 microseconds. Drawing the Overview tab took 61 microseconds, the Strip tab 150 and the Test patterns tab 36 in the interface test (the Dear ImGui work on the processor only).
+- **Network on the loopback.** Compose, send and receive of one Art-Net round (three universes) took a median of 7.2 microseconds with a worst case of 54.7, and one VRChat OSC round 5.0 to 5.5 microseconds; a simulated node's reply was read 8 to 11 microseconds after it was sent. This is the cost of the program's own path through the operating system and not a network latency.
+- **Rates.** The toolkit adds no packets of its own except what you ask for: at most one ArtPoll every two seconds, one OSC test value every half second, and a listener that reads at most 256 datagrams per frame and keeps at most 256 addresses.
+- **Video memory.** None. The toolkit makes no GL object.
+- **The switch.** The window itself (Output, VRChat stage toolkit...). There is no setting and nothing is written to `settings.json`.
+- **Not measured.** The cost next to a running VRChat (CPU, GPU, video memory, frame time of both programs and the delay to the avatar), a real network, a real Art-Net node, Windows, and a long session with the window open (`M-VST-1`).
+
 ## What is new in 0.74.0: stage simulator
 
 [ADR 0068](adr/0068-stage-simulator-on-existing-output-and-mapping-data.md). A 3D room window that draws the real output and mapping data. It is closed at the start, and while it is closed the program does what it did before. All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`), so they say nothing about a real graphics card.

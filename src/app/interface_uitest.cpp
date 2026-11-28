@@ -608,6 +608,69 @@ void App::buildInterfaceTest() {
         stageSceneValid_ = false;
     }, 4);
 
+    add([this]() {
+        settings_.dmx = DmxConfig{};
+        settings_.vrchat = VrchatConfig{};
+        DmxLane bass;
+        bass.name = "Bass";
+        bass.universe = 1;
+        bass.channel = 1;
+        DmxLane mid;
+        mid.name = "Mid";
+        mid.universe = 1;
+        mid.channel = 2;
+        mid.fine = true;
+        DmxLane clash;
+        clash.name = "Clash";
+        clash.universe = 1;
+        clash.channel = 1;
+        settings_.dmx.lanes = {bass, mid, clash};
+        VrchatParam param;
+        param.name = "NVJ_Bass";
+        settings_.vrchat.params = {param};
+        stageDirty_ = true;
+        stageToolOpen_ = true;
+        stageTool_.requestTab = 0;
+    }, 14, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###stageToolWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the VRChat stage toolkit window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("the toolkit works out the channel report and the checks while it is open", stageTool_.active && stageTool_.reportValid && stageTool_.report.rows.size() == 3 && !stageTool_.checks.empty(), std::to_string(stageTool_.report.rows.size()) + " rows, " + std::to_string(stageTool_.checks.size()) + " checks");
+        const bool clashFound = std::any_of(stageTool_.report.issues.begin(), stageTool_.report.issues.end(), [](const ToolIssue& issue) { return issue.text == "Two rows write the same channel"; });
+        record("two rows on one channel show up as a problem", clashFound, "");
+        record("opening the toolkit sends nothing and opens no socket", !stage_.artnetSending() && !stage_.vrchatSending() && !stageTool_.probe.socketOpen() && stage_.artnetPackets() == 0 && stage_.vrchatPackets() == 0, "");
+        record("the toolkit window fits its overview without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 12.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+        record("drawing the toolkit overview stays quick", stageTool_.drawMicros > 0.0 && stageTool_.drawMicros < 30000.0, std::to_string(stageTool_.drawMicros) + " us");
+    });
+    shot("vrchat-stage-toolkit");
+    add([this]() { stageTool_.requestTab = 1; }, 8, nullptr, [this, record]() {
+        record("the strip tab draws both channel layouts", stageTool_.gridBack.size() == static_cast<size_t>(kVrslCells) && stageTool_.gridPadded.size() == static_cast<size_t>(kVrslCells), std::to_string(stageTool_.gridBack.size()));
+        record("drawing the strip tab stays quick", stageTool_.drawMicros < 40000.0, std::to_string(stageTool_.drawMicros) + " us");
+    });
+    shot("vrchat-stage-toolkit-strip");
+    add([this]() { stageTool_.requestTab = 2; }, 6, nullptr, [this, record]() {
+        record("the test pattern tab draws", stageTool_.drawMicros > 0.0 && stageTool_.drawMicros < 30000.0, std::to_string(stageTool_.drawMicros) + " us");
+    });
+    shot("vrchat-stage-toolkit-patterns");
+    add([this]() { stageTool_.requestTab = 3; }, 6, nullptr, [this, record]() {
+        record("the connection tab opens no socket by itself", !stageTool_.probe.socketOpen() && !stageTool_.probe.running() && stageTool_.probe.pollsSent() == 0, "");
+    });
+    shot("vrchat-stage-toolkit-connection");
+    add([this]() { stageTool_.requestTab = 4; }, 6, nullptr, [this, record]() {
+        record("the toolkit loads the saved profiles the first time it opens", stageTool_.profilesLoaded && stageTool_.profiles.loaded(), "");
+    });
+    shot("vrchat-stage-toolkit-profiles");
+    add([this]() {
+        stageToolOpen_ = false;
+    }, 8, nullptr, [this, record]() {
+        record("closing the toolkit releases its state and leaves no socket open", !stageTool_.active && !stageTool_.probe.socketOpen() && stageTool_.checks.empty() && !stageTool_.reportValid, "");
+    });
+    add([this]() {
+        settings_.dmx = DmxConfig{};
+        settings_.vrchat = VrchatConfig{};
+        stageDirty_ = true;
+    }, 4);
+
     add([]() {
         ImGui::SetWindowFocus("###stripMaster");
     }, 4);

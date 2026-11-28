@@ -17,6 +17,7 @@
 #include "control/control_system.hpp"
 #include "control/event_system.hpp"
 #include "control/pixel_system.hpp"
+#include "app/stagetool_ui.hpp"
 #include "control/stage_sim_store.hpp"
 #include "render/stage_sim_view.hpp"
 #include "render/pixel_sampler.hpp"
@@ -230,6 +231,14 @@ private:
     void drawPixelFixture(PixelFixture& fixture, bool& changed);
     void drawPixelPreview(const PixelMapConfig& config);
     void drawStageSimWindow();
+    void drawStageToolWindow();
+    void drawStageToolOverview();
+    void drawStageToolStrip();
+    void drawStageToolPatterns();
+    void drawStageToolConnection();
+    void drawStageToolProfiles();
+    void closeStageTool();
+    void applyToolProfile(const StageProfile& profile);
     void drawStageLayout(bool& changed);
     void rebuildStageScene(const OutputSet& outputs);
     void renderStageView(double now);
@@ -450,6 +459,8 @@ private:
     PixelSampler pixelSampler_;
     PixelMapConfig pixelEdit_;
     bool pixelsOpen_ = false;
+    StageToolUi stageTool_;
+    bool stageToolOpen_ = false;
     StageSimStore stageStore_;
     StageSimView stageView_;
     StageSimConfig stageEdit_;

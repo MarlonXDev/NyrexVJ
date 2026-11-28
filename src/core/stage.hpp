@@ -87,6 +87,17 @@ void fillDmxChase(DmxUniverses& out, int step, int length);
 void fillDmxFull(DmxUniverses& out);
 void fillDmxRamp(DmxUniverses& out);
 
+struct VrchatWire {
+    VrchatType type = VrchatType::Float;
+    float number = 0.0f;
+    int whole = 0;
+    bool on = false;
+};
+
+VrchatWire vrchatWire(VrchatType type, float value);
+std::string vrchatAddress(const std::string& name);
+std::string describeVrchatWire(const VrchatWire& wire);
+
 std::vector<std::uint8_t> artnetDmxPacket(int universe, std::uint8_t sequence, const std::uint8_t* data, int length);
 int artnetUniverse(const DmxConfig& config, int universeIndex);
 
@@ -94,5 +105,6 @@ int vrslCell(int universe, int channel, bool padUniverses);
 void vrslPixel(int cell, int& column, int& row);
 void renderVrslGrid(const DmxUniverses& universes, bool padUniverses, std::uint8_t* grid);
 std::string vrslPlace(int universe, int channel, bool padUniverses);
+bool vrslChannelOfCell(int cell, bool padUniverses, int& universe, int& channel);
 
 }

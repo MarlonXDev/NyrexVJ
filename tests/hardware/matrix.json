@@ -4242,6 +4242,83 @@
           "criteria": "Proposed: the corners land within the error of the measured pose, the real overlap and the reported overlap agree within the measuring error, the colours and places of the LED pixels match the real wall, and the frame time of NyrexVJ with the window open at the start size stays within 1 ms of the value with it closed. The maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "vrchat-stage-toolkit",
+      "title": "VRChat stage toolkit: a diagnostic window on top of the existing Art-Net, VRSL strip and VRChat OSC output (a channel report and checks, a preview of the parameters and of the strip in both layouts, the test patterns Single channel, Sector and Strip corners, one ArtPoll to a configured node, a listener for what VRChat sends, one OSC test value, and stage profiles in stageprofiles.json), opening no socket and doing no work while its window is closed",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/DMX.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0069-vrchat-stage-toolkit-on-existing-dmx-and-osc.md"
+      ],
+      "sources": [
+        "src/core/stage.hpp",
+        "src/core/stage.cpp",
+        "src/core/stage_toolkit.hpp",
+        "src/core/stage_toolkit.cpp",
+        "src/core/stage_toolkit_json.cpp",
+        "src/control/stage_out.hpp",
+        "src/control/stage_out.cpp",
+        "src/control/stage_probe.hpp",
+        "src/control/stage_probe.cpp",
+        "src/control/stage_profile_store.hpp",
+        "src/control/stage_profile_store.cpp",
+        "src/app/stagetool_ui.hpp",
+        "src/app/ui_stagetool.cpp",
+        "src/app/stagetool_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_stagetool.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-VST-1",
+          "kind": "ctest",
+          "name": "nvj_stagetool_tests",
+          "note": "the inverse of the block mapping for both layouts, the channel report and its issues, the checks, the wire values of the VRChat parameters and the preview against the real sender, the new test patterns and their blocks in both layouts and through the real sender, nothing sent while everything is switched off, the profiles (capture, apply, addresses, rename, duplicate, limits), the JSON with damaged and extreme input and a fuzz run, the store with a damaged file, the ArtPoll packet and the reply parser, the probe with a simulated node and a simulated VRChat on the loopback, and the one OSC test value"
+        },
+        {
+          "id": "A-VST-2",
+          "kind": "cli",
+          "command": "NyrexVJ --stagetool-selftest",
+          "note": "in the real program on a virtual screen: the real sender delivering its used universes to a fake node over the loopback with a measured round time, an unused universe staying silent, the single channel pattern on the wire, the OSC packets of the real sender decoding as avatar parameters, the probe against a simulated node and a simulated VRChat, one test value arriving as one message, switched off outputs with a pattern and a profile sending nothing and opening no socket, a profile with another address switching both senders off, and the profile store with a damaged file, an export and an import"
+        },
+        {
+          "id": "A-VST-3",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen: the toolkit window opens inside the main window, works out its report and checks only while open, shows two rows on one channel as a problem, sends nothing and opens no socket, draws all five tabs, loads the profiles when it first opens, and closing it clears its state"
+        },
+        {
+          "id": "A-VST-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the toolkit window, its checks and its messages has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-VST-1",
+          "title": "The VRChat stage toolkit next to a running VRChat, HNode and a VRSL world",
+          "needs": "A PC that runs VRChat with OSC switched on and an avatar that has parameters you can name, a VRSL world, HNode or another Art-Net source, an Art-Net node or a second PC that can show what arrives, and a way to read CPU, GPU and video memory (for example the task manager or a GPU tool)",
+          "steps": [
+            "Set up three or four channel rows and two VRChat parameters that the avatar has, switch on Art-Net to HNode's address, the strip in the video and VRChat output in Settings, Stage, and open the VRChat stage toolkit. Check the Overview: the packets per second, the universe numbers and the values of the parameters against what VRChat shows for them.",
+            "On the Test patterns tab pick Single channel, send the same universe and channel from HNode, and compare the lit block in the strip, in the video that reaches the VRSL world and in the world itself, in both channel layouts. Repeat for Sector and Strip corners. Write down where the program and the world disagree.",
+            "On the Connection tab send one ArtPoll to a real node and compare the name and the universes it reports with the node's own display. Press Listen with VRChat running and the avatar loaded, change the parameters, and note which of your parameter names are seen and which are not. Send one test value for a name that the avatar has and see the avatar react.",
+            "Save a profile for this setup, change the rows, apply the profile again, and check that nothing was switched on by it and that a profile with another address switches the sender off.",
+            "Leave the toolkit window open for 30 minutes while VRChat runs and note CPU, GPU, video memory and the frame time of NyrexVJ and of VRChat with the window open and with it closed, and the delay between a change of a parameter value and the reaction of the avatar."
+          ],
+          "measure": "The block that lights for each tested channel in both layouts against the expected one, the names that the listener saw against the names that VRChat reacts to, the frame time of NyrexVJ and VRChat with the window open and closed, CPU, GPU and video memory with and without the window, and the delay from a value change to the avatar",
+          "criteria": "Proposed: the lit block of the real VRSL world matches one of the two layouts for every tested channel (if neither matches, the layout is not added and an issue is opened with pictures), the listener sees the names the avatar has, and the frame times of NyrexVJ and VRChat with the window open stay within 1 ms of the values with it closed. The maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

@@ -163,6 +163,11 @@ void App::drawStagePage() {
     }
     warnText(tr("The channel to block order follows the public VRSL description and is not yet checked against a real VRSL world. Use the test patterns to compare."));
 
+    if (ImGui::Button(tr("Open the VRChat stage toolkit"))) {
+        stageToolOpen_ = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Diagnostics, a picture of the strip, more test patterns, connection tests and profiles"));
+
     ui::sectionHeader(tr("Test patterns"));
     const StageTest current = stage_.test();
     const struct {

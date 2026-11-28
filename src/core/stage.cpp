@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace nvj {
@@ -149,6 +150,31 @@ void fillDmxRamp(DmxUniverses& out) {
     }
 }
 
+VrchatWire vrchatWire(VrchatType type, float value) {
+    VrchatWire wire;
+    wire.type = type;
+    wire.number = value;
+    wire.whole = static_cast<int>(std::lround(value * 255.0f));
+    wire.on = value >= 0.5f;
+    return wire;
+}
+
+std::string vrchatAddress(const std::string& name) {
+    return "/avatar/parameters/" + name;
+}
+
+std::string describeVrchatWire(const VrchatWire& wire) {
+    char text[32];
+    if (wire.type == VrchatType::Float) {
+        std::snprintf(text, sizeof(text), "%.3f", static_cast<double>(wire.number));
+        return text;
+    }
+    if (wire.type == VrchatType::Int) {
+        return std::to_string(wire.whole);
+    }
+    return wire.on ? "true" : "false";
+}
+
 std::vector<std::uint8_t> artnetDmxPacket(int universe, std::uint8_t sequence, const std::uint8_t* data, int length) {
     length = std::clamp(length, 2, kDmxChannels);
     if (length % 2 != 0) {
@@ -205,6 +231,21 @@ void renderVrslGrid(const DmxUniverses& universes, bool padUniverses, std::uint8
             grid[row * kVrslColumns + column] = universes[static_cast<size_t>(u)][static_cast<size_t>(c)];
         }
     }
+}
+
+bool vrslChannelOfCell(int cell, bool padUniverses, int& universe, int& channel) {
+    if (cell < 0 || cell >= kVrslCells) {
+        return false;
+    }
+    const int stride = padUniverses ? kVrslSectorsPerUniverse * kVrslRows : kDmxChannels;
+    const int u = cell / stride;
+    const int c = cell % stride;
+    if (u >= kDmxUniverses || c >= kDmxChannels) {
+        return false;
+    }
+    universe = u + 1;
+    channel = c + 1;
+    return true;
 }
 
 std::string vrslPlace(int universe, int channel, bool padUniverses) {

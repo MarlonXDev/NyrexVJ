@@ -220,6 +220,8 @@ jobs:
           test -s "$RUNNER_TEMP/pixelmap.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-stagesim" build/NyrexVJ --fresh --no-update-check --no-welcome --stagesim-selftest --bench-out "$RUNNER_TEMP/stagesim.json"
           test -s "$RUNNER_TEMP/stagesim.json"
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-stagetool" build/NyrexVJ --fresh --no-update-check --no-welcome --stagetool-selftest --bench-out "$RUNNER_TEMP/stagetool.json"
+          test -s "$RUNNER_TEMP/stagetool.json"
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_REQUIRE_VIDEO=1 python3 -B scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg "$FFMPEG_SDK/bin/ffmpeg" --out "$RUNNER_TEMP/stream.json"
             test -s "$RUNNER_TEMP/stream.json"

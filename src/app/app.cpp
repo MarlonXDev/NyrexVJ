@@ -848,6 +848,10 @@ void App::frame(double dt, bool drawUi) {
     oscOut_.update(dt, oscFrame, control_.router());
     stage_.configure(settings_.dmx, settings_.vrchat);
     stage_.update(dt, [this](int id) { return engine_.sourceValue(id); });
+    if (stageTool_.active) {
+        stageTool_.probe.update(dt);
+        stageTool_.profiles.update(dt);
+    }
     engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
     applySenderSources();
     engine_.render();
@@ -938,6 +942,7 @@ void App::frame(double dt, bool drawUi) {
     drawEventWindow();
     drawPixelMapWindow();
     drawStageSimWindow();
+    drawStageToolWindow();
     drawChainLibrary();
     drawSettingsWindow();
     drawUpdateCard();
@@ -1250,6 +1255,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Stage simulator..."), nullptr, stageOpen_)) {
             stageOpen_ = !stageOpen_;
+        }
+        if (ImGui::MenuItem(tr("VRChat stage toolkit..."), nullptr, stageToolOpen_)) {
+            stageToolOpen_ = !stageToolOpen_;
         }
         ImGui::Separator();
         if (recorder_.active()) {

@@ -1,5 +1,7 @@
 #include "control/stage_out.hpp"
 
+#include "core/stage_toolkit.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -60,6 +62,13 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     }
 }
 
+void StageOutput::setTestParams(const StageTestParams& params) {
+    testParams_.universe = std::clamp(params.universe, 1, kDmxUniverses);
+    testParams_.channel = std::clamp(params.channel, 1, kDmxChannels);
+    testParams_.sector = std::clamp(params.sector, 1, kVrslColumns);
+    testParams_.value = std::clamp(params.value, 0, 255);
+}
+
 bool StageOutput::universeUsed(int index) const {
     if (test_ != StageTest::Off) {
         return true;
@@ -78,6 +87,15 @@ void StageOutput::computeUniverses(double dt, const SourceFunction& source) {
     case StageTest::Chase:
         chaseClock_ += std::max(dt, 0.0);
         fillDmxChase(universes_, static_cast<int>(chaseClock_ * 24.0), kDmxChannels);
+        break;
+    case StageTest::Single:
+        fillDmxSingle(universes_, testParams_.universe, testParams_.channel, testParams_.value);
+        break;
+    case StageTest::Sector:
+        fillDmxSector(universes_, testParams_.sector, dmx_.stripPadUniverses, testParams_.value);
+        break;
+    case StageTest::Corners:
+        fillDmxCorners(universes_, dmx_.stripPadUniverses, testParams_.value);
         break;
     case StageTest::Off:
         computeDmx(dmx_, source, universes_);
@@ -109,25 +127,25 @@ std::vector<OscMessage> StageOutput::composeVrchat(const SourceFunction& source,
         const float value = evaluateBinding(param.binding, source);
         Memory& memory = memory_[i];
         OscMessage message;
-        message.address = "/avatar/parameters/" + param.name;
+        message.address = vrchatAddress(param.name);
+        const VrchatWire wire = vrchatWire(param.type, value);
         bool changed = false;
         if (param.type == VrchatType::Float) {
             changed = memory.lastFloat < 0.0f || std::fabs(value - memory.lastFloat) >= 0.002f;
-            message.arguments.push_back(OscArgument::fromFloat(value));
+            message.arguments.push_back(OscArgument::fromFloat(wire.number));
             if (changed || refresh) {
                 memory.lastFloat = value;
             }
         } else if (param.type == VrchatType::Int) {
-            const int whole = static_cast<int>(std::lround(value * 255.0f));
-            changed = whole != memory.lastInt;
-            message.arguments.push_back(OscArgument::fromInt(whole));
+            changed = wire.whole != memory.lastInt;
+            message.arguments.push_back(OscArgument::fromInt(wire.whole));
             if (changed || refresh) {
-                memory.lastInt = whole;
+                memory.lastInt = wire.whole;
             }
         } else {
-            const int on = value >= 0.5f ? 1 : 0;
+            const int on = wire.on ? 1 : 0;
             changed = on != memory.lastBool;
-            message.arguments.push_back(OscArgument::fromBool(on != 0));
+            message.arguments.push_back(OscArgument::fromBool(wire.on));
             if (changed || refresh) {
                 memory.lastBool = on;
             }

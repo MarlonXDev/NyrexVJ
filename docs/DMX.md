@@ -23,7 +23,7 @@ Up to 128 channels can be set. Channels that are not used send 0.
 - Universe 1 to 4 of NyrexVJ are sent as Art-Net universes First universe, First universe + 1 and so on, inside the Net you pick (0 to 127). Only universes that have a channel are sent.
 - Packets go out as ArtDmx (UDP port 6454 by default, 512 channels each) at the rate you choose (1 to 44 per second), with a running sequence number.
 - The address is an IPv4 address or `localhost`. Unicast to one node is the safe choice; a broadcast address such as `2.255.255.255` also works because broadcasting is allowed on the socket.
-- NyrexVJ only sends. It does not answer Art-Net polls, so a node that needs a poll reply to list a controller will not show it. Most receivers take ArtDmx sent to their address without that, but this was not tried with HNode.
+- NyrexVJ only sends. It does not answer Art-Net polls, so a node that needs a poll reply to list a controller will not show it. The VRChat stage toolkit can send one ArtPoll of its own to the configured address when you press a button and read the replies, which is not the same as answering polls. Most receivers take ArtDmx sent to their address without that, but this was not tried with HNode.
 
 ## DMX strip in the video (VRSL)
 
@@ -63,7 +63,19 @@ The name must exist as a parameter of the avatar (letters, digits, `_`, `-` and 
 
 ## Test patterns
 
-Off, All 255, Ramp (0 to 255 over the 512 channels of every universe) and Chase (one channel after the other in universe 1) replace the channels on Art-Net and in the strip, to check the cabling and the strip layout. They are not saved, and are off at every start.
+Off, All 255, Ramp (0 to 255 over the 512 channels of every universe) and Chase (one channel after the other in universe 1) replace the channels on Art-Net and in the strip, to check the cabling and the strip layout. They are not saved, and are off at every start. The VRChat stage toolkit (below) adds three more: Single channel (one channel of one universe at a value), Sector (the 13 blocks of one column) and Strip corners (the four corner blocks). While a pattern runs, all four universes are sent when Art-Net is on.
+
+## VRChat stage toolkit
+
+Output, VRChat stage toolkit... (or the button in Settings, Stage) opens a window with five tabs. It is closed at the start and while it is closed it opens no socket and does no work. It does not contain a second DMX or OSC engine: the sender is the one described above, and the toolkit reads its state. See [ADR 0069](adr/0069-vrchat-stage-toolkit-on-existing-dmx-and-osc.md).
+
+- **Overview.** What Art-Net, the strip and VRChat are doing (address, packets per second, errors), a table of the four universes with their Art-Net universe numbers, a list of checks (two rows on one channel, a 16 bit row that also writes the next channel, a channel that has no block in the strip with the chosen layout, a broadcast address, an unusual port, VRChat output with no parameters, a universe that the LED pixel mapper also writes, a strip that does not fit the output width, a running test pattern) and a table of the VRChat parameters with the value each would send. The parameter table uses the same functions as the sender, so it shows the number that goes on the wire.
+- **Strip.** The strip as the program computes it from your rows, in both channel layouts, 120 x 13 blocks, with the rows outlined, a line where the next universe starts and a tooltip per block (block, universe and channel, value, row).
+- **Test patterns.** The patterns above with their settings, and for every setting the block where the program expects it in both layouts. This is the way to compare with HNode: send the same channel from HNode and see whether the same block lights up.
+- **Connection.** Only on a button press. One ArtPoll to the configured Art-Net address (never to a broadcast address, at most once every two seconds, three seconds of waiting, at most 16 nodes shown) with the node name, address and the universes it reports for output, and whether it lists the universes you use. A listener for what VRChat sends back (port 9001 by default, 5 to 60 seconds, localhost only unless you tick Also accept from other computers) that shows the avatar id and the parameter addresses it saw. One OSC test value to the VRChat address for a name you pick. VRChat only reports values that changed and only one program can listen on port 9001, so a name that is not seen is not proof that it was refused.
+- **Profiles.** A profile keeps the channel rows, the strip layout, the Art-Net net, first universe and rate and the VRChat parameters and rate under a name (up to 32, `stageprofiles.json`, version 1, strict reader, atomic save, a `.damaged` copy when the file cannot be read, written only after an edit and loaded only when the window is first opened). Addresses and ports are kept only when you tick it. Applying a profile never switches Art-Net, the strip or VRChat on, and switches a sender off when the profile carries a different address or port. Export and import use a file with one profile; importing adds it under a free name and does not apply it.
+
+Nothing in the toolkit sends on its own: Art-Net and OSC are sent by the existing outputs only when you switched them on in Settings, Stage.
 
 ## LED pixel mapping
 
@@ -80,8 +92,9 @@ A second, separate part sends the finished output picture to LED matrices, strip
 ## Tested and not tested
 
 - Tested automatically: the value mapping, the Art-Net packet bytes, the strip layout and the settings (`nvj_stage_tests`), real UDP delivery of Art-Net and OSC over loopback, and the rendered strip (block position, size and value) on Linux with software OpenGL.
-- Not tested: a real Art-Net node, HNode, QLC+, a real VRSL world, VRChat itself and video compression of the strip.
+- Tested automatically for the toolkit: the channel report and the checks, the profiles and their JSON (`nvj_stagetool_tests`), the real ArtDmx and OSC delivery, an ArtPoll answered by a simulated node on the same computer, the listener fed by a simulated VRChat, the profile store and what happens when nothing is switched on (`NyrexVJ --stagetool-selftest`), and the window itself (`--interface-uitest`).
+- Not tested: a real Art-Net node, HNode, QLC+, a real VRSL world, VRChat itself, the strip after video compression and a long run next to VRChat (`M-VST-1` in the hardware matrix).
 
 ## Not built
 
-sACN, Art-Net input and poll replies, more than 4 universes for the channel rows, BinaryStageFlight, RGB and vertical VRSL layouts, a gamma option, named stage setups per venue.
+sACN, Art-Net input and poll replies, more than 4 universes for the channel rows, BinaryStageFlight, RGB and vertical VRSL layouts (they are not added before the order of the blocks is checked against a real VRSL world), a gamma option, OSCQuery, discovery by broadcast, and a switch that hides the toolkit.

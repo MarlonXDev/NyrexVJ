@@ -4166,6 +4166,82 @@
           "criteria": "Proposed: the wire patterns show the right order and count, the picture sits where it is placed, the panel goes dark when the mode is switched off or the program closes, and the frame time of NyrexVJ stays within 1 ms of the value without the mapper."
         }
       ]
+    },
+    {
+      "id": "stage-simulator",
+      "title": "Stage simulator: an optional 3D room that draws the real 3D mapping of the outputs, saved venue setups and the pixel mapper (projection surfaces lit by every projector, cones, LED walls, platforms, a free camera and fixed views, test pictures, a coverage and overlap check, stagesim.json and a plan export), created only while its window is open",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/OUTPUTS.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0068-stage-simulator-on-existing-output-and-mapping-data.md"
+      ],
+      "sources": [
+        "src/core/stage_sim.hpp",
+        "src/core/stage_sim.cpp",
+        "src/core/stage_sim_json.cpp",
+        "src/core/spatial_mesh.hpp",
+        "src/core/spatial_mesh.cpp",
+        "src/core/pixel_map.hpp",
+        "src/core/pixel_map.cpp",
+        "src/control/stage_sim_store.hpp",
+        "src/control/stage_sim_store.cpp",
+        "src/render/stage_sim_view.hpp",
+        "src/render/stage_sim_view.cpp",
+        "src/app/ui_stagesim.cpp",
+        "src/app/stagesim_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_stagesim.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-SIM-1",
+          "kind": "ctest",
+          "name": "nvj_stagesim_tests",
+          "note": "the panel positions of every fixture kind, the limits and the normalising of odd values, the JSON with damaged and extreme input and a fuzz run, the orbit camera and its limits, the world mesh, the scene (projectors, slices, flat outputs, the limit of 32 projectors), the LED walls (links, a missing or switched off fixture, the colours), the coverage (one projector, a projector turned away, a narrow projector, overlap with and without edge blending, identical surfaces counted once, a surface in the way, the work limit), the camera choices, the test pictures, the plan export and import and the store (a damaged file, the delay of the save) and the cost (`nvj_stagesim_tests --bench` prints the time of the scene and of the coverage); no OpenGL"
+        },
+        {
+          "id": "A-SIM-2",
+          "kind": "cli",
+          "command": "NyrexVJ --stagesim-selftest",
+          "note": "in the real engine with software OpenGL on a virtual screen: creating, releasing and recreating the view, the four pictures on a surface with the colour at every corner, flipped and cropped slices, the cone, a projector turned away or behind a one sided surface, a double sided surface, two projectors adding up, edge blending, the real output picture through a slice and a viewer camera source, an LED wall with eight colours at their places, the chain output picture to pixel mapper to wall, the restored OpenGL state and the time and video memory at three sizes written to the JSON of `--bench-out`"
+        },
+        {
+          "id": "A-SIM-3",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen: the stage simulator window opens inside the main window, creates its view only while it is open, places the output with a 3D mapping, counts the pixels of an LED wall, fits its sections, and closing it releases the view and its video memory"
+        },
+        {
+          "id": "A-SIM-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the stage simulator window, its issues and its messages has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-SIM-1",
+          "title": "The stage simulator next to a real room with real projectors and a real LED wall",
+          "needs": "A room or stage with at least two projectors that overlap on a projection surface, a tape measure or a laser distance meter, and optionally an LED wall with its controller; a PC with a graphics card",
+          "steps": [
+            "Set the 3D mapping of each output to the measured pose and lens of its projector and the corners of the surface in metres, open Output, Stage simulator... with Current outputs and the Grid picture, and compare the picture on the surface with the real one: where the corners land, which part of the picture the overlap holds and which way the picture is turned.",
+            "Switch the picture to Program output, move the free camera to the audience position, and compare the cone and the visible area with what the audience position really sees; switch to Through projector and compare it with what the output window shows.",
+            "Run Check coverage and compare the unlit area, the area of one projector and the overlap without blending with the real surface and the edge blending that you set; note where the report and the room disagree.",
+            "Add an LED wall with the measured centre, width and height, link it to the pixel fixture, switch on the pixel mapping in Live and compare the colours and the place of the pixels with the real wall.",
+            "Leave the window open for 30 minutes during a moving picture and note the frame time of NyrexVJ with and without the window, then close it and check that the frame time returns to the value without it."
+          ],
+          "measure": "The distance between the simulated and the measured position of the corners of every surface (in centimetres), the difference of the unlit and overlap areas against the real surface, the frame time of NyrexVJ with the window open at each size and with the window closed, and the video memory shown in the window",
+          "criteria": "Proposed: the corners land within the error of the measured pose, the real overlap and the reported overlap agree within the measuring error, the colours and places of the LED pixels match the real wall, and the frame time of NyrexVJ with the window open at the start size stays within 1 ms of the value with it closed. The maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

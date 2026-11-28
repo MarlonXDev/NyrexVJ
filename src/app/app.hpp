@@ -17,6 +17,8 @@
 #include "control/control_system.hpp"
 #include "control/event_system.hpp"
 #include "control/pixel_system.hpp"
+#include "control/stage_sim_store.hpp"
+#include "render/stage_sim_view.hpp"
 #include "render/pixel_sampler.hpp"
 #include "control/osc_out.hpp"
 #include "control/stage_out.hpp"
@@ -227,6 +229,14 @@ private:
     void drawPixelMapWindow();
     void drawPixelFixture(PixelFixture& fixture, bool& changed);
     void drawPixelPreview(const PixelMapConfig& config);
+    void drawStageSimWindow();
+    void drawStageLayout(bool& changed);
+    void rebuildStageScene(const OutputSet& outputs);
+    void renderStageView(double now);
+    bool exportStagePlan(const std::string& path);
+    bool importStageLayout(const std::string& path);
+    bool saveStagePicture(const std::string& path);
+    bool loadStageVenue(const std::string& name, const std::string& file);
     void applySenderSources();
     bool senderRunning(int kind) const;
     void drawDiagnosticsBadge();
@@ -440,6 +450,35 @@ private:
     PixelSampler pixelSampler_;
     PixelMapConfig pixelEdit_;
     bool pixelsOpen_ = false;
+    StageSimStore stageStore_;
+    StageSimView stageView_;
+    StageSimConfig stageEdit_;
+    StageScene stageScene_;
+    StageCoverage stageCoverage_;
+    bool stageCoverageValid_ = false;
+    bool stageSceneValid_ = false;
+    bool stageOpen_ = false;
+    bool stageViewFailed_ = false;
+    int stageFailedSize_ = -1;
+    int stageSource_ = 0;
+    OutputSet stageVenue_;
+    std::string stageVenueName_;
+    OutputSet stageSnapshotOutputs_;
+    PixelMapConfig stageSnapshotPixels_;
+    StageSimConfig stageSnapshotConfig_;
+    std::vector<StageViewChoice> stageChoices_;
+    int stageChoice_ = 0;
+    bool stageLocked_ = false;
+    SpatialDevice stageLockedDevice_;
+    SpatialDevice stageDevice_;
+    StageOrbit stageOrbit_;
+    StagePicture stagePatternApplied_ = StagePicture::Program;
+    double stageLastRender_ = 0.0;
+    std::vector<std::uint8_t> stageLed_;
+    char stagePlanPath_[512] = {};
+    char stagePicturePath_[512] = {};
+    char stageViewName_[48] = {};
+    int stageVenuePick_ = -1;
     int pixelSelected_ = 0;
     int pixelRingCount_ = 48;
     int pixelTestChoice_ = 0;

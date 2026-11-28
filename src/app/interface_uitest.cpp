@@ -563,6 +563,51 @@ void App::buildInterfaceTest() {
         record("closing the pixel mapping window and switching it off leaves nothing running", output.mode() == PixelMode::Off && output.dots().empty() && !output.socketOpen() && !output.wantsSource(), "");
     });
 
+    add([this]() {
+        PixelMapConfig config;
+        config.fixtures.push_back(makePixelMatrix(16, 9));
+        pixels_.setConfig(config);
+        settings_.pixelMapMode = "offline";
+        OutputSpec& spec = outputs_.specs()[0];
+        spec.enabled = true;
+        spec.map.spatial = defaultSpatialSetup();
+        spec.map.spatial.enabled = true;
+        StageSimConfig stage;
+        StageWall wall;
+        wall.name = "Back wall";
+        wall.fixture = 0;
+        wall.center = {0.0f, 2.0f, -2.0f};
+        wall.width = 4.0f;
+        wall.height = 2.25f;
+        addStageWall(stage, wall);
+        stageStore_.setConfig(stage);
+        stageEdit_ = stage;
+        stageSceneValid_ = false;
+        stageOpen_ = true;
+    }, 24, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###stageWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the stage simulator window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("the stage simulator makes its own view only while the window is open", stageView_.ready() && stageView_.width() > 0 && stageView_.bytes() > 0, std::to_string(stageView_.bytes()));
+        record("the stage simulator places the output with a 3D mapping in the room", stageScene_.projectors.size() == 1 && stageScene_.walls.size() == 1, std::to_string(stageScene_.projectors.size()) + " projectors, " + std::to_string(stageScene_.walls.size()) + " walls");
+        record("the stage simulator counts the LED pixels of the wall", stageView_.ledPixels() == 144, std::to_string(stageView_.ledPixels()));
+        record("the stage simulator window fits its sections without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 20.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+    });
+    shot("stage-simulator");
+    add([this]() {
+        stageOpen_ = false;
+    }, 8, nullptr, [this, record]() {
+        record("closing the stage simulator window releases the view and its video memory", !stageView_.ready() && stageView_.bytes() == 0 && stageView_.texture() == 0, std::to_string(stageView_.bytes()));
+    });
+    add([this]() {
+        outputs_.specs()[0].map.spatial.enabled = false;
+        settings_.pixelMapMode = "off";
+        pixels_.setConfig(PixelMapConfig{});
+        stageStore_.setConfig(StageSimConfig{});
+        stageEdit_ = StageSimConfig{};
+        stageSceneValid_ = false;
+    }, 4);
+
     add([]() {
         ImGui::SetWindowFocus("###stripMaster");
     }, 4);

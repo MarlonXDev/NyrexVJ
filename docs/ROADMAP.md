@@ -27,6 +27,7 @@ The current README explicitly says video clips are not implemented. MIDI mapping
 ### Live control (candidate v0.7)
 - OSC output and a documented, versioned OSC protocol (MIDI mapping and OSC input already exist since v0.5.0). OSC output, schema 1, landed in v0.10.0 ([ADR 0008](adr/0008-osc-output-protocol.md), [UNREAL.md](UNREAL.md)).
 - Beatgrid/tempo synchronization improvements and reusable modulation sources. Tap tempo, resync, nudge, /2, x2 and Sync BPM to audio already existed; v0.12.0 adds the beats per bar, grid shifting, the Beat and Bar sources, four LFOs and eight macros.
+- Event automation (v0.72.0): an optional graph of rules (Event, Condition, Compare, Delay, Gate, State, Action) on the existing control targets and the beat clock, with a dry run, a debug view, limits and a stop, and the order hand, timeline, rules ([ADR 0066](adr/0066-event-graph-visual-scripting-on-control-targets.md)). A canvas editor, undo, a graph in show packages and a run with real MIDI and OSC hardware are still open.
 - Unreal integration proof of concept: Spout video into NyrexVJ, control/audio data to Unreal via OSC. Both channels exist since v0.10.0 (see [ADR 0002](adr/0002-unreal-integration.md) and [UNREAL.md](UNREAL.md)); a test with a real Unreal Engine and latency measurements are still open.
 
 ### Integrated 3D Clip Creator (candidate v0.8)

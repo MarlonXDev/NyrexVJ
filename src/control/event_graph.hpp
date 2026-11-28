@@ -1,0 +1,116 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace nvj {
+
+constexpr int kEventGraphVersion = 1;
+constexpr size_t kEventMaxNodes = 64;
+constexpr size_t kEventMaxLabel = 24;
+constexpr size_t kEventMaxTargetText = 128;
+constexpr int kEventMaxDepth = 16;
+constexpr size_t kEventMaxFileBytes = 256u * 1024u;
+constexpr double kEventMaxDelaySeconds = 60.0;
+constexpr double kEventMaxDelayBeats = 64.0;
+constexpr int kEventMinCount = 2;
+constexpr int kEventMaxCount = 64;
+constexpr float kEventMaxInterval = 5.0f;
+constexpr float kEventDefaultInterval = 0.05f;
+
+enum class EventNodeType { Event = 0, Condition, Compare, Delay, Gate, State, Action };
+enum class EventKind { Target = 0, Beat, Bar, AudioBeat, Seek, TimecodeFound, TimecodeLost, Start };
+enum class EventSource { Any = 0, Hand, Timeline };
+enum class CompareOp { Greater = 0, GreaterEqual, Less, LessEqual, Equal, NotEqual };
+enum class LogicOp { And = 0, Or, Xor, Not };
+enum class DelayUnit { Seconds = 0, Beats };
+enum class StateMode { Latch = 0, Toggle, Counter };
+enum class ActionMode { Value = 0, Pulse, Toggle };
+enum class ActionWhen { Any = 0, On, Off };
+
+struct EventNode {
+    int id = 0;
+    EventNodeType type = EventNodeType::Event;
+    std::string label;
+    std::array<int, 2> in{0, 0};
+
+    EventKind kind = EventKind::Target;
+    EventSource source = EventSource::Any;
+    float interval = kEventDefaultInterval;
+
+    CompareOp compare = CompareOp::Greater;
+    float constant = 0.5f;
+
+    LogicOp logic = LogicOp::And;
+
+    DelayUnit unit = DelayUnit::Seconds;
+    float amount = 1.0f;
+
+    bool invert = false;
+
+    StateMode mode = StateMode::Latch;
+    int count = 4;
+
+    ActionMode action = ActionMode::Value;
+    float value = 1.0f;
+    ActionWhen when = ActionWhen::Any;
+
+    std::string target;
+
+    bool operator==(const EventNode&) const = default;
+};
+
+struct EventGraph {
+    std::vector<EventNode> nodes;
+    bool operator==(const EventGraph&) const = default;
+};
+
+const char* eventNodeTypeName(EventNodeType type);
+EventNodeType eventNodeTypeFromName(const std::string& name, bool& known);
+const char* eventKindName(EventKind kind);
+EventKind eventKindFromName(const std::string& name, bool& known);
+const char* eventSourceName(EventSource source);
+EventSource eventSourceFromName(const std::string& name, bool& known);
+const char* compareOpName(CompareOp op);
+CompareOp compareOpFromName(const std::string& name, bool& known);
+const char* logicOpName(LogicOp op);
+LogicOp logicOpFromName(const std::string& name, bool& known);
+const char* delayUnitName(DelayUnit unit);
+DelayUnit delayUnitFromName(const std::string& name, bool& known);
+const char* stateModeName(StateMode mode);
+StateMode stateModeFromName(const std::string& name, bool& known);
+const char* actionModeName(ActionMode mode);
+ActionMode actionModeFromName(const std::string& name, bool& known);
+const char* actionWhenName(ActionWhen when);
+ActionWhen actionWhenFromName(const std::string& name, bool& known);
+
+bool eventKindNeedsTarget(EventKind kind);
+int eventInputCount(const EventNode& node);
+bool eventNodeGivesPulse(const EventNode& node);
+bool eventNodeGivesLevel(const EventNode& node);
+
+int eventNodeIndex(const EventGraph& graph, int id);
+int nextEventNodeId(const EventGraph& graph);
+EventNode defaultEventNode(EventNodeType type, int id);
+bool addEventNode(EventGraph& graph, EventNodeType type);
+bool removeEventNode(EventGraph& graph, int id);
+
+struct EventPlan {
+    std::vector<int> order;
+    std::vector<std::array<int, 2>> inputs;
+    std::vector<int> targets;
+    std::vector<int> depth;
+    std::vector<bool> watched;
+    std::vector<std::string> errors;
+    bool valid() const { return errors.empty(); }
+};
+
+EventPlan compileEventGraph(const EventGraph& graph);
+bool eventInputAllowed(const EventGraph& graph, size_t node, size_t slot, int candidateId);
+
+std::string eventGraphToJson(const EventGraph& graph);
+bool eventGraphFromJson(const std::string& text, EventGraph& graph);
+
+}

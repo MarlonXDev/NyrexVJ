@@ -131,3 +131,7 @@ These are **Proposed** and wait for the maintainer (see ADR 0031):
 - `src/control/timeline_system.*` ties the runner to the sync system, the beat clock and the control system, and saves the file.
 - `src/app/ui_timeline.cpp`, `timeline_view.hpp` the window.
 - Tests: `tests/test_timeline.cpp` (`nvj_timeline_tests`).
+
+## Event automation (0.72.0)
+
+Rules from the event graph ([ADR 0066](adr/0066-event-graph-visual-scripting-on-control-targets.md)) write the same controls as the lanes. The order is: a hand move wins, then the timeline, then the rules. A rule skips a control while an unmuted lane of the timeline holds it (the timeline is on and engaged, which stays true after Stop until the timeline is turned off) and skips a control that was moved by hand after the rule wrote it, until Give controls back. Writes of the timeline are marked as such, so an Event node can watch controls From the timeline, and the rules never see what they wrote themselves. A jump of the timecode (a step back of more than a millisecond or forward of more than half a second) empties the delays of the rules and fires their Seek events.

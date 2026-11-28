@@ -148,22 +148,28 @@ bool ControlRouter::set(int index, float value, bool edgeOnly) {
         return false;
     }
     value = std::clamp(value, 0.0f, 1.0f);
+    bool announce = true;
     switch (target.kind) {
     case ControlKind::Continuous:
         setContinuous(target, value);
         break;
     case ControlKind::Toggle:
         setToggle(target, value >= 0.5f);
+        value = value >= 0.5f ? 1.0f : 0.0f;
         break;
     case ControlKind::Trigger: {
         float& previous = previous_[index];
         const bool rising = previous < 0.5f;
         previous = value;
-        if (value >= 0.5f && (!edgeOnly || rising)) {
+        announce = value >= 0.5f && (!edgeOnly || rising);
+        if (announce) {
             fire(target);
         }
         break;
     }
+    }
+    if (announce && observer_ != nullptr) {
+        observer_->controlWritten(index, value);
     }
     return true;
 }

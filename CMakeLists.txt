@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.71.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.72.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -303,6 +303,9 @@ set(NYREXVJ_CORE_SOURCES
     src/control/djlink_input.cpp
     src/control/sync_system.cpp
     src/control/timeline_system.cpp
+    src/control/event_graph.cpp
+    src/control/event_runner.cpp
+    src/control/event_system.cpp
     src/control/control_targets.cpp
     src/control/midi_map.cpp
     src/control/midi_feedback.cpp
@@ -433,6 +436,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_shader_editor.cpp
     src/app/ui_routing.cpp
     src/app/ui_failover.cpp
+    src/app/ui_events.cpp
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
     src/app/pack_cli.cpp
@@ -553,6 +557,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_geometry_tests PRIVATE tests)
     target_compile_definitions(nvj_geometry_tests PRIVATE NYREXVJ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME nvj_geometry_tests COMMAND nvj_geometry_tests)
+    add_executable(nvj_event_tests tests/test_events.cpp)
+    target_link_libraries(nvj_event_tests PRIVATE nvj_core)
+    target_include_directories(nvj_event_tests PRIVATE tests)
+    add_test(NAME nvj_event_tests COMMAND nvj_event_tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)

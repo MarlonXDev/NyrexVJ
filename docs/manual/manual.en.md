@@ -79,7 +79,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
 | Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
-| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Play, Pause, Stop, Release hand moves |
+| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
 | Creator | Open the Clip Creator, New 3D scene, templates, the node effect editor, Text and particles, Effect chains, Shader editor |
 | Help | User manual, What's new, links, Language, Check for updates |
@@ -1418,6 +1418,33 @@ Ctrl and the mouse wheel zoom around the pointer, Shift and the wheel scroll. Fi
 ## Saving {#timeline-save}
 
 Lanes are saved in `timeline.json` in the data folder, separate from presets and from `cues.json`. Settings of the window, such as what happens when the timecode is lost, are in its Settings popup. Details, limits and what was not tested are in docs/TIMELINE.md of the project.
+
+## Event automation {#timeline-events}
+
+Event automation lets rules react to something that happens and then move a control. When the kick pushes a macro above one half, switch a layer off two beats later. On every fourth bar press the trigger for the next deck. When the timecode is lost, set the master level to a safe value. The rules move the same controls as MIDI, OSC, the web page and the Show timeline, so they can move everything those can move. They are off until you turn them on, and a show that does not use them is the same show as before.
+
+Open them with Timeline, Event automation.... The window has the mode, the status with its counters, the rules and a log.
+
+**Mode.** The drop-down Run the rules has three choices. Off does nothing. Dry run follows the rules and only lists what they would do, and nothing is moved. Live moves the controls. Try a new rule in Dry run first and look at the counters and the log. The mode is remembered, so a program that was closed in Live starts in Live again.
+
+**The rules are a chain of nodes.** Add a node... adds one, Remove this node takes one away, and every node has one or two inputs that name the nodes before it. The input drop-down offers only nodes that would not make a loop. A node is one of these:
+- **Event** starts a chain. A control changes (pick the control; the source can be Anyone, By hand or From the timeline), every beat, every bar, a beat from the audio, a jump in time, timecode found, timecode lost, or the rules start. Shortest gap (seconds) merges events that come faster, and the newest value is kept; a controller that sends hundreds of values a second therefore gives a few events.
+- **Compare** passes an event on when its value is greater than, at least, less than, at most, equal to or different from a number.
+- **Condition** combines two switches with and, or, exactly one, or turns one switch around (not). It fires when its result changes.
+- **Delay** passes an event on later, after some seconds or beats. Beats follow the tempo and stand still while the clock is paused; seconds keep running. A jump in time throws waiting events away.
+- **Gate** lets events through only while a switch is on, or only while it is off.
+- **State** remembers: a Latch stays on until it is reset, a Toggle flips with every event and a Counter fires on every n-th event (2 to 64). Reset is optional.
+- **Action** moves a control: Set a value, Pass the value on, or Switch over for a toggle, and for a trigger it fires it. Runs says whether it runs for events with a value of one half or more, for the others, or always. A rule may not move the tempo.
+
+**Who wins.** What you move by hand wins, then the Show timeline, then the rules. A rule does not write to a control while a lane of the timeline holds it (Blocked by the timeline), and when you move a control that a rule has moved, the rule stays away from it (Blocked by a hand move) until you press Give controls back. A rule that would write the value a control already has does nothing (Already at the value). What a rule writes itself never starts an event, so a rule does not start itself directly.
+
+**Limits and the stop.** A graph has up to 64 nodes and chains up to 16 nodes deep. At most 16 controls change per frame, at most 256 delayed events wait, and events pass a limit of 400 per second. Whatever is dropped because of a limit is counted under Dropped because of limits. If that goes on for two seconds, the rules stop: the state shows Stopped: too many events, a line in the log file says so, nothing more is written and the window offers Start again. Look at the log, remove the cause (often two rules that feed each other) and start them again. A rule with a loop, a missing input or a control that does not exist is not run, and the error list names the node.
+
+**The debug view.** The status shows the state, the counters, how many delays wait and how many controls are left to your hand. Under each node the table shows the last value, how long ago it was and how often it fired. The log lists the latest events, actions and drops; Clear the log empties it.
+
+**Network sync and the timeline.** A PC that follows another PC pauses its own rules and starts them again when the sync ends, the same as it does for the timeline. A jump of the timecode or of the beat clock empties the delays and fires the Seek events once.
+
+**Saving.** The rules are saved in `events.json` in the data folder when you change them. A file that cannot be read is kept as `events.json.damaged` and the program starts without rules. The rules are not part of presets or show packages. Details, the limits, the measurements and what was not tested are in docs/adr/0066 of the project.
 
 # Stage: DMX, VRSL and VRChat {#stage}
 

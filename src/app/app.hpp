@@ -15,6 +15,7 @@
 #include "app/failover_system.hpp"
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
+#include "control/event_system.hpp"
 #include "control/osc_out.hpp"
 #include "control/stage_out.hpp"
 #include "control/sync_system.hpp"
@@ -218,6 +219,9 @@ private:
     void drawGraphSettings();
     void drawRoutingWindow();
     void drawFailoverWindow();
+    void drawEventWindow();
+    void drawEventNode(size_t index, bool& changed);
+    void drawEventTargetPick();
     void applySenderSources();
     bool senderRunning(int kind) const;
     void drawDiagnosticsBadge();
@@ -273,6 +277,7 @@ private:
     void drawSyncCueSection();
     void updateSync(double dt);
     void updateTimeline(double dt);
+    void updateEvents(double dt);
     void drawTimeline();
     void drawManual();
     void drawCommunityPackages();
@@ -418,6 +423,13 @@ private:
     char netKeyText_[96] = {};
     bool netTextsReady_ = false;
     TimelineSystem timeline_;
+    EventSystem events_{control_, timeline_};
+    EventGraph eventEdit_;
+    bool eventsOpen_ = false;
+    bool eventsExpandAll_ = false;
+    int eventPickNode_ = 0;
+    bool eventPickRequest_ = false;
+    char eventFilter_[64] = {};
     TimelineView timelineView_;
     bool timelineOpen_ = false;
     bool timelineFocus_ = false;

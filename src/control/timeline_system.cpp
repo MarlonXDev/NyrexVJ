@@ -40,10 +40,12 @@ bool ControlTimelineHost::read(const std::string& target, float& value) const {
 }
 
 bool ControlTimelineHost::write(const std::string& target, float value) {
+    const WriteScope scope(control_, WriteSource::Timeline);
     return control_.fireTarget(target, value);
 }
 
 void ControlTimelineHost::fire(const Cue& cue) {
+    const WriteScope scope(control_, WriteSource::Timeline);
     control_.fireTarget(cue.target, cue.value);
 }
 

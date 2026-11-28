@@ -25,10 +25,20 @@ struct ControlConfig {
     std::string midiOutDevice;
 };
 
-class ControlSystem {
+class ControlWriteListener {
+public:
+    virtual ~ControlWriteListener() = default;
+    virtual void controlWritten(int target, float value, WriteSource source) = 0;
+};
+
+class ControlSystem final : private ControlObserver {
 public:
     ControlSystem(Composition& comp, ControlHost& host);
     ~ControlSystem();
+
+    void setWriteListener(ControlWriteListener* listener) { listener_ = listener; }
+    WriteSource writeSource() const { return source_; }
+    void setWriteSource(WriteSource source) { source_ = source; }
 
     void configure(const ControlConfig& config);
     void update(double dt);
@@ -79,10 +89,13 @@ public:
     const std::string& learnTarget() const { return learnTarget_; }
 
 private:
+    void controlWritten(int target, float value) override;
     void handleMidi(const MidiMessage& message);
     void finishLearn(const MidiEvent& event);
 
     ControlRouter router_;
+    ControlWriteListener* listener_ = nullptr;
+    WriteSource source_ = WriteSource::Hand;
     ControlConfig config_;
     UdpSocket socket_;
     std::unique_ptr<MidiInput> midi_;
@@ -115,6 +128,18 @@ private:
     bool socketWantsOpen_ = false;
     int socketPort_ = 0;
     bool socketRemote_ = false;
+};
+
+class WriteScope {
+public:
+    WriteScope(ControlSystem& control, WriteSource source) : control_(control), previous_(control.writeSource()) { control_.setWriteSource(source); }
+    ~WriteScope() { control_.setWriteSource(previous_); }
+    WriteScope(const WriteScope&) = delete;
+    WriteScope& operator=(const WriteScope&) = delete;
+
+private:
+    ControlSystem& control_;
+    WriteSource previous_;
 };
 
 }

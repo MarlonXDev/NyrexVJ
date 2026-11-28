@@ -26,7 +26,15 @@ std::filesystem::path bindingsPath() {
 
 }
 
-ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {}
+ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {
+    router_.setObserver(this);
+}
+
+void ControlSystem::controlWritten(int target, float value) {
+    if (listener_ != nullptr) {
+        listener_->controlWritten(target, value, source_);
+    }
+}
 
 ControlSystem::~ControlSystem() {
     if (dirty_) {

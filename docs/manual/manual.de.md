@@ -79,7 +79,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
 | Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Per Spout an OBS senden, Über NDI senden, Video-Routing |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
-| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Abspielen, Pause, Stopp, Handeingriffe freigeben |
+| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Ereignis-Automatik..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
 | Creator | Clip Creator öffnen, Neue 3D-Szene, Vorlagen, der Node-Effekt-Editor, Text und Partikel, Effektketten, Shader-Editor |
 | Hilfe | Handbuch, Was ist neu, Links, Sprache, Nach Updates suchen |
@@ -1418,6 +1418,33 @@ Strg und das Mausrad zoomen um den Mauszeiger, Umschalt und das Rad scrollen. Ei
 ## Speichern {#timeline-save}
 
 Spuren werden in `timeline.json` im Datenordner gespeichert, getrennt von Presets und von `cues.json`. Einstellungen des Fensters, etwa was passiert, wenn der Timecode verloren geht, liegen in seinem Einstellungen-Popup. Einzelheiten, Grenzen und was nicht getestet wurde stehen in docs/TIMELINE.md des Projekts.
+
+## Ereignis-Automatik {#timeline-events}
+
+Mit der Ereignis-Automatik reagieren Regeln auf etwas, das passiert, und bewegen dann eine Steuerung. Wenn der Kick ein Makro über die Hälfte drückt, schaltest du zwei Beats später einen Layer aus. Bei jedem vierten Takt löst du den Trigger für das nächste Deck aus. Wenn der Timecode verloren geht, setzt du den Master-Pegel auf einen sicheren Wert. Die Regeln bewegen dieselben Steuerungen wie MIDI, OSC, die Webseite und die Show-Zeitleiste, sie können also alles bewegen, was jene bewegen können. Sie sind aus, bis du sie einschaltest, und eine Show, die sie nicht benutzt, ist dieselbe Show wie vorher.
+
+Du öffnest sie mit Zeitleiste, Ereignis-Automatik.... Das Fenster hat den Modus, den Status mit seinen Zählern, die Regeln und ein Protokoll.
+
+**Modus.** Das Ausklapp-Menü Regeln ausführen hat drei Möglichkeiten. Aus tut nichts. Probelauf folgt den Regeln und listet nur auf, was sie täten, und es wird nichts bewegt. Live bewegt die Steuerungen. Probiere eine neue Regel zuerst im Probelauf aus und schau dir die Zähler und das Protokoll an. Der Modus wird gemerkt, ein Programm, das in Live geschlossen wurde, startet also wieder in Live.
+
+**Die Regeln sind eine Kette aus Nodes.** Node hinzufügen... fügt einen hinzu, Diesen Node entfernen nimmt einen weg, und jeder Node hat einen oder zwei Eingänge, die die Nodes davor nennen. Das Ausklapp-Menü für den Eingang bietet nur Nodes an, die keine Schleife ergeben. Ein Node ist einer von diesen:
+- **Ereignis** beginnt eine Kette. Eine Steuerung ändert sich (wähle die Steuerung; die Quelle kann Jeder, Von Hand oder Aus der Zeitleiste sein), jeder Beat, jeder Takt, ein Beat aus dem Audio, ein Zeitsprung, Timecode gefunden, Timecode verloren oder die Regeln starten. Kürzester Abstand (Sekunden) fasst Ereignisse zusammen, die schneller kommen, und der neueste Wert bleibt; ein Controller, der Hunderte Werte pro Sekunde schickt, ergibt also nur wenige Ereignisse.
+- **Vergleichen** gibt ein Ereignis weiter, wenn sein Wert größer als, mindestens, kleiner als, höchstens, gleich oder ungleich einer Zahl ist.
+- **Bedingung** verknüpft zwei Schalter mit und, oder, genau einer, oder dreht einen Schalter um (nicht). Sie löst aus, wenn sich ihr Ergebnis ändert.
+- **Verzögerung** gibt ein Ereignis später weiter, nach einigen Sekunden oder Beats. Beats folgen dem Tempo und stehen still, solange die Uhr pausiert; Sekunden laufen weiter. Ein Zeitsprung verwirft wartende Ereignisse.
+- **Gate** lässt Ereignisse nur durch, solange ein Schalter an ist, oder nur, solange er aus ist.
+- **Zustand** merkt sich etwas: Ein Speicher bleibt an, bis er zurückgesetzt wird, ein Umschalter kippt bei jedem Ereignis, und ein Zähler löst bei jedem n-ten Ereignis aus (2 bis 64). Zurücksetzen ist optional.
+- **Aktion** bewegt eine Steuerung: Wert setzen, Wert weitergeben oder Umschalten bei einem Schalter, und bei einem Trigger löst sie ihn aus. Läuft sagt, ob sie bei Ereignissen mit einem Wert ab einer Hälfte, bei den übrigen oder immer läuft. Eine Regel darf das Tempo nicht bewegen.
+
+**Wer gewinnt.** Was du von Hand bewegst, gewinnt, dann die Show-Zeitleiste, dann die Regeln. Eine Regel schreibt nicht auf eine Steuerung, solange eine Spur der Zeitleiste sie hält (Von der Zeitleiste blockiert), und wenn du eine Steuerung bewegst, die eine Regel bewegt hat, bleibt die Regel davon weg (Von Handbewegung blockiert), bis du Steuerungen zurückgeben drückst. Eine Regel, die den Wert schreiben würde, den eine Steuerung schon hat, tut nichts (Schon auf dem Wert). Was eine Regel selbst schreibt, löst nie ein Ereignis aus, eine Regel startet sich also nicht direkt selbst.
+
+**Grenzen und der Stopp.** Ein Graph hat bis zu 64 Nodes und Ketten bis zu 16 Nodes tief. Pro Bild ändern sich höchstens 16 Steuerungen, höchstens 256 verzögerte Ereignisse warten, und Ereignisse passieren eine Grenze von 400 pro Sekunde. Was wegen einer Grenze verworfen wird, wird unter Wegen Limits verworfen gezählt. Hält das zwei Sekunden an, stoppen die Regeln: Der Zustand zeigt Gestoppt: zu viele Ereignisse, eine Zeile in der Protokolldatei sagt es, es wird nichts mehr geschrieben, und das Fenster bietet Neu starten an. Sieh ins Protokoll, beseitige die Ursache (oft zwei Regeln, die sich gegenseitig füttern) und starte sie neu. Eine Regel mit einer Schleife, einem fehlenden Eingang oder einer Steuerung, die es nicht gibt, läuft nicht, und die Fehlerliste nennt den Node.
+
+**Die Debug-Ansicht.** Der Status zeigt den Zustand, die Zähler, wie viele Verzögerungen warten und wie viele Steuerungen deiner Hand überlassen sind. Unter jedem Node zeigt die Tabelle den letzten Wert, wie lange das her ist und wie oft er ausgelöst hat. Das Protokoll listet die letzten Ereignisse, Aktionen und Verwürfe; Protokoll leeren leert es.
+
+**Netzwerk-Sync und Zeitleiste.** Ein PC, der einem anderen PC folgt, pausiert seine eigenen Regeln und startet sie wieder, wenn der Sync endet, genau wie bei der Zeitleiste. Ein Sprung des Timecodes oder der Beat-Uhr leert die Verzögerungen und löst die Zeitsprung-Ereignisse einmal aus.
+
+**Speichern.** Die Regeln werden in `events.json` im Datenordner gespeichert, wenn du sie änderst. Eine Datei, die nicht gelesen werden kann, bleibt als `events.json.damaged` erhalten, und das Programm startet ohne Regeln. Die Regeln gehören nicht zu Presets oder Show-Paketen. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0066 des Projekts.
 
 # Bühne: DMX, VRSL und VRChat {#stage}
 

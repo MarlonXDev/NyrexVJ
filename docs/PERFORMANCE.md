@@ -353,6 +353,18 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.72.0: event automation
+
+[ADR 0066](adr/0066-event-graph-visual-scripting-on-control-targets.md). A graph of rules that reacts to events and writes controls. It is off at the start, and while it is off the program does what it did before.
+
+- **Processor.** The graph runs on the main thread once per frame, in the place where the timeline is updated, and has no thread of its own. A graph of 64 nodes (twelve chains of Compare, Delay, Gate and Counter into an Action, a Toggle and a Condition, with two controls written on every frame) takes 0.8 to 1.7 microseconds per frame on average in Live, p99 1.5 to 2.5 microseconds, and 40 to 53 nanoseconds in Off (three runs of `nvj_event_tests --bench`, 20,000 frames; the worst frame was 74 to 134 microseconds, an outlier of the shared machine). A burst of 1,024 writes to one control on every frame costs 1.2 to 2.1 microseconds per frame, because the writes are merged to the newest value.
+- **The write path.** Every write to a control now tells a listener where it came from. Per call, over 2,000,000 writes: 7.8 to 15.8 ns without the system, 9.3 to 16.4 ns with the system and the mode Off (0.6 to 1.5 ns more), 10.8 to 21.8 ns in Live for a control that no rule watches (3 to 6 ns more) and 9.7 to 19.8 ns for a watched control. The three runs differ by a factor of two on this machine.
+- **Graphics card and memory.** Nothing: the graph touches no texture and no shader. The rules, the queue and the log are a few kilobytes.
+- **Limits.** 64 nodes, depth 16, 256 delayed events, 512 pulses, 16 effective writes and 128 action requests per frame, 1,024 noted writes per frame, 400 events per second with a burst of 64, and a stop after two seconds of sustained overload. The limit of noted writes counts per frame, so a slow frame rate lowers it per second.
+- **In the real program.** 336,000 OSC messages in six seconds (56,000 per second) to a watched control on a software renderer left the web interface answering in 0.01 s and the rules running with the newest value (`scripts/test_event_automation.py`).
+- **The switch.** Mode Off, Dry run or Live in Timeline, Event automation... (`eventMode` in `settings.json`, written only when it is not off).
+- **Not measured.** MIDI or OSC from real hardware at the highest rate, a full show with many rules next to VRChat, Windows, and the window used by hand for a longer time (`M-EVT-1`).
+
 ## Measured
 
 Test machine: Linux, no graphics card, Mesa llvmpipe (OpenGL 4.5 core, a software rasteriser on the processor). 960 x 540 unless stated. Medians of three runs of 30 to 40 frames each, run to run spread about 5 percent. "Before" is the build of 0.18.0 (main at 6f19641), "after" is this version with the same preset file. The numbers are frame times of the whole frame (`--bench-comp`).

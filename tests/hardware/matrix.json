@@ -4008,6 +4008,83 @@
           "criteria": "Proposed: a graph clip of the size used in a show keeps the 16.7 ms budget with the other layers, a launch shows without a visible gap, a graph with an error never stops the clip, and the editor can be used without the 2D node editor. The maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "event-graph",
+      "title": "Event automation: an optional graph of rules (Event, Compare, Condition, Delay, Gate, State, Action) on the existing control targets and the beat clock, with the order hand, timeline, rules, limits, a stop after sustained overload, dry run, a debug view, a follower pause and the setting eventMode",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/TIMELINE.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0066-event-graph-visual-scripting-on-control-targets.md"
+      ],
+      "sources": [
+        "src/control/event_graph.hpp",
+        "src/control/event_graph.cpp",
+        "src/control/event_runner.hpp",
+        "src/control/event_runner.cpp",
+        "src/control/event_system.hpp",
+        "src/control/event_system.cpp",
+        "src/control/control_targets.cpp",
+        "src/control/control_system.cpp",
+        "src/control/timeline_system.cpp",
+        "src/app/ui_events.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/core/settings.cpp",
+        "scripts/test_event_automation.py",
+        "tests/test_events.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-EVT-1",
+          "kind": "ctest",
+          "name": "nvj_event_tests",
+          "note": "every node kind and its limits, loops and wrong inputs, the shortest gap and the merging of bursts, the order hand over timeline over script and the rule that a rule write is never an event, the limits and the stop after a storm, seeks and clock jumps, a paused clock, a follower PC and a network outage, the real control and timeline systems, endless loops and echo rings, the JSON with damaged and extreme input and a fuzz run, five mutation probes, 250 random graphs, the translations, the program unchanged without the feature, persistence and the cost (`nvj_event_tests --bench report.json` writes the cost of a graph of 64 nodes in Off, in Live and under a burst of writes, and of a control write without the system, with it off and in Live, as JSON); no OpenGL"
+        },
+        {
+          "id": "A-EVT-2",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen with software OpenGL: the event automation window opens inside the main window, a graph with every node kind is valid and runs in dry run, the node editors fit, a graph with an open input shows its error and stays off, and closing the window and switching off leaves nothing running"
+        },
+        {
+          "id": "A-EVT-3",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the window, the node kinds and the messages of the graph has a translation in all seven tables, with the same printf specifiers"
+        },
+        {
+          "id": "A-EVT-4",
+          "kind": "script",
+          "command": "python3 scripts/test_event_automation.py build/NyrexVJ",
+          "note": "the real program with a web interface and OSC on a virtual screen: a rule moves the master level after a write by the web interface and after an OSC message, a hand move on that control wins over the rule, a dry run and the mode off write nothing, a graph with a loop, a damaged events.json (kept as events.json.damaged) and a graph of a newer version do not run and the program carries on, a steady OSC flood ends with the newest value, and a storm of tens of thousands of messages leaves the program usable and the rules either running or stopped with a line in the log"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-EVT-1",
+          "title": "Event automation with real MIDI and OSC hardware, a real network outage and a real show",
+          "needs": "A PC with a graphics card, a MIDI controller with faders, an OSC source (a phone app or a lighting desk), the music or a timecode source, optionally a second PC running the network sync, and VRChat or OBS next to NyrexVJ",
+          "steps": [
+            "Open Timeline, Event automation..., build a rule with an Event for a fader of the controller, a Compare above one half and an Action that sets a layer opacity, switch the mode to Dry run, move the fader quickly for ten seconds and check that the counters count and nothing moves; then switch to Live and check that the layer follows and that the picture stays smooth.",
+            "Send an OSC burst (a slider sent as fast as the source allows, or a script) into a watched control for a minute and note the dropped events and the frame time; check that the shortest gap merges the burst and that the newest value wins.",
+            "Move the controlled layer opacity by hand while a rule writes it and check that the rule leaves it alone and the window counts a hand move, then press Give controls back and check that the rule takes over; put a lane of the Show timeline on the same control and check that the timeline wins over the rule.",
+            "Build two rules that feed each other through real controls, switch to Live and check that the rules stop within a few seconds with Stopped: too many events and that the show carries on; press Start again after removing a rule.",
+            "Run a timecode source, put a Delay of 4 beats in a rule, jump the timecode backwards and forwards and check that the waiting delays are thrown away and the Seek events fire once; pause the clock and check that delays in beats stand still.",
+            "With a second PC following the first, check that the follower pauses its rules and starts them again when the sync ends; pull the network cable of the follower for a minute and check that nothing writes in an unexpected way.",
+            "Close the program in Live and start it again, check the mode that comes up and that events.json is read; damage the file by hand and check that the program starts without rules and keeps events.json.damaged.",
+            "Run a show with the rules you would use for 30 minutes next to VRChat or OBS and note the frame time and any stutter."
+          ],
+          "measure": "Dropped events and actions per reason for each burst, the frame time with the rules in Off, Dry run and Live, the time between the stop of a feedback loop and the stop message, how many controls are held after a hand move, and anything in the window that looks wrong or cannot be used",
+          "criteria": "Proposed: the frame time in Live is not more than 1 percent above Off for the rules of a real show, a burst from real hardware never makes a late frame and never writes a stale value, a feedback loop stops within five seconds and the show carries on, a hand move always wins and is never overwritten by a rule, and a follower PC writes nothing of its own. The maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

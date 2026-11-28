@@ -74,9 +74,19 @@ public:
     virtual void resetFeedback() {}
 };
 
+enum class WriteSource { Hand, Timeline, Script };
+
+class ControlObserver {
+public:
+    virtual ~ControlObserver() = default;
+    virtual void controlWritten(int target, float value) = 0;
+};
+
 class ControlRouter {
 public:
     ControlRouter(Composition& comp, ControlHost& host);
+
+    void setObserver(ControlObserver* observer) { observer_ = observer; }
 
     bool set(int target, float value, bool edgeOnly);
     bool toggle(int target);
@@ -95,6 +105,7 @@ private:
     Composition& comp_;
     ControlHost& host_;
     std::unordered_map<int, float> previous_;
+    ControlObserver* observer_ = nullptr;
 };
 
 }

@@ -150,6 +150,7 @@ struct Settings {
     std::string timelineSource = "auto";
     std::string timelineLost = "hold";
     std::string timelineOverride = "segment";
+    std::string eventMode = "off";
     bool outputFrameLock = true;
     std::string senderSpout = "master";
     std::string senderNdi = "master";

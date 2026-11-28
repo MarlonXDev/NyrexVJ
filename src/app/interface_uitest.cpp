@@ -488,6 +488,52 @@ void App::buildInterfaceTest() {
         record("Reset window layout also takes the timeline out of the layout", sameRects(*original, now, 2.0f, detail), detail);
     });
 
+    add([this]() {
+        EventGraph graph;
+        for (const EventNodeType type : {EventNodeType::Event, EventNodeType::Event, EventNodeType::Compare, EventNodeType::Condition, EventNodeType::Delay, EventNodeType::Gate, EventNodeType::State, EventNodeType::Action}) {
+            addEventNode(graph, type);
+        }
+        graph.nodes[0].kind = EventKind::Target;
+        graph.nodes[0].target = "macro/1";
+        graph.nodes[1].kind = EventKind::Beat;
+        graph.nodes[2].in[0] = 1;
+        graph.nodes[3].in[0] = 1;
+        graph.nodes[3].in[1] = 3;
+        graph.nodes[4].in[0] = 2;
+        graph.nodes[5].in[0] = 5;
+        graph.nodes[5].in[1] = 4;
+        graph.nodes[6].in[0] = 6;
+        graph.nodes[6].mode = StateMode::Counter;
+        graph.nodes[7].in[0] = 7;
+        graph.nodes[7].target = "master/level";
+        events_.setGraph(graph);
+        settings_.eventMode = "dry";
+        eventsOpen_ = true;
+        eventsExpandAll_ = true;
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###eventWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the event automation window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("a graph with every node type is valid and runs in dry run", events_.runner().plan().valid() && events_.runner().state() == EventState::DryRun, std::to_string(events_.runner().plan().errors.size()) + " errors");
+        record("the node editors fit in the window without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 20.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+    });
+    shot("event-automation");
+    add([this]() {
+        EventGraph broken = events_.graph();
+        broken.nodes[7].in[0] = 0;
+        events_.setGraph(broken);
+    }, 6, nullptr, [this, record]() {
+        record("a graph with an open input shows its error and stays off", !events_.runner().plan().valid() && events_.runner().state() == EventState::Invalid, std::to_string(events_.runner().plan().errors.size()) + " errors");
+    });
+    add([this]() {
+        eventsExpandAll_ = false;
+        eventsOpen_ = false;
+        settings_.eventMode = "off";
+        events_.setGraph(EventGraph());
+    }, 6, nullptr, [this, record]() {
+        record("closing the event automation window and switching it off leaves nothing running", events_.runner().state() == EventState::Off && events_.graph().nodes.empty(), "");
+    });
+
     add([]() {
         ImGui::SetWindowFocus("###stripMaster");
     }, 4);

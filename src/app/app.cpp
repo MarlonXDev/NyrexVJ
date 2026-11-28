@@ -97,6 +97,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     loadLibraryMeta();
     sync_.loadCues();
     timeline_.load();
+    events_.load();
     control_.refreshMidiDevices();
     loadUserLanguages(userLanguageDirectory());
     setLanguage(languageFromCode(options.language.empty() ? settings_.language : options.language));
@@ -704,8 +705,11 @@ void App::updateSync(double dt) {
     control_.takeSyncMessages(midi);
     sync_.update(dt, midi, engine_.beatClock());
     engine_.setTimecode(sync_.timecodeActive(), sync_.timecodeSeconds());
-    for (const Cue& cue : sync_.firedCues()) {
-        control_.fireTarget(cue.target, cue.value);
+    {
+        const WriteScope scope(control_, WriteSource::Timeline);
+        for (const Cue& cue : sync_.firedCues()) {
+            control_.fireTarget(cue.target, cue.value);
+        }
     }
     netSync_.noteCues(sync_.firedCues().size());
 }
@@ -761,6 +765,7 @@ void App::frame(double dt, bool drawUi) {
     netSync_.update(dt, steadyNowSeconds());
     updateSync(dt);
     updateTimeline(dt);
+    updateEvents(dt);
     updateAudio(dt);
     serviceLiveBrowse();
     engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert);
@@ -921,6 +926,7 @@ void App::frame(double dt, bool drawUi) {
     drawShaderEditor();
     drawRoutingWindow();
     drawFailoverWindow();
+    drawEventWindow();
     drawChainLibrary();
     drawSettingsWindow();
     drawUpdateCard();
@@ -1305,6 +1311,9 @@ void App::drawMenuBar() {
                 timelineDockRequest_ = 3;
             }
             ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem(tr("Event automation..."), nullptr, eventsOpen_)) {
+            eventsOpen_ = !eventsOpen_;
         }
         ImGui::Separator();
         const bool canDrive = settings_.timelineEnabled;

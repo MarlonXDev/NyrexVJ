@@ -4085,6 +4085,87 @@
           "criteria": "Proposed: the frame time in Live is not more than 1 percent above Off for the rules of a real show, a burst from real hardware never makes a late frame and never writes a stale value, a feedback loop stops within five seconds and the show carries on, a hand move always wins and is never overwritten by a rule, and a follower PC writes nothing of its own. The maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "pixel-mapping",
+      "title": "LED pixel mapping: an optional mapping of the output picture onto LED matrices, strips and point fixtures, sent as Art-Net over the existing socket, with the modes Off, Offline test and Live, wire and picture test patterns, a packet budget, a power limit, a blackout on leaving and the setting pixelMapMode",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/DMX.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0067-fixture-and-led-pixel-mapper-on-top-of-art-net.md"
+      ],
+      "sources": [
+        "src/core/pixel_map.hpp",
+        "src/core/pixel_map.cpp",
+        "src/core/pixel_map_json.cpp",
+        "src/control/pixel_out.hpp",
+        "src/control/pixel_out.cpp",
+        "src/control/pixel_system.hpp",
+        "src/control/pixel_system.cpp",
+        "src/render/pixel_sampler.hpp",
+        "src/render/pixel_sampler.cpp",
+        "src/app/ui_pixelmap.cpp",
+        "src/app/pixelmap_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/core/settings.cpp",
+        "scripts/test_pixel_mapping.py",
+        "tests/test_pixelmap.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-PIX-1",
+          "kind": "ctest",
+          "name": "nvj_pixelmap_tests",
+          "note": "the wire order for every start corner and axis, serpentine, rotation, flips, the rectangle and the angle, the patch with whole pixels and continuous, all eight colour orders, levels, the power limit, bilinear sampling, the test patterns, every limit, normalising of odd values, DMX conflicts, the JSON with damaged and extreme input and a fuzz run, the output off, offline and live over real UDP on loopback, the blackout, the sequence number, latency, a refused host, the setting pixelMapMode and the cost (`nvj_pixelmap_tests --bench` prints compile and compose time for 8,192 pixels in 52 universes and the cost of an update in the mode Off); no OpenGL"
+        },
+        {
+          "id": "A-PIX-2",
+          "kind": "cli",
+          "command": "NyrexVJ --pixelmap-selftest",
+          "note": "in the real engine with software OpenGL on a virtual screen: the sampler and its resizing (four colour quadrants stay in their corners at three plane sizes), the readback of the real output with the bottom row first, and a live run against a UDP receiver (Art-Net header, both universes, colours in the corners of a matrix, BGR order on a strip, unused channels zero, a blackout when leaving Live, nothing sent when off), with the timings of a 1080p capture and of 8,192 pixels written to the JSON of `--bench-out`"
+        },
+        {
+          "id": "A-PIX-3",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen: the pixel mapping window opens inside the main window, offline mapping draws as many dots as there are pixels, no packet and no socket in the offline test, the fixture editor fits in the window, and closing the window with the mode off leaves nothing running"
+        },
+        {
+          "id": "A-PIX-4",
+          "kind": "script",
+          "command": "python3 scripts/test_pixel_mapping.py build/NyrexVJ",
+          "note": "the real program with a web interface on a virtual screen and a UDP receiver: a layout in Live sends well formed ArtDmx packets to the patched universe with a sequence number that skips zero, the master level at zero sends black, a black picture is refreshed once a second and not resent every frame, leaving sends black frames last, a damaged pixelmap.json (kept as pixelmap.json.damaged), a newer version and a universe past the limit send nothing and the program carries on, and a crowded layout sends only the fixtures that fit inside the packet budget"
+        },
+        {
+          "id": "A-PIX-5",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the pixel mapping window and its messages has a translation in all seven tables, with the same printf specifiers"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-PIX-1",
+          "title": "Pixel mapping on a real LED panel or strip with a real Art-Net controller",
+          "needs": "An LED controller or Art-Net node with a matrix or strip of at least 60 pixels and its power supply, on the same network as a PC with a graphics card; optionally HNode or QLC+ as a second receiver",
+          "steps": [
+            "Open Output, Pixel mapping..., add a strip or matrix that matches the panel, set the address of the controller, the universe and the first channel, switch to Live with the power limit at 0.2 and a low master level, and use the wire patterns (the first pixels, the chase and the ramp) to check the wiring start, the direction, the colour order and the pixel count.",
+            "Switch the test pattern off, play a clip with bars and a moving edge, and check that the picture sits where the fixture is placed, that rotation, mirroring and the serpentine match the panel, and that gamma 2.2 looks right.",
+            "Raise the power limit and the master level step by step while watching the supply, and note the point where the supply or the panel complains; check that the power limit lowers the whole picture without changing colours.",
+            "Run for 30 minutes with a moving picture and note dropped or late frames at the panel, the packets per second and the delay shown in the window; then pull the network cable for ten seconds and plug it back in.",
+            "Switch the mode to Off while the panel shows a bright picture and check that the panel goes dark; close the program in Live and check the same."
+          ],
+          "measure": "The wiring order and colour order seen on the panel, the delay from picture to light (a phone camera at 240 frames per second against the preview), the packets per second and the delay shown in the window, the current of the supply at the power limit values, the frame time of NyrexVJ with and without the mapper",
+          "criteria": "Proposed: the wire patterns show the right order and count, the picture sits where it is placed, the panel goes dark when the mode is switched off or the program closes, and the frame time of NyrexVJ stays within 1 ms of the value without the mapper."
+        }
+      ]
     }
   ]
 }

@@ -353,6 +353,18 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.73.0: LED pixel mapping
+
+[ADR 0067](adr/0067-fixture-and-led-pixel-mapper-on-top-of-art-net.md). A mapper that reads the output picture at the points of LED fixtures and sends the colours as Art-Net. It is off at the start, and while it is off the program does what it did before. All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`), so they say nothing about a real graphics card.
+
+- **Mode Off.** 0.7 ns per update (2,000,000 calls of `nvj_pixelmap_tests --bench`). No socket, no capture, no picture memory.
+- **Processor, 8,192 pixels in 52 universes (four 64 x 32 panels).** Compile of the layout 1.06 to 1.97 ms (only when the layout changes). Compose per frame 0.36 to 0.53 ms in the unit test and 0.31 to 0.41 ms on average (0.37 to 0.63 ms worst) in the real program (three runs of each). At the 28 frames per second that the packet budget allows for 52 universes this is about 1 % of one core.
+- **Graphics card.** The output picture is halved to a plane of 256 x 144 (the width is 64 to 512) and read back through two pixel buffers, one frame late. A 1080p capture took 2.99 to 3.45 ms on average and 4.4 to 21.6 ms at the worst in three runs on the software renderer (the worst value is one outlier of the shared machine). The textures and buffers of the sampler take 672,768 bytes for the default plane. Nothing is captured for the wire test patterns.
+- **Network.** One ArtDmx packet of 530 bytes per changed universe, and every universe once a second. The rate is lowered so that packets per second stay at 1,500 or below: 52 universes run at 28 frames per second, and a layout of 50 universes (two strips of 4,096 pixels) sent 283 packets per second in the script test with the default scene, because only universes that changed are sent.
+- **Delay.** About one frame from the picture to the packet, plus the wait for the next send slot. The window shows the age of the picture at the moment of sending.
+- **The switch.** Mode Off, Offline test or Live in Output, Pixel mapping... (`pixelMapMode` in `settings.json`, written only when it is not off).
+- **Not measured.** A real LED controller or Art-Net node at the highest rate, the delay from picture to light on a real panel, a real graphics card, Windows, and a long run with a real panel (`M-PIX-1`).
+
 ## What is new in 0.72.0: event automation
 
 [ADR 0066](adr/0066-event-graph-visual-scripting-on-control-targets.md). A graph of rules that reacts to events and writes controls. It is off at the start, and while it is off the program does what it did before.

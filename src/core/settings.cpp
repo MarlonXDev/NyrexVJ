@@ -437,6 +437,7 @@ bool loadSettings(Settings& settings) {
     result.timelineLost = choice("timelineLost", {"hold", "continue"}, "hold");
     result.timelineOverride = choice("timelineOverride", {"segment", "released"}, "segment");
     result.eventMode = choice("eventMode", {"off", "dry", "live"}, "off");
+    result.pixelMapMode = choice("pixelMapMode", {"off", "offline", "live"}, "off");
     result.outputFrameLock = boolean("outputFrameLock", true);
     const auto senderChoice = [&doc](const char* key) {
         auto it = doc.find(key);
@@ -671,6 +672,9 @@ bool saveSettings(const Settings& settings) {
     doc["timelineOverride"] = settings.timelineOverride;
     if (settings.eventMode != "off") {
         doc["eventMode"] = settings.eventMode;
+    }
+    if (settings.pixelMapMode != "off") {
+        doc["pixelMapMode"] = settings.pixelMapMode;
     }
     doc["outputFrameLock"] = settings.outputFrameLock;
     if (settings.senderSpout != "master") {

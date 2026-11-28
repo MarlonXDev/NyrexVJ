@@ -65,6 +65,18 @@ The name must exist as a parameter of the avatar (letters, digits, `_`, `-` and 
 
 Off, All 255, Ramp (0 to 255 over the 512 channels of every universe) and Chase (one channel after the other in universe 1) replace the channels on Art-Net and in the strip, to check the cabling and the strip layout. They are not saved, and are off at every start.
 
+## LED pixel mapping
+
+A second, separate part sends the finished output picture to LED matrices, strips and single lights as Art-Net colours (Output, Pixel mapping...). It is off at the start and does not use the channel rows, the strip in the video or the VRChat parameters; see [ADR 0067](adr/0067-fixture-and-led-pixel-mapper-on-top-of-art-net.md) and the manual.
+
+- It uses the same socket class and the same ArtDmx packet as the channel rows, with its own socket, address (127.0.0.1 and port 6454 at the start), sequence numbers per universe and rate (1 to 44, lowered so that no more than 1,500 packets per second go out).
+- Universes are the flat Art-Net numbers 0 to 32767. The Net field of the Stage settings is not used by the mapper. Up to 64 universes, 16 fixtures and 8,192 pixels.
+- With the same address and port, a universe that the channel rows and the mapper both use gets two writers. The window lists this as a check.
+- Whole pixels per universe is the default: 170 RGB pixels or 128 RGBW pixels fill a universe, and the next pixel starts the next universe.
+- Leaving Live, closing the program or removing a universe from the layout sends two frames of zeros to the universes concerned.
+- Not tested: a real LED controller, a real Art-Net node, HNode, QLC+, the power draw of a real panel. Tested with a UDP receiver on the same computer (`nvj_pixelmap_tests`, `NyrexVJ --pixelmap-selftest`, `scripts/test_pixel_mapping.py`).
+- **The VRSL channel mapping above is still not verified.** The pixel mapper does not write the VRSL strip and says nothing about how a real VRSL world numbers universes and blocks.
+
 ## Tested and not tested
 
 - Tested automatically: the value mapping, the Art-Net packet bytes, the strip layout and the settings (`nvj_stage_tests`), real UDP delivery of Art-Net and OSC over loopback, and the rendered strip (block position, size and value) on Linux with software OpenGL.
@@ -72,4 +84,4 @@ Off, All 255, Ramp (0 to 255 over the 512 channels of every universe) and Chase 
 
 ## Not built
 
-sACN, Art-Net input and poll replies, more than 4 universes, BinaryStageFlight, RGB and vertical VRSL layouts, a gamma option, named stage setups per venue.
+sACN, Art-Net input and poll replies, more than 4 universes for the channel rows, BinaryStageFlight, RGB and vertical VRSL layouts, a gamma option, named stage setups per venue.

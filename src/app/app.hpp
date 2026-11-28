@@ -16,6 +16,8 @@
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
 #include "control/event_system.hpp"
+#include "control/pixel_system.hpp"
+#include "render/pixel_sampler.hpp"
 #include "control/osc_out.hpp"
 #include "control/stage_out.hpp"
 #include "control/sync_system.hpp"
@@ -222,6 +224,9 @@ private:
     void drawEventWindow();
     void drawEventNode(size_t index, bool& changed);
     void drawEventTargetPick();
+    void drawPixelMapWindow();
+    void drawPixelFixture(PixelFixture& fixture, bool& changed);
+    void drawPixelPreview(const PixelMapConfig& config);
     void applySenderSources();
     bool senderRunning(int kind) const;
     void drawDiagnosticsBadge();
@@ -278,6 +283,7 @@ private:
     void updateSync(double dt);
     void updateTimeline(double dt);
     void updateEvents(double dt);
+    void updatePixelMap(double dt);
     void drawTimeline();
     void drawManual();
     void drawCommunityPackages();
@@ -430,6 +436,13 @@ private:
     int eventPickNode_ = 0;
     bool eventPickRequest_ = false;
     char eventFilter_[64] = {};
+    PixelSystem pixels_;
+    PixelSampler pixelSampler_;
+    PixelMapConfig pixelEdit_;
+    bool pixelsOpen_ = false;
+    int pixelSelected_ = 0;
+    int pixelRingCount_ = 48;
+    int pixelTestChoice_ = 0;
     TimelineView timelineView_;
     bool timelineOpen_ = false;
     bool timelineFocus_ = false;

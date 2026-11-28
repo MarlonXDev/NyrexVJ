@@ -77,7 +77,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Datei | Neue leere Komposition, Als Preset speichern, Resolume-Komposition importieren (ResoPort)..., Datenordner öffnen, Beenden |
 | Bearbeiten | Rückgängig und Wiederherstellen |
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
-| Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Per Spout an OBS senden, Über NDI senden, Video-Routing |
+| Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping... |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
 | Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Ereignis-Automatik..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
@@ -1476,6 +1476,30 @@ Die Testmuster überschreiben die Kanäle mit einem Signal auf Art-Net und im St
 
 > Warnung: Die Reihenfolge der Kanäle und Blöcke im Streifen folgt der öffentlichen VRSL-Beschreibung, wurde aber nicht an einer echten VRSL-Welt geprüft. Mit echten Art-Net-Knoten oder in VRChat wurde noch nichts ausprobiert. Teste alles vor einem Event.
 
+## LED-Pixel-Mapping {#pixelmap}
+
+Das Pixel-Mapping schickt das fertige Ausgabebild über Art-Net an LED-Matrizen, LED-Streifen und einzelne Lichter. Jedes Fixture liest seinen eigenen Teil des Bildes an den Stellen, an denen seine Pixel sitzen, und die Farben gehen als DMX-Kanäle an einen LED-Controller oder einen Art-Net-Node. Es ist aus, bis du es einschaltest. Es ändert weder die DMX-Kanäle noch den Streifen im Video, die du unter Einstellungen, Bühne einrichtest, und es schreibt keinen Streifen für VRSL.
+
+Du öffnest es mit Ausgabe, Pixel-Mapping.... Das Fenster hat den Modus, eine Vorschau, den Status, die Ausgabe-Einstellungen, die Testbilder, die Gruppen, die Fixtures und eine Liste von Prüfungen.
+
+**Modus.** Aus tut nichts und sendet nichts. Offline-Test rechnet alles aus und zeigt es in der Vorschau und in den Zählern, sendet aber nichts und öffnet keine Netzwerkverbindung, so kannst du ein Layout ohne Controller bauen. Live sendet Art-Net an die Adresse, die du einstellst. Wenn du Live verlässt oder das Programm schließt, gehen zuerst zwei schwarze Bilder raus, damit die Lichter nicht auf ihrer letzten Farbe stehen bleiben.
+
+**Fixtures.** Matrix hinzufügen, Streifen hinzufügen oder Ring hinzufügen. Eine Matrix und ein Streifen haben eine Größe und einen Platz im Bild (Position, Größe und einen Winkel). Stelle ein, wo das Kabel beginnt (eine Ecke), in welche Richtung es läuft (entlang der Zeilen oder der Spalten), Serpentine, wenn jede zweite Zeile zurückläuft, eine Drehung in 90-Grad-Schritten sowie Links und rechts spiegeln oder Oben und unten spiegeln. Ein Ring hat seine Pixel auf einem Kreis. Duplizieren und Entfernen stehen neben der Liste. Möglich sind 16 Fixtures, je 4.096 Pixel und 8.192 Pixel insgesamt.
+
+**Patch.** Jedes Fixture hat ein Art-Net-Universum, einen Ersten Kanal und eine Farbreihenfolge (RGB, RBG, GRB, GBR, BRG, BGR, RGBW oder GRBW). Am Ende eines Universums beginnt Nur ganze Pixel ein Pixel im nächsten Universum, wenn es nicht mehr passt (170 RGB-Pixel pro Universum), und Über die Grenze hinweg weiterlaufen füllt alle 512 Kanäle. Die Universen gehen von 0 bis 32767, höchstens 64 können genutzt werden. Die Zahl ist das Art-Net-Universum, auf das der Empfänger eingestellt ist; das Feld Net der Bühnen-Einstellungen wird nicht benutzt.
+
+**Pegel.** Der Master-Pegel, Höchster Pegel (kein Farbkanal geht darüber), Gamma (1.0 lässt das Bild, wie es ist, 2.2 ist bei LEDs üblich), Weiß aus der Farbe herausnehmen für RGBW-Pixel, eine Fixture-Helligkeit und acht Gruppen, die eine Menge von Fixtures zusammen absenken. Das Leistungslimit senkt alle Pixel gemeinsam ab, wenn die Summe aller Kanäle diesen Anteil von vollem Weiß überschreiten würde. Es ist ein Limit im Programm und weiß nicht, was dein Panel und dein Netzteil tragen können.
+
+**Geschwindigkeit.** Bilder pro Sekunde wird von selbst gesenkt, wenn die Universen mehr als 1.500 Pakete pro Sekunde senden würden. Bilddetail (Breite) ist die Breite des kleinen Bildes, das die Fixtures lesen, von 64 bis 512 Pixel. Das Bild ist beim Senden etwa ein Bild alt, und der Status zeigt die Verzögerung vom Bild zum Paket. Ein Universum wird gesendet, wenn sich darin etwas geändert hat, und einmal pro Sekunde zur Auffrischung.
+
+**Testbilder.** Die Kabel-Muster (alles weiß, alles rot, alles grün, alles blau, Lauflicht entlang des Kabels, Verlauf entlang des Kabels und Erste Pixel) ignorieren das Bild und prüfen die Verkabelung, die Farbreihenfolge und die Zahl der Pixel. Farbbalken, Eckmarkierungen und Wandernder Balken ersetzen das Bild, um zu prüfen, wo die Fixtures sitzen. Sie werden nicht gespeichert und sind bei jedem Start aus.
+
+**Prüfungen.** Die Liste zeigt, was nicht passt: zu viele Pixel oder Universen, ein Patch, der über Universum 32767 hinausläuft, Kanäle, die sich zwei Fixtures teilen, und DMX-Kanäle aus Einstellungen, Bühne, die an dieselbe Adresse auf einem Universum senden, das auch das Mapping nutzt. Ein Fixture mit einem Fehler wird ausgelassen, die anderen werden weiter gesendet.
+
+**Speichern.** Das Layout wird in `pixelmap.json` im Datenordner gespeichert, wenn du es änderst, und der Modus in den Einstellungen, wenn er nicht Aus ist. Eine Datei, die nicht gelesen werden kann, bleibt als `pixelmap.json.damaged` erhalten, und das Programm startet ohne Layout. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0067 des Projekts.
+
+> Warnung: Das Pixel-Mapping wurde gegen ein Programm auf demselben Rechner getestet, das auf Art-Net lauscht, und mit Software-Grafik. Mit einem echten LED-Controller, einem Art-Net-Node, HNode oder einer echten Grafikkarte wurde es nicht probiert. Fang mit wenigen Pixeln und einem Leistungslimit deutlich unter 1 an und prüfe die Verkabelung mit den Kabel-Mustern, bevor du ein Bild sendest.
+
 # Plugins {#plugins}
 
 ## Was ein Plugin ist {#plugin-what}
@@ -1870,6 +1894,7 @@ NyrexVJ lässt sich mit Optionen starten. Die meisten sind für Tests und Screen
 | `--failover-selftest` | Hot-Standby in der echten Engine mit einem simulierten Primär-PC prüfen (Bereitschaft, ein gehaltener schwarzer Ausgang, die automatische Übernahme, ein Zurücktreten, ein sauberes Schließen, eine Übernahme von Hand und ein Clip, der sich nicht decodieren lässt) und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis; er benutzt einen temporären Datenordner |
 | `--failover-report DATEI` | Etwa zweimal pro Sekunde und beim Beenden einen JSON-Bericht über Hot-Standby schreiben: Zustand, Bereitschaftsprüfungen, gemessene Zeiten und Ereignisse |
 | `--failover-takeover-at N` | N Sekunden nach dem Start eine Übernahme von Hand anfordern und 0,7 Sekunden später bestätigen, für Tests |
+| `--pixelmap-selftest` | Das Pixel-Mapping in der echten Engine prüfen (den Sampler und seine Größenänderung, das Zurücklesen der echten Ausgabe und einen Live-Lauf gegen einen UDP-Empfänger: Art-Net-Kopf, Universen, Farben in den Ecken einer Matrix, Farbreihenfolge, Schwarz beim Verlassen von Live, nichts gesendet bei Aus) und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis und die Zeiten; es nutzt einen temporären Datenordner |
 
 ## Tests und Messungen {#cli-tests}
 

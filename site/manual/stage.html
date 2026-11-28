@@ -96,7 +96,7 @@
 <li><a href="timeline.html">The show timeline</a>
 </li>
 <li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
-<ul><li><a href="#stage-what">What it does</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#stage-test">Test patterns</a></li></ul>
+<ul><li><a href="#stage-what">What it does</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#pixelmap">LED pixel mapping</a></li></ul>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -190,7 +190,7 @@
 <li><a href="timeline.html">The show timeline</a>
 </li>
 <li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
-<ul><li><a href="#stage-what">What it does</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#stage-test">Test patterns</a></li></ul>
+<ul><li><a href="#stage-what">What it does</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#pixelmap">LED pixel mapping</a></li></ul>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
 <h1>Stage: DMX, VRSL and VRChat</h1>
-<p class="meta">Chapter 28 of 38 &middot; 2 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stage-what">What it does</a><a href="#channels">Channels</a><a href="#artnet">Art-Net</a><a href="#strip">The strip in the video</a><a href="#vrchat">VRChat parameters</a><a href="#stage-test">Test patterns</a></nav>
+<p class="meta">Chapter 28 of 38 &middot; 6 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stage-what">What it does</a><a href="#channels">Channels</a><a href="#artnet">Art-Net</a><a href="#strip">The strip in the video</a><a href="#vrchat">VRChat parameters</a><a href="#stage-test">Test patterns</a><a href="#pixelmap">LED pixel mapping</a></nav>
 <h2 id="stage-what"><a class="anchor" href="#stage-what" aria-label="Link">#</a>What it does</h2>
 <p>Settings, Stage turns any control into lighting data. Three parts work independently of each other. Art-Net sends DMX channels over the network, for example to HNode, QLC+ or a lighting console. The DMX strip draws the same channels as a row of grey blocks into the output video, the way VRSL reads DMX inside a video stream. VRChat parameters send values to your avatar over OSC.</p>
 <figure class="shot"><a href="../assets/manual/en/settings-stage.webp"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="The Stage page of the settings"></a><figcaption>The Stage page of the settings</figcaption></figure>
@@ -233,6 +233,18 @@
 <h2 id="stage-test"><a class="anchor" href="#stage-test" aria-label="Link">#</a>Test patterns</h2>
 <p>The test patterns override the channels with a signal on Art-Net and on the strip until you choose Off. Use them to check the cabling and the world before you build a show.</p>
 <aside class="note warning"><strong class="note-label">Warning</strong><p>The order of channels and blocks in the strip follows the public VRSL description but was not checked against a real VRSL world. Nothing was tried with real Art-Net nodes or in VRChat yet. Test everything before an event.</p></aside>
+<h2 id="pixelmap"><a class="anchor" href="#pixelmap" aria-label="Link">#</a>LED pixel mapping</h2>
+<p>Pixel mapping sends the finished output picture to LED matrices, LED strips and single lights over Art-Net. Every fixture reads its own part of the picture at the points where its pixels sit, and the colours go out as DMX channels to an LED controller or an Art-Net node. It is off until you switch it on. It does not change the DMX channels or the strip in the video that you set up under Settings, Stage, and it does not write a strip for VRSL.</p>
+<p>Open it with Output, Pixel mapping.... The window has the mode, a preview, the status, the output settings, the test patterns, the groups, the fixtures and a list of checks.</p>
+<p><strong>Mode.</strong> Off does nothing and sends nothing. Offline test works everything out and shows it in the preview and the counters, but sends nothing and opens no network connection, so you can build a layout without a controller. Live sends Art-Net to the address you set. When you leave Live or close the program, two black frames go out first, so the lights do not stay on their last colour.</p>
+<p><strong>Fixtures.</strong> Add a matrix, Add a strip or Add a ring. A matrix and a strip have a size and a place in the picture (position, size and an angle). Set where the cable starts (a corner), which way it runs (along rows or along columns), Serpentine if every second line runs back, a turn in steps of 90 degrees, and Mirror left and right or top and bottom. A ring has its pixels on a circle. Duplicate and Remove sit next to the list. There can be 16 fixtures, 4,096 pixels in each and 8,192 pixels in all.</p>
+<p><strong>Patch.</strong> Every fixture has an Art-Net universe, a First channel and a Colour order (RGB, RBG, GRB, GBR, BRG, BGR, RGBW or GRBW). At the end of a universe, Whole pixels only starts a pixel in the next universe when it would not fit (170 RGB pixels per universe), and Run on across the border fills all 512 channels. Universes go from 0 to 32767, and at most 64 can be used. The number is the Art-Net universe the receiver is set to; it does not use the Net field of the Stage settings.</p>
+<p><strong>Levels.</strong> The master level, Highest level (no colour channel goes above it), Gamma (1.0 leaves the picture as it is, 2.2 is common for LEDs), Take white out of the colour for RGBW pixels, a Fixture brightness and eight Groups that lower a set of fixtures together. The Power limit lowers all pixels together when the sum of all channels would pass that share of full white. It is a limit in the program and does not know what your panel and power supply can carry.</p>
+<p><strong>Speed.</strong> Frames per second is lowered on its own when the universes would send more than 1,500 packets per second. Picture detail (width) is the width of the small picture that the fixtures read, from 64 to 512 pixels. The picture is about one frame old when it is sent, and the status shows the delay from the picture to the packet. A universe is sent when something in it has changed, and once every second as a refresh.</p>
+<p><strong>Test patterns.</strong> The wire patterns (all white, all red, all green, all blue, Chase along the wire, Ramp along the wire and First pixels) ignore the picture and check the cabling, the colour order and the number of pixels. Colour bars, Corner marks and Moving bar replace the picture to check where the fixtures sit. They are not saved and are off at every start.</p>
+<p><strong>Checks.</strong> The list shows what does not fit: too many pixels or universes, a patch that runs past universe 32767, channels that two fixtures share, and DMX channels from Settings, Stage that send to the same address on a universe that the mapper also uses. A fixture with an error is left out and the others are still sent.</p>
+<p><strong>Saving.</strong> The layout is saved in <code>pixelmap.json</code> in the data folder when you change it, and the mode is saved in the settings when it is not Off. A file that cannot be read is kept as <code>pixelmap.json.damaged</code> and the program starts without a layout. Details, the limits, the measurements and what was not tested are in docs/adr/0067 of the project.</p>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>Pixel mapping was tested against a program on the same computer that listens for Art-Net, and with software graphics. It was not tried with a real LED controller, an Art-Net node, HNode or a real graphics card. Start with a few pixels and a power limit well below 1, and check the cabling with the wire test patterns before you send a picture.</p></aside>
 <nav class="pager" aria-label="Pager"><a class="prev" href="timeline.html"><small>Previous</small><span>The show timeline</span></a><a class="next" href="plugins.html"><small>Next</small><span>Plugins</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>

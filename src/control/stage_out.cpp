@@ -5,32 +5,6 @@
 
 namespace nvj {
 
-namespace {
-
-bool validHost(const std::string& host) {
-    if (host == "localhost") {
-        return true;
-    }
-    int parts = 0;
-    int value = -1;
-    for (const char c : host) {
-        if (c >= '0' && c <= '9') {
-            value = (value < 0 ? 0 : value) * 10 + (c - '0');
-            if (value > 255) {
-                return false;
-            }
-        } else if (c == '.' && value >= 0) {
-            ++parts;
-            value = -1;
-        } else {
-            return false;
-        }
-    }
-    return parts == 3 && value >= 0;
-}
-
-}
-
 void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn) {
     DmxConfig dmx = dmxIn;
     VrchatConfig vrchat = vrchatIn;
@@ -52,7 +26,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     } else if (artnetTargetChanged) {
         artnetSocket_.close();
         artnetError_.clear();
-        if (!validHost(dmx_.artnetHost)) {
+        if (!validStageHost(dmx_.artnetHost)) {
             artnetError_ = "The Art-Net address must be an IPv4 address or localhost";
         } else {
             std::string error;
@@ -69,7 +43,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     } else if (vrchatTargetChanged) {
         vrchatSocket_.close();
         vrchatError_.clear();
-        if (!validHost(vrchat_.host)) {
+        if (!validStageHost(vrchat_.host)) {
             vrchatError_ = "The VRChat address must be an IPv4 address or localhost";
         } else {
             std::string error;

@@ -21,6 +21,28 @@ void normalizeBinding(SourceBinding& binding) {
 
 }
 
+bool validStageHost(const std::string& host) {
+    if (host == "localhost") {
+        return true;
+    }
+    int parts = 0;
+    int value = -1;
+    for (const char c : host) {
+        if (c >= '0' && c <= '9') {
+            value = (value < 0 ? 0 : value) * 10 + (c - '0');
+            if (value > 255) {
+                return false;
+            }
+        } else if (c == '.' && value >= 0) {
+            ++parts;
+            value = -1;
+        } else {
+            return false;
+        }
+    }
+    return parts == 3 && value >= 0;
+}
+
 bool validVrchatName(const std::string& name) {
     if (name.empty() || name.size() > 64) {
         return false;

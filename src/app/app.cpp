@@ -98,6 +98,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     sync_.loadCues();
     timeline_.load();
     events_.load();
+    pixels_.load();
     control_.refreshMidiDevices();
     loadUserLanguages(userLanguageDirectory());
     setLanguage(languageFromCode(options.language.empty() ? settings_.language : options.language));
@@ -428,6 +429,8 @@ void App::shutdown() {
     ndi_.stop();
     oscOut_.stop();
     stage_.stop();
+    pixels_.stop();
+    pixelSampler_.release();
     audio_.select("");
     outputs_.closeAll();
     shutdownCreator();
@@ -856,6 +859,7 @@ void App::frame(double dt, bool drawUi) {
     serviceRecording();
     outputs_.setFrameLock(settings_.outputFrameLock);
     outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
+    updatePixelMap(dt);
 
     if (rescanModels_) {
         rescanModels_ = false;
@@ -927,6 +931,7 @@ void App::frame(double dt, bool drawUi) {
     drawRoutingWindow();
     drawFailoverWindow();
     drawEventWindow();
+    drawPixelMapWindow();
     drawChainLibrary();
     drawSettingsWindow();
     drawUpdateCard();
@@ -1233,6 +1238,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Hot standby..."), nullptr, failoverOpen_)) {
             failoverOpen_ = !failoverOpen_;
+        }
+        if (ImGui::MenuItem(tr("Pixel mapping..."), nullptr, pixelsOpen_)) {
+            pixelsOpen_ = !pixelsOpen_;
         }
         ImGui::Separator();
         if (recorder_.active()) {

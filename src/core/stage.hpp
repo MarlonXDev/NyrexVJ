@@ -77,6 +77,7 @@ struct VrchatConfig {
 using DmxUniverses = std::array<std::array<std::uint8_t, kDmxChannels>, kDmxUniverses>;
 using SourceFunction = std::function<float(int)>;
 
+bool validStageHost(const std::string& host);
 bool validVrchatName(const std::string& name);
 float evaluateBinding(const SourceBinding& binding, const SourceFunction& source);
 void normalizeDmx(DmxConfig& config);

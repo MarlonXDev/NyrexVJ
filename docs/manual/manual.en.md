@@ -77,7 +77,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | File | New empty composition, Save as preset, Import Resolume composition (ResoPort)..., Open data folder, Quit |
 | Edit | Undo and Redo |
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
-| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing |
+| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
 | Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
@@ -1476,6 +1476,30 @@ The test patterns override the channels with a signal on Art-Net and on the stri
 
 > Warning: The order of channels and blocks in the strip follows the public VRSL description but was not checked against a real VRSL world. Nothing was tried with real Art-Net nodes or in VRChat yet. Test everything before an event.
 
+## LED pixel mapping {#pixelmap}
+
+Pixel mapping sends the finished output picture to LED matrices, LED strips and single lights over Art-Net. Every fixture reads its own part of the picture at the points where its pixels sit, and the colours go out as DMX channels to an LED controller or an Art-Net node. It is off until you switch it on. It does not change the DMX channels or the strip in the video that you set up under Settings, Stage, and it does not write a strip for VRSL.
+
+Open it with Output, Pixel mapping.... The window has the mode, a preview, the status, the output settings, the test patterns, the groups, the fixtures and a list of checks.
+
+**Mode.** Off does nothing and sends nothing. Offline test works everything out and shows it in the preview and the counters, but sends nothing and opens no network connection, so you can build a layout without a controller. Live sends Art-Net to the address you set. When you leave Live or close the program, two black frames go out first, so the lights do not stay on their last colour.
+
+**Fixtures.** Add a matrix, Add a strip or Add a ring. A matrix and a strip have a size and a place in the picture (position, size and an angle). Set where the cable starts (a corner), which way it runs (along rows or along columns), Serpentine if every second line runs back, a turn in steps of 90 degrees, and Mirror left and right or top and bottom. A ring has its pixels on a circle. Duplicate and Remove sit next to the list. There can be 16 fixtures, 4,096 pixels in each and 8,192 pixels in all.
+
+**Patch.** Every fixture has an Art-Net universe, a First channel and a Colour order (RGB, RBG, GRB, GBR, BRG, BGR, RGBW or GRBW). At the end of a universe, Whole pixels only starts a pixel in the next universe when it would not fit (170 RGB pixels per universe), and Run on across the border fills all 512 channels. Universes go from 0 to 32767, and at most 64 can be used. The number is the Art-Net universe the receiver is set to; it does not use the Net field of the Stage settings.
+
+**Levels.** The master level, Highest level (no colour channel goes above it), Gamma (1.0 leaves the picture as it is, 2.2 is common for LEDs), Take white out of the colour for RGBW pixels, a Fixture brightness and eight Groups that lower a set of fixtures together. The Power limit lowers all pixels together when the sum of all channels would pass that share of full white. It is a limit in the program and does not know what your panel and power supply can carry.
+
+**Speed.** Frames per second is lowered on its own when the universes would send more than 1,500 packets per second. Picture detail (width) is the width of the small picture that the fixtures read, from 64 to 512 pixels. The picture is about one frame old when it is sent, and the status shows the delay from the picture to the packet. A universe is sent when something in it has changed, and once every second as a refresh.
+
+**Test patterns.** The wire patterns (all white, all red, all green, all blue, Chase along the wire, Ramp along the wire and First pixels) ignore the picture and check the cabling, the colour order and the number of pixels. Colour bars, Corner marks and Moving bar replace the picture to check where the fixtures sit. They are not saved and are off at every start.
+
+**Checks.** The list shows what does not fit: too many pixels or universes, a patch that runs past universe 32767, channels that two fixtures share, and DMX channels from Settings, Stage that send to the same address on a universe that the mapper also uses. A fixture with an error is left out and the others are still sent.
+
+**Saving.** The layout is saved in `pixelmap.json` in the data folder when you change it, and the mode is saved in the settings when it is not Off. A file that cannot be read is kept as `pixelmap.json.damaged` and the program starts without a layout. Details, the limits, the measurements and what was not tested are in docs/adr/0067 of the project.
+
+> Warning: Pixel mapping was tested against a program on the same computer that listens for Art-Net, and with software graphics. It was not tried with a real LED controller, an Art-Net node, HNode or a real graphics card. Start with a few pixels and a power limit well below 1, and check the cabling with the wire test patterns before you send a picture.
+
 # Plugins {#plugins}
 
 ## What a plugin is {#plugin-what}
@@ -1870,6 +1894,7 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--failover-selftest` | Check hot standby in the real engine with a simulated primary (readiness, a held and black output, the automatic takeover, a step down, a clean close, a takeover by hand and a clip that cannot be decoded) and exit with 0 or 1, with `--bench-out FILE.json` for the result; it uses a temporary data folder |
 | `--failover-report FILE` | Write a JSON report of hot standby about twice a second and when the program ends: state, readiness checks, measured times and events |
 | `--failover-takeover-at N` | Ask for a takeover by hand N seconds after the start and confirm it 0.7 seconds later, for tests |
+| `--pixelmap-selftest` | Check the pixel mapper in the real engine (the sampler and its resizing, the readback of the real output, and a live run against a UDP receiver: Art-Net header, universes, colours in the corners of a matrix, colour order, a blackout when leaving Live, nothing sent when off) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the timings; it uses a temporary data folder |
 
 ## Tests and measurements {#cli-tests}
 

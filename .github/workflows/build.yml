@@ -216,6 +216,8 @@ jobs:
           test -s "$RUNNER_TEMP/flow.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-person" build/NyrexVJ --fresh --no-update-check --no-welcome --person-selftest --bench-out "$RUNNER_TEMP/person.json"
           test -s "$RUNNER_TEMP/person.json"
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-pixelmap" build/NyrexVJ --fresh --no-update-check --no-welcome --pixelmap-selftest --bench-out "$RUNNER_TEMP/pixelmap.json"
+          test -s "$RUNNER_TEMP/pixelmap.json"
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_REQUIRE_VIDEO=1 python3 -B scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg "$FFMPEG_SDK/bin/ffmpeg" --out "$RUNNER_TEMP/stream.json"
             test -s "$RUNNER_TEMP/stream.json"
@@ -255,6 +257,8 @@ jobs:
           python3 scripts/test_shared_world.py build/NyrexVJ build/nvj_world_tests
           python3 scripts/test_event_automation.py build/NyrexVJ --output "$RUNNER_TEMP/event-automation.json"
           test -s "$RUNNER_TEMP/event-automation.json"
+          python3 scripts/test_pixel_mapping.py build/NyrexVJ --output "$RUNNER_TEMP/pixel-mapping.json"
+          test -s "$RUNNER_TEMP/pixel-mapping.json"
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-video" build/NyrexVJ --fresh --no-update-check --no-welcome --video-selftest tests/data
           fi

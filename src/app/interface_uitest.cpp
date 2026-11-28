@@ -534,6 +534,35 @@ void App::buildInterfaceTest() {
         record("closing the event automation window and switching it off leaves nothing running", events_.runner().state() == EventState::Off && events_.graph().nodes.empty(), "");
     });
 
+    add([this]() {
+        PixelMapConfig config;
+        config.fixtures.push_back(makePixelMatrix(16, 9));
+        PixelFixture strip = makePixelStrip(60);
+        strip.universe = pixelNextUniverse(config);
+        config.fixtures.push_back(strip);
+        pixels_.setConfig(config);
+        settings_.pixelMapMode = "offline";
+        pixelsOpen_ = true;
+        pixelSelected_ = 0;
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the pixel mapping window opens inside the main window", shown, window ? describe(window) : "missing");
+        const PixelOutput& output = pixels_.output();
+        record("an offline mapping works the colours out for every pixel", !output.dots().empty() && output.dots().size() == output.plan().pixels.size() && output.plan().pixels.size() == 204, std::to_string(output.dots().size()) + " of " + std::to_string(output.plan().pixels.size()));
+        record("an offline mapping sends nothing and opens no socket", output.stats().packets == 0 && !output.socketOpen() && output.stats().offlinePackets > 0, std::to_string(output.stats().packets));
+        record("the fixture editor fits in the window without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 20.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+    });
+    shot("pixel-mapping");
+    add([this]() {
+        pixelsOpen_ = false;
+        settings_.pixelMapMode = "off";
+        pixels_.setConfig(PixelMapConfig{});
+    }, 6, nullptr, [this, record]() {
+        const PixelOutput& output = pixels_.output();
+        record("closing the pixel mapping window and switching it off leaves nothing running", output.mode() == PixelMode::Off && output.dots().empty() && !output.socketOpen() && !output.wantsSource(), "");
+    });
+
     add([]() {
         ImGui::SetWindowFocus("###stripMaster");
     }, 4);

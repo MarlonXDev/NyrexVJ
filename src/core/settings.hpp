@@ -151,6 +151,7 @@ struct Settings {
     std::string timelineLost = "hold";
     std::string timelineOverride = "segment";
     std::string eventMode = "off";
+    std::string pixelMapMode = "off";
     bool outputFrameLock = true;
     std::string senderSpout = "master";
     std::string senderNdi = "master";

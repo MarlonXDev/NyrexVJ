@@ -1,0 +1,605 @@
+#include "app/app.hpp"
+
+#include "app/ui_common.hpp"
+#include "render/recorder.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace nvj {
+
+namespace {
+
+const ImVec4 kGood(0.45f, 0.85f, 0.45f, 1.0f);
+const ImVec4 kBad(1.0f, 0.4f, 0.35f, 1.0f);
+const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
+
+constexpr float kLabelColumn = 270.0f;
+
+std::string fixed(double value, int digits) {
+    char buffer[48];
+    std::snprintf(buffer, sizeof(buffer), "%.*f", digits, value);
+    return buffer;
+}
+
+void rowLabel(const char* label) {
+    ImGui::TextDisabled("%s", label);
+    ImGui::SameLine(ui::px(kLabelColumn));
+}
+
+void valueRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {
+    rowLabel(label);
+    if (color != nullptr) {
+        ImGui::PushStyleColor(ImGuiCol_Text, *color);
+    }
+    ImGui::TextUnformatted(value.c_str());
+    if (color != nullptr) {
+        ImGui::PopStyleColor();
+    }
+}
+
+void warnText(const std::string& text) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
+    ImGui::TextWrapped("%s", text.c_str());
+    ImGui::PopStyleColor();
+}
+
+bool comboChoice(const char* label, int& value, const std::vector<const char*>& names) {
+    bool changed = false;
+    const int safe = std::clamp(value, 0, static_cast<int>(names.size()) - 1);
+    if (ui::beginCombo(label, names[static_cast<size_t>(safe)])) {
+        for (int i = 0; i < static_cast<int>(names.size()); ++i) {
+            if (ImGui::Selectable(names[static_cast<size_t>(i)], i == safe)) {
+                value = i;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+const char* modeLabel(PixelMode mode) {
+    switch (mode) {
+    case PixelMode::Offline:
+        return tr("Offline test");
+    case PixelMode::Live:
+        return tr("Live");
+    case PixelMode::Off:
+        break;
+    }
+    return tr("Off");
+}
+
+const char* testLabel(PixelTest test) {
+    switch (test) {
+    case PixelTest::White:
+        return tr("All white");
+    case PixelTest::Red:
+        return tr("All red");
+    case PixelTest::Green:
+        return tr("All green");
+    case PixelTest::Blue:
+        return tr("All blue");
+    case PixelTest::WireChase:
+        return tr("Chase along the wire");
+    case PixelTest::WireRamp:
+        return tr("Ramp along the wire");
+    case PixelTest::FirstPixels:
+        return tr("First pixels");
+    case PixelTest::Bars:
+        return tr("Colour bars");
+    case PixelTest::Corners:
+        return tr("Corner marks");
+    case PixelTest::MovingBar:
+        return tr("Moving bar");
+    case PixelTest::Off:
+        break;
+    }
+    return tr("Off");
+}
+
+const char* kindLabel(FixtureKind kind) {
+    switch (kind) {
+    case FixtureKind::Strip:
+        return tr("Strip");
+    case FixtureKind::Points:
+        return tr("Ring or points");
+    case FixtureKind::Matrix:
+        break;
+    }
+    return tr("Matrix");
+}
+
+std::string fixtureTitle(const PixelFixture& fixture, size_t index) {
+    const std::string name = fixture.name.empty() ? std::string(tr("Fixture")) + " " + std::to_string(index + 1) : fixture.name;
+    return name + "  -  " + kindLabel(fixture.kind);
+}
+
+}
+
+void App::updatePixelMap(double dt) {
+    const PixelMode mode = pixelModeFromName(settings_.pixelMapMode);
+    pixels_.configure(mode);
+    PixelOutput& output = pixels_.output();
+    const double now = steadyNowSeconds();
+    if (mode == PixelMode::Off) {
+        pixelSampler_.release();
+        output.clearSource();
+        pixels_.update(dt, now);
+        return;
+    }
+    if (engine_.height() > 0) {
+        output.setAspect(static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()));
+    }
+    if (output.wantsSource()) {
+        if (pixelSampler_.capture(engine_.outputTexture(), engine_.width(), engine_.height(), output.config().sampleWidth, now)) {
+            PixelSource source;
+            source.width = pixelSampler_.planeWidth();
+            source.height = pixelSampler_.planeHeight();
+            source.rgba = pixelSampler_.plane();
+            source.bottomUp = true;
+            output.setSource(source, pixelSampler_.capturedAt());
+        }
+    } else {
+        pixelSampler_.release();
+        output.clearSource();
+    }
+    pixels_.update(dt, now);
+}
+
+void App::drawPixelPreview(const PixelMapConfig& config) {
+    (void)config;
+    const PixelOutput& output = pixels_.output();
+    const PixelPlan& plan = output.plan();
+    const float aspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+    float height = std::min(ui::px(300.0f), std::max(ImGui::GetContentRegionAvail().x, 120.0f) / aspect);
+    float width = height * aspect;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##pixelPreview", ImVec2(width, height));
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 end(origin.x + width, origin.y + height);
+    draw->AddRectFilled(origin, end, IM_COL32(12, 12, 14, 255));
+    draw->PushClipRect(origin, end, true);
+    const std::vector<PixelDot>& dots = output.dots();
+    const bool live = !dots.empty() && dots.size() == plan.pixels.size();
+    const float radius = std::clamp(0.35f * std::sqrt(width * height / static_cast<float>(std::max<size_t>(plan.pixels.size(), 1))), 1.0f, ui::px(5.0f));
+    for (size_t i = 0; i < plan.pixels.size(); ++i) {
+        const float x = origin.x + plan.pixels[i].u * width;
+        const float y = origin.y + plan.pixels[i].v * height;
+        ImU32 color = IM_COL32(40, 40, 46, 255);
+        if (live) {
+            const PixelDot& dot = dots[i];
+            color = (dot.r | dot.g | dot.b) == 0 ? IM_COL32(26, 26, 30, 255) : IM_COL32(dot.r, dot.g, dot.b, 255);
+        }
+        draw->AddRectFilled(ImVec2(x - radius, y - radius), ImVec2(x + radius, y + radius), color);
+    }
+    for (const PixelFixturePlan& entry : plan.fixtures) {
+        if (entry.fixture != pixelSelected_ || entry.count <= 0) {
+            continue;
+        }
+        float left = 1e9f;
+        float right = -1e9f;
+        float top = 1e9f;
+        float bottom = -1e9f;
+        for (int i = 0; i < entry.count; ++i) {
+            const PixelCompiled& pixel = plan.pixels[static_cast<size_t>(entry.first + i)];
+            left = std::min(left, pixel.u);
+            right = std::max(right, pixel.u);
+            top = std::min(top, pixel.v);
+            bottom = std::max(bottom, pixel.v);
+        }
+        draw->AddRect(ImVec2(origin.x + left * width - radius - 1.0f, origin.y + top * height - radius - 1.0f), ImVec2(origin.x + right * width + radius + 1.0f, origin.y + bottom * height + radius + 1.0f), ImGui::GetColorU32(ui::kAccent), 0.0f, 0, 1.5f);
+    }
+    draw->PopClipRect();
+    draw->AddRect(origin, end, IM_COL32(70, 70, 78, 255));
+}
+
+void App::drawPixelFixture(PixelFixture& fixture, bool& changed) {
+    const auto commitWhenDone = [&]() {
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            changed = true;
+        }
+    };
+
+    char name[kPixelMaxNameLength + 1] = {};
+    std::snprintf(name, sizeof(name), "%s", fixture.name.c_str());
+    ImGui::SetNextItemWidth(ui::px(220.0f));
+    if (ImGui::InputText(tr("Name"), name, sizeof(name))) {
+        fixture.name = name;
+    }
+    commitWhenDone();
+    if (ImGui::Checkbox(tr("Send this fixture"), &fixture.enabled)) {
+        changed = true;
+    }
+    static const char* const groupNames[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8"};
+    if (comboChoice(tr("Group"), fixture.group, std::vector<const char*>(groupNames, groupNames + 9))) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Fixtures in a group follow the level of that group."));
+
+    ui::sectionHeader(tr("Layout"));
+    rowLabel(tr("Kind"));
+    ImGui::TextUnformatted(kindLabel(fixture.kind));
+    if (fixture.kind == FixtureKind::Matrix) {
+        if (ui::sliderInt(tr("Columns"), &fixture.columns, 1, kPixelMaxSide)) {
+            changed = true;
+        }
+        if (ui::sliderInt(tr("Rows"), &fixture.rows, 1, kPixelMaxSide)) {
+            changed = true;
+        }
+        int corner = static_cast<int>(fixture.start);
+        if (comboChoice(tr("The cable starts at"), corner, {tr("Top left"), tr("Top right"), tr("Bottom left"), tr("Bottom right")})) {
+            fixture.start = static_cast<StartCorner>(corner);
+            changed = true;
+        }
+        int axis = static_cast<int>(fixture.axis);
+        if (comboChoice(tr("The cable runs along"), axis, {tr("Rows"), tr("Columns")})) {
+            fixture.axis = static_cast<WireAxis>(axis);
+            changed = true;
+        }
+        if (ImGui::Checkbox(tr("Serpentine"), &fixture.serpentine)) {
+            changed = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Every second line runs the other way, as on most LED panels."));
+        int turn = fixture.rotation / 90;
+        if (comboChoice(tr("The panel is turned by"), turn, {tr("0 degrees"), tr("90 degrees"), tr("180 degrees"), tr("270 degrees")})) {
+            fixture.rotation = turn * 90;
+            changed = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Turn this to match how the panel hangs. The picture is read turned the same way."));
+        if (ImGui::Checkbox(tr("Mirror left and right"), &fixture.flipX)) {
+            changed = true;
+        }
+        if (ImGui::Checkbox(tr("Mirror top and bottom"), &fixture.flipY)) {
+            changed = true;
+        }
+    } else if (fixture.kind == FixtureKind::Strip) {
+        if (ui::sliderInt(tr("Pixels"), &fixture.columns, 1, kPixelMaxPerFixture)) {
+            changed = true;
+        }
+        int end = fixture.start == StartCorner::TopRight ? 1 : 0;
+        if (comboChoice(tr("The cable starts at"), end, {tr("Left end"), tr("Right end")})) {
+            fixture.start = end == 1 ? StartCorner::TopRight : StartCorner::TopLeft;
+            changed = true;
+        }
+        if (ImGui::Checkbox(tr("Mirror top and bottom"), &fixture.flipY)) {
+            changed = true;
+        }
+    } else {
+        rowLabel(tr("Pixels"));
+        ImGui::TextUnformatted(std::to_string(fixture.points.size()).c_str());
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        ImGui::InputInt(tr("Pixels in the ring"), &pixelRingCount_);
+        pixelRingCount_ = std::clamp(pixelRingCount_, 1, kPixelMaxPerFixture);
+        if (ImGui::Button(tr("Make a ring"))) {
+            const PixelFixture ring = makePixelRing(pixelRingCount_);
+            fixture.points = ring.points;
+            changed = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Clear the points"))) {
+            fixture.points.clear();
+            changed = true;
+        }
+    }
+
+    if (fixture.kind != FixtureKind::Points) {
+        ui::sectionHeader(tr("Place in the picture"));
+        if (ui::sliderFloat(tr("Left"), &fixture.x, 0.0f, 1.0f, "%.3f")) {
+            changed = true;
+        }
+        if (ui::sliderFloat(tr("Top"), &fixture.y, 0.0f, 1.0f, "%.3f")) {
+            changed = true;
+        }
+        if (ui::sliderFloat(tr("Width"), &fixture.w, 0.01f, 1.0f, "%.3f")) {
+            changed = true;
+        }
+        if (ui::sliderFloat(tr("Height"), &fixture.h, 0.01f, 1.0f, "%.3f")) {
+            changed = true;
+        }
+        if (ui::sliderFloat(tr("Angle (degrees)"), &fixture.angle, -180.0f, 180.0f, "%.1f")) {
+            changed = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Turns the part of the picture that the fixture reads around its middle."));
+    }
+
+    ui::sectionHeader(tr("Patch"));
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::InputInt(tr("Art-Net universe"), &fixture.universe);
+    commitWhenDone();
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::InputInt(tr("First channel"), &fixture.channel);
+    commitWhenDone();
+    int order = static_cast<int>(fixture.order);
+    if (comboChoice(tr("Colour order"), order, {"RGB", "RBG", "GRB", "GBR", "BRG", "BGR", "RGBW", "GRBW"})) {
+        fixture.order = static_cast<PixelOrder>(order);
+        changed = true;
+    }
+    int wrap = static_cast<int>(fixture.wrap);
+    if (comboChoice(tr("At the end of a universe"), wrap, {tr("Whole pixels only"), tr("Run on across the border")})) {
+        fixture.wrap = static_cast<UniverseWrap>(wrap);
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Whole pixels only starts a pixel in the next universe when it would not fit. Run on lets one pixel use channels of two universes."));
+    if (ui::sliderFloat(tr("Fixture brightness"), &fixture.brightness, 0.0f, 1.0f, "%.2f")) {
+        changed = true;
+    }
+}
+
+void App::drawPixelMapWindow() {
+    if (!pixelsOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(680.0f, 780.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Pixel mapping")) + "###pixelWindow";
+    if (!ui::beginTool(title.c_str(), &pixelsOpen_)) {
+        ImGui::End();
+        return;
+    }
+    PixelOutput& output = pixels_.output();
+    if (!ImGui::IsAnyItemActive() && !(pixelEdit_ == output.config())) {
+        pixelEdit_ = output.config();
+    }
+    bool changed = false;
+    const auto commitWhenDone = [&]() {
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            changed = true;
+        }
+    };
+
+    ImGui::TextWrapped("%s", tr("Sends the finished picture to LED matrices and strips over Art-Net. Every fixture reads its own part of the picture and gets its place in the Art-Net universes. Off by default."));
+
+    ui::sectionHeader(tr("Mode"));
+    const PixelMode mode = pixelModeFromName(settings_.pixelMapMode);
+    if (ui::beginCombo(tr("Pixel output"), modeLabel(mode))) {
+        for (const PixelMode choice : {PixelMode::Off, PixelMode::Offline, PixelMode::Live}) {
+            if (ImGui::Selectable(modeLabel(choice), choice == mode)) {
+                settings_.pixelMapMode = pixelModeName(choice);
+                saveSettings(settings_);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Off does nothing. Offline test works everything out and shows it below, but sends nothing. Live sends Art-Net to the address below."));
+    if (mode == PixelMode::Live) {
+        warnText(tr("Live: Art-Net goes to the address below, and the lights follow the picture. When you switch off, a black picture is sent first."));
+    }
+
+    ui::sectionHeader(tr("Preview"));
+    drawPixelPreview(pixelEdit_);
+    ImGui::TextDisabled("%s", mode == PixelMode::Off ? tr("Switch on Offline test or Live to see the colours. The squares show where each pixel reads the picture.") : tr("What is sent, drawn where each pixel reads the picture."));
+
+    ui::sectionHeader(tr("Status"));
+    const PixelStats& stats = output.stats();
+    const PixelPlan& plan = output.plan();
+    const ImVec4* stateColor = nullptr;
+    std::string stateText = modeLabel(mode);
+    if (mode == PixelMode::Live) {
+        if (!output.error().empty()) {
+            stateText = tr(output.error().c_str());
+            stateColor = &kBad;
+        } else if (output.sending()) {
+            stateColor = &kGood;
+        } else {
+            stateColor = &kWarn;
+        }
+    } else if (mode == PixelMode::Offline) {
+        stateColor = &kWarn;
+    }
+    valueRow(tr("State"), stateText, stateColor);
+    valueRow(tr("Pixels"), std::to_string(stats.pixels));
+    valueRow(tr("Channels"), std::to_string(stats.channels));
+    valueRow(tr("Universes"), std::to_string(stats.universes));
+    if (mode != PixelMode::Off) {
+        const bool lowered = stats.effectiveRate < pixelEdit_.rate;
+        valueRow(tr("Packets per second"), std::to_string(stats.effectiveRate) + (lowered ? std::string("  (") + tr("lowered") + ")" : std::string()), lowered ? &kWarn : nullptr);
+        valueRow(tr("Packets sent"), std::to_string(mode == PixelMode::Live ? stats.packets : stats.offlinePackets));
+        valueRow(tr("Skipped, nothing changed"), std::to_string(stats.skipped));
+        valueRow(tr("Data sent (KiB)"), fixed(static_cast<double>(stats.bytes) / 1024.0, 1));
+        valueRow(tr("Work per frame (microseconds)"), fixed(stats.composeMicrosAverage, 0));
+        if (mode == PixelMode::Live && pixelEdit_.fixtures.size() > 0 && output.test() == PixelTest::Off) {
+            valueRow(tr("Delay from picture to packet (ms)"), fixed(stats.latencyMs, 1) + "  /  " + fixed(stats.latencyMsMax, 1));
+        }
+        const bool reduced = stats.powerScale < 0.999f;
+        valueRow(tr("Brightness lowered by the power limit"), reduced ? fixed((1.0f - stats.powerScale) * 100.0f, 0) + " %" : std::string("-"), reduced ? &kWarn : nullptr);
+        valueRow(tr("Picture memory (KiB)"), fixed(static_cast<double>(pixelSampler_.bytes()) / 1024.0, 0));
+        if (ImGui::Button(tr("Reset the counters"))) {
+            output.resetStats();
+        }
+    }
+
+    ui::sectionHeader(tr("Output"));
+    char host[65] = {};
+    std::snprintf(host, sizeof(host), "%s", pixelEdit_.host.c_str());
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    if (ImGui::InputText(tr("Art-Net address"), host, sizeof(host))) {
+        pixelEdit_.host = host;
+    }
+    commitWhenDone();
+    ImGui::SetItemTooltip("%s", tr("An IPv4 address or localhost. Use the address of the LED controller; a broadcast address also works."));
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::InputInt(tr("Port"), &pixelEdit_.port);
+    commitWhenDone();
+    if (ui::sliderInt(tr("Frames per second"), &pixelEdit_.rate, 1, kPixelMaxRate)) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("How often the picture is sent. It is lowered on its own when the universes would send more than 1,500 packets per second."));
+    if (ui::sliderFloat(tr("Brightness"), &pixelEdit_.master, 0.0f, 1.0f, "%.2f")) {
+        changed = true;
+    }
+    if (ui::sliderFloat(tr("Highest level"), &pixelEdit_.maxLevel, kPixelMinLimit, 1.0f, "%.2f")) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("No colour channel goes above this level."));
+    if (ui::sliderFloat(tr("Power limit"), &pixelEdit_.powerLimit, kPixelMinLimit, 1.0f, "%.2f")) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Lowers all pixels together when the sum of all channels would pass this share of full white, to protect the power supplies."));
+    if (ui::sliderFloat(tr("Gamma"), &pixelEdit_.gamma, 1.0f, 3.0f, "%.2f")) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("1.0 leaves the picture as it is. 2.2 is common for LEDs so that dark and middle tones look right."));
+    if (ImGui::Checkbox(tr("Take white out of the colour"), &pixelEdit_.extractWhite)) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("For RGBW pixels the white part of a colour goes to the white channel and is taken away from red, green and blue."));
+    if (ui::sliderInt(tr("Picture detail (width)"), &pixelEdit_.sampleWidth, kPixelMinSampleWidth, kPixelMaxSampleWidth)) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("The width of the small picture that the fixtures read. Wider reads finer detail and costs a little more."));
+
+    ui::sectionHeader(tr("Test pattern"));
+    std::vector<const char*> tests;
+    for (int i = 0; i < kPixelTestCount; ++i) {
+        tests.push_back(testLabel(static_cast<PixelTest>(i)));
+    }
+    pixelTestChoice_ = static_cast<int>(output.test());
+    if (comboChoice(tr("Pattern"), pixelTestChoice_, tests)) {
+        output.setTest(static_cast<PixelTest>(pixelTestChoice_));
+    }
+    ImGui::SetItemTooltip("%s", tr("Test patterns replace the picture, are not saved and are off at every start. The wire patterns follow the cable and show the patch. The picture patterns are read through the layout and show position, turn and direction."));
+    if (output.test() != PixelTest::Off && mode == PixelMode::Off) {
+        warnText(tr("Switch on Offline test or Live to see the pattern."));
+    }
+
+    if (ui::collapsingHeader(tr("Groups"))) {
+        for (int i = 0; i < kPixelGroups; ++i) {
+            const std::string label = std::string(tr("Group")) + " " + std::to_string(i + 1);
+            if (ui::sliderFloat(label.c_str(), &pixelEdit_.groups[static_cast<size_t>(i)], 0.0f, 1.0f, "%.2f")) {
+                changed = true;
+            }
+        }
+    }
+
+    ui::sectionHeader(tr("Fixtures"));
+    const bool room = pixelEdit_.fixtures.size() < kPixelMaxFixtures;
+    ImGui::BeginDisabled(!room);
+    auto addFixture = [&](PixelFixture fixture) {
+        fixture.universe = pixelNextUniverse(pixelEdit_);
+        pixelEdit_.fixtures.push_back(fixture);
+        pixelSelected_ = static_cast<int>(pixelEdit_.fixtures.size()) - 1;
+        changed = true;
+    };
+    if (ImGui::Button(tr("Add a matrix"))) {
+        PixelFixture fixture = makePixelMatrix(16, 16);
+        fixture.name = tr("Matrix");
+        addFixture(fixture);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Add a strip"))) {
+        PixelFixture fixture = makePixelStrip(60);
+        fixture.name = tr("Strip");
+        addFixture(fixture);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Add a ring"))) {
+        PixelFixture fixture = makePixelRing(pixelRingCount_);
+        fixture.name = tr("Ring");
+        addFixture(fixture);
+    }
+    ImGui::EndDisabled();
+    pixelSelected_ = std::clamp(pixelSelected_, 0, std::max(0, static_cast<int>(pixelEdit_.fixtures.size()) - 1));
+    const bool any = !pixelEdit_.fixtures.empty();
+    ImGui::BeginDisabled(!any || !room);
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Duplicate"))) {
+        PixelFixture copy = pixelEdit_.fixtures[static_cast<size_t>(pixelSelected_)];
+        copy.universe = pixelNextUniverse(pixelEdit_);
+        pixelEdit_.fixtures.push_back(copy);
+        pixelSelected_ = static_cast<int>(pixelEdit_.fixtures.size()) - 1;
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!any);
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Remove"))) {
+        pixelEdit_.fixtures.erase(pixelEdit_.fixtures.begin() + pixelSelected_);
+        pixelSelected_ = std::max(0, pixelSelected_ - 1);
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    if (!any) {
+        ImGui::TextDisabled("%s", tr("No fixtures yet. Add a matrix, a strip or a ring."));
+    }
+    for (size_t i = 0; i < pixelEdit_.fixtures.size(); ++i) {
+        bool failed = false;
+        for (const PixelIssue& issue : plan.issues) {
+            failed = failed || (issue.error && issue.fixture == static_cast<int>(i));
+        }
+        ImGui::PushID(static_cast<int>(i));
+        if (failed) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+        } else if (!pixelEdit_.fixtures[i].enabled) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+        }
+        if (ImGui::Selectable(fixtureTitle(pixelEdit_.fixtures[i], i).c_str(), static_cast<int>(i) == pixelSelected_)) {
+            pixelSelected_ = static_cast<int>(i);
+        }
+        if (failed || !pixelEdit_.fixtures[i].enabled) {
+            ImGui::PopStyleColor();
+        }
+        ImGui::PopID();
+    }
+    if (any) {
+        PixelFixture& selected = pixelEdit_.fixtures[static_cast<size_t>(pixelSelected_)];
+        ImGui::Separator();
+        ImGui::PushID(pixelSelected_);
+        drawPixelFixture(selected, changed);
+        ImGui::PopID();
+        for (const PixelFixturePlan& entry : plan.fixtures) {
+            if (entry.fixture != pixelSelected_) {
+                continue;
+            }
+            int first = 1 << 30;
+            int last = 0;
+            for (int i = 0; i < entry.count; ++i) {
+                const PixelCompiled& pixel = plan.pixels[static_cast<size_t>(entry.first + i)];
+                for (int k = 0; k < entry.channels; ++k) {
+                    const int universeIndex = static_cast<int>(pixel.slot[static_cast<size_t>(k)] / kPixelChannels);
+                    const int universe = plan.universes[static_cast<size_t>(universeIndex)];
+                    first = std::min(first, universe);
+                    last = std::max(last, universe);
+                }
+            }
+            char line[160];
+            std::snprintf(line, sizeof(line), tr("%d pixels, %d channels, universes %d to %d"), entry.count, entry.count * entry.channels, first, last);
+            ImGui::TextDisabled("%s", line);
+        }
+    }
+
+    ui::sectionHeader(tr("Checks"));
+    const std::vector<std::string> conflicts = pixelDmxConflicts(plan, pixelEdit_, settings_.dmx);
+    if (plan.issues.empty() && conflicts.empty()) {
+        ImGui::TextDisabled("%s", tr("No problems found."));
+    }
+    for (const PixelIssue& issue : plan.issues) {
+        const std::string text = std::string(tr(issue.text.c_str())) + issue.detail;
+        if (issue.error) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+            ImGui::TextWrapped("%s", text.c_str());
+            ImGui::PopStyleColor();
+        } else {
+            warnText(text);
+        }
+    }
+    if (!conflicts.empty()) {
+        std::string list;
+        for (const std::string& universe : conflicts) {
+            list += (list.empty() ? "" : ", ") + universe;
+        }
+        warnText(std::string(tr("An Art-Net universe is also used by the DMX channels in Settings, Stage: ")) + list);
+    }
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", tr("The layout is saved as pixelmap.json in the user data folder."));
+
+    if (changed) {
+        pixels_.setConfig(pixelEdit_);
+    }
+    ImGui::End();
+}
+
+}

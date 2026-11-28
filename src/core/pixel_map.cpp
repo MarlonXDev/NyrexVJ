@@ -281,6 +281,30 @@ int pixelNextUniverse(const PixelMapConfig& config) {
     return std::min(next, kPixelMaxArtnetUniverse);
 }
 
+namespace {
+
+void wireCell(const PixelFixture& f, int i, int& column, int& row) {
+    const bool byRows = f.axis == WireAxis::Rows;
+    const int lineLength = byRows ? f.columns : f.rows;
+    const bool right = f.start == StartCorner::TopRight || f.start == StartCorner::BottomRight;
+    const bool bottom = f.start == StartCorner::BottomLeft || f.start == StartCorner::BottomRight;
+    const int line = i / lineLength;
+    int pos = i % lineLength;
+    if (f.serpentine && (line % 2) == 1) {
+        pos = lineLength - 1 - pos;
+    }
+    column = byRows ? pos : line;
+    row = byRows ? line : pos;
+    if (right) {
+        column = f.columns - 1 - column;
+    }
+    if (bottom) {
+        row = f.rows - 1 - row;
+    }
+}
+
+}
+
 std::vector<PixelPoint> pixelWirePositions(const PixelFixture& source, float aspectIn) {
     PixelFixture f = source;
     normalizePixelFixture(f);
@@ -297,25 +321,11 @@ std::vector<PixelPoint> pixelWirePositions(const PixelFixture& source, float asp
     const float radians = f.angle * kPi / 180.0f;
     const float cs = std::cos(radians);
     const float sn = std::sin(radians);
-    const bool byRows = f.axis == WireAxis::Rows;
-    const int lineLength = byRows ? columns : rows;
-    const bool right = f.start == StartCorner::TopRight || f.start == StartCorner::BottomRight;
-    const bool bottom = f.start == StartCorner::BottomLeft || f.start == StartCorner::BottomRight;
     out.reserve(static_cast<size_t>(count));
     for (int i = 0; i < count; ++i) {
-        const int line = i / lineLength;
-        int pos = i % lineLength;
-        if (f.serpentine && (line % 2) == 1) {
-            pos = lineLength - 1 - pos;
-        }
-        int column = byRows ? pos : line;
-        int row = byRows ? line : pos;
-        if (right) {
-            column = columns - 1 - column;
-        }
-        if (bottom) {
-            row = rows - 1 - row;
-        }
+        int column = 0;
+        int row = 0;
+        wireCell(f, i, column, row);
         const float pu = (static_cast<float>(column) + 0.5f) / static_cast<float>(columns);
         const float pv = (static_cast<float>(row) + 0.5f) / static_cast<float>(rows);
         float ru = pu;
@@ -344,6 +354,49 @@ std::vector<PixelPoint> pixelWirePositions(const PixelFixture& source, float asp
         point.x = cx + rx / aspect;
         point.y = cy + ry;
         out.push_back(point);
+    }
+    return out;
+}
+
+std::vector<PixelPoint> pixelPanelPositions(const PixelFixture& source) {
+    PixelFixture f = source;
+    normalizePixelFixture(f);
+    std::vector<PixelPoint> out;
+    if (f.kind == FixtureKind::Points) {
+        if (f.points.empty()) {
+            return out;
+        }
+        float minX = f.points[0].x;
+        float maxX = minX;
+        float minY = f.points[0].y;
+        float maxY = minY;
+        for (const PixelPoint& point : f.points) {
+            minX = std::min(minX, point.x);
+            maxX = std::max(maxX, point.x);
+            minY = std::min(minY, point.y);
+            maxY = std::max(maxY, point.y);
+        }
+        const float spanX = maxX - minX;
+        const float spanY = maxY - minY;
+        out.reserve(f.points.size());
+        for (const PixelPoint& point : f.points) {
+            PixelPoint panel;
+            panel.x = spanX > 1e-6f ? (point.x - minX) / spanX : 0.5f;
+            panel.y = spanY > 1e-6f ? (point.y - minY) / spanY : 0.5f;
+            out.push_back(panel);
+        }
+        return out;
+    }
+    const int count = f.columns * f.rows;
+    out.reserve(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        int column = 0;
+        int row = 0;
+        wireCell(f, i, column, row);
+        PixelPoint panel;
+        panel.x = (static_cast<float>(column) + 0.5f) / static_cast<float>(f.columns);
+        panel.y = (static_cast<float>(row) + 0.5f) / static_cast<float>(f.rows);
+        out.push_back(panel);
     }
     return out;
 }

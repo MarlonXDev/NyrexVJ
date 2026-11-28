@@ -77,7 +77,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Datei | Neue leere Komposition, Als Preset speichern, Resolume-Komposition importieren (ResoPort)..., Datenordner öffnen, Beenden |
 | Bearbeiten | Rückgängig und Wiederherstellen |
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
-| Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping... |
+| Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping..., Bühnen-Simulator... |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
 | Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Ereignis-Automatik..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
@@ -1500,6 +1500,28 @@ Du öffnest es mit Ausgabe, Pixel-Mapping.... Das Fenster hat den Modus, eine Vo
 
 > Warnung: Das Pixel-Mapping wurde gegen ein Programm auf demselben Rechner getestet, das auf Art-Net lauscht, und mit Software-Grafik. Mit einem echten LED-Controller, einem Art-Net-Node, HNode oder einer echten Grafikkarte wurde es nicht probiert. Fang mit wenigen Pixeln und einem Leistungslimit deutlich unter 1 an und prüfe die Verkabelung mit den Kabel-Mustern, bevor du ein Bild sendest.
 
+## Bühnen-Simulator {#stagesim}
+
+Der Bühnen-Simulator ist ein 3D-Raum, der zeigt, was die Ausgänge, die du schon eingerichtet hast, abdecken würden: die Projektionsflächen, die Projektoren mit ihren Kegeln, LED-Wände und Podeste. Er zeichnet die Geometrie aus deinen echten Einstellungen, also dem 3D-Mapping der Ausgänge, den Venue-Setups und dem Pixel-Mapping. Er zeigt keine echte Helligkeit, Farbe oder Schatten und kalibriert nichts. Er bleibt geschlossen, bis du ihn öffnest, und solange er geschlossen ist, wird nichts angelegt und nichts läuft.
+
+Du öffnest ihn mit Ausgabe, Bühnen-Simulator.... Das Fenster hat die Quelle, die Kameraansicht, die Vorschau-Einstellungen, den Status, das Raum-Layout, die Abdeckungsprüfung und den Export.
+
+**Quelle.** Aktuelle Ausgänge zeichnet deine Ausgänge, wie sie jetzt sind. Venue-Vorschau zeichnet ein gespeichertes Venue-Setup, das du in der Liste wählst, ohne deine Ausgänge anzufassen. Ein Ausgang ohne 3D-Mapping hat keinen Platz in einem Raum. Er wird unter Ausgänge ohne 3D-Mapping gezählt und nicht gezeichnet.
+
+**Kamera.** Freie Kamera: Ziehen dreht, Ziehen mit der rechten oder mittleren Maustaste verschiebt, das Mausrad zoomt. Publikum, Draufsicht und Seitenansicht werden aus der Größe des Raums berechnet. Durch Projektor und Betrachterkamera zeigen, was ein Ausgang mit seiner echten Lage und Optik sieht. Kamera zurücksetzen geht zur Startansicht zurück. Unter Gespeicherte Ansichten hält Aktuelle Kamera speichern die Kamera, die du siehst, unter einem Namen fest (bis zu 8), Als aktuelle Kamera verwenden geht zu ihr zurück, und Aktuelle Kamera ablegen ersetzt eine gespeicherte Ansicht durch die Kamera, die du jetzt siehst.
+
+**Bild.** Bild auf den Projektionsflächen ist Programmausgabe (das Live-Bild, dasselbe, das die Ausgabefenster bekommen), Raster, Farbbalken oder Eckmarkierungen. Die Testbilder sind fest und zeigen, wo jede Ecke und jeder Rand eines Ausgangs landet. Die Vorschaugröße ist 640 x 360, 960 x 540 oder 1280 x 720, die Vorschaurate 2 bis 30 Bilder pro Sekunde (am Anfang 15). Die Schalter Projektionskegel, Namen, Bodenraster, Podeste und LED-Wände ändern nur, was gezeichnet wird.
+
+**Was beleuchtet ist.** Eine Fläche zeigt das Bild dort, wo ein Projektor sie erreicht: im Sichtfeld des Projektors, dem Projektor zugewandt (eine zweiseitige Fläche wird auch von hinten beleuchtet) und nicht von der Kantenüberblendung ausgeblendet. Zwei Projektoren, die sich überlappen, addieren sich. Das Bild folgt dem Ausschnitt, dem Bildbereich und den Spiegelungen des Ausgangs. Eine Fläche, die vor einer anderen steht, wirft im Bild keinen Schatten. Masken und die Farbe eines Ausgangs oder Ausschnitts werden nicht gezeichnet.
+
+**Raum, Podeste und LED-Wände.** Der Raum ist ein Quader (Boden, Decke, Links, Rechts, Vorne, Hinten in Metern, mit +X nach rechts, +Y nach oben und Projektoren, die entlang -Z schauen). Podest hinzufügen fügt einen Quader hinzu (bis zu 16) mit einer Mitte und einer Größe. LED-Wand hinzufügen fügt eine Wand hinzu (bis zu 8) mit einer Mitte, einer Breite, einer Höhe sowie einer Drehung und Neigung; verknüpfe sie mit einem Pixel-Fixture, dann sitzen seine Pixel so an der Wand, wie das Fixture verdrahtet ist, in den Farben, die das Pixel-Mapping ausrechnet. Ist das Pixel-Mapping ausgeschaltet, bleiben die Wände dunkel, und ein Knopf schaltet den Offline-Test ein. Drehung und Spiegelung des Fixtures ändern nur, welchen Teil des Bildes es liest.
+
+**Status und Abdeckung.** Der Status zeigt, wie viele Projektoren und Wände im Raum sind, wie viele Ausgänge nicht platziert wurden, die Zeichenzeit auf dem Prozessor und auf der Grafikkarte, den Videospeicher und eine Liste dessen, was nicht passt: ein Projektor ohne nutzbare Fläche, ein Projektor oder eine Fläche außerhalb des Raums, eine LED-Wand, die auf ein fehlendes oder ausgeschaltetes Fixture zeigt, und mehr. Abdeckung prüfen tastet jede Projektionsfläche ab und zeigt die Fläche, die kein Projektor erreicht, die ein Projektor erreicht, die mehrere Projektoren erreichen, und die Überlappung ohne Kantenüberblendung. Ein Projektor zählt für eine Fläche nur, wenn seine eigenen Flächen nicht im Weg sind. Die Prüfung hält an einem Arbeitslimit an und sagt das.
+
+**Export und Speichern.** Plan exportieren schreibt eine Datei mit dem Venue-Setup, dem Pixel-Layout, dem Raum, jedem Projektor mit seinen Matrizen und seinem Kegel, den Flächen, den LED-Wänden, der Abdeckung und der Liste der Hinweise. Layout importieren bringt Raum, Podeste, LED-Wände und gespeicherte Ansichten einer solchen Datei zurück und sonst nichts. Bild speichern schreibt die Vorschau als PNG-Datei. Das Raum-Layout wird in `stagesim.json` im Datenordner gespeichert, wenn du es änderst. Eine Datei, die nicht gelesen werden kann, bleibt als `stagesim.json.damaged` erhalten. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0068 des Projekts.
+
+> Warnung: Der Bühnen-Simulator wurde mit Software-Grafik und mit den Daten dieses Programms getestet. Er wurde nicht mit echten Projektoren in einem echten Raum, mit einer echten LED-Wand oder auf einer echten Grafikkarte verglichen. Nimm das Bild als Plan, wo etwas landen soll, nicht als Beweis, wie hell oder wie scharf das Ergebnis wird.
+
 # Plugins {#plugins}
 
 ## Was ein Plugin ist {#plugin-what}
@@ -1895,6 +1917,7 @@ NyrexVJ lässt sich mit Optionen starten. Die meisten sind für Tests und Screen
 | `--failover-report DATEI` | Etwa zweimal pro Sekunde und beim Beenden einen JSON-Bericht über Hot-Standby schreiben: Zustand, Bereitschaftsprüfungen, gemessene Zeiten und Ereignisse |
 | `--failover-takeover-at N` | N Sekunden nach dem Start eine Übernahme von Hand anfordern und 0,7 Sekunden später bestätigen, für Tests |
 | `--pixelmap-selftest` | Das Pixel-Mapping in der echten Engine prüfen (den Sampler und seine Größenänderung, das Zurücklesen der echten Ausgabe und einen Live-Lauf gegen einen UDP-Empfänger: Art-Net-Kopf, Universen, Farben in den Ecken einer Matrix, Farbreihenfolge, Schwarz beim Verlassen von Live, nichts gesendet bei Aus) und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis und die Zeiten; es nutzt einen temporären Datenordner |
+| `--stagesim-selftest` | Den Bühnen-Simulator in der echten Engine prüfen (Anlegen und Freigeben der Ansicht, die Testbilder auf einer Projektionsfläche, der Kegel und die Rückseite einer Fläche, zwei Projektoren, die sich addieren, und die Kantenüberblendung, das echte Ausgabebild durch einen Ausschnitt und eine Betrachterkamera, eine vom Pixel-Mapping gespeiste LED-Wand, der wiederhergestellte OpenGL-Zustand sowie Zeit und Videospeicher bei drei Größen) und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis und die Zeiten; es nutzt einen temporären Datenordner |
 
 ## Tests und Messungen {#cli-tests}
 

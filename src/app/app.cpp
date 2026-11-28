@@ -99,6 +99,9 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     timeline_.load();
     events_.load();
     pixels_.load();
+    stageStore_.load();
+    stageEdit_ = stageStore_.config();
+    stageOrbit_ = stageDefaultOrbit(stageEdit_);
     control_.refreshMidiDevices();
     loadUserLanguages(userLanguageDirectory());
     setLanguage(languageFromCode(options.language.empty() ? settings_.language : options.language));
@@ -431,6 +434,7 @@ void App::shutdown() {
     stage_.stop();
     pixels_.stop();
     pixelSampler_.release();
+    stageView_.release();
     audio_.select("");
     outputs_.closeAll();
     shutdownCreator();
@@ -860,6 +864,7 @@ void App::frame(double dt, bool drawUi) {
     outputs_.setFrameLock(settings_.outputFrameLock);
     outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
     updatePixelMap(dt);
+    stageStore_.update(dt);
 
     if (rescanModels_) {
         rescanModels_ = false;
@@ -932,6 +937,7 @@ void App::frame(double dt, bool drawUi) {
     drawFailoverWindow();
     drawEventWindow();
     drawPixelMapWindow();
+    drawStageSimWindow();
     drawChainLibrary();
     drawSettingsWindow();
     drawUpdateCard();
@@ -1241,6 +1247,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Pixel mapping..."), nullptr, pixelsOpen_)) {
             pixelsOpen_ = !pixelsOpen_;
+        }
+        if (ImGui::MenuItem(tr("Stage simulator..."), nullptr, stageOpen_)) {
+            stageOpen_ = !stageOpen_;
         }
         ImGui::Separator();
         if (recorder_.active()) {

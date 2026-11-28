@@ -77,7 +77,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | File | New empty composition, Save as preset, Import Resolume composition (ResoPort)..., Open data folder, Quit |
 | Edit | Undo and Redo |
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
-| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping... |
+| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
 | Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
@@ -1500,6 +1500,28 @@ Open it with Output, Pixel mapping.... The window has the mode, a preview, the s
 
 > Warning: Pixel mapping was tested against a program on the same computer that listens for Art-Net, and with software graphics. It was not tried with a real LED controller, an Art-Net node, HNode or a real graphics card. Start with a few pixels and a power limit well below 1, and check the cabling with the wire test patterns before you send a picture.
 
+## Stage simulator {#stagesim}
+
+The stage simulator is a 3D room that shows what the outputs you have already set up would cover: the projection surfaces, the projectors with their cones, LED walls and platforms. It draws geometry from your real settings, which are the 3D mapping of the outputs, the venue setups and the pixel mapping. It does not show real brightness, colour or shadows, and it calibrates nothing. It stays closed until you open it, and while it is closed nothing is created and nothing runs.
+
+Open it with Output, Stage simulator.... The window has the source, the camera view, the preview settings, the status, the room layout, the coverage check and the export.
+
+**Source.** Current outputs draws your outputs as they are now. Venue preview draws a saved venue setup that you pick in the list, without touching your outputs. An output that has no 3D mapping has no place in a room. It is counted under Outputs without 3D mapping and not drawn.
+
+**Camera.** Free camera: drag to turn, right drag or middle drag to move, and use the wheel to zoom. Audience, Top view and Side view are worked out from the size of the room. Through projector and Viewer camera show what an output sees with its real pose and lens. Reset camera goes back to the start view. Under Saved views, Save current camera keeps the camera you see under a name (up to 8), Use as current camera goes back to it, and Store current camera replaces a saved view with the camera you see now.
+
+**Picture.** Picture on the surfaces is Program output (the live picture, the same one the output windows get), Grid, Colour bars or Corner markers. The test pictures are fixed and show where each corner and edge of an output lands. Preview size is 640 x 360, 960 x 540 or 1280 x 720, Preview rate is 2 to 30 pictures per second (15 at the start). The switches Projection cones, Names, Floor grid, Platforms and LED walls only change what is drawn.
+
+**What is lit.** A surface shows the picture where a projector reaches it: inside the view of the projector, facing the projector (a double sided surface is lit from behind too) and not faded out by the edge blending. Two projectors that overlap add up. The picture follows the slice, the picture area and the flips of the output. A surface that stands in front of another casts no shadow in the picture. Masks and the colour of an output or slice are not drawn.
+
+**Room, platforms and LED walls.** The room is a box (Floor, Ceiling, Left, Right, Front, Back in metres, with +X to the right, +Y up and projectors looking along -Z). Add platform adds a box (up to 16) with a centre and a size. Add LED wall adds a wall (up to 8) with a centre, a width, a height and a turn and tilt; link it to a pixel fixture and its pixels sit on the wall the way the fixture is wired, in the colours that the pixel mapping works out. When the pixel mapping is switched off the walls stay dark, and a button switches on Offline test. Rotation and flips of the fixture only change which part of the picture it reads.
+
+**Status and coverage.** The status shows how many projectors and walls are in the room, how many outputs were not placed, the drawing time on the processor and on the graphics card, the video memory and a list of things that do not fit: a projector without a usable surface, a projector or a surface outside the room, an LED wall that points to a missing or switched off fixture, and more. Check coverage samples every projection surface and shows the area that no projector reaches, that one projector reaches, that several projectors reach, and the overlap without edge blending. A projector only counts for a surface if its own surfaces are not in the way. The check stops at a work limit and says so.
+
+**Export and saving.** Export plan writes one file with the venue setup, the pixel layout, the room, every projector with its matrices and cone, the surfaces, the LED walls, the coverage and the list of issues. Import layout brings back the room, platforms, LED walls and saved views of such a file, and nothing else. Save picture writes the preview as a PNG file. The room layout is saved in `stagesim.json` in the data folder when you change it. A file that cannot be read is kept as `stagesim.json.damaged`. Details, the limits, the measurements and what was not tested are in docs/adr/0068 of the project.
+
+> Warning: The stage simulator was tested with software graphics and with the data of this program. It was not compared with real projectors in a real room, with a real LED wall or on a real graphics card. Treat the picture as a plan of where things should land, not as proof of how bright or how sharp the result will be.
+
 # Plugins {#plugins}
 
 ## What a plugin is {#plugin-what}
@@ -1895,6 +1917,7 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--failover-report FILE` | Write a JSON report of hot standby about twice a second and when the program ends: state, readiness checks, measured times and events |
 | `--failover-takeover-at N` | Ask for a takeover by hand N seconds after the start and confirm it 0.7 seconds later, for tests |
 | `--pixelmap-selftest` | Check the pixel mapper in the real engine (the sampler and its resizing, the readback of the real output, and a live run against a UDP receiver: Art-Net header, universes, colours in the corners of a matrix, colour order, a blackout when leaving Live, nothing sent when off) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the timings; it uses a temporary data folder |
+| `--stagesim-selftest` | Check the stage simulator in the real engine (creating and releasing the view, the test pictures on a projection surface, the cone and the back of a surface, two projectors adding up and edge blending, the real output picture through a slice and a viewer camera, an LED wall fed by the pixel mapper, the restored OpenGL state, and the time and video memory at three sizes) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it uses a temporary data folder |
 
 ## Tests and measurements {#cli-tests}
 

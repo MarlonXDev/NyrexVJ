@@ -248,6 +248,61 @@ SpatialMesh buildSpatialMesh(const OutputMapping& map) {
     return mesh;
 }
 
+SpatialWorldMesh buildSpatialWorldMesh(const OutputMapping& map) {
+    SpatialWorldMesh mesh;
+    if (!map.spatial.enabled) {
+        return mesh;
+    }
+    const Terms projector = termsOf(map.spatial.projector);
+    const Terms camera = termsOf(map.spatial.camera);
+    for (const SpatialSurface& surface : map.spatial.surfaces) {
+        if (!surfaceUsable(surface)) {
+            continue;
+        }
+        if (mesh.bytes() > kMaxSpatialMeshBytes) {
+            break;
+        }
+        ++mesh.surfaces;
+        const int n = std::clamp(surface.divisions, 1, kMaxSurfaceDivisions);
+        const size_t stride = static_cast<size_t>(n + 1);
+        const Vec3f normal = surfaceNormal(surface);
+        const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
+        for (int j = 0; j <= n; ++j) {
+            for (int i = 0; i <= n; ++i) {
+                const double a = static_cast<double>(i) / static_cast<double>(n);
+                const double b = static_cast<double>(j) / static_cast<double>(n);
+                const V3 world = bilinear(surface, a, b);
+                double lx = 0.0;
+                double ly = 0.0;
+                localCoords(surface, a, b, lx, ly);
+                const ClipVertex v = makeVertex(map, projector, camera, world, lx, ly);
+                SpatialWorldVertex out;
+                out.x = static_cast<float>(world.x);
+                out.y = static_cast<float>(world.y);
+                out.z = static_cast<float>(world.z);
+                out.s = static_cast<float>(v.s);
+                out.t = static_cast<float>(v.t);
+                out.q = static_cast<float>(v.q);
+                out.nx = normal.x;
+                out.ny = normal.y;
+                out.nz = normal.z;
+                out.twoSided = surface.doubleSided ? 1.0f : 0.0f;
+                mesh.vertices.push_back(out);
+            }
+        }
+        for (int j = 0; j < n; ++j) {
+            for (int i = 0; i < n; ++i) {
+                const uint32_t a = base + static_cast<uint32_t>(j) * static_cast<uint32_t>(stride) + static_cast<uint32_t>(i);
+                const uint32_t b = a + 1;
+                const uint32_t c = a + static_cast<uint32_t>(stride);
+                const uint32_t d = c + 1;
+                mesh.indices.insert(mesh.indices.end(), {a, b, d, a, d, c});
+            }
+        }
+    }
+    return mesh;
+}
+
 size_t spatialMeshBytesEstimate(const SpatialMapping& spatial) {
     if (!spatial.enabled) {
         return 0;

@@ -353,6 +353,18 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.74.0: stage simulator
+
+[ADR 0068](adr/0068-stage-simulator-on-existing-output-and-mapping-data.md). A 3D room window that draws the real output and mapping data. It is closed at the start, and while it is closed the program does what it did before. All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`), so they say nothing about a real graphics card.
+
+- **Window closed.** No graphics object, no scene work, no file: the cost per frame is one boolean check, and the video memory of the view is 0 bytes (the interface test checks it).
+- **Processor.** Building the scene took 31 to 56 microseconds for 2 projectors and one LED wall of 4,096 pixels and 147 to 155 microseconds for 4 projectors with 16 divisions, 6 platforms and 2 walls with 8,192 pixels in all (three runs each). The coverage check took 57 to 84 microseconds (144 samples, 98 ray casts) and 1.88 to 1.92 milliseconds for the larger scene, and is limited to 40,000 ray casts. The scenes take 51,920 and 169,120 bytes.
+- **Drawing.** One base pass and one additive pass per projector, with the LED walls as points. The larger scene (8,192 points, 2,048 triangles) took 3.2 to 3.9 ms per picture at 640 x 360, 5.0 to 5.8 ms at 960 x 540 and 7.3 to 7.5 ms at 1280 x 720 on the software renderer, and the submit time on the processor was 1.5 to 3.4 ms. The GPU timer queries are read one frame late and never wait, but the values of a software renderer (0.004 to 0.01 ms) are not GPU times.
+- **Video memory.** The framebuffer takes 8 bytes per pixel (7,372,800 bytes at 1280 x 720). With the larger scene the view took 2,653,784 bytes at 640 x 360, 4,957,784 at 960 x 540 and 8,183,384 at 1280 x 720. It is created when the window opens and released when it closes.
+- **The preview rate.** 15 pictures per second at 960 x 540 at the start, 2 to 30 in the window. Nothing is drawn while the window is collapsed or hidden behind another tab.
+- **The switch.** The window itself (Output, Stage simulator...). There is no setting and nothing is written to `settings.json`.
+- **Not measured.** The GPU time of the passes on a real graphics card, the cost next to a real show with several outputs, Windows, and a long session (`M-SIM-1`).
+
 ## What is new in 0.73.0: LED pixel mapping
 
 [ADR 0067](adr/0067-fixture-and-led-pixel-mapper-on-top-of-art-net.md). A mapper that reads the output picture at the points of LED fixtures and sends the colours as Art-Net. It is off at the start, and while it is off the program does what it did before. All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`), so they say nothing about a real graphics card.

@@ -90,6 +90,10 @@ Off by default and separate for every slice. Where the corners and the warp fit 
 
 **Not built.** Calibration with a camera and structured light, lens distortion, surfaces that are not flat rectangles (a cylinder, a dome, a mesh file), a projector that moves during a show and the LED fixture mapping of another request. Hardware auto-calibration would need a camera and real tests first. See [ADR 0045](adr/0045-spatial-mapping.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+## Stage simulator
+
+Output, Stage simulator... opens a 3D room that draws what the 3D mapping of your outputs (and of their slices) would cover: the projection surfaces lit by every projector that reaches them with the same slice, flips, picture area and edge blend ramp as the output window, the projection cones, LED walls fed by the pixel mapper, and platforms. It reads the data of the outputs, saved venue setups and the pixel mapping as they are and has no calibration of its own. It shows geometry and not real brightness, colour or shadows; masks and the colour of an output are not drawn. An output without a 3D mapping is counted and not placed. The window creates nothing while it is closed. See the manual chapter Stage simulator and [ADR 0068](adr/0068-stage-simulator-on-existing-output-and-mapping-data.md).
+
 ## Venue setups
 
 A venue setup stores the whole layout of all four outputs under a name: which outputs are in use, the display, fullscreen, the NDI setting and name, and for every slice the picture area, corners, warp, mask (with its curves or its picture name), edge blending, brightness and the colours. A mask picture is stored by file name only, so a venue moved to another computer needs the pictures in its `masks` folder; a missing picture hides its slice. Settings, Output, Venue setups:

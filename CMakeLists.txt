@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.73.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.74.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -252,6 +252,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/stage_json.cpp
     src/core/pixel_map.cpp
     src/core/pixel_map_json.cpp
+    src/core/stage_sim.cpp
+    src/core/stage_sim_json.cpp
     src/core/edit_history.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
@@ -316,6 +318,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/stage_out.cpp
     src/control/pixel_out.cpp
     src/control/pixel_system.cpp
+    src/control/stage_sim_store.cpp
     src/control/api_hub.cpp
     src/control/api_page.cpp
     src/control/api_page_lang.cpp
@@ -403,6 +406,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/flow_selftest.cpp
     src/app/person_selftest.cpp
     src/app/pixelmap_selftest.cpp
+    src/app/stagesim_selftest.cpp
     src/app/record_selftest.cpp
     src/app/shader_selftest.cpp
     src/app/generator_selftest.cpp
@@ -463,12 +467,14 @@ set(NYREXVJ_APP_SOURCES
     src/render/output_manager.cpp
     src/render/ndi_output.cpp
     src/render/pixel_sampler.cpp
+    src/render/stage_sim_view.cpp
     src/render/recorder.cpp
     src/render/dmx_strip.cpp
     src/app/ui_outputs.cpp
     src/app/ui_spatial.cpp
     src/app/ui_stage.cpp
     src/app/ui_pixelmap.cpp
+    src/app/ui_stagesim.cpp
     src/app/ui_sync.cpp
 
     src/app/ui_timeline.cpp
@@ -572,6 +578,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_pixelmap_tests PRIVATE nvj_core)
     target_include_directories(nvj_pixelmap_tests PRIVATE tests)
     add_test(NAME nvj_pixelmap_tests COMMAND nvj_pixelmap_tests)
+    add_executable(nvj_stagesim_tests tests/test_stagesim.cpp)
+    target_link_libraries(nvj_stagesim_tests PRIVATE nvj_core)
+    target_include_directories(nvj_stagesim_tests PRIVATE tests)
+    add_test(NAME nvj_stagesim_tests COMMAND nvj_stagesim_tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)

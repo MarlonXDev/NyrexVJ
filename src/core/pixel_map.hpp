@@ -178,6 +178,7 @@ PixelFixture makePixelRing(int count);
 int pixelNextUniverse(const PixelMapConfig& config);
 
 std::vector<PixelPoint> pixelWirePositions(const PixelFixture& fixture, float aspect);
+std::vector<PixelPoint> pixelPanelPositions(const PixelFixture& fixture);
 PixelPlan compilePixelMap(const PixelMapConfig& config, float aspect);
 int pixelEffectiveRate(const PixelMapConfig& config, int universes);
 std::vector<std::string> pixelDmxConflicts(const PixelPlan& plan, const PixelMapConfig& config, const DmxConfig& dmx);

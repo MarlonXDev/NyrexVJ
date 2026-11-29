@@ -685,6 +685,22 @@ private:
     std::string profileMessage_;
     bool profileMessageGood_ = true;
     char effectPickFilter_[64] = {};
+    struct EffectComboProbe {
+        ImGuiID id = 0;
+        float x = 0.0f;
+        float y = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+    };
+    EffectComboProbe effectComboProbe_;
+    struct EffectListWidth {
+        size_t count = 0;
+        size_t characters = 0;
+        float fontSize = 0.0f;
+        const void* font = nullptr;
+        float widest = 0.0f;
+    };
+    EffectListWidth effectListWidth_;
     int focusTab_ = -1;
     int focusTabAge_ = 0;
     int selectedOutput_ = 0;

@@ -198,6 +198,33 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             ImGui::SetNextItemWidth(-FLT_MIN);
         }
         const char* preview = slot.effect >= 0 ? library[static_cast<size_t>(slot.effect)].name.c_str() : tr("- empty -");
+        {
+            size_t characters = 0;
+            for (const EffectDef& def : library) {
+                characters += def.name.size() + (def.is3d ? 1 : 0);
+            }
+            EffectListWidth& known = effectListWidth_;
+            if (known.count != library.size() || known.characters != characters || known.fontSize != ImGui::GetFontSize() || known.font != ImGui::GetFont()) {
+                float widest = ImGui::CalcTextSize(tr("- empty -")).x;
+                for (const EffectDef& def : library) {
+                    const std::string label = def.is3d ? def.name + "  [3D]" : def.name;
+                    widest = std::max(widest, ImGui::CalcTextSize(label.c_str()).x);
+                }
+                known = {library.size(), characters, ImGui::GetFontSize(), ImGui::GetFont(), widest};
+            }
+            const ImGuiStyle& listStyle = ImGui::GetStyle();
+            const float listWidth = std::max(ImGui::CalcItemWidth(), known.widest + listStyle.WindowPadding.x * 2.0f + listStyle.ScrollbarSize);
+            const float listHeight = (ImGui::GetFontSize() + listStyle.ItemSpacing.y) * 8.0f - listStyle.ItemSpacing.y + listStyle.WindowPadding.y * 2.0f;
+            ImGui::SetNextWindowSizeConstraints(ImVec2(listWidth, 0.0f), ImVec2(listWidth, listHeight));
+        }
+        if (interfaceTest_.active && !ImGui::GetCurrentWindow()->SkipItems) {
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            const float comboWidth = ImGui::CalcItemWidth();
+            const float comboHeight = ImGui::GetFrameHeight();
+            if (ImGui::IsRectVisible(at, ImVec2(at.x + comboWidth, at.y + comboHeight))) {
+                effectComboProbe_ = {ImGui::GetID("##effect"), at.x, at.y, comboWidth, comboHeight};
+            }
+        }
         if (ui::beginCombo("##effect", preview)) {
             if (ImGui::IsWindowAppearing()) {
                 effectPickFilter_[0] = '\0';

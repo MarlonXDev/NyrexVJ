@@ -1716,6 +1716,45 @@
       "test": "A-UNREAL-4",
       "command": "python3 -B scripts/test_unreal_link.py build/NyrexVJ --output result.json",
       "notes": "15 checks passed in two runs; 111 pongs of 125 and of 126 pings, round trip 42 ms on average, 97 and 124 ms at most, 95th percentile 79 and 83 ms; three connections, one loss (the killed run); software OpenGL, loopback, so the numbers describe NyrexVJ's slow frames and say nothing about a graphics card or a network"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.78.1 (branch fix/window-move-and-effect-picker, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "resoport-and-output",
+      "test": "A-RP-6",
+      "command": "ctest -R nvj_modal_pump_tests",
+      "notes": "68 checks, 0 failed; no step outside a loop or without a step, the minimum gap, no step inside a step, the counts and the longest gap, nested loops, a clock that goes back, a replaced step; the whole suite 81 of 81"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.78.1 (branch fix/window-move-and-effect-picker, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "resoport-and-output",
+      "test": "A-RP-7",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --modal-selftest --bench-out result.json",
+      "notes": "passed in three runs (all inside the final limits): 12 to 14 frames in 6.1 to 6.3 s with a step after every frame, the show clock at 0.93 to 0.96 of real time, no OpenGL error; software OpenGL, so the frames are slow; it says nothing about the Windows loop"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.78.1 (branch fix/window-move-and-effect-picker, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "resoport-and-output",
+      "test": "A-RP-4",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "175 checks, 0 failed, 12 of them new (the effect list at the normal and at double size: it opens with a real click, keeps its right edge for 19 visible frames and while typing, is never a window of its own and stays inside the main window); against the old code the checks failed (the list reached y=942 in a window 900 high and was a window of its own, and typing narrowed it from 825 to 814 pixels); a virtual screen, so it says nothing about a real Windows screen"
     }
   ]
 }

@@ -34,6 +34,16 @@
 #include <glad/gl.h>
 
 #include <GLFW/glfw3.h>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -111,6 +121,7 @@ struct Options {
     bool djShowSelfTest = false;
     bool offlineSelfTest = false;
     bool collabSelfTest = false;
+    bool modalSelfTest = false;
     std::string flowSelfTestDirectory = "tests/data";
     bool noPrewarm = false;
     std::string videoSelfTest;
@@ -262,6 +273,8 @@ Options parseOptions(int argc, char** argv) {
             options.offlineSelfTest = true;
         } else if (arg == "--collab-selftest") {
             options.collabSelfTest = true;
+        } else if (arg == "--modal-selftest") {
+            options.modalSelfTest = true;
         } else if (arg == "--no-prewarm") {
             options.noPrewarm = true;
         } else if (arg == "--video-selftest" && hasValue) {
@@ -588,6 +601,9 @@ int main(int argc, char** argv) {
     double last = glfwGetTime();
     int frameCount = 0;
     int exitCode = 0;
+    if (options.modalSelfTest && options.runSeconds <= 0.0) {
+        options.runSeconds = 6.0;
+    }
 
     if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.stageToolSelfTest || options.djShowSelfTest || options.offlineSelfTest || options.collabSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
         glfwSwapInterval(0);
@@ -725,7 +741,34 @@ int main(int argc, char** argv) {
         std::filesystem::rename(temporary, options.failoverReport, renameError);
     };
     bool frameBusy = true;
-    nvj::platform::setModalLoopTick([&]() {
+    const auto drawMainFrame = [&](double step, int& framebufferWidth, int& framebufferHeight) {
+        app.applyPendingFonts();
+
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        app.frame(step);
+
+        ImGui::Render();
+
+        glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, framebufferWidth, framebufferHeight);
+        glClearColor(0.05f, 0.05f, 0.06f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    };
+    const auto presentMainFrame = [&]() {
+        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+            GLFWwindow* backup = glfwGetCurrentContext();
+            ImGui::UpdatePlatformWindows();
+            ImGui::RenderPlatformWindowsDefault();
+            glfwMakeContextCurrent(backup);
+        }
+        glfwSwapBuffers(window);
+    };
+    const auto modalFrame = [&]() {
         if (frameBusy) {
             return;
         }
@@ -733,9 +776,24 @@ int main(int argc, char** argv) {
         const double stamp = glfwGetTime();
         const double step = std::clamp(stamp - last, 0.0, 0.25);
         last = stamp;
-        app.frame(step, false);
+        if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+            app.frame(step, false);
+        } else {
+            int width = 0;
+            int height = 0;
+            drawMainFrame(step, width, height);
+            presentMainFrame();
+        }
         frameBusy = false;
-    });
+    };
+    int modalInjected = 0;
+    const double modalStart = glfwGetTime();
+    const double modalEngineStart = app.engine().time();
+    void* nativeWindow = nullptr;
+#ifdef _WIN32
+    nativeWindow = glfwGetWin32Window(window);
+#endif
+    nvj::platform::setModalLoopTick(nativeWindow, modalFrame);
     while (!glfwWindowShouldClose(window)) {
         frameBusy = false;
         glfwPollEvents();
@@ -763,24 +821,9 @@ int main(int argc, char** argv) {
         double dt = options.frames > 0 ? 1.0 / 60.0 : now - last;
         last = now;
 
-        app.applyPendingFonts();
-
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-
-        app.frame(dt);
-
-        ImGui::Render();
-
         int framebufferWidth = 0;
         int framebufferHeight = 0;
-        glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, framebufferWidth, framebufferHeight);
-        glClearColor(0.05f, 0.05f, 0.06f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        drawMainFrame(dt, framebufferWidth, framebufferHeight);
 
         ++frameCount;
         if (options.routingDemo && frameCount == 2) {
@@ -857,14 +900,14 @@ int main(int argc, char** argv) {
             break;
         }
 
-        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-            GLFWwindow* backup = glfwGetCurrentContext();
-            ImGui::UpdatePlatformWindows();
-            ImGui::RenderPlatformWindowsDefault();
-            glfwMakeContextCurrent(backup);
-        }
+        presentMainFrame();
 
-        glfwSwapBuffers(window);
+        if (options.modalSelfTest) {
+            frameBusy = false;
+            modalFrame();
+            frameBusy = true;
+            ++modalInjected;
+        }
 
         if (options.frames <= 0) {
             pacer.setTargetFps(app.fpsLimit());
@@ -918,7 +961,31 @@ int main(int argc, char** argv) {
         }
     }
 
-    nvj::platform::setModalLoopTick(nullptr);
+    nvj::platform::setModalLoopTick(nullptr, nullptr);
+
+    if (options.modalSelfTest) {
+        const double elapsed = glfwGetTime() - modalStart;
+        const double advanced = app.engine().time() - modalEngineStart;
+        const double ratio = elapsed > 0.0 ? advanced / elapsed : 0.0;
+        const GLenum glProblem = glGetError();
+        const bool timeOk = ratio > 0.4 && ratio < 1.15;
+        const bool ran = modalInjected >= 5 && frameCount >= 5;
+        const bool passed = timeOk && ran && glProblem == GL_NO_ERROR;
+        nlohmann::json modalReport;
+        modalReport["passed"] = passed;
+        modalReport["frames"] = frameCount;
+        modalReport["injected"] = modalInjected;
+        modalReport["elapsedSeconds"] = elapsed;
+        modalReport["engineSeconds"] = advanced;
+        modalReport["ratio"] = ratio;
+        modalReport["glError"] = static_cast<int>(glProblem);
+        nvj::logLine("Modal frame self test " + std::string(passed ? "passed" : "FAILED") + ": " + modalReport.dump());
+        if (!options.benchOut.empty()) {
+            std::ofstream out(options.benchOut);
+            out << modalReport.dump(2) << '\n';
+        }
+        exitCode = passed ? 0 : 1;
+    }
 
     if (!options.netSyncReport.empty()) {
         nlohmann::json report = app.netSync().report();

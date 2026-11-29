@@ -226,6 +226,8 @@ jobs:
           test -s "$RUNNER_TEMP/djshow.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-collab" build/NyrexVJ --fresh --no-update-check --no-welcome --collab-selftest --bench-out "$RUNNER_TEMP/collab.json"
           test -s "$RUNNER_TEMP/collab.json"
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-modal" build/NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --modal-selftest --bench-out "$RUNNER_TEMP/modal.json"
+          test -s "$RUNNER_TEMP/modal.json"
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_REQUIRE_VIDEO=1 python3 -B scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg "$FFMPEG_SDK/bin/ffmpeg" --out "$RUNNER_TEMP/stream.json"
             test -s "$RUNNER_TEMP/stream.json"

@@ -3300,7 +3300,7 @@
     },
     {
       "id": "resoport-and-output",
-      "title": "ResoPort (Resolume import), translucent 3D meshes, output while the window is minimized or moved, the 15 transitions and the glass effects: real Resolume compositions, real Windows, real graphics cards",
+      "title": "ResoPort (Resolume import), translucent 3D meshes, output while the window is minimized or moved, the effect list drop-down, the 15 transitions and the glass effects: real Resolume compositions, real Windows, real graphics cards",
       "platforms": {
         "windows": true,
         "linux": true
@@ -3320,7 +3320,11 @@
         "src/app/interface_uitest.cpp",
         "src/render/scene_player.cpp",
         "src/platform/platform_win.cpp",
-        "src/main.cpp"
+        "src/main.cpp",
+        "src/platform/modal_pump.hpp",
+        "tests/test_modal_pump.cpp",
+        "src/app/ui_common.hpp",
+        "src/app/ui_panels.cpp"
       ],
       "automated": [
         {
@@ -3345,13 +3349,25 @@
           "id": "A-RP-4",
           "kind": "cli",
           "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
-          "note": "the whole ResoPort import in the real window (open, check a file, report, import, the composition and the library afterwards) and that the engine keeps counting frames while the interface is not drawn; on a virtual screen with software OpenGL, so it proves the logic and not how a real minimized window behaves"
+          "note": "the whole ResoPort import in the real window (open, check a file, report, import, the composition and the library afterwards) and that the engine keeps counting frames while the interface is not drawn; on a virtual screen with software OpenGL, so it proves the logic and not how a real minimized window behaves. Since 0.78.1 it also opens the effect list with a real click and samples it for every visible frame at the normal and at double size: the right edge stays put, also while typing in the search, the list is never a window of its own and stays inside the main window"
         },
         {
           "id": "A-RP-5",
           "kind": "cli",
           "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --check-shaders",
           "note": "every clip, effect and transition shader compiles, including Prism Glass and Frosted Glass; it says nothing about how they look. Use an empty data folder: media left in a data folder show up as video clips that this check counts as failures"
+        },
+        {
+          "id": "A-RP-6",
+          "kind": "ctest",
+          "name": "nvj_modal_pump_tests",
+          "note": "the rules for the frame step that runs while the system moves, sizes or shows a menu (no step outside such a loop, none inside a step that runs, none closer than the minimum gap, nested loops, the counts and the longest gap for the log line, a clock that goes back, a replaced step); the Windows messages themselves are not part of it"
+        },
+        {
+          "id": "A-RP-7",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --modal-selftest --bench-out result.json",
+          "note": "the real program runs the frame step that Windows calls in its move and menu loop after every normal frame: the frames are counted, the show clock does not run ahead of real time and OpenGL reports no error; on a virtual screen with software OpenGL, so it proves that the step is safe to call from outside the loop and says nothing about the Windows loop itself"
         }
       ],
       "manual": [
@@ -3397,10 +3413,23 @@
           "steps": [
             "Start NyrexVJ with an output window on the second display (or Spout into OBS) and play a clip.",
             "Minimize the main window and watch the output for a minute.",
-            "Restore it, then drag the main window by its title bar for ten seconds, drag its edge to change the size for ten seconds, and keep a menu open for ten seconds."
+            "Restore it, then drag the main window by its title bar for ten seconds, drag its edge to change the size for ten seconds, and keep a menu open for ten seconds. Watch the interface of the main window as well.",
+            "Open nyrexvj.log and read the line Window move or menu loop after each of the three cases."
           ],
-          "measure": "whether the output keeps moving in each case, any frozen stretch in seconds and the frame counter of OBS or the output",
-          "criteria": "Proposed: the output never freezes for more than a fraction of a second in any of the four cases, and the interface is drawn again after the restore."
+          "measure": "whether the output and the interface keep moving in each case, any frozen stretch in seconds, the frame counter of OBS or the output, and the frames and the longest gap in the log line",
+          "criteria": "Proposed: the output never freezes for more than a fraction of a second in any of the four cases, the interface keeps being drawn while the window is dragged, the log line shows frames and a longest gap well below one second, and the interface is drawn again after the restore."
+        },
+        {
+          "id": "M-WIN-2",
+          "title": "The effect list near the lower edge of the window (Windows)",
+          "needs": "A Windows PC, this build, and if possible a display with a scale of 125 or 150 percent and a second display",
+          "steps": [
+            "Make the main window smaller than the screen and place an effect slot near the lower edge of the window.",
+            "Open the effect list by clicking its field, watch it open, type a few letters into the search and close it. Repeat ten times and once with the window on the second display.",
+            "Repeat with the display scale at 125 or 150 percent."
+          ],
+          "measure": "whether the right edge or any other edge of the list moves while it opens or while you type, whether it flickers, whether it opens above or below the field and whether any part of it lies outside the main window",
+          "criteria": "Proposed: the list shows at its final width in the first picture, typing does not change the width, it never leaves the main window and it opens above the field when there is no room below."
         }
       ]
     },

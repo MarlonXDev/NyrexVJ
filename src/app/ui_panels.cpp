@@ -624,6 +624,8 @@ void App::drawClipPanel() {
         }
     }
 
+    drawTransportControls(layer, clipColumn);
+
     if (def.isGenerator()) {
         ImGui::Spacing();
         drawGeneratorClipInfo(def, clip);

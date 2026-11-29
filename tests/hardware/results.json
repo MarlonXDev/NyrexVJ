@@ -1976,6 +1976,71 @@
       "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-video 8:h264_1080 --bench-out result.json",
       "notes": "generated 1080p MPEG-4 clip (the LGPL FFmpeg build has no H.264 encoder), software decoder, route gpu convert: decoded 524, hardwareDownloads 0, downloadBytes 0, cpuConversions 0, uploadP95Ms 43.0, uploadP99Ms 45.0 on the software renderer, so the upload times say nothing about a graphics card"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.83.0 (branch feature/clip-autopilot, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-transport",
+      "test": "A-TR-1",
+      "command": "ctest -R nvj_transport_tests",
+      "notes": "447 checks, 0 failed; the scheduler and the play head were fed fake numbers for beats, layer clocks and run counts, so this does not show that a decoded video reaches its end and starts the next clip"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.83.0 (branch feature/clip-autopilot, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-transport",
+      "test": "A-TR-2",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --transport-selftest --bench-out transport.json",
+      "notes": "69 checks, 0 failed on the real engine with a free beat clock at 120 BPM and simulated time in steps of 1/60 s; follow starts came 4 beats apart within a tolerance of 0.1 beat (one frame is 0.033 beat at 120 BPM) and fell on the bar line within 0.2 beat when a grid was set, no start was doubled (the start counter of the layer equals the number of changes), the cost of an update with three layers on autopilot was 5.23 us against 5.18 us without; clips were generators and shaders, no video, no real controller, no network sync"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.83.0 (branch feature/clip-autopilot, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-transport",
+      "test": "A-TR-3",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "184 checks, 0 failed; the frozen files of earlier versions load unchanged and the preset and settings files are written as before"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.83.0 (branch feature/clip-autopilot, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-transport",
+      "test": "A-TR-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "all 4043 translation keys are covered in the seven tables"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.83.0 (branch feature/clip-autopilot, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-transport",
+      "test": "A-TR-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "186 checks, 0 failed in 2422 frames on the software renderer; the Clip window is drawn with a selected clip and the Transport section changes no value by being drawn; no click on the combo boxes and sliders of the section was simulated"
     }
   ]
 }

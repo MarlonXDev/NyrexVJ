@@ -104,6 +104,7 @@ void Playhead::configure(const ClipPlayback& playback, double duration, double f
     range_ = resolveRange(next, duration, framePeriod_);
     if (modeChanged) {
         wraps_ = 0;
+        passes_ = 0;
         finished_ = false;
         leg_ = 1;
     }
@@ -124,6 +125,7 @@ double Playhead::endPosition() const {
 
 void Playhead::restart() {
     wraps_ = 0;
+    passes_ = 0;
     finished_ = false;
     leg_ = 1;
     position_ = playback_.speed < 0.0f ? endPosition() : range_.in;
@@ -190,6 +192,7 @@ void Playhead::move(double delta) {
         const double q = (position_ - range_.in) + delta;
         const double w = std::floor(q / length);
         wraps_ = delta > 0.0 ? wraps_ + static_cast<long long>(w) : 0;
+        passes_ += static_cast<long long>(std::fabs(w));
         position_ = range_.in + (q - w * length);
         break;
     }
@@ -201,7 +204,9 @@ void Playhead::move(double delta) {
         }
         const double cycle = 2.0 * span;
         double s = leg_ > 0 ? position_ - range_.in : cycle - (position_ - range_.in);
-        s = std::fmod(s + delta, cycle);
+        const double unfolded = s + delta;
+        passes_ += static_cast<long long>(std::fabs(std::floor(unfolded / span) - std::floor(s / span)));
+        s = std::fmod(unfolded, cycle);
         if (s < 0.0) {
             s += cycle;
         }
@@ -222,9 +227,11 @@ void Playhead::move(double delta) {
         if (next >= endPosition() && delta > 0.0) {
             position_ = endPosition();
             finished_ = true;
+            ++passes_;
         } else if (next <= range_.in && delta < 0.0) {
             position_ = range_.in;
             finished_ = true;
+            ++passes_;
         } else {
             position_ = next;
         }

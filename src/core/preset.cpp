@@ -179,6 +179,56 @@ ClipPlayback playbackFromJson(const json& node) {
     return clampedPlayback(playback);
 }
 
+json followToJson(const FollowAction& follow) {
+    json node;
+    node["kind"] = followKindName(follow.kind);
+    node["time"] = followTimeName(follow.time);
+    node["amount"] = follow.amount;
+    node["repeats"] = follow.repeats;
+    node["target"] = follow.target;
+    return node;
+}
+
+FollowAction followFromJson(const json& node) {
+    FollowAction follow;
+    if (!node.is_object()) {
+        return follow;
+    }
+    follow.kind = followKindFromName(readString(node, "kind"));
+    follow.time = followTimeFromName(readString(node, "time"));
+    follow.amount = static_cast<int>(readNumber(node, "amount", 8.0f, 1.0f, static_cast<float>(kMaxFollowAmount)));
+    follow.repeats = static_cast<int>(readNumber(node, "repeats", 1.0f, 1.0f, static_cast<float>(kMaxFollowRepeats)));
+    follow.target = static_cast<int>(readNumber(node, "target", 0.0f, 0.0f, static_cast<float>(kColumnCount - 1)));
+    return clampedFollow(follow, kColumnCount);
+}
+
+json transportToJson(const ClipTransport& transport) {
+    json node;
+    node["mode"] = triggerModeName(transport.mode);
+    node["start"] = startModeName(transport.start);
+    node["quantize"] = transport.quantize < 0 ? json("deck") : json(quantizeGridName(static_cast<QuantizeGrid>(transport.quantize)));
+    node["ignoreColumn"] = transport.ignoreColumn;
+    node["follow"] = followToJson(transport.follow);
+    return node;
+}
+
+ClipTransport transportFromJson(const json& node) {
+    ClipTransport transport;
+    if (!node.is_object()) {
+        return transport;
+    }
+    transport.mode = triggerModeFromName(readString(node, "mode"));
+    transport.start = startModeFromName(readString(node, "start"));
+    const std::string grid = readString(node, "quantize");
+    transport.quantize = grid.empty() || grid == "deck" ? kTransportGridInherit : static_cast<int>(quantizeGridFromName(grid.c_str()));
+    transport.ignoreColumn = readBool(node, "ignoreColumn", false);
+    auto follow = node.find("follow");
+    if (follow != node.end()) {
+        transport.follow = followFromJson(*follow);
+    }
+    return clampedTransport(transport, kColumnCount);
+}
+
 json layersToJson(const std::array<Layer, kLayerCount>& source) {
     const std::vector<ClipDef>& clips = clipLibrary();
     json layers = json::array();
@@ -201,6 +251,18 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
         }
         if (anyPlayback) {
             entry["playback"] = playback;
+        }
+        bool anyTransport = false;
+        json transport = json::array();
+        for (const ClipTransport& item : layer.transport) {
+            anyTransport = anyTransport || !item.isDefault();
+            transport.push_back(item.isDefault() ? json(nullptr) : transportToJson(item));
+        }
+        if (anyTransport) {
+            entry["transport"] = transport;
+        }
+        if (layer.autopilot.kind != FollowKind::Hold) {
+            entry["autopilot"] = followToJson(layer.autopilot);
         }
         entry["active"] = layer.activeColumn;
         entry["opacity"] = layer.opacity;
@@ -294,6 +356,16 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
             for (size_t c = 0; c < playback->size() && c < static_cast<size_t>(kColumnCount); ++c) {
                 layer.playback[c] = playbackFromJson((*playback)[c]);
             }
+        }
+        auto transport = entry.find("transport");
+        if (transport != entry.end() && transport->is_array()) {
+            for (size_t c = 0; c < transport->size() && c < static_cast<size_t>(kColumnCount); ++c) {
+                layer.transport[c] = transportFromJson((*transport)[c]);
+            }
+        }
+        auto autopilot = entry.find("autopilot");
+        if (autopilot != entry.end() && autopilot->is_object()) {
+            layer.autopilot = followFromJson(*autopilot);
         }
         int active = -1;
         auto activeIt = entry.find("active");
@@ -422,6 +494,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     doc["name"] = comp.name;
     doc["bpm"] = comp.bpm;
     doc["beatsPerBar"] = comp.beatsPerBar;
+    if (comp.autopilotSeed != 1u) {
+        doc["autopilotSeed"] = comp.autopilotSeed;
+    }
     doc["modulators"] = modulatorsToJson(comp.modulators);
     int resolution = std::clamp(comp.resolution, 0, kResolutionCount - 1);
     doc["resolution"] = json::array({kResolutions[resolution].width, kResolutions[resolution].height});
@@ -477,6 +552,12 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     result.bpm = readNumber(doc, "bpm", 128.0f, 40.0f, 240.0f);
     result.beatsPerBar = static_cast<int>(readNumber(doc, "beatsPerBar", 4.0f, static_cast<float>(kMinBeatsPerBar), static_cast<float>(kMaxBeatsPerBar)));
+    {
+        auto seed = doc.find("autopilotSeed");
+        if (seed != doc.end() && seed->is_number_unsigned() && seed->get<std::uint64_t>() <= 0xFFFFFFFFull) {
+            result.autopilotSeed = static_cast<std::uint32_t>(seed->get<std::uint64_t>());
+        }
+    }
     if (doc.contains("modulators")) {
         modulatorsFromJson(doc["modulators"], result.modulators);
     }

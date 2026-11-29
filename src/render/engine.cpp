@@ -2806,6 +2806,7 @@ void Engine::update(double dt) {
     if (!comp.deckSettings.customTransition.empty() && !transition_.active) {
         ensureCustomTransition(comp.deckSettings.customTransition);
     }
+    serviceAutopilot();
     if (transition_.active) {
         transition_.elapsed += static_cast<float>(dt);
         if (transition_.elapsed >= transition_.duration) {
@@ -2872,6 +2873,7 @@ bool Engine::switchDeck(int index) {
         releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kEffectSlots + c)]);
     }
     selectDeck(comp, index);
+    autopilot_.reset();
     layerClock_.fill(0.0);
     restartShaders(carryShaders);
     if (smooth) {
@@ -2915,6 +2917,7 @@ void Engine::clearDeck(int index) {
     }
     if (index == comp.activeDeck) {
         restoreDeck(comp, emptyDeck());
+        autopilot_.reset();
         layerClock_.fill(0.0);
         restartShaders(false);
         transition_ = Transition{};
@@ -2947,6 +2950,7 @@ void Engine::removeDeck(int index) {
 void Engine::loadLook(const Composition& look) {
     const DeckData deck = captureDeck(look);
     restoreDeck(comp, deck);
+    autopilot_.reset();
     for (int l = 0; l < kLayerCount; ++l) {
         Layer& layer = comp.layers[static_cast<size_t>(l)];
         if (layer.activeColumn < 0 || layer.activeColumn >= kColumnCount || layer.cells[static_cast<size_t>(layer.activeColumn)] < 0) {
@@ -2996,12 +3000,21 @@ void Engine::trigger(int layer, int column) {
     Layer& l = comp.layers[static_cast<size_t>(layer)];
     if (l.cells[static_cast<size_t>(column)] < 0) {
         l.activeColumn = -1;
+        autopilot_.disarm(layer);
+        return;
+    }
+    const bool automatic = launchAutomatic_;
+    if (l.activeColumn == column && l.transport[static_cast<size_t>(column)].start == StartMode::Continue) {
+        if (automatic) {
+            armAutopilot(layer, true);
+        }
         return;
     }
     l.activeColumn = column;
     ++triggerCounts_[static_cast<size_t>(layer)];
     layerClock_[static_cast<size_t>(layer)] = 0.0;
     restartShaderLayer(layer);
+    armAutopilot(layer, automatic);
 }
 
 void Engine::triggerColumn(int column) {
@@ -3009,10 +3022,73 @@ void Engine::triggerColumn(int column) {
         return;
     }
     for (int l = 0; l < kLayerCount; ++l) {
-        if (comp.layers[static_cast<size_t>(l)].cells[static_cast<size_t>(column)] >= 0) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        if (layer.cells[static_cast<size_t>(column)] >= 0 && !layer.transport[static_cast<size_t>(column)].ignoreColumn) {
             trigger(l, column);
         }
     }
+}
+
+void Engine::serviceAutopilot() {
+    if (autopilotSuspended) {
+        autopilot_.reset();
+        return;
+    }
+    autopilot_.setSeed(comp.autopilotSeed);
+    std::array<AutopilotLayer, kLayerCount> views{};
+    for (int l = 0; l < kLayerCount; ++l) {
+        const size_t i = static_cast<size_t>(l);
+        const Layer& layer = comp.layers[i];
+        AutopilotLayer& view = views[i];
+        const int column = layer.activeColumn;
+        view.playing = column >= 0 && column < kColumnCount && layer.cells[static_cast<size_t>(column)] >= 0;
+        view.column = view.playing ? column : -1;
+        view.triggers = triggerCounts_[i];
+        view.clock = layerClock_[i];
+        view.cells = layer.cells.data();
+        if (!view.playing) {
+            continue;
+        }
+        view.action = resolveFollow(layer, column);
+        if (const MediaPlayer* player = mediaPlayer(layer.cells[static_cast<size_t>(column)])) {
+            if (player->controllable()) {
+                view.hasEnd = true;
+                view.passes = player->playhead().passes();
+                view.framePeriod = player->framePeriod();
+            }
+        }
+    }
+    std::vector<AutopilotDue> due;
+    autopilot_.update(beat_, quantizeClock().usable, clock_, views, due);
+    for (const AutopilotDue& item : due) {
+        const ClipTransport& transport = comp.layers[static_cast<size_t>(item.layer)].transport[static_cast<size_t>(item.column)];
+        LaunchRequest request{LaunchKind::Clip, item.layer, item.column};
+        request.automatic = true;
+        request.stamp = triggerCounts_[static_cast<size_t>(item.layer)];
+        if (exactLaunch_) {
+            runLaunch(request);
+            continue;
+        }
+        std::vector<LaunchRequest> now;
+        quantizer_.request(request, quantizeClock(), clock_, now, transport.quantize);
+        for (const LaunchRequest& ready : now) {
+            runLaunch(ready);
+        }
+    }
+}
+
+void Engine::armAutopilot(int layer, bool automatic) {
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    long long passes = 0;
+    if (l.activeColumn >= 0) {
+        const int clip = l.cells[static_cast<size_t>(l.activeColumn)];
+        if (clip >= 0) {
+            if (const MediaPlayer* player = mediaPlayer(clip)) {
+                passes = player->playhead().passes();
+            }
+        }
+    }
+    autopilot_.arm(layer, l.activeColumn, triggerCounts_[static_cast<size_t>(layer)], beat_, layerClock_[static_cast<size_t>(layer)], passes, automatic);
 }
 
 QuantizeClock Engine::quantizeClock() const {
@@ -3032,7 +3108,12 @@ void Engine::setQuantizeGrid(QuantizeGrid grid) {
 void Engine::runLaunch(const LaunchRequest& request) {
     switch (request.kind) {
     case LaunchKind::Clip:
+        if (request.automatic && request.a >= 0 && request.a < kLayerCount && triggerCounts_[static_cast<size_t>(request.a)] != request.stamp) {
+            break;
+        }
+        launchAutomatic_ = request.automatic;
         trigger(request.a, request.b);
+        launchAutomatic_ = false;
         break;
     case LaunchKind::Column:
         triggerColumn(request.a);
@@ -3044,14 +3125,40 @@ void Engine::runLaunch(const LaunchRequest& request) {
 }
 
 void Engine::requestTrigger(int layer, int column) {
+    if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+        return;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    const ClipTransport& transport = l.transport[static_cast<size_t>(column)];
+    if (transport.mode == TriggerMode::Toggle && l.activeColumn == column) {
+        quantizer_.cancelClip(layer);
+        clearLayer(layer);
+        return;
+    }
     if (exactLaunch_) {
+        quantizer_.cancelClip(layer);
         runLaunch({LaunchKind::Clip, layer, column});
         return;
     }
     std::vector<LaunchRequest> now;
-    quantizer_.request({LaunchKind::Clip, layer, column}, quantizeClock(), clock_, now);
+    quantizer_.request({LaunchKind::Clip, layer, column}, quantizeClock(), clock_, now, transport.quantize);
     for (const LaunchRequest& request : now) {
+        quantizer_.cancelClip(layer);
         runLaunch(request);
+    }
+}
+
+void Engine::requestRelease(int layer, int column) {
+    if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+        return;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    if (l.transport[static_cast<size_t>(column)].mode != TriggerMode::Piano) {
+        return;
+    }
+    quantizer_.cancelClip(layer, column);
+    if (l.activeColumn == column) {
+        clearLayer(layer);
     }
 }
 
@@ -3093,6 +3200,8 @@ void Engine::clearLayer(int layer) {
         return;
     }
     comp.layers[static_cast<size_t>(layer)].activeColumn = -1;
+    quantizer_.cancelClip(layer);
+    autopilot_.disarm(layer);
 }
 
 void Engine::tap() {

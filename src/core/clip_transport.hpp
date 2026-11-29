@@ -1,0 +1,62 @@
+#pragma once
+
+#include "core/launch_quantizer.hpp"
+
+#include <cstdint>
+#include <string>
+
+namespace nvj {
+
+enum class TriggerMode { Normal = 0, Toggle, Piano };
+enum class StartMode { Restart = 0, Continue };
+enum class FollowKind { Inherit = 0, Hold, Next, Previous, Random, First, Last, Target };
+enum class FollowTime { End = 0, Beats, Frames };
+
+constexpr int kTriggerModeCount = 3;
+constexpr int kStartModeCount = 2;
+constexpr int kFollowKindCount = 8;
+constexpr int kFollowTimeCount = 3;
+constexpr int kTransportGridInherit = -1;
+constexpr int kMaxFollowAmount = 512;
+constexpr int kMaxFollowRepeats = 64;
+constexpr double kDefaultFramePeriod = 1.0 / 30.0;
+
+struct FollowAction {
+    FollowKind kind = FollowKind::Inherit;
+    FollowTime time = FollowTime::Beats;
+    int amount = 8;
+    int repeats = 1;
+    int target = 0;
+
+    bool operator==(const FollowAction&) const = default;
+    bool active() const { return kind != FollowKind::Inherit && kind != FollowKind::Hold; }
+};
+
+struct ClipTransport {
+    TriggerMode mode = TriggerMode::Normal;
+    StartMode start = StartMode::Restart;
+    int quantize = kTransportGridInherit;
+    bool ignoreColumn = false;
+    FollowAction follow;
+
+    bool operator==(const ClipTransport&) const = default;
+    bool isDefault() const { return *this == ClipTransport{}; }
+};
+
+const char* triggerModeName(TriggerMode mode);
+TriggerMode triggerModeFromName(const std::string& name);
+const char* startModeName(StartMode mode);
+StartMode startModeFromName(const std::string& name);
+const char* followKindName(FollowKind kind);
+FollowKind followKindFromName(const std::string& name);
+const char* followTimeName(FollowTime time);
+FollowTime followTimeFromName(const std::string& name);
+
+FollowAction clampedFollow(const FollowAction& follow, int columns);
+ClipTransport clampedTransport(const ClipTransport& transport, int columns);
+
+std::uint64_t followRandom(std::uint32_t seed, int layer, long long step);
+
+int chooseFollowTarget(const int* cells, int columns, int from, const FollowAction& action, std::uint64_t random);
+
+}

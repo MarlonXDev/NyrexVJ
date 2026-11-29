@@ -439,6 +439,168 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
     }
 }
 
+namespace {
+
+const char* followKindLabel(FollowKind kind, bool layerLevel) {
+    switch (kind) {
+    case FollowKind::Inherit:
+        return tr("Layer setting");
+    case FollowKind::Hold:
+        return layerLevel ? tr("Off") : tr("Do nothing");
+    case FollowKind::Next:
+        return tr("Next clip");
+    case FollowKind::Previous:
+        return tr("Previous clip");
+    case FollowKind::Random:
+        return tr("Random clip");
+    case FollowKind::First:
+        return tr("First clip");
+    case FollowKind::Last:
+        return tr("Last clip");
+    case FollowKind::Target:
+        return tr("Clip number");
+    }
+    return "";
+}
+
+const char* followTimeLabel(FollowTime time) {
+    switch (time) {
+    case FollowTime::End:
+        return tr("End of clip");
+    case FollowTime::Beats:
+        return tr("Beats");
+    case FollowTime::Frames:
+        return tr("Clip frames");
+    }
+    return "";
+}
+
+void drawFollowEditor(FollowAction& follow, bool layerLevel) {
+    const int firstKind = layerLevel ? static_cast<int>(FollowKind::Hold) : static_cast<int>(FollowKind::Inherit);
+    if (layerLevel && follow.kind == FollowKind::Inherit) {
+        follow.kind = FollowKind::Hold;
+    }
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ui::beginCombo(tr("Then play"), followKindLabel(follow.kind, layerLevel))) {
+        for (int k = firstKind; k < kFollowKindCount; ++k) {
+            const FollowKind kind = static_cast<FollowKind>(k);
+            if (ImGui::Selectable(followKindLabel(kind, layerLevel), follow.kind == kind)) {
+                follow.kind = kind;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", layerLevel ? tr("Works for every clip that has no follow action of its own.") : tr("What the layer plays next, and when. Empty cells are skipped. Layer setting uses the layer autopilot."));
+    if (!follow.active()) {
+        return;
+    }
+    if (follow.kind == FollowKind::Target) {
+        int number = follow.target + 1;
+        if (ui::sliderInt(tr("Clip number"), &number, 1, kColumnCount, "%d")) {
+            follow.target = std::clamp(number - 1, 0, kColumnCount - 1);
+        }
+    }
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ui::beginCombo(tr("After"), followTimeLabel(follow.time))) {
+        for (int t = 0; t < kFollowTimeCount; ++t) {
+            const FollowTime time = static_cast<FollowTime>(t);
+            if (ImGui::Selectable(followTimeLabel(time), follow.time == time)) {
+                follow.time = time;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", follow.time == FollowTime::End ? tr("The end is one full run through the range from In to Out, ping-pong counts each direction. Only video clips have an end.") : tr("Clip frames count at the frame rate of a video and at 30 a second for other clips, in layer time."));
+    if (follow.time != FollowTime::End) {
+        const int high = follow.time == FollowTime::Beats ? 128 : kMaxFollowAmount;
+        ui::sliderInt(follow.time == FollowTime::Beats ? tr("Beats") : tr("Clip frames"), &follow.amount, 1, high, "%d");
+    }
+    ui::sliderInt(tr("Repeats"), &follow.repeats, 1, kMaxFollowRepeats, "%d");
+    ImGui::SetItemTooltip("%s", tr("How often the time or the run through the clip repeats before the action fires."));
+    follow = clampedFollow(follow, kColumnCount);
+}
+
+const char* gridLabel(int grid) {
+    switch (grid) {
+    case static_cast<int>(QuantizeGrid::Off):
+        return tr("Off");
+    case static_cast<int>(QuantizeGrid::Beat):
+        return tr("Beat");
+    case static_cast<int>(QuantizeGrid::Bar):
+        return tr("Bar");
+    case static_cast<int>(QuantizeGrid::TwoBars):
+        return tr("2 bars");
+    case static_cast<int>(QuantizeGrid::FourBars):
+        return tr("4 bars");
+    default:
+        break;
+    }
+    return tr("Deck setting");
+}
+
+}
+
+void App::drawTransportControls(Layer& layer, int column) {
+    if (column < 0 || column >= kColumnCount) {
+        return;
+    }
+    ClipTransport& transport = layer.transport[static_cast<size_t>(column)];
+    ui::sectionHeader(tr("Transport"));
+    ImGui::PushID("transport");
+    const char* modeLabels[kTriggerModeCount] = {tr("Normal"), tr("Toggle"), tr("Piano")};
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ui::beginCombo(tr("Trigger mode"), modeLabels[static_cast<int>(transport.mode)])) {
+        for (int m = 0; m < kTriggerModeCount; ++m) {
+            if (ImGui::Selectable(modeLabels[m], static_cast<int>(transport.mode) == m)) {
+                transport.mode = static_cast<TriggerMode>(m);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Normal starts the clip at every click or press. Toggle stops it with the next press. Piano plays it only while the pad, key or mouse button is held."));
+    const char* startLabels[kStartModeCount] = {tr("Restart"), tr("Continue")};
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ui::beginCombo(tr("Start mode"), startLabels[static_cast<int>(transport.start)])) {
+        for (int s = 0; s < kStartModeCount; ++s) {
+            if (ImGui::Selectable(startLabels[s], static_cast<int>(transport.start) == s)) {
+                transport.start = static_cast<StartMode>(s);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Restart plays the clip from its start position at every trigger. Continue leaves a clip alone that already plays on the layer."));
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ui::beginCombo(tr("Quantize"), gridLabel(transport.quantize))) {
+        for (int g = kTransportGridInherit; g < kQuantizeGridCount; ++g) {
+            if (ImGui::Selectable(gridLabel(g), transport.quantize == g)) {
+                transport.quantize = g;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Launch quantize for this clip alone. Deck setting uses the one from the toolbar."));
+    ImGui::Checkbox(tr("Ignore column trigger"), &transport.ignoreColumn);
+    ImGui::SetItemTooltip("%s", tr("Column triggers skip this clip. Clicking or pressing the clip itself still starts it."));
+    ui::sectionHeader(tr("Follow action"));
+    ImGui::PushID("clipFollow");
+    drawFollowEditor(transport.follow, false);
+    ImGui::PopID();
+    if (!transport.isDefault() && ImGui::SmallButton(tr("Reset transport"))) {
+        transport = ClipTransport{};
+    }
+    ui::sectionHeader(tr("Layer autopilot"));
+    ImGui::PushID("layerFollow");
+    drawFollowEditor(layer.autopilot, true);
+    ImGui::PopID();
+    unsigned int seed = engine_.comp.autopilotSeed;
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ImGui::InputScalar(tr("Random seed"), ImGuiDataType_U32, &seed)) {
+        engine_.comp.autopilotSeed = static_cast<std::uint32_t>(seed);
+    }
+    ImGui::SetItemTooltip("%s", tr("The same seed gives the same random order after the same start. It is saved in the preset."));
+    ImGui::PopID();
+}
+
 void App::assignClipToSelectedCell(int clip) {
     const std::vector<ClipDef>& library = clipLibrary();
     if (clip < 0 || clip >= static_cast<int>(library.size())) {

@@ -62,6 +62,7 @@ public:
     const NetSyncSettings& settings() const { return wanted_; }
 
     bool suppressesAutomation() const;
+    bool suppressesClipAutopilot() const;
     SyncMode effectiveSyncMode(SyncMode user) const;
     bool followingClock() const;
 

@@ -4865,6 +4865,86 @@
           "criteria": "Proposed: the mapping loads on both systems without an error; the page is connected within about two seconds; a deck is followed within half a second of its start and the tempo differs by less than 0.1 BPM from the display of Mixxx; Automatic does not flicker with the crossfader in the middle; a lost script is noticed within about four seconds and the return is followed without a restart; nothing is sent to Mixxx; and the maintainer sets the real thresholds for the delay and the load after the first runs."
         }
       ]
+    },
+    {
+      "id": "clip-transport",
+      "title": "Follow actions per clip and per layer, trigger modes Normal, Toggle and Piano, start mode Restart and Continue, quantize and ignore column trigger per clip, the pass counter of the play head and the release of piano clips",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/WORKFLOW.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0077-clip-and-layer-autopilot-and-transport.md"
+      ],
+      "sources": [
+        "src/core/clip_transport.hpp",
+        "src/core/clip_transport.cpp",
+        "src/core/clip_autopilot.hpp",
+        "src/core/clip_autopilot.cpp",
+        "src/core/playhead.cpp",
+        "src/core/launch_quantizer.cpp",
+        "src/core/composition.hpp",
+        "src/core/preset.cpp",
+        "src/render/engine.cpp",
+        "src/control/control_targets.cpp",
+        "src/app/netsync_system.cpp",
+        "src/app/ui_browser.cpp",
+        "src/app/ui_deck.cpp",
+        "src/app/transport_selftest.cpp",
+        "tests/test_transport.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-TR-1",
+          "kind": "ctest",
+          "name": "nvj_transport_tests",
+          "note": "names and clamping, the choice of the next clip for every kind with empty cells, a single clip and an empty layer, the random function and its spread, the pass counter for loop, reverse loop, ping-pong in both directions, hold, stop, clock jumps, restart and scrub, the scheduler with beats, repeats, frames and the end, jumps of the beat and the layer clock, manual intervention, a cleared layer, retry after 35 seconds, the sequence for a seed, the quantizer with an own grid, cancel and a changed global grid, the preset round trip, clamping of wrong values and old files, the cell reset, replace everywhere, the deck copy and the release edge of the router"
+        },
+        {
+          "id": "A-TR-2",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --transport-selftest --bench-out transport.json",
+          "note": "the real engine on the free beat clock with simulated time: toggle, piano with release and with a waiting start, continue, ignore column, a grid per clip, next, previous, first, target and repeats, random with a seed, frames, a clip without an end, a start by hand, a cleared layer, empty slots, a waiting start on the grid that is cancelled or replaced, jumps of the beat, a paused show, a suspended follower, a deck switch, the preset round trip and the cost of an update"
+        },
+        {
+          "id": "A-TR-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "presets and settings of earlier versions load unchanged and a preset without the new values is written as before"
+        },
+        {
+          "id": "A-TR-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 31 new texts of the Transport section have a translation in all seven tables"
+        },
+        {
+          "id": "A-TR-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Clip window is drawn with a selected clip and the Transport section changes no value by being drawn"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-TR-1",
+          "title": "Follow actions and trigger modes on a real show with a controller: piano and toggle on pads, follow next and random on video clips with beat and end, and a network sync follower",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a MIDI controller with pads that send note on and note off, four video clips of different lengths (one with a loop, one ping-pong, one hold) and four shader clips, a beat source (the beat of the program or a DJ program), and for the last step a second computer in the same network",
+          "steps": [
+            "Map four pads to four clips of one layer, set the first clip to Piano and the second to Toggle. Hold and release the first pad and press the second twice. Note whether the clip ends with the release, whether a quick tap starts and ends cleanly and whether the second press clears the layer.",
+            "Set the quantize grid of the toolbar to Bar and the first clip to Off. Press the pads with the music running and note which clips wait for the bar and which start at once.",
+            "Give a video clip the follow action Next clip after its end, once with loop, once with ping-pong and once with hold. Note when the next clip starts for each and whether it is the end of a run or the start of the clip.",
+            "Set the layer autopilot to Random clip after 8 beats and run it for ten minutes with the music. Save the preset, load it and start again: note whether the order is the same. Change the tempo with the pitch of the music and pause and continue the show.",
+            "Press a clip by hand while an action waits for the grid, clear the layer with a waiting action and switch the deck during an interval. Note any start that comes twice or at the wrong time.",
+            "Start a network sync with a master and a follower that follows the clips, set a follow action on the master and note whether the follower starts every clip exactly once."
+          ],
+          "measure": "The time between the release of a pad and the end of the clip, the difference between the planned and the real start of each follow action in beats and in milliseconds, the number of starts per action (it must be one), the order of the random choice after a save and load, and the picture of the follower",
+          "criteria": "Proposed: a piano clip ends within one frame of the note off; a follow action starts within one frame of its beat or its grid line; no action starts twice or after a manual start that came later; the same seed gives the same order after a load; the follower runs no action of its own; and the maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

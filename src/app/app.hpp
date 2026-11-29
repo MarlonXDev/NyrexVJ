@@ -226,6 +226,7 @@ private:
     void drawMediaDetails(const MediaPlayer& player, bool tooltip);
     void drawMediaControls(MediaPlayer& player);
     void drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback);
+    void drawTransportControls(Layer& layer, int column);
     void queueDroppedFiles(const std::vector<std::string>& paths);
     void serviceImports();
     void drawClipTile(int index, const ImVec2& size);
@@ -676,6 +677,8 @@ private:
     float transitionPreviewProgress_ = 0.5f;
     bool transitionPreviewPlay_ = true;
     int selectedColumn_ = 0;
+    int pianoLayer_ = -1;
+    int pianoColumn_ = -1;
     int libraryMode_ = 0;
     int libraryKind_ = 0;
     int selectedLibraryClip_ = -1;

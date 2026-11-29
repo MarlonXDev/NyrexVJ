@@ -3,6 +3,7 @@
 #include "audio/audio_features.hpp"
 #include "core/mixxx_bridge.hpp"
 #include "core/beat_clock.hpp"
+#include "core/clip_autopilot.hpp"
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
 #include "core/composition.hpp"
@@ -169,7 +170,10 @@ public:
     void triggerColumn(int column);
     void clearLayer(int layer);
     void requestTrigger(int layer, int column);
+    void requestRelease(int layer, int column);
     void requestTriggerColumn(int column);
+    bool autopilotSuspended = false;
+    const AutopilotScheduler& autopilot() const { return autopilot_; }
     bool requestSwitchDeck(int index);
     void setQuantizeGrid(QuantizeGrid grid);
     LaunchQuantizer& quantizer() { return quantizer_; }
@@ -563,6 +567,8 @@ private:
     void customTransitionPass(const CustomTransitionProgram& program, const RenderTarget& a, const RenderTarget& b, float progress, const ShaderValues& values, const RenderTarget& destination);
     void renderTransitionPreview();
     void runLaunch(const LaunchRequest& request);
+    void serviceAutopilot();
+    void armAutopilot(int layer, bool automatic);
     RenderTarget* renderDeck(const std::array<Layer, kLayerCount>& layers, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing = nullptr);
     void finalPass(const RenderTarget& source, const ColorGrade& grade, float level, const RenderTarget& destination);
     void settleDeck(RenderTarget* result, const ColorGrade& grade, float level, RenderTarget& destination);
@@ -858,9 +864,11 @@ private:
     double time_ = 0.0;
     double beat_ = 0.0;
     std::array<std::uint32_t, kLayerCount> triggerCounts_{};
+    AutopilotScheduler autopilot_;
     BeatClock beatClock_;
     LaunchQuantizer quantizer_;
     bool exactLaunch_ = false;
+    bool launchAutomatic_ = false;
     struct OfflineSaved {
         Composition comp;
         int resolution = -1;

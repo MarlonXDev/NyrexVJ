@@ -72,9 +72,34 @@ void LaunchQuantizer::setGrid(QuantizeGrid grid) {
 }
 
 bool LaunchQuantizer::request(const LaunchRequest& request, const QuantizeClock& clock, double now, std::vector<LaunchRequest>& immediate) {
-    const double gridBeats = quantizeGridBeats(grid_, clock.beatsPerBar);
+    return this->request(request, clock, now, immediate, -1);
+}
+
+bool LaunchQuantizer::cancelClip(int layer) {
+    const auto old = std::find_if(queue_.begin(), queue_.end(), [&](const Pending& p) { return p.request.kind == LaunchKind::Clip && p.request.a == layer; });
+    if (old == queue_.end()) {
+        return false;
+    }
+    queue_.erase(old);
+    ++cancelled_;
+    return true;
+}
+
+bool LaunchQuantizer::cancelClip(int layer, int column) {
+    const auto old = std::find_if(queue_.begin(), queue_.end(), [&](const Pending& p) { return p.request.kind == LaunchKind::Clip && p.request.a == layer && p.request.b == column; });
+    if (old == queue_.end()) {
+        return false;
+    }
+    queue_.erase(old);
+    ++cancelled_;
+    return true;
+}
+
+bool LaunchQuantizer::request(const LaunchRequest& request, const QuantizeClock& clock, double now, std::vector<LaunchRequest>& immediate, int gridOverride) {
+    const QuantizeGrid grid = gridOverride >= 0 && gridOverride < kQuantizeGridCount ? static_cast<QuantizeGrid>(gridOverride) : grid_;
+    const double gridBeats = quantizeGridBeats(grid, clock.beatsPerBar);
     const bool clockOk = clock.usable && std::isfinite(clock.beat) && std::isfinite(clock.bpm) && clock.bpm >= 1.0;
-    if (grid_ == QuantizeGrid::Off || gridBeats <= 0.0) {
+    if (grid == QuantizeGrid::Off || gridBeats <= 0.0) {
         immediate.push_back(request);
         ++immediate_;
         return false;
@@ -102,6 +127,8 @@ bool LaunchQuantizer::request(const LaunchRequest& request, const QuantizeClock&
     }
     Pending pending;
     pending.request = request;
+    pending.grid = grid;
+    pending.ownGrid = gridOverride >= 0 && gridOverride < kQuantizeGridCount;
     pending.target = target;
     const double wait = (target - clock.beat) * 60.0 / clock.bpm;
     pending.deadline = now + std::min(kMaxWaitSeconds, wait * 1.5 + 0.5);
@@ -113,12 +140,13 @@ void LaunchQuantizer::update(const QuantizeClock& clock, double now, std::vector
     if (queue_.empty()) {
         return;
     }
-    const double gridBeats = quantizeGridBeats(grid_, clock.beatsPerBar);
     const bool clockOk = clock.usable && std::isfinite(clock.beat) && std::isfinite(clock.bpm) && clock.bpm >= 1.0;
     std::vector<Pending> keep;
     keep.reserve(queue_.size());
     for (Pending& pending : queue_) {
-        if (grid_ == QuantizeGrid::Off || gridBeats <= 0.0) {
+        const QuantizeGrid grid = pending.ownGrid ? pending.grid : grid_;
+        const double gridBeats = quantizeGridBeats(grid, clock.beatsPerBar);
+        if (grid == QuantizeGrid::Off || gridBeats <= 0.0) {
             due.push_back(pending.request);
             ++immediate_;
             continue;

@@ -6,6 +6,7 @@
 #include "core/log.hpp"
 #include "core/shortcuts.hpp"
 #include "core/workspace.hpp"
+#include "render/recorder.hpp"
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
 
@@ -623,6 +624,63 @@ void App::buildInterfaceTest() {
         configureOffline();
     }, 6, nullptr, [this, record]() {
         record("closing the offline render window and switching it off leaves nothing running", !offline_.active() && !engine_.offline() && !settings_.offlineEnabled, "");
+    });
+
+    add([this]() {
+        collabOpen_ = true;
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###collabWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the collaboration window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("collaboration is off in the settings and nothing is open on the network", !settings_.collabEnabled && !collab_.active() && !collab_.listening(), "");
+        record("while it is off the window shows only the switch and the explanation", window != nullptr && window->ContentSize.y < ImGui::GetFrameHeight() * 8.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+    });
+    shot("collaboration-off");
+    add([this]() {
+        settings_.collabEnabled = true;
+        configureCollab();
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###collabWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the session tab fits in the window without a crash", shown && window->ContentSize.y > ImGui::GetFrameHeight() * 10.0f, window ? std::to_string(window->ContentSize.y) + ", " + describe(window) : "missing");
+        record("switching collaboration on opens nothing by itself", !collab_.active() && !collab_.listening(), "");
+    });
+    shot("collaboration");
+    add([this]() {
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "nyrexvj_collab_uitest";
+        std::error_code ec;
+        std::filesystem::remove_all(folder, ec);
+        std::filesystem::create_directories(folder, ec);
+        collab_.setUsersPath((folder / "collab_users.json").string());
+        settings_.collabPort = 19042;
+        settings_.collabName = "Test";
+        configureCollab();
+        collab::UserRecord made;
+        std::string error;
+        collab_.addUser("Guest", collab::Role::Editor, made, error);
+        collabShownInvite_ = collab_.inviteFor(made.id);
+        collabShownFor_ = made.id;
+        collab_.startHost(steadyNowSeconds(), error);
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###collabWindow");
+        record("hosting opens the chosen port on this computer only", collab_.mode() == CollabMode::Host && collab_.listening() && collab_.port() == 19042 && !settings_.collabAllowRemote, std::to_string(collab_.port()));
+        record("the window keeps working while hosting", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f), window ? describe(window) : "missing");
+    });
+    shot("collaboration-hosting");
+    add([this]() {
+        collab_.leave(steadyNowSeconds());
+        collabOpen_ = false;
+        collabShownInvite_.clear();
+        collabShownFor_.clear();
+        settings_.collabEnabled = false;
+        settings_.collabPort = 9040;
+        settings_.collabName.clear();
+        configureCollab();
+        std::error_code ec;
+        std::filesystem::remove_all(std::filesystem::path(collab_.usersPath()).parent_path(), ec);
+        collab_.setUsersPath(std::string());
+    }, 6, nullptr, [this, record]() {
+        record("closing the collaboration window and switching it off leaves nothing open", !collab_.active() && !collab_.listening() && !settings_.collabEnabled, "");
     });
 
     add([this]() {

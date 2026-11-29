@@ -353,6 +353,21 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.78.0: live collaboration
+
+[ADR 0072](adr/0072-optional-live-collaboration-on-a-project-document.md), [COLLAB.md](COLLAB.md). An optional mode that shares a project between people. It is off at the start. All numbers come from a shared machine with two processor cores and a software OpenGL renderer over the loopback address (`--collab-selftest`, three runs), so they say nothing about a real show computer or a real network.
+
+- **Off.** With the feature off the program spends 0.03 to 0.04 microseconds per frame on it (one test of a flag and a return) and opens nothing on the network. 500 frames in the self test change nothing. It was not timed against 0.77.0 as a whole program, only as the cost of the new call.
+- **Joining.** A 16 deck show with every effect slot filled is a project of 90 KB. Connect, sign in and load took 0.05 seconds.
+- **Round trip.** One change from a guest to the host took 30 to 37 ms on average, and from the host to a guest 31 to 38 ms (worst case 59 ms), including the check interval of the program (0.25 seconds on the host and 0.05 seconds on the guest in the test; a real session checks at the program's own rate).
+- **A bulk change.** 60 values in 15 decks arrived complete in 0.05 seconds. The host's frame took 2.2 to 4.0 ms on average and 13 to 17 ms at the worst while the changes were applied.
+- **A guest that does nothing.** The comparison of the whole 16 deck project runs at most every 0.25 seconds and only when something changed; it costs 0.3 to 0.4 ms of a frame on average.
+- **Taking remote changes.** Applying a change from someone else rebuilds the whole composition of the show, which took 12 to 26 ms in the worst case in the test (one frame at 60 frames per second is 16.7 ms). Only a change to a deck that is not live or a change that you take on purpose does this, and a program that does not play can switch Keep the live deck as it is off. Applying only the deck that changed is open question 2 of the ADR.
+- **The first version.** The first comparison turned the show into a text and back, which took up to 41 ms. It now builds the data directly and keeps the data of a deck that did not change.
+- **Network.** 200 KB were sent and 9 KB received by the host during the self test session (110 changes applied). A frame is at most 2 MiB, the project at most 1 MiB, the changes at most 400 per second per person (burst 800), and the host holds at most 8 MiB of unsent data per link before it drops the link.
+- **Memory.** The change log keeps 2,048 entries and the event list of the window 200; the document of a 16 deck show is about 90 KB and exists once on the host and once on each guest, plus one copy of the data of every deck for the comparison. The resident memory was not measured separately.
+- **Not measured.** A real network (Wi-Fi, a switch, a VPN, delay and loss), a real show computer with a graphics card, a long session, more than three people, a show that plays while a collaborator edits a live deck and Windows at run time (`M-COL-1`).
+
 ## What is new in 0.77.0: offline render and render queue
 
 [ADR 0071](adr/0071-offline-render-and-render-queue-on-the-existing-recorder.md), [OFFLINE.md](OFFLINE.md). An optional render that takes over the picture while a job runs. It is off at the start, and while it is off no job can run. All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`), so they say nothing about a real show computer, a real graphics card or a hardware encoder.

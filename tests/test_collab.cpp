@@ -340,6 +340,12 @@ void testThreeWay() {
     tweaked["decks"]["0"]["layers"][0]["cells"][1] = "q";
     list = compareThreeWay(base, tweaked, replacedList);
     CHECK(list.size() == 1 && list[0].kind == Difference::Kind::Conflict && list[0].path == "decks/0/layers/0/cells");
+    list = compareThreeWay(base, replacedList, tweaked);
+    CHECK(list.size() == 1 && list[0].kind == Difference::Kind::Conflict && list[0].path == "decks/0/layers/0/cells");
+    CHECK(list[0].mine == Json::array({"a", "b"}) && list[0].theirs == tweaked["decks"]["0"]["layers"][0]["cells"]);
+    list = compareThreeWay(base, removed, changed);
+    CHECK(list.size() == 1 && list[0].kind == Difference::Kind::Conflict && list[0].path == "cues/c1");
+    CHECK(list[0].mineMissing && !list[0].theirsMissing);
 
     CHECK(compareThreeWay(base, base, base).empty());
 }
@@ -1551,6 +1557,111 @@ void testWireBasics() {
     CHECK(outcomeFromName("stale", outcome) && outcome == Outcome::Stale && !outcomeFromName("x", outcome));
 }
 
+void testEveryTagByteMatters() {
+    Key key{};
+    key.fill(9);
+    std::string body;
+    bool plain = true;
+    std::string error;
+    for (size_t i = 0; i < 16; ++i) {
+        Channel host(true);
+        Channel client(false);
+        host.secure(key);
+        client.secure(key);
+        std::string payload = client.seal("tag byte " + std::to_string(i));
+        payload[payload.size() - 1 - i] = static_cast<char>(payload[payload.size() - 1 - i] ^ 1);
+        CHECK(!host.open(payload, body, plain, error));
+    }
+    Channel host(true);
+    Channel client(false);
+    host.secure(key);
+    client.secure(key);
+    CHECK(host.open(client.seal("intact"), body, plain, error) && body == "intact");
+}
+
+void testMessageTypeLength() {
+    std::string type;
+    Json node = Json::object();
+    node["t"] = std::string(24, 'a');
+    CHECK(messageType(node, type) && type.size() == 24);
+    node["t"] = std::string(25, 'a');
+    CHECK(!messageType(node, type));
+    node["t"] = "";
+    CHECK(!messageType(node, type));
+    node["t"] = 5;
+    CHECK(!messageType(node, type));
+    CHECK(!messageType(Json::array(), type));
+    CHECK(!messageType(Json::object(), type));
+}
+
+void testGuessedKeyOfUnknownUser() {
+    Rig rig;
+    std::string error;
+    rig.host = std::make_unique<Host>(rig.config, rig.users, [](unsigned char* out, size_t size) {
+        std::fill(out, out + size, static_cast<unsigned char>(0));
+        return true;
+    });
+    CHECK(rig.host->start(sampleRoot(), error));
+    UserRecord stranger = rig.ada;
+    stranger.id = "deadbeef";
+    Key zero{};
+    RawPeer peer(rig, 0x0a000030u);
+    CHECK(!peer.login(rig, stranger, &zero));
+    CHECK(peer.lastReply["t"] == "reject" && peer.lastReply["code"] == "auth");
+    CHECK(rig.host->onlineCount() == 0);
+    CHECK(rig.host->stats().authFailures == 1);
+    RawPeer known(rig, 0x0a000031u);
+    CHECK(known.login(rig, rig.ada));
+}
+
+void testSuccessfulLoginClearsFailures() {
+    Rig rig;
+    Key wrongAda = rig.ada.key;
+    wrongAda[3] ^= 1;
+    Key wrongCy = rig.cy.key;
+    wrongCy[4] ^= 1;
+    const std::uint32_t address = 0xc0a80010u;
+    for (int i = 0; i < 4; ++i) {
+        RawPeer peer(rig, address);
+        CHECK(!peer.login(rig, rig.ada, &wrongAda));
+    }
+    RawPeer good(rig, address);
+    CHECK(good.login(rig, rig.ada));
+    for (int i = 0; i < 4; ++i) {
+        RawPeer peer(rig, address);
+        CHECK(!peer.login(rig, rig.cy, &wrongCy));
+        CHECK(peer.lastReply["code"] == "auth");
+    }
+    RawPeer again(rig, address);
+    CHECK(again.login(rig, rig.cy));
+}
+
+void testSessionRemembersEveryPerson() {
+    Rig rig;
+    const RandomSource random = seeded(77);
+    std::vector<UserRecord> people = {rig.ada, rig.bo, rig.cy};
+    std::string error;
+    while (people.size() < kMaxUsers) {
+        UserRecord created;
+        CHECK(rig.users.add("Guest " + std::to_string(people.size()), Role::Editor, random, created, error));
+        people.push_back(created);
+    }
+    CHECK(people.size() == kMaxUsers);
+    std::vector<std::unique_ptr<RawPeer>> peers;
+    for (size_t i = 0; i < people.size(); ++i) {
+        peers.push_back(std::make_unique<RawPeer>(rig, 0x0a000100u + static_cast<std::uint32_t>(i)));
+        CHECK(peers.back()->login(rig, people[i]));
+    }
+    CHECK(rig.host->members().size() == kMaxUsers + 1);
+    CHECK(rig.users.remove(people[0].id));
+    UserRecord newcomer;
+    CHECK(rig.users.add("Newcomer", Role::Editor, random, newcomer, error));
+    RawPeer late(rig, 0x0a000200u);
+    CHECK(!late.login(rig, newcomer));
+    CHECK(late.lastReply["t"] == "reject" && late.lastReply["code"] == "full");
+    CHECK(rig.host->members().size() == kMaxUsers + 1);
+}
+
 }
 
 int main() {
@@ -1571,6 +1682,11 @@ int main() {
     testPartialBatch();
     testCleanText();
     testWireBasics();
+    testEveryTagByteMatters();
+    testMessageTypeLength();
+    testGuessedKeyOfUnknownUser();
+    testSuccessfulLoginClearsFailures();
+    testSessionRemembersEveryPerson();
     testUserTable();
     testWrongKeyAndUnknownUser();
     testLockout();

@@ -1,4 +1,5 @@
 #include "core/preset.hpp"
+#include "core/preset_json.hpp"
 
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
@@ -411,6 +412,10 @@ DeckSettings deckSettingsFromJson(const json& node) {
 }
 
 std::string compositionToJson(const Composition& comp) {
+    return compositionToJsonValue(comp).dump(2);
+}
+
+nlohmann::json compositionToJsonValue(const Composition& comp) {
     json doc;
     doc["format"] = 2;
     doc["app"] = "NyrexVJ";
@@ -443,12 +448,20 @@ std::string compositionToJson(const Composition& comp) {
     }
     decks["slots"] = slots;
     doc["decks"] = decks;
-    return doc.dump(2);
+    return doc;
 }
 
 bool compositionFromJson(const std::string& text, Composition& comp, std::string& error, std::vector<std::string>* warnings) {
-    json doc = json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object()) {
+    const json doc = json::parse(text, nullptr, false);
+    if (doc.is_discarded()) {
+        error = "This file is not a valid preset";
+        return false;
+    }
+    return compositionFromJsonValue(doc, comp, error, warnings);
+}
+
+bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std::string& error, std::vector<std::string>* warnings) {
+    if (!doc.is_object()) {
         error = "This file is not a valid preset";
         return false;
     }
@@ -616,6 +629,23 @@ bool loadSession(Composition& comp) {
     }
     std::string error;
     return compositionFromJson(text, comp, error);
+}
+
+
+nlohmann::json presetMasterJson(const Master& master) {
+    return masterToJson(master);
+}
+
+nlohmann::json presetLayersJson(const std::array<Layer, kLayerCount>& layers) {
+    return layersToJson(layers);
+}
+
+nlohmann::json presetLfosJson(const Modulators& modulators) {
+    return modulatorsToJson(modulators)["lfos"];
+}
+
+nlohmann::json presetDeckSettingsJson(const DeckSettings& settings) {
+    return deckSettingsToJson(settings);
 }
 
 }

@@ -103,6 +103,9 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     offline_.setPrepare([this]() { applySenderSources(); });
     configureOffline();
     offline_.load();
+    configureCollab();
+    collab_.load();
+    std::snprintf(collabAddress_, sizeof(collabAddress_), "%s", settings_.collabHost.c_str());
     pixels_.load();
     stageStore_.load();
     stageEdit_ = stageStore_.config();
@@ -416,6 +419,7 @@ void App::shutdown() {
     }
     shutDown_ = true;
     offline_.shutdown();
+    collab_.shutdown(steadyNowSeconds());
     failover_.shutdown();
     netSync_.shutdown(steadyNowSeconds());
     api_.shutdown();
@@ -780,6 +784,7 @@ void App::frame(double dt, bool drawUi) {
     failoverEnv.outputsOpen = outputs_.openCount();
     failoverEnv.snapshotAge = snapshotAt_ >= 0.0 ? std::max(steadyNowSeconds() - snapshotAt_, 0.0) : -1.0;
     failover_.update(steadyNowSeconds(), dt, failoverEnv);
+    collab_.update(steadyNowSeconds(), offlineBusy);
     if (!offlineBusy) {
         netSync_.update(dt, steadyNowSeconds());
     }
@@ -967,6 +972,7 @@ void App::frame(double dt, bool drawUi) {
     drawEventWindow();
     drawDjShowWindow();
     drawOfflineWindow();
+    drawCollabWindow();
     drawPixelMapWindow();
     drawStageSimWindow();
     drawStageToolWindow();
@@ -1299,6 +1305,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Offline render..."), nullptr, offlineOpen_)) {
             offlineOpen_ = !offlineOpen_;
+        }
+        if (ImGui::MenuItem(tr("Collaboration..."), nullptr, collabOpen_)) {
+            collabOpen_ = !collabOpen_;
         }
         ImGui::Separator();
         bool spoutActive = spout_.active();

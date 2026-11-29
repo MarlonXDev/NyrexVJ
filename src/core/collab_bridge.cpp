@@ -1,6 +1,7 @@
 #include "core/collab_bridge.hpp"
 
 #include "core/preset.hpp"
+#include "core/preset_json.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -127,43 +128,38 @@ bool livePath(const Path& path, int activeDeck) {
     return parts[1] == std::to_string(activeDeck);
 }
 
-Json projectFromShow(const Composition& comp, const CueTable& table) {
-    const Json full = Json::parse(compositionToJson(comp), nullptr, false);
+Json projectFromShow(const Composition& comp, const CueTable& table, ProjectCache* cache) {
     Json root = Document::emptyRoot();
-    if (!full.is_object()) {
-        return root;
-    }
     root["meta"]["beatsPerBar"] = comp.beatsPerBar;
-    const auto modulators = full.find("modulators");
-    if (modulators != full.end() && modulators->is_object() && modulators->contains("lfos")) {
-        root["modulators"]["lfos"] = (*modulators)["lfos"];
-    }
-    const auto decks = full.find("decks");
-    if (decks == full.end() || !decks->is_object()) {
-        return root;
-    }
-    if (decks->contains("settings")) {
-        root["deckSettings"] = (*decks)["settings"];
-    }
+    root["modulators"]["lfos"] = presetLfosJson(comp.modulators);
+    root["deckSettings"] = presetDeckSettingsJson(comp.deckSettings);
     const int active = comp.activeDeck;
-    const auto slots = decks->find("slots");
-    if (slots != decks->end() && slots->is_array()) {
-        for (const Json& slot : *slots) {
-            if (!slot.is_object() || !slot.contains("slot")) {
-                continue;
-            }
-            const int index = slot["slot"].get<int>();
-            Json deck = Json::object();
-            deck["name"] = slot.value("name", std::string());
-            if (index == active) {
-                deck["master"] = stripMaster(full.value("master", Json::object()));
-                deck["layers"] = stripLayers(full.value("layers", Json::array()));
-            } else {
-                deck["master"] = stripMaster(slot.value("master", Json::object()));
-                deck["layers"] = stripLayers(slot.value("layers", Json::array()));
-            }
-            root["decks"][std::to_string(index)] = std::move(deck);
+    for (int i = 0; i < kDeckCount; ++i) {
+        const size_t index = static_cast<size_t>(i);
+        if (!comp.deckUsed[index] && i != active) {
+            continue;
         }
+        Json deck = Json::object();
+        deck["name"] = comp.deckNames[index];
+        if (i == active) {
+            deck["master"] = stripMaster(presetMasterJson(comp.master));
+            deck["layers"] = stripLayers(presetLayersJson(comp.layers));
+        } else if (cache != nullptr && cache->valid[index] && cache->source[index] == comp.decks[index]) {
+            deck["master"] = cache->master[index];
+            deck["layers"] = cache->layers[index];
+        } else {
+            Json master = stripMaster(presetMasterJson(comp.decks[index].master));
+            Json layers = stripLayers(presetLayersJson(comp.decks[index].layers));
+            if (cache != nullptr) {
+                cache->source[index] = comp.decks[index];
+                cache->master[index] = master;
+                cache->layers[index] = layers;
+                cache->valid[index] = true;
+            }
+            deck["master"] = std::move(master);
+            deck["layers"] = std::move(layers);
+        }
+        root["decks"][std::to_string(i)] = std::move(deck);
     }
     const size_t count = std::min({table.cues.size(), table.ids.size(), kMaxCueEntries});
     for (size_t i = 0; i < count; ++i) {
@@ -177,7 +173,7 @@ Json projectFromShow(const Composition& comp, const CueTable& table) {
 }
 
 bool applyProjectToShow(Composition& comp, CueTable& table, const Json& root, std::vector<std::string>& warnings, std::string& error) {
-    Json full = Json::parse(compositionToJson(comp), nullptr, false);
+    Json full = compositionToJsonValue(comp);
     if (!full.is_object() || !full.contains("decks") || !full["decks"].is_object()) {
         error = "The show could not be read";
         return false;
@@ -270,7 +266,7 @@ bool applyProjectToShow(Composition& comp, CueTable& table, const Json& root, st
     }
 
     Composition parsed;
-    if (!compositionFromJson(jsonText(full), parsed, error, &warnings)) {
+    if (!compositionFromJsonValue(full, parsed, error, &warnings)) {
         return false;
     }
     parsed.name = comp.name;
@@ -357,7 +353,7 @@ void Bridge::reset() {
 Json Bridge::capture(const Composition& comp, const std::vector<Cue>& cues) {
     known_.ids = matchCueIds(known_, cues, random_);
     known_.cues = cues;
-    return projectFromShow(comp, known_);
+    return projectFromShow(comp, known_, &cache_);
 }
 
 void Bridge::join(const Composition& comp, const std::vector<Cue>& cues, const Json& theirs, JoinMode mode) {

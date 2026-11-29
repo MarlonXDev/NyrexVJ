@@ -156,6 +156,13 @@ struct Settings {
     int offlineTickMs = 24;
     int offlineMemoryMb = 3072;
     std::string offlineFolder;
+    bool collabEnabled = false;
+    int collabPort = 9040;
+    bool collabAllowRemote = false;
+    std::string collabHost = "127.0.0.1";
+    std::string collabName;
+    bool collabAutoShare = false;
+    bool collabProtectLive = true;
     std::string djShowSet;
     std::string pixelMapMode = "off";
     bool outputFrameLock = true;

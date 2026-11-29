@@ -213,6 +213,7 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 - `src/render/output_manager.*`, `output_window.*` (draw and swap are separate steps), `texture_history.*` (the delay ring).
 - `src/app/ui_sync.cpp` the Sync page.
 - Network sync: `src/core/netsync.*` (protocol, state machines, clock estimator), `netsync_link.hpp` (simulated network), `src/control/netsync_key.*`, `netsync_show.*`, `netsync_transport.*`, `src/app/netsync_system.*`, `netsync_selftest.*`, `scripts/test_netsync_two_instances.py`.
+- Live collaboration (0.78.0, a different thing: edits of a project between people, not the running show): `src/core/collab_*`, `src/control/collab_net.*`, `src/app/collab_system.*`; see [COLLAB.md](COLLAB.md) and [ADR 0072](adr/0072-optional-live-collaboration-on-a-project-document.md).
 - Hot standby: `src/core/failover.*` (readiness checks, state machine, measures), `src/app/failover_system.*`, `ui_failover.cpp`, `failover_selftest.*`, `scripts/test_failover_two_instances.py`.
 - DJ show automation: `src/core/dj_show.*`, `dj_show_json.cpp`, `dj_show_runner.cpp`, `src/control/dj_show_system.*`, `src/app/ui_djshow.cpp`, `djshow_selftest.*`, with `test_djshow` and the cases of `--djshow-selftest`.
 - Tests: `test_beat_clock`, `test_timecode` (LTC, MTC, cues), `test_djlink` with a packet simulator, `test_midi_clock`, `test_sync_system`, `test_frame_lock`, `test_netsync`, `test_netsync_show`, `test_netsync_transport`, `test_failover`, and the cases of `--output-selftest`, `--netsync-selftest` and `--failover-selftest`.

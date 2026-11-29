@@ -77,7 +77,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | File | New empty composition, Save as preset, Import Resolume composition (ResoPort)..., Open data folder, Quit |
 | Edit | Undo and Redo |
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
-| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Offline render..., Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
+| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Offline render..., Collaboration..., Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
 | Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
@@ -1405,6 +1405,32 @@ The block Last takeover (measured, not promised) shows the numbers of the last t
 
 > Note: The settings are Use hot standby, Keep the outputs of the standby black, The primary counts as lost after, Port as leader (0 means the port of the primary, which is right for two PCs; use another port only for two programs on one PC) and Take over automatically. Media files are never sent: a standby without a clip that the primary plays shows a table entry and does not play it. Only two PCs are supported, other followers of the old primary are not moved. A takeover does not open output windows, does not change monitors and does not start or stop NDI, Spout or the recording; they only get the picture again when the black hold ends.
 
+## Collaboration: working on a project together {#sync-collab}
+
+Two or more people can edit the same project from their own computers. It is for planning and preparing a show together: one person builds the decks, another works on the effects, a third writes the cues. It is **off by default**. Open Output, Collaboration... and tick Allow collaboration. Nothing is opened on the network until you start hosting.
+
+**Show and project.** The **show** is what plays now on your computer. The **project** is the document that everyone edits: the names and content of the decks, their layers, effects and modulation, the cues, the LFOs, the transition settings and the beats per bar. Which deck is active, which clip plays, the master level, the tempo, the macros, the output size and everything about outputs, audio and MIDI are not part of the project and never travel. A change in the project does not touch your picture by itself.
+
+1. **The host** (the computer that keeps the project) opens the Users tab, types a name, chooses Editor or Viewer, and presses Invite. Press Show invitation and send the text (it starts with `nvjc1-`) to that person in a private message. It works like a password: whoever has the text can sign in as that person, so send it only to them.
+2. On the Session tab, tick Allow other computers to join if the guests are on other computers (leave it off for two programs on one computer), keep the port (9040 at the start) and press Start hosting. Allow the port in the firewall of this computer.
+3. **A guest** opens the Session tab, types the address of the host (for example `192.168.1.20`) and the invitation text, and presses Join. Take the shared project into my show (on at the start) replaces your decks that are not live with the shared ones; switch it off to keep your own project and decide yourself what to share.
+
+**What happens to a change.** A change to a deck that is **not** live is put into your show right away; it does not change the picture now, it is there when you switch to that deck. A change to the **live** part (the active deck, the cues, the LFOs, the transition settings, the beats per bar, a new or removed deck) waits on the Changes tab under Waiting for you to take them, and your picture stays as it is until you press Take into the show. Switch off Keep the live deck as it is only on a computer that does not play. Your own changes stay with you until you press Share my changes, or at once if Share my changes automatically is on (off at the start).
+
+**Clashes.** If you and someone else changed the same value, nothing is overwritten. Both values are listed under Clashes to settle. Take theirs puts the other value into your show, Keep mine shares yours. Two changes to different values both stay.
+
+**Roles.** An Editor can change the project. A Viewer can watch and take changes into their own show, and cannot change the project. The host is the owner and can invite people, change a role, remove a person from the session and delete an invitation at any time; the person who was removed is out at once.
+
+**Undo.** Undo my last change takes back your own shared changes, one step at a time (up to 64), and only where nobody changed the value after you. It never undoes the work of others.
+
+**Network breaks.** If the connection drops, the guest says Connection lost, trying again and reconnects by itself within a few seconds. What you and the others changed meanwhile is merged by the same rules when it is back.
+
+**The People tab** shows who is online, in which deck each person works and whether they are editing right now. The Session tab lists the latest events (who joined, who could not sign in, who was removed).
+
+> Warning: Collaboration is authenticated and **not encrypted**. Only a person with an invitation can join or change the project, but someone in your network can read what is sent. Use it in a network you trust, send invitations only privately, and delete an invitation that got out. Five wrong sign-ins within a minute lock that address for a minute.
+
+> Note: Media files are never sent. Every computer needs its own copy of the images, videos, models and shaders. The project names a clip by its place in the Library, so every computer needs the same media in the same order; a value that this computer cannot use is kept as it is and counted under Values this program changed. A session holds up to 8 invited people at the same time and 16 connections, and the project can be up to 1 MiB. The host keeps the project: when the host leaves, the session ends and every guest keeps what it has. Applying changes from others rebuilds the show for a moment (about 12 to 26 ms in the worst case on the test computer, one frame). It was tested on one computer and with simulated networks, not yet on a real network with real computers.
+
 ## The cue list {#cues}
 
 The cue list fires any control target at a time of the timecode: a clip, a column, a deck or a value. Add cue creates a cue at the current timecode, or after the last one if there is no timecode. Each cue has a time, an action and, for values, a value. Test fires it at once. Run cues turns the list on, and each cue fires once when the timecode passes its time. Cues do not fire after large jumps, so skipping through the timecode does not fire everything in between.
@@ -1867,6 +1893,7 @@ NyrexVJ stores everything in its data folder. On Windows that is `%APPDATA%\Nyre
 | `controls.json` | MIDI mappings |
 | `cues.json` | The cue list |
 | `netsync_key` | The key of the network sync (keep it private, it is not in any package) |
+| `collab_users.json` | The invitations of the collaboration (keep it private, it is not in any package) |
 | `timeline.json` | The lanes of the show timeline |
 | `autosave.json` and `recovery` | The last session and a rotating set of autosaves |
 | `presets` | Your own presets |
@@ -1993,6 +2020,7 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--stagetool-selftest` | Check the VRChat stage toolkit in the real program (the real sender delivering its used universes to a fake node over the loopback with a measured round time, an unused universe staying silent, the single channel pattern on the wire, the OSC packets of the real sender, the probe against a simulated Art-Net node and a simulated VRChat, one test value, switched off outputs sending nothing and opening no socket, a profile with another address switching the senders off, and the profile store) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it uses a temporary data folder |
 | `--djshow-selftest` | Check the DJ show in the real program (the real engine, control system and beat clock fed by a simulated MIDI clock: off doing nothing, a song started by a MIDI note on a bar line, a clip launched on its own beat with the launch quantize on Bar and a bar later with the exact launch off, continuous and toggle cues, a move by hand left alone, the tempo control refused, dry run moving nothing, a second song from an OSC message, and a lost beat source held and carried on without a burst) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it keeps its show file in a temporary folder and leaves your own sets alone |
 | `--offline-selftest` | Check the offline render in the real program (the same show twice gives identical frames, a slow encoder and a pause change no frame, a cancelled job deletes its file, a write error fails one job and the next runs, the warm-up, a start offset, the timeline and an audio file, a half transparent layer, a missing clip, live clips skipped and counted, 1080p and 4K, the memory over several jobs and a job that stops at the memory limit) and exit with code 0 or 1, with `--bench-out FILE.json` for the result; it writes to a temporary folder and leaves your own queue alone |
+| `--collab-selftest` | Check the live collaboration in the real program (the real engine and a real TCP port: off and idle by default, a host with an editor, a viewer and a wrong invitation, live changes that wait until they are taken, concurrent changes to different values and to the same one, a network outage, an undo that reaches the host, timed round trips and a bulk change in a 16 deck show) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the measurements; it uses a temporary invitations file and leaves your own settings and invitations alone |
 
 ## Tests and measurements {#cli-tests}
 

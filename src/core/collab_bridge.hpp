@@ -4,6 +4,7 @@
 #include "core/composition.hpp"
 #include "core/cue_list.hpp"
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -21,7 +22,14 @@ struct CueTable {
 
 std::vector<std::string> matchCueIds(const CueTable& known, const std::vector<Cue>& now, const RandomSource& random);
 
-Json projectFromShow(const Composition& comp, const CueTable& cues);
+struct ProjectCache {
+    std::array<DeckData, kDeckCount> source;
+    std::array<Json, kDeckCount> master;
+    std::array<Json, kDeckCount> layers;
+    std::array<bool, kDeckCount> valid{};
+};
+
+Json projectFromShow(const Composition& comp, const CueTable& cues, ProjectCache* cache = nullptr);
 bool applyProjectToShow(Composition& comp, CueTable& cues, const Json& root, std::vector<std::string>& warnings, std::string& error);
 
 bool livePath(const Path& path, int activeDeck);
@@ -147,6 +155,7 @@ private:
     double backoffUntil_ = 0.0;
     BridgeStatus status_;
     std::vector<std::string> warnings_;
+    ProjectCache cache_;
 };
 
 }

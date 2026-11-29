@@ -228,6 +228,41 @@ void testProjectDocument() {
     CHECK(opacity != nullptr && *opacity == static_cast<double>(comp.layers[0].opacity));
 }
 
+void testProjectCache() {
+    Composition comp = populated(2, kDeckCount, true);
+    CueTable table;
+    table.cues = sampleCues();
+    table.ids = {"c1", "c2", "c3"};
+    ProjectCache cache;
+    const Json plain = projectFromShow(comp, table);
+    const Json first = projectFromShow(comp, table, &cache);
+    const Json again = projectFromShow(comp, table, &cache);
+    CHECK(plain == first);
+    CHECK(first == again);
+    CHECK(cache.valid[5] && !cache.valid[comp.activeDeck]);
+
+    deckLayer(comp, 5, 1).opacity = 0.11f;
+    const Json edited = projectFromShow(comp, table, &cache);
+    CHECK(edited == projectFromShow(comp, table));
+    CHECK(edited != first);
+    CHECK(equalAt(edited, first, "decks/6/layers/0/opacity"));
+    CHECK(!equalAt(edited, first, "decks/5/layers/1/opacity"));
+
+    deckLayer(comp, 0, 2).speed = 1.9f;
+    CHECK(projectFromShow(comp, table, &cache) == projectFromShow(comp, table));
+
+    CHECK(selectDeck(comp, 5));
+    deckLayer(comp, 5, 2).opacity = 0.77f;
+    CHECK(projectFromShow(comp, table, &cache) == projectFromShow(comp, table));
+    CHECK(selectDeck(comp, 0));
+    CHECK(projectFromShow(comp, table, &cache) == projectFromShow(comp, table));
+
+    comp.deckUsed[9] = false;
+    const Json fewer = projectFromShow(comp, table, &cache);
+    CHECK(fewer["decks"].size() == static_cast<size_t>(kDeckCount - 1));
+    CHECK(fewer == projectFromShow(comp, table));
+}
+
 void testProjectSizeLimits() {
     const Composition comp = populated(0, kDeckCount, true);
     Bridge bridge(seeded(1), BridgeConfig());
@@ -323,6 +358,14 @@ void testCueIds() {
     std::vector<Cue> reordered = {known.cues[2], known.cues[0], known.cues[1]};
     ids = matchCueIds(known, reordered, random);
     CHECK(ids[0] == "cc" && ids[1] == "ca" && ids[2] == "cb");
+
+    std::vector<Cue> stranger = {Cue{99.0, "nowhere", 0.123f}};
+    ids = matchCueIds(known, stranger, random);
+    CHECK(ids.size() == 1 && ids[0] != "ca" && ids[0] != "cb" && ids[0] != "cc" && validSegment(ids[0]));
+
+    std::vector<Cue> sameTime = {Cue{known.cues[1].seconds, "elsewhere", 0.77f}};
+    ids = matchCueIds(known, sameTime, random);
+    CHECK(ids.size() == 1 && ids[0] == "cb");
 
     std::vector<Cue> added = known.cues;
     added.push_back(Cue{12.0, "new", 1.0f});
@@ -559,6 +602,100 @@ void testUndoRedo() {
     CHECK(result.changed == 0 && result.skipped == 0);
 }
 
+void testUndoHistoryLimit() {
+    Seat owner(populated(0), sampleCues(), 1, true);
+    Net net(owner);
+    Seat ada(populated(0), sampleCues(), 2, true);
+    net.join(ada, net.ada, 0x7f000001u);
+    net.step(12);
+    const int total = static_cast<int>(kMaxUndoEntries) + 6;
+    for (int i = 0; i < total; ++i) {
+        ada.comp.decks[2].layers[1].opacity = 0.2f + 0.01f * static_cast<float>(i + 1);
+        net.step(6);
+    }
+    CHECK(owner.comp.decks[2].layers[1].opacity == ada.comp.decks[2].layers[1].opacity);
+    int undone = 0;
+    while (ada.bridge.canUndo() && undone < total + 10) {
+        const UndoResult result = ada.bridge.undo(ada.comp, ada.cues, *ada.endpoint);
+        net.step(6);
+        if (result.changed != 1) {
+            break;
+        }
+        ++undone;
+    }
+    CHECK(undone == static_cast<int>(kMaxUndoEntries));
+    CHECK(!ada.bridge.canUndo());
+}
+
+class ScriptedEndpoint : public Endpoint {
+public:
+    explicit ScriptedEndpoint(Json root) : document_(std::move(root)) {}
+
+    bool online() const override { return true; }
+    bool mayEdit() const override { return true; }
+    const Document& project() const override { return document_; }
+    std::uint64_t seq() const override { return 0; }
+    bool busy() const override { return false; }
+    bool submit(std::vector<Op>, Policy, double) override {
+        ++submits;
+        pending_ = SubmitReport();
+        pending_.error = error;
+        ready_ = true;
+        return true;
+    }
+    bool takeReport(SubmitReport& report) override {
+        if (!ready_) {
+            return false;
+        }
+        report = pending_;
+        ready_ = false;
+        return true;
+    }
+    void setPresence(const std::string&, bool, double) override {}
+    std::vector<Member> members() const override { return {}; }
+    std::vector<RemoteChange> takeChanges() override { return {}; }
+    std::vector<Event> takeEvents() override { return {}; }
+    bool takeResynced() override { return false; }
+    int site() const override { return 2; }
+
+    int submits = 0;
+    std::string error;
+
+private:
+    Document document_;
+    SubmitReport pending_;
+    bool ready_ = false;
+};
+
+void testBackoffAfterRefusedBatch() {
+    struct Case {
+        const char* error;
+        double waitShort;
+        double waitLong;
+    };
+    const Case cases[] = {{"rate", 0.6, 1.2}, {"role", 2.5, 3.2}};
+    for (const Case& item : cases) {
+        Seat seat(populated(0), sampleCues(), 3, true);
+        ScriptedEndpoint endpoint(seat.project());
+        endpoint.error = item.error;
+        seat.endpoint = &endpoint;
+        seat.bridge.join(seat.comp, seat.cues, endpoint.project().root(), JoinMode::TakeShared);
+        double now = 10.0;
+        seat.run(now);
+        CHECK(endpoint.submits == 0);
+        seat.comp.decks[2].layers[0].opacity = 0.11f;
+        now += 1.0;
+        seat.run(now);
+        CHECK(endpoint.submits == 1);
+        const double failedAt = now;
+        seat.run(failedAt + 0.1);
+        seat.run(failedAt + item.waitShort);
+        CHECK(endpoint.submits == 1);
+        seat.run(failedAt + item.waitLong);
+        CHECK(endpoint.submits == 2);
+    }
+}
+
 void testUnmatchedValues() {
     Seat owner(populated(0), sampleCues(), 1, true);
     Net net(owner);
@@ -760,6 +897,7 @@ void testRandomizedConvergence() {
 
 int main() {
     testProjectDocument();
+    testProjectCache();
     testProjectSizeLimits();
     testApplyKeepsShowState();
     testApplyDeckLifecycle();
@@ -771,6 +909,8 @@ int main() {
     testManualShare();
     testOfflineMergeAndConflicts();
     testUndoRedo();
+    testUndoHistoryLimit();
+    testBackoffAfterRefusedBatch();
     testUnmatchedValues();
     testShowStateNeverTravels();
     testKeepMineJoin();

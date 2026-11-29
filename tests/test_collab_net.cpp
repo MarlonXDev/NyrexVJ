@@ -324,6 +324,79 @@ void testNetLimits() {
     net.stop();
 }
 
+void testInboxLimit() {
+    const std::string big(1 << 20, 'x');
+    std::string error;
+    {
+        Net net;
+        CHECK(net.listen(0, false, error));
+        auto raw = nvj::tcpConnectLoopback(net.port(), error);
+        CHECK(raw != nullptr);
+        for (int i = 0; i < 4; ++i) {
+            rawSend(*raw, frameBytes(big));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        CHECK(net.connections() == 1);
+        std::vector<std::unique_ptr<Link>> links = net.takeAccepted();
+        CHECK(links.size() == 1);
+        size_t frames = 0;
+        std::string payload;
+        for (int i = 0; i < 200 && frames < 4 && links.size() == 1; ++i) {
+            while (links[0]->receive(payload)) {
+                ++frames;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        CHECK(frames == 4);
+    }
+    {
+        Net net;
+        CHECK(net.listen(0, false, error));
+        auto raw = nvj::tcpConnectLoopback(net.port(), error);
+        CHECK(raw != nullptr);
+        for (int i = 0; i < 12; ++i) {
+            rawSend(*raw, frameBytes(big));
+        }
+        for (int i = 0; i < 500 && net.connections() != 0; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        CHECK(net.connections() == 0);
+        CHECK(net.stats().dropped >= 1);
+    }
+}
+
+void testOutboxLimit() {
+    Net net;
+    std::string error;
+    CHECK(net.listen(0, false, error));
+    auto raw = nvj::tcpConnectLoopback(net.port(), error);
+    CHECK(raw != nullptr);
+    std::vector<std::unique_ptr<Link>> links;
+    for (int i = 0; i < 200 && links.empty(); ++i) {
+        links = net.takeAccepted();
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(links.size() == 1);
+    if (links.size() != 1) {
+        return;
+    }
+    const std::string chunk(1 << 20, 'y');
+    int queued = 0;
+    bool refused = false;
+    for (int i = 0; i < 160 && !refused; ++i) {
+        if (links[0]->send(chunk)) {
+            ++queued;
+        } else {
+            refused = true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    CHECK(refused);
+    CHECK(queued >= 1 && queued < 160);
+    CHECK(!links[0]->send("more"));
+    CHECK(!links[0]->open());
+}
+
 }
 
 int main() {
@@ -336,5 +409,7 @@ int main() {
     testHostileBytes();
     testFragmentedHandshake();
     testNetLimits();
+    testInboxLimit();
+    testOutboxLimit();
     return testing::finish();
 }

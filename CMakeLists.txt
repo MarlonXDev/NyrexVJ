@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.77.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.78.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -427,6 +427,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/stagetool_selftest.cpp
     src/app/djshow_selftest.cpp
     src/app/offline_selftest.cpp
+    src/app/collab_selftest.cpp
     src/app/record_selftest.cpp
     src/app/shader_selftest.cpp
     src/app/generator_selftest.cpp
@@ -500,6 +501,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_djshow.cpp
     src/app/ui_offline.cpp
     src/app/offline_system.cpp
+    src/app/collab_system.cpp
+    src/app/ui_collab.cpp
     src/app/ui_sync.cpp
 
     src/app/ui_timeline.cpp

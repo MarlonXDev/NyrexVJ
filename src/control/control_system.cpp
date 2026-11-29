@@ -26,7 +26,7 @@ std::filesystem::path bindingsPath() {
 
 }
 
-ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {
+ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : host_(host), router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {
     router_.setObserver(this);
 }
 
@@ -97,6 +97,9 @@ void ControlSystem::configure(const ControlConfig& config) {
 bool ControlSystem::handleOsc(const OscMessage& message) {
     ++oscCount_;
     lastOsc_ = describeOsc(message);
+    if (tap_ != nullptr) {
+        tap_->osc(message);
+    }
     const std::string prefix = kOscPrefix;
     if (message.address.compare(0, prefix.size(), prefix) != 0) {
         return false;
@@ -196,6 +199,9 @@ void ControlSystem::finishLearn(const MidiEvent& event) {
 }
 
 void ControlSystem::handleMidi(const MidiMessage& message) {
+    if (tap_ != nullptr && !learning_) {
+        tap_->midi(message);
+    }
     const MidiEvent event = decodeMidi(message);
     if (!event.valid) {
         return;

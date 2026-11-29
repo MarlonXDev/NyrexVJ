@@ -535,6 +535,70 @@ void App::buildInterfaceTest() {
     });
 
     add([this]() {
+        DjSet set;
+        set.name = "Interface";
+        DjCueSet cues;
+        cues.name = "Main";
+        for (int i = 0; i < 24; ++i) {
+            DjCue cue;
+            cue.beat = static_cast<double>(i * 4);
+            cue.target = i % 2 == 0 ? "layer/1/opacity" : "master/blackout";
+            cue.value = i % 2 == 0 ? 0.5f : 1.0f;
+            cues.cues.push_back(cue);
+        }
+        set.cueSets.push_back(cues);
+        for (int i = 0; i < 6; ++i) {
+            DjSong song;
+            song.name = "Song " + std::to_string(i + 1);
+            song.cueSet = "Main";
+            DjTrigger trigger;
+            trigger.kind = DjTriggerKind::Midi;
+            trigger.midi = DjMidiKind::Note;
+            trigger.channel = 1;
+            trigger.number = 36 + i;
+            song.triggers.push_back(trigger);
+            set.songs.push_back(song);
+        }
+        DjLibrary library;
+        library.sets.push_back(set);
+        djShow_.setLibrary(library);
+        settings_.djShowSet = "Interface";
+        settings_.djShowMode = "dry";
+        djShowOpen_ = true;
+        djUi_.requestTab = 0;
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###djShowWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the DJ show window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("a set with songs and cues is valid and waits in dry run", djShow_.runner().hasSet() && djShow_.runner().mode() == DjMode::DryRun && djShow_.runner().state() == DjState::Idle, std::to_string(static_cast<int>(djShow_.runner().state())));
+        record("the live tab fits in the window without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 8.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+    });
+    shot("dj-show-live");
+    add([this]() {
+        djUi_.requestTab = 1;
+        djUi_.selectedSet = 0;
+        djUi_.selectedSong = 0;
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###djShowWindow");
+        record("the sets tab with the song and cue editors fits in the window", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f) && window->ContentSize.y > ImGui::GetFrameHeight() * 15.0f, window ? std::to_string(window->ContentSize.y) + ", drawing " + std::to_string(djUi_.drawMicros) + " us" : "missing");
+    });
+    shot("dj-show-sets");
+    add([this]() {
+        djUi_.requestTab = 2;
+    }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###djShowWindow");
+        record("the log tab opens without a crash", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f), window ? describe(window) : "missing");
+    });
+    add([this]() {
+        djShowOpen_ = false;
+        settings_.djShowMode = "off";
+        settings_.djShowSet = "";
+        djShow_.setLibrary(DjLibrary());
+    }, 6, nullptr, [this, record]() {
+        record("closing the DJ show window and switching it off leaves nothing running", djShow_.runner().state() == DjState::Off && !djShow_.runner().hasSet(), "");
+    });
+
+    add([this]() {
         PixelMapConfig config;
         config.fixtures.push_back(makePixelMatrix(16, 9));
         PixelFixture strip = makePixelStrip(60);

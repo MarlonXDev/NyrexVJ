@@ -135,3 +135,7 @@ These are **Proposed** and wait for the maintainer (see ADR 0031):
 ## Event automation (0.72.0)
 
 Rules from the event graph ([ADR 0066](adr/0066-event-graph-visual-scripting-on-control-targets.md)) write the same controls as the lanes. The order is: a hand move wins, then the timeline, then the rules. A rule skips a control while an unmuted lane of the timeline holds it (the timeline is on and engaged, which stays true after Stop until the timeline is turned off) and skips a control that was moved by hand after the rule wrote it, until Give controls back. Writes of the timeline are marked as such, so an Event node can watch controls From the timeline, and the rules never see what they wrote themselves. A jump of the timecode (a step back of more than a millisecond or forward of more than half a second) empties the delays of the rules and fires their Seek events.
+
+## DJ show automation (0.76.0)
+
+The DJ show ([ADR 0070](adr/0070-dj-show-automation-on-existing-clock-cues-and-events.md)) writes controls through the same layer as the lanes and the event rules, with the origin Timeline. Nothing in the timeline changes: it does not listen to the show and the show does not read lanes. If a lane and a cue write the same control in one frame, the later write wins, and the order in a frame is the timeline, then the event rules, then the show. A control moved by hand is left alone by the show until it is given back. A PC that follows another PC in the network sync holds the show, the same as it holds the timeline and the rules.

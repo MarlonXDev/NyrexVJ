@@ -79,7 +79,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
 | Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
-| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., Play, Pause, Stop, Release hand moves |
+| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
 | Creator | Open the Clip Creator, New 3D scene, templates, the node effect editor, Text and particles, Effect chains, Shader editor |
 | Help | User manual, What's new, links, Language, Check for updates |
@@ -1446,6 +1446,38 @@ Open them with Timeline, Event automation.... The window has the mode, the statu
 
 **Saving.** The rules are saved in `events.json` in the data folder when you change them. A file that cannot be read is kept as `events.json.damaged` and the program starts without rules. The rules are not part of presets or show packages. Details, the limits, the measurements and what was not tested are in docs/adr/0066 of the project.
 
+## DJ show automation {#timeline-dj-show}
+
+DJ show automation follows a DJ set with scenes and cues. You give each song a trigger that you choose yourself, and each song has a cue set: a list of controls to move on certain beats, played on the beat clock from the start of the song. It moves the same controls as MIDI, OSC, the web page, the Show timeline and the event rules, so it needs no engine of its own. It is off until you turn it on, and a show that does not use it is the same show as before.
+
+Open it with Timeline, DJ show automation.... The window has three tabs: Live, Sets and Log.
+
+**It does not recognise tracks.** NyrexVJ does not know which track is playing. Pro DJ Link only tells it the beats and the tempo, never a title or a track, and StageLinq and Rekordbox are not part of this version. A song starts when you press its button, when its trigger arrives or when the timecode is inside its window, never because a tempo looks similar. The tempo you can enter for a song is shown next to the live tempo as a hint (fits, fits at half or double speed, differs) and never chooses anything.
+
+**Mode.** Run the show has three choices. Off does nothing. Dry run follows the show and only lists what would happen, and nothing is moved. Live moves the controls. Try a new set in Dry run first and watch the Live tab and the Log. The mode and the chosen set are remembered, so a program that was closed in Live starts in Live again.
+
+**Sets and songs.** On the Sets tab, New set makes a set and a set holds up to 64 songs, 32 cue sets and 16 commands. A song has a name, a cue set, an optional tempo hint and up to four triggers. The checks under the editors name every problem: a song with no trigger (only the buttons can start it), two songs with the same trigger, a cue set that does not exist or has no cues, a cue on a control that does not exist or may not be used, and an empty timecode window. Delete asks first. A set can be exported to a file and imported again; an import is added under a free name and never switched on.
+
+**Triggers.** A trigger is a MIDI note, a program change or a controller (a controller counts from value 64 up) on one channel or on any channel, an OSC address (a message with the value 0 does nothing) or a timecode window in seconds. Learn a MIDI or OSC message waits for the next message from your controller and fills the trigger in. A command is a trigger of your own as well, for example a pedal for the next song. Learning also works while the mode is Off.
+
+**Cue sets.** A cue is a beat, a control and a value. Add cue at this beat adds one, and the control is picked from the same list as in the Control page. Cues play in order of their beat, counted from the start of the song. A cue on a toggle is switched on from one half up, and a trigger is fired. A cue may not move the tempo: Tempo, Tap tempo and Resync cannot be chosen, and a set that has one is refused.
+
+**Starting a song.** With At the next bar line a song waits for the next bar line of the beat clock, and its beats count from there. If the beat clock is not usable (paused, lost, still searching or locking), or the wait is longer than a limit of at most 30 seconds, the song starts at once and the counter Songs started without a bar line goes up. With Right away it starts the moment it is chosen. Choosing the song that already plays does nothing, so a pedal that bounces does not restart it; use the Restart command for that. Another song chosen within half a second of the last choice is ignored.
+
+**Launch clips and columns at the exact beat.** A clip or column that a hand launch starts waits for the next beat or bar of the launch quantize. A cue is meant to land on its own beat, so with this option on (the start setting) the cue starts the clip at once, on the beat. With it off, a cue follows the launch quantize like your hand does and may land up to a bar later.
+
+**Commands.** Next song, Previous song, Restart song, Hold (the show stops writing and skips the cues that come due), Resume (the show writes again), Give hand moves back, Manual only (songs start only from the buttons and commands, not from triggers or the timecode) and Automatic again. Each can be bound to a MIDI note, a program change, a controller or an OSC message, and each has a button on the Live tab.
+
+**What you move by hand wins.** When you move a control that the show has moved (MIDI, OSC, the web page or the interface), the show leaves that control alone and counts Hand move noticed. It moves it again when you press Give hand moves back, or when the next song starts, unless Keep hand moves across songs until given back is on. A trigger cue is never blocked by this.
+
+**When the beat clock is gone.** If the beat source that was locked is lost, the cues carry on on the free running clock for a time you set, Hold after the clock is gone (20 seconds at the start, 0 to 300). After that the state shows Held: the clock is gone, nothing is written and the cues that come due are skipped, never played late. Carry on without the clock accepts the free running clock. When the clock comes back, the show aligns its position again and carries on without a burst of late cues. A clock that drifts from the DJ beat for two seconds shows a warning and changes nothing. A PC that follows another PC in the network sync holds the show, like the timeline and the event rules.
+
+**Jumps.** If the beat clock jumps, or the DJ jumps far into a track so that more than half a second of music passes in one frame, the cues in between are skipped and counted under Cues skipped after a jump, and a jump back plays them again from there. Nothing is played in a burst: at most 16 cues fire in one frame.
+
+**The Log.** The Log tab shows the counters and what the show did, newest first: songs chosen and started, cues written, in Dry run, skipped, refused or blocked by a hand, jumps, the clock lost and back, and the time the window takes to draw. Nothing is kept after you close the program.
+
+**Saving.** The sets are saved in `djshow.json` in the data folder half a second after you change them, and when the program closes. A file that cannot be read is kept as `djshow.json.damaged` and the program starts with no sets. The sets are not part of presets or show packages. The command line check `NyrexVJ --djshow-selftest` runs the show with the real engine and a simulated clock. Details, the limits, the measurements and what was not tested are in docs/adr/0070 of the project.
+
 # Stage: DMX, VRSL and VRChat {#stage}
 
 ## What it does {#stage-what}
@@ -1939,6 +1971,7 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--pixelmap-selftest` | Check the pixel mapper in the real engine (the sampler and its resizing, the readback of the real output, and a live run against a UDP receiver: Art-Net header, universes, colours in the corners of a matrix, colour order, a blackout when leaving Live, nothing sent when off) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the timings; it uses a temporary data folder |
 | `--stagesim-selftest` | Check the stage simulator in the real engine (creating and releasing the view, the test pictures on a projection surface, the cone and the back of a surface, two projectors adding up and edge blending, the real output picture through a slice and a viewer camera, an LED wall fed by the pixel mapper, the restored OpenGL state, and the time and video memory at three sizes) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it uses a temporary data folder |
 | `--stagetool-selftest` | Check the VRChat stage toolkit in the real program (the real sender delivering its used universes to a fake node over the loopback with a measured round time, an unused universe staying silent, the single channel pattern on the wire, the OSC packets of the real sender, the probe against a simulated Art-Net node and a simulated VRChat, one test value, switched off outputs sending nothing and opening no socket, a profile with another address switching the senders off, and the profile store) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it uses a temporary data folder |
+| `--djshow-selftest` | Check the DJ show in the real program (the real engine, control system and beat clock fed by a simulated MIDI clock: off doing nothing, a song started by a MIDI note on a bar line, a clip launched on its own beat with the launch quantize on Bar and a bar later with the exact launch off, continuous and toggle cues, a move by hand left alone, the tempo control refused, dry run moving nothing, a second song from an OSC message, and a lost beat source held and carried on without a burst) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it keeps its show file in a temporary folder and leaves your own sets alone |
 
 ## Tests and measurements {#cli-tests}
 

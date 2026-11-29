@@ -72,6 +72,7 @@ public:
     virtual bool feedbackFrozen() const { return false; }
     virtual void setFeedbackFrozen(bool) {}
     virtual void resetFeedback() {}
+    virtual void setExactLaunch(bool) {}
 };
 
 enum class WriteSource { Hand, Timeline, Script };

@@ -20,6 +20,7 @@ public:
     bool feedbackFrozen() const override { return engine_.feedbackFrozen(); }
     void setFeedbackFrozen(bool on) override { engine_.setFeedbackFrozen(on); }
     void resetFeedback() override { engine_.resetFeedback(); }
+    void setExactLaunch(bool on) override { engine_.setExactLaunch(on); }
 
 private:
     Engine& engine_;

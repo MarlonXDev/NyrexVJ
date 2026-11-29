@@ -91,6 +91,18 @@ What works today for Denon gear: send MIDI clock from the mixer or a DAW, or use
 
 **Analysis at 0.56.0.** The evaluation above was checked again and extended with sources in [STAGELINQ.md](STAGELINQ.md) (risks, what the public descriptions say and do not say, a proposal in steps, the tests and the hardware checks each step would need) and [ADR 0050](adr/0050-stagelinq-analysis-first.md). The conclusion is the same: StageLinq is still not built. Nothing is implemented until the maintainer approves it, and nothing is sent to DJ equipment before a Denon device was available to check it. If a small, safe, passive subset becomes possible (for example from a published protocol description or captured traffic from a real device), it can be added as a new source behind the existing beat clock without changing anything else: a source only has to report `SyncObservation`s.
 
+## DJ show automation (0.76.0)
+
+A show can follow a DJ set with songs and cue sets ([ADR 0070](adr/0070-dj-show-automation-on-existing-clock-cues-and-events.md)). It reads the beat clock every frame and does not change it. What it does with the clock:
+
+- **Song start.** A song waits for the next bar line of the clock and counts its cue beats from there. If the clock cannot be used (paused, tempo under 1, lock lost, searching or acquiring) or the wait is too long (at most 30 seconds), the song starts at once and is counted as started without a usable bar line.
+- **Jumps.** A change of the clock's jump counter, or a step of more than half a second of music in one frame, skips the cues in between (forward) or arms them again (back). Nothing is played late and no burst follows.
+- **Loss and return.** The show notes that a source was locked at least once. When the lock is lost or goes searching, or the source falls back to manual, it counts the time. After the hold time (20 seconds at the start) it writes nothing and skips due cues. When the lock returns, the position is aligned again, because the absolute beat of a clock that locked again means nothing: a song that began on a bar line snaps to a bar line, and any jump within the lost time and the ten seconds after is treated as the clock changing and not as a jump of the DJ.
+- **Drift.** A phase error above 0.1 beat for two seconds shows a warning. Nothing else changes.
+- **Pro DJ Link.** The show uses the beats and the tempo it gets and nothing else. Pro DJ Link gives no title and no track, so no track is recognised. The tempo hint of a song is compared with the live tempo for display only.
+- **Not used.** StageLinq and Rekordbox are not built. A song is never chosen from a tempo.
+
+
 ## Output frame lock
 
 Settings, Output, Frame lock. Several output windows are separate windows with their own graphics context; with one picture per frame they can still change a frame apart. NyrexVJ does three things:
@@ -202,10 +214,12 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 - `src/app/ui_sync.cpp` the Sync page.
 - Network sync: `src/core/netsync.*` (protocol, state machines, clock estimator), `netsync_link.hpp` (simulated network), `src/control/netsync_key.*`, `netsync_show.*`, `netsync_transport.*`, `src/app/netsync_system.*`, `netsync_selftest.*`, `scripts/test_netsync_two_instances.py`.
 - Hot standby: `src/core/failover.*` (readiness checks, state machine, measures), `src/app/failover_system.*`, `ui_failover.cpp`, `failover_selftest.*`, `scripts/test_failover_two_instances.py`.
+- DJ show automation: `src/core/dj_show.*`, `dj_show_json.cpp`, `dj_show_runner.cpp`, `src/control/dj_show_system.*`, `src/app/ui_djshow.cpp`, `djshow_selftest.*`, with `test_djshow` and the cases of `--djshow-selftest`.
 - Tests: `test_beat_clock`, `test_timecode` (LTC, MTC, cues), `test_djlink` with a packet simulator, `test_midi_clock`, `test_sync_system`, `test_frame_lock`, `test_netsync`, `test_netsync_show`, `test_netsync_transport`, `test_failover`, and the cases of `--output-selftest`, `--netsync-selftest` and `--failover-selftest`.
 
 ## What was not tested
 
+- DJ show automation with a real Pro DJ Link player or mixer, a real controller or pedal, a real DJ set with jumps, loops and tempo changes, a pulled network cable at the player, Windows at run time and a run next to VRChat (`M-DJS-1`). The outage and return tests use a simulated beat source and a simulator written from the same description of the packets, so a shared misunderstanding would not be found.
 - Network sync on a real network: switches, Wi-Fi, a firewall, loss and delay of a real link, a second network segment, three or more real PCs, two different program versions on real PCs, a master that runs for hours, and Windows at run time (the socket code is built in CI; the two program test was run on Linux only). The simulated and the local tests share one author, so a shared misunderstanding of the protocol would not be found. No encryption, no discovery, no IPv6.
 - Hot standby on two real PCs: a pulled network cable, a switch that dies, a power loss, a real projector or capture card on the standby, a real video switcher, matrix or NDI router and the person who presses its button, a graphics card, hardware decoders that fail in their own ways, a show of hours, Windows at run time, and a v0.48.0 master against a v0.49.0 follower. A network split in which both PCs lead was reasoned about and not run. The times above are those of one container with software rendering.
 - Real Pioneer players or mixers, real Denon gear, a real network with switches, a firewall or a second network segment. The packet layout comes from the public analysis; the simulator was written from the same description, so a shared misunderstanding would not be found.

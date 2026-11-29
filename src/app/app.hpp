@@ -18,6 +18,8 @@
 #include "control/event_system.hpp"
 #include "control/pixel_system.hpp"
 #include "app/stagetool_ui.hpp"
+#include "app/djshow_ui.hpp"
+#include "control/dj_show_system.hpp"
 #include "control/stage_sim_store.hpp"
 #include "render/stage_sim_view.hpp"
 #include "render/pixel_sampler.hpp"
@@ -152,6 +154,14 @@ public:
     NetSyncSystem& netSync() { return netSync_; }
     FailoverSystem& failover() { return failover_; }
     SyncSystem& syncSystem() { return sync_; }
+    DjShowSystem& djShow() { return djShow_; }
+    void stepDjShow(double dt) { updateDjShow(dt); }
+    void setDjShowSettings(const std::string& mode, const std::string& setName) {
+        settings_.djShowMode = mode;
+        settings_.djShowSet = setName;
+    }
+    std::string djShowSettingsMode() const { return settings_.djShowMode; }
+    std::string djShowSettingsSet() const { return settings_.djShowSet; }
     bool wantsRestart() const { return restart_; }
     int dumpOutputs(const std::string& prefix);
     bool wantsVsync() const { return settings_.vsync; }
@@ -302,6 +312,12 @@ private:
     void updateSync(double dt);
     void updateTimeline(double dt);
     void updateEvents(double dt);
+    void updateDjShow(double dt);
+    void drawDjShowWindow();
+    void drawDjShowLive();
+    void drawDjShowSets();
+    void drawDjShowLog();
+    void closeDjShow();
     void updatePixelMap(double dt);
     void drawTimeline();
     void drawManual();
@@ -459,6 +475,9 @@ private:
     PixelSampler pixelSampler_;
     PixelMapConfig pixelEdit_;
     bool pixelsOpen_ = false;
+    DjShowSystem djShow_{control_};
+    DjShowUi djUi_;
+    bool djShowOpen_ = false;
     StageToolUi stageTool_;
     bool stageToolOpen_ = false;
     StageSimStore stageStore_;

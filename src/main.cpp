@@ -13,6 +13,7 @@
 #include "app/pixelmap_selftest.hpp"
 #include "app/stagesim_selftest.hpp"
 #include "app/stagetool_selftest.hpp"
+#include "app/djshow_selftest.hpp"
 #include "app/failover_selftest.hpp"
 #include "app/netsync_selftest.hpp"
 #include "app/output_selftest.hpp"
@@ -105,6 +106,7 @@ struct Options {
     bool pixelMapSelfTest = false;
     bool stageSimSelfTest = false;
     bool stageToolSelfTest = false;
+    bool djShowSelfTest = false;
     std::string flowSelfTestDirectory = "tests/data";
     bool noPrewarm = false;
     std::string videoSelfTest;
@@ -250,6 +252,8 @@ Options parseOptions(int argc, char** argv) {
             options.stageSimSelfTest = true;
         } else if (arg == "--stagetool-selftest") {
             options.stageToolSelfTest = true;
+        } else if (arg == "--djshow-selftest") {
+            options.djShowSelfTest = true;
         } else if (arg == "--no-prewarm") {
             options.noPrewarm = true;
         } else if (arg == "--video-selftest" && hasValue) {
@@ -577,7 +581,7 @@ int main(int argc, char** argv) {
     int frameCount = 0;
     int exitCode = 0;
 
-    if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.stageToolSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
+    if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.stageToolSelfTest || options.djShowSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
         glfwSwapInterval(0);
         int benchExit = 0;
         app.engine().setVideoSettings(nvj::videoDecodeModeFromName(options.videoMode), !options.noHapDirect, !options.noGpuConvert);
@@ -604,6 +608,8 @@ int main(int argc, char** argv) {
             benchExit = nvj::runStageSimSelfTest(app.engine(), options.benchOut);
         } else if (options.stageToolSelfTest) {
             benchExit = nvj::runStageToolSelfTest(app.engine(), options.benchOut);
+        } else if (options.djShowSelfTest) {
+            benchExit = nvj::runDjShowSelfTest(app, options.benchOut);
         } else if (!options.pluginSelfTest.empty()) {
             benchExit = nvj::runPluginSelfTest(app.engine(), options.pluginSelfTest, options.benchOut);
         } else if (options.shaderSelfTest) {

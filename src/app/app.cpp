@@ -98,6 +98,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     sync_.loadCues();
     timeline_.load();
     events_.load();
+    djShow_.load();
     pixels_.load();
     stageStore_.load();
     stageEdit_ = stageStore_.config();
@@ -773,6 +774,7 @@ void App::frame(double dt, bool drawUi) {
     updateSync(dt);
     updateTimeline(dt);
     updateEvents(dt);
+    updateDjShow(dt);
     updateAudio(dt);
     serviceLiveBrowse();
     engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert);
@@ -940,6 +942,7 @@ void App::frame(double dt, bool drawUi) {
     drawRoutingWindow();
     drawFailoverWindow();
     drawEventWindow();
+    drawDjShowWindow();
     drawPixelMapWindow();
     drawStageSimWindow();
     drawStageToolWindow();
@@ -1339,6 +1342,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Event automation..."), nullptr, eventsOpen_)) {
             eventsOpen_ = !eventsOpen_;
+        }
+        if (ImGui::MenuItem(tr("DJ show automation..."), nullptr, djShowOpen_)) {
+            djShowOpen_ = !djShowOpen_;
         }
         ImGui::Separator();
         const bool canDrive = settings_.timelineEnabled;

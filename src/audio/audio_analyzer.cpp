@@ -35,6 +35,16 @@ float AudioFeatures::band(int index) const {
     }
 }
 
+float AudioInputBands::band(int input, int index) const {
+    if (input < 0 || input >= kAudioInputMax || index < 1 || index > kInputBandCount) {
+        return 0.0f;
+    }
+    if (!active[static_cast<size_t>(input)]) {
+        return 0.0f;
+    }
+    return value[static_cast<size_t>(input)][static_cast<size_t>(index - 1)];
+}
+
 AudioFeatures virtualAudio(double beat, double time) {
     AudioFeatures f;
     f.active = false;

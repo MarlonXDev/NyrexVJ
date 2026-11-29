@@ -184,7 +184,7 @@ void App::configureOffline() {
 
 OfflineContext App::offlineContext() const {
     OfflineContext context;
-    context.liveAudio = audio_.selected() != AudioSystem::demoId() && !audio_.selected().empty();
+    context.liveAudio = audioHub_.anyLiveDevice();
     context.controlInput = settings_.oscEnabled || settings_.apiEnabled || !settings_.midiDevice.empty();
     context.netSync = settings_.netSyncRole != "off";
     context.djShow = settings_.djShowMode != "off";

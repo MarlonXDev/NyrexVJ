@@ -574,6 +574,23 @@ Bei Verbessert verschiebt **Audio-Latenz** (-250 bis +250 ms) die Beats mit eine
 
 ![Die Seite Audio in den Einstellungen](settings-audio.webp)
 
+## Mehrere Eingänge und ein Mix {#multi-input}
+
+Bis zu vier Audio-Eingänge können gleichzeitig laufen, zum Beispiel das Mischpult des DJs, ein Mikrofon und das Systemaudio. Eingang 1 ist der, den du schon benutzt, und behält seine Einstellungen. Öffne **Weitere Eingänge und Mix** im Audio-Fenster oder unter Einstellungen, Audio, wähle ein Gerät für Eingang 2, 3 oder 4 und stell seine **Verstärkung** ein. Mit Aus schaltest du einen Eingang ab. Die Auswahl bleibt für den nächsten Start erhalten.
+
+Zwei Felder sagen, was jeder Eingang tut:
+
+- **Steuert die Show** ist der Eingang, oder der Mix aller Eingänge, dem die Zeilen Bass, Mitten, Höhen, Pegel und Kick folgen. Auch Tempo und Beats der Show kommen von ihm (Erkanntes Tempo und BPM mit Audio synchronisieren).
+- **Quelle der Aufnahme** ist der Eingang, der in eine Aufnahme geht. Sie lässt sich nicht ändern, solange eine Aufnahme läuft.
+
+Jeder Eingang hat außerdem fünf eigene Quellen, **Audio 1 Bass** bis **Audio 4 Kick** (Bass, Mitten, Höhen, Pegel und Kick für jeden der vier Eingänge). Sie stehen in jeder Quellenliste nach Personenanzahl und folgen immer ihrem eigenen Eingang, egal was bei Steuert die Show steht. So kann ein Mikrofon einen Effekt bewegen, während die Musik einen anderen bewegt. Ein Eingang, der aus oder verloren ist, liefert 0. Ein Offline-Render nutzt sie nie, weil er kein Live-Gerät abhört.
+
+**Im Mix** bestimmt, ob ein Eingang in den Mix geht. Der Mix legt die Eingänge bei 48 kHz zusammen. Zwei Geräte laufen nie auf genau demselben Takt, deshalb beschleunigt oder verlangsamt das Programm eines davon um bis zu 2 Prozent, damit ein kleiner Puffer von etwa 60 Millisekunden gefüllt bleibt, und rechnet mit einem einfachen Verfahren um. Für die Analyse ist das gut. Für den besten Klang in einer Aufnahme wähle einen Eingang als Quelle der Aufnahme: Er wird mit der Abtastrate des Geräts geschrieben, während eine Aufnahme des Mixes mit 48 kHz geschrieben wird.
+
+Ist **Verlorene Geräte wieder verbinden** an (Standard), sucht das Programm ein verlorenes oder nicht angeschlossenes Gerät, während die Show weiterläuft, und verbindet es, sobald es da ist, nach 1, 2, 4 und 8 Sekunden und danach alle 15 Sekunden. Das Bild wartet nie darauf. Eine halbe Sekunde nach dem Verlust eines Eingangs gehen seine Bänder auf 0, und war es der Eingang, der die Show steuert, folgt die Show dem BPM-Takt, bis das Gerät zurück ist. Ein Gerät, das du in der letzten Sitzung gewählt hast und das jetzt nicht angeschlossen ist, bleibt gewählt und verbindet sich, sobald es auftaucht.
+
+> Hinweis: Mehrere Eingänge wurden mit simulierten Geräten und dem Demo-Signal getestet, noch nicht mit mehreren echten Geräten, einem echten USB-Interface, das abgezogen wird, oder unter Windows.
+
 ## Visuals reagieren lassen {#making-react}
 
 Die Reaktivität stellst du an drei Stellen ein:

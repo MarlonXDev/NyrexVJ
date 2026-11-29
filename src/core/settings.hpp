@@ -19,6 +19,14 @@ struct OscOutParam {
     std::string target;
 };
 
+constexpr int kExtraAudioInputs = 3;
+
+struct AudioExtraInput {
+    std::string device;
+    float gain = 1.0f;
+    bool mix = true;
+};
+
 struct Settings {
     bool checkUpdates = true;
     bool restoreSession = true;
@@ -85,6 +93,11 @@ struct Settings {
     int design = 2;
     std::string lastSeenVersion;
     std::string audioDevice;
+    std::array<AudioExtraInput, kExtraAudioInputs> audioExtra;
+    bool audioInput1Mix = true;
+    std::string audioMain = "1";
+    std::string audioRecorder = "1";
+    bool audioReconnect = true;
     float audioGain = 1.0f;
     float audioSmoothing = 0.5f;
     float audioBeatSensitivity = 0.5f;

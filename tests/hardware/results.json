@@ -1755,6 +1755,58 @@
       "test": "A-RP-4",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "175 checks, 0 failed, 12 of them new (the effect list at the normal and at double size: it opens with a real click, keeps its right edge for 19 visible frames and while typing, is never a window of its own and stays inside the main window); against the old code the checks failed (the list reached y=942 in a window 900 high and was a window of its own, and typing narrowed it from 825 to 814 pixels); a virtual screen, so it says nothing about a real Windows screen"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.79.0 (branch feature/multi-input-audio, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "multiple-audio-inputs",
+      "test": "A-AIN-1",
+      "command": "ctest -R nvj_audio_hub_tests",
+      "notes": "272 checks, 0 failed in seven repeated runs; the fill of the rate matcher stayed within 42 to 51 ms over 25 s with clocks 100 ppm fast, 300 ppm slow and 2,000 ppm fast; the slowest update of a system whose simulated device needs 400 ms to open was 0.16 ms; simulated devices only, so it says nothing about a real driver"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.79.0 (branch feature/multi-input-audio, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "multiple-audio-inputs",
+      "test": "A-AIN-2",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "166 checks, 0 failed; the new frozen settings file of 0.79.0 is written again identically and the files of 0.50.0 and 0.64.0 load with the defaults of the new keys"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.79.0 (branch feature/multi-input-audio, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "multiple-audio-inputs",
+      "test": "A-AIN-3",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "180 checks, 0 failed, 5 of them new (two more inputs with the demo signal fill their bands in the engine, the mix runs with three inputs, the Audio window grows when the section is open and stays inside the main window, the show follows the mix when it is chosen, switching the inputs off leaves one input); software OpenGL and the demo signal, no real device"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.79.0 (branch feature/multi-input-audio, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "multiple-audio-inputs",
+      "test": "A-AIN-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "all 3971 translation keys are covered in the seven tables, 35 of them new for this change"
     }
   ]
 }

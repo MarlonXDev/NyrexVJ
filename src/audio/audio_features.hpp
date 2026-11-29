@@ -7,6 +7,8 @@ namespace nvj {
 
 constexpr int kSpectrumBins = 128;
 constexpr int kWaveSamples = 128;
+constexpr int kAudioInputMax = 4;
+constexpr int kInputBandCount = 5;
 
 struct AudioFeatures {
     bool active = false;
@@ -27,6 +29,13 @@ struct AudioFeatures {
     std::array<float, kWaveSamples> wave{};
 
     float band(int band) const;
+};
+
+struct AudioInputBands {
+    std::array<bool, kAudioInputMax> active{};
+    std::array<std::array<float, kInputBandCount>, kAudioInputMax> value{};
+
+    float band(int input, int band) const;
 };
 
 AudioFeatures virtualAudio(double beat, double time);

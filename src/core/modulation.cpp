@@ -61,9 +61,20 @@ bool isAudioSource(int source) {
     return source >= BandBass && source <= BandKick;
 }
 
-float modulationSource(int source, const AudioFeatures& audio, const Modulators& modulators, double beat, int beatsPerBar, double timecode) {
+bool isAudioInputSource(int source) {
+    return source >= BandAudio1Bass && source <= BandAudio4Kick;
+}
+
+float modulationSource(int source, const AudioFeatures& audio, const Modulators& modulators, double beat, int beatsPerBar, double timecode, const AudioInputBands* inputs) {
     if (source <= BandOff || source >= AudioBandCount) {
         return 0.0f;
+    }
+    if (isAudioInputSource(source)) {
+        if (inputs == nullptr) {
+            return 0.0f;
+        }
+        const int offset = source - BandAudio1Bass;
+        return inputs->band(offset / kInputBandCount, offset % kInputBandCount + 1);
     }
     if (isAudioSource(source)) {
         return audio.band(source);

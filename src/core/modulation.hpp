@@ -7,7 +7,8 @@ namespace nvj {
 
 float lfoCycleBeats(const Lfo& lfo);
 float lfoValue(const Lfo& lfo, int index, double beat);
-float modulationSource(int source, const AudioFeatures& audio, const Modulators& modulators, double beat, int beatsPerBar, double timecode = -1.0);
+float modulationSource(int source, const AudioFeatures& audio, const Modulators& modulators, double beat, int beatsPerBar, double timecode = -1.0, const AudioInputBands* inputs = nullptr);
+bool isAudioInputSource(int source);
 bool isAudioSource(int source);
 int clampBeatsPerBar(int beats);
 

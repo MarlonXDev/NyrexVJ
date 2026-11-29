@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.64.0";
+const char* const kSettingsNewest = "0.79.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -96,6 +96,16 @@ nvj::Settings makeSettings() {
     settings.audioLatencyMs = 40.0f;
     settings.audioCrossLow = 180.0f;
     settings.audioCrossHigh = 2500.0f;
+    settings.audioMain = "mix";
+    settings.audioRecorder = "2";
+    settings.audioInput1Mix = false;
+    settings.audioReconnect = false;
+    settings.audioExtra[0].device = "fixture-device-two";
+    settings.audioExtra[0].gain = 2.0f;
+    settings.audioExtra[0].mix = true;
+    settings.audioExtra[2].device = "fixture-device-four";
+    settings.audioExtra[2].gain = 0.5f;
+    settings.audioExtra[2].mix = false;
     return settings;
 }
 
@@ -226,7 +236,30 @@ void testSettings() {
     CHECK(loaded.audioLatencyMs == 40.0f);
     CHECK(loaded.audioCrossLow == 180.0f);
     CHECK(loaded.audioCrossHigh == 2500.0f);
+    CHECK(loaded.audioMain == "mix");
+    CHECK(loaded.audioRecorder == "2");
+    CHECK(!loaded.audioInput1Mix);
+    CHECK(!loaded.audioReconnect);
+    CHECK(loaded.audioExtra[0].device == "fixture-device-two" && loaded.audioExtra[0].gain == 2.0f && loaded.audioExtra[0].mix);
+    CHECK(loaded.audioExtra[1].device.empty() && loaded.audioExtra[1].gain == 1.0f && loaded.audioExtra[1].mix);
+    CHECK(loaded.audioExtra[2].device == "fixture-device-four" && loaded.audioExtra[2].gain == 0.5f && !loaded.audioExtra[2].mix);
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    useDataDir(scratch);
+    const std::string fromSixtyFour = readText(compatDirectory() / "settings_v0.64.0.json");
+    CHECK(!fromSixtyFour.empty());
+    CHECK(writeText(scratch / "settings.json", fromSixtyFour));
+    nvj::Settings sixtyFour;
+    CHECK(nvj::loadSettings(sixtyFour));
+    CHECK(sixtyFour.audioTracking == "improved");
+    CHECK(sixtyFour.audioCrossLow == 180.0f);
+    CHECK(sixtyFour.audioMain == "1");
+    CHECK(sixtyFour.audioRecorder == "1");
+    CHECK(sixtyFour.audioInput1Mix);
+    CHECK(sixtyFour.audioReconnect);
+    for (const nvj::AudioExtraInput& extra : sixtyFour.audioExtra) {
+        CHECK(extra.device.empty() && extra.gain == 1.0f && extra.mix);
+    }
 
     useDataDir(scratch);
     const std::string fromFifty = readText(compatDirectory() / "settings_v0.50.0.json");
@@ -242,6 +275,7 @@ void testSettings() {
     CHECK(fifty.audioLatencyMs == 0.0f);
     CHECK(fifty.audioCrossLow == 150.0f);
     CHECK(fifty.audioCrossHigh == 2000.0f);
+    CHECK(fifty.audioMain == "1" && fifty.audioRecorder == "1" && fifty.audioReconnect);
 
     useDataDir(scratch);
     CHECK(writeText(scratch / "settings.json", readText(compatDirectory() / "settings_older.json")));

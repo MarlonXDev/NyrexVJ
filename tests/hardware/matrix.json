@@ -4617,6 +4617,82 @@
           "criteria": "Proposed: no dropped frame on the host while a guest edits a deck that is not live, one frame at most when live changes are taken, a change arrives in under a second on a wired network, both projects are identical after the break and after the hour, and the maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "multiple-audio-inputs",
+      "title": "Multiple audio inputs: up to four inputs with their own analysis, a rate matching mix, the routes Drives the show and Recorder source, the sources Audio 1 Bass to Audio 4 Kick, and a lost or missing device that connects again in the background",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/MODULATION.md",
+        "docs/COMPATIBILITY.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0073-multiple-audio-inputs-with-rate-matching-mixer-and-reconnect.md"
+      ],
+      "sources": [
+        "src/audio/rate_matcher.hpp",
+        "src/audio/rate_matcher.cpp",
+        "src/audio/audio_mixer.hpp",
+        "src/audio/audio_mixer.cpp",
+        "src/audio/audio_hub.hpp",
+        "src/audio/audio_hub.cpp",
+        "src/audio/audio_system.hpp",
+        "src/audio/audio_system.cpp",
+        "src/audio/audio_features.hpp",
+        "src/core/modulation.cpp",
+        "src/core/settings.cpp",
+        "src/render/engine.cpp",
+        "src/app/app.cpp",
+        "src/app/ui_browser.cpp",
+        "src/app/ui_panels.cpp",
+        "tests/test_audio_hub.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-AIN-1",
+          "kind": "ctest",
+          "name": "nvj_audio_hub_tests",
+          "note": "the rate matcher (tone frequency from 44.1, 48 and 96 kHz, clocks that are 100 ppm and 2,000 ppm fast and 300 ppm slow, bursts, a dry and an overfull buffer), the system with a simulated device (a missing device that appears, a device that is pulled and comes back, a stream that comes back on its own, reconnecting off, cancelling, destroying while an attempt runs, a device that needs 400 ms to open without blocking an update), the hub with two inputs of different tones and rates, the routes, the mixer (gain, In mix, clamping, an input that stops feeding), the recorder routing and its lock, the route names, the 20 sources and their names, and the edges of the band data"
+        },
+        {
+          "id": "A-AIN-2",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "the settings of 0.79.0 (frozen file, written again identically) and the files of 0.50.0 and 0.64.0, which load with the defaults of the new keys"
+        },
+        {
+          "id": "A-AIN-3",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "in a real window on a virtual screen: two more inputs with the demo signal fill their own bands in the engine, the mix runs, the Audio window shows the rows of the extra inputs and the routes when the section is open, the show follows the mix when it is chosen and switching the inputs off leaves one input and a quiet mix"
+        },
+        {
+          "id": "A-AIN-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the section More inputs and mix and the 20 source names have a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-AIN-1",
+          "title": "Several real audio devices at once, their clocks, the mix, a recording of one input and of the mix, and a device that is unplugged",
+          "needs": "A computer with NyrexVJ and at least two real audio devices with different sample rates (for example a USB interface at 48 kHz and a microphone or the system audio at 44.1 kHz), two music sources, a way to read CPU use and the NyrexVJ log, and a USB device that can be unplugged",
+          "steps": [
+            "In Audio, More inputs and mix, set Input 1 to the USB interface and Input 2 to the second device. Play different music on each. Watch the two meters and the sources Audio 1 Level and Audio 2 Level on two different effects.",
+            "Set Drives the show to Input 1, to Input 2 and to Mix of all inputs and note which one the tempo and the beat follow. Change the Gain of Input 2 and note that the mix changes and Input 1 does not.",
+            "Record 10 minutes with Recorder source on Input 1, and 10 minutes on the mix. Open both files and listen for clicks, drifting, a missing input and a delay between sound and picture. Note the sample rate of each file.",
+            "Leave both inputs on for one hour with the mix as the source of a recording and note the CPU use, and listen to the end of the recording for drift against the start.",
+            "Unplug the USB interface while the show runs. Note how fast the picture reacts, that the show follows the BPM clock, and that the picture keeps its frame rate. Plug it in again and note how long it takes until Input 1 is back.",
+            "Start the program with the USB interface unplugged and plug it in after a minute. Check that the device is still chosen and connects by itself. Switch off Connect lost devices again and repeat."
+          ],
+          "measure": "Whether each input keeps its own bands, which input the tempo follows, the sample rate and the quality of a recording of one input and of the mix, clicks or drift in a recording of the mix over an hour, CPU use with one and with four inputs, the frame time while a device is unplugged and plugged in, and the time until a device is connected again",
+          "criteria": "Proposed: each input moves only its own sources, the recording of one input has the sample rate of its device, the mix has no clicks and no audible drift in an hour, the frame time does not rise while a device is lost or found, a device that returns is connected within 20 seconds, and the maintainer sets the real thresholds for the drift, the delay and the CPU use after the first runs."
+        }
+      ]
     }
   ]
 }

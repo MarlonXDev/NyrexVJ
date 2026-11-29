@@ -2430,7 +2430,7 @@ float Engine::sourceValue(int source) const {
     if (source >= BandPlugin1 && source <= BandPlugin8) {
         return plugins_ != nullptr ? std::clamp(plugins_->modulation(source - BandPlugin1), 0.0f, 1.0f) : 0.0f;
     }
-    return modulationSource(source, audio_, comp.modulators, beat_, comp.beatsPerBar, timecodeValid_ ? timecodeSeconds_ : -1.0);
+    return modulationSource(source, audio_, comp.modulators, beat_, comp.beatsPerBar, timecodeValid_ ? timecodeSeconds_ : -1.0, &audioInputs_);
 }
 
 void Engine::shiftBeat(double beats) {

@@ -63,6 +63,7 @@ void Engine::offlineCold(double startSeconds) {
     timecodeValid_ = false;
     timecodeSeconds_ = 0.0;
     audioInput_ = AudioFeatures{};
+    audioInputs_ = AudioInputBands{};
     destroyFeedback();
     resetFeedback();
     restartShaders(false);

@@ -69,6 +69,14 @@ enum AudioBand {
     BandPersonSize,
     BandPersonMotion,
     BandPersonCount,
+    BandAudio1Bass,
+    BandAudio1Kick = BandAudio1Bass + 4,
+    BandAudio2Bass,
+    BandAudio2Kick = BandAudio2Bass + 4,
+    BandAudio3Bass,
+    BandAudio3Kick = BandAudio3Bass + 4,
+    BandAudio4Bass,
+    BandAudio4Kick = BandAudio4Bass + 4,
     AudioBandCount
 };
 

@@ -574,6 +574,23 @@ With Improved on, **Audio latency** (-250 to +250 ms) moves the beats earlier wi
 
 ![The Audio page of the settings](settings-audio.webp)
 
+## More inputs and a mix {#multi-input}
+
+Up to four audio inputs can run at the same time, for example the mixer of the DJ, a microphone and the system audio. Input 1 is the one you already use and keeps its settings. Open **More inputs and mix** in the Audio window or in Settings, Audio, pick a device for Input 2, 3 or 4 and set its **Gain**. Switch an input off with Off. The choice is kept for the next start.
+
+Two choices say what each input does:
+
+- **Drives the show** is the input, or the mix of all inputs, that the rows Bass, Mid, High, Level and Kick follow. The show also takes its tempo and beats from it (Detected tempo and Sync BPM to audio).
+- **Recorder source** is the input that goes into a recording. It cannot be changed while a recording runs.
+
+Every input also has five sources of its own, **Audio 1 Bass** to **Audio 4 Kick** (Bass, Mid, High, Level and Kick for each of the four inputs). They are in every list of sources after Person count and always follow their own input, whatever Drives the show says. So a microphone can move one effect while the music moves another. An input that is off or lost gives 0. An offline render never uses them, because it does not listen to a live device.
+
+**In mix** decides whether an input goes into the mix. The mix puts the inputs together at 48 kHz. Two devices never run on exactly the same clock, so the program speeds one of them up or slows it down by up to 2 percent to keep a small buffer of about 60 milliseconds filled, and converts with a simple method. That is good for the analysis. For the best sound in a recording choose one input as the Recorder source: it is written with the sample rate of the device, while a recording of the mix is written at 48 kHz.
+
+With **Connect lost devices again** on (the default), the program looks for a device that is lost or not plugged in while the show goes on and connects it when it is there, after 1, 2, 4 and 8 seconds and then every 15 seconds. The picture never waits for it. Half a second after an input is lost its bands go to 0, and when it was the input that drives the show, the show follows the BPM clock until the device is back. A device that you chose in the last session and that is not plugged in now is kept and connects when it appears.
+
+> Note: several inputs were tested with simulated devices and with the demo signal, not yet with several real devices, a real USB interface that is unplugged or on Windows.
+
 ## Making visuals react {#making-react}
 
 Reactivity is set in three places:

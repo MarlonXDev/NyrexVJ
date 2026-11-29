@@ -252,12 +252,19 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
 
     refreshUserPresets();
 
-    audio_.refreshDevices();
+    audioHub_.setReconnect(settings_.audioReconnect);
+    audioHub_.refreshDevices();
     if (options.audioDemo) {
         audio_.select(AudioSystem::demoId());
     } else if (!settings_.audioDevice.empty()) {
         if (!audio_.select(settings_.audioDevice)) {
             logLine("Audio device could not be restored: " + audio_.error());
+        }
+    }
+    for (int i = 0; i < kExtraAudioInputs; ++i) {
+        const std::string& device = settings_.audioExtra[static_cast<size_t>(i)].device;
+        if (!device.empty() && !audioHub_.input(i + 1).select(device)) {
+            logLine("Audio input " + std::to_string(i + 2) + " could not be restored: " + audioHub_.input(i + 1).error());
         }
     }
 
@@ -267,7 +274,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
 
     std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", settings_.recordFolder.c_str());
-    audio_.setSink(&recorder_);
+    audioHub_.setRecorder(&recorder_);
 
     std::snprintf(ndiName_, sizeof(ndiName_), "%s", settings_.ndiName.c_str());
     if (!options.ndiName.empty()) {
@@ -427,13 +434,16 @@ void App::shutdown() {
         saveSession(engine_.comp);
     }
     settings_.audioDevice = audio_.selected() == AudioSystem::demoId() ? std::string() : audio_.selected();
+    for (int i = 0; i < kExtraAudioInputs; ++i) {
+        settings_.audioExtra[static_cast<size_t>(i)].device = audioHub_.input(i + 1).selected();
+    }
     settings_.spoutEnabled = spout_.active();
     settings_.spoutName = spoutName_;
     settings_.ndiEnabled = ndi_.active();
     settings_.ndiName = ndiName_;
     settings_.recordFolder = recordFolder_;
     saveSettings(settings_);
-    audio_.setSink(nullptr);
+    audioHub_.setRecorder(nullptr);
     recorder_.shutdown(10.0);
     if (recordProbe_.valid()) {
         recordProbe_.wait();
@@ -445,7 +455,9 @@ void App::shutdown() {
     pixels_.stop();
     pixelSampler_.release();
     stageView_.release();
-    audio_.select("");
+    for (int i = 0; i < kAudioInputMax; ++i) {
+        audioHub_.input(i).select("");
+    }
     outputs_.closeAll();
     shutdownCreator();
     engine_.shutdown();
@@ -677,16 +689,27 @@ void App::setLanguageAndSave(Language language) {
 }
 
 void App::updateAudio(double dt) {
-    audio_.setGain(settings_.audioGain);
-    audio_.setSmoothing(settings_.audioSmoothing);
-    audio_.setBeatSensitivity(settings_.audioBeatSensitivity);
-    audio_.setImprovedTracking(settings_.audioTracking == "improved");
-    audio_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
-    audio_.setLatency(static_cast<double>(settings_.audioLatencyMs) * 0.001);
-    audio_.setChannel(audioChannelFromName(settings_.audioChannel.c_str()));
-    audio_.update(dt, engine_.comp.bpm);
-    const AudioFeatures& features = audio_.features();
+    audioHub_.setReconnect(settings_.audioReconnect);
+    audioHub_.setInputGain(0, settings_.audioGain);
+    audioHub_.setInMix(0, settings_.audioInput1Mix);
+    for (int i = 0; i < kExtraAudioInputs; ++i) {
+        const AudioExtraInput& extra = settings_.audioExtra[static_cast<size_t>(i)];
+        audioHub_.setInputGain(i + 1, extra.gain);
+        audioHub_.setInMix(i + 1, extra.mix);
+    }
+    audioHub_.setSmoothing(settings_.audioSmoothing);
+    audioHub_.setBeatSensitivity(settings_.audioBeatSensitivity);
+    audioHub_.setImprovedTracking(settings_.audioTracking == "improved");
+    audioHub_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
+    audioHub_.setLatency(static_cast<double>(settings_.audioLatencyMs) * 0.001);
+    audioHub_.setChannel(audioChannelFromName(settings_.audioChannel.c_str()));
+    audioHub_.setMainRoute(audioRouteFromName(settings_.audioMain));
+    audioHub_.lockRecorderRoute(recorder_.active());
+    audioHub_.setRecorderRoute(audioRouteFromName(settings_.audioRecorder));
+    audioHub_.update(dt, engine_.comp.bpm);
+    const AudioFeatures& features = audioHub_.mainFeatures();
     engine_.setAudio(features);
+    engine_.setAudioInputs(audioHub_.bands());
     const SyncMode syncMode = netSync_.effectiveSyncMode(syncModeFromName(settings_.syncMode.c_str()));
     const bool audioFollow = settings_.audioSyncBpm || syncMode == SyncMode::Audio;
     if (audioFollow && features.active) {
@@ -1345,7 +1368,7 @@ void App::drawMenuBar() {
         }
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Refresh devices"))) {
-            audio_.refreshDevices();
+            audioHub_.refreshDevices();
         }
         ImGui::EndMenu();
     }

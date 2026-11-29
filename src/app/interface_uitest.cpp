@@ -866,6 +866,52 @@ void App::buildInterfaceTest() {
     });
     add([this]() { engine_.comp.master.level = 1.0f; }, 2);
 
+    {
+        const auto closedHeight = std::make_shared<float>(0.0f);
+        add([this]() {
+            focusTab_ = 2;
+            settings_.audioMain = "1";
+            audioHub_.input(1).select("");
+            audioHub_.input(2).select("");
+            if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {
+                audio->StateStorage.SetInt(audio->GetID("###audioMoreInputs"), 0);
+            }
+        }, 8, nullptr, [this, closedHeight]() {
+            const ImGuiWindow* audio = ImGui::FindWindowByName("###audio");
+            *closedHeight = audio != nullptr ? audio->ContentSize.y : 0.0f;
+        });
+        add([this]() {
+            audioHub_.input(1).select(AudioSystem::demoId());
+            audioHub_.input(2).select(AudioSystem::demoId());
+            if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {
+                audio->StateStorage.SetInt(audio->GetID("###audioMoreInputs"), 1);
+            }
+        }, 40, nullptr, [this, record, closedHeight]() {
+            const ImGuiWindow* audio = ImGui::FindWindowByName("###audio");
+            const AudioInputBands& bands = engine_.audioInputs();
+            record("two more inputs with the demo signal fill their own bands in the engine", bands.active[0] && bands.active[1] && bands.active[2] && !bands.active[3] && bands.band(1, 4) > 0.0f && bands.band(2, 4) > 0.0f, std::to_string(audioHub_.activeInputs()) + " inputs");
+            record("the mix of the inputs is running and nothing is recorded", audioHub_.mixActive() && audioHub_.mixer().contributing() == 3 && audioHub_.recorderRoute() == 0, std::to_string(audioHub_.mixer().contributing()) + " in the mix");
+            const bool drawn = audio != nullptr && !audio->Hidden && audio->Active;
+            record("the Audio window shows the rows of the extra inputs and the routes when the section is open", drawn && audio->ContentSize.y > *closedHeight + ImGui::GetFrameHeight() * 8.0f && insideMainWindow(audio, 2.0f), audio ? std::to_string(*closedHeight) + " to " + std::to_string(audio->ContentSize.y) : "missing");
+        });
+        add([this]() { settings_.audioMain = "mix"; }, 20, nullptr, [this, record]() {
+            record("the show follows the mix when it is chosen", audioHub_.mainRoute() == kAudioRouteMix && engine_.audio().active && audioHub_.mixActive(), std::string(audioRouteName(audioHub_.mainRoute())));
+        });
+        add([this]() {
+            settings_.audioMain = "1";
+            audioHub_.input(1).select("");
+            audioHub_.input(2).select("");
+            settings_.audioExtra[0].device.clear();
+            settings_.audioExtra[1].device.clear();
+            if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {
+                audio->StateStorage.SetInt(audio->GetID("###audioMoreInputs"), 0);
+            }
+            focusTab_ = -1;
+        }, 20, nullptr, [this, record]() {
+            record("switching the extra inputs off again leaves one input and a quiet mix", audioHub_.activeInputs() == 1 && audioHub_.mainRoute() == 0 && !audioHub_.bands().active[1], std::to_string(audioHub_.activeInputs()) + " inputs");
+        });
+    }
+
     add([this]() { openSettings(SettingsAppearance); }, 8, nullptr, [this, record]() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
         record("the Settings window opens inside the main window", window && insideMainWindow(window, 2.0f), describe(window));

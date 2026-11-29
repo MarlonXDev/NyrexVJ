@@ -102,6 +102,16 @@ std::string releaseLabel(const ReleaseInfo& release) {
 
 }
 
+unsigned App::audioInputMask() const {
+    unsigned mask = 0;
+    for (int i = 0; i < kAudioInputMax; ++i) {
+        if (audioHub_.input(i).active()) {
+            mask |= 1u << static_cast<unsigned>(i);
+        }
+    }
+    return mask;
+}
+
 std::string App::audioSourceLabel() const {
     if (audio_.selected().empty()) {
         return tr("Off");
@@ -306,6 +316,7 @@ void App::drawSettingsPage(int page) {
             persist();
         }
         drawAudioTracking();
+        drawAudioInputs();
         ImGui::Spacing();
         ImGui::TextWrapped("%s", tr("Effects can react to the music in two ways. Parameter moves one value with a band. Gate shows the effect only while that band is loud."));
     } else if (page == SettingsOutput) {
@@ -838,9 +849,10 @@ void App::drawStatusBar() {
         ImGui::SameLine();
         ImGui::TextDisabled("|");
         ImGui::SameLine();
-        if (!audio_.active()) {
+        const int mainRoute = audioHub_.mainRoute();
+        if (!audioHub_.mainFeatures().active) {
             ImGui::TextDisabled("%s: %s", tr("Audio"), tr("Off"));
-        } else if (audio_.noSignal()) {
+        } else if (mainRoute < kAudioRouteMix && audioHub_.input(mainRoute).noSignal()) {
             ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "%s: %s", tr("Audio"), tr("No signal"));
         } else {
             const float level = std::clamp(engine_.audio().level, 0.0f, 1.0f);

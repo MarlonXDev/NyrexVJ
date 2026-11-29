@@ -32,9 +32,10 @@ constexpr std::array<Tuning, kSyncSourceCount> kTuning = {{
     {2.0, 0.5, 0.5},
     {2.0, 0.5, 1.0},
     {1.0, 0.5, 1.0},
+    {1.0, 0.4, 0.8},
 }};
 
-constexpr std::array<SyncSource, 6> kAutoOrder = {SyncSource::Network, SyncSource::DjLink, SyncSource::Timecode, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
+constexpr std::array<SyncSource, 7> kAutoOrder = {SyncSource::Network, SyncSource::DjLink, SyncSource::Mixxx, SyncSource::Timecode, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
 
 int index(SyncSource source) {
     return static_cast<int>(source);
@@ -66,6 +67,8 @@ SyncSource modeSource(SyncMode mode) {
         return SyncSource::Network;
     case SyncMode::Link:
         return SyncSource::Link;
+    case SyncMode::Mixxx:
+        return SyncSource::Mixxx;
     default:
         return SyncSource::Manual;
     }
@@ -85,6 +88,8 @@ const char* syncSourceName(SyncSource source) {
         return "Network";
     case SyncSource::Link:
         return "Ableton Link";
+    case SyncSource::Mixxx:
+        return "Mixxx";
     default:
         return "Manual";
     }
@@ -106,6 +111,8 @@ const char* syncModeName(SyncMode mode) {
         return "network";
     case SyncMode::Link:
         return "link";
+    case SyncMode::Mixxx:
+        return "mixxx";
     default:
         return "auto";
     }
@@ -115,7 +122,7 @@ SyncMode syncModeFromName(const char* name) {
     if (name == nullptr) {
         return SyncMode::Auto;
     }
-    for (int i = 0; i <= static_cast<int>(SyncMode::Link); ++i) {
+    for (int i = 0; i <= static_cast<int>(SyncMode::Mixxx); ++i) {
         const SyncMode mode = static_cast<SyncMode>(i);
         if (std::strcmp(name, syncModeName(mode)) == 0) {
             return mode;

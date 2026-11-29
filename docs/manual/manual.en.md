@@ -1366,7 +1366,7 @@ Every request needs the token. It is shown on the Settings page and kept in a fi
 
 ## One beat clock {#sync-clock}
 
-One beat clock drives everything that follows the beat. Settings, Sync chooses its source. Automatic takes the best source that is present, in this order: Network, Pro DJ Link, timecode, Ableton Link, MIDI clock, audio, manual. Or you fix one source. The clock corrects a phase error gradually, so a picture on the beat does not stutter.
+One beat clock drives everything that follows the beat. Settings, Sync chooses its source. Automatic takes the best source that is present, in this order: Network, Pro DJ Link, Mixxx, timecode, Ableton Link, MIDI clock, audio, manual. Or you fix one source. The clock corrects a phase error gradually, so a picture on the beat does not stutter.
 
 The page shows the active source, a lock state (Free running, Searching, Acquiring, Locked or Lost), the phase error in milliseconds and a latency offset from minus 500 to plus 500 ms that you can set if the picture is a little early or late against the sound.
 
@@ -1395,6 +1395,18 @@ NyrexVJ sends nothing to the other programs unless you switch one of two options
 If another program is not found, check that both PCs are in the same network, that the firewall lets UDP multicast (address 224.76.78.75, port 20808) and UDP between the PCs through, and that the Wi-Fi does not block multicast.
 
 To build NyrexVJ with Link, clone the SDK yourself (`git clone --recurse-submodules https://github.com/Ableton/link`) and configure with `-DNYREXVJ_ABLETON_LINK=ON -DNYREXVJ_ABLETON_LINK_DIR=<the folder>`. The SDK is GPL version 2 or later, so a program built this way is GPL and whoever passes it on has to follow that licence.
+
+## Mixxx {#mixxx}
+
+Mixxx is a free DJ program. NyrexVJ can follow the tempo and the beat of a Mixxx deck, its play state, its cue and the crossfader. Mixxx has no MIDI clock output and no Ableton Link in its stable versions and gives no track name to scripts, so the data goes through a small script that runs inside Mixxx (Mixxx 2.4 or newer) and sends it over a MIDI port that only the two programs use. The two files of the script are in the folder `integrations/mixxx` of the source and in the folder Mixxx of the download packages.
+
+To set it up, copy `NyrexVJ-Bridge.midi.xml` and `NyrexVJ-Bridge-scripts.js` to the controllers folder of the Mixxx settings directory (Windows `%LOCALAPPDATA%\Mixxx\controllers`, Linux `~/.mixxx/controllers`, macOS `~/Library/Application Support/Mixxx/controllers`). Make a virtual MIDI port: on Windows a loopback port such as the free loopMIDI, on Linux `Midi Through` or the virtual ports of `snd-virmidi`. Do not use the port of your DJ controller. In Mixxx open Preferences, Controllers, choose the virtual port, pick the mapping NyrexVJ Bridge and tick Enabled. In NyrexVJ tick Follow Mixxx in Settings, Sync, choose the same port in MIDI port (Refresh devices updates the list) and choose the deck.
+
+Automatic follows the playing deck that is the most audible, judged by its channel fader and the crossfader, and keeps it until another deck is clearly louder. Deck 1 to 4 follows that deck whether or not it is audible. The page shows Waiting for Mixxx until the script's heartbeat arrives (once a second), Connected, no deck playing, and Following while the deck plays. When the heartbeat stops for 3 seconds the page shows Lost, trying again, Automatic uses the next source and the port is opened again. Mixxx has no bar information, so only the beat is followed and the bar start stays where it is; press Resync on the first beat of a bar to set it. Mixxx also gives no track name, no MIDI clock and no Link.
+
+Three modulation sources, Mixxx crossfader, Mixxx playing and Mixxx cue, are in the list while Follow Mixxx is on. NyrexVJ sends nothing to Mixxx. The sound leaves Mixxx a little after the position that it reports; set Latency in Settings, Sync until the picture sits on the beat.
+
+The script and its mapping were tested against a simulation of the script interface of Mixxx and not yet with a real Mixxx, and the loopback ports were not tried with one. Check that the page goes to Connected before you rely on it at a show.
 
 ## Network sync: several PCs {#sync-network}
 
@@ -1464,7 +1476,7 @@ Two or more people can edit the same project from their own computers. It is for
 
 The cue list fires any control target at a time of the timecode: a clip, a column, a deck or a value. Add cue creates a cue at the current timecode, or after the last one if there is no timecode. Each cue has a time, an action and, for values, a value. Test fires it at once. Run cues turns the list on, and each cue fires once when the timecode passes its time. Cues do not fire after large jumps, so skipping through the timecode does not fire everything in between.
 
-> Note: Pro DJ Link, LTC and MTC were tested with generated signals and not with real players, mixers or timecode generators. Ableton Link was tested against a second Link instance inside the test program, not against other programs on other computers. Test your chain at the venue.
+> Note: Pro DJ Link, LTC and MTC were tested with generated signals and not with real players, mixers or timecode generators. Ableton Link was tested against a second Link instance inside the test program, not against other programs on other computers. The Mixxx bridge was tested against a simulation of the script interface of Mixxx, not against a real Mixxx. Test your chain at the venue.
 
 # The show timeline {#timeline}
 
@@ -1684,7 +1696,7 @@ Open Settings with the menu Settings or with `Ctrl+,`. The window has a list of 
 | Recording | Format, size, frame rate, quality, sound, folder and the record buttons |
 | Control | MIDI, OSC input and output, the web interface and its token |
 | Stage | Art-Net, the DMX strip, VRChat parameters, channels and test patterns |
-| Sync | Clock source, timecode, MIDI clock, Pro DJ Link, Ableton Link, the cue list |
+| Sync | Clock source, timecode, MIDI clock, Pro DJ Link, Ableton Link, Mixxx, the cue list |
 | Updates | Update channel, automatic checks and downloads, the update status |
 | Shortcuts | Your keyboard shortcuts: change, clear or reset them |
 | Performance | Frame rate limit, frame budget, render quality, text and particles, measured frame times, memory, video and FFmpeg, DXV conversion |

@@ -74,6 +74,8 @@ Optional and not part of any release (v0.80.0):
 
 Without the option no Link code is compiled, the Sync page says that the build has none, and nothing about Link is opened or sent. The SDK is header only and brings the standalone asio library (a submodule of the SDK) and its own threads for the discovery of peers (UDP multicast to 224.76.78.75, port 20808, and UDP between the peers). Build example: `cmake -S . -B build -G Ninja -DNYREXVJ_ABLETON_LINK=ON -DNYREXVJ_ABLETON_LINK_DIR=/path/to/link`.
 
+The Mixxx bridge (v0.81.0) adds no library: the two files for Mixxx are a mapping file and a script that Mixxx runs itself, and NyrexVJ reads a MIDI port with the MIDI input it already has. The CTest `nvj_mixxx_bridge_script` runs the script with Node.js (any current version) when `node` is found at configure time; without Node.js that one test is not registered and nothing else changes.
+
 The node effect editor (v0.25.0) adds no dependency: the editor is drawn with the Dear ImGui draw list, the document uses the bundled nlohmann/json, and the graph is compiled to GLSL by the program itself. Node effect files are data and need no library to read.
 
 The plugin system (v0.26.0) adds no dependency either: a plugin library is opened with the system's own `LoadLibrary` or `dlopen`, the interface is a C header in the repository (`plugins/include/nyrexvj_plugin.h`, MIT like the rest) and the example plugin needs only a C compiler and the math library. NyrexVJ ships no plugin and no plugin is loaded unless the person enables it; a plugin brings its own licence, see [PLUGINS.md](PLUGINS.md).

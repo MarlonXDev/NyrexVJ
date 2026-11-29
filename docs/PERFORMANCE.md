@@ -353,6 +353,15 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.81.0: Mixxx
+
+Optional and off by default ([ADR 0075](adr/0075-mixxx-bridge-over-a-midi-port-as-a-beat-source.md), [MIXXX.md](MIXXX.md)). With Follow Mixxx off the sync system skips the whole block and no port is opened.
+
+- **Where the cost goes.** Once per frame, on the main thread: the MIDI input of the port is drained (the messages since the last frame, about 8 per 33 ms with a deck playing and 2 decks), each message is decoded in a few instructions, the tracker updates its state and builds at most one observation for the beat clock. There is no thread of NyrexVJ for it besides the MIDI input thread that the other MIDI inputs use as well. The script inside Mixxx costs Mixxx a timer every 33 ms and a few control reads per tick (not measured in a real Mixxx).
+- **Measured here** (a simulation of the script interface of Mixxx and a fake port, two processor cores, three runs). The tracker needs 0.08 to 0.09 microseconds for a round of 8 messages with the update and the observation. One step of the whole sync system needs 0.06 microseconds with Mixxx off and 0.08 to 0.09 microseconds with Mixxx on, the port open and a deck followed (`nvj_mixxx_tests`).
+- **Follow times** (the same simulation): after a deck starts the clock source is Mixxx after 0.03 s and locked after 0.13 s, a tempo change from 128 to 130 BPM is followed within 0.05 BPM after 0.09 s, the worst phase error was 0.012 beats, a stopped script is reported lost after 3.01 s.
+- **Not measured.** A real Mixxx, the delay of a real loopback port, the frame time of a show that follows a Mixxx deck, Windows, and the load of the script on Mixxx.
+
 ## What is new in 0.80.0: Ableton Link
 
 Optional, off by default and only in a build that contains the Link SDK ([ADR 0074](adr/0074-optional-ableton-link-beat-source.md), [SYNC.md](SYNC.md)). A build without the SDK has no Link code and the sync system skips the whole block when the setting is off.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio/audio_features.hpp"
+#include "core/mixxx_bridge.hpp"
 #include "core/beat_clock.hpp"
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
@@ -186,6 +187,8 @@ public:
     void setAudio(const AudioFeatures& features);
     void setAudioInputs(const AudioInputBands& bands) { audioInputs_ = bands; }
     const AudioInputBands& audioInputs() const { return audioInputs_; }
+    void setMixxx(const MixxxSignals& signals) { mixxx_ = signals; }
+    const MixxxSignals& mixxx() const { return mixxx_; }
     bool readOutput(std::vector<unsigned char>& rgba, int& width, int& height);
     void setDmxStrip(bool enabled, bool atTop, const std::uint8_t* grid);
     bool dmxStripActive() const { return stripEnabled_; }
@@ -888,6 +891,7 @@ private:
     double timecodeSeconds_ = 0.0;
     AudioFeatures audioInput_;
     AudioInputBands audioInputs_;
+    MixxxSignals mixxx_;
     AudioFeatures audio_;
     GLuint audioTexture_ = 0;
     std::array<Effective, kLayerCount> effective_{};

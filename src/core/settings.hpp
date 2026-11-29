@@ -148,6 +148,9 @@ struct Settings {
     int linkQuantum = 4;
     bool linkSendTempo = false;
     bool linkStartStop = false;
+    bool mixxxEnabled = false;
+    std::string mixxxDevice;
+    int mixxxDeck = 0;
     std::string ltcDevice;
     std::string netSyncRole = "off";
     int netSyncPort = 9030;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.81.0 - 2026-11-29
+- New: Mixxx as a clock source (Settings, Sync, Mixxx). NyrexVJ follows the tempo and the position inside the beat of a Mixxx deck, chosen automatically (the playing deck that is the most audible, judged by its channel fader and the crossfader) or fixed to deck 1 to 4. Mixxx sends this through a small controller script over a MIDI port that only the two programs use; Mixxx 2.4 or newer is needed. The source counts as present only while the script sends its heartbeat and the deck plays, so a Mixxx that is switched on never takes over from another source by itself. Off by default, and NyrexVJ sends nothing to Mixxx.
+- New: the two files for Mixxx, `NyrexVJ-Bridge.midi.xml` and `NyrexVJ-Bridge-scripts.js`, in the folder `integrations/mixxx` and in the folder Mixxx of the download packages, and a guide with the setup for Windows (loopback port) and Linux (`docs/MIXXX.md` and the chapter Mixxx in the manual).
+- New: three modulation sources, Mixxx crossfader, Mixxx playing and Mixxx cue. They are in the list while Follow Mixxx is on and are 0 while Mixxx is not connected.
+- Change: Mixxx is a new entry in the list of clock sources and in Automatic, between Pro DJ Link and timecode (order now: Network, Pro DJ Link, Mixxx, timecode, Ableton Link, MIDI clock, audio, manual). The Mixxx block on the Sync page shows the status (Waiting for Mixxx, Connected, Following, Lost, Wrong script version), the deck, tempo, beat position, transport, cue, the crossfader and counters for messages, deck changes, reconnects and phase jumps, and says what Mixxx does not give: bars, track name, MIDI clock and Link.
+- Change: new settings keys `mixxxEnabled`, `mixxxDevice` and `mixxxDeck` and the clock mode `mixxx`; settings files of earlier releases load with Mixxx off.
+
 ## 0.80.0 - 2026-11-29
 - New: Ableton Link as a clock source (Settings, Sync, Ableton Link). NyrexVJ joins the Link session in your network and follows its tempo and the position inside the bar (1 to 16 beats per bar, 4 is the default). It counts as present only while at least one other app is connected, so an enabled Link without peers never takes over from MIDI clock or audio. Off by default.
 - New: build switch `NYREXVJ_ABLETON_LINK` with `NYREXVJ_ABLETON_LINK_DIR` (off by default). The Link SDK is GPL v2 or later, so it is not in the repository, not downloaded by CMake and not in the release files; you clone it yourself, and a program built with it is GPL. A build without it has no Link code and the Sync page says so.

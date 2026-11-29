@@ -360,7 +360,7 @@ bool loadSettings(Settings& settings) {
     auto syncMode = doc.find("syncMode");
     if (syncMode != doc.end() && syncMode->is_string()) {
         const std::string mode = syncMode->get<std::string>();
-        if (mode == "auto" || mode == "manual" || mode == "audio" || mode == "midiclock" || mode == "timecode" || mode == "djlink" || mode == "network" || mode == "link") {
+        if (mode == "auto" || mode == "manual" || mode == "audio" || mode == "midiclock" || mode == "timecode" || mode == "djlink" || mode == "network" || mode == "link" || mode == "mixxx") {
             result.syncMode = mode;
         }
     }
@@ -378,6 +378,15 @@ bool loadSettings(Settings& settings) {
     }
     result.linkSendTempo = boolean("linkSendTempo", false);
     result.linkStartStop = boolean("linkStartStop", false);
+    result.mixxxEnabled = boolean("mixxxEnabled", false);
+    auto mixxxDevice = doc.find("mixxxDevice");
+    if (mixxxDevice != doc.end() && mixxxDevice->is_string()) {
+        result.mixxxDevice = mixxxDevice->get<std::string>().substr(0, 256);
+    }
+    auto mixxxDeck = doc.find("mixxxDeck");
+    if (mixxxDeck != doc.end() && mixxxDeck->is_number_integer()) {
+        result.mixxxDeck = std::clamp(mixxxDeck->get<int>(), 0, 4);
+    }
     auto netRole = doc.find("netSyncRole");
     if (netRole != doc.end() && netRole->is_string()) {
         const std::string role = netRole->get<std::string>();
@@ -735,6 +744,9 @@ bool saveSettings(const Settings& settings) {
     doc["linkQuantum"] = settings.linkQuantum;
     doc["linkSendTempo"] = settings.linkSendTempo;
     doc["linkStartStop"] = settings.linkStartStop;
+    doc["mixxxEnabled"] = settings.mixxxEnabled;
+    doc["mixxxDevice"] = settings.mixxxDevice;
+    doc["mixxxDeck"] = settings.mixxxDeck;
     doc["ltcDevice"] = settings.ltcDevice;
     doc["netSyncRole"] = settings.netSyncRole;
     doc["netSyncPort"] = settings.netSyncPort;

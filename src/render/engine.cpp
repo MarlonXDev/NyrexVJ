@@ -2424,6 +2424,12 @@ void Engine::setAudio(const AudioFeatures& features) {
 }
 
 float Engine::sourceValue(int source) const {
+    if (source >= BandMixxxCrossfader && source <= BandMixxxCue) {
+        if (!mixxx_.valid) {
+            return 0.0f;
+        }
+        return std::clamp(source == BandMixxxCrossfader ? mixxx_.crossfader : source == BandMixxxPlaying ? mixxx_.playing : mixxx_.cue, 0.0f, 1.0f);
+    }
     if (source >= BandPersonPresent && source <= BandPersonCount) {
         return person_ ? person::signalValue(person_->signals(), source - BandPersonPresent) : 0.0f;
     }

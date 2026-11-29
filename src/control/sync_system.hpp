@@ -4,12 +4,14 @@
 #include "control/djlink_input.hpp"
 #include "control/link_session.hpp"
 #include "control/midi_map.hpp"
+#include "control/mixxx_input.hpp"
 #include "core/beat_clock.hpp"
 #include "core/cue_list.hpp"
 #include "core/djlink.hpp"
 #include "core/link_tracker.hpp"
 #include "core/ltc.hpp"
 #include "core/midi_clock.hpp"
+#include "core/mixxx_bridge.hpp"
 #include "core/timecode.hpp"
 
 #include <memory>
@@ -32,6 +34,9 @@ struct SyncConfig {
     bool linkSendTempo = false;
     bool linkStartStop = false;
     double linkBpm = 120.0;
+    bool mixxx = false;
+    std::string mixxxDevice;
+    int mixxxDeck = 0;
 };
 
 enum class TimecodeSource { None, Ltc, Mtc, Network };
@@ -66,6 +71,9 @@ public:
     bool linkBuilt() const { return linkSession_ != nullptr || abletonLinkBuilt(); }
     void setLinkSession(std::unique_ptr<LinkSession> session);
     bool syncLinkTransport(bool& playing);
+    const MixxxTracker& mixxx() const { return mixxx_; }
+    MixxxInput& mixxxInput() { return mixxxInput_; }
+    const MixxxInput& mixxxInput() const { return mixxxInput_; }
     bool djLinkListening() const { return djInput_.running(); }
     const std::string& djLinkError() const { return djError_; }
     bool ltcRunning() const { return ltcInput_ && ltcInput_->running(); }
@@ -102,6 +110,8 @@ private:
     bool linkSessionInjected_ = false;
     int linkEnabledApplied_ = -1;
     int linkStartStopApplied_ = -1;
+    MixxxTracker mixxx_;
+    MixxxInput mixxxInput_;
     std::unique_ptr<AudioInput> ltcInput_;
     std::string ltcDeviceApplied_;
     std::string ltcError_;

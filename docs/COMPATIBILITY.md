@@ -23,7 +23,7 @@ The table is generated from the results file by `python3 scripts/check_test_matr
 | NVIDIA | no hardware run recorded | no hardware run recorded |
 | AMD | no hardware run recorded | no hardware run recorded |
 | Intel | no hardware run recorded | no hardware run recorded |
-| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 224 checks, not hardware | software OpenGL, automated 144 of 221 checks, not hardware |
+| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 229 checks, not hardware | software OpenGL, automated 149 of 226 checks, not hardware |
 <!-- vendors:end -->
 
 Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows and Linux for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL only. No test starts it on Windows.
@@ -102,6 +102,6 @@ The rules for every file and protocol are in [INTERFACES.md](INTERFACES.md). The
 
 Two kinds of fixtures are kept. Files named `*_v0.50.0.json` were written by the code of 0.50.0 and are frozen: the test loads them, checks values, and checks that the current code writes the same JSON again, so a change of the writer fails the test until somebody writes fixtures for the new version on purpose. Files named `*_older*.json` or `venue_no_version.json` were written by hand to show an older shape. **They were not written by an older release.** They show what the loader accepts today, not what 0.30.0 really wrote. No file of an older release has been collected yet; when one comes in, it belongs into `tests/data/compat` with the release number in its name.
 
-Since 0.80.0 the settings fixture is `settings_v0.80.0.json` (the keys `linkEnabled`, `linkQuantum`, `linkSendTempo` and `linkStartStop` and the clock mode `link` were added); `settings_v0.79.0.json` (the keys `audioMain`, `audioRecorder`, `audioInput1Mix`, `audioReconnect` and `audioInputs`), `settings_v0.64.0.json` and `settings_v0.50.0.json` are kept and loaded as settings files of earlier releases, with the new keys at their defaults. Since 0.64.0 the settings fixture had been `settings_v0.64.0.json` (five audio keys were added).
+Since 0.81.0 the settings fixture is `settings_v0.81.0.json` (the keys `mixxxEnabled`, `mixxxDevice` and `mixxxDeck` and the clock mode `mixxx` were added); `settings_v0.80.0.json` (the keys `linkEnabled`, `linkQuantum`, `linkSendTempo` and `linkStartStop` and the clock mode `link`), `settings_v0.79.0.json` (the keys `audioMain`, `audioRecorder`, `audioInput1Mix`, `audioReconnect` and `audioInputs`), `settings_v0.64.0.json` and `settings_v0.50.0.json` are kept and loaded as settings files of earlier releases, with the new keys at their defaults. Since 0.64.0 the settings fixture had been `settings_v0.64.0.json` (five audio keys were added).
 
 What nobody has checked: opening a file of 0.49.0 or older on a real user's machine with real media, and opening a 0.50.0 preset in an older program.

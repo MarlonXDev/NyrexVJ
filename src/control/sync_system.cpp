@@ -81,6 +81,9 @@ void SyncSystem::configure(const SyncConfig& config) {
             linkStartStopApplied_ = startStop;
         }
     }
+    mixxx_.setEnabled(config.mixxx);
+    mixxx_.setDeck(config.mixxxDeck);
+    mixxxInput_.configure(config.mixxx, config.mixxxDevice);
     link_.setQuantum(config.linkQuantum);
     link_.setSendTempo(config.link && config.linkSendTempo);
     link_.setStartStop(config.link && config.linkStartStop);
@@ -231,6 +234,12 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     }
     link_.update(config_.link && linkSession_ ? linkSession_->sample(static_cast<double>(link_.quantum())) : LinkSample{});
     while (link_.takeObservation(observation, config_.barAlign)) {
+        clock.report(observation);
+    }
+    mixxxInput_.poll(mixxx_, now_);
+    mixxx_.update(now_);
+    while (mixxx_.takeObservation(observation, now_)) {
+        observation.beat += std::round(clock.beat() - observation.beat);
         clock.report(observation);
     }
     double linkTempo = 0.0;

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.80.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.81.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -243,6 +243,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/ltc.cpp
     src/core/djlink.cpp
     src/core/link_tracker.cpp
+    src/core/mixxx_bridge.cpp
     src/core/midi_clock.cpp
     src/core/cue_list.cpp
     src/core/show_timeline.cpp
@@ -327,6 +328,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/control_system.cpp
     src/control/djlink_input.cpp
     src/control/link_session.cpp
+    src/control/mixxx_input.cpp
     src/control/sync_system.cpp
     src/control/timeline_system.cpp
     src/control/event_graph.cpp
@@ -758,6 +760,15 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_link_tests PRIVATE nvj_core)
     target_include_directories(nvj_link_tests PRIVATE tests)
     add_test(NAME nvj_link_tests COMMAND nvj_link_tests)
+    add_executable(nvj_mixxx_tests tests/test_mixxx.cpp)
+    target_link_libraries(nvj_mixxx_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mixxx_tests PRIVATE tests)
+    target_compile_definitions(nvj_mixxx_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME nvj_mixxx_tests COMMAND nvj_mixxx_tests)
+    find_program(NYREXVJ_NODE node)
+    if(NYREXVJ_NODE)
+        add_test(NAME nvj_mixxx_bridge_script COMMAND "${NYREXVJ_NODE}" "${CMAKE_SOURCE_DIR}/tests/mixxx/mixxx_sim.js" "${CMAKE_SOURCE_DIR}/integrations/mixxx/NyrexVJ-Bridge-scripts.js" --check "${CMAKE_SOURCE_DIR}/tests/data/mixxx/bridge_session.json")
+    endif()
     add_executable(nvj_midi_clock_tests tests/test_midi_clock.cpp)
     target_link_libraries(nvj_midi_clock_tests PRIVATE nvj_core)
     target_include_directories(nvj_midi_clock_tests PRIVATE tests)

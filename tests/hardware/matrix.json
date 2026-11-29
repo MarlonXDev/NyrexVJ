@@ -4771,6 +4771,87 @@
           "criteria": "Proposed: Link is found within a few seconds and is not the source while no peer is there; a tempo change is followed within half a second without a visible jump of the picture; the phase error stays small enough that the picture looks on the beat after the Latency offset is set; nothing is sent with both options off; the two options never answer each other in a loop; a lost network falls back to the next source within about six seconds and the return is followed without a restart, and the maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "mixxx",
+      "title": "Mixxx as an optional beat source through a controller script and a MIDI port: the mapping and script for Mixxx, a source between Pro DJ Link and timecode with a heartbeat, the deck choice, three modulation sources, nothing sent to Mixxx",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/MIXXX.md",
+        "docs/SYNC.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0075-mixxx-bridge-over-a-midi-port-as-a-beat-source.md"
+      ],
+      "sources": [
+        "src/core/mixxx_bridge.hpp",
+        "src/core/mixxx_bridge.cpp",
+        "src/control/mixxx_input.hpp",
+        "src/control/mixxx_input.cpp",
+        "src/core/beat_clock.cpp",
+        "src/control/sync_system.cpp",
+        "src/core/settings.cpp",
+        "src/app/ui_sync.cpp",
+        "integrations/mixxx/NyrexVJ-Bridge.midi.xml",
+        "integrations/mixxx/NyrexVJ-Bridge-scripts.js",
+        "tests/mixxx/mixxx_sim.js",
+        "tests/test_mixxx.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-MIX-1",
+          "kind": "ctest",
+          "name": "nvj_mixxx_tests",
+          "note": "the names and numbers of the sources, the numbers of the script against the code, the heartbeat gate and the version check, the decoding of the 21 and 14 bit values, jumps, stale reports, the tempo range, the deck choice with the hysteresis and a fixed deck, loss and return, the signals, the port with a simulated device and its reconnect times (only control changes are read), the whole sync system with a recorded session of the real script, the priority against the other sources, the bar start that stays, off by default, the timings and the cost"
+        },
+        {
+          "id": "A-MIX-2",
+          "kind": "ctest",
+          "name": "nvj_mixxx_bridge_script",
+          "note": "runs the real script of the bridge with a simulation of the script interface of Mixxx (Node.js) through 18 seconds of a session and compares the 1,041 MIDI messages with the recorded file; registered only when Node.js is found"
+        },
+        {
+          "id": "A-MIX-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "the settings of 0.81.0 (frozen file, written again identically, with the clock mode mixxx) and the files of 0.50.0, 0.64.0, 0.79.0 and 0.80.0, which load with Mixxx off"
+        },
+        {
+          "id": "A-MIX-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 23 new texts of the Mixxx block and the modulation sources and the extended tooltip of the clock source have a translation in all seven tables"
+        },
+        {
+          "id": "A-MIX-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "Mixxx is off after opening the Sync page and no port was tried, and turning Follow Mixxx on shows Waiting for Mixxx, tries no port while none is chosen and changes no clock source"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-MIX-1",
+          "title": "Mixxx with the bridge on Windows and on Linux: install, connect, follow a deck, switch decks, lose and regain the script, and what is sent",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, Mixxx 2.4 or newer with two tracks that have a clear beat, a virtual MIDI port (loopMIDI on Windows, Midi Through or snd-virmidi on Linux), the two files in integrations/mixxx, a MIDI monitor on the port, and a way to record the screen of NyrexVJ and the sound",
+          "steps": [
+            "Copy the two files to the controllers folder of Mixxx, make the virtual port, enable the mapping NyrexVJ Bridge in Mixxx under Preferences, Controllers. Note whether the mapping is listed, whether the script loads without an error in the Mixxx log and what the MIDI monitor shows (only control changes, a heartbeat every second).",
+            "Tick Follow Mixxx in Settings, Sync and choose the port. Note how long it takes until the page says Connected, no deck playing and check that Ignored stays 0 and Wrong script version does not appear.",
+            "Load a track in deck 1 and play it. Note the time until the page says Following, compare the tempo with the BPM display of Mixxx, record the picture and the sound and set Latency until the picture sits on the beat. Note the value.",
+            "Load a track in deck 2 and play both. Move the crossfader slowly from one side to the other and note when Automatic changes the deck and whether it flickers. Fix deck 1 and then deck 2 and check that each is followed whether or not it is audible.",
+            "Change the tempo with the pitch fader and with sync, jump with a hot cue, a loop and a seek, and note what the picture does (a jump, a slide) and how long it takes to follow.",
+            "Use the modulation sources Mixxx crossfader, Mixxx playing and Mixxx cue on a control each and check that they move with Mixxx.",
+            "Switch the controller off in Mixxx (or quit Mixxx) and note when the page shows Lost, trying again and which source takes over. Switch it on again and note how long the return takes. Close and open the virtual port while NyrexVJ runs and repeat.",
+            "Watch the MIDI monitor on the port during all of this and check that nothing comes from NyrexVJ."
+          ],
+          "measure": "The time to connect, the time to follow a deck, the tempo difference to the BPM display of Mixxx, the Latency value that puts the picture on the sound, the time and the behaviour of the deck switch, the time until a lost script is noticed and until it returns, the load of Mixxx with the script on and off, and whether any message came from NyrexVJ",
+          "criteria": "Proposed: the mapping loads on both systems without an error; the page is connected within about two seconds; a deck is followed within half a second of its start and the tempo differs by less than 0.1 BPM from the display of Mixxx; Automatic does not flicker with the crossfader in the middle; a lost script is noticed within about four seconds and the return is followed without a restart; nothing is sent to Mixxx; and the maintainer sets the real thresholds for the delay and the load after the first runs."
+        }
+      ]
     }
   ]
 }

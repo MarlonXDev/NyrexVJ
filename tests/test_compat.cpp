@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.80.0";
+const char* const kSettingsNewest = "0.81.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -106,11 +106,14 @@ nvj::Settings makeSettings() {
     settings.audioExtra[2].device = "fixture-device-four";
     settings.audioExtra[2].gain = 0.5f;
     settings.audioExtra[2].mix = false;
-    settings.syncMode = "link";
+    settings.syncMode = "mixxx";
     settings.linkEnabled = true;
     settings.linkQuantum = 8;
     settings.linkSendTempo = true;
     settings.linkStartStop = true;
+    settings.mixxxEnabled = true;
+    settings.mixxxDevice = "fixture-mixxx-port";
+    settings.mixxxDeck = 3;
     return settings;
 }
 
@@ -248,9 +251,20 @@ void testSettings() {
     CHECK(loaded.audioExtra[0].device == "fixture-device-two" && loaded.audioExtra[0].gain == 2.0f && loaded.audioExtra[0].mix);
     CHECK(loaded.audioExtra[1].device.empty() && loaded.audioExtra[1].gain == 1.0f && loaded.audioExtra[1].mix);
     CHECK(loaded.audioExtra[2].device == "fixture-device-four" && loaded.audioExtra[2].gain == 0.5f && !loaded.audioExtra[2].mix);
-    CHECK(loaded.syncMode == "link");
+    CHECK(loaded.syncMode == "mixxx");
     CHECK(loaded.linkEnabled && loaded.linkQuantum == 8 && loaded.linkSendTempo && loaded.linkStartStop);
+    CHECK(loaded.mixxxEnabled && loaded.mixxxDevice == "fixture-mixxx-port" && loaded.mixxxDeck == 3);
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    useDataDir(scratch);
+    const std::string fromEighty = readText(compatDirectory() / "settings_v0.80.0.json");
+    CHECK(!fromEighty.empty());
+    CHECK(writeText(scratch / "settings.json", fromEighty));
+    nvj::Settings eighty;
+    CHECK(nvj::loadSettings(eighty));
+    CHECK(eighty.syncMode == "link");
+    CHECK(eighty.linkEnabled && eighty.linkQuantum == 8 && eighty.linkSendTempo && eighty.linkStartStop);
+    CHECK(!eighty.mixxxEnabled && eighty.mixxxDevice.empty() && eighty.mixxxDeck == 0);
 
     useDataDir(scratch);
     const std::string fromSeventyNine = readText(compatDirectory() / "settings_v0.79.0.json");
@@ -261,6 +275,7 @@ void testSettings() {
     CHECK(seventyNine.audioMain == "mix");
     CHECK(seventyNine.syncMode == "manual");
     CHECK(!seventyNine.linkEnabled && seventyNine.linkQuantum == 4 && !seventyNine.linkSendTempo && !seventyNine.linkStartStop);
+    CHECK(!seventyNine.mixxxEnabled && seventyNine.mixxxDevice.empty() && seventyNine.mixxxDeck == 0);
 
     useDataDir(scratch);
     const std::string fromSixtyFour = readText(compatDirectory() / "settings_v0.64.0.json");
@@ -275,6 +290,7 @@ void testSettings() {
     CHECK(sixtyFour.audioInput1Mix);
     CHECK(sixtyFour.audioReconnect);
     CHECK(!sixtyFour.linkEnabled && sixtyFour.linkQuantum == 4 && !sixtyFour.linkSendTempo && !sixtyFour.linkStartStop);
+    CHECK(!sixtyFour.mixxxEnabled && sixtyFour.mixxxDevice.empty() && sixtyFour.mixxxDeck == 0);
     for (const nvj::AudioExtraInput& extra : sixtyFour.audioExtra) {
         CHECK(extra.device.empty() && extra.gain == 1.0f && extra.mix);
     }

@@ -33,6 +33,7 @@
 #include <chrono>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -343,6 +344,23 @@ public:
     bool paused = false;
     bool prewarmNext = true;
 
+    struct OfflineOptions {
+        int width = 0;
+        int height = 0;
+        bool alpha = false;
+        double startSeconds = 0.0;
+    };
+    bool beginOffline(const Composition& show, const OfflineOptions& options, std::string& error);
+    void restartOffline();
+    void settleOffline(int frames);
+    void endOffline();
+    bool offline() const { return offline_; }
+    bool offlineAlpha() const { return offlineAlpha_; }
+    unsigned long long offlineWaits() const { return offlineWaits_; }
+    unsigned long long offlineTimeouts() const { return offlineTimeouts_; }
+    unsigned long long offlineVideoMisses() const;
+    unsigned long long offlineSkippedLive() const { return offlineSkippedLive_; }
+
 private:
     struct PassProgram {
         GLuint id = 0;
@@ -444,6 +462,7 @@ private:
         GLint tex = -1;
         GLint level = -1;
         GLint grade = -1;
+        GLint keepAlpha = -1;
     };
 
     struct TransitionProgram {
@@ -837,6 +856,29 @@ private:
     BeatClock beatClock_;
     LaunchQuantizer quantizer_;
     bool exactLaunch_ = false;
+    struct OfflineSaved {
+        Composition comp;
+        int resolution = -1;
+        bool paused = false;
+        bool blackout = false;
+        bool holdOutput = false;
+        int quality = QualityFull;
+        MemoryPolicy memory;
+        BeatClock beatClock;
+        bool graphOptimizer = true;
+        PluginHost* plugins = nullptr;
+        flow::Settings flow;
+        person::Settings person;
+    };
+    bool offline_ = false;
+    bool offlineAlpha_ = false;
+    OfflineSaved offlineSaved_;
+    unsigned long long offlineWaits_ = 0;
+    unsigned long long offlineTimeouts_ = 0;
+    unsigned long long offlineSkippedLive_ = 0;
+    bool offlineAwait(const std::function<bool()>& attempt, const std::function<bool()>& hopeless);
+    void offlineCold(double startSeconds);
+    double offlineStart_ = 0.0;
     double lastCompBpm_ = 0.0;
     double lastClockBpm_ = 0.0;
     bool clockStarted_ = false;

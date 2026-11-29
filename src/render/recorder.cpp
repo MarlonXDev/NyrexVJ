@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <thread>
 
 namespace nvj {
 
@@ -70,6 +71,131 @@ bool Recorder::start(const RecordSettings& requested, int sourceWidth, int sourc
     firstFrame_ = true;
     origin_ = 0.0;
     reported_ = false;
+    exact_ = false;
+    return true;
+}
+
+bool Recorder::startExact(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
+    if (!start(requested, sourceWidth, sourceHeight, audioRate, pathUtf8, error, detail)) {
+        return false;
+    }
+    exact_ = true;
+    firstFrame_ = false;
+    origin_ = 0.0;
+    return true;
+}
+
+bool Recorder::captureExact(GLuint texture, int sourceWidth, int sourceHeight, int64_t index, double timeoutSeconds, std::string& error) {
+    if (!video_ || !exact_ || texture == 0 || sourceWidth <= 0 || sourceHeight <= 0) {
+        error = "No exact recording is running";
+        return false;
+    }
+    const auto began = std::chrono::steady_clock::now();
+    const auto expired = [&]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() >= timeoutSeconds;
+    };
+    if (!ensureGl()) {
+        video_->cancel();
+        error = "The graphics card could not prepare the capture buffers";
+        return false;
+    }
+    while (busy_ >= kSlots) {
+        harvest(true);
+        if (video_->stats().state != RecordState::Recording) {
+            error = video_->stats().error.empty() ? std::string("The encoder stopped") : video_->stats().error;
+            return false;
+        }
+        if (busy_ >= kSlots && expired()) {
+            error = "The picture readback did not finish in time";
+            return false;
+        }
+    }
+    uint8_t* frame = nullptr;
+    while (frame == nullptr) {
+        harvest(false);
+        frame = video_->acquireFrame();
+        if (frame != nullptr) {
+            break;
+        }
+        if (video_->stats().state != RecordState::Recording) {
+            error = video_->stats().error.empty() ? std::string("The encoder stopped") : video_->stats().error;
+            return false;
+        }
+        if (expired()) {
+            error = "The encoder did not take pictures in time";
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    if (sourceWidth != lastSourceWidth_ || sourceHeight != lastSourceHeight_) {
+        ++sizeChanges_;
+        lastSourceWidth_ = sourceWidth;
+        lastSourceHeight_ = sourceHeight;
+    }
+
+    GLint previousRead = 0;
+    GLint previousDraw = 0;
+    GLint previousPack = 0;
+    GLint previousAlignment = 4;
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
+    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
+    if (scissor) {
+        glDisable(GL_SCISSOR_TEST);
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer_);
+    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target_.fbo);
+    const bool same = sourceWidth == settings_.width && sourceHeight == settings_.height;
+    glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, 0, settings_.height, settings_.width, 0, GL_COLOR_BUFFER_BIT, same ? GL_NEAREST : GL_LINEAR);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, target_.fbo);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    Slot& slot = slots_[next_];
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, slot.buffer);
+    glReadPixels(0, 0, settings_.width, settings_.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    slot.fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    slot.frame = frame;
+    slot.index = index;
+    slot.busy = true;
+    next_ = (next_ + 1) % kSlots;
+    ++busy_;
+    ++captured_;
+    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+    if (scissor) {
+        glEnable(GL_SCISSOR_TEST);
+    }
+    harvest(false);
+    const double elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+    captureMs_ = captured_ == 1 ? elapsed : captureMs_ * 0.95 + elapsed * 0.05;
+    captureMsMax_ = std::max(captureMsMax_, elapsed);
+    return true;
+}
+
+bool Recorder::pushSamplesExact(const float* samples, size_t count, double mediaSeconds, double timeoutSeconds) {
+    if (!video_ || !exact_ || samples == nullptr || count == 0) {
+        return true;
+    }
+    return video_->submitAudioWaiting(samples, count, mediaSeconds, timeoutSeconds);
+}
+
+bool Recorder::finishExact(double mediaSeconds, std::string& error) {
+    if (!video_ || !exact_) {
+        error = "No exact recording is running";
+        return false;
+    }
+    if (video_->stats().state != RecordState::Recording) {
+        error = video_->stats().error.empty() ? std::string("The encoder stopped") : video_->stats().error;
+        return false;
+    }
+    harvest(true);
+    video_->finish(std::max(mediaSeconds, 0.0));
     return true;
 }
 

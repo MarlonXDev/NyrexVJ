@@ -438,6 +438,19 @@ bool loadSettings(Settings& settings) {
     result.timelineOverride = choice("timelineOverride", {"segment", "released"}, "segment");
     result.eventMode = choice("eventMode", {"off", "dry", "live"}, "off");
     result.djShowMode = choice("djShowMode", {"off", "dry", "live"}, "off");
+    result.offlineEnabled = boolean("offlineEnabled", false);
+    const auto offlineTick = doc.find("offlineTickMs");
+    if (offlineTick != doc.end() && offlineTick->is_number()) {
+        result.offlineTickMs = std::clamp(static_cast<int>(offlineTick->get<double>()), 4, 200);
+    }
+    const auto offlineMemory = doc.find("offlineMemoryMb");
+    if (offlineMemory != doc.end() && offlineMemory->is_number()) {
+        result.offlineMemoryMb = std::clamp(static_cast<int>(offlineMemory->get<double>()), 512, 65536);
+    }
+    const auto offlineFolder = doc.find("offlineFolder");
+    if (offlineFolder != doc.end() && offlineFolder->is_string()) {
+        result.offlineFolder = offlineFolder->get<std::string>().substr(0, 1024);
+    }
     auto djShowSet = doc.find("djShowSet");
     if (djShowSet != doc.end() && djShowSet->is_string()) {
         result.djShowSet = djShowSet->get<std::string>().substr(0, 48);
@@ -680,6 +693,18 @@ bool saveSettings(const Settings& settings) {
     }
     if (settings.djShowMode != "off") {
         doc["djShowMode"] = settings.djShowMode;
+    }
+    if (settings.offlineEnabled) {
+        doc["offlineEnabled"] = true;
+    }
+    if (settings.offlineTickMs != 24) {
+        doc["offlineTickMs"] = std::clamp(settings.offlineTickMs, 4, 200);
+    }
+    if (settings.offlineMemoryMb != 3072) {
+        doc["offlineMemoryMb"] = std::clamp(settings.offlineMemoryMb, 512, 65536);
+    }
+    if (!settings.offlineFolder.empty()) {
+        doc["offlineFolder"] = settings.offlineFolder;
     }
     if (!settings.djShowSet.empty()) {
         doc["djShowSet"] = settings.djShowSet;

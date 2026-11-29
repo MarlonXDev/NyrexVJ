@@ -77,7 +77,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Datei | Neue leere Komposition, Als Preset speichern, Resolume-Komposition importieren (ResoPort)..., Datenordner öffnen, Beenden |
 | Bearbeiten | Rückgängig und Wiederherstellen |
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
-| Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping..., Bühnen-Simulator..., VRChat-Bühnenwerkzeug... |
+| Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Offline-Render ..., Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping..., Bühnen-Simulator..., VRChat-Bühnenwerkzeug... |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
 | Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
@@ -1251,6 +1251,26 @@ Die Aufnahme lässt die Show nie warten. Im Render-Thread wird nur eine Kopie de
 
 > Tipp: Nimm eine lange Show mit H.264 oder einem Hardware-Format in mäßiger Qualität auf. ProRes und FFV1 füllen eine Platte schnell.
 
+## Offline-Render {#record-offline}
+
+Die Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render macht ein Video der Show in ihrem eigenen Tempo, Bild für Bild, sodass dieselbe Show zweimal dieselben Bilder ergibt, und eine Warteschlange lässt mehrere Renderings nacheinander laufen. Er nutzt denselben Encoder wie die Aufnahme und ist aus, bis du ihn erlaubst.
+
+Öffne Ausgabe, Offline-Render ... und setze den Haken bei Offline-Rendern erlauben. Wähle auf dem Reiter Neuer Job den Namen, das Format, die Größe, die Bildrate, die Qualität, den Start und die Länge in Sekunden und den Ton, dann Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten. Die Warteschlange Job für Job abarbeiten startet den ersten Job; ein Job lässt sich auch einzeln aus der Warteschlange starten.
+
+**Ton.** Demo-Signal ist das virtuelle Signal des Programms, das sich mit dem Beat bewegt. Stille gibt den audio-reaktiven Teilen nichts. WAV-Datei nimmt eine Datei, die die audio-reaktiven Teile antreibt und der Ton des Videos wird. Der Live-Audioeingang wird nie benutzt.
+
+**Optionen.** Zeitleiste abspielen spielt deine Keyframes und Cues ab der Startzeit. Einlauf-Bilder laufen vor dem Start, damit Feedback und Partikel gefüllt sind, und werden nicht gespeichert. Transparenter Hintergrund behält die Transparenz von Ebenen im normalen Mischmodus und braucht ProRes 4444, HAP Alpha, FFV1 oder VP9. Auch rendern, wenn Dateien fehlen rendert fehlende Bilder, Videos und Modelle als nichts, sonst startet der Job nicht.
+
+**Während ein Job läuft.** Ein kleines Fenster zeigt Fortschritt, Tempo, Restzeit und Speicher, mit Pause, Fortsetzen und Rendern abbrechen. Die Ausgabefenster zeigen den Render, und die Show ist gesperrt: MIDI, OSC und die Webseite warten, bis der Job fertig ist. Nutze es nicht während eines Auftritts.
+
+**Die Warteschlange.** Bis zu 64 Jobs, einer nach dem anderen. Du kannst Jobs verschieben, entfernen, pausieren, abbrechen und erneut versuchen und die fertigen löschen. Jeder Job hat einen Bericht mit den Zählern und den Befunden. Die Warteschlange wird gespeichert, und ein Job, der beim Beenden des Programms lief, kommt als Unterbrochen zurück. Erneut versuchen startet ihn beim ersten Bild.
+
+**Was gleich bleibt und was nicht.** Auf demselben Computer, derselben Grafikkarte und demselben Treiber ergibt dieselbe Show dieselben Bilder. Jedes Bild wartet, bis Text, Bilder, 3D-Szenen und Videobilder bereit sind. Clips von NDI, Kameras, Streams und Spout lassen sich nicht reproduzieren und werden als nichts gerendert, Plugin-Quellen, Personenerkennung und Optical Flow gehören nicht zum Versprechen, GPU-Partikel können auf einer anderen Karte anders runden, und ein Hardware-Encoder kann für dieselben Bilder andere Bytes schreiben. Der Bericht nennt, was für deine Show gilt. Die Transparenz erreicht die Mischmodi ab Subtract, Deck-Übergänge und die Master-Farbkorrektur nicht.
+
+**Grenzen.** Ein Job stoppt mit einem Fehler, wenn das Programm mehr Speicher braucht als das Limit (anfangs 3.072 MB) oder wenn die Platte fast voll ist. Höchstens 3840 x 2160 Pixel, 6 Stunden und 1.500.000 Bilder pro Job.
+
+> Tipp: Probiere zuerst einen kurzen Job von ein paar Sekunden. Das Fenster zeigt die geschätzte Dateigröße und warnt, wenn im Ordner vielleicht nicht genug Platz ist.
+
 # Steuerung: MIDI, OSC und die Webseite {#control}
 
 ## Wo es liegt {#control-where}
@@ -1972,6 +1992,7 @@ NyrexVJ lässt sich mit Optionen starten. Die meisten sind für Tests und Screen
 | `--stagesim-selftest` | Den Bühnen-Simulator in der echten Engine prüfen (Anlegen und Freigeben der Ansicht, die Testbilder auf einer Projektionsfläche, der Kegel und die Rückseite einer Fläche, zwei Projektoren, die sich addieren, und die Kantenüberblendung, das echte Ausgabebild durch einen Ausschnitt und eine Betrachterkamera, eine vom Pixel-Mapping gespeiste LED-Wand, der wiederhergestellte OpenGL-Zustand sowie Zeit und Videospeicher bei drei Größen) und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis und die Zeiten; es nutzt einen temporären Datenordner |
 | `--stagetool-selftest` | Das VRChat-Bühnenwerkzeug im echten Programm prüfen (der echte Sender liefert seine genutzten Universen an einen falschen Knoten über den Loopback mit gemessener Rundenzeit, ein ungenutztes Universum bleibt still, das Einzelkanal-Muster auf dem Draht, die OSC-Pakete des echten Senders, die Abfrage gegen einen simulierten Art-Net-Knoten und ein simuliertes VRChat, ein Testwert, ausgeschaltete Ausgänge senden nichts und öffnen keinen Socket, ein Profil mit anderer Adresse schaltet die Sender aus, und der Profilspeicher) und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis und die Zeiten; es nutzt einen temporären Datenordner |
 | `--djshow-selftest` | Die DJ-Show im echten Programm prüfen (die echte Engine, Steuerungsschicht und Beat-Clock, gespeist von einer simulierten MIDI-Clock: Aus tut nichts, ein Song, den eine MIDI-Note auf einem Taktstrich startet, ein Clip, der mit der Start-Quantisierung auf Takt auf seinem eigenen Beat startet und mit ausgeschaltetem genauen Start einen Takt später, kontinuierliche und Schalter-Cues, eine Handbewegung, die in Ruhe gelassen wird, die abgelehnte Tempo-Steuerung, ein Probelauf, der nichts bewegt, ein zweiter Song aus einer OSC-Nachricht und eine verlorene Beat-Quelle, die gehalten wird und ohne Stoß weitermacht) und mit Exit-Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis und die Zeiten; die Show-Datei liegt dabei in einem temporären Ordner und deine eigenen Sets bleiben unberührt |
+| `--offline-selftest` | Den Offline-Render im echten Programm prüfen (dieselbe Show zweimal ergibt identische Bilder, ein langsamer Encoder und eine Pause ändern kein Bild, ein abgebrochener Job löscht seine Datei, ein Schreibfehler lässt einen Job scheitern und der nächste läuft, das Aufwärmen, ein Startversatz, die Timeline und eine Audiodatei, eine halbtransparente Ebene, ein fehlender Clip, übersprungene Live-Clips, 1080p und 4K, der Speicher über mehrere Jobs und ein Job, der am Speicherlimit stoppt) und mit Exit-Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis; die Dateien liegen in einem temporären Ordner und deine eigene Warteschlange bleibt unberührt |
 
 ## Tests und Messungen {#cli-tests}
 

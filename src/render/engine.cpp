@@ -108,9 +108,16 @@ const char* kFinalBody = R"glsl(
 uniform sampler2D uTex;
 uniform float uLevel;
 uniform vec4 uGrade;
+uniform float uKeepAlpha;
 void main() {
-    vec3 c = applyGrade(texture(uTex, vUv).rgb, uGrade);
-    fragColor = vec4(clamp(c, 0.0, 1.0) * uLevel, 1.0);
+    vec4 t = texture(uTex, vUv);
+    if (uKeepAlpha > 0.5) {
+        vec3 straight = applyGrade(t.a > 0.001 ? t.rgb / t.a : vec3(0.0), uGrade);
+        fragColor = vec4(clamp(straight, 0.0, 1.0), clamp(t.a * uLevel, 0.0, 1.0));
+    } else {
+        vec3 c = applyGrade(t.rgb, uGrade);
+        fragColor = vec4(clamp(c, 0.0, 1.0) * uLevel, 1.0);
+    }
 }
 )glsl";
 
@@ -437,6 +444,7 @@ bool Engine::buildPrograms() {
     final_.tex = glGetUniformLocation(final_.id, "uTex");
     final_.level = glGetUniformLocation(final_.id, "uLevel");
     final_.grade = glGetUniformLocation(final_.id, "uGrade");
+    final_.keepAlpha = glGetUniformLocation(final_.id, "uKeepAlpha");
 
     error.clear();
     transition_program_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + kTransitionBody, &error);
@@ -827,13 +835,14 @@ bool Engine::ensureMedia(size_t index) {
     }
     MediaPlayer& player = *media_[index];
     player.touch();
+    player.setExactFrames(offline_);
     if (player.poll() != MediaState::Ready) {
         return false;
     }
     if (!player.update(player.lastClock())) {
         return false;
     }
-    if (!player.thumbnailDone) {
+    if (!player.thumbnailDone && !offline_) {
         renderMediaThumbnail(index);
     }
     return true;
@@ -1018,6 +1027,7 @@ bool Engine::ensureGenerator(size_t index) {
     }
     GeneratorPlayer& player = *generators_[index];
     player.touch();
+    player.setExact(offline_);
     std::string error;
     if (!generatorGl_.ensure(error)) {
         return false;
@@ -1025,7 +1035,7 @@ bool Engine::ensureGenerator(size_t index) {
     if (player.poll(out_.height) != GeneratorState::Ready) {
         return false;
     }
-    if (!player.thumbnailDone) {
+    if (!player.thumbnailDone && !offline_) {
         renderGeneratorThumbnail(index);
     }
     return true;
@@ -1395,7 +1405,7 @@ bool Engine::ensureScene(size_t index) {
     if (player.poll() != SceneState::Ready) {
         return false;
     }
-    if (!player.thumbnailDone) {
+    if (!player.thumbnailDone && !offline_) {
         renderSceneThumbnail(index);
     }
     return true;
@@ -1725,14 +1735,30 @@ bool Engine::ensureClip(size_t index) {
     if (index >= clips_.size()) {
         return false;
     }
+    if (offline_) {
+        const ClipDef& def = clipLibrary()[index];
+        if (def.isLive() || def.kind == ClipKind::SpoutSource) {
+            ++offlineSkippedLive_;
+            return false;
+        }
+    }
     if (index < scenes_.size() && scenes_[index]) {
-        return ensureScene(index);
+        if (!offline_) {
+            return ensureScene(index);
+        }
+        return offlineAwait([&]() { return ensureScene(index); }, [&]() { return scenes_[index]->state() == SceneState::Failed; });
     }
     if (index < media_.size() && media_[index]) {
-        return ensureMedia(index);
+        if (!offline_) {
+            return ensureMedia(index);
+        }
+        return offlineAwait([&]() { return ensureMedia(index); }, [&]() { return media_[index]->state() == MediaState::Failed; });
     }
     if (index < generators_.size() && generators_[index]) {
-        return ensureGenerator(index);
+        if (!offline_) {
+            return ensureGenerator(index);
+        }
+        return offlineAwait([&]() { return ensureGenerator(index); }, [&]() { return generators_[index]->state() == GeneratorState::Failed; });
     }
     if (clipLibrary()[index].isRoute()) {
         return true;
@@ -3846,7 +3872,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
     }
     accum->bind();
     glDisable(GL_BLEND);
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClearColor(0.0f, 0.0f, 0.0f, offlineAlpha_ ? 0.0f : 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
     for (int l = 0; l < kLayerCount; ++l) {
@@ -3954,6 +3980,7 @@ void Engine::finalPass(const RenderTarget& source, const ColorGrade& grade, floa
     glUniform1i(final_.tex, 0);
     glUniform1f(final_.level, (blackout || holdOutput) ? 0.0f : level);
     glUniform4f(final_.grade, grade.hue, grade.saturation, grade.brightness, grade.contrast);
+    glUniform1f(final_.keepAlpha, offlineAlpha_ ? 1.0f : 0.0f);
     triangle_.draw();
 }
 
@@ -4135,7 +4162,7 @@ void Engine::render() {
     const bool colour = colorActive_ && colorStage_.hasLut();
     const int effectCount = static_cast<int>(effects_.size());
     if (!transition_.active) {
-        const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), colour);
+        const DeckRoute route = planDeckRoute(graphOptimizer_ && !offlineAlpha_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), colour);
         RenderTarget* master = renderDeck(comp.layers, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &out_ : nullptr);
         if (route == DeckRoute::Direct) {
             ++graphStats_.finalSkipped;

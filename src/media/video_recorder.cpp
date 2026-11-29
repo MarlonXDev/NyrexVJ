@@ -985,6 +985,39 @@ void VideoRecorder::submitAudio(const float* samples, size_t count, double wallS
     state.wake.notify_one();
 }
 
+bool VideoRecorder::submitAudioWaiting(const float* samples, size_t count, double wallSeconds, double timeoutSeconds) {
+    Impl& state = *impl_;
+    if (!state.audioRing || samples == nullptr || count == 0) {
+        return true;
+    }
+    const auto began = std::chrono::steady_clock::now();
+    size_t offset = 0;
+    while (offset < count) {
+        if (state.finishRequested.load() || state.cancelRequested.load()) {
+            return false;
+        }
+        const uint32_t head = state.audioHead.load(std::memory_order_relaxed);
+        if (head - state.audioTail.load(std::memory_order_acquire) >= kAudioChunkCount) {
+            state.wake.notify_one();
+            if (std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() >= timeoutSeconds) {
+                state.audioOverruns.fetch_add(1);
+                return false;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            continue;
+        }
+        const size_t step = std::min(count - offset, kAudioChunkSamples);
+        AudioChunk& chunk = state.audioRing[head % kAudioChunkCount];
+        chunk.wall = wallSeconds;
+        chunk.count = static_cast<uint32_t>(step);
+        std::memcpy(chunk.data, samples + offset, step * sizeof(float));
+        state.audioHead.store(head + 1, std::memory_order_release);
+        offset += step;
+    }
+    state.wake.notify_one();
+    return true;
+}
+
 void VideoRecorder::finish(double wallSeconds) {
     Impl& state = *impl_;
     {
@@ -1146,6 +1179,9 @@ uint8_t* VideoRecorder::acquireFrame() {
 void VideoRecorder::submitFrame(uint8_t*, int64_t) {}
 void VideoRecorder::discardFrame(uint8_t*) {}
 void VideoRecorder::submitAudio(const float*, size_t, double) {}
+bool VideoRecorder::submitAudioWaiting(const float*, size_t, double, double) {
+    return true;
+}
 void VideoRecorder::finish(double) {}
 void VideoRecorder::cancel() {}
 

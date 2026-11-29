@@ -287,6 +287,10 @@ struct VideoDecoder::Impl {
     std::vector<std::shared_ptr<VideoFrame>> collected;
     std::atomic<int> epoch{0};
     std::atomic<bool> reverseWanted{false};
+    std::atomic<bool> exact{false};
+    std::atomic<bool> finished{false};
+    std::atomic<unsigned long long> exactMisses{0};
+    std::condition_variable ready;
     std::atomic<int> reverseWindow{8};
     std::atomic<unsigned long long> seeks{0};
 
@@ -313,6 +317,7 @@ struct VideoDecoder::Impl {
             reason = text;
             broken.store(true);
         }
+        ready.notify_all();
     }
 
     void shutdown() {
@@ -368,6 +373,7 @@ struct VideoDecoder::Impl {
         }
         draining = false;
         ended = false;
+        finished.store(false);
         workSeconds = 0.0;
         seeks.fetch_add(1);
     }
@@ -443,6 +449,7 @@ struct VideoDecoder::Impl {
         out->id = nextId++;
         queue.push_back(std::move(out));
         decodedUntil = absolute;
+        ready.notify_all();
     }
 
     void announce(const std::string& text) {
@@ -688,6 +695,8 @@ struct VideoDecoder::Impl {
             seekTo(loops + 1, 0.0, true);
         } else {
             ended = true;
+            finished.store(true);
+            ready.notify_all();
         }
     }
 
@@ -1240,20 +1249,46 @@ std::shared_ptr<const VideoFrame> VideoDecoder::frameAt(double seconds) {
     Impl& d = *impl_;
     seconds = std::max(seconds, 0.0);
     d.want.store(seconds);
-    bool wake = false;
+    const bool waiting = d.exact.load() && !d.reverseWanted.load();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(kExactWaitMs);
     std::shared_ptr<const VideoFrame> result;
-    {
-        std::lock_guard<std::mutex> lock(d.mutex);
-        if (d.reverseWanted.load()) {
-            result = d.pickReverse(seconds);
-        } else {
-            result = d.pickForward(seconds, wake);
+    for (;;) {
+        bool wake = false;
+        bool covered = true;
+        {
+            std::lock_guard<std::mutex> lock(d.mutex);
+            if (d.reverseWanted.load()) {
+                result = d.pickReverse(seconds);
+            } else {
+                result = d.pickForward(seconds, wake);
+                const double tolerance = d.framePeriod * 0.001;
+                const bool before = result && result->time > seconds + tolerance;
+                covered = !d.seekPending && result && (before || !d.queue.empty() || d.finished.load());
+            }
         }
+        if (wake) {
+            d.wake.notify_all();
+        }
+        if (!waiting || covered || d.broken.load() || d.stop.load()) {
+            return result;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            d.exactMisses.fetch_add(1);
+            return result;
+        }
+        std::unique_lock<std::mutex> lock(d.mutex);
+        d.ready.wait_for(lock, std::chrono::milliseconds(2));
     }
-    if (wake) {
-        d.wake.notify_all();
+}
+
+void VideoDecoder::setExact(bool exact) {
+    if (impl_) {
+        impl_->exact.store(exact);
     }
-    return result;
+}
+
+unsigned long long VideoDecoder::exactMisses() const {
+    return impl_ ? impl_->exactMisses.load() : 0ull;
 }
 
 std::vector<std::shared_ptr<const VideoFrame>> VideoDecoder::peekAhead(size_t count) const {
@@ -1387,6 +1422,12 @@ VideoStatus VideoDecoder::status() const {
 
 std::shared_ptr<const VideoFrame> VideoDecoder::frameAt(double) {
     return nullptr;
+}
+
+void VideoDecoder::setExact(bool) {}
+
+unsigned long long VideoDecoder::exactMisses() const {
+    return 0ull;
 }
 
 std::vector<std::shared_ptr<const VideoFrame>> VideoDecoder::peekAhead(size_t) const {

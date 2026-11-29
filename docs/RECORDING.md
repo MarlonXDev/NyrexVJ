@@ -2,13 +2,13 @@
 
 NyrexVJ can record the final picture of the show into a video file while it plays. This page says what is recorded, how to start it, which formats exist, how the recording is kept from slowing the show down, what happens when something goes wrong, what was measured and what was not tested.
 
-Rendering a show offline, frame by frame and faster or slower than real time, and a queue of such renders are not part of this page. They belong to a separate task (Prompt 36) and are not built. What is built here is the live recording, and its encoder part (`src/media/video_recorder.*`) does not touch OpenGL, so that task can reuse it.
+Rendering a show offline, frame by frame and faster or slower than real time, and a queue of such renders are not part of this page. They are described in [OFFLINE.md](OFFLINE.md) (0.77.0) and use the encoder part of the recorder (`src/media/video_recorder.*`), which does not touch OpenGL, through an exact mode that takes numbered frames and waits instead of dropping them. What this page describes is the live recording, which is unchanged.
 
 ## What is recorded
 
 The picture that the engine renders for the composition: the same picture that goes to the preview, to Spout, to NDI and, before slices, masks, warping and edge blending, to the output windows. It is the picture at the resolution of the composition (Settings, Output, Quality), scaled to the size you choose for the file. What a single output window shows after mapping is not recorded. Use the NDI of an output or capture the window if you need that.
 
-The final picture is always opaque (the last step of the engine writes alpha 1), so the recording has no transparency. The encoders for transparent formats are built and tested, but the settings do not offer transparency, because there is nothing to put into it. Whether the engine should be able to hand out a transparent composition is open (see For the maintainer).
+The final picture of the live show is always opaque (the last step of the engine writes alpha 1), so the live recording has no transparency. The encoders for transparent formats are built and tested, and an offline render job can use them: only while such a job runs the engine keeps the alpha of layers in the normal blend mode (see [OFFLINE.md](OFFLINE.md)). Whether the live composition should be able to hand out a transparent picture is open (see For the maintainer).
 
 ## Start and stop
 
@@ -114,8 +114,8 @@ Not tested: any real graphics card (so the fences, the read buffers and the cost
 
 ## For the maintainer
 
-- **Transparency:** to record with alpha, the engine would have to render the composition with an alpha that means something and not write 1 at the end (`kFinalBody`). That changes what Spout, NDI and the output windows receive and is not done. The recording code is ready for it (ProRes 4444, HAP Alpha, FFV1 and VP9 handle alpha and are tested with it).
-- **Offline rendering and render queues:** not built, separate task. `VideoRecorder` takes numbered frames and has no OpenGL, which is the part such a task can share.
+- **Transparency:** to record live with alpha, the engine would have to render the composition with an alpha that means something and not write 1 at the end (`kFinalBody`). That changes what Spout, NDI and the output windows receive and is not done for the live show. An offline job switches it on for its own run only. The recording code handles alpha (ProRes 4444, HAP Alpha, FFV1 and VP9 are tested with it).
+- **Offline rendering and render queues:** built in 0.77.0, see [OFFLINE.md](OFFLINE.md) and [ADR 0071](adr/0071-offline-render-and-render-queue-on-the-existing-recorder.md). A job can ask for a transparent picture (normal blend mode only); the live recording still has none.
 - **Stereo sound:** the analysis hands out a mono signal. A stereo recording needs a second path from the audio input.
 - **Recording one output with its mapping:** not built. NDI of an output already sends that picture.
 - **Hardware encoders:** no settings beyond quality. Which presets (low latency, B-frames) a show wants has to be decided with real cards.

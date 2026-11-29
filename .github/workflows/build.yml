@@ -230,6 +230,8 @@ jobs:
           fi
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_REQUIRE_VIDEO=1 NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-record" build/NyrexVJ --fresh --no-update-check --no-welcome --record-selftest
+            NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-offline" build/NyrexVJ --fresh --no-update-check --no-welcome --offline-selftest --bench-out "$RUNNER_TEMP/offline.json"
+            test -s "$RUNNER_TEMP/offline.json"
           fi
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-api" build/NyrexVJ --fresh --no-update-check --no-welcome --api-selftest
           build/NyrexVJ --shader-selftest

@@ -70,6 +70,7 @@ public:
     virtual void reload() = 0;
     virtual void release() = 0;
     virtual unsigned long long gpuBytes() const = 0;
+    virtual void setExact(bool) {}
 
     GeneratorState state() const { return state_; }
     const std::string& error() const { return error_; }
@@ -116,6 +117,7 @@ public:
     void reload() override;
     void release() override;
     unsigned long long gpuBytes() const override;
+    void setExact(bool exact) override { exact_ = exact; }
 
     void setDocument(const text::TextDoc& doc);
     const text::TextDoc& document() const { return doc_; }
@@ -141,6 +143,7 @@ private:
     int bakedRequest_ = 0;
     int bakeCount_ = 0;
     int wantedHeight_ = 64;
+    bool exact_ = false;
     std::chrono::steady_clock::time_point lastBake_{};
     std::future<TextBakeOutput> job_;
     int jobVersion_ = 0;

@@ -64,6 +64,11 @@ public:
     RecordEvent service();
     void shutdown(double timeoutSeconds);
     void pushSamples(const float* samples, size_t count, int sampleRate) override;
+    bool startExact(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail);
+    bool captureExact(GLuint texture, int sourceWidth, int sourceHeight, int64_t index, double timeoutSeconds, std::string& error);
+    bool pushSamplesExact(const float* samples, size_t count, double mediaSeconds, double timeoutSeconds);
+    bool finishExact(double mediaSeconds, std::string& error);
+    bool exact() const { return exact_; }
     void setNow(double (*clock)());
 
     bool active() const;
@@ -101,6 +106,7 @@ private:
     bool glReady_ = false;
     bool reported_ = true;
     bool firstFrame_ = true;
+    bool exact_ = false;
     double origin_ = 0.0;
     double (*clock_)() = nullptr;
     uint64_t droppedPool_ = 0;

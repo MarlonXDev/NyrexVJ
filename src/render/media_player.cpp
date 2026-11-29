@@ -345,6 +345,7 @@ bool MediaPlayer::update(double clock, double beat) {
         return false;
     }
     serviceUpgrade();
+    decoder_->setExact(exactFrames_);
     double seconds = clock;
     if (!driver_.drive(*decoder_, info_, clock, beat, seconds)) {
         return false;

@@ -77,7 +77,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | File | New empty composition, Save as preset, Import Resolume composition (ResoPort)..., Open data folder, Quit |
 | Edit | Undo and Redo |
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
-| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
+| Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Offline render..., Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
 | Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
@@ -1251,6 +1251,26 @@ The recording never makes the show wait. On the render thread only a copy of the
 
 > Tip: For a long show record with H.264 or a hardware format and a moderate quality. ProRes and FFV1 fill a disk quickly.
 
+## Offline render {#record-offline}
+
+Recording captures the show as it plays. An offline render makes a video of the show at its own pace, frame by frame, so that the same show gives the same pictures twice, and a queue lets you leave several renders running. It uses the same encoder as the recording. It is off until you allow it.
+
+Open Output, Offline render... and tick Allow offline rendering. On the New job tab choose the name, the format, the size, the frame rate, the quality, the start and the length in seconds, and the sound, then Add to the queue. The job keeps a copy of the show as it is now, so you can go on editing. Run the queue one job after the other starts the first job; a job can also be started from the queue on its own.
+
+**Sound.** Demo signal is the program's own virtual signal that moves with the beat. Silence gives the audio reactive parts nothing. WAV file uses a file, which drives the audio reactive parts and becomes the sound of the video. The live audio input is never used.
+
+**Options.** Play the timeline plays your keyframes and cues from the start time. Warm-up frames run before the start so that feedback and particles are filled, and they are not saved. Transparent background keeps the transparency of layers in the normal blend mode and needs ProRes 4444, HAP Alpha, FFV1 or VP9. Render even when files are missing renders missing images, videos and models as nothing, otherwise the job does not start.
+
+**While a job runs.** A small window shows the progress, the speed, the time left and the memory, with Pause, Continue and Cancel the render. The output windows show the render, and the show is locked: MIDI, OSC and the web page wait until the job is done. Do not use it during a performance.
+
+**The queue.** Up to 64 jobs, one at a time. You can move, remove, pause, cancel and try a job again, and clear the finished ones. Every job has a report with the counters and the findings. The queue is saved, and a job that was running when the program stopped comes back as Interrupted. Try again starts it from the first frame.
+
+**What is the same, and what is not.** On the same computer, graphics card and driver the same show gives the same pictures. Every frame waits until its text, images, 3D scenes and video frames are ready. Clips from NDI, cameras, streams and Spout cannot be reproduced and render as nothing, plug-in sources, person tracking and optical flow are not part of the promise, GPU particles can round differently on another card, and a hardware encoder may write different bytes for the same pictures. The report lists what applies to your show. Transparency does not reach the blend modes from Subtract on, deck transitions and the master colour grade.
+
+**Limits.** A job stops with an error when the program uses more memory than the limit (3,072 MB at the start) or when the disk is almost full. At most 3840 x 2160 pixels, 6 hours and 1,500,000 frames per job.
+
+> Tip: Try a short job of a few seconds first. The window shows the estimated file size and warns when the folder may not have enough free space.
+
 # Control: MIDI, OSC and the web page {#control}
 
 ## Where it lives {#control-where}
@@ -1972,6 +1992,7 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--stagesim-selftest` | Check the stage simulator in the real engine (creating and releasing the view, the test pictures on a projection surface, the cone and the back of a surface, two projectors adding up and edge blending, the real output picture through a slice and a viewer camera, an LED wall fed by the pixel mapper, the restored OpenGL state, and the time and video memory at three sizes) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it uses a temporary data folder |
 | `--stagetool-selftest` | Check the VRChat stage toolkit in the real program (the real sender delivering its used universes to a fake node over the loopback with a measured round time, an unused universe staying silent, the single channel pattern on the wire, the OSC packets of the real sender, the probe against a simulated Art-Net node and a simulated VRChat, one test value, switched off outputs sending nothing and opening no socket, a profile with another address switching the senders off, and the profile store) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it uses a temporary data folder |
 | `--djshow-selftest` | Check the DJ show in the real program (the real engine, control system and beat clock fed by a simulated MIDI clock: off doing nothing, a song started by a MIDI note on a bar line, a clip launched on its own beat with the launch quantize on Bar and a bar later with the exact launch off, continuous and toggle cues, a move by hand left alone, the tempo control refused, dry run moving nothing, a second song from an OSC message, and a lost beat source held and carried on without a burst) and exit with code 0 or 1, with `--bench-out FILE.json` for the result and the times; it keeps its show file in a temporary folder and leaves your own sets alone |
+| `--offline-selftest` | Check the offline render in the real program (the same show twice gives identical frames, a slow encoder and a pause change no frame, a cancelled job deletes its file, a write error fails one job and the next runs, the warm-up, a start offset, the timeline and an audio file, a half transparent layer, a missing clip, live clips skipped and counted, 1080p and 4K, the memory over several jobs and a job that stops at the memory limit) and exit with code 0 or 1, with `--bench-out FILE.json` for the result; it writes to a temporary folder and leaves your own queue alone |
 
 ## Tests and measurements {#cli-tests}
 

@@ -346,9 +346,9 @@ GeneratorState TextPlayer::poll(int outputHeight) {
         bool bake = false;
         if (bakedVersion_ != docVersion_) {
             bake = true;
-        } else if (texture_ != 0 && wanted > bakedRequest_ && since > 1.0) {
+        } else if (texture_ != 0 && wanted > bakedRequest_ && (exact_ || since > 1.0)) {
             bake = true;
-        } else if (texture_ != 0 && wanted * 2 <= bakedRequest_ && since > 5.0) {
+        } else if (texture_ != 0 && wanted * 2 <= bakedRequest_ && (exact_ || since > 5.0)) {
             bake = true;
         }
         if (bake) {

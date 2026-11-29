@@ -123,6 +123,8 @@ const char* sourceLabel(SyncSource source) {
         return "Pro DJ Link";
     case SyncSource::Network:
         return tr("Network");
+    case SyncSource::Link:
+        return "Ableton Link";
     default:
         return tr("Manual");
     }

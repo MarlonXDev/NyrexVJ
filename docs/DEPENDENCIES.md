@@ -66,6 +66,14 @@ Fetched by CMake for 3D model compression (v0.32.0), both compiled into the prog
 
 Without the options a file that needs the missing decoder is refused with a message that names the option, other files are not affected, and no download happens for a library that is switched off. Neither library adds a shared library to the program, `scripts/check_linux_deps.sh` is unchanged. The sizes are for a stripped Linux Release build.
 
+Optional and not part of any release (v0.80.0):
+
+| Library | Option | Default | Used for |
+| --- | --- | --- | --- |
+| Ableton Link SDK (4.1.1 and 5.0 beta 3 tried; GPL v2 or later, or a licence from Ableton) | `NYREXVJ_ABLETON_LINK` with `NYREXVJ_ABLETON_LINK_DIR=<your clone>` | **off** | Ableton Link as a beat source (Settings, Sync). The SDK is not in the repository and not downloaded: clone `https://github.com/Ableton/link` with `--recurse-submodules` yourself. **A program built with it is GPL.** [ADR 0074](adr/0074-optional-ableton-link-beat-source.md) |
+
+Without the option no Link code is compiled, the Sync page says that the build has none, and nothing about Link is opened or sent. The SDK is header only and brings the standalone asio library (a submodule of the SDK) and its own threads for the discovery of peers (UDP multicast to 224.76.78.75, port 20808, and UDP between the peers). Build example: `cmake -S . -B build -G Ninja -DNYREXVJ_ABLETON_LINK=ON -DNYREXVJ_ABLETON_LINK_DIR=/path/to/link`.
+
 The node effect editor (v0.25.0) adds no dependency: the editor is drawn with the Dear ImGui draw list, the document uses the bundled nlohmann/json, and the graph is compiled to GLSL by the program itself. Node effect files are data and need no library to read.
 
 The plugin system (v0.26.0) adds no dependency either: a plugin library is opened with the system's own `LoadLibrary` or `dlopen`, the interface is a C header in the repository (`plugins/include/nyrexvj_plugin.h`, MIT like the rest) and the example plugin needs only a C compiler and the math library. NyrexVJ ships no plugin and no plugin is loaded unless the person enables it; a plugin brings its own licence, see [PLUGINS.md](PLUGINS.md).

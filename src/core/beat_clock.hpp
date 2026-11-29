@@ -5,11 +5,11 @@
 
 namespace nvj {
 
-enum class SyncSource { Manual = 0, Audio, MidiClock, Timecode, DjLink, Network };
+enum class SyncSource { Manual = 0, Audio, MidiClock, Timecode, DjLink, Network, Link };
 
-constexpr int kSyncSourceCount = 6;
+constexpr int kSyncSourceCount = 7;
 
-enum class SyncMode { Auto = 0, Manual, Audio, MidiClock, Timecode, DjLink, Network };
+enum class SyncMode { Auto = 0, Manual, Audio, MidiClock, Timecode, DjLink, Network, Link };
 
 enum class LockState { Free, Searching, Acquiring, Locked, Lost };
 

@@ -353,6 +353,15 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.80.0: Ableton Link
+
+Optional, off by default and only in a build that contains the Link SDK ([ADR 0074](adr/0074-optional-ableton-link-beat-source.md), [SYNC.md](SYNC.md)). A build without the SDK has no Link code and the sync system skips the whole block when the setting is off.
+
+- **Where the cost goes.** Once per frame, on the main thread: one `captureAppSessionState()` of the SDK and four reads (tempo, phase, playing, peer count), then the tracker builds one observation for the beat clock. There is no thread of NyrexVJ; the discovery of peers and the measurement of the network clock run on the threads of the SDK. Nothing blocks the frame: the SDK's calls for the app thread are made for being called from a user interface.
+- **Measured here.** `LinkSession::sample()` of the real SDK (5.0 beta 3) 0.15 to 0.18 microseconds per call (20,000 calls with a peer connected, three runs). One step of the whole sync system with a simulated session (`nvj_link_tests`, 200,000 steps, three runs, an optimised build): 0.08 to 0.10 microseconds with Link off, the same with Link on and no peer, 0.14 to 0.23 microseconds with a peer connected. The frame is about 16,000 microseconds at 60 per second, so this is not measurable in the frame time.
+- **Peers.** In the test with two instances in one process the peers found each other after 0.05 s (and once after 0.55 s), a tempo change and a start reached the other instance after 0.05 s, which is the update interval of the SDK.
+- **Not measured.** Link next to a running VRChat, with several peers and over a real network, on Windows, and the frame time of a show that follows a tempo ramp of a real DJ.
+
 ## What is new in 0.78.0: live collaboration
 
 [ADR 0072](adr/0072-optional-live-collaboration-on-a-project-document.md), [COLLAB.md](COLLAB.md). An optional mode that shares a project between people. It is off at the start. All numbers come from a shared machine with two processor cores and a software OpenGL renderer over the loopback address (`--collab-selftest`, three runs), so they say nothing about a real show computer or a real network.

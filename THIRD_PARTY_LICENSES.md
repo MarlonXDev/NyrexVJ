@@ -12,6 +12,7 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [Spout2](https://github.com/leadedge/Spout2) | 2.007.017 | BSD 2-Clause | Compiled into the Windows program only |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | 1.3 | MIT | Decoder sources compiled into the program (CMake option `NYREXVJ_MESHOPT`, on by default) |
 | [Draco](https://github.com/google/draco) | 1.5.7 | Apache-2.0 | Decoder compiled into the program only when built with `NYREXVJ_DRACO=ON` (off by default, not in the release files) |
+| [Ableton Link](https://github.com/Ableton/link) | 4.1.1 and 5.0 beta 3 tried | GPL-2.0-or-later (or a separate licence from Ableton) | Not in the repository, not downloaded by CMake, not in the release files. Linked only when you build with `NYREXVJ_ABLETON_LINK=ON` and your own copy of the SDK. A program built so is GPL |
 | [FFmpeg](https://ffmpeg.org/) | 8.x | LGPL 2.1 or later (use the LGPL build) | Headers are used to build the program. The libraries are not included and not linked, they are loaded at run time from files you provide |
 | NDI runtime (Vizrt) | any | Proprietary | Not included. Loaded at run time from the runtime you install |
 | PulseAudio client library | any | LGPL 2.1 or later | Linux only, not included, loaded at run time |
@@ -178,3 +179,7 @@ SOFTWARE.
 ## Draco
 
 Draco is licensed under the Apache License, Version 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>), Copyright The Draco Authors. It is only part of builds made with `-DNYREXVJ_DRACO=ON`; the full license text is in the source of Draco (`LICENSE`).
+
+## Ableton Link
+
+The Ableton Link SDK is licensed under the GNU General Public License, version 2 or later, Copyright Ableton AG (<https://github.com/Ableton/link>). Ableton offers a separate licence for proprietary software (link-devs@ableton.com). NyrexVJ does not contain the SDK. A program that you build with `-DNYREXVJ_ABLETON_LINK=ON` contains it and is, as a whole, covered by the GPL; whoever passes such a build on has to follow the GPL. The name "Ableton Link" is used as described in the Ableton Link Integration Guidelines that come with the SDK.

@@ -4693,6 +4693,84 @@
           "criteria": "Proposed: each input moves only its own sources, the recording of one input has the sample rate of its device, the mix has no clicks and no audible drift in an hour, the frame time does not rise while a device is lost or found, a device that returns is connected within 20 seconds, and the maintainer sets the real thresholds for the drift, the delay and the CPU use after the first runs."
         }
       ]
+    },
+    {
+      "id": "ableton-link",
+      "title": "Ableton Link as an optional beat source: a build switch that is off by default, the source between timecode and MIDI clock that reports only while a peer is connected, the quantum, nothing sent by default, Send my tempo and Share play and pause",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/SYNC.md",
+        "docs/INTERFACES.md",
+        "docs/DEPENDENCIES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0074-optional-ableton-link-beat-source.md"
+      ],
+      "sources": [
+        "src/core/link_tracker.hpp",
+        "src/core/link_tracker.cpp",
+        "src/core/beat_clock.cpp",
+        "src/control/link_session.hpp",
+        "src/control/link_session.cpp",
+        "src/control/sync_system.cpp",
+        "src/core/settings.cpp",
+        "src/app/ui_sync.cpp",
+        "cmake/AbletonLink/CMakeLists.txt",
+        "tests/test_link.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LNK-1",
+          "kind": "ctest",
+          "name": "nvj_link_tests",
+          "note": "the names and numbers of the sources, the tracker with generated timelines (join, leave, quantum, tempo change, phase jump, bad samples), the whole sync system with a simulated session (follow, lock, priority against Network, Pro DJ Link, timecode, MIDI clock and audio, a peer that leaves and comes back, a fixed mode that is lost, no request to the session by default, Send my tempo without a loop, Share play and pause without an echo), a build without the SDK, the cost, and, in a build with the SDK, two real Link instances in one process (found each other, tempo, phase, start and stop, a peer that leaves)"
+        },
+        {
+          "id": "A-LNK-2",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "the settings of 0.80.0 (frozen file, written again identically, with the clock mode link) and the files of 0.50.0, 0.64.0 and 0.79.0, which load with Link off"
+        },
+        {
+          "id": "A-LNK-3",
+          "kind": "ctest",
+          "name": "nvj_beat_clock_tests",
+          "note": "the beat clock with the older sources, unchanged by the new source and the new position of the tables"
+        },
+        {
+          "id": "A-LNK-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 15 new texts of the Link block and the extended tooltip of the clock source have a translation in all seven tables"
+        },
+        {
+          "id": "A-LNK-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Sync page opens inside the main window, Link is off and sends nothing after opening it, and turning Follow Ableton Link on shows the state of the build and does not change the clock source"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LNK-1",
+          "title": "Ableton Link with another Link program on a second computer: follow, tempo and phase, start and stop, a lost network, and what is sent",
+          "needs": "Two computers on one network (cable and Wi-Fi if possible), NyrexVJ built with the Link SDK (-DNYREXVJ_ABLETON_LINK=ON) on one of them, a second program with Ableton Link on the other (Mixxx, Ableton Live or a phone app), music with a clear beat, and a way to see both beat counters or to record both screens",
+          "steps": [
+            "Tick Follow Ableton Link in Settings, Sync and switch the second program to Link. Note how long it takes until the Link block says Connected and shows one peer. Check that the page showed No peers before and that the clock source was not Link then.",
+            "Choose Automatic. Start the music in the second program, change its tempo from 100 to 140 BPM in steps and by a jump, and note how long NyrexVJ needs to show the new tempo and how the picture behaves (a jump or a slide).",
+            "Put a recording of both beat counters side by side for ten minutes and read the phase error. Change the Latency offset until the pictures sit on the beat of the sound.",
+            "Set Beats per bar to 3 in NyrexVJ and 4 in the other program and note what happens to the bar start. Set both to 4 again.",
+            "Switch on Share play and pause. Stop and start the second program, then press Pause and Play in NyrexVJ, and note whether each side follows the other and whether the two ever answer each other in a loop.",
+            "Switch on Send my tempo to Link with the clock source on Manual, change the BPM in NyrexVJ, and note what the second program does. Then set the clock source to Automatic and note that NyrexVJ follows Link again and sends nothing.",
+            "Pull the network cable of the second computer, wait one minute, plug it in again. Note when the page drops to No peers, what the picture does, which source takes over, and how long the return takes. Repeat with the Wi-Fi switched off."
+          ],
+          "measure": "The time to find the peer, the time to follow a tempo change, the phase error against the other program over ten minutes, the time until a lost network is noticed and until it returns, and whether any message was sent that the options above do not allow",
+          "criteria": "Proposed: Link is found within a few seconds and is not the source while no peer is there; a tempo change is followed within half a second without a visible jump of the picture; the phase error stays small enough that the picture looks on the beat after the Latency offset is set; nothing is sent with both options off; the two options never answer each other in a loop; a lost network falls back to the next source within about six seconds and the return is followed without a restart, and the maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

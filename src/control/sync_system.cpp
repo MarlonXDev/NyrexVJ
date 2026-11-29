@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 namespace nvj {
 
@@ -65,8 +66,61 @@ void SyncSystem::configure(const SyncConfig& config) {
         djPortApplied_ = wantedPort;
     }
     dj_.setPlayer(config.djPlayer);
+    if (config.link && !linkSession_ && !linkSessionInjected_) {
+        linkSession_ = createLinkSession(config.linkBpm);
+    }
+    if (linkSession_) {
+        const int enabled = config.link ? 1 : 0;
+        const int startStop = config.link && config.linkStartStop ? 1 : 0;
+        if (enabled != linkEnabledApplied_) {
+            linkSession_->setEnabled(config.link);
+            linkEnabledApplied_ = enabled;
+        }
+        if (startStop != linkStartStopApplied_) {
+            linkSession_->setStartStopSync(startStop != 0);
+            linkStartStopApplied_ = startStop;
+        }
+    }
+    link_.setQuantum(config.linkQuantum);
+    link_.setSendTempo(config.link && config.linkSendTempo);
+    link_.setStartStop(config.link && config.linkStartStop);
     config_ = config;
     configured_ = true;
+}
+
+void SyncSystem::setLinkSession(std::unique_ptr<LinkSession> session) {
+    linkSession_ = std::move(session);
+    linkSessionInjected_ = true;
+    linkEnabledApplied_ = -1;
+    linkStartStopApplied_ = -1;
+    link_.reset();
+}
+
+LinkStatus SyncSystem::linkStatus() const {
+    if (!config_.link) {
+        return LinkStatus::Off;
+    }
+    if (!linkSession_) {
+        return LinkStatus::Unavailable;
+    }
+    return link_.status();
+}
+
+bool SyncSystem::syncLinkTransport(bool& playing) {
+    if (!config_.link || !config_.linkStartStop || !linkSession_) {
+        return false;
+    }
+    bool incoming = false;
+    if (link_.takeTransport(incoming)) {
+        link_.noteLocalPlaying(incoming);
+        playing = incoming;
+        return true;
+    }
+    bool outgoing = false;
+    if (link_.takeLocalPlaying(playing, outgoing)) {
+        linkSession_->requestPlaying(outgoing);
+    }
+    return false;
 }
 
 void SyncSystem::pushLtcSamples(const float* samples, size_t count, int sampleRate) {
@@ -174,6 +228,14 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     }
     while (dj_.takeObservation(observation, config_.barAlign)) {
         clock.report(observation);
+    }
+    link_.update(config_.link && linkSession_ ? linkSession_->sample(static_cast<double>(link_.quantum())) : LinkSample{});
+    while (link_.takeObservation(observation, config_.barAlign)) {
+        clock.report(observation);
+    }
+    double linkTempo = 0.0;
+    if (link_.takeTempoToSend(clock.bpm(), clock.active() == SyncSource::Link || clock.mode() == SyncMode::Link, linkTempo) && linkSession_) {
+        linkSession_->requestTempo(linkTempo);
     }
     TimecodeTracker* tracker = source_ == TimecodeSource::Ltc ? &ltcTracker_ : source_ == TimecodeSource::Mtc ? &mtcTracker_ : nullptr;
     if (source_ == TimecodeSource::Network) {

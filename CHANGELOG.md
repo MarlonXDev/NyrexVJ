@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.80.0 - 2026-11-29
+- New: Ableton Link as a clock source (Settings, Sync, Ableton Link). NyrexVJ joins the Link session in your network and follows its tempo and the position inside the bar (1 to 16 beats per bar, 4 is the default). It counts as present only while at least one other app is connected, so an enabled Link without peers never takes over from MIDI clock or audio. Off by default.
+- New: build switch `NYREXVJ_ABLETON_LINK` with `NYREXVJ_ABLETON_LINK_DIR` (off by default). The Link SDK is GPL v2 or later, so it is not in the repository, not downloaded by CMake and not in the release files; you clone it yourself, and a program built with it is GPL. A build without it has no Link code and the Sync page says so.
+- New: Send my tempo to Link and Share play and pause, both off by default. Without them NyrexVJ sends nothing to the other apps. Send my tempo shares the tempo of the beat clock once and again each time you change it (never while Link is the active source) and never moves the beat of the other apps. Share play and pause links Play and Pause of NyrexVJ with start and stop of the Link session, in both directions.
+- Change: Link is a new entry in the list of clock sources and in Automatic, between timecode and MIDI clock (order now: Network, Pro DJ Link, timecode, Link, MIDI clock, audio, manual). The Link block on the Sync page shows the status, the number of peers, the tempo, the beat in the bar, the transport and counters for peers that joined and left, tempo changes and phase jumps.
+- Change: new settings keys `linkEnabled`, `linkQuantum`, `linkSendTempo` and `linkStartStop` and the clock mode `link`; settings files of earlier releases load with Link off.
+
 ## 0.79.0 - 2026-11-29
 - New: up to four audio inputs at the same time. Input 1 is the input you already use and keeps its settings. Inputs 2 to 4 are chosen in the Audio window and in Settings, Audio, under More inputs and mix, each with its own Gain, an In mix switch, a level meter and its own analysis.
 - New: the mix. The inputs marked In mix are put together at 48 kHz. Every input is converted with a buffer that follows the clock of its device (up to 2 percent), so devices with different sample rates and clocks run together.

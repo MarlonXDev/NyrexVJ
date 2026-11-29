@@ -144,6 +144,10 @@ struct Settings {
     bool syncBarAlign = true;
     bool djLinkEnabled = false;
     int djLinkPlayer = 0;
+    bool linkEnabled = false;
+    int linkQuantum = 4;
+    bool linkSendTempo = false;
+    bool linkStartStop = false;
     std::string ltcDevice;
     std::string netSyncRole = "off";
     int netSyncPort = 9030;

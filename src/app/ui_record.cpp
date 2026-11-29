@@ -180,7 +180,7 @@ bool App::startRecording() {
         toast(recordLastNote_);
         return false;
     }
-    const int audioRate = settings.audio && audio_.deviceActive() ? audio_.sampleRate() : 0;
+    const int audioRate = settings.audio ? audioHub_.recorderRate() : 0;
     std::string error;
     std::string detail;
     if (!recorder_.start(settings, engine_.width(), engine_.height(), audioRate, path, error, detail)) {
@@ -458,7 +458,7 @@ void App::drawRecordingPage() {
     }
 
     ui::sectionHeader(tr("Sound"));
-    const bool deviceAudio = audio_.deviceActive();
+    const bool deviceAudio = audioHub_.recorderRate() > 0;
     bool wantAudio = settings_.recordAudio && info.audio != RecordAudioCodec::None;
     ImGui::BeginDisabled(info.audio == RecordAudioCodec::None);
     if (ImGui::Checkbox(trId("Record sound", "recAudio"), &wantAudio)) {

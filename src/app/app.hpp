@@ -10,6 +10,7 @@
 #include "app/resoport_dialog.hpp"
 #include "app/show_dialog.hpp"
 #include "app/timeline_view.hpp"
+#include "audio/audio_hub.hpp"
 #include "audio/audio_system.hpp"
 #include "app/api_system.hpp"
 #include "app/failover_system.hpp"
@@ -395,6 +396,8 @@ private:
     void drawProfilesSection();
     void drawBindingsSection();
     void drawAudioSource();
+    void drawAudioInputs();
+    unsigned audioInputMask() const;
     void drawAudioTracking();
     void drawUpdateCard();
     void drawStatusBar();
@@ -597,7 +600,8 @@ private:
     Updater updater_;
     OutputManager outputs_;
     ApiSystem api_{engine_, control_, outputs_, [this](const Composition& comp, const std::string& name) { loadFromApi(comp, name); }};
-    AudioSystem audio_;
+    AudioHub audioHub_;
+    AudioSystem& audio_ = audioHub_.input(0);
     SpoutOutput spout_;
     NdiOutput ndi_;
     Recorder recorder_;

@@ -15,6 +15,7 @@ The order is part of the file format, because presets store the name of the sour
 | 18 | Beat | rises from 0 to 1 over one beat, then starts again |
 | 19 | Bar | rises from 0 to 1 over one bar (2 to 8 beats), then starts again |
 | 30 to 35 | Person present, Person X, Person Y, Person size, Person motion, Person count | the biggest tracked person in the picture of the camera chosen for person detection ([PERSON.md](PERSON.md)); 0 while the module is off. X runs from the left, Y from the bottom, size is the height of the person as a part of the picture height, motion is the speed of the person (1 at 0.6 picture lengths per second) and count is the number of people divided by 8. X, Y and size keep their last value when nobody is visible, so gate them with Person present. The numbers 20 to 29 (the timecode and plugin sources) are not listed on this page. |
+| 36 to 55 | Audio 1 Bass, Audio 1 Mid, Audio 1 High, Audio 1 Level, Audio 1 Kick, then the same five for Audio 2, Audio 3 and Audio 4 | the bands of each of up to four audio inputs ([ADR 0073](adr/0073-multiple-audio-inputs-with-rate-matching-mixer-and-reconnect.md)); they always follow their own input, whatever input drives the show; 0 while the input is off or lost and in an offline render |
 
 New sources are always appended. Presets store the name of a source (for example `"LFO 2"`), never the number, so reordering would not break them either, but renaming a source would.
 

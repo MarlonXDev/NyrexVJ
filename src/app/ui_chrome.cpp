@@ -319,10 +319,10 @@ void App::drawTrigger() {
     }
     ImGui::SetItemTooltip("%s", tr("Make the nearest beat the first beat of the bar"));
 
-    if (audio_.active()) {
+    if (audioHub_.mainFeatures().active) {
         ui::sectionHeader(tr("Tempo"));
         ImGui::Checkbox(trId("Sync BPM to audio", "syncBpm"), &settings_.audioSyncBpm);
-        const AudioFeatures& features = audio_.features();
+        const AudioFeatures& features = audioHub_.mainFeatures();
         if (features.bpm > 0.0f) {
             ImGui::SameLine();
             ImGui::TextDisabled("%.1f", features.bpm);
@@ -367,7 +367,7 @@ void App::drawStripAudio() {
         return;
     }
     drawAudioSource();
-    if (audio_.active()) {
+    if (audioHub_.mainFeatures().active) {
         meterRow(tr("Level"), engine_.audio().level);
     }
     ImGui::End();

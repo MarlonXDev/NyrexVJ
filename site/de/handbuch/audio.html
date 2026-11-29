@@ -60,7 +60,7 @@
 </ul>
 <h4>Musik und Bewegung</h4><ul>
 <li><a href="audio.html" aria-current="page">Audio und Musik</a>
-<ul><li><a href="#sources">Eine Quelle wählen</a></li><li><a href="#analysis">Analyse-Einstellungen</a></li><li><a href="#making-react">Visuals reagieren lassen</a></li></ul>
+<ul><li><a href="#sources">Eine Quelle wählen</a></li><li><a href="#analysis">Analyse-Einstellungen</a></li><li><a href="#multi-input">Mehrere Eingänge und ein Mix</a></li><li><a href="#making-react">Visuals reagieren lassen</a></li></ul>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
@@ -154,7 +154,7 @@
 </ul>
 <h4>Musik und Bewegung</h4><ul>
 <li><a href="audio.html" aria-current="page">Audio und Musik</a>
-<ul><li><a href="#sources">Eine Quelle wählen</a></li><li><a href="#analysis">Analyse-Einstellungen</a></li><li><a href="#making-react">Visuals reagieren lassen</a></li></ul>
+<ul><li><a href="#sources">Eine Quelle wählen</a></li><li><a href="#analysis">Analyse-Einstellungen</a></li><li><a href="#multi-input">Mehrere Eingänge und ein Mix</a></li><li><a href="#making-react">Visuals reagieren lassen</a></li></ul>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Musik und Bewegung</p>
 <h1>Audio und Musik</h1>
-<p class="meta">Kapitel 13 von 38 &middot; 3 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#sources">Eine Quelle wählen</a><a href="#analysis">Analyse-Einstellungen</a><a href="#making-react">Visuals reagieren lassen</a></nav>
+<p class="meta">Kapitel 13 von 38 &middot; 5 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#sources">Eine Quelle wählen</a><a href="#analysis">Analyse-Einstellungen</a><a href="#multi-input">Mehrere Eingänge und ein Mix</a><a href="#making-react">Visuals reagieren lassen</a></nav>
 <h2 id="sources"><a class="anchor" href="#sources" aria-label="Link">#</a>Eine Quelle wählen</h2>
 <p>Wähle die Quelle im Fenster Audio-Eingang unten, oder unter Einstellungen, Audio, oder im Menü Audio.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Worauf sie hört</th></tr></thead><tbody><tr><td>Systemaudio</td><td>Alles, was dein Computer abspielt, zum Beispiel Rekordbox, Serato, Spotify oder ein Browser. Unter Linux ist das Systemaudio (Standardausgabe) und jede Monitor-Quelle von PulseAudio oder PipeWire</td></tr><tr><td>Eingang</td><td>Ein Mikrofon oder ein Line-In. Unter Linux der Standardeingang und jede andere PulseAudio- oder PipeWire-Quelle</td></tr><tr><td>Demo-Signal</td><td>Ein eingebauter Beat, damit du Looks ohne Musik bauen kannst</td></tr><tr><td>Aus</td><td>Nichts. Clips und Effekte folgen stattdessen dem BPM-Takt</td></tr></tbody></table></div>
@@ -231,6 +231,14 @@
 <p>Bei Verbessert verschiebt <strong>Audio-Latenz</strong> (-250 bis +250 ms) die Beats mit einem positiven Wert früher und mit einem negativen später. Nimm sie, wenn dein Audio-Interface oder ein Loopback hinterherhinkt, und schau auf Bild und Ton, bis beides zusammenpasst. <strong>Trennung Bass und Mitten</strong> und <strong>Trennung Mitten und Höhen</strong> verschieben die Grenzen der drei Bänder, am Anfang 150 Hz und 2000 Hz, für beide Verfahren. <strong>Kanal</strong> wählt Mischung, Links oder Rechts bei Geräten mit zwei Kanälen; das Feld ist beim Demo-Signal und bei Eingängen, die das nicht können, grau, und eine Änderung startet die Aufnahme des Geräts neu.</p>
 <aside class="note note"><strong class="note-label">Hinweis</strong><p>Der Tracker wurde mit synthetischen Stücken getestet, noch nicht mit echten DJ-Mixen und nicht unter Windows. Ein Stück ohne gleichmäßigen Beat bekommt eine niedrige Sicherheit, und unter einem Viertel davon kommen die Beats wieder vom klassischen Erkenner.</p></aside>
 <figure class="shot"><a href="../../assets/manual/de/settings-audio.webp"><img src="../../assets/manual/de/settings-audio.webp" width="874" height="584" loading="lazy" alt="Die Seite Audio in den Einstellungen"></a><figcaption>Die Seite Audio in den Einstellungen</figcaption></figure>
+<h2 id="multi-input"><a class="anchor" href="#multi-input" aria-label="Link">#</a>Mehrere Eingänge und ein Mix</h2>
+<p>Bis zu vier Audio-Eingänge können gleichzeitig laufen, zum Beispiel das Mischpult des DJs, ein Mikrofon und das Systemaudio. Eingang 1 ist der, den du schon benutzt, und behält seine Einstellungen. Öffne <strong>Weitere Eingänge und Mix</strong> im Audio-Fenster oder unter Einstellungen, Audio, wähle ein Gerät für Eingang 2, 3 oder 4 und stell seine <strong>Verstärkung</strong> ein. Mit Aus schaltest du einen Eingang ab. Die Auswahl bleibt für den nächsten Start erhalten.</p>
+<p>Zwei Felder sagen, was jeder Eingang tut:</p>
+<ul><li><strong>Steuert die Show</strong> ist der Eingang, oder der Mix aller Eingänge, dem die Zeilen Bass, Mitten, Höhen, Pegel und Kick folgen. Auch Tempo und Beats der Show kommen von ihm (Erkanntes Tempo und BPM mit Audio synchronisieren).</li><li><strong>Quelle der Aufnahme</strong> ist der Eingang, der in eine Aufnahme geht. Sie lässt sich nicht ändern, solange eine Aufnahme läuft.</li></ul>
+<p>Jeder Eingang hat außerdem fünf eigene Quellen, <strong>Audio 1 Bass</strong> bis <strong>Audio 4 Kick</strong> (Bass, Mitten, Höhen, Pegel und Kick für jeden der vier Eingänge). Sie stehen in jeder Quellenliste nach Personenanzahl und folgen immer ihrem eigenen Eingang, egal was bei Steuert die Show steht. So kann ein Mikrofon einen Effekt bewegen, während die Musik einen anderen bewegt. Ein Eingang, der aus oder verloren ist, liefert 0. Ein Offline-Render nutzt sie nie, weil er kein Live-Gerät abhört.</p>
+<p><strong>Im Mix</strong> bestimmt, ob ein Eingang in den Mix geht. Der Mix legt die Eingänge bei 48 kHz zusammen. Zwei Geräte laufen nie auf genau demselben Takt, deshalb beschleunigt oder verlangsamt das Programm eines davon um bis zu 2 Prozent, damit ein kleiner Puffer von etwa 60 Millisekunden gefüllt bleibt, und rechnet mit einem einfachen Verfahren um. Für die Analyse ist das gut. Für den besten Klang in einer Aufnahme wähle einen Eingang als Quelle der Aufnahme: Er wird mit der Abtastrate des Geräts geschrieben, während eine Aufnahme des Mixes mit 48 kHz geschrieben wird.</p>
+<p>Ist <strong>Verlorene Geräte wieder verbinden</strong> an (Standard), sucht das Programm ein verlorenes oder nicht angeschlossenes Gerät, während die Show weiterläuft, und verbindet es, sobald es da ist, nach 1, 2, 4 und 8 Sekunden und danach alle 15 Sekunden. Das Bild wartet nie darauf. Eine halbe Sekunde nach dem Verlust eines Eingangs gehen seine Bänder auf 0, und war es der Eingang, der die Show steuert, folgt die Show dem BPM-Takt, bis das Gerät zurück ist. Ein Gerät, das du in der letzten Sitzung gewählt hast und das jetzt nicht angeschlossen ist, bleibt gewählt und verbindet sich, sobald es auftaucht.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Mehrere Eingänge wurden mit simulierten Geräten und dem Demo-Signal getestet, noch nicht mit mehreren echten Geräten, einem echten USB-Interface, das abgezogen wird, oder unter Windows.</p></aside>
 <h2 id="making-react"><a class="anchor" href="#making-react" aria-label="Link">#</a>Visuals reagieren lassen</h2>
 <p>Die Reaktivität stellst du an drei Stellen ein:</p>
 <ul><li>Das Layer-Fenster hat zwei Slots, die Deckkraft, Skalierung, Geschwindigkeit, Farbton, Helligkeit oder Sättigung mit einem Band bewegen.</li><li>Das Master-Fenster hat dieselben Slots für das fertige Bild.</li><li>Jeder Effekt-Slot hat ein Band und einen Modus, siehe <a href="effects.html#effect-react">Effekte</a>.</li></ul>

@@ -428,6 +428,34 @@ bool loadSettings(Settings& settings) {
         return std::string(fallback);
     };
     result.launchQuantize = choice("launchQuantize", {"off", "beat", "bar", "2bars", "4bars"}, "off");
+    result.audioMain = choice("audioMain", {"1", "2", "3", "4", "mix"}, "1");
+    result.audioRecorder = choice("audioRecorder", {"1", "2", "3", "4", "mix"}, "1");
+    result.audioInput1Mix = boolean("audioInput1Mix", true);
+    result.audioReconnect = boolean("audioReconnect", true);
+    {
+        const auto inputs = doc.find("audioInputs");
+        if (inputs != doc.end() && inputs->is_array()) {
+            for (size_t i = 0; i < inputs->size() && i < result.audioExtra.size(); ++i) {
+                const nlohmann::json& entry = (*inputs)[i];
+                if (!entry.is_object()) {
+                    continue;
+                }
+                AudioExtraInput& target = result.audioExtra[i];
+                const auto device = entry.find("device");
+                if (device != entry.end() && device->is_string()) {
+                    target.device = device->get<std::string>().substr(0, 256);
+                }
+                const auto gain = entry.find("gain");
+                if (gain != entry.end() && gain->is_number()) {
+                    target.gain = std::clamp(gain->get<float>(), 0.1f, 8.0f);
+                }
+                const auto mix = entry.find("mix");
+                if (mix != entry.end() && mix->is_boolean()) {
+                    target.mix = mix->get<bool>();
+                }
+            }
+        }
+    }
     result.audioTracking = choice("audioTracking", {"classic", "improved"}, "classic");
     result.audioChannel = choice("audioChannel", {"mix", "left", "right"}, "mix");
     result.audioLatencyMs = number("audioLatencyMs", 0.0f, -250.0f, 250.0f);
@@ -674,6 +702,17 @@ bool saveSettings(const Settings& settings) {
     doc["midiDevice"] = settings.midiDevice;
     doc["launchQuantize"] = settings.launchQuantize;
     doc["audioTracking"] = settings.audioTracking;
+    doc["audioMain"] = settings.audioMain;
+    doc["audioRecorder"] = settings.audioRecorder;
+    doc["audioInput1Mix"] = settings.audioInput1Mix;
+    doc["audioReconnect"] = settings.audioReconnect;
+    {
+        nlohmann::json inputs = nlohmann::json::array();
+        for (const AudioExtraInput& extra : settings.audioExtra) {
+            inputs.push_back(nlohmann::json{{"device", extra.device}, {"gain", extra.gain}, {"mix", extra.mix}});
+        }
+        doc["audioInputs"] = inputs;
+    }
     doc["audioChannel"] = settings.audioChannel;
     doc["audioLatencyMs"] = settings.audioLatencyMs;
     doc["audioCrossLow"] = settings.audioCrossLow;

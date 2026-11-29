@@ -1108,7 +1108,7 @@ void App::drawAudioSource() {
         ImGui::EndCombo();
     }
     if (ImGui::SmallButton(trId("Refresh devices", "audioRefresh"))) {
-        audio_.refreshDevices();
+        audioHub_.refreshDevices();
     }
     if (!audio_.error().empty()) {
         ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.3f, 1.0f), "%s", trMessage(audio_.error()).c_str());
@@ -1119,6 +1119,92 @@ void App::drawAudioSource() {
     if (audio_.noSignal()) {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("No sound is arriving on this device. Play something on this output or pick another source."));
     }
+}
+
+void App::drawAudioInputs() {
+    if (!ui::collapsingHeader(trId("More inputs and mix", "audioMoreInputs"))) {
+        return;
+    }
+    const char* routeNames[kAudioRouteMix + 1] = {tr("Input 1"), tr("Input 2"), tr("Input 3"), tr("Input 4"), tr("Mix of all inputs")};
+    ImGui::PushID("audioInputs");
+    ui::fieldLabel(routeNames[0]);
+    ImGui::TextDisabled("%s", audioSourceLabel().c_str());
+    ImGui::Checkbox(trId("In mix", "audioInMix"), &settings_.audioInput1Mix);
+    for (int i = 0; i < kExtraAudioInputs; ++i) {
+        ImGui::PushID(i);
+        AudioSystem& input = audioHub_.input(i + 1);
+        AudioExtraInput& extra = settings_.audioExtra[static_cast<size_t>(i)];
+        ImGui::Separator();
+        ui::fieldLabel(routeNames[i + 1]);
+        std::string preview = tr("Off");
+        if (!input.selected().empty()) {
+            preview = input.selected();
+            for (const AudioDevice& device : input.devices()) {
+                if (device.id == input.selected()) {
+                    preview = std::string(device.loopback ? tr("System audio: ") : tr("Input: ")) + device.name;
+                }
+            }
+        }
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##source", preview.c_str())) {
+            if (ImGui::Selectable(tr("Off"), input.selected().empty())) {
+                input.select("");
+                extra.device.clear();
+                saveSettings(settings_);
+            }
+            for (const AudioDevice& device : input.devices()) {
+                ImGui::PushID(device.id.c_str());
+                const std::string label = std::string(device.loopback ? tr("System audio: ") : tr("Input: ")) + device.name;
+                if (ImGui::Selectable(label.c_str(), input.selected() == device.id)) {
+                    if (!input.select(device.id)) {
+                        toast(trMessage(input.error()));
+                    }
+                    extra.device = input.selected();
+                    saveSettings(settings_);
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        ui::sliderFloat(trId("Gain", "audioInputGain"), &extra.gain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+        ImGui::Checkbox(trId("In mix", "audioInMix"), &extra.mix);
+        if (input.features().active) {
+            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ui::kAccent);
+            ImGui::ProgressBar(std::clamp(input.features().level, 0.0f, 1.0f), ImVec2(-FLT_MIN, ui::px(8.0f)), "");
+            ImGui::PopStyleColor();
+        }
+        if (input.lost()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("Waiting for the device. It connects again by itself."));
+        } else if (input.noSignal()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("No sound is arriving on this device. Play something on this output or pick another source."));
+        }
+        ImGui::PopID();
+    }
+    ImGui::Separator();
+    const auto routeCombo = [&](const char* id, const char* label, std::string& route, bool locked) {
+        ui::fieldLabel(label);
+        const int current = audioRouteFromName(route);
+        ImGui::BeginDisabled(locked);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo(id, routeNames[current])) {
+            for (int r = 0; r <= kAudioRouteMix; ++r) {
+                if (ImGui::Selectable(routeNames[r], current == r)) {
+                    route = audioRouteName(r);
+                    saveSettings(settings_);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+    };
+    routeCombo("##audioMain", tr("Drives the show"), settings_.audioMain, false);
+    ImGui::SetItemTooltip("%s", tr("The show follows this input: the audio rows Bass, Mid, High, Level and Kick, the tempo and the beat. The sources Audio 1 to 4 always follow their own input."));
+    routeCombo("##audioRecorder", tr("Recorder source"), settings_.audioRecorder, recorder_.active());
+    ImGui::SetItemTooltip("%s", tr("The input that goes into a recording. It cannot be changed while recording."));
+    ImGui::TextWrapped("%s", tr("The mix puts every input marked In mix together at 48 kHz with a simple conversion. That is good for the analysis. For the best sound in a recording choose one input."));
+    ImGui::Checkbox(trId("Connect lost devices again", "audioReconnect"), &settings_.audioReconnect);
+    ImGui::SetItemTooltip("%s", tr("Looks for a lost or missing device in the background and connects it again. The picture never waits for this."));
+    ImGui::PopID();
 }
 
 void App::drawAudioTracking() {
@@ -1137,8 +1223,8 @@ void App::drawAudioTracking() {
     }
     ImGui::SetItemTooltip("%s", tr("Improved follows the tempo from every hit, keeps the beat through short breaks and puts the beats on a steady grid. Classic is the earlier detector."));
     if (method == 1) {
-        const AudioFeatures& features = audio_.features();
-        if (audio_.active()) {
+        const AudioFeatures& features = audioHub_.mainFeatures();
+        if (features.active) {
             ImGui::TextDisabled("%s  %s %d%%  %s %d%%", features.tracking ? tr("Locked") : tr("Searching"), tr("Tempo"), static_cast<int>(features.bpmConfidence * 100.0f), tr("Beat"), static_cast<int>(features.beatConfidence * 100.0f));
         }
         ui::sliderFloat(trId("Audio latency", "audioLatency"), &settings_.audioLatencyMs, -250.0f, 250.0f, "%.0f ms");
@@ -1170,7 +1256,7 @@ void App::drawAudioTracking() {
 void App::drawAudioTab() {
     const AudioFeatures& features = engine_.audio();
     ImGui::Spacing();
-    if (!audio_.active()) {
+    if (!features.active) {
         ImGui::TextWrapped("%s", tr("Audio is off. Clips and effects follow the BPM clock instead."));
     }
 
@@ -1206,7 +1292,7 @@ void App::drawAudioTab() {
     draw->AddCircleFilled(ImVec2(dot.x + 8.0f, dot.y + 9.0f), 7.0f, ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y + (1.0f - ui::kAccent.y) * 0.5f * kick, ui::kAccent.z + (1.0f - ui::kAccent.z) * 0.5f * kick, 0.25f + 0.75f * kick)));
     ImGui::Dummy(ImVec2(18.0f, 18.0f));
     ImGui::SameLine();
-    if (audio_.active() && features.bpm > 0.0f) {
+    if (features.active && features.bpm > 0.0f) {
         ImGui::Text("%s %.1f BPM", tr("Detected tempo"), features.bpm);
         ImGui::SameLine();
         ImGui::TextDisabled("(%d%%)", static_cast<int>(features.bpmConfidence * 100.0f));
@@ -1214,7 +1300,7 @@ void App::drawAudioTab() {
         if (ImGui::SmallButton(trId("Use", "audioUseBpm"))) {
             engine_.comp.bpm = std::clamp(features.bpm, 40.0f, 240.0f);
         }
-    } else if (audio_.active()) {
+    } else if (features.active) {
         ImGui::TextDisabled("%s", tr("Listening for the beat..."));
     } else {
         ImGui::TextDisabled("%s", tr("Beat"));
@@ -1226,6 +1312,7 @@ void App::drawAudioTab() {
     ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");
     ui::sliderFloat(trId("Beat sensitivity", "audioSensitivity"), &settings_.audioBeatSensitivity, 0.0f, 1.0f, "%.2f");
     drawAudioTracking();
+    drawAudioInputs();
 
     ImGui::Spacing();
     ImGui::TextWrapped("%s", tr("System audio listens to everything your PC plays, for example a DJ program or a music player. Inputs are microphones, line-in and audio interfaces."));

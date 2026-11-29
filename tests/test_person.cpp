@@ -999,7 +999,7 @@ void testSignals() {
     CHECK(std::string(signalName(kSignalCount)).empty());
     CHECK(nvj::audioBandFromName("Person X") == nvj::BandPersonX);
     CHECK(nvj::BandPersonPresent == nvj::BandPlugin8 + 1);
-    CHECK(nvj::BandPersonCount + 1 == nvj::AudioBandCount);
+    CHECK(nvj::BandAudio4Kick + 1 == nvj::AudioBandCount);
     nvj::AudioFeatures audio;
     nvj::Modulators modulators;
     for (int band = nvj::BandPersonPresent; band <= nvj::BandPersonCount; ++band) {

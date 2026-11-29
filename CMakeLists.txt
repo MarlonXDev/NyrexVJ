@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.78.1 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.79.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -177,6 +177,9 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/audio_channels.cpp
     src/audio/beat_tracker.cpp
     src/audio/audio_system.cpp
+    src/audio/audio_hub.cpp
+    src/audio/audio_mixer.cpp
+    src/audio/rate_matcher.cpp
     src/audio/synthetic_source.cpp
     src/render/asset_import.cpp
     src/render/clip_library.cpp
@@ -560,6 +563,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_audio_tests PRIVATE nvj_core)
     target_include_directories(nvj_audio_tests PRIVATE tests)
     add_test(NAME nvj_audio_tests COMMAND nvj_audio_tests)
+    add_executable(nvj_audio_hub_tests tests/test_audio_hub.cpp)
+    target_link_libraries(nvj_audio_hub_tests PRIVATE nvj_core)
+    target_include_directories(nvj_audio_hub_tests PRIVATE tests)
+    add_test(NAME nvj_audio_hub_tests COMMAND nvj_audio_hub_tests)
 
     add_executable(nvj_audio_tracker_tests tests/test_audio_tracker.cpp)
     target_link_libraries(nvj_audio_tracker_tests PRIVATE nvj_core)

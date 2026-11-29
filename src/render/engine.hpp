@@ -184,6 +184,8 @@ public:
     void setPluginHost(PluginHost* host) { plugins_ = host; }
     PluginHost* pluginHost() const { return plugins_; }
     void setAudio(const AudioFeatures& features);
+    void setAudioInputs(const AudioInputBands& bands) { audioInputs_ = bands; }
+    const AudioInputBands& audioInputs() const { return audioInputs_; }
     bool readOutput(std::vector<unsigned char>& rgba, int& width, int& height);
     void setDmxStrip(bool enabled, bool atTop, const std::uint8_t* grid);
     bool dmxStripActive() const { return stripEnabled_; }
@@ -885,6 +887,7 @@ private:
     bool timecodeValid_ = false;
     double timecodeSeconds_ = 0.0;
     AudioFeatures audioInput_;
+    AudioInputBands audioInputs_;
     AudioFeatures audio_;
     GLuint audioTexture_ = 0;
     std::array<Effective, kLayerCount> effective_{};

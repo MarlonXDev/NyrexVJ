@@ -475,11 +475,30 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
         const bool canUndo = g1.bridge.canUndo();
         const float hostAfterShare = deckLayer(engine.comp, 12, 0).opacity;
         const collab::UndoResult result = g1.bridge.undo(g1.comp, g1.cues, *g1.client);
-        const bool undone = rig.run(5.0, [&] { return near(deckLayer(engine.comp, 12, 0).opacity, original); });
+        std::string timeline;
+        std::string lastSample;
+        const double traceStart = nowSeconds();
+        auto sample = [&] {
+            const collab::Json* doc = host.host() != nullptr ? host.host()->project().find("decks/12/layers/0/opacity") : nullptr;
+            const collab::Json* replica = g1.client->project().find("decks/12/layers/0/opacity");
+            const collab::BridgeStatus& hs = host.bridge().status();
+            const collab::BridgeStatus& gs = g1.bridge.status();
+            std::string now = "g " + std::to_string(deckLayer(g1.comp, 12, 0).opacity) + " r " + (replica != nullptr ? std::to_string(replica->get<double>()) : std::string("-")) + " d " + (doc != nullptr ? std::to_string(doc->get<double>()) : std::string("-")) + " e " + std::to_string(deckLayer(engine.comp, 12, 0).opacity);
+            now += " go" + std::to_string(gs.outgoing) + " gs" + std::to_string(gs.shared) + " gc" + std::to_string(gs.conflictOps) + " gr" + std::to_string(gs.refusedOps) + " gu" + std::to_string(gs.unmatched) + " ha" + std::to_string(hs.appliedRemote) + " hh" + std::to_string(hs.held) + " ho" + std::to_string(hs.outgoing) + " hc" + std::to_string(hs.conflicts) + " hu" + std::to_string(hs.unmatched) + " sq" + std::to_string(host.seq());
+            if (now != lastSample && timeline.size() < 1800) {
+                char stamp[24];
+                std::snprintf(stamp, sizeof(stamp), "[%.2f] ", nowSeconds() - traceStart);
+                timeline += stamp + now + "; ";
+                lastSample = now;
+            }
+        };
+        sample();
+        const bool undone = rig.run(5.0, [&] { sample(); return near(deckLayer(engine.comp, 12, 0).opacity, original); });
         const collab::BridgeStatus& state = g1.bridge.status();
         std::string detail = "original " + std::to_string(original) + ", host after share " + std::to_string(hostAfterShare) + ", host now " + std::to_string(deckLayer(engine.comp, 12, 0).opacity) + ", guest now " + std::to_string(deckLayer(g1.comp, 12, 0).opacity);
         detail += ", can undo " + std::to_string(canUndo) + ", changed " + std::to_string(result.changed) + ", skipped " + std::to_string(result.skipped);
         detail += ", held " + std::to_string(state.held) + ", outgoing " + std::to_string(state.outgoing) + ", conflicts " + std::to_string(state.conflicts) + ", refused " + std::to_string(state.refused) + ", unmatched " + std::to_string(state.unmatched) + ", shared " + std::to_string(state.shared);
+        detail += ", timeline " + timeline;
         detail += ", online " + std::to_string(g1.client->online()) + ", busy " + std::to_string(g1.client->busy()) + ", host refused " + std::to_string(host.stats().opsRefused);
         report.check(canUndo && result.changed > 0 && undone && near(deckLayer(g1.comp, 12, 0).opacity, original), "an undo takes back only the own shared change and the host follows", detail);
     }

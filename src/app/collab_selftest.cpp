@@ -471,7 +471,7 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
         const float original = deckLayer(g1.comp, 12, 0).opacity;
         deckLayer(g1.comp, 12, 0).opacity = 0.55f;
         g1.bridge.requestShare();
-        rig.run(4.0, [&] { return near(deckLayer(engine.comp, 12, 0).opacity, 0.55f); });
+        rig.run(4.0, [&] { return near(deckLayer(engine.comp, 12, 0).opacity, 0.55f) && g1.bridge.canUndo(); });
         const bool canUndo = g1.bridge.canUndo();
         const collab::UndoResult result = g1.bridge.undo(g1.comp, g1.cues, *g1.client);
         const bool undone = rig.run(5.0, [&] { return near(deckLayer(engine.comp, 12, 0).opacity, original); });

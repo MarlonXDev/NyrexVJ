@@ -41,6 +41,7 @@ struct UploadStats {
     double lastMs = 0.0;
     double averageMs = 0.0;
     double p95Ms = 0.0;
+    double p99Ms = 0.0;
     double maxMs = 0.0;
     unsigned long long lastBytes = 0;
     unsigned long long frames = 0;

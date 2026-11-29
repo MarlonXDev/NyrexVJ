@@ -215,6 +215,12 @@ void App::drawVideoMonitor() {
                 if (status.firstPictureMs > 0.0) {
                     ImGui::Text("%s: %.0f ms", tr("First picture after opening"), status.firstPictureMs);
                 }
+                if (status.hardwareDownloads > 0) {
+                    ImGui::Text("%s: %llu, %.2f ms", tr("Copies to memory"), status.hardwareDownloads, status.downloadMs);
+                }
+                if (status.cpuConversions > 0) {
+                    ImGui::Text("%s: %llu", tr("Processor conversions"), status.cpuConversions);
+                }
                 if (status.reverse) {
                     ImGui::Text(tr("Playing backwards, buffer of %d pictures"), status.reverseFrames);
                 }
@@ -262,6 +268,7 @@ void App::drawVideoMonitor() {
             if (ImGui::IsItemHovered() && upload.frames > 0) {
                 ImGui::BeginTooltip();
                 ImGui::Text("%s: %.2f ms", tr("Upload, 95th percentile"), upload.p95Ms);
+                ImGui::Text("%s: %.2f ms", tr("Upload, 99th percentile"), upload.p99Ms);
                 ImGui::Text("%s: %.2f ms", tr("Upload, worst of the last 120"), upload.maxMs);
                 ImGui::EndTooltip();
             }

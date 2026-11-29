@@ -794,6 +794,11 @@ void testGpuLayouts() {
         CHECK(status.fallbackReason.empty());
         CHECK(status.transfer == test.transfer);
         CHECK(status.firstPictureMs > 0.0 && status.firstPictureMs < 5000.0);
+        CHECK(status.cpuConversions == 0);
+        CHECK(status.hardwareDownloads == 0 && status.downloadBytes == 0 && status.downloadMs == 0.0);
+        const nvj::VideoStatus cpuStatus = cpu.status();
+        CHECK(cpuStatus.cpuConversions > 0 && cpuStatus.cpuConversions >= cpuStatus.decoded);
+        CHECK(cpuStatus.hardwareDownloads == 0);
     }
 }
 

@@ -680,7 +680,7 @@ DXV-Videos aus Resolume brauchen viel Prozessorzeit. NyrexVJ kann im Hintergrund
 
 ## Den Video-Decoder wählen {#decoder}
 
-Unter Einstellungen, Leistung, Videowiedergabe wählst du den Decoder: Automatisch, Hardware bevorzugen oder Software erzwingen. Eine Schaltfläche testet die Hardware-Dekodierung auf deinem Computer. Der Video-Monitor listet jedes laufende Video mit Codec, Decode- und Upload-Zeiten, verworfenen und späten Bildern und seinem Speicher. Sieht ein Video flau aus, weil es HDR ist, sagt der Monitor das: HDR wird ohne Tone Mapping gezeigt, solange du HDR-Videos auf SDR abbilden (Tone Mapping) nicht einschaltest, siehe das Kapitel zur Farbe.
+Unter Einstellungen, Leistung, Videowiedergabe wählst du den Decoder: Automatisch, Hardware bevorzugen oder Software erzwingen. Eine Schaltfläche testet die Hardware-Dekodierung auf deinem Computer. Der Video-Monitor listet jedes laufende Video mit Codec, Decode- und Upload-Zeiten, verworfenen und späten Bildern und seinem Speicher. Hältst du die Maus über den Namen eines Videos, siehst du, wie viele Bilder von der Grafikkarte in den Arbeitsspeicher kopiert wurden und wie lange eine Kopie dauert (nur mit einem Hardware-Decoder), wie viele Bilder der Prozessor umgewandelt hat und die Upload-Zeit beim 95. und 99. Perzentil. Sieht ein Video flau aus, weil es HDR ist, sagt der Monitor das: HDR wird ohne Tone Mapping gezeigt, solange du HDR-Videos auf SDR abbilden (Tone Mapping) nicht einschaltest, siehe das Kapitel zur Farbe.
 
 ## Flüssigere Bewegung mit optischem Fluss {#video-flow}
 

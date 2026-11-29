@@ -1937,6 +1937,45 @@
       "test": "A-MIX-5",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "185 checks, 0 failed, 2 of them new (Mixxx is off after opening the Sync page and no port is tried, turning Follow Mixxx on shows Waiting for Mixxx, tries no port while none is chosen and changes no clock source); software OpenGL, no real Mixxx and no MIDI port"
+    },
+    {
+      "area": "ffmpeg-decode",
+      "test": "A-FF-1",
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.82.0 (branch feature/gpu-zero-copy, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "command": "ctest -R nvj_media_tests",
+      "notes": "1380 checks, 0 failed, with NYREXVJ_REQUIRE_VIDEO=1 and the FFmpeg 8.1 LGPL libraries; includes the counters for copies from the graphics card and processor conversions (graphics card route 0, processor route one per picture); whole suite 85 of 85 passed"
+    },
+    {
+      "area": "ffmpeg-decode",
+      "test": "A-FF-3",
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.82.0 (branch feature/gpu-zero-copy, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --video-selftest tests/data",
+      "notes": "exit 0, passed true; software decoding and conversion on llvmpipe, no hardware decoder"
+    },
+    {
+      "area": "ffmpeg-decode",
+      "test": "A-FF-4",
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.82.0 (branch feature/gpu-zero-copy, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-video 8:h264_1080 --bench-out result.json",
+      "notes": "generated 1080p MPEG-4 clip (the LGPL FFmpeg build has no H.264 encoder), software decoder, route gpu convert: decoded 524, hardwareDownloads 0, downloadBytes 0, cpuConversions 0, uploadP95Ms 43.0, uploadP99Ms 45.0 on the software renderer, so the upload times say nothing about a graphics card"
     }
   ]
 }

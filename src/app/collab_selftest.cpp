@@ -473,9 +473,15 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
         g1.bridge.requestShare();
         rig.run(4.0, [&] { return near(deckLayer(engine.comp, 12, 0).opacity, 0.55f) && g1.bridge.canUndo(); });
         const bool canUndo = g1.bridge.canUndo();
+        const float hostAfterShare = deckLayer(engine.comp, 12, 0).opacity;
         const collab::UndoResult result = g1.bridge.undo(g1.comp, g1.cues, *g1.client);
         const bool undone = rig.run(5.0, [&] { return near(deckLayer(engine.comp, 12, 0).opacity, original); });
-        report.check(canUndo && result.changed > 0 && undone && near(deckLayer(g1.comp, 12, 0).opacity, original), "an undo takes back only the own shared change and the host follows");
+        const collab::BridgeStatus& state = g1.bridge.status();
+        std::string detail = "original " + std::to_string(original) + ", host after share " + std::to_string(hostAfterShare) + ", host now " + std::to_string(deckLayer(engine.comp, 12, 0).opacity) + ", guest now " + std::to_string(deckLayer(g1.comp, 12, 0).opacity);
+        detail += ", can undo " + std::to_string(canUndo) + ", changed " + std::to_string(result.changed) + ", skipped " + std::to_string(result.skipped);
+        detail += ", held " + std::to_string(state.held) + ", outgoing " + std::to_string(state.outgoing) + ", conflicts " + std::to_string(state.conflicts) + ", refused " + std::to_string(state.refused) + ", unmatched " + std::to_string(state.unmatched) + ", shared " + std::to_string(state.shared);
+        detail += ", online " + std::to_string(g1.client->online()) + ", busy " + std::to_string(g1.client->busy()) + ", host refused " + std::to_string(host.stats().opsRefused);
+        report.check(canUndo && result.changed > 0 && undone && near(deckLayer(g1.comp, 12, 0).opacity, original), "an undo takes back only the own shared change and the host follows", detail);
     }
 
     {

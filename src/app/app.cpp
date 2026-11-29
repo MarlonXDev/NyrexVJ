@@ -743,6 +743,9 @@ void App::updateSync(double dt) {
     config.linkSendTempo = settings_.linkSendTempo;
     config.linkStartStop = settings_.linkStartStop;
     config.linkBpm = engine_.beatClock().bpm();
+    config.mixxx = settings_.mixxxEnabled;
+    config.mixxxDevice = settings_.mixxxDevice;
+    config.mixxxDeck = settings_.mixxxDeck;
     config.ltcDevice = settings_.ltcDevice;
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
     sync_.configure(config);
@@ -753,6 +756,7 @@ void App::updateSync(double dt) {
     if (sync_.syncLinkTransport(linkPlaying)) {
         engine_.paused = !linkPlaying;
     }
+    engine_.setMixxx(sync_.mixxx().signals());
     engine_.setTimecode(sync_.timecodeActive(), sync_.timecodeSeconds());
     {
         const WriteScope scope(control_, WriteSource::Timeline);

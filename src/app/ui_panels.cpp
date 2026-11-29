@@ -38,17 +38,24 @@ bool inputBandVisible(unsigned inputMask, int band, int current) {
     return ((inputMask >> static_cast<unsigned>((band - BandAudio1Bass) / kInputBandCount)) & 1u) != 0u;
 }
 
-bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins, bool personOn, unsigned inputMask) {
+bool mixxxBandVisible(bool mixxxOn, int band, int current) {
+    if (band < BandMixxxCrossfader || band > BandMixxxCue || band == current) {
+        return true;
+    }
+    return mixxxOn;
+}
+
+bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins, bool personOn, unsigned inputMask, bool mixxxOn) {
     bool changed = false;
     width = ui::fitComboWidth(width, tr(audioBandName(band)));
     width = ui::fitComboWidth(width, tr(audioBandName(BandOff)));
     ImGui::SetNextItemWidth(width);
     if (ui::beginCombo(id, tr(audioBandName(band)))) {
         for (int b = 0; b < AudioBandCount; ++b) {
-            if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band)) {
+            if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band)) {
                 continue;
             }
-            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent) {
+            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandMixxxCrossfader) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {
@@ -77,7 +84,7 @@ void App::drawMods(std::array<AudioMod, kModSlots>& mods, bool master) {
     for (int i = 0; i < kModSlots; ++i) {
         AudioMod& mod = mods[static_cast<size_t>(i)];
         ImGui::PushID(i);
-        bandCombo("##band", mod.band, 84.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask());
+        bandCombo("##band", mod.band, 84.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(ui::px(104.0f));
         const bool level = master && mod.target == TargetOpacity;
@@ -327,7 +334,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             }
             slot.reactParam = std::clamp(slot.reactParam, 0, std::max(0, def.paramCount() - 1));
             ImGui::PushID("react");
-            bandCombo("##band", slot.reactBand, 78.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask());
+            bandCombo("##band", slot.reactBand, 78.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);
             if (slot.reactBand != BandOff) {
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(ui::px(92.0f));

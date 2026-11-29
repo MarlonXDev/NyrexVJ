@@ -1,6 +1,6 @@
 # Show sync
 
-Since v0.24.0 NyrexVJ has one beat clock that every part of the program reads (effects, clip speed in beats, modulation, OSC output, the deck BPM display). Several sources can feed it: tapping, the audio analysis, MIDI clock, timecode (LTC or MTC), the beat packets of Pro DJ Link players and, in a build that contains the Link SDK, Ableton Link. Timecode can also start cues. Outputs can be locked to show the same frame. All settings are on one page: Settings, Sync (output settings are in Settings, Output, Frame lock).
+Since v0.24.0 NyrexVJ has one beat clock that every part of the program reads (effects, clip speed in beats, modulation, OSC output, the deck BPM display). Several sources can feed it: tapping, the audio analysis, MIDI clock, timecode (LTC or MTC), the beat packets of Pro DJ Link players, the decks of Mixxx through a small controller script and, in a build that contains the Link SDK, Ableton Link. Timecode can also start cues. Outputs can be locked to show the same frame. All settings are on one page: Settings, Sync (output settings are in Settings, Output, Frame lock).
 
 Design and reasons: [ADR 0016](adr/0016-show-sync.md). The numbers in this file come from tests with generated signals and a packet simulator. Nothing was tried with real players, mixers, timecode generators or projectors, see [What was not tested](#what-was-not-tested).
 
@@ -12,7 +12,7 @@ The clock holds a beat position and a tempo. It is advanced by the frame time an
 - **Tempo.** A reported tempo is blended in with a source specific gain, and when the clock is within 0.01 BPM of the reported value it takes the value exactly, so a steady source shows a steady number.
 - **Latency offset.** Settings, Sync, Latency shifts the clock by -500 to +500 ms. A positive value moves the beat forward. Use it for the delay in cables, a network, an audio interface or the screens.
 - **Lock indicator.** The state is Free running (Automatic or Manual and no source is present, only the manual clock), Searching (a fixed source was chosen and was never seen), Acquiring (a source is present, but the phase error is not yet small), Locked (at least three observations in a row within 0.06 beat of the clock) or Lost (a fixed source was seen before but is gone). In Automatic a lost source simply hands over to the next one, or to Free running. The page shows the active source, the state, the BPM, the phase error in milliseconds and a lock quality bar.
-- **Bar alignment.** Sources that know the position inside the bar (Pro DJ Link, Ableton Link, MIDI clock after a start, timecode) also set the bar start. Turn off Align to the bar start to follow only tempo and beat.
+- **Bar alignment.** Sources that know the position inside the bar (Pro DJ Link, Ableton Link, MIDI clock after a start, timecode) also set the bar start. Mixxx knows only the position inside the beat. Turn off Align to the bar start to follow only tempo and beat.
 
 ### Sources and priority
 
@@ -22,11 +22,12 @@ Settings, Sync, Clock source chooses one source or Automatic. Automatic uses the
 | ---: | --- | --- | --- |
 | 1 | Network (follower of another NyrexVJ, [below](#network-sync-several-pcs)) | the master's clock is live | tempo, beat, jumps |
 | 2 | Pro DJ Link | a beat packet arrived in the last 2 s | tempo, beat in the bar, phase |
-| 3 | Timecode (LTC or MTC) | a timecode fix arrived in the last 0.5 s | position, so phase and bar |
-| 4 | Ableton Link ([below](#ableton-link)) | at least one other program is connected, observed every frame (last report within 1 s) | tempo, position inside the bar |
-| 5 | MIDI clock | a clock tick arrived in the last 1 s | tempo; phase after a Start |
-| 6 | Audio | the audio analysis is running and Sync BPM to audio is on, or Audio is the chosen source (last report within 3 s) | tempo and a nudge towards the beat |
-| 7 | Manual | always | tap tempo, BPM field, Resync |
+| 3 | Mixxx ([below](#mixxx)) | the bridge script of Mixxx sends its heartbeat (last one within 3 s) and the followed deck plays (last report within 1 s) | tempo, position inside the beat |
+| 4 | Timecode (LTC or MTC) | a timecode fix arrived in the last 0.5 s | position, so phase and bar |
+| 5 | Ableton Link ([below](#ableton-link)) | at least one other program is connected, observed every frame (last report within 1 s) | tempo, position inside the bar |
+| 6 | MIDI clock | a clock tick arrived in the last 1 s | tempo; phase after a Start |
+| 7 | Audio | the audio analysis is running and Sync BPM to audio is on, or Audio is the chosen source (last report within 3 s) | tempo and a nudge towards the beat |
+| 8 | Manual | always | tap tempo, BPM field, Resync |
 
 When a chosen source is lost, Automatic falls back to the next one and returns when the better source is back; a fixed choice stays on its source and shows Searching or Lost. The old setting "Sync BPM to audio" still works: with the clock source on Manual it blends the audio tempo in as before, so decks saved by earlier versions behave the same.
 
@@ -132,6 +133,17 @@ Settings, Sync, Ableton Link. Optional and off by default, and only in a build t
 - **The page.** Status (Connected, No peers, Not available), peers, tempo, beat in the bar, transport (with Share play and pause), and counters for peers that joined and left, tempo changes and phase jumps.
 - **Session merge.** When two sessions meet, Link decides which tempo is kept. In the test with two instances the tempo of the later one won, so NyrexVJ cannot count on keeping its own tempo when it joins a running session.
 - **Network.** UDP multicast to 224.76.78.75, port 20808, and UDP between the peers, by the SDK. A firewall or Wi-Fi that blocks multicast hides the peers.
+
+## Mixxx
+
+Settings, Sync, Mixxx. Optional and off by default. Mixxx has no MIDI clock output and no Ableton Link in a stable release, and gives no track name or id to scripts, so NyrexVJ reads a small controller script that runs inside Mixxx and sends the tempo, the position inside the beat, the play state, the cue, the channel volumes and the crossfader as MIDI control changes to a port that the two programs share. The two files are in `integrations/mixxx` (folder Mixxx in the download packages). The full guide, the signal table, the protocol and what is missing is [MIXXX.md](MIXXX.md), the decision [ADR 0075](adr/0075-mixxx-bridge-over-a-midi-port-as-a-beat-source.md).
+
+- **What it follows.** The tempo and the position inside the beat of one deck, chosen automatically (the playing deck that is the most audible, with a hysteresis) or fixed to deck 1 to 4. Mixxx has no bar information, so the clock keeps its own bar start.
+- **Present only with a heartbeat and a playing deck.** The script sends a heartbeat every second; nothing of a port is accepted before the first one, and without one for 3 seconds the source is lost and Automatic falls back. A port that carries other MIDI is ignored.
+- **Nothing is sent to Mixxx.** The class that reads the port has no function to send, and the page says so.
+- **Modulation.** Mixxx crossfader, Mixxx playing and Mixxx cue, in the list only with Follow Mixxx on and 0 while Mixxx is not connected.
+- **Priority.** Above timecode, below Network and Pro DJ Link: it is the program that makes the music. A show that needs timecode first fixes Timecode as the source.
+- **Not tested with a real Mixxx.** See [MIXXX.md](MIXXX.md).
 
 ## Network sync (several PCs)
 
@@ -241,6 +253,7 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 - Network sync on a real network: switches, Wi-Fi, a firewall, loss and delay of a real link, a second network segment, three or more real PCs, two different program versions on real PCs, a master that runs for hours, and Windows at run time (the socket code is built in CI; the two program test was run on Linux only). The simulated and the local tests share one author, so a shared misunderstanding of the protocol would not be found. No encryption, no discovery, no IPv6.
 - Hot standby on two real PCs: a pulled network cable, a switch that dies, a power loss, a real projector or capture card on the standby, a real video switcher, matrix or NDI router and the person who presses its button, a graphics card, hardware decoders that fail in their own ways, a show of hours, Windows at run time, and a v0.48.0 master against a v0.49.0 follower. A network split in which both PCs lead was reasoned about and not run. The times above are those of one container with software rendering.
 - Ableton Link with another program (Ableton Live, a phone app; Mixxx has no Link) and on two computers: a real network with a switch, Wi-Fi or a firewall that blocks multicast, a peer that disappears without a goodbye, a long session with a tempo ramp, Windows at run time and with MSVC (`M-LNK-1`). The real SDK was only tried with two instances inside one test program on Linux, so a misunderstanding that both instances share would not be found.
+- Mixxx: a real Mixxx on Windows or Linux with the bridge files, the loopback ports, the delay between the sound card and the picture and a long set (`M-MIX-1`). The script and the mapping file were run only against a simulation of the script interface of Mixxx ([MIXXX.md](MIXXX.md)).
 - Real Pioneer players or mixers, real Denon gear, a real network with switches, a firewall or a second network segment. The packet layout comes from the public analysis; the simulator was written from the same description, so a shared misunderstanding would not be found.
 - The improved beat tracker on real music and real audio devices: real DJ mixes with long tempo changes, live bands, a loopback measurement of the audio latency, the left and right channel of a real device on PulseAudio and WASAPI (the Windows capture was changed and built in CI but not run), other frame rates and other machines for the CPU numbers. The tests use synthetic tracks, see `M-AUD-1`.
 - Real LTC or MTC sources: timecode generators, DAWs, hardware that sends timecode, audio interfaces and their line levels, cables, drop frame material at 29.97 and any reverse or varispeed playback.

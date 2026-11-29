@@ -319,6 +319,7 @@ private:
     void drawSyncTimecodeSection();
     void drawSyncDjLinkSection();
     void drawSyncLinkSection();
+    void drawSyncMixxxSection();
     void drawSyncNetworkSection();
     void drawSyncCueSection();
     void updateSync(double dt);
@@ -790,6 +791,7 @@ private:
     bool settingsOpen_ = false;
     bool settingsFocus_ = false;
     int settingsPage_ = 0;
+    bool mixxxDevicesReady_ = false;
     float uiScaleEdit_ = 1.0f;
     bool updateCardCollapsed_ = false;
     std::string autoInstallKey_;

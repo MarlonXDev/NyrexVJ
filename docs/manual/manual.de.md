@@ -1366,7 +1366,7 @@ Jede Anfrage braucht das Token. Es steht auf der Einstellungsseite und liegt in 
 
 ## Eine Beat-Clock {#sync-clock}
 
-Eine Beat-Clock treibt alles an, was dem Beat folgt. Einstellungen, Sync wählt ihre Quelle. Automatisch nimmt die beste vorhandene Quelle in dieser Reihenfolge: Netzwerk, Pro DJ Link, Timecode, Ableton Link, MIDI-Clock, Audio, manuell. Oder du legst eine Quelle fest. Die Clock korrigiert einen Phasenfehler schrittweise, ein Bild auf dem Beat ruckelt also nicht.
+Eine Beat-Clock treibt alles an, was dem Beat folgt. Einstellungen, Sync wählt ihre Quelle. Automatisch nimmt die beste vorhandene Quelle in dieser Reihenfolge: Netzwerk, Pro DJ Link, Mixxx, Timecode, Ableton Link, MIDI-Clock, Audio, manuell. Oder du legst eine Quelle fest. Die Clock korrigiert einen Phasenfehler schrittweise, ein Bild auf dem Beat ruckelt also nicht.
 
 Die Seite zeigt die aktive Quelle, einen Zustand (Freilaufend, Suche, Erfasse, Eingerastet oder Verloren), den Phasenfehler in Millisekunden und einen Latenz-Ausgleich von minus 500 bis plus 500 ms, den du setzen kannst, wenn das Bild gegen den Ton etwas zu früh oder zu spät ist.
 
@@ -1395,6 +1395,18 @@ NyrexVJ sendet nichts an die anderen Programme, solange du nicht eine von zwei O
 Wenn ein anderes Programm nicht gefunden wird, prüfe, dass beide PCs im selben Netzwerk sind, dass die Firewall UDP-Multicast (Adresse 224.76.78.75, Port 20808) und UDP zwischen den PCs durchlässt und dass das WLAN Multicast nicht blockiert.
 
 Um NyrexVJ mit Link zu bauen, klone das SDK selbst (`git clone --recurse-submodules https://github.com/Ableton/link`) und konfiguriere mit `-DNYREXVJ_ABLETON_LINK=ON -DNYREXVJ_ABLETON_LINK_DIR=<der Ordner>`. Das SDK steht unter der GPL Version 2 oder später, ein so gebautes Programm ist also GPL, und wer es weitergibt, muss diese Lizenz einhalten.
+
+## Mixxx {#mixxx}
+
+Mixxx ist ein freies DJ-Programm. NyrexVJ kann dem Tempo und dem Beat eines Mixxx-Decks, seinem Wiedergabestatus, seinem Cue und dem Crossfader folgen. Mixxx hat in den stabilen Versionen weder einen MIDI-Clock-Ausgang noch Ableton Link und gibt Skripten keinen Tracknamen, deshalb laufen die Daten über ein kleines Skript, das in Mixxx läuft (Mixxx 2.4 oder neuer) und sie über einen MIDI-Port schickt, den nur die beiden Programme benutzen. Die beiden Dateien des Skripts liegen im Ordner `integrations/mixxx` des Quellcodes und im Ordner Mixxx der Download-Pakete.
+
+Zum Einrichten kopierst du `NyrexVJ-Bridge.midi.xml` und `NyrexVJ-Bridge-scripts.js` in den Ordner controllers des Mixxx-Einstellungsordners (Windows `%LOCALAPPDATA%\Mixxx\controllers`, Linux `~/.mixxx/controllers`, macOS `~/Library/Application Support/Mixxx/controllers`). Lege einen virtuellen MIDI-Port an: unter Windows einen Loopback-Port wie das freie loopMIDI, unter Linux `Midi Through` oder die virtuellen Ports von `snd-virmidi`. Nimm nicht den Port deines DJ-Controllers. Öffne in Mixxx Einstellungen, Controller, wähle den virtuellen Port und das Mapping NyrexVJ Bridge und hake Aktiviert an. Hak in NyrexVJ unter Einstellungen, Sync die Option Mixxx folgen an, wähle bei MIDI-Port denselben Port (Geräte aktualisieren erneuert die Liste) und wähle das Deck.
+
+Automatisch folgt dem spielenden Deck, das am lautesten zu hören ist, gemessen an seinem Kanalfader und am Crossfader, und bleibt dabei, bis ein anderes Deck deutlich lauter ist. Deck 1 bis 4 folgt diesem Deck, egal ob es zu hören ist. Die Seite zeigt Warte auf Mixxx, bis der Herzschlag des Skripts ankommt (einmal pro Sekunde), Verbunden, kein Deck spielt und Folgt, solange das Deck spielt. Bleibt der Herzschlag 3 Sekunden aus, zeigt die Seite Verloren, neuer Versuch, Automatisch nimmt die nächste Quelle und der Port wird neu geöffnet. Mixxx hat keine Taktinformation, deshalb wird nur der Beat verfolgt und der Taktanfang bleibt, wo er ist; drücke Neu sync auf dem ersten Schlag eines Takts, um ihn zu setzen. Mixxx liefert außerdem keinen Tracknamen, keine MIDI-Clock und kein Link.
+
+Drei Modulationsquellen, Mixxx-Crossfader, Mixxx spielt und Mixxx-Cue, stehen in der Liste, solange Mixxx folgen an ist. NyrexVJ sendet nichts an Mixxx. Der Ton verlässt Mixxx etwas nach der Position, die es meldet; stell unter Einstellungen, Sync den Latenzausgleich ein, bis das Bild auf dem Beat sitzt.
+
+Das Skript und sein Mapping wurden gegen eine Simulation der Skript-Schnittstelle von Mixxx getestet und noch nicht mit einem echten Mixxx, und die Loopback-Ports wurden damit nicht ausprobiert. Prüfe, dass die Seite auf Verbunden geht, bevor du dich bei einer Show darauf verlässt.
 
 ## Netzwerk-Sync: mehrere PCs {#sync-network}
 
@@ -1464,7 +1476,7 @@ Zwei oder mehr Personen können von ihren eigenen Rechnern dasselbe Projekt bear
 
 Die Cue-Liste löst zu einer Zeit des Timecodes ein beliebiges Steuerziel aus: einen Clip, eine Spalte, ein Deck oder einen Wert. Cue hinzufügen legt einen Cue beim aktuellen Timecode an, oder hinter dem letzten, wenn es keinen Timecode gibt. Jeder Cue hat eine Zeit, eine Aktion und bei Werten einen Wert. Test löst ihn sofort aus. Cues ausführen schaltet die Liste ein, und jeder Cue löst einmal aus, wenn der Timecode seine Zeit passiert. Nach großen Sprüngen lösen Cues nicht aus, ein Springen durch den Timecode löst also nicht alles dazwischen aus.
 
-> Hinweis: Pro DJ Link, LTC und MTC wurden mit erzeugten Signalen getestet und nicht mit echten Playern, Mischpulten oder Timecode-Generatoren. Ableton Link wurde gegen eine zweite Link-Instanz im Testprogramm getestet, nicht gegen andere Programme auf anderen Rechnern. Teste deine Kette am Veranstaltungsort.
+> Hinweis: Pro DJ Link, LTC und MTC wurden mit erzeugten Signalen getestet und nicht mit echten Playern, Mischpulten oder Timecode-Generatoren. Ableton Link wurde gegen eine zweite Link-Instanz im Testprogramm getestet, nicht gegen andere Programme auf anderen Rechnern. Die Mixxx-Anbindung wurde gegen eine Simulation der Skript-Schnittstelle von Mixxx getestet, nicht gegen ein echtes Mixxx. Teste deine Kette am Veranstaltungsort.
 
 # Die Show-Zeitleiste {#timeline}
 
@@ -1684,7 +1696,7 @@ Der C-Header, ein Beispiel-Plugin und die vollständige Referenz stehen in docs/
 | Aufnahme | Format, Größe, Bildrate, Qualität, Ton, Ordner und die Aufnahme-Schaltflächen |
 | Steuerung | MIDI, OSC-Ein- und Ausgang, die Web-Oberfläche und ihr Token |
 | Bühne | Art-Net, der DMX-Streifen, VRChat-Parameter, Kanäle und Testbilder |
-| Sync | Clock-Quelle, Timecode, MIDI-Clock, Pro DJ Link, Ableton Link, die Cue-Liste |
+| Sync | Clock-Quelle, Timecode, MIDI-Clock, Pro DJ Link, Ableton Link, Mixxx, die Cue-Liste |
 | Updates | Update-Kanal, automatische Prüfungen und Downloads, der Update-Status |
 | Tastenkürzel | Deine Tastenkürzel: ändern, leeren oder zurücksetzen |
 | Leistung | Bildratenbegrenzung, Bildzeit-Budget, Renderqualität, Text und Partikel, gemessene Bildzeiten, Speicher, Video und FFmpeg, DXV-Umwandlung |

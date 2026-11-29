@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MixxxControllerPreset mixxxVersion="2.4.0" schemaVersion="1">
+    <info>
+        <name>NyrexVJ Bridge</name>
+        <author>NyrexVJ</author>
+        <description>Sends the tempo, beat position, play state, cue, sync leader, channel faders and the crossfader of the Mixxx decks to NyrexVJ through a MIDI port. It sends nothing else and does not change anything in Mixxx.</description>
+        <forums></forums>
+        <manual></manual>
+    </info>
+    <controller id="NyrexVJ Bridge">
+        <scriptfiles>
+            <file filename="NyrexVJ-Bridge-scripts.js" functionprefix="NyrexBridge"/>
+        </scriptfiles>
+        <controls/>
+        <outputs/>
+    </controller>
+</MixxxControllerPreset>

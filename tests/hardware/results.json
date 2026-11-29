@@ -1872,6 +1872,71 @@
       "test": "A-LNK-5",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "183 checks, 0 failed, 3 of them new (the Sync page opens inside the main window, Link is off and sends nothing after opening it, turning Follow Ableton Link on shows the state of this build and does not change the clock source); software OpenGL, a build without the SDK, so the controls of a connected session were not drawn"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.81.0 (branch feature/mixxx-integration, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "mixxx",
+      "test": "A-MIX-1",
+      "command": "ctest -R nvj_mixxx_tests",
+      "notes": "336 checks, 0 failed; the tracker follows a simulated deck within 0.01 s, the clock takes the source Mixxx after 0.03 s and is locked after 0.13 s, a tempo change from 128 to 130 BPM is followed within 0.05 BPM after 0.09 s, the worst phase error is 0.012 beats, the loss is reported 3.01 s after the last heartbeat and the port is back 0.01 s after a reconnect; the cost is 0.08 to 0.14 us for a round of 8 messages and 0.06 to 0.07 us per sync step with Mixxx off against 0.08 to 0.10 us on; a fake MIDI port was used, no real MIDI device"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.81.0 (branch feature/mixxx-integration, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "mixxx",
+      "test": "A-MIX-2",
+      "command": "ctest -R nvj_mixxx_bridge_script",
+      "notes": "the real script of the bridge ran with a simulation of the script interface of Mixxx in Node.js through 18 seconds of a session and its 1041 MIDI messages equal the recorded file; the simulation is written from the manual of Mixxx, so this does not show that the script runs inside Mixxx"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.81.0 (branch feature/mixxx-integration, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "mixxx",
+      "test": "A-MIX-3",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "184 checks, 0 failed; the new frozen settings file of 0.81.0 is written again identically and the files of 0.50.0, 0.64.0, 0.79.0 and 0.80.0 load with Mixxx off; the complete suite of 85 tests passes with the new source"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.81.0 (branch feature/mixxx-integration, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "mixxx",
+      "test": "A-MIX-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "all 4009 translation keys are covered in the seven tables, 23 of them new for this change plus the extended tooltip of the clock source"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.81.0 (branch feature/mixxx-integration, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "mixxx",
+      "test": "A-MIX-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "185 checks, 0 failed, 2 of them new (Mixxx is off after opening the Sync page and no port is tried, turning Follow Mixxx on shows Waiting for Mixxx, tries no port while none is chosen and changes no clock source); software OpenGL, no real Mixxx and no MIDI port"
     }
   ]
 }

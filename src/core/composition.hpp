@@ -77,6 +77,9 @@ enum AudioBand {
     BandAudio3Kick = BandAudio3Bass + 4,
     BandAudio4Bass,
     BandAudio4Kick = BandAudio4Bass + 4,
+    BandMixxxCrossfader,
+    BandMixxxPlaying,
+    BandMixxxCue,
     AudioBandCount
 };
 

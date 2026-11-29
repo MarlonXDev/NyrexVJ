@@ -795,7 +795,8 @@ void testRouteNames() {
 
 void testModulationSources() {
     CHECK(nvj::BandAudio1Kick == nvj::BandAudio1Bass + 4);
-    CHECK(nvj::BandAudio4Kick + 1 == nvj::AudioBandCount);
+    CHECK(nvj::BandAudio4Kick + 1 == nvj::BandMixxxCrossfader);
+    CHECK(nvj::BandMixxxCue + 1 == nvj::AudioBandCount);
     CHECK(nvj::kAudioInputMax * nvj::kInputBandCount == nvj::BandAudio4Kick + 1 - nvj::BandAudio1Bass);
     CHECK(!nvj::isAudioInputSource(nvj::BandOff));
     CHECK(!nvj::isAudioInputSource(nvj::BandKick));

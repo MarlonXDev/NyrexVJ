@@ -100,6 +100,7 @@ jobs:
           Copy-Item CHANGELOG.md dist/NyrexVJ/
           Copy-Item CHANGELOG.de.md dist/NyrexVJ/
           Copy-Item README.de.md dist/NyrexVJ/
+          Copy-Item integrations/mixxx dist/NyrexVJ/Mixxx -Recurse
           Compress-Archive -Path dist/NyrexVJ -DestinationPath dist/NyrexVJ-windows-x64.zip
           $hash = (Get-FileHash dist/NyrexVJ.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  NyrexVJ.exe" | Out-File -FilePath dist/SHA256SUMS.txt -Encoding ascii
@@ -334,6 +335,7 @@ jobs:
           cp build/NyrexVJ pack/NyrexVJ-linux-x64/NyrexVJ
           cp LICENSE README.md README.de.md CHANGELOG.md CHANGELOG.de.md THIRD_PARTY_LICENSES.md pack/NyrexVJ-linux-x64/
           cp docs/DEPENDENCIES.md pack/NyrexVJ-linux-x64/
+          cp -r integrations/mixxx pack/NyrexVJ-linux-x64/Mixxx
           ldd build/NyrexVJ > pack/NyrexVJ-linux-x64/DEPENDENCIES-ldd.txt
           tar -C pack -czf dist/NyrexVJ-linux-x64.tar.gz NyrexVJ-linux-x64
           (cd dist && sha256sum NyrexVJ-linux-x64 > SHA256SUMS-linux.txt)

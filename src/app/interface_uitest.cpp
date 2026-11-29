@@ -951,6 +951,27 @@ void App::buildInterfaceTest() {
     });
     add([this]() {
         settings_.linkEnabled = false;
+        settings_.mixxxEnabled = false;
+        settings_.mixxxDevice.clear();
+    }, 6, nullptr, [this, record]() {
+        record("Mixxx is off after opening the Sync page and no MIDI port was tried", sync_.mixxx().status() == MixxxStatus::Off && sync_.mixxxInput().attempts() == 0 && !sync_.mixxx().signals().valid, std::to_string(static_cast<int>(sync_.mixxx().status())));
+    });
+    add([this]() { settings_.mixxxEnabled = true; }, 8, nullptr, [this, record]() {
+        record("turning Follow Mixxx on waits for Mixxx, tries no port while none is chosen and changes no clock source", sync_.mixxx().status() == MixxxStatus::Waiting && sync_.mixxxInput().attempts() == 0 && engine_.beatClock().active() != SyncSource::Mixxx, std::to_string(static_cast<int>(sync_.mixxx().status())));
+    });
+    add([]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        if (window) {
+            ImGui::GetIO().AddMousePosEvent(window->Pos.x + window->Size.x * 0.6f, window->Pos.y + window->Size.y * 0.6f);
+        }
+    }, 2);
+    for (int i = 0; i < 12; ++i) {
+        add([]() { ImGui::GetIO().AddMouseWheelEvent(0.0f, -5.0f); }, 1);
+    }
+    add(nullptr, 4);
+    shot("settings-sync-mixxx");
+    add([this]() {
+        settings_.mixxxEnabled = false;
         settingsOpen_ = false;
     }, 4);
     add([this]() { openSettings(SettingsAppearance); }, 8);

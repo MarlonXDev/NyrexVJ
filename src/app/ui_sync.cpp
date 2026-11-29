@@ -26,9 +26,9 @@ const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 constexpr float kLabelColumn = 170.0f;
 constexpr float kFieldWidth = 220.0f;
 
-const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network, SyncMode::Link};
+const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network, SyncMode::Link, SyncMode::Mixxx};
 
-const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Timecode, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
+const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Mixxx, SyncSource::Timecode, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
 
 const char* sourceLabel(SyncSource source) {
     switch (source) {
@@ -44,6 +44,8 @@ const char* sourceLabel(SyncSource source) {
         return tr("Network");
     case SyncSource::Link:
         return "Ableton Link";
+    case SyncSource::Mixxx:
+        return "Mixxx";
     default:
         return tr("Manual");
     }
@@ -152,6 +154,9 @@ void App::drawSyncPage() {
     ui::sectionHeader("Ableton Link");
     drawSyncLinkSection();
     ImGui::Spacing();
+    ui::sectionHeader("Mixxx");
+    drawSyncMixxxSection();
+    ImGui::Spacing();
     ui::sectionHeader(tr("Network sync"));
     drawSyncNetworkSection();
     ImGui::Spacing();
@@ -175,7 +180,7 @@ void App::drawSyncClockSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Network, Pro DJ Link, timecode, Ableton Link, MIDI clock, audio and finally manual."));
+    ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Network, Pro DJ Link, Mixxx, timecode, Ableton Link, MIDI clock, audio and finally manual."));
 
     const SyncSource active = clock.active();
     const LockState state = clock.state();
@@ -451,6 +456,109 @@ void App::drawSyncLinkSection() {
     valueRow(tr("Tempo changes"), number(link.tempoChanges()).c_str());
     valueRow(tr("Phase jumps"), number(link.jumps()).c_str());
     ImGui::TextDisabled("%s", tr("Other apps in the Link session can see this PC. Nothing is sent to them unless you turn on one of the options above."));
+}
+
+void App::drawSyncMixxxSection() {
+    auto persist = [this]() { saveSettings(settings_); };
+    if (ImGui::Checkbox(trId("Follow Mixxx", "mixxxEnable"), &settings_.mixxxEnabled)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Reads the tempo, beat position, play state and crossfader of the Mixxx decks from a MIDI port. Mixxx needs the NyrexVJ mapping for this, the manual shows how to install it. Off by default. NyrexVJ sends nothing to Mixxx."));
+    if (!settings_.mixxxEnabled) {
+        ImGui::TextDisabled("%s", tr("Off. NyrexVJ does not open a MIDI port for Mixxx."));
+        return;
+    }
+
+    MixxxInput& input = sync_.mixxxInput();
+    if (!mixxxDevicesReady_) {
+        input.refreshDevices();
+        mixxxDevicesReady_ = true;
+    }
+    const std::vector<std::string>& devices = input.devices();
+    rowLabel(tr("MIDI port"));
+    ImGui::SetNextItemWidth(ui::px(280.0f));
+    const std::string current = settings_.mixxxDevice.empty() ? std::string(tr("None")) : settings_.mixxxDevice;
+    if (ui::beginCombo("##mixxxDevice", current.c_str())) {
+        if (ImGui::Selectable(tr("None"), settings_.mixxxDevice.empty())) {
+            settings_.mixxxDevice.clear();
+            persist();
+        }
+        for (size_t i = 0; i < devices.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(devices[i].c_str(), devices[i] == settings_.mixxxDevice)) {
+                settings_.mixxxDevice = devices[i];
+                persist();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("The MIDI port that the Mixxx mapping sends to. Use a port of its own: a loopback port on Windows, Midi Through or a virtual port on Linux. Not the port of your controller."));
+    ImGui::SameLine();
+    if (ImGui::Button(trId("Refresh devices", "mixxxRefresh"))) {
+        input.refreshDevices();
+    }
+
+    rowLabel(tr("Deck"));
+    ImGui::SetNextItemWidth(kFieldWidth);
+    const char* deckNames[] = {tr("Automatic"), "Deck 1", "Deck 2", "Deck 3", "Deck 4"};
+    if (ui::beginCombo("##mixxxDeck", deckNames[std::clamp(settings_.mixxxDeck, 0, 4)])) {
+        for (int i = 0; i <= 4; ++i) {
+            if (ImGui::Selectable(deckNames[i], i == settings_.mixxxDeck)) {
+                settings_.mixxxDeck = i;
+                persist();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Automatic follows the playing deck that is the most audible, judged by its channel fader and the crossfader. A fixed deck is followed whether or not it is audible."));
+
+    const MixxxTracker& mixxx = sync_.mixxx();
+    const ImVec4 good = kGood;
+    const ImVec4 warn = kWarn;
+    switch (mixxx.status()) {
+    case MixxxStatus::Following:
+        valueRow(tr("Status"), tr("Following"), &good);
+        break;
+    case MixxxStatus::Idle:
+        valueRow(tr("Status"), tr("Connected, no deck playing"), &warn);
+        break;
+    case MixxxStatus::Lost:
+        valueRow(tr("Status"), tr("Lost, trying again"), &warn);
+        break;
+    case MixxxStatus::Incompatible:
+        valueRow(tr("Status"), tr("Wrong script version"), &warn);
+        break;
+    default:
+        valueRow(tr("Status"), tr("Waiting for Mixxx"), &warn);
+        break;
+    }
+    if (settings_.mixxxDevice.empty()) {
+        ImGui::TextDisabled("%s", tr("Choose the MIDI port that Mixxx sends to."));
+    } else if (!input.running() && !input.error().empty()) {
+        ImGui::TextColored(kBad, "%s", trMessage(input.error()).c_str());
+    }
+    if (mixxx.selected() >= 1) {
+        const MixxxDeck& deck = mixxx.deck(mixxx.selected() - 1);
+        valueRow(tr("Deck"), (std::string("Deck ") + std::to_string(mixxx.selected())).c_str());
+        valueRow(tr("Tempo"), deck.bpm > 0.0 ? (fixed(deck.bpm, 2) + " BPM").c_str() : "-");
+        valueRow(tr("Beat position"), fixed(deck.phase, 2).c_str());
+        valueRow(tr("Transport"), deck.playing ? tr("Playing") : tr("Stopped"));
+        valueRow(tr("Track loaded"), deck.loaded ? tr("Yes") : tr("No"));
+        valueRow(tr("Sync leader"), deck.leader ? tr("Yes") : tr("No"));
+        valueRow(tr("Cue"), deck.cue ? tr("On") : tr("Off"));
+    }
+    if (mixxx.crossfaderKnown()) {
+        valueRow(tr("Crossfader"), fixed(mixxx.crossfader() * 2.0 - 1.0, 2).c_str());
+    }
+    valueRow(tr("Messages"), number(mixxx.messages()).c_str());
+    valueRow(tr("Ignored"), number(mixxx.ignored()).c_str());
+    valueRow(tr("Deck changes"), number(mixxx.switches()).c_str());
+    valueRow(tr("Reconnects"), number(mixxx.reconnects()).c_str());
+    valueRow(tr("Phase jumps"), number(mixxx.jumps()).c_str());
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", tr("All values come from Mixxx. NyrexVJ sends nothing to Mixxx. Mixxx does not report bars, so only the beat is aligned. Mixxx gives no track name or ID to scripts."));
+    ImGui::PopStyleColor();
 }
 
 void App::drawSyncNetworkSection() {

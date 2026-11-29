@@ -536,6 +536,7 @@ bool OfflineSystem::renderFrame(std::string& error) {
 
     run.audio.step(n);
     engine_.setAudioInputs(AudioInputBands{});
+    engine_.setMixxx(MixxxSignals{});
     if (run.spec.audio == offline::AudioMode::Demo) {
         engine_.setAudio(AudioFeatures{});
     } else {

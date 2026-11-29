@@ -26,9 +26,9 @@ const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 constexpr float kLabelColumn = 170.0f;
 constexpr float kFieldWidth = 220.0f;
 
-const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network};
+const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network, SyncMode::Link};
 
-const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Timecode, SyncSource::MidiClock, SyncSource::Audio};
+const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Timecode, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
 
 const char* sourceLabel(SyncSource source) {
     switch (source) {
@@ -42,6 +42,8 @@ const char* sourceLabel(SyncSource source) {
         return "Pro DJ Link";
     case SyncSource::Network:
         return tr("Network");
+    case SyncSource::Link:
+        return "Ableton Link";
     default:
         return tr("Manual");
     }
@@ -147,6 +149,9 @@ void App::drawSyncPage() {
     ui::sectionHeader("Pro DJ Link");
     drawSyncDjLinkSection();
     ImGui::Spacing();
+    ui::sectionHeader("Ableton Link");
+    drawSyncLinkSection();
+    ImGui::Spacing();
     ui::sectionHeader(tr("Network sync"));
     drawSyncNetworkSection();
     ImGui::Spacing();
@@ -170,7 +175,7 @@ void App::drawSyncClockSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Pro DJ Link, then timecode, MIDI clock, audio and finally manual."));
+    ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Network, Pro DJ Link, timecode, Ableton Link, MIDI clock, audio and finally manual."));
 
     const SyncSource active = clock.active();
     const LockState state = clock.state();
@@ -375,6 +380,77 @@ void App::drawSyncDjLinkSection() {
     const std::string counts = number(dj.packets()) + " " + tr("packets") + "   " + number(dj.ignored()) + " " + tr("ignored") + "   " + number(dj.malformed()) + " " + tr("malformed");
     valueRow(tr("Packets"), counts.c_str());
     ImGui::TextDisabled("%s", tr("Only the beat packets are used. NyrexVJ never announces itself as a player and gets no play state."));
+}
+
+void App::drawSyncLinkSection() {
+    auto persist = [this]() { saveSettings(settings_); };
+    const bool built = sync_.linkBuilt();
+    ImGui::BeginDisabled(!built);
+    if (ImGui::Checkbox(trId("Follow Ableton Link", "linkEnable"), &settings_.linkEnabled)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Joins a Link session in your local network and follows its tempo and beat. Link finds other apps with multicast UDP. Off by default. Nothing is sent to the other apps unless you turn on one of the two options below."));
+    ImGui::EndDisabled();
+    if (!built) {
+        warnText(tr("This build does not contain Ableton Link. The Link SDK is GPL, so the official builds leave it out. The manual shows how to build it yourself."));
+        return;
+    }
+
+    ImGui::BeginDisabled(!settings_.linkEnabled);
+    rowLabel(tr("Beats per bar"));
+    ImGui::SetNextItemWidth(kFieldWidth);
+    if (ui::sliderInt("##linkQuantum", &settings_.linkQuantum, 1, 16, "%d beats")) {
+        settings_.linkQuantum = std::clamp(settings_.linkQuantum, 1, 16);
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("The number of beats in one bar of the Link session. Link peers agree on the position inside this length. 4 is the usual value."));
+    if (ImGui::Checkbox(trId("Send my tempo to Link", "linkSendTempo"), &settings_.linkSendTempo)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Off by default. When on, the tempo of NyrexVJ is shared with every peer once, and again each time you change it, unless Link itself is the active source. The beat position of the peers is never changed."));
+    if (ImGui::Checkbox(trId("Share play and pause", "linkStartStop"), &settings_.linkStartStop)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Off by default. Play and pause of NyrexVJ follow start and stop in the Link session and the other way round. Only peers that also have start/stop sync on take part."));
+    ImGui::EndDisabled();
+
+    if (!settings_.linkEnabled) {
+        ImGui::TextDisabled("%s", tr("Off. NyrexVJ does not announce itself to Link peers."));
+        return;
+    }
+
+    const LinkTracker& link = sync_.link();
+    const ImVec4 good = kGood;
+    const ImVec4 warn = kWarn;
+    switch (sync_.linkStatus()) {
+    case LinkStatus::Connected:
+        valueRow(tr("Status"), tr("Connected"), &good);
+        break;
+    case LinkStatus::Alone:
+        valueRow(tr("Status"), tr("No peers"), &warn);
+        break;
+    case LinkStatus::Unavailable:
+        valueRow(tr("Status"), tr("Not available"), &warn);
+        break;
+    default:
+        valueRow(tr("Status"), tr("Off"));
+        break;
+    }
+    if (link.connected()) {
+        valueRow(tr("Peers"), number(static_cast<unsigned long long>(link.peers())).c_str());
+        valueRow(tr("Tempo"), (fixed(link.bpm(), 2) + " BPM").c_str());
+        valueRow(tr("Beat in bar"), fixed(link.phase() + 1.0, 2).c_str());
+        if (settings_.linkStartStop) {
+            valueRow(tr("Transport"), link.playing() ? tr("Playing") : tr("Stopped"));
+        }
+    }
+    const std::string seen = number(link.joins()) + " / " + number(link.leaves());
+    valueRow(tr("Joined / left"), seen.c_str());
+    valueRow(tr("Tempo changes"), number(link.tempoChanges()).c_str());
+    valueRow(tr("Phase jumps"), number(link.jumps()).c_str());
+    ImGui::TextDisabled("%s", tr("Other apps in the Link session can see this PC. Nothing is sent to them unless you turn on one of the options above."));
 }
 
 void App::drawSyncNetworkSection() {

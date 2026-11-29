@@ -935,6 +935,24 @@ void App::buildInterfaceTest() {
         record("Esc closes the Settings window", !settingsOpen_, settingsOpen_ ? "still open" : "closed");
     });
     add([this]() { settingsOpen_ = false; }, 3);
+    add([this]() {
+        settings_.linkEnabled = false;
+        openSettings(SettingsSync);
+    }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        record("the Sync page opens inside the main window with the Ableton Link block", window && insideMainWindow(window, 2.0f) && settingsPage_ == SettingsSync, describe(window));
+        record("Ableton Link is off after opening the page and nothing is sent", sync_.linkStatus() == LinkStatus::Off && sync_.link().tempoSent() == 0 && sync_.link().transportSent() == 0, std::to_string(static_cast<int>(sync_.linkStatus())));
+    });
+    shot("settings-sync-link");
+    add([this]() { settings_.linkEnabled = true; }, 6, nullptr, [this, record]() {
+        const LinkStatus status = sync_.linkStatus();
+        const bool expected = sync_.linkBuilt() ? (status == LinkStatus::Alone || status == LinkStatus::Connected) : status == LinkStatus::Unavailable;
+        record("turning Follow Ableton Link on shows the state of this build and changes no clock source", expected && engine_.beatClock().active() != SyncSource::Link, std::to_string(static_cast<int>(status)));
+    });
+    add([this]() {
+        settings_.linkEnabled = false;
+        settingsOpen_ = false;
+    }, 4);
     add([this]() { openSettings(SettingsAppearance); }, 8);
     add([]() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");

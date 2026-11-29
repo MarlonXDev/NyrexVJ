@@ -360,7 +360,7 @@ bool loadSettings(Settings& settings) {
     auto syncMode = doc.find("syncMode");
     if (syncMode != doc.end() && syncMode->is_string()) {
         const std::string mode = syncMode->get<std::string>();
-        if (mode == "auto" || mode == "manual" || mode == "audio" || mode == "midiclock" || mode == "timecode" || mode == "djlink" || mode == "network") {
+        if (mode == "auto" || mode == "manual" || mode == "audio" || mode == "midiclock" || mode == "timecode" || mode == "djlink" || mode == "network" || mode == "link") {
             result.syncMode = mode;
         }
     }
@@ -371,6 +371,13 @@ bool loadSettings(Settings& settings) {
     if (djPlayer != doc.end() && djPlayer->is_number_integer()) {
         result.djLinkPlayer = std::clamp(djPlayer->get<int>(), 0, 6);
     }
+    result.linkEnabled = boolean("linkEnabled", false);
+    auto linkQuantum = doc.find("linkQuantum");
+    if (linkQuantum != doc.end() && linkQuantum->is_number_integer()) {
+        result.linkQuantum = std::clamp(linkQuantum->get<int>(), 1, 16);
+    }
+    result.linkSendTempo = boolean("linkSendTempo", false);
+    result.linkStartStop = boolean("linkStartStop", false);
     auto netRole = doc.find("netSyncRole");
     if (netRole != doc.end() && netRole->is_string()) {
         const std::string role = netRole->get<std::string>();
@@ -724,6 +731,10 @@ bool saveSettings(const Settings& settings) {
     doc["syncBarAlign"] = settings.syncBarAlign;
     doc["djLinkEnabled"] = settings.djLinkEnabled;
     doc["djLinkPlayer"] = settings.djLinkPlayer;
+    doc["linkEnabled"] = settings.linkEnabled;
+    doc["linkQuantum"] = settings.linkQuantum;
+    doc["linkSendTempo"] = settings.linkSendTempo;
+    doc["linkStartStop"] = settings.linkStartStop;
     doc["ltcDevice"] = settings.ltcDevice;
     doc["netSyncRole"] = settings.netSyncRole;
     doc["netSyncPort"] = settings.netSyncPort;

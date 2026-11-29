@@ -628,7 +628,7 @@ Ein LFO ist eine sich wiederholende Bewegung. NyrexVJ hat vier, mit den Formen S
 
 ## Tempo und Beat-Clock {#tempo}
 
-In der Transportleiste findest du das BPM-Feld mit den Knöpfen Minus, Plus, /2 und x2, dann Tap und Neu sync, dann Abspielen, Pause und Stopp. Tap setzt das Tempo aus deinen Taps, auch mit der `Leertaste`. Neu sync startet die Beat-Zählung wieder bei 1, das hilft, wenn das Bild um einen Beat daneben liegt. Abspielen lässt die Clock wieder laufen, Pause friert die Tempo-Clock und alle Clip-Bewegung ein, und Stopp hält an und beginnt die Beat-Zählung wieder bei 1. Das Tempo kann auch vom Audio, von MIDI-Clock, von Timecode oder von Pro DJ Link kommen, siehe [Show-Sync und Timecode](#sync).
+In der Transportleiste findest du das BPM-Feld mit den Knöpfen Minus, Plus, /2 und x2, dann Tap und Neu sync, dann Abspielen, Pause und Stopp. Tap setzt das Tempo aus deinen Taps, auch mit der `Leertaste`. Neu sync startet die Beat-Zählung wieder bei 1, das hilft, wenn das Bild um einen Beat daneben liegt. Abspielen lässt die Clock wieder laufen, Pause friert die Tempo-Clock und alle Clip-Bewegung ein, und Stopp hält an und beginnt die Beat-Zählung wieder bei 1. Das Tempo kann auch vom Audio, von MIDI-Clock, von Timecode, von Pro DJ Link oder von Ableton Link kommen, siehe [Show-Sync und Timecode](#sync).
 
 ## Das Beat-Raster {#beat-grid}
 
@@ -1366,7 +1366,7 @@ Jede Anfrage braucht das Token. Es steht auf der Einstellungsseite und liegt in 
 
 ## Eine Beat-Clock {#sync-clock}
 
-Eine Beat-Clock treibt alles an, was dem Beat folgt. Einstellungen, Sync wählt ihre Quelle. Automatisch nimmt die beste vorhandene Quelle in dieser Reihenfolge: Pro DJ Link, Timecode, MIDI-Clock, Audio, manuell. Oder du legst eine Quelle fest. Die Clock korrigiert einen Phasenfehler schrittweise, ein Bild auf dem Beat ruckelt also nicht.
+Eine Beat-Clock treibt alles an, was dem Beat folgt. Einstellungen, Sync wählt ihre Quelle. Automatisch nimmt die beste vorhandene Quelle in dieser Reihenfolge: Netzwerk, Pro DJ Link, Timecode, Ableton Link, MIDI-Clock, Audio, manuell. Oder du legst eine Quelle fest. Die Clock korrigiert einen Phasenfehler schrittweise, ein Bild auf dem Beat ruckelt also nicht.
 
 Die Seite zeigt die aktive Quelle, einen Zustand (Freilaufend, Suche, Erfasse, Eingerastet oder Verloren), den Phasenfehler in Millisekunden und einen Latenz-Ausgleich von minus 500 bis plus 500 ms, den du setzen kannst, wenn das Bild gegen den Ton etwas zu früh oder zu spät ist.
 
@@ -1383,6 +1383,18 @@ MIDI-Clock, Start, Stopp und Song-Position werden verfolgt. Das MIDI-Gerät wäh
 ## Pro DJ Link {#prodjlink}
 
 Hak Auf Pro-DJ-Link-Beats hören an, um den Beat-Paketen von DJ-Playern zu folgen, die Pro DJ Link nutzen, in deinem lokalen Netzwerk. NyrexVJ öffnet dazu einen UDP-Listener auf Port 50001. Es meldet sich nie als Player an und sendet nichts, es gibt also keinen Wiedergabe-Zustand und kein Master-Flag, nur die Beats. Wähl, welchem Player gefolgt wird.
+
+## Ableton Link {#ableton-link}
+
+Ableton Link hält Tempo und Beat zwischen Programmen im selben Netzwerk im Takt, zum Beispiel einem DJ-Programm oder einem Musikprogramm mit Link. Dafür braucht es einen NyrexVJ-Build, der das Link-SDK enthält. Die offiziellen Downloads enthalten es nicht, weil das SDK unter der GPL steht (siehe das Ende dieses Abschnitts). In einem Build ohne SDK ist das Kästchen ausgeschaltet, und die Seite sagt das.
+
+Hak Ableton Link folgen an, um der Link-Sitzung deines Netzwerks beizutreten. NyrexVJ folgt dann dem Tempo und der Position im Takt, und jedes andere Link-Programm im Netzwerk kann diesen PC sehen. Link zählt nur als Quelle, solange mindestens ein anderes Programm verbunden ist, und die Seite zeigt Keine Teilnehmer, bis eines da ist. In Automatisch wird Link vor MIDI-Clock und Audio benutzt und nach Netzwerk, Pro DJ Link und Timecode. Schläge pro Takt ist die Länge des Takts in der Sitzung; stell dieselbe Zahl wie im anderen Programm ein (üblich ist 4), damit der Taktanfang passt.
+
+NyrexVJ sendet nichts an die anderen Programme, solange du nicht eine von zwei Optionen einschaltest. **Mein Tempo an Link senden** teilt das Tempo der Beat-Uhr einmal und danach bei jeder Änderung erneut und verschiebt nie den Beat der anderen. Es tut nichts, solange Link die Quelle ist, der die Uhr folgt; ein PC, der das Tempo vorgeben soll, nimmt also eine feste Quelle (Manuell, MIDI-Clock, Audio oder Pro DJ Link) und nicht Automatisch, das Link folgt, sobald ein anderes Programm verbunden ist. **Play und Pause teilen** verbindet Play und Pause von NyrexVJ mit Start und Stopp der Sitzung, in beide Richtungen; nur Programme, bei denen Start/Stopp-Sync ebenfalls an ist, machen mit. Wenn zwei Sitzungen aufeinandertreffen, entscheidet Link, welches Tempo bleibt, dein Tempo kann also durch das der anderen Sitzung ersetzt werden.
+
+Wenn ein anderes Programm nicht gefunden wird, prüfe, dass beide PCs im selben Netzwerk sind, dass die Firewall UDP-Multicast (Adresse 224.76.78.75, Port 20808) und UDP zwischen den PCs durchlässt und dass das WLAN Multicast nicht blockiert.
+
+Um NyrexVJ mit Link zu bauen, klone das SDK selbst (`git clone --recurse-submodules https://github.com/Ableton/link`) und konfiguriere mit `-DNYREXVJ_ABLETON_LINK=ON -DNYREXVJ_ABLETON_LINK_DIR=<der Ordner>`. Das SDK steht unter der GPL Version 2 oder später, ein so gebautes Programm ist also GPL, und wer es weitergibt, muss diese Lizenz einhalten.
 
 ## Netzwerk-Sync: mehrere PCs {#sync-network}
 
@@ -1452,7 +1464,7 @@ Zwei oder mehr Personen können von ihren eigenen Rechnern dasselbe Projekt bear
 
 Die Cue-Liste löst zu einer Zeit des Timecodes ein beliebiges Steuerziel aus: einen Clip, eine Spalte, ein Deck oder einen Wert. Cue hinzufügen legt einen Cue beim aktuellen Timecode an, oder hinter dem letzten, wenn es keinen Timecode gibt. Jeder Cue hat eine Zeit, eine Aktion und bei Werten einen Wert. Test löst ihn sofort aus. Cues ausführen schaltet die Liste ein, und jeder Cue löst einmal aus, wenn der Timecode seine Zeit passiert. Nach großen Sprüngen lösen Cues nicht aus, ein Springen durch den Timecode löst also nicht alles dazwischen aus.
 
-> Hinweis: Pro DJ Link, LTC und MTC wurden mit erzeugten Signalen getestet und nicht mit echten Playern, Mischpulten oder Timecode-Generatoren. Teste deine Kette am Veranstaltungsort.
+> Hinweis: Pro DJ Link, LTC und MTC wurden mit erzeugten Signalen getestet und nicht mit echten Playern, Mischpulten oder Timecode-Generatoren. Ableton Link wurde gegen eine zweite Link-Instanz im Testprogramm getestet, nicht gegen andere Programme auf anderen Rechnern. Teste deine Kette am Veranstaltungsort.
 
 # Die Show-Zeitleiste {#timeline}
 
@@ -1672,7 +1684,7 @@ Der C-Header, ein Beispiel-Plugin und die vollständige Referenz stehen in docs/
 | Aufnahme | Format, Größe, Bildrate, Qualität, Ton, Ordner und die Aufnahme-Schaltflächen |
 | Steuerung | MIDI, OSC-Ein- und Ausgang, die Web-Oberfläche und ihr Token |
 | Bühne | Art-Net, der DMX-Streifen, VRChat-Parameter, Kanäle und Testbilder |
-| Sync | Clock-Quelle, Timecode, MIDI-Clock, Pro DJ Link, die Cue-Liste |
+| Sync | Clock-Quelle, Timecode, MIDI-Clock, Pro DJ Link, Ableton Link, die Cue-Liste |
 | Updates | Update-Kanal, automatische Prüfungen und Downloads, der Update-Status |
 | Tastenkürzel | Deine Tastenkürzel: ändern, leeren oder zurücksetzen |
 | Leistung | Bildratenbegrenzung, Bildzeit-Budget, Renderqualität, Text und Partikel, gemessene Bildzeiten, Speicher, Video und FFmpeg, DXV-Umwandlung |

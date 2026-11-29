@@ -1807,6 +1807,71 @@
       "test": "A-AIN-4",
       "command": "python3 scripts/check_i18n.py",
       "notes": "all 3971 translation keys are covered in the seven tables, 35 of them new for this change"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.80.0 (branch feature/ableton-link, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "ableton-link",
+      "test": "A-LNK-1",
+      "command": "ctest -R nvj_link_tests",
+      "notes": "2141 checks, 0 failed in the build without the SDK; in a separate build with the Link SDK 4.1.1 (NYREXVJ_ABLETON_LINK=ON) the same test runs 2148 checks, 0 failed, including two real Link instances in one process that found each other, took over tempo and start/stop, differed by 0.00001 beats in phase at 133 BPM and saw the peer leave after it was destroyed; the cost per frame is 0.08 us with Link off, 0.10 us enabled without peers and 0.22 us connected, a real sample costs 0.18 us; two instances on one computer only, no second computer, no other Link application, no network loss"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.80.0 (branch feature/ableton-link, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "ableton-link",
+      "test": "A-LNK-2",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "175 checks, 0 failed; the new frozen settings file of 0.80.0 is written again identically and the files of 0.50.0, 0.64.0 and 0.79.0 load with Link off"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.80.0 (branch feature/ableton-link, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "ableton-link",
+      "test": "A-LNK-3",
+      "command": "ctest -R nvj_beat_clock_tests",
+      "notes": "118 checks, 0 failed; the older sources behave as before; the complete suite of 83 tests passes with the new sources"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.80.0 (branch feature/ableton-link, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "ableton-link",
+      "test": "A-LNK-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "all 3986 translation keys are covered in the seven tables, 15 of them new for this change"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-29",
+      "build": "0.80.0 (branch feature/ableton-link, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "ableton-link",
+      "test": "A-LNK-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "183 checks, 0 failed, 3 of them new (the Sync page opens inside the main window, Link is off and sends nothing after opening it, turning Follow Ableton Link on shows the state of this build and does not change the clock source); software OpenGL, a build without the SDK, so the controls of a connected session were not drawn"
     }
   ]
 }

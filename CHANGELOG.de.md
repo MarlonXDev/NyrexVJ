@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.80.0 - 2026-11-29
+- Neu: Ableton Link als Taktquelle (Einstellungen, Sync, Ableton Link). NyrexVJ tritt der Link-Sitzung in deinem Netzwerk bei und folgt ihrem Tempo und der Position im Takt (1 bis 16 Beats pro Takt, Standard ist 4). Die Quelle zählt nur als vorhanden, solange mindestens ein anderes Programm verbunden ist; ein eingeschaltetes Link ohne Teilnehmer übernimmt also nie von MIDI-Clock oder Audio. Standardmäßig aus.
+- Neu: Build-Schalter `NYREXVJ_ABLETON_LINK` mit `NYREXVJ_ABLETON_LINK_DIR` (standardmäßig aus). Das Link-SDK steht unter GPL v2 oder später, deshalb liegt es nicht im Repository, wird nicht von CMake geladen und ist nicht in den Release-Dateien; du klonst es selbst, und ein damit gebautes Programm ist GPL. Ein Build ohne SDK enthält keinen Link-Code, und die Sync-Seite sagt das.
+- Neu: Mein Tempo an Link senden und Play und Pause teilen, beide standardmäßig aus. Ohne sie sendet NyrexVJ nichts an die anderen Programme. Mein Tempo an Link senden teilt das Tempo der Beat-Uhr einmal und danach bei jeder Änderung erneut (nie, solange Link die aktive Quelle ist) und verschiebt nie den Beat der anderen Programme. Play und Pause teilen verbindet Play und Pause von NyrexVJ mit Start und Stopp der Link-Sitzung, in beide Richtungen.
+- Änderung: Link ist ein neuer Eintrag in der Liste der Taktquellen und in Automatisch, zwischen Timecode und MIDI-Clock (Reihenfolge jetzt: Netzwerk, Pro DJ Link, Timecode, Link, MIDI-Clock, Audio, manuell). Der Link-Block auf der Sync-Seite zeigt den Status, die Zahl der Teilnehmer, das Tempo, den Beat im Takt, den Transport und Zähler für beigetretene und gegangene Teilnehmer, Tempoänderungen und Phasensprünge.
+- Änderung: neue Einstellungs-Schlüssel `linkEnabled`, `linkQuantum`, `linkSendTempo` und `linkStartStop` und der Taktmodus `link`; Einstellungsdateien früherer Versionen laden mit ausgeschaltetem Link.
+
 ## 0.79.0 - 2026-11-29
 - Neu: bis zu vier Audio-Eingänge gleichzeitig. Eingang 1 ist der Eingang, den du schon benutzt, und behält seine Einstellungen. Die Eingänge 2 bis 4 wählst du im Audio-Fenster und unter Einstellungen, Audio, bei Weitere Eingänge und Mix, jeweils mit eigener Verstärkung, einem Schalter Im Mix, einer Pegelanzeige und eigener Analyse.
 - Neu: der Mix. Die Eingänge mit Im Mix werden bei 48 kHz zusammengelegt. Jeder Eingang wird mit einem Puffer umgerechnet, der dem Takt seines Geräts folgt (bis zu 2 Prozent), sodass Geräte mit verschiedenen Abtastraten und Takten zusammen laufen.

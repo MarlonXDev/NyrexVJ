@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.79.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.80.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -49,6 +49,9 @@ FetchContent_Declare(
     GIT_TAG v1.93.0-docking
     GIT_SHALLOW TRUE
 )
+
+option(NYREXVJ_ABLETON_LINK "Build Ableton Link as a beat source (needs the Link SDK, which is GPL v2 or later or a licence from Ableton; a binary that contains it is GPL; off by default and never part of the official releases)" OFF)
+set(NYREXVJ_ABLETON_LINK_DIR "" CACHE PATH "Folder of the Ableton Link SDK (the one that contains AbletonLinkConfig.cmake and the asio-standalone submodule)")
 
 option(NYREXVJ_MESHOPT "Read glTF files compressed with EXT_meshopt_compression (decoder of meshoptimizer, MIT license)" ON)
 option(NYREXVJ_DRACO "Read glTF files compressed with KHR_draco_mesh_compression (Draco, Apache 2.0 license; large, off by default)" OFF)
@@ -239,6 +242,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/timecode.cpp
     src/core/ltc.cpp
     src/core/djlink.cpp
+    src/core/link_tracker.cpp
     src/core/midi_clock.cpp
     src/core/cue_list.cpp
     src/core/show_timeline.cpp
@@ -322,6 +326,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/archive.cpp
     src/control/control_system.cpp
     src/control/djlink_input.cpp
+    src/control/link_session.cpp
     src/control/sync_system.cpp
     src/control/timeline_system.cpp
     src/control/event_graph.cpp
@@ -375,6 +380,12 @@ if(NYREXVJ_DRACO)
     target_link_libraries(nvj_core PUBLIC draco_static)
 else()
     target_compile_definitions(nvj_core PUBLIC NYREXVJ_DRACO=0)
+endif()
+
+if(NYREXVJ_ABLETON_LINK)
+    add_subdirectory(cmake/AbletonLink)
+    target_compile_definitions(nvj_core PUBLIC NYREXVJ_HAVE_ABLETON_LINK=1)
+    target_link_libraries(nvj_core PUBLIC nvj_ableton_link)
 endif()
 
 option(NYREXVJ_VIDEO "Build video clip support (needs the FFmpeg headers; the FFmpeg libraries are loaded at run time)" ON)
@@ -743,6 +754,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_djlink_tests PRIVATE nvj_core)
     target_include_directories(nvj_djlink_tests PRIVATE tests)
     add_test(NAME nvj_djlink_tests COMMAND nvj_djlink_tests)
+    add_executable(nvj_link_tests tests/test_link.cpp)
+    target_link_libraries(nvj_link_tests PRIVATE nvj_core)
+    target_include_directories(nvj_link_tests PRIVATE tests)
+    add_test(NAME nvj_link_tests COMMAND nvj_link_tests)
     add_executable(nvj_midi_clock_tests tests/test_midi_clock.cpp)
     target_link_libraries(nvj_midi_clock_tests PRIVATE nvj_core)
     target_include_directories(nvj_midi_clock_tests PRIVATE tests)

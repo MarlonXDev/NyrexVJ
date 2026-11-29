@@ -318,6 +318,7 @@ private:
     void drawSyncMidiSection();
     void drawSyncTimecodeSection();
     void drawSyncDjLinkSection();
+    void drawSyncLinkSection();
     void drawSyncNetworkSection();
     void drawSyncCueSection();
     void updateSync(double dt);

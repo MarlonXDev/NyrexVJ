@@ -738,12 +738,21 @@ void App::updateSync(double dt) {
     config.barAlign = settings_.syncBarAlign;
     config.djLink = settings_.djLinkEnabled;
     config.djPlayer = settings_.djLinkPlayer;
+    config.link = settings_.linkEnabled;
+    config.linkQuantum = settings_.linkQuantum;
+    config.linkSendTempo = settings_.linkSendTempo;
+    config.linkStartStop = settings_.linkStartStop;
+    config.linkBpm = engine_.beatClock().bpm();
     config.ltcDevice = settings_.ltcDevice;
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
     sync_.configure(config);
     std::vector<MidiMessage> midi;
     control_.takeSyncMessages(midi);
     sync_.update(dt, midi, engine_.beatClock());
+    bool linkPlaying = !engine_.paused;
+    if (sync_.syncLinkTransport(linkPlaying)) {
+        engine_.paused = !linkPlaying;
+    }
     engine_.setTimecode(sync_.timecodeActive(), sync_.timecodeSeconds());
     {
         const WriteScope scope(control_, WriteSource::Timeline);

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.75.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.76.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -256,6 +256,9 @@ set(NYREXVJ_CORE_SOURCES
     src/core/pixel_map_json.cpp
     src/core/stage_sim.cpp
     src/core/stage_sim_json.cpp
+    src/core/dj_show.cpp
+    src/core/dj_show_json.cpp
+    src/core/dj_show_runner.cpp
     src/core/edit_history.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
@@ -323,6 +326,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/stage_sim_store.cpp
     src/control/stage_probe.cpp
     src/control/stage_profile_store.cpp
+    src/control/dj_show_system.cpp
     src/control/api_hub.cpp
     src/control/api_page.cpp
     src/control/api_page_lang.cpp
@@ -412,6 +416,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/pixelmap_selftest.cpp
     src/app/stagesim_selftest.cpp
     src/app/stagetool_selftest.cpp
+    src/app/djshow_selftest.cpp
     src/app/record_selftest.cpp
     src/app/shader_selftest.cpp
     src/app/generator_selftest.cpp
@@ -481,6 +486,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_pixelmap.cpp
     src/app/ui_stagesim.cpp
     src/app/ui_stagetool.cpp
+    src/app/ui_djshow.cpp
     src/app/ui_sync.cpp
 
     src/app/ui_timeline.cpp
@@ -592,6 +598,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_stagetool_tests PRIVATE nvj_core)
     target_include_directories(nvj_stagetool_tests PRIVATE tests)
     add_test(NAME nvj_stagetool_tests COMMAND nvj_stagetool_tests)
+    add_executable(nvj_djshow_tests tests/test_djshow.cpp)
+    target_link_libraries(nvj_djshow_tests PRIVATE nvj_core)
+    target_include_directories(nvj_djshow_tests PRIVATE tests)
+    add_test(NAME nvj_djshow_tests COMMAND nvj_djshow_tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)

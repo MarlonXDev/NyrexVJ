@@ -31,12 +31,21 @@ public:
     virtual void controlWritten(int target, float value, WriteSource source) = 0;
 };
 
+class ControlTap {
+public:
+    virtual ~ControlTap() = default;
+    virtual void midi(const MidiMessage& message) = 0;
+    virtual void osc(const OscMessage& message) = 0;
+};
+
 class ControlSystem final : private ControlObserver {
 public:
     ControlSystem(Composition& comp, ControlHost& host);
     ~ControlSystem();
 
     void setWriteListener(ControlWriteListener* listener) { listener_ = listener; }
+    void setTap(ControlTap* tap) { tap_ = tap; }
+    void setExactLaunch(bool on) { host_.setExactLaunch(on); }
     WriteSource writeSource() const { return source_; }
     void setWriteSource(WriteSource source) { source_ = source; }
 
@@ -93,8 +102,10 @@ private:
     void handleMidi(const MidiMessage& message);
     void finishLearn(const MidiEvent& event);
 
+    ControlHost& host_;
     ControlRouter router_;
     ControlWriteListener* listener_ = nullptr;
+    ControlTap* tap_ = nullptr;
     WriteSource source_ = WriteSource::Hand;
     ControlConfig config_;
     UdpSocket socket_;

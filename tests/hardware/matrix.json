@@ -4319,6 +4319,87 @@
           "criteria": "Proposed: the lit block of the real VRSL world matches one of the two layouts for every tested channel (if neither matches, the layout is not added and an issue is opened with pictures), the listener sees the names the avatar has, and the frame times of NyrexVJ and VRChat with the window open stay within 1 ms of the values with it closed. The maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "dj-show-automation",
+      "title": "DJ show automation: an optional window with sets, songs the user assigns, a trigger per song (MIDI note, program change, controller, OSC or timecode window), cue sets played on the beat clock, commands, a safe hand override and a hold when the beat clock is gone, writing through the existing control layer, with no track recognition",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/SYNC.md",
+        "docs/TIMELINE.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0070-dj-show-automation-on-existing-clock-cues-and-events.md"
+      ],
+      "sources": [
+        "src/core/dj_show.hpp",
+        "src/core/dj_show.cpp",
+        "src/core/dj_show_json.cpp",
+        "src/core/dj_show_runner.cpp",
+        "src/control/dj_show_system.hpp",
+        "src/control/dj_show_system.cpp",
+        "src/control/control_system.hpp",
+        "src/control/control_system.cpp",
+        "src/control/control_targets.hpp",
+        "src/render/engine.hpp",
+        "src/render/engine.cpp",
+        "src/app/engine_host.hpp",
+        "src/app/djshow_ui.hpp",
+        "src/app/ui_djshow.cpp",
+        "src/app/djshow_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/core/settings.cpp",
+        "tests/test_djshow.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-DJS-1",
+          "kind": "ctest",
+          "name": "nvj_djshow_tests",
+          "note": "names and parsing, trigger matching for MIDI, OSC and timecode, the tempo hint, set editing and checks, the JSON round trip, the strict reader and a fuzz run, the store with a damaged file, playback by beat, the forced start, clock jumps, holds, hand moves, target kinds, dry run and off, the message queue and debounce, commands, timecode selection, no guessing of songs, limits, replacing a set while it plays, the real Pro DJ Link tracker and beat clock through an outage and a return (also a short outage), drift, the re-alignment after the clock returns, the show system with the real control system and a fake host (exact launch, the Timeline origin, tempo controls refused) and the learn mode"
+        },
+        {
+          "id": "A-DJS-2",
+          "kind": "cli",
+          "command": "NyrexVJ --djshow-selftest",
+          "note": "in the real program on a virtual screen with the real engine, control system and beat clock fed by a simulated MIDI clock: off does nothing and costs next to nothing, a MIDI note starts a song on a bar line and its first cue launches a clip exactly on its beat with the launch quantize on Bar (and one bar later with the exact launch off), continuous and toggle cues move controls, a move by hand is noticed and left alone, a cue on the tempo control is refused, dry run moves nothing, an OSC message starts a second song, and a lost beat source is held, writes nothing, and carries on when it returns without a burst of late cues"
+        },
+        {
+          "id": "A-DJS-3",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen: the DJ show window opens inside the main window, a set with songs and cues is valid and waits in dry run, the live, sets and log tabs draw and fit, and closing it with the mode off leaves nothing running"
+        },
+        {
+          "id": "A-DJS-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the DJ show window, its checks and its messages has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-DJS-1",
+          "title": "DJ show automation with a real DJ set, a real controller or pedal, and VRChat running",
+          "needs": "Pioneer players on the same network (or a mixer and software that send MIDI clock), a MIDI controller or pedal, a PC that runs VRChat and NyrexVJ with its output in the world, and a way to read CPU, GPU and video memory (for example the task manager or a GPU tool)",
+          "steps": [
+            "Set up a show set with three songs, each with its own trigger (a note on your controller, a program change and an OSC message from another program), and a cue set per song that fades a layer, fires a column trigger and toggles the blackout on the beat. Switch the mode to Dry run, play the three songs from the DJ and watch the Live tab and the Log: which songs started on which bar line, which cues would have been written.",
+            "Switch the mode to Live and play the same set. Check that the clips and columns start on the beat (with the launch quantize on Bar and the exact launch on and off), and that the picture in the world changes with them.",
+            "While a song plays, move a control by hand that a cue also moves. Check that the show leaves it alone until you press Give hand moves back or the next song starts, and that the tempo, tap and resync controls cannot be targeted.",
+            "Pull the network cable of the player that is followed, or stop the MIDI clock, for longer than the hold time and put it back. Note the time until the show holds, that nothing is written while it holds, and that it carries on at the right place, without a burst, when the clock is back. Do it again for a few seconds only.",
+            "Jump with the DJ (a hot cue far into the track, a loop, a different track on the same player) and note which cues were skipped and that none were played late.",
+            "Leave the window open for 30 minutes while VRChat runs and note CPU, GPU, video memory and the frame time of NyrexVJ and of VRChat with the show running, with the mode on Off, and with the window closed."
+          ],
+          "measure": "The bar line and the beat on which each song and cue started against what the DJ played, the time from the clock loss to the hold and from the return to writing again, the skipped cue counts after jumps, the frame time of NyrexVJ and VRChat with the show running and off, and CPU, GPU and video memory with and without the show",
+          "criteria": "Proposed: every song starts on the bar line that follows its trigger, a cue lands within one frame of its beat with the exact launch on, a hand move is never overwritten, nothing is written while the clock is gone and nothing is played late after it returns, and the frame times of NyrexVJ and VRChat with the show running stay within 1 ms of the values with it off. The maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

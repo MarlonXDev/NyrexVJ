@@ -171,6 +171,8 @@ public:
     bool requestSwitchDeck(int index);
     void setQuantizeGrid(QuantizeGrid grid);
     LaunchQuantizer& quantizer() { return quantizer_; }
+    void setExactLaunch(bool on) { exactLaunch_ = on; }
+    bool exactLaunch() const { return exactLaunch_; }
     const LaunchQuantizer& quantizer() const { return quantizer_; }
     QuantizeClock quantizeClock() const;
     void tap();
@@ -834,6 +836,7 @@ private:
     std::array<std::uint32_t, kLayerCount> triggerCounts_{};
     BeatClock beatClock_;
     LaunchQuantizer quantizer_;
+    bool exactLaunch_ = false;
     double lastCompBpm_ = 0.0;
     double lastClockBpm_ = 0.0;
     bool clockStarted_ = false;

@@ -437,6 +437,11 @@ bool loadSettings(Settings& settings) {
     result.timelineLost = choice("timelineLost", {"hold", "continue"}, "hold");
     result.timelineOverride = choice("timelineOverride", {"segment", "released"}, "segment");
     result.eventMode = choice("eventMode", {"off", "dry", "live"}, "off");
+    result.djShowMode = choice("djShowMode", {"off", "dry", "live"}, "off");
+    auto djShowSet = doc.find("djShowSet");
+    if (djShowSet != doc.end() && djShowSet->is_string()) {
+        result.djShowSet = djShowSet->get<std::string>().substr(0, 48);
+    }
     result.pixelMapMode = choice("pixelMapMode", {"off", "offline", "live"}, "off");
     result.outputFrameLock = boolean("outputFrameLock", true);
     const auto senderChoice = [&doc](const char* key) {
@@ -672,6 +677,12 @@ bool saveSettings(const Settings& settings) {
     doc["timelineOverride"] = settings.timelineOverride;
     if (settings.eventMode != "off") {
         doc["eventMode"] = settings.eventMode;
+    }
+    if (settings.djShowMode != "off") {
+        doc["djShowMode"] = settings.djShowMode;
+    }
+    if (!settings.djShowSet.empty()) {
+        doc["djShowSet"] = settings.djShowSet;
     }
     if (settings.pixelMapMode != "off") {
         doc["pixelMapMode"] = settings.pixelMapMode;

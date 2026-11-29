@@ -353,6 +353,19 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.76.0: DJ show automation
+
+[ADR 0070](adr/0070-dj-show-automation-on-existing-clock-cues-and-events.md). An optional automation that plays cue sets on the beat clock and writes through the existing control layer. It is off at the start, and while it is off the program does what it did before. All numbers come from a shared machine with two processor cores, a software OpenGL renderer (`llvmpipe`) and a simulated MIDI clock, so they say nothing about a real show computer, a real DJ set or VRChat.
+
+- **Off.** No queue, no write, no file: one mode compare per frame. The runner took 0.003 microseconds per frame in `nvj_djshow_tests`; through the real application (`updateDjShow`, building the frame record and the tap) a frame took 0.016 to 0.021 microseconds in the self test.
+- **Playing.** A frame with a playing song took 0.038 microseconds in `nvj_djshow_tests` with 64 songs and 256 cues in a cue set (a fake host), and 0.075 to 0.11 microseconds in the self test with the real engine and control system. A cue is one write through the control layer, and at most 16 cues fire in one frame.
+- **Launch on the beat.** With the launch quantize on Bar and the exact launch on, a clip launched by the first cue of a song started 0.034 beats after its beat, which is one frame at 120 BPM (0.033 beats); with the exact launch off it started 4.00 beats later, on the next bar.
+- **Window.** Drawing the Sets tab with a set of six songs and 24 cues took 88 microseconds in the interface test (the Dear ImGui work on the processor only). The window draws nothing while it is closed.
+- **Saving.** `djshow.json` is written half a second after the last change and when the program closes, never per frame.
+- **Video memory.** None. The show makes no GL object.
+- **The switch.** The mode Off in the window, which is the default. The mode is saved as `djShowMode` only when it is not off.
+- **Not measured.** The cost next to a running VRChat (CPU, GPU, video memory, frame time of both programs), a real Pro DJ Link player, a mixer, a real controller or pedal, Windows, and a long session with a real DJ (`M-DJS-1`).
+
 ## What is new in 0.75.0: VRChat stage toolkit
 
 [ADR 0069](adr/0069-vrchat-stage-toolkit-on-existing-dmx-and-osc.md). A diagnostic window on top of the existing Art-Net, strip and VRChat output. It is closed at the start, and while it is closed the program does what it did before. All numbers come from a shared machine with two processor cores, a software OpenGL renderer (`llvmpipe`) and the loopback of that machine, so they say nothing about a real network, a real graphics card or VRChat.

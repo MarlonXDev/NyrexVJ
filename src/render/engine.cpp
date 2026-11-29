@@ -3012,6 +3012,10 @@ void Engine::runLaunch(const LaunchRequest& request) {
 }
 
 void Engine::requestTrigger(int layer, int column) {
+    if (exactLaunch_) {
+        runLaunch({LaunchKind::Clip, layer, column});
+        return;
+    }
     std::vector<LaunchRequest> now;
     quantizer_.request({LaunchKind::Clip, layer, column}, quantizeClock(), clock_, now);
     for (const LaunchRequest& request : now) {
@@ -3020,6 +3024,10 @@ void Engine::requestTrigger(int layer, int column) {
 }
 
 void Engine::requestTriggerColumn(int column) {
+    if (exactLaunch_) {
+        runLaunch({LaunchKind::Column, column, 0});
+        return;
+    }
     std::vector<LaunchRequest> now;
     quantizer_.request({LaunchKind::Column, column, 0}, quantizeClock(), clock_, now);
     for (const LaunchRequest& request : now) {
@@ -3030,6 +3038,10 @@ void Engine::requestTriggerColumn(int column) {
 bool Engine::requestSwitchDeck(int index) {
     if (index < 0 || index >= kDeckCount || index == comp.activeDeck) {
         return false;
+    }
+    if (exactLaunch_) {
+        runLaunch({LaunchKind::Deck, index, 0});
+        return true;
     }
     std::vector<LaunchRequest> now;
     const bool queued = quantizer_.request({LaunchKind::Deck, index, 0}, quantizeClock(), clock_, now);

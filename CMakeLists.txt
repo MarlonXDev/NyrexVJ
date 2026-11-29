@@ -262,6 +262,11 @@ set(NYREXVJ_CORE_SOURCES
     src/core/dj_show_runner.cpp
     src/core/offline_render.cpp
     src/core/offline_render_json.cpp
+    src/core/collab_doc.cpp
+    src/core/collab_wire.cpp
+    src/core/collab_users.cpp
+    src/core/collab_host.cpp
+    src/core/collab_client.cpp
     src/core/edit_history.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
@@ -613,6 +618,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_offline_tests PRIVATE nvj_core)
     target_include_directories(nvj_offline_tests PRIVATE tests)
     add_test(NAME nvj_offline_tests COMMAND nvj_offline_tests)
+    add_executable(nvj_collab_tests tests/test_collab.cpp)
+    target_link_libraries(nvj_collab_tests PRIVATE nvj_core)
+    target_include_directories(nvj_collab_tests PRIVATE tests)
+    add_test(NAME nvj_collab_tests COMMAND nvj_collab_tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)

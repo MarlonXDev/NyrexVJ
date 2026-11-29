@@ -855,8 +855,8 @@ bool SceneRenderer::prepare(Surface& surface, const RenderTarget& target) {
         surface.height = target.height;
         changed = true;
     }
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.texture, 0);
     if (surface.color != target.texture) {
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.texture, 0);
         surface.color = target.texture;
         changed = true;
     }

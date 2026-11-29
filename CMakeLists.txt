@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.76.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.77.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -173,6 +173,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/i18n_nl.cpp
     src/core/i18n_ja.cpp
     src/audio/audio_analyzer.cpp
+    src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
     src/audio/beat_tracker.cpp
     src/audio/audio_system.cpp
@@ -259,6 +260,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/dj_show.cpp
     src/core/dj_show_json.cpp
     src/core/dj_show_runner.cpp
+    src/core/offline_render.cpp
+    src/core/offline_render_json.cpp
     src/core/edit_history.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
@@ -417,6 +420,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/stagesim_selftest.cpp
     src/app/stagetool_selftest.cpp
     src/app/djshow_selftest.cpp
+    src/app/offline_selftest.cpp
     src/app/record_selftest.cpp
     src/app/shader_selftest.cpp
     src/app/generator_selftest.cpp
@@ -460,6 +464,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/interface_uitest.cpp
     src/app/pack_cli.cpp
     src/render/engine.cpp
+    src/render/engine_offline.cpp
     src/render/routing_engine.cpp
     src/render/gpu_profiler.cpp
     src/render/gl_util.cpp
@@ -487,6 +492,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_stagesim.cpp
     src/app/ui_stagetool.cpp
     src/app/ui_djshow.cpp
+    src/app/ui_offline.cpp
+    src/app/offline_system.cpp
     src/app/ui_sync.cpp
 
     src/app/ui_timeline.cpp
@@ -602,6 +609,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_djshow_tests PRIVATE nvj_core)
     target_include_directories(nvj_djshow_tests PRIVATE tests)
     add_test(NAME nvj_djshow_tests COMMAND nvj_djshow_tests)
+    add_executable(nvj_offline_tests tests/test_offline.cpp)
+    target_link_libraries(nvj_offline_tests PRIVATE nvj_core)
+    target_include_directories(nvj_offline_tests PRIVATE tests)
+    add_test(NAME nvj_offline_tests COMMAND nvj_offline_tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)

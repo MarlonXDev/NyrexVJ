@@ -599,6 +599,33 @@ void App::buildInterfaceTest() {
     });
 
     add([this]() {
+        offlineOpen_ = true;
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###offlineWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the offline render window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("offline rendering is off in the settings and no job runs", !settings_.offlineEnabled && !offline_.active(), "");
+        record("while it is off the window shows only the switch and the explanation", window != nullptr && window->ContentSize.y < ImGui::GetFrameHeight() * 8.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+    });
+    shot("offline-render-off");
+    add([this]() {
+        settings_.offlineEnabled = true;
+        configureOffline();
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###offlineWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the new job tab fits in the window without a crash", shown && window->ContentSize.y > ImGui::GetFrameHeight() * 12.0f, window ? std::to_string(window->ContentSize.y) + ", " + describe(window) : "missing");
+    });
+    shot("offline-render");
+    add([this]() {
+        offlineOpen_ = false;
+        settings_.offlineEnabled = false;
+        configureOffline();
+    }, 6, nullptr, [this, record]() {
+        record("closing the offline render window and switching it off leaves nothing running", !offline_.active() && !engine_.offline() && !settings_.offlineEnabled, "");
+    });
+
+    add([this]() {
         PixelMapConfig config;
         config.fixtures.push_back(makePixelMatrix(16, 9));
         PixelFixture strip = makePixelStrip(60);

@@ -30,6 +30,7 @@ struct VideoInfo {
 };
 
 constexpr int kMaxVideoDimension = 1920;
+constexpr int kExactWaitMs = 8000;
 
 std::string ffmpegDirectory();
 VideoSupport videoSupport();
@@ -50,6 +51,8 @@ public:
     const VideoInfo& info() const;
     VideoStatus status() const;
     std::shared_ptr<const VideoFrame> frameAt(double seconds);
+    void setExact(bool exact);
+    unsigned long long exactMisses() const;
     std::vector<std::shared_ptr<const VideoFrame>> peekAhead(size_t count) const;
     void setRange(double in, double out);
     void setDirection(bool reverse);

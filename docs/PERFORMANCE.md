@@ -353,6 +353,19 @@ Off by default; with Use hot standby off the failover system does nothing, and a
 - **The switch.** Settings, Performance, Geometry graphs (on at the start). Off leaves graph objects out of scenes that load from then on.
 - **Not measured.** A graphics card, Windows, 1,000 instances at 1920 x 1080, a long show with graph clips, and the cost next to VRChat (`M-GEO-1`).
 
+## What is new in 0.77.0: offline render and render queue
+
+[ADR 0071](adr/0071-offline-render-and-render-queue-on-the-existing-recorder.md), [OFFLINE.md](OFFLINE.md). An optional render that takes over the picture while a job runs. It is off at the start, and while it is off no job can run. All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`), so they say nothing about a real show computer, a real graphics card or a hardware encoder.
+
+- **Off.** The live frame has a few extra tests of a flag (`offline_`, the transparency flag, the exact modes of video and text). They were not timed against the previous version, so the cost of a live frame with the feature off was not measured; it is not expected to be visible. The final pass has one more uniform, `uKeepAlpha`, which is 0 outside a transparent job. The window and the system do no work while the feature is off.
+- **Speed of a job.** `--offline-selftest` renders a test show (shaders, feedback, particles and a 3D scene) into FFV1: 1920 x 1080 for 6 frames at 9.3 frames per second with a peak of 453 MB resident, and 3840 x 2160 for 3 frames at 2.1 frames per second with a peak of 790 MB (an earlier run: 9.0 and 2.2 frames per second, 443 and 828 MB). A software renderer does the drawing here, so a real graphics card should be far faster; the rate is dominated by the renderer and the lossless encoder.
+- **Memory over several jobs.** Four more jobs in a row, after one warm-up job, grew the resident memory by 7.8 MB in the last run and by 0.0 MB in an earlier one. The size change of the first large jobs grew it by 55 MB at 1080p and by 338 MB at 4K, which stayed allocated.
+- **Waiting.** A frame waits for the pictures it needs (up to 20 seconds per clip, 8 seconds per video frame). The test show needed no wait and no timeout (`waits 0`, `timeouts 0`); a show with big videos or 3D scenes will wait, and the report counts it.
+- **A slow encoder and a pause.** With an encoder that needed 25 ms per frame the same 24 frames took 0.79 seconds instead of 0.34 and no frame changed. A job that was paused after 8 frames for 40 interface frames and then continued took 0.32 seconds in total and no frame changed.
+- **Work per tick.** At most 24 ms of rendering per tick (4 to 200), so the window stays responsive while a job runs.
+- **Video memory.** The offline render makes no object of its own; it uses the engine and the recording targets (see [RECORDING.md](RECORDING.md)). A transparent job switches the graph optimizer off for its run.
+- **Not measured.** The cost of a live frame with the feature off against the previous version, a real graphics card, a hardware encoder, a job of an hour or more, 4K with a long show on real hardware, and a run next to VRChat (`M-OFF-1`).
+
 ## What is new in 0.76.0: DJ show automation
 
 [ADR 0070](adr/0070-dj-show-automation-on-existing-clock-cues-and-events.md). An optional automation that plays cue sets on the beat clock and writes through the existing control layer. It is off at the start, and while it is off the program does what it did before. All numbers come from a shared machine with two processor cores, a software OpenGL renderer (`llvmpipe`) and a simulated MIDI clock, so they say nothing about a real show computer, a real DJ set or VRChat.

@@ -152,6 +152,10 @@ struct Settings {
     std::string timelineOverride = "segment";
     std::string eventMode = "off";
     std::string djShowMode = "off";
+    bool offlineEnabled = false;
+    int offlineTickMs = 24;
+    int offlineMemoryMb = 3072;
+    std::string offlineFolder;
     std::string djShowSet;
     std::string pixelMapMode = "off";
     bool outputFrameLock = true;

@@ -99,6 +99,10 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     timeline_.load();
     events_.load();
     djShow_.load();
+    offline_.setBlocker([this]() { return recorder_.active() ? std::string(tr("Stop the recording first.")) : std::string(); });
+    offline_.setPrepare([this]() { applySenderSources(); });
+    configureOffline();
+    offline_.load();
     pixels_.load();
     stageStore_.load();
     stageEdit_ = stageStore_.config();
@@ -411,6 +415,7 @@ void App::shutdown() {
         return;
     }
     shutDown_ = true;
+    offline_.shutdown();
     failover_.shutdown();
     netSync_.shutdown(steadyNowSeconds());
     api_.shutdown();
@@ -454,7 +459,7 @@ void App::shutdown() {
 }
 
 void App::autosaveTick(double dt) {
-    if (recoveryPending() || !ownsSession_) {
+    if (recoveryPending() || !ownsSession_ || offline_.active()) {
         return;
     }
     autosaveTimer_ += dt;
@@ -731,6 +736,7 @@ void App::frame(double dt, bool drawUi) {
     }
     applyPendingWorkspace();
     updateInterfaceStyle();
+    const bool offlineBusy = offline_.active();
     ControlConfig control;
     control.oscEnabled = settings_.oscEnabled || oscOverridePort_ > 0;
     control.oscPort = oscOverridePort_ > 0 ? oscOverridePort_ : settings_.oscPort;
@@ -739,13 +745,17 @@ void App::frame(double dt, bool drawUi) {
     control.midiFeedback = settings_.midiFeedback;
     control.midiOutDevice = settings_.midiOutDevice;
     control_.configure(control);
-    control_.update(dt);
+    if (!offlineBusy) {
+        control_.update(dt);
+    }
     ApiConfig api;
     api.enabled = settings_.apiEnabled;
     api.port = settings_.apiPort;
     api.allowRemote = settings_.apiAllowRemote;
     api_.configure(api);
-    api_.update(dt, ImGui::GetIO().Framerate);
+    if (!offlineBusy) {
+        api_.update(dt, ImGui::GetIO().Framerate);
+    }
     NetSyncSettings netSync;
     netSync.role = netsync::roleFromName(settings_.netSyncRole);
     netSync.port = settings_.netSyncPort;
@@ -770,105 +780,116 @@ void App::frame(double dt, bool drawUi) {
     failoverEnv.outputsOpen = outputs_.openCount();
     failoverEnv.snapshotAge = snapshotAt_ >= 0.0 ? std::max(steadyNowSeconds() - snapshotAt_, 0.0) : -1.0;
     failover_.update(steadyNowSeconds(), dt, failoverEnv);
-    netSync_.update(dt, steadyNowSeconds());
-    updateSync(dt);
-    updateTimeline(dt);
-    updateEvents(dt);
-    updateDjShow(dt);
-    updateAudio(dt);
-    serviceLiveBrowse();
-    engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert);
-    applyColorSettings();
-    {
-        flow::Settings flowSettings;
-        flowSettings.mode = flow::modeFromName(settings_.flowMode, flow::Mode::Off);
-        flowSettings.tier = flow::tierFromName(settings_.flowQuality, flow::Tier::Balanced);
-        flowSettings.budgetMb = settings_.flowBudgetMb;
-        flowSettings.shutter = static_cast<float>(settings_.flowShutterPercent) / 100.0f;
-        engine_.setFlowSettings(flowSettings);
+    if (!offlineBusy) {
+        netSync_.update(dt, steadyNowSeconds());
     }
-    {
-        person::Settings personSettings;
-        personSettings.mode = person::modeFromName(settings_.personMode, person::Mode::Off);
-        person::parseInput(settings_.personInput, personSettings.input, personSettings.slot);
-        personSettings.tier = person::tierFromName(settings_.personQuality, person::Tier::Balanced);
-        personSettings.rate = settings_.personRate;
-        personSettings.sensitivity = settings_.personSensitivity;
-        personSettings.softness = settings_.personSoftness;
-        personSettings.stability = settings_.personStability;
-        engine_.setPersonSettings(personSettings);
+    if (offlineBusy) {
+        offline_.service();
+        outputs_.setFrameLock(settings_.outputFrameLock);
+        outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
+    } else {
+        updateSync(dt);
+        updateTimeline(dt);
+        updateEvents(dt);
+        updateDjShow(dt);
+        updateAudio(dt);
+        serviceLiveBrowse();
+        engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert);
+        applyColorSettings();
+        {
+            flow::Settings flowSettings;
+            flowSettings.mode = flow::modeFromName(settings_.flowMode, flow::Mode::Off);
+            flowSettings.tier = flow::tierFromName(settings_.flowQuality, flow::Tier::Balanced);
+            flowSettings.budgetMb = settings_.flowBudgetMb;
+            flowSettings.shutter = static_cast<float>(settings_.flowShutterPercent) / 100.0f;
+            engine_.setFlowSettings(flowSettings);
+        }
+        {
+            person::Settings personSettings;
+            personSettings.mode = person::modeFromName(settings_.personMode, person::Mode::Off);
+            person::parseInput(settings_.personInput, personSettings.input, personSettings.slot);
+            personSettings.tier = person::tierFromName(settings_.personQuality, person::Tier::Balanced);
+            personSettings.rate = settings_.personRate;
+            personSettings.sensitivity = settings_.personSensitivity;
+            personSettings.softness = settings_.personSoftness;
+            personSettings.stability = settings_.personStability;
+            engine_.setPersonSettings(personSettings);
+        }
+        engine_.prewarmNext = settings_.prewarmNext;
+        engine_.setQuality(settings_.renderQuality, budgetMilliseconds(settings_.perfBudgetFps));
+        MemoryPolicy memoryPolicy;
+        memoryPolicy.budgetBytes = static_cast<std::uint64_t>(std::max(settings_.gpuMemoryBudgetMb, 0)) * gpudiag::kMiB;
+        memoryPolicy.trim = settings_.gpuMemoryTrim;
+        memoryPolicy.lowerQuality = settings_.gpuMemoryLowerQuality;
+        engine_.setMemoryPolicy(memoryPolicy);
+        const unsigned long long feedbackBudget = static_cast<unsigned long long>(std::max(settings_.feedbackBudgetMb, 0)) * 1024ull * 1024ull;
+        if (engine_.feedbackBudget() != feedbackBudget) {
+            engine_.setFeedbackBudget(feedbackBudget);
+        }
+        engine_.setFeedbackReuse(settings_.feedbackReuse);
+        engine_.setGraphOptimizer(settings_.graphOptimizer);
+        engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
+        engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
+        engine_.setSceneWorlds(settings_.sceneWorlds);
+        setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
+        engine_.update(dt);
+        netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
+        updatePlugins();
+        engine_.configureSpout(settings_.spoutInputs, spout_.active() ? std::string(spoutName_) : std::string(), settings_.spoutInputFlip);
+        CameraMode cameraMode;
+        cameraMode.width = settings_.cameraWidth;
+        cameraMode.height = settings_.cameraHeight;
+        cameraMode.fps = settings_.cameraFps;
+        std::array<std::string, kLiveInputSlots> streams;
+        if (settings_.streamInputEnabled) {
+            streams = settings_.streamInputs;
+        }
+        engine_.configureLive(settings_.ndiInputs, settings_.cameraInputs, settings_.ndiEnabled ? settings_.ndiName : std::string(), cameraMode, streams, stream::profileFromInt(settings_.streamProfile));
+        OscOutConfig oscOut;
+        oscOut.enabled = settings_.oscOutEnabled;
+        oscOut.host = settings_.oscOutHost;
+        oscOut.port = settings_.oscOutPort;
+        oscOut.rate = settings_.oscOutRate;
+        oscOut.spectrum = settings_.oscOutSpectrum;
+        oscOut.inputPort = control.oscEnabled ? control.oscPort : 0;
+        oscOut.version = NYREXVJ_VERSION;
+        oscOut.params = settings_.oscOutParams;
+        oscOut_.configure(oscOut);
+        OscOutFrame oscFrame;
+        oscFrame.audio = engine_.audio();
+        oscFrame.bpm = engine_.comp.bpm;
+        oscFrame.beat = engine_.beat();
+        std::vector<std::int32_t> pings;
+        control_.takePings(pings);
+        for (const std::int32_t id : pings) {
+            oscOut_.queuePong(id);
+        }
+        oscOut_.update(dt, oscFrame, control_.router());
+        stage_.configure(settings_.dmx, settings_.vrchat);
+        stage_.update(dt, [this](int id) { return engine_.sourceValue(id); });
+        if (stageTool_.active) {
+            stageTool_.probe.update(dt);
+            stageTool_.profiles.update(dt);
+        }
+        engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
+        applySenderSources();
+        engine_.render();
+        if (spout_.active()) {
+            spout_.send(engine_.routedTexture(routing::SenderKind::Spout), engine_.width(), engine_.height());
+        }
+        if (ndi_.active()) {
+            ndi_.send(engine_.routedTexture(routing::SenderKind::Ndi), engine_.width(), engine_.height());
+        }
+        if (recorder_.recording()) {
+            recorder_.capture(engine_.routedTexture(routing::SenderKind::Recording), engine_.width(), engine_.height(), steadyNowSeconds());
+        }
+        serviceRecording();
+        outputs_.setFrameLock(settings_.outputFrameLock);
+        outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
     }
-    engine_.prewarmNext = settings_.prewarmNext;
-    engine_.setQuality(settings_.renderQuality, budgetMilliseconds(settings_.perfBudgetFps));
-    MemoryPolicy memoryPolicy;
-    memoryPolicy.budgetBytes = static_cast<std::uint64_t>(std::max(settings_.gpuMemoryBudgetMb, 0)) * gpudiag::kMiB;
-    memoryPolicy.trim = settings_.gpuMemoryTrim;
-    memoryPolicy.lowerQuality = settings_.gpuMemoryLowerQuality;
-    engine_.setMemoryPolicy(memoryPolicy);
-    const unsigned long long feedbackBudget = static_cast<unsigned long long>(std::max(settings_.feedbackBudgetMb, 0)) * 1024ull * 1024ull;
-    if (engine_.feedbackBudget() != feedbackBudget) {
-        engine_.setFeedbackBudget(feedbackBudget);
+    if (!offlineBusy) {
+        offline_.service();
     }
-    engine_.setFeedbackReuse(settings_.feedbackReuse);
-    engine_.setGraphOptimizer(settings_.graphOptimizer);
-    engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
-    engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
-    engine_.setSceneWorlds(settings_.sceneWorlds);
-    setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
-    engine_.update(dt);
-    netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
-    updatePlugins();
-    engine_.configureSpout(settings_.spoutInputs, spout_.active() ? std::string(spoutName_) : std::string(), settings_.spoutInputFlip);
-    CameraMode cameraMode;
-    cameraMode.width = settings_.cameraWidth;
-    cameraMode.height = settings_.cameraHeight;
-    cameraMode.fps = settings_.cameraFps;
-    std::array<std::string, kLiveInputSlots> streams;
-    if (settings_.streamInputEnabled) {
-        streams = settings_.streamInputs;
-    }
-    engine_.configureLive(settings_.ndiInputs, settings_.cameraInputs, settings_.ndiEnabled ? settings_.ndiName : std::string(), cameraMode, streams, stream::profileFromInt(settings_.streamProfile));
-    OscOutConfig oscOut;
-    oscOut.enabled = settings_.oscOutEnabled;
-    oscOut.host = settings_.oscOutHost;
-    oscOut.port = settings_.oscOutPort;
-    oscOut.rate = settings_.oscOutRate;
-    oscOut.spectrum = settings_.oscOutSpectrum;
-    oscOut.inputPort = control.oscEnabled ? control.oscPort : 0;
-    oscOut.version = NYREXVJ_VERSION;
-    oscOut.params = settings_.oscOutParams;
-    oscOut_.configure(oscOut);
-    OscOutFrame oscFrame;
-    oscFrame.audio = engine_.audio();
-    oscFrame.bpm = engine_.comp.bpm;
-    oscFrame.beat = engine_.beat();
-    std::vector<std::int32_t> pings;
-    control_.takePings(pings);
-    for (const std::int32_t id : pings) {
-        oscOut_.queuePong(id);
-    }
-    oscOut_.update(dt, oscFrame, control_.router());
-    stage_.configure(settings_.dmx, settings_.vrchat);
-    stage_.update(dt, [this](int id) { return engine_.sourceValue(id); });
-    if (stageTool_.active) {
-        stageTool_.probe.update(dt);
-        stageTool_.profiles.update(dt);
-    }
-    engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
-    applySenderSources();
-    engine_.render();
-    if (spout_.active()) {
-        spout_.send(engine_.routedTexture(routing::SenderKind::Spout), engine_.width(), engine_.height());
-    }
-    if (ndi_.active()) {
-        ndi_.send(engine_.routedTexture(routing::SenderKind::Ndi), engine_.width(), engine_.height());
-    }
-    if (recorder_.recording()) {
-        recorder_.capture(engine_.routedTexture(routing::SenderKind::Recording), engine_.width(), engine_.height(), steadyNowSeconds());
-    }
-    serviceRecording();
-    outputs_.setFrameLock(settings_.outputFrameLock);
-    outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
     updatePixelMap(dt);
     stageStore_.update(dt);
 
@@ -914,7 +935,9 @@ void App::frame(double dt, bool drawUi) {
         buildLayout(dock);
         needsLayout_ = false;
     }
-    handleShortcuts();
+    if (!offline_.active()) {
+        handleShortcuts();
+    }
     drawDeck();
     drawOutput();
     drawPreview();
@@ -943,6 +966,7 @@ void App::frame(double dt, bool drawUi) {
     drawFailoverWindow();
     drawEventWindow();
     drawDjShowWindow();
+    drawOfflineWindow();
     drawPixelMapWindow();
     drawStageSimWindow();
     drawStageToolWindow();
@@ -1272,6 +1296,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Recording settings..."))) {
             openSettings(SettingsRecording);
+        }
+        if (ImGui::MenuItem(tr("Offline render..."), nullptr, offlineOpen_)) {
+            offlineOpen_ = !offlineOpen_;
         }
         ImGui::Separator();
         bool spoutActive = spout_.active();

@@ -76,6 +76,7 @@ public:
     void submitFrame(uint8_t* frame, int64_t index);
     void discardFrame(uint8_t* frame);
     void submitAudio(const float* samples, size_t count, double wallSeconds);
+    bool submitAudioWaiting(const float* samples, size_t count, double wallSeconds, double timeoutSeconds);
     void finish(double wallSeconds);
     void cancel();
     bool waitUntilDone(double timeoutSeconds);

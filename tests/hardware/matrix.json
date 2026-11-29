@@ -4400,6 +4400,91 @@
           "criteria": "Proposed: every song starts on the bar line that follows its trigger, a cue lands within one frame of its beat with the exact launch on, a hand move is never overwritten, nothing is written while the clock is gone and nothing is played late after it returns, and the frame times of NyrexVJ and VRChat with the show running stay within 1 ms of the values with it off. The maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "offline-render",
+      "title": "Offline render and render queue: a deterministic frame by frame render of the show with a virtual clock into a file through the existing recorder and encoder, a defined audio source, a queue of jobs with pause, cancel, a report and resource limits, optional transparency, and an honest list of what cannot be reproduced",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/OFFLINE.md",
+        "docs/RECORDING.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0071-offline-render-and-render-queue-on-the-existing-recorder.md"
+      ],
+      "sources": [
+        "src/core/offline_render.hpp",
+        "src/core/offline_render.cpp",
+        "src/core/offline_render_json.cpp",
+        "src/audio/offline_audio.hpp",
+        "src/audio/offline_audio.cpp",
+        "src/render/engine.hpp",
+        "src/render/engine.cpp",
+        "src/render/engine_offline.cpp",
+        "src/render/recorder.hpp",
+        "src/render/recorder.cpp",
+        "src/media/video_recorder.cpp",
+        "src/media/video_decoder.cpp",
+        "src/render/media_player.cpp",
+        "src/render/generators.cpp",
+        "src/render/scene_player.cpp",
+        "src/app/offline_system.hpp",
+        "src/app/offline_system.cpp",
+        "src/app/ui_offline.cpp",
+        "src/app/offline_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/core/settings.cpp",
+        "tests/test_offline.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-OFF-1",
+          "kind": "ctest",
+          "name": "nvj_offline_tests",
+          "note": "the frame and audio sample schedule, the check of a job, the audit of a show, every state change and refusal of the queue, the JSON round trip, the strict reader with a fuzz run and its size and job count limits, the WAV reader (formats, extensible, odd chunk padding, damaged files), the file size estimate and the report text"
+        },
+        {
+          "id": "A-OFF-2",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --offline-selftest",
+          "note": "in the real program on a virtual screen with the real engine, recorder and FFmpeg: the same show twice gives identical frames (shaders, feedback, particles and a 3D scene alone and together), a slow encoder and a pause change no frame, a cancelled job deletes its file, a write error fails the job and the next one runs, the warm-up, a start offset, the timeline and an audio file change the picture as they should, a half transparent layer has alpha 128, a missing clip stops a strict job, live clips are skipped and counted, 1080p and 4K render, four more jobs do not grow the memory, and a job stops at the memory limit"
+        },
+        {
+          "id": "A-OFF-3",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen: the offline render window opens inside the main window, the switch is off and no job runs, the New job tab fits and closing the window leaves nothing running"
+        },
+        {
+          "id": "A-OFF-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the offline render window, its findings, reports and messages has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-OFF-1",
+          "title": "Offline render on a real graphics card with a hardware encoder, 4K and a long show",
+          "needs": "A computer with a real graphics card, an FFmpeg with a hardware encoder (NVENC, Quick Sync or AMF), a show with video clips, text, a 3D scene, feedback and particles, a WAV file of a track, and a way to read CPU, GPU and memory use",
+          "steps": [
+            "Switch on Allow offline rendering. Add a 60 second job at 1920 x 1080 and 30 frames per second with the demo signal in H.264 software and run it twice. Compare the two files frame by frame with a tool of your choice.",
+            "Add the same job with a hardware encoder and compare the decoded pictures with the software file. Note whether the bytes differ and whether the pictures do.",
+            "Add a 4K job of 10 minutes with the WAV file as sound. Pause it, continue it, and cancel a second one. Note the frames per second, the memory, and that the file of the cancelled job is gone.",
+            "Add a transparent job in ProRes 4444 and open the file in an editing program on a coloured background. Check the layers in the normal blend mode and note which other parts are opaque.",
+            "Queue four jobs, stop the program with the task manager while the second one runs, start it again and check that the job comes back as Interrupted and that Try again starts it from the first frame.",
+            "Run a job while VRChat runs on the same computer and note the frame time of VRChat during the render and the time of the render."
+          ],
+          "measure": "Whether two software renders are identical, how a hardware render differs, frames per second and memory at 1080p and 4K, the state of a cancelled and an interrupted job, the transparency in the editing program, and the frame time of VRChat while a job runs",
+          "criteria": "Proposed: two software renders of the same show on the same computer are identical, the pictures of a hardware render equal the software pictures before the encoder, a cancelled job leaves no file, an interrupted job comes back as Interrupted, the memory stays below the limit, and the maintainer sets the real thresholds for the speed and for VRChat after the first runs."
+        }
+      ]
     }
   ]
 }

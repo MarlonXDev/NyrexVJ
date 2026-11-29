@@ -19,6 +19,7 @@
 #include "control/pixel_system.hpp"
 #include "app/stagetool_ui.hpp"
 #include "app/djshow_ui.hpp"
+#include "app/offline_system.hpp"
 #include "control/dj_show_system.hpp"
 #include "control/stage_sim_store.hpp"
 #include "render/stage_sim_view.hpp"
@@ -155,6 +156,11 @@ public:
     FailoverSystem& failover() { return failover_; }
     SyncSystem& syncSystem() { return sync_; }
     DjShowSystem& djShow() { return djShow_; }
+    OfflineSystem& offline() { return offline_; }
+    OfflineContext offlineContext() const;
+    offline::JobSpec offlineSpecFromShow() const;
+    void configureOffline();
+    void setOfflineEnabled(bool enabled) { settings_.offlineEnabled = enabled; configureOffline(); }
     void stepDjShow(double dt) { updateDjShow(dt); }
     void setDjShowSettings(const std::string& mode, const std::string& setName) {
         settings_.djShowMode = mode;
@@ -318,6 +324,10 @@ private:
     void drawDjShowSets();
     void drawDjShowLog();
     void closeDjShow();
+    void drawOfflineWindow();
+    void drawOfflineNewJob();
+    void drawOfflineQueue();
+    void drawOfflineLive();
     void updatePixelMap(double dt);
     void drawTimeline();
     void drawManual();
@@ -478,6 +488,28 @@ private:
     DjShowSystem djShow_{control_};
     DjShowUi djUi_;
     bool djShowOpen_ = false;
+    OfflineSystem offline_{engine_, control_};
+    bool offlineOpen_ = false;
+    offline::JobSpec offlineDraft_;
+    char offlineName_[96] = "Offline render";
+    char offlineFolder_[512] = {};
+    char offlineAudioPath_[512] = {};
+    int offlineProfile_ = 0;
+    int offlineSizeChoice_ = 0;
+    int offlineWidth_ = 1920;
+    int offlineHeight_ = 1080;
+    int offlineFps_ = 30;
+    int offlineQuality_ = 70;
+    double offlineStart_ = 0.0;
+    double offlineLength_ = 10.0;
+    int offlineAudioMode_ = 0;
+    int offlineWarmup_ = 0;
+    bool offlineAlpha_ = false;
+    bool offlineTimeline_ = true;
+    bool offlineTimecode_ = false;
+    bool offlineAllowMissing_ = false;
+    std::string offlineMessage_;
+    uint32_t offlineSelected_ = 0;
     StageToolUi stageTool_;
     bool stageToolOpen_ = false;
     StageSimStore stageStore_;

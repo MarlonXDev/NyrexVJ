@@ -34,6 +34,8 @@ public:
     void setPlayback(const ClipPlayback& playback);
     void scrubTo(double position);
     void stepFrames(int frames);
+    void setExactFrames(bool exact) { exactFrames_ = exact; }
+    unsigned long long exactMisses() const { return decoder_ ? decoder_->exactMisses() : 0ull; }
     double position() const;
     double framePeriod() const;
     bool controllable() const { return video_ && state_ == MediaState::Ready && info_.duration > 0.0; }
@@ -110,6 +112,7 @@ private:
     bool mipmaps_ = false;
     bool hasPicture_ = false;
     bool safeUpload_ = false;
+    bool exactFrames_ = false;
     bool hardwareRetired_ = false;
     std::string hardwareFailure_;
     VideoGpu* gpu_ = nullptr;

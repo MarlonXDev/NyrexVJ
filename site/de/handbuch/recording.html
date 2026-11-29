@@ -86,7 +86,7 @@
 <li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="recording.html" aria-current="page">Aufnahme</a>
-<ul><li><a href="#record-start">Starten und beenden</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-safe">Die Show geht vor</a></li></ul>
+<ul><li><a href="#record-start">Starten und beenden</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-safe">Die Show geht vor</a></li><li><a href="#record-offline">Offline-Render</a></li></ul>
 </li>
 </ul>
 <h4>Live-Steuerung und Shows</h4><ul>
@@ -180,7 +180,7 @@
 <li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="recording.html" aria-current="page">Aufnahme</a>
-<ul><li><a href="#record-start">Starten und beenden</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-safe">Die Show geht vor</a></li></ul>
+<ul><li><a href="#record-start">Starten und beenden</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-safe">Die Show geht vor</a></li><li><a href="#record-offline">Offline-Render</a></li></ul>
 </li>
 </ul>
 <h4>Live-Steuerung und Shows</h4><ul>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Aufnahme</p>
 <h1>Aufnahme</h1>
-<p class="meta">Kapitel 24 von 38 &middot; 2 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#record-start">Starten und beenden</a><a href="#record-what">Was aufgenommen wird</a><a href="#record-formats">Formate</a><a href="#record-size">Größe, Bildrate und Qualität</a><a href="#record-safe">Die Show geht vor</a></nav>
+<p class="meta">Kapitel 24 von 38 &middot; 5 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#record-start">Starten und beenden</a><a href="#record-what">Was aufgenommen wird</a><a href="#record-formats">Formate</a><a href="#record-size">Größe, Bildrate und Qualität</a><a href="#record-safe">Die Show geht vor</a><a href="#record-offline">Offline-Render</a></nav>
 <h2 id="record-start"><a class="anchor" href="#record-start" aria-label="Link">#</a>Starten und beenden</h2>
 <p>NyrexVJ kann das fertige Bild der Show in eine Videodatei aufnehmen, während es läuft. Nutze das Menü Ausgabe, Aufnahme starten, oder <code>Strg+Umschalt+R</code>, und dieselben Tasten beenden sie wieder. Einstellungen, Aufnahme hat alle Optionen und Live-Zahlen. Die Statusleiste zeigt REC, die aufgenommene Zeit und in Orange die verworfenen Bilder.</p>
 <p>Beenden speichert die Datei. Schließt du das Programm während der Aufnahme, speichert es die Datei zuerst. Abbrechen und löschen hält sofort an und löscht die Datei. Dateien tragen Datum und Uhrzeit des Starts im Namen und liegen im Ordner Recordings des Datenordners, außer du wählst einen anderen Ordner.</p>
@@ -232,6 +232,16 @@
 <h2 id="record-safe"><a class="anchor" href="#record-safe" aria-label="Link">#</a>Die Show geht vor</h2>
 <p>Die Aufnahme lässt die Show nie warten. Im Render-Thread wird nur eine Kopie des Bildes gemacht, und alles Langsame läuft in einem anderen Thread. Ist der Encoder langsamer als die Show, werden Bilder verworfen und gezählt, statt das Bild anzuhalten. Die Datei hält Echtzeit, Video und Ton bleiben also im Takt, auch wenn die Show stockt. Mit der Option Datei nach einem Absturz lesbar halten übersteht die Datei einen Absturz, und eine volle Festplatte beendet die Aufnahme sauber.</p>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Nimm eine lange Show mit H.264 oder einem Hardware-Format in mäßiger Qualität auf. ProRes und FFV1 füllen eine Platte schnell.</p></aside>
+<h2 id="record-offline"><a class="anchor" href="#record-offline" aria-label="Link">#</a>Offline-Render</h2>
+<p>Die Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render macht ein Video der Show in ihrem eigenen Tempo, Bild für Bild, sodass dieselbe Show zweimal dieselben Bilder ergibt, und eine Warteschlange lässt mehrere Renderings nacheinander laufen. Er nutzt denselben Encoder wie die Aufnahme und ist aus, bis du ihn erlaubst.</p>
+<p>Öffne Ausgabe, Offline-Render ... und setze den Haken bei Offline-Rendern erlauben. Wähle auf dem Reiter Neuer Job den Namen, das Format, die Größe, die Bildrate, die Qualität, den Start und die Länge in Sekunden und den Ton, dann Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten. Die Warteschlange Job für Job abarbeiten startet den ersten Job; ein Job lässt sich auch einzeln aus der Warteschlange starten.</p>
+<p><strong>Ton.</strong> Demo-Signal ist das virtuelle Signal des Programms, das sich mit dem Beat bewegt. Stille gibt den audio-reaktiven Teilen nichts. WAV-Datei nimmt eine Datei, die die audio-reaktiven Teile antreibt und der Ton des Videos wird. Der Live-Audioeingang wird nie benutzt.</p>
+<p><strong>Optionen.</strong> Zeitleiste abspielen spielt deine Keyframes und Cues ab der Startzeit. Einlauf-Bilder laufen vor dem Start, damit Feedback und Partikel gefüllt sind, und werden nicht gespeichert. Transparenter Hintergrund behält die Transparenz von Ebenen im normalen Mischmodus und braucht ProRes 4444, HAP Alpha, FFV1 oder VP9. Auch rendern, wenn Dateien fehlen rendert fehlende Bilder, Videos und Modelle als nichts, sonst startet der Job nicht.</p>
+<p><strong>Während ein Job läuft.</strong> Ein kleines Fenster zeigt Fortschritt, Tempo, Restzeit und Speicher, mit Pause, Fortsetzen und Rendern abbrechen. Die Ausgabefenster zeigen den Render, und die Show ist gesperrt: MIDI, OSC und die Webseite warten, bis der Job fertig ist. Nutze es nicht während eines Auftritts.</p>
+<p><strong>Die Warteschlange.</strong> Bis zu 64 Jobs, einer nach dem anderen. Du kannst Jobs verschieben, entfernen, pausieren, abbrechen und erneut versuchen und die fertigen löschen. Jeder Job hat einen Bericht mit den Zählern und den Befunden. Die Warteschlange wird gespeichert, und ein Job, der beim Beenden des Programms lief, kommt als Unterbrochen zurück. Erneut versuchen startet ihn beim ersten Bild.</p>
+<p><strong>Was gleich bleibt und was nicht.</strong> Auf demselben Computer, derselben Grafikkarte und demselben Treiber ergibt dieselbe Show dieselben Bilder. Jedes Bild wartet, bis Text, Bilder, 3D-Szenen und Videobilder bereit sind. Clips von NDI, Kameras, Streams und Spout lassen sich nicht reproduzieren und werden als nichts gerendert, Plugin-Quellen, Personenerkennung und Optical Flow gehören nicht zum Versprechen, GPU-Partikel können auf einer anderen Karte anders runden, und ein Hardware-Encoder kann für dieselben Bilder andere Bytes schreiben. Der Bericht nennt, was für deine Show gilt. Die Transparenz erreicht die Mischmodi ab Subtract, Deck-Übergänge und die Master-Farbkorrektur nicht.</p>
+<p><strong>Grenzen.</strong> Ein Job stoppt mit einem Fehler, wenn das Programm mehr Speicher braucht als das Limit (anfangs 3.072 MB) oder wenn die Platte fast voll ist. Höchstens 3840 x 2160 Pixel, 6 Stunden und 1.500.000 Bilder pro Job.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Probiere zuerst einen kurzen Job von ein paar Sekunden. Das Fenster zeigt die geschätzte Dateigröße und warnt, wenn im Ordner vielleicht nicht genug Platz ist.</p></aside>
 <nav class="pager" aria-label="Pager"><a class="prev" href="color.html"><small>Zurück</small><span>Farbe: LUTs, HDR-Videos und die Anzeige</span></a><a class="next" href="control.html"><small>Weiter</small><span>Steuerung: MIDI, OSC und die Webseite</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>

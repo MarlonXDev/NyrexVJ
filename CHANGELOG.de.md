@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.82.0 - 2026-11-29
+- Neu: Der Tooltip eines Videos im Video-Monitor zeigt, wie viele Bilder mit einem Hardware-Decoder von der Grafikkarte in den Arbeitsspeicher kopiert wurden, wie lange eine Kopie dauert und wie viele Bilder der Prozessor nach RGBA umgewandelt hat. Die Upload-Zeit steht jetzt auch beim 99. Perzentil.
+- Neu: `--bench-video` schreibt für jedes Video `hardwareDownloads`, `downloadMs`, `downloadBytes`, `cpuConversions` und `uploadP99Ms`.
+
 ## 0.81.0 - 2026-11-29
 - Neu: Mixxx als Taktquelle (Einstellungen, Sync, Mixxx). NyrexVJ folgt dem Tempo und der Position im Beat eines Mixxx-Decks, automatisch gewählt (das spielende Deck, das am lautesten zu hören ist, gemessen an seinem Kanalfader und am Crossfader) oder fest auf Deck 1 bis 4. Mixxx schickt das über ein kleines Controller-Skript durch einen MIDI-Port, den nur die beiden Programme benutzen; dafür braucht es Mixxx 2.4 oder neuer. Die Quelle zählt nur als vorhanden, solange das Skript seinen Herzschlag sendet und das Deck spielt; ein eingeschaltetes Mixxx übernimmt also nie von selbst von einer anderen Quelle. Standardmäßig aus, und NyrexVJ sendet nichts an Mixxx.
 - Neu: die beiden Dateien für Mixxx, `NyrexVJ-Bridge.midi.xml` und `NyrexVJ-Bridge-scripts.js`, im Ordner `integrations/mixxx` und im Ordner Mixxx der Download-Pakete, und eine Anleitung mit der Einrichtung für Windows (Loopback-Port) und Linux (`docs/MIXXX.md` und das Kapitel Mixxx im Handbuch).

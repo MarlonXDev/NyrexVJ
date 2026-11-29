@@ -104,10 +104,12 @@ The decoded picture is copied back to normal memory and uploaded again. A direct
 | Processor decode, upload planes, convert on the graphics card | Nothing | Implemented, tested with software OpenGL |
 | HAP, HAP Alpha, HAP Q | `S3TC` textures | Implemented, tested with software OpenGL |
 
+Since 0.82.0 ([ADR 0076](adr/0076-gpu-zero-copy-audit-and-transfer-counters.md)) the copies are counted: the tooltip of a video in the video monitor and the `--bench-video` JSON show `hardwareDownloads` (pictures copied from the graphics card to memory), `downloadMs` (the time of one copy, smoothed), `downloadBytes` and `cpuConversions` (pictures the processor converted to RGBA). A zero copy path has to bring `hardwareDownloads` to 0; today the numbers show what a hardware decoded video moves. The test `M-FF-2` collects them on real hardware.
+
 What a person with a real graphics card should run and send back (nothing here was measured without one):
 
 1. Settings, Performance, Video playback, Test hardware decoding. The table is the real compatibility matrix of that computer; send a screenshot with the card and driver version.
-2. `NyrexVJ --bench-video 20:h264_1080,h264_4k,hevc_1080,av1_1080,hap_1080 --video-mode hardware --bench-out hw.json` and the same with `--video-mode software` (clips in the media folder). The JSON has the decoder, the route, `firstPictureMs`, `decodeMs`, `uploadMs`, `uploadP95Ms` and `uploadMaxMs` per video, and the processor and memory figures. Check that the hardware run says `hardware` as the decoder, that dropped and late pictures stay at zero, and that the upload p95 is small against the frame time.
+2. `NyrexVJ --bench-video 20:h264_1080,h264_4k,hevc_1080,av1_1080,hap_1080 --video-mode hardware --bench-out hw.json` and the same with `--video-mode software` (clips in the media folder). The JSON has the decoder, the route, `firstPictureMs`, `decodeMs`, `uploadMs`, `uploadP95Ms`, `uploadP99Ms` and `uploadMaxMs` per video, `hardwareDownloads`, `downloadMs`, `downloadBytes` and `cpuConversions`, and the processor and memory figures. Check that the hardware run says `hardware` as the decoder, that dropped and late pictures stay at zero, and that the upload p95 is small against the frame time.
 3. The same next to VRChat in VR with the frame rate limit at 60, looking at the VRChat frame time with and without the video playing.
 4. One HDR file and one 10 bit file from the real source of the videos, to see whether the HDR note appears and whether the colours are what the file should have.
 

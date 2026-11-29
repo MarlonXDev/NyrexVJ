@@ -345,6 +345,10 @@ int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string
             item["threads"] = status.threads;
             item["decodeMs"] = status.decodeMs;
             item["firstPictureMs"] = status.firstPictureMs;
+            item["hardwareDownloads"] = status.hardwareDownloads;
+            item["downloadMs"] = status.downloadMs;
+            item["downloadBytes"] = status.downloadBytes;
+            item["cpuConversions"] = status.cpuConversions;
             item["transfer"] = status.transfer;
             item["decoded"] = status.decoded;
             item["dropped"] = status.dropped;
@@ -352,6 +356,7 @@ int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string
             item["uploadRoute"] = uploadRouteName(player->uploadRoute());
             item["uploadMs"] = upload.averageMs;
             item["uploadP95Ms"] = upload.p95Ms;
+            item["uploadP99Ms"] = upload.p99Ms;
             item["uploadMaxMs"] = upload.maxMs;
             item["uploadFrames"] = upload.frames;
             item["memory"] = {{"output", memory.output}, {"planes", memory.planes}, {"compressed", memory.compressed}, {"staging", memory.staging}};

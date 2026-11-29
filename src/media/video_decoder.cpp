@@ -258,6 +258,10 @@ struct VideoDecoder::Impl {
     std::atomic<double> decodeMs{0.0};
     std::atomic<double> firstPictureMs{0.0};
     std::atomic<int> transferCode{2};
+    std::atomic<double> downloadMs{0.0};
+    std::atomic<unsigned long long> downloads{0};
+    std::atomic<unsigned long long> downloadBytes{0};
+    std::atomic<unsigned long long> cpuConversions{0};
     std::chrono::steady_clock::time_point openedAt = std::chrono::steady_clock::now();
     std::atomic<unsigned long long> decoded{0};
     std::atomic<unsigned long long> dropped{0};
@@ -495,6 +499,7 @@ struct VideoDecoder::Impl {
             api->sws_setColorspaceDetails(scaler, api->sws_getCoefficients(space), sourceRange, api->sws_getCoefficients(SWS_CS_DEFAULT), 1, 0, 1 << 16, 1 << 16);
             api->sws_scale(scaler, source.data, source.linesize, 0, source.height, destination, stride);
         }
+        cpuConversions.fetch_add(1);
         std::shared_ptr<VideoFrame> out = std::make_shared<VideoFrame>();
         out->width = outWidth;
         out->height = outHeight;
@@ -508,6 +513,21 @@ struct VideoDecoder::Impl {
         push(std::move(out), absolute);
     }
 
+    void noteDownload(const AVFrame& picture, double ms) {
+        size_t total = 0;
+        for (int i = 0; i < 4; ++i) {
+            if (picture.data[i] == nullptr || picture.linesize[i] <= 0) {
+                break;
+            }
+            const int rows = i == 0 ? picture.height : (picture.height + 1) / 2;
+            total += static_cast<size_t>(picture.linesize[i]) * static_cast<size_t>(rows);
+        }
+        downloads.fetch_add(1);
+        downloadBytes.fetch_add(total);
+        const double previous = downloadMs.load();
+        downloadMs.store(previous <= 0.0 ? ms : previous * 0.9 + ms * 0.1);
+    }
+
     void produce(double absolute) {
         AVFrame* source = frame;
         AVFrame* download = nullptr;
@@ -516,6 +536,7 @@ struct VideoDecoder::Impl {
             if (download == nullptr) {
                 return;
             }
+            const auto transferStarted = std::chrono::steady_clock::now();
             const int moved = api->av_hwframe_transfer_data(download, frame, 0);
             if (moved < 0) {
                 api->av_frame_free(&download);
@@ -528,6 +549,7 @@ struct VideoDecoder::Impl {
             download->width = frame->width;
             download->height = frame->height;
             source = download;
+            noteDownload(*download, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - transferStarted).count());
         }
         transferCode.store(static_cast<int>(source->color_trc));
         VideoFrame description;
@@ -1226,6 +1248,10 @@ VideoStatus VideoDecoder::status() const {
         result.pixelFormat = d.pixelFormat;
     }
     result.decodeMs = d.decodeMs.load();
+    result.hardwareDownloads = d.downloads.load();
+    result.downloadMs = d.downloadMs.load();
+    result.downloadBytes = d.downloadBytes.load();
+    result.cpuConversions = d.cpuConversions.load();
     result.firstPictureMs = d.firstPictureMs.load();
     result.transfer = videoTransferName(d.transferCode.load());
     result.decoded = d.decoded.load();

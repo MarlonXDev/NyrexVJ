@@ -636,6 +636,19 @@
           ],
           "measure": "Decoder name, decode time, CPU and GPU use for both modes",
           "criteria": "Proposed: automatic mode uses the hardware decoder where available, the fallback shows its reason and playback continues."
+        },
+        {
+          "id": "M-FF-2",
+          "title": "Copies from the graphics card to memory with a hardware decoder at 1080p and 4K, and next to VRChat",
+          "needs": "A graphics card with a hardware decoder, H.264 and HEVC test clips at 1080p and 4K in the media folder, a way to record processor, graphics card and video memory use (for example the performance monitor of the operating system), VRChat for the last run",
+          "steps": [
+            "Run NyrexVJ --bench-video 20:h264_1080,h264_4k,hevc_1080,hevc_4k --video-mode hardware --bench-out hw.json and the same with --video-mode software --bench-out sw.json.",
+            "Check that the hardware run names a hardware decoder as the decoder and note hardwareDownloads, downloadMs and downloadBytes next to decoded, uploadMs, uploadP95Ms and uploadP99Ms for every clip.",
+            "Record processor, graphics card and video memory use during both runs.",
+            "Repeat the hardware run with VRChat running in the same session and note the same numbers."
+          ],
+          "measure": "hardwareDownloads, downloadMs, downloadBytes, cpuConversions, decodeMs, uploadMs, uploadP95Ms, uploadP99Ms, dropped and underruns per clip; processor, graphics card and video memory use",
+          "criteria": "Proposed: hardwareDownloads is about one per decoded picture and cpuConversions is 0 on the hardware route; at 4K the copy stays below a third of the frame time and the upload p99 stays below the frame time; the numbers are the baseline for deciding on a zero copy route (ADR 0076)."
         }
       ]
     },

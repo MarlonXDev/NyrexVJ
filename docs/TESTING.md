@@ -33,7 +33,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | MIDI controllers and MIDI clock | implemented | automated 2/3 | 3 | M-MIDI-1 open |
 | Art-Net / DMX output | implemented | automated 2/2 | 2 | M-ART-1 open |
 | DJ sync: Pro DJ Link, MIDI clock, timecode | implemented | automated 4/4 | 4 | M-SYNC-1 open |
-| FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 3/4 | 4 | M-FF-1 open |
+| FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 4/4 | 4 | M-FF-1 open; M-FF-2 open |
 | Plugin errors, limits and recovery | implemented | automated 3/3 | 3 | none |
 | Long shows: frame times, memory growth, threads and handles over time | implemented | automated 4/5 | 5 | M-SOAK-1 open |
 | Restart and recovery after a crash | implemented | automated 2/3 | 3 | M-REC-1 open |

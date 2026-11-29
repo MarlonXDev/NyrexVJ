@@ -73,6 +73,10 @@ struct VideoStatus {
     int threads = 1;
     double decodeMs = 0.0;
     double firstPictureMs = 0.0;
+    double downloadMs = 0.0;
+    unsigned long long hardwareDownloads = 0;
+    unsigned long long downloadBytes = 0;
+    unsigned long long cpuConversions = 0;
     unsigned long long decoded = 0;
     unsigned long long dropped = 0;
     unsigned long long underruns = 0;

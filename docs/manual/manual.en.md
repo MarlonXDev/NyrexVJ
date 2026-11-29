@@ -680,7 +680,7 @@ DXV videos from Resolume take a lot of processor time. NyrexVJ can make HAP copi
 
 ## Choosing the video decoder {#decoder}
 
-Settings, Performance, Video playback lets you pick the decoder: Automatic, Prefer hardware or Force software. A button tests the hardware decoding on your computer. The video monitor lists every playing video with its codec, decode and upload times, dropped and late frames and its memory. If a video looks flat because it is HDR, the monitor says so: HDR is shown without tone mapping unless you switch on Tone map HDR videos to SDR, see the chapter on colour.
+Settings, Performance, Video playback lets you pick the decoder: Automatic, Prefer hardware or Force software. A button tests the hardware decoding on your computer. The video monitor lists every playing video with its codec, decode and upload times, dropped and late frames and its memory. Hold the mouse over the name of a video to see how many pictures were copied from the graphics card to memory and how long a copy takes (only with a hardware decoder), how many pictures the processor converted, and the upload time at the 95th and 99th percentile. If a video looks flat because it is HDR, the monitor says so: HDR is shown without tone mapping unless you switch on Tone map HDR videos to SDR, see the chapter on colour.
 
 ## Smoother motion with optical flow {#video-flow}
 

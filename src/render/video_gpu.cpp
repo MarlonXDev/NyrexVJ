@@ -460,6 +460,7 @@ bool VideoUploader::present(const VideoFrame& frame) {
         samples_.add(ms);
         const FrameSummary spread = samples_.summary();
         stats_.p95Ms = spread.p95;
+        stats_.p99Ms = spread.p99;
         stats_.maxMs = spread.max;
         stats_.lastBytes = bytes;
         ++stats_.frames;

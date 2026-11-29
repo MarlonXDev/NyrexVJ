@@ -451,6 +451,22 @@ bool loadSettings(Settings& settings) {
     if (offlineFolder != doc.end() && offlineFolder->is_string()) {
         result.offlineFolder = offlineFolder->get<std::string>().substr(0, 1024);
     }
+    result.collabEnabled = boolean("collabEnabled", false);
+    const auto collabPort = doc.find("collabPort");
+    if (collabPort != doc.end() && collabPort->is_number()) {
+        result.collabPort = std::clamp(static_cast<int>(collabPort->get<double>()), 1024, 65535);
+    }
+    result.collabAllowRemote = boolean("collabAllowRemote", false);
+    const auto collabHost = doc.find("collabHost");
+    if (collabHost != doc.end() && collabHost->is_string()) {
+        result.collabHost = collabHost->get<std::string>().substr(0, 64);
+    }
+    const auto collabName = doc.find("collabName");
+    if (collabName != doc.end() && collabName->is_string()) {
+        result.collabName = collabName->get<std::string>().substr(0, 40);
+    }
+    result.collabAutoShare = boolean("collabAutoShare", false);
+    result.collabProtectLive = boolean("collabProtectLive", true);
     auto djShowSet = doc.find("djShowSet");
     if (djShowSet != doc.end() && djShowSet->is_string()) {
         result.djShowSet = djShowSet->get<std::string>().substr(0, 48);
@@ -705,6 +721,27 @@ bool saveSettings(const Settings& settings) {
     }
     if (!settings.offlineFolder.empty()) {
         doc["offlineFolder"] = settings.offlineFolder;
+    }
+    if (settings.collabEnabled) {
+        doc["collabEnabled"] = true;
+    }
+    if (settings.collabPort != 9040) {
+        doc["collabPort"] = std::clamp(settings.collabPort, 1024, 65535);
+    }
+    if (settings.collabAllowRemote) {
+        doc["collabAllowRemote"] = true;
+    }
+    if (settings.collabHost != "127.0.0.1") {
+        doc["collabHost"] = settings.collabHost;
+    }
+    if (!settings.collabName.empty()) {
+        doc["collabName"] = settings.collabName;
+    }
+    if (settings.collabAutoShare) {
+        doc["collabAutoShare"] = true;
+    }
+    if (!settings.collabProtectLive) {
+        doc["collabProtectLive"] = false;
     }
     if (!settings.djShowSet.empty()) {
         doc["djShowSet"] = settings.djShowSet;

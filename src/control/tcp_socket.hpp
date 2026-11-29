@@ -36,6 +36,7 @@ private:
     TcpPeer peer_;
     friend class TcpListener;
     friend std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error);
+    friend std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error);
 };
 
 class TcpListener {
@@ -69,5 +70,6 @@ struct TcpPollEntry {
 
 int tcpPoll(std::vector<TcpPollEntry>& entries, int timeoutMs);
 std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error);
+std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error);
 
 }

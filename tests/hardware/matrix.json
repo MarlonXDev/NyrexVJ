@@ -4485,6 +4485,109 @@
           "criteria": "Proposed: two software renders of the same show on the same computer are identical, the pictures of a hardware render equal the software pictures before the encoder, a cancelled job leaves no file, an interrupted job comes back as Interrupted, the memory stays below the limit, and the maintainer sets the real thresholds for the speed and for VRChat after the first runs."
         }
       ]
+    },
+    {
+      "id": "live-collaboration",
+      "title": "Live collaboration: an optional mode (off by default) in which two or more people edit one project document from their own computers over TCP with personal invitations, roles, authenticated frames, a change log kept by the host, three-way merging with listed clashes, presence, undo and redo of their own changes and reconnecting, with the project kept apart from the running show so that remote changes to the live part wait until they are taken",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/COLLAB.md",
+        "docs/SYNC.md",
+        "docs/PERFORMANCE.md",
+        "docs/INTERFACES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/COMPATIBILITY.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0072-optional-live-collaboration-on-a-project-document.md"
+      ],
+      "sources": [
+        "src/core/collab_doc.hpp",
+        "src/core/collab_doc.cpp",
+        "src/core/collab_wire.hpp",
+        "src/core/collab_wire.cpp",
+        "src/core/collab_session.hpp",
+        "src/core/collab_users.cpp",
+        "src/core/collab_host.cpp",
+        "src/core/collab_client.cpp",
+        "src/core/collab_bridge.hpp",
+        "src/core/collab_bridge.cpp",
+        "src/core/preset_json.hpp",
+        "src/core/preset.cpp",
+        "src/control/collab_net.hpp",
+        "src/control/collab_net.cpp",
+        "src/control/tcp_socket.hpp",
+        "src/control/tcp_socket_posix.cpp",
+        "src/control/tcp_socket_win.cpp",
+        "src/app/collab_system.hpp",
+        "src/app/collab_system.cpp",
+        "src/app/ui_collab.cpp",
+        "src/app/collab_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/core/settings.cpp",
+        "tests/test_collab.cpp",
+        "tests/test_collab_bridge.cpp",
+        "tests/test_collab_net.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-COL-1",
+          "kind": "ctest",
+          "name": "nvj_collab_tests",
+          "note": "paths and values and their limits, the operations and every outcome (applied, the same, overwrote, clash, stale, invalid), the three-way comparison, the wire format with a changed, repeated, reordered and reflected frame, the users and invitations, a host and a client in memory (login, a wrong key, a lockout, a viewer, the rate limit, a version mismatch, late and duplicate messages, a lost link and a resync, a replaced login), hostile input and a hard limit run"
+        },
+        {
+          "id": "A-COL-2",
+          "kind": "ctest",
+          "name": "nvj_collab_bridge_tests",
+          "note": "the project from the show and back with the cache, the cue ids, the live paths, hold and take, edits in both directions, a viewer, manual and automatic sharing, an offline merge with clashes settled both ways, undo and redo, values that the program changes, the join modes, a dropped flight, show-only values that never travel and a randomized convergence run with several seats"
+        },
+        {
+          "id": "A-COL-3",
+          "kind": "ctest",
+          "name": "nvj_collab_net_tests",
+          "note": "real TCP on the loopback address: framing, the size limits, the connection limit, a host and a client over it, a refused guest, a stopped host, a connect to nothing"
+        },
+        {
+          "id": "A-COL-4",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --collab-selftest",
+          "note": "in the real program on a virtual screen with the real engine: the feature is off and the program idle by default, hosting on a real TCP port with an editor, a viewer and a wrong invitation, live changes wait until they are taken and other decks are taken at once, concurrent changes to different values and to the same one (a clash settled by taking theirs and by keeping mine), a network outage during work, an undo that reaches the host, 40 timed round trips and a bulk change of 60 values in a 16 deck show"
+        },
+        {
+          "id": "A-COL-5",
+          "kind": "cli",
+          "command": "NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen: the collaboration window opens inside the main window, the switch is off and nothing is open on the network, the session tab fits once the switch is on, switching on opens nothing by itself, hosting opens the chosen port on this computer only, and closing the window and switching it off leaves nothing open"
+        },
+        {
+          "id": "A-COL-6",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every text of the collaboration window, its events and messages has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-COL-1",
+          "title": "Collaboration between two real computers on a real network, with a show that plays",
+          "needs": "Two computers with NyrexVJ on a network (a wired switch, then Wi-Fi, then a VPN if possible), a show with several decks, video clips and effects on both, a way to read frame time on the host, and a person at each computer",
+          "steps": [
+            "On the host switch on Allow collaboration, invite an editor and a viewer on the Users tab, tick Allow other computers to join and press Start hosting. On the other computer join with the invitation and the address of the host. Note whether the connection works through the firewall of both computers.",
+            "Let the host play a deck. On the guest change a layer in a deck that is not live, press Share my changes and check that the host gets it without a change of the picture and that the change is there when the host switches to that deck. Note the frame time of the host while the guest drags a slider for 30 seconds.",
+            "On the guest change a layer in the deck that is live and check that the host's picture stays as it is and that the change waits in the list. Press Take into the show and note the frame time at that moment.",
+            "Change the same value on both computers without sharing, then share from the guest and settle the clash with Take theirs and then with Keep mine.",
+            "Pull the network cable of the guest for a minute while both change different things, put it back and check that the merge is right. Do the same with the host's cable for 20 seconds.",
+            "Join with a wrong invitation five times and check the lockout. Join as the viewer and try to change something. Remove the editor from the session on the host and check what the guest shows.",
+            "Run the session for an hour with both computers changing things at random every few seconds and compare the project of both at the end (same names and the same values in every deck)."
+          ],
+          "measure": "The frame time of the host while a guest edits and while live changes are taken, the delay of a change from computer to computer on each network, the state after a network break, the lockout, the viewer and the removal, and the equality of both projects after an hour",
+          "criteria": "Proposed: no dropped frame on the host while a guest edits a deck that is not live, one frame at most when live changes are taken, a change arrives in under a second on a wired network, both projects are identical after the break and after the hour, and the maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

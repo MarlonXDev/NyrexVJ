@@ -20,6 +20,7 @@
 #include "app/stagetool_ui.hpp"
 #include "app/djshow_ui.hpp"
 #include "app/offline_system.hpp"
+#include "app/collab_system.hpp"
 #include "control/dj_show_system.hpp"
 #include "control/stage_sim_store.hpp"
 #include "render/stage_sim_view.hpp"
@@ -157,6 +158,9 @@ public:
     SyncSystem& syncSystem() { return sync_; }
     DjShowSystem& djShow() { return djShow_; }
     OfflineSystem& offline() { return offline_; }
+    CollabSystem& collab() { return collab_; }
+    void configureCollab();
+    void setCollabEnabled(bool enabled) { settings_.collabEnabled = enabled; configureCollab(); }
     OfflineContext offlineContext() const;
     offline::JobSpec offlineSpecFromShow() const;
     void configureOffline();
@@ -328,6 +332,11 @@ private:
     void drawOfflineNewJob();
     void drawOfflineQueue();
     void drawOfflineLive();
+    void drawCollabWindow();
+    void drawCollabSession();
+    void drawCollabChanges();
+    void drawCollabPeople();
+    void drawCollabUsers();
     void updatePixelMap(double dt);
     void drawTimeline();
     void drawManual();
@@ -490,6 +499,17 @@ private:
     bool djShowOpen_ = false;
     OfflineSystem offline_{engine_, control_};
     bool offlineOpen_ = false;
+    CollabSystem collab_{engine_, sync_};
+    bool collabOpen_ = false;
+    char collabAddress_[96] = "127.0.0.1";
+    char collabInvite_[256] = {};
+    char collabNewName_[48] = {};
+    int collabNewRole_ = 1;
+    bool collabTakeShared_ = true;
+    std::string collabMessage_;
+    std::string collabShownInvite_;
+    std::string collabShownFor_;
+    std::string collabImportText_;
     offline::JobSpec offlineDraft_;
     char offlineName_[96] = "Offline render";
     char offlineFolder_[512] = {};

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.78.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.78.1 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -709,6 +709,9 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_frame_lock_tests PRIVATE nvj_core)
     target_include_directories(nvj_frame_lock_tests PRIVATE tests)
     add_test(NAME nvj_frame_lock_tests COMMAND nvj_frame_lock_tests)
+    add_executable(nvj_modal_pump_tests tests/test_modal_pump.cpp)
+    target_include_directories(nvj_modal_pump_tests PRIVATE tests src)
+    add_test(NAME nvj_modal_pump_tests COMMAND nvj_modal_pump_tests)
     add_executable(nvj_hardware_sync_tests tests/test_hardware_sync.cpp)
     target_link_libraries(nvj_hardware_sync_tests PRIVATE nvj_core)
     target_include_directories(nvj_hardware_sync_tests PRIVATE tests)

@@ -175,7 +175,7 @@ void sleepPrecise(double seconds) {
     }
 }
 
-void setModalLoopTick(const std::function<void()>&) {
+void setModalLoopTick(void*, const std::function<void()>&) {
 }
 
 void setCurrentThreadBackground(bool background) {

@@ -450,6 +450,7 @@ inline bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0) {
 }
 
 inline bool beginCombo(const char* label, const char* preview, ImGuiComboFlags flags = 0) {
+    ImGui::SetNextWindowViewport(ImGui::GetWindowViewport()->ID);
     if (!kFlatLook || (flags & (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)) != 0) {
         return ImGui::BeginCombo(label, preview, flags);
     }

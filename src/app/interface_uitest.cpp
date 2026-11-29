@@ -1298,6 +1298,91 @@ void App::buildInterfaceTest() {
         record("the engine keeps rendering while no interface is drawn", frames >= 30.0, std::to_string(static_cast<int>(frames)) + " frames");
         record("the show clock keeps running while no interface is drawn", seconds > 0.4, std::to_string(seconds) + " s");
     });
+    struct PopupSample {
+        float left = 0.0f;
+        float right = 0.0f;
+        float top = 0.0f;
+        float bottom = 0.0f;
+        bool ownWindow = false;
+    };
+    const auto popupSamples = std::make_shared<std::vector<PopupSample>>();
+    const auto sampleEffectPopup = [popupSamples]() {
+        const ImGuiWindow* popup = ImGui::FindWindowByName("##Combo_00");
+        if (popup && popup->Active && !popup->Hidden) {
+            popupSamples->push_back({popup->Pos.x, popup->Pos.x + popup->Size.x, popup->Pos.y, popup->Pos.y + popup->Size.y, popup->ViewportOwned});
+        }
+        return false;
+    };
+    const auto checkEffectList = [this, &add, &shot, record, popupSamples, sampleEffectPopup](const std::string& label) {
+        add(nullptr, 8);
+        add([this]() {
+            const EffectComboProbe& probe = effectComboProbe_;
+            ImGui::GetIO().AddMousePosEvent(probe.x + probe.width * 0.5f, probe.y + probe.height * 0.5f);
+        }, 4);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 3);
+        add([popupSamples]() {
+            ImGui::GetIO().AddMouseButtonEvent(0, false);
+            popupSamples->clear();
+        }, 20, sampleEffectPopup, [this, record, popupSamples, label]() {
+            float left = 1.0e9f;
+            float right = -1.0e9f;
+            bool ownWindow = false;
+            bool inside = true;
+            const ImGuiViewport* main = ImGui::GetMainViewport();
+            for (const PopupSample& sample : *popupSamples) {
+                left = std::min(left, sample.right);
+                right = std::max(right, sample.right);
+                ownWindow = ownWindow || sample.ownWindow;
+                inside = inside && sample.left >= main->Pos.x - 0.5f && sample.top >= main->Pos.y - 0.5f && sample.right <= main->Pos.x + main->Size.x + 0.5f && sample.bottom <= main->Pos.y + main->Size.y + 0.5f;
+            }
+            const PopupSample first = popupSamples->empty() ? PopupSample() : popupSamples->front();
+            const std::string detail = std::to_string(popupSamples->size()) + " frames, first " + std::to_string(static_cast<int>(first.left)) + "," + std::to_string(static_cast<int>(first.top)) + " to " + std::to_string(static_cast<int>(first.right)) + "," + std::to_string(static_cast<int>(first.bottom)) + ", window " + std::to_string(static_cast<int>(main->Size.x)) + "x" + std::to_string(static_cast<int>(main->Size.y));
+            record("the effect list opens at least six frames in a row" + label, popupSamples->size() >= 6, detail);
+            record("the effect list keeps its right edge from the first visible frame" + label, popupSamples->size() >= 6 && right - left < 0.6f, "right edge between " + std::to_string(left) + " and " + std::to_string(right));
+            record("the effect list never becomes a window of its own" + label, !popupSamples->empty() && !ownWindow, detail);
+            record("the effect list stays inside the main window" + label, !popupSamples->empty() && inside, detail);
+        });
+        shot("effect-list-open" + std::string(label == " at double size" ? "-200" : "-100"));
+        add([popupSamples]() {
+            popupSamples->clear();
+            ImGui::GetIO().AddInputCharactersUTF8("blu");
+        }, 12, sampleEffectPopup, [record, popupSamples, label]() {
+            float left = 1.0e9f;
+            float right = -1.0e9f;
+            bool ownWindow = false;
+            const ImGuiViewport* main = ImGui::GetMainViewport();
+            bool inside = true;
+            for (const PopupSample& sample : *popupSamples) {
+                left = std::min(left, sample.right);
+                right = std::max(right, sample.right);
+                ownWindow = ownWindow || sample.ownWindow;
+                inside = inside && sample.left >= main->Pos.x - 0.5f && sample.top >= main->Pos.y - 0.5f && sample.right <= main->Pos.x + main->Size.x + 0.5f && sample.bottom <= main->Pos.y + main->Size.y + 0.5f;
+            }
+            record("typing in the search of the effect list keeps its right edge and keeps it inside the window" + label, popupSamples->size() >= 6 && right - left < 0.6f && !ownWindow && inside, std::to_string(popupSamples->size()) + " frames, right edge between " + std::to_string(left) + " and " + std::to_string(right));
+        });
+        add([]() { ImGui::ClosePopupToLevel(0, false); }, 4, nullptr, [record, label]() {
+            const ImGuiWindow* popup = ImGui::FindWindowByName("##Combo_00");
+            record("the effect list is closed again after the check" + label, !popup || !popup->Active, popup && popup->Active ? "open" : "closed");
+        });
+    };
+    resizeTo(1600, 900);
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        uiScaleEdit_ = 1.0f;
+        resetWindowLayout();
+    }, 10);
+    checkEffectList(" at the normal size");
+    add([this]() {
+        settings_.uiScale = 2.0f;
+        uiScaleEdit_ = 2.0f;
+        resetWindowLayout();
+    }, 10);
+    checkEffectList(" at double size");
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        uiScaleEdit_ = 1.0f;
+        resetWindowLayout();
+    }, 10);
     add([this]() {
         std::error_code ec;
         fs::remove(fs::path(userDataDir()) / "workspaces" / "damaged.ini", ec);

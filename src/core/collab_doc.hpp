@@ -17,6 +17,7 @@ constexpr size_t kMaxSegmentBytes = 48;
 constexpr size_t kMaxPathBytes = 240;
 constexpr size_t kMaxValueBytes = 32 * 1024;
 constexpr size_t kMaxValueNodes = 4096;
+constexpr size_t kMaxDocumentNodes = 60000;
 constexpr size_t kMaxValueDepth = 12;
 constexpr size_t kMaxStringBytes = 512;
 constexpr size_t kMaxOpsPerBatch = 128;

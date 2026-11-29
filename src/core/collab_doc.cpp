@@ -29,12 +29,12 @@ bool parseIndex(const std::string& segment, size_t& index) {
     return true;
 }
 
-bool scanValue(const Json& value, size_t depth, size_t& nodes, std::string& reason) {
+bool scanValue(const Json& value, size_t depth, size_t& nodes, size_t limit, std::string& reason) {
     if (depth > kMaxValueDepth) {
         reason = "The value is nested too deeply";
         return false;
     }
-    if (++nodes > kMaxValueNodes) {
+    if (++nodes > limit) {
         reason = "The value has too many parts";
         return false;
     }
@@ -58,7 +58,7 @@ bool scanValue(const Json& value, size_t depth, size_t& nodes, std::string& reas
                 reason = "A name in the value is not allowed";
                 return false;
             }
-            if (!scanValue(item.value(), depth + 1, nodes, reason)) {
+            if (!scanValue(item.value(), depth + 1, nodes, limit, reason)) {
                 return false;
             }
         }
@@ -66,7 +66,7 @@ bool scanValue(const Json& value, size_t depth, size_t& nodes, std::string& reas
     }
     if (value.is_array()) {
         for (const Json& item : value) {
-            if (!scanValue(item, depth + 1, nodes, reason)) {
+            if (!scanValue(item, depth + 1, nodes, limit, reason)) {
                 return false;
             }
         }
@@ -492,7 +492,7 @@ bool erasePath(Json& root, const Path& path) {
 
 bool validValue(const Json& value, std::string& reason) {
     size_t nodes = 0;
-    if (!scanValue(value, 0, nodes, reason)) {
+    if (!scanValue(value, 0, nodes, kMaxValueNodes, reason)) {
         return false;
     }
     if (dumpSize(value) > kMaxValueBytes) {
@@ -607,7 +607,7 @@ bool Document::validRoot(const Json& root, std::string& reason) {
     }
     size_t nodes = 0;
     for (const auto& item : root.items()) {
-        if (!scanValue(item.value(), 1, nodes, reason)) {
+        if (!scanValue(item.value(), 1, nodes, kMaxDocumentNodes, reason)) {
             return false;
         }
     }

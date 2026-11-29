@@ -242,7 +242,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/beat_clock.cpp
     src/core/failover.cpp
     src/core/run_conditions.cpp
-    src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp
+    src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
     src/core/stream_clock.cpp
@@ -267,6 +267,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/collab_users.cpp
     src/core/collab_host.cpp
     src/core/collab_client.cpp
+    src/core/collab_bridge.cpp
     src/core/edit_history.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
@@ -622,6 +623,14 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_collab_tests PRIVATE nvj_core)
     target_include_directories(nvj_collab_tests PRIVATE tests)
     add_test(NAME nvj_collab_tests COMMAND nvj_collab_tests)
+    add_executable(nvj_collab_bridge_tests tests/test_collab_bridge.cpp)
+    target_link_libraries(nvj_collab_bridge_tests PRIVATE nvj_core)
+    target_include_directories(nvj_collab_bridge_tests PRIVATE tests)
+    add_test(NAME nvj_collab_bridge_tests COMMAND nvj_collab_bridge_tests)
+    add_executable(nvj_collab_net_tests tests/test_collab_net.cpp)
+    target_link_libraries(nvj_collab_net_tests PRIVATE nvj_core)
+    target_include_directories(nvj_collab_net_tests PRIVATE tests)
+    add_test(NAME nvj_collab_net_tests COMMAND nvj_collab_net_tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)

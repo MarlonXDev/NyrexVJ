@@ -2,7 +2,9 @@
 
 #include <arpa/inet.h>
 #include <cerrno>
+#include <cstring>
 #include <fcntl.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
@@ -227,6 +229,66 @@ std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) 
     auto connection = std::make_unique<TcpConnection>();
     connection->impl->handle = handle;
     connection->peer_.address = 0x7f000001u;
+    connection->peer_.port = port;
+    return connection;
+}
+
+std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error) {
+    if (host.empty() || host.size() > 253 || port < 1 || port > 65535) {
+        error = "The address is not valid";
+        return nullptr;
+    }
+    addrinfo hints{};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo* found = nullptr;
+    const std::string service = std::to_string(port);
+    if (::getaddrinfo(host.c_str(), service.c_str(), &hints, &found) != 0 || found == nullptr || found->ai_addrlen < sizeof(sockaddr_in)) {
+        if (found != nullptr) {
+            ::freeaddrinfo(found);
+        }
+        error = "The address could not be found";
+        return nullptr;
+    }
+    sockaddr_in address{};
+    std::memcpy(&address, found->ai_addr, sizeof(address));
+    ::freeaddrinfo(found);
+    const int handle = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (handle < 0) {
+        error = "Could not create the client socket";
+        return nullptr;
+    }
+    makeNonBlocking(handle);
+    if (::connect(handle, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
+        if (errno != EINPROGRESS && errno != EINTR) {
+            ::close(handle);
+            error = "Could not connect to the host";
+            return nullptr;
+        }
+        pollfd item{};
+        item.fd = handle;
+        item.events = POLLOUT;
+        int ready = ::poll(&item, 1, timeoutMs);
+        if (ready < 0 && errno == EINTR) {
+            ready = ::poll(&item, 1, timeoutMs);
+        }
+        if (ready <= 0) {
+            ::close(handle);
+            error = ready == 0 ? "The connection timed out" : "Could not connect to the host";
+            return nullptr;
+        }
+        int failure = 0;
+        socklen_t length = sizeof(failure);
+        if (::getsockopt(handle, SOL_SOCKET, SO_ERROR, &failure, &length) != 0 || failure != 0) {
+            ::close(handle);
+            error = "The host did not accept the connection";
+            return nullptr;
+        }
+    }
+    tuneConnection(handle);
+    auto connection = std::make_unique<TcpConnection>();
+    connection->impl->handle = handle;
+    connection->peer_.address = ntohl(address.sin_addr.s_addr);
     connection->peer_.port = port;
     return connection;
 }

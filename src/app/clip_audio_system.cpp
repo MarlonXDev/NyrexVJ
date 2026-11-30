@@ -1,0 +1,210 @@
+#include "app/clip_audio_system.hpp"
+
+#include "audio/clip_audio_source.hpp"
+#include "core/log.hpp"
+#include "render/clip_library.hpp"
+#include "render/engine.hpp"
+#include "render/media_player.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <vector>
+
+namespace nvj {
+
+void ClipAudioSystem::start(const ClipAudioConfig& config, double now) {
+    device_ = config.device;
+    message_.clear();
+    if (config.device == simulatedId()) {
+        driver_.startOutputManual();
+        lastClock_ = -1.0;
+        driver_.startThread();
+        running_ = true;
+        return;
+    }
+    std::string error;
+    if (!driver_.startOutput(config.device, error)) {
+        message_ = error;
+        retryAt_ = now + 5.0;
+        logLine("Clip sound output: " + error);
+        return;
+    }
+    driver_.startThread();
+    running_ = true;
+}
+
+void ClipAudioSystem::stop() {
+    std::array<LayerAudioRequest, kClipAudioLayers> none;
+    driver_.update(0.0, none);
+    driver_.stopThread();
+    driver_.feeder().pump();
+    driver_.stopOutput();
+    for (ClipAudioLayerInfo& info : info_) {
+        info = ClipAudioLayerInfo{};
+    }
+    for (AudioHead& head : heads_) {
+        head = AudioHead{};
+    }
+    running_ = false;
+}
+
+void ClipAudioSystem::shutdown() {
+    if (running_) {
+        stop();
+    }
+}
+
+void ClipAudioSystem::update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now) {
+    if (!config.enabled || engine.offline()) {
+        if (running_) {
+            stop();
+        }
+        message_.clear();
+        return;
+    }
+    if (running_ && config.device != device_) {
+        stop();
+    }
+    if (!running_) {
+        if (now < retryAt_ && config.device == device_) {
+            return;
+        }
+        start(config, now);
+        if (!running_) {
+            return;
+        }
+    }
+
+    const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+    driver_.setMix(comp.audioMix);
+    driver_.setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
+    const std::vector<ClipDef>& clips = clipLibrary();
+    const double clock = engine.time();
+    const double beat = engine.beat();
+    std::array<LayerAudioRequest, kClipAudioLayers> requests;
+    for (int l = 0; l < kClipAudioLayers; ++l) {
+        const size_t li = static_cast<size_t>(l);
+        const Layer& layer = comp.layers[li];
+        LayerAudioRequest& request = requests[li];
+        ClipAudioLayerInfo& info = info_[li];
+        AudioHead& audio = heads_[li];
+        const int column = layer.activeColumn;
+        const int clip = column >= 0 && column < kColumnCount ? layer.cells[static_cast<size_t>(column)] : -1;
+        info.clip = clip;
+        info.audio = false;
+        info.video = false;
+        info.note.clear();
+        if (clip < 0 || static_cast<size_t>(clip) >= clips.size()) {
+            audio = AudioHead{};
+            continue;
+        }
+        const ClipDef& def = clips[static_cast<size_t>(clip)];
+        info.name = def.name;
+        request.group = std::clamp(layer.group, 0, kClipAudioGroups);
+        const ClipPlayback& playback = layer.playback[static_cast<size_t>(column)];
+        const bool visible = !layer.bypass;
+        if (def.kind == ClipKind::VideoFile && !def.path.empty()) {
+            info.video = true;
+            request.path = def.path;
+            audio = AudioHead{};
+            const MediaPlayer* player = engine.mediaPlayer(clip);
+            if (player != nullptr && player->state() == MediaState::Ready && player->controllable()) {
+                const Playhead& head = player->playhead();
+                request.wanted = visible;
+                request.position = head.position();
+                request.rangeIn = head.in();
+                request.rangeOut = head.out();
+                request.reverse = head.reverse();
+                request.paused = head.paused();
+                request.finished = head.finished();
+                request.loops = head.playback().loop == LoopMode::Loop;
+                request.passes = head.passes();
+                request.nominalSpeed = std::fabs(static_cast<double>(head.playback().speed) * static_cast<double>(std::max(layer.speed, 0.01f)));
+            }
+        } else if (def.kind == ClipKind::AudioFile && !def.path.empty()) {
+            info.audio = true;
+            request.path = def.path;
+            const FeedStatus feed = driver_.feeder().status(l);
+            if (audio.clip != clip || audio.column != column) {
+                audio = AudioHead{};
+                audio.clip = clip;
+                audio.column = column;
+            }
+            if (feed.open && feed.duration > 0.0) {
+                const double layerClock = engine.layerClock(l);
+                audio.head.configure(playback, feed.duration, 1.0 / 30.0);
+                if (!audio.started) {
+                    audio.head.restart();
+                    audio.head.advance(layerClock, 0.0);
+                    audio.started = true;
+                } else if (layerClock < audio.lastClock - 1.0e-6) {
+                    audio.head.restart();
+                    audio.head.advance(layerClock, 0.0);
+                } else {
+                    audio.head.advance(layerClock - audio.lastClock, beat - audio.lastBeat);
+                }
+                audio.lastClock = layerClock;
+                audio.lastBeat = beat;
+                const Playhead& head = audio.head;
+                request.wanted = visible;
+                request.position = head.position();
+                request.rangeIn = head.in();
+                request.rangeOut = head.out();
+                request.reverse = head.reverse();
+                request.paused = head.paused();
+                request.finished = head.finished();
+                request.loops = head.playback().loop == LoopMode::Loop;
+                request.passes = head.passes();
+                request.nominalSpeed = std::fabs(static_cast<double>(head.playback().speed) * static_cast<double>(std::max(layer.speed, 0.01f)));
+            } else {
+                audio.lastBeat = beat;
+            }
+        } else {
+            audio = AudioHead{};
+        }
+        const FeedStatus feed = driver_.feeder().status(l);
+        if (feed.failed) {
+            info.note = feed.error;
+        }
+    }
+    double mixMicros = 0.0;
+    if (config.device == simulatedId()) {
+        if (lastClock_ >= 0.0) {
+            const std::chrono::steady_clock::time_point mixBegin = std::chrono::steady_clock::now();
+            driver_.renderManual(clock - lastClock_);
+            mixMicros = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - mixBegin).count();
+        }
+        lastClock_ = clock;
+    }
+    driver_.update(clock, requests);
+    const double micros = std::max(0.0, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count() - mixMicros);
+    micros_[microsCount_ % micros_.size()] = static_cast<float>(micros);
+    ++microsCount_;
+}
+
+ClipAudioCost ClipAudioSystem::cost() const {
+    ClipAudioCost result;
+    const size_t count = std::min(microsCount_, micros_.size());
+    if (count == 0) {
+        return result;
+    }
+    std::vector<float> sorted(micros_.begin(), micros_.begin() + static_cast<std::ptrdiff_t>(count));
+    std::sort(sorted.begin(), sorted.end());
+    double sum = 0.0;
+    for (const float value : sorted) {
+        sum += static_cast<double>(value);
+    }
+    result.samples = count;
+    result.averageMicros = sum / static_cast<double>(count);
+    result.p95Micros = static_cast<double>(sorted[std::min(count - 1, static_cast<size_t>(static_cast<double>(count) * 0.95))]);
+    result.p99Micros = static_cast<double>(sorted[std::min(count - 1, static_cast<size_t>(static_cast<double>(count) * 0.99))]);
+    result.maxMicros = static_cast<double>(sorted.back());
+    return result;
+}
+
+void ClipAudioSystem::clearCost() {
+    microsCount_ = 0;
+}
+
+}

@@ -385,6 +385,7 @@ public:
     void settleOffline(int frames);
     void endOffline();
     bool offline() const { return offline_; }
+    double layerClock(int layer) const { return layer >= 0 && layer < kLayerCount ? layerClock_[static_cast<size_t>(layer)] : 0.0; }
     bool offlineAlpha() const { return offlineAlpha_; }
     unsigned long long offlineWaits() const { return offlineWaits_; }
     unsigned long long offlineTimeouts() const { return offlineTimeouts_; }

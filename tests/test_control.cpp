@@ -401,6 +401,48 @@ void testTargets() {
     CHECK(targets[static_cast<size_t>(index("layer/2/speed"))].kind == ControlKind::Continuous);
 }
 
+void testSoundTargets() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    CHECK(index("sound/layer/1/level") >= 0 && index("sound/layer/4/solo") >= 0 && index("sound/layer/3/mute") >= 0);
+    CHECK(index("sound/layer/0/level") < 0 && index("sound/layer/5/level") < 0);
+    CHECK(index("sound/group/1/level") >= 0 && index("sound/group/2/solo") >= 0);
+    CHECK(index("sound/group/3/level") < 0);
+    CHECK(index("sound/master/level") >= 0 && index("sound/master/mute") >= 0);
+    CHECK(index("sound/master/solo") < 0);
+    const auto& targets = controlTargets();
+    CHECK(targets[static_cast<size_t>(index("sound/layer/1/level"))].kind == ControlKind::Continuous);
+    CHECK(targets[static_cast<size_t>(index("sound/group/1/mute"))].kind == ControlKind::Toggle);
+    CHECK(near(router.value(index("sound/layer/1/level")), 60.0f / 72.0f));
+    CHECK(router.set(index("sound/layer/2/level"), 0.5f, false));
+    CHECK(near(comp.audioMix.layers[1].gainDb, -24.0f));
+    CHECK(near(router.value(index("sound/layer/2/level")), 0.5f));
+    router.set(index("sound/layer/2/level"), 1.0f, false);
+    CHECK(near(comp.audioMix.layers[1].gainDb, 12.0f));
+    router.set(index("sound/layer/2/level"), 0.0f, false);
+    CHECK(near(comp.audioMix.layers[1].gainDb, -60.0f));
+    router.set(index("sound/layer/2/level"), 7.0f, false);
+    CHECK(near(comp.audioMix.layers[1].gainDb, 12.0f));
+    CHECK(!router.set(index("sound/layer/2/level"), std::nanf(""), false));
+    CHECK(near(comp.audioMix.layers[1].gainDb, 12.0f));
+    router.set(index("sound/group/2/level"), 0.25f, false);
+    CHECK(near(comp.audioMix.groups[1].gainDb, -42.0f));
+    router.set(index("sound/master/level"), 0.75f, false);
+    CHECK(near(comp.audioMix.master.gainDb, -6.0f));
+    CHECK(router.set(index("sound/layer/3/mute"), 1.0f, false));
+    CHECK(comp.audioMix.layers[2].mute && near(router.value(index("sound/layer/3/mute")), 1.0f));
+    router.set(index("sound/layer/3/mute"), 0.2f, false);
+    CHECK(!comp.audioMix.layers[2].mute);
+    router.set(index("sound/layer/4/solo"), 0.9f, false);
+    CHECK(comp.audioMix.layers[3].solo && !comp.audioMix.layers[0].solo);
+    router.set(index("sound/group/1/solo"), 1.0f, false);
+    CHECK(comp.audioMix.groups[0].solo && !comp.audioMix.groups[1].solo);
+    router.set(index("sound/master/mute"), 1.0f, false);
+    CHECK(comp.audioMix.master.mute && !comp.audioMix.master.solo);
+    CHECK(!comp.audioMix.isDefault());
+}
+
 void testRouter() {
     Composition comp;
     FakeHost host;
@@ -999,6 +1041,7 @@ void testPongUdp() {
 int main() {
     testOscParser();
     testTargets();
+    testSoundTargets();
     testRouter();
     testRouterValues();
     testOscOutCompose();

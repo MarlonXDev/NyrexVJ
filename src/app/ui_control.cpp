@@ -100,6 +100,12 @@ std::string itemName(const ControlTarget& target) {
         return tr("Crossfader to A");
     case ControlItem::CrossfaderToB:
         return tr("Crossfader to B");
+    case ControlItem::SoundLevel:
+        return tr("Sound level");
+    case ControlItem::SoundMute:
+        return tr("Sound mute");
+    case ControlItem::SoundSolo:
+        return tr("Sound solo");
     }
     return "";
 }
@@ -107,6 +113,15 @@ std::string itemName(const ControlTarget& target) {
 }
 
 std::string targetLabel(const ControlTarget& target) {
+    if (target.item == ControlItem::SoundLevel || target.item == ControlItem::SoundMute || target.item == ControlItem::SoundSolo) {
+        std::string strip = tr("Master");
+        if (target.index < kClipAudioLayers) {
+            strip = tr("Layer ") + std::to_string(target.index + 1);
+        } else if (target.index < kClipAudioLayers + kClipAudioGroups) {
+            strip = std::string(tr("Group")) + " " + std::to_string(target.index - kClipAudioLayers + 1);
+        }
+        return strip + " / " + itemName(target);
+    }
     std::string prefix;
     if (target.layer >= 0) {
         prefix = tr("Layer ") + std::to_string(target.layer + 1) + " / ";

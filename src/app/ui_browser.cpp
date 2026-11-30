@@ -707,6 +707,8 @@ void App::drawClipTile(int index, const ImVec2& size) {
         badge = tr("Plugin");
     } else if (clip.kind == ClipKind::StreamSource) {
         badge = tr("Stream");
+    } else if (clip.kind == ClipKind::AudioFile) {
+        badge = tr("Audio");
     } else if (clip.kind == ClipKind::VideoFile) {
         badge = tr("Video");
     } else if (clip.kind == ClipKind::ImageFile) {

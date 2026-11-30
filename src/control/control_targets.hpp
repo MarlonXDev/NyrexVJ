@@ -45,8 +45,14 @@ enum class ControlItem {
     WorldYaw,
     Crossfader,
     CrossfaderToA,
-    CrossfaderToB
+    CrossfaderToB,
+    SoundLevel,
+    SoundMute,
+    SoundSolo
 };
+
+constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
+constexpr int kSoundMasterStrip = kSoundStrips - 1;
 
 struct ControlTarget {
     std::string id;
@@ -105,6 +111,8 @@ private:
     void fire(const ControlTarget& target);
     ColorGrade& gradeFor(const ControlTarget& target);
     EffectSlot& slotFor(const ControlTarget& target);
+    AudioStrip& stripFor(const ControlTarget& target);
+    const AudioStrip& stripFor(const ControlTarget& target) const;
     const EffectSlot& slotFor(const ControlTarget& target) const;
 
     Composition& comp_;

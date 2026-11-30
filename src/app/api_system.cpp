@@ -54,6 +54,8 @@ const char* clipKindName(ClipKind kind) {
         return "particles";
     case ClipKind::RouteSource:
         return "route";
+    case ClipKind::AudioFile:
+        return "audio";
     }
     return "shader";
 }

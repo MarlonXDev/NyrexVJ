@@ -475,6 +475,14 @@ bool loadSettings(Settings& settings) {
     result.audioTracking = choice("audioTracking", {"classic", "improved"}, "classic");
     result.audioChannel = choice("audioChannel", {"mix", "left", "right"}, "mix");
     result.audioLatencyMs = number("audioLatencyMs", 0.0f, -250.0f, 250.0f);
+    result.clipAudio = boolean("clipAudio", false);
+    {
+        const auto clipDevice = doc.find("clipAudioDevice");
+        if (clipDevice != doc.end() && clipDevice->is_string() && clipDevice->get<std::string>().size() <= 512) {
+            result.clipAudioDevice = clipDevice->get<std::string>();
+        }
+    }
+    result.clipAudioOffsetMs = number("clipAudioOffsetMs", 0.0f, -500.0f, 500.0f);
     result.audioCrossLow = number("audioCrossLow", 150.0f, 60.0f, 400.0f);
     result.audioCrossHigh = number("audioCrossHigh", 2000.0f, 800.0f, 6000.0f);
     result.timelineSource = choice("timelineSource", {"auto", "timecode", "transport"}, "auto");
@@ -731,6 +739,9 @@ bool saveSettings(const Settings& settings) {
     }
     doc["audioChannel"] = settings.audioChannel;
     doc["audioLatencyMs"] = settings.audioLatencyMs;
+    doc["clipAudio"] = settings.clipAudio;
+    doc["clipAudioDevice"] = settings.clipAudioDevice;
+    doc["clipAudioOffsetMs"] = settings.clipAudioOffsetMs;
     doc["audioCrossLow"] = settings.audioCrossLow;
     doc["audioCrossHigh"] = settings.audioCrossHigh;
     doc["midiFeedback"] = settings.midiFeedback;

@@ -299,6 +299,96 @@ Crossfader crossfaderFromJson(const json& node) {
     return clampedCrossfader(fader);
 }
 
+json audioStripToJson(const AudioStrip& strip) {
+    json node = json::object();
+    if (strip.gainDb != 0.0f) {
+        node["gainDb"] = strip.gainDb;
+    }
+    if (strip.mute) {
+        node["mute"] = true;
+    }
+    if (strip.solo) {
+        node["solo"] = true;
+    }
+    if (strip.eqLowDb != 0.0f) {
+        node["eqLowDb"] = strip.eqLowDb;
+    }
+    if (strip.eqMidDb != 0.0f) {
+        node["eqMidDb"] = strip.eqMidDb;
+    }
+    if (strip.eqHighDb != 0.0f) {
+        node["eqHighDb"] = strip.eqHighDb;
+    }
+    if (strip.filter != StripFilter::Off) {
+        node["filter"] = stripFilterName(strip.filter);
+        node["filterHz"] = strip.filterHz;
+    }
+    return node;
+}
+
+AudioStrip audioStripFromJson(const json& node) {
+    AudioStrip strip;
+    if (!node.is_object()) {
+        return strip;
+    }
+    strip.gainDb = readNumber(node, "gainDb", 0.0f, kMinStripDb, kMaxStripDb);
+    strip.mute = readBool(node, "mute", false);
+    strip.solo = readBool(node, "solo", false);
+    strip.eqLowDb = readNumber(node, "eqLowDb", 0.0f, -kMaxEqDb, kMaxEqDb);
+    strip.eqMidDb = readNumber(node, "eqMidDb", 0.0f, -kMaxEqDb, kMaxEqDb);
+    strip.eqHighDb = readNumber(node, "eqHighDb", 0.0f, -kMaxEqDb, kMaxEqDb);
+    strip.filter = stripFilterFromName(readString(node, "filter"));
+    strip.filterHz = readNumber(node, "filterHz", 1000.0f, kMinFilterHz, kMaxFilterHz);
+    return sanitisedStrip(strip);
+}
+
+json audioMixToJson(const ClipAudioMix& mix) {
+    json node = json::object();
+    json layers = json::array();
+    for (const AudioStrip& strip : mix.layers) {
+        layers.push_back(audioStripToJson(strip));
+    }
+    node["layers"] = layers;
+    json groups = json::array();
+    for (const AudioStrip& strip : mix.groups) {
+        groups.push_back(audioStripToJson(strip));
+    }
+    node["groups"] = groups;
+    node["master"] = audioStripToJson(mix.master);
+    if (!mix.limiter) {
+        node["limiter"] = false;
+    }
+    if (mix.ceilingDb != kDefaultCeilingDb) {
+        node["ceilingDb"] = mix.ceilingDb;
+    }
+    return node;
+}
+
+ClipAudioMix audioMixFromJson(const json& node) {
+    ClipAudioMix mix;
+    if (!node.is_object()) {
+        return mix;
+    }
+    const auto layers = node.find("layers");
+    if (layers != node.end() && layers->is_array()) {
+        for (size_t i = 0; i < mix.layers.size() && i < layers->size(); ++i) {
+            mix.layers[i] = audioStripFromJson((*layers)[i]);
+        }
+    }
+    const auto groups = node.find("groups");
+    if (groups != node.end() && groups->is_array()) {
+        for (size_t i = 0; i < mix.groups.size() && i < groups->size(); ++i) {
+            mix.groups[i] = audioStripFromJson((*groups)[i]);
+        }
+    }
+    if (node.contains("master")) {
+        mix.master = audioStripFromJson(node["master"]);
+    }
+    mix.limiter = readBool(node, "limiter", true);
+    mix.ceilingDb = readNumber(node, "ceilingDb", kDefaultCeilingDb, kMinCeilingDb, kMaxCeilingDb);
+    return sanitisedMix(mix);
+}
+
 json layersToJson(const std::array<Layer, kLayerCount>& source) {
     const std::vector<ClipDef>& clips = clipLibrary();
     json layers = json::array();
@@ -719,6 +809,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     if (!(comp.crossfader == Crossfader{})) {
         doc["crossfader"] = crossfaderToJson(comp.crossfader);
     }
+    if (!comp.audioMix.isDefault()) {
+        doc["audio"] = audioMixToJson(comp.audioMix);
+    }
 
     json decks;
     decks["active"] = comp.activeDeck;
@@ -797,6 +890,9 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     if (doc.contains("crossfader")) {
         result.crossfader = crossfaderFromJson(doc["crossfader"]);
+    }
+    if (doc.contains("audio")) {
+        result.audioMix = audioMixFromJson(doc["audio"]);
     }
 
     auto decks = doc.find("decks");

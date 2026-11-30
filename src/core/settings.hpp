@@ -105,6 +105,9 @@ struct Settings {
     std::string audioTracking = "classic";
     std::string audioChannel = "mix";
     float audioLatencyMs = 0.0f;
+    bool clipAudio = false;
+    std::string clipAudioDevice;
+    float clipAudioOffsetMs = 0.0f;
     float audioCrossLow = 150.0f;
     float audioCrossHigh = 2000.0f;
     bool spoutEnabled = false;

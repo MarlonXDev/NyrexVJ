@@ -66,7 +66,7 @@
 </ul>
 <h4>Your own content</h4><ul>
 <li><a href="video.html" aria-current="page">Video and image clips</a>
-<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
+<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#clip-sound">Clip sound</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
 </li>
 <li><a href="shaders.html">Your own shaders</a>
 </li>
@@ -160,7 +160,7 @@
 </ul>
 <h4>Your own content</h4><ul>
 <li><a href="video.html" aria-current="page">Video and image clips</a>
-<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
+<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#clip-sound">Clip sound</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
 </li>
 <li><a href="shaders.html">Your own shaders</a>
 </li>
@@ -217,17 +217,26 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Your own content</p>
 <h1>Video and image clips</h1>
-<p class="meta">Chapter 15 of 38 &middot; 5 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#add-media">Adding files</a><a href="#ffmpeg">FFmpeg</a><a href="#playback">Playback controls</a><a href="#prewarm">Smooth clip changes</a><a href="#dxv">DXV videos</a><a href="#decoder">Choosing the video decoder</a><a href="#video-flow">Smoother motion with optical flow</a></nav>
+<p class="meta">Chapter 15 of 38 &middot; 8 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#add-media">Adding files</a><a href="#ffmpeg">FFmpeg</a><a href="#playback">Playback controls</a><a href="#clip-sound">Clip sound</a><a href="#prewarm">Smooth clip changes</a><a href="#dxv">DXV videos</a><a href="#decoder">Choosing the video decoder</a><a href="#video-flow">Smoother motion with optical flow</a></nav>
 <h2 id="add-media"><a class="anchor" href="#add-media" aria-label="Link">#</a>Adding files</h2>
 <p>Put images and videos into the media folder, or drag them onto the NyrexVJ window. Dragged files are copied into the folder in the background, up to 256 MiB each, and appear in the Library under Media. Images are PNG, JPG, JPEG, BMP, TGA and GIF (first frame). Videos are MP4, MOV, M4V, MKV, AVI and WEBM. At most 128 media clips are listed.</p>
-<p>Images with transparency keep it, so a logo with soft edges lies over the layers below without a halo. The picture is fitted into the layer with its own proportions and nothing is stretched. The Scale slider zooms it. Sound in videos is ignored.</p>
+<p>Images with transparency keep it, so a logo with soft edges lies over the layers below without a halo. The picture is fitted into the layer with its own proportions and nothing is stretched. The Scale slider zooms it. The sound of videos plays only when you turn on <a href="video.html#clip-sound">Clip sound</a>.</p>
 <h2 id="ffmpeg"><a class="anchor" href="#ffmpeg" aria-label="Link">#</a>FFmpeg</h2>
 <p>Video clips need the FFmpeg libraries. If they are missing, the Clip window shows Set up FFmpeg. In Settings, Performance, the button Download and set up FFmpeg downloads a ready-made LGPL build into the NyrexVJ folder, checks its checksum and licence and never touches an FFmpeg that is already installed. Nothing is downloaded unless you press the button. You can also copy the library files into the folder by hand. HAP, H.264, HEVC and other codecs then play.</p>
 <h2 id="playback"><a class="anchor" href="#playback" aria-label="Link">#</a>Playback controls</h2>
 <p>Every video cell has its own play head. In the Clip window you find these controls:</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Control</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Play and Pause</td><td>Starts and stops the video</td></tr><tr><td>Step back and forward</td><td>Moves one frame</td></tr><tr><td>The position slider</td><td>Scrubs to any point</td></tr><tr><td>In point and Out point</td><td>Limits the part of the video that plays</td></tr><tr><td>Loop mode</td><td>Loop, Ping-pong, Once and hold the last frame, or Once and then disappear</td></tr><tr><td>Clip speed</td><td>From minus 4 to plus 4 times, negative values play backwards</td></tr><tr><td>Clip length in beats</td><td>Plays the range from In to Out in exactly this many beats, following the tempo</td></tr><tr><td>Reset playback</td><td>Back to the defaults for this cell</td></tr></tbody></table></div>
 <p>Backwards playback decodes short pieces in advance. Videos with long keyframe intervals need more processor time and memory for it. A video that plays in several layers shares one decoder.</p>
+<h2 id="clip-sound"><a class="anchor" href="#clip-sound" aria-label="Link">#</a>Clip sound</h2>
+<p>Video clips and audio files can play their sound through NyrexVJ. It is off by default and changes neither the picture nor the analysis of your music. Open it with Timeline, Clip sound....</p>
+<p><strong>Turning it on.</strong> Tick Play sound from clips and choose the Sound output. Default output follows the choice of your system. A video then plays its sound whenever it plays on a layer. An audio file in the media folder (WAV, MP3, FLAC, OGG, Opus, M4A or AAC) shows up in the Library as <code>Audio: name</code>. Put it into a cell like any other clip: it plays its sound and shows no picture. Without a sound card, the entry Simulated output (no sound device) lets you try everything.</p>
+<p><strong>The sound follows the clip.</strong> Position, speed, loop, In and Out point and pause of the clip decide where the sound is. After a scrub, a loop or a jump the sound starts again at the right place, and small differences are caught up by playing a little faster or slower, which you cannot hear. A clip at double speed sounds an octave higher. A clip that plays backwards, is paused, has ended or sits on a hidden layer is silent. If you only want the sound of a clip, use an audio clip.</p>
+<p><strong>The mixer.</strong> The window has a strip for each of the four layers, for the two groups and for the master. Each strip has Level (from silent to +12 dB), Mute, Solo (not on the master), Low, Mid and High (plus or minus 12 dB) and a Filter, either Low-pass or High-pass with a Cutoff. Solo on a layer silences the other layers, Solo on a group silences the layers outside it. The master has a Limiter that holds the sum under its Ceiling, so a loud mix does not clip. The meter beside each strip shows its level. Under Details you see for every layer how far the sound is off the picture, how often it had to jump, how many gaps there were, the load of the mixer and how many samples the limiter turned down or, with the limiter off, had to cut.</p>
+<p><strong>Output delay to make up.</strong> NyrexVJ sends the sound earlier by the delay that the output reports. For a delay it cannot know, such as Bluetooth speakers, raise Output delay to make up until sound and picture meet: raise it if the sound comes too late, lower it if it comes too early.</p>
+<p><strong>Controls.</strong> Every level, mute and solo has a control id, <code>sound/layer/1/level</code> and so on, so MIDI, OSC, the Show timeline and the Dashboard can move them.</p>
+<p><strong>Sound and the analysis of your music.</strong> The sound of clips is not given to the analysis. To let the visuals react to it, choose System audio as an input, see <a href="audio.html#multi-input">More inputs and a mix</a>. The window warns you when an audio input listens to the output that the clip sound plays on, because a knob that moves a sound level from an audio band could then feed back.</p>
+<p><strong>Good to know.</strong> Without the FFmpeg libraries only WAV files play, mixed down to mono. The sound is not part of recordings and offline renders. The mixer is saved in the project but is not in the undo history and not shared in a collaboration session. The details are in the page Clip sound of the documentation.</p>
 <h2 id="prewarm"><a class="anchor" href="#prewarm" aria-label="Link">#</a>Smooth clip changes</h2>
 <p>The next clip of each layer is prepared in the background, so a clip change shows no empty frame. A video that is not on a layer for a few seconds is released and loaded again when needed.</p>
 <h2 id="dxv"><a class="anchor" href="#dxv" aria-label="Link">#</a>DXV videos</h2>

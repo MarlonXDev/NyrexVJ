@@ -10,7 +10,9 @@
 #include "app/resoport_dialog.hpp"
 #include "app/show_dialog.hpp"
 #include "app/timeline_view.hpp"
+#include "app/clip_audio_system.hpp"
 #include "audio/audio_hub.hpp"
+#include "audio/clip_audio_output.hpp"
 #include "audio/audio_system.hpp"
 #include "app/api_system.hpp"
 #include "app/failover_system.hpp"
@@ -251,6 +253,9 @@ private:
     void drawEventWindow();
     void updateKnobs(double dt);
     void drawDashboardWindow();
+    void drawClipAudioWindow();
+    bool clipAudioFeedsAnalysis() const;
+    void updateClipAudio();
     void drawKnobCurve(int knobIndex, size_t bindingIndex);
     void drawKnobTargetPick();
     void drawEventNode(size_t index, bool& changed);
@@ -511,6 +516,10 @@ private:
     char eventFilter_[64] = {};
     KnobRunner knobs_;
     bool dashboardOpen_ = false;
+    bool clipAudioOpen_ = false;
+    double clipAudioDevicesAt_ = 0.0;
+    std::vector<OutputDevice> clipAudioDevices_;
+    ClipAudioSystem clipAudio_;
     bool dashboardExpandAll_ = false;
     int knobPick_ = 0;
     bool knobPickRequest_ = false;

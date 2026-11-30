@@ -1,0 +1,76 @@
+#pragma once
+
+#include "audio/clip_audio_driver.hpp"
+#include "core/composition.hpp"
+#include "core/playhead.hpp"
+
+#include <array>
+#include <string>
+
+namespace nvj {
+
+class Engine;
+
+struct ClipAudioConfig {
+    bool enabled = false;
+    std::string device;
+    float offsetMs = 0.0f;
+};
+
+struct ClipAudioCost {
+    size_t samples = 0;
+    double averageMicros = 0.0;
+    double p95Micros = 0.0;
+    double p99Micros = 0.0;
+    double maxMicros = 0.0;
+};
+
+struct ClipAudioLayerInfo {
+    int clip = -1;
+    bool audio = false;
+    bool video = false;
+    std::string name;
+    std::string note;
+};
+
+class ClipAudioSystem {
+public:
+    static const char* simulatedId() { return "simulated"; }
+
+    void update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now);
+    void shutdown();
+    bool running() const { return running_; }
+    const std::string& message() const { return message_; }
+    const ClipAudioLayerInfo& layerInfo(int layer) const { return info_[static_cast<size_t>(layer)]; }
+    ClipAudioDriver& driver() { return driver_; }
+    const ClipAudioDriver& driver() const { return driver_; }
+    bool outputOpen() const { return driver_.outputRunning(); }
+    ClipAudioCost cost() const;
+    void clearCost();
+
+private:
+    struct AudioHead {
+        int clip = -1;
+        int column = -1;
+        Playhead head;
+        bool started = false;
+        double lastClock = 0.0;
+        double lastBeat = 0.0;
+    };
+
+    void start(const ClipAudioConfig& config, double now);
+    void stop();
+
+    ClipAudioDriver driver_;
+    std::array<AudioHead, kLayerCount> heads_;
+    std::array<ClipAudioLayerInfo, kLayerCount> info_;
+    bool running_ = false;
+    std::string device_;
+    std::string message_;
+    double retryAt_ = 0.0;
+    double lastClock_ = -1.0;
+    std::array<float, 2048> micros_{};
+    size_t microsCount_ = 0;
+};
+
+}

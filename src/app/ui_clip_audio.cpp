@@ -1,0 +1,233 @@
+#include "app/app.hpp"
+
+#include "app/ui_common.hpp"
+#include "audio/clip_audio_output.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace nvj {
+
+namespace {
+
+const ImVec4 kSoundWarn(1.0f, 0.65f, 0.2f, 1.0f);
+const ImVec4 kSoundBad(1.0f, 0.4f, 0.35f, 1.0f);
+
+const char* filterLabel(StripFilter filter) {
+    switch (filter) {
+    case StripFilter::LowPass:
+        return tr("Low-pass");
+    case StripFilter::HighPass:
+        return tr("High-pass");
+    default:
+        return tr("Off");
+    }
+}
+
+std::string peakText(float peak) {
+    if (peak <= 0.000001f) {
+        return "-inf dB";
+    }
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.1f dB", 20.0f * std::log10(peak));
+    return text;
+}
+
+void meter(float peak) {
+    const float db = peak <= 0.000001f ? -60.0f : std::max(20.0f * std::log10(peak), -60.0f);
+    const float fill = (db + 60.0f) / 60.0f;
+    ImGui::ProgressBar(std::clamp(fill, 0.0f, 1.0f), ImVec2(ui::px(120.0f), ui::px(10.0f)), "");
+}
+
+void drawStrip(AudioStrip& strip, bool withSolo, float peak) {
+    ui::sliderFloat(tr("Level"), &strip.gainDb, kMinStripDb, kMaxStripDb, "%.1f dB");
+    ImGui::SetItemTooltip("%s", tr("-60 dB is silent. 0 dB leaves the sound as it is."));
+    ui::toggleButton(tr("Mute"), strip.mute);
+    if (withSolo) {
+        ImGui::SameLine();
+        ui::toggleButton(tr("Solo"), strip.solo);
+    }
+    ImGui::SameLine();
+    meter(peak);
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", peakText(peak).c_str());
+    ui::sliderFloat(tr("Low"), &strip.eqLowDb, -kMaxEqDb, kMaxEqDb, "%.1f dB");
+    ui::sliderFloat(tr("Mid"), &strip.eqMidDb, -kMaxEqDb, kMaxEqDb, "%.1f dB");
+    ui::sliderFloat(tr("High"), &strip.eqHighDb, -kMaxEqDb, kMaxEqDb, "%.1f dB");
+    ImGui::SetNextItemWidth(ui::px(140.0f));
+    if (ui::beginCombo(tr("Filter"), filterLabel(strip.filter))) {
+        for (const StripFilter option : {StripFilter::Off, StripFilter::LowPass, StripFilter::HighPass}) {
+            if (ImGui::Selectable(filterLabel(option), strip.filter == option)) {
+                strip.filter = option;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (strip.filter != StripFilter::Off) {
+        ui::sliderFloat(tr("Cutoff"), &strip.filterHz, kMinFilterHz, kMaxFilterHz, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+    }
+    strip = sanitisedStrip(strip);
+}
+
+const char* stateLabel(const LayerAudioStatus& status, bool wanted) {
+    if (status.feed.failed) {
+        return tr("Cannot play");
+    }
+    if (!wanted) {
+        return tr("No clip sound");
+    }
+    if (!status.audible) {
+        return tr("Silent");
+    }
+    if (!status.primed) {
+        return tr("Starting");
+    }
+    return tr("Playing");
+}
+
+}
+
+bool App::clipAudioFeedsAnalysis() const {
+    for (int i = 0; i <= kExtraAudioInputs; ++i) {
+        const AudioSystem& input = audioHub_.input(i);
+        const std::string& selected = input.selected();
+        if (selected.empty()) {
+            continue;
+        }
+        for (const AudioDevice& device : input.devices()) {
+            if (device.id == selected && outputFeedsInput(settings_.clipAudioDevice, device.id, device.loopback)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void App::drawClipAudioWindow() {
+    if (!clipAudioOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(620.0f, 820.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Clip sound")) + "###clipAudioWindow";
+    if (!ui::beginTool(title.c_str(), &clipAudioOpen_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::TextWrapped("%s", tr("The sound of video clips and audio files, mixed on its own and sent to a sound output. It is off by default. The picture stays as it is: the sound follows the position, speed and loop of the clip, and plays forward only."));
+    ImGui::Checkbox(tr("Play sound from clips"), &settings_.clipAudio);
+
+    if (clipAudioDevices_.empty() || ImGui::GetTime() - clipAudioDevicesAt_ > 30.0) {
+        clipAudioDevices_ = listAudioOutputs();
+        clipAudioDevices_.push_back({ClipAudioSystem::simulatedId(), tr("Simulated output (no sound device)")});
+        clipAudioDevicesAt_ = ImGui::GetTime();
+    }
+    std::string preview = tr("Default output");
+    for (const OutputDevice& device : clipAudioDevices_) {
+        if (device.id == settings_.clipAudioDevice) {
+            preview = device.name;
+        }
+    }
+    ImGui::SetNextItemWidth(ui::px(300.0f));
+    if (ui::beginCombo(tr("Sound output"), preview.c_str())) {
+        for (const OutputDevice& device : clipAudioDevices_) {
+            const bool selected = device.id == settings_.clipAudioDevice;
+            if (ImGui::Selectable((device.name + "##" + device.id).c_str(), selected)) {
+                settings_.clipAudioDevice = device.id;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("Refresh"))) {
+        clipAudioDevices_.clear();
+    }
+    ui::sliderFloat(tr("Output delay to make up"), &settings_.clipAudioOffsetMs, -500.0f, 500.0f, "%.0f ms");
+    ImGui::SetItemTooltip("%s", tr("The delay that your speakers or headphones add on top of what NyrexVJ measures, for example Bluetooth. The sound is sent this much earlier. Raise it if the sound comes too late, lower it if it comes too early."));
+
+    ClipAudioDriver& driver = clipAudio_.driver();
+    if (settings_.clipAudio) {
+        if (clipAudio_.running() && driver.outputRunning()) {
+            ImGui::TextDisabled("%s: %s, %d ms", tr("Output"), driver.outputDescription().c_str(), static_cast<int>(std::lround(driver.outputLatency() * 1000.0)));
+        } else if (!clipAudio_.message().empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kSoundBad);
+            ImGui::TextWrapped("%s", clipAudio_.message().c_str());
+            ImGui::PopStyleColor();
+        } else if (clipAudio_.running()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kSoundBad);
+            ImGui::TextWrapped("%s", tr("The sound output stopped. Pick the output again or press Refresh."));
+            ImGui::PopStyleColor();
+        }
+    }
+    if (settings_.clipAudio && clipAudioFeedsAnalysis()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kSoundWarn);
+        ImGui::TextWrapped("%s", tr("An audio input listens to this sound output. The sound of the clips would drive the visuals, and a knob that moves a sound level from an audio band could feed back. Pick another input or another output."));
+        ImGui::PopStyleColor();
+    }
+    ImGui::Spacing();
+
+    ClipAudioMix& mix = engine_.comp.audioMix;
+    const MixerStats stats = driver.mixerStats();
+    for (int i = 0; i < kClipAudioLayers; ++i) {
+        const LayerAudioStatus status = driver.status(i);
+        const ClipAudioLayerInfo& info = clipAudio_.layerInfo(i);
+        const bool hasSound = info.audio || info.video;
+        ImGui::PushID(i);
+        std::string header = std::string(tr("Layer ")) + std::to_string(i + 1) + ": " + (hasSound ? stateLabel(status, true) : tr("No clip sound")) + "###soundLayer" + std::to_string(i);
+        if (ui::collapsingHeader(header.c_str(), i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0)) {
+            if (hasSound) {
+                ImGui::TextDisabled("%s", info.name.c_str());
+            }
+            if (!info.note.empty()) {
+                ImGui::PushStyleColor(ImGuiCol_Text, kSoundWarn);
+                ImGui::TextWrapped("%s", info.note.c_str());
+                ImGui::PopStyleColor();
+            }
+            drawStrip(mix.layers[static_cast<size_t>(i)], true, stats.layerPeak[static_cast<size_t>(i)]);
+        }
+        ImGui::PopID();
+    }
+    for (int g = 0; g < kClipAudioGroups; ++g) {
+        ImGui::PushID(100 + g);
+        const std::string header = std::string(tr("Group")) + " " + std::to_string(g + 1) + "###soundGroup" + std::to_string(g);
+        if (ui::collapsingHeader(header.c_str())) {
+            drawStrip(mix.groups[static_cast<size_t>(g)], true, 0.0f);
+        }
+        ImGui::PopID();
+    }
+    ImGui::PushID(200);
+    if (ui::collapsingHeader((std::string(tr("Master")) + "###soundMaster").c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawStrip(mix.master, false, std::max(stats.peakLeft, stats.peakRight));
+        ImGui::Checkbox(tr("Limiter"), &mix.limiter);
+        ImGui::SetItemTooltip("%s", tr("Keeps the sum under the ceiling so loud mixes do not clip. It adds 2 ms of delay."));
+        if (mix.limiter) {
+            ui::sliderFloat(tr("Ceiling"), &mix.ceilingDb, kMinCeilingDb, kMaxCeilingDb, "%.1f dB");
+            ImGui::TextDisabled("%s: %.1f dB", tr("Reduction"), stats.limiterReductionDb);
+        }
+        mix = sanitisedMix(mix);
+    }
+    ImGui::PopID();
+
+    if (ui::collapsingHeader(tr("Details"))) {
+        for (int i = 0; i < kClipAudioLayers; ++i) {
+            const LayerAudioStatus status = driver.status(i);
+            if (!status.wanted && status.path.empty()) {
+                continue;
+            }
+            ImGui::TextDisabled("%s %d: %s, %s %.0f ms, %s %.3f, %s %llu, %s %llu", tr("Layer"), i + 1, stateLabel(status, status.wanted), tr("offset"), status.drift * 1000.0, tr("speed"), status.rate, tr("jumps"), status.restarts, tr("gaps"), status.underruns);
+            if (status.feed.open) {
+                ImGui::TextDisabled("    %s, %d Hz, %d ch, %.1f s", status.feed.codec.c_str(), status.feed.sampleRate, status.feed.channels, status.feed.duration);
+            }
+        }
+        ImGui::TextDisabled("%s: %.1f %% (%s %.1f %%)", tr("Mixing load"), stats.loadPercent, tr("highest"), stats.maxLoadPercent);
+        ImGui::TextDisabled("%s: %llu, %s: %llu", tr("Limited samples"), stats.limitedSamples, tr("Clipped samples"), stats.clippedSamples);
+        if (ImGui::SmallButton(tr("Reset statistics"))) {
+            driver.mixer().clearStats();
+        }
+    }
+    ImGui::End();
+}
+
+}

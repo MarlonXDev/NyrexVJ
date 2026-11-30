@@ -10,8 +10,9 @@ Put the files into the `media` folder (Library, Files, Media folder opens it) or
 |------|------------|-----------|
 | Image | `.png` `.jpg` `.jpeg` `.bmp` `.tga` `.gif` (first frame) | `Image: <file name without the ending>` |
 | Video | `.mp4` `.mov` `.m4v` `.mkv` `.avi` `.webm` | `Video: <file name without the ending>` |
+| Audio | `.wav` `.mp3` `.flac` `.ogg` `.opus` `.m4a` `.aac` | `Audio: <file name without the ending>` |
 
-At most 128 media clips are listed. Presets store the clip name, so a preset keeps working when the file is still in the media folder under the same name. A missing file shows an empty clip and a message in the Clip window; nothing else is disturbed.
+At most 128 media clips and, separately, 128 audio clips are listed. An audio clip has a sound and no picture, see [CLIP_AUDIO.md](CLIP_AUDIO.md). Presets store the clip name, so a preset keeps working when the file is still in the media folder under the same name. A missing file shows an empty clip and a message in the Clip window; nothing else is disturbed.
 
 ## Transparency
 
@@ -29,7 +30,7 @@ Video is decoded with FFmpeg on a worker thread. The decoder never blocks the re
 - The video loops without dropping frames at the seam. The position follows the layer clock, so Speed, Tap, Pause and the BPM move it like everything else.
 - The picture that reaches the effects is at most 1920 pixels in its longer side. Larger videos are decoded in full and scaled down, on the graphics card when the colour conversion runs there.
 - A video that is not on a layer for a few seconds is released; an image after two minutes. Both load again when needed.
-- Sound in videos is ignored.
+- The sound of videos is off by default and plays when Clip sound is turned on, see [CLIP_AUDIO.md](CLIP_AUDIO.md).
 
 ### How a video gets to the screen
 

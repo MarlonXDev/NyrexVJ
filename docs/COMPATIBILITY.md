@@ -23,7 +23,7 @@ The table is generated from the results file by `python3 scripts/check_test_matr
 | NVIDIA | no hardware run recorded | no hardware run recorded |
 | AMD | no hardware run recorded | no hardware run recorded |
 | Intel | no hardware run recorded | no hardware run recorded |
-| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 249 checks, not hardware | software OpenGL, automated 170 of 246 checks, not hardware |
+| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 254 checks, not hardware | software OpenGL, automated 175 of 251 checks, not hardware |
 <!-- vendors:end -->
 
 Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows and Linux for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL only. No test starts it on Windows.
@@ -65,7 +65,7 @@ The self test `NyrexVJ --video-selftest tests/data` decodes each test clip on th
 
 "Route" is what the program chose: `gpu convert` sends the colour planes to the graphics card and converts there, `compressed direct` uploads HAP blocks without decoding, `cpu rgba` lets FFmpeg convert on the processor (DXV). The difference columns compare the picture of that route with FFmpeg's own conversion, per colour channel out of 255, over the whole picture (mean) and for the single worst pixel. A clip passes when the mean difference is under 4, the route is the expected one and the picture is not black. The worst pixel is only reported, it has no limit. The clips are small synthetic test files, so these numbers say nothing about real footage.
 
-What this does not say: nothing here was run through NVDEC, D3D11VA, DXVA2, VAAPI or any other hardware decoder, because the machine has none. The hardware paths exist in the program and are covered by the manual test `M-FF-1`. HDR files (PQ, HLG) are detected and shown without tone mapping, see [MEDIA.md](MEDIA.md). Sound in videos is ignored. A video that is cut off may stay silent without a message, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+What this does not say: nothing here was run through NVDEC, D3D11VA, DXVA2, VAAPI or any other hardware decoder, because the machine has none. The hardware paths exist in the program and are covered by the manual test `M-FF-1`. HDR files (PQ, HLG) are detected and shown without tone mapping, see [MEDIA.md](MEDIA.md). The sound of videos plays only when Clip sound is turned on, see [CLIP_AUDIO.md](CLIP_AUDIO.md), and it was not run through a real sound device. A video that is cut off may stay silent without a message, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 Containers and codecs other than these are decoded if the FFmpeg build can decode them, and are untested.
 

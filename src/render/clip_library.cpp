@@ -16,6 +16,7 @@
 
 #include "core/log.hpp"
 #include "core/settings.hpp"
+#include "audio/clip_audio_source.hpp"
 #include "media/media_image.hpp"
 #include "render/clip_library_extra.hpp"
 #include "render/shader_source.hpp"
@@ -176,6 +177,12 @@ void main() {
 }
 )glsl";
 
+const char* kSilentPicture = R"glsl(
+void main() {
+    fragColor = vec4(0.0);
+}
+)glsl";
+
 int appendMediaClips(std::vector<ClipDef>& clips) {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -188,21 +195,43 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
             continue;
         }
         const std::string name = utf8(it->path().filename());
-        if (isImageFileName(name) || isVideoFileName(name)) {
+        if (isImageFileName(name) || isVideoFileName(name) || isAudioFileName(name)) {
             files.push_back(it->path());
         }
     }
     std::sort(files.begin(), files.end());
     std::set<std::string> taken;
     size_t count = 0;
+    size_t audioCount = 0;
     for (const ClipDef& clip : clips) {
         taken.insert(lowerCase(clip.name));
         if (clip.isMedia()) {
             ++count;
         }
+        if (clip.isAudio()) {
+            ++audioCount;
+        }
     }
     int added = 0;
     for (const fs::path& file : files) {
+        if (isAudioFileName(utf8(file.filename()))) {
+            if (audioCount >= kMaxAudioClips) {
+                continue;
+            }
+            const std::string audioName = audioClipName(utf8(file.stem()));
+            if (!taken.insert(lowerCase(audioName)).second) {
+                continue;
+            }
+            ClipDef audio;
+            audio.name = audioName;
+            audio.kind = ClipKind::AudioFile;
+            audio.path = utf8(file);
+            audio.body = kSilentPicture;
+            clips.push_back(std::move(audio));
+            ++audioCount;
+            ++added;
+            continue;
+        }
         if (count >= kMaxMediaClips) {
             logLine("More than " + std::to_string(kMaxMediaClips) + " media files found, the rest is ignored");
             break;
@@ -1177,8 +1206,12 @@ std::string videoClipName(const std::string& stem) {
     return "Video: " + stem;
 }
 
+std::string audioClipName(const std::string& stem) {
+    return "Audio: " + stem;
+}
+
 std::vector<AssetFile> listMediaAssets() {
-    std::vector<AssetFile> files = listFiles(mediaDirectory(), {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm"});
+    std::vector<AssetFile> files = listFiles(mediaDirectory(), {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac"});
     return files;
 }
 

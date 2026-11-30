@@ -165,6 +165,9 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
         case ClipKind::RouteSource:
             ++inv.routeClips;
             break;
+        case ClipKind::AudioFile:
+            inv.assets.push_back({"Audio", clip.name, clip.path});
+            break;
         }
     }
     const auto scanFx = [&](const std::array<EffectSlot, kEffectSlots>& slots) {

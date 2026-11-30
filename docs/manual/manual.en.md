@@ -79,7 +79,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
 | Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Offline render..., Collaboration..., Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
-| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Dashboard..., Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
+| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Dashboard..., Clip sound..., Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
 | Creator | Open the Clip Creator, New 3D scene, templates, the node effect editor, Text and particles, Effect chains, Shader editor |
 | Help | User manual, What's new, links, Language, Check for updates |
@@ -703,7 +703,7 @@ The beat grid is in the Trigger window, under Beat grid.
 
 Put images and videos into the media folder, or drag them onto the NyrexVJ window. Dragged files are copied into the folder in the background, up to 256 MiB each, and appear in the Library under Media. Images are PNG, JPG, JPEG, BMP, TGA and GIF (first frame). Videos are MP4, MOV, M4V, MKV, AVI and WEBM. At most 128 media clips are listed.
 
-Images with transparency keep it, so a logo with soft edges lies over the layers below without a halo. The picture is fitted into the layer with its own proportions and nothing is stretched. The Scale slider zooms it. Sound in videos is ignored.
+Images with transparency keep it, so a logo with soft edges lies over the layers below without a halo. The picture is fitted into the layer with its own proportions and nothing is stretched. The Scale slider zooms it. The sound of videos plays only when you turn on [Clip sound](#video/clip-sound).
 
 ## FFmpeg {#ffmpeg}
 
@@ -725,6 +725,24 @@ Every video cell has its own play head. In the Clip window you find these contro
 | Reset playback | Back to the defaults for this cell |
 
 Backwards playback decodes short pieces in advance. Videos with long keyframe intervals need more processor time and memory for it. A video that plays in several layers shares one decoder.
+
+## Clip sound {#clip-sound}
+
+Video clips and audio files can play their sound through NyrexVJ. It is off by default and changes neither the picture nor the analysis of your music. Open it with Timeline, Clip sound....
+
+**Turning it on.** Tick Play sound from clips and choose the Sound output. Default output follows the choice of your system. A video then plays its sound whenever it plays on a layer. An audio file in the media folder (WAV, MP3, FLAC, OGG, Opus, M4A or AAC) shows up in the Library as `Audio: name`. Put it into a cell like any other clip: it plays its sound and shows no picture. Without a sound card, the entry Simulated output (no sound device) lets you try everything.
+
+**The sound follows the clip.** Position, speed, loop, In and Out point and pause of the clip decide where the sound is. After a scrub, a loop or a jump the sound starts again at the right place, and small differences are caught up by playing a little faster or slower, which you cannot hear. A clip at double speed sounds an octave higher. A clip that plays backwards, is paused, has ended or sits on a hidden layer is silent. If you only want the sound of a clip, use an audio clip.
+
+**The mixer.** The window has a strip for each of the four layers, for the two groups and for the master. Each strip has Level (from silent to +12 dB), Mute, Solo (not on the master), Low, Mid and High (plus or minus 12 dB) and a Filter, either Low-pass or High-pass with a Cutoff. Solo on a layer silences the other layers, Solo on a group silences the layers outside it. The master has a Limiter that holds the sum under its Ceiling, so a loud mix does not clip. The meter beside each strip shows its level. Under Details you see for every layer how far the sound is off the picture, how often it had to jump, how many gaps there were, the load of the mixer and how many samples the limiter turned down or, with the limiter off, had to cut.
+
+**Output delay to make up.** NyrexVJ sends the sound earlier by the delay that the output reports. For a delay it cannot know, such as Bluetooth speakers, raise Output delay to make up until sound and picture meet: raise it if the sound comes too late, lower it if it comes too early.
+
+**Controls.** Every level, mute and solo has a control id, `sound/layer/1/level` and so on, so MIDI, OSC, the Show timeline and the Dashboard can move them.
+
+**Sound and the analysis of your music.** The sound of clips is not given to the analysis. To let the visuals react to it, choose System audio as an input, see [More inputs and a mix](#audio/multi-input). The window warns you when an audio input listens to the output that the clip sound plays on, because a knob that moves a sound level from an audio band could then feed back.
+
+**Good to know.** Without the FFmpeg libraries only WAV files play, mixed down to mono. The sound is not part of recordings and offline renders. The mixer is saved in the project but is not in the undo history and not shared in a collaboration session. The details are in the page Clip sound of the documentation.
 
 ## Smooth clip changes {#prewarm}
 

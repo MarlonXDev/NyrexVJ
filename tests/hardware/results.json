@@ -2236,6 +2236,71 @@
       "test": "A-DB-4",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "198 checks, 0 failed; the Dashboard window opens inside the main window with three knobs filled, one knob moves three controls through their own curve, direction and range on the real control system (0.45, 0.75 and 0.30), a control moved by hand stays with the hand while the others keep following, Give back lets the knob move it again, a cleared knob leaves nothing running, and 8 knobs with 128 controls and a curve on each cost 36 microseconds a frame on the real control system; the test fills the window and checks it but does not click or drag in the curve editor, so it does not show that every control and the curve editor work with a mouse"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.87.0 (branch feature/audio-clip-playback, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-audio",
+      "test": "A-CA-1",
+      "command": "ctest -R nvj_clip_audio_tests",
+      "notes": "641 checks, 0 failed; filters and EQ against their formulas, gain ramps, the limiter under its ceiling, the resampler (alias -100.8 dB at 96 and 192 kHz, 20 kHz at 44.1 kHz -0.02 dB), seek accuracy 0.0002 s at every rate, the voice ring with flush and underruns, the mixer with solo, groups and master, 10 real files in six formats from 8 to 192 kHz and a 5.1 file, the feeder with loops and the trimmed end, the follower in a simulation (drift at most 16.7 ms without skew, 28.8 ms at +0.05 %, 32.1 ms at +1 %, 137.5 ms with 16 restarts beyond the correction range, 28.4 ms over 30 loops), the check for an output that an input listens to, and the mixer in a preset"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.87.0 (branch feature/audio-clip-playback, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-audio",
+      "test": "A-CA-2",
+      "command": "ctest -R nvj_control_tests",
+      "notes": "735 checks, 0 failed; sound/layer/N, sound/group/N and sound/master ids with their ranges, level -60 to +12 dB, toggles, no solo on the master, NaN refused"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.87.0 (branch feature/audio-clip-playback, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-audio",
+      "test": "A-CA-3",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "194 checks, 0 failed, also with a stack of 1 MB; the frozen settings file for 0.87.0 is written again by the current writer, the 0.81.0, 0.80.0, 0.79.0 and 0.64.0 files load with clip sound off and no device"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.87.0 (branch feature/audio-clip-playback, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-audio",
+      "test": "A-CA-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "the 35 new texts have a translation in all seven tables (4156 keys covered)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.87.0 (branch feature/audio-clip-playback, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "clip-audio",
+      "test": "A-CA-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "217 checks, 0 failed; a wav file becomes an audio clip and plays through the simulated output with an offset of -10.3 ms, the limiter holds a loud mix at 0.891251 with 0 clipped samples and 86,556 are counted without it, double speed follows at -30.4 ms, four layers play at once with 8.90 microseconds on average and 12.51 microseconds at p99 on the render thread and a mixer load of 1.43 % (3.26 % at most), the frame time with and without four layers of sound is 169.74 and 168.08 ms at p50 on software OpenGL, and switching clip sound off stops the output and the feeder"
     }
   ]
 }

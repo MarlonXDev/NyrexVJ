@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 0.87.0 - 2026-11-30
+- Neu: Clip-Ton (Zeitleiste, Clip-Ton...). Videoclips und Audiodateien können ihren Ton über die Tonausgabe des Systems abspielen (PulseAudio oder PipeWire unter Linux, WASAPI unter Windows). Das ist standardmäßig aus. Der Ton folgt Position, Tempo, Loop, In- und Out-Punkt und Pause des Clips, beginnt nach einem Scrub oder Sprung wieder an der richtigen Stelle und ist stumm, wenn ein Clip rückwärts läuft, pausiert, zu Ende ist oder auf einer verdeckten Ebene liegt.
+- Neu: Audiodateien (WAV, MP3, FLAC, OGG, Opus, M4A und AAC) im Medienordner erscheinen in der Bibliothek als Clips mit dem Namen Audio: Name. Sie spielen ihren Ton und zeigen kein Bild, und sie sind wie andere Medien Teil von Show-Paketen, des Projekts und der API.
+- Neu: ein Mixer für den Ton mit einem Kanalzug für jede der vier Ebenen, die zwei Gruppen und den Master. Jeder Kanalzug hat Pegel, Mute, drei EQ-Bänder und einen Tiefpass- oder Hochpassfilter, Ebenen und Gruppen haben Solo, und der Master hat einen Limiter mit Obergrenze, der einen lauten Mix vor dem Übersteuern bewahrt. Das Fenster zeigt für jeden Kanalzug eine Anzeige und unter Details, wie weit der Ton vom Bild abweicht, wie oft er gesprungen ist, die Aussetzer, die Last des Mixers und die heruntergeregelten und abgeschnittenen Samples.
+- Neu: die Steuerungen `sound/layer/N/level`, `sound/layer/N/mute`, `sound/layer/N/solo`, dasselbe für `sound/group/N` sowie `sound/master/level` und `sound/master/mute`, damit MIDI, OSC, die Show-Zeitleiste und das Dashboard sie bewegen können.
+- Neu: Ausgangsverzögerung ausgleichen für Lautsprecher mit einer Verzögerung, die das Programm nicht messen kann, etwa Bluetooth, und eine Warnung, wenn ein Audioeingang die Ausgabe abhört, auf der der Clip-Ton läuft.
+- Änderung: Presets und Projekte speichern den Mixer, wenn er von den Standardwerten abweicht. Dateien aus früheren Versionen laden unverändert.
+- Änderung: der Ton von Videos, der bisher immer ignoriert wurde, wird gespielt, wenn Clip-Ton eingeschaltet ist.
+
 ## 0.86.0 - 2026-11-30
 - Neu: das Dashboard (Zeitleiste, Dashboard...) mit acht benannten Reglern. Sie sind die acht Makros, also funktionieren Makro 1 bis 8 als Quelle, MIDI und OSC wie bisher. Jeder Regler hat einen Namen, einen Bereich (Projekt, Deck, Ebene oder Master), eine Quelle (von Hand, MIDI, OSC oder Zeitleiste, ein Band der Musik, ein LFO, der Beat oder der Takt) und einen Eingangsbereich.
 - Neu: ein Regler bewegt bis zu 16 Steuerungen auf einmal. Jede Steuerung hat einen eigenen Ausgangsbereich, Umkehren und eine Kurve mit bis zu 8 Punkten (Halten, Linear oder Weich), die du im Fenster zeichnest. Die Kurve nutzt dieselben Keyframes und dieselbe Glättung wie die Show-Zeitleiste.

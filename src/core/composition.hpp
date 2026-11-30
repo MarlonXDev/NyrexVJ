@@ -2,6 +2,7 @@
 
 #include "core/clip_transport.hpp"
 #include "core/knob.hpp"
+#include "audio/clip_audio_types.hpp"
 #include "core/playhead.hpp"
 #include "core/transform.hpp"
 #include "scene3d/scene_world.hpp"
@@ -327,6 +328,7 @@ struct Composition {
     std::array<Layer, kLayerCount> layers;
     std::array<LayerGroup, kGroupCount> groups;
     Crossfader crossfader;
+    ClipAudioMix audioMix;
     std::uint32_t autopilotSeed = 1;
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};

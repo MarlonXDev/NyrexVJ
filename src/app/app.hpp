@@ -54,9 +54,11 @@
 #include "core/settings.hpp"
 #include "core/shortcuts.hpp"
 #include "core/workspace.hpp"
+#include "core/person_model.hpp"
 #include "media/camera_capture.hpp"
 #include "media/convert_manager.hpp"
 #include "media/ffmpeg_setup.hpp"
+#include "media/person_model_setup.hpp"
 #include "media/video_hardware.hpp"
 #include "render/asset_import.hpp"
 #include "render/engine.hpp"
@@ -316,6 +318,7 @@ private:
     void drawColorSettings();
     void drawFlowSettings();
     void drawPersonSettings();
+    void drawPersonModelBox();
     void applyColorSettings();
     void drawConversionSettings();
     void drawFfmpegSection();
@@ -524,6 +527,11 @@ private:
     bool convertScanPending_ = false;
     double convertListRefresh_ = 0.0;
     std::string convertCacheText_;
+    std::unique_ptr<PersonModelSetup> personModelSetup_;
+    bool personModelConsent_ = false;
+    double personModelCheckedAt_ = -1.0e9;
+    person::ModelStatus personModelStatus_ = person::ModelStatus::Missing;
+    std::string personModelProblem_;
     Engine engine_;
     EngineControlHost controlHost_{engine_};
     ControlSystem control_{engine_.comp, controlHost_};

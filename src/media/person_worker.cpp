@@ -38,6 +38,7 @@ struct PersonWorker::Impl {
     person::Governor governor;
     std::unique_ptr<person::Analyzer> analyzer;
     person::Mode activeMode = person::Mode::Off;
+    bool demoted = false;
     person::Result work;
 
     void applyConfig() {
@@ -46,10 +47,13 @@ struct PersonWorker::Impl {
             activeMode = wanted.mode;
             analyzer = std::make_unique<person::Analyzer>(person::makeBackend(wanted.mode));
             work = person::Result();
+            demoted = false;
             stats.provenance = analyzer->provenance().id;
+            stats.method.clear();
             stats.disabled = false;
         }
         analyzer->configure(wanted);
+        applyGovernorLimits();
         governor.request(wanted.tier, wanted.rate);
         stats.requestedTier = wanted.tier;
         stats.requestedRate = wanted.rate;
@@ -58,11 +62,17 @@ struct PersonWorker::Impl {
         stats.disabled = governor.disabled();
     }
 
+    void applyGovernorLimits() {
+        const bool model = activeMode == person::Mode::Model && !demoted;
+        governor.setLimits(model ? person::Tier::Balanced : person::Tier::Fast, model ? person::kModelMaxRate : person::kMaxRate, model ? person::kModelCpuShare : person::kCpuShare);
+    }
+
     void publish() {
         work.tier = governor.tier();
         work.rate = governor.rate();
         published = std::make_shared<const person::Result>(work);
         stats.state = work.state;
+        stats.method = work.method;
         stats.tier = governor.tier();
         stats.rate = governor.rate();
         stats.disabled = governor.disabled();
@@ -128,9 +138,17 @@ struct PersonWorker::Impl {
                         governor.record(milliseconds);
                     }
                     if (governor.disabled()) {
-                        work.state = person::State::Failed;
-                        work.note = "the analysis is too slow for this computer and was switched off";
-                        stats.lastError = work.note;
+                        const std::string reason = "the model is too slow for this computer, using the background difference";
+                        if (activeMode == person::Mode::Model && !demoted && analyzer->demote(reason)) {
+                            demoted = true;
+                            applyGovernorLimits();
+                            work.note = reason;
+                            stats.lastError.clear();
+                        } else {
+                            work.state = person::State::Failed;
+                            work.note = "the analysis is too slow for this computer and was switched off";
+                            stats.lastError = work.note;
+                        }
                     }
                 } else {
                     ++stats.failed;

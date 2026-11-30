@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.92.0 - 2026-11-30
+- Neu: Eine zweite Methode für die Personenerkennung, das KI-Modell (Einstellungen, Leistung, Personenerkennung, KI-Modell). Es nutzt das Segmentierungsnetz U2-Net-P (4,4 MB, Apache-2.0), braucht keine leere Szene und läuft im Hintergrund auf dem Prozessor, höchstens 5-mal pro Sekunde. Es markiert das auffälligste Objekt im Bild und wurde nicht nur auf Personen trainiert. Es ist standardmäßig aus, und solange es aus ist, existiert nichts davon.
+- Neu: Die Modelldatei gehört nicht zu NyrexVJ. Es wird nichts heruntergeladen, bis du ein Kästchen anhakst und Modell herunterladen drückst. Die Datei wird einmal von github.com geholt, gegen ihre genaue Größe und ihre SHA-256 geprüft und erst dann benutzt. Die Seite zeigt Quelle, Lizenz und Größe, einen Fortschrittsbalken, Abbrechen und Modellordner anzeigen. Eine Datei, die du selbst dort ablegst, wird genauso geprüft.
+- Neu: Fehlt die Modelldatei, ist sie beschädigt oder lässt sie sich nicht starten, fällt das Modell dreimal hintereinander aus oder ist es für den Computer zu langsam, benutzt NyrexVJ stattdessen die Hintergrund-Differenz und die Seite nennt den Grund.
+- Neu: NyrexVJ liest und führt das Modell mit einem eigenen kleinen ONNX-Ausführer aus, es kommt also keine Bibliothek dazu. Er nutzt AVX2 und FMA, wenn der Prozessor sie hat, sonst einfachen Code.
+- Änderung: Mit dem KI-Modell arbeitet die Qualität Schnell wie Ausgewogen (das Analysebild ist mindestens 160 Pixel breit), die Rate beträgt höchstens 5 pro Sekunde, und eine Analyse darf 60 Prozent des Abstands zwischen zwei Analysen dauern statt 25 Prozent. Hintergrund jetzt neu lernen wird nur bei der Hintergrund-Differenz gezeigt.
+- Änderung: Die Einstellung personMode kann jetzt model sein. Bestehende Einstellungen und Projekte bleiben unverändert, und ein älteres Programm liest model als aus.
+
 ## 0.91.0 - 2026-11-30
 - Neu: Ein Plugin kann in einem eigenen Prozess laufen (Einstellungen, Plugins, In eigenem Prozess ausführen). Es wird für jedes Plugin einzeln gesetzt und ist standardmäßig aus. Stürzt das Plugin ab oder hängt es, wird nur sein Prozess beendet, NyrexVJ und die anderen Plugins laufen weiter, und das Plugin kommt nicht in den abgesicherten Modus. Das ist ein Schutz vor Abstürzen, keine Sandbox: Das Plugin behält die Rechte von NyrexVJ.
 - Neu: Ein Plugin-Prozess, der von selbst endete, wird bis zu 3 Mal innerhalb einer Minute neu gestartet, danach wird das Plugin für die Sitzung mit dem Grund Prozess beendet ausgeschaltet. Ein Aufruf, der länger als sein Zeitbudget dauert, beendet den Prozess und lässt keinen Thread zurück.

@@ -4,7 +4,7 @@ Problems that are known today, how to see each one, and how it is known. This pa
 
 Checked at version: 0.50.0
 
-KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; the other entries were not walked through again.
+KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; the other entries were not walked through again.
 
 How to read an entry: **Known by** says whether it was seen running, found in a test, or read from the source. A problem that was only read from the source says so, because nobody has watched it happen.
 
@@ -247,14 +247,23 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** the mask does not fit a scaled or moved camera clip; the person cannot be laid over other layers except with a blend mode.
 - **Workaround:** leave the camera layer unscaled, use **Add** or **Screen** with a black backdrop to put the person over other layers.
 
-### KI-27 Person detection was only run with computer-made pictures, and it has no model
+### KI-27 Person detection was only run with computer-made pictures
 
 - **Area:** person detection
 - **Known by:** what ran: `nvj_person_tests`, `--person-selftest` and the whole suite on Linux with software OpenGL, 2 cores, no graphics card, no camera.
-- **What happens:** unknown with a real camera (auto exposure, compression noise, flicker, rolling shutter, a camera that moves), with a real graphics card, on Windows and next to VRChat. The method has no model, so it cannot separate a person from a busy background, find hands or hair, or work with a moving camera.
+- **What happens:** unknown with a real camera (auto exposure, compression noise, flicker, rolling shutter, a camera that moves), with a real graphics card, on Windows and next to VRChat. Background difference has no model, so it cannot separate a person from a busy background, find hands or hair, or work with a moving camera. The optional AI model (0.92.0) is described in KI-30.
 - **Steps:** manual tests `M-PERSON-1` to `M-PERSON-4` in [TESTING.md](TESTING.md).
 - **Impact:** a first real run may show problems that the synthetic tests cannot show.
 - **Workaround:** try it with your camera and your lights before a show; the module is off by default.
+
+### KI-30 The AI model finds the most prominent object, not people, and it was only run on one Linux machine with computer-made pictures
+
+- **Area:** person detection, AI model
+- **Known by:** what ran: `nvj_person_model_tests` (1,395 checks with the real file) and the whole suite on Linux, 2 cores with AVX2, no graphics card, no camera. The own ONNX executor was compared with ONNX Runtime 1.32 on the same pictures.
+- **What happens:** the network U²-Net-P is a salient object model. A large prop, a chair or a plant in front of the camera can be marked as well as a person, and a small, distant or half hidden person can be missed. One analysis takes about 150 to 160 ms at 160 pixels width on the test machine (2 cores); a computer that is slower than that gets 2 analyses per second, and one that is much slower switches to Background difference by itself. The mask lags the person by up to about 200 ms plus the analysis time and is not moved between two analyses. Not run: Windows, a graphics card, a real camera, stage light, VRChat on the same computer, a processor without AVX2 as the normal path, and the download through the program on a normal connection. The weights file has no licence text of its own that was found (see [ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md)).
+- **Steps:** manual tests `M-PERSON-5` to `M-PERSON-7` in [TESTING.md](TESTING.md).
+- **Impact:** the result with a real show may be worse than the numbers in [PERSON.md](PERSON.md); the model uses processor time on the computer that also runs the show.
+- **Workaround:** the AI model is off by default and downloads nothing until you ask. Try it with your camera and your lights before a show, watch the analysis time on the page, and switch back to Background difference if the picture or the frame rate suffers.
 
 ### KI-28 Hardware frame lock and genlock are only detected, never used, and the detection was only run on a software renderer
 

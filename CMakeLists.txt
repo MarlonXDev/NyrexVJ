@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.91.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.92.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -239,6 +239,9 @@ set(NYREXVJ_CORE_SOURCES
     src/core/color_model.cpp
     src/core/optical_flow.cpp
     src/core/person_mask.cpp
+    src/core/onnx_lite.cpp
+    src/core/onnx_lite_kernels.cpp
+    src/core/person_model.cpp
     src/core/flow_synth.cpp
     src/core/color_lut.cpp
     src/core/venue_setup.cpp
@@ -324,6 +327,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/frame_luma.cpp
     src/media/flow_worker.cpp
     src/media/person_worker.cpp
+    src/media/person_model_setup.cpp
     src/media/video_decoder.cpp
     src/media/video_recorder.cpp
     src/media/video_hardware.cpp
@@ -842,6 +846,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_person_tests PRIVATE nvj_core)
     target_include_directories(nvj_person_tests PRIVATE tests)
     add_test(NAME nvj_person_tests COMMAND nvj_person_tests)
+    add_executable(nvj_person_model_tests tests/test_person_model.cpp)
+    target_link_libraries(nvj_person_model_tests PRIVATE nvj_core)
+    target_include_directories(nvj_person_model_tests PRIVATE tests)
+    add_test(NAME nvj_person_model_tests COMMAND nvj_person_model_tests)
     add_executable(nvj_flow_tests tests/test_flow.cpp)
     target_link_libraries(nvj_flow_tests PRIVATE nvj_core)
     target_include_directories(nvj_flow_tests PRIVATE tests)

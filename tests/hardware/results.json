@@ -2639,6 +2639,58 @@
       "test": "A-PIS-4",
       "command": "python3 scripts/check_i18n.py",
       "notes": "6 new texts, all 4485 keys covered in the seven tables"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.92.0 (branch feature/person-model-backend, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores with AVX2 and FMA, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no camera",
+      "area": "person-detection",
+      "test": "A-PERSON-1",
+      "command": "ctest -R nvj_person_tests",
+      "notes": "3347 checks passed, 0 failed (the earlier checks, the backend interface with the new method, the governor and the settings round trip with personMode model); ctest, whole suite 96 of 96 passed"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.92.0 (branch feature/person-model-backend, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores with AVX2 and FMA, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no camera",
+      "area": "person-detection",
+      "test": "A-PERSON-3",
+      "command": "ctest -R nvj_person_model_tests",
+      "notes": "1279 checks passed, 0 failed without the real file (executor against naive references with both kernels, every refusal, 832 prefixes and 2496 changed bytes of a model file without a crash, model backend with a small synthetic network, missing, damaged, garbage, empty and failing files falling back to the background difference, governor limits, worker, a model that is too slow switching to the background difference after 5.1 s, counters at zero while the method is not chosen, the download with a replacement for the network); ctest, whole suite 96 of 96 passed; tests with the real file were skipped"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.92.0 (branch feature/person-model-backend, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores with AVX2 and FMA, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no camera",
+      "area": "person-detection",
+      "test": "A-PERSON-3",
+      "command": "NYREXVJ_TEST_PERSON_MODEL=u2netp.onnx nvj_person_model_tests",
+      "notes": "1395 checks passed, 0 failed with the real u2netp.onnx (4,574,861 bytes, SHA-256 309c8469...ddd8): largest difference to ONNX Runtime 1.32 at the sample points 1.4e-5, same mean 0.13580 and same 2219 pixels above 0.5; mask overlap 0.941 with 0.12 percent false foreground on the computer-made scene; empty scene 0 of 14400 pixels; one analysis at 160 x 90 median 174 to 186 ms, p95 200 to 228 ms, p99 215 to 237 ms (three quiet runs; 146 to 157 ms and 168 to 185 ms in an earlier run); 256 x 144 median 426 ms; 160 x 284 median 497 ms; working memory 15.2, 39.0 and 48.1 MB; the model holds 19.5 MB at 160 x 90; the whole path through the worker 148 to 220 ms after the picture with the rate lowered to 2 per second; the plain code path was timed once by forcing it (370 to 550 ms at 160 x 90) in an earlier run"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.92.0 (branch feature/person-model-backend, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores with AVX2 and FMA, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no camera",
+      "area": "person-detection",
+      "test": "A-PERSON-2",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --person-selftest --bench-out person.json",
+      "notes": "26 checks passed, 0 failed with the background difference as before (371 frames); the AI model method is not part of this selftest and was looked at in the program window only: with personMode model the page shows the model box, the download button is disabled until the check box is ticked, and after ticking it and pressing the button the real file was downloaded and the page said that the file is there and has the expected checksum"
     }
   ]
 }

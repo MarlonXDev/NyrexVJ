@@ -11,8 +11,8 @@
 
 namespace nvj::person {
 
-enum class Mode { Off = 0, Difference = 1 };
-constexpr int kModeCount = 2;
+enum class Mode { Off = 0, Difference = 1, Model = 2 };
+constexpr int kModeCount = 3;
 
 enum class Tier { Fast = 0, Balanced = 1, Fine = 2 };
 constexpr int kTierCount = 3;
@@ -26,6 +26,8 @@ constexpr int kDefaultRate = 15;
 constexpr int kMaxTracks = 8;
 constexpr int kMaxPicturePixels = 256 * 256;
 constexpr double kCpuShare = 0.25;
+constexpr double kModelCpuShare = 0.6;
+constexpr int kModelMaxRate = 5;
 constexpr double kLostAfterSeconds = 1.0;
 
 const char* modeName(Mode mode);
@@ -92,6 +94,9 @@ public:
     virtual void reset() = 0;
     virtual bool learning() const = 0;
     virtual bool sceneChanged() const = 0;
+    virtual std::string method() const { return provenance().id; }
+    virtual std::string notice() const { return std::string(); }
+    virtual bool demote(const std::string& reason) { (void)reason; return false; }
 };
 
 std::unique_ptr<Backend> makeBackend(Mode mode);
@@ -197,6 +202,7 @@ struct Result {
     int rate = kDefaultRate;
     int foregroundPercent = 0;
     std::string note;
+    std::string method;
 };
 
 class Analyzer {
@@ -207,6 +213,7 @@ public:
     void sourceLost(double dt, Result& out);
     void learn();
     void reset();
+    bool demote(const std::string& reason);
     const Provenance& provenance() const { return provenance_; }
     State state() const { return state_; }
 
@@ -232,6 +239,7 @@ public:
 
     Governor(Tier tier = Tier::Balanced, int rate = kDefaultRate);
     void request(Tier tier, int rate);
+    void setLimits(Tier minTier, int maxRate, double share);
     Decision record(double milliseconds);
     Tier tier() const { return tier_; }
     int rate() const { return rate_; }
@@ -243,8 +251,14 @@ public:
     void reset();
 
 private:
+    Tier effectiveTier() const;
+    int effectiveRate() const;
+
     Tier requestedTier_ = Tier::Balanced;
     int requestedRate_ = kDefaultRate;
+    Tier minTier_ = Tier::Fast;
+    int maxRate_ = kMaxRate;
+    double share_ = kCpuShare;
     Tier tier_ = Tier::Balanced;
     int rate_ = kDefaultRate;
     bool disabled_ = false;

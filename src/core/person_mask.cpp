@@ -1,5 +1,7 @@
 #include "core/person_mask.hpp"
 
+#include "core/person_model.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -270,7 +272,14 @@ void yuvToRgb(int y, int u, int v, const Matrix& matrix, int& r, int& g, int& b)
 }
 
 const char* modeName(Mode mode) {
-    return mode == Mode::Difference ? "difference" : "off";
+    switch (mode) {
+    case Mode::Difference:
+        return "difference";
+    case Mode::Model:
+        return "model";
+    default:
+        return "off";
+    }
 }
 
 Mode modeFromName(const std::string& name, Mode fallback) {
@@ -279,6 +288,9 @@ Mode modeFromName(const std::string& name, Mode fallback) {
     }
     if (name == "difference") {
         return Mode::Difference;
+    }
+    if (name == "model") {
+        return Mode::Model;
     }
     return fallback;
 }
@@ -457,6 +469,9 @@ bool reduce(const LiveFrame& frame, Tier tier, Picture& out) {
 std::unique_ptr<Backend> makeBackend(Mode mode) {
     if (mode == Mode::Difference) {
         return std::make_unique<DifferenceBackend>();
+    }
+    if (mode == Mode::Model) {
+        return makeModelBackend(std::make_unique<DifferenceBackend>());
     }
     return nullptr;
 }
@@ -967,6 +982,10 @@ bool Analyzer::process(const Picture& picture, Result& out) {
         out.note = "the picture changed completely, learning the background again";
     }
     lostFor_ = 0.0;
+    out.method = backend_->method();
+    if (out.note.empty()) {
+        out.note = backend_->notice();
+    }
     if (backend_->learning()) {
         state_ = State::Learning;
         tracker_.clear();
@@ -1015,6 +1034,16 @@ void Analyzer::sourceLost(double dt, Result& out) {
     out.foregroundPercent = out.mask.coverage.empty() ? 0 : static_cast<int>(static_cast<std::size_t>(out.foregroundPercent) * 100u / out.mask.coverage.size());
 }
 
+bool Analyzer::demote(const std::string& reason) {
+    if (!backend_ || !backend_->demote(reason)) {
+        return false;
+    }
+    tracker_.clear();
+    filter_.clear();
+    stabiliser_.clear();
+    return true;
+}
+
 void Analyzer::learn() {
     if (backend_) {
         backend_->learn();
@@ -1037,6 +1066,14 @@ Governor::Governor(Tier tier, int rate)
     : requestedTier_(tier), requestedRate_(clampRate(rate)), tier_(tier), rate_(clampRate(rate)) {
 }
 
+Tier Governor::effectiveTier() const {
+    return static_cast<Tier>(std::max(static_cast<int>(requestedTier_), static_cast<int>(minTier_)));
+}
+
+int Governor::effectiveRate() const {
+    return std::clamp(requestedRate_, kMinRate, std::max(maxRate_, kMinRate));
+}
+
 void Governor::request(Tier tier, int rate) {
     const int clamped = clampRate(rate);
     if (tier == requestedTier_ && clamped == requestedRate_) {
@@ -1044,15 +1081,30 @@ void Governor::request(Tier tier, int rate) {
     }
     requestedTier_ = tier;
     requestedRate_ = clamped;
-    tier_ = tier;
-    rate_ = clamped;
+    tier_ = effectiveTier();
+    rate_ = effectiveRate();
     disabled_ = false;
     recent_.clear();
     calm_ = 0;
 }
 
+void Governor::setLimits(Tier minTier, int maxRate, double share) {
+    if (minTier == minTier_ && maxRate == maxRate_ && share == share_) {
+        return;
+    }
+    minTier_ = minTier;
+    maxRate_ = std::clamp(maxRate, kMinRate, kMaxRate);
+    share_ = share;
+    tier_ = effectiveTier();
+    rate_ = effectiveRate();
+    disabled_ = false;
+    recent_.clear();
+    history_.clear();
+    calm_ = 0;
+}
+
 double Governor::budgetMs() const {
-    return kCpuShare * 1000.0 / static_cast<double>(std::max(rate_, 1));
+    return share_ * 1000.0 / static_cast<double>(std::max(rate_, 1));
 }
 
 double Governor::average() const {
@@ -1094,7 +1146,7 @@ Governor::Decision Governor::record(double milliseconds) {
         recent_.clear();
         calm_ = 0;
         ++lowered_;
-        if (tier_ != Tier::Fast) {
+        if (tier_ > minTier_) {
             tier_ = static_cast<Tier>(static_cast<int>(tier_) - 1);
             return Decision::LowerTier;
         }
@@ -1105,22 +1157,22 @@ Governor::Decision Governor::record(double milliseconds) {
         disabled_ = true;
         return Decision::Disable;
     }
-    const bool belowRequested = tier_ != requestedTier_ || rate_ != requestedRate_;
+    const bool belowRequested = tier_ != effectiveTier() || rate_ != effectiveRate();
     if (belowRequested && mean < 0.35 * budgetMs()) {
         ++calm_;
     } else {
         calm_ = 0;
     }
     if (calm_ >= 60) {
-        if (rate_ < requestedRate_) {
-            const int next = std::min(requestedRate_, rate_ * 2);
-            if (mean < 0.35 * kCpuShare * 1000.0 / static_cast<double>(next)) {
+        if (rate_ < effectiveRate()) {
+            const int next = std::min(effectiveRate(), rate_ * 2);
+            if (mean < 0.35 * share_ * 1000.0 / static_cast<double>(next)) {
                 rate_ = next;
                 calm_ = 0;
                 recent_.clear();
                 return Decision::RaiseRate;
             }
-        } else if (tier_ != requestedTier_) {
+        } else if (tier_ != effectiveTier()) {
             const double widthNow = analysisWidth(tier_);
             const double widthNext = analysisWidth(static_cast<Tier>(static_cast<int>(tier_) + 1));
             if (mean * (widthNext * widthNext) / (widthNow * widthNow) < 0.5 * budgetMs()) {
@@ -1136,8 +1188,8 @@ Governor::Decision Governor::record(double milliseconds) {
 }
 
 void Governor::reset() {
-    tier_ = requestedTier_;
-    rate_ = requestedRate_;
+    tier_ = effectiveTier();
+    rate_ = effectiveRate();
     disabled_ = false;
     recent_.clear();
     history_.clear();

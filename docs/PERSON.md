@@ -1,12 +1,12 @@
 # Person detection: background removal and 2D tracking of people in a camera picture
 
-Version 0.56.0. [ADR 0049](adr/0049-person-segmentation.md) has the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-24 to KI-27), [TESTING.md](TESTING.md) the tests, [MODULATION.md](MODULATION.md) the sources.
+Version 0.92.0. [ADR 0049](adr/0049-person-segmentation.md) and [ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md) have the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-24 to KI-27), [TESTING.md](TESTING.md) the tests, [MODULATION.md](MODULATION.md) the sources.
 
 ## What this version gives you
 
 Nothing changes until you switch it on. With **Person detection** on **Off** (the default) no session, no thread, no texture and no uniform binding exists, the clip and effect paths are those of 0.55.0, and a live show is drawn the same way. The setting is under Settings, Performance, Person detection and is marked experimental.
 
-**There is no AI model in this version.** The only method is **Background difference**: the program learns a picture of the empty scene (the first 12 analysed pictures), compares every later picture with it, and calls everything that differs a person. It does not know what a person is. A box that is carried in, a door that opens and a shadow count as well. A model for real person segmentation needs a decision by the maintainer (which model, which licence, which runtime, where it comes from); the module is built so that such a method can be added without changing the rest (see "Where a model would plug in").
+**There are two methods, and no model is part of the program.** **Background difference** (the default once detection is on) learns a picture of the empty scene (the first 12 analysed pictures), compares every later picture with it, and calls everything that differs a person. It does not know what a person is. A box that is carried in, a door that opens and a shadow count as well. **AI model** (since 0.92.0, optional) uses a small segmentation network that you download once after you agreed; it needs no empty scene and works with a moving background, but it finds the most prominent objects, not only people (see "The AI model"). Without the file, or when it fails, the program uses Background difference and says so on the page.
 
 | Part | What it does |
 | --- | --- |
@@ -15,7 +15,7 @@ Nothing changes until you switch it on. With **Person detection** on **Off** (th
 | Six modulation sources | **Person present**, **Person X**, **Person Y**, **Person size**, **Person motion**, **Person count**, usable everywhere a source can be chosen (layer, master, effect reaction). They are appended to the list; old presets keep their meaning. |
 | Tracking | Up to 8 people get a number. A person who is partly covered keeps the number, one who is fully covered is held for a moment and searched at the predicted place, and two people who cross keep their numbers (tested). The sources follow the biggest tracked person. |
 
-What is **not** here: a model, a download, a network connection, transparency (see below), an input from Spout, recognition of faces or poses, or any promise that it works well with a real camera. See "Not built and not claimed".
+What is **not** here: a model inside the program or an automatic download (the AI model is fetched only after you tick the box and press the button), transparency (see below), an input from Spout, recognition of faces or poses, or any promise that it works well with a real camera. See "Not built and not claimed".
 
 ## How it works
 
@@ -27,6 +27,52 @@ What is **not** here: a model, a download, a network connection, transparency (s
 6. **Worker thread** (`src/media/person_worker.cpp`). Runs at background priority, keeps only the newest picture (an older waiting picture is replaced, never queued), measures its own time and has a **governor** (`Governor::record`, `person_mask.cpp:1074`) that lowers the quality tier, then the rate, when the average of the last 6 analyses is over 25 percent of one analysis interval, raises them again after 60 calm analyses (below 35 percent of the budget) and switches the module off when even the lowest setting does not fit.
 7. **Session** (`src/render/person_session.cpp`). Takes the pictures from the live input (`LiveFrameObserver::offer`, called by `LiveInput::update` right after a frame is taken, `src/render/live_input.cpp:131`), cuts the rate (**Analysis rate**), uploads the newest mask to one `R8` texture and gives the signals to the engine. The live picture itself is not changed.
 8. **Engine and effect** (`Engine::setPersonSettings`, `servicePerson`, `sourceValue`; effect `Person Key` in `src/render/effects_extra.cpp:1161`). The mask is bound to texture unit 3 for every effect pass and `personMask(uv)` in `src/render/effect_library.cpp` reads it with the aspect fit of the camera picture on the output. Without a ready mask `uPersonOn` is 0 and the effect returns the picture unchanged.
+
+## The AI model (optional, since 0.92.0)
+
+**What it is.** A second method next to Background difference. You choose it under Settings, Performance, Person detection, **AI model (needs a one time download)**. It uses the segmentation network U²-Net-P: it looks at one picture at a time and marks the most prominent objects. There is no learning phase and no empty scene is needed. The result goes through the same stabiliser, blobs, tracker, sources and effect as the other method.
+
+**What it is not.** It is a salient object model, not a person model. It was not trained only on people: a large prop, a chair or a plant in front of the camera can be found as well, and a person who is small, far away or at the edge of a busy picture can be missed. Hair, hands and fine edges are rough at an analysis width of 160 pixels. It was tried with computer-made pictures only (see "What was measured for the model").
+
+| Part | Value |
+| --- | --- |
+| Model | U²-Net-P (`u2netp.onnx`), 4,574,861 bytes, SHA-256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` |
+| Project and licence | [github.com/xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net), Apache-2.0 (the LICENSE file of the project). The weights file has no licence text of its own that was found; this is an open question in [ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md) |
+| Where the file comes from | `https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx`, a release file of the rembg project, which publishes the same weights in the ONNX format. The program has no copy of it |
+| Where it is stored | `<user data folder>/models/person/u2netp.onnx` |
+
+**Download, only with your consent.** Nothing is downloaded when you pick the method. The page shows the model, its licence, size and source, a check box (*I agree that NyrexVJ connects to github.com once to download this file*) and the button **Download the model**, which stays disabled until the box is ticked. The file is written to `u2netp.onnx.part`, limited to the expected size plus 1 MiB, checked for the exact size and the SHA-256, and only then renamed; a file that does not match is deleted. **Cancel** stops it and removes the part file. Nothing from this computer is sent (a plain HTTPS request for one file). You can also put the file there yourself (**Show the model folder**); it is checked the same way before every use.
+
+**Runtime.** NyrexVJ has its own small ONNX reader and executor (`src/core/onnx_lite.cpp`, `onnx_lite_kernels.cpp`). It reads the protobuf file itself, understands exactly the 12 operator types this network needs (Shape, Gather, Unsqueeze, Slice, Cast, Concat, Conv, Relu, Sigmoid, Add, MaxPool, Resize, plus constants) and refuses everything else with a message; it is not a general ONNX runtime. Limits: file 64 MiB, 8,192 nodes, 32 Mi values per tensor, 96 MiB working memory for the model. It runs on the processor only. The convolutions use a matrix multiplication with AVX2 and FMA when the processor has them (checked at run time) and plain C++ code otherwise. No new third-party library was added, nothing has to be installed.
+
+**How it runs.**
+
+- On the person worker thread at background priority, one picture at a time, only the newest. The render thread never waits for it.
+- The analysis width is at least 160 pixels (the Fast step works like Balanced) because the network found nothing in a test picture of 96 pixels width. The rate is at most 5 per second.
+- The budget of the governor is 60 percent of one analysis interval (120 ms at 5 per second, 300 ms at 2 per second) instead of 25 percent, because one analysis of this network is far longer than one of Background difference. When the average of 6 analyses is over it, the governor lowers the rate (to 2 per second); when even that does not fit, the program switches to Background difference by itself ("the model is too slow for this computer, using the background difference") instead of switching detection off.
+- The mask is not moved between two analyses. At 5 per second a mask is 200 ms old plus the time of the analysis (about 150 to 160 ms on the test machine at 160 pixels, more on a slower computer); a fast moving person has a trailing edge.
+- While the method is not selected, nothing of this exists: no file is opened or checked, no model is loaded, no memory is held (counted in `nvj_person_model_tests`).
+
+## What was measured for the model
+
+Machine: 2 processor cores, AVX2 and FMA, Linux, no graphics card. The numbers say nothing about other computers.
+
+| What | Result |
+| --- | --- |
+| Own executor against ONNX Runtime 1.32 (CPU, one thread) | the largest difference of the output over the test pictures (up to 256 x 144) was 3.6e-5 (values between 0 and 1); at the 12 test points of the test scene 1.4e-5, the mean of the output and the number of pixels above 0.5 are identical (0.13580, 2,219) |
+| Mask quality, computer-made scene (head and torso, noisy background, 160 x 90) | overlap with the true silhouette 0.94, false foreground 0.12 percent of the picture; the empty scene gives 0 of 14,400 pixels. ONNX Runtime gives the same numbers on this scene |
+| Mask quality, other computer-made figures (measured with ONNX Runtime, the executor gives the same output) | overlap about 0.87 (160 x 90 and 256 x 144); at 96 x 54 the network found nothing (overlap 0), which is why the width is at least 160 |
+| Time of one analysis, 160 x 90, AVX2 (median, p95) | 146 to 186 ms, 168 to 228 ms over several runs; the container is shared and the values moved by about 20 percent between runs (163 ms and 193 ms with a compile running next to it) |
+| Time of one analysis, 160 x 90, plain code (processor without AVX2 and FMA) | 370 to 550 ms; only this machine's AVX2 path was run as the normal path, the plain path was timed here by forcing it |
+| 256 x 144 | AVX2 about 410 to 430 ms, plain 1.0 to 1.3 s |
+| Working memory | 15.2 MB at 160 x 90, 39 MB at 256 x 144; with the 4.4 MB of weights the model holds 19.5 MB at 160 x 90; the limit is 96 MiB |
+| Whole path through the worker with the real file | 8 to 12 pictures handed in one after the other: a result 148 to 220 ms after the picture (median over three runs), the person found in the middle of the picture, method "model"; the governor lowered the rate to 2 per second on this machine because the analysis is over the 120 ms of 5 per second |
+| Failures | missing, damaged or unreadable file, a file that is not a model, a model that fails three times in a row, a network that answers with the wrong size, a model that is too slow: in every case Background difference takes over and the page says why (`nvj_person_model_tests`) |
+| Damaged files | every shorter prefix of a model file (832 of them) and 2,496 changed bytes were loaded and run: no crash, no hang, every refusal has a message |
+
+## What was not measured for the model
+
+Windows (the program was not run there; the Windows build with the processor check is compiled by the CI), a real graphics card, a real camera or capture card, stage light, a person who is really in the picture (only computer-made pictures were used), VRChat running next to NyrexVJ on the same computer, a processor without AVX2 (the plain code was timed by forcing it on a machine that has AVX2), and the real download on Windows and on a normal internet connection (the download function is tested with a replacement for the network; the real request is made by `platform::httpDownload`, which the update download and the FFmpeg setup use too; on Linux the check box and the download button in the program window fetched the real file from github.com once, 4,574,861 bytes with the expected SHA-256, and the page then said that the file is there and has the expected checksum, behind the proxy of a cloud container; the progress bar, the cancel button and an interrupted connection were not tried in the window, and on Windows nothing was run). `M-PERSON-5` to `M-PERSON-7` in [TESTING.md](TESTING.md) describe how to try these.
 
 ## Before and after: what really keeps what
 
@@ -88,31 +134,38 @@ All of these are from `nvj_person_tests` with computer-made pictures (a moving p
 | The camera or stream stops delivering | after 1 second the state is "source lost"; the mask and the signals fall to zero (about 3 seconds in the test); everything comes back by itself |
 | The picture size changes | the background is learned again |
 | The whole picture changes (a cut, a big light change over many pixels) | the background is learned again, shown as "the picture changed completely, learning the background again" |
-| The analysis is too slow | quality tier down, then rate down, then switched off with a reason on the page |
+| The analysis is too slow | quality tier down, then rate down, then switched off with a reason on the page. With the AI model: rate down, then Background difference takes over (the page says "the model is too slow for this computer, using the background difference") |
+| The AI model is chosen but the file is missing | Background difference is used, the page says "the model file is missing, using the background difference" and offers the download; nothing is downloaded by itself |
+| The model file is damaged, not the expected file, unreadable or cannot be started | Background difference is used; the page says which of the four it is; the file is not deleted |
+| The model fails 3 pictures in a row | Background difference takes over for the rest of the session ("the model failed several times in a row, using the background difference"); selecting the method again tries the model again |
+| The download fails, is cancelled or the file does not match | the part file is removed, the page says what happened; the program keeps working with Background difference |
 | An analysis fails or the backend reports a problem | the state is "failed", the mask is not used and the effect shows the plain picture; the reason is on the page |
 | Settings with unknown or damaged values | read as the defaults (`off`, `camera1`, `balanced`, 15, 50, 50, 50) |
 | The mask texture cannot be made | the effect shows the plain picture |
 
-## Where a model would plug in
+## How the model plugs in
 
-`person::Backend` (`src/core/person_mask.hpp`) is the only place that decides what counts as a person: it gets a small RGB picture and returns a score per pixel, plus `Provenance` (id, title, licence, origin, whether it needs a model, whether it uses the network, whether it is deterministic). A model backend would be another class behind `makeBackend`. Everything after it (stabiliser, blobs, tracker, signals, worker, texture, effect, sources, settings page, governor, tests) is the same for every backend. **Nothing in this version picks, bundles or downloads a model.** What the maintainer has to decide before one is added: the model (and where the file comes from), its licence and the licence of its runtime, the runtime itself (a dependency in [DEPENDENCIES.md](DEPENDENCIES.md)), how the file gets onto the machine without an automatic download, the budget on a real graphics card or processor, and what the page must show about its origin. The `Provenance` fields and the line "Method: ..." on the settings page exist for that.
+`person::Backend` (`src/core/person_mask.hpp`) is the only place that decides what counts as a person: it gets a small RGB picture and returns a score per pixel, plus `Provenance` (id, title, licence, origin, whether it needs a model, whether it uses the network, whether it is deterministic), `method()` and a `notice()`. The model is another class behind `makeBackend` (`ModelBackend` in `src/core/person_model.cpp`) that wraps a Background difference backend as its fallback. It loads the file lazily when the first picture arrives, not when the method is chosen. Everything after it (stabiliser, blobs, tracker, signals, worker, texture, effect, sources, settings page, governor) is the same for both methods. The download is a separate class (`PersonModelSetup`, `src/media/person_model_setup.cpp`) that the person starts by hand; the analysis path has no network code.
 
-Privacy: the module reads pictures of people. In this version the pictures stay in memory (a copy of 96 to 256 pixels width for a moment), nothing is written to disk, nothing is sent anywhere and there is no network code in the path. The page says so; the code can be read at the files named above.
+Privacy: the module reads pictures of people. The pictures stay in memory (a copy of 96 to 256 pixels width for a moment), nothing is written to disk, nothing is sent anywhere. The only network access is the one download of the model file, started by a button after a check box was ticked. The page says so; the code can be read at the files named above.
 
 ## Reproduce
 
 ```
 cd build
-ctest -R nvj_person_tests
+ctest -R "nvj_person_tests|nvj_person_model_tests"
 xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
   ./NyrexVJ --fresh --no-update-check --no-welcome --person-selftest --bench-out person.json
 ```
+
+The tests with the real model run only when `NYREXVJ_TEST_PERSON_MODEL` points to the downloaded `u2netp.onnx` (`NYREXVJ_TEST_PERSON_MODEL=/path/u2netp.onnx ./nvj_person_model_tests`); without it they are skipped and say so. The Linux job of the CI downloads the file, checks its size and SHA-256 and runs them; when the download itself fails, the step prints a warning and skips them, and a wrong file or a failing test fails the job.
 
 `--person-selftest` needs no camera and no files. It feeds computer-made pictures into the session of the real engine (a feed switch, `Engine::setPersonFeedExternal`, replaces the live input) and reads the output of the real effect. It changes no files and restores the composition at the end.
 
 ## Not built and not claimed
 
-- **A model.** No segmentation network, no pose or face model, no runtime. Real person segmentation (hair, hands, a person in front of a busy background, a moving camera) is not possible with this method.
+- **A person model.** The optional AI model finds the most prominent objects, it was not trained only on people, and it is rough on hair, hands and small or distant people. Background difference does not know what a person is at all. There is no pose or face model. A moving camera is not handled by either method.
+- **The model inside the program.** The file is not part of the program or its release files and is not downloaded without the check box and the button.
 - **Real cameras.** All tests use computer-made pictures. How it behaves with a real webcam, a capture card, auto exposure, compression artefacts, flicker of stage lights and projections on the wall behind the person was not tried. A camera that sees the projected show is expected to produce false foreground; that was not tested (KI-25).
 - **Transparency.** The effect draws the person's picture over a backdrop colour inside the effect chain; it does not make the area outside transparent, because the compositing in this program keeps opaque pictures opaque. Use the Add or Screen blend of the layer, or a black backdrop, to lay the person over other layers.
 - **Graphics card, Windows, VRChat.** Not measured. The analysis runs on the processor only; the numbers above are for one 2 core machine with software OpenGL.

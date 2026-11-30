@@ -41,5 +41,5 @@ The prompt asked for an optional module for person segmentation, background remo
 
 ## Validation and open questions
 - Run with real cameras, a real graphics card, Windows and next to VRChat; manual tests `M-PERSON-1` to `M-PERSON-4` in [TESTING.md](../TESTING.md).
-- Decide whether a model backend is wanted, which one, under which licence and runtime, how its file is delivered without an automatic download, and which hardware the budget is measured on.
+- Decide whether a model backend is wanted, which one, under which licence and runtime, how its file is delivered without an automatic download, and which hardware the budget is measured on. *Update 2026-11-30: [ADR 0086](0086-optional-local-ai-model-for-person-segmentation.md) adds an optional model backend (U2-Net-P, own ONNX executor, download only after consent); its open questions repeat the decisions that are still the maintainer's.*
 - Decide whether a chroma key backend, a transparent output path, a mask that follows layer scale and position, or a picture-in-picture crop that follows the person should be built.

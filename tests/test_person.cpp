@@ -237,7 +237,9 @@ void testNamesAndLimits() {
     CHECK(std::string(modeName(Mode::Difference)) == "difference");
     CHECK(modeFromName("difference", Mode::Off) == Mode::Difference);
     CHECK(modeFromName("off", Mode::Difference) == Mode::Off);
-    CHECK(modeFromName("model", Mode::Off) == Mode::Off);
+    CHECK(std::string(modeName(Mode::Model)) == "model");
+    CHECK(modeFromName("model", Mode::Off) == Mode::Model);
+    CHECK(modeFromName("Model", Mode::Off) == Mode::Off);
     CHECK(modeFromName("", Mode::Difference) == Mode::Difference);
     for (int i = 0; i < kTierCount; ++i) {
         const Tier tier = static_cast<Tier>(i);
@@ -280,7 +282,7 @@ void testNamesAndLimits() {
     wild.softness = -1;
     wild.stability = 101;
     const Settings clean = sanitised(wild);
-    CHECK(clean.mode == Mode::Difference);
+    CHECK(clean.mode == Mode::Model);
     CHECK(clean.input == Input::Camera);
     CHECK(clean.slot == 3);
     CHECK(clean.tier == Tier::Fine);
@@ -1468,6 +1470,13 @@ void testSettingsJson() {
     CHECK(loaded.personQuality == "fine");
     CHECK(loaded.personRate == 24);
     CHECK(loaded.personSensitivity == 70 && loaded.personSoftness == 10 && loaded.personStability == 90);
+
+    nvj::Settings withModel;
+    withModel.personMode = "model";
+    CHECK(nvj::saveSettings(withModel));
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.personMode == "model");
+    CHECK(nlohmann::json::parse(readText(dir / "settings.json")).at("personMode") == "model");
 
     {
         std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);

@@ -2984,7 +2984,7 @@
     },
     {
       "id": "person-detection",
-      "title": "Person detection (mask and 2D tracking from a camera, NDI or stream picture, no model): real cameras, real stage light, a real graphics card, Windows and VRChat on the same PC",
+      "title": "Person detection (mask and 2D tracking from a camera, NDI or stream picture; background difference and the optional AI model U2-Net-P with a one time download): real cameras, real stage light, a real graphics card, Windows, a processor without AVX2 and VRChat on the same PC",
       "platforms": {
         "windows": true,
         "linux": true
@@ -2992,6 +2992,9 @@
       "docs": [
         "docs/PERSON.md",
         "docs/adr/0049-person-segmentation.md",
+        "docs/adr/0086-optional-local-ai-model-for-person-segmentation.md",
+        "docs/DEPENDENCIES.md",
+        "THIRD_PARTY_LICENSES.md",
         "docs/MODULATION.md",
         "docs/LIVE.md",
         "docs/INTERFACES.md",
@@ -3011,7 +3014,12 @@
         "src/core/modulation.cpp",
         "src/app/ui_person.cpp",
         "src/app/person_selftest.cpp",
-        "tests/test_person.cpp"
+        "tests/test_person.cpp",
+        "src/core/onnx_lite.cpp",
+        "src/core/onnx_lite_kernels.cpp",
+        "src/core/person_model.cpp",
+        "src/media/person_model_setup.cpp",
+        "tests/test_person_model.cpp"
       ],
       "automated": [
         {
@@ -3019,6 +3027,12 @@
           "kind": "ctest",
           "name": "nvj_person_tests",
           "note": "the analysis picture size and the reduction of UYVY and RGBA pictures, blobs, the tracker, an empty scene, detection at all three tiers, sensitivity, alpha edges and softness, temporal stability, several people, people who cross, occlusion, light changes and a strobe, a scene that changes completely, a lost camera, the six signals, the backend interface and its provenance, the governor, wrong input, determinism, the worker thread and its stop, the cost per analysis, and the settings keys with damaged values; no OpenGL"
+        },
+        {
+          "id": "A-PERSON-3",
+          "kind": "ctest",
+          "name": "nvj_person_model_tests",
+          "note": "the own ONNX executor against naive references for convolution (both kernels, tile edges, strides, dilation), max pooling, resizing and the shape arithmetic of the real model; every refusal (empty, garbage, unknown operator, external data, bad operator set, grouped convolution, two inputs, huge sizes, node and memory limits, wrong input); every shorter prefix and thousands of changed bytes of a model file without a crash; the model backend with a small synthetic network (mask quality, sensitivity, counters and held memory), a missing, damaged, garbage, empty and failing model falling back to background difference with the right notice, the governor limits, the worker with the model and a model that is too slow switching to background difference, nothing opened or loaded while the model method is not chosen, and the download with a replacement for the network (wrong file, failure, cancel, double start, nothing fetched before start); with NYREXVJ_TEST_PERSON_MODEL set also the real u2netp.onnx against ONNX Runtime reference values, mask quality, an empty scene, latency percentiles, memory and the whole worker path; no OpenGL"
         },
         {
           "id": "A-PERSON-2",
@@ -3080,6 +3094,47 @@
           ],
           "measure": "the result of every selftest check, whether each source type is analysed, whether the sources move the way the person moves, and anything on the settings page that looks wrong",
           "criteria": "Proposed: all checks pass on Windows, camera, NDI and stream sources are analysed alike, and the settings page works as described. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-PERSON-5",
+          "title": "The AI model with a real camera: who is found, who is not, and how late the mask is",
+          "needs": "A PC with a webcam or capture card, the downloaded u2netp.onnx (or the download button), a stage or room with a busy background, two people, a chair, a plant or a prop",
+          "steps": [
+            "Open Settings, Performance, Person detection, choose AI model, tick the check box, press Download the model and wait for the line that says the file is there and has the expected checksum.",
+            "Stand in the picture in front of the busy background, walk, turn, sit down and stand up; then carry in a chair and a plant and watch the mask preview and the People found line.",
+            "Let two people cross and stand far away from the camera and at the edge of the picture.",
+            "Move fast from left to right and note how far the mask trails behind the person.",
+            "Read the analysis time, the rate and the method line on the page; pull the file out of the model folder while it runs and watch what the page says."
+          ],
+          "measure": "for each case whether the mask matches the person, whether chairs and plants are marked too, whether a small or far person is missed, the trailing distance in the picture at a fast movement, the analysis time, p95 and the rate the governor settles on, and the text on the page after the file was removed",
+          "criteria": "Proposed: a person in front of a busy background is found without an empty scene, the mask follows well enough for a stage effect, props may be marked too, and removing the file switches to background difference with a clear line. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-PERSON-6",
+          "title": "The real download and the file check on Windows and Linux",
+          "needs": "A Windows PC with the release build and a Linux PC with the release build, both with internet access; a second run without internet access",
+          "steps": [
+            "Choose AI model without ticking the check box and check that the download button is disabled and that nothing is written to the user data folder.",
+            "Tick the check box, press Download the model and watch the progress bar; cancel once in the middle and check that no .part file stays.",
+            "Download again to the end and compare the size and the SHA-256 of models/person/u2netp.onnx with the values on the page and in docs/PERSON.md.",
+            "Change one byte of the file and restart: the page must say the file is damaged and background difference must run.",
+            "Repeat with the network cable out: the page must say the download failed and the program must keep working."
+          ],
+          "measure": "whether the button stays disabled without the check box, the progress, the cancel, the size and SHA-256 of the file, the text after a damaged file and after a failed download, and the files left in the model folder",
+          "criteria": "Proposed: nothing is downloaded without consent, the file matches 4,574,861 bytes and the SHA-256 on the page, every failure ends with a clear line and the program keeps running. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-PERSON-7",
+          "title": "Cost on a real processor without and with AVX2, a real graphics card and VRChat on the same PC",
+          "needs": "A PC that runs VRChat and NyrexVJ together; if possible a second, older PC whose processor has no AVX2 or no FMA; a camera; the downloaded model",
+          "steps": [
+            "Run NyrexVJ with the AI model for ten minutes at the Balanced step and watch the frame time monitor, the analysis time on the page and the rate; do the same with the model off.",
+            "Run VRChat in a busy world next to it and note the frame rate of both programs and whether the governor lowers the rate or the program switches to background difference.",
+            "On the older PC note the analysis time and what the program does (the plain code path is expected to take about 2.5 to 3.5 times as long as the AVX2 path).",
+            "Run nvj_person_model_tests with NYREXVJ_TEST_PERSON_MODEL pointing at the file and keep the printed times."
+          ],
+          "measure": "frame time and late frames of NyrexVJ and the frame rate of VRChat with the model off and on, the analysis time and p95, the rate the governor settles on, whether and when the program switched to background difference, and the printed test times on each PC",
+          "criteria": "Proposed: with the model on neither program gets visibly worse than with it off, or the governor lowers the rate or the program switches to background difference before it does. The maintainer sets the real limit after the first runs."
         }
       ]
     },

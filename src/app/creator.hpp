@@ -54,4 +54,6 @@ struct CreatorState {
     double statusUntil = 0.0;
 };
 
+void openGeometryCanvas(bool open);
+
 }

@@ -240,6 +240,10 @@ The old renderer had **one depth renderbuffer for all scene layers** and cleared
 
 **Demo.** `docs/examples/geometry-graph/Rock Garden.nyxclip` has two graphs: a ring of 14 rocks (a sphere subdivided twice, roughened with noise and flattened, with a stone material) that grows with the kick, and a crystal (a twisted torus knot with a glowing material) that swells with the bass. The scene has 16 nodes and 2 meshes. Copy it to the `clips` folder of the user data folder. `nvj_geometry_tests --write-demo <folder>` writes the same file.
 
+### Canvas and comments (0.90.0)
+
+The geometry graph editor in the scene creator has **Open the canvas**, a window that shows the nodes with their connections, with search in the add menu, comments (up to 32), a box selection, copy, cut, paste, duplicate and **Arrange the nodes** ([ADR 0084](adr/0084-node-workflow-groups-comments-transition-graphs-and-shared-canvas.md)). The places of the nodes and the comments are part of the saved graph, but not of the key of the geometry cache: the hash is made with the layout left out, so moving a node never rebuilds a mesh. The checks of the graph (`geometryGraphIssues`) show on the node that causes them. Groups are not available in the geometry graph.
+
 ## Decisions
 
 ADR 0001 said to benchmark before committing. The decisions that followed are recorded in the ADRs and implemented in v0.9.0:

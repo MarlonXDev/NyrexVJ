@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/graph_workspace.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_graph.hpp"
 
@@ -74,7 +75,35 @@ struct NodeEditorState {
     bool menuLinkFromOutput = true;
     char search[64] = {};
 
+    std::vector<int> picked;
+    std::vector<int> pickedComments;
+    bool boxing = false;
+    ImVec2 boxStart{0.0f, 0.0f};
+    std::vector<std::pair<int, ImVec2>> dragOrigins;
+    std::vector<std::pair<int, ImVec2>> dragCommentOrigins;
+    ImVec2 dragMouse{0.0f, 0.0f};
+    bool dragMoved = false;
+    bool resizing = false;
+    bool resizeMoved = false;
+    int resizeComment = 0;
+    ImVec2 resizeMouse{0.0f, 0.0f};
+    ImVec2 resizeOrigin{0.0f, 0.0f};
+    bool openCommentMenu = false;
+    int menuComment = 0;
+    bool openCommentEdit = false;
+    int editComment = 0;
+    char commentText[kMaxCommentBytes + 1] = {};
+    GraphDocument root;
+    std::vector<std::string> stack;
+    bool openGroupName = false;
+    char groupName[kMaxGraphLabel + 1] = {};
+    bool pasteReady = false;
+    double pasteCheck = -1.0e9;
+    bool syncTransitions = false;
+    bool openNewMenu = false;
+
     std::vector<std::string> files;
+    std::vector<char> fileKinds;
     double filesAt = -1.0e9;
     char nameBuffer[64] = {};
     char pathBuffer[512] = {};

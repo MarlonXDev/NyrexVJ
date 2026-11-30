@@ -5563,6 +5563,99 @@
           "criteria": "Proposed: every slice shows the part of the picture that the layout names, existing warp and masks stay, and a saved layout is there after a restart"
         }
       ]
+    },
+    {
+      "id": "node-workflow",
+      "title": "Node workflow: groups (subgraphs with typed ports, flattened before the effect compiler), comments, search, layout, copy and paste through the clipboard, one canvas for the event graph and the geometry graph, transition graphs that become a transition shader, graph checks on the node and a file version raised only when used",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/NODES.md",
+        "docs/TIMELINE.md",
+        "docs/SCENE3D.md",
+        "docs/SHADERS.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0084-node-workflow-groups-comments-transition-graphs-and-shared-canvas.md"
+      ],
+      "sources": [
+        "src/core/graph_workspace.hpp",
+        "src/core/graph_workspace.cpp",
+        "src/core/graph_clipboard.cpp",
+        "src/core/node_transition.cpp",
+        "src/core/node_graph.cpp",
+        "src/core/node_compile.cpp",
+        "src/core/node_files.cpp",
+        "src/control/event_graph.cpp",
+        "src/control/event_runner.cpp",
+        "src/scene3d/geometry_graph.cpp",
+        "src/app/graph_canvas.cpp",
+        "src/app/ui_nodes.cpp",
+        "src/app/ui_events.cpp",
+        "src/app/ui_creator.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/app/shader_selftest.cpp",
+        "tests/test_graph_workspace.cpp",
+        "tests/test_nodes.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-NWF-1",
+          "kind": "ctest",
+          "name": "nvj_graph_workspace_tests",
+          "note": "comments, layout, search and history; making a group from a selection with generic and mixed types, refusals, group values, refreshing groups, errors, nesting, depth and size limits and type mismatches; that a grouped graph compiles to the same shader as the flat graph; transition graphs and their files (a foreign file is never overwritten); large graphs; layout and comments of the event and geometry graph and that a layout edit keeps the state of a running event graph; the clipboard for all three kinds with groups, wrong kinds, damaged and oversized text; `nvj_graph_workspace_tests --bench report.json` writes the cost of the large cases as JSON; no OpenGL"
+        },
+        {
+          "id": "A-NWF-2",
+          "kind": "ctest",
+          "name": "nvj_node_tests",
+          "note": "the node catalogue and the compiler as before, now with the new nodes and file version 2"
+        },
+        {
+          "id": "A-NWF-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "every frozen file of earlier versions, effects and event and geometry graphs included, loads unchanged"
+        },
+        {
+          "id": "A-NWF-4",
+          "kind": "cli",
+          "command": "NyrexVJ --shader-selftest",
+          "note": "in the real renderer: a transition graph compiles to a shader that is found, usable and runs like a hand written mix (the middle of the transition blends both decks, the end shows the new deck), the same with the mix node in a group, and a transition graph with an open Output gives no shader; on a virtual screen with software OpenGL"
+        },
+        {
+          "id": "A-NWF-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the node editor draws a graph with a group and a comment, a transition graph saved as a shader appears in the transition list and is usable, and after removing the graph the file is gone and the transition is no longer usable, the event canvas draws a graph with every node kind, places the nodes without stopping the running graph and with 64 nodes costs about the same frame time as with the window closed, and the geometry graph canvas opens inside the main window and leaves the graph as it was"
+        },
+        {
+          "id": "A-NWF-6",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every new text of the editors and the new messages has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-NWF-1",
+          "title": "Groups, comments, copy and paste, the event and geometry canvas and node transitions with a mouse on a real graphics card",
+          "needs": "A PC with a graphics card, a mouse, and a deck with two different clips",
+          "steps": [
+            "Build an effect of ten nodes, pick six of them, group them with Ctrl+G, open the group with a double click, change a node inside, go back and note that the effect changes.",
+            "Copy the group node with Ctrl+C, paste it into a new effect with Ctrl+V and note that the group comes with it.",
+            "Add a comment, type text, make it bigger and move the nodes under it.",
+            "Open the Event automation window, switch to Canvas, drag nodes, draw a box around several, copy and paste them and note that a running graph does not restart while you arrange.",
+            "Open the canvas of a geometry graph in the scene creator, move a node and note that the mesh does not rebuild.",
+            "Make a transition with New transition, change the mix to something else, switch decks and note that it shows up under Your transitions and runs."
+          ],
+          "measure": "The frame time and the use of the graphics card while a canvas with 64 nodes is open and while a transition from nodes runs",
+          "criteria": "Proposed: every action works with the mouse as described, a running graph keeps its state while nodes are arranged, and the frame time with a canvas open stays within a few percent of the frame time without it"
+        }
+      ]
     }
   ]
 }

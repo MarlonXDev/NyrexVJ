@@ -1,8 +1,10 @@
 #include "app/app.hpp"
 #include "app/creator.hpp"
+#include "app/graph_canvas.hpp"
 #include "app/ui_common.hpp"
 
 #include "audio/audio_features.hpp"
+#include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
 #include "scene3d/builtin_docs.hpp"
@@ -536,8 +538,313 @@ bool geoNodeParameters(GeoNode& n) {
     return changed;
 }
 
+struct GeoCanvasUi {
+    CanvasState canvas;
+    bool open = false;
+    std::string graph;
+    bool pasteReady = false;
+    double pasteCheck = -1.0e9;
+    std::string status;
+    double statusUntil = 0.0;
+};
+
+GeoCanvasUi& geoCanvasUi() {
+    static GeoCanvasUi ui;
+    return ui;
+}
+
+ImU32 geoAccent(GeoNodeType type) {
+    static const ImU32 palette[kGeoNodeTypeCount] = {
+        IM_COL32(70, 120, 170, 255), IM_COL32(100, 140, 110, 255), IM_COL32(120, 100, 170, 255), IM_COL32(150, 110, 70, 255),
+        IM_COL32(150, 90, 120, 255), IM_COL32(100, 130, 140, 255), IM_COL32(90, 140, 110, 255), IM_COL32(170, 130, 70, 255),
+        IM_COL32(140, 90, 160, 255), IM_COL32(170, 90, 70, 255)};
+    const int index = static_cast<int>(type);
+    return palette[index >= 0 && index < kGeoNodeTypeCount ? index : 0];
+}
+
+std::vector<std::string> geoIdsOf(const GeometryGraph& graph, const std::vector<int>& indexes) {
+    std::vector<std::string> ids;
+    for (int index : indexes) {
+        if (index >= 0 && static_cast<size_t>(index) < graph.nodes.size()) {
+            ids.push_back(graph.nodes[static_cast<size_t>(index)].id);
+        }
+    }
+    return ids;
+}
+
+std::vector<int> geoIndexesOf(const GeometryGraph& graph, const std::vector<std::string>& ids) {
+    std::vector<int> indexes;
+    for (const std::string& id : ids) {
+        const int index = geoNodeIndex(graph, id);
+        if (index >= 0) {
+            indexes.push_back(index);
+        }
+    }
+    return indexes;
+}
+
+bool geoCanvasWindow(GeometryGraph& graph) {
+    GeoCanvasUi& state = geoCanvasUi();
+    if (!state.open) {
+        return false;
+    }
+    if (state.graph != graph.name) {
+        state.graph = graph.name;
+        state.canvas = CanvasState();
+        state.canvas.fitRequest = true;
+    }
+    ui::setNextWindowSize(ImVec2(760.0f, 640.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Geometry graph canvas")) + "###geoCanvasWindow";
+    if (!ui::beginTool(title.c_str(), &state.open)) {
+        ImGui::End();
+        return false;
+    }
+    bool changed = false;
+    const double now = ImGui::GetTime();
+    if (now - state.pasteCheck > 0.5) {
+        state.pasteCheck = now;
+        const char* clip = ImGui::GetClipboardText();
+        state.pasteReady = clip && fragmentKind(clip) == "geometry";
+    }
+    GeometryGraph shown = graph;
+    const bool anyUnplaced = std::any_of(shown.nodes.begin(), shown.nodes.end(), [](const GeoNode& n) { return !n.placed; });
+    if (anyUnplaced) {
+        geoAutoLayout(shown, true);
+    }
+    const std::shared_ptr<const GeoResult> result = evaluateGeometryGraphCached(graph);
+    const std::vector<GraphIssue> issues = geometryGraphIssues(graph);
+
+    std::vector<GeoNodeType> addTypes;
+    bool hasOutput = false;
+    for (const GeoNode& n : graph.nodes) {
+        hasOutput = hasOutput || n.type == GeoNodeType::Output;
+    }
+    CanvasModel model;
+    for (int k = 0; k < kGeoNodeTypeCount; ++k) {
+        const GeoNodeType type = static_cast<GeoNodeType>(k);
+        if (type == GeoNodeType::Output && hasOutput) {
+            continue;
+        }
+        addTypes.push_back(type);
+        model.addChoices.push_back(tr(geoNodeLabel(type)));
+    }
+    for (size_t i = 0; i < shown.nodes.size(); ++i) {
+        const GeoNode& n = shown.nodes[i];
+        CanvasNodeView view;
+        view.title = tr(geoNodeLabel(n.type));
+        view.subtitle = n.id;
+        view.x = n.x;
+        view.y = n.y;
+        for (int slot = 0; slot < geoInputCount(n.type) && slot < 2; ++slot) {
+            view.inputs.push_back(slot == 0 ? tr("Input") : tr("Second input"));
+            const int from = geoNodeIndex(shown, n.inputs[static_cast<size_t>(slot)]);
+            if (from >= 0) {
+                model.edges.push_back({from, static_cast<int>(i), slot});
+            }
+        }
+        view.output = n.type != GeoNodeType::Output;
+        view.accent = geoAccent(n.type);
+        for (const GraphIssue& issue : issues) {
+            if (issue.node == n.id) {
+                view.severity = std::max(view.severity, issue.level == IssueLevel::Error ? 2 : 1);
+                view.note = trMessage(issue.message);
+            }
+        }
+        model.nodes.push_back(std::move(view));
+    }
+    model.canAdd = graph.nodes.size() < kGeoMaxNodes;
+    model.canComment = graph.comments.size() < kMaxGraphComments;
+    model.canPaste = state.pasteReady;
+    if (ImGui::Button(tr("Arrange the nodes"))) {
+        geoAutoLayout(graph, false);
+        state.canvas.fitRequest = true;
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Show everything"))) {
+        state.canvas.fitRequest = true;
+    }
+    ImGui::SameLine();
+    if (result->ok) {
+        ImGui::TextDisabled("%zu / %zu  -  %.1f ms", graph.nodes.size(), kGeoMaxNodes, result->milliseconds);
+    } else {
+        ImGui::TextDisabled("%zu / %zu", graph.nodes.size(), kGeoMaxNodes);
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", tr("Undo and redo work like in the rest of the creator."));
+    if (!state.status.empty() && now < state.statusUntil) {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", state.status.c_str());
+    }
+    const auto say = [&](const std::string& text) {
+        state.status = text;
+        state.statusUntil = ImGui::GetTime() + 4.0;
+    };
+    const auto materialise = [&]() {
+        if (anyUnplaced) {
+            for (size_t i = 0; i < graph.nodes.size() && i < shown.nodes.size(); ++i) {
+                graph.nodes[i].x = shown.nodes[i].x;
+                graph.nodes[i].y = shown.nodes[i].y;
+                graph.nodes[i].placed = true;
+            }
+        }
+    };
+    const float height = std::max(ImGui::GetContentRegionAvail().y - ui::px(250.0f), ui::px(220.0f));
+    CanvasOutput out = drawGraphCanvas("geoCanvas", state.canvas, model, graph.comments, ImVec2(-FLT_MIN, height), nullptr);
+    if (out.commentsChanged) {
+        changed = true;
+    }
+    if (!out.moves.empty()) {
+        materialise();
+        for (const CanvasMove& move : out.moves) {
+            if (move.node >= 0 && static_cast<size_t>(move.node) < graph.nodes.size()) {
+                GeoNode& n = graph.nodes[static_cast<size_t>(move.node)];
+                n.x = move.x;
+                n.y = move.y;
+                n.placed = true;
+                changed = true;
+            }
+        }
+    }
+    if (out.linkMade && out.linkFrom >= 0 && out.linkTo >= 0 && static_cast<size_t>(out.linkFrom) < graph.nodes.size() && static_cast<size_t>(out.linkTo) < graph.nodes.size() && out.linkPort >= 0 && out.linkPort < 2) {
+        const GeoNode& source = graph.nodes[static_cast<size_t>(out.linkFrom)];
+        if (source.type != GeoNodeType::Output && !geoInputWouldLoop(graph, out.linkTo, source.id)) {
+            graph.nodes[static_cast<size_t>(out.linkTo)].inputs[static_cast<size_t>(out.linkPort)] = source.id;
+            changed = true;
+        } else {
+            say(tr("These two nodes cannot be connected: it would make a loop."));
+        }
+    }
+    if (out.edgeRemoved && out.edgeTo >= 0 && static_cast<size_t>(out.edgeTo) < graph.nodes.size() && out.edgePort >= 0 && out.edgePort < 2) {
+        graph.nodes[static_cast<size_t>(out.edgeTo)].inputs[static_cast<size_t>(out.edgePort)].clear();
+        changed = true;
+    }
+    if (!out.removeNodes.empty()) {
+        std::vector<int> descending = out.removeNodes;
+        std::sort(descending.rbegin(), descending.rend());
+        for (int index : descending) {
+            geoRemoveNode(graph, index);
+        }
+        changed = true;
+    }
+    if (out.addChoice >= 0 && static_cast<size_t>(out.addChoice) < addTypes.size() && graph.nodes.size() < kGeoMaxNodes) {
+        materialise();
+        GeoNode created = makeGeoNode(addTypes[static_cast<size_t>(out.addChoice)], geoNewNodeId(graph));
+        created.x = out.addAt.x;
+        created.y = out.addAt.y;
+        created.placed = true;
+        if (out.addFrom >= 0 && static_cast<size_t>(out.addFrom) < graph.nodes.size() && geoInputCount(created.type) > 0 && graph.nodes[static_cast<size_t>(out.addFrom)].type != GeoNodeType::Output) {
+            created.inputs[0] = graph.nodes[static_cast<size_t>(out.addFrom)].id;
+        }
+        graph.nodes.push_back(std::move(created));
+        state.canvas.nodes = {static_cast<int>(graph.nodes.size()) - 1};
+        state.canvas.comments.clear();
+        changed = true;
+    }
+    const std::vector<std::string> selectedIds = geoIdsOf(graph, state.canvas.nodes);
+    if (out.copy || out.cut) {
+        if (selectedIds.empty() && state.canvas.comments.empty()) {
+            say(tr("Select nodes first."));
+        } else {
+            ImGui::SetClipboardText(copyGeoFragment(graph, selectedIds, state.canvas.comments).c_str());
+            state.pasteReady = true;
+            if (out.cut) {
+                std::vector<int> descending = state.canvas.nodes;
+                std::sort(descending.rbegin(), descending.rend());
+                for (int index : descending) {
+                    geoRemoveNode(graph, index);
+                }
+                for (int cid : state.canvas.comments) {
+                    removeGraphComment(graph.comments, cid);
+                }
+                state.canvas.nodes.clear();
+                state.canvas.comments.clear();
+                changed = true;
+            }
+        }
+    }
+    if (out.duplicate && (!selectedIds.empty() || !state.canvas.comments.empty())) {
+        const std::string fragment = copyGeoFragment(graph, selectedIds, state.canvas.comments);
+        float minX = 1.0e9f;
+        float minY = 1.0e9f;
+        for (const GeoNode& n : shown.nodes) {
+            if (std::find(selectedIds.begin(), selectedIds.end(), n.id) != selectedIds.end()) {
+                minX = std::min(minX, n.x);
+                minY = std::min(minY, n.y);
+            }
+        }
+        for (int cid : state.canvas.comments) {
+            const GraphComment* c = findGraphComment(graph.comments, cid);
+            if (c) {
+                minX = std::min(minX, c->x);
+                minY = std::min(minY, c->y);
+            }
+        }
+        materialise();
+        GeometryGraph work = graph;
+        const PasteResult duplicate = pasteGeoFragment(work, fragment, minX + 40.0f, minY + 40.0f);
+        if (duplicate.ok) {
+            graph = std::move(work);
+            state.canvas.nodes = geoIndexesOf(graph, duplicate.keys);
+            state.canvas.comments = duplicate.comments;
+            changed = true;
+        } else {
+            say(trMessage(duplicate.error));
+        }
+    }
+    if (out.paste) {
+        const char* clip = ImGui::GetClipboardText();
+        materialise();
+        GeometryGraph work = graph;
+        const PasteResult pasted = pasteGeoFragment(work, clip ? clip : "", out.pasteAt.x, out.pasteAt.y);
+        if (pasted.ok) {
+            graph = std::move(work);
+            state.canvas.nodes = geoIndexesOf(graph, pasted.keys);
+            state.canvas.comments = pasted.comments;
+            changed = true;
+            if (pasted.skipped > 0) {
+                say(tr("Some parts could not be pasted."));
+            }
+        } else {
+            say(trMessage(pasted.error));
+        }
+    }
+    if (out.layout) {
+        geoAutoLayout(graph, false);
+        state.canvas.fitRequest = true;
+        changed = true;
+    }
+    if (state.canvas.nodes.size() == 1 && static_cast<size_t>(state.canvas.nodes[0]) < graph.nodes.size()) {
+        const size_t index = static_cast<size_t>(state.canvas.nodes[0]);
+        ImGui::PushID(static_cast<int>(index));
+        ImGui::SeparatorText((std::string(tr(geoNodeLabel(graph.nodes[index].type))) + "  " + graph.nodes[index].id).c_str());
+        ImGui::BeginChild("##geoCanvasParams", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+        for (size_t slot = 0; slot < static_cast<size_t>(geoInputCount(graph.nodes[index].type)); ++slot) {
+            ImGui::PushID(static_cast<int>(slot));
+            changed |= geoInputPicker(graph, static_cast<int>(index), slot);
+            ImGui::PopID();
+        }
+        changed |= geoNodeParameters(graph.nodes[index]);
+        ImGui::EndChild();
+        ImGui::PopID();
+    } else {
+        ImGui::TextDisabled("%s", tr("Click a node to edit it. Right click on empty space adds a node or a comment."));
+        for (const GraphIssue& issue : issues) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(issue.level == IssueLevel::Error ? ImVec4(1.0f, 0.4f, 0.35f, 1.0f) : ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", trMessage(issue.message).c_str());
+            ImGui::PopTextWrapPos();
+        }
+    }
+    ImGui::End();
+    return changed;
+}
+
 bool geometryGraphEditor(GeometryGraph& graph) {
     bool changed = false;
+    if (ImGui::Button(tr("Open the canvas"))) {
+        geoCanvasUi().open = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Shows the nodes on a canvas with connections, comments and copy and paste."));
+    changed |= geoCanvasWindow(graph);
     const std::shared_ptr<const GeoResult> result = evaluateGeometryGraphCached(graph);
     if (result->ok) {
         ImGui::TextDisabled("%zu %s, %zu %s, %zu %s, %.1f ms", result->vertices, tr("vertices"), result->indices / 3, tr("triangles"), std::max<size_t>(result->instances.size(), 1), tr("instances"), result->milliseconds);
@@ -885,6 +1192,10 @@ bool sceneInspector(SceneDoc& doc, int& cameraSelect, const ScenePlayer* shown) 
     return changed;
 }
 
+}
+
+void openGeometryCanvas(bool open) {
+    geoCanvasUi().open = open;
 }
 
 CreatorState::CreatorState() : source(AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory())}) {

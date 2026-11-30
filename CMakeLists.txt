@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.89.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.90.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -243,10 +243,13 @@ set(NYREXVJ_CORE_SOURCES
     src/core/color_lut.cpp
     src/core/venue_setup.cpp
     src/core/mask_images.cpp
+    src/core/graph_workspace.cpp
+    src/core/graph_clipboard.cpp
     src/core/node_graph.cpp
     src/core/node_catalogue.cpp
     src/core/node_compile.cpp
     src/core/node_files.cpp
+    src/core/node_transition.cpp
     src/core/plugin_manifest.cpp
     src/core/plugin_config.cpp
     src/core/dynlib.cpp
@@ -486,6 +489,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_control.cpp
     src/app/ui_creator.cpp
     src/app/ui_nodes.cpp
+    src/app/graph_canvas.cpp
     src/app/ui_settings.cpp
     src/app/ui_diagnostics.cpp
     src/app/ui_record.cpp
@@ -925,6 +929,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)
     add_test(NAME nvj_node_tests COMMAND nvj_node_tests)
+    add_executable(nvj_graph_workspace_tests tests/test_graph_workspace.cpp)
+    target_link_libraries(nvj_graph_workspace_tests PRIVATE nvj_core)
+    target_include_directories(nvj_graph_workspace_tests PRIVATE tests)
+    add_test(NAME nvj_graph_workspace_tests COMMAND nvj_graph_workspace_tests)
     add_library(fake_ndi SHARED tests/fake_ndi.cpp)
     set_target_properties(fake_ndi PROPERTIES CXX_VISIBILITY_PRESET hidden PREFIX "")
     add_executable(nvj_ndi_tests tests/test_ndi.cpp)

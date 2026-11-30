@@ -136,6 +136,18 @@ void EventRunner::setGraph(const EventGraph& graph) {
     startPending_ = mode_ != EventMode::Off && plan_.valid() && !wasArmed;
 }
 
+void EventRunner::applyLayout(const EventGraph& graph) {
+    if (!eventGraphLogicEqual(graph, graph_)) {
+        return;
+    }
+    for (size_t i = 0; i < graph_.nodes.size(); ++i) {
+        graph_.nodes[i].x = graph.nodes[i].x;
+        graph_.nodes[i].y = graph.nodes[i].y;
+        graph_.nodes[i].placed = graph.nodes[i].placed;
+    }
+    graph_.comments = graph.comments;
+}
+
 void EventRunner::setMode(EventMode mode) {
     if (mode == mode_) {
         return;

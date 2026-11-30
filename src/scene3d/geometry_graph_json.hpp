@@ -6,7 +6,7 @@
 
 namespace nvj {
 
-void geometryGraphToJson(const GeometryGraph& graph, nlohmann::json& out);
+void geometryGraphToJson(const GeometryGraph& graph, nlohmann::json& out, bool layout = true);
 bool geometryGraphFromJson(const nlohmann::json& in, GeometryGraph& graph, std::vector<std::string>* notes);
 
 }

@@ -7,6 +7,7 @@
 #include "core/mask_images.hpp"
 #include "core/modulation.hpp"
 #include "core/node_compile.hpp"
+#include "core/node_transition.hpp"
 #include "core/node_graph.hpp"
 #include "core/plugin_host.hpp"
 #include "scene3d/procedural.hpp"
@@ -758,6 +759,31 @@ std::string Engine::effectError(int effect) const {
 int Engine::checkNodeCatalogue(std::string& report) {
     int failed = 0;
     const auto test = [&](const GraphDocument& graph, const std::string& label) {
+        if (graph.mode == GraphMode::Transition) {
+            const CompiledTransition made = compileTransitionGraph(graph, "Catalogue");
+            if (!made.ok) {
+                ++failed;
+                report += "node transition " + label + ": " + made.firstError() + "\n";
+                return;
+            }
+            const ShaderSource prepared = prepareShaderSource(made.source);
+            if (!prepared.ok || !prepared.plan) {
+                ++failed;
+                report += "node transition " + label + ": " + prepared.error + "\n";
+                return;
+            }
+            std::vector<PassProgram> passes;
+            std::string errors;
+            if (!buildPlanPasses(*prepared.plan, false, label, passes, errors)) {
+                ++failed;
+                report += "node transition " + label + ": " + errors + "\n";
+                return;
+            }
+            for (const PassProgram& pass : passes) {
+                glDeleteProgram(pass.id);
+            }
+            return;
+        }
         const CompiledGraph compiled = compileGraph(graph);
         if (!compiled.ok) {
             ++failed;

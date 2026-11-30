@@ -62,6 +62,11 @@ void EventSystem::setGraph(const EventGraph& graph) {
     if (graph == runner_.graph()) {
         return;
     }
+    if (eventGraphLogicEqual(graph, runner_.graph())) {
+        runner_.applyLayout(graph);
+        markDirty();
+        return;
+    }
     runner_.setGraph(graph);
     markDirty();
 }

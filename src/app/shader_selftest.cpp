@@ -2,6 +2,8 @@
 
 #include "audio/audio_features.hpp"
 #include "core/log.hpp"
+#include "core/node_graph.hpp"
+#include "core/node_transition.hpp"
 #include "render/clip_library.hpp"
 #include "core/color_lut.hpp"
 #include "core/render_policy.hpp"
@@ -993,6 +995,60 @@ void testCustomTransitionPreview(Runner& run) {
     run.engine().requestTransitionPreview("Transition: never_existed", TransitionFade, 0.3f, values);
     run.step(1);
     run.record("preview: an unknown name falls back to the built-in transition", run.engine().transitionPreviewTexture() != 0, "fallback");
+}
+
+int nodeOfType(const GraphDocument& graph, const std::string& type) {
+    for (const GraphNode& node : graph.nodes) {
+        if (node.type == type) {
+            return node.id;
+        }
+    }
+    return -1;
+}
+
+void runNodeTransition(Runner& run, const std::string& name, const std::string& label, int red, int blue) {
+    run.step(300);
+    run.clearAll();
+    useCustom(run, name, 1.0f);
+    run.place(0, red);
+    run.step(5);
+    run.engine().switchDeck(1);
+    run.place(0, blue);
+    run.step(30);
+    const Pixel middle = run.centre();
+    run.record(label + ": progress blends both decks", middle.r > 40 && middle.b > 40 && std::abs(middle.r + middle.b - 255) <= 8 && middle.a == 255, "got (" + std::to_string(middle.r) + "," + std::to_string(middle.g) + "," + std::to_string(middle.b) + ")");
+    run.step(60);
+    run.expect(label + ": ends on the new deck", run.centre(), 0, 0, 255, 2);
+    run.record(label + ": the transition is over", !run.engine().transitioning(), "idle");
+}
+
+void testNodeTransition(Runner& run) {
+    const int red = run.add("nt_red", kRedSolid);
+    const int blue = run.add("nt_blue", kBlue);
+
+    const GraphDocument plain = newTransitionGraph("nt_plain");
+    const CompiledTransition plainCompiled = compileTransitionGraph(plain, "nt_plain");
+    run.record("a transition graph compiles to a shader", plainCompiled.ok && !plainCompiled.source.empty(), plainCompiled.firstError());
+    const std::string plainName = run.addTransition("nt_plain", plainCompiled.source);
+    const int plainIndex = customTransitionIndex(plainName);
+    run.record("the shader of a transition graph is found as a custom transition and is usable", plainIndex >= 0 && transitionLibrary()[static_cast<size_t>(plainIndex)].usable(), plainIndex >= 0 ? transitionLibrary()[static_cast<size_t>(plainIndex)].error : "not found");
+    runNodeTransition(run, plainName, "node transition", red, blue);
+
+    GraphDocument grouped = newTransitionGraph("nt_group");
+    int groupNode = -1;
+    const std::string problem = groupSelection(grouped, {nodeOfType(grouped, "mix")}, "Blend", groupNode);
+    run.record("the mix node of a transition graph can be put in a group", problem.empty() && groupNode > 0 && grouped.subgraphs.size() == 1, problem);
+    const CompiledTransition groupedCompiled = compileTransitionGraph(grouped, "nt_group");
+    run.record("a transition graph with a group compiles to a shader", groupedCompiled.ok && !groupedCompiled.source.empty(), groupedCompiled.firstError());
+    const std::string groupedName = run.addTransition("nt_group", groupedCompiled.source);
+    run.record("the shader of a grouped transition graph is usable", customTransitionIndex(groupedName) >= 0 && transitionLibrary()[static_cast<size_t>(customTransitionIndex(groupedName))].usable(), "found " + std::to_string(customTransitionIndex(groupedName)));
+    runNodeTransition(run, groupedName, "node transition with a group", red, blue);
+
+    GraphDocument broken = newTransitionGraph("nt_broken");
+    const int outputNode = nodeOfType(broken, "output");
+    broken.disconnect(outputNode, 0);
+    const CompiledTransition brokenCompiled = compileTransitionGraph(broken, "nt_broken");
+    run.record("a transition graph with an open Output does not compile and gives no shader", !brokenCompiled.ok && brokenCompiled.source.empty() && !brokenCompiled.firstError().empty(), brokenCompiled.firstError());
 }
 
 void testBuiltinsAfterCustom(Runner& run) {
@@ -2726,6 +2782,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testCustomTransitionAlpha(run);
     testCustomTransitionFeedback(run);
     testCustomTransitionPreview(run);
+    testNodeTransition(run);
     testBuiltinsAfterCustom(run);
     testFeedbackLab(run);
     testGraphOptimizer(run);

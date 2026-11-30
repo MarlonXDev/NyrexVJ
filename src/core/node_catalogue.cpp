@@ -1,6 +1,7 @@
 #include "core/node_graph.hpp"
 
 #include <algorithm>
+#include <string>
 
 namespace nvj {
 
@@ -224,9 +225,45 @@ std::vector<NodeSpec> buildCatalogue() {
     }
 
     {
+        NodeSpec s = make("transition_from", "From Picture", "Transition", {vin("UV", V2, kUv)}, {out("Colour", V4)}, {}, "{o0} = colFrom({i0});");
+        s.reads = 1;
+        s.scope = 2;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("transition_to", "To Picture", "Transition", {vin("UV", V2, kUv)}, {out("Colour", V4)}, {}, "{o0} = colTo({i0});");
+        s.reads = 1;
+        s.scope = 2;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("transition_progress", "Progress", "Transition", {}, {out("Progress", F)}, {}, "{o0} = uProgress;");
+        s.scope = 2;
+        n.push_back(s);
+    }
+
+    n.push_back(make("sub_in_float", "Group Input (Number)", "Group", {}, {out("Value", F)}, {cst("Default", 0.0f, -16.0f, 16.0f)}, "{o0} = {c0};"));
+    n.push_back(make("sub_in_vec2", "Group Input (Vector 2)", "Group", {}, {out("Value", V2)}, {}, "{o0} = vec2(0.0);"));
+    n.push_back(make("sub_in_vec3", "Group Input (Colour)", "Group", {}, {out("Value", V3)}, {}, "{o0} = vec3(0.0);"));
+    n.push_back(make("sub_in_vec4", "Group Input (Colour with alpha)", "Group", {}, {out("Value", V4)}, {}, "{o0} = vec4(0.0);"));
+    n.push_back(make("sub_out_float", "Group Output (Number)", "Group", {fin("Value", 0.0f)}, {}, {}, "float group{id} = {i0};"));
+    n.push_back(make("sub_out_vec2", "Group Output (Vector 2)", "Group", {vin("Value", V2, "vec2(0.0)")}, {}, {}, "vec2 group{id} = {i0};"));
+    n.push_back(make("sub_out_vec3", "Group Output (Colour)", "Group", {vin("Value", V3, "vec3(0.0)")}, {}, {}, "vec3 group{id} = {i0};"));
+    n.push_back(make("sub_out_vec4", "Group Output (Colour with alpha)", "Group", {vin("Value", V4, "vec4(0.0)")}, {}, {}, "vec4 group{id} = {i0};"));
+
+    {
         NodeSpec s = make("output", "Output", "Output", {vin("Colour", V4, "vec4(0.0, 0.0, 0.0, 1.0)")}, {}, {}, "return {i0};");
         s.isOutput = true;
         n.push_back(s);
+    }
+    for (NodeSpec& spec : n) {
+        if (spec.scope != 0) {
+            continue;
+        }
+        const std::string code = spec.code;
+        if (code.find("uTex") != std::string::npos || code.find("uPrev") != std::string::npos || code.find("uMacros") != std::string::npos || code.find("uPerson") != std::string::npos || code.find("uParams") != std::string::npos) {
+            spec.scope = 1;
+        }
     }
     return n;
 }
@@ -306,11 +343,16 @@ const std::vector<NodeSpec>& nodeCatalogue() {
     return catalogue;
 }
 
+const NodeSpec* findGroupSpec(const std::string& id);
+
 const NodeSpec* findNodeSpec(const std::string& id) {
     for (const NodeSpec& spec : nodeCatalogue()) {
         if (id == spec.id) {
             return &spec;
         }
+    }
+    if (isGroupType(id)) {
+        return findGroupSpec(id);
     }
     return nullptr;
 }

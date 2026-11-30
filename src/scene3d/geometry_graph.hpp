@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/graph_workspace.hpp"
 #include "scene3d/primitives.hpp"
 #include "scene3d/scene_model.hpp"
 
@@ -60,12 +61,19 @@ struct GeoNode {
     BindSource source = BindSource::Bass;
     BindTarget target = BindTarget::Scale;
     float bindAmount = 0.3f;
+    float x = 0.0f;
+    float y = 0.0f;
+    bool placed = false;
 };
 
 struct GeometryGraph {
     std::string name = "Graph";
     std::vector<GeoNode> nodes;
+    std::vector<GraphComment> comments;
 };
+
+constexpr float kGeoNodeWidth = 190.0f;
+constexpr float kGeoNodeHeight = 88.0f;
 
 struct GeoInstance {
     Vec3 position;
@@ -126,6 +134,8 @@ bool geoInputWouldLoop(const GeometryGraph& graph, int node, const std::string& 
 bool geoRemoveNode(GeometryGraph& graph, int index);
 void sanitizeGeometryGraph(GeometryGraph& graph, std::vector<std::string>* notes);
 uint64_t geometryGraphHash(const GeometryGraph& graph);
+void geoAutoLayout(GeometryGraph& graph, bool onlyUnplaced);
+std::vector<GraphIssue> geometryGraphIssues(const GeometryGraph& graph);
 GeoResult evaluateGeometryGraph(const GeometryGraph& graph, const GeoLimits& limits = {});
 std::shared_ptr<const GeoResult> evaluateGeometryGraphCached(const GeometryGraph& graph, bool* hit = nullptr);
 

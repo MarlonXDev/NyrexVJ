@@ -39,7 +39,7 @@ void testCatalogue() {
         CHECK(std::string(spec.category).size() > 0);
         CHECK(std::string(spec.code).size() > 0);
         outputs += spec.isOutput ? 1 : 0;
-        if (spec.isOutput) {
+        if (spec.isOutput || isBoundaryOutType(spec.id)) {
             CHECK(spec.outputs.empty());
         } else {
             CHECK(!spec.outputs.empty());
@@ -102,6 +102,9 @@ void testEveryCatalogueNodeCompiles() {
             std::string error;
             GraphDocument again;
             CHECK(graphFromJson(graphToJson(graph), again, error));
+            if (!(again == graph)) {
+                std::fprintf(stderr, "roundtrip differs: %s nodes %zu/%zu links %zu/%zu sub %zu/%zu next %d/%d\n", graph.name.c_str(), graph.nodes.size(), again.nodes.size(), graph.links.size(), again.links.size(), graph.subgraphs.size(), again.subgraphs.size(), graph.nextId, again.nextId);
+            }
             CHECK(again == graph);
             CHECK(compileGraph(again).hash == compiled.hash);
         }
@@ -445,7 +448,7 @@ void testJsonErrors() {
         nodes += std::string(i ? "," : "") + "{\"id\":" + std::to_string(i + 1) + ",\"type\":\"number\"}";
     }
     CHECK(!graphFromJson("{\"format\":\"nyrexvj-effect\",\"version\":1,\"nodes\":[" + nodes + "]}", graph, error));
-    CHECK(contains(error, "more than 96"));
+    CHECK(contains(error, "Too many nodes in the effect: 96"));
 
     std::string big = "{\"format\":\"nyrexvj-effect\",\"version\":1,\"nodes\":[],\"pad\":\"" + std::string(kMaxGraphFileBytes, 'x') + "\"}";
     CHECK(!graphFromJson(big, graph, error));

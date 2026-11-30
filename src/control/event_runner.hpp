@@ -115,6 +115,7 @@ struct EventCounters {
 class EventRunner {
 public:
     void setGraph(const EventGraph& graph);
+    void applyLayout(const EventGraph& graph);
     const EventGraph& graph() const { return graph_; }
     const EventPlan& plan() const { return plan_; }
 

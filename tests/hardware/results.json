@@ -2509,6 +2509,84 @@
       "test": "A-SLY-3",
       "command": "python3 scripts/check_i18n.py",
       "notes": "124 new texts across the three areas, all 4383 keys covered in the seven tables"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.90.0 (branch feature/node-workflow, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "node-workflow",
+      "test": "A-NWF-1",
+      "command": "ctest -R nvj_graph_workspace_tests",
+      "notes": "572 checks, 0 failed; comments, layout, search and history, making groups with refusals, errors and limits, a grouped graph compiles to the same shader as the flat graph, transition graphs and their files (a foreign file is never overwritten), large graphs, the layout and comments of the event and geometry graph without a restart of a running event graph, the clipboard for all three kinds with damaged and oversized text; also run with a stack of 1 MB. The --bench mode (23 checks) gives: 96 nodes compile in 0.20 ms, 16 groups of 20 nodes (324 flat nodes) in 1.16 ms, flattening 0.39 ms, JSON round trip 0.31 ms, copy and paste of 96 nodes 0.60 and 0.67 ms, layout of 384 nodes 0.14 ms"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.90.0 (branch feature/node-workflow, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "node-workflow",
+      "test": "A-NWF-2",
+      "command": "ctest -R nvj_node_tests",
+      "notes": "2546 checks, 0 failed; the catalogue, the compiler, the new nodes and file version 2; also run with a stack of 1 MB"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.90.0 (branch feature/node-workflow, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "node-workflow",
+      "test": "A-NWF-3",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "205 checks, 0 failed; every frozen file of earlier versions, effects and event and geometry graphs included, loads unchanged; the full ctest run has 95 tests and all pass"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.90.0 (branch feature/node-workflow, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "node-workflow",
+      "test": "A-NWF-4",
+      "command": "NyrexVJ --shader-selftest",
+      "notes": "276 checks, 0 failed; a transition graph renders (127,0,128) at half progress between a red and a blue deck and ends on (0,0,255), the same with the mix node in a group, a transition graph with an open Output gives no shader; --check-shaders compiles all shaders and 140 node graphs with 0 failures; --bench-nodes 5: Wavy Rainbow graph 26.26 ms against 25.78 ms by hand, Mirror Swirl 18.25 against 17.72, Kick Pulse 13.89 against 14.44, Trails 16.68 against 15.56"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.90.0 (branch feature/node-workflow, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "node-workflow",
+      "test": "A-NWF-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "264 checks, 0 failed, 4001 frames; the node editor draws a graph with a group and a comment inside the main window, a transition graph saved as a shader appears in the transition list and is usable, after removing it the file is gone and the transition is marked gone, the event canvas draws every node kind and places 64 nodes without stopping the running graph, the geometry graph canvas opens inside the main window and leaves the graph as it was; frame time with the event canvas of 64 nodes open p50 224.57 ms, p95 271.81 ms, p99 280.00 ms against closed 212.78, 252.76 and 286.20 ms"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.90.0 (branch feature/node-workflow, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "node-workflow",
+      "test": "A-NWF-6",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "96 new texts, all 4479 keys covered in the seven tables"
     }
   ]
 }

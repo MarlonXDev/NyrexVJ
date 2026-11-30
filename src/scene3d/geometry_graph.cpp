@@ -1,5 +1,7 @@
 #include "scene3d/geometry_graph.hpp"
 
+#include "core/graph_workspace_json.hpp"
+
 #include "scene3d/geometry_graph_json.hpp"
 #include "scene3d/scene_doc.hpp"
 
@@ -757,7 +759,7 @@ void sanitizeGeometryGraph(GeometryGraph& graph, std::vector<std::string>* notes
     }
 }
 
-void geometryGraphToJson(const GeometryGraph& graph, json& out) {
+void geometryGraphToJson(const GeometryGraph& graph, json& out, bool layout) {
     out = json::object();
     out["name"] = graph.name;
     json nodes = json::array();
@@ -765,6 +767,9 @@ void geometryGraphToJson(const GeometryGraph& graph, json& out) {
         json entry;
         entry["id"] = n.id;
         entry["type"] = geoNodeKey(n.type);
+        if (layout && n.placed) {
+            writeCanvasPosition(entry, n.x, n.y);
+        }
         if (!n.inputs[0].empty() || !n.inputs[1].empty()) {
             entry["inputs"] = json::array({n.inputs[0], n.inputs[1]});
         }
@@ -816,6 +821,9 @@ void geometryGraphToJson(const GeometryGraph& graph, json& out) {
         nodes.push_back(entry);
     }
     out["nodes"] = nodes;
+    if (layout && !graph.comments.empty()) {
+        out["comments"] = commentsToJson(graph.comments);
+    }
 }
 
 namespace {
@@ -882,6 +890,7 @@ bool geometryGraphFromJson(const json& in, GeometryGraph& graph, std::vector<std
         }
         GeoNode node;
         node.id = textOr(entry, "id", "");
+        node.placed = readCanvasPosition(entry, node.x, node.y);
         const std::string typeKey = textOr(entry, "type", "");
         if (!geoNodeFromKey(typeKey, node.type)) {
             if (notes) {
@@ -947,13 +956,70 @@ bool geometryGraphFromJson(const json& in, GeometryGraph& graph, std::vector<std
         }
         graph.nodes.push_back(node);
     }
+    commentsFromJson(in, graph.comments);
     sanitizeGeometryGraph(graph, notes);
     return true;
 }
 
+void geoAutoLayout(GeometryGraph& graph, bool onlyUnplaced) {
+    std::vector<std::pair<int, int>> edges;
+    std::vector<float> heights(graph.nodes.size(), kGeoNodeHeight);
+    for (size_t i = 0; i < graph.nodes.size(); ++i) {
+        const int count = geoInputCount(graph.nodes[i].type);
+        for (int slot = 0; slot < count && slot < 2; ++slot) {
+            const int from = geoNodeIndex(graph, graph.nodes[i].inputs[static_cast<size_t>(slot)]);
+            if (from >= 0) {
+                edges.push_back({from, static_cast<int>(i)});
+            }
+        }
+    }
+    LayoutSpec spec;
+    spec.columnWidth = kGeoNodeWidth + 70.0f;
+    spec.rowGap = 22.0f;
+    const std::vector<LayoutPoint> points = layoutLayers(graph.nodes.size(), edges, heights, spec);
+    for (size_t i = 0; i < graph.nodes.size(); ++i) {
+        if (onlyUnplaced && graph.nodes[i].placed) {
+            continue;
+        }
+        graph.nodes[i].x = points[i].x;
+        graph.nodes[i].y = points[i].y;
+        graph.nodes[i].placed = true;
+    }
+}
+
+std::vector<GraphIssue> geometryGraphIssues(const GeometryGraph& graph) {
+    std::vector<GraphIssue> issues;
+    const std::shared_ptr<const GeoResult> result = evaluateGeometryGraphCached(graph);
+    const auto find = [&graph](const std::string& message) {
+        for (const GeoNode& node : graph.nodes) {
+            if (node.id.empty()) {
+                continue;
+            }
+            size_t at = message.find(node.id);
+            while (at != std::string::npos) {
+                const bool leftOk = at == 0 || !std::isalnum(static_cast<unsigned char>(message[at - 1]));
+                const size_t end = at + node.id.size();
+                const bool rightOk = end >= message.size() || !std::isalnum(static_cast<unsigned char>(message[end]));
+                if (leftOk && rightOk) {
+                    return node.id;
+                }
+                at = message.find(node.id, at + 1);
+            }
+        }
+        return std::string();
+    };
+    for (const std::string& error : result->errors) {
+        issues.push_back({IssueLevel::Error, find(error), error});
+    }
+    for (const std::string& note : result->notes) {
+        issues.push_back({IssueLevel::Warning, find(note), note});
+    }
+    return issues;
+}
+
 uint64_t geometryGraphHash(const GeometryGraph& graph) {
     json out;
-    geometryGraphToJson(graph, out);
+    geometryGraphToJson(graph, out, false);
     return fnv(out.dump());
 }
 

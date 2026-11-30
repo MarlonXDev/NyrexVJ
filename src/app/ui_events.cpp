@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
+#include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
 
 #include <algorithm>
@@ -298,6 +299,60 @@ std::string nodeTitle(const EventNode& node) {
     return title;
 }
 
+ImU32 eventAccent(EventNodeType type) {
+    switch (type) {
+    case EventNodeType::Event:
+        return IM_COL32(70, 120, 170, 255);
+    case EventNodeType::Condition:
+        return IM_COL32(120, 100, 170, 255);
+    case EventNodeType::Compare:
+        return IM_COL32(150, 110, 70, 255);
+    case EventNodeType::Delay:
+        return IM_COL32(90, 140, 110, 255);
+    case EventNodeType::Gate:
+        return IM_COL32(150, 90, 120, 255);
+    case EventNodeType::State:
+        return IM_COL32(100, 130, 140, 255);
+    case EventNodeType::Action:
+        return IM_COL32(170, 90, 70, 255);
+    }
+    return IM_COL32(90, 90, 100, 255);
+}
+
+std::string nodeSubtitle(const EventNode& node) {
+    std::string text = "#" + std::to_string(node.id);
+    if (!node.label.empty()) {
+        return text + "  " + node.label;
+    }
+    if (node.type == EventNodeType::Event) {
+        text += "  " + std::string(kindLabel(node.kind));
+    } else if (node.type == EventNodeType::Action && !node.target.empty()) {
+        text += "  " + targetLabelById(node.target);
+    }
+    return text;
+}
+
+std::vector<int> eventIdsOf(const EventGraph& graph, const std::vector<int>& indexes) {
+    std::vector<int> ids;
+    for (int index : indexes) {
+        if (index >= 0 && static_cast<size_t>(index) < graph.nodes.size()) {
+            ids.push_back(graph.nodes[static_cast<size_t>(index)].id);
+        }
+    }
+    return ids;
+}
+
+std::vector<int> eventIndexesOf(const EventGraph& graph, const std::vector<int>& ids) {
+    std::vector<int> indexes;
+    for (int id : ids) {
+        const int index = eventNodeIndex(graph, id);
+        if (index >= 0) {
+            indexes.push_back(index);
+        }
+    }
+    return indexes;
+}
+
 }
 
 void App::updateEvents(double dt) {
@@ -558,6 +613,248 @@ void App::drawEventNode(size_t index, bool& changed) {
     }
 }
 
+void App::drawEventCanvas(bool& changed) {
+    if (std::any_of(eventEdit_.nodes.begin(), eventEdit_.nodes.end(), [](const EventNode& n) { return !n.placed; })) {
+        eventAutoLayout(eventEdit_, true);
+        eventRecorded_ = true;
+        changed = true;
+        eventCanvas_.fitRequest = true;
+    }
+    const double now = ImGui::GetTime();
+    if (now - eventPasteCheck_ > 0.5) {
+        eventPasteCheck_ = now;
+        const char* clip = ImGui::GetClipboardText();
+        eventPasteReady_ = clip && fragmentKind(clip) == "event";
+    }
+    const std::vector<GraphIssue> issues = eventGraphIssues(eventEdit_);
+    CanvasModel model;
+    for (size_t i = 0; i < eventEdit_.nodes.size(); ++i) {
+        const EventNode& node = eventEdit_.nodes[i];
+        CanvasNodeView view;
+        view.title = typeLabel(node.type);
+        view.subtitle = nodeSubtitle(node);
+        view.x = node.x;
+        view.y = node.y;
+        for (int slot = 0; slot < eventInputCount(node); ++slot) {
+            view.inputs.push_back(inputName(node, static_cast<size_t>(slot)));
+            const int from = eventNodeIndex(eventEdit_, node.in[static_cast<size_t>(slot)]);
+            if (from >= 0) {
+                model.edges.push_back({from, static_cast<int>(i), slot});
+            }
+        }
+        view.output = node.type != EventNodeType::Action;
+        view.accent = eventAccent(node.type);
+        for (const GraphIssue& issue : issues) {
+            if (issue.node == std::to_string(node.id)) {
+                view.severity = std::max(view.severity, issue.level == IssueLevel::Error ? 2 : 1);
+                view.note = trMessage(issue.message);
+            }
+        }
+        model.nodes.push_back(std::move(view));
+    }
+    for (int i = 0; i < 7; ++i) {
+        model.addChoices.push_back(typeLabel(static_cast<EventNodeType>(i)));
+    }
+    model.canAdd = eventEdit_.nodes.size() < kEventMaxNodes;
+    model.canComment = eventEdit_.comments.size() < kMaxGraphComments;
+    model.canPaste = eventPasteReady_;
+    model.canUndo = eventHistory_.canUndo();
+    model.canRedo = eventHistory_.canRedo();
+
+    bool undo = false;
+    bool redo = false;
+    bool layout = false;
+    ImGui::BeginDisabled(!model.canUndo);
+    if (ImGui::Button(tr("Undo"))) {
+        undo = true;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!model.canRedo);
+    if (ImGui::Button(tr("Redo"))) {
+        redo = true;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Arrange the nodes"))) {
+        layout = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Show everything"))) {
+        eventCanvas_.fitRequest = true;
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("%zu / %zu", eventEdit_.nodes.size(), kEventMaxNodes);
+    if (!eventCanvasStatus_.empty() && now < eventCanvasStatusUntil_) {
+        ImGui::TextColored(kWarn, "%s", eventCanvasStatus_.c_str());
+    }
+
+    const auto before = [this]() {
+        eventHistory_.record(eventEdit_);
+        eventRecorded_ = true;
+        eventGesture_ = true;
+    };
+    const float height = std::max(ImGui::GetContentRegionAvail().y * 0.0f + ui::px(340.0f), 200.0f);
+    CanvasOutput out = drawGraphCanvas("eventCanvas", eventCanvas_, model, eventEdit_.comments, ImVec2(-FLT_MIN, height), before);
+    if (out.commentsChanged) {
+        changed = true;
+    }
+    const auto say = [&](const std::string& text) {
+        eventCanvasStatus_ = text;
+        eventCanvasStatusUntil_ = ImGui::GetTime() + 4.0;
+    };
+    for (const CanvasMove& move : out.moves) {
+        if (move.node >= 0 && static_cast<size_t>(move.node) < eventEdit_.nodes.size()) {
+            EventNode& node = eventEdit_.nodes[static_cast<size_t>(move.node)];
+            node.x = move.x;
+            node.y = move.y;
+            node.placed = true;
+            changed = true;
+        }
+    }
+    if (out.linkMade && out.linkTo >= 0 && out.linkFrom >= 0 && static_cast<size_t>(out.linkTo) < eventEdit_.nodes.size() && static_cast<size_t>(out.linkFrom) < eventEdit_.nodes.size()) {
+        const int sourceId = eventEdit_.nodes[static_cast<size_t>(out.linkFrom)].id;
+        if (eventInputAllowed(eventEdit_, static_cast<size_t>(out.linkTo), static_cast<size_t>(out.linkPort), sourceId)) {
+            eventEdit_.nodes[static_cast<size_t>(out.linkTo)].in[static_cast<size_t>(out.linkPort)] = sourceId;
+            changed = true;
+        } else {
+            say(tr("These two nodes cannot be connected: the kind does not fit or it would make a loop."));
+        }
+    }
+    if (out.edgeRemoved && out.edgeTo >= 0 && static_cast<size_t>(out.edgeTo) < eventEdit_.nodes.size() && out.edgePort >= 0 && out.edgePort < 2) {
+        eventEdit_.nodes[static_cast<size_t>(out.edgeTo)].in[static_cast<size_t>(out.edgePort)] = 0;
+        changed = true;
+    }
+    if (!out.removeNodes.empty()) {
+        for (int id : eventIdsOf(eventEdit_, out.removeNodes)) {
+            removeEventNode(eventEdit_, id);
+        }
+        changed = true;
+    }
+    if (out.addChoice >= 0 && out.addChoice < 7) {
+        eventHistory_.record(eventEdit_);
+        eventRecorded_ = true;
+        if (addEventNode(eventEdit_, static_cast<EventNodeType>(out.addChoice))) {
+            EventNode& created = eventEdit_.nodes.back();
+            created.x = out.addAt.x;
+            created.y = out.addAt.y;
+            created.placed = true;
+            if (out.addFrom >= 0 && static_cast<size_t>(out.addFrom) < eventEdit_.nodes.size() - 1 && eventInputCount(created) > 0) {
+                const int sourceId = eventEdit_.nodes[static_cast<size_t>(out.addFrom)].id;
+                if (eventInputAllowed(eventEdit_, eventEdit_.nodes.size() - 1, 0, sourceId)) {
+                    created.in[0] = sourceId;
+                }
+            }
+            eventCanvas_.nodes = {static_cast<int>(eventEdit_.nodes.size()) - 1};
+            eventCanvas_.comments.clear();
+            changed = true;
+        }
+    }
+    const std::vector<int> selectedIds = eventIdsOf(eventEdit_, eventCanvas_.nodes);
+    if (out.copy || out.cut) {
+        if (selectedIds.empty() && eventCanvas_.comments.empty()) {
+            say(tr("Select nodes first."));
+        } else {
+            ImGui::SetClipboardText(copyEventFragment(eventEdit_, selectedIds, eventCanvas_.comments).c_str());
+            eventPasteReady_ = true;
+            if (out.cut) {
+                eventHistory_.record(eventEdit_);
+                eventRecorded_ = true;
+                for (int id : selectedIds) {
+                    removeEventNode(eventEdit_, id);
+                }
+                for (int cid : eventCanvas_.comments) {
+                    removeGraphComment(eventEdit_.comments, cid);
+                }
+                eventCanvas_.nodes.clear();
+                eventCanvas_.comments.clear();
+                changed = true;
+            }
+        }
+    }
+    if (out.duplicate && (!selectedIds.empty() || !eventCanvas_.comments.empty())) {
+        const std::string fragment = copyEventFragment(eventEdit_, selectedIds, eventCanvas_.comments);
+        float minX = 1.0e9f;
+        float minY = 1.0e9f;
+        for (int id : selectedIds) {
+            const EventNode& node = eventEdit_.nodes[static_cast<size_t>(eventNodeIndex(eventEdit_, id))];
+            minX = std::min(minX, node.x);
+            minY = std::min(minY, node.y);
+        }
+        for (int cid : eventCanvas_.comments) {
+            const GraphComment* c = findGraphComment(eventEdit_.comments, cid);
+            if (c) {
+                minX = std::min(minX, c->x);
+                minY = std::min(minY, c->y);
+            }
+        }
+        out.paste = true;
+        out.pasteAt = ImVec2(minX + 40.0f, minY + 40.0f);
+        const PasteResult duplicate = [&]() {
+            EventGraph work = eventEdit_;
+            return pasteEventFragment(work, fragment, out.pasteAt.x, out.pasteAt.y);
+        }();
+        if (duplicate.ok) {
+            eventHistory_.record(eventEdit_);
+            eventRecorded_ = true;
+            const PasteResult done = pasteEventFragment(eventEdit_, fragment, out.pasteAt.x, out.pasteAt.y);
+            eventCanvas_.nodes = eventIndexesOf(eventEdit_, done.nodes);
+            eventCanvas_.comments = done.comments;
+            changed = true;
+        } else {
+            say(trMessage(duplicate.error));
+        }
+        out.paste = false;
+    }
+    if (out.paste) {
+        const char* clip = ImGui::GetClipboardText();
+        EventGraph work = eventEdit_;
+        const PasteResult result = pasteEventFragment(work, clip ? clip : "", out.pasteAt.x, out.pasteAt.y);
+        if (result.ok) {
+            eventHistory_.record(eventEdit_);
+            eventRecorded_ = true;
+            eventEdit_ = std::move(work);
+            eventCanvas_.nodes = eventIndexesOf(eventEdit_, result.nodes);
+            eventCanvas_.comments = result.comments;
+            changed = true;
+            if (result.skipped > 0) {
+                say(tr("Some parts could not be pasted."));
+            }
+        } else {
+            say(trMessage(result.error));
+        }
+    }
+    undo = undo || out.undo;
+    redo = redo || out.redo;
+    if (undo && eventHistory_.undo(eventEdit_)) {
+        eventRecorded_ = true;
+        changed = true;
+        eventCanvas_.nodes.clear();
+        eventCanvas_.comments.clear();
+    } else if (redo && eventHistory_.redo(eventEdit_)) {
+        eventRecorded_ = true;
+        changed = true;
+        eventCanvas_.nodes.clear();
+        eventCanvas_.comments.clear();
+    }
+    if (layout || out.layout) {
+        eventHistory_.record(eventEdit_);
+        eventRecorded_ = true;
+        eventAutoLayout(eventEdit_, false);
+        eventCanvas_.fitRequest = true;
+        changed = true;
+    }
+    if (eventCanvas_.nodes.size() == 1 && static_cast<size_t>(eventCanvas_.nodes[0]) < eventEdit_.nodes.size()) {
+        const size_t index = static_cast<size_t>(eventCanvas_.nodes[0]);
+        ImGui::PushID(eventEdit_.nodes[index].id);
+        ImGui::SeparatorText(nodeTitle(eventEdit_.nodes[index]).c_str());
+        drawEventNode(index, changed);
+        ImGui::PopID();
+    } else {
+        ImGui::TextDisabled("%s", tr("Click a node to edit it. Right click on empty space adds a node or a comment."));
+    }
+}
+
 void App::drawEventWindow() {
     if (!eventsOpen_) {
         return;
@@ -571,6 +868,9 @@ void App::drawEventWindow() {
     EventRunner& runner = events_.runner();
     if (!ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("##pickEventTarget") && !(eventEdit_ == events_.graph())) {
         eventEdit_ = events_.graph();
+    }
+    if (!eventGesture_ && !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !(eventBefore_ == eventEdit_)) {
+        eventBefore_ = eventEdit_;
     }
 
     ImGui::TextWrapped("%s", tr("Rules that react to events and move controls: a beat, a bar, a control that moves, a jump in time. They use the same controls as MIDI, OSC and the timeline. Off by default. What you move by hand always wins, then the timeline, then these rules."));
@@ -640,8 +940,19 @@ void App::drawEventWindow() {
         }
     }
     bool changed = false;
+    if (ImGui::RadioButton(tr("List"), !eventCanvasView_)) {
+        eventCanvasView_ = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton(tr("Canvas"), eventCanvasView_)) {
+        eventCanvasView_ = true;
+        eventCanvas_.fitRequest = true;
+    }
     int removeId = 0;
-    for (size_t i = 0; i < eventEdit_.nodes.size(); ++i) {
+    if (eventCanvasView_) {
+        drawEventCanvas(changed);
+    }
+    for (size_t i = 0; i < (eventCanvasView_ ? 0 : eventEdit_.nodes.size()); ++i) {
         const int id = eventEdit_.nodes[i].id;
         ImGui::PushID(id);
         const std::string header = nodeTitle(eventEdit_.nodes[i]) + "###node";
@@ -659,20 +970,26 @@ void App::drawEventWindow() {
         ImGui::PopID();
     }
     if (removeId != 0) {
+        eventHistory_.record(eventEdit_);
+        eventRecorded_ = true;
         removeEventNode(eventEdit_, removeId);
         changed = true;
     }
-    ImGui::BeginDisabled(eventEdit_.nodes.size() >= kEventMaxNodes);
-    if (ImGui::Button(tr("Add a node..."))) {
-        ImGui::OpenPopup("##addEventNode");
+    if (!eventCanvasView_) {
+        ImGui::BeginDisabled(eventEdit_.nodes.size() >= kEventMaxNodes);
+        if (ImGui::Button(tr("Add a node..."))) {
+            ImGui::OpenPopup("##addEventNode");
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::TextDisabled("%zu / %zu", eventEdit_.nodes.size(), kEventMaxNodes);
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::TextDisabled("%zu / %zu", eventEdit_.nodes.size(), kEventMaxNodes);
     if (ImGui::BeginPopup("##addEventNode")) {
         for (int i = 0; i < 7; ++i) {
             const EventNodeType type = static_cast<EventNodeType>(i);
             if (ImGui::MenuItem(typeLabel(type))) {
+                eventHistory_.record(eventEdit_);
+                eventRecorded_ = true;
                 if (addEventNode(eventEdit_, type)) {
                     changed = true;
                 }
@@ -687,7 +1004,16 @@ void App::drawEventWindow() {
     }
     drawEventTargetPick();
     if (changed) {
+        if (!eventRecorded_ && !eventGesture_) {
+            eventHistory_.record(eventBefore_);
+        }
+        eventGesture_ = true;
         events_.setGraph(eventEdit_);
+    }
+    eventRecorded_ = false;
+    if (eventGesture_ && !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        eventGesture_ = false;
+        eventBefore_ = eventEdit_;
     }
 
     ui::sectionHeader(tr("Debug view"));

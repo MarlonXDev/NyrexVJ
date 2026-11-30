@@ -3,13 +3,20 @@
 #include "app/node_editor.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
+#include "core/graph_clipboard.hpp"
+#include "core/graph_workspace.hpp"
 #include "core/log.hpp"
+#include "core/node_graph.hpp"
+#include "core/node_transition.hpp"
 #include "core/preset.hpp"
 #include "core/shortcuts.hpp"
 #include "core/workspace.hpp"
 #include "render/recorder.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
+#include "render/transition_library.hpp"
+#include "scene3d/geometry_graph.hpp"
+#include "scene3d/scene_doc.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <GLFW/glfw3.h>
@@ -594,6 +601,73 @@ void App::buildInterfaceTest() {
         record("the node editors fit in the window without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 20.0f, window ? std::to_string(window->ContentSize.y) : "missing");
     });
     shot("event-automation");
+    const auto eventBefore = std::make_shared<EventGraph>();
+    add([this, eventBefore]() {
+        *eventBefore = events_.graph();
+        eventCanvas_ = CanvasState();
+        eventCanvasView_ = true;
+    }, 16, nullptr, [this, record, eventBefore]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###eventWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        const EventGraph& now = events_.graph();
+        const bool placed = std::all_of(now.nodes.begin(), now.nodes.end(), [](const EventNode& node) { return node.placed; });
+        record("the event canvas draws a graph with every node type inside the window", shown && eventCanvasView_ && eventCanvas_.zoom > 0.05f, window ? describe(window) : "missing");
+        record("the canvas places the nodes and leaves the logic of the graph as it was", placed && eventGraphLogicEqual(*eventBefore, now), std::to_string(now.nodes.size()) + " nodes");
+        record("placing the nodes on the canvas does not stop the running graph", events_.runner().plan().valid() && events_.runner().state() == EventState::DryRun, std::to_string(events_.runner().plan().errors.size()) + " errors");
+    });
+    shot("event-canvas");
+    const auto canvasTimes = std::make_shared<std::vector<double>>();
+    const auto canvasClosedTimes = std::make_shared<std::vector<double>>();
+    const auto canvasLast = std::make_shared<std::chrono::steady_clock::time_point>();
+    add([this, canvasTimes, canvasLast]() {
+        EventGraph big;
+        for (size_t i = 0; i < kEventMaxNodes; ++i) {
+            addEventNode(big, i == 0 ? EventNodeType::Event : (i + 1 == kEventMaxNodes ? EventNodeType::Action : EventNodeType::Delay));
+            if (i > 0) {
+                big.nodes[i].in[0] = i + 1 == kEventMaxNodes ? big.nodes[1].id : big.nodes[0].id;
+            }
+        }
+        big.nodes[0].kind = EventKind::Beat;
+        big.nodes[kEventMaxNodes - 1].target = "master/level";
+        events_.setGraph(big);
+        eventCanvas_ = CanvasState();
+        eventCanvasView_ = true;
+        canvasTimes->clear();
+        *canvasLast = std::chrono::steady_clock::now();
+    }, 90, [canvasTimes, canvasLast]() {
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        canvasTimes->push_back(std::chrono::duration<double, std::milli>(now - *canvasLast).count());
+        *canvasLast = now;
+        return false;
+    });
+    add([this, canvasClosedTimes, canvasLast]() {
+        eventsOpen_ = false;
+        canvasClosedTimes->clear();
+        *canvasLast = std::chrono::steady_clock::now();
+    }, 90, [canvasClosedTimes, canvasLast]() {
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        canvasClosedTimes->push_back(std::chrono::duration<double, std::milli>(now - *canvasLast).count());
+        *canvasLast = now;
+        return false;
+    }, [this, record, canvasTimes, canvasClosedTimes, eventBefore]() {
+        const auto percentile = [](std::vector<double> values, double fraction) {
+            if (values.empty()) {
+                return 0.0;
+            }
+            std::sort(values.begin(), values.end());
+            return values[std::min(values.size() - 1, static_cast<size_t>(static_cast<double>(values.size()) * fraction))];
+        };
+        const double openP50 = percentile(*canvasTimes, 0.5);
+        const double openP95 = percentile(*canvasTimes, 0.95);
+        const double openP99 = percentile(*canvasTimes, 0.99);
+        const double closedP50 = percentile(*canvasClosedTimes, 0.5);
+        const double closedP95 = percentile(*canvasClosedTimes, 0.95);
+        const double closedP99 = percentile(*canvasClosedTimes, 0.99);
+        record("the event canvas with 64 nodes draws and the graph still runs", events_.graph().nodes.size() == kEventMaxNodes && events_.runner().plan().valid(), std::to_string(events_.graph().nodes.size()) + " nodes, " + std::to_string(events_.runner().plan().errors.size()) + " errors");
+        record("the frame time with the event canvas of 64 nodes open stays close to the frame time with it closed", openP50 < closedP50 * 1.5 + 15.0 && openP95 < closedP95 * 1.5 + 30.0, "open p50 " + std::to_string(openP50) + " ms, p95 " + std::to_string(openP95) + " ms, p99 " + std::to_string(openP99) + " ms; closed p50 " + std::to_string(closedP50) + " ms, p95 " + std::to_string(closedP95) + " ms, p99 " + std::to_string(closedP99) + " ms");
+        events_.setGraph(*eventBefore);
+        eventsOpen_ = true;
+    });
     add([this]() {
         EventGraph broken = events_.graph();
         broken.nodes[7].in[0] = 0;
@@ -602,6 +676,7 @@ void App::buildInterfaceTest() {
         record("a graph with an open input shows its error and stays off", !events_.runner().plan().valid() && events_.runner().state() == EventState::Invalid, std::to_string(events_.runner().plan().errors.size()) + " errors");
     });
     add([this]() {
+        eventCanvasView_ = false;
         eventsExpandAll_ = false;
         eventsOpen_ = false;
         settings_.eventMode = "off";
@@ -609,6 +684,33 @@ void App::buildInterfaceTest() {
     }, 6, nullptr, [this, record]() {
         record("closing the event automation window and switching it off leaves nothing running", events_.runner().state() == EventState::Off && events_.graph().nodes.empty(), "");
     });
+
+    const auto geoHash = std::make_shared<uint64_t>(0);
+    add([this, geoHash]() {
+        openCreator();
+        GeometryGraph graph = makeDefaultGeometryGraph();
+        graph.name = "Interface graph";
+        docAddGraph(creator_->doc, graph);
+        DocObject object;
+        object.kind = PrimitiveKind::Graph;
+        object.name = "Interface object";
+        object.graph = "Interface graph";
+        creator_->doc.objects.push_back(object);
+        creator_->selectKind = CreatorSelect::Object;
+        creator_->selectIndex = static_cast<int>(creator_->doc.objects.size()) - 1;
+        *geoHash = geometryGraphHash(creator_->doc.graphs.back());
+        openGeometryCanvas(true);
+    }, 24, nullptr, [this, record, geoHash]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###geoCanvasWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the geometry graph canvas opens inside the main window", shown, window ? describe(window) : "missing");
+        record("drawing the geometry graph canvas leaves the graph as it was", !creator_->doc.graphs.empty() && geometryGraphHash(creator_->doc.graphs.back()) == *geoHash, "");
+    });
+    shot("geometry-canvas");
+    add([this]() {
+        openGeometryCanvas(false);
+        creatorOpen_ = false;
+    }, 8);
 
     const auto savedComp = std::make_shared<std::unique_ptr<Composition>>();
     const auto savedBlackout = std::make_shared<bool>(false);
@@ -2180,12 +2282,77 @@ void App::buildInterfaceTest() {
     add(nullptr, 3, nullptr, [this, record]() {
         record("the key = zooms the canvas in", nodes_->zoom > 1.0f, "zoom " + std::to_string(nodes_->zoom));
     });
+    press(ImGuiKey_0, false, false);
+    add([this]() {
+        GraphDocument chain;
+        chain.name = nodes_->graph.name;
+        const int uv = chain.addNode("uv", 0.0f, 0.0f);
+        const int rotate = chain.addNode("rotate", 200.0f, 0.0f);
+        const int sample = chain.addNode("sample", 400.0f, 0.0f);
+        const int saturation = chain.addNode("saturation", 600.0f, 0.0f);
+        const int alpha = chain.addNode("makecoloura", 800.0f, 0.0f);
+        const int output = chain.addNode("output", 1000.0f, 0.0f);
+        chain.connect(uv, 0, rotate, 0);
+        chain.connect(rotate, 0, sample, 0);
+        chain.connect(sample, 0, saturation, 0);
+        chain.connect(saturation, 0, alpha, 0);
+        chain.connect(alpha, 0, output, 0);
+        int group = -1;
+        groupSelection(chain, {rotate, sample, saturation}, "Interface group", group);
+        addGraphComment(chain.comments, 100.0f, -160.0f, "Interface comment");
+        nodes_->graph = chain;
+        nodes_->picked.clear();
+        nodes_->pickedComments.clear();
+        nodes_->selected = -1;
+    }, 14, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###nodeeditor");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the node editor draws a graph with a group and a comment inside the main window", shown && nodes_->graph.subgraphs.size() == 1 && nodes_->graph.comments.size() == 1 && hasGroupNodes(nodes_->graph), window ? describe(window) : "missing");
+        const CompiledGraph compiled = compileGraph(nodes_->graph);
+        record("a graph with a group compiles to one shader and drawing it changes nothing", compiled.ok && nodes_->graph.subgraphs.size() == 1 && nodes_->graph.nodes.size() == 4 && nodes_->graph.comments[0].text == "Interface comment", compiled.firstError());
+    });
+    shot("node-editor-group");
     add([this]() {
         nodesOpen_ = false;
         const fs::path graphs = fs::path(userDataDir()) / "nodes";
         std::error_code ec;
         fs::remove(graphs / "New effect.nyxfx", ec);
     }, 4);
+
+    const auto transitionSaved = std::make_shared<bool>(false);
+    add([this, transitionSaved]() {
+        GraphDocument transition = newTransitionGraph("Interface transition");
+        const CompiledTransition compiled = compileTransitionGraph(transition, transition.name);
+        std::string error;
+        *transitionSaved = compiled.ok && saveTransitionShader(shaderDirectory(), transition.name, compiled.source, error);
+        syncNodeEffects();
+    }, 12, nullptr, [this, record, transitionSaved]() {
+        bool found = false;
+        bool usable = false;
+        for (const TransitionDef& def : transitionLibrary()) {
+            if (def.path.find(transitionShaderFileName("Interface transition")) != std::string::npos) {
+                found = true;
+                usable = def.usable();
+            }
+        }
+        record("a transition graph saved as a shader appears in the transition list and is usable", *transitionSaved && found && usable, std::string(*transitionSaved ? "saved" : "not saved") + ", " + (found ? "found" : "missing") + ", " + (usable ? "usable" : "not usable"));
+    });
+    add([this]() {
+        removeTransitionShader(shaderDirectory(), "Interface transition");
+        syncNodeEffects();
+    }, 8, nullptr, [this, record]() {
+        bool usable = false;
+        bool known = false;
+        for (const TransitionDef& def : transitionLibrary()) {
+            if (def.path.find(transitionShaderFileName("Interface transition")) != std::string::npos) {
+                known = true;
+                usable = def.usable();
+            }
+        }
+        std::error_code ec;
+        const bool fileGone = !fs::exists(fs::path(shaderDirectory()) / transitionShaderFileName("Interface transition"), ec);
+        record("removing the shader of a transition graph deletes the file and the transition falls back instead of running", fileGone && !usable, std::string(fileGone ? "file gone" : "file still there") + ", " + (known ? (usable ? "still usable" : "marked gone") : "not listed"));
+    });
 
     const auto resoDir = std::make_shared<fs::path>(fs::path(userDataDir()) / "resoport_uitest");
     add([this, resoDir]() {

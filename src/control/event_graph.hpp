@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/graph_workspace.hpp"
+
 #include <array>
 #include <cstddef>
 #include <string>
@@ -59,13 +61,25 @@ struct EventNode {
 
     std::string target;
 
+    float x = 0.0f;
+    float y = 0.0f;
+    bool placed = false;
+
     bool operator==(const EventNode&) const = default;
 };
 
 struct EventGraph {
     std::vector<EventNode> nodes;
+    std::vector<GraphComment> comments;
     bool operator==(const EventGraph&) const = default;
 };
+
+constexpr float kEventNodeWidth = 190.0f;
+constexpr float kEventNodeHeight = 88.0f;
+
+bool eventGraphLogicEqual(const EventGraph& a, const EventGraph& b);
+void eventAutoLayout(EventGraph& graph, bool onlyUnplaced);
+std::vector<GraphIssue> eventGraphIssues(const EventGraph& graph);
 
 const char* eventNodeTypeName(EventNodeType type);
 EventNodeType eventNodeTypeFromName(const std::string& name, bool& known);

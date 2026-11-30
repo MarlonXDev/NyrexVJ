@@ -4,6 +4,7 @@
 
 #include "app/creator.hpp"
 #include "app/engine_host.hpp"
+#include "app/graph_canvas.hpp"
 #include "app/generator_dialog.hpp"
 #include "app/shader_editor_dialog.hpp"
 #include "app/manual_view.hpp"
@@ -277,6 +278,7 @@ private:
     void drawKnobCurve(int knobIndex, size_t bindingIndex);
     void drawKnobTargetPick();
     void drawEventNode(size_t index, bool& changed);
+    void drawEventCanvas(bool& changed);
     void drawEventTargetPick();
     void drawPixelMapWindow();
     void drawPixelFixture(PixelFixture& fixture, bool& changed);
@@ -537,6 +539,16 @@ private:
     TimelineSystem timeline_;
     EventSystem events_{control_, timeline_};
     EventGraph eventEdit_;
+    EventGraph eventBefore_;
+    History<EventGraph> eventHistory_;
+    CanvasState eventCanvas_;
+    bool eventCanvasView_ = false;
+    bool eventGesture_ = false;
+    bool eventRecorded_ = false;
+    bool eventPasteReady_ = false;
+    double eventPasteCheck_ = -1.0e9;
+    std::string eventCanvasStatus_;
+    double eventCanvasStatusUntil_ = 0.0;
     bool eventsOpen_ = false;
     bool eventsExpandAll_ = false;
     int eventPickNode_ = 0;

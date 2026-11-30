@@ -2,7 +2,7 @@
 
 Since v0.25.0 NyrexVJ has a node editor for effects. You build an effect by connecting nodes (inputs, maths, colour, distortion, noise, shapes, a bounded blur) and the program turns the graph into one GLSL fragment shader. The result is a normal effect: it is in the library under the name `Node: <name>`, it can be put on a clip, a layer or the master, it has up to four controls and it can read the macros, the audio analysis and the beat. Effects are stored as `.nyxfx` files that can be shared.
 
-Design and reasons: [ADR 0017](adr/0017-node-effect-editor.md). The numbers in this file come from tests, a benchmark with a software rasteriser and a scripted run of the editor. Nothing was tried on a real graphics card or on Windows at run time, see [What was not tested](#what-was-not-tested).
+Design and reasons: [ADR 0017](adr/0017-node-effect-editor.md), and for groups, comments, copy and paste, transition graphs and the canvases of the event and geometry graph [ADR 0084](adr/0084-node-workflow-groups-comments-transition-graphs-and-shared-canvas.md). The numbers in this file come from tests, a benchmark with a software rasteriser and a scripted run of the editor. Nothing was tried on a real graphics card or on Windows at run time, see [What was not tested](#what-was-not-tested).
 
 ## Quick start
 
@@ -25,10 +25,47 @@ Design and reasons: [ADR 0017](adr/0017-node-effect-editor.md). The numbers in t
 | Move the view | Middle mouse button or drag on empty space |
 | Undo and redo | Ctrl+Z and Ctrl+Y, or the buttons |
 | Tidy up | **Arrange** places the nodes in columns from the inputs to the output |
+| Select several | Ctrl+click nodes, or Ctrl+click or Shift+drag on empty space for a box |
+| Copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V. The parts go to the system clipboard as text, so they can be pasted into another effect or into another NyrexVJ |
+| Group | Select nodes, then **Group the selection** or Ctrl+G, and give the group a name |
+| Open a group | Double click the group node, **Back** leaves it |
+| Comment | Right click on empty space, **Add a comment**; double click the comment, or right click it and choose **Edit the text**, to change the text; drag its corner to resize |
+| Zoom | Ctrl and the mouse wheel, or the keys `=`, `-` and `0` |
 
 Inputs that have a connection show no value box, because the link wins. An input without a link shows its own value, which is baked into the shader (see [Limits](#limits-and-honest-notes)). A new link into an input that already has one replaces the old link. A connection that would make a loop or that cannot be converted is refused when you drop it.
 
 Types: **Number** (one value), **Vector 2** (a position), **Colour** (red, green, blue) and **Colour with alpha**. A number can feed a vector or a colour (it is copied into every component), a Colour can feed a Colour with alpha (alpha 1) and the other way round (alpha is dropped). Nodes that work for several types (Add, Mix, Clamp and so on) take the widest type of their inputs. Vector 2 and a colour cannot be mixed.
+
+## Groups, comments, copy and paste
+
+A **group** turns a few nodes into one node with the inputs and outputs that the nodes had to the rest of the graph. Pick nodes, press **Group the selection** (Ctrl+G) and name the group. The group is listed under **Your groups**, can be added again from the add menu and can be used in any number of places in the same effect. Double click a group node to see and change its nodes, press **Back** to leave it. Inside a group, **Group Input** nodes are the inputs of the group node and **Group Output** nodes are its outputs. The default value of a number input is the value that shows on the group node, so it works as a parameter of the group.
+
+- A group is stored inside the file of the effect. Copying the file copies its groups, and pasting nodes with a group into another effect brings the group with them. Two effects never share a group, and a group in one effect does not change when another changes.
+- When a group is changed, every group node of that effect is updated to the new inputs and outputs. A connection that no longer fits is removed.
+- Groups can contain groups, up to 4 levels deep, and a group may only use groups that are defined before it, so a loop of groups cannot be written.
+- A group is put into the graph before the shader is made, so the effect is still one shader with one draw. The limits below count the nodes after that step.
+- Inside a group the editor does not make a shader. It shows a hint, and the whole effect is checked when you go back. Undo and redo work on one level: when you open or leave a group the history starts again.
+- The Output node cannot be put in a group, and Group Input and Group Output nodes cannot be grouped again.
+- A group that no node uses any more is removed from the file when the effect is saved.
+
+A **comment** is a coloured box with up to 200 characters of text that you place behind nodes to say what they do. There can be 32 per graph, they have 6 colours, and they are saved with the file. The event graph and the geometry graph have the same comments.
+
+**Search** in the add menu finds a node by parts of its name, in any order. **Arrange** puts the nodes in columns from the inputs to the output.
+
+**Copy and paste** use the clipboard of the system as plain text that starts with `nyrexvj-graph-fragment`. The text says which kind of graph it comes from, and a fragment of an effect cannot be pasted into an event graph. Text from another program, a fragment from a newer program, a fragment over 256 KiB and a damaged fragment are refused with a message and change nothing. A paste follows every limit of the graph, leaves out what does not fit and says how many parts were skipped. The pasted nodes are picked, so they can be moved right away.
+
+## Transitions
+
+**New**, **New transition** makes a graph with the nodes **From Picture**, **To Picture** and **Progress** in the group Transition and an Output node. From Picture and To Picture give the colour of the picture that the transition leaves and of the one it goes to at a position, and Progress goes from 0 to 1 while the transition runs. A new transition starts as a mix of the two pictures by the progress.
+
+- A transition is saved as `<name>.nyxtr` in the same folder as the effects and is compiled into a normal transition shader file `<name>.glsl` in the shader folder. It then appears in the list of custom transitions with the other shader transitions and is used by the existing transition renderer, with its fallback to a plain mix if the shader fails. Nothing in the render path is new.
+- The first line of the generated file says that it was made from a transition graph. The program only replaces and removes files with that line, so a shader file you wrote with the same name is never touched, and the editor says so.
+- The status line says **The transition compiles** and the name in the transition list. A transition graph that has no connection from both From Picture and To Picture to the Output is refused with a message.
+- The nodes From Picture, To Picture and Progress are only in transition graphs, and nodes that read the macros, the audio, the previous picture or a person are only in effects.
+
+## Canvas for the event graph and the geometry graph
+
+The event automation window has a **List** and a **Canvas** view of the same graph, and the geometry graph editor in the scene creator has **Open the canvas**. Both draw the nodes with their connections on the same kind of canvas, with search, comments, a box selection, copy, cut, paste, duplicate, **Arrange the nodes**, **Show everything** and the checks of the graph on the nodes (red for an error, yellow for a warning, the message as a tip). The canvas changes nothing in the logic: arranging the nodes of a running event graph does not restart it, and moving a geometry node does not rebuild the mesh. Undo and redo in the event canvas have 64 steps; the geometry graph uses the undo of the scene creator. Groups are not available in these two graphs.
 
 ## Controls and macros
 
@@ -45,13 +82,19 @@ Every effect has four controls, Control 1 to 4. They are the sliders of the effe
 | Node effects in the library | 64 |
 | Length of a control label | 24 characters |
 | Output nodes | exactly one |
+| Groups in one file | 16 |
+| Depth of groups inside groups | 4 |
+| Inputs and outputs of a group | 8 on each side |
+| Nodes and links after the groups are put in | 384 and 1,024 |
+| Comments in a graph | 32, 200 bytes each |
+| Fragment on the clipboard | 256 KiB |
 
 - A graph is checked as a whole before a shader is made: an empty graph, too many nodes, an unknown node, a second Output node, a missing Output, a connection to a missing port, an input with two links, a loop, a type that cannot be combined and too many picture reads are all refused with a message on the node that causes it. The names of nodes, pins and options and these messages are English in every language; the other texts of the editor are translated.
 - The shader is made in one pass for the whole graph, so there is one draw for the effect, as for a hand written effect. It is cached by a hash of the generated shader text. Moving nodes, the name of the effect, the order of the links in the file and nodes that do not lead to the Output change nothing in the text, so they cause no rebuild.
 - If an edit makes the graph invalid, the last good shader keeps running, the effect shows a red mark in the browser and the rack, and the message is shown on the node. A half finished edit does not turn the picture black. An effect that never compiled is skipped and the picture passes through unchanged.
 - Numbers typed into an input without a link are written into the shader text. Changing one rebuilds the shader (a few microseconds for the text, then the driver compiles it). For something that should move, use a Control, a Macro or an LFO node, which are uniforms and cost nothing to change.
 - **Previous Picture** needs a second picture buffer for this effect and costs video memory in proportion to the picture size; the status line shows that the previous frame is used. It is the only node that does this.
-- There is no zoom in the editor. The graph is drawn with `ImDrawList` and has no new library.
+- The graph is drawn with `ImDrawList` and has no new library.
 - Deleting a `.nyxfx` file while the program runs leaves the effect in the library (marked "The effect file is gone") until the next start, because the library indices of the effects on layers must stay stable.
 - The file has no checksum. A damaged file is refused with a message and changes nothing.
 - Files are plain JSON and hold only nodes of the catalogue, links and numbers. A file cannot contain shader code, so a `.nyxfx` from someone else can at worst make a slow or refused effect, within the limits above.
@@ -72,6 +115,10 @@ A `.nyxfx` file is JSON in the `nodes` folder of the user data folder (see [INTE
 ```
 
 - `values` has one number for every input (in port order) followed by one for every option of the node. Missing numbers get the default, numbers outside the range are clamped.
+- A file is written as `"version": 1` as before, as long as it has no group, no comment, no node label and no transition mode. A file that has one of these is written as `"version": 2` with the extra keys below. A program older than 0.90.0 reads every version 1 file and refuses a version 2 file with a message that names the version.
+- `"mode": "transition"` (only in a `.nyxtr` file, left out for an effect), `"comments": [ { "id": 1, "x": 0, "y": 0, "w": 240, "h": 120, "colour": 0, "text": "..." } ]` and a `"label"` on a node (the name shown on it).
+- A group node has `"type": "group"` and `"ref": "<name of the group>"`. The groups are in `"subgraphs": [ { "name": "...", "nodes": [...], "links": [...], "comments": [...] } ]`, at most 16, and a group may only refer to groups that come before it in the list. The Group Input and Group Output nodes are ordinary nodes with the types `sub_in_float`, `sub_in_vec2`, `sub_in_vec3`, `sub_in_vec4`, `sub_out_float` and so on. The nodes of a group node (its ports and values) are made again from the group when the file is read, so a hand edit of the ports has no effect.
+- A transition graph is saved as `<name>.nyxtr` in the `nodes` folder and has the same keys, with `"mode": "transition"`. A `.nyxtr` file is not an effect and does not appear in the effect list.
 - A file with a higher `version`, a wrong `format`, more than 96 nodes or 256 links, or more than 256 KiB is refused with a message that names the reason.
 - Names are cleaned for all file systems (also Windows device names) and may contain umlauts; the library name is `Node: ` and the name. Import (the Import button or dropping a `.nyxfx` file on the window) never overwrites: an existing name gets a number.
 
@@ -79,11 +126,13 @@ A `.nyxfx` file is JSON in the `nodes` folder of the user data folder (see [INTE
 
 Node effects appear after the built-in effects, with the name `Node: <name>`, in every place where effects can be chosen: the effect browser, the rack, presets, the Control page and MIDI. A preset that uses a node effect stores the name. If the file is missing on another computer the preset still loads, that slot stays empty and a warning names the effect ("Unknown effect"), so copy the `.nyxfx` file together with the preset. Export copies the file to any path.
 
+Transitions made from a graph are in the list of custom transitions and not in the effect list, see [Transitions](#transitions).
+
 Command line: `--node-editor` opens the editor at start, and `--node-editor NAME` opens that effect in it. `--check-shaders` compiles 129 graphs with the driver: the four examples and a small test graph for every catalogue node (four for the nodes that work with numbers, vectors, colours and colours with alpha). `--bench-nodes N` is an internal benchmark, see [PERFORMANCE.md](PERFORMANCE.md).
 
 ## The catalogue
 
-68 nodes. The columns are what the node does, the inputs, the options (values on the node itself) and the outputs.
+68 nodes for effects, 3 more that exist only in transition graphs and 8 that exist only inside a group. The columns are what the node does, the inputs, the options (values on the node itself) and the outputs.
 
 ### Input
 
@@ -192,6 +241,25 @@ Command line: `--node-editor` opens the editor at start, and `--node-editor NAME
 | Blur | A blur of the incoming picture with 2 to 16 samples on a disc. | UV, Radius | Samples (2 to 16, whole numbers) | Colour |
 | Edges | An edge detector on the brightness of the incoming picture (4 picture reads). | UV, Strength | - | Value |
 
+### Transition
+
+Only in transition graphs.
+
+| Node | What it does | Inputs | Options | Outputs |
+| --- | --- | --- | --- | --- |
+| From Picture | The colour of the picture the transition leaves at a position. | Vector 2 (the position, the picture position by default) | - | Colour with alpha |
+| To Picture | The colour of the picture the transition goes to at a position. | Vector 2 (the position, the picture position by default) | - | Colour with alpha |
+| Progress | How far the transition is, from 0 at the start to 1 at the end. | - | - | Number |
+
+### Group
+
+Only inside a group. They are made when you group nodes and can be added by hand inside a group.
+
+| Node | What it does | Inputs | Options | Outputs |
+| --- | --- | --- | --- | --- |
+| Group Input (Number, Vector 2, Colour, Colour with alpha) | One input of the group node. | - | Default (Number only) | the type of the node |
+| Group Output (Number, Vector 2, Colour, Colour with alpha) | One output of the group node. | the type of the node | - | - |
+
 ### Output
 
 | Node | What it does | Inputs | Options | Outputs |
@@ -200,6 +268,7 @@ Command line: `--node-editor` opens the editor at start, and `--node-editor NAME
 
 ## What was not tested
 
+- Groups, comments, copy and paste and the canvases of the event and geometry graph were tried through unit tests, a scripted run of the windows and rendered pictures of generated transitions, not with a person at a mouse. Dragging, box selection and the context menu of the new canvases were not clicked in a test.
 - No real graphics card was used: the shader compiler and the picture come from Mesa llvmpipe (a software rasteriser). A driver that is stricter or has other precision limits could refuse a graph or show small differences.
 - Windows was built (MSVC in CI) but the editor was not run there.
 - The editor was operated by a scripted mouse and keyboard under a virtual display, not by a person with a tablet or a touch screen. The feel of dragging was not judged.

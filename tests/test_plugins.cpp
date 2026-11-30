@@ -1,10 +1,15 @@
 #include "check.hpp"
 
 #include "core/crash_handler.hpp"
+#include "core/dynlib.hpp"
 #include "core/log.hpp"
 #include "core/plugin_config.hpp"
 #include "core/plugin_host.hpp"
 #include "core/plugin_manifest.hpp"
+#include "core/plugin_table.hpp"
+#include "core/plugin_worker.hpp"
+#include "core/plugin_worker_process.hpp"
+#include "core/plugin_worker_protocol.hpp"
 #include "core/recovery.hpp"
 
 #include "nyrexvj_plugin.h"
@@ -28,6 +33,7 @@ const AbiEntry* abi_current_entry(size_t index);
 #include <functional>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -46,6 +52,7 @@ const AbiEntry* abi_current_entry(size_t index);
 #define NVJ_CLOSE _close
 #define NVJ_FILENO _fileno
 #else
+#include <sys/resource.h>
 #include <unistd.h>
 #define NVJ_DUP dup
 #define NVJ_DUP2 dup2
@@ -1883,11 +1890,1165 @@ void testCrashLeadsToSafeMode() {
 
 }
 
+
+PluginLimits workerLimits() {
+    PluginLimits limits;
+    limits.workerBackoff = 0.01;
+    return limits;
+}
+
+void isolate(const fs::path& dataDir, const std::vector<std::string>& ids) {
+    PluginConfig config = readPluginConfig(dataDir);
+    for (const std::string& id : ids) {
+        config.setIsolated(id, true);
+    }
+    writePluginConfig(dataDir, config);
+}
+
+int childProcessCount() {
+#ifdef __linux__
+    int count = 0;
+    const int me = static_cast<int>(getpid());
+    std::error_code ec;
+    for (const fs::directory_entry& entry : fs::directory_iterator("/proc", ec)) {
+        const std::string name = entry.path().filename().string();
+        if (name.empty() || !std::all_of(name.begin(), name.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+            continue;
+        }
+        std::ifstream stat(entry.path() / "stat");
+        std::string line;
+        std::getline(stat, line);
+        const size_t close = line.rfind(')');
+        if (close == std::string::npos || close + 2 >= line.size()) {
+            continue;
+        }
+        std::istringstream rest(line.substr(close + 2));
+        char state = 0;
+        int parent = 0;
+        rest >> state >> parent;
+        if (parent == me) {
+            ++count;
+        }
+    }
+    return count;
+#else
+    return -1;
+#endif
+}
+
+bool valueReaches(PluginHost& host, int slot, float expected, double seconds) {
+    return waitFor(host, [&]() { return std::fabs(host.modulation(slot) - expected) < 0.001f; }, seconds);
+}
+
+void testWorkerProtocol() {
+    using namespace nvj::worker;
+    HelloRequest hello;
+    hello.apiMajor = 1;
+    hello.apiMinor = 1;
+    hello.mode = Mode::Run;
+    hello.width = 1280;
+    hello.height = 720;
+    hello.maxInstances = 12;
+    hello.pluginId = "probe";
+    hello.library = "/tmp/pl\xC3\xBCgin dir/plugin.so";
+    HelloRequest helloBack;
+    CHECK(decode(encode(hello), helloBack));
+    CHECK(helloBack.apiMajor == 1 && helloBack.apiMinor == 1 && helloBack.mode == Mode::Run && helloBack.width == 1280 && helloBack.height == 720 && helloBack.maxInstances == 12);
+    CHECK(helloBack.pluginId == "probe" && helloBack.library == hello.library);
+
+    HelloReply reply;
+    reply.ok = true;
+    reply.description.apiMajor = 1;
+    reply.description.apiMinor = 1;
+    reply.description.id = "probe";
+    reply.description.name = "Probe";
+    reply.description.version = "1.2.3";
+    for (int i = 0; i < 3; ++i) {
+        plugintable::RawSource source;
+        source.id = "src" + std::to_string(i);
+        source.name = "Source " + std::to_string(i);
+        source.kind = static_cast<uint32_t>(1 + i % 2);
+        source.parameterCount = 2;
+        source.parameterNames[0] = "Rate";
+        source.parameterNames[1] = "Mix";
+        reply.description.sources.push_back(source);
+    }
+    HelloReply replyBack;
+    CHECK(decode(encode(reply), replyBack) && replyBack.ok);
+    CHECK(replyBack.description.id == "probe" && replyBack.description.version == "1.2.3" && replyBack.description.sources.size() == 3);
+    CHECK(replyBack.description.sources[2].id == "src2" && replyBack.description.sources[2].kind == 1 && replyBack.description.sources[2].parameterNames[1] == "Mix");
+
+    HelloReply failure;
+    failure.ok = false;
+    failure.kind = static_cast<uint32_t>(PluginErrorKind::Incompatible);
+    failure.error = std::string(600, 'e');
+    HelloReply failureBack;
+    CHECK(decode(encode(failure), failureBack) && !failureBack.ok && failureBack.error.size() == kMaxText && failureBack.kind == static_cast<uint32_t>(PluginErrorKind::Incompatible));
+
+    HelloReply many = reply;
+    for (int i = 0; i < 12; ++i) {
+        many.description.sources.push_back(reply.description.sources[0]);
+    }
+    HelloReply manyBack;
+    CHECK(decode(encode(many), manyBack) && manyBack.description.sources.size() == kMaxSources);
+
+    CreateRequest createBack;
+    CreateRequest create;
+    create.sourceIndex = 5;
+    CHECK(decode(encode(create), createBack) && createBack.sourceIndex == 5);
+    CreateReply createReplyBack;
+    CreateReply createReply;
+    createReply.ok = false;
+    createReply.pluginError = "no device";
+    CHECK(decode(encode(createReply), createReplyBack) && !createReplyBack.ok && createReplyBack.pluginError == "no device");
+
+    CallRequest call;
+    call.time = 12.5;
+    call.delta = 0.016;
+    call.snapshot.bass = 0.1f;
+    call.snapshot.mid = 0.2f;
+    call.snapshot.high = 0.3f;
+    call.snapshot.level = 0.4f;
+    call.snapshot.kick = 0.5f;
+    call.snapshot.beat = 33.25;
+    call.snapshot.bpm = 128.0f;
+    call.snapshot.beatsPerBar = 3;
+    call.parameters = {0.25f, 0.5f, 0.75f, 1.0f};
+    CallRequest callBack;
+    CHECK(decode(encode(call), callBack));
+    CHECK(callBack.time == 12.5 && callBack.delta == 0.016 && callBack.snapshot.kick == 0.5f && callBack.snapshot.beat == 33.25 && callBack.snapshot.bpm == 128.0f && callBack.snapshot.beatsPerBar == 3);
+    CHECK(callBack.parameters[0] == 0.25f && callBack.parameters[3] == 1.0f);
+
+    CallReply answer;
+    answer.status = CallStatus::Guard;
+    answer.value = 0.75f;
+    answer.callMicros = 1234;
+    answer.pluginError = "oops";
+    CallReply answerBack;
+    CHECK(decode(encode(answer), answerBack) && answerBack.status == CallStatus::Guard && answerBack.value == 0.75f && answerBack.callMicros == 1234 && answerBack.pluginError == "oops");
+
+    LogMessage log;
+    log.level = 2;
+    log.text = std::string(900, 'l');
+    LogMessage logBack;
+    CHECK(decode(encode(log), logBack) && logBack.level == 2 && logBack.text.size() == plugintable::kMaxLogLength);
+
+    const std::vector<uint8_t> callBytes = encode(call);
+    for (size_t n = 0; n < callBytes.size(); ++n) {
+        CallRequest partial;
+        CHECK(!decode(std::vector<uint8_t>(callBytes.begin(), callBytes.begin() + static_cast<std::ptrdiff_t>(n)), partial));
+    }
+    std::vector<uint8_t> longer = callBytes;
+    longer.push_back(0);
+    CallRequest tooLong;
+    CHECK(!decode(longer, tooLong));
+    const std::vector<uint8_t> replyBytes = encode(reply);
+    for (size_t n = 0; n < replyBytes.size(); ++n) {
+        HelloReply partial;
+        CHECK(!decode(std::vector<uint8_t>(replyBytes.begin(), replyBytes.begin() + static_cast<std::ptrdiff_t>(n)), partial));
+    }
+    std::vector<uint8_t> badKind = encode(failure);
+    badKind[1] = 0x7F;
+    HelloReply badKindOut;
+    CHECK(!decode(badKind, badKindOut));
+    std::vector<uint8_t> badStatus = encode(answer);
+    badStatus[0] = 9;
+    CallReply badStatusOut;
+    CHECK(!decode(badStatus, badStatusOut));
+    std::vector<uint8_t> badMode = encode(hello);
+    badMode[8] = 7;
+    HelloRequest badModeOut;
+    CHECK(!decode(badMode, badModeOut));
+
+    const std::vector<uint8_t> first = encodeMessage(MessageType::CallFrame, 7, callBytes);
+    const std::vector<uint8_t> second = encodeMessage(MessageType::Log, 0, encode(log));
+    std::vector<uint8_t> joined = first;
+    joined.insert(joined.end(), second.begin(), second.end());
+    for (size_t split = 0; split <= joined.size(); ++split) {
+        StreamDecoder decoder;
+        decoder.feed(joined.data(), split);
+        decoder.feed(joined.data() + split, joined.size() - split);
+        Message one;
+        Message two;
+        Message none;
+        CHECK(decoder.next(one) == DecodeStatus::Message && one.type == MessageType::CallFrame && one.sequence == 7 && one.payload == callBytes);
+        CHECK(decoder.next(two) == DecodeStatus::Message && two.type == MessageType::Log);
+        CHECK(decoder.next(none) == DecodeStatus::NeedMore && decoder.buffered() == 0);
+    }
+    {
+        StreamDecoder decoder;
+        size_t messages = 0;
+        for (uint8_t byte : joined) {
+            decoder.feed(&byte, 1);
+            Message item;
+            while (decoder.next(item) == DecodeStatus::Message) {
+                ++messages;
+            }
+        }
+        CHECK(messages == 2 && !decoder.failed());
+    }
+
+    const auto badStream = [&](const std::function<void(std::vector<uint8_t>&)>& change, bool protocolMismatch) {
+        std::vector<uint8_t> bytes = encodeMessage(MessageType::Create, 1, encode(create));
+        change(bytes);
+        StreamDecoder decoder;
+        decoder.feed(bytes.data(), bytes.size());
+        Message item;
+        const bool bad = decoder.next(item) == DecodeStatus::Bad && decoder.failed() && !decoder.error().empty();
+        const bool stays = decoder.next(item) == DecodeStatus::Bad;
+        decoder.feed(first.data(), first.size());
+        const bool noRecovery = decoder.next(item) == DecodeStatus::Bad;
+        return bad && stays && noRecovery && (!protocolMismatch || decoder.foundProtocol() == 2);
+    };
+    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[0] ^= 0xFF; }, false));
+    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[4] = 2; }, true));
+    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[6] = 99; }, false));
+    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[6] = 0; }, false));
+    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[8] = 0x01; bytes[9] = 0x20; }, false));
+    {
+        std::vector<uint8_t> bytes = encodeMessage(MessageType::Create, 1, std::vector<uint8_t>(kMaxPayload + 500, 1));
+        CHECK(bytes.size() == kHeaderBytes + kMaxPayload);
+        StreamDecoder decoder;
+        decoder.feed(bytes.data(), bytes.size() - 1);
+        Message item;
+        CHECK(decoder.next(item) == DecodeStatus::NeedMore);
+        decoder.feed(bytes.data() + bytes.size() - 1, 1);
+        CHECK(decoder.next(item) == DecodeStatus::Message && item.payload.size() == kMaxPayload);
+    }
+    {
+        StreamDecoder other(2);
+        const std::vector<uint8_t> bytes = encodeMessage(MessageType::Create, 1, encode(create), 2);
+        other.feed(bytes.data(), bytes.size());
+        Message item;
+        CHECK(other.next(item) == DecodeStatus::Message);
+    }
+
+    unsigned long long seed = 0x9E3779B97F4A7C15ull;
+    const auto random = [&]() {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        return seed;
+    };
+    size_t accepted = 0;
+    for (int round = 0; round < 6000; ++round) {
+        std::vector<uint8_t> bytes;
+        if (round % 3 == 0) {
+            bytes.resize(static_cast<size_t>(random() % 200));
+            for (uint8_t& byte : bytes) {
+                byte = static_cast<uint8_t>(random());
+            }
+        } else {
+            bytes = round % 3 == 1 ? encodeMessage(MessageType::HelloReply, 3, encode(reply)) : encodeMessage(MessageType::CallReply, 4, encode(answer));
+            const size_t flips = 1 + static_cast<size_t>(random() % 4);
+            for (size_t i = 0; i < flips; ++i) {
+                bytes[static_cast<size_t>(random() % bytes.size())] = static_cast<uint8_t>(random());
+            }
+        }
+        StreamDecoder decoder;
+        size_t offset = 0;
+        while (offset < bytes.size()) {
+            const size_t piece = std::min(bytes.size() - offset, 1 + static_cast<size_t>(random() % 40));
+            decoder.feed(bytes.data() + offset, piece);
+            offset += piece;
+            Message item;
+            while (decoder.next(item) == DecodeStatus::Message) {
+                ++accepted;
+                HelloReply a;
+                CreateRequest b;
+                CreateReply c;
+                CallRequest d;
+                CallReply e;
+                LogMessage f;
+                HelloRequest g;
+                decode(item.payload, a);
+                decode(item.payload, b);
+                decode(item.payload, c);
+                decode(item.payload, d);
+                decode(item.payload, e);
+                decode(item.payload, f);
+                decode(item.payload, g);
+                CHECK(item.payload.size() <= kMaxPayload);
+            }
+        }
+        CHECK(decoder.buffered() <= bytes.size());
+    }
+    CHECK(accepted > 0);
+}
+
+void testIsolatedProbeAndDescription() {
+    const fs::path plain = freshDir("iso_probe_plain");
+    installPlugin(plain, "probe", NVJ_PLUGIN_PROBE, "probe");
+    installPlugin(plain, "example", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example");
+    installPlugin(plain, "legacy", NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 1, 0);
+    enablePlugins(plain, {"probe", "nyrexvj-example", "nyrexvj-legacy"});
+    const fs::path boxed = freshDir("iso_probe_boxed");
+    installPlugin(boxed, "probe", NVJ_PLUGIN_PROBE, "probe");
+    installPlugin(boxed, "example", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example");
+    installPlugin(boxed, "legacy", NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 1, 0);
+    enablePlugins(boxed, {"probe", "nyrexvj-example", "nyrexvj-legacy"});
+    isolate(boxed, {"probe", "nyrexvj-example", "nyrexvj-legacy"});
+    EnvGuard capability("NVJ_PROBE_CAP", "isolation.process");
+
+    PluginHost one(plain, true, workerLimits());
+    PluginHost two(boxed, true, workerLimits());
+    CHECK(two.isolationAvailable() && two.isolated("probe") && !one.isolated("probe"));
+    const auto loaded = [&](PluginHost& host) { return stateOf(host, "probe") == PluginState::Loaded && stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-legacy") == PluginState::Loaded; };
+    CHECK(waitFor(one, [&]() { return loaded(one); }, 5.0));
+    CHECK(waitFor(two, [&]() { return loaded(two); }, 5.0));
+    for (const char* id : {"probe", "nyrexvj-example", "nyrexvj-legacy"}) {
+        const PluginInfo* a = one.find(id);
+        const PluginInfo* b = two.find(id);
+        CHECK(a != nullptr && b != nullptr);
+        if (a == nullptr || b == nullptr) {
+            continue;
+        }
+        CHECK(a->sources.size() == b->sources.size());
+        for (size_t i = 0; i < a->sources.size() && i < b->sources.size(); ++i) {
+            CHECK(a->sources[i].id == b->sources[i].id && a->sources[i].name == b->sources[i].name && a->sources[i].key == b->sources[i].key);
+            CHECK(a->sources[i].kind == b->sources[i].kind && a->sources[i].parameterCount == b->sources[i].parameterCount);
+            CHECK(a->sources[i].parameterNames == b->sources[i].parameterNames);
+        }
+    }
+
+    assignProbeSlots(one);
+    assignProbeSlots(two);
+    CHECK(waitFor(one, [&]() { one.modulation(5); return one.modulationStats(5).calls > 3; }, 3.0));
+    CHECK(one.modulation(5) == 0.0f && !one.modulationStats(5).isolated);
+    CHECK(valueReaches(two, 5, 1.0f, 3.0));
+    CHECK(two.modulationStats(5).isolated && two.modulationStats(5).restarts == 0 && !two.modulationStats(5).failed);
+    CHECK(valueReaches(two, 4, 1.0f, 3.0));
+    CHECK(valueReaches(two, 6, static_cast<float>(kPluginFrameWidth) / 4096.0f, 3.0));
+    CHECK(waitFor(two, [&]() { two.modulation(6); return two.modulationStats(6).calls > 10; }, 3.0));
+    CHECK(two.modulationStats(6).lastRoundTripMs > 0.0 && two.modulationStats(6).lastRoundTripMs < 20.0);
+    CHECK(two.liveInstancesOf("probe") >= 3);
+    CHECK(childProcessCount() >= 3 || childProcessCount() < 0);
+
+    two.assignModulation(0, "nyrexvj-legacy/level");
+    two.setParameter("nyrexvj-legacy/level", 0, 1.0f);
+    PluginHostSnapshot snapshot;
+    snapshot.level = 0.5f;
+    two.publish(snapshot);
+    CHECK(valueReaches(two, 0, 0.75f, 3.0));
+    two.setParameter("nyrexvj-legacy/level", 0, 0.0f);
+    CHECK(valueReaches(two, 0, 0.25f, 3.0));
+    snapshot.level = 1.0f;
+    two.publish(snapshot);
+    CHECK(valueReaches(two, 0, 0.5f, 3.0));
+
+    two.setParameter("nyrexvj-legacy/tone", 0, 1.0f);
+    std::string error;
+    std::unique_ptr<LiveSource> source = two.openFrameSource("nyrexvj-legacy/tone", error);
+    CHECK(source != nullptr);
+    if (source) {
+        LiveFrame frame;
+        bool got = false;
+        const double end = now() + 4.0;
+        while (now() < end && !got) {
+            two.update();
+            got = source->take(frame);
+            pause(5);
+        }
+        CHECK(got && frame.width == kPluginFrameWidth && frame.height == kPluginFrameHeight);
+        CHECK(got && frame.data.size() == static_cast<size_t>(kPluginFrameWidth) * kPluginFrameHeight * 4);
+        bool whole = got && frame.data.size() == static_cast<size_t>(kPluginFrameWidth) * kPluginFrameHeight * 4;
+        for (int y = 0; whole && y < kPluginFrameHeight; y += 7) {
+            for (int x = 0; x < kPluginFrameWidth; x += 13) {
+                const uint8_t* pixel = frame.data.data() + (static_cast<size_t>(y) * kPluginFrameWidth + static_cast<size_t>(x)) * 4;
+                if (pixel[0] != 255 || pixel[2] != static_cast<uint8_t>(y & 255) || pixel[3] != 255) {
+                    whole = false;
+                    break;
+                }
+            }
+        }
+        CHECK(whole);
+        const PluginRunStats stats = two.runnerStats("nyrexvj-legacy/tone");
+        CHECK(stats.isolated && stats.frames > 0 && stats.lastRoundTripMs > 0.0 && !stats.failed);
+        source->stop();
+    }
+    CHECK(!two.modulationStats(0).failed);
+    one.stopAll();
+    two.stopAll();
+    CHECK(one.waitForThreads(5.0) == 0);
+    CHECK(two.abandonedInstances() == 0);
+    two.update();
+    CHECK(childProcessCount() <= 0);
+}
+
+void testIsolatedCrash() {
+    const fs::path dir = freshDir("iso_crash");
+    installPlugin(dir, "broken", NVJ_PLUGIN_CRASH, "broken");
+    installPlugin(dir, "good", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example");
+    enablePlugins(dir, {"broken", "nyrexvj-example"});
+    isolate(dir, {"broken"});
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return settled(host, "broken") && settled(host, "nyrexvj-example"); }, 5.0));
+    CHECK(stateOf(host, "broken") == PluginState::Loaded);
+    host.assignModulation(0, "broken/mod");
+    host.assignModulation(1, "nyrexvj-example/pulse");
+    host.setParameter("nyrexvj-example/pulse", 1, 0.0f);
+    unsigned seenRestarts = 0;
+    float lowest = 2.0f;
+    float highest = -1.0f;
+    const double start = now();
+    while (now() - start < 8.0 && stateOf(host, "broken") != PluginState::Failed) {
+        host.update();
+        host.modulation(0);
+        const float value = host.modulation(1);
+        seenRestarts = std::max(seenRestarts, host.modulationStats(0).restarts);
+        if (now() - start > 0.3) {
+            lowest = std::min(lowest, value);
+            highest = std::max(highest, value);
+        }
+        pause(3);
+    }
+    CHECK(stateOf(host, "broken") == PluginState::Failed);
+    CHECK(host.find("broken")->errorKind == PluginErrorKind::Crash);
+    CHECK(contains(messageOf(host, "broken"), "the plugin process stopped"));
+    CHECK(contains(messageOf(host, "broken"), "4 times"));
+    CHECK(seenRestarts == 3);
+    CHECK(host.abandonedInstances() == 0);
+    CHECK(host.modulation(0) == 0.0f);
+    for (int i = 0; i < 40; ++i) {
+        host.update();
+        const float value = host.modulation(1);
+        lowest = std::min(lowest, value);
+        highest = std::max(highest, value);
+        pause(10);
+    }
+    CHECK(stateOf(host, "nyrexvj-example") == PluginState::Loaded);
+    CHECK(highest - lowest > 0.1f);
+    CHECK(!host.modulationStats(1).failed);
+    host.setEnabled("broken", true);
+    pause(100);
+    host.update();
+    CHECK(stateOf(host, "broken") == PluginState::Failed);
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+    CHECK(childProcessCount() <= 0);
+}
+
+void testIsolatedCrashAtCreateAndLoad() {
+    {
+        const fs::path dir = freshDir("iso_crashcreate");
+        installPlugin(dir, "broken", NVJ_PLUGIN_CRASHCREATE, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        CHECK(stateOf(host, "broken") == PluginState::Loaded);
+        host.assignModulation(0, "broken/mod");
+        CHECK(waitFor(host, [&]() { host.modulation(0); return stateOf(host, "broken") == PluginState::Failed; }, 8.0));
+        CHECK(host.find("broken")->errorKind == PluginErrorKind::Crash);
+        CHECK(host.abandonedInstances() == 0);
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+    {
+        const fs::path dir = freshDir("iso_crashload");
+        installPlugin(dir, "broken", NVJ_PLUGIN_CRASHLOAD, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        CHECK(stateOf(host, "broken") == PluginState::Failed);
+        CHECK(host.find("broken")->errorKind == PluginErrorKind::Crash);
+        CHECK(contains(messageOf(host, "broken"), "while loading"));
+        CHECK(host.abandonedInstances() == 0);
+        CHECK(host.waitForThreads(5.0) == 0);
+        CHECK(readPluginSafeList(dir).empty());
+    }
+}
+
+void testIsolatedRestartRecovers() {
+    const fs::path dir = freshDir("iso_once");
+    installPlugin(dir, "broken", NVJ_PLUGIN_CRASHONCE, "broken");
+    enablePlugins(dir, {"broken"});
+    isolate(dir, {"broken"});
+    const std::string marker = (dir / "marker.txt").string();
+    EnvGuard guard("NVJ_BROKEN_MARKER", marker.c_str());
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+    host.assignModulation(0, "broken/mod");
+    CHECK(valueReaches(host, 0, 0.5f, 6.0));
+    CHECK(host.modulationStats(0).restarts == 1);
+    CHECK(!host.modulationStats(0).failed);
+    CHECK(stateOf(host, "broken") == PluginState::Loaded);
+    CHECK(fs::exists(marker));
+    CHECK(readPluginSafeList(dir).empty());
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+}
+
+void testIsolatedHangIsStopped() {
+    const fs::path dir = freshDir("iso_hang");
+    installPlugin(dir, "broken", NVJ_PLUGIN_HANG, "broken");
+    enablePlugins(dir, {"broken"});
+    isolate(dir, {"broken"});
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+    host.assignModulation(0, "broken/mod");
+    double longest = 0.0;
+    const double start = now();
+    while (now() - start < 2.0 && stateOf(host, "broken") != PluginState::Failed) {
+        const double begin = now();
+        host.update();
+        host.modulation(0);
+        longest = std::max(longest, now() - begin);
+        pause(2);
+    }
+    CHECK(longest < 0.1);
+    CHECK(stateOf(host, "broken") == PluginState::Failed);
+    CHECK(host.find("broken")->errorKind == PluginErrorKind::Timeout);
+    CHECK(contains(messageOf(host, "broken"), "did not answer"));
+    CHECK(contains(messageOf(host, "broken"), "was stopped"));
+    CHECK(host.abandonedInstances() == 0);
+    CHECK(host.waitForThreads(3.0) == 0);
+    CHECK(host.runningInstances() == 0);
+    CHECK(childProcessCount() <= 0);
+}
+
+void testIsolatedSlowAndLoadHang() {
+    {
+        const fs::path dir = freshDir("iso_slow");
+        installPlugin(dir, "broken", NVJ_PLUGIN_SLOW, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        host.assignModulation(0, "broken/mod");
+        CHECK(waitFor(host, [&]() { host.modulation(0); return stateOf(host, "broken") == PluginState::Failed; }, 4.0));
+        CHECK(host.find("broken")->errorKind == PluginErrorKind::Timeout);
+        CHECK(contains(messageOf(host, "broken"), "time budget"));
+        CHECK(host.abandonedInstances() == 0);
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+    {
+        const fs::path dir = freshDir("iso_loadslow");
+        installPlugin(dir, "broken", NVJ_PLUGIN_LOADSLOW, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        double longest = 0.0;
+        const double begin = now();
+        PluginHost host(dir, true, workerLimits());
+        longest = std::max(longest, now() - begin);
+        CHECK(stateOf(host, "broken") == PluginState::Loading);
+        const double start = now();
+        while (now() - start < kPluginIsolatedLoadBudget + 1.0 && stateOf(host, "broken") == PluginState::Loading) {
+            const double tick = now();
+            host.update();
+            longest = std::max(longest, now() - tick);
+            pause(5);
+        }
+        CHECK(longest < 0.1);
+        CHECK(stateOf(host, "broken") == PluginState::Loaded);
+        CHECK(host.abandonedInstances() == 0);
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+    {
+        const fs::path dir = freshDir("iso_loadhang");
+        installPlugin(dir, "broken", NVJ_PLUGIN_LOADHANG, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        double longest = 0.0;
+        PluginHost host(dir, true, workerLimits());
+        const double start = now();
+        while (now() - start < kPluginIsolatedLoadBudget + 2.0 && stateOf(host, "broken") == PluginState::Loading) {
+            const double tick = now();
+            host.update();
+            longest = std::max(longest, now() - tick);
+            pause(5);
+        }
+        CHECK(longest < 0.1);
+        CHECK(stateOf(host, "broken") == PluginState::Failed);
+        CHECK(host.find("broken")->errorKind == PluginErrorKind::Timeout);
+        CHECK(contains(messageOf(host, "broken"), "did not finish"));
+        CHECK(host.abandonedInstances() == 0);
+        CHECK(host.waitForThreads(3.0) == 0);
+        CHECK(childProcessCount() <= 0);
+    }
+}
+
+void testIsolatedBrokenOutput() {
+    struct Case {
+        const char* name;
+        const char* library;
+        PluginErrorKind kind;
+        const char* message;
+        bool frame;
+    };
+    const Case cases[] = {
+        {"fail", NVJ_PLUGIN_FAIL, PluginErrorKind::CallFailed, "returned an error", false},
+        {"createfail", NVJ_PLUGIN_CREATEFAIL, PluginErrorKind::CallFailed, "create returned an error", false},
+        {"overflow", NVJ_PLUGIN_OVERFLOW, PluginErrorKind::Guard, "outside of the image", true},
+        {"imagechanged", NVJ_PLUGIN_IMAGECHANGED, PluginErrorKind::BadOutput, "changed the image description", true},
+        {"slowframe", NVJ_PLUGIN_SLOWFRAME, PluginErrorKind::Timeout, "time budget", true},
+    };
+    for (const Case& item : cases) {
+        const fs::path dir = freshDir(std::string("iso_out_") + item.name);
+        installPlugin(dir, "broken", item.library, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        std::unique_ptr<LiveSource> source;
+        if (item.frame) {
+            std::string error;
+            source = host.openFrameSource("broken/img", error);
+            CHECK(source != nullptr);
+        } else {
+            host.assignModulation(0, "broken/mod");
+        }
+        CHECK(waitFor(host, [&]() { host.modulation(0); return stateOf(host, "broken") == PluginState::Failed; }, 5.0));
+        CHECK(host.find("broken")->errorKind == item.kind);
+        CHECK(contains(messageOf(host, "broken"), item.message));
+        CHECK(host.abandonedInstances() == 0);
+        if (source) {
+            LiveFrame frame;
+            CHECK(!source->take(frame));
+            CHECK(source->status().state == LiveState::SignalLost);
+            source.reset();
+        }
+        host.update();
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+    {
+        const fs::path dir = freshDir("iso_out_range");
+        installPlugin(dir, "broken", NVJ_PLUGIN_RANGE, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        host.assignModulation(0, "broken/mod");
+        bool inRange = true;
+        float last = -1.0f;
+        const double start = now();
+        while (now() - start < 1.0) {
+            host.update();
+            last = host.modulation(0);
+            inRange = inRange && std::isfinite(last) && last >= 0.0f && last <= 1.0f;
+            pause(3);
+        }
+        CHECK(inRange);
+        CHECK(std::fabs(last - 0.25f) < 1.0e-6f);
+        CHECK(stateOf(host, "broken") == PluginState::Loaded);
+    }
+    {
+        const fs::path dir = freshDir("iso_out_errortext");
+        installPlugin(dir, "broken", NVJ_PLUGIN_ERRORTEXT, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        host.assignModulation(0, "broken/mod");
+        CHECK(waitFor(host, [&]() { host.modulation(0); return stateOf(host, "broken") == PluginState::Failed; }, 5.0));
+        CHECK(contains(messageOf(host, "broken"), "the plugin says: the device was unplugged"));
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+    {
+        const fs::path dir = freshDir("iso_out_entrytext");
+        installPlugin(dir, "broken", NVJ_PLUGIN_ENTRYTEXT, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        CHECK(stateOf(host, "broken") == PluginState::Failed);
+        CHECK(contains(messageOf(host, "broken"), "the plugin says: no license file found"));
+    }
+}
+
+void testIsolatedLoadErrorsMatchInProcess() {
+    struct Case {
+        const char* name;
+        const char* library;
+    };
+    const Case cases[] = {
+        {"entryfail", NVJ_PLUGIN_ENTRYFAIL},
+        {"noentry", NVJ_PLUGIN_NOENTRY},
+        {"duplicate", NVJ_PLUGIN_DUPLICATE},
+        {"mismatch", NVJ_PLUGIN_MISMATCH},
+        {"toomany", NVJ_PLUGIN_TOOMANY},
+        {"idmismatch", NVJ_PLUGIN_IDMISMATCH},
+        {"nomodulation", NVJ_PLUGIN_NOMODULATION},
+        {"tableoverflow", NVJ_PLUGIN_TABLEOVERFLOW},
+        {"tablesize", NVJ_PLUGIN_TABLESIZE},
+        {"sourceoverflow", NVJ_PLUGIN_SOURCEOVERFLOW},
+    };
+    for (const Case& item : cases) {
+        const LoadResult plain = loadBroken(std::string("iso_cmp_a_") + item.name, item.library);
+        const fs::path dir = freshDir(std::string("iso_cmp_b_") + item.name);
+        installPlugin(dir, "broken", item.library, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginHost host(dir, true, workerLimits());
+        waitFor(host, [&]() { return settled(host, "broken"); }, 5.0);
+        CHECK(stateOf(host, "broken") == plain.state);
+        CHECK(messageOf(host, "broken") == plain.message);
+        const PluginInfo* info = host.find("broken");
+        CHECK(info != nullptr);
+        host.stopAll();
+    }
+}
+
+void testIsolatedMemoryLimit() {
+    for (const unsigned limit : {512u, 4096u}) {
+        const fs::path dir = freshDir("iso_mem_" + std::to_string(limit));
+        installPlugin(dir, "broken", NVJ_PLUGIN_MEMHOG, "broken");
+        enablePlugins(dir, {"broken"});
+        isolate(dir, {"broken"});
+        PluginLimits limits = workerLimits();
+        limits.workerMemoryMiB = limit;
+        PluginHost host(dir, true, limits);
+        CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
+        host.assignModulation(0, "broken/mod");
+        CHECK(valueReaches(host, 0, limit == 512u ? 0.1f : 0.9f, 4.0));
+        CHECK(stateOf(host, "broken") == PluginState::Loaded);
+        CHECK(!host.modulationStats(0).failed && host.modulationStats(0).restarts == 0);
+        host.stopAll();
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+}
+
+void testIsolatedLogLimit() {
+    const fs::path dir = freshDir("iso_logspam");
+    installPlugin(dir, "broken", NVJ_PLUGIN_LOGSPAM, "broken");
+    enablePlugins(dir, {"broken"});
+    isolate(dir, {"broken"});
+    StderrCapture capture(dir / "stderr.txt");
+    {
+        PluginHost host(dir, true, workerLimits());
+        waitFor(host, [&]() { return settled(host, "broken"); }, 5.0);
+        host.assignModulation(0, "broken/mod");
+        const double start = now();
+        while (now() - start < 1.5) {
+            host.update();
+            host.modulation(0);
+            pause(3);
+        }
+        host.stopAll();
+        host.waitForThreads(3.0);
+    }
+    const std::string output = capture.finish();
+    const size_t lines = countLines(output, "plugin broken info: spam");
+    CHECK(lines >= 10);
+    CHECK(lines <= 2 * static_cast<size_t>(kPluginLogsPerSecond) + 5);
+}
+
+void testIsolatedUnavailable() {
+    {
+        const fs::path dir = freshDir("iso_missing");
+        installPlugin(dir, "legacy", NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 1, 0);
+        enablePlugins(dir, {"nyrexvj-legacy"});
+        isolate(dir, {"nyrexvj-legacy"});
+        PluginLimits limits = workerLimits();
+        limits.workerExecutable = dir / "no-such-program";
+        PluginHost host(dir, true, limits);
+        CHECK(waitFor(host, [&]() { return settled(host, "nyrexvj-legacy"); }, 5.0));
+        CHECK(stateOf(host, "nyrexvj-legacy") == PluginState::Failed);
+        CHECK(contains(messageOf(host, "nyrexvj-legacy"), "was not found"));
+        host.assignModulation(0, "nyrexvj-legacy/level");
+        host.update();
+        CHECK(host.modulation(0) == 0.0f && host.runningInstances() == 0);
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+#ifndef _WIN32
+    {
+        const fs::path dir = freshDir("iso_notaworker");
+        installPlugin(dir, "legacy", NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 1, 0);
+        enablePlugins(dir, {"nyrexvj-legacy"});
+        isolate(dir, {"nyrexvj-legacy"});
+        PluginLimits limits = workerLimits();
+        limits.workerExecutable = "/bin/true";
+        PluginHost host(dir, true, limits);
+        CHECK(waitFor(host, [&]() { return settled(host, "nyrexvj-legacy"); }, 5.0));
+        CHECK(stateOf(host, "nyrexvj-legacy") == PluginState::Failed);
+        CHECK(host.find("nyrexvj-legacy")->errorKind == PluginErrorKind::Crash);
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+#endif
+}
+
+void testIsolationSwitch() {
+    const fs::path dir = freshDir("iso_switch");
+    installPlugin(dir, "legacy", NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 1, 0);
+    enablePlugins(dir, {"nyrexvj-legacy"});
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-legacy") == PluginState::Loaded; }, 5.0));
+    host.assignModulation(0, "nyrexvj-legacy/level");
+    host.setParameter("nyrexvj-legacy/level", 0, 1.0f);
+    PluginHostSnapshot snapshot;
+    snapshot.level = 0.5f;
+    host.publish(snapshot);
+    CHECK(valueReaches(host, 0, 0.75f, 3.0));
+    CHECK(!host.modulationStats(0).isolated);
+
+    host.setIsolated("nyrexvj-legacy", true);
+    CHECK(host.isolated("nyrexvj-legacy"));
+    CHECK(readPluginConfig(dir).isIsolated("nyrexvj-legacy"));
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-legacy") == PluginState::Loaded; }, 5.0));
+    CHECK(valueReaches(host, 0, 0.75f, 3.0));
+    CHECK(waitFor(host, [&]() { host.modulation(0); return host.modulationStats(0).isolated; }, 3.0));
+
+    host.setIsolated("nyrexvj-legacy", false);
+    CHECK(!readPluginConfig(dir).isIsolated("nyrexvj-legacy"));
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-legacy") == PluginState::Loaded; }, 5.0));
+    CHECK(valueReaches(host, 0, 0.75f, 3.0));
+    CHECK(waitFor(host, [&]() { host.modulation(0); return host.modulationStats(0).calls > 2 && !host.modulationStats(0).isolated; }, 3.0));
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+    CHECK(host.abandonedInstances() == 0);
+}
+
+void testIsolationSettingsFile() {
+    PluginConfig config;
+    config.setEnabled("a", true);
+    config.setIsolated("a", true);
+    config.setIsolated("b", true);
+    config.setIsolated("a", true);
+    CHECK(config.isolated.size() == 2);
+    const PluginConfig back = pluginConfigFromJson(pluginConfigToJson(config));
+    CHECK(back.isIsolated("a") && back.isIsolated("b") && !back.isIsolated("c") && back.isEnabled("a"));
+    PluginConfig plain;
+    plain.setEnabled("a", true);
+    CHECK(pluginConfigToJson(plain).find("isolated") == std::string::npos);
+    const PluginConfig old = pluginConfigFromJson("{\"format\":\"nyrexvj-plugin-settings\",\"version\":1,\"enabled\":[\"a\"]}");
+    CHECK(old.isEnabled("a") && old.isolated.empty());
+    const PluginConfig odd = pluginConfigFromJson("{\"format\":\"nyrexvj-plugin-settings\",\"version\":1,\"isolated\":[1,\"Bad Id\",\"good-one\",null,{}]}");
+    CHECK(odd.isolated.size() == 1 && odd.isIsolated("good-one"));
+    config.setIsolated("a", false);
+    CHECK(!config.isIsolated("a") && config.isIsolated("b"));
+}
+
+void testWorkerProcessEdges() {
+    using namespace nvj::worker;
+    CHECK(workerSupported());
+    const fs::path self = currentExecutablePath();
+    CHECK(!self.empty() && fs::exists(self));
+    {
+        SpawnOptions options;
+        options.executable = self;
+        options.sharedBytes = 4096;
+        options.memoryMiB = 0;
+        options.protocol = 7;
+        std::string error;
+        std::unique_ptr<Process> process = Process::start(options, error);
+        CHECK(process != nullptr);
+        if (process) {
+            HelloRequest hello;
+            hello.apiMajor = 1;
+            hello.apiMinor = 1;
+            hello.mode = Mode::Describe;
+            hello.maxInstances = 12;
+            hello.pluginId = "probe";
+            hello.library = pathToText(fs::path(NVJ_PLUGIN_PROBE));
+            CHECK(process->send(MessageType::Hello, 1, encode(hello)));
+            Message reply;
+            std::string detail;
+            CHECK(process->wait(MessageType::HelloReply, 1, 5.0, reply, detail) == WaitResult::Incompatible);
+            CHECK(contains(detail, "protocol"));
+        }
+    }
+    {
+        SpawnOptions options;
+        options.executable = self;
+        options.sharedBytes = 4096;
+        std::string error;
+        std::unique_ptr<Process> process = Process::start(options, error);
+        CHECK(process != nullptr);
+        if (process) {
+            HelloRequest hello;
+            hello.apiMajor = 1;
+            hello.apiMinor = 1;
+            hello.mode = Mode::Run;
+            hello.width = 1280;
+            hello.height = 720;
+            hello.maxInstances = 12;
+            hello.pluginId = "probe";
+            hello.library = pathToText(fs::path(NVJ_PLUGIN_PROBE));
+            CHECK(process->send(MessageType::Hello, 1, encode(hello)));
+            Message reply;
+            std::string detail;
+            CHECK(process->wait(MessageType::HelloReply, 1, 5.0, reply, detail) == WaitResult::Reply);
+            HelloReply decoded;
+            CHECK(decode(reply.payload, decoded) && !decoded.ok && decoded.kind == static_cast<uint32_t>(PluginErrorKind::Limit) && contains(decoded.error, "shared memory"));
+        }
+    }
+    {
+        SpawnOptions options;
+        options.executable = self;
+        options.sharedBytes = 4096;
+        std::string error;
+        std::unique_ptr<NativeProcess> process = spawnNative(options, error);
+        CHECK(process != nullptr);
+        if (process) {
+            const std::vector<uint8_t> garbage(64, 0x5A);
+            process->write(garbage.data(), garbage.size());
+            std::vector<uint8_t> buffer(256);
+            long total = 0;
+            long got = 0;
+            while ((got = process->read(buffer.data(), buffer.size())) > 0) {
+                total += got;
+            }
+            std::string text;
+            CHECK(process->waitExit(5.0, text));
+            CHECK(contains(text, "exit code 4"));
+            CHECK(total == 0);
+        }
+    }
+    {
+        SpawnOptions options;
+        options.executable = self;
+        options.sharedBytes = 4096;
+        std::string error;
+        std::unique_ptr<Process> process = Process::start(options, error);
+        CHECK(process != nullptr);
+        if (process) {
+            HelloRequest hello;
+            hello.mode = Mode::Describe;
+            hello.maxInstances = 12;
+            hello.apiMajor = 1;
+            hello.apiMinor = 1;
+            hello.pluginId = "probe";
+            hello.library = pathToText(fs::path(NVJ_PLUGIN_PROBE));
+            CHECK(process->send(MessageType::Hello, 1, encode(hello)));
+            Message reply;
+            std::string detail;
+            CHECK(process->wait(MessageType::HelloReply, 1, 5.0, reply, detail) == WaitResult::Reply);
+            CHECK(process->wait(MessageType::CallReply, 2, 5.0, reply, detail) == WaitResult::Exited);
+            CHECK(contains(process->exitText(), "exit code 0"));
+            process->kill();
+            CHECK(process->exited());
+        }
+    }
+    {
+        SpawnOptions options;
+        options.executable = fs::path("definitely-missing-program");
+        std::string error;
+        CHECK(Process::start(options, error) == nullptr && !error.empty());
+    }
+    {
+        SpawnOptions options;
+        std::string error;
+        CHECK(Process::start(options, error) == nullptr && !error.empty());
+    }
+}
+
+
+double percentile(std::vector<double> values, double fraction) {
+    if (values.empty()) {
+        return 0.0;
+    }
+    std::sort(values.begin(), values.end());
+    const size_t index = std::min(values.size() - 1, static_cast<size_t>(fraction * static_cast<double>(values.size())));
+    return values[index];
+}
+
+void printSeries(const std::string& name, const std::vector<double>& values) {
+    std::printf("BENCH %-52s n=%-5zu p50 %.3f ms  p95 %.3f ms  p99 %.3f ms  max %.3f ms\n", name.c_str(), values.size(), percentile(values, 0.50), percentile(values, 0.95), percentile(values, 0.99), percentile(values, 1.0));
+}
+
+double processCpuSeconds(bool children) {
+#ifdef _WIN32
+    (void)children;
+    return -1.0;
+#else
+    struct rusage usage;
+    if (getrusage(children ? RUSAGE_CHILDREN : RUSAGE_SELF, &usage) != 0) {
+        return -1.0;
+    }
+    return static_cast<double>(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + static_cast<double>(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1.0e6;
+#endif
+}
+
+void benchDirect(const char* label, uint32_t sourceIndex, bool frame, double period, int calls) {
+    DynamicLibrary library;
+    plugintable::HostContext context;
+    context.snapshot = std::make_shared<plugintable::SnapshotBox>();
+    context.params = std::make_shared<plugintable::ParamBlock>();
+    NvjHost table = plugintable::makeHostTable(&context);
+    plugintable::Guarded<NvjPlugin> raw;
+    std::string error;
+    PluginErrorKind kind = PluginErrorKind::None;
+    if (!plugintable::openPlugin(NVJ_PLUGIN_EXAMPLE, table, library, raw, error, kind)) {
+        std::printf("BENCH %s: could not open the plugin: %s\n", label, error.c_str());
+        return;
+    }
+    void* instance = raw.value.create(sourceIndex, &table);
+    std::vector<uint8_t> image(static_cast<size_t>(kPluginFrameWidth) * kPluginFrameHeight * 4 + plugintable::kGuardBytes, 0);
+    std::vector<double> times;
+    double next = now();
+    for (int i = 0; i < calls; ++i) {
+        next += period;
+        while (now() < next) {
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+        const double begin = now();
+        if (frame) {
+            NvjImage target{};
+            target.size = sizeof(NvjImage);
+            target.width = kPluginFrameWidth;
+            target.height = kPluginFrameHeight;
+            target.stride = kPluginFrameWidth * 4;
+            target.data = image.data();
+            raw.value.frame(instance, begin, period, &target);
+        } else {
+            float value = 0.0f;
+            raw.value.modulation(instance, begin, period, &value);
+        }
+        times.push_back((now() - begin) * 1000.0);
+    }
+    raw.value.destroy(instance);
+    printSeries(label, times);
+}
+
+void benchWorker(const char* label, uint32_t sourceIndex, bool frame, double period, int calls) {
+    using namespace nvj::worker;
+    SpawnOptions options;
+    options.executable = currentExecutablePath();
+    options.sharedBytes = frame ? static_cast<size_t>(kPluginFrameWidth) * kPluginFrameHeight * 4 + plugintable::kGuardBytes : 4096;
+    options.memoryMiB = kPluginWorkerMemoryMiB;
+    std::string error;
+    const double startBegin = now();
+    std::unique_ptr<Process> process = Process::start(options, error);
+    if (!process) {
+        std::printf("BENCH %s: could not start: %s\n", label, error.c_str());
+        return;
+    }
+    HelloRequest hello;
+    hello.apiMajor = 1;
+    hello.apiMinor = 1;
+    hello.mode = Mode::Run;
+    hello.width = frame ? kPluginFrameWidth : 0;
+    hello.height = frame ? kPluginFrameHeight : 0;
+    hello.maxInstances = 12;
+    hello.pluginId = "nyrexvj-example";
+    hello.library = pathToText(fs::path(NVJ_PLUGIN_EXAMPLE));
+    uint32_t sequence = 1;
+    Message message;
+    std::string detail;
+    process->send(MessageType::Hello, sequence, encode(hello));
+    if (process->wait(MessageType::HelloReply, sequence, 5.0, message, detail) != WaitResult::Reply) {
+        std::printf("BENCH %s: no hello reply\n", label);
+        return;
+    }
+    CreateRequest create;
+    create.sourceIndex = sourceIndex;
+    ++sequence;
+    process->send(MessageType::Create, sequence, encode(create));
+    if (process->wait(MessageType::CreateReply, sequence, 5.0, message, detail) != WaitResult::Reply) {
+        std::printf("BENCH %s: no create reply\n", label);
+        return;
+    }
+    std::printf("BENCH %-52s process start to ready: %.1f ms\n", (std::string(label) + " (start)").c_str(), (now() - startBegin) * 1000.0);
+    std::vector<double> trips;
+    std::vector<double> inside;
+    double next = now();
+    for (int i = 0; i < calls; ++i) {
+        next += period;
+        while (now() < next) {
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+        CallRequest request;
+        request.time = now();
+        request.delta = period;
+        const double begin = now();
+        ++sequence;
+        process->send(frame ? MessageType::CallFrame : MessageType::CallModulation, sequence, encode(request));
+        if (process->wait(MessageType::CallReply, sequence, 2.0, message, detail) != WaitResult::Reply) {
+            std::printf("BENCH %s: call %d failed\n", label, i);
+            return;
+        }
+        if (frame) {
+            std::vector<uint8_t> copy(process->shared(), process->shared() + static_cast<size_t>(kPluginFrameWidth) * kPluginFrameHeight * 4);
+            if (copy.empty()) {
+                return;
+            }
+        }
+        trips.push_back((now() - begin) * 1000.0);
+        CallReply reply;
+        decode(message.payload, reply);
+        inside.push_back(static_cast<double>(reply.callMicros) / 1000.0);
+    }
+    printSeries(label, trips);
+    printSeries(std::string(label) + " (time inside the plugin)", inside);
+}
+
+struct CpuRun {
+    double host = 0.0;
+    double workers = 0.0;
+    double seconds = 0.0;
+};
+
+CpuRun benchHost(bool boxed, double seconds) {
+    const fs::path dir = freshDir(boxed ? "bench_boxed" : "bench_plain");
+    installPlugin(dir, "example", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example");
+    enablePlugins(dir, {"nyrexvj-example"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example"});
+    }
+    CpuRun run;
+    PluginHost host(dir, true, workerLimits());
+    if (!waitFor(host, [&]() { return stateOf(host, "nyrexvj-example") == PluginState::Loaded; }, 5.0)) {
+        std::printf("BENCH host run did not load\n");
+        return run;
+    }
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    std::string error;
+    std::unique_ptr<LiveSource> source = host.openFrameSource("nyrexvj-example/plasma", error);
+    waitFor(host, [&]() { host.modulation(0); return host.runnerStats("nyrexvj-example/plasma").frames > 5; }, 5.0);
+    const double hostBefore = processCpuSeconds(false);
+    const double childBefore = processCpuSeconds(true);
+    const double begin = now();
+    unsigned long long taken = 0;
+    while (now() - begin < seconds) {
+        host.update();
+        host.modulation(0);
+        LiveFrame frame;
+        if (source && source->take(frame)) {
+            ++taken;
+        }
+        pause(4);
+    }
+    run.seconds = now() - begin;
+    const double hostAfter = processCpuSeconds(false);
+    source.reset();
+    host.stopAll();
+    host.waitForThreads(5.0);
+    const double childAfter = processCpuSeconds(true);
+    run.host = hostAfter - hostBefore;
+    run.workers = childAfter - childBefore;
+    std::printf("BENCH %s: %.1f s, %llu frames taken, %.1f frames/s\n", boxed ? "host with the plugin in its own process" : "host with the plugin in the program", run.seconds, taken, static_cast<double>(taken) / run.seconds);
+    return run;
+}
+
+void benchIsolation() {
+    std::printf("BENCH plugin: nyrexvj-example, API 1.1, this build, one machine, nothing else tuned\n");
+    benchDirect("modulation call in the program, 60 Hz", 0, false, 1.0 / 60.0, 600);
+    benchWorker("modulation round trip to the plugin process, 60 Hz", 0, false, 1.0 / 60.0, 600);
+    benchWorker("modulation round trip, one after the other", 0, false, 0.0, 3000);
+    benchDirect("frame call in the program, 30 fps, 1280x720", 1, true, 1.0 / 30.0, 300);
+    benchWorker("frame round trip to the plugin process, 30 fps", 1, true, 1.0 / 30.0, 300);
+    const CpuRun plain = benchHost(false, 10.0);
+    const CpuRun boxed = benchHost(true, 10.0);
+    if (plain.host >= 0.0 && boxed.host >= 0.0) {
+        std::printf("BENCH cpu, plugin in the program : host %.3f s over %.1f s = %.1f %% of one core\n", plain.host, plain.seconds, 100.0 * plain.host / plain.seconds);
+        std::printf("BENCH cpu, plugin in own process : host %.3f s = %.1f %%, plugin process %.3f s = %.1f %%, together %.1f %%\n", boxed.host, 100.0 * boxed.host / boxed.seconds, boxed.workers, 100.0 * boxed.workers / boxed.seconds, 100.0 * (boxed.host + boxed.workers) / boxed.seconds);
+    } else {
+        std::printf("BENCH cpu: not measured on this system\n");
+    }
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetErrorMode(SEM_NOGPFAULTERRORBOX | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
 #endif
+    if (nvj::worker::isWorkerCommand(argc, argv)) {
+        return nvj::worker::runPluginWorker(argc, argv);
+    }
     gSelf = fs::absolute(argv[0]).string();
+    if (argc >= 2 && std::string(argv[1]) == "--bench") {
+        benchIsolation();
+        return 0;
+    }
     if (argc >= 3 && std::string(argv[1]) == "--crash-child") {
         return crashChild(argv[2]);
     }
@@ -1928,6 +3089,21 @@ int main(int argc, char** argv) {
     testFuzzSettingsFiles();
     testFuzzCrashReports();
     testFuzzPluginTables();
+    testWorkerProtocol();
+    testIsolationSettingsFile();
+    testWorkerProcessEdges();
+    testIsolatedProbeAndDescription();
+    testIsolatedCrash();
+    testIsolatedCrashAtCreateAndLoad();
+    testIsolatedRestartRecovers();
+    testIsolatedHangIsStopped();
+    testIsolatedSlowAndLoadHang();
+    testIsolatedBrokenOutput();
+    testIsolatedLoadErrorsMatchInProcess();
+    testIsolatedMemoryLimit();
+    testIsolatedLogLimit();
+    testIsolatedUnavailable();
+    testIsolationSwitch();
     testCrashLeadsToSafeMode();
 #if defined(__GLIBC__) && !defined(__SANITIZE_ADDRESS__)
     testCrashInsideTheMemoryManager();

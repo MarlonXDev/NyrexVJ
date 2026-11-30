@@ -142,7 +142,10 @@ static int32_t modulation(void* instance, double time, double delta, float* valu
 #if NYREXVJ_PLUGIN_API_MINOR >= 1
     case SOURCE_CAP_KNOWN:
     case SOURCE_CAP_UNKNOWN: {
-        const char* name = self->source == SOURCE_CAP_KNOWN ? NYREXVJ_CAP_SOURCE_MODULATION : "vendor.unknown";
+        char capBuffer[64];
+        const char* capText = nvj_env_text("NVJ_PROBE_CAP", capBuffer, sizeof(capBuffer));
+        const char* unknownName = (capText != NULL && capText[0] != '\0') ? capText : "vendor.unknown";
+        const char* name = self->source == SOURCE_CAP_KNOWN ? NYREXVJ_CAP_SOURCE_MODULATION : unknownName;
         if (!NYREXVJ_HAS_FIELD(self->host, NvjHost, has_capability) || self->host->has_capability == NULL) {
             *value = 0.25f;
         } else {

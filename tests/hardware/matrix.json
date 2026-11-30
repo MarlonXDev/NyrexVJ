@@ -5656,6 +5656,92 @@
           "criteria": "Proposed: every action works with the mouse as described, a running graph keeps its state while nodes are arranged, and the frame time with a canvas open stays within a few percent of the frame time without it"
         }
       ]
+    },
+    {
+      "id": "plugin-isolation",
+      "title": "Optional plugin worker process: versioned IPC, bounded shared memory, timeouts that stop the process, restart after a crash, a memory limit and unchanged behaviour for old plugins and old settings",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/PLUGINS.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0085-optional-plugin-worker-process.md"
+      ],
+      "sources": [
+        "src/core/plugin_worker_protocol.cpp",
+        "src/core/plugin_worker_process.cpp",
+        "src/core/plugin_worker_process_linux.cpp",
+        "src/core/plugin_worker_process_win.cpp",
+        "src/core/plugin_worker.cpp",
+        "src/core/plugin_table.cpp",
+        "src/core/plugin_host.cpp",
+        "src/core/plugin_config.cpp",
+        "src/app/ui_plugins.cpp",
+        "src/main.cpp",
+        "tests/test_plugins.cpp",
+        "tests/plugins/broken_plugin.c",
+        "tests/plugins/probe_plugin.c"
+      ],
+      "automated": [
+        {
+          "id": "A-PIS-1",
+          "kind": "ctest",
+          "name": "nvj_plugin_tests",
+          "note": "the plugin tests of before (plugins in the process of the program) and the new ones for the worker process: the protocol (header, versions, lengths, damaged and cut messages, a random damage run), loading and describing a plugin that is never loaded into the program, calls of modulation and image sources through shared memory with the guard bytes, the same results in the program and in a process for the rules a plugin can break, a crash in call, create and load, restart after a crash with the limit of 3 in 60 seconds, a hang that is stopped without leaving a thread, a slow load, a memory limit, the log limit, a worker that is not available, the switch per plugin, `isolated` in `plugins/config.json` and edge cases of the process layer; the worker is the test program itself, started as `--plugin-worker`; no OpenGL; `nvj_plugin_tests --bench` (not part of ctest) prints the cost of the example plugin in the program against the same plugin in its own process: calls of a modulation source at 60 Hz and back to back, calls of an image source at 30 Hz (median, 95th and 99th percentile, worst), processor time of the program and of the plugin process over 10 seconds, and the time from the start of a process until its plugin is ready"
+        },
+        {
+          "id": "A-PIS-2",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example --plugin-isolated",
+          "note": "the real program loads the example plugin in a process of its own (started from its own file), a modulation source and an image source deliver through the real engine, and on Linux the plugin process is ended from outside with SIGKILL while it runs: the program goes on, the plugin process is started again and the source delivers again; on a virtual screen with software OpenGL"
+        },
+        {
+          "id": "A-PIS-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "every frozen file of earlier versions loads unchanged, plugin settings without `isolated` included"
+        },
+        {
+          "id": "A-PIS-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "every new text of the plugin settings has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-PIS-1",
+          "title": "A plugin process on Windows with a real plugin, a real graphics card and VRChat running next to it",
+          "needs": "A Windows PC with a graphics card, VRChat or another heavy program, and the example plugin built for Windows",
+          "steps": [
+            "Enable the example plugin, tick Run in its own process, put its modulation source on a control and its image source in a slot, and note that both work.",
+            "Open the Task Manager and note a second NyrexVJ.exe for every running instance.",
+            "End one of these processes in the Task Manager and note that NyrexVJ goes on, the picture does not stop and the plugin comes back within a few seconds.",
+            "End it four times within a minute and note that the plugin is then switched off with the reason Process stopped and the other plugins go on.",
+            "End NyrexVJ itself with End task and note that no NyrexVJ.exe of a plugin stays.",
+            "Start VRChat, run a show for ten minutes with and without the box and note the frame time of NyrexVJ and of VRChat."
+          ],
+          "measure": "The frame time of NyrexVJ (p50, p95, p99) and of VRChat with and without Run in its own process, the processor time of the plugin process in the Task Manager, and the time until a stopped plugin delivers again",
+          "criteria": "Proposed: a stopped plugin process never stops the picture, no process stays after the program ended, and the frame time of NyrexVJ and of VRChat does not get worse by more than a few percent with the box ticked"
+        },
+        {
+          "id": "M-PIS-2",
+          "title": "Linux: plugin processes next to a real graphics card",
+          "needs": "A Linux PC with a graphics card and the example plugin",
+          "steps": [
+            "Enable the example plugin with Run in its own process.",
+            "Look at the processes with ps and note one NyrexVJ --plugin-worker for every running instance.",
+            "Send kill -9 to one of them and note that the plugin comes back.",
+            "Send kill -9 to NyrexVJ itself and note that no worker stays."
+          ],
+          "measure": "The processor time of the plugin process and the time until a killed plugin delivers again",
+          "criteria": "Proposed: the program goes on after every kill of a worker and no worker stays after the program is gone"
+        }
+      ]
     }
   ]
 }

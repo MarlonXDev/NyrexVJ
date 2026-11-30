@@ -14,12 +14,15 @@ constexpr size_t kMaxPluginConfigEntries = 128;
 
 struct PluginConfig {
     std::vector<std::string> enabled;
+    std::vector<std::string> isolated;
     std::array<std::string, kPluginModulationSlots> modulation;
     std::array<std::string, kPluginFrameSlots> frames;
     std::map<std::string, std::array<float, kPluginParameters>> parameters;
 
     bool isEnabled(const std::string& id) const;
     void setEnabled(const std::string& id, bool on);
+    bool isIsolated(const std::string& id) const;
+    void setIsolated(const std::string& id, bool on);
     std::array<float, kPluginParameters> parametersFor(const std::string& key) const;
 };
 

@@ -3,8 +3,10 @@
 #endif
 
 #include "nyrexvj_plugin.h"
+#include "test_env.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -40,6 +42,9 @@
 #define MODE_BUSY_FRAME 24
 #define MODE_ERROR_TEXT 25
 #define MODE_ENTRY_TEXT 26
+#define MODE_CRASH_ONCE 27
+#define MODE_LOAD_HANG 28
+#define MODE_MEMHOG 29
 #define MODE_FINE 99
 
 #ifndef NVJ_BROKEN_MODE
@@ -123,6 +128,25 @@ static void* create(uint32_t source_index, const NvjHost* host)
 #if NVJ_BROKEN_MODE == MODE_CRASH_CREATE
     crash_now();
 #endif
+#if NVJ_BROKEN_MODE == MODE_CRASH_ONCE
+    {
+        char markerBuffer[512];
+        const char* marker = nvj_env_text("NVJ_BROKEN_MARKER", markerBuffer, sizeof(markerBuffer));
+        if (marker != NULL && marker[0] != '\0') {
+            FILE* existing = fopen(marker, "rb");
+            if (existing == NULL) {
+                FILE* created = fopen(marker, "wb");
+                if (created != NULL) {
+                    fputs("crashed", created);
+                    fclose(created);
+                }
+                crash_now();
+            } else {
+                fclose(existing);
+            }
+        }
+    }
+#endif
     self = (BrokenInstance*)calloc(1, sizeof(BrokenInstance));
     if (self == NULL) {
         return NULL;
@@ -177,6 +201,17 @@ static int32_t modulation(void* instance, double time, double delta, float* valu
         *value = 0.25f;
     }
     return NVJ_OK;
+#elif NVJ_BROKEN_MODE == MODE_MEMHOG
+    {
+        void* block = malloc((size_t)1 << 30);
+        if (block != NULL) {
+            free(block);
+            *value = 0.9f;
+        } else {
+            *value = 0.1f;
+        }
+        return NVJ_OK;
+    }
 #elif NVJ_BROKEN_MODE == MODE_ERROR_TEXT
     if (self->host != NULL && NYREXVJ_HAS_FIELD(self->host, NvjHost, set_error) && self->host->set_error != NULL) {
         self->host->set_error(self->host->context, "the device was unplugged");
@@ -253,6 +288,11 @@ NYREXVJ_PLUGIN_EXPORT int32_t ENTRY_NAME(const NvjHost* host, NvjPlugin* plugin)
 #endif
 #if NVJ_BROKEN_MODE == MODE_LOAD_SLOW
     pause_ms(2500u);
+#endif
+#if NVJ_BROKEN_MODE == MODE_LOAD_HANG
+    for (;;) {
+        pause_ms(10u);
+    }
 #endif
 #if NVJ_BROKEN_MODE == MODE_API_MISMATCH
     plugin->api_major = 2u;

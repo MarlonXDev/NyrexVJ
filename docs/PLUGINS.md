@@ -127,7 +127,7 @@ A capability is a name for something the program offers. A plugin asks at run ti
 | `host.limits` | `get_limits` works. |
 | `host.set_error` | `set_error` works. |
 
-The name `isolation.process` is **reserved** for a program that runs plugins in a process of their own. This NyrexVJ does not, so `has_capability("isolation.process")` is 0 and a plugin must not take it as a promise of anything.
+The name `isolation.process` is answered by the program, not offered as a feature a plugin can demand. `has_capability("isolation.process")` is 1 while the plugin runs in a process of its own (see "Process isolation") and 0 in the program itself. It tells a plugin where it runs, it is not a promise of a sandbox. A `requires` entry with this name is not supported, because the user decides where a plugin runs.
 
 ### Threads and time
 
@@ -140,7 +140,7 @@ Plugin code never runs on the render thread. Every plugin call happens on a thre
 | `create`, `destroy` | 500 ms |
 | loading the library and the entry function | 1 s |
 
-A call that is longer, that returns an error, or that breaks a rule (a changed `image`, a write behind the buffer, a wrong source table) marks the plugin as **Failed** for the rest of the session. A call that never returns is abandoned: its thread is left behind, the plugin is switched off, and the show goes on. Libraries are never unloaded, so an abandoned thread never runs into freed code. Do not use blocking system calls that can wait for ever, do not keep global state without a lock (calls of different sources and instances run on different threads at the same time), and do not start threads that outlive `destroy`.
+A call that is longer, that returns an error, or that breaks a rule (a changed `image`, a write behind the buffer, a wrong source table) marks the plugin as **Failed** for the rest of the session. A call that never returns is abandoned: its thread is left behind, the plugin is switched off, and the show goes on. (In a process of its own the call is not abandoned but stopped with its process, see "Process isolation".) Libraries are never unloaded, so an abandoned thread never runs into freed code. Do not use blocking system calls that can wait for ever, do not keep global state without a lock (calls of different sources and instances run on different threads at the same time), and do not start threads that outlive `destroy`.
 
 ### Lifecycle
 
@@ -156,7 +156,7 @@ A call that is longer, that returns an error, or that breaks a rule (a changed `
 
 ### Limits
 
-These limits protect the picture and the thread count. They do **not** limit memory, CPU use by the plugin's own threads or anything else a plugin can do with the rights of the program (see "Process isolation").
+These limits protect the picture and the thread count. In the program itself they do **not** limit memory, CPU use by the plugin's own threads or anything else a plugin can do with the rights of the program. A plugin in a process of its own has a memory limit (see "Process isolation"). Every instance in its own process counts as one process, so at most 24 plugin processes run at the same time.
 
 | Limit | Value | When it is hit |
 | --- | --- | --- |
@@ -208,13 +208,34 @@ A change that breaks one of these rules raises the major version.
 
 ### Process isolation
 
-Plugins run **in the process of NyrexVJ**, with its rights. Nothing is sandboxed and nothing is isolated:
+By default plugins run **in the process of NyrexVJ**, with its rights. A plugin that crashes there (a write to a wrong address, a stack overflow, an abort) ends NyrexVJ. This can not be caught reliably in the same process, so NyrexVJ writes down the plugin call, names the plugin in the crash report and puts it into safe mode at the next start (see "Crashes and safe mode").
 
-- A plugin that crashes (a write to a wrong address, a stack overflow, an abort) ends NyrexVJ. This can not be caught reliably in the same process, and NyrexVJ does not try. What it does is write down the plugin call, name the plugin in the crash report, and put the plugin into safe mode at the next start.
-- A plugin can read and write files, open network connections and allocate as much memory as it likes.
-- The time budgets and the share of one thread keep a *slow* plugin from stopping the picture. They do not help against a plugin that damages the memory of the program.
+Since 0.91.0 a plugin can run **in a process of its own** instead. It is optional, per plugin and **off by default**: Settings, Plugins, **Run in its own process**. The choice is saved as `isolated` in `plugins/config.json`. Settings files and projects from before keep working unchanged, and so do plugins that were built for API 1.0 or 1.1: the header does not change and a plugin is not rebuilt.
 
-Running risky plugins in a process of their own is a possible later architecture, and a set of measurements and the open questions are in [ADR 0026](adr/0026-plugin-system-2.md). It is **not implemented**. The capability name `isolation.process` is reserved for it and is always 0 in this program.
+What a plugin process gives you:
+
+- A crash or a hang of the plugin ends the plugin process only. NyrexVJ goes on, other plugins go on, and the plugin is **not** put into safe mode, because the program did not crash.
+- A call that does not answer within its time (see the table in "Threads and time") plus 250 ms is not abandoned. The plugin process is stopped, its thread ends, and nothing is left behind. These stopped calls do not count towards the limit of 16 stuck calls.
+- A process that ended on its own, by a crash or an abort, or that sent data that does not follow the protocol, is started again: at most 3 times within 60 seconds, after 0.25 s, 1 s and 2 s. A process that can not be started at all fails the plugin at once (Load error). The state inside the plugin is lost at every restart. The fourth stop within 60 seconds marks the plugin as **Failed** for the session (kind *Process stopped*) and names how the process ended. A call that returns an error, throws, takes longer than allowed or breaks the image rules is **not** restarted: that fails the plugin as it does in the program.
+- The plugin process has a memory limit of 2 GiB: the address space on Linux (`RLIMIT_AS`), the committed memory on Windows (a job object). A plugin that asks for more gets no memory (`malloc` returns 0), it does not take the memory of the computer. Core files and error dialogs are switched off for the plugin process. It is stopped when NyrexVJ ends, also when NyrexVJ itself crashes.
+- Loading is done in a short lived process too, so the library of a plugin in its own process is never loaded into NyrexVJ. A crash in the entry function or in `get_source` marks the plugin as Failed (kind *Process stopped*) and NyrexVJ goes on. Loading may take 3 seconds in a plugin process (1 second in the program), because a process has to start.
+
+What it does **not** give you:
+
+- **It is not a sandbox.** The plugin process has the same rights as NyrexVJ: it can read and write the same files, open network connections, start programs and use as much processor time as it likes. The memory limit is the only limit of resources. It protects the show from the *mistakes* of a plugin, not from a plugin that is written to do harm. The warning in Settings, Plugins stays as it is.
+- It does not make a plugin faster, and it does not hide a plugin that is slow. The share of one thread (80 %) and the time budgets apply as before.
+- It does not work where the program can not start a process of its own file. Then the plugin is **not loaded** and the reason is shown (*Limit reached* or *Load error*). The program never falls back to loading the plugin in itself, because then the setting would promise something that is not true.
+
+How it works, in short: the program file itself is started with `--plugin-worker`, once per running instance and once for loading. Messages go over a socket pair on Linux and anonymous pipes on Windows. The picture of an image source is written into shared memory of 1280 x 720 x 4 bytes plus 64 guard bytes (the same size and the same guard check as in the program), and one call is on its way at a time. A message has a 16 byte header (marker, protocol version 1, type, length of at most 8 KiB, sequence number) and a fixed binary body. A message that is too long, has a wrong marker or type, or comes from another protocol version ends the connection. A protocol version that does not fit is reported as *Not compatible*.
+
+Differences a plugin can notice in a process of its own:
+
+- `get_audio`, `get_beat` and `get_parameter` return the values that came with the last call (about 60 times per second for a modulation source, 30 times for an image source). A plugin that reads them from a thread of its own sees the values of the last call.
+- `has_capability("isolation.process")` is 1.
+- Log lines and `set_error` texts are passed on with the same limits as before.
+- Memory, files and global variables of the plugin are those of its own process. Two instances of one source no longer share its global variables, and instances of different plugins never do.
+
+Measured costs (Linux, three runs on a shared machine with 2 cores, the example plugin; the numbers and the method are in [ADR 0085](adr/0085-optional-plugin-worker-process.md)): a call to a modulation source takes about 0.19 ms at 60 Hz in a process of its own instead of a few microseconds (the 99th percentile stayed below 1.8 ms), an image source about 1 ms more per frame (one copy of the picture), a process is ready after about 5 ms, and the program and the plugin process together used about 1 to 3 percentage points of one core more than the program alone. Windows was not measured.
 
 ### Crashes and safe mode
 
@@ -252,6 +273,12 @@ NyrexVJ --plugin-selftest plugins/nyrexvj-example
 
 The build also produces `nyrexvj-legacy`, a plugin built with the 1.0 header, which the same check runs against to show that old plugins still load.
 
+```
+NyrexVJ --plugin-selftest plugins/nyrexvj-example --plugin-isolated
+```
+
+runs the same check with the plugin in a process of its own. On Linux it also ends that process from outside while the modulation source runs and checks that NyrexVJ goes on and the plugin delivers again after a restart.
+
 The self test copies the plugin folder into a temporary data folder, enables it, assigns its first modulation source and its first image source, and checks that the modulation stays in range and changes, that the image has the right size and is not empty, that the call times stay inside the budget and that no thread is left behind. It exits with 1 on an error. `--bench-out FILE` writes the result as JSON. CI runs it on Linux with the example plugin.
 
 ## Command line
@@ -260,13 +287,14 @@ The self test copies the plugin folder into a temporary data folder, enables it,
 | --- | --- |
 | `--no-plugins` | Plugins are off for this session. Settings, Plugins says so. |
 | `--plugin-selftest FOLDER` | Load the plugin in FOLDER, check it and exit (see above). |
+| `--plugin-isolated` | With `--plugin-selftest`: run the plugin in a process of its own. On Linux the test also ends that process from outside and checks that the plugin delivers again. |
 
 ## Files
 
 | File | Content |
 | --- | --- |
 | `plugins/<folder>/plugin.json` | The manifest of the plugin. |
-| `plugins/config.json` | Which plugins are enabled, which source sits in which slot, and the parameter values. Format `nyrexvj-plugin-settings`, version 1. |
+| `plugins/config.json` | Which plugins are enabled, which of them run in their own process (`isolated`, only written when at least one does), which source sits in which slot, and the parameter values. Format `nyrexvj-plugin-settings`, version 1. |
 | `plugins/disabled.json` | The plugins in safe mode. Format `nyrexvj-plugin-safe-list`, version 1. |
 
 ## What is not checked
@@ -275,5 +303,5 @@ The self test copies the plugin folder into a temporary data folder, enables it,
 - A plugin that writes into memory that is not its own can still crash the program or damage it. The program checks the image buffer, not the rest of the memory.
 - Plugins were tried with the example plugin and a set of test plugins that break each rule on purpose, on Linux. The plugin tests also pass on Windows in CI (loading a `.dll`, the crash handler, the hang test), but nobody has used a plugin by hand on Windows.
 - The header is **version 1.1 and declared stable** for every 1.x version (see "Compatibility rules"). "Stable" is a promise about the header and the rules, backed by automatic tests. Only the example plugin and the test plugins have used it so far, no plugin from outside.
-- Plugin memory is not limited, and there is no process isolation (see above).
+- Plugin memory is limited only in a process of its own, and a plugin process is **not a sandbox** (see "Process isolation"). The process isolation was tried on Linux with test plugins that crash, hang, return wrong results, ask for too much memory and break the protocol. On Windows it is built the same way (pipes, a job object, shared memory) and runs the same tests in CI, but nobody has measured it or used it by hand on Windows.
 - The plugin tests (including the broken, hanging and fuzzed plugins) ran on Linux with the memory checker (AddressSanitizer and UndefinedBehaviorSanitizer) and on Windows in CI. They did not run on real hardware with a real graphics card.

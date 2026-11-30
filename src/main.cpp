@@ -4,6 +4,7 @@
 #include "app/bench_convert.hpp"
 #include "app/generator_selftest.hpp"
 #include "app/gpu_diag_selftest.hpp"
+#include "app/mix_selftest.hpp"
 #include "app/routing_selftest.hpp"
 #include "app/shader_editor_selftest.hpp"
 #include "app/gpu_particle_selftest.hpp"
@@ -96,6 +97,8 @@ struct Options {
     int gpuParticleSelfTestBench = 0;
     bool gpuDiagSelfTest = false;
     bool routingSelfTest = false;
+    bool mixSelfTest = false;
+    int mixSelfTestBench = 0;
     bool netSyncSelfTest = false;
     bool failoverSelfTest = false;
     std::string failoverReport;
@@ -243,6 +246,11 @@ Options parseOptions(int argc, char** argv) {
             options.routingSelfTest = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') {
                 options.routingSelfTestBench = std::max(0, std::atoi(argv[++i]));
+            }
+        } else if (arg == "--mix-selftest") {
+            options.mixSelfTest = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') {
+                options.mixSelfTestBench = std::max(0, std::atoi(argv[++i]));
             }
         } else if (arg == "--shader-editor-selftest") {
             options.shaderEditorSelfTest = true;
@@ -609,7 +617,7 @@ int main(int argc, char** argv) {
         options.runSeconds = 6.0;
     }
 
-    if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.transportSelfTest || options.stageToolSelfTest || options.djShowSelfTest || options.offlineSelfTest || options.collabSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
+    if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.mixSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.transportSelfTest || options.stageToolSelfTest || options.djShowSelfTest || options.offlineSelfTest || options.collabSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
         glfwSwapInterval(0);
         int benchExit = 0;
         app.engine().setVideoSettings(nvj::videoDecodeModeFromName(options.videoMode), !options.noHapDirect, !options.noGpuConvert);
@@ -660,6 +668,8 @@ int main(int argc, char** argv) {
             benchExit = nvj::runFailoverSelfTest(app, options.benchOut);
         } else if (options.routingSelfTest) {
             benchExit = nvj::runRoutingSelfTest(app.engine(), options.routingSelfTestBench, options.benchOut);
+        } else if (options.mixSelfTest) {
+            benchExit = nvj::runMixSelfTest(app.engine(), options.mixSelfTestBench, options.benchOut);
         } else if (options.shaderEditorSelfTest) {
             benchExit = nvj::runShaderEditorSelfTest(app.engine(), options.shaderEditorSelfTestBench, options.benchOut);
         } else if (options.liveSelfTest) {

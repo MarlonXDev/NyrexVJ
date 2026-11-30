@@ -121,6 +121,7 @@ DeckData captureDeck(const Composition& comp) {
     DeckData deck;
     deck.master = comp.master;
     deck.layers = comp.layers;
+    deck.groups = comp.groups;
     return deck;
 }
 
@@ -129,6 +130,7 @@ void restoreDeck(Composition& comp, const DeckData& deck) {
     comp.master = deck.master;
     comp.master.level = level;
     comp.layers = deck.layers;
+    comp.groups = deck.groups;
 }
 
 DeckData emptyDeck() {

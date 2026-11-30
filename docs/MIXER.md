@@ -1,0 +1,90 @@
+# Crossfader, buses and groups
+
+Each layer can be put on a bus, and layers can be put in groups. An independent crossfader mixes the two buses A and B. The decision and the alternatives are in [ADR 0078](adr/0078-ab-buses-groups-and-a-crossfader.md). The deck transition (one deck fades into the next) is a different thing and is unchanged: it stays in [MEDIA.md](MEDIA.md) and the deck settings.
+
+Nothing is changed for a composition that does not use it. A layer is on the neutral bus and in no group by default, the old render path runs, no extra picture is allocated and no extra pass is drawn.
+
+## What there is
+
+| Part | Where | Values |
+| --- | --- | --- |
+| Bus of a layer | Layer window, Bus | Neutral (default), Bus A, Bus B |
+| Group of a layer | Layer window, Group | No group (default), Group 1, Group 2 |
+| Group | Master window, Groups | bus, opacity, blend mode, bypass and four effect slots of its own |
+| Crossfader | Master window, Mixer, and the targets below | position 0 to 1 (default 0.5), curve, neutral layers under A and B |
+| Monitor | Master window, Mixer, Monitor | small pictures of A, B and the mix |
+
+A layer in a group has no bus of its own: the bus of the group applies and the Bus box of the layer is greyed out.
+
+## How a frame is built
+
+1. Every layer is rendered as before: clip, its own effect chain, its own feedback.
+2. The layer is blended into the picture of its bus with its opacity and blend mode. A layer that is in a group is first blended into the picture of its group, in layer order.
+3. When the layers of a group are done, the effect chain of the group runs on that picture, and the picture is blended into the bus of the group with the opacity and the blend mode of the group. A bypassed group, or a group with opacity 0, is skipped.
+4. The mix is `A * gain A + B * gain B`, and the neutral picture lies over it (or under it, with the tick Neutral layers under A and B).
+5. The master effect chain and the master level run on the mix, as before. Blackout works as before.
+
+The picture of a bus is transparent where no layer drew. A layer on its own bus therefore looks the same as in the plain mix, including a layer with an opacity below 1.
+
+The neutral bus is not touched by the crossfader. Use it for a logo or a lower third that must stay while the crossfader moves.
+
+A blend mode acts inside the bus or the group of the layer. A layer with Multiply that is alone on a bus multiplies with an empty picture and adds nothing (the same as a Multiply layer at the bottom of the plain mix). Put such a layer in the same bus or group as the layers it should act on.
+
+### The order of layers
+
+Layers are drawn from 1 to 4. A group is drawn where its first layer is, and all its layers are drawn there together. With layers 1 and 3 in a group, the order is: layers 1 and 3 as the group, then layer 2. The buses A and B do not depend on the order across buses: the order only matters inside one bus.
+
+## The crossfader
+
+| Curve | Gain A | Gain B | Use |
+| --- | --- | --- | --- |
+| Linear (default) | 1 - x | x | the sum stays 1 |
+| Constant power | cos(x pi/2) | sin(x pi/2) | no dip in the middle when A and B are different pictures |
+| Both in the middle | min(1, 2 (1 - x)) | min(1, 2 x) | both are full in the middle, one fades out as the fader moves away |
+| Hard cut | 1 below 0.5, else 0 | 0 below 0.5, else 1 | a switch at the middle |
+
+The position and the curve are one setting of the composition and are the same in every deck. The groups belong to the deck: they are saved with the deck and come back when you switch to it.
+
+### Targets for MIDI, OSC, the web interface, the timeline and the event graph
+
+| Target | Kind | What it does |
+| --- | --- | --- |
+| `mixer/crossfader` | continuous | the position, 0 (A) to 1 (B) |
+| `mixer/to-a` | trigger | position to 0 |
+| `mixer/to-b` | trigger | position to 1 |
+
+They are in the target list like every other target, so Settings, Control (learn and mapping), the OSC output, the API target list, the timeline and the event graph use them the same way. Position and curve move only through these targets or the Mixer section.
+
+## Routing sources
+
+The sources of [OUTPUTS.md](OUTPUTS.md) work with buses and groups:
+
+- A layer source is the picture of the layer after its own effects, before its bus. It also works for a layer that is hidden (opacity 0) or alone on a faded out bus.
+- The layers-below source is the mix of everything drawn before the layer, with the gains of the crossfader. When a group starts below the layer and has a member above it, that member is part of the picture (the group is drawn together).
+- The master source is the picture after the mix and the master effects.
+
+## Cost and memory
+
+The extra pictures (bus A, bus B and, only with a group, two group pictures) are allocated the first time a bus or a group is used and released 300 frames after the last use. The monitor adds three small pictures only while it is open.
+
+Measured on Linux with software OpenGL (Mesa llvmpipe, 960 x 540, four layers with a gradient clip, 120 frames, 95th percentile of the frame time): plain 23.4 ms, two layers on A and two on B 29.7 ms (+6.4 ms), two groups of two layers 37.9 ms (+14.5 ms), with the monitor open 32.6 ms (+2.9 ms over the buses). These numbers are from a processor that draws every pixel, so they show the number of full screen passes, not the time on a graphics card. No graphics card was measured.
+
+## Limits and what is not there
+
+- Two groups, one level. A group cannot contain a group.
+- No A/B assignment for decks. The deck transition and the crossfader are separate on purpose.
+- A layer can be in one group only.
+- The crossfader is global, not per deck.
+- The network sync sends the crossfader position, because it is a control target, but not the bus of a layer, the group of a layer or the groups. A follower has to load the same show to have the same buses. A master and a follower on different versions around 0.84.0 only exchange the clock, because the list of control targets changed ([INTERFACES.md](INTERFACES.md)).
+- The layers-below source is not exact when a group straddles the layer (see above).
+- Transparent output (offline render with alpha) uses the same mix with a transparent background. It was not run in a test.
+
+## Files
+
+`src/core/mixer.*` (gains, names, units, limits), `src/render/engine.*` (the bus path, the mix pass, the monitor), `src/control/control_targets.*`, the Layer and Master panels in `src/app/ui_panels.cpp`, the preset keys in `src/core/preset.cpp`.
+
+Preset keys, written only when they differ from the default: on a layer `bus` (`a` or `b`) and `group` (1 or 2); in the document `groups` (two entries with `bus`, `opacity`, `blend`, `bypass`, `fx`) and `crossfader` (`position`, `curve`, `neutralBelow`); in a deck slot `groups`. A file without these keys loads as before, and a wrong value falls back to the default.
+
+## What was tested
+
+Automatic: `nvj_mixer_tests` (the gains of every curve, the names, the units of groups, the limits, the preset round trip, damaged and wrong typed values, decks and groups, and the control targets) and `NyrexVJ --mix-selftest` on the real engine (pixel checks for bus A and B alone and mixed along the whole travel, every curve, the neutral bus over and under, half transparent layers, add and subtract on a bus, a group with effects, opacity, blend and bypass, groups on A and B, the routing sources, the monitor, master level, blackout, the legacy deck transition with buses and groups, the release of the targets and a change of the resolution). `--mix-selftest 120` adds the frame times above. **Not tested:** a graphics card, a transparent offline render, 3D scene layers split over several buses, a real controller on the crossfader and the network sync with two computers. The manual test M-MX-1 in [TESTING.md](TESTING.md) is open.

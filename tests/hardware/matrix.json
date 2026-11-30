@@ -4945,6 +4945,87 @@
           "criteria": "Proposed: a piano clip ends within one frame of the note off; a follow action starts within one frame of its beat or its grid line; no action starts twice or after a manual start that came later; the same seed gives the same order after a load; the follower runs no action of its own; and the maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "crossfader-mixer",
+      "title": "A/B buses, groups and a crossfader: layers on bus A, bus B or the neutral bus, a crossfader with four curves, two groups with their own effects, opacity, blend and bypass, a monitor for A, B and the mix, and the targets for MIDI and OSC",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/MIXER.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0078-ab-buses-groups-and-a-crossfader.md"
+      ],
+      "sources": [
+        "src/core/mixer.hpp",
+        "src/core/mixer.cpp",
+        "src/core/composition.hpp",
+        "src/core/preset.cpp",
+        "src/render/engine.cpp",
+        "src/control/control_targets.cpp",
+        "src/app/ui_panels.cpp",
+        "src/app/mix_selftest.cpp",
+        "tests/test_mixer.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-MX-1",
+          "kind": "ctest",
+          "name": "nvj_mixer_tests",
+          "note": "the gains of every curve, the names, the units of groups, the limits, the preset round trip with damaged and wrong typed values, groups that belong to the deck and the control targets"
+        },
+        {
+          "id": "A-MX-2",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --mix-selftest 120 --bench-out mix.json",
+          "note": "pixel checks on the real engine: bus A and bus B alone and mixed along the whole travel, every curve, the neutral bus over and under, transparent layers, add and subtract on a bus, groups with effects, opacity, blend and bypass, groups on A and B, the routing sources, the monitor, master level, blackout, the deck transition with buses and groups, the release of the targets and a change of the resolution; the frame times of the plain mix, of buses, of groups and of the monitor"
+        },
+        {
+          "id": "A-MX-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "presets and settings of earlier versions load unchanged and a preset without buses and groups is written as before"
+        },
+        {
+          "id": "A-MX-4",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --routing-selftest --bench-out routing.json",
+          "note": "the plain path and the routing sources behave as before"
+        },
+        {
+          "id": "A-MX-5",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 19 new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-MX-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Master window draws the Mixer and Groups sections with the monitor on and changes no value, and draws them again with buses and a group set"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-MX-1",
+          "title": "The crossfader on a real show: layers on bus A and bus B with a MIDI fader, a group with effects, the monitor, and a deck switch with buses and groups set",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a MIDI controller with a fader, a graphics card, two video clips and two shader clips, and a projector or a second screen for the output",
+          "steps": [
+            "Put a video on layer 1 and a shader on layer 2 on bus A, another video on layer 3 and a shader on layer 4 on bus B. Map the fader of the controller to Crossfader in Settings, Control. Move the fader slowly from end to end and note whether A leaves and B comes in without a jump, and whether the picture at both ends is only one side.",
+            "Choose each of the four curves and move the fader across the middle. Note the dip with Linear, the even level with Constant power, both sides full with Both in the middle and the jump with Hard cut.",
+            "Put a logo clip on a Neutral layer and move the fader. Note whether the logo stays and, with Neutral layers under A and B ticked, whether it lies under the pictures.",
+            "Put layers 1 and 2 in Group 1, add an effect to Group 1, set its opacity to 50 percent and then use bypass. Note whether the effect touches only those two layers and whether bypass removes the group.",
+            "Open the Monitor and move the fader. Note whether A, B and the mix show what the output shows.",
+            "Switch to another deck with a transition while buses and groups are set, and switch back. Note whether the old deck keeps its buses during the transition and whether the groups come back with the deck.",
+            "Measure the frame time with a plain mix of four layers, with two layers on A and two on B, with two groups and with the monitor open, at the resolution of the show."
+          ],
+          "measure": "The frame time (average and 95th percentile) for the four set-ups of the last step, the position of the fader against what is seen at the ends and in the middle for each curve, the delay between moving the fader and the change of the picture, and the memory of the graphics card with and without buses",
+          "criteria": "Proposed: the output shows only A at the left end and only B at the right end; no jump while the fader moves; the neutral layers do not change with the fader; the effect of a group acts only on its layers; the old deck keeps its buses during a transition; the extra cost of buses and groups is small enough to keep the show at its frame rate on the graphics card in use; and the maintainer sets the real thresholds after the first runs."
+        }
+      ]
     }
   ]
 }

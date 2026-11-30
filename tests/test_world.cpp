@@ -699,8 +699,8 @@ void testControls() {
     CHECK(near(comp.layers[0].worldX, 4.0f));
     CHECK(controlTargetIndex("layer/5/world-x") < 0);
     CHECK(controlTargetIndex("layer/1/world") < 0);
-    const int last = static_cast<int>(controlTargets().size()) - 1;
-    CHECK(controlTargets()[static_cast<size_t>(last)].id == "master/feedback-reset");
+    const int reset = controlTargetIndex("master/feedback-reset");
+    CHECK(reset >= 0 && controlTargetIndex("mixer/crossfader") == reset + 1);
 }
 
 void testSetting() {

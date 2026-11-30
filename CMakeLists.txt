@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.83.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.84.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -325,6 +325,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/library_meta.cpp
     src/core/launch_quantizer.cpp
     src/core/clip_transport.cpp
+    src/core/mixer.cpp
     src/core/clip_autopilot.cpp
     src/core/archive.cpp
     src/control/control_system.cpp
@@ -452,6 +453,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/generator_selftest.cpp
     src/app/gpu_particle_selftest.cpp
     src/app/gpu_diag_selftest.cpp
+    src/app/mix_selftest.cpp
     src/app/routing_selftest.cpp
     src/app/shader_editor_selftest.cpp
     src/app/scene_selftest.cpp
@@ -857,6 +859,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_transport_tests PRIVATE nvj_core)
     target_include_directories(nvj_transport_tests PRIVATE tests)
     add_test(NAME nvj_transport_tests COMMAND nvj_transport_tests)
+    add_executable(nvj_mixer_tests tests/test_mixer.cpp)
+    target_link_libraries(nvj_mixer_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mixer_tests PRIVATE tests)
+    add_test(NAME nvj_mixer_tests COMMAND nvj_mixer_tests)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)

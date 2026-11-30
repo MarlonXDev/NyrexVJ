@@ -46,7 +46,7 @@
 <li><a href="decks.html">Decks and transitions</a>
 </li>
 <li><a href="layers.html" aria-current="page">Layers and blending</a>
-<ul><li><a href="#stack">The layer stack</a></li><li><a href="#opacity-blend">Opacity and blend mode</a></li><li><a href="#bypass-solo">Bypass, solo and stop</a></li><li><a href="#layer-mods">Reacting to music</a></li></ul>
+<ul><li><a href="#stack">The layer stack</a></li><li><a href="#opacity-blend">Opacity and blend mode</a></li><li><a href="#bypass-solo">Bypass, solo and stop</a></li><li><a href="#crossfader-mixer">Buses, groups and the crossfader</a></li><li><a href="#layer-mods">Reacting to music</a></li></ul>
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
@@ -140,7 +140,7 @@
 <li><a href="decks.html">Decks and transitions</a>
 </li>
 <li><a href="layers.html" aria-current="page">Layers and blending</a>
-<ul><li><a href="#stack">The layer stack</a></li><li><a href="#opacity-blend">Opacity and blend mode</a></li><li><a href="#bypass-solo">Bypass, solo and stop</a></li><li><a href="#layer-mods">Reacting to music</a></li></ul>
+<ul><li><a href="#stack">The layer stack</a></li><li><a href="#opacity-blend">Opacity and blend mode</a></li><li><a href="#bypass-solo">Bypass, solo and stop</a></li><li><a href="#crossfader-mixer">Buses, groups and the crossfader</a></li><li><a href="#layer-mods">Reacting to music</a></li></ul>
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
 <h1>Layers and blending</h1>
-<p class="meta">Chapter 7 of 38 &middot; 2 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stack">The layer stack</a><a href="#opacity-blend">Opacity and blend mode</a><a href="#bypass-solo">Bypass, solo and stop</a><a href="#layer-mods">Reacting to music</a></nav>
+<p class="meta">Chapter 7 of 38 &middot; 4 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stack">The layer stack</a><a href="#opacity-blend">Opacity and blend mode</a><a href="#bypass-solo">Bypass, solo and stop</a><a href="#crossfader-mixer">Buses, groups and the crossfader</a><a href="#layer-mods">Reacting to music</a></nav>
 <h2 id="stack"><a class="anchor" href="#stack" aria-label="Link">#</a>The layer stack</h2>
 <p>A deck has four layers. NyrexVJ draws Layer 1 first and every higher layer over it. Each layer has its own clip, opacity, blend mode, speed, scale, colours, colour grade, audio reactions and four effect slots. The effects of a layer only change that layer, the master effects change everything.</p>
 <p>Click the layer name in the grid, or one of the numbers at the top of the Layer window, to select a layer. The Layer, Clip and Master windows then show its settings.</p>
@@ -228,6 +228,10 @@
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Black counts as nothing in Add and Screen. A bright clip on a black background layered with Add shows only its bright parts, which is what you want for most neon looks.</p></aside>
 <h2 id="bypass-solo"><a class="anchor" href="#bypass-solo" aria-label="Link">#</a>Bypass, solo and stop</h2>
 <p>Bypass skips a layer as if it were not there, with all its effects. Solo shows only the soloed layer. Stop removes the playing clip from the layer. All three are in the row of the grid and in the Layer window, and also reachable by OSC and MIDI.</p>
+<h2 id="crossfader-mixer"><a class="anchor" href="#crossfader-mixer" aria-label="Link">#</a>Buses, groups and the crossfader</h2>
+<p>By default every layer lies in one stack and you see all of them. If you want to play two sides against each other, put layers on a bus. If you want to treat several layers as one, put them in a group. Nothing changes until you use one of these.</p>
+<ul><li><strong>Bus.</strong> In the Layer window, Bus puts the selected layer on Neutral (the default), Bus A or Bus B. The crossfader in the Master window, section Mixer, blends A and B. At the left only A is visible, at the right only B. Layers on Neutral are not touched by the crossfader and lie over the mix, for example a logo. With Neutral layers under A and B they lie under the mix instead.</li><li><strong>Curve.</strong> Linear keeps the sum constant. Constant power avoids the dip in the middle when A and B are different pictures. Both in the middle shows both sides fully when the fader is in the middle. Hard cut jumps from A to B at the middle.</li><li><strong>Group.</strong> In the Layer window, Group puts the layer in Group 1 or Group 2. In the Master window, section Groups, each group has a bus, an opacity, a blend mode, a bypass switch and four effect slots of its own. The effects act on the layers of the group together, not on the layers outside. A layer in a group takes the bus of the group. A group is drawn where its first layer is.</li><li><strong>Monitor.</strong> In the Mixer section, tick Monitor to see small pictures of A, B and the mix. They are drawn only while the tick is on and the mix is in use.</li><li><strong>MIDI and OSC.</strong> The targets Crossfader, Crossfader to A and Crossfader to B are in the list of Settings, Control like every other target.</li></ul>
+<p>A blend mode works inside the bus or the group of the layer. Put a layer with Multiply in the same bus as the layers it should act on. The crossfader does not change the deck transition: a deck still fades into the next deck as before, and the buses and groups of both decks are used while it runs. The position and the curve are the same in every deck, the groups belong to the deck.</p>
 <h2 id="layer-mods"><a class="anchor" href="#layer-mods" aria-label="Link">#</a>Reacting to music</h2>
 <p>The Layer window has two modulation slots under Audio reactivity. A slot takes a source (a band of the music, a macro, an LFO, the beat), a target (opacity, scale, speed, hue, brightness or saturation) and an amount. <a href="audio.html">Audio and music</a> and <a href="modulation.html">Macros, LFOs and the beat grid</a> explain the sources.</p>
 <nav class="pager" aria-label="Pager"><a class="prev" href="decks.html"><small>Previous</small><span>Decks and transitions</span></a><a class="next" href="clip-window.html"><small>Next</small><span>The Clip window</span></a></nav>

@@ -42,7 +42,10 @@ enum class ControlItem {
     WorldX,
     WorldY,
     WorldZ,
-    WorldYaw
+    WorldYaw,
+    Crossfader,
+    CrossfaderToA,
+    CrossfaderToB
 };
 
 struct ControlTarget {

@@ -2041,6 +2041,84 @@
       "test": "A-TR-5",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "186 checks, 0 failed in 2422 frames on the software renderer; the Clip window is drawn with a selected clip and the Transport section changes no value by being drawn; no click on the combo boxes and sliders of the section was simulated"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.84.0 (branch feature/crossfader-ab, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "crossfader-mixer",
+      "test": "A-MX-1",
+      "command": "ctest -R nvj_mixer_tests",
+      "notes": "141 checks, 0 failed, also with a stack of 1 MB; the gains were checked for every curve at both ends, in the middle and for positions outside 0 to 1 or not a number, the preset round trip for buses, groups, the crossfader and groups in a deck slot, and damaged or wrong typed values fall back to the defaults"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.84.0 (branch feature/crossfader-ab, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "crossfader-mixer",
+      "test": "A-MX-2",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --mix-selftest 120 --bench-out mix.json",
+      "notes": "48 checks, 0 failed on the real engine at 960 x 540 with the simulated clock; pixels were read from the output and from the monitor pictures with a tolerance of 2 to 6 of 255; frame times over 120 frames with four gradient layers at opacity 0.9: plain 20.9 ms mean and 23.4 ms at the 95th percentile, two layers on A and two on B 26.8 and 29.7 ms, two groups of two layers 33.4 and 37.9 ms, buses with the monitor open 28.8 and 32.6 ms; the processor drew every pixel, so these numbers do not say anything about a graphics card; the transparent offline render and 3D layers on buses were not run"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.84.0 (branch feature/crossfader-ab, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "crossfader-mixer",
+      "test": "A-MX-3",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "passed in the run of all 87 ctest tests; the frozen preset and settings files of earlier versions load as before and the preset writer adds no new key while buses and groups are at their defaults"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.84.0 (branch feature/crossfader-ab, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "crossfader-mixer",
+      "test": "A-MX-4",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --routing-selftest --bench-out routing.json",
+      "notes": "51 checks, 0 failed; the plain path and the routing sources behave as before the change"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.84.0 (branch feature/crossfader-ab, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "crossfader-mixer",
+      "test": "A-MX-5",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "all 4062 translation keys are covered in the seven tables, among them the 19 new texts"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.84.0 (branch feature/crossfader-ab, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "crossfader-mixer",
+      "test": "A-MX-6",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "188 checks, 0 failed; the Master window draws the Mixer and Groups sections with the monitor on and changes no value, and with buses and a group set the monitor draws and the mix is active; the test does not click the controls, so it does not show that every control works"
     }
   ]
 }

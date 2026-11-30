@@ -950,6 +950,49 @@ void App::buildInterfaceTest() {
         record("the Clip window draws the Transport section for a selected clip and changes no value", drawn && untouched, std::string(drawn ? "drawn" : "not drawn") + (untouched ? ", values unchanged" : ", values changed"));
     });
     add([this]() {
+        selectedLayer_ = 0;
+        mixMonitor_ = true;
+        ImGui::SetWindowFocus("###master");
+        if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
+            master->StateStorage.SetInt(master->GetID("###hdrMixer"), 1);
+            master->StateStorage.SetInt(master->GetID("###hdrGroups"), 1);
+        }
+    }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###master");
+        const bool drawn = window && !window->Hidden && !window->SkipItems && !window->Collapsed;
+        const Composition& comp = engine_.comp;
+        bool untouched = comp.crossfader == Crossfader{} && comp.groups[0] == LayerGroup{} && comp.groups[1] == LayerGroup{};
+        for (const Layer& layer : comp.layers) {
+            untouched = untouched && layer.bus == MixBus::Neutral && layer.group == 0;
+        }
+        record("the Master window draws the Mixer and Groups sections with the monitor on and changes no value", drawn && untouched && !engine_.mixActive(), std::string(drawn ? "drawn" : "not drawn") + (untouched ? ", values unchanged" : ", values changed") + (engine_.mixActive() ? ", mix active" : ", mix idle"));
+    });
+    add([this]() {
+        engine_.comp.layers[0].bus = MixBus::A;
+        engine_.comp.layers[1].bus = MixBus::B;
+        engine_.comp.layers[2].group = 1;
+        engine_.comp.groups[0].bus = MixBus::B;
+        ImGui::SetWindowFocus("###master");
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###master");
+        const bool drawn = window && !window->Hidden && !window->SkipItems && !window->Collapsed;
+        const Composition& comp = engine_.comp;
+        const bool unchanged = comp.layers[0].bus == MixBus::A && comp.layers[1].bus == MixBus::B && comp.layers[2].group == 1 && comp.groups[0].bus == MixBus::B && comp.crossfader == Crossfader{};
+        record("with buses and a group set the Master window and the monitor draw and the mix is active", drawn && unchanged && engine_.mixActive(), std::string(drawn ? "drawn" : "not drawn") + (unchanged ? ", values unchanged" : ", values changed") + (engine_.mixActive() ? ", mix active" : ", mix idle"));
+    });
+    add([this]() {
+        mixMonitor_ = false;
+        engine_.comp.layers[0].bus = MixBus::Neutral;
+        engine_.comp.layers[1].bus = MixBus::Neutral;
+        engine_.comp.layers[2].group = 0;
+        engine_.comp.groups[0] = LayerGroup{};
+        if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
+            master->StateStorage.SetInt(master->GetID("###hdrMixer"), 0);
+            master->StateStorage.SetInt(master->GetID("###hdrGroups"), 0);
+        }
+        ImGui::SetWindowFocus("###layer");
+    }, 4);
+    add([this]() {
         settings_.linkEnabled = false;
         openSettings(SettingsSync);
     }, 8, nullptr, [this, record]() {

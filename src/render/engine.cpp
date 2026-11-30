@@ -53,6 +53,27 @@ void main() {
 }
 )glsl";
 
+const char* kMixBody = R"glsl(
+uniform sampler2D uNeutral;
+uniform sampler2D uA;
+uniform sampler2D uB;
+uniform vec2 uGains;
+uniform int uNeutralOn;
+uniform int uNeutralBelow;
+uniform float uBackground;
+void main() {
+    vec4 m = texture(uA, vUv) * uGains.x + texture(uB, vUv) * uGains.y;
+    vec4 r = m;
+    if (uNeutralOn != 0) {
+        vec4 n = texture(uNeutral, vUv);
+        r = uNeutralBelow != 0 ? m + n * (1.0 - clamp(m.a, 0.0, 1.0)) : n + m * (1.0 - clamp(n.a, 0.0, 1.0));
+    }
+    r = clamp(r, 0.0, 1.0);
+    r += vec4(0.0, 0.0, 0.0, uBackground) * (1.0 - r.a);
+    fragColor = r;
+}
+)glsl";
+
 const char* kBlendBody = R"glsl(
 uniform sampler2D uTex;
 uniform sampler2D uBack;
@@ -434,6 +455,20 @@ bool Engine::buildPrograms() {
     blend_.opacity = glGetUniformLocation(blend_.id, "uOpacity");
     blend_.mode = glGetUniformLocation(blend_.id, "uMode");
     blend_.grade = glGetUniformLocation(blend_.id, "uGrade");
+
+    error.clear();
+    mix_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + kMixBody, &error);
+    if (!mix_.id) {
+        logLine("Mix shader failed: " + error);
+        return false;
+    }
+    mix_.neutral = glGetUniformLocation(mix_.id, "uNeutral");
+    mix_.a = glGetUniformLocation(mix_.id, "uA");
+    mix_.b = glGetUniformLocation(mix_.id, "uB");
+    mix_.gains = glGetUniformLocation(mix_.id, "uGains");
+    mix_.neutralOn = glGetUniformLocation(mix_.id, "uNeutralOn");
+    mix_.neutralBelow = glGetUniformLocation(mix_.id, "uNeutralBelow");
+    mix_.background = glGetUniformLocation(mix_.id, "uBackground");
 
     error.clear();
     final_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kFinalBody, &error);
@@ -2050,13 +2085,14 @@ void Engine::shutdown() {
         }
     }
     effects_.clear();
-    for (GLuint program : {composite_.id, blend_.id, final_.id, thumb_.id, transition_program_.id}) {
+    for (GLuint program : {composite_.id, blend_.id, mix_.id, final_.id, thumb_.id, transition_program_.id}) {
         if (program) {
             glDeleteProgram(program);
         }
     }
     composite_ = CompositeProgram{};
     blend_ = BlendProgram{};
+    mix_ = MixProgram{};
     final_ = FinalProgram{};
     thumb_ = ThumbProgram{};
     transition_program_ = TransitionProgram{};
@@ -2081,6 +2117,7 @@ void Engine::shutdown() {
 
 bool Engine::createTargets(int width, int height) {
     destroyTransitionTargets();
+    destroyMixTargets();
     releaseRouting();
     return layerA_.create(width, height) && layerB_.create(width, height) && compA_.create(width, height) && compB_.create(width, height) && out_.create(width, height);
 }
@@ -2113,6 +2150,7 @@ bool Engine::ensureTransitionTargets() {
 
 void Engine::destroyTargets() {
     destroyTransitionTargets();
+    destroyMixTargets();
     releaseRouting();
     layerLoA_.destroy();
     layerLoB_.destroy();
@@ -2863,6 +2901,7 @@ bool Engine::switchDeck(int index) {
             transition_.frozen = true;
         } else {
             outLayers_ = comp.layers;
+            outGroups_ = comp.groups;
             outMaster_ = comp.master;
             outClocks_ = layerClock_;
             transition_.frozen = false;
@@ -3941,7 +3980,7 @@ RenderTarget* Engine::runPlanEffect(size_t effectIndex, int stateKey, const Effe
     return out;
 }
 
-RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing) {
+RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing) {
     const int chainBase = feedbackSet * kChainsPerSet;
     const int deck = updatePreviews ? 0 : 1;
 
@@ -3972,30 +4011,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
     sceneRenderer_.resetWorlds();
     std::array<bool, kWorldCount> worldOpen{};
 
-    if (landing) {
-        int blendSwaps = 0;
-        for (int l = 0; l < kLayerCount; ++l) {
-            const Layer& layer = layers[static_cast<size_t>(l)];
-            const bool hiddenLayer = !layerVisible(effective[static_cast<size_t>(l)].opacity) && !chainHasFeedback(layer.fx);
-            if (clipOf[static_cast<size_t>(l)] >= 0 && !hiddenLayer && layer.blend >= BlendSubtract) {
-                ++blendSwaps;
-            }
-        }
-        RenderTarget* other = landing == &compA_ ? &compB_ : &compA_;
-        accum = resultStaysInFirst(blendSwaps) ? landing : other;
-        spare = resultStaysInFirst(blendSwaps) ? other : landing;
-    }
-    accum->bind();
-    glDisable(GL_BLEND);
-    glClearColor(0.0f, 0.0f, 0.0f, offlineAlpha_ ? 0.0f : 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    for (int l = 0; l < kLayerCount; ++l) {
+    auto renderLayer = [&](int l) -> RenderTarget* {
         const Layer& layer = layers[static_cast<size_t>(l)];
         const size_t li = static_cast<size_t>(l);
-        if (l >= 2) {
-            routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, l, false}), *accum, plan);
-        }
         const int clipIndex = clipOf[li];
         if (clipIndex < 0) {
             if (updatePreviews) {
@@ -4004,7 +4022,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 }
                 live_[li] = false;
             }
-            continue;
+            return nullptr;
         }
         if (updatePreviews) {
             live_[li] = true;
@@ -4012,7 +4030,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
 
         const bool hidden = !layerVisible(effective[li].opacity) && !chainHasFeedback(layer.fx);
         if (hidden && !plan.forceRender[li] && (!updatePreviews || frameId_ - hiddenPreviewFrame_[li] < kHiddenPreviewInterval)) {
-            continue;
+            return nullptr;
         }
 
         if (profiler_.enabled()) {
@@ -4040,42 +4058,175 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             hiddenPreviewFrame_[li] = frameId_;
         }
         if (hidden) {
-            continue;
+            return nullptr;
         }
-        profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
+        return result;
+    };
 
-        const ColorGrade& layerGrade = effective[li].grade;
-        if (layer.blend >= BlendSubtract) {
-            spare->bind();
+    auto compositeLayer = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade) {
+        if (blendMode >= BlendSubtract) {
+            other->bind();
             glDisable(GL_BLEND);
             glUseProgram(blend_.id);
             glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, result->texture);
+            glBindTexture(GL_TEXTURE_2D, result.texture);
             glUniform1i(blend_.tex, 0);
             glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_2D, accum->texture);
+            glBindTexture(GL_TEXTURE_2D, into->texture);
             glUniform1i(blend_.back, 1);
-            glUniform1f(blend_.opacity, effective[li].opacity);
-            glUniform1i(blend_.mode, layer.blend);
+            glUniform1f(blend_.opacity, opacity);
+            glUniform1i(blend_.mode, blendMode);
             glUniform4f(blend_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
             triangle_.draw();
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, 0);
             glActiveTexture(GL_TEXTURE0);
-            std::swap(accum, spare);
-            continue;
+            std::swap(into, other);
+            return;
         }
-        accum->bind();
+        into->bind();
         glEnable(GL_BLEND);
-        applyBlend(layer.blend);
+        applyBlend(blendMode);
         glUseProgram(composite_.id);
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, result->texture);
+        glBindTexture(GL_TEXTURE_2D, result.texture);
         glUniform1i(composite_.tex, 0);
-        glUniform1f(composite_.opacity, effective[li].opacity);
-        glUniform1i(composite_.mode, layer.blend);
+        glUniform1f(composite_.opacity, opacity);
+        glUniform1i(composite_.mode, blendMode);
         glUniform4f(composite_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
         triangle_.draw();
+    };
+
+    bool groupsUsed = false;
+    for (const Layer& layer : layers) {
+        groupsUsed = groupsUsed || layerInGroup(layer);
+    }
+    const bool mixed = mixIsActive(layers) && ensureMixTargets(groupsUsed);
+    if (updatePreviews) {
+        mixActive_ = mixed;
+    }
+    if (mixed) {
+        mixIdle_.reset();
+        mixActiveSeen_ = true;
+        const Crossfader fader = clampedCrossfader(comp.crossfader);
+        const float backgroundAlpha = offlineAlpha_ ? 0.0f : 1.0f;
+        std::array<RenderTarget*, kMixBusCount> bus{&compA_, &mixA_, &mixB_};
+        RenderTarget* scratch = &compB_;
+        glDisable(GL_BLEND);
+        for (RenderTarget* target : bus) {
+            target->bind();
+            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
+        const CrossGains gains = crossfaderGains(fader.position, fader.curve);
+        auto currentMix = [&](const RenderTarget& destination) {
+            mixPass(bus[0], bus[1], bus[2], gains, fader.neutralBelow, backgroundAlpha, destination);
+        };
+        auto wantsCapture = [&](int slot) {
+            return slot >= 0 && slot < routing::kSlotCount && (plan.capture[static_cast<size_t>(slot)] || (deck == 0 && routePreviewsWanted_));
+        };
+        std::array<MixUnit, kLayerCount> units{};
+        const int unitCount = mixUnits(layers, units);
+        for (int u = 0; u < unitCount; ++u) {
+            const MixUnit& unit = units[static_cast<size_t>(u)];
+            const int first = unit.layers[0];
+            if (first >= 2) {
+                const int slot = routing::slotOf(routing::Source{routing::SourceKind::Group, first, false});
+                if (wantsCapture(slot)) {
+                    currentMix(*scratch);
+                    routeCapture(deck, slot, *scratch, plan);
+                }
+            }
+            if (unit.group == 0) {
+                const Layer& layer = layers[static_cast<size_t>(first)];
+                RenderTarget* result = renderLayer(first);
+                if (!result) {
+                    continue;
+                }
+                profiler_.mark(PassKind::Composite, deck, first + 1, 0, "");
+                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, effective[static_cast<size_t>(first)].opacity, layer.blend, effective[static_cast<size_t>(first)].grade);
+                continue;
+            }
+            const size_t g = static_cast<size_t>(unit.group - 1);
+            const LayerGroup& group = groups[g];
+            RenderTarget* inside = &groupTarget_[0];
+            RenderTarget* other = &groupTarget_[1];
+            inside->bind();
+            glDisable(GL_BLEND);
+            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            bool any = false;
+            for (int k = 0; k < unit.count; ++k) {
+                const int l = unit.layers[static_cast<size_t>(k)];
+                const Layer& layer = layers[static_cast<size_t>(l)];
+                RenderTarget* result = renderLayer(l);
+                if (!result) {
+                    continue;
+                }
+                profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
+                compositeLayer(inside, other, *result, effective[static_cast<size_t>(l)].opacity, layer.blend, effective[static_cast<size_t>(l)].grade);
+                any = true;
+            }
+            if (!any || group.bypass || !layerVisible(group.opacity)) {
+                continue;
+            }
+            const int chain = chainBase + kLayerCount + 1 + static_cast<int>(g);
+            RenderTarget* grouped = runChain(group.fx, chainFeedback(chain), chainUsed(chain), inside, other, deck, kLayerCount + 1 + static_cast<int>(g));
+            profiler_.mark(PassKind::Composite, deck, kLayerCount + 1 + static_cast<int>(g), 0, "");
+            compositeLayer(bus[static_cast<size_t>(group.bus)], scratch, *grouped, group.opacity, group.blend, ColorGrade{});
+        }
+
+        RenderTarget* mixDestination = (landing && chainIsEmpty(master.fx, static_cast<int>(effects_.size()))) ? landing : scratch;
+        currentMix(*mixDestination);
+        if (updatePreviews && mixPreviewsWanted_) {
+            for (RenderTarget& preview : mixPreviews_) {
+                if (!preview.fbo) {
+                    preview.create(kMixPreviewWidth, kMixPreviewHeight);
+                }
+            }
+            if (mixPreviews_[0].fbo && mixPreviews_[1].fbo && mixPreviews_[2].fbo) {
+                mixPass(nullptr, bus[1], bus[2], CrossGains{1.0f, 0.0f}, false, 1.0f, mixPreviews_[0]);
+                mixPass(nullptr, bus[1], bus[2], CrossGains{0.0f, 1.0f}, false, 1.0f, mixPreviews_[1]);
+                mixPass(nullptr, mixDestination, mixDestination, CrossGains{1.0f, 0.0f}, false, 1.0f, mixPreviews_[2]);
+            }
+        }
+        glDisable(GL_BLEND);
+        routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, kLayerCount, false}), *mixDestination, plan);
+        RenderTarget* masterMixed = runChain(master.fx, chainFeedback(chainBase + kLayerCount), chainUsed(chainBase + kLayerCount), mixDestination, mixDestination == scratch ? bus[1] : scratch, deck, 0);
+        routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Master, 0, false}), *masterMixed, plan);
+        return masterMixed;
+    }
+
+    if (landing) {
+        int blendSwaps = 0;
+        for (int l = 0; l < kLayerCount; ++l) {
+            const Layer& layer = layers[static_cast<size_t>(l)];
+            const bool hiddenLayer = !layerVisible(effective[static_cast<size_t>(l)].opacity) && !chainHasFeedback(layer.fx);
+            if (clipOf[static_cast<size_t>(l)] >= 0 && !hiddenLayer && layer.blend >= BlendSubtract) {
+                ++blendSwaps;
+            }
+        }
+        RenderTarget* other = landing == &compA_ ? &compB_ : &compA_;
+        accum = resultStaysInFirst(blendSwaps) ? landing : other;
+        spare = resultStaysInFirst(blendSwaps) ? other : landing;
+    }
+    accum->bind();
+    glDisable(GL_BLEND);
+    glClearColor(0.0f, 0.0f, 0.0f, offlineAlpha_ ? 0.0f : 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = layers[static_cast<size_t>(l)];
+        const size_t li = static_cast<size_t>(l);
+        if (l >= 2) {
+            routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, l, false}), *accum, plan);
+        }
+        RenderTarget* result = renderLayer(l);
+        if (!result) {
+            continue;
+        }
+        profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
+        compositeLayer(accum, spare, *result, effective[li].opacity, layer.blend, effective[li].grade);
     }
 
     glDisable(GL_BLEND);
@@ -4083,6 +4234,81 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
     RenderTarget* masterResult = runChain(master.fx, chainFeedback(chainBase + kLayerCount), chainUsed(chainBase + kLayerCount), accum, spare, deck, 0);
     routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Master, 0, false}), *masterResult, plan);
     return masterResult;
+}
+
+void Engine::mixPass(const RenderTarget* neutral, const RenderTarget* a, const RenderTarget* b, const CrossGains& gains, bool neutralBelow, float backgroundAlpha, const RenderTarget& destination) {
+    profiler_.mark(PassKind::Composite, 0, 0, 0, "mix");
+    ++mixPassCount_;
+    destination.bind();
+    glDisable(GL_BLEND);
+    glUseProgram(mix_.id);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, (neutral ? neutral : a)->texture);
+    glUniform1i(mix_.neutral, 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, a->texture);
+    glUniform1i(mix_.a, 1);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, b->texture);
+    glUniform1i(mix_.b, 2);
+    glUniform2f(mix_.gains, gains.a, gains.b);
+    glUniform1i(mix_.neutralOn, neutral ? 1 : 0);
+    glUniform1i(mix_.neutralBelow, neutralBelow ? 1 : 0);
+    glUniform1f(mix_.background, backgroundAlpha);
+    triangle_.draw();
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+}
+
+bool Engine::ensureMixTargets(bool groups) {
+    if (!out_.fbo || mixTargetsFailed_) {
+        return false;
+    }
+    if (!mixTargetsReady_) {
+        if (!mixA_.create(out_.width, out_.height) || !mixB_.create(out_.width, out_.height)) {
+            mixA_.destroy();
+            mixB_.destroy();
+            mixTargetsFailed_ = true;
+            logLine("The A/B buses could not be allocated, the crossfader is off");
+            return false;
+        }
+        mixTargetsReady_ = true;
+    }
+    if (groups && !groupTargetsReady_) {
+        if (!groupTarget_[0].create(out_.width, out_.height) || !groupTarget_[1].create(out_.width, out_.height)) {
+            groupTarget_[0].destroy();
+            groupTarget_[1].destroy();
+            mixTargetsFailed_ = true;
+            logLine("The group targets could not be allocated, groups and the crossfader are off");
+            return false;
+        }
+        groupTargetsReady_ = true;
+    }
+    return true;
+}
+
+void Engine::destroyMixTargets() {
+    mixA_.destroy();
+    mixB_.destroy();
+    groupTarget_[0].destroy();
+    groupTarget_[1].destroy();
+    for (RenderTarget& preview : mixPreviews_) {
+        preview.destroy();
+    }
+    mixTargetsReady_ = false;
+    groupTargetsReady_ = false;
+    mixTargetsFailed_ = false;
+    mixActive_ = false;
+}
+
+GLuint Engine::mixPreviewTexture(int which) const {
+    if (which < 0 || which >= static_cast<int>(mixPreviews_.size())) {
+        return 0;
+    }
+    return mixPreviews_[static_cast<size_t>(which)].texture;
 }
 
 void Engine::finalPass(const RenderTarget& source, const ColorGrade& grade, float level, const RenderTarget& destination) {
@@ -4272,13 +4498,14 @@ void Engine::render() {
     if (transitionTargetsReady_ && transitionIdle_.update(transition_.active)) {
         destroyTransitionTargets();
     }
+    mixActiveSeen_ = false;
 
     ++graphStats_.frames;
     const bool colour = colorActive_ && colorStage_.hasLut();
     const int effectCount = static_cast<int>(effects_.size());
     if (!transition_.active) {
         const DeckRoute route = planDeckRoute(graphOptimizer_ && !offlineAlpha_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), colour);
-        RenderTarget* master = renderDeck(comp.layers, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &out_ : nullptr);
+        RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &out_ : nullptr);
         if (route == DeckRoute::Direct) {
             ++graphStats_.finalSkipped;
             applyColorStageFrom(*master);
@@ -4292,11 +4519,11 @@ void Engine::render() {
     } else {
         if (!transition_.frozen) {
             const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(outGrade_, outLevel_, blackout, holdOutput), chainIsEmpty(outMaster_.fx, effectCount), false);
-            RenderTarget* previous = renderDeck(outLayers_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, route == DeckRoute::Land ? &deckTex_[0] : nullptr);
+            RenderTarget* previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, route == DeckRoute::Land ? &deckTex_[0] : nullptr);
             settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
         }
         const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), false);
-        RenderTarget* master = renderDeck(comp.layers, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
+        RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
         settleDeck(master, effectiveMasterGrade_, effectiveLevel_, deckTex_[1]);
         RenderTarget* mixed = colour && graphOptimizer_ ? &compA_ : &out_;
         bool custom = false;
@@ -4311,6 +4538,9 @@ void Engine::render() {
         if (mixed != &out_) {
             applyColorStageFrom(*mixed);
         }
+    }
+    if (mixTargetsReady_ && mixIdle_.update(mixActiveSeen_)) {
+        destroyMixTargets();
     }
     renderTransitionPreview();
 

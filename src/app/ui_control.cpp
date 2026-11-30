@@ -25,7 +25,7 @@ std::string lower(std::string text) {
 }
 
 bool isGlobalItem(ControlItem item) {
-    return item == ControlItem::DeckSelect || item == ControlItem::DeckNext || item == ControlItem::DeckPrevious || item == ControlItem::ColumnTrigger || item == ControlItem::Macro;
+    return item == ControlItem::DeckSelect || item == ControlItem::DeckNext || item == ControlItem::DeckPrevious || item == ControlItem::ColumnTrigger || item == ControlItem::Macro || item == ControlItem::Crossfader || item == ControlItem::CrossfaderToA || item == ControlItem::CrossfaderToB;
 }
 
 std::string itemName(const ControlTarget& target) {
@@ -94,6 +94,12 @@ std::string itemName(const ControlTarget& target) {
         return tr("Freeze feedback");
     case ControlItem::FeedbackReset:
         return tr("Reset feedback");
+    case ControlItem::Crossfader:
+        return tr("Crossfader");
+    case ControlItem::CrossfaderToA:
+        return tr("Crossfader to A");
+    case ControlItem::CrossfaderToB:
+        return tr("Crossfader to B");
     }
     return "";
 }

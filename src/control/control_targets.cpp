@@ -83,6 +83,9 @@ std::vector<ControlTarget> buildTargets() {
     addEffects(list, "master/", -1);
     list.push_back(make("master/feedback-freeze", ControlKind::Toggle, ControlItem::FeedbackFreeze));
     list.push_back(make("master/feedback-reset", ControlKind::Trigger, ControlItem::FeedbackReset));
+    list.push_back(make("mixer/crossfader", ControlKind::Continuous, ControlItem::Crossfader));
+    list.push_back(make("mixer/to-a", ControlKind::Trigger, ControlItem::CrossfaderToA));
+    list.push_back(make("mixer/to-b", ControlKind::Trigger, ControlItem::CrossfaderToB));
     return list;
 }
 
@@ -243,6 +246,8 @@ float ControlRouter::value(int index) const {
     switch (target.item) {
     case ControlItem::Level:
         return std::clamp(comp_.master.level, 0.0f, 1.0f);
+    case ControlItem::Crossfader:
+        return std::clamp(comp_.crossfader.position, 0.0f, 1.0f);
     case ControlItem::Bpm:
         return unlerp(40.0f, 240.0f, comp_.bpm);
     case ControlItem::Hue:
@@ -317,6 +322,9 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
     case ControlItem::Level:
         comp_.master.level = value;
         break;
+    case ControlItem::Crossfader:
+        comp_.crossfader.position = std::clamp(value, 0.0f, 1.0f);
+        break;
     case ControlItem::Bpm:
         comp_.bpm = lerp(40.0f, 240.0f, value);
         break;
@@ -383,6 +391,12 @@ void ControlRouter::fire(const ControlTarget& target) {
         break;
     case ControlItem::FeedbackReset:
         host_.resetFeedback();
+        break;
+    case ControlItem::CrossfaderToA:
+        comp_.crossfader.position = 0.0f;
+        break;
+    case ControlItem::CrossfaderToB:
+        comp_.crossfader.position = 1.0f;
         break;
     case ControlItem::ClipTrigger:
         host_.triggerClip(target.layer, target.index);

@@ -246,6 +246,8 @@ jobs:
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_REQUIRE_VIDEO=1 python3 -B scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg "$FFMPEG_SDK/bin/ffmpeg" --out "$RUNNER_TEMP/stream.json"
             test -s "$RUNNER_TEMP/stream.json"
+            python3 -B scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg "$FFMPEG_SDK/bin/ffmpeg" --out "$RUNNER_TEMP/stream-out.json"
+            test -s "$RUNNER_TEMP/stream-out.json"
           fi
           if [ -n "${FFMPEG_SDK:-}" ]; then
             NYREXVJ_REQUIRE_VIDEO=1 NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-record" build/NyrexVJ --fresh --no-update-check --no-welcome --record-selftest

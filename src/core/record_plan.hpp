@@ -57,6 +57,7 @@ struct RecordSettings {
     bool audio = true;
     bool alpha = false;
     bool crashSafe = true;
+    int keyframeInterval = 0;
     std::string folder;
 };
 
@@ -69,6 +70,7 @@ struct RecordCheck {
 RecordCheck checkRecordSettings(const RecordSettings& requested, int sourceWidth, int sourceHeight);
 
 size_t recordFrameBytes(const RecordSettings& settings);
+int64_t recordTargetBitrate(const RecordSettings& settings, double factor);
 int recordPoolSize(size_t frameBytes);
 std::string recordFileName(RecordProfile profile, int year, int month, int day, int hour, int minute, int second);
 std::string uniqueRecordPath(const std::string& folder, const std::string& fileName, const std::function<bool(const std::string&)>& exists);

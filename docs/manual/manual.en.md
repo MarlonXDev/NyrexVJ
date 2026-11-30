@@ -1165,6 +1165,28 @@ A stream has no audio here, only the picture. HDR and 10 bit streams are shown a
 
 NyrexVJ was tested with generated senders (FFmpeg and a small test server) on one computer, not with real cameras, a real network, Windows or next to VRChat. Test your stream before the show. The NDI settings now show which version the NDI runtime reports, or that it reports none. The details, the numbers and the limits are in docs/STREAMS.md of the project.
 
+## Network output: SRT and RTSP {#network-output}
+
+Since 0.93.0 NyrexVJ can send the picture of the main output as a video stream to another computer or to a streaming server. It is off by default and never starts by itself, not even when an address is saved: you press Start network output (Settings, Output, Network output, or the Output menu). While it is off, no encoder, no thread and no connection exists.
+
+Type the address into the Address field and press Enter. Three kinds of address work:
+
+- srt://receiver:9000. NyrexVJ connects to a receiver that is already waiting (SRT caller).
+- srt://:9000?mode=listener. NyrexVJ opens the port and waits until a receiver connects (SRT listener). This opens a port on this computer, so use it only on a network you trust and allow the port in the firewall on purpose.
+- rtsp://server:8554/live. NyrexVJ publishes to an RTSP server that is already running, for example MediaMTX, over TCP. The address needs a path and takes no options.
+
+NyrexVJ does not run an RTSP server itself, so nobody can open a stream from NyrexVJ with rtsp://. If you want viewers to pull the picture over RTSP, publish to a server and let the viewers open the server. udp:// and every other address are refused with a message. A password in the address is hidden in the window and in the log.
+
+The Profile sets the delay you accept. Low latency uses an SRT latency of 120 ms, a key frame every half second and a queue of 3 pictures, and it drops pictures sooner on a weak connection. Balanced uses 250 ms, one second and 6 pictures. Smooth uses 800 ms, two seconds and 10 pictures and rides out more loss. Codec offers H.264 and, when the graphics card and the FFmpeg build support them, H.264 and HEVC on the graphics card; a choice that does not work on this computer is not listed. Size, Frame rate and Quality set the stream. The page shows the bit rate you can expect.
+
+The picture is the same as the recording takes: the main picture at the size you chose, without transparency. There is no sound. The encoder is the one of the recording, so everything the recording says about formats and the graphics card applies here as well.
+
+If the connection breaks, or no receiver is there yet, NyrexVJ keeps going and tries again by itself, after 0.5 s, 1 s, 2 s and so on up to every 10 s. While there is no connection, pictures are not captured at all, so nothing piles up and the show is not slowed down. When the connection is back, the stream starts again with a key frame, so a receiver can show the picture at once. A receiver that does not take data for a few seconds (1.5, 3 or 6 s by profile) counts as lost. The page shows the state (Connecting, Waiting for a receiver, Sending, trying again in), the number of reconnects, how much was sent and how many pictures were not sent. With SRT the loss of a receiver that disappeared without closing the connection is noticed only after about 5 seconds.
+
+Video connections, under the network output on the same page, shows three things separately: the network output, NDI (the version the NDI runtime reports, and that the NDI code was checked only with a stand-in library) and SDI. There is no SDI output in this version. It needs the Blackmagic SDK, whose licence does not allow NyrexVJ to ship it, an FFmpeg that was built with DeckLink support and a DeckLink card; NyrexVJ only shows whether the FFmpeg it found contains DeckLink support.
+
+NyrexVJ was tested with FFmpeg as the receiver and with a small RTSP server written for the test, on one computer with software OpenGL, not with a real network, a real streaming server such as MediaMTX, a real NDI runtime, an SDI card, Windows or next to VRChat. The delay between a picture in NyrexVJ and the same picture at the receiver was measured at about 0.3 s (Low latency), 0.45 s (Balanced) and 1 s (Smooth) on that computer, and a real graphics card is expected to be quicker; test your connection before the show. The details, the numbers and the limits are in docs/STREAM_OUTPUT.md of the project.
+
 ## Finding people in the camera picture {#person-detection}
 
 Person detection looks at the picture of a camera, an NDI source or a stream and finds where people are. It gives you a mask for an effect and six numbers that can drive anything that reacts to music. It is experimental and off by default. While it is off nothing extra runs, nothing is created and the six numbers read 0.

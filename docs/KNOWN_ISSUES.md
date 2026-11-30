@@ -4,7 +4,7 @@ Problems that are known today, how to see each one, and how it is known. This pa
 
 Checked at version: 0.50.0
 
-KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; the other entries were not walked through again.
+KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; the other entries were not walked through again.
 
 How to read an entry: **Known by** says whether it was seen running, found in a test, or read from the source. A problem that was only read from the source says so, because nobody has watched it happen.
 
@@ -282,6 +282,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Steps:** manual tests `M-UNREAL-1` to `M-UNREAL-5` in [TESTING.md](TESTING.md).
 - **Impact:** a user who copies the plugin into a project may have to fix compile errors first. The documents say so, and no engine version is promised.
 - **Workaround:** use Unreal's own OSC plugin and the addresses in [UNREAL.md](UNREAL.md), or run the Python example client to check that NyrexVJ's output and the ping work on your network before you debug Unreal.
+
+### KI-31 The network output was only run against FFmpeg and a test server on one computer, SDI has no output and NDI was never run with the real runtime
+
+- **Area:** network output, NDI, SDI
+- **Known by:** what ran: `nvj_stream_output_tests`, `scripts/test_stream_output.py` (SRT caller and listener, an RTSP publisher against a small RTSP record server written for the test, reconnecting, a receiver that stops reading, the delay per profile, NyrexVJ sending to NyrexVJ) and the whole suite on Linux with software OpenGL, 2 cores, no graphics card, loopback only. Read from the source: the Windows branches.
+- **What happens:** unknown with a real network (loss, jitter, a firewall, Wi-Fi), a real streaming server such as MediaMTX, OBS or vMix as the receiver, a real graphics card with its hardware encoders, Windows and next to VRChat. SRT notices a receiver that disappeared without closing the connection only after about 5 seconds (the idle time of the SRT library; FFmpeg has no option for it). The delay numbers in [STREAM_OUTPUT.md](STREAM_OUTPUT.md) were measured with software OpenGL at about 10 rendered pictures per second and include the three readback slots; a real card is expected to give lower numbers, which was not measured. Under the encoder's bit rate control openh264 skips pictures, so the pictures encoded and the pictures on the wire differ. There is no SDI output: it needs the Blackmagic SDK, whose licence does not allow shipping it, an FFmpeg with DeckLink support and a DeckLink card, none of which was available. NDI was only checked against a stand-in library (KI-22).
+- **Steps:** manual tests `M-STREAMOUT-1` to `M-STREAMOUT-4` in [TESTING.md](TESTING.md).
+- **Impact:** a first real run may show problems that loopback cannot show: an RTSP server that wants another transport or authentication scheme, a receiver that needs other SRT options, a slower hardware encoder start, or more delay than measured here.
+- **Workaround:** the output is off until you start it. Test your receiver and your network before a show, choose Smooth on a weak link, and keep Spout or NDI for a receiver on the same computer.
 
 ## Limits of the evidence, not of the program
 

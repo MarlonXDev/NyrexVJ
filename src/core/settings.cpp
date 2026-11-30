@@ -9,6 +9,7 @@
 #include "core/record_plan.hpp"
 #include "core/render_policy.hpp"
 #include "core/routing.hpp"
+#include "core/stream_output.hpp"
 #include "core/stage_json.hpp"
 #include "media/video_types.hpp"
 
@@ -589,6 +590,38 @@ bool loadSettings(Settings& settings) {
     if (recordFolder != doc.end() && recordFolder->is_string()) {
         result.recordFolder = recordFolder->get<std::string>().substr(0, 1024);
     }
+    {
+        auto out = doc.find("streamOut");
+        if (out != doc.end() && out->is_object()) {
+            streamout::Settings loaded;
+            const auto text = [&out](const char* key, const std::string& fallback) {
+                auto it = out->find(key);
+                return it != out->end() && it->is_string() ? it->get<std::string>() : fallback;
+            };
+            const auto number = [&out](const char* key, int fallback) {
+                auto it = out->find(key);
+                return it != out->end() && it->is_number_integer() ? it->get<int>() : fallback;
+            };
+            loaded.url = text("url", std::string());
+            loaded.profile = number("profile", loaded.profile);
+            loaded.codec = text("codec", loaded.codec);
+            loaded.width = number("width", loaded.width);
+            loaded.height = number("height", loaded.height);
+            loaded.fps = number("fps", loaded.fps);
+            loaded.quality = number("quality", loaded.quality);
+            loaded = streamout::normalize(loaded);
+            if (!loaded.url.empty() && !streamout::checkTarget(loaded.url, stream::profileFromInt(loaded.profile)).ok) {
+                loaded.url.clear();
+            }
+            result.streamOutUrl = loaded.url;
+            result.streamOutProfile = loaded.profile;
+            result.streamOutCodec = loaded.codec;
+            result.streamOutWidth = loaded.width;
+            result.streamOutHeight = loaded.height;
+            result.streamOutFps = loaded.fps;
+            result.streamOutQuality = loaded.quality;
+        }
+    }
     result.outputs = defaultOutputs();
     result.outputs[0].monitor = legacyMonitor;
     auto outputs = doc.find("outputs");
@@ -880,6 +913,9 @@ bool saveSettings(const Settings& settings) {
     doc["recordAudio"] = settings.recordAudio;
     doc["recordCrashSafe"] = settings.recordCrashSafe;
     doc["recordFolder"] = settings.recordFolder;
+    if (!settings.streamOutUrl.empty()) {
+        doc["streamOut"] = {{"url", settings.streamOutUrl}, {"profile", settings.streamOutProfile}, {"codec", settings.streamOutCodec}, {"width", settings.streamOutWidth}, {"height", settings.streamOutHeight}, {"fps", settings.streamOutFps}, {"quality", settings.streamOutQuality}};
+    }
     doc["oscOutEnabled"] = settings.oscOutEnabled;
     doc["oscOutHost"] = settings.oscOutHost;
     doc["oscOutPort"] = settings.oscOutPort;

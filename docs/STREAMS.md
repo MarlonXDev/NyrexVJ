@@ -22,7 +22,7 @@ Three profiles trade delay against smoothness (Settings of the clip, **Profile**
 
 (`kProfiles` in `src/core/stream_url.cpp:12`.)
 
-What is **not** here: audio from streams, an RTSP, SRT or UDP **output**, RTSP over UDP or multicast, any SDK for an SDI card, HDR or 10 bit paths, any claim that a stream is encrypted or authenticated beyond what the sender and FFmpeg do. See "Not built" below.
+What is **not** here: audio from streams, a UDP **output** (SRT and RTSP output came with 0.93.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md)), RTSP over UDP or multicast, any SDK for an SDI card, HDR or 10 bit paths, any claim that a stream is encrypted or authenticated beyond what the sender and FFmpeg do. See "Not built" below.
 
 ## NDI: which version is it?
 
@@ -154,7 +154,7 @@ A real RTSP camera or server; H.264 or H.265 over RTSP; a real network with loss
 
 ## Not built
 
-- An RTSP, SRT or UDP **output**. An SRT output through the recorder is possible later; RTSP output needs a server.
+- A UDP **output**. SRT and RTSP output exist since 0.93.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md); the RTSP output publishes to a server and NyrexVJ runs no RTSP server.
 - RTSP over UDP and multicast.
 - Audio from streams and from NDI.
 - A promise for SDI. A card only counts as a camera.

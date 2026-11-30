@@ -24,6 +24,7 @@
 #include "app/output_selftest.hpp"
 #include "app/pack_cli.hpp"
 #include "app/record_selftest.hpp"
+#include "app/stream_out_selftest.hpp"
 #include "app/scene_selftest.hpp"
 #include "app/shader_selftest.hpp"
 #include "control/netsync_show.hpp"
@@ -87,6 +88,7 @@ struct Options {
     std::string benchSwitch;
     std::string benchLive;
     std::string streamSelfTest;
+    std::string streamOutSelfTest;
     std::string benchRecord;
     bool recordSelfTest = false;
     bool apiSelfTest = false;
@@ -215,6 +217,8 @@ Options parseOptions(int argc, char** argv) {
             options.liveSelfTest = true;
         } else if (arg == "--stream-selftest" && hasValue) {
             options.streamSelfTest = argv[++i];
+        } else if (arg == "--stream-out-selftest" && hasValue) {
+            options.streamOutSelfTest = argv[++i];
         } else if (arg == "--shader-selftest") {
             options.shaderSelfTest = true;
             if (hasValue && argv[i + 1][0] != '-') {
@@ -634,7 +638,7 @@ int main(int argc, char** argv) {
         options.runSeconds = 6.0;
     }
 
-    if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.mixSelfTest || options.transformSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.transportSelfTest || options.stageToolSelfTest || options.djShowSelfTest || options.offlineSelfTest || options.collabSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
+    if (!options.benchScene.empty() || !options.benchVideo.empty() || !options.benchSwitch.empty() || !options.benchLive.empty() || !options.streamSelfTest.empty() || !options.streamOutSelfTest.empty() || !options.benchRecord.empty() || options.recordSelfTest || options.apiSelfTest || !options.benchApi.empty() || options.liveSelfTest || options.shaderSelfTest || options.generatorSelfTest || options.gpuParticleSelfTest || options.gpuDiagSelfTest || options.routingSelfTest || options.mixSelfTest || options.transformSelfTest || options.netSyncSelfTest || options.failoverSelfTest || options.shaderEditorSelfTest || !options.pluginSelfTest.empty() || options.outputSelfTest || options.colorSelfTest || options.flowSelfTest || options.personSelfTest || options.pixelMapSelfTest || options.stageSimSelfTest || options.transportSelfTest || options.stageToolSelfTest || options.djShowSelfTest || options.offlineSelfTest || options.collabSelfTest || !options.videoSelfTest.empty() || !options.sceneSelfTest.empty() || options.benchComp > 0 || options.benchShaders > 0 || options.benchNodes > 0 || options.benchMemory || !options.soak.empty()) {
         glfwSwapInterval(0);
         int benchExit = 0;
         app.engine().setVideoSettings(nvj::videoDecodeModeFromName(options.videoMode), !options.noHapDirect, !options.noGpuConvert);
@@ -695,6 +699,8 @@ int main(int argc, char** argv) {
             benchExit = nvj::runLiveSelfTest(app.engine(), options.benchOut);
         } else if (!options.streamSelfTest.empty()) {
             benchExit = nvj::runStreamSelfTest(app.engine(), options.streamSelfTest, options.benchOut);
+        } else if (!options.streamOutSelfTest.empty()) {
+            benchExit = nvj::runStreamOutSelfTest(app.engine(), options.streamOutSelfTest, options.benchOut);
         } else if (!options.benchLive.empty()) {
             benchExit = nvj::runLiveBenchmark(app.engine(), options.benchLive, options.benchOut);
         } else if (!options.benchSwitch.empty()) {

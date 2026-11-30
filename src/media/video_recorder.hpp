@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/record_plan.hpp"
+#include "core/stream_output.hpp"
 
 #include <array>
 #include <cstddef>
@@ -13,6 +14,8 @@ namespace nvj {
 enum class RecordState { Idle, Recording, Finishing, Finished, Failed, Cancelled };
 
 enum class RecordStop { None, User, DiskFull, Error };
+
+enum class LinkState { Off, Connecting, Waiting, Connected, Retrying };
 
 struct RecordStats {
     RecordState state = RecordState::Idle;
@@ -37,10 +40,24 @@ struct RecordStats {
     int queueDepthMax = 0;
     int poolSize = 0;
     bool audioActive = false;
+    bool network = false;
+    bool connected = false;
+    LinkState link = LinkState::Off;
+    std::string lastError;
+    uint64_t reconnects = 0;
+    uint64_t connectAttempts = 0;
+    uint64_t framesAway = 0;
+    uint64_t framesStale = 0;
+    uint64_t sendTimeouts = 0;
+    double connectedSeconds = 0.0;
+    double retryInSeconds = 0.0;
+    double sendMsAverage = 0.0;
+    double sendMsMax = 0.0;
 };
 
 struct RecorderTestHooks {
     int encodeDelayMs = 0;
+    int sendDelayMs = 0;
     int failWritesAfter = -1;
     uint64_t minFreeBytes = 0;
     void (*frameTap)(void* user, const uint8_t* rgba, int width, int height, int64_t index) = nullptr;
@@ -71,6 +88,8 @@ public:
     VideoRecorder& operator=(const VideoRecorder&) = delete;
 
     void setTestHooks(const RecorderTestHooks& hooks);
+    void setNetworkTarget(const streamout::Target& target);
+    bool suspended() const;
     bool open(const RecordSettings& checked, const std::string& pathUtf8, int audioRate, std::string& error, std::string& detail);
     uint8_t* acquireFrame();
     void submitFrame(uint8_t* frame, int64_t index);

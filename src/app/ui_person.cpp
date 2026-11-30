@@ -2,12 +2,15 @@
 
 #include "app/ui_common.hpp"
 #include "core/person_mask.hpp"
+#include "core/person_model.hpp"
+#include "platform/platform.hpp"
 #include "render/person_session.hpp"
 
 #include <imgui.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 namespace nvj {
@@ -21,6 +24,8 @@ const char* modeLabel(person::Mode mode) {
     switch (mode) {
     case person::Mode::Difference:
         return tr("Background difference (no model)");
+    case person::Mode::Model:
+        return tr("AI model (needs a one time download)");
     default:
         return tr("Off");
     }
@@ -67,6 +72,12 @@ const char* stateLabel(person::State state) {
     }
 }
 
+std::string sizeText(unsigned long long bytes) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+    return text;
+}
+
 std::string megabytesText(unsigned long long bytes) {
     char text[32];
     std::snprintf(text, sizeof(text), "%.2f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
@@ -87,12 +98,73 @@ bool percentSlider(const char* label, int& value, const char* tooltip) {
 
 }
 
+void App::drawPersonModelBox() {
+    const person::ModelInfo& info = person::modelInfo();
+    const double now = ImGui::GetTime();
+    if (now - personModelCheckedAt_ > 1.0) {
+        personModelCheckedAt_ = now;
+        personModelStatus_ = person::checkModelFile(person::modelFile(), personModelProblem_);
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::SeparatorText(tr("AI model"));
+    ImGui::TextDisabled("%s: %s", tr("Model"), info.title.c_str());
+    ImGui::TextDisabled("%s: %s, %s", tr("Licence"), info.licence.c_str(), sizeText(info.sizeBytes).c_str());
+    ImGui::TextDisabled("%s: %s", tr("Source"), info.downloadUrl.c_str());
+    ImGui::TextDisabled("%s", tr("The model finds the main object in the picture, it was not trained only on people. It runs on the processor of this computer in its own thread and works at 160 pixels width or more, a few times per second. If the file is missing or does not work, the background difference is used instead."));
+    const bool ready = personModelStatus_ == person::ModelStatus::Ready;
+    const ModelSetupState setup = personModelSetup_ ? personModelSetup_->state() : ModelSetupState();
+    const bool busy = personModelSetup_ && personModelSetup_->running();
+    if (ready) {
+        ImGui::TextColored(kPersonGood, "%s", tr("The model file is there and has the expected checksum."));
+    } else if (personModelStatus_ == person::ModelStatus::Damaged) {
+        ImGui::TextColored(kPersonWarn, "%s: %s", tr("The model file cannot be used"), trMessage(personModelProblem_).c_str());
+    } else {
+        ImGui::TextColored(kPersonWarn, "%s", tr("The model file is not on this computer yet."));
+    }
+    if (!ready) {
+        ImGui::Checkbox(trId("I agree that NyrexVJ connects to github.com once to download this file", "personModelConsent"), &personModelConsent_);
+        ImGui::SetItemTooltip("%s", tr("Nothing is downloaded before you agree and press the button. The file is checked against a fixed checksum before it is used. Nothing from this computer is sent."));
+        ImGui::BeginDisabled(!personModelConsent_ || busy);
+        if (ImGui::Button(trId("Download the model", "personModelDownload"))) {
+            if (!personModelSetup_) {
+                personModelSetup_ = std::make_unique<PersonModelSetup>();
+            }
+            personModelSetup_->start();
+        }
+        ImGui::EndDisabled();
+        if (busy) {
+            ImGui::SameLine();
+            if (ImGui::Button(trId("Cancel", "personModelCancel"))) {
+                personModelSetup_->cancel();
+            }
+        }
+    }
+    if (busy || setup.stage == ModelSetupStage::Failed || setup.stage == ModelSetupStage::Cancelled || setup.stage == ModelSetupStage::Done) {
+        const float fraction = setup.total > 0 ? static_cast<float>(static_cast<double>(setup.received) / static_cast<double>(setup.total)) : 0.0f;
+        if (busy) {
+            ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(ui::px(260.0f), ui::px(12.0f)), "");
+        }
+        if (!setup.message.empty()) {
+            ImGui::TextDisabled("%s", trMessage(setup.message).c_str());
+        }
+        if (!setup.detail.empty()) {
+            ImGui::TextDisabled("%s", setup.detail.c_str());
+        }
+    }
+    if (ImGui::Button(trId("Show the model folder", "personModelFolder"))) {
+        std::error_code ec;
+        std::filesystem::create_directories(person::modelFolder(), ec);
+        platform::openFolder(person::modelFolder().string());
+    }
+    ImGui::PopTextWrapPos();
+}
+
 void App::drawPersonSettings() {
     auto persist = [this]() { saveSettings(settings_); };
 
     ui::sectionHeader(tr("Person detection"));
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Finds people in front of a camera without any AI model. It learns what the empty scene looks like and reports everything that differs, as a mask and as modulation sources. It is experimental and off by default, while it is off nothing extra runs and nothing is created."));
+    ImGui::TextDisabled("%s", tr("Finds people in front of a camera, as a mask and as modulation sources. Background difference needs no model: it learns what the empty scene looks like and reports everything that differs. The AI model finds the main object in the picture. It is experimental and off by default, while it is off nothing extra runs and nothing is created."));
     ImGui::PopTextWrapPos();
 
     const person::Mode mode = person::modeFromName(settings_.personMode, person::Mode::Off);
@@ -107,9 +179,12 @@ void App::drawPersonSettings() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("%s", tr("Background difference compares every picture with a learned picture of the empty scene. It needs a fixed camera and nobody in the picture while it learns. It does not recognise people, it finds everything that differs from the background. No model is used, nothing is downloaded and everything runs on this computer."));
+    ImGui::SetItemTooltip("%s", tr("Background difference compares every picture with a learned picture of the empty scene. It needs a fixed camera and nobody in the picture while it learns. It does not recognise people, it finds everything that differs from the background. No model is used, nothing is downloaded and everything runs on this computer. The AI model needs a file of about 4.4 MB that you download once, it then also works with a moving person against a changing background."));
     if (mode == person::Mode::Off) {
         return;
+    }
+    if (mode == person::Mode::Model) {
+        drawPersonModelBox();
     }
 
     person::Input input = person::Input::Camera;
@@ -146,6 +221,9 @@ void App::drawPersonSettings() {
         }
         ImGui::EndCombo();
     }
+    if (mode == person::Mode::Model) {
+        ImGui::TextDisabled("%s", tr("With the AI model, Fast works like Balanced and the rate is at most 5 per second."));
+    }
     ImGui::SetItemTooltip("%s", tr("The analysis works on a small copy of the picture on its own thread. Fast uses about 96 pixels width, Balanced about 160 and Fine about 256. If it cannot keep up it lowers the quality, then the rate, and switches off at the end instead of slowing the show down."));
 
     int rate = settings_.personRate;
@@ -169,10 +247,13 @@ void App::drawPersonSettings() {
     }
 
     PersonSession* session = engine_.personSession();
-    if (ImGui::Button(trId("Learn background now", "personLearn")) && session != nullptr) {
+    const bool learnsBackground = mode == person::Mode::Difference || (session != nullptr && session->info().worker.method == "difference-fallback");
+    if (learnsBackground && ImGui::Button(trId("Learn background now", "personLearn")) && session != nullptr) {
         session->learn();
     }
-    ImGui::SetItemTooltip("%s", tr("Forgets the learned background and starts again. Leave the picture and let nobody stand in it for a few seconds. Do this after the camera, the light or the stage has changed."));
+    if (learnsBackground) {
+        ImGui::SetItemTooltip("%s", tr("Forgets the learned background and starts again. Leave the picture and let nobody stand in it for a few seconds. Do this after the camera, the light or the stage has changed."));
+    }
 
     if (session == nullptr) {
         ImGui::TextDisabled("%s", tr("Waiting for the first picture"));
@@ -205,7 +286,15 @@ void App::drawPersonSettings() {
     }
     ImGui::TextDisabled("%s: %s", tr("Graphics memory in use for person detection"), megabytesText(info.gpuBytes).c_str());
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Method: background difference. No model, no download, no network, nothing is sent anywhere."));
+    if (info.worker.method == "model") {
+        ImGui::TextDisabled("%s", tr("Method: AI model U2-Net-P. It runs on this computer, nothing is sent anywhere while it runs."));
+    } else if (info.worker.method == "difference-fallback") {
+        ImGui::TextDisabled("%s", tr("Method: background difference, used instead of the AI model. No network, nothing is sent anywhere."));
+    } else if (mode == person::Mode::Model) {
+        ImGui::TextDisabled("%s", tr("Method: AI model U2-Net-P. It runs on this computer, nothing is sent anywhere while it runs."));
+    } else {
+        ImGui::TextDisabled("%s", tr("Method: background difference. No model, no download, no network, nothing is sent anywhere."));
+    }
     ImGui::PopTextWrapPos();
 
     if (info.maskWidth > 0 && session->maskReady()) {

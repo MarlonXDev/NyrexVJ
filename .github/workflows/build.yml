@@ -191,6 +191,18 @@ jobs:
           fi
           ctest --test-dir build --output-on-failure
 
+      - name: Test the person model with the real file
+        run: |
+          model="$RUNNER_TEMP/person-model/u2netp.onnx"
+          mkdir -p "$RUNNER_TEMP/person-model"
+          if curl -fsSL --retry 4 --retry-delay 5 --max-time 180 -o "$model" https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx; then
+            echo "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8  $model" | sha256sum -c -
+            test "$(stat -c %s "$model")" = 4574861
+            NYREXVJ_TEST_PERSON_MODEL="$model" build/nvj_person_model_tests
+          else
+            echo "::warning::The person model could not be downloaded, the tests with the real file were skipped"
+          fi
+
       - name: Check the picture conversion for writes past its buffer
         continue-on-error: true
         run: |

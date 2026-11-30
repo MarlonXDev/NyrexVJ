@@ -12,6 +12,7 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [Spout2](https://github.com/leadedge/Spout2) | 2.007.017 | BSD 2-Clause | Compiled into the Windows program only |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | 1.3 | MIT | Decoder sources compiled into the program (CMake option `NYREXVJ_MESHOPT`, on by default) |
 | [Draco](https://github.com/google/draco) | 1.5.7 | Apache-2.0 | Decoder compiled into the program only when built with `NYREXVJ_DRACO=ON` (off by default, not in the release files) |
+| [U²-Net-P model file](https://github.com/xuebinqin/U-2-Net) (`u2netp.onnx`) | weights as published in the rembg release v0.0.0 | Apache-2.0 (LICENSE of the U-2-Net project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when the AI model of person detection is chosen; checked with SHA-256 before every use |
 | [Ableton Link](https://github.com/Ableton/link) | 4.1.1 and 5.0 beta 3 tried | GPL-2.0-or-later (or a separate licence from Ableton) | Not in the repository, not downloaded by CMake, not in the release files. Linked only when you build with `NYREXVJ_ABLETON_LINK=ON` and your own copy of the SDK. A program built so is GPL |
 | [FFmpeg](https://ffmpeg.org/) | 8.x | LGPL 2.1 or later (use the LGPL build) | Headers are used to build the program. The libraries are not included and not linked, they are loaded at run time from files you provide |
 | NDI runtime (Vizrt) | any | Proprietary | Not included. Loaded at run time from the runtime you install |
@@ -179,6 +180,10 @@ SOFTWARE.
 ## Draco
 
 Draco is licensed under the Apache License, Version 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>), Copyright The Draco Authors. It is only part of builds made with `-DNYREXVJ_DRACO=ON`; the full license text is in the source of Draco (`LICENSE`).
+
+## U²-Net-P model file
+
+The segmentation network U²-Net (<https://github.com/xuebinqin/U-2-Net>) is published under the Apache License, Version 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>); the LICENSE file of the project says so. NyrexVJ does not contain the file `u2netp.onnx` and does not ship it: the person downloads it once, after agreeing on the settings page, from the release files of the rembg project (<https://github.com/danielgatis/rembg/releases/tag/v0.0.0>). The code that reads and runs the file is NyrexVJ's own (`src/core/onnx_lite.cpp`) and contains no code of U²-Net, rembg or ONNX Runtime. The weights file has no licence text of its own that was found; this is an open point in [ADR 0086](docs/adr/0086-optional-local-ai-model-for-person-segmentation.md).
 
 ## Ableton Link
 

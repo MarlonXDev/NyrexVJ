@@ -29,6 +29,7 @@ struct PersonStats {
     person::State state = person::State::Off;
     std::string lastError;
     std::string provenance;
+    std::string method;
 };
 
 class PersonWorker {

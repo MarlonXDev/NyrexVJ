@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.92.0 - 2026-11-30
+- New: a second method for person detection, the AI model (Settings, Performance, Person detection, AI model). It uses the segmentation network U2-Net-P (4.4 MB, Apache-2.0), needs no empty scene and runs on the processor in the background, at most 5 times per second. It marks the most prominent object in the picture and was not trained only on people. It is off by default and nothing of it exists while it is off.
+- New: the model file is not part of NyrexVJ. Nothing is downloaded until you tick a check box and press Download the model. The file is fetched once from github.com, checked against its exact size and SHA-256 and only then used. The page shows the source, licence and size, a progress bar, Cancel and Show the model folder. A file that you put there yourself is checked the same way.
+- New: when the model file is missing, damaged or cannot be started, when the model fails three times in a row or when it is too slow for the computer, NyrexVJ uses the background difference instead and the page says why.
+- New: NyrexVJ reads and runs the model with its own small ONNX executor, so no library is added. It uses AVX2 and FMA when the processor has them and plain code otherwise.
+- Change: with the AI model the Fast quality works like Balanced (the analysis picture is at least 160 pixels wide), the rate is at most 5 per second and one analysis may take 60 percent of the interval between two analyses instead of 25 percent. Learn background now is shown only for the background difference.
+- Change: the setting personMode can now be model. Existing settings and projects are unchanged, and an older program reads model as off.
+
 ## 0.91.0 - 2026-11-30
 - New: a plugin can run in a process of its own (Settings, Plugins, Run in its own process). It is set for each plugin and off by default. If the plugin crashes or hangs, only its process is stopped, NyrexVJ and the other plugins go on, and the plugin is not put into safe mode. This is protection against crashes, not a sandbox: the plugin keeps the rights of NyrexVJ.
 - New: a plugin process that ended by itself is started again, up to 3 times within a minute, then the plugin is switched off for the session with the reason Process stopped. A call that takes longer than its time budget stops the process and leaves no thread behind.

@@ -26,7 +26,7 @@ Four more clips, **Stream Input 1 to 4**, receive a video stream from the networ
 
 ## Person detection on a live picture
 
-Since 0.56.0 a camera, NDI or stream input can also be watched by an optional, **off by default** person detection (Settings, Performance). It gets each picture the input takes through an observer that `LiveInput::update` calls before the upload; with the module off no observer is set and the live path is as before. The method, the six sources, the cost and the limits are in [PERSON.md](PERSON.md).
+Since 0.56.0 a camera, NDI or stream input can also be watched by an optional, **off by default** person detection (Settings, Performance). It gets each picture the input takes through an observer that `LiveInput::update` calls before the upload; with the module off no observer is set and the live path is as before. Since 0.92.0 the same pictures can go to an optional AI model instead of the background difference (a file downloaded once after consent, run on the processor on the worker thread at most 5 times per second). The methods, the six sources, the cost and the limits are in [PERSON.md](PERSON.md).
 
 ## State, reconnecting and the placeholder
 

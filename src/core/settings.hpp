@@ -204,6 +204,13 @@ struct Settings {
     bool recordAudio = true;
     bool recordCrashSafe = true;
     std::string recordFolder;
+    std::string streamOutUrl;
+    int streamOutProfile = 1;
+    std::string streamOutCodec = "h264";
+    int streamOutWidth = 1280;
+    int streamOutHeight = 720;
+    int streamOutFps = 30;
+    int streamOutQuality = 60;
 };
 
 bool loadSettings(Settings& settings);

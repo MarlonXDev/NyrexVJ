@@ -2691,6 +2691,58 @@
       "test": "A-PERSON-2",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --person-selftest --bench-out person.json",
       "notes": "26 checks passed, 0 failed with the background difference as before (371 frames); the AI model method is not part of this selftest and was looked at in the program window only: with personMode model the page shows the model box, the download button is disabled until the check box is ticked, and after ticking it and pressing the button the real file was downloaded and the page said that the file is there and has the expected checksum"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.93.0 (branch feature/stream-output, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1, no camera",
+      "area": "network-output",
+      "test": "A-STREAMOUT-1",
+      "command": "ctest -R nvj_stream_output_tests",
+      "notes": "118 checks passed, 0 failed: address rules (SRT caller and listener, RTSP with a path, refused schemes, options, missing ports and paths, a password hidden in the shown address), the three profiles, the normalised settings, codec ids and labels, the record settings made from them, the bit rate estimate and the settings keys with damaged values"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.93.0 (branch feature/stream-output, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1, no camera",
+      "area": "network-output",
+      "test": "A-STREAMOUT-2",
+      "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 -B scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --out stream-out.json",
+      "notes": "15 of 15 scenario results passed with ffmpeg 8.1 as receiver and a small RTSP record server written for the test (the three delay runs and their summary count as four): six refused addresses; no receiver (3 connect attempts, nothing encoded, stop in 0.0 s); SRT caller, SRT listener and RTSP publisher each with the receiver seeing H.264 640x360 and the changing colour; kill and restart of the receiver in all three roles (SRT caller lost 5.3 s then 0.26 s to reconnect, SRT listener lost 5.1 s then 0.06 s, RTSP lost 0.05 s then 2.05 s with 4 connect attempts; 1 reconnect each, the render thread spent at most 0.15 ms in the capture while away); frozen SRT receiver at 1280x720 (loss seen after 5.2 s, worst capture 34.8 ms, frame time p99 110 ms against 59 ms before); RTSP reader that stops reading at 1920x1080 (write deadline 3.0 s hit once, queue at its bound of 6, 65 pictures dropped as stale, pool 71.2 MiB, worst capture 48.3 ms, second session starts with an IDR picture); delay from the colour change in the output to the receiver, median 309 ms (p95 332) with Low latency, 450 ms (p95 499) with Balanced, 991 ms (p95 1029) with Smooth, which is the SRT latency of 120, 250 and 800 ms plus about 190 to 200 ms that was not split further; NyrexVJ sending to a second NyrexVJ (receiver live, 640x360, middle pixel 254, 0, 0, 34 pictures received of 73 sent). The numbers above are from the run on the build before the version number was raised to 0.93.0 (same code); the same 15 scenario results passed again on the 0.93.0 build in a local copy of the CI steps with similar numbers (delay medians 290, 429 and 988 ms with p95 304, 457 and 999 ms; loss seen after 5.1 s, 5.3 s and 0.05 s; the RTSP reader that stops reading: 1 write deadline, 74 pictures dropped as stale, pool 71.2 MiB, worst capture 46.8 ms; the frozen SRT receiver: frame time p99 85.6 ms against 56.0 ms before)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.93.0 (branch feature/stream-output, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1, no camera",
+      "area": "network-output",
+      "test": "A-STREAMOUT-3",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --stream-out-selftest srt://127.0.0.1:9000 --bench-out stream-out.json",
+      "notes": "run by A-STREAMOUT-2 for every scenario and passed in all 15; frame time p50 / p95 / p99 of the whole program without and with the output at 640x360 Balanced 40.0 / 53.4 / 66.5 ms and 47.8 / 62.0 / 71.8 ms, at 1280x720 45.0 / 53.9 / 59.1 and 61.5 / 84.2 / 110.0 ms, at 1920x1080 40.0 / 51.6 / 59.6 and 65.1 / 96.7 / 109.4 ms (software OpenGL on two cores that also encode, the program used 173 to 188 percent of one core of 200); capture on the render thread at 640x360 p50 6.9 ms, p95 10.3 ms, max 22.6 ms, at 1920x1080 18.2, 28.2 and 48.3 ms; pool 7.9, 31.6 and 71.2 MiB; the window was also used by hand: address from the settings, Start network output, status Sending and Network: Sending in the status bar, a listening ffmpeg received H.264 640x360, Stop ended it with the counters in the log (63 pictures in the first run, 39 in the second)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.92.0 (merge commit of pull request 205, release build, CI job linux)",
+      "environment": "GitHub Actions runner image ubuntu-22.04 version 20261122.372.1, software OpenGL, Xvfb, no graphics card, no camera",
+      "area": "person-detection",
+      "test": "A-PERSON-3",
+      "command": "NYREXVJ_TEST_PERSON_MODEL=$RUNNER_TEMP/person-model/u2netp.onnx build/nvj_person_model_tests",
+      "notes": "1395 checks passed, 0 failed with the real u2netp.onnx on the GitHub runner for the merge of pull request 205: kernel avx2; largest difference to the reference runtime at the sample points 1.38e-05, same mean 0.13580 and same 2219 pixels above 0.5; mask overlap 0.941 with 0.12 percent false foreground; empty scene 0 of 14400 pixels; one analysis at 160 x 90 median 108.5 ms, p95 109.0 ms, p99 109.0 ms, working memory 15.2 MB; 256 x 144 median 273.6 ms, p99 276.0 ms, 39.0 MB; 160 x 284 median 313.3 ms, p99 344.2 ms, 48.1 MB; picture to result through the worker median 102.0 ms, p95 102.5 ms; the model holds 19.5 MB"
     }
   ]
 }

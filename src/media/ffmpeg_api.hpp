@@ -81,6 +81,7 @@ extern "C" {
     X(av_interleaved_write_frame) \
     X(av_write_trailer) \
     X(avio_open) \
+    X(avio_open2) \
     X(avio_closep) \
     X(avformat_free_context)
 

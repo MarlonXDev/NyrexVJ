@@ -1165,6 +1165,28 @@ Ein Stream hat hier keinen Ton, nur das Bild. HDR- und 10-Bit-Streams werden ohn
 
 NyrexVJ wurde mit erzeugten Sendern (FFmpeg und ein kleiner Testserver) auf einem Computer getestet, nicht mit echten Kameras, einem echten Netzwerk, Windows oder neben VRChat. Teste deinen Stream vor der Show. Die NDI-Einstellungen zeigen jetzt, welche Version die NDI-Runtime meldet, oder dass sie keine meldet. Die Einzelheiten, die Zahlen und die Grenzen stehen in docs/STREAMS.md des Projekts.
 
+## Netzwerk-Ausgabe: SRT und RTSP {#network-output}
+
+Seit 0.93.0 kann NyrexVJ das Bild des Hauptausgangs als Video-Stream an einen anderen Computer oder an einen Streaming-Server schicken. Die Funktion ist standardmäßig aus und startet nie von selbst, auch nicht, wenn eine Adresse gespeichert ist: Du drückst Netzwerk-Ausgabe starten (Einstellungen, Ausgabe, Netzwerk-Ausgabe, oder im Menü Ausgabe). Solange sie aus ist, gibt es keinen Encoder, keinen Thread und keine Verbindung.
+
+Gib die Adresse im Feld Adresse ein und drücke Enter. Es gibt drei Arten von Adressen:
+
+- srt://empfaenger:9000. NyrexVJ verbindet sich mit einem Empfänger, der schon wartet (SRT-Caller).
+- srt://:9000?mode=listener. NyrexVJ öffnet den Port und wartet, bis sich ein Empfänger verbindet (SRT-Listener). Das öffnet einen Port an diesem Computer. Nutze es nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei.
+- rtsp://server:8554/live. NyrexVJ sendet über TCP an einen RTSP-Server, der schon läuft, zum Beispiel MediaMTX. Die Adresse braucht einen Pfad und nimmt keine Optionen an.
+
+NyrexVJ startet selbst keinen RTSP-Server. Man kann also nicht mit rtsp:// direkt von NyrexVJ abrufen. Wenn Zuschauer das Bild per RTSP abholen sollen, sende an einen Server und lass die Zuschauer den Server öffnen. udp:// und alle anderen Adressen werden mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt.
+
+Das Profil bestimmt, wie viel Verzögerung du in Kauf nimmst. Niedrige Latenz nutzt eine SRT-Latenz von 120 ms, alle halbe Sekunde ein Keyframe und eine Warteschlange von 3 Bildern und lässt bei schwacher Verbindung früher Bilder weg. Ausgewogen nutzt 250 ms, eine Sekunde und 6 Bilder. Weich nutzt 800 ms, zwei Sekunden und 10 Bilder und verträgt mehr Verluste. Codec bietet H.264 an und, wenn Grafikkarte und FFmpeg-Build es können, H.264 und HEVC auf der Grafikkarte; was auf diesem Computer nicht funktioniert, steht nicht in der Liste. Größe, Bildrate und Qualität bestimmen den Stream. Die Seite zeigt die zu erwartende Bitrate.
+
+Das Bild ist dasselbe wie bei der Aufnahme: das Hauptbild in der gewählten Größe, ohne Transparenz. Es gibt keinen Ton. Der Encoder ist der der Aufnahme, deshalb gilt alles, was die Aufnahme zu Formaten und zur Grafikkarte sagt, auch hier.
+
+Bricht die Verbindung ab oder ist noch kein Empfänger da, läuft NyrexVJ weiter und versucht es von selbst neu, nach 0,5 s, 1 s, 2 s und so weiter bis höchstens alle 10 s. Ohne Verbindung werden gar keine Bilder aufgenommen, es staut sich nichts und die Show wird nicht langsamer. Ist die Verbindung wieder da, beginnt der Stream mit einem Keyframe, damit ein Empfänger sofort ein Bild zeigen kann. Ein Empfänger, der einige Sekunden keine Daten annimmt (je nach Profil 1,5, 3 oder 6 s), gilt als verloren. Die Seite zeigt den Zustand (Verbinde, Warte auf einen Empfänger, Sendet, neuer Versuch in), die Zahl der Neuverbindungen, wie viel gesendet wurde und wie viele Bilder nicht gesendet wurden. Bei SRT wird ein Empfänger, der verschwindet, ohne die Verbindung zu schließen, erst nach etwa 5 Sekunden bemerkt.
+
+Video-Verbindungen, unter der Netzwerk-Ausgabe auf derselben Seite, zeigt drei Dinge getrennt: die Netzwerk-Ausgabe, NDI (die Version, die die NDI-Runtime meldet, und dass der NDI-Code nur mit einer Ersatz-Bibliothek geprüft wurde) und SDI. Es gibt in dieser Version keine SDI-Ausgabe. Sie braucht das Blackmagic-SDK, dessen Lizenz es NyrexVJ nicht erlaubt, es mitzuliefern, ein FFmpeg mit DeckLink-Unterstützung und eine DeckLink-Karte; NyrexVJ zeigt nur, ob das gefundene FFmpeg DeckLink-Unterstützung enthält.
+
+NyrexVJ wurde mit FFmpeg als Empfänger und einem kleinen, für den Test geschriebenen RTSP-Server getestet, auf einem Computer mit Software-OpenGL, nicht mit einem echten Netzwerk, einem echten Streaming-Server wie MediaMTX, einer echten NDI-Runtime, einer SDI-Karte, Windows oder neben VRChat. Die Verzögerung zwischen einem Bild in NyrexVJ und demselben Bild beim Empfänger lag auf diesem Computer bei etwa 0,3 s (Niedrige Latenz), 0,45 s (Ausgewogen) und 1 s (Weich); auf einer echten Grafikkarte sind kürzere Zeiten zu erwarten. Teste deine Verbindung vor der Show. Die Einzelheiten, die Zahlen und die Grenzen stehen in docs/STREAM_OUTPUT.md des Projekts.
+
 ## Personen im Kamerabild finden {#person-detection}
 
 Die Personenerkennung schaut auf das Bild einer Kamera, einer NDI-Quelle oder eines Streams und findet, wo Menschen stehen. Sie liefert dir eine Maske für einen Effekt und sechs Zahlen, mit denen alles reagieren kann, was auf Musik reagiert. Sie ist experimentell und standardmäßig aus. Solange sie aus ist, läuft nichts Zusätzliches, es wird nichts angelegt und die sechs Zahlen sind 0.

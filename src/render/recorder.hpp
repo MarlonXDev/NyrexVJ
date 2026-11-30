@@ -2,6 +2,7 @@
 
 #include "audio/audio_sink.hpp"
 #include "core/record_plan.hpp"
+#include "core/stream_output.hpp"
 #include "media/video_recorder.hpp"
 #include "render/gl_util.hpp"
 
@@ -45,6 +46,19 @@ struct RecordStatus {
     int queueMax = 0;
     int pool = 0;
     bool audio = false;
+    bool network = false;
+    bool connected = false;
+    LinkState link = LinkState::Off;
+    std::string lastError;
+    uint64_t reconnects = 0;
+    uint64_t connectAttempts = 0;
+    uint64_t framesAway = 0;
+    uint64_t framesStale = 0;
+    uint64_t sendTimeouts = 0;
+    double connectedSeconds = 0.0;
+    double retryInSeconds = 0.0;
+    double sendMs = 0.0;
+    double sendMsMax = 0.0;
 
     uint64_t dropped() const { return droppedPool + droppedReadback; }
     double load() const { return fps > 0 ? encodeMs * static_cast<double>(fps) / 1000.0 : 0.0; }
@@ -58,6 +72,7 @@ public:
     Recorder& operator=(const Recorder&) = delete;
 
     bool start(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail);
+    bool startNetwork(const RecordSettings& requested, const streamout::Target& target, int sourceWidth, int sourceHeight, std::string& error, std::string& detail);
     void capture(GLuint texture, int sourceWidth, int sourceHeight, double nowSeconds);
     void stop(double nowSeconds);
     void cancel();
@@ -87,6 +102,7 @@ private:
 
     static constexpr int kSlots = 3;
 
+    bool begin(const RecordSettings& requested, const streamout::Target* target, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail);
     bool ensureGl();
     void harvest(bool wait);
     void releaseGl();
@@ -107,6 +123,8 @@ private:
     bool reported_ = true;
     bool firstFrame_ = true;
     bool exact_ = false;
+    bool away_ = false;
+    uint64_t awaySlots_ = 0;
     double origin_ = 0.0;
     double (*clock_)() = nullptr;
     uint64_t droppedPool_ = 0;

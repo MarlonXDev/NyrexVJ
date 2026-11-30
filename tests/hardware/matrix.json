@@ -5797,6 +5797,108 @@
           "criteria": "Proposed: the program goes on after every kill of a worker and no worker stays after the program is gone"
         }
       ]
+    },
+    {
+      "id": "network-output",
+      "title": "Network output (SRT caller and listener, RTSP publisher) of the main picture with the recording encoder, reconnecting, bounded queues, delay per profile, and the separate status of NDI and SDI: real networks, real streaming servers, real graphics cards, Windows, a real NDI runtime and an SDI card",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/STREAM_OUTPUT.md",
+        "docs/adr/0087-network-output-srt-and-rtsp-publisher-with-the-recording-encoder.md",
+        "docs/STREAMS.md",
+        "docs/INTERFACES.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/core/stream_output.cpp",
+        "src/core/record_plan.cpp",
+        "src/core/settings.cpp",
+        "src/media/video_recorder.cpp",
+        "src/media/sdi_probe.cpp",
+        "src/render/recorder.cpp",
+        "src/app/app.cpp",
+        "src/app/ui_stream_out.cpp",
+        "src/app/stream_out_selftest.cpp",
+        "tests/test_stream_output.cpp",
+        "scripts/test_stream_output.py"
+      ],
+      "automated": [
+        {
+          "id": "A-STREAMOUT-1",
+          "kind": "ctest",
+          "name": "nvj_stream_output_tests",
+          "note": "the address rules of a network output (SRT caller and listener, RTSP with a path, refused schemes, options, missing ports and paths, a password hidden in the shown address), the three profiles, the normalised settings, the codec ids and labels, the record settings made from them (no audio, no alpha, key frame interval from the profile), the bit rate estimate, and the settings keys with damaged values; no OpenGL"
+        },
+        {
+          "id": "A-STREAMOUT-2",
+          "kind": "script",
+          "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --out stream-out.json",
+          "note": "fifteen scenario results on the loopback address (the three delay runs and their summary count separately) with ffmpeg as the receiver and a small RTSP record server written for the test, each with the picture checked at the receiver by a colour that changes: six refused addresses, no receiver (tries again, nothing piles up), SRT caller, SRT listener and RTSP publisher, a receiver that is killed and started again in all three roles, a receiver that stops reading (SRT and RTSP) with the write deadline and the bounded queue, the delay per profile, and NyrexVJ sending to a second NyrexVJ; on a virtual screen with software OpenGL"
+        },
+        {
+          "id": "A-STREAMOUT-3",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --stream-out-selftest srt://127.0.0.1:9000 --bench-out stream-out.json",
+          "note": "the real engine and the real recorder in network mode against a receiver: the timeline of connected, lost and reconnected, the frame time and the processor use in each state against the frame time without output, the stop reason and the counters of the output; a refused address is reported with its message and the command passes only when the option reject=1 says that the refusal is expected; this command is run by A-STREAMOUT-2 for every scenario"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-STREAMOUT-1",
+          "title": "A real streaming server and a real receiver over a real network",
+          "needs": "A second PC or a server on the same network with a streaming server such as MediaMTX (RTSP publish) and a player such as OBS, VLC or ffplay for SRT, the release build with FFmpeg, and optionally a way to add loss and delay to the link",
+          "steps": [
+            "Start the server, enter rtsp://server:8554/live in Settings, Output, Network output and press Start network output; open the stream in a player and check the picture.",
+            "Stop the server for ten seconds and start it again; watch the state on the page and the time until the picture returns.",
+            "Repeat with an SRT receiver that waits (srt://receiver:9000) and with NyrexVJ as a listener (srt://:9000?mode=listener) and OBS or ffplay as the caller.",
+            "Add loss and delay to the link in steps in each profile and watch the picture, the count of pictures not sent and the state."
+          ],
+          "measure": "the time to the first picture, the time from the receiver's loss until the page shows it, the time until the picture returns, the count of pictures not sent, and the delay from a marker in the show to the same marker in the player (a stopwatch or a flashing colour filmed with a phone)",
+          "criteria": "Proposed: the picture appears, the stream returns by itself after a server restart, the show does not slow down while the receiver is away, and Smooth rides out the loss that Low latency cannot. The maintainer sets the real limits after the first runs."
+        },
+        {
+          "id": "M-STREAMOUT-2",
+          "title": "A real graphics card: cost of the output, the hardware encoders and VRChat on the same PC",
+          "needs": "A PC with a real graphics card (NVIDIA, AMD or Intel), VRChat, a receiver on a second PC, and a way to read frame times, processor and graphics use",
+          "steps": [
+            "Run a heavy show for ten minutes without the network output and note frame time p95 and p99, processor and graphics use.",
+            "Start the network output with H.264 on the processor, then H.264 on the graphics card, then HEVC on the graphics card, one profile at a time, and note the same numbers and which encoders the page offers.",
+            "Run VRChat next to NyrexVJ with the output on and off and note the frame rate of VRChat."
+          ],
+          "measure": "frame time p50, p95 and p99 with and without the output, the processor and graphics use, video memory, the encoder the page shows, the delay at the receiver and the frame rate of VRChat",
+          "criteria": "Proposed: the output adds little to the frame time p95, a hardware encoder takes load off the processor, and VRChat is not visibly worse. The maintainer sets the real limits after the first runs."
+        },
+        {
+          "id": "M-STREAMOUT-3",
+          "title": "Windows: the network output, the settings page and the firewall",
+          "needs": "A Windows PC with the release build and the Windows FFmpeg libraries, and a receiver",
+          "steps": [
+            "Check that the FFmpeg build there has the srt and rtsp protocols and the encoders; if the page says the output is not available, read the reason.",
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --stream-out-selftest with an address and a receiver and read the result.",
+            "Open a listener port and check what the Windows firewall asks and what the page shows.",
+            "Close the program with the output running, start it again and check that the address and the settings came back and that the output did not start by itself."
+          ],
+          "measure": "whether each protocol opens on Windows, the result of the selftest, the text of the firewall dialog and whether the output stays off after a start",
+          "criteria": "Proposed: every protocol that the FFmpeg build contains opens, the page says clearly which one is missing, and the output never starts by itself. The maintainer sets the real limits after the first runs."
+        },
+        {
+          "id": "M-STREAMOUT-4",
+          "title": "The real NDI runtime and an SDI card, each on its own",
+          "needs": "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support (this version has no SDI output)",
+          "steps": [
+            "Open Settings, Output and read the Video connections block: NDI runtime and version, and the SDI line.",
+            "Send the output over NDI and receive it in another program; note version, rate and delay. This is the NDI result only.",
+            "On a PC with a DeckLink card and a DeckLink FFmpeg, note what the SDI line says; no SDI output exists to test."
+          ],
+          "measure": "the NDI version text, whether NDI output arrives and at what rate and delay, and what the SDI line shows with and without DeckLink support in FFmpeg",
+          "criteria": "Proposed: the NDI and SDI lines are separate and honest: NDI is reported as run only when a real runtime was run, and SDI is reported as not built. No SDI claim is made for any card."
+        }
+      ]
     }
   ]
 }

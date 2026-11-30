@@ -2,6 +2,7 @@
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 
+#include "core/live_source.hpp"
 #include "media/ffmpeg_api.hpp"
 #include "platform/platform.hpp"
 
@@ -23,6 +24,10 @@ namespace nvj {
 namespace {
 
 namespace fs = std::filesystem;
+
+int64_t steadyNanos() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 constexpr size_t kAudioChunkSamples = 4096;
 constexpr uint32_t kAudioChunkCount = 128;
@@ -110,10 +115,7 @@ void tagColor(AVCodecContext* context, AVFrame* frame, const RecordSettings& set
 }
 
 int64_t targetBitrate(const RecordSettings& settings, double factor) {
-    const double pixelsPerSecond = static_cast<double>(settings.width) * static_cast<double>(settings.height) * static_cast<double>(settings.fps);
-    const double bitsPerPixel = 0.02 + 0.20 * static_cast<double>(settings.quality) / 100.0;
-    const double bits = pixelsPerSecond * bitsPerPixel * factor;
-    return static_cast<int64_t>(std::clamp(bits, 1.0e6, 4.0e8));
+    return recordTargetBitrate(settings, factor);
 }
 
 void setOption(const FfmpegApi& api, AVCodecContext* context, const char* name, const char* value) {
@@ -129,7 +131,7 @@ void configureVideo(const FfmpegApi& api, AVCodecContext* context, const RecordS
     context->time_base = AVRational{1, settings.fps};
     context->framerate = AVRational{settings.fps, 1};
     context->sample_aspect_ratio = AVRational{1, 1};
-    context->gop_size = settings.fps * 2;
+    context->gop_size = settings.keyframeInterval > 0 ? settings.keyframeInterval : settings.fps * 2;
     context->max_b_frames = 0;
     context->thread_count = encoderThreads();
     if (globalHeader) {
@@ -268,6 +270,19 @@ struct VideoRecorder::Impl {
     bool headerWritten = false;
     bool ioOpened = false;
 
+    bool network = false;
+    streamout::Target net;
+    std::atomic<bool> connected{false};
+    std::atomic<int64_t> deadlineNanos{0};
+    std::atomic<bool> deadlineHit{false};
+    bool networkLost = false;
+    bool needKey = true;
+    int64_t ptsBase = 0;
+    bool everConnected = false;
+    double sendAverage = 0.0;
+    uint64_t sendCount = 0;
+    std::chrono::steady_clock::time_point connectedAt;
+
     std::vector<std::unique_ptr<uint8_t[]>> pool;
     std::vector<uint8_t*> freeFrames;
     std::deque<Job> queue;
@@ -346,7 +361,46 @@ struct VideoRecorder::Impl {
         return stats.state == RecordState::Failed;
     }
 
+    static int interrupted(void* opaque) {
+        Impl* self = static_cast<Impl*>(opaque);
+        if (self->cancelRequested.load()) {
+            return 1;
+        }
+        if (self->finishRequested.load() && !self->connected.load()) {
+            return 1;
+        }
+        const int64_t deadline = self->deadlineNanos.load();
+        if (deadline != 0 && steadyNanos() >= deadline) {
+            self->deadlineHit = true;
+            return 1;
+        }
+        return 0;
+    }
+
+    void armDeadline(long long micros) {
+        deadlineHit = false;
+        deadlineNanos = steadyNanos() + micros * 1000;
+    }
+
+    void clearDeadline() {
+        deadlineNanos = 0;
+    }
+
+    void setLink(LinkState link) {
+        std::lock_guard<std::mutex> lock(mutex);
+        stats.link = link;
+        stats.connected = link == LinkState::Connected;
+    }
+
+    void noteLinkError(const std::string& text) {
+        std::lock_guard<std::mutex> lock(mutex);
+        stats.lastError = text;
+    }
+
     bool writePacket(AVCodecContext* context, AVStream* stream) {
+        if (network) {
+            return writeNetworkPacket(context, stream);
+        }
         packet->stream_index = stream->index;
         api->av_packet_rescale_ts(packet, context->time_base, stream->time_base);
         const int size = packet->size;
@@ -428,6 +482,15 @@ struct VideoRecorder::Impl {
             return false;
         }
         videoFrame->pts = job.index;
+        if (network) {
+            if (needKey) {
+                videoFrame->pict_type = AV_PICTURE_TYPE_I;
+                ptsBase = job.index;
+                needKey = false;
+            } else {
+                videoFrame->pict_type = AV_PICTURE_TYPE_NONE;
+            }
+        }
         result = api->avcodec_send_frame(videoContext, videoFrame);
         if (result < 0) {
             fail("The encoder failed", describeError(*api, result));
@@ -629,6 +692,273 @@ struct VideoRecorder::Impl {
         return static_cast<uint64_t>(space.available) < minimum;
     }
 
+
+    bool writeNetworkPacket(AVCodecContext* context, AVStream* stream) {
+        packet->stream_index = stream->index;
+        packet->pts -= ptsBase;
+        packet->dts -= ptsBase;
+        if (packet->pts < 0 || packet->dts < 0) {
+            api->av_packet_unref(packet);
+            return true;
+        }
+        api->av_packet_rescale_ts(packet, context->time_base, stream->time_base);
+        const int size = packet->size;
+        const auto began = std::chrono::steady_clock::now();
+        if (hooks.sendDelayMs > 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(hooks.sendDelayMs));
+        }
+        armDeadline(net.writeTimeoutMicros);
+        const int written = api->av_interleaved_write_frame(format, packet);
+        const bool timedOut = deadlineHit.load();
+        clearDeadline();
+        const double elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+        if (written < 0 || timedOut) {
+            networkLost = true;
+            noteLinkError(timedOut || written == AVERROR_EXIT ? std::string("The receiver does not take the stream (timeout)") : describeError(*api, written));
+            if (timedOut) {
+                std::lock_guard<std::mutex> lock(mutex);
+                ++stats.sendTimeouts;
+            }
+            return false;
+        }
+        ++packetsWritten;
+        ++sendCount;
+        sendAverage = sendCount == 1 ? elapsed : sendAverage * 0.95 + elapsed * 0.05;
+        std::lock_guard<std::mutex> lock(mutex);
+        stats.bytes += static_cast<uint64_t>(std::max(size, 0));
+        stats.sendMsAverage = sendAverage;
+        stats.sendMsMax = std::max(stats.sendMsMax, elapsed);
+        return true;
+    }
+
+    void closeMuxer() {
+        if (format == nullptr) {
+            return;
+        }
+        if (headerWritten) {
+            armDeadline(500000);
+            api->av_write_trailer(format);
+            clearDeadline();
+            headerWritten = false;
+        }
+        if (ioOpened) {
+            armDeadline(500000);
+            api->avio_closep(&format->pb);
+            clearDeadline();
+            ioOpened = false;
+        }
+        api->avformat_free_context(format);
+        format = nullptr;
+        videoStream = nullptr;
+    }
+
+    bool openMuxer(std::string& detail) {
+        closeMuxer();
+        const int created = api->avformat_alloc_output_context2(&format, nullptr, net.muxer.c_str(), net.url.c_str());
+        if (created < 0 || format == nullptr) {
+            detail = describeError(*api, created);
+            format = nullptr;
+            return false;
+        }
+        format->interrupt_callback.callback = &Impl::interrupted;
+        format->interrupt_callback.opaque = this;
+        api->av_opt_set(format, "protocol_whitelist", net.protocolWhitelist.c_str(), 0);
+        videoStream = api->avformat_new_stream(format, nullptr);
+        if (videoStream == nullptr) {
+            detail = "Out of memory";
+            closeMuxer();
+            return false;
+        }
+        videoStream->time_base = videoContext->time_base;
+        videoStream->avg_frame_rate = AVRational{settings.fps, 1};
+        api->avcodec_parameters_from_context(videoStream->codecpar, videoContext);
+        const bool listener = net.role == streamout::Role::SrtListener;
+        const long long budget = net.writeTimeoutMicros + 5000000;
+        if (listener) {
+            clearDeadline();
+        } else {
+            armDeadline(budget);
+        }
+        if ((format->oformat->flags & AVFMT_NOFILE) == 0) {
+            const int io = api->avio_open2(&format->pb, net.url.c_str(), AVIO_FLAG_WRITE, &format->interrupt_callback, nullptr);
+            if (io < 0) {
+                clearDeadline();
+                detail = describeError(*api, io);
+                closeMuxer();
+                return false;
+            }
+            ioOpened = true;
+        }
+        AVDictionary* options = nullptr;
+        for (const auto& option : net.headerOptions) {
+            api->av_dict_set(&options, option.first.c_str(), option.second.c_str(), 0);
+        }
+        armDeadline(budget);
+        const int header = api->avformat_write_header(format, &options);
+        api->av_dict_free(&options);
+        clearDeadline();
+        if (header < 0) {
+            detail = describeError(*api, header);
+            closeMuxer();
+            return false;
+        }
+        headerWritten = true;
+        return true;
+    }
+
+    void discardQueued() {
+        std::lock_guard<std::mutex> lock(mutex);
+        while (!queue.empty()) {
+            freeFrames.push_back(queue.front().data);
+            queue.pop_front();
+            ++stats.framesStale;
+        }
+        stats.queueDepth = 0;
+    }
+
+    void finalizeNetwork() {
+        if (!failed() && connected.load()) {
+            closeVideo();
+            networkLost = false;
+        }
+        connected = false;
+        closeMuxer();
+        std::lock_guard<std::mutex> lock(mutex);
+        stats.link = LinkState::Off;
+        stats.connected = false;
+        if (stats.state != RecordState::Failed) {
+            stats.state = RecordState::Finished;
+            if (stats.stop == RecordStop::None) {
+                stats.stop = RecordStop::User;
+            }
+        }
+    }
+
+    void cancelNetwork() {
+        connected = false;
+        closeMuxer();
+        std::lock_guard<std::mutex> lock(mutex);
+        stats.link = LinkState::Off;
+        stats.connected = false;
+        stats.state = RecordState::Cancelled;
+    }
+
+    void runNetwork() {
+        platform::setCurrentThreadBackground(true);
+        ReconnectPolicy policy;
+        int attempt = 0;
+        auto nextAttempt = std::chrono::steady_clock::now();
+        const bool listener = net.role == streamout::Role::SrtListener;
+        for (;;) {
+            if (cancelRequested.load()) {
+                cancelNetwork();
+                return;
+            }
+            if (!connected.load()) {
+                discardQueued();
+                if (finishRequested.load()) {
+                    finalizeNetwork();
+                    return;
+                }
+                const auto now = std::chrono::steady_clock::now();
+                if (now < nextAttempt) {
+                    {
+                        std::lock_guard<std::mutex> lock(mutex);
+                        stats.retryInSeconds = std::chrono::duration<double>(nextAttempt - now).count();
+                    }
+                    std::unique_lock<std::mutex> lock(mutex);
+                    wake.wait_for(lock, std::chrono::milliseconds(20));
+                    continue;
+                }
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    stats.retryInSeconds = 0.0;
+                    ++stats.connectAttempts;
+                }
+                setLink(listener ? LinkState::Waiting : LinkState::Connecting);
+                std::string detail;
+                const bool opened = openMuxer(detail);
+                if (cancelRequested.load()) {
+                    continue;
+                }
+                if (opened) {
+                    connected = true;
+                    needKey = true;
+                    attempt = 0;
+                    connectedAt = std::chrono::steady_clock::now();
+                    {
+                        std::lock_guard<std::mutex> lock(mutex);
+                        if (everConnected) {
+                            ++stats.reconnects;
+                        }
+                        stats.lastError.clear();
+                    }
+                    everConnected = true;
+                    setLink(LinkState::Connected);
+                } else {
+                    ++attempt;
+                    noteLinkError(detail);
+                    nextAttempt = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(policy.delayFor(attempt)));
+                    setLink(LinkState::Retrying);
+                }
+                continue;
+            }
+            Job job;
+            bool haveJob = false;
+            {
+                std::unique_lock<std::mutex> lock(mutex);
+                if (queue.empty() && !finishRequested.load()) {
+                    wake.wait_for(lock, std::chrono::milliseconds(20));
+                }
+                if (!queue.empty()) {
+                    job = queue.front();
+                    queue.pop_front();
+                    stats.queueDepth = static_cast<int>(queue.size());
+                    haveJob = true;
+                }
+                stats.connectedSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - connectedAt).count();
+            }
+            if (cancelRequested.load()) {
+                if (haveJob) {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    freeFrames.push_back(job.data);
+                }
+                continue;
+            }
+            if (haveJob) {
+                const bool ok = encodeVideo(job);
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    freeFrames.push_back(job.data);
+                }
+                if (!ok) {
+                    if (networkLost) {
+                        networkLost = false;
+                        connected = false;
+                        closeMuxer();
+                        attempt = 1;
+                        nextAttempt = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(policy.delayFor(attempt)));
+                        setLink(LinkState::Retrying);
+                        continue;
+                    }
+                    finalizeNetwork();
+                    return;
+                }
+            }
+            if (finishRequested.load()) {
+                bool empty = false;
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    empty = queue.empty();
+                }
+                if (empty) {
+                    finalizeNetwork();
+                    return;
+                }
+            }
+        }
+    }
+
     void run() {
         platform::setCurrentThreadBackground(true);
         const uint64_t minimumFree = hooks.minFreeBytes > 0 ? hooks.minFreeBytes : kDefaultMinFreeBytes;
@@ -782,6 +1112,20 @@ void VideoRecorder::setTestHooks(const RecorderTestHooks& hooks) {
     impl_->hooks = hooks;
 }
 
+void VideoRecorder::setNetworkTarget(const streamout::Target& target) {
+    Impl& state = *impl_;
+    if (state.worker.joinable()) {
+        return;
+    }
+    state.net = target;
+    state.network = !target.url.empty();
+}
+
+bool VideoRecorder::suspended() const {
+    const Impl& state = *impl_;
+    return state.network && !state.connected.load();
+}
+
 bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathUtf8, int audioRate, std::string& error, std::string& detail) {
     Impl& state = *impl_;
     if (state.worker.joinable() || state.format != nullptr) {
@@ -816,13 +1160,30 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
     state.audioOverruns = 0;
     state.audioBuffer.clear();
 
+    const bool networkMode = state.network;
+    state.connected = false;
+    state.networkLost = false;
+    state.needKey = true;
+    state.ptsBase = 0;
+    state.everConnected = false;
+    state.sendAverage = 0.0;
+    state.sendCount = 0;
+    state.clearDeadline();
+    if (networkMode) {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.stats.network = true;
+        state.stats.link = LinkState::Connecting;
+    }
+
     std::error_code directoryError;
     const fs::path file(std::u8string(pathUtf8.begin(), pathUtf8.end()));
-    if (file.has_parent_path()) {
+    if (!networkMode && file.has_parent_path()) {
         fs::create_directories(file.parent_path(), directoryError);
     }
 
-    const int created = api.avformat_alloc_output_context2(&state.format, nullptr, state.info.container, pathUtf8.c_str());
+    const char* muxerName = networkMode ? state.net.muxer.c_str() : state.info.container;
+    const char* targetName = networkMode ? state.net.url.c_str() : pathUtf8.c_str();
+    const int created = api.avformat_alloc_output_context2(&state.format, nullptr, muxerName, targetName);
     if (created < 0 || state.format == nullptr) {
         error = "The file format is not available in this FFmpeg";
         detail = describeError(api, created);
@@ -839,19 +1200,23 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
     }
     state.videoContext = video.context;
     state.videoPixelFormat = video.pixelFormat;
-    state.videoStream = api.avformat_new_stream(state.format, nullptr);
     state.packet = api.av_packet_alloc();
     state.videoFrame = api.av_frame_alloc();
-    if (state.videoStream == nullptr || state.packet == nullptr || state.videoFrame == nullptr) {
+    if (!networkMode) {
+        state.videoStream = api.avformat_new_stream(state.format, nullptr);
+    }
+    if ((!networkMode && state.videoStream == nullptr) || state.packet == nullptr || state.videoFrame == nullptr) {
         error = "Out of memory";
         state.release();
         return false;
     }
-    state.videoStream->time_base = state.videoContext->time_base;
-    state.videoStream->avg_frame_rate = AVRational{checked.fps, 1};
-    api.avcodec_parameters_from_context(state.videoStream->codecpar, state.videoContext);
-    if (state.videoContext->codec_id == AV_CODEC_ID_HEVC && std::string(state.info.container) == "mp4") {
-        state.videoStream->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
+    if (!networkMode) {
+        state.videoStream->time_base = state.videoContext->time_base;
+        state.videoStream->avg_frame_rate = AVRational{checked.fps, 1};
+        api.avcodec_parameters_from_context(state.videoStream->codecpar, state.videoContext);
+        if (state.videoContext->codec_id == AV_CODEC_ID_HEVC && std::string(state.info.container) == "mp4") {
+            state.videoStream->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
+        }
     }
     state.videoFrame->format = video.pixelFormat;
     state.videoFrame->width = checked.width;
@@ -869,6 +1234,9 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
         std::lock_guard<std::mutex> lock(state.mutex);
         state.stats.encoder = video.encoder;
     }
+    if (networkMode) {
+        state.closeMuxer();
+    }
     std::string audioDetail;
     if (!state.openAudio(audioDetail)) {
         error = "The audio encoder could not be set up";
@@ -877,37 +1245,42 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
         return false;
     }
 
-    const int io = api.avio_open(&state.format->pb, pathUtf8.c_str(), AVIO_FLAG_WRITE);
-    if (io < 0) {
-        error = "The file cannot be created";
-        detail = describeError(api, io);
-        state.release();
-        return false;
-    }
-    state.ioOpened = true;
-    AVDictionary* muxerOptions = nullptr;
-    if (checked.crashSafe && state.info.fragmentable) {
-        if (state.info.intraOnly) {
-            api.av_dict_set(&muxerOptions, "movflags", "empty_moov", 0);
-            api.av_dict_set(&muxerOptions, "frag_duration", "2000000", 0);
-        } else {
-            api.av_dict_set(&muxerOptions, "movflags", "frag_keyframe+empty_moov+default_base_moof", 0);
+    if (!networkMode) {
+        const int io = api.avio_open(&state.format->pb, pathUtf8.c_str(), AVIO_FLAG_WRITE);
+        if (io < 0) {
+            error = "The file cannot be created";
+            detail = describeError(api, io);
+            state.release();
+            return false;
         }
+        state.ioOpened = true;
+        AVDictionary* muxerOptions = nullptr;
+        if (checked.crashSafe && state.info.fragmentable) {
+            if (state.info.intraOnly) {
+                api.av_dict_set(&muxerOptions, "movflags", "empty_moov", 0);
+                api.av_dict_set(&muxerOptions, "frag_duration", "2000000", 0);
+            } else {
+                api.av_dict_set(&muxerOptions, "movflags", "frag_keyframe+empty_moov+default_base_moof", 0);
+            }
+        }
+        const int header = api.avformat_write_header(state.format, &muxerOptions);
+        api.av_dict_free(&muxerOptions);
+        if (header < 0) {
+            error = "The file header cannot be written";
+            detail = describeError(api, header);
+            state.release();
+            std::error_code removeError;
+            fs::remove(file, removeError);
+            return false;
+        }
+        state.headerWritten = true;
     }
-    const int header = api.avformat_write_header(state.format, &muxerOptions);
-    api.av_dict_free(&muxerOptions);
-    if (header < 0) {
-        error = "The file header cannot be written";
-        detail = describeError(api, header);
-        state.release();
-        std::error_code removeError;
-        fs::remove(file, removeError);
-        return false;
-    }
-    state.headerWritten = true;
 
     const size_t bytes = recordFrameBytes(checked);
-    const int count = recordPoolSize(bytes);
+    int count = recordPoolSize(bytes);
+    if (networkMode) {
+        count = std::clamp(state.net.queueFrames + 3, 4, std::max(count, 4));
+    }
     state.pool.clear();
     state.freeFrames.clear();
     state.queue.clear();
@@ -920,7 +1293,11 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
         state.stats.poolSize = count;
         state.stats.state = RecordState::Recording;
     }
-    state.worker = std::thread([this]() { impl_->run(); });
+    if (networkMode) {
+        state.worker = std::thread([this]() { impl_->runNetwork(); });
+    } else {
+        state.worker = std::thread([this]() { impl_->run(); });
+    }
     return true;
 }
 
@@ -945,6 +1322,18 @@ void VideoRecorder::submitFrame(uint8_t* frame, int64_t index) {
         if (state.stats.state != RecordState::Recording) {
             state.freeFrames.push_back(frame);
             return;
+        }
+        if (state.network) {
+            if (!state.connected.load()) {
+                state.freeFrames.push_back(frame);
+                ++state.stats.framesAway;
+                return;
+            }
+            while (static_cast<int>(state.queue.size()) >= state.net.queueFrames) {
+                state.freeFrames.push_back(state.queue.front().data);
+                state.queue.pop_front();
+                ++state.stats.framesStale;
+            }
         }
         Impl::Job job;
         job.data = frame;
@@ -1165,6 +1554,11 @@ struct VideoRecorder::Impl {
 VideoRecorder::VideoRecorder() : impl_(std::make_unique<Impl>()) {}
 VideoRecorder::~VideoRecorder() = default;
 void VideoRecorder::setTestHooks(const RecorderTestHooks&) {}
+void VideoRecorder::setNetworkTarget(const streamout::Target&) {}
+
+bool VideoRecorder::suspended() const {
+    return false;
+}
 
 bool VideoRecorder::open(const RecordSettings&, const std::string&, int, std::string& error, std::string& detail) {
     error = "FFmpeg is not available";

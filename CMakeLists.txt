@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.92.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.93.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -275,6 +275,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
+    src/core/stream_output.cpp
     src/core/stream_clock.cpp
     src/core/stoppable_thread.cpp
     src/core/ndi_receiver.cpp
@@ -330,6 +331,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/person_model_setup.cpp
     src/media/video_decoder.cpp
     src/media/video_recorder.cpp
+    src/media/sdi_probe.cpp
     src/media/video_hardware.cpp
     src/media/video_probe_data.cpp
     src/core/recovery.cpp
@@ -479,6 +481,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/offline_selftest.cpp
     src/app/collab_selftest.cpp
     src/app/record_selftest.cpp
+    src/app/stream_out_selftest.cpp
+    src/app/ui_stream_out.cpp
     src/app/shader_selftest.cpp
     src/app/generator_selftest.cpp
     src/app/gpu_particle_selftest.cpp
@@ -969,6 +973,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_stream_tests PRIVATE nvj_core)
     target_include_directories(nvj_stream_tests PRIVATE tests)
     add_test(NAME nvj_stream_tests COMMAND nvj_stream_tests)
+    add_executable(nvj_stream_output_tests tests/test_stream_output.cpp)
+    target_link_libraries(nvj_stream_output_tests PRIVATE nvj_core)
+    target_include_directories(nvj_stream_output_tests PRIVATE tests)
+    add_test(NAME nvj_stream_output_tests COMMAND nvj_stream_output_tests)
     add_executable(nvj_picture_convert_tests tests/test_picture_convert.cpp)
     target_link_libraries(nvj_picture_convert_tests PRIVATE nvj_core)
     target_include_directories(nvj_picture_convert_tests PRIVATE tests)

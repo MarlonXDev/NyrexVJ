@@ -275,6 +275,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
 
     std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", settings_.recordFolder.c_str());
+    std::snprintf(streamOutUrl_, sizeof(streamOutUrl_), "%s", settings_.streamOutUrl.c_str());
     audioHub_.setRecorder(&recorder_);
 
     std::snprintf(ndiName_, sizeof(ndiName_), "%s", settings_.ndiName.c_str());
@@ -443,10 +444,12 @@ void App::shutdown() {
     settings_.ndiEnabled = ndi_.active();
     settings_.ndiName = ndiName_;
     settings_.recordFolder = recordFolder_;
+    settings_.streamOutUrl = streamOutUrl_;
     saveSettings(settings_);
     clipAudio_.shutdown();
     mediaManager_.shutdown();
     audioHub_.setRecorder(nullptr);
+    streamOut_.shutdown(5.0);
     recorder_.shutdown(10.0);
     if (recordProbe_.valid()) {
         recordProbe_.wait();
@@ -944,7 +947,11 @@ void App::frame(double dt, bool drawUi) {
         if (recorder_.recording()) {
             recorder_.capture(engine_.routedTexture(routing::SenderKind::Recording), engine_.width(), engine_.height(), steadyNowSeconds());
         }
+        if (streamOut_.recording()) {
+            streamOut_.capture(engine_.outputTexture(), engine_.width(), engine_.height(), steadyNowSeconds());
+        }
         serviceRecording();
+        serviceStreamOut();
         outputs_.setFrameLock(settings_.outputFrameLock);
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
     }
@@ -1362,6 +1369,16 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Recording settings..."))) {
             openSettings(SettingsRecording);
+        }
+        if (streamOut_.active()) {
+            if (ImGui::MenuItem(tr("Stop network output"))) {
+                stopStreamOut();
+            }
+        } else if (ImGui::MenuItem(tr("Start network output"), nullptr, false, !settings_.streamOutUrl.empty())) {
+            startStreamOut();
+        }
+        if (ImGui::MenuItem(tr("Network output settings..."))) {
+            openSettings(SettingsOutput);
         }
         if (ImGui::MenuItem(tr("Offline render..."), nullptr, offlineOpen_)) {
             offlineOpen_ = !offlineOpen_;

@@ -78,11 +78,19 @@ RecordCheck checkRecordSettings(const RecordSettings& requested, int sourceWidth
     }
     settings.fps = best;
     settings.quality = std::clamp(settings.quality, 0, 100);
+    settings.keyframeInterval = std::clamp(settings.keyframeInterval, 0, 1200);
     if (!info.alphaCapable) {
         settings.alpha = false;
     }
     check.valid = true;
     return check;
+}
+
+int64_t recordTargetBitrate(const RecordSettings& settings, double factor) {
+    const double pixelsPerSecond = static_cast<double>(settings.width) * static_cast<double>(settings.height) * static_cast<double>(settings.fps);
+    const double bitsPerPixel = 0.02 + 0.20 * static_cast<double>(settings.quality) / 100.0;
+    const double bits = pixelsPerSecond * bitsPerPixel * factor;
+    return static_cast<int64_t>(std::clamp(bits, 1.0e6, 4.0e8));
 }
 
 size_t recordFrameBytes(const RecordSettings& settings) {

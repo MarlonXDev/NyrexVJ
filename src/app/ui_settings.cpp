@@ -339,6 +339,8 @@ void App::drawSettingsPage(int page) {
         drawFrameRateLimit();
         drawSpoutControls();
         drawNdiControls();
+        drawStreamOutControls();
+        drawVideoIoStatus();
     } else if (page == SettingsRecording) {
         drawRecordingPage();
     } else if (page == SettingsControl) {
@@ -865,6 +867,7 @@ void App::drawStatusBar() {
             ImGui::TextDisabled("%s", audioSourceLabel().c_str());
         }
         drawRecordingStatusBar();
+        drawStreamOutStatusBar();
         if (spout_.active()) {
             ImGui::SameLine();
             ImGui::TextDisabled("|");

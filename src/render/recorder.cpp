@@ -38,6 +38,14 @@ bool Recorder::recording() const {
 }
 
 bool Recorder::start(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
+    return begin(requested, nullptr, sourceWidth, sourceHeight, audioRate, pathUtf8, error, detail);
+}
+
+bool Recorder::startNetwork(const RecordSettings& requested, const streamout::Target& target, int sourceWidth, int sourceHeight, std::string& error, std::string& detail) {
+    return begin(requested, &target, sourceWidth, sourceHeight, 0, target.display, error, detail);
+}
+
+bool Recorder::begin(const RecordSettings& requested, const streamout::Target* target, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
     if (active() || !reported_) {
         error = "A recording is already running";
         return false;
@@ -49,6 +57,9 @@ bool Recorder::start(const RecordSettings& requested, int sourceWidth, int sourc
     }
     video_ = std::make_unique<VideoRecorder>();
     video_->setTestHooks(hooks_);
+    if (target != nullptr) {
+        video_->setNetworkTarget(*target);
+    }
     const int rate = check.settings.audio && audioRate > 0 ? audioRate : 0;
     if (!video_->open(check.settings, pathUtf8, rate, error, detail)) {
         video_.reset();
@@ -72,6 +83,8 @@ bool Recorder::start(const RecordSettings& requested, int sourceWidth, int sourc
     origin_ = 0.0;
     reported_ = false;
     exact_ = false;
+    away_ = false;
+    awaySlots_ = 0;
     return true;
 }
 
@@ -322,6 +335,13 @@ void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double
         return;
     }
     const auto began = std::chrono::steady_clock::now();
+    if (video_->suspended()) {
+        away_ = true;
+        if (glReady_ && busy_ > 0) {
+            harvest(false);
+        }
+        return;
+    }
     if (!ensureGl()) {
         video_->cancel();
         return;
@@ -344,6 +364,10 @@ void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double
     if (!decision.accept) {
         video_->discardFrame(frame);
         return;
+    }
+    if (away_) {
+        away_ = false;
+        awaySlots_ += static_cast<uint64_t>(std::max<int64_t>(decision.missed, 0));
     }
     if (firstFrame_) {
         firstFrame_ = false;
@@ -491,7 +515,7 @@ RecordStatus Recorder::status() const {
     status.bytes = stats.bytes;
     status.droppedPool = droppedPool_;
     status.droppedReadback = droppedReadback_;
-    status.missedSlots = static_cast<uint64_t>(schedule_.missedTotal());
+    status.missedSlots = static_cast<uint64_t>(schedule_.missedTotal()) > awaySlots_ ? static_cast<uint64_t>(schedule_.missedTotal()) - awaySlots_ : 0;
     status.surplusFrames = static_cast<uint64_t>(schedule_.surplusTotal());
     status.sizeChanges = sizeChanges_;
     status.seconds = stats.videoSeconds;
@@ -507,6 +531,19 @@ RecordStatus Recorder::status() const {
     status.queueMax = stats.queueDepthMax;
     status.pool = stats.poolSize;
     status.audio = stats.audioActive;
+    status.network = stats.network;
+    status.connected = stats.connected;
+    status.link = stats.link;
+    status.lastError = stats.lastError;
+    status.reconnects = stats.reconnects;
+    status.connectAttempts = stats.connectAttempts;
+    status.framesAway = stats.framesAway;
+    status.framesStale = stats.framesStale;
+    status.sendTimeouts = stats.sendTimeouts;
+    status.connectedSeconds = stats.connectedSeconds;
+    status.retryInSeconds = stats.retryInSeconds;
+    status.sendMs = stats.sendMsAverage;
+    status.sendMsMax = stats.sendMsMax;
     return status;
 }
 

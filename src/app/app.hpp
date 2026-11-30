@@ -494,6 +494,12 @@ private:
     void drawNdiControls();
     void drawRecordingPage();
     void drawRecordingStatusBar();
+    void drawStreamOutControls();
+    void drawStreamOutStatusBar();
+    void drawVideoIoStatus();
+    bool startStreamOut();
+    void stopStreamOut();
+    void serviceStreamOut();
     bool startRecording();
     void stopRecording();
     void cancelRecording();
@@ -752,6 +758,7 @@ private:
     SpoutOutput spout_;
     NdiOutput ndi_;
     Recorder recorder_;
+    Recorder streamOut_;
     GLFWwindow* window_ = nullptr;
     std::string iniPath_;
     int tabFocusFrames_ = 0;
@@ -933,6 +940,11 @@ private:
     std::string recordLastNote_;
     bool recordLastFailed_ = false;
     int recordSizeChoice_ = -1;
+    char streamOutUrl_[1024] = {};
+    std::string streamOutNote_;
+    std::string streamOutProblem_;
+    bool streamOutFailed_ = false;
+    bool streamOutTyping_ = false;
     int recordCustomWidth_ = 1920;
     int recordCustomHeight_ = 1080;
     char oscOutFilter_[64] = {};

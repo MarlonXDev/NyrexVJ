@@ -420,6 +420,8 @@ private:
     void drawMods(std::array<AudioMod, kModSlots>& mods, bool master);
     void drawModulators(Modulators& modulators);
     void drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots);
+    void drawMixer();
+    void drawGroups();
     void drawOutputControls();
     void drawOutputMapping(int index);
     void drawMappingCanvas(OutputSpec& spec, int index);
@@ -648,6 +650,7 @@ private:
     std::unique_ptr<NodeEditorState> nodes_;
     bool nodesOpen_ = false;
     bool routingOpen_ = false;
+    bool mixMonitor_ = false;
     bool failoverOpen_ = false;
     bool failoverConfirm_ = false;
     double snapshotAt_ = -1.0;

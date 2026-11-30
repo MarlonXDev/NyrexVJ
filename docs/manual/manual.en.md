@@ -277,6 +277,18 @@ Opacity fades the layer from invisible to fully visible. A layer faded to zero i
 
 Bypass skips a layer as if it were not there, with all its effects. Solo shows only the soloed layer. Stop removes the playing clip from the layer. All three are in the row of the grid and in the Layer window, and also reachable by OSC and MIDI.
 
+## Buses, groups and the crossfader {#crossfader-mixer}
+
+By default every layer lies in one stack and you see all of them. If you want to play two sides against each other, put layers on a bus. If you want to treat several layers as one, put them in a group. Nothing changes until you use one of these.
+
+- **Bus.** In the Layer window, Bus puts the selected layer on Neutral (the default), Bus A or Bus B. The crossfader in the Master window, section Mixer, blends A and B. At the left only A is visible, at the right only B. Layers on Neutral are not touched by the crossfader and lie over the mix, for example a logo. With Neutral layers under A and B they lie under the mix instead.
+- **Curve.** Linear keeps the sum constant. Constant power avoids the dip in the middle when A and B are different pictures. Both in the middle shows both sides fully when the fader is in the middle. Hard cut jumps from A to B at the middle.
+- **Group.** In the Layer window, Group puts the layer in Group 1 or Group 2. In the Master window, section Groups, each group has a bus, an opacity, a blend mode, a bypass switch and four effect slots of its own. The effects act on the layers of the group together, not on the layers outside. A layer in a group takes the bus of the group. A group is drawn where its first layer is.
+- **Monitor.** In the Mixer section, tick Monitor to see small pictures of A, B and the mix. They are drawn only while the tick is on and the mix is in use.
+- **MIDI and OSC.** The targets Crossfader, Crossfader to A and Crossfader to B are in the list of Settings, Control like every other target.
+
+A blend mode works inside the bus or the group of the layer. Put a layer with Multiply in the same bus as the layers it should act on. The crossfader does not change the deck transition: a deck still fades into the next deck as before, and the buses and groups of both decks are used while it runs. The position and the curve are the same in every deck, the groups belong to the deck.
+
 ## Reacting to music {#layer-mods}
 
 The Layer window has two modulation slots under Audio reactivity. A slot takes a source (a band of the music, a macro, an LFO, the beat), a target (opacity, scale, speed, hue, brightness or saturation) and an amount. [Audio and music](#audio) and [Macros, LFOs and the beat grid](#modulation) explain the sources.

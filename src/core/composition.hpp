@@ -15,6 +15,13 @@ constexpr int kLayerCount = 4;
 constexpr int kColumnCount = 8;
 constexpr int kEffectSlots = 4;
 constexpr int kParamCount = 4;
+constexpr int kGroupCount = 2;
+
+enum class MixBus { Neutral = 0, A, B };
+constexpr int kMixBusCount = 3;
+
+enum class CrossfaderCurve { Linear = 0, ConstantPower, BothInMiddle, Cut };
+constexpr int kCrossfaderCurveCount = 4;
 
 enum BlendMode {
     BlendNormal = 0,
@@ -223,6 +230,8 @@ struct Layer {
     int blend = BlendNormal;
     bool bypass = false;
     bool solo = false;
+    MixBus bus = MixBus::Neutral;
+    int group = 0;
     std::array<float, 3> colorA{1.0f, 0.45f, 0.0f};
     std::array<float, 3> colorB{0.0f, 0.8f, 1.0f};
     bool rainbow = false;
@@ -260,9 +269,26 @@ struct Master {
     bool operator==(const Master&) const = default;
 };
 
+struct LayerGroup {
+    MixBus bus = MixBus::Neutral;
+    float opacity = 1.0f;
+    int blend = BlendNormal;
+    bool bypass = false;
+    std::array<EffectSlot, kEffectSlots> fx;
+    bool operator==(const LayerGroup&) const = default;
+};
+
+struct Crossfader {
+    float position = 0.5f;
+    CrossfaderCurve curve = CrossfaderCurve::Linear;
+    bool neutralBelow = false;
+    bool operator==(const Crossfader&) const = default;
+};
+
 struct DeckData {
     Master master;
     std::array<Layer, kLayerCount> layers;
+    std::array<LayerGroup, kGroupCount> groups;
     bool operator==(const DeckData&) const = default;
 };
 
@@ -288,6 +314,8 @@ struct Composition {
     int resolution = kDefaultResolution;
     Master master;
     std::array<Layer, kLayerCount> layers;
+    std::array<LayerGroup, kGroupCount> groups;
+    Crossfader crossfader;
     std::uint32_t autopilotSeed = 1;
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};

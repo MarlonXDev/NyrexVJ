@@ -165,6 +165,34 @@ void App::drawModulators(Modulators& modulators) {
     ImGui::PopTextWrapPos();
 }
 
+namespace {
+
+const char* mixBusLabel(MixBus bus) {
+    switch (bus) {
+    case MixBus::A:
+        return "Bus A";
+    case MixBus::B:
+        return "Bus B";
+    default:
+        return "Neutral";
+    }
+}
+
+const char* crossfaderCurveLabel(CrossfaderCurve curve) {
+    switch (curve) {
+    case CrossfaderCurve::ConstantPower:
+        return "Constant power";
+    case CrossfaderCurve::BothInMiddle:
+        return "Both in the middle";
+    case CrossfaderCurve::Cut:
+        return "Hard cut";
+    default:
+        return "Linear";
+    }
+}
+
+}
+
 void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
     for (int s = 0; s < kEffectSlots; ++s) {
@@ -401,7 +429,8 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
 void App::drawLayer() {
     ImGui::Begin(trId("Layer", "layer"));
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
-    Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
+    Composition& comp = engine_.comp;
+    Layer& layer = comp.layers[static_cast<size_t>(selectedLayer_)];
     const std::vector<ClipDef>& library = clipLibrary();
 
     for (int i = 0; i < kLayerCount; ++i) {
@@ -429,6 +458,34 @@ void App::drawLayer() {
             }
         }
         ImGui::EndCombo();
+    }
+    ui::fieldLabel(tr("Group"));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ui::beginCombo("##layerGroup", layer.group == 0 ? tr("No group") : (std::string(tr("Group")) + " " + std::to_string(layer.group)).c_str())) {
+        if (ImGui::Selectable(tr("No group"), layer.group == 0)) {
+            layer.group = 0;
+        }
+        for (int g = 1; g <= kGroupCount; ++g) {
+            if (ImGui::Selectable((std::string(tr("Group")) + " " + std::to_string(g)).c_str(), layer.group == g)) {
+                layer.group = g;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ui::fieldLabel(tr("Bus"));
+    ImGui::BeginDisabled(layer.group != 0);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ui::beginCombo("##layerBus", tr(mixBusLabel(layer.group != 0 ? comp.groups[static_cast<size_t>(layer.group - 1)].bus : layer.bus)))) {
+        for (int b = 0; b < kMixBusCount; ++b) {
+            if (ImGui::Selectable(tr(mixBusLabel(static_cast<MixBus>(b))), layer.bus == static_cast<MixBus>(b))) {
+                layer.bus = static_cast<MixBus>(b);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::EndDisabled();
+    if (layer.group != 0) {
+        ImGui::SetItemTooltip("%s", tr("The bus of the group applies to this layer."));
     }
     ui::fieldLabel("");
     ui::toggleButton("B", layer.bypass);
@@ -898,6 +955,85 @@ void App::drawNdiControls() {
     ImGui::PopTextWrapPos();
 }
 
+void App::drawMixer() {
+    Composition& comp = engine_.comp;
+    Crossfader& fader = comp.crossfader;
+    ui::sliderFloat(trId("Crossfader", "crossfader"), &fader.position, 0.0f, 1.0f, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("Left is bus A, right is bus B. Layers on the neutral bus are not affected."));
+    ui::fieldLabel("");
+    if (ImGui::SmallButton(trId("To A", "crossfaderToA"))) {
+        fader.position = 0.0f;
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(trId("To B", "crossfaderToB"))) {
+        fader.position = 1.0f;
+    }
+    if (ui::beginCombo(trId("Curve", "crossfaderCurve"), tr(crossfaderCurveLabel(fader.curve)))) {
+        for (int c = 0; c < kCrossfaderCurveCount; ++c) {
+            if (ImGui::Selectable(tr(crossfaderCurveLabel(static_cast<CrossfaderCurve>(c))), fader.curve == static_cast<CrossfaderCurve>(c))) {
+                fader.curve = static_cast<CrossfaderCurve>(c);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::Checkbox(trId("Neutral layers under A and B", "crossfaderNeutralBelow"), &fader.neutralBelow);
+    ImGui::Checkbox(trId("Monitor", "mixMonitor"), &mixMonitor_);
+    engine_.setMixPreviewsWanted(mixMonitor_);
+    if (mixMonitor_) {
+        if (!engine_.mixActive()) {
+            ImGui::TextDisabled("%s", tr("Assign layers to bus A or B to see the monitor."));
+        } else {
+            const float width = std::max(48.0f, (ImGui::GetContentRegionAvail().x - 2.0f * ImGui::GetStyle().ItemSpacing.x) / 3.0f);
+            const float height = width * 9.0f / 16.0f;
+            const char* names[3] = {"A", "B", tr("Mix")};
+            for (int i = 0; i < 3; ++i) {
+                if (i > 0) {
+                    ImGui::SameLine();
+                }
+                ImGui::BeginGroup();
+                ImGui::Image(ui::texId(engine_.mixPreviewTexture(i)), ImVec2(width, height), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+                ImGui::TextDisabled("%s", names[i]);
+                ImGui::EndGroup();
+            }
+        }
+    }
+}
+
+void App::drawGroups() {
+    Composition& comp = engine_.comp;
+    for (int g = 0; g < kGroupCount; ++g) {
+        LayerGroup& group = comp.groups[static_cast<size_t>(g)];
+        ImGui::PushID(g);
+        const std::string title = std::string(tr("Group")) + " " + std::to_string(g + 1);
+        if (ui::collapsingHeader(title.c_str())) {
+            if (ui::beginCombo(trId("Bus", "groupBus"), tr(mixBusLabel(group.bus)))) {
+                for (int b = 0; b < kMixBusCount; ++b) {
+                    if (ImGui::Selectable(tr(mixBusLabel(static_cast<MixBus>(b))), group.bus == static_cast<MixBus>(b))) {
+                        group.bus = static_cast<MixBus>(b);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ui::sliderFloat(trId("Opacity", "groupOpacity"), &group.opacity, 0.0f, 1.0f, "%.2f");
+            ui::fieldLabel(tr("Blend"));
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ui::beginCombo("##groupBlend", tr(blendName(group.blend)))) {
+                for (int b = 0; b < BlendModeCount; ++b) {
+                    if (ImGui::Selectable(tr(blendName(b)), group.blend == b)) {
+                        group.blend = b;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ui::fieldLabel("");
+            ui::toggleButton("B", group.bypass);
+            ImGui::SetItemTooltip("%s", tr("Bypass: skip this group"));
+            drawEffectRack(group.fx);
+        }
+        ImGui::PopID();
+    }
+}
+
 void App::drawMaster() {
     if (focusTab_ == 3) {
         ImGui::SetNextWindowFocus();
@@ -917,6 +1053,12 @@ void App::drawMaster() {
         ImGui::EndCombo();
     }
 
+    if (ui::collapsingHeader(trId("Mixer", "hdrMixer"))) {
+        drawMixer();
+    }
+    if (ui::collapsingHeader(trId("Groups", "hdrGroups"))) {
+        drawGroups();
+    }
     if (ui::collapsingHeader(trId("Grade", "hdrGrade"))) {
         drawGrade(comp.master.grade);
     }

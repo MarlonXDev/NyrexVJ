@@ -5,6 +5,7 @@
 #include "render/effect_library.hpp"
 #include "core/effect_json.hpp"
 #include "core/log.hpp"
+#include "core/mixer.hpp"
 #include "core/recovery.hpp"
 
 #include <nlohmann/json.hpp>
@@ -229,6 +230,65 @@ ClipTransport transportFromJson(const json& node) {
     return clampedTransport(transport, kColumnCount);
 }
 
+json groupsToJson(const std::array<LayerGroup, kGroupCount>& source) {
+    json groups = json::array();
+    for (const LayerGroup& group : source) {
+        json entry;
+        entry["bus"] = mixBusName(group.bus);
+        entry["opacity"] = group.opacity;
+        entry["blend"] = blendName(group.blend);
+        entry["bypass"] = group.bypass;
+        entry["fx"] = effectsToJson(group.fx);
+        groups.push_back(entry);
+    }
+    return groups;
+}
+
+void groupsFromJson(const json& node, std::array<LayerGroup, kGroupCount>& result, std::vector<std::string>* warnings) {
+    result = std::array<LayerGroup, kGroupCount>{};
+    if (!node.is_array()) {
+        return;
+    }
+    for (size_t g = 0; g < node.size() && g < static_cast<size_t>(kGroupCount); ++g) {
+        const json& entry = node[g];
+        if (!entry.is_object()) {
+            continue;
+        }
+        LayerGroup& group = result[g];
+        group.bus = mixBusFromName(readString(entry, "bus").c_str(), MixBus::Neutral);
+        group.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
+        group.blend = blendFromName(readString(entry, "blend"));
+        group.bypass = readBool(entry, "bypass", false);
+        if (entry.contains("fx")) {
+            effectsFromJson(entry["fx"], group.fx, warnings);
+        }
+        group = clampedGroup(group);
+    }
+}
+
+bool groupsAreDefault(const std::array<LayerGroup, kGroupCount>& groups) {
+    return groups == std::array<LayerGroup, kGroupCount>{};
+}
+
+json crossfaderToJson(const Crossfader& fader) {
+    json node;
+    node["position"] = fader.position;
+    node["curve"] = crossfaderCurveName(fader.curve);
+    node["neutralBelow"] = fader.neutralBelow;
+    return node;
+}
+
+Crossfader crossfaderFromJson(const json& node) {
+    Crossfader fader;
+    if (!node.is_object()) {
+        return fader;
+    }
+    fader.position = readNumber(node, "position", 0.5f, 0.0f, 1.0f);
+    fader.curve = crossfaderCurveFromName(readString(node, "curve").c_str(), CrossfaderCurve::Linear);
+    fader.neutralBelow = readBool(node, "neutralBelow", false);
+    return clampedCrossfader(fader);
+}
+
 json layersToJson(const std::array<Layer, kLayerCount>& source) {
     const std::vector<ClipDef>& clips = clipLibrary();
     json layers = json::array();
@@ -269,6 +329,12 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
         entry["blend"] = blendName(layer.blend);
         entry["bypass"] = layer.bypass;
         entry["solo"] = layer.solo;
+        if (layer.bus != MixBus::Neutral) {
+            entry["bus"] = mixBusName(layer.bus);
+        }
+        if (layer.group != 0) {
+            entry["group"] = layer.group;
+        }
         entry["colorA"] = json::array({layer.colorA[0], layer.colorA[1], layer.colorA[2]});
         entry["colorB"] = json::array({layer.colorB[0], layer.colorB[1], layer.colorB[2]});
         entry["rainbow"] = layer.rainbow;
@@ -377,6 +443,8 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.blend = blendFromName(readString(entry, "blend"));
         layer.bypass = readBool(entry, "bypass", false);
         layer.solo = readBool(entry, "solo", false);
+        layer.bus = mixBusFromName(readString(entry, "bus").c_str(), MixBus::Neutral);
+        layer.group = static_cast<int>(readNumber(entry, "group", 0.0f, 0.0f, static_cast<float>(kGroupCount)));
         layer.colorA = colorFromJson(entry, "colorA", layer.colorA);
         layer.colorB = colorFromJson(entry, "colorB", layer.colorB);
         layer.rainbow = readBool(entry, "rainbow", false);
@@ -502,6 +570,12 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     doc["resolution"] = json::array({kResolutions[resolution].width, kResolutions[resolution].height});
     doc["master"] = masterToJson(comp.master);
     doc["layers"] = layersToJson(comp.layers);
+    if (!groupsAreDefault(comp.groups)) {
+        doc["groups"] = groupsToJson(comp.groups);
+    }
+    if (!(comp.crossfader == Crossfader{})) {
+        doc["crossfader"] = crossfaderToJson(comp.crossfader);
+    }
 
     json decks;
     decks["active"] = comp.activeDeck;
@@ -518,6 +592,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         if (i != comp.activeDeck) {
             slot["master"] = masterToJson(comp.decks[index].master);
             slot["layers"] = layersToJson(comp.decks[index].layers);
+            if (!groupsAreDefault(comp.decks[index].groups)) {
+                slot["groups"] = groupsToJson(comp.decks[index].groups);
+            }
         }
         slots.push_back(slot);
     }
@@ -571,6 +648,12 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         masterFromJson(*master, result.master, warnings);
     }
     layersFromJson(doc["layers"], result.layers, warnings);
+    if (doc.contains("groups")) {
+        groupsFromJson(doc["groups"], result.groups, warnings);
+    }
+    if (doc.contains("crossfader")) {
+        result.crossfader = crossfaderFromJson(doc["crossfader"]);
+    }
 
     auto decks = doc.find("decks");
     if (decks != doc.end() && decks->is_object()) {
@@ -597,6 +680,9 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
                         masterFromJson(slot["master"], data.master, warnings);
                     }
                     layersFromJson(slot["layers"], data.layers, warnings);
+                    if (slot.contains("groups")) {
+                        groupsFromJson(slot["groups"], data.groups, warnings);
+                    }
                     result.decks[i] = data;
                 }
             }

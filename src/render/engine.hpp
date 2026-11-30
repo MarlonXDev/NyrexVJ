@@ -11,6 +11,7 @@
 #include "core/graph_plan.hpp"
 #include "core/hardware_sync.hpp"
 #include "core/launch_quantizer.hpp"
+#include "core/mixer.hpp"
 #include "core/optical_flow.hpp"
 #include "core/person_mask.hpp"
 #include "core/routing.hpp"
@@ -340,6 +341,13 @@ public:
     GLuint routedTexture(routing::SenderKind kind) const;
     bool senderSourceLive(routing::SenderKind kind) const;
     void setRoutePreviewsWanted(bool wanted) { routePreviewsWanted_ = wanted; }
+    void setMixPreviewsWanted(bool wanted) { mixPreviewsWanted_ = wanted; }
+    GLuint mixPreviewTexture(int which) const;
+    bool mixActive() const { return mixActive_; }
+    bool mixTargetsAlive() const { return mixTargetsReady_; }
+    unsigned long long mixPassCount() const { return mixPassCount_; }
+    int mixPreviewWidth() const { return kMixPreviewWidth; }
+    int mixPreviewHeight() const { return kMixPreviewHeight; }
     RouteSlotStatus routeSlot(int slot) const;
     const routing::Plan& routePlan() const { return routePlan_; }
     size_t routeBytes() const;
@@ -466,6 +474,17 @@ private:
         GLint grade = -1;
     };
 
+    struct MixProgram {
+        GLuint id = 0;
+        GLint neutral = -1;
+        GLint a = -1;
+        GLint b = -1;
+        GLint gains = -1;
+        GLint neutralOn = -1;
+        GLint neutralBelow = -1;
+        GLint background = -1;
+    };
+
     struct FinalProgram {
         GLuint id = 0;
         GLint tex = -1;
@@ -569,7 +588,10 @@ private:
     void runLaunch(const LaunchRequest& request);
     void serviceAutopilot();
     void armAutopilot(int layer, bool automatic);
-    RenderTarget* renderDeck(const std::array<Layer, kLayerCount>& layers, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing = nullptr);
+    RenderTarget* renderDeck(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing = nullptr);
+    bool ensureMixTargets(bool groups);
+    void destroyMixTargets();
+    void mixPass(const RenderTarget* neutral, const RenderTarget* a, const RenderTarget* b, const CrossGains& gains, bool neutralBelow, float backgroundAlpha, const RenderTarget& destination);
     void finalPass(const RenderTarget& source, const ColorGrade& grade, float level, const RenderTarget& destination);
     void settleDeck(RenderTarget* result, const ColorGrade& grade, float level, RenderTarget& destination);
     void applyColorStageFrom(const RenderTarget& source);
@@ -676,6 +698,7 @@ private:
     std::vector<EffectProgram> effects_;
     CompositeProgram composite_;
     BlendProgram blend_;
+    MixProgram mix_;
     FinalProgram final_;
     TransitionProgram transition_program_;
     ThumbProgram thumb_;
@@ -779,6 +802,7 @@ private:
     float previewProgress_ = 0.0f;
     ShaderValues previewValues_{};
     std::array<Layer, kLayerCount> outLayers_;
+    std::array<LayerGroup, kGroupCount> outGroups_;
     Master outMaster_;
     std::array<double, kLayerCount> outClocks_{};
     std::array<Effective, kLayerCount> outEffective_{};
@@ -824,6 +848,20 @@ private:
     std::array<routing::Source, routing::kSenderCount> senderSources_{};
     std::array<RenderTarget, routing::kSenderCount> senderTargets_;
     std::array<bool, routing::kSenderCount> senderLive_{};
+    static constexpr int kMixPreviewWidth = 160;
+    static constexpr int kMixPreviewHeight = 90;
+    RenderTarget mixA_;
+    RenderTarget mixB_;
+    std::array<RenderTarget, 2> groupTarget_;
+    std::array<RenderTarget, 3> mixPreviews_;
+    bool mixTargetsReady_ = false;
+    bool groupTargetsReady_ = false;
+    bool mixTargetsFailed_ = false;
+    bool mixPreviewsWanted_ = false;
+    bool mixActive_ = false;
+    unsigned long long mixPassCount_ = 0;
+    bool mixActiveSeen_ = false;
+    IdleRelease mixIdle_{300};
     bool routePreviewsWanted_ = false;
     std::array<RenderTarget, routing::kSlotCount> routePreviews_;
     std::array<unsigned long long, routing::kSlotCount> routePreviewFrame_{};
@@ -841,7 +879,7 @@ private:
     void blitFiltered(const RenderTarget& source, const RenderTarget& target, bool linear);
     static constexpr int kEffectStateBase = 100000;
     static constexpr int kEffectKeyBase = 1000;
-    static constexpr int kChainsPerSet = kLayerCount + 1;
+    static constexpr int kChainsPerSet = kLayerCount + 1 + kGroupCount;
     static constexpr int kFeedbackSets = 2;
     std::array<FeedbackTarget, kFeedbackSets * kChainsPerSet * kEffectSlots> feedback_;
     std::vector<FeedbackTarget> feedbackPool_;

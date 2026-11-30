@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.84.0 - 2026-11-30
+- New: buses and a crossfader (Layer window, Bus; Master window, Mixer). A layer can lie on Bus A, Bus B or the neutral bus. The crossfader blends A and B with four curves (Linear, Constant power, Both in the middle, Hard cut). Neutral layers are not touched by it and lie over the mix, or under it with a tick. A monitor shows A, B and the mix. The targets Crossfader, Crossfader to A and Crossfader to B work with MIDI, OSC, the timeline and the event graph. Layers that stay on the neutral bus are drawn exactly as before.
+- New: two groups of layers (Layer window, Group; Master window, Groups). A group has a bus, an opacity, a blend mode, a bypass switch and four effect slots of its own, is drawn where its first layer is, and is saved with the deck. A deck transition uses the buses and groups of both decks while it runs.
+
 ## 0.83.0 - 2026-11-30
 - New: follow actions for clips and layers (Clip panel, Follow action and Layer autopilot). A clip can start the next, previous, random, first, last or a numbered clip of its layer at its end, after a number of beats or after a number of frames, with repeats. Empty cells are skipped. The layer autopilot does the same for every clip that has no follow action of its own. The random order depends on a seed that is saved in the preset.
 - New: transport settings per clip (Clip panel, Transport): trigger mode Normal, Toggle or Piano (plays only while the pad, key, MIDI note or mouse button is held), start mode Restart or Continue, its own launch quantize and Ignore column trigger. Presets save these values, older presets load unchanged.

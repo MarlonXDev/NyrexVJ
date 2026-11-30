@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.84.0 - 2026-11-30
+- Neu: Busse und ein Crossfader (Ebenen-Fenster, Bus; Master-Fenster, Mixer). Eine Ebene kann auf Bus A, Bus B oder dem neutralen Bus liegen. Der Crossfader mischt A und B mit vier Verläufen (Linear, Konstante Leistung, Beide in der Mitte, Harter Schnitt). Neutrale Ebenen bleiben davon unberührt und liegen über der Mischung, mit einem Haken darunter. Ein Monitor zeigt A, B und die Mischung. Die Ziele Crossfader, Crossfader auf A und Crossfader auf B funktionieren mit MIDI, OSC, der Zeitleiste und dem Event-Graphen. Ebenen, die auf dem neutralen Bus bleiben, werden genau wie vorher gezeichnet.
+- Neu: Zwei Gruppen von Ebenen (Ebenen-Fenster, Gruppe; Master-Fenster, Gruppen). Eine Gruppe hat einen Bus, eine Deckkraft, einen Mischmodus, einen Bypass-Schalter und vier eigene Effekt-Plätze, wird dort gezeichnet, wo ihre erste Ebene liegt, und wird mit dem Deck gespeichert. Ein Deck-Übergang nutzt während er läuft die Busse und Gruppen beider Decks.
+
 ## 0.83.0 - 2026-11-30
 - Neu: Folgeaktionen für Clips und Ebenen (Clip-Fenster, Folgeaktion und Ebenen-Autopilot). Ein Clip kann an seinem Ende, nach einer Anzahl Beats oder nach einer Anzahl Frames den nächsten, vorherigen, zufälligen, ersten, letzten oder einen bestimmten Clip seiner Ebene starten, auch mit Wiederholungen. Leere Zellen werden übersprungen. Der Ebenen-Autopilot macht dasselbe für jeden Clip ohne eigene Folgeaktion. Die Zufallsreihenfolge hängt von einem Startwert ab, der im Preset gespeichert wird.
 - Neu: Transport-Einstellungen pro Clip (Clip-Fenster, Transport): Auslösemodus Normal, Umschalter oder Piano (spielt nur, solange Pad, Taste, MIDI-Note oder Maustaste gehalten wird), Startverhalten Neustart oder Fortsetzen, eine eigene Start-Quantisierung und Spalten-Trigger ignorieren. Presets speichern diese Werte, ältere Presets laden unverändert.

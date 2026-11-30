@@ -145,8 +145,9 @@ void testControlTargets() {
     const int freeze = controlTargetIndex("master/feedback-freeze");
     const int reset = controlTargetIndex("master/feedback-reset");
     CHECK(freeze >= 0 && reset >= 0);
-    CHECK(freeze == static_cast<int>(targets.size()) - 2);
-    CHECK(reset == static_cast<int>(targets.size()) - 1);
+    CHECK(reset == freeze + 1);
+    CHECK(controlTargetIndex("mixer/crossfader") == reset + 1);
+    CHECK(reset == static_cast<int>(targets.size()) - 4);
     CHECK(targets[static_cast<size_t>(freeze)].kind == ControlKind::Toggle);
     CHECK(targets[static_cast<size_t>(freeze)].item == ControlItem::FeedbackFreeze);
     CHECK(targets[static_cast<size_t>(reset)].kind == ControlKind::Trigger);

@@ -536,7 +536,7 @@ void App::queueDroppedFiles(const std::vector<std::string>& paths) {
             importCommunityPackage(path);
         } else if (extension == ".json") {
             importDroppedVenue(path);
-        } else if (extension == ".nyxfx") {
+        } else if (extension == ".nyxfx" || extension == ".nyxtr") {
             importNodeGraph(path);
         } else if (extension == ".avc") {
             openResoPort(path);

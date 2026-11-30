@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.90.0 - 2026-11-30
+- New: groups in the node effect editor. Pick nodes and press Group the selection (Ctrl+G), and they become one node with the inputs and outputs they had to the rest of the graph. Double click a group to work inside it. A group can be used as often as you like, can hold other groups (up to 4 levels), is saved inside the file of the effect and is put into the graph before the shader is made, so the effect is still one shader.
+- New: node transitions (Node effect editor, New, New transition). A graph with the nodes From Picture, To Picture and Progress is saved as a `.nyxtr` file and written as a transition shader into the shaders folder. It shows up under Your transitions and is drawn by the existing transition renderer, with its fall back to a plain mix if the shader fails.
+- New: comments, coloured boxes with a short text, in node effects, event graphs and geometry graphs.
+- New: a canvas for the event graph (List and Canvas in the Event automation window) and for the geometry graph (Open the canvas in the scene creator). Both show the nodes with connections, search in the add menu, a box selection, Arrange the nodes and Show everything, and mark the node that a check of the graph complains about.
+- New: copy, cut, paste and duplicate of nodes in all three graphs through the clipboard of the system, also into another effect or another NyrexVJ. A paste follows the limits of the graph, brings the groups it needs, and never overwrites. Text from another kind of graph, from a newer version or a damaged text is refused with a message.
+- New: Arrange puts the nodes of the event graph and the geometry graph in columns, and the search in the add menu of all three graphs finds a node by parts of its name in any order.
+- Change: a node effect file is written as version 2 when it has a group, a comment, a node label or is a transition, and a program older than 0.90.0 refuses such a file with the version in the message. All other files are written as before. Comments in event and geometry files are an extra key that older programs ignore.
+- Change: several messages about a limit now end in a colon and the number, for example Too many nodes in the effect: 96, so that they are translated in every language.
+
 ## 0.89.0 - 2026-11-30
 - New: DMX input (Settings, Control, DMX input). NyrexVJ receives Art-Net and maps DMX channels to the controls that MIDI and OSC move, with Learn (move a fader on the desk), a 16 bit mode, Invert and up to 256 mappings. It is off at the start, listens on this computer only unless you allow other computers, and sends nothing back. The mappings are saved in `dmxinput.json`.
 - New: protection for the DMX input. Mappings on overlapping channels are refused, one channel for two controls and a control that a MIDI mapping also drives are shown as warnings, and an Art-Net output of NyrexVJ that sends to this computer on the port of the input keeps the input closed and is named in the window. A control does not jump when a desk or the program starts.

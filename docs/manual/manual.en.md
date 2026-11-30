@@ -234,6 +234,8 @@ Choose the transition and its length in the Trigger window. Set the length in se
 
 A shader file with the line `#pragma nyrexvj transition` is a transition of your own, and so is an ISF file with the inputs `startImage` and `endImage`. Put it into the shaders folder (see [Your own shaders](#shaders)) and it shows up in the transition list, in the transport bar and in the Trigger window, under Your transitions. Choose it like a built-in one. The 15 built-in transitions stay exactly as they were.
 
+A transition can also be built from nodes without code, see [Transitions from nodes](#nodes/nodes-transitions).
+
 In the file, `colFrom(vUv)` is the picture of the outgoing deck, `colTo(vUv)` the picture of the incoming deck and `uProgress` runs from 0 to 1 while the transition goes. The `param` lines of the file become sliders under Shader controls in the Trigger window, and their values are saved with the deck settings. The Trigger window shows the controls and the preview.
 
 ![The Trigger window with a transition of your own, its sliders and the preview](trigger-window.webp)
@@ -951,6 +953,8 @@ A graph has limits: 48 nodes, 200,000 vertices, 1,000,000 indices, 1,024 instanc
 
 The switch **Geometry graphs** under Settings, Performance turns the feature off for scenes that load from then on: objects with a graph are left out and the warnings say so. A scene that uses a graph is saved as version 5 and needs 0.71.0 or newer; one that does not is saved as before. An example is in `docs/examples/geometry-graph`: a ring of 14 rocks that grows with the kick, and a twisted knot that swells with the bass.
 
+The graph editor has an Open the canvas button that shows the same nodes on a canvas with connections, comments, search, copy and paste. Moving nodes on the canvas does not rebuild the mesh.
+
 ## Templates, saving and using {#creator-save}
 
 Start from a template (Creator menu, Start from a template, or Open in the window) or from an empty scene with New. Save writes a `.nyxclip` file into the clips folder. It contains the scene description and, as copies, the .glb models and the PNG or JPEG textures the scene uses, up to 200 MiB, so one file is all you need to share a scene. It then shows up in the Library under Scenes as Scene: name. Use as clip also puts it into the selected cell of the deck. Save copy saves the scene under a new name.
@@ -1100,18 +1104,34 @@ The node editor builds your own effects without code. You connect nodes for pict
 | Zoom the view | Ctrl and the mouse wheel zooms towards the mouse; `=` and `-` zoom in and out, `0` goes back to 100 percent |
 | Undo and redo | Ctrl+Z and Ctrl+Y |
 | Tidy up | The Arrange button places the nodes in columns from the inputs to the output |
+| Select several | Ctrl+click nodes, or Ctrl+click or Shift+drag on empty space for a box |
+| Copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V |
+| Group | Group the selection or Ctrl+G; double click a group node to open it, Back leaves it |
+| Comment | Right click on empty space, Add a comment |
 
 A number can feed a vector or a colour, and a colour can feed a colour with alpha. A connection that would make a loop or that cannot be converted is refused when you drop it.
 
+## Groups, comments, copy and paste {#nodes-groups}
+
+A group turns a few nodes into one node. Pick the nodes, press Group the selection (Ctrl+G) and name the group. The group node has the inputs and outputs that the picked nodes had to the rest of the graph. Double click a group node to work inside it, and press Back to leave it. Inside a group, Group Input nodes are the inputs of the group node and Group Output nodes are its outputs; the default of a number input is the value that shows on the group node. Your groups lists the groups of the effect, and you can add one as often as you like. A group is saved inside the file of the effect, so copying the file copies its groups. An effect with groups is still one shader.
+
+A comment is a coloured box with a short text, to say what some nodes do. Right click on empty space and choose Add a comment, double click it to change the text and drag its corner to make it bigger. The event graph and the geometry graph have the same comments.
+
+Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the picked nodes through the clipboard of the system, also into another effect or another NyrexVJ. Search in the add menu finds a node by parts of its name.
+
+## Transitions from nodes {#nodes-transitions}
+
+New, New transition makes a graph with the nodes From Picture, To Picture and Progress. From Picture and To Picture are the pictures the transition leaves and goes to, and Progress runs from 0 to 1 while the transition goes. A new graph mixes the two by the progress. The transition is saved as a `.nyxtr` file and a shader file with the same name is written to the shaders folder, so it shows up in the transition list under Your transitions and is drawn like a transition you wrote by hand, including the fall back to a plain mix if the shader fails. The status line says The transition compiles when the graph is complete.
+
 ## The 68 nodes {#nodes-catalogue}
 
-The nodes come in groups: Input (picture, previous picture for feedback, position, time, beat, audio, spectrum, waveform, controls, macros, LFO and constants), Maths, Vector, Colour, Distort, Noise, Shape, Filter and Output. Nodes read the picture, the audio analysis, the beat, the eight macros and four controls. An LFO node runs in the shader on the beat clock and follows the sync source without any processor work. The full catalogue with every input and option is in docs/NODES.md of the project.
+The nodes come in groups: Input (picture, previous picture for feedback, position, time, beat, audio, spectrum, waveform, controls, macros, LFO and constants), Maths, Vector, Colour, Distort, Noise, Shape, Filter and Output. Nodes read the picture, the audio analysis, the beat, the eight macros and four controls. An LFO node runs in the shader on the beat clock and follows the sync source without any processor work. The full catalogue with every input and option is in docs/NODES.md of the project. Three more nodes (From Picture, To Picture, Progress) exist only in transition graphs, and eight Group Input and Group Output nodes only inside a group.
 
 ## Controls, sharing and limits {#nodes-share}
 
 Every effect has four controls. Under Effect controls you give each one a label and a default, and a control without a label is not shown. Effects are saved as `.nyxfx` files in the `nodes` folder of the data folder. Send the file to a friend, or drop a file on the NyrexVJ window to import it.
 
-A graph can read the picture at most 64 times. The editor has no zoom. Values typed into an input without a link are baked into the shader.
+A graph can read the picture at most 64 times. A file can hold 16 groups, nested up to 4 levels, 32 comments, and after the groups are put in at most 384 nodes. Values typed into an input without a link are baked into the shader.
 
 > Note: The node editor was tested with scripts and on a software renderer. If something looks wrong on your graphics card, please report it on GitHub.
 
@@ -1660,6 +1680,8 @@ Open them with Timeline, Event automation.... The window has the mode, the statu
 **Network sync and the timeline.** A PC that follows another PC pauses its own rules and starts them again when the sync ends, the same as it does for the timeline. A jump of the timecode or of the beat clock empties the delays and fires the Seek events once.
 
 **Saving.** The rules are saved in `events.json` in the data folder when you change them. A file that cannot be read is kept as `events.json.damaged` and the program starts without rules. The rules are not part of presets or show packages. Details, the limits, the measurements and what was not tested are in docs/adr/0066 of the project.
+
+The event window has a List and a Canvas view of the same rules. The canvas draws the nodes with their connections, with search, comments, a box selection, copy, cut, paste, Arrange the nodes and Show everything, and marks a node red or yellow when the check of the graph finds a problem. Arranging the nodes does not restart a running graph.
 
 ## DJ show automation {#timeline-dj-show}
 

@@ -135,7 +135,9 @@ std::string substitute(const std::string& templ, const std::vector<std::string>&
 
 }
 
-CompiledGraph compileGraph(const GraphDocument& graph) {
+namespace {
+
+CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
     CompiledGraph result;
     const auto fail = [&result](int node, const std::string& message) {
         result.errors.push_back({node, message});
@@ -145,8 +147,8 @@ CompiledGraph compileGraph(const GraphDocument& graph) {
         fail(-1, "The effect is empty");
         return result;
     }
-    if (graph.nodes.size() > kMaxGraphNodes) {
-        fail(-1, "The effect has more than " + std::to_string(kMaxGraphNodes) + " nodes");
+    if (graph.nodes.size() > nodeLimit) {
+        fail(-1, "Too many nodes in the effect: " + std::to_string(nodeLimit));
         return result;
     }
 
@@ -161,6 +163,18 @@ CompiledGraph compileGraph(const GraphDocument& graph) {
         }
         if (info.count(node.id)) {
             fail(node.id, "The node number is used twice");
+            continue;
+        }
+        if (spec->scope == 2 && graph.mode != GraphMode::Transition) {
+            fail(node.id, std::string(spec->title) + " works in a transition only");
+            continue;
+        }
+        if (spec->scope == 1 && graph.mode == GraphMode::Transition) {
+            fail(node.id, std::string(spec->title) + " needs the picture of an effect and cannot be used in a transition");
+            continue;
+        }
+        if (isBoundaryInType(node.type) || isBoundaryOutType(node.type)) {
+            fail(node.id, std::string(spec->title) + " can only be used inside a group");
             continue;
         }
         NodeInfo item;
@@ -355,6 +369,37 @@ CompiledGraph compileGraph(const GraphDocument& graph) {
     result.glsl = glsl;
     result.hash = hashText(glsl);
     result.ok = true;
+    return result;
+}
+
+}
+
+CompiledGraph compileGraph(const GraphDocument& graph) {
+    if (!hasGroupNodes(graph)) {
+        return compileFlat(graph, kMaxGraphNodes);
+    }
+    const FlatGraph flat = flattenGraph(graph);
+    CompiledGraph result;
+    if (!flat.error.empty()) {
+        result.errors.push_back({flat.errorNode, flat.error});
+        return result;
+    }
+    result = compileFlat(flat.graph, kMaxFlatNodes);
+    const auto shown = [&flat](int id) {
+        const auto it = flat.origin.find(id);
+        return it == flat.origin.end() ? id : it->second;
+    };
+    for (GraphError& error : result.errors) {
+        error.node = error.node < 0 ? error.node : shown(error.node);
+    }
+    std::vector<int> mapped;
+    for (int id : result.usedNodes) {
+        const int top = shown(id);
+        if (std::find(mapped.begin(), mapped.end(), top) == mapped.end()) {
+            mapped.push_back(top);
+        }
+    }
+    result.usedNodes = std::move(mapped);
     return result;
 }
 

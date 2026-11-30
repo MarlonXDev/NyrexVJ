@@ -41,11 +41,23 @@ std::string sanitizeGraphName(const std::string& name) {
     return sanitizeVenueName(name);
 }
 
-fs::path graphPath(const fs::path& folder, const std::string& name) {
-    return folder / utf8Path(graphFileName(sanitizeGraphName(name)));
+fs::path graphPath(const fs::path& folder, const std::string& name, GraphMode mode) {
+    const std::string clean = sanitizeGraphName(name);
+    return folder / utf8Path(mode == GraphMode::Transition ? transitionGraphFileName(clean) : graphFileName(clean));
 }
 
-std::vector<GraphFileInfo> scanGraphFiles(const fs::path& folder) {
+fs::path findGraphPath(const fs::path& folder, const std::string& name) {
+    std::error_code ec;
+    for (GraphMode mode : {GraphMode::Effect, GraphMode::Transition}) {
+        const fs::path path = graphPath(folder, name, mode);
+        if (fs::is_regular_file(path, ec)) {
+            return path;
+        }
+    }
+    return fs::path();
+}
+
+std::vector<GraphFileInfo> scanGraphFiles(const fs::path& folder, bool includeTransitions) {
     std::vector<GraphFileInfo> files;
     std::error_code ec;
     for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
@@ -54,10 +66,12 @@ std::vector<GraphFileInfo> scanGraphFiles(const fs::path& folder) {
             continue;
         }
         const std::string name = utf8String(it->path().filename());
-        if (!isGraphFileName(name)) {
+        const bool transition = includeTransitions && isTransitionGraphFileName(name);
+        if (!isGraphFileName(name) && !transition) {
             continue;
         }
         GraphFileInfo info;
+        info.transition = transition;
         info.stem = utf8String(it->path().stem());
         info.path = it->path();
         info.bytes = static_cast<unsigned long long>(it->file_size(entryEc));
@@ -80,8 +94,7 @@ bool graphExists(const fs::path& folder, const std::string& name) {
     if (sanitizeGraphName(name).empty()) {
         return false;
     }
-    std::error_code ec;
-    return fs::is_regular_file(graphPath(folder, name), ec);
+    return !findGraphPath(folder, name).empty();
 }
 
 std::string uniqueGraphName(const fs::path& folder, const std::string& wanted) {
@@ -138,7 +151,13 @@ bool saveGraph(const fs::path& folder, const std::string& name, const GraphDocum
         error = "The effect is larger than 256 KiB";
         return false;
     }
-    if (!writeFileAtomic(graphPath(folder, clean), text)) {
+    const fs::path existing = findGraphPath(folder, clean);
+    const fs::path target = graphPath(folder, clean, graph.mode);
+    if (!existing.empty() && existing != target) {
+        error = "A graph with this name already exists";
+        return false;
+    }
+    if (!writeFileAtomic(target, text)) {
         error = "Could not write the effect file";
         return false;
     }
@@ -151,7 +170,7 @@ bool deleteGraph(const fs::path& folder, const std::string& name, std::string& e
         return false;
     }
     std::error_code ec;
-    if (!fs::remove(graphPath(folder, name), ec) || ec) {
+    if (!fs::remove(findGraphPath(folder, name), ec) || ec) {
         error = "Could not delete the effect file";
         return false;
     }
@@ -160,7 +179,7 @@ bool deleteGraph(const fs::path& folder, const std::string& name, std::string& e
 
 bool exportGraph(const fs::path& folder, const std::string& name, const fs::path& destination, std::string& error) {
     GraphDocument graph;
-    if (!readGraphFile(graphPath(folder, name), graph, error)) {
+    if (!readGraphFile(findGraphPath(folder, name), graph, error)) {
         return false;
     }
     if (destination.empty()) {
@@ -170,10 +189,10 @@ bool exportGraph(const fs::path& folder, const std::string& name, const fs::path
     fs::path target = destination;
     std::error_code ec;
     if (fs::is_directory(target, ec)) {
-        target /= utf8Path(graphFileName(sanitizeGraphName(name)));
+        target /= utf8Path(graph.mode == GraphMode::Transition ? transitionGraphFileName(sanitizeGraphName(name)) : graphFileName(sanitizeGraphName(name)));
     }
     if (target.extension().empty()) {
-        target += ".nyxfx";
+        target += graph.mode == GraphMode::Transition ? ".nyxtr" : ".nyxfx";
     }
     if (!target.parent_path().empty()) {
         fs::create_directories(target.parent_path(), ec);

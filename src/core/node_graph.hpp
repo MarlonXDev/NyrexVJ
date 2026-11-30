@@ -1,7 +1,10 @@
 #pragma once
 
+#include "core/graph_workspace.hpp"
+
 #include <array>
 #include <cstddef>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -21,7 +24,12 @@ constexpr int kMaxTextureReads = 64;
 constexpr unsigned long long kMaxGraphFileBytes = 256ull * 1024ull;
 constexpr size_t kMaxNodeEffects = 64;
 constexpr size_t kMaxGraphLabel = 24;
-constexpr int kGraphVersion = 1;
+constexpr int kGraphVersion = 2;
+constexpr int kMaxGroupDepth = 4;
+constexpr size_t kMaxSubgraphs = 16;
+constexpr size_t kMaxFlatNodes = 384;
+constexpr size_t kMaxFlatLinks = 1024;
+constexpr size_t kMaxGroupPorts = 8;
 constexpr float kNodeWidth = 176.0f;
 constexpr float kNodeTitleHeight = 24.0f;
 constexpr float kNodeRowHeight = 20.0f;
@@ -65,6 +73,7 @@ struct NodeSpec {
     bool usesPrevious = false;
     bool usesMacros = false;
     bool isOutput = false;
+    int scope = 0;
 
     size_t valueCount() const { return inputs.size() + consts.size(); }
 };
@@ -81,6 +90,8 @@ struct GraphNode {
     float x = 0.0f;
     float y = 0.0f;
     std::vector<float> values;
+    std::string label;
+    std::string ref;
     bool operator==(const GraphNode&) const = default;
 };
 
@@ -98,12 +109,18 @@ struct GraphControl {
     bool operator==(const GraphControl&) const = default;
 };
 
+enum class GraphMode { Effect = 0, Transition = 1 };
+
 struct GraphDocument {
     std::string name;
     std::array<GraphControl, kGraphControls> controls;
     std::vector<GraphNode> nodes;
     std::vector<GraphLink> links;
     int nextId = 1;
+    GraphMode mode = GraphMode::Effect;
+    size_t linkLimit = kMaxGraphLinks;
+    std::vector<GraphComment> comments;
+    std::vector<GraphDocument> subgraphs;
 
     bool operator==(const GraphDocument&) const = default;
 
@@ -114,6 +131,8 @@ struct GraphDocument {
     std::string connect(int fromNode, int fromPort, int toNode, int toPort);
     bool disconnect(int toNode, int toPort);
     const GraphLink* linkInto(int toNode, int toPort) const;
+    const GraphDocument* findSubgraph(const std::string& name) const;
+    GraphDocument* findSubgraph(const std::string& name);
     bool reaches(int fromNode, int toNode) const;
     float value(int nodeId, size_t index) const;
     void setValue(int nodeId, size_t index, float value);
@@ -123,15 +142,59 @@ float clampNodeValue(const NodeSpec& spec, size_t index, float value);
 void fillNodeValues(const NodeSpec& spec, std::vector<float>& values);
 
 GraphDocument newGraph(const std::string& name);
+GraphDocument newTransitionGraph(const std::string& name);
 int nodeRowCount(const NodeSpec& spec);
 float nodeHeight(const NodeSpec& spec);
 void arrangeGraph(GraphDocument& graph);
+
+bool isBoundaryInType(const std::string& type);
+bool isBoundaryOutType(const std::string& type);
+bool isGroupType(const std::string& type);
+PortType boundaryPortType(const std::string& type);
+
+struct GroupPort {
+    int node = 0;
+    std::string name;
+    PortType type = PortType::Float;
+    float value = 0.0f;
+};
+
+struct GroupInterface {
+    std::vector<GroupPort> inputs;
+    std::vector<GroupPort> outputs;
+};
+
+GroupInterface groupInterface(const GraphDocument& body);
+std::string groupTypeFor(const GraphDocument& body);
+bool groupSpecsFull();
+int refreshGroupNodes(GraphDocument& graph);
+int refreshAllGroupNodes(GraphDocument& graph);
+int pruneSubgraphs(GraphDocument& graph);
+bool hasGroupNodes(const GraphDocument& graph);
+
+std::string addSubgraph(GraphDocument& graph, const GraphDocument& body, std::string& storedName);
+std::string makeGroupNode(GraphDocument& target, const GraphDocument& body, float x, float y, int& nodeId);
+std::string addGroupNode(GraphDocument& graph, const std::string& subgraph, float x, float y, int& nodeId);
+std::string groupSelection(GraphDocument& graph, const std::vector<int>& nodes, const std::string& name, int& groupNode);
+std::string uniqueSubgraphName(const GraphDocument& graph, const std::string& wanted);
+
+struct FlatGraph {
+    GraphDocument graph;
+    std::map<int, int> origin;
+    std::string error;
+    int errorNode = -1;
+};
+
+FlatGraph flattenGraph(const GraphDocument& graph);
+int graphFileVersion(const GraphDocument& graph);
 
 std::string graphToJson(const GraphDocument& graph);
 bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& error);
 
 std::string graphFileName(const std::string& stem);
+std::string transitionGraphFileName(const std::string& stem);
 bool isGraphFileName(const std::string& name);
+bool isTransitionGraphFileName(const std::string& name);
 std::string graphEffectName(const std::string& stem);
 bool graphStemFromEffectName(const std::string& name, std::string& stem);
 std::string graphDirectory();

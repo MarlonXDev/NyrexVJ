@@ -234,6 +234,8 @@ Wähl den Übergang und seine Länge im Trigger-Fenster. Stell die Länge in Sek
 
 Eine Shader-Datei mit der Zeile `#pragma nyrexvj transition` ist ein eigener Übergang, ebenso eine ISF-Datei mit den Eingängen `startImage` und `endImage`. Leg sie in den Shader-Ordner (siehe [Eigene Shader](#shaders)), dann erscheint sie in der Übergangsliste, in der Transportleiste und im Trigger-Fenster, unter Deine Übergänge. Wähl sie wie einen eingebauten. Die 15 eingebauten Übergänge bleiben genau, wie sie waren.
 
+Ein Übergang lässt sich auch ohne Code aus Nodes bauen, siehe [Übergänge aus Nodes](#nodes/nodes-transitions).
+
 In der Datei ist `colFrom(vUv)` das Bild des ausgehenden Decks, `colTo(vUv)` das Bild des eingehenden Decks und `uProgress` läuft von 0 bis 1, solange der Übergang geht. Die `param`-Zeilen der Datei werden zu Reglern unter Shader-Regler im Trigger-Fenster, ihre Werte werden mit den Deck-Einstellungen gespeichert. Das Trigger-Fenster zeigt die Regler und die Vorschau.
 
 ![Das Trigger-Fenster mit einem eigenen Übergang, seinen Reglern und der Vorschau](trigger-window.webp)
@@ -951,6 +953,8 @@ Ein Graph hat Grenzen: 48 Nodes, 200.000 Eckpunkte, 1.000.000 Indizes, 1.024 Ins
 
 Der Schalter **Geometrie-Graphen** unter Einstellungen, Leistung schaltet das Ganze für Szenen aus, die ab dann geladen werden: Objekte mit einem Graphen werden weggelassen, und die Warnungen sagen es. Eine Szene mit einem Graphen wird als Version 5 gespeichert und braucht 0.71.0 oder neuer; eine ohne wird wie bisher gespeichert. Ein Beispiel liegt in `docs/examples/geometry-graph`: ein Ring aus 14 Steinen, der mit dem Kick wächst, und ein verdrehter Knoten, der mit dem Bass aufquillt.
 
+Der Graph-Editor hat die Schaltfläche Zeichenfläche öffnen, die dieselben Nodes auf einer Fläche mit Verbindungen, Kommentaren, Suche sowie Kopieren und Einfügen zeigt. Das Verschieben der Nodes auf der Fläche baut das Mesh nicht neu.
+
 ## Vorlagen, Speichern und Benutzen {#creator-save}
 
 Starte mit einer Vorlage (Menü Creator, Mit einer Vorlage starten, oder Öffnen im Fenster) oder mit einer leeren Szene über Neu. Speichern schreibt eine `.nyxclip`-Datei in den Ordner clips. Sie enthält die Szenenbeschreibung und als Kopien die .glb-Modelle und die PNG- oder JPEG-Texturen, die die Szene nutzt, bis zu 200 MiB, eine Datei reicht also, um eine Szene weiterzugeben. Sie erscheint dann in der Bibliothek unter Szenen als Scene: Name. Als Clip nutzen legt sie außerdem in die gewählte Zelle des Decks. Kopie speichern speichert die Szene unter einem neuen Namen.
@@ -1100,18 +1104,34 @@ Der Node-Editor baut deine eigenen Effekte ohne Code. Du verbindest Nodes für B
 | Ansicht zoomen | Strg und das Mausrad zoomt zur Maus hin; `=` und `-` zoomen hinein und heraus, `0` geht zurück auf 100 Prozent |
 | Rückgängig und Wiederherstellen | Strg+Z und Strg+Y |
 | Aufräumen | Die Schaltfläche Anordnen setzt die Nodes in Spalten von den Eingängen zum Ausgang |
+| Mehrere wählen | Strg+Klick auf Nodes, oder Strg+Klick oder Umschalt+Ziehen auf leerer Fläche für einen Rahmen |
+| Kopieren, Ausschneiden, Einfügen | Strg+C, Strg+X, Strg+V |
+| Gruppieren | Auswahl gruppieren oder Strg+G; Doppelklick auf einen Gruppen-Node öffnet ihn, Zurück verlässt ihn |
+| Kommentar | Rechtsklick auf leere Fläche, Kommentar hinzufügen |
 
 Eine Zahl kann einen Vektor oder eine Farbe speisen, und eine Farbe kann eine Farbe mit Alpha speisen. Eine Verbindung, die eine Schleife ergäbe oder sich nicht umwandeln lässt, wird beim Loslassen abgelehnt.
 
+## Gruppen, Kommentare, Kopieren und Einfügen {#nodes-groups}
+
+Eine Gruppe macht aus ein paar Nodes einen einzigen Node. Wähle die Nodes, drück Auswahl gruppieren (Strg+G) und gib der Gruppe einen Namen. Der Gruppen-Node hat die Ein- und Ausgänge, die die gewählten Nodes zum Rest des Graphen hatten. Doppelklick auf einen Gruppen-Node öffnet ihn zum Arbeiten, mit Zurück verlässt du die Gruppe wieder. In einer Gruppe sind Group-Input-Nodes die Eingänge des Gruppen-Nodes und Group-Output-Nodes seine Ausgänge; der Standardwert eines Zahlen-Eingangs ist der Wert, der am Gruppen-Node steht. Deine Gruppen listet die Gruppen des Effekts, und du kannst eine beliebig oft einsetzen. Eine Gruppe wird in der Datei des Effekts gespeichert, also nimmt das Kopieren der Datei die Gruppen mit. Ein Effekt mit Gruppen ist weiterhin ein einziger Shader.
+
+Ein Kommentar ist ein farbiger Kasten mit kurzem Text, der sagt, was ein paar Nodes tun. Rechtsklick auf leere Fläche und Kommentar hinzufügen wählen, doppelklicken ändert den Text, an der Ecke ziehen macht ihn größer. Der Ereignis-Graph und der Geometrie-Graph haben dieselben Kommentare.
+
+Strg+C, Strg+X und Strg+V kopieren, schneiden und fügen die gewählten Nodes über die Zwischenablage des Systems ein, auch in einen anderen Effekt oder ein anderes NyrexVJ. Die Suche im Hinzufügen-Menü findet einen Node anhand von Teilen seines Namens.
+
+## Übergänge aus Nodes {#nodes-transitions}
+
+Neu, Neuer Übergang macht einen Graphen mit den Nodes From Picture, To Picture und Progress. From Picture und To Picture sind die Bilder, die der Übergang verlässt und zu dem er geht, und Progress läuft von 0 bis 1, solange der Übergang läuft. Ein neuer Graph mischt beide nach dem Fortschritt. Der Übergang wird als `.nyxtr`-Datei gespeichert, und eine Shader-Datei mit demselben Namen landet im Shader-Ordner. So steht er in der Übergangsliste unter Eigene Übergänge und wird gezeichnet wie ein selbst geschriebener, auch mit dem Ausweichen auf eine einfache Überblendung, wenn der Shader ausfällt. Die Statuszeile sagt Der Übergang lässt sich kompilieren, wenn der Graph vollständig ist.
+
 ## Die 68 Nodes {#nodes-catalogue}
 
-Die Nodes sind in Gruppen geordnet: Input (Bild, vorheriges Bild für Feedback, Position, Zeit, Beat, Audio, Spektrum, Wellenform, Regler, Makros, LFO und Konstanten), Maths, Vector, Colour, Distort, Noise, Shape, Filter und Output. Nodes lesen das Bild, die Audio-Analyse, den Beat, die acht Makros und vier Regler. Ein LFO-Node läuft im Shader auf der Beat-Clock und folgt der Sync-Quelle ganz ohne Prozessorarbeit. Der vollständige Katalog mit jedem Eingang und jeder Option steht in docs/NODES.md des Projekts.
+Die Nodes sind in Gruppen geordnet: Input (Bild, vorheriges Bild für Feedback, Position, Zeit, Beat, Audio, Spektrum, Wellenform, Regler, Makros, LFO und Konstanten), Maths, Vector, Colour, Distort, Noise, Shape, Filter und Output. Nodes lesen das Bild, die Audio-Analyse, den Beat, die acht Makros und vier Regler. Ein LFO-Node läuft im Shader auf der Beat-Clock und folgt der Sync-Quelle ganz ohne Prozessorarbeit. Der vollständige Katalog mit jedem Eingang und jeder Option steht in docs/NODES.md des Projekts. Drei weitere Nodes (From Picture, To Picture, Progress) gibt es nur in Übergangs-Graphen, und acht Group-Input- und Group-Output-Nodes nur innerhalb einer Gruppe.
 
 ## Regler, Weitergeben und Grenzen {#nodes-share}
 
 Jeder Effekt hat vier Regler. Unter Effekt-Regler gibst du jedem eine Beschriftung und einen Standardwert, und ein Regler ohne Beschriftung wird nicht angezeigt. Effekte werden als `.nyxfx`-Dateien im Ordner `nodes` des Datenordners gespeichert. Schick die Datei an einen Freund, oder zieh eine Datei auf das NyrexVJ-Fenster, um sie zu importieren.
 
-Ein Graph darf das Bild höchstens 64 Mal lesen. Der Editor hat keinen Zoom. Werte, die du in einen Eingang ohne Verbindung tippst, werden fest in den Shader eingebaut.
+Ein Graph darf das Bild höchstens 64 Mal lesen. Eine Datei kann 16 Gruppen enthalten, bis zu 4 Ebenen tief ineinander, dazu 32 Kommentare, und nach dem Einsetzen der Gruppen höchstens 384 Nodes. Werte, die du in einen Eingang ohne Verbindung tippst, werden fest in den Shader eingebaut.
 
 > Hinweis: Der Node-Editor wurde mit Skripten und auf einem Software-Renderer getestet. Wenn auf deiner Grafikkarte etwas falsch aussieht, melde es bitte auf GitHub.
 
@@ -1660,6 +1680,8 @@ Du öffnest sie mit Zeitleiste, Ereignis-Automatik.... Das Fenster hat den Modus
 **Netzwerk-Sync und Zeitleiste.** Ein PC, der einem anderen PC folgt, pausiert seine eigenen Regeln und startet sie wieder, wenn der Sync endet, genau wie bei der Zeitleiste. Ein Sprung des Timecodes oder der Beat-Uhr leert die Verzögerungen und löst die Zeitsprung-Ereignisse einmal aus.
 
 **Speichern.** Die Regeln werden in `events.json` im Datenordner gespeichert, wenn du sie änderst. Eine Datei, die nicht gelesen werden kann, bleibt als `events.json.damaged` erhalten, und das Programm startet ohne Regeln. Die Regeln gehören nicht zu Presets oder Show-Paketen. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0066 des Projekts.
+
+Das Ereignis-Fenster hat eine Liste und eine Zeichenfläche für dieselben Regeln. Die Zeichenfläche zeigt die Nodes mit ihren Verbindungen, mit Suche, Kommentaren, Rahmenauswahl, Kopieren, Ausschneiden, Einfügen, Nodes anordnen und Alles anzeigen, und markiert einen Node rot oder gelb, wenn die Prüfung des Graphen ein Problem findet. Das Anordnen der Nodes startet einen laufenden Graphen nicht neu.
 
 ## DJ-Show-Automation {#timeline-dj-show}
 

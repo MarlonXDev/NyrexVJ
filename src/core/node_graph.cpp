@@ -1,12 +1,16 @@
 #include "core/node_graph.hpp"
 
+#include "core/graph_workspace_json.hpp"
 #include "core/log.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <filesystem>
+#include <mutex>
+#include <set>
 
 namespace nvj {
 
@@ -203,7 +207,7 @@ std::string GraphDocument::connect(int fromNode, int fromPort, int toNode, int t
         return "This connection would make a loop";
     }
     const bool replaces = linkInto(toNode, toPort) != nullptr;
-    if (!replaces && links.size() >= kMaxGraphLinks) {
+    if (!replaces && links.size() >= linkLimit) {
         return "The graph has too many connections";
     }
     links.erase(std::remove_if(links.begin(), links.end(), [&](const GraphLink& l) { return l.toNode == toNode && l.toPort == toPort; }), links.end());
@@ -244,6 +248,22 @@ GraphDocument newGraph(const std::string& name) {
     const int picture = graph.addNode("picture", 0.0f, 0.0f);
     const int output = graph.addNode("output", 320.0f, 0.0f);
     graph.connect(picture, 0, output, 0);
+    return graph;
+}
+
+GraphDocument newTransitionGraph(const std::string& name) {
+    GraphDocument graph;
+    graph.name = name;
+    graph.mode = GraphMode::Transition;
+    const int from = graph.addNode("transition_from", 0.0f, 0.0f);
+    const int to = graph.addNode("transition_to", 0.0f, 120.0f);
+    const int progress = graph.addNode("transition_progress", 0.0f, 240.0f);
+    const int mix = graph.addNode("mix", 260.0f, 120.0f);
+    const int output = graph.addNode("output", 520.0f, 120.0f);
+    graph.connect(from, 0, mix, 0);
+    graph.connect(to, 0, mix, 1);
+    graph.connect(progress, 0, mix, 2);
+    graph.connect(mix, 0, output, 0);
     return graph;
 }
 
@@ -310,6 +330,35 @@ void arrangeGraph(GraphDocument& graph) {
     }
 }
 
+bool isBoundaryInType(const std::string& type) {
+    return type == "sub_in_float" || type == "sub_in_vec2" || type == "sub_in_vec3" || type == "sub_in_vec4";
+}
+
+bool isBoundaryOutType(const std::string& type) {
+    return type == "sub_out_float" || type == "sub_out_vec2" || type == "sub_out_vec3" || type == "sub_out_vec4";
+}
+
+bool isGroupType(const std::string& type) {
+    return type.rfind("group:", 0) == 0;
+}
+
+PortType boundaryPortType(const std::string& type) {
+    if (type.size() < 5) {
+        return PortType::Float;
+    }
+    const std::string tail = type.substr(type.size() - 4);
+    if (tail == "vec2") {
+        return PortType::Vec2;
+    }
+    if (tail == "vec3") {
+        return PortType::Vec3;
+    }
+    if (tail == "vec4") {
+        return PortType::Vec4;
+    }
+    return PortType::Float;
+}
+
 namespace {
 
 std::string cleanLabel(const std::string& text) {
@@ -331,23 +380,802 @@ std::string cleanLabel(const std::string& text) {
     return result;
 }
 
+struct GroupSpecStore {
+    std::string id;
+    std::string title;
+    std::vector<std::string> names;
+    NodeSpec spec;
+};
+
+constexpr size_t kMaxGroupSpecs = 512;
+
+std::mutex& registryMutex() {
+    static std::mutex mutex;
+    return mutex;
 }
 
-std::string graphToJson(const GraphDocument& graph) {
-    json doc;
-    doc["format"] = "nyrexvj-effect";
-    doc["version"] = kGraphVersion;
-    doc["name"] = graph.name;
-    json controls = json::array();
-    for (const GraphControl& control : graph.controls) {
-        controls.push_back(json{{"label", control.label}, {"value", control.value}});
+std::deque<GroupSpecStore>& registry() {
+    static std::deque<GroupSpecStore> store;
+    return store;
+}
+
+std::string hex8(unsigned long long value) {
+    static const char* digits = "0123456789abcdef";
+    std::string out(8, '0');
+    for (int i = 7; i >= 0; --i) {
+        out[static_cast<size_t>(i)] = digits[value & 0xF];
+        value >>= 4;
     }
-    doc["controls"] = controls;
+    return out;
+}
+
+unsigned long long fnv(const std::string& text) {
+    unsigned long long hash = 1469598103934665603ull;
+    for (unsigned char c : text) {
+        hash ^= c;
+        hash *= 1099511628211ull;
+    }
+    return hash;
+}
+
+const char* defaultExpression(PortType type) {
+    switch (type) {
+    case PortType::Vec2:
+        return "vec2(0.0)";
+    case PortType::Vec3:
+        return "vec3(0.0)";
+    case PortType::Vec4:
+        return "vec4(0.0)";
+    case PortType::Float:
+        break;
+    }
+    return nullptr;
+}
+
+}
+
+GroupInterface groupInterface(const GraphDocument& body) {
+    GroupInterface face;
+    std::vector<const GraphNode*> sorted;
+    for (const GraphNode& node : body.nodes) {
+        if (isBoundaryInType(node.type) || isBoundaryOutType(node.type)) {
+            sorted.push_back(&node);
+        }
+    }
+    std::sort(sorted.begin(), sorted.end(), [](const GraphNode* a, const GraphNode* b) { return a->id < b->id; });
+    for (const GraphNode* node : sorted) {
+        GroupPort port;
+        port.node = node->id;
+        port.type = boundaryPortType(node->type);
+        const bool input = isBoundaryInType(node->type);
+        std::vector<GroupPort>& list = input ? face.inputs : face.outputs;
+        port.name = node->label.empty() ? std::string(input ? "In " : "Out ") + std::to_string(list.size() + 1) : node->label;
+        port.value = input && port.type == PortType::Float && !node->values.empty() ? node->values[0] : 0.0f;
+        list.push_back(port);
+    }
+    return face;
+}
+
+std::string groupTypeFor(const GraphDocument& body) {
+    const GroupInterface face = groupInterface(body);
+    if (face.inputs.size() > kMaxGroupPorts || face.outputs.size() > kMaxGroupPorts) {
+        return std::string();
+    }
+    std::string key = cleanLabel(body.name) + "|";
+    for (const GroupPort& port : face.inputs) {
+        key += "i" + std::to_string(static_cast<int>(port.type)) + ":" + port.name + ":" + std::to_string(port.value) + ";";
+    }
+    for (const GroupPort& port : face.outputs) {
+        key += "o" + std::to_string(static_cast<int>(port.type)) + ":" + port.name + ";";
+    }
+    const std::string id = "group:" + hex8(fnv(key));
+    std::lock_guard<std::mutex> lock(registryMutex());
+    std::deque<GroupSpecStore>& store = registry();
+    for (const GroupSpecStore& entry : store) {
+        if (entry.id == id) {
+            return id;
+        }
+    }
+    if (store.size() >= kMaxGroupSpecs) {
+        return std::string();
+    }
+    store.emplace_back();
+    GroupSpecStore& entry = store.back();
+    entry.id = id;
+    entry.title = cleanLabel(body.name);
+    entry.names.reserve(face.inputs.size() + face.outputs.size());
+    for (const GroupPort& port : face.inputs) {
+        entry.names.push_back(port.name);
+    }
+    for (const GroupPort& port : face.outputs) {
+        entry.names.push_back(port.name);
+    }
+    entry.spec.id = entry.id.c_str();
+    entry.spec.title = entry.title.c_str();
+    entry.spec.category = "Group";
+    entry.spec.code = "";
+    size_t nameIndex = 0;
+    for (const GroupPort& port : face.inputs) {
+        PortSpec spec;
+        spec.name = entry.names[nameIndex++].c_str();
+        spec.type = port.type;
+        spec.expression = defaultExpression(port.type);
+        spec.value = port.value;
+        entry.spec.inputs.push_back(spec);
+    }
+    for (const GroupPort& port : face.outputs) {
+        PortSpec spec;
+        spec.name = entry.names[nameIndex++].c_str();
+        spec.type = port.type;
+        entry.spec.outputs.push_back(spec);
+    }
+    return id;
+}
+
+bool groupSpecsFull() {
+    std::lock_guard<std::mutex> lock(registryMutex());
+    return registry().size() >= kMaxGroupSpecs;
+}
+
+const NodeSpec* findGroupSpec(const std::string& id) {
+    std::lock_guard<std::mutex> lock(registryMutex());
+    for (const GroupSpecStore& entry : registry()) {
+        if (entry.id == id) {
+            return &entry.spec;
+        }
+    }
+    return nullptr;
+}
+
+int refreshAllGroupNodes(GraphDocument& graph) {
+    int removed = refreshGroupNodes(graph);
+    for (size_t i = 0; i < graph.subgraphs.size(); ++i) {
+        GraphDocument view = graph.subgraphs[i];
+        view.subgraphs.assign(graph.subgraphs.begin(), graph.subgraphs.begin() + static_cast<std::ptrdiff_t>(i));
+        removed += refreshGroupNodes(view);
+        graph.subgraphs[i].nodes = view.nodes;
+        graph.subgraphs[i].links = view.links;
+    }
+    return removed;
+}
+
+int pruneSubgraphs(GraphDocument& graph) {
+    std::set<std::string> used;
+    std::vector<std::string> pending;
+    for (const GraphNode& node : graph.nodes) {
+        if (!node.ref.empty() && used.insert(node.ref).second) {
+            pending.push_back(node.ref);
+        }
+    }
+    while (!pending.empty()) {
+        const std::string name = pending.back();
+        pending.pop_back();
+        const GraphDocument* body = graph.findSubgraph(name);
+        if (!body) {
+            continue;
+        }
+        for (const GraphNode& node : body->nodes) {
+            if (!node.ref.empty() && used.insert(node.ref).second) {
+                pending.push_back(node.ref);
+            }
+        }
+    }
+    const size_t before = graph.subgraphs.size();
+    graph.subgraphs.erase(std::remove_if(graph.subgraphs.begin(), graph.subgraphs.end(), [&](const GraphDocument& body) { return used.count(body.name) == 0; }), graph.subgraphs.end());
+    return static_cast<int>(before - graph.subgraphs.size());
+}
+
+bool hasGroupNodes(const GraphDocument& graph) {
+    for (const GraphNode& node : graph.nodes) {
+        if (isGroupType(node.type)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const GraphDocument* GraphDocument::findSubgraph(const std::string& wanted) const {
+    for (const GraphDocument& body : subgraphs) {
+        if (body.name == wanted) {
+            return &body;
+        }
+    }
+    return nullptr;
+}
+
+GraphDocument* GraphDocument::findSubgraph(const std::string& wanted) {
+    for (GraphDocument& body : subgraphs) {
+        if (body.name == wanted) {
+            return &body;
+        }
+    }
+    return nullptr;
+}
+
+int refreshGroupNodes(GraphDocument& graph) {
+    int removed = 0;
+    for (GraphNode& node : graph.nodes) {
+        if (node.ref.empty()) {
+            continue;
+        }
+        const GraphDocument* body = graph.findSubgraph(node.ref);
+        if (!body) {
+            continue;
+        }
+        const std::string wanted = groupTypeFor(*body);
+        if (wanted.empty() || wanted == node.type) {
+            continue;
+        }
+        const NodeSpec* before = findNodeSpec(node.type);
+        const NodeSpec* after = findNodeSpec(wanted);
+        if (!after) {
+            continue;
+        }
+        const auto matchPort = [](const std::vector<PortSpec>& from, const PortSpec& wantedPort) -> int {
+            for (size_t i = 0; i < from.size(); ++i) {
+                if (std::string(from[i].name) == wantedPort.name && from[i].type == wantedPort.type) {
+                    return static_cast<int>(i);
+                }
+            }
+            return -1;
+        };
+        std::vector<float> values(after->inputs.size(), 0.0f);
+        std::vector<int> inputMap(before ? before->inputs.size() : 0, -1);
+        std::vector<int> outputMap(before ? before->outputs.size() : 0, -1);
+        for (size_t k = 0; k < after->inputs.size(); ++k) {
+            values[k] = after->inputs[k].value;
+            const int old = before ? matchPort(before->inputs, after->inputs[k]) : -1;
+            if (old >= 0) {
+                inputMap[static_cast<size_t>(old)] = static_cast<int>(k);
+                if (static_cast<size_t>(old) < node.values.size()) {
+                    values[k] = node.values[static_cast<size_t>(old)];
+                }
+            }
+        }
+        for (size_t k = 0; k < after->outputs.size(); ++k) {
+            const int old = before ? matchPort(before->outputs, after->outputs[k]) : -1;
+            if (old >= 0) {
+                outputMap[static_cast<size_t>(old)] = static_cast<int>(k);
+            }
+        }
+        std::vector<GraphLink> kept;
+        for (const GraphLink& link : graph.links) {
+            GraphLink next = link;
+            bool keep = true;
+            if (link.toNode == node.id) {
+                const int mapped = link.toPort >= 0 && static_cast<size_t>(link.toPort) < inputMap.size() ? inputMap[static_cast<size_t>(link.toPort)] : -1;
+                keep = mapped >= 0;
+                next.toPort = mapped;
+            }
+            if (keep && link.fromNode == node.id) {
+                const int mapped = link.fromPort >= 0 && static_cast<size_t>(link.fromPort) < outputMap.size() ? outputMap[static_cast<size_t>(link.fromPort)] : -1;
+                keep = mapped >= 0;
+                next.fromPort = mapped;
+            }
+            if (keep) {
+                kept.push_back(next);
+            } else {
+                ++removed;
+            }
+        }
+        graph.links = std::move(kept);
+        node.type = wanted;
+        node.values = std::move(values);
+    }
+    return removed;
+}
+
+std::string uniqueSubgraphName(const GraphDocument& graph, const std::string& wanted) {
+    std::string base = cleanLabel(wanted);
+    if (base.empty()) {
+        base = "Group";
+    }
+    if (!graph.findSubgraph(base)) {
+        return base;
+    }
+    for (int i = 2; i < 1000; ++i) {
+        const std::string suffix = " " + std::to_string(i);
+        std::string candidate = base;
+        if (candidate.size() + suffix.size() > kMaxGraphLabel) {
+            candidate.resize(kMaxGraphLabel - suffix.size());
+        }
+        candidate += suffix;
+        if (!graph.findSubgraph(candidate)) {
+            return candidate;
+        }
+    }
+    return base;
+}
+
+std::string makeGroupNode(GraphDocument& target, const GraphDocument& body, float x, float y, int& nodeId) {
+    nodeId = -1;
+    if (target.nodes.size() >= kMaxGraphNodes) {
+        return "The graph has too many nodes";
+    }
+    const std::string type = groupTypeFor(body);
+    if (type.empty()) {
+        return "Too many inputs or outputs in a group, the limit per side is: " + std::to_string(kMaxGroupPorts);
+    }
+    const NodeSpec* spec = findNodeSpec(type);
+    if (!spec) {
+        return "The group cannot be used";
+    }
+    GraphNode node;
+    node.id = target.nextId++;
+    node.type = type;
+    node.ref = body.name;
+    node.x = std::isfinite(x) ? x : 0.0f;
+    node.y = std::isfinite(y) ? y : 0.0f;
+    for (const PortSpec& port : spec->inputs) {
+        node.values.push_back(port.value);
+    }
+    target.nodes.push_back(std::move(node));
+    nodeId = target.nodes.back().id;
+    return std::string();
+}
+
+std::string addSubgraph(GraphDocument& graph, const GraphDocument& body, std::string& storedName) {
+    storedName.clear();
+    if (graph.subgraphs.size() >= kMaxSubgraphs) {
+        return "Too many groups in the effect: " + std::to_string(kMaxSubgraphs);
+    }
+    if (body.nodes.empty()) {
+        return "The group is empty";
+    }
+    if (body.nodes.size() > kMaxGraphNodes) {
+        return "The group has too many nodes";
+    }
+    for (const GraphNode& node : body.nodes) {
+        if (isGroupType(node.type) || !node.ref.empty()) {
+            return "A group that contains other groups cannot be inserted";
+        }
+        const NodeSpec* spec = findNodeSpec(node.type);
+        if (!spec) {
+            return "The group has an unknown node";
+        }
+        if (spec->isOutput) {
+            return "A group cannot contain an Output node";
+        }
+    }
+    GraphDocument copy = body;
+    copy.subgraphs.clear();
+    copy.mode = GraphMode::Effect;
+    copy.name = uniqueSubgraphName(graph, body.name);
+    if (groupTypeFor(copy).empty()) {
+        return "Too many inputs or outputs in a group, the limit per side is: " + std::to_string(kMaxGroupPorts);
+    }
+    storedName = copy.name;
+    graph.subgraphs.push_back(std::move(copy));
+    return std::string();
+}
+
+std::string addGroupNode(GraphDocument& graph, const std::string& subgraph, float x, float y, int& nodeId) {
+    nodeId = -1;
+    const GraphDocument* body = graph.findSubgraph(subgraph);
+    if (!body) {
+        return "The group does not exist";
+    }
+    return makeGroupNode(graph, *body, x, y, nodeId);
+}
+
+namespace {
+
+PortType resolvedOutputType(const GraphDocument& graph, int nodeId, int port, std::map<int, PortType>& memo, int depth) {
+    const GraphNode* node = graph.find(nodeId);
+    const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
+    if (!spec || port < 0 || static_cast<size_t>(port) >= spec->outputs.size()) {
+        return PortType::Float;
+    }
+    const PortSpec& out = spec->outputs[static_cast<size_t>(port)];
+    if (!out.generic) {
+        return out.type;
+    }
+    if (depth > 200) {
+        return PortType::Float;
+    }
+    const auto known = memo.find(nodeId);
+    if (known != memo.end()) {
+        return known->second;
+    }
+    PortType generic = PortType::Float;
+    for (size_t k = 0; k < spec->inputs.size(); ++k) {
+        if (!spec->inputs[k].generic) {
+            continue;
+        }
+        const GraphLink* link = graph.linkInto(nodeId, static_cast<int>(k));
+        if (!link) {
+            continue;
+        }
+        const PortType from = resolvedOutputType(graph, link->fromNode, link->fromPort, memo, depth + 1);
+        if (from != PortType::Float) {
+            generic = from;
+            break;
+        }
+    }
+    memo[nodeId] = generic;
+    return generic;
+}
+
+const char* boundaryTypeName(bool input, PortType type) {
+    static const char* const kIn[] = {"sub_in_float", "sub_in_vec2", "sub_in_vec3", "sub_in_vec4"};
+    static const char* const kOut[] = {"sub_out_float", "sub_out_vec2", "sub_out_vec3", "sub_out_vec4"};
+    const int index = std::clamp(static_cast<int>(type), 1, 4) - 1;
+    return input ? kIn[index] : kOut[index];
+}
+
+}
+
+std::string groupSelection(GraphDocument& graph, const std::vector<int>& nodes, const std::string& name, int& groupNode) {
+    groupNode = -1;
+    if (nodes.empty()) {
+        return "Select the nodes to group first";
+    }
+    if (graph.subgraphs.size() >= kMaxSubgraphs) {
+        return "Too many groups in the effect: " + std::to_string(kMaxSubgraphs);
+    }
+    std::vector<int> inside;
+    for (int id : nodes) {
+        const GraphNode* node = graph.find(id);
+        const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
+        if (!node || !spec) {
+            return "A selected node does not exist";
+        }
+        if (spec->isOutput) {
+            return "The Output node cannot be part of a group";
+        }
+        if (isBoundaryInType(node->type) || isBoundaryOutType(node->type)) {
+            return "Group inputs and outputs cannot be grouped again";
+        }
+        if (std::find(inside.begin(), inside.end(), id) == inside.end()) {
+            inside.push_back(id);
+        }
+    }
+    const auto isInside = [&](int id) { return std::find(inside.begin(), inside.end(), id) != inside.end(); };
+
+    std::map<int, PortType> memo;
+    GraphDocument body;
+    body.name = uniqueSubgraphName(graph, name);
+    std::map<int, int> newId;
+    float minX = 1.0e9f;
+    float minY = 1.0e9f;
+    float maxX = -1.0e9f;
+    float maxY = -1.0e9f;
+    for (int id : inside) {
+        const GraphNode* node = graph.find(id);
+        minX = std::min(minX, node->x);
+        minY = std::min(minY, node->y);
+        maxX = std::max(maxX, node->x);
+        maxY = std::max(maxY, node->y);
+    }
+    for (int id : inside) {
+        GraphNode copy = *graph.find(id);
+        copy.id = body.nextId++;
+        copy.x = copy.x - minX + 260.0f;
+        copy.y = copy.y - minY;
+        newId[id] = copy.id;
+        body.nodes.push_back(std::move(copy));
+    }
+    for (const GraphLink& link : graph.links) {
+        if (isInside(link.fromNode) && isInside(link.toNode)) {
+            body.links.push_back({newId[link.fromNode], link.fromPort, newId[link.toNode], link.toPort});
+        }
+    }
+
+    struct Edge {
+        int node;
+        int port;
+    };
+    std::vector<Edge> sources;
+    std::vector<int> inputNodes;
+    std::vector<Edge> sinks;
+    std::vector<int> outputNodes;
+    float inputY = 0.0f;
+    for (const GraphLink& link : graph.links) {
+        if (!isInside(link.fromNode) && isInside(link.toNode)) {
+            size_t slot = sources.size();
+            for (size_t i = 0; i < sources.size(); ++i) {
+                if (sources[i].node == link.fromNode && sources[i].port == link.fromPort) {
+                    slot = i;
+                }
+            }
+            if (slot == sources.size()) {
+                sources.push_back({link.fromNode, link.fromPort});
+                const PortType type = resolvedOutputType(graph, link.fromNode, link.fromPort, memo, 0);
+                GraphNode boundary;
+                boundary.id = body.nextId++;
+                boundary.type = boundaryTypeName(true, type);
+                boundary.x = 0.0f;
+                boundary.y = inputY;
+                inputY += 70.0f;
+                const GraphNode* from = graph.find(link.fromNode);
+                const NodeSpec* fromSpec = from ? findNodeSpec(from->type) : nullptr;
+                boundary.label = cleanLabel(fromSpec && static_cast<size_t>(link.fromPort) < fromSpec->outputs.size() ? fromSpec->outputs[static_cast<size_t>(link.fromPort)].name : "Input");
+                const NodeSpec* spec = findNodeSpec(boundary.type);
+                fillNodeValues(*spec, boundary.values);
+                inputNodes.push_back(boundary.id);
+                body.nodes.push_back(std::move(boundary));
+            }
+            body.links.push_back({inputNodes[slot], 0, newId[link.toNode], link.toPort});
+        }
+    }
+    float outputY = 0.0f;
+    for (const GraphLink& link : graph.links) {
+        if (isInside(link.fromNode) && !isInside(link.toNode)) {
+            size_t slot = sinks.size();
+            for (size_t i = 0; i < sinks.size(); ++i) {
+                if (sinks[i].node == link.fromNode && sinks[i].port == link.fromPort) {
+                    slot = i;
+                }
+            }
+            if (slot == sinks.size()) {
+                sinks.push_back({link.fromNode, link.fromPort});
+                const PortType type = resolvedOutputType(graph, link.fromNode, link.fromPort, memo, 0);
+                GraphNode boundary;
+                boundary.id = body.nextId++;
+                boundary.type = boundaryTypeName(false, type);
+                boundary.x = maxX - minX + 260.0f + kNodeWidth + kNodeGap;
+                boundary.y = outputY;
+                outputY += 70.0f;
+                const GraphNode* from = graph.find(link.fromNode);
+                const NodeSpec* fromSpec = from ? findNodeSpec(from->type) : nullptr;
+                boundary.label = cleanLabel(fromSpec && static_cast<size_t>(link.fromPort) < fromSpec->outputs.size() ? fromSpec->outputs[static_cast<size_t>(link.fromPort)].name : "Output");
+                const NodeSpec* spec = findNodeSpec(boundary.type);
+                fillNodeValues(*spec, boundary.values);
+                outputNodes.push_back(boundary.id);
+                body.links.push_back({newId[link.fromNode], link.fromPort, boundary.id, 0});
+                body.nodes.push_back(std::move(boundary));
+            }
+        }
+    }
+    if (inputNodes.size() > kMaxGroupPorts || outputNodes.size() > kMaxGroupPorts) {
+        return "Too many connections cross the border of the group, the limit per side is: " + std::to_string(kMaxGroupPorts);
+    }
+    if (body.nodes.size() > kMaxGraphNodes) {
+        return "The group has too many nodes";
+    }
+    {
+        GraphDocument probe = body;
+        const std::string type = groupTypeFor(probe);
+        if (type.empty()) {
+            return "The group cannot be created";
+        }
+    }
+
+    std::vector<GraphLink> outerLinks;
+    for (const GraphLink& link : graph.links) {
+        if (!isInside(link.fromNode) && !isInside(link.toNode)) {
+            outerLinks.push_back(link);
+        }
+    }
+    const std::vector<GraphLink> original = graph.links;
+    graph.subgraphs.push_back(body);
+    const GraphDocument& stored = graph.subgraphs.back();
+    graph.links = outerLinks;
+    for (int id : inside) {
+        graph.nodes.erase(std::remove_if(graph.nodes.begin(), graph.nodes.end(), [id](const GraphNode& n) { return n.id == id; }), graph.nodes.end());
+    }
+    int created = -1;
+    const std::string problem = makeGroupNode(graph, stored, (minX + maxX) * 0.5f, (minY + maxY) * 0.5f, created);
+    if (!problem.empty()) {
+        return problem;
+    }
+    groupNode = created;
+    for (const GraphLink& link : original) {
+        if (!isInside(link.fromNode) && isInside(link.toNode)) {
+            for (size_t i = 0; i < sources.size(); ++i) {
+                if (sources[i].node == link.fromNode && sources[i].port == link.fromPort) {
+                    graph.links.push_back({link.fromNode, link.fromPort, created, static_cast<int>(i)});
+                    break;
+                }
+            }
+        }
+    }
+    for (const GraphLink& link : original) {
+        if (isInside(link.fromNode) && !isInside(link.toNode)) {
+            for (size_t i = 0; i < sinks.size(); ++i) {
+                if (sinks[i].node == link.fromNode && sinks[i].port == link.fromPort) {
+                    graph.links.push_back({created, static_cast<int>(i), link.toNode, link.toPort});
+                    break;
+                }
+            }
+        }
+    }
+    return std::string();
+}
+
+FlatGraph flattenGraph(const GraphDocument& input) {
+    FlatGraph flat;
+    flat.graph = input;
+    flat.graph.subgraphs.clear();
+    flat.graph.comments.clear();
+    flat.graph.linkLimit = kMaxFlatLinks;
+    for (const GraphNode& node : flat.graph.nodes) {
+        flat.origin[node.id] = node.id;
+    }
+    const auto fail = [&flat](int node, const std::string& message) {
+        flat.error = message;
+        flat.errorNode = node;
+    };
+    for (int round = 0; round <= kMaxGroupDepth; ++round) {
+        std::vector<int> groups;
+        for (const GraphNode& node : flat.graph.nodes) {
+            if (isGroupType(node.type)) {
+                groups.push_back(node.id);
+            }
+        }
+        if (groups.empty()) {
+            return flat;
+        }
+        if (round == kMaxGroupDepth) {
+            fail(flat.origin[groups.front()], "Groups are nested too deeply, the limit is: " + std::to_string(kMaxGroupDepth));
+            return flat;
+        }
+        for (int groupId : groups) {
+            const GraphNode* found = flat.graph.find(groupId);
+            if (!found) {
+                continue;
+            }
+            const GraphNode instanceCopy = *found;
+            const GraphNode* instance = &instanceCopy;
+            const int shown = flat.origin[groupId];
+            const GraphDocument* body = input.findSubgraph(instance->ref);
+            if (!body) {
+                fail(shown, "The group is missing");
+                return flat;
+            }
+            if (groupTypeFor(*body) != instance->type) {
+                fail(shown, "The group has changed, open the effect again to update it");
+                return flat;
+            }
+            const GroupInterface face = groupInterface(*body);
+            if (flat.graph.nodes.size() + body->nodes.size() > kMaxFlatNodes) {
+                fail(shown, "The groups make the effect too large, the limit is: " + std::to_string(kMaxFlatNodes));
+                return flat;
+            }
+
+            std::map<int, int> mapped;
+            std::map<int, int> inputIndex;
+            std::map<int, int> outputIndex;
+            for (size_t k = 0; k < face.inputs.size(); ++k) {
+                inputIndex[face.inputs[k].node] = static_cast<int>(k);
+            }
+            for (size_t k = 0; k < face.outputs.size(); ++k) {
+                outputIndex[face.outputs[k].node] = static_cast<int>(k);
+            }
+            for (const GraphNode& node : body->nodes) {
+                if (inputIndex.count(node.id) || outputIndex.count(node.id)) {
+                    continue;
+                }
+                const NodeSpec* spec = findNodeSpec(node.type);
+                if (!spec || spec->isOutput) {
+                    fail(shown, "The group has a node that cannot be used in a group");
+                    return flat;
+                }
+                GraphNode copy = node;
+                copy.id = flat.graph.nextId++;
+                mapped[node.id] = copy.id;
+                flat.origin[copy.id] = shown;
+                flat.graph.nodes.push_back(std::move(copy));
+            }
+
+            std::vector<GraphLink> outerIn(face.inputs.size());
+            std::vector<bool> hasOuterIn(face.inputs.size(), false);
+            std::vector<GraphLink> outerOut;
+            std::vector<GraphLink> kept;
+            for (const GraphLink& link : flat.graph.links) {
+                if (link.toNode == groupId) {
+                    if (link.toPort >= 0 && static_cast<size_t>(link.toPort) < outerIn.size()) {
+                        outerIn[static_cast<size_t>(link.toPort)] = link;
+                        hasOuterIn[static_cast<size_t>(link.toPort)] = true;
+                    }
+                } else if (link.fromNode == groupId) {
+                    outerOut.push_back(link);
+                } else {
+                    kept.push_back(link);
+                }
+            }
+            flat.graph.links = std::move(kept);
+
+            std::vector<int> constants(face.inputs.size(), -1);
+            const auto inputSource = [&](size_t k, int& node, int& port) {
+                if (hasOuterIn[k]) {
+                    node = outerIn[k].fromNode;
+                    port = outerIn[k].fromPort;
+                    return;
+                }
+                if (constants[k] < 0) {
+                    GraphNode number;
+                    number.id = flat.graph.nextId++;
+                    number.type = "number";
+                    const NodeSpec* numberSpec = findNodeSpec("number");
+                    fillNodeValues(*numberSpec, number.values);
+                    const float given = static_cast<size_t>(k) < instance->values.size() ? instance->values[k] : 0.0f;
+                    number.values[0] = face.inputs[k].type == PortType::Float ? clampNodeValue(*numberSpec, 0, given) : 0.0f;
+                    flat.origin[number.id] = shown;
+                    constants[k] = number.id;
+                    flat.graph.nodes.push_back(std::move(number));
+                }
+                node = constants[k];
+                port = 0;
+            };
+
+            std::vector<std::pair<int, int>> outputSource(face.outputs.size(), {-1, 0});
+            std::vector<GraphLink> pending;
+            for (const GraphLink& link : body->links) {
+                const bool fromBoundary = inputIndex.count(link.fromNode) != 0;
+                const bool toBoundary = outputIndex.count(link.toNode) != 0;
+                int sourceNode = -1;
+                int sourcePort = 0;
+                if (fromBoundary) {
+                    inputSource(static_cast<size_t>(inputIndex[link.fromNode]), sourceNode, sourcePort);
+                } else if (mapped.count(link.fromNode)) {
+                    sourceNode = mapped[link.fromNode];
+                    sourcePort = link.fromPort;
+                } else {
+                    continue;
+                }
+                if (toBoundary) {
+                    outputSource[static_cast<size_t>(outputIndex[link.toNode])] = {sourceNode, sourcePort};
+                } else if (mapped.count(link.toNode)) {
+                    pending.push_back({sourceNode, sourcePort, mapped[link.toNode], link.toPort});
+                }
+            }
+            flat.graph.removeNode(groupId);
+            flat.origin.erase(groupId);
+            for (const GraphLink& link : pending) {
+                const std::string problem = flat.graph.connect(link.fromNode, link.fromPort, link.toNode, link.toPort);
+                if (!problem.empty()) {
+                    fail(shown, "Inside a group: " + problem);
+                    return flat;
+                }
+            }
+            for (const GraphLink& link : outerOut) {
+                int sourceNode = -1;
+                int sourcePort = 0;
+                if (link.fromPort >= 0 && static_cast<size_t>(link.fromPort) < outputSource.size() && outputSource[static_cast<size_t>(link.fromPort)].first >= 0) {
+                    sourceNode = outputSource[static_cast<size_t>(link.fromPort)].first;
+                    sourcePort = outputSource[static_cast<size_t>(link.fromPort)].second;
+                } else {
+                    GraphNode number;
+                    number.id = flat.graph.nextId++;
+                    number.type = "number";
+                    fillNodeValues(*findNodeSpec("number"), number.values);
+                    number.values[0] = 0.0f;
+                    flat.origin[number.id] = shown;
+                    sourceNode = number.id;
+                    flat.graph.nodes.push_back(std::move(number));
+                }
+                const std::string problem = flat.graph.connect(sourceNode, sourcePort, link.toNode, link.toPort);
+                if (!problem.empty()) {
+                    fail(shown, "The group gives a value that does not fit: " + problem);
+                    return flat;
+                }
+            }
+        }
+    }
+    return flat;
+}
+
+namespace {
+
+bool usesExtensions(const GraphDocument& graph) {
+    if (graph.mode != GraphMode::Effect || !graph.comments.empty() || !graph.subgraphs.empty()) {
+        return true;
+    }
+    for (const GraphNode& node : graph.nodes) {
+        if (!node.label.empty() || !node.ref.empty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+json nodesToJson(const GraphDocument& graph) {
     json nodes = json::array();
     for (const GraphNode& node : graph.nodes) {
         json item;
         item["id"] = node.id;
-        item["type"] = node.type;
+        item["type"] = node.ref.empty() ? node.type : std::string("group");
         item["x"] = node.x;
         item["y"] = node.y;
         json values = json::array();
@@ -355,14 +1183,64 @@ std::string graphToJson(const GraphDocument& graph) {
             values.push_back(v);
         }
         item["values"] = values;
+        if (!node.label.empty()) {
+            item["label"] = node.label;
+        }
+        if (!node.ref.empty()) {
+            item["ref"] = node.ref;
+        }
         nodes.push_back(item);
     }
-    doc["nodes"] = nodes;
+    return nodes;
+}
+
+json linksToJson(const GraphDocument& graph) {
     json links = json::array();
     for (const GraphLink& link : graph.links) {
         links.push_back(json{{"from", link.fromNode}, {"fromPort", link.fromPort}, {"to", link.toNode}, {"toPort", link.toPort}});
     }
-    doc["links"] = links;
+    return links;
+}
+
+
+}
+
+int graphFileVersion(const GraphDocument& graph) {
+    return usesExtensions(graph) ? 2 : 1;
+}
+
+std::string graphToJson(const GraphDocument& graph) {
+    json doc;
+    doc["format"] = "nyrexvj-effect";
+    doc["version"] = graphFileVersion(graph);
+    doc["name"] = graph.name;
+    if (graph.mode == GraphMode::Transition) {
+        doc["mode"] = "transition";
+    }
+    json controls = json::array();
+    for (const GraphControl& control : graph.controls) {
+        controls.push_back(json{{"label", control.label}, {"value", control.value}});
+    }
+    doc["controls"] = controls;
+    doc["nodes"] = nodesToJson(graph);
+    doc["links"] = linksToJson(graph);
+    if (!graph.comments.empty()) {
+        doc["comments"] = commentsToJson(graph.comments);
+    }
+    if (!graph.subgraphs.empty()) {
+        json bodies = json::array();
+        for (const GraphDocument& body : graph.subgraphs) {
+            json item;
+            item["name"] = body.name;
+            item["nodes"] = nodesToJson(body);
+            item["links"] = linksToJson(body);
+            if (!body.comments.empty()) {
+                item["comments"] = commentsToJson(body.comments);
+            }
+            bodies.push_back(item);
+        }
+        doc["subgraphs"] = bodies;
+    }
     return doc.dump(2);
 }
 
@@ -378,6 +1256,143 @@ bool readInt(const json& item, const char* key, int& out) {
         return false;
     }
     out = static_cast<int>(v);
+    return true;
+}
+
+float readFloat(const json& item, const char* key, float fallback) {
+    const auto it = item.find(key);
+    if (it == item.end() || !it->is_number()) {
+        return fallback;
+    }
+    const double v = it->get<double>();
+    return std::isfinite(v) ? static_cast<float>(v) : fallback;
+}
+
+bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, const GraphDocument* table, size_t allowedSubgraphs, bool body) {
+    if (!nodes.is_array()) {
+        error = "The effect file has no nodes";
+        return false;
+    }
+    if (nodes.size() > kMaxGraphNodes) {
+        error = "Too many nodes in the effect: " + std::to_string(kMaxGraphNodes);
+        return false;
+    }
+    int outputs = 0;
+    for (const json& item : nodes) {
+        if (!item.is_object()) {
+            error = "A node is damaged";
+            return false;
+        }
+        GraphNode node;
+        if (!readInt(item, "id", node.id) || node.id <= 0) {
+            error = "A node has no valid number";
+            return false;
+        }
+        if (result.find(node.id)) {
+            error = "Node number " + std::to_string(node.id) + " is used twice";
+            return false;
+        }
+        const auto type = item.find("type");
+        if (type == item.end() || !type->is_string()) {
+            error = "A node has no type";
+            return false;
+        }
+        node.type = type->get<std::string>();
+        const auto label = item.find("label");
+        if (label != item.end() && label->is_string()) {
+            node.label = cleanLabel(label->get<std::string>());
+        }
+        if (node.type == "group") {
+            const auto ref = item.find("ref");
+            if (ref == item.end() || !ref->is_string() || !table) {
+                error = "A group node has no group";
+                return false;
+            }
+            node.ref = cleanLabel(ref->get<std::string>());
+            const GraphDocument* found = nullptr;
+            size_t position = 0;
+            for (size_t i = 0; i < table->subgraphs.size(); ++i) {
+                if (table->subgraphs[i].name == node.ref) {
+                    found = &table->subgraphs[i];
+                    position = i;
+                }
+            }
+            if (!found) {
+                error = "The group does not exist";
+                return false;
+            }
+            if (body && position >= allowedSubgraphs) {
+                error = "The group is used before it is defined";
+                return false;
+            }
+            node.type = groupTypeFor(*found);
+            if (node.type.empty()) {
+                error = "The group cannot be used";
+                return false;
+            }
+        }
+        const NodeSpec* spec = findNodeSpec(node.type);
+        if (!spec) {
+            error = "Unknown node type '" + node.type.substr(0, 40) + "'";
+            return false;
+        }
+        if (spec->isOutput && ++outputs > 1) {
+            error = "The effect has more than one Output node";
+            return false;
+        }
+        if (body && spec->isOutput) {
+            error = "A group cannot contain an Output node";
+            return false;
+        }
+        node.x = std::clamp(readFloat(item, "x", 0.0f), -kCanvasLimit, kCanvasLimit);
+        node.y = std::clamp(readFloat(item, "y", 0.0f), -kCanvasLimit, kCanvasLimit);
+        const auto values = item.find("values");
+        if (values != item.end() && values->is_array()) {
+            for (size_t i = 0; i < values->size() && i < spec->valueCount(); ++i) {
+                const json& v = (*values)[i];
+                node.values.push_back(v.is_number() ? static_cast<float>(v.get<double>()) : 0.0f);
+            }
+        }
+        const size_t given = node.values.size();
+        fillNodeValues(*spec, node.values);
+        for (size_t i = 0; i < given; ++i) {
+            node.values[i] = clampNodeValue(*spec, i, node.values[i]);
+        }
+        result.nextId = std::max(result.nextId, node.id + 1);
+        result.nodes.push_back(std::move(node));
+    }
+    return true;
+}
+
+bool parseLinks(const json& doc, GraphDocument& result, std::string& error) {
+    const auto links = doc.find("links");
+    if (links == doc.end()) {
+        return true;
+    }
+    if (!links->is_array()) {
+        error = "The connections are damaged";
+        return false;
+    }
+    if (links->size() > kMaxGraphLinks) {
+        error = "Too many connections in the effect: " + std::to_string(kMaxGraphLinks);
+        return false;
+    }
+    for (const json& item : *links) {
+        GraphLink link;
+        if (!item.is_object() || !readInt(item, "from", link.fromNode) || !readInt(item, "fromPort", link.fromPort) || !readInt(item, "to", link.toNode) || !readInt(item, "toPort", link.toPort)) {
+            error = "A connection is damaged";
+            return false;
+        }
+        if (result.linkInto(link.toNode, link.toPort)) {
+            error = "An input has two connections";
+            return false;
+        }
+        const std::string problem = result.connect(link.fromNode, link.fromPort, link.toNode, link.toPort);
+        if (!problem.empty()) {
+            error = problem;
+            return false;
+        }
+    }
     return true;
 }
 
@@ -417,6 +1432,15 @@ bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& e
     if (doc.contains("name") && doc["name"].is_string()) {
         result.name = cleanLabel(doc["name"].get<std::string>());
     }
+    if (doc.contains("mode") && doc["mode"].is_string()) {
+        const std::string mode = doc["mode"].get<std::string>();
+        if (mode == "transition") {
+            result.mode = GraphMode::Transition;
+        } else if (mode != "effect") {
+            error = "The effect file has an unknown mode";
+            return false;
+        }
+    }
     if (doc.contains("controls") && doc["controls"].is_array()) {
         const json& controls = doc["controls"];
         for (size_t i = 0; i < controls.size() && i < static_cast<size_t>(kGraphControls); ++i) {
@@ -435,92 +1459,56 @@ bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& e
         }
     }
 
+    const auto bodies = doc.find("subgraphs");
+    if (bodies != doc.end()) {
+        if (!bodies->is_array() || bodies->size() > kMaxSubgraphs) {
+            error = "The groups are damaged";
+            return false;
+        }
+        for (const json& item : *bodies) {
+            if (!item.is_object()) {
+                error = "A group is damaged";
+                return false;
+            }
+            GraphDocument body;
+            const auto name = item.find("name");
+            if (name == item.end() || !name->is_string()) {
+                error = "A group has no name";
+                return false;
+            }
+            body.name = cleanLabel(name->get<std::string>());
+            if (body.name.empty() || result.findSubgraph(body.name)) {
+                error = "A group has no name or its name is used twice";
+                return false;
+            }
+            const size_t earlier = result.subgraphs.size();
+            const auto nodes = item.find("nodes");
+            if (nodes == item.end() || !parseNodes(*nodes, body, error, &result, earlier, true)) {
+                if (error.empty()) {
+                    error = "A group has no nodes";
+                }
+                return false;
+            }
+            if (!parseLinks(item, body, error)) {
+                return false;
+            }
+            commentsFromJson(item, body.comments);
+            result.subgraphs.push_back(std::move(body));
+        }
+    }
+
     const auto nodes = doc.find("nodes");
     if (nodes == doc.end() || !nodes->is_array()) {
         error = "The effect file has no nodes";
         return false;
     }
-    if (nodes->size() > kMaxGraphNodes) {
-        error = "The effect has more than " + std::to_string(kMaxGraphNodes) + " nodes";
+    if (!parseNodes(*nodes, result, error, &result, result.subgraphs.size(), false)) {
         return false;
     }
-    int outputs = 0;
-    for (const json& item : *nodes) {
-        if (!item.is_object()) {
-            error = "A node is damaged";
-            return false;
-        }
-        GraphNode node;
-        if (!readInt(item, "id", node.id) || node.id <= 0) {
-            error = "A node has no valid number";
-            return false;
-        }
-        if (result.find(node.id)) {
-            error = "Node number " + std::to_string(node.id) + " is used twice";
-            return false;
-        }
-        const auto type = item.find("type");
-        if (type == item.end() || !type->is_string()) {
-            error = "A node has no type";
-            return false;
-        }
-        node.type = type->get<std::string>();
-        const NodeSpec* spec = findNodeSpec(node.type);
-        if (!spec) {
-            error = "Unknown node type '" + node.type.substr(0, 40) + "'";
-            return false;
-        }
-        if (spec->isOutput && ++outputs > 1) {
-            error = "The effect has more than one Output node";
-            return false;
-        }
-        const auto x = item.find("x");
-        const auto y = item.find("y");
-        node.x = x != item.end() && x->is_number() && std::isfinite(x->get<double>()) ? std::clamp(x->get<float>(), -100000.0f, 100000.0f) : 0.0f;
-        node.y = y != item.end() && y->is_number() && std::isfinite(y->get<double>()) ? std::clamp(y->get<float>(), -100000.0f, 100000.0f) : 0.0f;
-        const auto values = item.find("values");
-        if (values != item.end() && values->is_array()) {
-            for (size_t i = 0; i < values->size() && i < spec->valueCount(); ++i) {
-                const json& v = (*values)[i];
-                node.values.push_back(v.is_number() ? static_cast<float>(v.get<double>()) : 0.0f);
-            }
-        }
-        const size_t given = node.values.size();
-        fillNodeValues(*spec, node.values);
-        for (size_t i = 0; i < given; ++i) {
-            node.values[i] = clampNodeValue(*spec, i, node.values[i]);
-        }
-        result.nextId = std::max(result.nextId, node.id + 1);
-        result.nodes.push_back(std::move(node));
+    if (!parseLinks(doc, result, error)) {
+        return false;
     }
-
-    const auto links = doc.find("links");
-    if (links != doc.end()) {
-        if (!links->is_array()) {
-            error = "The connections are damaged";
-            return false;
-        }
-        if (links->size() > kMaxGraphLinks) {
-            error = "The effect has more than " + std::to_string(kMaxGraphLinks) + " connections";
-            return false;
-        }
-        for (const json& item : *links) {
-            GraphLink link;
-            if (!item.is_object() || !readInt(item, "from", link.fromNode) || !readInt(item, "fromPort", link.fromPort) || !readInt(item, "to", link.toNode) || !readInt(item, "toPort", link.toPort)) {
-                error = "A connection is damaged";
-                return false;
-            }
-            if (result.linkInto(link.toNode, link.toPort)) {
-                error = "An input has two connections";
-                return false;
-            }
-            const std::string problem = result.connect(link.fromNode, link.fromPort, link.toNode, link.toPort);
-            if (!problem.empty()) {
-                error = problem;
-                return false;
-            }
-        }
-    }
+    commentsFromJson(doc, result.comments);
     graph = std::move(result);
     return true;
 }
@@ -536,6 +1524,19 @@ bool isGraphFileName(const std::string& name) {
 
 std::string graphFileName(const std::string& stem) {
     return stem + ".nyxfx";
+}
+
+std::string transitionGraphFileName(const std::string& stem) {
+    return stem + ".nyxtr";
+}
+
+bool isTransitionGraphFileName(const std::string& name) {
+    if (name.size() < 7) {
+        return false;
+    }
+    std::string tail = name.substr(name.size() - 6);
+    std::transform(tail.begin(), tail.end(), tail.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return tail == ".nyxtr";
 }
 
 std::string graphEffectName(const std::string& stem) {
@@ -727,6 +1728,39 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
         graphs.push_back(newGraph(spec.id));
         return graphs;
     }
+    const std::string specId = spec.id;
+    if (isBoundaryInType(specId) || isBoundaryOutType(specId)) {
+        const PortType type = boundaryPortType(specId);
+        GraphDocument body;
+        body.name = "Pass";
+        const int in = body.addNode(boundaryTypeName(true, type), 0.0f, 0.0f);
+        const int out = body.addNode(boundaryTypeName(false, type), 240.0f, 0.0f);
+        body.connect(in, 0, out, 0);
+        GraphDocument g;
+        g.name = specId;
+        std::string stored;
+        addSubgraph(g, body, stored);
+        const char* sourceType = type == PortType::Float ? "number" : type == PortType::Vec2 ? "vector2" : type == PortType::Vec3 ? "colour" : "picture";
+        const int source = g.addNode(sourceType, 0.0f, 0.0f);
+        int group = -1;
+        addGroupNode(g, stored, 240.0f, 0.0f, group);
+        g.connect(source, 0, group, 0);
+        const int output = g.addNode("output", 640.0f, 0.0f);
+        if (type == PortType::Vec2) {
+            const int sample = g.addNode("sample", 440.0f, 0.0f);
+            g.connect(group, 0, sample, 0);
+            g.connect(sample, 0, output, 0);
+        } else {
+            g.connect(group, 0, output, 0);
+        }
+        graphs.push_back(std::move(g));
+        return graphs;
+    }
+    if (spec.scope == 2) {
+        GraphDocument g = newTransitionGraph(specId.substr(0, kMaxGraphLabel));
+        graphs.push_back(std::move(g));
+        return graphs;
+    }
     bool hasGeneric = false;
     for (const PortSpec& port : spec.inputs) {
         hasGeneric = hasGeneric || port.generic;
@@ -734,7 +1768,7 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
     const std::vector<PortType> variants = hasGeneric ? std::vector<PortType>{PortType::Float, PortType::Vec2, PortType::Vec3, PortType::Vec4} : std::vector<PortType>{PortType::Float};
     for (PortType type : variants) {
         GraphDocument g;
-        g.name = std::string(spec.id) + " " + portTypeGlsl(type);
+        g.name = (std::string(spec.id) + " " + portTypeGlsl(type)).substr(0, kMaxGraphLabel);
         const int node = g.addNode(spec.id, 240.0f, 0.0f);
         const char* sourceType = type == PortType::Float ? "number" : type == PortType::Vec2 ? "vector2" : type == PortType::Vec3 ? "colour" : "picture";
         for (size_t k = 0; k < spec.inputs.size(); ++k) {

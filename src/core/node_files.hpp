@@ -13,12 +13,14 @@ struct GraphFileInfo {
     std::filesystem::path path;
     unsigned long long bytes = 0;
     long long stamp = 0;
+    bool transition = false;
 };
 
 std::filesystem::path graphsFolder();
 std::string sanitizeGraphName(const std::string& name);
-std::vector<GraphFileInfo> scanGraphFiles(const std::filesystem::path& folder);
-std::filesystem::path graphPath(const std::filesystem::path& folder, const std::string& name);
+std::vector<GraphFileInfo> scanGraphFiles(const std::filesystem::path& folder, bool includeTransitions = false);
+std::filesystem::path graphPath(const std::filesystem::path& folder, const std::string& name, GraphMode mode = GraphMode::Effect);
+std::filesystem::path findGraphPath(const std::filesystem::path& folder, const std::string& name);
 bool graphExists(const std::filesystem::path& folder, const std::string& name);
 std::string uniqueGraphName(const std::filesystem::path& folder, const std::string& wanted);
 bool readGraphFile(const std::filesystem::path& file, GraphDocument& graph, std::string& error);

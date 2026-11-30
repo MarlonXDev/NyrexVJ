@@ -1,10 +1,13 @@
 #include "control/event_graph.hpp"
 
+#include "core/graph_workspace_json.hpp"
+
 #include "control/control_targets.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <unordered_map>
 #include <unordered_set>
@@ -473,6 +476,74 @@ EventPlan compileEventGraph(const EventGraph& graph) {
     return plan;
 }
 
+bool eventGraphLogicEqual(const EventGraph& a, const EventGraph& b) {
+    if (a.nodes.size() != b.nodes.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < a.nodes.size(); ++i) {
+        EventNode left = a.nodes[i];
+        EventNode right = b.nodes[i];
+        left.x = right.x = 0.0f;
+        left.y = right.y = 0.0f;
+        left.placed = right.placed = false;
+        if (!(left == right)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void eventAutoLayout(EventGraph& graph, bool onlyUnplaced) {
+    std::vector<std::pair<int, int>> edges;
+    std::vector<float> heights(graph.nodes.size(), kEventNodeHeight);
+    for (size_t i = 0; i < graph.nodes.size(); ++i) {
+        const int count = eventInputCount(graph.nodes[i]);
+        for (int slot = 0; slot < count; ++slot) {
+            const int from = eventNodeIndex(graph, graph.nodes[i].in[static_cast<size_t>(slot)]);
+            if (from >= 0) {
+                edges.push_back({from, static_cast<int>(i)});
+            }
+        }
+    }
+    LayoutSpec spec;
+    spec.columnWidth = kEventNodeWidth + 70.0f;
+    spec.rowGap = 22.0f;
+    const std::vector<LayoutPoint> points = layoutLayers(graph.nodes.size(), edges, heights, spec);
+    for (size_t i = 0; i < graph.nodes.size(); ++i) {
+        if (onlyUnplaced && graph.nodes[i].placed) {
+            continue;
+        }
+        graph.nodes[i].x = points[i].x;
+        graph.nodes[i].y = points[i].y;
+        graph.nodes[i].placed = true;
+    }
+}
+
+std::vector<GraphIssue> eventGraphIssues(const EventGraph& graph) {
+    std::vector<GraphIssue> issues;
+    const EventPlan plan = compileEventGraph(graph);
+    for (const std::string& error : plan.errors) {
+        GraphIssue issue;
+        issue.level = IssueLevel::Error;
+        issue.message = error;
+        const size_t colon = error.find(": ");
+        if (colon != std::string::npos) {
+            size_t end = colon + 2;
+            while (end < error.size() && std::isdigit(static_cast<unsigned char>(error[end]))) {
+                ++end;
+            }
+            if (end > colon + 2 && end - colon - 2 < 7) {
+                const int id = std::stoi(error.substr(colon + 2, end - colon - 2));
+                if (eventNodeIndex(graph, id) >= 0) {
+                    issue.node = std::to_string(id);
+                }
+            }
+        }
+        issues.push_back(std::move(issue));
+    }
+    return issues;
+}
+
 std::string eventGraphToJson(const EventGraph& graph) {
     nlohmann::json doc;
     doc["version"] = kEventGraphVersion;
@@ -483,6 +554,9 @@ std::string eventGraphToJson(const EventGraph& graph) {
         item["type"] = eventNodeTypeName(node.type);
         if (!node.label.empty()) {
             item["label"] = node.label;
+        }
+        if (node.placed) {
+            writeCanvasPosition(item, node.x, node.y);
         }
         const int inputs = eventInputCount(node);
         if (inputs > 0) {
@@ -531,6 +605,9 @@ std::string eventGraphToJson(const EventGraph& graph) {
         nodes.push_back(item);
     }
     doc["nodes"] = nodes;
+    if (!graph.comments.empty()) {
+        doc["comments"] = commentsToJson(graph.comments);
+    }
     return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
@@ -643,6 +720,7 @@ bool eventGraphFromJson(const std::string& text, EventGraph& graph) {
         if (!readText(item, "label", node.label, kEventMaxLabel)) {
             return false;
         }
+        node.placed = readCanvasPosition(item, node.x, node.y);
         const auto in = item.find("in");
         if (in != item.end()) {
             if (!in->is_array() || in->size() > 2) {
@@ -785,6 +863,7 @@ bool eventGraphFromJson(const std::string& text, EventGraph& graph) {
         }
         parsed.nodes.push_back(std::move(node));
     }
+    commentsFromJson(doc, parsed.comments);
     graph = std::move(parsed);
     return true;
 }

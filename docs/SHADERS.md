@@ -181,6 +181,10 @@ The reserved names `uProgress`, `uFrom`, `uTo`, `colFrom` and `colTo` cannot be 
 
 Examples are in `docs/shaders/`: `transition_iris.glsl` (an opening circle with a soft edge and a centre you can move) and `isf_transition_slide.fs` (an ISF transition that pushes the new picture in from one of four sides).
 
+### Transitions from nodes (0.90.0)
+
+A transition can also be built from nodes (Node effect editor, New, New transition, see [NODES.md](NODES.md)). The editor writes an ordinary transition shader into the shaders folder, with the first line `// nyrexvj node transition: <name>` and the line `#pragma nyrexvj transition`, so the loader, the checks, the fall back to a plain mix and the preview treat it like a file you wrote by hand. Only a file with that first line is replaced or removed by the editor.
+
 ## ISF files (v0.37.0)
 
 ISF ("Interactive Shader Format", the format of VIDVOX and the Syphon world) is read directly. Put a `.fs` file into the shaders folder. A file that starts with a `/*{ ... }*/` header is read as ISF, everything else works as before. NyrexVJ turns the ISF file into the same plan as a Shader 2.0 file (buffers, channels, controls) and runs it with the same code, so memory budget, release of buffers, hot reload, errors and thumbnails behave the same. Error lines count from the first line of your file.

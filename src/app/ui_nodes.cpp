@@ -1,10 +1,15 @@
 #include "app/app.hpp"
+#include "app/graph_canvas.hpp"
 #include "app/ui_common.hpp"
 
+#include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
 #include "core/node_files.hpp"
+#include "core/node_transition.hpp"
 #include "platform/platform.hpp"
+#include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
+#include "render/transition_library.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -20,12 +25,6 @@ namespace {
 constexpr size_t kUndoDepth = 64;
 constexpr double kSaveDelay = 0.35;
 constexpr double kStatusSeconds = 5.0;
-
-std::string lowerCopy(const std::string& text) {
-    std::string out = text;
-    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return out;
-}
 
 ImU32 withAlpha(ImU32 colour, float alpha) {
     ImVec4 value = ImGui::ColorConvertU32ToFloat4(colour);
@@ -170,6 +169,48 @@ void bringToFront(NodeEditorState& s, int id) {
     s.order.push_back(id);
 }
 
+bool isPicked(const NodeEditorState& s, int id) {
+    return std::find(s.picked.begin(), s.picked.end(), id) != s.picked.end();
+}
+
+void pickOnly(NodeEditorState& s, int id) {
+    s.picked.clear();
+    s.pickedComments.clear();
+    if (id >= 0) {
+        s.picked.push_back(id);
+    }
+    s.selected = id;
+}
+
+void pickToggle(NodeEditorState& s, int id) {
+    const auto it = std::find(s.picked.begin(), s.picked.end(), id);
+    if (it == s.picked.end()) {
+        s.picked.push_back(id);
+        s.selected = id;
+    } else {
+        s.picked.erase(it);
+        s.selected = s.picked.empty() ? -1 : s.picked.back();
+    }
+}
+
+void cleanPicks(NodeEditorState& s) {
+    s.picked.erase(std::remove_if(s.picked.begin(), s.picked.end(), [&](int id) { return s.graph.find(id) == nullptr; }), s.picked.end());
+    s.pickedComments.erase(std::remove_if(s.pickedComments.begin(), s.pickedComments.end(), [&](int id) { return findGraphComment(s.graph.comments, id) == nullptr; }), s.pickedComments.end());
+    if (s.selected >= 0 && s.graph.find(s.selected) == nullptr) {
+        s.selected = s.picked.empty() ? -1 : s.picked.back();
+    }
+}
+
+bool scopeAllowed(const NodeSpec& spec, GraphMode mode) {
+    if (spec.scope == 2) {
+        return mode == GraphMode::Transition;
+    }
+    if (spec.scope == 1) {
+        return mode == GraphMode::Effect;
+    }
+    return true;
+}
+
 PortHit findPort(const NodeEditorState& s, const View& view, const ImVec2& mouse) {
     const float radius = 9.0f * view.k;
     for (auto it = s.order.rbegin(); it != s.order.rend(); ++it) {
@@ -231,6 +272,60 @@ void setStatus(NodeEditorState& s, const std::string& text) {
     s.statusUntil = ImGui::GetTime() + kStatusSeconds;
 }
 
+GraphDocument assembleRoot(const NodeEditorState& s) {
+    if (s.stack.empty()) {
+        return s.graph;
+    }
+    GraphDocument root = s.root;
+    GraphDocument* body = root.findSubgraph(s.stack.back());
+    if (body) {
+        body->nodes = s.graph.nodes;
+        body->links = s.graph.links;
+        body->nextId = s.graph.nextId;
+        body->comments = s.graph.comments;
+        refreshAllGroupNodes(root);
+    }
+    return root;
+}
+
+void loadLevel(NodeEditorState& s, const GraphDocument& root) {
+    if (s.stack.empty()) {
+        s.graph = root;
+    } else {
+        const GraphDocument* body = root.findSubgraph(s.stack.back());
+        if (!body) {
+            s.stack.clear();
+            s.graph = root;
+        } else {
+            size_t index = 0;
+            for (size_t i = 0; i < root.subgraphs.size(); ++i) {
+                if (root.subgraphs[i].name == body->name) {
+                    index = i;
+                }
+            }
+            s.graph = *body;
+            s.graph.subgraphs.assign(root.subgraphs.begin(), root.subgraphs.begin() + static_cast<std::ptrdiff_t>(index));
+            s.graph.controls = root.controls;
+            s.graph.mode = root.mode;
+            s.graph.linkLimit = kMaxFlatLinks;
+        }
+    }
+    s.root = root;
+    s.committed = s.graph;
+    s.saved = s.graph;
+    s.undo.clear();
+    s.redo.clear();
+    s.picked.clear();
+    s.pickedComments.clear();
+    s.selected = -1;
+    s.dragNode = -1;
+    s.linking = false;
+    s.valueNode = -1;
+    s.compiledValid = false;
+    s.order.clear();
+    s.pan = ImVec2(24.0f, 24.0f);
+}
+
 void drawLink(ImDrawList* list, const ImVec2& from, const ImVec2& to, ImU32 colour, float thickness, float k) {
     const float reach = std::max(40.0f * k, std::fabs(to.x - from.x) * 0.5f);
     list->AddBezierCubic(from, ImVec2(from.x + reach, from.y), ImVec2(to.x - reach, to.y), to, colour, thickness);
@@ -289,7 +384,7 @@ void drawNode(ImDrawList* list, const View& view, const NodeEditorState& s, cons
     list->AddRectFilled(a, b, withAlpha(IM_COL32(32, 32, 36, 245), alpha), rounding);
     list->AddRectFilled(a, ImVec2(b.x, a.y + kNodeTitleHeight * k), withAlpha(categoryColour(spec.category), alpha), rounding, ImDrawFlags_RoundCornersTop);
     list->AddText(font, fontSize, ImVec2(a.x + 8.0f * k, a.y + (kNodeTitleHeight * k - fontSize) * 0.5f), withAlpha(IM_COL32(245, 245, 245, 255), alpha), spec.title);
-    const bool selected = s.selected == node.id;
+    const bool selected = isPicked(s, node.id);
     if (!error.empty()) {
         list->AddRect(a, b, IM_COL32(235, 70, 70, 255), rounding, 0, 2.0f);
         list->AddText(font, fontSize, ImVec2(b.x - fontSize - 6.0f * k, a.y + (kNodeTitleHeight * k - fontSize) * 0.5f), IM_COL32(255, 230, 230, 255), "!");
@@ -343,7 +438,7 @@ void drawNode(ImDrawList* list, const View& view, const NodeEditorState& s, cons
 }
 
 bool structureEqual(const GraphDocument& a, const GraphDocument& b) {
-    if (a.controls != b.controls || a.nodes.size() != b.nodes.size() || a.links != b.links) {
+    if (a.controls != b.controls || a.nodes.size() != b.nodes.size() || a.links != b.links || a.mode != b.mode || a.subgraphs != b.subgraphs) {
         return false;
     }
     for (size_t i = 0; i < a.nodes.size(); ++i) {
@@ -358,7 +453,7 @@ void recompile(NodeEditorState& s) {
     if (s.compiledValid && structureEqual(s.graph, s.compiledFor)) {
         return;
     }
-    s.compiled = compileGraph(s.graph);
+    s.compiled = s.stack.empty() ? compileGraph(s.graph) : CompiledGraph();
     s.compiledFor = s.graph;
     s.compiledValid = true;
 }
@@ -375,10 +470,16 @@ void loadDocument(NodeEditorState& s, const GraphDocument& graph, const std::str
     s.compiledValid = false;
     s.order.clear();
     s.selected = -1;
+    s.picked.clear();
+    s.pickedComments.clear();
+    s.stack.clear();
+    s.root = GraphDocument();
     s.dragNode = -1;
     s.panning = false;
     s.linking = false;
     s.valueNode = -1;
+    s.resizing = false;
+    s.boxing = false;
     s.saveTimer = 0.0;
     s.pan = ImVec2(24.0f, 24.0f);
     std::snprintf(s.nameBuffer, sizeof(s.nameBuffer), "%s", stem.c_str());
@@ -390,12 +491,25 @@ bool writeCurrent(NodeEditorState& s) {
     if (!s.hasGraph) {
         return true;
     }
-    GraphDocument copy = s.graph;
+    GraphDocument copy = assembleRoot(s);
     copy.name = s.stem;
+    if (s.stack.empty()) {
+        pruneSubgraphs(copy);
+    }
     std::string error;
     if (!saveGraph(graphsFolder(), s.stem, copy, error)) {
         setStatus(s, error);
         return false;
+    }
+    if (copy.mode == GraphMode::Transition) {
+        const CompiledTransition made = compileTransitionGraph(copy, s.stem);
+        if (!made.ok) {
+            setStatus(s, made.firstError());
+        } else if (!saveTransitionShader(pathFromUtf8(shaderDirectory()), s.stem, made.source, error)) {
+            setStatus(s, error);
+        } else {
+            s.syncTransitions = true;
+        }
     }
     s.saved = s.graph;
     s.syncName = graphEffectName(s.stem);
@@ -425,9 +539,7 @@ void afterHistoryJump(NodeEditorState& s) {
     s.linking = false;
     s.dragNode = -1;
     s.valueNode = -1;
-    if (s.selected >= 0 && !s.graph.find(s.selected)) {
-        s.selected = -1;
-    }
+    cleanPicks(s);
     syncOrder(s);
 }
 
@@ -459,16 +571,19 @@ void refreshFiles(NodeEditorState& s) {
     }
     s.filesAt = now;
     s.files.clear();
-    for (const GraphFileInfo& file : scanGraphFiles(graphsFolder())) {
+    s.fileKinds.clear();
+    for (const GraphFileInfo& file : scanGraphFiles(graphsFolder(), true)) {
         s.files.push_back(file.stem);
+        s.fileKinds.push_back(file.transition ? 1 : 0);
     }
 }
 
 bool openStem(NodeEditorState& s, const std::string& stem) {
     GraphDocument graph;
     std::string error;
-    if (!readGraphFile(graphPath(graphsFolder(), stem), graph, error)) {
-        setStatus(s, error);
+    const std::filesystem::path file = findGraphPath(graphsFolder(), stem);
+    if (file.empty() || !readGraphFile(file, graph, error)) {
+        setStatus(s, error.empty() ? std::string(tr("The effect file was not found")) : error);
         return false;
     }
     if (!writeCurrent(s)) {
@@ -478,12 +593,12 @@ bool openStem(NodeEditorState& s, const std::string& stem) {
     return true;
 }
 
-bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocument* source) {
+bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocument* source, bool transition = false) {
     if (!writeCurrent(s)) {
         return false;
     }
     const std::string stem = uniqueGraphName(graphsFolder(), wanted);
-    GraphDocument graph = source ? *source : newGraph(stem);
+    GraphDocument graph = source ? *source : (transition ? newTransitionGraph(stem) : newGraph(stem));
     if (!source) {
         arrangeGraph(graph);
     }
@@ -494,8 +609,11 @@ bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocum
         return false;
     }
     loadDocument(s, graph, stem);
-    s.syncName = graphEffectName(stem);
+    s.syncName = graph.mode == GraphMode::Transition ? std::string() : graphEffectName(stem);
     s.filesAt = -1.0e9;
+    if (graph.mode == GraphMode::Transition) {
+        writeCurrent(s);
+    }
     return true;
 }
 
@@ -507,7 +625,7 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
     }
     const std::string target = uniqueGraphName(graphsFolder(), clean);
     const std::string previous = s.stem;
-    GraphDocument copy = s.graph;
+    GraphDocument copy = assembleRoot(s);
     copy.name = target;
     std::string error;
     if (!saveGraph(graphsFolder(), target, copy, error)) {
@@ -515,6 +633,10 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
         return false;
     }
     deleteGraph(graphsFolder(), previous, error);
+    if (copy.mode == GraphMode::Transition) {
+        removeTransitionShader(pathFromUtf8(shaderDirectory()), previous);
+        s.syncTransitions = true;
+    }
     s.stem = target;
     s.graph.name = target;
     s.committed.name = target;
@@ -526,13 +648,29 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
         entry.name = target;
     }
     std::snprintf(s.nameBuffer, sizeof(s.nameBuffer), "%s", target.c_str());
-    s.syncName = graphEffectName(target);
+    s.syncName = copy.mode == GraphMode::Transition ? std::string() : graphEffectName(target);
     s.filesAt = -1.0e9;
+    if (copy.mode == GraphMode::Transition) {
+        writeCurrent(s);
+    }
     return true;
 }
 
 void addNodeAt(NodeEditorState& s, const std::string& type) {
-    const int id = s.graph.addNode(type, s.menuCanvas.x, s.menuCanvas.y);
+    int id = -1;
+    if (isGroupType(type)) {
+        for (const GraphDocument& body : s.graph.subgraphs) {
+            if (groupTypeFor(body) == type) {
+                int made = -1;
+                if (addGroupNode(s.graph, body.name, s.menuCanvas.x, s.menuCanvas.y, made).empty()) {
+                    id = made;
+                }
+                break;
+            }
+        }
+    } else {
+        id = s.graph.addNode(type, s.menuCanvas.x, s.menuCanvas.y);
+    }
     if (id < 0) {
         const NodeSpec* spec = findNodeSpec(type);
         if (spec && spec->isOutput) {
@@ -542,7 +680,7 @@ void addNodeAt(NodeEditorState& s, const std::string& type) {
         }
         return;
     }
-    s.selected = id;
+    pickOnly(s, id);
     syncOrder(s);
     bringToFront(s, id);
     const NodeSpec* spec = findNodeSpec(type);
@@ -561,39 +699,127 @@ void addNodeAt(NodeEditorState& s, const std::string& type) {
 }
 
 void removeSelected(NodeEditorState& s) {
-    const GraphNode* node = s.graph.find(s.selected);
-    const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
-    if (!spec) {
-        return;
+    bool removed = false;
+    const std::vector<int> ids = s.picked.empty() && s.selected >= 0 ? std::vector<int>{s.selected} : s.picked;
+    for (int id : ids) {
+        const GraphNode* node = s.graph.find(id);
+        const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
+        if (!spec) {
+            continue;
+        }
+        if (spec->isOutput) {
+            setStatus(s, tr("The Output node cannot be deleted"));
+            continue;
+        }
+        s.graph.removeNode(id);
+        removed = true;
     }
-    if (spec->isOutput) {
-        setStatus(s, tr("The Output node cannot be deleted"));
-        return;
+    for (int id : s.pickedComments) {
+        removed = removeGraphComment(s.graph.comments, id) || removed;
     }
-    s.graph.removeNode(s.selected);
+    s.picked.clear();
+    s.pickedComments.clear();
     s.selected = -1;
+    if (removed && s.stack.empty()) {
+        pruneSubgraphs(s.graph);
+    }
     syncOrder(s);
 }
 
-void duplicateNode(NodeEditorState& s, int id) {
-    const GraphNode* node = s.graph.find(id);
-    const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
-    if (!spec || spec->isOutput) {
+float nodeExtent(const GraphNode& node) {
+    const NodeSpec* spec = findNodeSpec(node.type);
+    return spec ? nodeHeight(*spec) : 60.0f;
+}
+
+void copyPicked(NodeEditorState& s, bool cut) {
+    if (s.picked.empty() && s.pickedComments.empty()) {
+        setStatus(s, tr("Select nodes first."));
         return;
     }
-    const std::vector<float> values = node->values;
-    const int created = s.graph.addNode(node->type, node->x + 24.0f, node->y + 24.0f);
-    if (created < 0) {
-        setStatus(s, tr("The graph has too many nodes"));
+    ImGui::SetClipboardText(copyEffectFragment(s.graph, s.picked, s.pickedComments).c_str());
+    s.pasteReady = true;
+    if (cut) {
+        removeSelected(s);
+    }
+}
+
+void pastePicked(NodeEditorState& s, const std::string& text, float x, float y) {
+    const PasteResult result = pasteEffectFragment(s.graph, text, x, y);
+    if (!result.ok) {
+        setStatus(s, trMessage(result.error));
         return;
     }
-    GraphNode* copy = s.graph.find(created);
-    if (copy) {
-        copy->values = values;
-    }
-    s.selected = created;
+    s.picked = result.nodes;
+    s.pickedComments = result.comments;
+    s.selected = result.nodes.empty() ? -1 : result.nodes.back();
     syncOrder(s);
-    bringToFront(s, created);
+    for (int id : result.nodes) {
+        bringToFront(s, id);
+    }
+    if (result.skipped > 0) {
+        setStatus(s, tr("Some parts could not be pasted."));
+    }
+}
+
+void duplicatePicked(NodeEditorState& s) {
+    if (s.picked.empty() && s.pickedComments.empty() && s.selected >= 0) {
+        s.picked.push_back(s.selected);
+    }
+    if (s.picked.empty() && s.pickedComments.empty()) {
+        return;
+    }
+    const std::string text = copyEffectFragment(s.graph, s.picked, s.pickedComments);
+    float minX = 1.0e9f;
+    float minY = 1.0e9f;
+    for (int id : s.picked) {
+        const GraphNode* node = s.graph.find(id);
+        if (node) {
+            minX = std::min(minX, node->x);
+            minY = std::min(minY, node->y);
+        }
+    }
+    for (int id : s.pickedComments) {
+        const GraphComment* comment = findGraphComment(s.graph.comments, id);
+        if (comment) {
+            minX = std::min(minX, comment->x);
+            minY = std::min(minY, comment->y);
+        }
+    }
+    pastePicked(s, text, minX + 24.0f, minY + 24.0f);
+}
+
+void groupPicked(NodeEditorState& s) {
+    if (s.picked.empty()) {
+        setStatus(s, tr("Select the nodes to group first"));
+        return;
+    }
+    s.openGroupName = true;
+    const std::string wanted = uniqueSubgraphName(s.graph, "Group");
+    std::snprintf(s.groupName, sizeof(s.groupName), "%s", wanted.c_str());
+}
+
+void enterGroup(NodeEditorState& s, const std::string& name) {
+    if (s.stack.size() >= static_cast<size_t>(kMaxGroupDepth)) {
+        setStatus(s, tr("Groups can be nested only a few levels deep"));
+        return;
+    }
+    GraphDocument root = assembleRoot(s);
+    if (!root.findSubgraph(name)) {
+        setStatus(s, tr("The group does not exist"));
+        return;
+    }
+    s.stack.push_back(name);
+    loadLevel(s, root);
+}
+
+void leaveGroup(NodeEditorState& s) {
+    if (s.stack.empty()) {
+        return;
+    }
+    GraphDocument root = assembleRoot(s);
+    s.stack.pop_back();
+    loadLevel(s, root);
+    s.compiledValid = false;
 }
 
 void drawAddMenu(NodeEditorState& s) {
@@ -612,23 +838,52 @@ void drawAddMenu(NodeEditorState& s) {
         const NodeSpec* spec = findNodeSpec(node.type);
         hasOutput = hasOutput || (spec && spec->isOutput);
     }
-    const std::string needle = lowerCopy(s.search);
+    const bool inside = !s.stack.empty();
+    const auto listed = [&](const NodeSpec& spec) {
+        if (!scopeAllowed(spec, s.graph.mode)) {
+            return false;
+        }
+        if (isBoundaryInType(spec.id) || isBoundaryOutType(spec.id)) {
+            return inside;
+        }
+        if (spec.isOutput && inside) {
+            return false;
+        }
+        return true;
+    };
     std::string picked;
-    if (!needle.empty()) {
-        int shown = 0;
+    if (s.search[0] != '\0') {
+        std::vector<std::string> names;
+        std::vector<const NodeSpec*> specs;
         for (const NodeSpec& spec : nodeCatalogue()) {
-            const std::string hay = lowerCopy(std::string(spec.title) + " " + spec.category + " " + spec.id);
-            if (hay.find(needle) == std::string::npos) {
-                continue;
+            if (listed(spec)) {
+                names.push_back(std::string(spec.title) + " " + spec.category + " " + spec.id);
+                specs.push_back(&spec);
             }
-            const bool blocked = spec.isOutput && hasOutput;
-            ImGui::BeginDisabled(blocked);
-            if (ImGui::Selectable(spec.title) || (entered && shown == 0 && !blocked)) {
-                picked = spec.id;
+        }
+        for (const GraphDocument& body : s.graph.subgraphs) {
+            names.push_back(body.name + " group");
+        }
+        int shown = 0;
+        for (const SearchHit& hit : searchRank(names, s.search, 40)) {
+            if (hit.index < specs.size()) {
+                const NodeSpec& spec = *specs[hit.index];
+                const bool blocked = spec.isOutput && hasOutput;
+                ImGui::BeginDisabled(blocked);
+                if (ImGui::Selectable(spec.title) || (entered && shown == 0 && !blocked)) {
+                    picked = spec.id;
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", spec.category);
+                ImGui::EndDisabled();
+            } else {
+                const GraphDocument& body = s.graph.subgraphs[hit.index - specs.size()];
+                if (ImGui::Selectable(body.name.c_str()) || (entered && shown == 0)) {
+                    picked = groupTypeFor(body);
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", tr("Group"));
             }
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", spec.category);
-            ImGui::EndDisabled();
             ++shown;
         }
         if (shown == 0) {
@@ -636,11 +891,15 @@ void drawAddMenu(NodeEditorState& s) {
         }
     } else {
         for (const std::string& category : nodeCategories()) {
-            if (!ImGui::BeginMenu(category.c_str())) {
+            bool any = false;
+            for (const NodeSpec& spec : nodeCatalogue()) {
+                any = any || (category == spec.category && listed(spec));
+            }
+            if (!any || !ImGui::BeginMenu(category.c_str())) {
                 continue;
             }
             for (const NodeSpec& spec : nodeCatalogue()) {
-                if (category != spec.category) {
+                if (category != spec.category || !listed(spec)) {
                     continue;
                 }
                 const bool blocked = spec.isOutput && hasOutput;
@@ -650,11 +909,38 @@ void drawAddMenu(NodeEditorState& s) {
             }
             ImGui::EndMenu();
         }
+        ImGui::BeginDisabled(s.graph.subgraphs.empty());
+        if (ImGui::BeginMenu(tr("Your groups"))) {
+            for (const GraphDocument& body : s.graph.subgraphs) {
+                if (ImGui::MenuItem(body.name.c_str())) {
+                    picked = groupTypeFor(body);
+                }
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::EndDisabled();
     }
     if (!picked.empty()) {
         addNodeAt(s, picked);
         ImGui::CloseCurrentPopup();
     }
+    ImGui::Separator();
+    ImGui::BeginDisabled(s.graph.comments.size() >= kMaxGraphComments);
+    if (ImGui::MenuItem(tr("Add a comment"))) {
+        const int id = addGraphComment(s.graph.comments, s.menuCanvas.x, s.menuCanvas.y, tr("Comment"));
+        if (id != 0) {
+            s.picked.clear();
+            s.pickedComments = {id};
+            s.selected = -1;
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!s.pasteReady);
+    if (ImGui::MenuItem(tr("Paste"), "Ctrl+V")) {
+        const char* clip = ImGui::GetClipboardText();
+        pastePicked(s, clip ? clip : "", s.menuCanvas.x, s.menuCanvas.y);
+    }
+    ImGui::EndDisabled();
     ImGui::EndPopup();
 }
 
@@ -670,11 +956,23 @@ void drawNodeMenu(NodeEditorState& s) {
     }
     ImGui::TextDisabled("%s", spec->title);
     ImGui::Separator();
+    if (!node->ref.empty() && ImGui::MenuItem(tr("Open the group"))) {
+        const std::string name = node->ref;
+        ImGui::CloseCurrentPopup();
+        enterGroup(s, name);
+        ImGui::EndPopup();
+        return;
+    }
+    if (ImGui::MenuItem(tr("Copy"), "Ctrl+C", false, !spec->isOutput)) {
+        copyPicked(s, false);
+    }
     if (ImGui::MenuItem(tr("Duplicate"), "Ctrl+D", false, !spec->isOutput)) {
-        duplicateNode(s, s.menuNode);
+        duplicatePicked(s);
+    }
+    if (ImGui::MenuItem(tr("Group the selection"), "Ctrl+G", false, !s.picked.empty())) {
+        groupPicked(s);
     }
     if (ImGui::MenuItem(tr("Delete"), "Del", false, !spec->isOutput)) {
-        s.selected = s.menuNode;
         removeSelected(s);
     }
     if (ImGui::MenuItem(tr("Disconnect inputs"))) {
@@ -687,6 +985,85 @@ void drawNodeMenu(NodeEditorState& s) {
         s.graph.links.erase(std::remove_if(s.graph.links.begin(), s.graph.links.end(), [id](const GraphLink& l) { return l.fromNode == id; }), s.graph.links.end());
     }
     ImGui::EndPopup();
+}
+
+void drawCommentPopups(NodeEditorState& s) {
+    if (ImGui::BeginPopup("##commentmenu")) {
+        if (ImGui::MenuItem(tr("Edit the text"))) {
+            const GraphComment* c = findGraphComment(s.graph.comments, s.menuComment);
+            if (c) {
+                s.editComment = c->id;
+                std::snprintf(s.commentText, sizeof(s.commentText), "%s", c->text.c_str());
+                s.openCommentEdit = true;
+            }
+        }
+        for (int colour = 0; colour < kCommentColours; ++colour) {
+            ImGui::PushID(colour);
+            const ImVec4 swatch = ImGui::ColorConvertU32ToFloat4(commentColour(colour, 1.0f));
+            if (ImGui::ColorButton("##colour", swatch, ImGuiColorEditFlags_NoTooltip, ImVec2(20.0f, 20.0f))) {
+                GraphComment* c = findGraphComment(s.graph.comments, s.menuComment);
+                if (c) {
+                    c->colour = colour;
+                }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopID();
+            if (colour + 1 < kCommentColours) {
+                ImGui::SameLine();
+            }
+        }
+        if (ImGui::MenuItem(tr("Delete"), "Del")) {
+            removeGraphComment(s.graph.comments, s.menuComment);
+            s.pickedComments.clear();
+        }
+        ImGui::EndPopup();
+    }
+    if (s.openCommentEdit) {
+        ImGui::OpenPopup("##commentedit");
+        s.openCommentEdit = false;
+    }
+    if (ImGui::BeginPopup("##commentedit")) {
+        if (ImGui::IsWindowAppearing()) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::SetNextItemWidth(ui::px(260.0f));
+        const bool enter = ImGui::InputText("##commenttext", s.commentText, sizeof(s.commentText), ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (ImGui::Button(tr("OK")) || enter) {
+            GraphComment* c = findGraphComment(s.graph.comments, s.editComment);
+            if (c) {
+                c->text = cleanCommentText(s.commentText);
+            }
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+    if (s.openGroupName) {
+        ImGui::OpenPopup("##groupname");
+        s.openGroupName = false;
+    }
+    if (ImGui::BeginPopup("##groupname")) {
+        if (ImGui::IsWindowAppearing()) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::TextUnformatted(tr("Name of the group"));
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        const bool enter = ImGui::InputText("##groupnametext", s.groupName, sizeof(s.groupName), ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Group")) || enter) {
+            int groupNode = -1;
+            const std::string error = groupSelection(s.graph, s.picked, s.groupName, groupNode);
+            if (!error.empty()) {
+                setStatus(s, trMessage(error));
+            } else {
+                pickOnly(s, groupNode);
+                syncOrder(s);
+                bringToFront(s, groupNode);
+            }
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
 }
 
 void drawValuePopups(NodeEditorState& s) {
@@ -774,6 +1151,33 @@ void zoomCanvas(NodeEditorState& s, const View& view, const ImVec2& anchor, floa
     applyZoom(s, ImVec2(anchor.x - view.origin.x, anchor.y - view.origin.y), target);
 }
 
+void startPickedDrag(NodeEditorState& s, const ImVec2& mouse) {
+    s.dragNode = 0;
+    s.dragMouse = mouse;
+    s.dragMoved = false;
+    s.dragOrigins.clear();
+    s.dragCommentOrigins.clear();
+    std::vector<int> ids = s.picked;
+    for (int id : s.pickedComments) {
+        const GraphComment* comment = findGraphComment(s.graph.comments, id);
+        if (!comment) {
+            continue;
+        }
+        s.dragCommentOrigins.push_back({id, ImVec2(comment->x, comment->y)});
+        for (const GraphNode& node : s.graph.nodes) {
+            if (commentCoversRect(*comment, node.x, node.y, kNodeWidth, nodeExtent(node)) && std::find(ids.begin(), ids.end(), node.id) == ids.end()) {
+                ids.push_back(node.id);
+            }
+        }
+    }
+    for (int id : ids) {
+        const GraphNode* node = s.graph.find(id);
+        if (node) {
+            s.dragOrigins.push_back({id, ImVec2(node->x, node->y)});
+        }
+    }
+}
+
 void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool windowFocused) {
     ImGuiIO& io = ImGui::GetIO();
     const ImVec2 mouse = io.MousePos;
@@ -806,10 +1210,57 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
             }
         } else {
             const int nodeId = findNodeAt(s, view, mouse);
-            if (nodeId >= 0) {
-                s.selected = nodeId;
+            const int handle = nodeId < 0 ? canvasCommentHandleAt(view.origin, view.pan, view.k, s.graph.comments, mouse) : 0;
+            const int header = nodeId < 0 ? canvasCommentHeaderAt(view.origin, view.pan, view.k, s.graph.comments, mouse) : 0;
+            const bool additive = io.KeyCtrl || io.KeyShift;
+            if (handle != 0) {
+                s.resizing = true;
+                s.resizeMoved = false;
+                s.resizeComment = handle;
+                s.resizeMouse = mouse;
+                const GraphComment* c = findGraphComment(s.graph.comments, handle);
+                s.resizeOrigin = c ? ImVec2(c->w, c->h) : ImVec2(0.0f, 0.0f);
+                s.picked.clear();
+                s.pickedComments = {handle};
+                s.selected = -1;
+            } else if (header != 0) {
+                if (additive) {
+                    const auto at = std::find(s.pickedComments.begin(), s.pickedComments.end(), header);
+                    if (at == s.pickedComments.end()) {
+                        s.pickedComments.push_back(header);
+                    } else {
+                        s.pickedComments.erase(at);
+                    }
+                } else if (std::find(s.pickedComments.begin(), s.pickedComments.end(), header) == s.pickedComments.end()) {
+                    s.picked.clear();
+                    s.pickedComments = {header};
+                    s.selected = -1;
+                }
+                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    const GraphComment* c = findGraphComment(s.graph.comments, header);
+                    s.editComment = header;
+                    std::snprintf(s.commentText, sizeof(s.commentText), "%s", c ? c->text.c_str() : "");
+                    s.openCommentEdit = true;
+                    s.openCommentMenu = false;
+                } else if (std::find(s.pickedComments.begin(), s.pickedComments.end(), header) != s.pickedComments.end()) {
+                    startPickedDrag(s, mouse);
+                }
+            } else if (nodeId >= 0) {
+                if (additive) {
+                    pickToggle(s, nodeId);
+                } else if (!isPicked(s, nodeId)) {
+                    pickOnly(s, nodeId);
+                } else {
+                    s.selected = nodeId;
+                }
                 bringToFront(s, nodeId);
-                const ValueHit value = findValue(s, view, mouse, nodeId);
+                const GraphNode* opened = s.graph.find(nodeId);
+                if (!additive && opened && !opened->ref.empty() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    const std::string name = opened->ref;
+                    enterGroup(s, name);
+                    return;
+                }
+                const ValueHit value = additive ? ValueHit{} : findValue(s, view, mouse, nodeId);
                 const GraphNode* node = s.graph.find(nodeId);
                 const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
                 if (value.node >= 0 && spec) {
@@ -831,13 +1282,18 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
                         s.valueMouse = mouse.x;
                         s.valueWidth = std::max(20.0f, view.boxMax(*node, row).x - view.boxMin(*node, row).x);
                     }
-                } else if (node) {
-                    s.dragNode = nodeId;
-                    const ImVec2 origin = view.position(*node);
-                    s.dragGrab = ImVec2(mouse.x - origin.x, mouse.y - origin.y);
+                } else if (node && isPicked(s, nodeId)) {
+                    startPickedDrag(s, mouse);
                 }
+            } else if (io.KeyShift) {
+                s.boxing = true;
+                s.boxStart = mouse;
             } else {
-                s.selected = -1;
+                if (!io.KeyCtrl) {
+                    s.picked.clear();
+                    s.pickedComments.clear();
+                    s.selected = -1;
+                }
                 s.panning = true;
                 s.panGrab = ImVec2(mouse.x - s.pan.x, mouse.y - s.pan.y);
             }
@@ -849,10 +1305,21 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
     }
     if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
         const int nodeId = findNodeAt(s, view, mouse);
+        const int header = nodeId < 0 ? canvasCommentHeaderAt(view.origin, view.pan, view.k, s.graph.comments, mouse) : 0;
         if (nodeId >= 0) {
+            if (!isPicked(s, nodeId)) {
+                pickOnly(s, nodeId);
+            }
             s.selected = nodeId;
             s.menuNode = nodeId;
             s.openNodeMenu = true;
+        } else if (header != 0) {
+            if (std::find(s.pickedComments.begin(), s.pickedComments.end(), header) == s.pickedComments.end()) {
+                s.picked.clear();
+                s.pickedComments = {header};
+            }
+            s.menuComment = header;
+            s.openCommentMenu = true;
         } else {
             s.menuLinkNode = -1;
             s.menuLinkPort = -1;
@@ -878,13 +1345,71 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
         }
     }
     if (s.dragNode >= 0) {
-        GraphNode* node = s.graph.find(s.dragNode);
-        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || !node) {
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
             s.dragNode = -1;
+            s.dragOrigins.clear();
+            s.dragCommentOrigins.clear();
         } else {
-            node->x = (mouse.x - s.dragGrab.x - view.origin.x - view.pan.x) / view.k;
-            node->y = (mouse.y - s.dragGrab.y - view.origin.y - view.pan.y) / view.k;
+            const float dx = (mouse.x - s.dragMouse.x) / view.k;
+            const float dy = (mouse.y - s.dragMouse.y) / view.k;
+            if (!s.dragMoved && distance(mouse, s.dragMouse) > 3.0f) {
+                s.dragMoved = true;
+            }
+            if (s.dragMoved) {
+                for (const auto& origin : s.dragOrigins) {
+                    GraphNode* node = s.graph.find(origin.first);
+                    if (node) {
+                        node->x = std::clamp(origin.second.x + dx, -kCanvasLimit, kCanvasLimit);
+                        node->y = std::clamp(origin.second.y + dy, -kCanvasLimit, kCanvasLimit);
+                    }
+                }
+                for (const auto& origin : s.dragCommentOrigins) {
+                    GraphComment* comment = findGraphComment(s.graph.comments, origin.first);
+                    if (comment) {
+                        comment->x = std::clamp(origin.second.x + dx, -kCanvasLimit, kCanvasLimit);
+                        comment->y = std::clamp(origin.second.y + dy, -kCanvasLimit, kCanvasLimit);
+                    }
+                }
+            }
         }
+    }
+    if (s.resizing) {
+        GraphComment* comment = findGraphComment(s.graph.comments, s.resizeComment);
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || !comment) {
+            s.resizing = false;
+        } else {
+            comment->w = s.resizeOrigin.x + (mouse.x - s.resizeMouse.x) / view.k;
+            comment->h = s.resizeOrigin.y + (mouse.y - s.resizeMouse.y) / view.k;
+            clampComment(*comment);
+        }
+    }
+    if (s.boxing && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        const ImVec2 a(std::min(s.boxStart.x, mouse.x), std::min(s.boxStart.y, mouse.y));
+        const ImVec2 b(std::max(s.boxStart.x, mouse.x), std::max(s.boxStart.y, mouse.y));
+        if (!io.KeyCtrl) {
+            s.picked.clear();
+            s.pickedComments.clear();
+        }
+        for (const GraphNode& node : s.graph.nodes) {
+            const NodeSpec* spec = findNodeSpec(node.type);
+            if (!spec) {
+                continue;
+            }
+            const ImVec2 na = view.position(node);
+            const ImVec2 size = view.extent(*spec);
+            if (na.x + size.x >= a.x && na.x <= b.x && na.y + size.y >= a.y && na.y <= b.y && !isPicked(s, node.id)) {
+                s.picked.push_back(node.id);
+            }
+        }
+        for (const GraphComment& comment : s.graph.comments) {
+            const ImVec2 ca(view.origin.x + view.pan.x + comment.x * view.k, view.origin.y + view.pan.y + comment.y * view.k);
+            const ImVec2 cb(ca.x + comment.w * view.k, ca.y + comment.h * view.k);
+            if (cb.x >= a.x && ca.x <= b.x && cb.y >= a.y && ca.y <= b.y) {
+                s.pickedComments.push_back(comment.id);
+            }
+        }
+        s.selected = s.picked.empty() ? -1 : s.picked.back();
+        s.boxing = false;
     }
     if (s.valueNode >= 0) {
         const GraphNode* node = s.graph.find(s.valueNode);
@@ -925,7 +1450,32 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
             }
         }
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false)) {
-            duplicateNode(s, s.selected);
+            duplicatePicked(s);
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_C, false)) {
+            copyPicked(s, false);
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_X, false)) {
+            copyPicked(s, true);
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_V, false)) {
+            const char* clip = ImGui::GetClipboardText();
+            const ImVec2 at = hovered ? ImVec2((mouse.x - view.origin.x - view.pan.x) / view.k, (mouse.y - view.origin.y - view.pan.y) / view.k) : ImVec2((s.canvasSize.x * 0.5f - view.pan.x) / view.k, (s.canvasSize.y * 0.5f - view.pan.y) / view.k);
+            pastePicked(s, clip ? clip : "", at.x, at.y);
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_G, false)) {
+            groupPicked(s);
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_A, false)) {
+            s.picked.clear();
+            for (const GraphNode& node : s.graph.nodes) {
+                s.picked.push_back(node.id);
+            }
+            s.pickedComments.clear();
+            for (const GraphComment& comment : s.graph.comments) {
+                s.pickedComments.push_back(comment.id);
+            }
+            s.selected = s.picked.empty() ? -1 : s.picked.back();
         }
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
             if (io.KeyShift) {
@@ -957,6 +1507,7 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
     view.k = baseScale * view.zoom;
 
     syncOrder(s);
+    cleanPicks(s);
     handleCanvasInput(s, view, hovered, windowFocused);
     view.pan = s.pan;
     view.zoom = s.zoom;
@@ -978,6 +1529,7 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
         list->AddLine(ImVec2(cmin.x, cmin.y + y), ImVec2(cmax.x, cmin.y + y), IM_COL32(255, 255, 255, 10));
     }
 
+    drawCanvasComments(list, view.origin, view.pan, view.k, view.zoom, s.graph.comments, s.pickedComments);
     for (const GraphLink& link : s.graph.links) {
         const GraphNode* from = s.graph.find(link.fromNode);
         const GraphNode* to = s.graph.find(link.toNode);
@@ -1011,6 +1563,12 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
             }
         }
     }
+    if (s.boxing) {
+        const ImVec2 a(std::min(s.boxStart.x, mouse.x), std::min(s.boxStart.y, mouse.y));
+        const ImVec2 b(std::max(s.boxStart.x, mouse.x), std::max(s.boxStart.y, mouse.y));
+        list->AddRectFilled(a, b, IM_COL32(255, 140, 30, 30));
+        list->AddRect(a, b, IM_COL32(255, 140, 30, 180));
+    }
     list->PopClipRect();
 
     if (interactive && !s.linking) {
@@ -1039,6 +1597,16 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
         ImGui::OpenPopup("##nodemenu");
         s.openNodeMenu = false;
     }
+    if (s.openCommentMenu) {
+        ImGui::OpenPopup("##commentmenu");
+        s.openCommentMenu = false;
+    }
+    const double clipNow = ImGui::GetTime();
+    if (clipNow - s.pasteCheck > 0.5) {
+        s.pasteCheck = clipNow;
+        const char* clip = ImGui::GetClipboardText();
+        s.pasteReady = clip && fragmentKind(clip) == "effect";
+    }
     if (s.openTypedValue) {
         ImGui::OpenPopup("##nodevalue");
         s.openTypedValue = false;
@@ -1049,6 +1617,7 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
     }
     drawAddMenu(s);
     drawNodeMenu(s);
+    drawCommentPopups(s);
     drawValuePopups(s);
 }
 
@@ -1092,7 +1661,20 @@ bool App::importNodeGraph(const std::string& path) {
         toast(std::string(tr("Could not import the effect: ")) + error);
         return false;
     }
-    syncNodeEffects(graphEffectName(name));
+    GraphDocument imported;
+    const std::filesystem::path importedFile = findGraphPath(graphsFolder(), name);
+    std::string readError;
+    if (!importedFile.empty() && readGraphFile(importedFile, imported, readError) && imported.mode == GraphMode::Transition) {
+        const CompiledTransition made = compileTransitionGraph(imported, name);
+        if (made.ok) {
+            saveTransitionShader(pathFromUtf8(shaderDirectory()), name, made.source, readError);
+        } else {
+            toast(made.firstError());
+        }
+        syncNodeEffects(std::string());
+    } else {
+        syncNodeEffects(graphEffectName(name));
+    }
     toast(std::string(tr("Imported effect: ")) + name);
     if (nodesOpen_ && nodes_) {
         nodes_->filesAt = -1.0e9;
@@ -1112,9 +1694,10 @@ void App::drawNodeEditor() {
             if (writeCurrent(s)) {
                 s.hadFocus = false;
             }
-            if (!s.syncName.empty()) {
+            if (!s.syncName.empty() || s.syncTransitions) {
                 syncNodeEffects(s.syncName);
                 s.syncName.clear();
+                s.syncTransitions = false;
             }
         }
         nodesHasFocus_ = false;
@@ -1140,13 +1723,25 @@ void App::drawNodeEditor() {
     const std::string folder = graphsFolder().string();
 
     if (ImGui::Button(tr("New"))) {
-        createGraph(s, "New effect", nullptr);
+        ImGui::OpenPopup("##newgraph");
+    }
+    if (ImGui::BeginPopup("##newgraph")) {
+        if (ImGui::MenuItem(tr("New effect"))) {
+            createGraph(s, "New effect", nullptr);
+        }
+        if (ImGui::MenuItem(tr("New transition"))) {
+            createGraph(s, "New transition", nullptr, true);
+        }
+        ImGui::SetItemTooltip("%s", tr("A transition blends the picture it comes from into the one it goes to. It is saved as a shader and appears in the transition list."));
+        ImGui::EndPopup();
     }
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ui::px(220.0f));
     if (ui::beginCombo("##nodeopen", s.hasGraph ? s.stem.c_str() : tr("Open an effect..."))) {
-        for (const std::string& stem : s.files) {
-            if (ImGui::Selectable(stem.c_str(), s.hasGraph && stem == s.stem)) {
+        for (size_t i = 0; i < s.files.size(); ++i) {
+            const std::string& stem = s.files[i];
+            const std::string label = i < s.fileKinds.size() && s.fileKinds[i] ? stem + "  (" + tr("transition") + ")" : stem;
+            if (ImGui::Selectable(label.c_str(), s.hasGraph && stem == s.stem)) {
                 openStem(s, stem);
             }
         }
@@ -1154,6 +1749,19 @@ void App::drawNodeEditor() {
             ImGui::TextDisabled("%s", tr("No node effects yet"));
         }
         ImGui::EndCombo();
+    }
+    if (!s.stack.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Back"))) {
+            leaveGroup(s);
+        }
+        ImGui::SetItemTooltip("%s", tr("Leave the group and go back to the level above"));
+        ImGui::SameLine();
+        std::string path = s.stem;
+        for (const std::string& level : s.stack) {
+            path += " > " + level;
+        }
+        ImGui::TextDisabled("%s", path.c_str());
     }
     if (s.hasGraph) {
         ImGui::SameLine();
@@ -1178,6 +1786,13 @@ void App::drawNodeEditor() {
         }
         ImGui::SetItemTooltip("%s", tr("Place the nodes in columns from the inputs to the output"));
         ImGui::SameLine();
+        ImGui::BeginDisabled(s.picked.empty());
+        if (ImGui::Button(tr("Group"))) {
+            groupPicked(s);
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Turns the selected nodes into one group node. Double click a group to open it. Shortcut: Ctrl+G"));
+        ImGui::SameLine();
         ImGui::BeginDisabled(s.undo.empty() && s.graph == s.committed);
         if (ImGui::Button(tr("Undo"))) {
             undoStep(s);
@@ -1191,6 +1806,7 @@ void App::drawNodeEditor() {
         ImGui::EndDisabled();
         ImGui::SameLine();
         const std::string addLabel = std::string(tr("Add to layer ")) + std::to_string(selectedLayer_ + 1);
+        ImGui::BeginDisabled(s.graph.mode == GraphMode::Transition || !s.stack.empty());
         if (ui::accentButton(addLabel.c_str(), false)) {
             writeCurrent(s);
             syncNodeEffects(graphEffectName(s.stem));
@@ -1200,6 +1816,7 @@ void App::drawNodeEditor() {
                 addEffectToLayer(index, selectedLayer_);
             }
         }
+        ImGui::EndDisabled();
     }
 
     ImGui::SetNextItemWidth(ui::px(360.0f));
@@ -1244,8 +1861,16 @@ void App::drawNodeEditor() {
         ImGui::TextDisabled("%s", tr("The file is removed from the node effects folder."));
         if (ImGui::Button(tr("Delete"))) {
             std::string error;
+            const bool wasTransition = s.graph.mode == GraphMode::Transition;
             if (deleteGraph(graphsFolder(), s.stem, error)) {
-                s.syncName = graphEffectName(s.stem);
+                if (wasTransition) {
+                    removeTransitionShader(pathFromUtf8(shaderDirectory()), s.stem);
+                    s.syncTransitions = true;
+                }
+                s.syncName = wasTransition ? std::string() : graphEffectName(s.stem);
+                s.stack.clear();
+                s.picked.clear();
+                s.pickedComments.clear();
                 s.hasGraph = false;
                 s.graph = GraphDocument();
                 s.committed = s.graph;
@@ -1255,6 +1880,7 @@ void App::drawNodeEditor() {
                 s.filesAt = -1.0e9;
                 syncNodeEffects(s.syncName);
                 s.syncName.clear();
+                s.syncTransitions = false;
             } else {
                 setStatus(s, error);
             }
@@ -1334,14 +1960,16 @@ void App::drawNodeEditor() {
     ImGui::PopTextWrapPos();
     ui::sectionHeader(tr("Mouse and keys"));
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Right click: add a node. Drag from a pin: connect. Drag a connected input away: remove the link. Double click or Ctrl+click a value to type it. Delete: remove the node. Ctrl+D: duplicate. Middle mouse or empty space: move the view."));
+    ImGui::TextDisabled("%s", tr("Right click: add a node or a comment. Drag from a pin: connect. Drag a connected input away: remove the link. Double click or Ctrl+click a value to type it. Ctrl+click or Shift+drag on empty space: select several. Delete: remove. Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D: copy, cut, paste, duplicate. Ctrl+G: group. Middle mouse or empty space: move the view."));
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
 
     if (ImGui::GetTime() > s.statusUntil) {
         s.status.clear();
     }
-    if (!s.compiled.ok) {
+    if (!s.stack.empty()) {
+        ImGui::TextDisabled("%s", tr("You are inside a group. Group Input and Group Output nodes make the connections of the group node. The whole effect is checked when you go back."));
+    } else if (!s.compiled.ok) {
         std::string message = s.compiled.firstError();
         for (const GraphError& item : s.compiled.errors) {
             const GraphNode* node = s.graph.find(item.node);
@@ -1353,12 +1981,16 @@ void App::drawNodeEditor() {
         }
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", message.c_str());
     } else {
-        ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.55f, 1.0f), "%s", tr("The effect compiles"));
+        ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.55f, 1.0f), "%s", s.graph.mode == GraphMode::Transition ? tr("The transition compiles") : tr("The effect compiles"));
         ImGui::SameLine();
         ImGui::TextDisabled("%d %s", s.compiled.textureReads, tr("texture reads"));
         if (s.compiled.usesPrevious) {
             ImGui::SameLine();
             ImGui::TextDisabled("%s", tr("uses the previous frame"));
+        }
+        if (s.graph.mode == GraphMode::Transition) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s %s", tr("Name in the transition list:"), transitionClipName(s.stem).c_str());
         }
     }
     if (!s.status.empty()) {
@@ -1378,9 +2010,10 @@ void App::drawNodeEditor() {
             }
         }
     }
-    if (!s.syncName.empty()) {
+    if (!s.syncName.empty() || s.syncTransitions) {
         syncNodeEffects(s.syncName);
         s.syncName.clear();
+        s.syncTransitions = false;
     }
     ImGui::End();
 }

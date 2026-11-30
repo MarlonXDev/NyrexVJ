@@ -90,7 +90,7 @@
 </ul>
 <h4>Live control and shows</h4><ul>
 <li><a href="control.html" aria-current="page">Control: MIDI, OSC and the web page</a>
-<ul><li><a href="#control-where">Where it lives</a></li><li><a href="#midi">MIDI</a></li><li><a href="#midi-feedback">Feedback to the controller</a></li><li><a href="#midi-profiles">Controller profiles</a></li><li><a href="#osc">OSC input</a></li><li><a href="#osc-out">OSC output</a></li><li><a href="#web">The web interface</a></li></ul>
+<ul><li><a href="#control-where">Where it lives</a></li><li><a href="#midi">MIDI</a></li><li><a href="#midi-feedback">Feedback to the controller</a></li><li><a href="#midi-profiles">Controller profiles</a></li><li><a href="#osc">OSC input</a></li><li><a href="#osc-out">OSC output</a></li><li><a href="#dmx-in">DMX input</a></li><li><a href="#web">The web interface</a></li></ul>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -184,7 +184,7 @@
 </ul>
 <h4>Live control and shows</h4><ul>
 <li><a href="control.html" aria-current="page">Control: MIDI, OSC and the web page</a>
-<ul><li><a href="#control-where">Where it lives</a></li><li><a href="#midi">MIDI</a></li><li><a href="#midi-feedback">Feedback to the controller</a></li><li><a href="#midi-profiles">Controller profiles</a></li><li><a href="#osc">OSC input</a></li><li><a href="#osc-out">OSC output</a></li><li><a href="#web">The web interface</a></li></ul>
+<ul><li><a href="#control-where">Where it lives</a></li><li><a href="#midi">MIDI</a></li><li><a href="#midi-feedback">Feedback to the controller</a></li><li><a href="#midi-profiles">Controller profiles</a></li><li><a href="#osc">OSC input</a></li><li><a href="#osc-out">OSC output</a></li><li><a href="#dmx-in">DMX input</a></li><li><a href="#web">The web interface</a></li></ul>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
 <h1>Control: MIDI, OSC and the web page</h1>
-<p class="meta">Chapter 25 of 38 &middot; 6 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#control-where">Where it lives</a><a href="#midi">MIDI</a><a href="#midi-feedback">Feedback to the controller</a><a href="#midi-profiles">Controller profiles</a><a href="#osc">OSC input</a><a href="#osc-out">OSC output</a><a href="#web">The web interface</a></nav>
+<p class="meta">Chapter 25 of 38 &middot; 8 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#control-where">Where it lives</a><a href="#midi">MIDI</a><a href="#midi-feedback">Feedback to the controller</a><a href="#midi-profiles">Controller profiles</a><a href="#osc">OSC input</a><a href="#osc-out">OSC output</a><a href="#dmx-in">DMX input</a><a href="#web">The web interface</a></nav>
 <h2 id="control-where"><a class="anchor" href="#control-where" aria-label="Link">#</a>Where it lives</h2>
 <p>Everything is under Settings, Control. The mappings and addresses refer to the working deck, the one you see in the clip grid.</p>
 <figure class="shot"><a href="../assets/manual/en/settings-control.webp"><img src="../assets/manual/en/settings-control.webp" width="874" height="584" loading="lazy" alt="The Control page of the settings"></a><figcaption>The Control page of the settings</figcaption></figure>
@@ -243,6 +243,14 @@
 <p>Tick Send OSC data under OSC output. NyrexVJ then sends to <code>127.0.0.1</code> on port 9011, 60 times a second. Address, port and rate can be changed, only IPv4 addresses and <code>localhost</code> are accepted. All messages start with <code>/nyrex/out/</code>. You get the audio levels, the spectrum in 32 bands, the clock with tempo and beat position, beat and onset events and up to 16 values of your own, each following one control, for example the opacity of a layer. Programs like Unreal Engine, TouchDesigner or Max can use this to react to the show. The full table is in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">docs/UNREAL.md</a> of the project.</p>
 <p>To check the connection, a program can send <code>/nyrex/ping</code> with one whole number to the OSC input (tick Receive OSC messages, port 9010). NyrexVJ answers on the OSC output with <code>/nyrex/out/pong</code> and the same number, in the next frame. The time between the two is the round trip. It includes the network and up to one frame of NyrexVJ, so it is not the delay from the music to the picture. The answer goes to the address in the OSC output settings, not to the sender of the ping.</p>
 <aside class="note warning"><strong class="note-label">Warning</strong><p>Data is sent to the address you enter. Only use addresses in a network you trust.</p></aside>
+<h2 id="dmx-in"><a class="anchor" href="#dmx-in" aria-label="Link">#</a>DMX input</h2>
+<p>DMX input lets a lighting desk, a DMX fader box or a program such as QLC+ move NyrexVJ the way a MIDI controller does. It receives Art-Net and turns DMX channels into controls. It is separate from the Art-Net output under Settings, Stage: it has its own port and its own list, and it sends nothing back. It is off until you tick Receive DMX over Art-Net.</p>
+<p>The port is 6454 at the start and only this computer can reach it. Accept packets from other computers lets the network in, and anyone on that network can then control NyrexVJ, so only do that in a network you trust. The status line shows the port, how many packets arrived, how many other packets were ignored and how many controls were changed.</p>
+<p><strong>Mappings.</strong> Add DMX mapping, pick what it should control, then move a fader on your desk. NyrexVJ takes the first channel that moves and fills in the universe and the channel. Add by number lets you type them instead. A mapping has a universe (the Art-Net number from 0 to 32767), a channel (1 to 512), the control, Invert (the fader works the other way round) and an optional 16 bit mode, which uses the channel and the next one together. The control then follows the fader over its whole range. You can have up to 256 mappings.</p>
+<p><strong>What happens to the controls.</strong> The first packet only tells NyrexVJ where the faders are, so starting the program or the desk does not make the picture jump. A control changes when its channel changes. A control can also be moved by MIDI, OSC and the mouse, and the last one to move wins.</p>
+<p><strong>What is not allowed.</strong> Two mappings cannot overlap, and a 16 bit mapping uses two channels, so it cannot overlap another mapping either. Adding one that overlaps, or the same channel for the same control again, is refused with the reason. The same channel for two different controls is allowed and shown as a warning in the list under the mappings, like one control driven by two channels or by a MIDI mapping as well. If an Art-Net output of NyrexVJ itself sends to this computer on the port of the input, NyrexVJ would control itself, so the input stays closed and the window names the output. Change the address or the port of the output or of the input.</p>
+<p><strong>Saving.</strong> The mappings are saved in <code>dmxinput.json</code> in the data folder. A file that cannot be read is kept as <code>dmxinput.json.damaged</code> and the list starts empty. Mappings that are not valid are skipped and the window says how many.</p>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>DMX input was tested with Art-Net packets that a program on the same computer sent to it. It was not tried with a real lighting desk, a real Art-Net node or QLC+.</p></aside>
 <h2 id="web"><a class="anchor" href="#web" aria-label="Link">#</a>The web interface</h2>
 <p>Settings, Control, Web interface, tick Turn on the web interface and click Open web interface. NyrexVJ starts a small web server on <code>127.0.0.1</code> port 9020 and opens a page in your browser. The page shows the status and controls the master level, blackout, tap tempo, the 16 decks, the column triggers, the clip grid of all four layers with opacity, bypass, solo and clear, the factory looks and your own looks, and the outputs.</p>
 <p>It is off until you turn it on, and only this computer can reach it. If you tick Allow other devices on the network, any device that knows the token can control NyrexVJ, over a connection that is not encrypted, so do it only in a network you trust. That is how you use a phone as a remote.</p>

@@ -269,6 +269,12 @@ bool loadSettings(Settings& settings) {
     if (oscPort != doc.end() && oscPort->is_number_integer()) {
         result.oscPort = std::clamp(oscPort->get<int>(), 1, 65535);
     }
+    result.dmxInEnabled = boolean("dmxInEnabled", false);
+    result.dmxInAllowRemote = boolean("dmxInAllowRemote", false);
+    auto dmxInPort = doc.find("dmxInPort");
+    if (dmxInPort != doc.end() && dmxInPort->is_number_integer()) {
+        result.dmxInPort = std::clamp(dmxInPort->get<int>(), 1, 65535);
+    }
     result.apiEnabled = boolean("apiEnabled", false);
     result.apiAllowRemote = boolean("apiAllowRemote", false);
     auto apiPort = doc.find("apiPort");
@@ -742,6 +748,15 @@ bool saveSettings(const Settings& settings) {
     doc["oscEnabled"] = settings.oscEnabled;
     doc["oscPort"] = settings.oscPort;
     doc["oscAllowRemote"] = settings.oscAllowRemote;
+    if (settings.dmxInEnabled) {
+        doc["dmxInEnabled"] = true;
+    }
+    if (settings.dmxInPort != 6454) {
+        doc["dmxInPort"] = settings.dmxInPort;
+    }
+    if (settings.dmxInAllowRemote) {
+        doc["dmxInAllowRemote"] = true;
+    }
     doc["apiEnabled"] = settings.apiEnabled;
     doc["apiPort"] = settings.apiPort;
     doc["apiAllowRemote"] = settings.apiAllowRemote;

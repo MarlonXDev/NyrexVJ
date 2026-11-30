@@ -1226,6 +1226,14 @@ Das Bild bleibt nicht stehen, wenn du das Hauptfenster minimierst. Die Engine un
 
 Ein Ausgang enthält bis zu acht Slices. Ein Slice zeigt einen Teil des Bildes in einem Teil des Ausgangs. Slice hinzufügen, Duplizieren und Entfernen verwalten sie. Der Bildausschnitt legt fest, welchen Teil der Komposition ein Slice zeigt, als Links, Oben, Breite und Höhe in Prozent oder mit den Schaltflächen Ganzes Bild und den vier Hälften. So verteilst du ein Bild auf mehrere Projektoren. Ganzes Fenster füllen streckt es, Horizontal spiegeln und Vertikal spiegeln drehen es für Rückprojektion.
 
+## Slice-Layouts {#slice-layouts}
+
+Ein Slice-Layout ist ein gespeicherter Satz von Bildausschnitten, zum Beispiel links, Mitte und rechts, den du auf jedem Ausgang wieder verwenden kannst. Öffne Einstellungen, Ausgabe, Slice-Layouts. Sieben Layouts sind eingebaut: Ganzes Bild, Links und rechts, Oben und unten, Drei Spalten, Drei Zeilen, Vier Viertel und Mitte und zwei Seiten. Unter der Liste zeigt das Fenster, wie viel vom Bild das Layout abdeckt und wie viel doppelt abgedeckt ist.
+
+Bildausschnitte verwenden setzt den Bildausschnitt, den Namen und die Sichtbarkeit der Slices des gewählten Ausgangs der Reihe nach und fügt Slices hinzu, wenn das Layout mehr braucht (bis zu acht). Slices nach dem letzten des Layouts bleiben, wie sie sind. Verwenden und andere Slices entfernen entfernt sie samt Verzerrung, Maske und Farbe. Die Ecken, die Verzerrung, die Masken, die Farbe und die Überblendung der Slices, die es schon gibt, werden nicht verändert, und ein Layout stellt keine Kantenüberblendung für sich überlappende Slices ein.
+
+Slices als Layout speichern merkt sich die Namen und Bildausschnitte der Slices dieses Ausgangs unter einem Namen, den du tippst. Deine eigenen Layouts stehen in `slicelayouts.json` im Datenordner, sie gehören nicht zu einem Venue-Setup, und ein Venue-Setup speichert weiter die fertigen Slices. Ein Slice zeigt immer ein Rechteck des Bildes. Für eine andere Form nimm die Maske des Slices.
+
 ## Ecken, Verzerrung und Masken {#warp-masks}
 
 Die Zeichenfläche zeigt den Ausgang so, wie ihn der Projektor zeichnet. Zieh an den orangen Quadraten, um die vier Ecken zu verschieben, damit ein Projektor, der schräg steht, auf eine Wand passt. Zieh an den runden Punkten, um das Bild zu biegen. Verzerrungspunkte stellt das Raster von 2 x 2 bis 17 x 17 ein. Ecken zurücksetzen und Verzerrung zurücksetzen gehen zurück zum einfachen Rechteck.
@@ -1457,6 +1465,22 @@ Hak unter OSC-Ausgang OSC-Daten senden an. NyrexVJ sendet dann an `127.0.0.1` au
 Um die Verbindung zu prüfen, kann ein Programm `/nyrex/ping` mit einer ganzen Zahl an den OSC-Eingang schicken (OSC-Nachrichten empfangen anhaken, Port 9010). NyrexVJ antwortet im nächsten Bild auf dem OSC-Ausgang mit `/nyrex/out/pong` und derselben Zahl. Die Zeit dazwischen ist die Umlaufzeit. Sie enthält das Netzwerk und bis zu ein Bild von NyrexVJ, ist also nicht die Verzögerung von der Musik bis zum Bild. Die Antwort geht an die Adresse aus den Einstellungen des OSC-Ausgangs, nicht an den Absender des Pings.
 
 > Warnung: Die Daten werden an die Adresse gesendet, die du eingibst. Nutze nur Adressen in einem Netzwerk, dem du vertraust.
+
+## DMX-Eingang {#dmx-in}
+
+Mit dem DMX-Eingang kannst du NyrexVJ von einem Lichtpult, einem DMX-Fadermodul oder einem Programm wie QLC+ steuern, so wie von einem MIDI-Controller. Er empfängt Art-Net und macht aus DMX-Kanälen Steuerungen. Er ist vom Art-Net-Ausgang unter Einstellungen, Bühne getrennt: Er hat einen eigenen Port und eine eigene Liste und sendet nichts zurück. Er ist aus, bis du DMX über Art-Net empfangen anhakst.
+
+Der Port ist am Anfang 6454, und nur dieser Computer kommt dran. Pakete von anderen Computern annehmen lässt das Netzwerk hinein, und jeder in diesem Netzwerk kann dann NyrexVJ steuern, mach das also nur in einem Netzwerk, dem du vertraust. Die Statuszeile zeigt den Port, wie viele Pakete angekommen sind, wie viele andere Pakete ignoriert wurden und wie viele Steuerungen sich geändert haben.
+
+**Zuordnungen.** Klick auf DMX-Zuordnung hinzufügen, wähl, was gesteuert werden soll, und beweg dann einen Fader an deinem Pult. NyrexVJ nimmt den ersten Kanal, der sich bewegt, und trägt Universum und Kanal ein. Mit Per Nummer hinzufügen tippst du sie ein. Eine Zuordnung hat ein Universum (die Art-Net-Nummer von 0 bis 32767), einen Kanal (1 bis 512), die Steuerung, Invertieren (der Fader wirkt andersherum) und einen optionalen 16-Bit-Modus, der den Kanal und den nächsten zusammen benutzt. Die Steuerung folgt dem Fader dann über ihren ganzen Bereich. Du kannst bis zu 256 Zuordnungen haben.
+
+**Was mit den Steuerungen passiert.** Das erste Paket sagt NyrexVJ nur, wo die Fader stehen, deshalb springt das Bild nicht, wenn du das Programm oder das Pult startest. Eine Steuerung ändert sich, wenn sich ihr Kanal ändert. Eine Steuerung kann auch von MIDI, OSC und der Maus bewegt werden, und was zuletzt bewegt wurde, gilt.
+
+**Was nicht erlaubt ist.** Zwei Zuordnungen dürfen sich nicht überschneiden, und eine 16-Bit-Zuordnung braucht zwei Kanäle, kann sich also auch mit keiner anderen überschneiden. Eine, die sich überschneidet, oder derselbe Kanal noch einmal für dieselbe Steuerung, wird mit der Begründung abgelehnt. Derselbe Kanal für zwei verschiedene Steuerungen ist erlaubt und erscheint als Warnung in der Liste unter den Zuordnungen, ebenso wie eine Steuerung, die von zwei Kanälen oder zusätzlich von einer MIDI-Zuordnung bewegt wird. Wenn ein Art-Net-Ausgang von NyrexVJ selbst an diesen Computer auf den Port des Eingangs sendet, würde sich NyrexVJ selbst steuern. Dann bleibt der Eingang geschlossen, und das Fenster nennt den Ausgang. Ändere die Adresse oder den Port des Ausgangs oder des Eingangs.
+
+**Speichern.** Die Zuordnungen stehen in `dmxinput.json` im Datenordner. Eine Datei, die nicht gelesen werden kann, bleibt als `dmxinput.json.damaged` erhalten, und die Liste beginnt leer. Zuordnungen, die nicht gültig sind, werden übersprungen, und das Fenster sagt, wie viele.
+
+> Warnung: Der DMX-Eingang wurde mit Art-Net-Paketen getestet, die ein Programm auf demselben Rechner schickte. Mit einem echten Lichtpult, einem echten Art-Net-Node oder QLC+ wurde er nicht probiert.
 
 ## Die Web-Oberfläche {#web}
 
@@ -1729,7 +1753,13 @@ Du öffnest es mit Ausgabe, Pixel-Mapping.... Das Fenster hat den Modus, eine Vo
 
 **Fixtures.** Matrix hinzufügen, Streifen hinzufügen oder Ring hinzufügen. Eine Matrix und ein Streifen haben eine Größe und einen Platz im Bild (Position, Größe und einen Winkel). Stelle ein, wo das Kabel beginnt (eine Ecke), in welche Richtung es läuft (entlang der Zeilen oder der Spalten), Serpentine, wenn jede zweite Zeile zurückläuft, eine Drehung in 90-Grad-Schritten sowie Links und rechts spiegeln oder Oben und unten spiegeln. Ein Ring hat seine Pixel auf einem Kreis. Duplizieren und Entfernen stehen neben der Liste. Möglich sind 16 Fixtures, je 4.096 Pixel und 8.192 Pixel insgesamt.
 
-**Patch.** Jedes Fixture hat ein Art-Net-Universum, einen Ersten Kanal und eine Farbreihenfolge (RGB, RBG, GRB, GBR, BRG, BGR, RGBW oder GRBW). Am Ende eines Universums beginnt Nur ganze Pixel ein Pixel im nächsten Universum, wenn es nicht mehr passt (170 RGB-Pixel pro Universum), und Über die Grenze hinweg weiterlaufen füllt alle 512 Kanäle. Die Universen gehen von 0 bis 32767, höchstens 64 können genutzt werden. Die Zahl ist das Art-Net-Universum, auf das der Empfänger eingestellt ist; das Feld Net der Bühnen-Einstellungen wird nicht benutzt.
+**Patch.** Jedes Fixture hat ein Art-Net-Universum, einen Ersten Kanal und einen Fixture-Typ, der sagt, was jeder Kanal eines Pixels tut (RGB, RBG, GRB, GBR, BRG, BGR, RGBW und GRBW wie bisher, dazu Dimmer RGB, RGB Dimmer, RGBW Dimmer und Dimmer für Lichter mit einem Dimmer-Kanal). Am Ende eines Universums beginnt Nur ganze Pixel ein Pixel im nächsten Universum, wenn es nicht mehr passt (170 RGB-Pixel pro Universum), und Über die Grenze hinweg weiterlaufen füllt alle 512 Kanäle. Die Universen gehen von 0 bis 32767, höchstens 64 können genutzt werden. Die Zahl ist das Art-Net-Universum, auf das der Empfänger eingestellt ist; das Feld Net der Bühnen-Einstellungen wird nicht benutzt.
+
+**Fixture-Typen.** Ein Fixture-Typ listet die Kanäle eines Pixels auf und gibt jedem eine Aufgabe: Rot, Grün, Blau, Weiß, ein Dimmer, der die Helligkeit trägt, ein fester Wert oder nicht benutzt. Ein Typ hat 1 bis 16 Kanäle, und mindestens einer davon muss das Bild tragen. Unter Fixture-Typen siehst du die Typen dieses Layouts und die Bibliothek. Neuer Fixture-Typ legt einen an: Kanäle hinzufügen, die Aufgabe jedes Kanals wählen, mit Nach oben und Nach unten verschieben und dann Typ speichern. Auch in der Bibliothek aufheben legt ihn zusätzlich in `fixtures.json` im Datenordner ab, damit ein anderes Layout ihn mit Hier verwenden oder Aus der Bibliothek übernehmen holen kann. Ein eingebauter Typ lässt sich nicht ändern. Wenn ein Fixture einen Typ nennt, der nicht im Layout ist, sagt das Fenster das, und das Fixture bleibt draußen, bis du einen anderen wählst oder den Typ aus der Bibliothek übernimmst. Ein Dimmer-Kanal bekommt die Helligkeit des Pixels, und die Farbkanäle behalten die Farbe in voller Stärke, wie es die meisten Lichter mit Dimmer erwarten. Feste und nicht benutzte Kanäle gehören zum Patch, aber nicht zur Leistungsgrenze.
+
+**Punkte platzieren.** Ein Fixture der Art Punkte hat unter Punkte platzieren einen Editor. Klick einen Punkt an, um ihn zu wählen, zieh ihn, um ihn zu bewegen, zieh auf leerem Raum, um mehrere zu wählen, doppelklick auf leeren Raum, um einen hinzuzufügen. Entf löscht die gewählten Punkte, Strg+A wählt alle, und die Pfeiltasten schieben sie. Mit Strg fügst du zu den gewählten Punkten hinzu. Am Raster einrasten lässt bewegte Punkte auf einem Raster von 1/4 bis 1/64 des Bildes einrasten, oder aus. Die Schaltflächen spiegeln, drehen um 90 Grad, machen größer oder kleiner, richten aus, verteilen gleichmäßig in der Breite oder Höhe, kopieren und löschen die gewählten Punkte, und Kabelreihenfolge umkehren dreht die ganze Reihenfolge um, weil der erste Punkt das erste Pixel am Kabel ist.
+
+**Mehrere Fixtures auf einmal.** Strg und Klick in der Fixture-Liste wählt mehr als ein Fixture. Unter Gewählte Fixtures gemeinsam bearbeiten kannst du sie senden oder nicht senden, ihre Gruppe, Helligkeit und ihren Fixture-Typ setzen, sie mit Links, Rechts, Nach oben und Nach unten bewegen, am Raster einrasten lassen und nacheinander patchen, jedes auf Kanal 1 eines eigenen Universums ab dem Ersten Universum, das du einstellst.
 
 **Pegel.** Der Master-Pegel, Höchster Pegel (kein Farbkanal geht darüber), Gamma (1.0 lässt das Bild, wie es ist, 2.2 ist bei LEDs üblich), Weiß aus der Farbe herausnehmen für RGBW-Pixel, eine Fixture-Helligkeit und acht Gruppen, die eine Menge von Fixtures zusammen absenken. Das Leistungslimit senkt alle Pixel gemeinsam ab, wenn die Summe aller Kanäle diesen Anteil von vollem Weiß überschreiten würde. Es ist ein Limit im Programm und weiß nicht, was dein Panel und dein Netzteil tragen können.
 
@@ -2096,7 +2126,7 @@ Das Clip-Fenster zeigt die Meldung mit der Zeilennummer deiner Datei. Korrigiere
 
 ## MIDI oder OSC tut nichts {#control-nothing}
 
-Wähl bei MIDI das Gerät unter Gerät und prüf, dass der Controller nicht von einem anderen Programm benutzt wird. Prüf unter Linux, dass er in `aconnect -l` auftaucht. Hak bei OSC OSC-Nachrichten empfangen an, nutz Port 9010 und erlaube das Programm in deiner Firewall, wenn der Sender ein anderer Computer ist. Die Einstellungsseite zeigt die letzte Nachricht, die angekommen ist.
+Wähl bei MIDI das Gerät unter Gerät und prüf, dass der Controller nicht von einem anderen Programm benutzt wird. Prüf unter Linux, dass er in `aconnect -l` auftaucht. Hak bei OSC OSC-Nachrichten empfangen an, nutz Port 9010 und erlaube das Programm in deiner Firewall, wenn der Sender ein anderer Computer ist. Die Einstellungsseite zeigt die letzte Nachricht, die angekommen ist. Prüf bei DMX, ob DMX über Art-Net empfangen angehakt ist, ob der Port stimmt und ob das Pult an diesen Computer sendet und nicht an einen anderen. Das Fenster zeigt, wie viele Pakete angekommen sind.
 
 ## Das Programm ist abgestürzt {#crash}
 

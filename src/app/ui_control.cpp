@@ -180,6 +180,8 @@ void App::drawControlPage() {
     drawProfilesSection();
     ui::sectionHeader(tr("Mappings"));
     drawBindingsSection();
+    ui::sectionHeader(tr("DMX input"));
+    drawDmxInputSection();
 }
 
 void App::drawApiSection() {
@@ -706,6 +708,242 @@ void App::drawBindingsSection() {
     if (removeIndex >= 0) {
         bindings.erase(bindings.begin() + removeIndex);
         control_.markDirty();
+    }
+}
+
+void App::drawDmxInputSection() {
+    auto persist = [this]() { saveSettings(settings_); };
+    const ImVec4 warn(1.0f, 0.65f, 0.2f, 1.0f);
+    if (ImGui::Checkbox(trId("Receive DMX over Art-Net", "dmxInEnable"), &settings_.dmxInEnabled)) {
+        persist();
+    }
+    ImGui::BeginDisabled(!settings_.dmxInEnabled);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Port");
+    ImGui::SameLine();
+    int port = settings_.dmxInPort;
+    ImGui::SetNextItemWidth(ui::px(120.0f));
+    ImGui::InputInt("##dmxInPort", &port, 0, 0);
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        settings_.dmxInPort = std::clamp(port, 1, 65535);
+        persist();
+    }
+    if (ImGui::Checkbox(trId("Accept packets from other computers", "dmxInRemote"), &settings_.dmxInAllowRemote)) {
+        persist();
+    }
+    ImGui::EndDisabled();
+    if (settings_.dmxInEnabled && settings_.dmxInAllowRemote) {
+        ImGui::TextColored(warn, "%s", tr("Anyone on your network can then control NyrexVJ. Only turn this on in a network you trust."));
+    }
+    ImGui::TextDisabled("%s", tr("This only receives. It is separate from the Art-Net output and sends nothing back. Universes are the Art-Net numbers 0 to 32767. A control stays where it is until its channel changes."));
+
+    ImGui::Spacing();
+    if (!settings_.dmxInEnabled) {
+        ImGui::TextDisabled("%s", tr("DMX input is off"));
+    } else if (control_.dmxListening()) {
+        ImGui::TextColored(kGood, "%s%d", tr("Listening on port "), control_.dmxPort());
+        char counts[160];
+        std::snprintf(counts, sizeof(counts), tr("%llu packets, %llu other packets, %llu changes"), control_.dmxPackets(), control_.dmxRejected(), control_.dmxChanges());
+        ImGui::TextDisabled("%s", counts);
+        if (control_.dmxIgnored() > 0) {
+            ImGui::TextColored(warn, "%s", tr("More than 16 universes arrive. The extra ones cannot be learned, mappings still work."));
+        }
+    } else if (!control_.dmxError().empty()) {
+        ImGui::TextColored(kBad, "%s", trMessage(control_.dmxError()).c_str());
+    }
+    for (const DmxIssue& issue : control_.dmxLoops()) {
+        const std::string text = std::string(tr(issue.text.c_str())) + tr(issue.detail.c_str());
+        ImGui::TextColored(issue.error ? kBad : warn, "%s", text.c_str());
+    }
+    if (control_.dmxDamaged()) {
+        ImGui::TextColored(kBad, "%s", tr("dmxinput.json was damaged. A copy was kept as dmxinput.json.damaged and the list is empty."));
+    } else if (control_.dmxSkipped() > 0) {
+        ImGui::TextColored(warn, "%s%d", tr("Mappings skipped when the file was read: "), control_.dmxSkipped());
+    }
+
+    ImGui::Spacing();
+    if (control_.dmxLearning() && !ImGui::IsPopupOpen("##pickDmxTarget")) {
+        ImGui::BeginChild("dmxLearnBox", ImVec2(0.0f, 52.0f), ImGuiChildFlags_Borders);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(ui::kAccent, "%s", tr("Move a fader on your DMX controller for"));
+        ImGui::SameLine();
+        ImGui::Text("%s", targetLabelById(control_.dmxLearnTarget()).c_str());
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 16.0f, ImGui::GetWindowWidth() - 110.0f));
+        if (ImGui::Button(trId("Cancel", "dmxLearnCancel"), ImVec2(90.0f, 0.0f))) {
+            control_.cancelDmxLearn();
+        }
+        ImGui::EndChild();
+        if (!control_.dmxListening()) {
+            ImGui::TextColored(warn, "%s", tr("The DMX input is not listening, so nothing can be learned."));
+        }
+    }
+    if (!control_.dmxLearnMessage().empty()) {
+        ImGui::TextColored(warn, "%s", trMessage(control_.dmxLearnMessage()).c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("OK", "dmxLearnOk"))) {
+            control_.clearDmxLearnMessage();
+        }
+    }
+
+    ImGui::BeginDisabled(control_.dmxBindings().size() >= kDmxInMaxBindings);
+    if (ImGui::Button(trId("Add DMX mapping", "dmxAdd"))) {
+        dmxPickByHand_ = false;
+        targetFilter_[0] = '\0';
+        ImGui::OpenPopup("##pickDmxTarget");
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(trId("Add by number", "dmxAddByHand"))) {
+        dmxPickByHand_ = true;
+        targetFilter_[0] = '\0';
+        ImGui::OpenPopup("##pickDmxTarget");
+    }
+    ImGui::EndDisabled();
+
+    ui::setNextWindowSize(ImVec2(420.0f, 360.0f), ImGuiCond_Appearing);
+    if (ImGui::BeginPopup("##pickDmxTarget")) {
+        ImGui::TextColored(ui::kAccent, "%s", tr("Choose what to control"));
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::IsWindowAppearing()) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::InputTextWithHint("##pickDmxFilter", tr("Search"), targetFilter_, sizeof(targetFilter_));
+        const std::string filter = lower(targetFilter_);
+        const auto& targets = controlTargets();
+        std::vector<std::pair<int, std::string>> shown;
+        for (size_t i = 0; i < targets.size(); ++i) {
+            std::string label = targetLabel(targets[i]);
+            if (filter.empty() || lower(label).find(filter) != std::string::npos || lower(targets[i].id).find(filter) != std::string::npos) {
+                shown.emplace_back(static_cast<int>(i), std::move(label));
+            }
+        }
+        ImGui::BeginChild("pickDmxList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+        ImGuiListClipper clipper;
+        clipper.Begin(static_cast<int>(shown.size()));
+        while (clipper.Step()) {
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                const auto& entry = shown[static_cast<size_t>(row)];
+                ImGui::PushID(row);
+                if (ImGui::Selectable(entry.second.c_str())) {
+                    const std::string& id = targets[static_cast<size_t>(entry.first)].id;
+                    if (dmxPickByHand_) {
+                        DmxBinding binding;
+                        binding.target = id;
+                        std::string error;
+                        for (int channel = 1; channel <= kDmxInChannels; ++channel) {
+                            binding.channel = channel;
+                            if (dmxBlockingBinding(control_.dmxBindings(), binding, -1) < 0) {
+                                break;
+                            }
+                        }
+                        if (!control_.addDmxBinding(binding, error)) {
+                            toast(trMessage(error));
+                        }
+                    } else {
+                        control_.startDmxLearn(-1, id);
+                    }
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - 70.0f);
+                ImGui::TextDisabled("%s", kindLabel(targets[static_cast<size_t>(entry.first)].kind));
+                ImGui::PopID();
+            }
+        }
+        ImGui::EndChild();
+        ImGui::EndPopup();
+    }
+
+    std::vector<DmxBinding>& bindings = control_.dmxBindings();
+    if (bindings.empty()) {
+        ImGui::Spacing();
+        ImGui::TextWrapped("%s", tr("No DMX mappings yet. Add one, pick what it controls, then move a fader on your DMX controller, or add it by number."));
+        return;
+    }
+
+    const std::vector<DmxIssue> issues = dmxBindingIssues(bindings, control_.bindings());
+    ImGui::Spacing();
+    int removeIndex = -1;
+    bool edited = false;
+    if (ImGui::BeginTable("dmxBindings", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn(tr("Universe"), ImGuiTableColumnFlags_WidthFixed, 90.0f);
+        ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, 90.0f);
+        ImGui::TableSetupColumn(tr("16 bit"), ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, 64.0f);
+        ImGui::TableSetupColumn("##dmxLearn", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+        ImGui::TableSetupColumn("##dmxRemove", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < bindings.size(); ++i) {
+            DmxBinding& binding = bindings[i];
+            bool failed = false;
+            bool warned = false;
+            for (const DmxIssue& issue : issues) {
+                if (issue.binding == static_cast<int>(i)) {
+                    failed = failed || issue.error;
+                    warned = warned || !issue.error;
+                }
+            }
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            int universe = binding.universe;
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::InputInt("##universe", &universe, 0, 0);
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                binding.universe = std::clamp(universe, 0, kDmxInMaxUniverse);
+                edited = true;
+            }
+            ImGui::TableNextColumn();
+            int channel = binding.channel;
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::InputInt("##channel", &channel, 0, 0);
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                binding.channel = std::clamp(channel, 1, binding.wide ? kDmxInChannels - 1 : kDmxInChannels);
+                edited = true;
+            }
+            ImGui::TableNextColumn();
+            bool wide = binding.wide;
+            if (ImGui::Checkbox("##wide", &wide)) {
+                binding.wide = wide;
+                binding.channel = std::clamp(binding.channel, 1, wide ? kDmxInChannels - 1 : kDmxInChannels);
+                edited = true;
+            }
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            if (failed) {
+                ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+            } else if (warned) {
+                ImGui::PushStyleColor(ImGuiCol_Text, warn);
+            }
+            ImGui::TextUnformatted(targetLabelById(binding.target).c_str());
+            if (failed || warned) {
+                ImGui::PopStyleColor();
+            }
+            ImGui::TableNextColumn();
+            bool inverted = binding.low > binding.high;
+            if (ImGui::Checkbox("##dmxInvert", &inverted)) {
+                std::swap(binding.low, binding.high);
+                edited = true;
+            }
+            ImGui::TableNextColumn();
+            if (ImGui::SmallButton(trId("Learn", "dmxMapLearn"))) {
+                control_.startDmxLearn(static_cast<int>(i), binding.target);
+            }
+            ImGui::TableNextColumn();
+            if (ImGui::SmallButton(trId("Remove", "dmxMapRemove"))) {
+                removeIndex = static_cast<int>(i);
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (removeIndex >= 0) {
+        control_.removeDmxBinding(static_cast<size_t>(removeIndex));
+    } else if (edited) {
+        control_.markDmxDirty();
+    }
+    for (const DmxIssue& issue : issues) {
+        const std::string text = std::string(tr(issue.text.c_str())) + tr(issue.detail.c_str());
+        ImGui::TextColored(issue.error ? kBad : warn, "%s", text.c_str());
     }
 }
 

@@ -116,6 +116,9 @@ bool readFixture(const Json& item, PixelFixture& f) {
     if (!pixelOrderFromName(order, f.order)) {
         return false;
     }
+    if (!readText(item, "personality", kPersonalityMaxNameLength, f.personality)) {
+        return false;
+    }
     f.kind = static_cast<FixtureKind>(kind);
     f.start = static_cast<StartCorner>(corner);
     f.axis = static_cast<WireAxis>(axis);
@@ -191,6 +194,9 @@ std::string pixelMapToJson(const PixelMapConfig& source) {
         item["universe"] = f.universe;
         item["channel"] = f.channel;
         item["order"] = pixelOrderName(f.order);
+        if (!f.personality.empty()) {
+            item["personality"] = f.personality;
+        }
         item["wrap"] = nameOf(kWraps, static_cast<int>(f.wrap));
         item["brightness"] = f.brightness;
         if (f.kind == FixtureKind::Points) {
@@ -203,6 +209,14 @@ std::string pixelMapToJson(const PixelMapConfig& source) {
         fixtures.push_back(item);
     }
     doc["fixtures"] = fixtures;
+    if (!config.personalities.empty()) {
+        Json personalities = Json::array();
+        for (const Personality& personality : config.personalities) {
+            personalities.push_back(personalityToJson(personality));
+        }
+        doc["personalities"] = personalities;
+        doc["version"] = kPixelFileVersionPersonality;
+    }
     return doc.dump(2, ' ', false, Json::error_handler_t::replace);
 }
 
@@ -215,7 +229,7 @@ bool pixelMapFromJson(const std::string& text, PixelMapConfig& config) {
         return false;
     }
     const auto version = doc.find("version");
-    if (version == doc.end() || !version->is_number_integer() || version->get<long long>() < 1 || version->get<long long>() > kPixelFileVersion) {
+    if (version == doc.end() || !version->is_number_integer() || version->get<long long>() < 1 || version->get<long long>() > kPixelFileVersionPersonality) {
         return false;
     }
     PixelMapConfig out;
@@ -238,6 +252,24 @@ bool pixelMapFromJson(const std::string& text, PixelMapConfig& config) {
                 return false;
             }
             out.groups[i] = static_cast<float>(value);
+        }
+    }
+    const auto personalities = doc.find("personalities");
+    if (personalities != doc.end()) {
+        if (!personalities->is_array() || personalities->size() > kPersonalityMaxPerMap) {
+            return false;
+        }
+        for (const Json& item : *personalities) {
+            Personality personality;
+            if (!personalityFromJson(item, personality) || isBuiltinPersonalityName(personality.name)) {
+                return false;
+            }
+            for (const Personality& other : out.personalities) {
+                if (other.name == personality.name) {
+                    return false;
+                }
+            }
+            out.personalities.push_back(std::move(personality));
         }
     }
     const auto fixtures = doc.find("fixtures");

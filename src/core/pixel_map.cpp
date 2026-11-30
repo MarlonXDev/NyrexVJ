@@ -12,16 +12,10 @@ namespace nvj {
 namespace {
 
 constexpr float kPi = 3.14159265358979f;
-constexpr int kOrderTable[8][4] = {
-    {0, 1, 2, -1},
-    {0, 2, 1, -1},
-    {1, 0, 2, -1},
-    {1, 2, 0, -1},
-    {2, 0, 1, -1},
-    {2, 1, 0, -1},
-    {0, 1, 2, 3},
-    {1, 0, 2, 3},
-};
+
+float pixelLuma(float r, float g, float b, float w) {
+    return std::clamp(0.2126f * r + 0.7152f * g + 0.0722f * b + w, 0.0f, 1.0f);
+}
 
 float finiteOr(float value, float fallback) {
     return std::isfinite(value) ? value : fallback;
@@ -168,6 +162,7 @@ bool pixelTestIsPicture(PixelTest test) {
 
 void normalizePixelFixture(PixelFixture& f) {
     f.name = cutUtf8(f.name, kPixelMaxNameLength);
+    f.personality = cutUtf8(f.personality, kPersonalityMaxNameLength);
     f.group = std::clamp(f.group, 0, kPixelGroups);
     if (f.kind == FixtureKind::Matrix) {
         f.columns = std::clamp(f.columns, 1, kPixelMaxSide);
@@ -227,6 +222,51 @@ void normalizePixelMap(PixelMapConfig& config) {
     for (PixelFixture& fixture : config.fixtures) {
         normalizePixelFixture(fixture);
     }
+    std::vector<Personality> kept;
+    for (Personality& personality : config.personalities) {
+        normalizePersonality(personality);
+        std::string why;
+        const bool repeated = std::any_of(kept.begin(), kept.end(), [&](const Personality& other) { return other.name == personality.name; });
+        if (kept.size() < kPersonalityMaxPerMap && !repeated && !isBuiltinPersonalityName(personality.name) && personalityValid(personality, why)) {
+            kept.push_back(personality);
+        }
+    }
+    config.personalities = std::move(kept);
+}
+
+const Personality* resolvePersonality(const PixelMapConfig& config, const PixelFixture& fixture) {
+    if (fixture.personality.empty()) {
+        return findBuiltinPersonality(pixelOrderName(fixture.order));
+    }
+    for (const Personality& personality : config.personalities) {
+        if (personality.name == fixture.personality) {
+            return &personality;
+        }
+    }
+    return findBuiltinPersonality(fixture.personality);
+}
+
+bool pixelPersonalityInUse(const PixelMapConfig& config, const std::string& name) {
+    return std::any_of(config.fixtures.begin(), config.fixtures.end(), [&](const PixelFixture& fixture) { return fixture.personality == name; });
+}
+
+bool addMapPersonality(PixelMapConfig& config, const Personality& source) {
+    Personality personality = source;
+    normalizePersonality(personality);
+    std::string why;
+    if (!personalityValid(personality, why) || isBuiltinPersonalityName(personality.name)) {
+        return false;
+    }
+    for (const Personality& existing : config.personalities) {
+        if (existing.name == personality.name) {
+            return existing == personality;
+        }
+    }
+    if (config.personalities.size() >= kPersonalityMaxPerMap) {
+        return false;
+    }
+    config.personalities.push_back(std::move(personality));
+    return true;
 }
 
 PixelFixture makePixelMatrix(int columns, int rows) {
@@ -276,7 +316,9 @@ int pixelNextUniverse(const PixelMapConfig& config) {
         if (count <= 0) {
             continue;
         }
-        next = std::max(next, lastUniverse(fixture, pixelOrderChannels(fixture.order), count) + 1);
+        const Personality* personality = resolvePersonality(config, fixture);
+        const int channels = personality != nullptr ? static_cast<int>(personality->channels.size()) : pixelOrderChannels(fixture.order);
+        next = std::max(next, lastUniverse(fixture, channels, count) + 1);
     }
     return std::min(next, kPixelMaxArtnetUniverse);
 }
@@ -443,7 +485,13 @@ PixelPlan compilePixelMap(const PixelMapConfig& input, float aspect) {
             fail(static_cast<int>(fi), "Too many pixels in total: ", label);
             continue;
         }
-        const int channels = pixelOrderChannels(f.order);
+        const Personality* personality = resolvePersonality(config, f);
+        if (personality == nullptr) {
+            fail(static_cast<int>(fi), "This fixture uses a type that does not exist: ", label + " (" + f.personality + ")");
+            continue;
+        }
+        const int channels = static_cast<int>(personality->channels.size());
+        const PersonalityShape shape = personalityShape(*personality);
         const int last = lastUniverse(f, channels, count);
         if (last > kPixelMaxArtnetUniverse) {
             fail(static_cast<int>(fi), "The patch runs past the last Art-Net universe: ", label);
@@ -469,7 +517,10 @@ PixelPlan compilePixelMap(const PixelMapConfig& input, float aspect) {
         entry.count = count;
         entry.group = f.group;
         entry.channels = channels;
-        entry.order = f.order;
+        entry.colour = shape.colour;
+        entry.white = shape.white;
+        entry.intensity = shape.intensity;
+        entry.profile = personality->channels;
         entry.brightness = f.brightness;
         for (int i = 0; i < count; ++i) {
             PixelCompiled pixel;
@@ -702,6 +753,7 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
     static thread_local std::vector<float> scratch;
     scratch.assign(plan.pixels.size() * 4u, 0.0f);
     double sum = 0.0;
+    double powerChannels = 0.0;
     for (const PixelFixturePlan& fixture : plan.fixtures) {
         float level = master * fixture.brightness;
         if (fixture.group >= 1 && fixture.group <= kPixelGroups) {
@@ -727,7 +779,7 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
             g = std::min(g * level, maxLevel);
             b = std::min(b * level, maxLevel);
             float w = 0.0f;
-            if (fixture.channels == 4 && config.extractWhite) {
+            if (fixture.white && config.extractWhite) {
                 w = std::min({r, g, b});
                 r -= w;
                 g -= w;
@@ -738,11 +790,17 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
             out[1] = g;
             out[2] = b;
             out[3] = w;
-            sum += static_cast<double>(r) + g + b + w;
+            if (fixture.colour > 0) {
+                sum += static_cast<double>(r) + g + b + w;
+                powerChannels += fixture.colour;
+            } else {
+                sum += pixelLuma(r, g, b, w);
+                powerChannels += 1.0;
+            }
         }
     }
 
-    const double fullScale = static_cast<double>(std::max(plan.channelCount, 1));
+    const double fullScale = std::max(powerChannels, 1.0);
     const float fraction = static_cast<float>(sum / fullScale);
     float scale = 1.0f;
     if (powerLimit < 1.0f && fraction > powerLimit) {
@@ -752,18 +810,45 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
     stats.level = fraction * scale;
 
     for (const PixelFixturePlan& fixture : plan.fixtures) {
-        const int* table = kOrderTable[static_cast<int>(fixture.order)];
         for (int i = 0; i < fixture.count; ++i) {
             const size_t index = static_cast<size_t>(fixture.first + i);
             const PixelCompiled& pixel = plan.pixels[index];
             const float* in = &scratch[index * 4u];
+            const float brightest = fixture.colour > 0 ? std::max({in[0], in[1], in[2], in[3]}) : pixelLuma(in[0], in[1], in[2], in[3]);
+            const float norm = fixture.intensity && brightest > 1e-6f ? 1.0f / brightest : 1.0f;
+            const float colourScale = fixture.intensity ? norm : scale;
             bool any = false;
             for (int k = 0; k < fixture.channels; ++k) {
-                const float value = in[table[k]] * scale;
+                const PersonalityChannel& entry = fixture.profile[static_cast<size_t>(k)];
+                float value = 0.0f;
+                switch (entry.role) {
+                case ChannelRole::Red:
+                    value = in[0] * colourScale;
+                    break;
+                case ChannelRole::Green:
+                    value = in[1] * colourScale;
+                    break;
+                case ChannelRole::Blue:
+                    value = in[2] * colourScale;
+                    break;
+                case ChannelRole::White:
+                    value = in[3] * colourScale;
+                    break;
+                case ChannelRole::Intensity:
+                    value = brightest * scale;
+                    break;
+                case ChannelRole::Fixed:
+                    value = static_cast<float>(entry.value) / 255.0f;
+                    break;
+                case ChannelRole::Off:
+                    break;
+                }
                 const int byte = std::clamp(static_cast<int>(std::lround(value * 255.0f)), 0, 255);
                 channels[pixel.slot[static_cast<size_t>(k)]] = static_cast<std::uint8_t>(byte);
-                stats.peak = std::max(stats.peak, byte);
-                any = any || byte > 0;
+                if (entry.role != ChannelRole::Fixed && entry.role != ChannelRole::Off) {
+                    stats.peak = std::max(stats.peak, byte);
+                    any = any || byte > 0;
+                }
             }
             if (any) {
                 ++stats.lit;

@@ -1317,6 +1317,51 @@ void App::buildInterfaceTest() {
     });
     shot("pixel-mapping");
     add([this]() {
+        PixelMapConfig config;
+        config.fixtures.push_back(makePixelMatrix(16, 9));
+        PixelFixture ring = makePixelRing(24);
+        ring.universe = pixelNextUniverse(config);
+        config.fixtures.push_back(ring);
+        PixelFixture strip = makePixelStrip(60);
+        strip.universe = pixelNextUniverse(config);
+        strip.personality = "Par 4ch";
+        config.fixtures.push_back(strip);
+        Personality par;
+        par.name = "Par 4ch";
+        par.channels = {{ChannelRole::Intensity, 0}, {ChannelRole::Red, 0}, {ChannelRole::Green, 0}, {ChannelRole::Blue, 0}};
+        addMapPersonality(config, par);
+        pixels_.setConfig(config);
+        settings_.pixelMapMode = "offline";
+        pixelsOpen_ = true;
+        pixelSelected_ = 1;
+        pixelPicked_ = {0, 1, 2};
+        pixelPointsPicked_ = {0, 1, 2, 3};
+        pixelGridChoice_ = 3;
+        personalityEditing_ = true;
+        personalityDraft_ = par;
+        personalityOriginal_ = par.name;
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow")) {
+            window->StateStorage.SetInt(window->GetID("###hdrFixtureTypes"), 1);
+        }
+    }, 14, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        const PixelPlan& plan = pixels_.output().plan();
+        record("the pixel mapping window draws the fixture type editor, the point editor and the multi edit panel without a crash", shown && window->ContentSize.y > ImGui::GetFrameHeight() * 60.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+        record("a fixture with its own type gets the channel count of that type in the patch", plan.issues.empty() && plan.channelCount == 16 * 9 * 3 + 24 * 3 + 60 * 4, std::to_string(plan.channelCount) + " channels, " + std::to_string(plan.issues.size()) + " issues");
+        record("drawing the editors changes neither the layout nor the picked fixtures and points", pixels_.config().fixtures.size() == 3 && pixelPicked_ == std::vector<int>({0, 1, 2}) && pixelPointsPicked_ == std::vector<int>({0, 1, 2, 3}), std::to_string(pixelPicked_.size()) + " fixtures, " + std::to_string(pixelPointsPicked_.size()) + " points");
+        record("the fixture library loads on a thread and is ready", fixtureLibraryReady_, "");
+    });
+    shot("pixel-mapping-types");
+    add([this]() {
+        personalityEditing_ = false;
+        pixelPicked_ = {pixelSelected_};
+        pixelPointsPicked_.clear();
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow")) {
+            window->StateStorage.SetInt(window->GetID("###hdrFixtureTypes"), 0);
+        }
+    }, 4);
+    add([this]() {
         pixelsOpen_ = false;
         settings_.pixelMapMode = "off";
         pixels_.setConfig(PixelMapConfig{});
@@ -1369,6 +1414,88 @@ void App::buildInterfaceTest() {
         stageEdit_ = StageSimConfig{};
         stageSceneValid_ = false;
     }, 4);
+
+    add([this]() {
+        sliceLayoutPick_ = 5;
+        openSettings(SettingsOutput);
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow")) {
+            window->StateStorage.SetInt(window->GetID("###hdrSliceLayouts"), 1);
+        }
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        const bool drawn = window != nullptr && !window->Hidden && !window->SkipItems && !window->Collapsed;
+        record("the Output settings draw the slice layouts section without a crash", drawn && settingsOpen_, drawn ? "drawn" : "not drawn");
+        record("the slice layout library loads on a thread and is ready", sliceLayoutReady_, "");
+        record("drawing the slice layouts changes no slice of the output", sliceCount(outputs_.specs()[0]) == 1, std::to_string(sliceCount(outputs_.specs()[0])));
+    });
+    add([this]() {
+        settingsOpen_ = false;
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow")) {
+            window->StateStorage.SetInt(window->GetID("###hdrSliceLayouts"), 0);
+        }
+    }, 4);
+    add([this]() {
+        settings_.dmxInEnabled = true;
+        settings_.dmxInPort = 0;
+        settings_.dmxInAllowRemote = false;
+        openSettings(SettingsControl);
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        record("the Control page opens inside the main window with the DMX input block", window && insideMainWindow(window, 2.0f) && settingsPage_ == SettingsControl, describe(window));
+        record("turning DMX input on opens a socket and nothing arrives by itself", control_.dmxListening() && control_.dmxPort() > 0 && control_.dmxPackets() == 0 && control_.dmxError().empty(), std::to_string(control_.dmxPort()));
+        const int target = controlTargetIndex("layer/1/opacity");
+        const float original = engine_.comp.layers[0].opacity;
+        engine_.comp.layers[0].opacity = 0.2f;
+        const float before = control_.router().value(target);
+        DmxBinding binding;
+        binding.universe = 3;
+        binding.channel = 7;
+        binding.target = "layer/1/opacity";
+        std::string error;
+        const bool added = control_.addDmxBinding(binding, error);
+        std::array<std::uint8_t, kDmxInChannels> data{};
+        ArtDmxFrame frame;
+        frame.universe = 3;
+        frame.length = kDmxInChannels;
+        frame.data = data.data();
+        control_.injectDmx(frame);
+        const float afterFirst = control_.router().value(target);
+        data[6] = 255;
+        control_.injectDmx(frame);
+        const float afterSecond = control_.router().value(target);
+        record("a DMX channel moves a control after the first packet and not before", added && std::fabs(before - 0.2f) < 0.0001f && std::fabs(afterFirst - 0.2f) < 0.0001f && std::fabs(afterSecond - 1.0f) < 0.0001f, std::to_string(before) + " " + std::to_string(afterFirst) + " " + std::to_string(afterSecond));
+        DmxBinding overlapping = binding;
+        overlapping.channel = 6;
+        overlapping.wide = true;
+        overlapping.target = "layer/2/opacity";
+        record("a 16 bit mapping that overlaps the channel of another mapping is refused", !control_.addDmxBinding(overlapping, error) && control_.dmxBindings().size() == 1, error);
+        DmxBinding twin = binding;
+        twin.target = "layer/2/opacity";
+        const bool twinAdded = control_.addDmxBinding(twin, error);
+        record("the same channel for a second control is allowed and listed as a warning", twinAdded && control_.dmxBindings().size() == 2 && !dmxBindingIssues(control_.dmxBindings(), {}).empty(), std::to_string(control_.dmxBindings().size()));
+        engine_.comp.layers[0].opacity = original;
+        while (!control_.dmxBindings().empty()) {
+            control_.removeDmxBinding(control_.dmxBindings().size() - 1);
+        }
+    });
+    add([this]() {
+        settings_.dmxInPort = 46454;
+        settings_.dmx.artnetEnabled = true;
+        settings_.dmx.artnetHost = "127.0.0.1";
+        settings_.dmx.artnetPort = 46454;
+    }, 6, nullptr, [this, record]() {
+        const bool named = !control_.dmxLoops().empty() && control_.dmxLoops()[0].detail.find("Art-Net output") != std::string::npos;
+        record("an Art-Net output that sends into the input port keeps the input closed and is named", !control_.dmxListening() && dmxHasLoop(control_.dmxLoops()) && named, std::to_string(control_.dmxLoops().size()));
+    });
+    add([this]() {
+        settings_.dmx.artnetEnabled = false;
+        settings_.dmx.artnetPort = 6454;
+        settings_.dmxInEnabled = false;
+        settings_.dmxInPort = 6454;
+    }, 6, nullptr, [this, record]() {
+        record("turning DMX input off closes the socket and leaves no mapping behind", !control_.dmxListening() && control_.dmxBindings().empty(), std::to_string(control_.dmxBindings().size()));
+        settingsOpen_ = false;
+    });
 
     add([this]() {
         settings_.dmx = DmxConfig{};

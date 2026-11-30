@@ -271,7 +271,7 @@ def main():
         time.sleep(4.0)
         suite.check("future version: a newer file is refused and nothing is sent", len(receiver.snapshot()) == 0, len(receiver.snapshot()))
 
-    suite.run("future-version", "live", lambda port: strip_file(port, extra={"version": 2}), future)
+    suite.run("future-version", "live", lambda port: strip_file(port, extra={"version": 3}), future)
 
     def out_of_range(instance, receiver):
         time.sleep(4.0)

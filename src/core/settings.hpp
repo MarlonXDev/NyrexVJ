@@ -118,6 +118,9 @@ struct Settings {
     bool oscEnabled = false;
     int oscPort = 9010;
     bool oscAllowRemote = false;
+    bool dmxInEnabled = false;
+    int dmxInPort = 6454;
+    bool dmxInAllowRemote = false;
     bool apiEnabled = false;
     int apiPort = 9020;
     bool apiAllowRemote = false;

@@ -1226,6 +1226,14 @@ The picture does not stop when you minimize the main window. The engine and ever
 
 An output holds up to eight slices. A slice shows a part of the picture in a part of the output. Add slice, Duplicate and Remove manage them. The Picture area sets which part of the composition a slice shows, as Left, Top, Width and Height in percent, or with the buttons Whole picture and the four halves. That is how one picture is split over several projectors. Fill the whole window stretches it, Mirror horizontally and vertically flip it for rear projection.
 
+## Slice layouts {#slice-layouts}
+
+A slice layout is a saved set of picture areas, for example left, middle and right, that you can use again on any output. Open Settings, Output, Slice layouts. Seven layouts are built in: Whole picture, Left and right, Top and bottom, Three columns, Three rows, Four quarters and Middle and two sides. Under the list the window shows how much of the picture the layout covers and how much of it is covered twice.
+
+Use the picture areas sets the picture area, the name and the visibility of the slices of the selected output, in order, and adds slices when the layout needs more (up to eight). Slices after the last one of the layout stay as they are. Use and remove other slices removes them, with their warp, mask and colour. The corners, warp, masks, colour and blending of the slices that already exist are not changed, and a layout does not set the edge blending of overlapping slices.
+
+Save the slices as a layout keeps the names and picture areas of the slices of this output under a name you type. Your own layouts are saved in `slicelayouts.json` in the data folder, they are not part of a venue setup, and a venue setup still saves the finished slices. A slice always shows a rectangle of the picture. For another shape use the mask of the slice.
+
 ## Corners, warp and masks {#warp-masks}
 
 The canvas shows the output as the projector draws it. Drag the orange squares to move the four corners, so a projector that stands at an angle fits a wall. Drag the round points to bend the picture. Warp points sets the grid from 2 x 2 up to 17 x 17. Reset corners and Reset warp go back to the plain rectangle.
@@ -1457,6 +1465,22 @@ Tick Send OSC data under OSC output. NyrexVJ then sends to `127.0.0.1` on port 9
 To check the connection, a program can send `/nyrex/ping` with one whole number to the OSC input (tick Receive OSC messages, port 9010). NyrexVJ answers on the OSC output with `/nyrex/out/pong` and the same number, in the next frame. The time between the two is the round trip. It includes the network and up to one frame of NyrexVJ, so it is not the delay from the music to the picture. The answer goes to the address in the OSC output settings, not to the sender of the ping.
 
 > Warning: Data is sent to the address you enter. Only use addresses in a network you trust.
+
+## DMX input {#dmx-in}
+
+DMX input lets a lighting desk, a DMX fader box or a program such as QLC+ move NyrexVJ the way a MIDI controller does. It receives Art-Net and turns DMX channels into controls. It is separate from the Art-Net output under Settings, Stage: it has its own port and its own list, and it sends nothing back. It is off until you tick Receive DMX over Art-Net.
+
+The port is 6454 at the start and only this computer can reach it. Accept packets from other computers lets the network in, and anyone on that network can then control NyrexVJ, so only do that in a network you trust. The status line shows the port, how many packets arrived, how many other packets were ignored and how many controls were changed.
+
+**Mappings.** Add DMX mapping, pick what it should control, then move a fader on your desk. NyrexVJ takes the first channel that moves and fills in the universe and the channel. Add by number lets you type them instead. A mapping has a universe (the Art-Net number from 0 to 32767), a channel (1 to 512), the control, Invert (the fader works the other way round) and an optional 16 bit mode, which uses the channel and the next one together. The control then follows the fader over its whole range. You can have up to 256 mappings.
+
+**What happens to the controls.** The first packet only tells NyrexVJ where the faders are, so starting the program or the desk does not make the picture jump. A control changes when its channel changes. A control can also be moved by MIDI, OSC and the mouse, and the last one to move wins.
+
+**What is not allowed.** Two mappings cannot overlap, and a 16 bit mapping uses two channels, so it cannot overlap another mapping either. Adding one that overlaps, or the same channel for the same control again, is refused with the reason. The same channel for two different controls is allowed and shown as a warning in the list under the mappings, like one control driven by two channels or by a MIDI mapping as well. If an Art-Net output of NyrexVJ itself sends to this computer on the port of the input, NyrexVJ would control itself, so the input stays closed and the window names the output. Change the address or the port of the output or of the input.
+
+**Saving.** The mappings are saved in `dmxinput.json` in the data folder. A file that cannot be read is kept as `dmxinput.json.damaged` and the list starts empty. Mappings that are not valid are skipped and the window says how many.
+
+> Warning: DMX input was tested with Art-Net packets that a program on the same computer sent to it. It was not tried with a real lighting desk, a real Art-Net node or QLC+.
 
 ## The web interface {#web}
 
@@ -1729,7 +1753,13 @@ Open it with Output, Pixel mapping.... The window has the mode, a preview, the s
 
 **Fixtures.** Add a matrix, Add a strip or Add a ring. A matrix and a strip have a size and a place in the picture (position, size and an angle). Set where the cable starts (a corner), which way it runs (along rows or along columns), Serpentine if every second line runs back, a turn in steps of 90 degrees, and Mirror left and right or top and bottom. A ring has its pixels on a circle. Duplicate and Remove sit next to the list. There can be 16 fixtures, 4,096 pixels in each and 8,192 pixels in all.
 
-**Patch.** Every fixture has an Art-Net universe, a First channel and a Colour order (RGB, RBG, GRB, GBR, BRG, BGR, RGBW or GRBW). At the end of a universe, Whole pixels only starts a pixel in the next universe when it would not fit (170 RGB pixels per universe), and Run on across the border fills all 512 channels. Universes go from 0 to 32767, and at most 64 can be used. The number is the Art-Net universe the receiver is set to; it does not use the Net field of the Stage settings.
+**Patch.** Every fixture has an Art-Net universe, a First channel and a Fixture type that says what each channel of one pixel does (RGB, RBG, GRB, GBR, BRG, BGR, RGBW and GRBW as before, and Dimmer RGB, RGB Dimmer, RGBW Dimmer and Dimmer for lights that have a dimmer channel). At the end of a universe, Whole pixels only starts a pixel in the next universe when it would not fit (170 RGB pixels per universe), and Run on across the border fills all 512 channels. Universes go from 0 to 32767, and at most 64 can be used. The number is the Art-Net universe the receiver is set to; it does not use the Net field of the Stage settings.
+
+**Fixture types.** A fixture type lists the channels of one pixel and gives each one a job: red, green, blue, white, a dimmer that carries the brightness, a fixed value or not used. A type has 1 to 16 channels and at least one of them must carry the picture. Open Fixture types to see the types of this layout and the library. New fixture type makes one: add channels, pick the job of each, move them with Up and Down, then Save the type. Also keep it in the library puts it into `fixtures.json` in the data folder too, so another layout can take it with Use here or Take it from the library. A built-in type cannot be changed. If a fixture names a type that is not in the layout, the window says so and the fixture is left out until you pick another or take the type from the library. A dimmer channel gets the brightness of the pixel and the colour channels keep the colour at full strength, as most lights with a dimmer expect. Fixed and not used channels are part of the patch but not of the power limit.
+
+**Placing points.** A fixture of the kind Points has an editor under Place the points. Click a point to pick it, drag to move it, drag on empty space to pick several, double click on empty space to add one, Delete removes the picked points, Ctrl+A picks all and the arrow keys nudge them. Ctrl adds to the picked points. Snap to the grid makes moved points land on a grid from 1/4 down to 1/64 of the picture, or off. The buttons mirror, turn by 90 degrees, make bigger or smaller, line up, spread evenly across or down, copy and delete the picked points, and Reverse the wire order turns the whole order around, because the first point is the first pixel on the cable.
+
+**Several fixtures at once.** Ctrl and click in the fixture list picks more than one fixture. Under Edit the picked fixtures together you can send or not send them, set their group, brightness and fixture type, move them with Left, Right, Up and Down, snap them to the grid and patch them one after the other, each on channel 1 of its own universe starting at the First universe you set.
 
 **Levels.** The master level, Highest level (no colour channel goes above it), Gamma (1.0 leaves the picture as it is, 2.2 is common for LEDs), Take white out of the colour for RGBW pixels, a Fixture brightness and eight Groups that lower a set of fixtures together. The Power limit lowers all pixels together when the sum of all channels would pass that share of full white. It is a limit in the program and does not know what your panel and power supply can carry.
 
@@ -2096,7 +2126,7 @@ The Clip window shows the message with the line number of your file. Fix the fil
 
 ## MIDI or OSC does nothing {#control-nothing}
 
-For MIDI, pick the device under Device and check that the controller is not used by another program. On Linux check that it appears in `aconnect -l`. For OSC tick Receive OSC messages, use port 9010 and allow the program in your firewall if the sender is another computer. The Settings page shows the last message that arrived.
+For MIDI, pick the device under Device and check that the controller is not used by another program. On Linux check that it appears in `aconnect -l`. For OSC tick Receive OSC messages, use port 9010 and allow the program in your firewall if the sender is another computer. The Settings page shows the last message that arrived. For DMX check that Receive DMX over Art-Net is ticked, that the port is right and that the desk sends to this computer and not to another one. The window shows how many packets arrived.
 
 ## The program crashed {#crash}
 

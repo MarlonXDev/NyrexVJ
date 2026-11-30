@@ -4,6 +4,7 @@
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
+#include "core/slice_layout.hpp"
 #include "core/venue_setup.hpp"
 #include "platform/platform.hpp"
 #include "render/output_window.hpp"
@@ -11,7 +12,9 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <chrono>
 #include <cmath>
+#include <future>
 #include <string>
 #include <vector>
 
@@ -392,6 +395,118 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
     draw->AddRect(origin, end, IM_COL32(90, 90, 100, 255));
 }
 
+void App::pollSliceLayoutLibrary() {
+    if (!sliceLayoutStarted_) {
+        sliceLayoutStarted_ = true;
+        sliceLayoutLoad_ = std::async(std::launch::async, [] {
+            SliceLayoutLoad result;
+            loadSliceLayoutLibrary(result.list, result.skipped, result.damaged);
+            return result;
+        });
+    }
+    if (sliceLayoutLoad_.valid() && sliceLayoutLoad_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        SliceLayoutLoad result = sliceLayoutLoad_.get();
+        sliceLayouts_ = std::move(result.list);
+        sliceLayoutDamaged_ = result.damaged;
+        sliceLayoutSkipped_ = result.skipped;
+        sliceLayoutReady_ = true;
+    }
+}
+
+void App::saveSliceLayoutsLater() {
+    if (sliceLayoutSave_.valid()) {
+        sliceLayoutSave_.get();
+    }
+    sliceLayoutSave_ = std::async(std::launch::async, [list = sliceLayouts_] { return saveSliceLayoutLibrary(list); });
+}
+
+void App::drawSliceLayouts(OutputSpec& spec) {
+    pollSliceLayoutLibrary();
+    if (!ui::collapsingHeader(trId("Slice layouts", "hdrSliceLayouts"))) {
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("A slice layout is a set of picture areas with names, for example left, middle and right. Using one sets the picture area of the slices in order and adds slices when it needs more. Corners, warp, mask, colour and blending of slices that already exist stay as they are."));
+    ImGui::PopTextWrapPos();
+    const std::vector<SliceLayout>& builtin = builtinSliceLayouts();
+    const int builtinCount = static_cast<int>(builtin.size());
+    const int total = builtinCount + static_cast<int>(sliceLayouts_.size());
+    sliceLayoutPick_ = std::clamp(sliceLayoutPick_, 0, std::max(0, total - 1));
+    const bool fromLibrary = sliceLayoutPick_ >= builtinCount;
+    const SliceLayout& picked = fromLibrary ? sliceLayouts_[static_cast<size_t>(sliceLayoutPick_ - builtinCount)] : builtin[static_cast<size_t>(sliceLayoutPick_)];
+    const std::string shown = fromLibrary ? picked.name : std::string(tr(picked.name.c_str()));
+    ImGui::SetNextItemWidth(ui::px(240.0f));
+    if (ui::beginCombo(tr("Layout"), shown.c_str())) {
+        for (int i = 0; i < total; ++i) {
+            const bool own = i >= builtinCount;
+            const SliceLayout& entry = own ? sliceLayouts_[static_cast<size_t>(i - builtinCount)] : builtin[static_cast<size_t>(i)];
+            if (i == builtinCount && own) {
+                ImGui::Separator();
+            }
+            const std::string label = own ? entry.name : std::string(tr(entry.name.c_str()));
+            if (ImGui::Selectable(label.c_str(), i == sliceLayoutPick_)) {
+                sliceLayoutPick_ = i;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    const SliceCoverage coverage = sliceLayoutCoverage(picked);
+    char info[160];
+    std::snprintf(info, sizeof(info), tr("%d slices. Covered: %.0f%%, covered twice: %.0f%%"), static_cast<int>(picked.cells.size()), coverage.covered * 100.0f, coverage.overlapped * 100.0f);
+    ImGui::TextDisabled("%s", info);
+
+    SliceLayout toApply = picked;
+    if (!fromLibrary) {
+        for (SliceCell& cell : toApply.cells) {
+            cell.name = tr(cell.name.c_str());
+        }
+    }
+    if (ImGui::Button(tr("Use the picture areas"))) {
+        const SliceApplyResult result = applySliceLayout(spec, toApply, SliceApplyMode::KeepOthers);
+        sliceLayoutMessage_ = result.ok ? std::string() : std::string(tr("The layout could not be used."));
+        selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
+    }
+    ImGui::SetItemTooltip("%s", tr("Slices that the layout does not reach stay as they are."));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Use and remove other slices"))) {
+        const SliceApplyResult result = applySliceLayout(spec, toApply, SliceApplyMode::RemoveOthers);
+        sliceLayoutMessage_ = result.ok ? std::string() : std::string(tr("The layout could not be used."));
+        selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
+    }
+    ImGui::SetItemTooltip("%s", tr("Slices after the last one of the layout are removed, with their warp, mask and colour."));
+    if (fromLibrary) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Delete from the library"))) {
+            sliceLayouts_.erase(sliceLayouts_.begin() + (sliceLayoutPick_ - builtinCount));
+            saveSliceLayoutsLater();
+        }
+    }
+
+    ImGui::SetNextItemWidth(ui::px(240.0f));
+    ImGui::InputText(tr("Name of the layout"), sliceLayoutName_, sizeof(sliceLayoutName_));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!sliceLayoutReady_ || sliceLayouts_.size() >= kSliceLayoutMaxLibrary);
+    if (ImGui::Button(tr("Save the slices as a layout"))) {
+        const std::string name = uniqueSliceLayoutName(sliceLayouts_, sliceLayoutName_[0] != '\0' ? std::string(sliceLayoutName_) : std::string(tr("Slice layout")));
+        sliceLayouts_.push_back(sliceLayoutFromOutput(spec, name));
+        sliceLayoutPick_ = builtinCount + static_cast<int>(sliceLayouts_.size()) - 1;
+        sliceLayoutName_[0] = '\0';
+        saveSliceLayoutsLater();
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Keeps the names and picture areas of the slices of this output. Everything else of the slices is not part of a layout."));
+    if (sliceLayoutDamaged_) {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("The slice layout file could not be read. A copy was kept as slicelayouts.json.damaged."));
+    }
+    if (sliceLayoutSkipped_ > 0) {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s %d", tr("Layouts of the library that were skipped:"), sliceLayoutSkipped_);
+    }
+    if (!sliceLayoutMessage_.empty()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", sliceLayoutMessage_.c_str());
+    }
+    ImGui::TextDisabled("%s", tr("The library is saved as slicelayouts.json in the user data folder."));
+}
+
 void App::drawOutputSlices(OutputSpec& spec) {
     ui::sectionHeader(tr("Slices"));
     ImGui::PushTextWrapPos(0.0f);
@@ -454,6 +569,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
         ImGui::SameLine();
         ImGui::Checkbox(tr("Show this slice"), &slice.enabled);
     }
+    drawSliceLayouts(spec);
 }
 
 void App::drawMaskImage(SliceMask& mask) {

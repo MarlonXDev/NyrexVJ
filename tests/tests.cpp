@@ -1390,7 +1390,8 @@ void testModulation() {
         CHECK(nvj::audioBandFromName(nvj::audioBandName(band)) == band);
     }
 
-    nvj::Composition comp = nvj::defaultComposition();
+    const auto compStore = std::make_unique<nvj::Composition>(nvj::defaultComposition());
+    nvj::Composition& comp = *compStore;
     comp.beatsPerBar = 6;
     comp.modulators.macros[1] = 0.35f;
     comp.modulators.lfos[2].shape = nvj::LfoSmooth;
@@ -1400,7 +1401,8 @@ void testModulation() {
     comp.layers[0].mods[1].band = nvj::BandMacro2;
     comp.master.mods[0].band = nvj::BandBar;
     std::string error;
-    nvj::Composition loaded;
+    const auto loadedStore = std::make_unique<nvj::Composition>();
+    nvj::Composition& loaded = *loadedStore;
     CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
     CHECK(loaded.beatsPerBar == 6);
     CHECK(loaded.modulators.macros[1] == 0.35f);
@@ -1412,7 +1414,8 @@ void testModulation() {
     CHECK(loaded.master.mods[0].band == nvj::BandBar);
     CHECK(sameComposition(comp, loaded));
 
-    nvj::Composition withoutNew;
+    const auto withoutNewStore = std::make_unique<nvj::Composition>();
+    nvj::Composition& withoutNew = *withoutNewStore;
     withoutNew.beatsPerBar = 7;
     withoutNew.modulators.macros[0] = 0.9f;
     CHECK(nvj::compositionFromJson("{\"layers\":[]}", withoutNew, error));
@@ -1420,7 +1423,8 @@ void testModulation() {
     CHECK(withoutNew.modulators.macros[0] == 0.0f);
     CHECK(withoutNew.modulators.lfos[0].rate == 4);
 
-    nvj::Composition tampered;
+    const auto tamperedStore = std::make_unique<nvj::Composition>();
+    nvj::Composition& tampered = *tamperedStore;
     CHECK(nvj::compositionFromJson("{\"layers\":[],\"beatsPerBar\":99,\"modulators\":{\"macros\":[5,-3,\"x\"],\"lfos\":[{\"shape\":\"Nonsense\",\"rate\":99,\"phase\":7}]}}", tampered, error));
     CHECK(tampered.beatsPerBar == nvj::kMaxBeatsPerBar);
     CHECK(tampered.modulators.macros[0] == 1.0f && tampered.modulators.macros[1] == 0.0f);
@@ -1428,7 +1432,8 @@ void testModulation() {
     CHECK(tampered.modulators.lfos[0].phase >= 0.0f && tampered.modulators.lfos[0].phase <= 1.0f);
     CHECK(tampered.modulators.lfos[0].shape >= 0 && tampered.modulators.lfos[0].shape < nvj::LfoShapeCount);
 
-    nvj::Composition edited = nvj::defaultComposition();
+    const auto editedStore = std::make_unique<nvj::Composition>(nvj::defaultComposition());
+    nvj::Composition& edited = *editedStore;
     nvj::EditHistory history;
     history.reset(edited);
     edited.modulators.lfos[0].shape = nvj::LfoSquare;

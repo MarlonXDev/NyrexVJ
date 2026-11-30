@@ -349,6 +349,18 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 }
             }
             ImGui::BeginDisabled(!slot.enabled);
+            if (def.transformKind != 0) {
+                if (def.transformKind == kSliceTransformEffect) {
+                    drawSliceTarget(slot);
+                }
+                drawTransformFields(slot.transform, def.transformKind == kSliceTransformEffect);
+                ImGui::EndDisabled();
+                ImGui::PopID();
+                if (s + 1 < kEffectSlots) {
+                    ImGui::Separator();
+                }
+                continue;
+            }
             for (int p = 0; p < kParamCount; ++p) {
                 if (!def.paramNames[static_cast<size_t>(p)]) {
                     continue;
@@ -500,6 +512,7 @@ void App::drawLayer() {
     if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
         drawEffectRack(layer.fx);
     }
+    drawTransformSection(layer.transform, trId("Transform", "hdrTransform"), "layerTransform", false);
     ImGui::End();
 }
 
@@ -680,6 +693,8 @@ void App::drawClipPanel() {
             drawPlaybackControls(*media, layer.playback[static_cast<size_t>(clipColumn)]);
         }
     }
+
+    drawTransformSection(layer.clipTransform[static_cast<size_t>(clipColumn)], trId("Clip transform", "hdrClipTransform"), "clipTransform", true);
 
     drawTransportControls(layer, clipColumn);
 
@@ -1029,6 +1044,7 @@ void App::drawGroups() {
             ui::toggleButton("B", group.bypass);
             ImGui::SetItemTooltip("%s", tr("Bypass: skip this group"));
             drawEffectRack(group.fx);
+            drawTransformSection(group.transform, trId("Transform", "hdrGroupTransform"), "groupTransform", false);
         }
         ImGui::PopID();
     }
@@ -1071,6 +1087,7 @@ void App::drawMaster() {
     if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
         drawEffectRack(comp.master.fx);
     }
+    drawTransformSection(comp.master.transform, trId("Transform", "hdrMasterTransform"), "masterTransform", false);
     ImGui::End();
 }
 

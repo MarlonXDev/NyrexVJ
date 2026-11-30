@@ -26,6 +26,8 @@ constexpr int kBezierSegments = 16;
 constexpr size_t kMaxMaskImageNameLength = 120;
 constexpr size_t kOutputGpuBudgetBytes = 384u * 1024u * 1024u;
 constexpr int kMaxNdiFrameSize = 4096;
+constexpr std::uint32_t kPrimarySliceId = 1;
+constexpr std::uint32_t kFirstExtraSliceId = 2;
 
 struct Vec2f {
     float x = 0.0f;
@@ -98,6 +100,7 @@ struct OutputSlice {
     std::string name;
     bool enabled = true;
     OutputMapping map;
+    std::uint32_t id = 0;
     bool operator==(const OutputSlice&) const = default;
 };
 
@@ -108,6 +111,8 @@ struct OutputSpec {
     bool fullscreen = false;
     int delayFrames = 0;
     OutputMapping map;
+    std::uint32_t sliceId = kPrimarySliceId;
+    std::uint32_t nextSliceId = kFirstExtraSliceId;
     OutputColor color;
     DisplayColor display;
     std::vector<OutputSlice> slices;
@@ -134,6 +139,8 @@ int sliceCount(const OutputSpec& spec);
 const OutputMapping& sliceMapping(const OutputSpec& spec, int index);
 OutputMapping& sliceMapping(OutputSpec& spec, int index);
 std::string sliceName(const OutputSpec& spec, int index);
+std::uint32_t sliceIdOf(const OutputSpec& spec, int index);
+int findSliceById(const OutputSpec& spec, std::uint32_t id);
 bool addSlice(OutputSpec& spec);
 bool removeSlice(OutputSpec& spec, int index);
 bool duplicateSlice(OutputSpec& spec, int index);

@@ -2119,6 +2119,71 @@
       "test": "A-MX-6",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "188 checks, 0 failed; the Master window draws the Mixer and Groups sections with the monitor on and changes no value, and with buses and a group set the monitor draws and the mix is active; the test does not click the controls, so it does not show that every control works"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.85.0 (branch feature/transform-slice, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "transform-slice",
+      "test": "A-TS-1",
+      "command": "ctest -R nvj_transform_tests",
+      "notes": "126 checks, 0 failed, also with a stack of 1 MB; the mapping and its inverse for a corner and the anchor, clamping of every value and of damaged JSON, the four fit modes, the preset round trip for clips, layers, groups, master and effects, damaged and wrong typed values, stable slice numbers for new, copied, removed and old files, and the two effects in the library"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.85.0 (branch feature/transform-slice, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "transform-slice",
+      "test": "A-TS-2",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --transform-selftest 60 --bench-out transform.json",
+      "notes": "102 checks, 0 failed on the real engine at 960 x 540; pixel checks for position, scale, rotation and anchor, alpha over a layer below, the order clip, layer, effect, group and master, the four fit modes on a picture file, slice transforms with all fit modes, a moved slice, rows counted from the top, a mask that changes, a missing number, the same number on another output, two layers in two slices, two slices in one chain, save and reload, the preview, release of the mask pictures and a change of the resolution; frame times with four layers (95th percentile): plain 20.9 ms, layer transform on all four layers 33.9 ms (4 passes), clip and layer transform 45.9 ms (8 passes), with the master 49.0 ms, Slice Transform on all four layers 40.4 ms; software OpenGL, not a graphics card; a video clip was not tested"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.85.0 (branch feature/transform-slice, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "transform-slice",
+      "test": "A-TS-3",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "the frozen files of earlier versions load unchanged"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.85.0 (branch feature/transform-slice, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "transform-slice",
+      "test": "A-TS-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "the 21 new texts have a translation in all seven tables"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.85.0 (branch feature/transform-slice, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "transform-slice",
+      "test": "A-TS-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "190 checks, 0 failed; the Layer, Clip and Master windows draw their Transform sections and the Preview window its gizmo without changing a value, and with transforms, a Transform effect and a Slice Transform effect that points to a missing slice the windows draw and keep the values; the test does not click the controls or drag in the picture, so it does not show that every control and the gizmo work with a mouse"
     }
   ]
 }

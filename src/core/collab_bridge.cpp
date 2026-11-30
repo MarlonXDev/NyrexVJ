@@ -4,6 +4,7 @@
 #include "core/preset_json.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <chrono>
 #include <cmath>
 #include <set>
@@ -265,7 +266,8 @@ bool applyProjectToShow(Composition& comp, CueTable& table, const Json& root, st
         full["layers"] = std::move(newLayers);
     }
 
-    Composition parsed;
+    const auto parsedStore = std::make_unique<Composition>();
+    Composition& parsed = *parsedStore;
     if (!compositionFromJsonValue(full, parsed, error, &warnings)) {
         return false;
     }

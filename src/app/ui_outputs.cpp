@@ -1233,4 +1233,30 @@ void App::drawOutputControls() {
     }
 }
 
+void App::syncSlices() {
+    const std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
+    if (sliceSourceSet_ && specs == sliceSource_) {
+        return;
+    }
+    sliceSource_ = specs;
+    sliceSourceSet_ = true;
+    std::vector<Engine::SliceInfo> list;
+    for (int output = 0; output < kMaxOutputs; ++output) {
+        const OutputSpec& spec = specs[static_cast<size_t>(output)];
+        const int count = sliceCount(spec);
+        for (int i = 0; i < count; ++i) {
+            const OutputMapping& map = sliceMapping(spec, i);
+            Engine::SliceInfo info;
+            info.output = output;
+            info.id = sliceIdOf(spec, i);
+            info.enabled = i == 0 || spec.slices[static_cast<size_t>(i - 1)].enabled;
+            info.rect = map.slice;
+            info.mask = map.mask;
+            info.name = sliceName(spec, i);
+            list.push_back(std::move(info));
+        }
+    }
+    engine_.setSlices(std::move(list));
+}
+
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.85.0 - 2026-11-30
+- New: a transform for clips, layers, groups and the master (Clip window, Clip transform; Layer window, Transform; Master window, Transform and Groups). Position, scale, rotation and anchor work in the order clip, layer, effects; a group and the master do the same before their own effects. Presets and decks save the values, older files load unchanged.
+- New: a fit mode for every clip cell (Clip transform): Fit, Fill, Stretch and Original size for pictures, videos and inputs. Fit is the way it always worked.
+- New: the effects Transform and Slice Transform. Transform moves, scales and turns the picture at its place in any effect chain. Slice Transform puts the picture into a slice of an output with a fit mode and the mask of the slice, and follows the slice when it is moved or edited. If the slice is deleted, the effect shows a warning and the picture passes through.
+- New: a gizmo in the Preview window (the box next to the label) to move, scale and turn a clip or a layer with the mouse, and to move its anchor.
+- Change: the slices of an output have stable numbers that are saved with the outputs. Older files get their numbers when they are loaded.
+
 ## 0.84.0 - 2026-11-30
 - New: buses and a crossfader (Layer window, Bus; Master window, Mixer). A layer can lie on Bus A, Bus B or the neutral bus. The crossfader blends A and B with four curves (Linear, Constant power, Both in the middle, Hard cut). Neutral layers are not touched by it and lie over the mix, or under it with a tick. A monitor shows A, B and the mix. The targets Crossfader, Crossfader to A and Crossfader to B work with MIDI, OSC, the timeline and the event graph. Layers that stay on the neutral bus are drawn exactly as before.
 - New: two groups of layers (Layer window, Group; Master window, Groups). A group has a bus, an opacity, a blend mode, a bypass switch and four effect slots of its own, is drawn where its first layer is, and is saved with the deck. A deck transition uses the buses and groups of both decks while it runs.

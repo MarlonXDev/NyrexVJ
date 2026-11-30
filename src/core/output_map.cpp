@@ -252,11 +252,35 @@ std::string sliceName(const OutputSpec& spec, int index) {
     return "Slice " + std::to_string(index + 1);
 }
 
+std::uint32_t sliceIdOf(const OutputSpec& spec, int index) {
+    if (index <= 0) {
+        return spec.sliceId;
+    }
+    if (static_cast<size_t>(index - 1) < spec.slices.size()) {
+        return spec.slices[static_cast<size_t>(index - 1)].id;
+    }
+    return 0;
+}
+
+int findSliceById(const OutputSpec& spec, std::uint32_t id) {
+    if (id == 0) {
+        return -1;
+    }
+    const int count = sliceCount(spec);
+    for (int i = 0; i < count; ++i) {
+        if (sliceIdOf(spec, i) == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 bool addSlice(OutputSpec& spec) {
     if (sliceCount(spec) >= kMaxSlices) {
         return false;
     }
     OutputSlice slice;
+    slice.id = spec.nextSliceId++;
     slice.name = "Slice " + std::to_string(sliceCount(spec) + 1);
     spec.slices.push_back(slice);
     return true;
@@ -268,6 +292,7 @@ bool removeSlice(OutputSpec& spec, int index) {
     }
     if (index == 0) {
         const bool fill = spec.map.fill;
+        spec.sliceId = spec.slices.front().id;
         spec.map = spec.slices.front().map;
         spec.map.fill = fill;
         spec.slices.erase(spec.slices.begin());
@@ -285,6 +310,7 @@ bool duplicateSlice(OutputSpec& spec, int index) {
     copy.map = sliceMapping(spec, index);
     copy.map.fill = false;
     copy.name = (sliceName(spec, index) + " copy").substr(0, 40);
+    copy.id = spec.nextSliceId++;
     spec.slices.push_back(copy);
     return true;
 }
@@ -309,6 +335,34 @@ void normalizeSpec(OutputSpec& spec) {
             slice.name = "Slice " + std::to_string(i + 2);
         }
         normalizeMapping(slice.map);
+    }
+    std::uint32_t highest = 0;
+    std::vector<std::uint32_t> taken;
+    const auto usable = [&](std::uint32_t id) {
+        return id != 0 && std::find(taken.begin(), taken.end(), id) == taken.end();
+    };
+    if (!usable(spec.sliceId)) {
+        spec.sliceId = 0;
+    } else {
+        taken.push_back(spec.sliceId);
+        highest = std::max(highest, spec.sliceId);
+    }
+    for (OutputSlice& slice : spec.slices) {
+        if (usable(slice.id)) {
+            taken.push_back(slice.id);
+            highest = std::max(highest, slice.id);
+        } else {
+            slice.id = 0;
+        }
+    }
+    spec.nextSliceId = std::max({spec.nextSliceId, highest + 1, kFirstExtraSliceId});
+    if (spec.sliceId == 0) {
+        spec.sliceId = spec.nextSliceId++;
+    }
+    for (OutputSlice& slice : spec.slices) {
+        if (slice.id == 0) {
+            slice.id = spec.nextSliceId++;
+        }
     }
 }
 
@@ -1100,6 +1154,14 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
     doc["fullscreen"] = spec.fullscreen;
     doc["delayFrames"] = spec.delayFrames;
     doc["color"] = colorToJson(spec.color);
+    bool numbersAreNatural = spec.sliceId == kPrimarySliceId && spec.nextSliceId == kFirstExtraSliceId + static_cast<std::uint32_t>(spec.slices.size());
+    for (size_t i = 0; i < spec.slices.size() && numbersAreNatural; ++i) {
+        numbersAreNatural = spec.slices[i].id == kFirstExtraSliceId + static_cast<std::uint32_t>(i);
+    }
+    if (!numbersAreNatural) {
+        doc["sliceId"] = spec.sliceId;
+        doc["nextSliceId"] = spec.nextSliceId;
+    }
     if (!sanitized(spec.display).isDefault()) {
         doc["display"] = {{"gamut", primariesName(spec.display.gamut)}, {"transfer", transferName(sanitized(spec.display).transfer)}};
     }
@@ -1111,6 +1173,9 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
         nlohmann::json entry = mappingToJson(slice.map);
         entry["name"] = slice.name;
         entry["enabled"] = slice.enabled;
+        if (!numbersAreNatural) {
+            entry["id"] = slice.id;
+        }
         slices.push_back(entry);
     }
     doc["slices"] = slices;
@@ -1144,6 +1209,15 @@ std::string readName(const nlohmann::json& doc, const std::string& fallback) {
         return name->get<std::string>().substr(0, 40);
     }
     return fallback;
+}
+
+std::uint32_t readSliceId(const nlohmann::json& doc, const char* key) {
+    auto it = doc.find(key);
+    if (it == doc.end() || !it->is_number_integer()) {
+        return 0;
+    }
+    const long long value = it->get<long long>();
+    return value >= 1 && value <= 1000000 ? static_cast<std::uint32_t>(value) : 0;
 }
 
 }
@@ -1309,6 +1383,11 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
             result.ndiName = ndiName->get<std::string>().substr(0, 60);
         }
     }
+    result.sliceId = readSliceId(doc, "sliceId");
+    if (result.sliceId == 0) {
+        result.sliceId = kPrimarySliceId;
+    }
+    result.nextSliceId = std::max(readSliceId(doc, "nextSliceId"), kFirstExtraSliceId);
     result.slices.clear();
     auto slices = doc.find("slices");
     if (slices != doc.end() && slices->is_array()) {
@@ -1319,6 +1398,7 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
             OutputSlice slice;
             slice.name = readName(entry, "Slice " + std::to_string(result.slices.size() + 2));
             slice.enabled = readBool(entry, "enabled", true);
+            slice.id = readSliceId(entry, "id");
             mappingFromJson(entry, slice.map);
             result.slices.push_back(slice);
         }

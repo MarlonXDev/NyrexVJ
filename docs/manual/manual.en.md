@@ -289,6 +289,19 @@ By default every layer lies in one stack and you see all of them. If you want to
 
 A blend mode works inside the bus or the group of the layer. Put a layer with Multiply in the same bus as the layers it should act on. The crossfader does not change the deck transition: a deck still fades into the next deck as before, and the buses and groups of both decks are used while it runs. The position and the curve are the same in every deck, the groups belong to the deck.
 
+## Moving, scaling and turning pictures {#transform}
+
+Every clip, layer, group and the master can be moved, scaled and turned. Nothing changes until you use it.
+
+- **Where.** In the Clip window, Clip transform moves the clip of the selected cell. In the Layer window, Transform moves the whole layer after its clip, and in the Master window, Transform and the Transform section of each group do the same for the master and for a group. The values are Position X and Y (a share of the picture, positive Y moves up), Scale, Rotation and the Anchor, the point the picture turns and scales around. A right-click on a slider resets it.
+- **Order.** The clip transform comes first, then the layer transform, then the effects of the layer. A group and the master do it the same way before their own effects.
+- **Transform as an effect.** Choose Transform in any effect slot to move the picture at that place in the chain, for example before a feedback effect or after a colour effect.
+- **Fit mode.** In the Clip transform, Fit mode decides how a picture, a video or an input is fitted into the output: Fit keeps the whole picture, Fill covers everything and crops, Stretch ignores the proportions and Original size shows the pixels one to one. A shader clip is drawn at the size of the output, so the four modes look the same.
+- **Gizmo.** In the Preview window, the box next to the label switches on a gizmo for the clip or the layer. Drag inside the frame to move, drag a corner to scale, drag the round handle to turn (Shift snaps to 15 degrees), drag the green circle to move the anchor, and double-click to reset.
+- **Slice Transform.** Choose Slice Transform in an effect slot and pick a slice of an output. The picture of that place in the chain is put into the slice, with the fit mode of the effect, and cut by the mask of the slice. The effect finds the slice by a number that never changes, so it still works when you move, rename or reorder slices, and the picture follows when you move the slice. If the slice is deleted, the effect shows a warning and the picture passes through unchanged.
+
+Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough because no smaller copies of the picture are made. There are no MIDI or OSC targets and no sound reaction for these values.
+
 ## Reacting to music {#layer-mods}
 
 The Layer window has two modulation slots under Audio reactivity. A slot takes a source (a band of the music, a macro, an LFO, the beat), a target (opacity, scale, speed, hue, brightness or saturation) and an amount. [Audio and music](#audio) and [Macros, LFOs and the beat grid](#modulation) explain the sources.

@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.85.0 - 2026-11-30
+- Neu: eine Transformation für Clips, Ebenen, Gruppen und den Master (Clip-Fenster, Clip-Transformation; Ebenen-Fenster, Transformation; Master-Fenster, Transformation und Gruppen). Position, Skalierung, Drehung und Anker wirken in der Reihenfolge Clip, Ebene, Effekte; eine Gruppe und der Master machen dasselbe vor ihren eigenen Effekten. Presets und Decks speichern die Werte, ältere Dateien laden unverändert.
+- Neu: ein Anpassungsmodus für jede Clip-Zelle (Clip-Transformation): Einpassen, Füllen, Strecken und Originalgröße für Bilder, Videos und Eingänge. Einpassen ist das bisherige Verhalten.
+- Neu: die Effekte Transform und Slice Transform. Transform verschiebt, skaliert und dreht das Bild an seiner Stelle in jeder Effektkette. Slice Transform setzt das Bild mit einem Anpassungsmodus und der Maske der Slice in eine Slice eines Ausgangs und folgt der Slice, wenn sie verschoben oder bearbeitet wird. Wird die Slice gelöscht, zeigt der Effekt eine Warnung und das Bild läuft unverändert durch.
+- Neu: ein Gizmo im Vorschau-Fenster (das Feld neben der Beschriftung), um einen Clip oder eine Ebene mit der Maus zu verschieben, zu skalieren und zu drehen und um ihren Anker zu verschieben.
+- Änderung: die Slices eines Ausgangs haben feste Nummern, die mit den Ausgängen gespeichert werden. Ältere Dateien bekommen ihre Nummern beim Laden.
+
 ## 0.84.0 - 2026-11-30
 - Neu: Busse und ein Crossfader (Ebenen-Fenster, Bus; Master-Fenster, Mixer). Eine Ebene kann auf Bus A, Bus B oder dem neutralen Bus liegen. Der Crossfader mischt A und B mit vier Verläufen (Linear, Konstante Leistung, Beide in der Mitte, Harter Schnitt). Neutrale Ebenen bleiben davon unberührt und liegen über der Mischung, mit einem Haken darunter. Ein Monitor zeigt A, B und die Mischung. Die Ziele Crossfader, Crossfader auf A und Crossfader auf B funktionieren mit MIDI, OSC, der Zeitleiste und dem Event-Graphen. Ebenen, die auf dem neutralen Bus bleiben, werden genau wie vorher gezeichnet.
 - Neu: Zwei Gruppen von Ebenen (Ebenen-Fenster, Gruppe; Master-Fenster, Gruppen). Eine Gruppe hat einen Bus, eine Deckkraft, einen Mischmodus, einen Bypass-Schalter und vier eigene Effekt-Plätze, wird dort gezeichnet, wo ihre erste Ebene liegt, und wird mit dem Deck gespeichert. Ein Deck-Übergang nutzt während er läuft die Busse und Gruppen beider Decks.

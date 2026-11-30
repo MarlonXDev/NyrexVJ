@@ -79,7 +79,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
 | Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Offline-Render ..., Zusammenarbeit ..., Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping..., Bühnen-Simulator..., VRChat-Bühnenwerkzeug... |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
-| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
+| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Dashboard..., Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
 | Creator | Clip Creator öffnen, Neue 3D-Szene, Vorlagen, der Node-Effekt-Editor, Text und Partikel, Effektketten, Shader-Editor |
 | Hilfe | Handbuch, Was ist neu, Links, Sprache, Nach Updates suchen |
@@ -659,6 +659,24 @@ Jede Stelle, die Bass, Mitten, Höhen, Pegel oder Kick folgen kann, also die zwe
 ## Makros {#macros}
 
 Das Master-Fenster hat einen Bereich Makros und LFOs mit acht Makro-Reglern. Ein Makro kann viele Werte auf einmal steuern: Wähl Makro 1 an mehreren Stellen als Quelle, dann bewegt ein Regler sie alle. Jedes Makro lässt sich unter Einstellungen, Steuerung einem MIDI-Controller zuordnen oder per OSC unter `/nyrex/macro/1` bis `/nyrex/macro/8` setzen. Makros zurücksetzen stellt alle Regler zurück.
+
+## Dashboard: Regler mit Kurven {#dashboard}
+
+Das Dashboard macht aus den acht Makros benannte Regler. Ein Regler bewegt bis zu 16 Steuerungen auf einmal, jede mit eigenem Bereich, eigener Richtung und eigener Kurve. Öffne es mit Zeitleiste, Dashboard.... Die Regler sind dieselben acht Makros wie im Master-Fenster, also gehen Makro 1 bis 8 als Quelle und `/nyrex/macro/1` bis `/nyrex/macro/8` per OSC wie vorher.
+
+**Ein Regler.** Jeder Regler hat einen Namen (bis zu 24 Zeichen), einen Wert-Schieber, einen Bereich, eine Quelle und die Steuerungen, die er bewegt. Der Wert des Reglers ist das Makro. MIDI, OSC, die Show-Zeitleiste und deine Hand bewegen ihn über die Steuerung `macro/1` bis `macro/8`.
+
+**Quelle.** Hand, MIDI, OSC oder Zeitleiste heißt: Der Regler bleibt dort, wo du oder ein Controller ihn hinstellt. Du kannst auch ein Band der Musik oder einen LFO wählen, dann folgt der Regler diesem. Eingang von und Eingang bis legen den Teil des Reglers fest, der zählt: Unter dem ersten Wert bleiben die Steuerungen am Anfang, über dem zweiten am Ende. Die beiden Werte halten mindestens 0,01 Abstand.
+
+**Bereich.** Projekt wirkt immer auf jede Steuerung. Deck wirkt auf jede Steuerung, aber nur solange dieses Deck gezeigt wird. Ebene bewegt nur die Steuerungen dieser Ebene und Master nur den Master und den Mixer. Eine Steuerung außerhalb des Bereichs wird abgelehnt und als Außerhalb des Bereichs angezeigt.
+
+**Die Steuerungen eines Reglers.** Steuerung hinzufügen... öffnet eine Liste mit Suchfeld. Jede Steuerung hat Ausgang von und Ausgang bis (der Bereich, durch den sie bewegt wird), Umkehren und eine Kurve. Die Kurve beginnt als gerade Linie. Zieh einen Punkt, um sie zu biegen, klick doppelt, um einen Punkt hinzuzufügen, klick mit rechts auf einen Punkt, um ihn zu entfernen, und wähl, wie sie zum nächsten Punkt läuft (Halten, Linear oder Weich). Der erste und der letzte Punkt bleiben an den Enden, eine Kurve hat höchstens 8 Punkte, und ein Stern neben Kurve heißt: Sie ist keine gerade Linie. Das Ergebnis ist der Wert des Reglers, durch die Kurve geschickt, bei Umkehren umgedreht und in Ausgang von und Ausgang bis abgebildet. Schalter gehen über der Hälfte an.
+
+**Wer gewinnt.** Was du von Hand bewegst, gewinnt vor allem. Eine Steuerung, die du von Hand bewegst, wird als Von Hand bewegt angezeigt und bleibt bei dir, bis du Zurückgeben (oder Alle zurückgeben) drückst. Danach kommt die Show-Zeitleiste, eine Steuerung, die eine Spur hält, wird als Die Zeitleiste bewegt sie angezeigt. Die Regler kommen zuletzt. Ein Wechsel des Decks oder eine Änderung am Regler gibt alle Steuerungen zurück.
+
+**Was ein Regler ablehnt.** Ein Regler kann sich nicht selbst, kein anderes Makro und keinen Regler bewegen, der ihn zurückbewegt, denn das wäre eine Schleife (Würde eine Schleife bilden). Zwei Regler können nicht dieselbe Steuerung bewegen (Ein anderer Regler bewegt sie), dieselbe Steuerung lässt sich nicht zweimal hinzufügen, und Trigger und das Tempo kann ein Regler nicht bewegen. Eine Steuerung eines Decks, das nicht gezeigt wird, wartet (Wartet auf ihr Deck). Ein PC, der über den Netzwerk-Sync einem anderen PC folgt, bewegt keine Steuerungen mit Reglern.
+
+**Speichern.** Die Regler werden zusammen mit den Makros in Presets und im Projekt gespeichert und gelten für alle Decks. Ein Preset aus einer früheren Version hat keine Regler und lädt wie vorher. Die Regler gehören nicht zum Rückgängig-Verlauf und werden in einer Zusammenarbeit nicht geteilt, nur die LFOs.
 
 ## LFOs {#lfos}
 

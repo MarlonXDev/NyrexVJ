@@ -510,6 +510,96 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
     }
 }
 
+json knobToJson(const Knob& knob) {
+    json node = json::object();
+    if (!knob.name.empty()) {
+        node["name"] = knob.name;
+    }
+    if (knob.scope != KnobScope::Project) {
+        node["scope"] = knobScopeName(knob.scope);
+        if (knob.scopeIndex != 0) {
+            node["scopeIndex"] = knob.scopeIndex;
+        }
+    }
+    if (knob.source != BandOff) {
+        node["source"] = audioBandName(knob.source);
+    }
+    if (knob.inLow != 0.0f) {
+        node["inLow"] = knob.inLow;
+    }
+    if (knob.inHigh != 1.0f) {
+        node["inHigh"] = knob.inHigh;
+    }
+    if (!knob.bindings.empty()) {
+        json bindings = json::array();
+        for (const KnobBinding& binding : knob.bindings) {
+            json entry{{"target", binding.target}};
+            if (binding.outLow != 0.0f) {
+                entry["outLow"] = binding.outLow;
+            }
+            if (binding.outHigh != 1.0f) {
+                entry["outHigh"] = binding.outHigh;
+            }
+            if (binding.invert) {
+                entry["invert"] = true;
+            }
+            if (!binding.curve.empty()) {
+                json keys = json::array();
+                for (const Keyframe& key : binding.curve) {
+                    keys.push_back({{"x", static_cast<float>(key.seconds)}, {"y", key.value}, {"shape", keyShapeName(key.shape)}});
+                }
+                entry["curve"] = keys;
+            }
+            bindings.push_back(std::move(entry));
+        }
+        node["bindings"] = std::move(bindings);
+    }
+    return node;
+}
+
+Knob knobFromJson(const json& node) {
+    Knob knob;
+    if (!node.is_object()) {
+        return knob;
+    }
+    knob.name = readString(node, "name");
+    knob.scope = knobScopeFromName(readString(node, "scope"));
+    knob.scopeIndex = static_cast<int>(readNumber(node, "scopeIndex", 0.0f, 0.0f, 63.0f));
+    const std::string source = readString(node, "source");
+    knob.source = source.empty() ? BandOff : audioBandFromName(source);
+    knob.inLow = readNumber(node, "inLow", 0.0f, 0.0f, 1.0f);
+    knob.inHigh = readNumber(node, "inHigh", 1.0f, 0.0f, 1.0f);
+    const auto bindings = node.find("bindings");
+    if (bindings != node.end() && bindings->is_array()) {
+        for (const json& entry : *bindings) {
+            if (!entry.is_object() || knob.bindings.size() >= kMaxKnobBindings) {
+                continue;
+            }
+            KnobBinding binding;
+            binding.target = readString(entry, "target");
+            binding.outLow = readNumber(entry, "outLow", 0.0f, 0.0f, 1.0f);
+            binding.outHigh = readNumber(entry, "outHigh", 1.0f, 0.0f, 1.0f);
+            binding.invert = readBool(entry, "invert", false);
+            const auto curve = entry.find("curve");
+            if (curve != entry.end() && curve->is_array()) {
+                for (const json& item : *curve) {
+                    if (!item.is_object() || binding.curve.size() >= 4 * kMaxCurveKeys) {
+                        continue;
+                    }
+                    Keyframe key;
+                    key.seconds = readNumber(item, "x", 0.0f, 0.0f, 1.0f);
+                    key.value = readNumber(item, "y", 0.0f, 0.0f, 1.0f);
+                    key.shape = keyShapeFromName(readString(item, "shape"));
+                    binding.curve.push_back(key);
+                }
+            }
+            knob.bindings.push_back(std::move(binding));
+        }
+    }
+    normalizeKnob(knob);
+    return knob;
+}
+
 json modulatorsToJson(const Modulators& modulators) {
     json lfos = json::array();
     for (const Lfo& lfo : modulators.lfos) {
@@ -519,7 +609,15 @@ json modulatorsToJson(const Modulators& modulators) {
     for (const float value : modulators.macros) {
         macros.push_back(value);
     }
-    return json{{"lfos", lfos}, {"macros", macros}};
+    json node{{"lfos", lfos}, {"macros", macros}};
+    if (!knobsAreDefault(modulators.knobs)) {
+        json knobs = json::array();
+        for (const Knob& knob : modulators.knobs) {
+            knobs.push_back(knobToJson(knob));
+        }
+        node["knobs"] = std::move(knobs);
+    }
+    return node;
 }
 
 void modulatorsFromJson(const json& node, Modulators& modulators) {
@@ -545,6 +643,12 @@ void modulatorsFromJson(const json& node, Modulators& modulators) {
             if ((*macros)[i].is_number()) {
                 modulators.macros[i] = std::clamp((*macros)[i].get<float>(), 0.0f, 1.0f);
             }
+        }
+    }
+    const auto knobs = node.find("knobs");
+    if (knobs != node.end() && knobs->is_array()) {
+        for (size_t i = 0; i < knobs->size() && i < static_cast<size_t>(kKnobCount); ++i) {
+            modulators.knobs[i] = knobFromJson((*knobs)[i]);
         }
     }
 }

@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -534,6 +535,119 @@ void App::buildInterfaceTest() {
         events_.setGraph(EventGraph());
     }, 6, nullptr, [this, record]() {
         record("closing the event automation window and switching it off leaves nothing running", events_.runner().state() == EventState::Off && events_.graph().nodes.empty(), "");
+    });
+
+    const auto savedComp = std::make_shared<std::unique_ptr<Composition>>();
+    const auto savedBlackout = std::make_shared<bool>(false);
+    add([this, savedComp, savedBlackout]() {
+        *savedComp = std::make_unique<Composition>(engine_.comp);
+        *savedBlackout = engine_.blackout;
+        KnobSet& knobs = engine_.comp.modulators.knobs;
+        knobs = KnobSet{};
+        knobs[0].name = "Intro";
+        KnobBinding first;
+        first.target = "layer/1/opacity";
+        first.curve = {Keyframe{0.0, 0.0f, KeyShape::Linear}, Keyframe{0.5, 0.9f, KeyShape::Linear}, Keyframe{1.0, 1.0f, KeyShape::Linear}};
+        KnobBinding second;
+        second.target = "master/level";
+        second.invert = true;
+        KnobBinding third;
+        third.target = "mixer/crossfader";
+        third.outLow = 0.2f;
+        third.outHigh = 0.6f;
+        knobs[0].bindings = {first, second, third};
+        knobs[1].name = "Looks";
+        knobs[1].scope = KnobScope::Layer;
+        knobs[1].scopeIndex = 1;
+        knobs[1].source = BandLfo1;
+        KnobBinding looks;
+        looks.target = "layer/2/opacity";
+        knobs[1].bindings = {looks};
+        control_.setTarget(controlTargetIndex("macro/1"), 0.25f);
+        dashboardOpen_ = true;
+        dashboardExpandAll_ = true;
+        knobCurveKnob_ = 0;
+        knobCurveBinding_ = 0;
+    }, 14, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###dashboardWindow");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the dashboard window opens inside the main window", shown, window ? describe(window) : "missing");
+        record("the dashboard knobs fit in the window without a crash", window != nullptr && window->ContentSize.y > ImGui::GetFrameHeight() * 20.0f, window ? std::to_string(window->ContentSize.y) : "missing");
+        const float opacity = control_.router().value(controlTargetIndex("layer/1/opacity"));
+        const float level = control_.router().value(controlTargetIndex("master/level"));
+        const float fade = control_.router().value(controlTargetIndex("mixer/crossfader"));
+        const std::string detail = std::to_string(opacity) + " " + std::to_string(level) + " " + std::to_string(fade);
+        record("one knob moves three controls through their own curve, direction and range", std::fabs(opacity - 0.45f) < 0.02f && std::fabs(level - 0.75f) < 0.02f && std::fabs(fade - 0.3f) < 0.02f, detail);
+        record("the knob statuses are reported as following", knobs_.bindingStatus(0, 0) == KnobStatus::Following && knobs_.writes() > 0, std::to_string(knobs_.writes()) + " writes");
+    });
+    shot("dashboard");
+    add([this]() {
+        control_.setTarget(controlTargetIndex("master/level"), 0.1f);
+    }, 6, nullptr, [this, record]() {
+        const float level = control_.router().value(controlTargetIndex("master/level"));
+        record("a control moved by hand stays with the hand and the others keep following", std::fabs(level - 0.1f) < 0.02f && knobs_.bindingStatus(0, 1) == KnobStatus::Overridden && knobs_.bindingStatus(0, 0) == KnobStatus::Following, std::to_string(level));
+    });
+    add([this]() {
+        knobs_.releaseAll();
+    }, 6, nullptr, [this, record]() {
+        const float level = control_.router().value(controlTargetIndex("master/level"));
+        record("giving the controls back lets the knob move them again", std::fabs(level - 0.75f) < 0.02f && knobs_.overriddenCount() == 0, std::to_string(level));
+    });
+    add([this]() {
+        dashboardExpandAll_ = false;
+        dashboardOpen_ = false;
+        engine_.comp.modulators.knobs = KnobSet{};
+        knobs_.releaseAll();
+    }, 6, nullptr, [this, record]() {
+        record("closing the dashboard and clearing the knobs leaves nothing running", !knobsInUse(engine_.comp.modulators.knobs) && knobs_.overriddenCount() == 0, "");
+    });
+
+    add([this, savedComp, savedBlackout]() {
+        KnobSet& knobs = engine_.comp.modulators.knobs;
+        knobs = KnobSet{};
+        size_t knob = 0;
+        for (const ControlTarget& target : controlTargets()) {
+            if (target.id.rfind("macro/", 0) == 0 || target.kind == ControlKind::Toggle || !knobTargetUsable(target.id)) {
+                continue;
+            }
+            while (knob < knobs.size() && knobs[knob].bindings.size() >= static_cast<size_t>(kMaxKnobBindings)) {
+                ++knob;
+            }
+            if (knob >= knobs.size()) {
+                break;
+            }
+            KnobBinding binding;
+            binding.target = target.id;
+            binding.outLow = 0.1f;
+            binding.outHigh = 0.9f;
+            binding.curve = {Keyframe{0.0, 0.0f, KeyShape::Smooth}, Keyframe{0.5, 0.8f, KeyShape::Linear}, Keyframe{1.0, 1.0f, KeyShape::Linear}};
+            knobs[knob].bindings.push_back(binding);
+        }
+        size_t used = 0;
+        for (const Knob& entry : knobs) {
+            used += entry.bindings.size();
+        }
+        const int frames = 300;
+        const auto begin = std::chrono::steady_clock::now();
+        for (int i = 0; i < frames; ++i) {
+            for (int m = 0; m < kMacroCount; ++m) {
+                control_.setTarget(controlTargetIndex("macro/" + std::to_string(m + 1)), static_cast<float>((i + m * 7) % 100) / 100.0f);
+            }
+            updateKnobs(0.016);
+        }
+        const double micros = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count() / frames;
+        knobCostMicros_ = micros;
+        knobCostBindings_ = used;
+        knobs = KnobSet{};
+        knobs_.releaseAll();
+        updateKnobs(0.016);
+        if (*savedComp) {
+            engine_.comp = **savedComp;
+            savedComp->reset();
+        }
+        engine_.blackout = *savedBlackout;
+    }, 4, nullptr, [this, record]() {
+        record("all knobs with every binding and a curve cost less than a millisecond a frame on the real control system", knobCostMicros_ < 1000.0 && knobCostBindings_ >= 100, std::to_string(knobCostBindings_) + " bindings, " + std::to_string(knobCostMicros_) + " microseconds a frame");
     });
 
     add([this]() {

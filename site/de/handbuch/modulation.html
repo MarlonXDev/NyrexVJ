@@ -62,7 +62,7 @@
 <li><a href="audio.html">Audio und Musik</a>
 </li>
 <li><a href="modulation.html" aria-current="page">Makros, LFOs und das Beat-Raster</a>
-<ul><li><a href="#more-sources">Quellen außer der Musik</a></li><li><a href="#macros">Makros</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo und Beat-Clock</a></li><li><a href="#beat-grid">Das Beat-Raster</a></li></ul>
+<ul><li><a href="#more-sources">Quellen außer der Musik</a></li><li><a href="#macros">Makros</a></li><li><a href="#dashboard">Dashboard: Regler mit Kurven</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo und Beat-Clock</a></li><li><a href="#beat-grid">Das Beat-Raster</a></li></ul>
 </li>
 </ul>
 <h4>Eigene Inhalte</h4><ul>
@@ -156,7 +156,7 @@
 <li><a href="audio.html">Audio und Musik</a>
 </li>
 <li><a href="modulation.html" aria-current="page">Makros, LFOs und das Beat-Raster</a>
-<ul><li><a href="#more-sources">Quellen außer der Musik</a></li><li><a href="#macros">Makros</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo und Beat-Clock</a></li><li><a href="#beat-grid">Das Beat-Raster</a></li></ul>
+<ul><li><a href="#more-sources">Quellen außer der Musik</a></li><li><a href="#macros">Makros</a></li><li><a href="#dashboard">Dashboard: Regler mit Kurven</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo und Beat-Clock</a></li><li><a href="#beat-grid">Das Beat-Raster</a></li></ul>
 </li>
 </ul>
 <h4>Eigene Inhalte</h4><ul>
@@ -217,13 +217,22 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Musik und Bewegung</p>
 <h1>Makros, LFOs und das Beat-Raster</h1>
-<p class="meta">Kapitel 14 von 38 &middot; 2 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#more-sources">Quellen außer der Musik</a><a href="#macros">Makros</a><a href="#lfos">LFOs</a><a href="#tempo">Tempo und Beat-Clock</a><a href="#beat-grid">Das Beat-Raster</a></nav>
+<p class="meta">Kapitel 14 von 38 &middot; 5 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#more-sources">Quellen außer der Musik</a><a href="#macros">Makros</a><a href="#dashboard">Dashboard: Regler mit Kurven</a><a href="#lfos">LFOs</a><a href="#tempo">Tempo und Beat-Clock</a><a href="#beat-grid">Das Beat-Raster</a></nav>
 <h2 id="more-sources"><a class="anchor" href="#more-sources" aria-label="Link">#</a>Quellen außer der Musik</h2>
 <p>Jede Stelle, die Bass, Mitten, Höhen, Pegel oder Kick folgen kann, also die zwei Slots eines Layers, der Master und jeder Effekt-Slot, kann drei weiteren Arten von Quellen folgen.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Makro 1 bis 8</td><td>Die Stellung eines Reglers, den du von Hand drehst</td></tr><tr><td>LFO 1 bis 4</td><td>Ein Oszillator, der am Tempo hängt</td></tr><tr><td>Beat</td><td>Eine Rampe von 0 bis 1 über einen Beat</td></tr><tr><td>Bar</td><td>Eine Rampe von 0 bis 1 über einen Takt</td></tr></tbody></table></div>
 <h2 id="macros"><a class="anchor" href="#macros" aria-label="Link">#</a>Makros</h2>
 <p>Das Master-Fenster hat einen Bereich Makros und LFOs mit acht Makro-Reglern. Ein Makro kann viele Werte auf einmal steuern: Wähl Makro 1 an mehreren Stellen als Quelle, dann bewegt ein Regler sie alle. Jedes Makro lässt sich unter Einstellungen, Steuerung einem MIDI-Controller zuordnen oder per OSC unter <code>/nyrex/macro/1</code> bis <code>/nyrex/macro/8</code> setzen. Makros zurücksetzen stellt alle Regler zurück.</p>
+<h2 id="dashboard"><a class="anchor" href="#dashboard" aria-label="Link">#</a>Dashboard: Regler mit Kurven</h2>
+<p>Das Dashboard macht aus den acht Makros benannte Regler. Ein Regler bewegt bis zu 16 Steuerungen auf einmal, jede mit eigenem Bereich, eigener Richtung und eigener Kurve. Öffne es mit Zeitleiste, Dashboard.... Die Regler sind dieselben acht Makros wie im Master-Fenster, also gehen Makro 1 bis 8 als Quelle und <code>/nyrex/macro/1</code> bis <code>/nyrex/macro/8</code> per OSC wie vorher.</p>
+<p><strong>Ein Regler.</strong> Jeder Regler hat einen Namen (bis zu 24 Zeichen), einen Wert-Schieber, einen Bereich, eine Quelle und die Steuerungen, die er bewegt. Der Wert des Reglers ist das Makro. MIDI, OSC, die Show-Zeitleiste und deine Hand bewegen ihn über die Steuerung <code>macro/1</code> bis <code>macro/8</code>.</p>
+<p><strong>Quelle.</strong> Hand, MIDI, OSC oder Zeitleiste heißt: Der Regler bleibt dort, wo du oder ein Controller ihn hinstellt. Du kannst auch ein Band der Musik oder einen LFO wählen, dann folgt der Regler diesem. Eingang von und Eingang bis legen den Teil des Reglers fest, der zählt: Unter dem ersten Wert bleiben die Steuerungen am Anfang, über dem zweiten am Ende. Die beiden Werte halten mindestens 0,01 Abstand.</p>
+<p><strong>Bereich.</strong> Projekt wirkt immer auf jede Steuerung. Deck wirkt auf jede Steuerung, aber nur solange dieses Deck gezeigt wird. Ebene bewegt nur die Steuerungen dieser Ebene und Master nur den Master und den Mixer. Eine Steuerung außerhalb des Bereichs wird abgelehnt und als Außerhalb des Bereichs angezeigt.</p>
+<p><strong>Die Steuerungen eines Reglers.</strong> Steuerung hinzufügen... öffnet eine Liste mit Suchfeld. Jede Steuerung hat Ausgang von und Ausgang bis (der Bereich, durch den sie bewegt wird), Umkehren und eine Kurve. Die Kurve beginnt als gerade Linie. Zieh einen Punkt, um sie zu biegen, klick doppelt, um einen Punkt hinzuzufügen, klick mit rechts auf einen Punkt, um ihn zu entfernen, und wähl, wie sie zum nächsten Punkt läuft (Halten, Linear oder Weich). Der erste und der letzte Punkt bleiben an den Enden, eine Kurve hat höchstens 8 Punkte, und ein Stern neben Kurve heißt: Sie ist keine gerade Linie. Das Ergebnis ist der Wert des Reglers, durch die Kurve geschickt, bei Umkehren umgedreht und in Ausgang von und Ausgang bis abgebildet. Schalter gehen über der Hälfte an.</p>
+<p><strong>Wer gewinnt.</strong> Was du von Hand bewegst, gewinnt vor allem. Eine Steuerung, die du von Hand bewegst, wird als Von Hand bewegt angezeigt und bleibt bei dir, bis du Zurückgeben (oder Alle zurückgeben) drückst. Danach kommt die Show-Zeitleiste, eine Steuerung, die eine Spur hält, wird als Die Zeitleiste bewegt sie angezeigt. Die Regler kommen zuletzt. Ein Wechsel des Decks oder eine Änderung am Regler gibt alle Steuerungen zurück.</p>
+<p><strong>Was ein Regler ablehnt.</strong> Ein Regler kann sich nicht selbst, kein anderes Makro und keinen Regler bewegen, der ihn zurückbewegt, denn das wäre eine Schleife (Würde eine Schleife bilden). Zwei Regler können nicht dieselbe Steuerung bewegen (Ein anderer Regler bewegt sie), dieselbe Steuerung lässt sich nicht zweimal hinzufügen, und Trigger und das Tempo kann ein Regler nicht bewegen. Eine Steuerung eines Decks, das nicht gezeigt wird, wartet (Wartet auf ihr Deck). Ein PC, der über den Netzwerk-Sync einem anderen PC folgt, bewegt keine Steuerungen mit Reglern.</p>
+<p><strong>Speichern.</strong> Die Regler werden zusammen mit den Makros in Presets und im Projekt gespeichert und gelten für alle Decks. Ein Preset aus einer früheren Version hat keine Regler und lädt wie vorher. Die Regler gehören nicht zum Rückgängig-Verlauf und werden in einer Zusammenarbeit nicht geteilt, nur die LFOs.</p>
 <h2 id="lfos"><a class="anchor" href="#lfos" aria-label="Link">#</a>LFOs</h2>
 <p>Ein LFO ist eine sich wiederholende Bewegung. NyrexVJ hat vier, mit den Formen Sine, Triangle, Saw, Square, Random und Smooth random. Der Zyklus reicht von einem Viertel Beat bis 32 Beats, und die Phase legt fest, wo im Zyklus der LFO startet. Weil ein LFO Beats zählt, bewegen Tap, Neu sync, Pause und das Tempo ihn mit, und ein Sweep läuft nie vom Beat weg.</p>
 <h2 id="tempo"><a class="anchor" href="#tempo" aria-label="Link">#</a>Tempo und Beat-Clock</h2>

@@ -5101,6 +5101,77 @@
           "criteria": "Proposed: the gizmo frame lies on the picture; the fit modes look as described; the order is clip, layer, effects; a moved slice moves the picture within one frame; a deleted slice does not lose the picture and does not crash; the cost of a transform is about one simple effect"
         }
       ]
+    },
+    {
+      "id": "dashboard-knobs",
+      "title": "Dashboard: eight named knobs on the macros, each moving up to 16 controls through an input range, an output range, Invert and a curve, with scopes, a source, hand priority and a refusal of loops",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/DASHBOARD.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0080-dashboard-knobs-with-curves.md"
+      ],
+      "sources": [
+        "src/core/knob.hpp",
+        "src/core/knob.cpp",
+        "src/core/knob_runner.hpp",
+        "src/core/knob_runner.cpp",
+        "src/control/knob_host.cpp",
+        "src/core/preset.cpp",
+        "src/core/show_timeline.cpp",
+        "src/app/ui_dashboard.cpp",
+        "src/app/offline_system.cpp",
+        "tests/test_knobs.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-DB-1",
+          "kind": "ctest",
+          "name": "nvj_knob_tests",
+          "note": "the end points and shape of curves, the input and output ranges, Invert, several controls on one knob, the priority of the hand and of the timeline, a source together with a hand move, loops that are refused, the order of a chain of knobs, two knobs on one control, the four scopes, unusable controls, pause and a change of the deck, damaged knobs, the JSON round trip, a preset of an earlier version, and the cost of a frame"
+        },
+        {
+          "id": "A-DB-2",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "presets, decks and projects of earlier versions load unchanged and without knobs"
+        },
+        {
+          "id": "A-DB-3",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 38 new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-DB-4",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Dashboard window opens inside the main window with filled knobs, one knob moves three controls through their own curve, direction and range on the real control system, a control moved by hand stays with the hand, Give back lets the knob move it again, a cleared knob leaves nothing running, and eight knobs with 128 controls cost less than a millisecond a frame"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-DB-1",
+          "title": "Dashboard with a real controller: a knob on a MIDI controller moving several controls through curves, and a control taken by hand and given back",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a MIDI controller with at least one knob or fader mapped to a macro, and a projector or a screen",
+          "steps": [
+            "Map a knob of the controller to Macro 1 in Settings, Control. Open the Dashboard (Timeline, Dashboard...), name Knob 1 and add the opacity of layer 1, the master level and the crossfader as controls. Turn the knob and note whether all three move.",
+            "Give the opacity of layer 1 a curve with three points, give the master level Invert and give the crossfader an output range from 0.2 to 0.6. Turn the knob slowly and note whether the picture follows the curves without steps or jumps.",
+            "Move the opacity of layer 1 with its slider by hand while the knob moves the others. Note whether the control stays with your hand and shows Moved by hand. Press Give back and note whether the knob takes it again without a jump that you did not expect.",
+            "Set the scope of the knob to Layer 2 and try to add the opacity of layer 1. Note the refusal. Set the scope to Deck 2 and note that the controls only move while deck 2 is shown.",
+            "Try to make a loop: add Macro 2 to Knob 1 and Macro 1 to Knob 2. Note the refusal and that nothing runs away.",
+            "Choose a band of the music as the source of a knob, play music and note whether the knob and its controls follow it. Take the control by hand and note that it stays.",
+            "Save a preset, restart NyrexVJ, load the preset and note whether the names, ranges, curves and sources are the same. Load a preset from an earlier version and note that the knobs are empty.",
+            "Measure the frame time with no knob and with eight knobs of 16 controls each and a curve on every control, at the resolution of the show."
+          ],
+          "measure": "The frame time (average and 95th percentile) with and without knobs, the delay from turning the knob to the change of the picture, and the feel of a curve on a real knob",
+          "criteria": "Proposed: the controls follow the knob within one frame; a control taken by hand stays with the hand until Give back; loops and controls outside the scope are refused; the knobs and the curves are the same after saving and loading; eight knobs with 128 controls cost less than one millisecond a frame"
+        }
+      ]
     }
   ]
 }

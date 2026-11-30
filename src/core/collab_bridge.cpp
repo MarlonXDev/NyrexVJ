@@ -275,6 +275,7 @@ bool applyProjectToShow(Composition& comp, CueTable& table, const Json& root, st
     parsed.bpm = comp.bpm;
     parsed.resolution = comp.resolution;
     parsed.modulators.macros = comp.modulators.macros;
+    parsed.modulators.knobs = comp.modulators.knobs;
 
     CueTable next;
     const Json* cueNode = findPath(root, "cues");

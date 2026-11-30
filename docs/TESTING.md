@@ -84,6 +84,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | Follow actions per clip and per layer, trigger modes Normal, Toggle and Piano, start mode Restart and Continue, quantize and ignore column trigger per clip, the pass counter of the play head and the release of piano clips | implemented | automated 5/5 | 5 | M-TR-1 open |
 | A/B buses, groups and a crossfader: layers on bus A, bus B or the neutral bus, a crossfader with four curves, two groups with their own effects, opacity, blend and bypass, a monitor for A, B and the mix, and the targets for MIDI and OSC | implemented | automated 6/6 | 6 | M-MX-1 open |
 | Transform and Slice Transform: position, scale, rotation, anchor and fit mode for a clip cell, a layer, a group and the master, Transform and Slice Transform as effects, stable numbers for output slices, and a gizmo in the Preview window | implemented | automated 5/5 | 5 | M-TS-1 open |
+| Dashboard: eight named knobs on the macros, each moving up to 16 controls through an input range, an output range, Invert and a curve, with scopes, a source, hand priority and a refusal of loops | implemented | automated 4/4 | 4 | M-DB-1 open |
 <!-- matrix:end -->
 
 Each area in `matrix.json` lists its automatic tests (`A-...`) and its manual tests (`M-...`) with the steps, what to measure and a proposed pass criterion. The pass criteria are proposals: the maintainer decides the real limits.

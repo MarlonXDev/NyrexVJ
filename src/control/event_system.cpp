@@ -32,17 +32,10 @@ bool ControlEventHost::write(int target, float value) {
 }
 
 bool ControlEventHost::timelineHolds(int target) const {
-    const TimelineRunner& runner = timeline_.runner();
-    if (!runner.config().enabled || !runner.engaged() || target < 0 || static_cast<size_t>(target) >= controlTargets().size()) {
+    if (target < 0 || static_cast<size_t>(target) >= controlTargets().size()) {
         return false;
     }
-    const std::string& id = controlTargets()[static_cast<size_t>(target)].id;
-    const int lane = findLane(timeline_.timeline(), id);
-    if (lane < 0) {
-        return false;
-    }
-    const Lane& entry = timeline_.timeline().lanes[static_cast<size_t>(lane)];
-    return !entry.muted && !entry.keys.empty();
+    return nvj::timelineHolds(timeline_.runner(), timeline_.timeline(), controlTargets()[static_cast<size_t>(target)].id);
 }
 
 EventSystem::EventSystem(ControlSystem& control, const TimelineSystem& timeline) : control_(control), timeline_(timeline) {

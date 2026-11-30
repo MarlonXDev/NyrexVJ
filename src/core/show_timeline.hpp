@@ -26,6 +26,7 @@ struct Keyframe {
     double seconds = 0.0;
     float value = 0.0f;
     KeyShape shape = KeyShape::Linear;
+    bool operator==(const Keyframe&) const = default;
 };
 
 struct Lane {
@@ -187,6 +188,8 @@ private:
     unsigned long long writes_ = 0;
     std::unordered_map<std::string, LaneRuntime> lanes_;
 };
+
+bool timelineHolds(const TimelineRunner& runner, const ShowTimeline& timeline, const std::string& target);
 
 class TimelineHistory {
 public:

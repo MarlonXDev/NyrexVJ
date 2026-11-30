@@ -33,6 +33,8 @@ An LFO is a pure function of the beat position, so it follows Tap, Resync, grid 
 
 A macro is a knob that holds a value from 0 to 1. It is saved with the preset but is not part of undo and redo, because it is a performance control like the active column. Every macro is a control target (`macro/1` to `macro/8`), so it can be mapped to a MIDI controller, set over OSC and sent back out as a named OSC parameter.
 
+The Dashboard gives each macro a name and lets it move up to 16 controls through an input range, an output range, Invert and a curve, see [DASHBOARD.md](DASHBOARD.md).
+
 ## Beat grid
 
 The beat count is a running number of beats. The transport shows it as `beat/beats per bar`. Clicking it opens the grid settings:

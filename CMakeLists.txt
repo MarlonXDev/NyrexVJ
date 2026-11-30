@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.85.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.86.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -220,6 +220,8 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/scene_pack.cpp
     src/core/composition.cpp
     src/core/modulation.cpp
+    src/core/knob.cpp
+    src/core/knob_runner.cpp
     src/core/output_map.cpp
     src/core/spatial_map.cpp
     src/core/spatial_mesh.cpp
@@ -336,6 +338,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/mixxx_input.cpp
     src/control/sync_system.cpp
     src/control/timeline_system.cpp
+    src/control/knob_host.cpp
     src/control/event_graph.cpp
     src/control/event_runner.cpp
     src/control/event_system.cpp
@@ -480,6 +483,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_profile.cpp
     src/app/ui_panels.cpp
     src/app/ui_transform.cpp
+    src/app/ui_dashboard.cpp
     src/app/ui_live.cpp
     src/app/ui_plugins.cpp
     src/app/ui_welcome.cpp
@@ -871,6 +875,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_transform_tests PRIVATE nvj_core)
     target_include_directories(nvj_transform_tests PRIVATE tests)
     add_test(NAME nvj_transform_tests COMMAND nvj_transform_tests)
+    add_executable(nvj_knob_tests tests/test_knobs.cpp)
+    target_link_libraries(nvj_knob_tests PRIVATE nvj_core)
+    target_include_directories(nvj_knob_tests PRIVATE tests)
+    add_test(NAME nvj_knob_tests COMMAND nvj_knob_tests)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)

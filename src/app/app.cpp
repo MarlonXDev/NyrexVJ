@@ -834,6 +834,7 @@ void App::frame(double dt, bool drawUi) {
         updateEvents(dt);
         updateDjShow(dt);
         updateAudio(dt);
+        updateKnobs(dt);
         serviceLiveBrowse();
         engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert);
         applyColorSettings();
@@ -1008,6 +1009,7 @@ void App::frame(double dt, bool drawUi) {
     drawRoutingWindow();
     drawFailoverWindow();
     drawEventWindow();
+    drawDashboardWindow();
     drawDjShowWindow();
     drawOfflineWindow();
     drawCollabWindow();
@@ -1413,6 +1415,9 @@ void App::drawMenuBar() {
                 timelineDockRequest_ = 3;
             }
             ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem(tr("Dashboard..."), nullptr, dashboardOpen_)) {
+            dashboardOpen_ = !dashboardOpen_;
         }
         if (ImGui::MenuItem(tr("Event automation..."), nullptr, eventsOpen_)) {
             eventsOpen_ = !eventsOpen_;

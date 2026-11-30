@@ -121,3 +121,4 @@ Benefits, costs, risks, and migration requirements.
 ## Validation / open questions
 What experiments or evidence are needed before acceptance?
 ```
+| [0080](adr/0080-dashboard-knobs-with-curves.md) | Dashboard with eight named knobs on the existing macros, no second envelope system: a knob moves up to 16 controls through an input range, an output range, Invert and a curve made of the same keyframes and evaluated by the same function as the Show timeline, scopes (Project, Deck, Layer, Master), a source (band, LFO, beat, bar), the priority hand, timeline, knobs, loops and a second knob on one control refused before they run, knobs saved only when used so older files load unchanged; knobs in the undo history and in a collaboration session, more than eight knobs and a control on two knobs not built. Accepted (2026-11-30), implemented in v0.86.0; a real controller, a real graphics card and a mouse in the curve editor not run |

@@ -1,0 +1,323 @@
+#include "app/app.hpp"
+
+#include "app/ui_common.hpp"
+#include "core/output_map.hpp"
+#include "core/transform.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cfloat>
+#include <cmath>
+#include <string>
+
+namespace nvj {
+
+namespace {
+
+constexpr float kHandleRadius = 7.0f;
+constexpr float kPi = 3.14159265358979f;
+
+float wrapDegrees(float degrees) {
+    float wrapped = std::fmod(degrees, 360.0f);
+    if (wrapped > 180.0f) {
+        wrapped -= 360.0f;
+    } else if (wrapped <= -180.0f) {
+        wrapped += 360.0f;
+    }
+    return wrapped;
+}
+
+float distance(const ImVec2& a, const ImVec2& b) {
+    return std::hypot(a.x - b.x, a.y - b.y);
+}
+
+bool insideQuad(const std::array<ImVec2, 4>& quad, const ImVec2& point) {
+    bool inside = false;
+    for (size_t i = 0, j = 3; i < 4; j = i++) {
+        const ImVec2& a = quad[i];
+        const ImVec2& b = quad[j];
+        if (((a.y > point.y) != (b.y > point.y)) && (point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x)) {
+            inside = !inside;
+        }
+    }
+    return inside;
+}
+
+}
+
+bool App::drawTransformFields(Transform& transform, bool withFit) {
+    bool changed = false;
+    const Transform before = transform;
+    float xPercent = transform.x * 100.0f;
+    if (ui::sliderFloat(tr("Position X"), &xPercent, -kTransformMaxShift * 100.0f, kTransformMaxShift * 100.0f, "%.1f %%")) {
+        transform.x = xPercent / 100.0f;
+    }
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.x = 0.0f;
+    }
+    float yPercent = transform.y * 100.0f;
+    if (ui::sliderFloat(tr("Position Y"), &yPercent, -kTransformMaxShift * 100.0f, kTransformMaxShift * 100.0f, "%.1f %%")) {
+        transform.y = yPercent / 100.0f;
+    }
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.y = 0.0f;
+    }
+    ImGui::SetItemTooltip("%s", tr("Position as a share of the picture size. Positive Y moves up. Right-click resets a value."));
+
+    if (transformLinkScale_) {
+        float uniform = transform.scaleX;
+        if (ui::sliderFloat(tr("Scale"), &uniform, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic)) {
+            transform.scaleX = uniform;
+            transform.scaleY = uniform;
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            transform.scaleX = 1.0f;
+            transform.scaleY = 1.0f;
+        }
+    } else {
+        ui::sliderFloat(tr("Scale X"), &transform.scaleX, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic);
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            transform.scaleX = 1.0f;
+        }
+        ui::sliderFloat(tr("Scale Y"), &transform.scaleY, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic);
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            transform.scaleY = 1.0f;
+        }
+    }
+    ui::fieldLabel("");
+    ImGui::Checkbox(tr("Link scale"), &transformLinkScale_);
+    if (transformLinkScale_ && transform.scaleX != transform.scaleY) {
+        transform.scaleY = transform.scaleX;
+    }
+
+    ui::sliderFloat(tr("Rotation"), &transform.rotation, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg");
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.rotation = 0.0f;
+    }
+    ui::sliderFloat(tr("Anchor X"), &transform.anchorX, 0.0f, 1.0f, "%.2f");
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.anchorX = 0.5f;
+    }
+    ui::sliderFloat(tr("Anchor Y"), &transform.anchorY, 0.0f, 1.0f, "%.2f");
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.anchorY = 0.5f;
+    }
+    ImGui::SetItemTooltip("%s", tr("The point the picture turns and scales around, from 0 to 1 across the picture."));
+
+    if (withFit) {
+        ui::fieldLabel(tr("Fit mode"));
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##transformFit", tr(fitModeLabel(static_cast<int>(transform.fit))))) {
+            for (int i = 0; i < kFitModeCount; ++i) {
+                if (ImGui::Selectable(tr(fitModeLabel(i)), static_cast<int>(transform.fit) == i)) {
+                    transform.fit = static_cast<FitMode>(i);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Fit keeps the whole picture, Fill covers the whole area and crops, Stretch ignores the aspect ratio, Original size shows the pixels one to one."));
+    }
+    ui::fieldLabel("");
+    if (ImGui::SmallButton(tr("Reset transform"))) {
+        const FitMode keep = transform.fit;
+        transform = Transform{};
+        transform.fit = withFit ? FitMode::Fit : keep;
+    }
+    normalizeTransform(transform);
+    changed = !(transform == before);
+    return changed;
+}
+
+void App::drawTransformSection(Transform& transform, const char* title, const char* id, bool withFit) {
+    if (ui::collapsingHeader(title)) {
+        ImGui::PushID(id);
+        drawTransformFields(transform, withFit);
+        ImGui::PopID();
+    }
+}
+
+void App::drawSliceTarget(EffectSlot& slot) {
+    const std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
+    if (slot.sliceId == 0) {
+        slot.sliceOutput = 0;
+        slot.sliceId = sliceIdOf(specs[0], 0);
+    }
+    slot.sliceOutput = std::clamp(slot.sliceOutput, 0, kMaxOutputs - 1);
+    const bool known = engine_.sliceKnown(slot.sliceOutput, slot.sliceId);
+    std::string preview = tr("No slice");
+    if (known) {
+        const OutputSpec& spec = specs[static_cast<size_t>(slot.sliceOutput)];
+        const int index = findSliceById(spec, slot.sliceId);
+        preview = std::string(tr("Output")) + " " + std::to_string(slot.sliceOutput + 1) + " / " + (index >= 0 ? sliceName(spec, index) : std::string());
+    } else {
+        preview = std::string(tr("Output")) + " " + std::to_string(slot.sliceOutput + 1) + " / #" + std::to_string(slot.sliceId);
+    }
+    ui::fieldLabel(tr("Slice"));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ui::beginCombo("##sliceTarget", preview.c_str())) {
+        for (int output = 0; output < kMaxOutputs; ++output) {
+            const OutputSpec& spec = specs[static_cast<size_t>(output)];
+            const int count = sliceCount(spec);
+            for (int i = 0; i < count; ++i) {
+                const std::uint32_t id = sliceIdOf(spec, i);
+                const std::string label = std::string(tr("Output")) + " " + std::to_string(output + 1) + " / " + sliceName(spec, i);
+                ImGui::PushID(output * 1000 + i);
+                if (ImGui::Selectable(label.c_str(), slot.sliceOutput == output && slot.sliceId == id)) {
+                    slot.sliceOutput = output;
+                    slot.sliceId = id;
+                }
+                ImGui::PopID();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("The slice of an output this effect works on. The picture is placed inside the slice and cut by its mask. The link stays when the slice is moved or renamed."));
+    if (!known) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s", tr("This slice no longer exists. The picture passes through unchanged."));
+        ImGui::PopTextWrapPos();
+    }
+}
+
+void App::drawTransformGizmo(const ImVec2& imageMin, const ImVec2& imageSize) {
+    if (gizmo_.mode == 0 || imageSize.x < 8.0f || imageSize.y < 8.0f) {
+        return;
+    }
+    selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
+    const bool clipMode = gizmo_.mode == 1;
+    if (clipMode && layer.cells[static_cast<size_t>(selectedColumn_)] < 0) {
+        return;
+    }
+    Transform& stage = clipMode ? layer.clipTransform[static_cast<size_t>(selectedColumn_)] : layer.transform;
+    const Transform& downstream = layer.transform;
+    const bool useDownstream = clipMode && !transformIsIdentity(downstream);
+    const float width = static_cast<float>(std::max(engine_.width(), 1));
+    const float height = static_cast<float>(std::max(engine_.height(), 1));
+    const TransformFrame frame = canvasFrame(width, height);
+
+    const auto toScreen = [&](const std::array<float, 2>& canvas) {
+        std::array<float, 2> point = canvas;
+        if (useDownstream) {
+            point = transformForward(downstream, frame, canvas[0] / width, canvas[1] / height);
+        }
+        return ImVec2(imageMin.x + point[0] / width * imageSize.x, imageMin.y + (1.0f - point[1] / height) * imageSize.y);
+    };
+    const auto toStage = [&](const ImVec2& screen) {
+        std::array<float, 2> point = {(screen.x - imageMin.x) / imageSize.x * width, (1.0f - (screen.y - imageMin.y) / imageSize.y) * height};
+        if (useDownstream) {
+            const std::array<float, 2> uv = transformBackward(downstream, frame, point[0], point[1]);
+            point = {uv[0] * width, uv[1] * height};
+        }
+        return point;
+    };
+
+    const std::array<std::array<float, 2>, 4> corners = transformCorners(stage, frame);
+    std::array<ImVec2, 4> quad;
+    for (size_t i = 0; i < 4; ++i) {
+        quad[i] = toScreen(corners[i]);
+    }
+    const std::array<float, 2> pivotCanvas = transformForward(stage, frame, stage.anchorX, stage.anchorY);
+    const ImVec2 pivot = toScreen(pivotCanvas);
+    const ImVec2 topMiddle((quad[2].x + quad[3].x) * 0.5f, (quad[2].y + quad[3].y) * 0.5f);
+    const ImVec2 bottomMiddle((quad[0].x + quad[1].x) * 0.5f, (quad[0].y + quad[1].y) * 0.5f);
+    ImVec2 outward(topMiddle.x - bottomMiddle.x, topMiddle.y - bottomMiddle.y);
+    const float outwardLength = std::max(std::hypot(outward.x, outward.y), 1e-3f);
+    outward = ImVec2(outward.x / outwardLength, outward.y / outwardLength);
+    const ImVec2 rotateHandle(topMiddle.x + outward.x * 26.0f, topMiddle.y + outward.y * 26.0f);
+
+    ImGui::SetCursorScreenPos(imageMin);
+    ImGui::InvisibleButton("##transformGizmo", imageSize);
+    const bool hovered = ImGui::IsItemHovered();
+    const ImVec2 mouse = ImGui::GetMousePos();
+
+    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        gizmo_.op = 0;
+        if (distance(mouse, pivot) <= kHandleRadius + 2.0f) {
+            gizmo_.op = 4;
+        } else if (distance(mouse, rotateHandle) <= kHandleRadius + 2.0f) {
+            gizmo_.op = 3;
+        } else {
+            for (size_t i = 0; i < 4; ++i) {
+                if (distance(mouse, quad[i]) <= kHandleRadius + 2.0f) {
+                    gizmo_.op = 2;
+                    break;
+                }
+            }
+            if (gizmo_.op == 0 && insideQuad(quad, mouse)) {
+                gizmo_.op = 1;
+            }
+        }
+        if (gizmo_.op != 0) {
+            gizmo_.start = stage;
+            gizmo_.press = toStage(mouse);
+        }
+    }
+    if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && gizmo_.op == 1) {
+        const FitMode keep = stage.fit;
+        stage = Transform{};
+        stage.fit = keep;
+        gizmo_.op = 0;
+    }
+    if (gizmo_.op != 0 && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        const std::array<float, 2> now = toStage(mouse);
+        const std::array<float, 2> origin = transformForward(gizmo_.start, frame, gizmo_.start.anchorX, gizmo_.start.anchorY);
+        Transform next = gizmo_.start;
+        if (gizmo_.op == 1) {
+            next.x = gizmo_.start.x + (now[0] - gizmo_.press[0]) / width;
+            next.y = gizmo_.start.y + (now[1] - gizmo_.press[1]) / height;
+        } else if (gizmo_.op == 2) {
+            const float pressed = std::max(std::hypot(gizmo_.press[0] - origin[0], gizmo_.press[1] - origin[1]), 1.0f);
+            const float ratio = std::hypot(now[0] - origin[0], now[1] - origin[1]) / pressed;
+            next.scaleX = gizmo_.start.scaleX * ratio;
+            next.scaleY = gizmo_.start.scaleY * ratio;
+        } else if (gizmo_.op == 3) {
+            const float from = std::atan2(gizmo_.press[1] - origin[1], gizmo_.press[0] - origin[0]);
+            const float to = std::atan2(now[1] - origin[1], now[0] - origin[0]);
+            float degrees = gizmo_.start.rotation + (to - from) * 180.0f / kPi;
+            if (ImGui::GetIO().KeyShift) {
+                degrees = std::round(degrees / 15.0f) * 15.0f;
+            }
+            next.rotation = wrapDegrees(degrees);
+        } else if (gizmo_.op == 4) {
+            const std::array<float, 2> uv = transformBackward(gizmo_.start, frame, now[0], now[1]);
+            const std::array<float, 2> keep = transformForward(gizmo_.start, frame, 0.5f, 0.5f);
+            next.anchorX = std::clamp(uv[0], 0.0f, 1.0f);
+            next.anchorY = std::clamp(uv[1], 0.0f, 1.0f);
+            const std::array<float, 2> moved = transformForward(next, frame, 0.5f, 0.5f);
+            next.x += (keep[0] - moved[0]) / width;
+            next.y += (keep[1] - moved[1]) / height;
+        }
+        normalizeTransform(next);
+        stage = next;
+    }
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        gizmo_.op = 0;
+    }
+
+    const std::array<float, 2> shownPivot = transformForward(stage, frame, stage.anchorX, stage.anchorY);
+    const std::array<std::array<float, 2>, 4> shownCorners = transformCorners(stage, frame);
+    std::array<ImVec2, 4> shown;
+    for (size_t i = 0; i < 4; ++i) {
+        shown[i] = toScreen(shownCorners[i]);
+    }
+    const ImVec2 shownPivotScreen = toScreen(shownPivot);
+    const ImVec2 shownTop((shown[2].x + shown[3].x) * 0.5f, (shown[2].y + shown[3].y) * 0.5f);
+    const ImVec2 shownRotate(shownTop.x + outward.x * 26.0f, shownTop.y + outward.y * 26.0f);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImU32 line = IM_COL32(255, 230, 80, 235);
+    draw->PushClipRect(imageMin, ImVec2(imageMin.x + imageSize.x, imageMin.y + imageSize.y), true);
+    draw->AddPolyline(shown.data(), 4, line, ImDrawFlags_Closed, 1.5f);
+    draw->AddLine(shownTop, shownRotate, line, 1.0f);
+    draw->AddCircleFilled(shownRotate, kHandleRadius * 0.8f, line);
+    for (const ImVec2& corner : shown) {
+        draw->AddRectFilled(ImVec2(corner.x - 4.0f, corner.y - 4.0f), ImVec2(corner.x + 4.0f, corner.y + 4.0f), line);
+    }
+    draw->AddCircle(shownPivotScreen, kHandleRadius, IM_COL32(90, 255, 140, 240), 20, 2.0f);
+    draw->AddLine(ImVec2(shownPivotScreen.x - 4.0f, shownPivotScreen.y), ImVec2(shownPivotScreen.x + 4.0f, shownPivotScreen.y), IM_COL32(90, 255, 140, 240), 1.0f);
+    draw->AddLine(ImVec2(shownPivotScreen.x, shownPivotScreen.y - 4.0f), ImVec2(shownPivotScreen.x, shownPivotScreen.y + 4.0f), IM_COL32(90, 255, 140, 240), 1.0f);
+    draw->PopClipRect();
+}
+
+}

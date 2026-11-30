@@ -8,6 +8,7 @@
 #include "core/workspace.hpp"
 #include "render/recorder.hpp"
 #include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <GLFW/glfw3.h>
@@ -989,6 +990,76 @@ void App::buildInterfaceTest() {
         if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
             master->StateStorage.SetInt(master->GetID("###hdrMixer"), 0);
             master->StateStorage.SetInt(master->GetID("###hdrGroups"), 0);
+        }
+        ImGui::SetWindowFocus("###layer");
+    }, 4);
+    add([this]() {
+        selectedLayer_ = 0;
+        selectedColumn_ = 0;
+        gizmo_.mode = 1;
+        engine_.comp.layers[0].setCell(0, 0);
+        engine_.trigger(0, 0);
+        for (const char* name : {"###layer", "###clip"}) {
+            ImGuiWindow* window = ImGui::FindWindowByName(name);
+            if (window == nullptr) {
+                continue;
+            }
+            window->StateStorage.SetInt(window->GetID(std::string(name) == "###layer" ? "###hdrTransform" : "###hdrClipTransform"), 1);
+        }
+        if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
+            master->StateStorage.SetInt(master->GetID("###hdrMasterTransform"), 1);
+        }
+        ImGui::SetWindowFocus("###layer");
+    }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* layer = ImGui::FindWindowByName("###layer");
+        const ImGuiWindow* clip = ImGui::FindWindowByName("###clip");
+        const ImGuiWindow* preview = ImGui::FindWindowByName("###preview");
+        const bool drawn = layer && !layer->Hidden && !layer->SkipItems && !layer->Collapsed && clip && !clip->Hidden && preview && !preview->Hidden;
+        const Composition& comp = engine_.comp;
+        bool untouched = comp.master.transform == Transform{} && comp.groups[0].transform == Transform{};
+        for (const Layer& item : comp.layers) {
+            untouched = untouched && item.transform == Transform{};
+            for (const Transform& cell : item.clipTransform) {
+                untouched = untouched && cell == Transform{};
+            }
+        }
+        record("the Layer, Clip and Master windows draw their Transform sections and the preview its gizmo without changing a value", drawn && untouched && engine_.transformPassCount() == 0, std::string(drawn ? "drawn" : "not drawn") + (untouched ? ", values untouched" : ", a value changed") + ", passes " + std::to_string(engine_.transformPassCount()));
+    });
+    add([this]() {
+        engine_.comp.layers[0].transform.x = 0.1f;
+        engine_.comp.layers[0].clipTransform[0].scaleX = 0.8f;
+        engine_.comp.layers[0].clipTransform[0].scaleY = 0.8f;
+        engine_.comp.groups[0].transform.rotation = 10.0f;
+        engine_.comp.master.transform.y = -0.05f;
+        setEffect(engine_.comp.layers[0].fx[0], effectIndexByName("Transform"));
+        engine_.comp.layers[0].fx[0].transform.x = 0.05f;
+        setEffect(engine_.comp.layers[0].fx[1], effectIndexByName("Slice Transform"));
+        engine_.comp.layers[0].fx[1].sliceOutput = 0;
+        engine_.comp.layers[0].fx[1].sliceId = 4242;
+        gizmo_.mode = 2;
+        ImGui::SetWindowFocus("###layer");
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* layer = ImGui::FindWindowByName("###layer");
+        const ImGuiWindow* preview = ImGui::FindWindowByName("###preview");
+        const bool drawn = layer && !layer->Hidden && !layer->SkipItems && !layer->Collapsed && preview && !preview->Hidden;
+        const Composition& comp = engine_.comp;
+        const bool kept = comp.layers[0].transform.x == 0.1f && comp.layers[0].clipTransform[0].scaleX == 0.8f && comp.groups[0].transform.rotation == 10.0f && comp.master.transform.y == -0.05f && comp.layers[0].fx[1].sliceId == 4242 && comp.layers[0].fx[0].transform.x == 0.05f;
+        record("with transforms, a Transform effect and a Slice Transform effect that points to a missing slice the windows draw and keep the values, and the render runs", drawn && kept && engine_.transformPassCount() > 0 && !engine_.sliceKnown(0, 4242), std::string(drawn ? "drawn" : "not drawn") + (kept ? ", values kept" : ", a value changed") + ", passes " + std::to_string(engine_.transformPassCount()));
+    });
+    add([this]() {
+        gizmo_.mode = 0;
+        engine_.comp.layers[0].transform = Transform{};
+        engine_.comp.layers[0].clipTransform[0] = Transform{};
+        engine_.comp.groups[0].transform = Transform{};
+        engine_.comp.master.transform = Transform{};
+        engine_.comp.layers[0].fx[0] = EffectSlot{};
+        engine_.comp.layers[0].fx[1] = EffectSlot{};
+        for (const char* name : {"###layer", "###clip", "###master"}) {
+            if (ImGuiWindow* window = ImGui::FindWindowByName(name)) {
+                window->StateStorage.SetInt(window->GetID("###hdrTransform"), 0);
+                window->StateStorage.SetInt(window->GetID("###hdrClipTransform"), 0);
+                window->StateStorage.SetInt(window->GetID("###hdrMasterTransform"), 0);
+            }
         }
         ImGui::SetWindowFocus("###layer");
     }, 4);

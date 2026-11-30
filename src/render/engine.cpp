@@ -4,6 +4,7 @@
 #include "render/effect_library.hpp"
 #include "render/hardware_sync_probe.hpp"
 #include "core/log.hpp"
+#include "core/mask_images.hpp"
 #include "core/modulation.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_graph.hpp"
@@ -71,6 +72,33 @@ void main() {
     r = clamp(r, 0.0, 1.0);
     r += vec4(0.0, 0.0, 0.0, uBackground) * (1.0 - r.a);
     fragColor = r;
+}
+)glsl";
+
+const char* kTransformBody = R"glsl(
+uniform sampler2D uTex;
+uniform sampler2D uMask;
+uniform int uMaskOn;
+uniform vec2 uCanvas;
+uniform vec4 uInverse;
+uniform vec2 uAnchor;
+uniform vec2 uOrigin;
+uniform vec4 uRect;
+uniform vec2 uExtent;
+void main() {
+    vec2 p = vUv * uCanvas;
+    vec2 d = p - uOrigin;
+    vec2 u = uAnchor + vec2(uInverse.x * d.x + uInverse.y * d.y, uInverse.z * d.x + uInverse.w * d.y);
+    vec2 edge = min(u, 1.0 - u) * uExtent;
+    float cover = clamp(min(edge.x, edge.y) + 0.5, 0.0, 1.0);
+    vec2 r = p - uRect.xy;
+    vec2 inner = min(r, uRect.zw - r);
+    cover *= clamp(min(inner.x, inner.y) + 0.5, 0.0, 1.0);
+    if (uMaskOn != 0) {
+        vec2 q = r / uRect.zw;
+        cover *= texture(uMask, vec2(q.x, 1.0 - q.y)).r;
+    }
+    fragColor = texture(uTex, clamp(u, vec2(0.0), vec2(1.0))) * cover;
 }
 )glsl";
 
@@ -469,6 +497,22 @@ bool Engine::buildPrograms() {
     mix_.neutralOn = glGetUniformLocation(mix_.id, "uNeutralOn");
     mix_.neutralBelow = glGetUniformLocation(mix_.id, "uNeutralBelow");
     mix_.background = glGetUniformLocation(mix_.id, "uBackground");
+
+    error.clear();
+    transform_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + kTransformBody, &error);
+    if (!transform_.id) {
+        logLine("Transform shader failed: " + error);
+        return false;
+    }
+    transform_.tex = glGetUniformLocation(transform_.id, "uTex");
+    transform_.mask = glGetUniformLocation(transform_.id, "uMask");
+    transform_.maskOn = glGetUniformLocation(transform_.id, "uMaskOn");
+    transform_.canvas = glGetUniformLocation(transform_.id, "uCanvas");
+    transform_.inverse = glGetUniformLocation(transform_.id, "uInverse");
+    transform_.anchor = glGetUniformLocation(transform_.id, "uAnchor");
+    transform_.origin = glGetUniformLocation(transform_.id, "uOrigin");
+    transform_.rect = glGetUniformLocation(transform_.id, "uRect");
+    transform_.extent = glGetUniformLocation(transform_.id, "uExtent");
 
     error.clear();
     final_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kFinalBody, &error);
@@ -894,7 +938,7 @@ void Engine::renderMediaThumbnail(size_t index) {
     drawMedia(player, 1.0f, true, player.lastClock());
 }
 
-bool Engine::drawMedia(MediaPlayer& player, float scale, bool backdrop, double clock, const ClipPlayback* playback) {
+bool Engine::drawMedia(MediaPlayer& player, float scale, bool backdrop, double clock, const ClipPlayback* playback, FitMode fit) {
     glClearColor(0.0f, 0.0f, 0.0f, backdrop ? 1.0f : 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     if (playback != nullptr) {
@@ -903,14 +947,13 @@ bool Engine::drawMedia(MediaPlayer& player, float scale, bool backdrop, double c
     if (!player.update(clock, beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
         return false;
     }
-    const float source = static_cast<float>(player.width()) / static_cast<float>(player.height());
-    const float target = static_cast<float>(out_.width) / static_cast<float>(out_.height);
     const float zoom = std::max(scale, 0.05f);
     glUseProgram(mediaProgram_.id);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, player.texture());
     glUniform1i(mediaProgram_.tex, 0);
-    glUniform2f(mediaProgram_.fit, std::max(target / source, 1.0f) / zoom, std::max(source / target, 1.0f) / zoom);
+    const std::array<float, 2> fitted = fitVector(fit, static_cast<float>(player.width()), static_cast<float>(player.height()), static_cast<float>(out_.width), static_cast<float>(out_.height));
+    glUniform2f(mediaProgram_.fit, fitted[0] / zoom, fitted[1] / zoom);
     glUniform1f(mediaProgram_.premult, player.premultiplied() ? 1.0f : 0.0f);
     glUniform1f(mediaProgram_.backdrop, backdrop ? 1.0f : 0.0f);
     glUniform2f(mediaProgram_.texScale, player.scaleX(), player.scaleY());
@@ -2085,7 +2128,8 @@ void Engine::shutdown() {
         }
     }
     effects_.clear();
-    for (GLuint program : {composite_.id, blend_.id, mix_.id, final_.id, thumb_.id, transition_program_.id}) {
+    releaseSliceMasks(true);
+    for (GLuint program : {composite_.id, blend_.id, mix_.id, transform_.id, final_.id, thumb_.id, transition_program_.id}) {
         if (program) {
             glDeleteProgram(program);
         }
@@ -2093,6 +2137,7 @@ void Engine::shutdown() {
     composite_ = CompositeProgram{};
     blend_ = BlendProgram{};
     mix_ = MixProgram{};
+    transform_ = TransformProgram{};
     final_ = FinalProgram{};
     thumb_ = ThumbProgram{};
     transition_program_ = TransitionProgram{};
@@ -2620,13 +2665,11 @@ void Engine::prepareSpout(int slot) {
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-bool Engine::drawSpout(int slot, float scale) {
+bool Engine::drawSpout(int slot, float scale, FitMode fit) {
     const SpoutInput& input = spoutSlots_[static_cast<size_t>(slot)];
     if (!input.status().hasFrame || input.texture() == 0 || input.width() <= 0 || input.height() <= 0) {
         return false;
     }
-    const float source = static_cast<float>(input.width()) / static_cast<float>(input.height());
-    const float target = static_cast<float>(out_.width) / static_cast<float>(out_.height);
     const float zoom = std::max(scale, 0.05f);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -2634,7 +2677,8 @@ bool Engine::drawSpout(int slot, float scale) {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, input.texture());
     glUniform1i(spoutProgram_.tex, 0);
-    glUniform2f(spoutProgram_.fit, std::max(target / source, 1.0f) / zoom, std::max(source / target, 1.0f) / zoom);
+    const std::array<float, 2> fitted = fitVector(fit, static_cast<float>(input.width()), static_cast<float>(input.height()), static_cast<float>(out_.width), static_cast<float>(out_.height));
+    glUniform2f(spoutProgram_.fit, fitted[0] / zoom, fitted[1] / zoom);
     glUniform1f(spoutProgram_.flip, spoutFlip_ ? 1.0f : 0.0f);
     triangle_.draw();
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -2734,14 +2778,12 @@ void Engine::prepareLiveSlot(LiveKind kind, int slot) {
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-bool Engine::drawLive(const ClipDef& def, float scale) {
+bool Engine::drawLive(const ClipDef& def, float scale, FitMode fit) {
     const LiveKind kind = liveKindOf(def.kind);
     const LiveInput* input = liveInput(kind, def.sceneIndex);
     if (input == nullptr || !input->hasPicture() || input->texture() == 0 || input->width() <= 0 || input->height() <= 0) {
         return false;
     }
-    const float source = static_cast<float>(input->width()) / static_cast<float>(input->height());
-    const float target = static_cast<float>(out_.width) / static_cast<float>(out_.height);
     const float zoom = std::max(scale, 0.05f);
     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -2749,7 +2791,8 @@ bool Engine::drawLive(const ClipDef& def, float scale) {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, input->texture());
     glUniform1i(mediaProgram_.tex, 0);
-    glUniform2f(mediaProgram_.fit, std::max(target / source, 1.0f) / zoom, std::max(source / target, 1.0f) / zoom);
+    const std::array<float, 2> fitted = fitVector(fit, static_cast<float>(input->width()), static_cast<float>(input->height()), static_cast<float>(out_.width), static_cast<float>(out_.height));
+    glUniform2f(mediaProgram_.fit, fitted[0] / zoom, fitted[1] / zoom);
     glUniform1f(mediaProgram_.premult, input->premultiplied() ? 1.0f : 0.0f);
     glUniform1f(mediaProgram_.backdrop, 0.0f);
     glUniform2f(mediaProgram_.texScale, input->scaleX(), input->scaleY());
@@ -3719,7 +3762,7 @@ void Engine::blit(const RenderTarget& source, const RenderTarget& target) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner, bool inWorld) {
+void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner, bool inWorld, FitMode fit) {
     const ClipDef& clipDef = clipLibrary()[static_cast<size_t>(clipIndex)];
     if (clipDef.isRoute()) {
         drawRouted(clipDef.sceneIndex, instance, target);
@@ -3754,13 +3797,13 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, co
         }
         sceneRenderer_.draw(*scenes_[static_cast<size_t>(clipIndex)], frame, target);
     } else if (media_[static_cast<size_t>(clipIndex)]) {
-        drawMedia(*media_[static_cast<size_t>(clipIndex)], scale, false, clock, &playback);
+        drawMedia(*media_[static_cast<size_t>(clipIndex)], scale, false, clock, &playback, fit);
     } else if (static_cast<size_t>(clipIndex) < generators_.size() && generators_[static_cast<size_t>(clipIndex)]) {
         drawGenerator(static_cast<size_t>(clipIndex), instance, layer, scale, clock, target);
-    } else if (liveClip && drawLive(clipDef, scale)) {
+    } else if (liveClip && drawLive(clipDef, scale, fit)) {
     } else if (clipDef.isAdvancedShader()) {
         drawShaderInstance(static_cast<size_t>(clipIndex), instance, layer.colorA, layer.colorB, layer.rainbow, scale, clock, target, playback.values);
-    } else if (liveClip || !spoutClip || !drawSpout(clipDef.sceneIndex, scale)) {
+    } else if (liveClip || !spoutClip || !drawSpout(clipDef.sceneIndex, scale, fit)) {
         drawClip(clips_[static_cast<size_t>(clipIndex)], static_cast<float>(clock), static_cast<float>(beat_), comp.bpm, static_cast<float>(target.width), static_cast<float>(target.height), layer.colorA, layer.colorB, layer.rainbow, scale);
     }
 }
@@ -3812,8 +3855,13 @@ void Engine::renderPreview() {
     if (profiler_.enabled()) {
         profiler_.mark(PassKind::Preview, 0, -1, 0, clipLibrary()[static_cast<size_t>(clipIndex)].name);
     }
-    drawLayerSource(clipIndex, kLayerCount * 2, layer, layer.playback[static_cast<size_t>(previewColumn_)], effective_[layerIndex].scale, previewClock_, previewA_);
-    previewResult_ = runChain(layer.fx, previewFeedback_.data(), previewFeedbackUsed_.data(), &previewA_, &previewB_, 0, -1);
+    const size_t previewCell = static_cast<size_t>(previewColumn_);
+    drawLayerSource(clipIndex, kLayerCount * 2, layer, layer.playback[previewCell], effective_[layerIndex].scale, previewClock_, previewA_, false, false, layer.clipTransform[previewCell].fit);
+    RenderTarget* previewIn = &previewA_;
+    RenderTarget* previewOut = &previewB_;
+    applyTransform(layer.clipTransform[previewCell], previewIn, previewOut);
+    applyTransform(layer.transform, previewIn, previewOut);
+    previewResult_ = runChain(layer.fx, previewFeedback_.data(), previewFeedbackUsed_.data(), previewIn, previewOut, 0, -1);
     for (size_t k = 0; k < previewFeedback_.size(); ++k) {
         if (previewFeedback_[k].fbo && !previewFeedbackUsed_[k]) {
             releaseFeedback(previewFeedback_[k]);
@@ -3830,6 +3878,18 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
     for (int s = 0; s < kEffectSlots; ++s) {
         const EffectSlot& slot = slots[static_cast<size_t>(s)];
         if (!slot.enabled || slot.effect < 0 || slot.effect >= static_cast<int>(effects_.size())) {
+            continue;
+        }
+        const int transformKind = effectLibrary()[static_cast<size_t>(slot.effect)].transformKind;
+        if (transformKind != 0) {
+            if (profiler_.enabled()) {
+                profiler_.mark(PassKind::Effect, deck, owner, s + 1, effectLibrary()[static_cast<size_t>(slot.effect)].name);
+            }
+            if (transformKind == kSliceTransformEffect) {
+                applySliceTransform(slot, in, out);
+            } else {
+                applyTransform(slot.transform, in, out);
+            }
             continue;
         }
         if (!ensureEffect(static_cast<size_t>(slot.effect))) {
@@ -4048,9 +4108,14 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 ++worldLayers_;
             }
         }
-        drawLayerSource(clipIndex, deck * kLayerCount + l, layer, layer.playback[static_cast<size_t>(layer.activeColumn)], effective[li].scale, clocks[li], *chainSource, worldOwner, inWorld);
+        const size_t activeColumn = static_cast<size_t>(layer.activeColumn);
+        drawLayerSource(clipIndex, deck * kLayerCount + l, layer, layer.playback[activeColumn], effective[li].scale, clocks[li], *chainSource, worldOwner, inWorld, layer.clipTransform[activeColumn].fit);
+        RenderTarget* scopeIn = chainSource;
+        RenderTarget* scopeOut = chainScratch;
+        applyTransform(layer.clipTransform[activeColumn], scopeIn, scopeOut);
+        applyTransform(layer.transform, scopeIn, scopeOut);
 
-        RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), chainSource, chainScratch, deck, l + 1);
+        RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
         routeCapture(deck, l, *result, plan);
         if (updatePreviews) {
             profiler_.mark(PassKind::Preview, deck, l + 1, 0, "");
@@ -4171,12 +4236,13 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             const int chain = chainBase + kLayerCount + 1 + static_cast<int>(g);
+            applyTransform(group.transform, inside, other);
             RenderTarget* grouped = runChain(group.fx, chainFeedback(chain), chainUsed(chain), inside, other, deck, kLayerCount + 1 + static_cast<int>(g));
             profiler_.mark(PassKind::Composite, deck, kLayerCount + 1 + static_cast<int>(g), 0, "");
             compositeLayer(bus[static_cast<size_t>(group.bus)], scratch, *grouped, group.opacity, group.blend, ColorGrade{});
         }
 
-        RenderTarget* mixDestination = (landing && chainIsEmpty(master.fx, static_cast<int>(effects_.size()))) ? landing : scratch;
+        RenderTarget* mixDestination = (landing && chainIsEmpty(master.fx, static_cast<int>(effects_.size())) && transformIsIdentity(master.transform)) ? landing : scratch;
         currentMix(*mixDestination);
         if (updatePreviews && mixPreviewsWanted_) {
             for (RenderTarget& preview : mixPreviews_) {
@@ -4192,7 +4258,10 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         }
         glDisable(GL_BLEND);
         routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, kLayerCount, false}), *mixDestination, plan);
-        RenderTarget* masterMixed = runChain(master.fx, chainFeedback(chainBase + kLayerCount), chainUsed(chainBase + kLayerCount), mixDestination, mixDestination == scratch ? bus[1] : scratch, deck, 0);
+        RenderTarget* masterSource = mixDestination;
+        RenderTarget* masterSpare = mixDestination == scratch ? bus[1] : scratch;
+        applyTransform(master.transform, masterSource, masterSpare);
+        RenderTarget* masterMixed = runChain(master.fx, chainFeedback(chainBase + kLayerCount), chainUsed(chainBase + kLayerCount), masterSource, masterSpare, deck, 0);
         routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Master, 0, false}), *masterMixed, plan);
         return masterMixed;
     }
@@ -4231,9 +4300,145 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
 
     glDisable(GL_BLEND);
     routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, kLayerCount, false}), *accum, plan);
+    applyTransform(master.transform, accum, spare);
     RenderTarget* masterResult = runChain(master.fx, chainFeedback(chainBase + kLayerCount), chainUsed(chainBase + kLayerCount), accum, spare, deck, 0);
     routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Master, 0, false}), *masterResult, plan);
     return masterResult;
+}
+
+void Engine::transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture) {
+    profiler_.mark(PassKind::Effect, 0, 0, 0, "transform");
+    ++transformPassCount_;
+    const TransformMap map = buildTransformMap(transform, frame);
+    destination.bind();
+    glDisable(GL_BLEND);
+    glUseProgram(transform_.id);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, source.texture);
+    glUniform1i(transform_.tex, 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, maskTexture);
+    glUniform1i(transform_.mask, 1);
+    glUniform1i(transform_.maskOn, maskTexture ? 1 : 0);
+    glUniform2f(transform_.canvas, frame.targetWidth, frame.targetHeight);
+    glUniform4f(transform_.inverse, map.inverse[0], map.inverse[1], map.inverse[2], map.inverse[3]);
+    glUniform2f(transform_.anchor, map.anchor[0], map.anchor[1]);
+    glUniform2f(transform_.origin, map.origin[0], map.origin[1]);
+    glUniform4f(transform_.rect, map.rect[0], map.rect[1], map.rect[2], map.rect[3]);
+    glUniform2f(transform_.extent, map.extent[0], map.extent[1]);
+    triangle_.draw();
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Engine::applyTransform(const Transform& transform, RenderTarget*& in, RenderTarget*& out) {
+    if (!transform_.id || in == nullptr || out == nullptr || transformIsIdentity(transform)) {
+        return;
+    }
+    TransformFrame frame = canvasFrame(static_cast<float>(in->width), static_cast<float>(in->height));
+    frame.targetWidth = static_cast<float>(out->width);
+    frame.targetHeight = static_cast<float>(out->height);
+    frame.rectWidth = frame.targetWidth;
+    frame.rectHeight = frame.targetHeight;
+    transformPass(*in, *out, transform, frame, 0);
+    std::swap(in, out);
+}
+
+void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, RenderTarget*& out) {
+    if (!transform_.id || in == nullptr || out == nullptr) {
+        return;
+    }
+    const SliceInfo* found = nullptr;
+    for (const SliceInfo& info : slices_) {
+        if (info.output == slot.sliceOutput && info.id == slot.sliceId) {
+            found = &info;
+            break;
+        }
+    }
+    if (found == nullptr) {
+        return;
+    }
+    const float width = static_cast<float>(out->width);
+    const float height = static_cast<float>(out->height);
+    TransformFrame frame;
+    frame.sourceWidth = static_cast<float>(in->width);
+    frame.sourceHeight = static_cast<float>(in->height);
+    frame.targetWidth = width;
+    frame.targetHeight = height;
+    frame.rectX = found->rect[0] * width;
+    frame.rectWidth = found->rect[2] * width;
+    frame.rectHeight = found->rect[3] * height;
+    frame.rectY = (1.0f - found->rect[1] - found->rect[3]) * height;
+    transformPass(*in, *out, slot.transform, frame, sliceMaskTexture(*found));
+    std::swap(in, out);
+}
+
+void Engine::setSlices(std::vector<SliceInfo> slices) {
+    slices_ = std::move(slices);
+}
+
+bool Engine::sliceKnown(int output, std::uint32_t id) const {
+    for (const SliceInfo& info : slices_) {
+        if (info.output == output && info.id == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+GLuint Engine::sliceMaskTexture(const SliceInfo& info) {
+    if (!maskUsable(info.mask)) {
+        return 0;
+    }
+    SliceMaskTexture& entry = sliceMasks_[{info.output, info.id}];
+    entry.lastUsed = frameId_;
+    std::shared_ptr<const MaskBitmap> bitmap;
+    if (maskIsImage(info.mask)) {
+        bitmap = MaskImages::instance().get(info.mask.image);
+    }
+    if (entry.texture && entry.valid && entry.mask == info.mask && entry.bitmap == bitmap) {
+        return entry.texture;
+    }
+    const bool soft = info.mask.feather > 0.0f;
+    const int width = soft ? kMaskWidth / 2 : kMaskWidth;
+    const int height = soft ? kMaskHeight / 2 : kMaskHeight;
+    const std::vector<std::uint8_t> image = buildMaskImage(info.mask, width, height, bitmap.get());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    if (!entry.texture || entry.width != width || entry.height != height) {
+        if (!entry.texture) {
+            glGenTextures(1, &entry.texture);
+        }
+        glBindTexture(GL_TEXTURE_2D, entry.texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, image.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        entry.width = width;
+        entry.height = height;
+    } else {
+        glBindTexture(GL_TEXTURE_2D, entry.texture);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RED, GL_UNSIGNED_BYTE, image.data());
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+    entry.mask = info.mask;
+    entry.bitmap = bitmap;
+    entry.valid = true;
+    return entry.texture;
+}
+
+void Engine::releaseSliceMasks(bool all) {
+    for (auto it = sliceMasks_.begin(); it != sliceMasks_.end();) {
+        if (all || frameId_ - it->second.lastUsed > 300) {
+            if (it->second.texture) {
+                glDeleteTextures(1, &it->second.texture);
+            }
+            it = sliceMasks_.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 void Engine::mixPass(const RenderTarget* neutral, const RenderTarget* a, const RenderTarget* b, const CrossGains& gains, bool neutralBelow, float backgroundAlpha, const RenderTarget& destination) {
@@ -4541,6 +4746,9 @@ void Engine::render() {
     }
     if (mixTargetsReady_ && mixIdle_.update(mixActiveSeen_)) {
         destroyMixTargets();
+    }
+    if (!sliceMasks_.empty() && frameId_ % 60 == 0) {
+        releaseSliceMasks(false);
     }
     renderTransitionPreview();
 

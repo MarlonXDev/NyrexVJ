@@ -814,6 +814,9 @@ void setEffect(EffectSlot& slot, int effectIndex) {
     slot.effect = effectIndex;
     slot.enabled = true;
     slot.params = library[static_cast<size_t>(effectIndex)].defaults;
+    slot.transform = Transform{};
+    slot.sliceOutput = 0;
+    slot.sliceId = 0;
 }
 
 int registerEffect(const std::string& name, const std::string& body, bool usesPrevious, const std::array<float, kParamCount>& defaults, bool usesMacros) {

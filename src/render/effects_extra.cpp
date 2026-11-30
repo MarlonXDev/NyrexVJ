@@ -1264,6 +1264,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false, false});
     appendFeedbackEffects(fx);
+    appendTransformEffects(fx);
 }
 
 }

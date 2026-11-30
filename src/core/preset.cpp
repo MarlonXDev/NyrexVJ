@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <memory>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -135,6 +136,9 @@ fs::path presetPath(const std::string& name) {
 json masterToJson(const Master& master) {
     json node;
     node["level"] = master.level;
+    if (!transformIsDefault(master.transform)) {
+        node["transform"] = transformToJson(master.transform);
+    }
     node["grade"] = gradeToJson(master.grade);
     node["mods"] = modsToJson(master.mods);
     node["fx"] = effectsToJson(master.fx);
@@ -238,6 +242,9 @@ json groupsToJson(const std::array<LayerGroup, kGroupCount>& source) {
         entry["opacity"] = group.opacity;
         entry["blend"] = blendName(group.blend);
         entry["bypass"] = group.bypass;
+        if (!transformIsDefault(group.transform)) {
+            entry["transform"] = transformToJson(group.transform);
+        }
         entry["fx"] = effectsToJson(group.fx);
         groups.push_back(entry);
     }
@@ -259,6 +266,9 @@ void groupsFromJson(const json& node, std::array<LayerGroup, kGroupCount>& resul
         group.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
         group.blend = blendFromName(readString(entry, "blend"));
         group.bypass = readBool(entry, "bypass", false);
+        if (entry.contains("transform")) {
+            group.transform = transformFromJson(entry["transform"]);
+        }
         if (entry.contains("fx")) {
             effectsFromJson(entry["fx"], group.fx, warnings);
         }
@@ -340,6 +350,20 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
         entry["rainbow"] = layer.rainbow;
         entry["speed"] = layer.speed;
         entry["scale"] = layer.scale;
+        if (!transformIsDefault(layer.transform)) {
+            entry["transform"] = transformToJson(layer.transform);
+        }
+        {
+            json clipTransforms = json::object();
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                if (!transformIsDefault(layer.clipTransform[c])) {
+                    clipTransforms[std::to_string(c)] = transformToJson(layer.clipTransform[c]);
+                }
+            }
+            if (!clipTransforms.empty()) {
+                entry["clipTransforms"] = clipTransforms;
+            }
+        }
         if (layer.cameraOrbit != 0.0f) {
             entry["cameraOrbit"] = layer.cameraOrbit;
         }
@@ -381,6 +405,9 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
         return;
     }
     master.level = readNumber(node, "level", 1.0f, 0.0f, 1.0f);
+    if (node.contains("transform")) {
+        master.transform = transformFromJson(node["transform"]);
+    }
     if (node.contains("grade")) {
         master.grade = gradeFromJson(node["grade"]);
     }
@@ -450,6 +477,18 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.rainbow = readBool(entry, "rainbow", false);
         layer.speed = readNumber(entry, "speed", 1.0f, 0.1f, 4.0f);
         layer.scale = readNumber(entry, "scale", 1.0f, 0.25f, 4.0f);
+        if (entry.contains("transform")) {
+            layer.transform = transformFromJson(entry["transform"]);
+        }
+        auto clipTransforms = entry.find("clipTransforms");
+        if (clipTransforms != entry.end() && clipTransforms->is_object()) {
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                auto item = clipTransforms->find(std::to_string(c));
+                if (item != clipTransforms->end()) {
+                    layer.clipTransform[c] = transformFromJson(*item);
+                }
+            }
+        }
         layer.cameraOrbit = readNumber(entry, "cameraOrbit", 0.0f, -180.0f, 180.0f);
         layer.cameraTilt = readNumber(entry, "cameraTilt", 0.0f, -60.0f, 60.0f);
         layer.cameraFov = readNumber(entry, "cameraFov", 0.0f, -30.0f, 30.0f);
@@ -622,7 +661,8 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         return false;
     }
 
-    Composition result;
+    const auto resultStore = std::make_unique<Composition>();
+    Composition& result = *resultStore;
     std::string name = readString(doc, "name");
     if (!name.empty()) {
         result.name = name;

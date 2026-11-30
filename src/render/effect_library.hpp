@@ -10,6 +10,9 @@
 
 namespace nvj {
 
+constexpr int kTransformEffect = 1;
+constexpr int kSliceTransformEffect = 2;
+
 struct EffectDef {
     std::string name;
     std::array<const char*, kParamCount> paramNames;
@@ -20,6 +23,7 @@ struct EffectDef {
     bool isGraph = false;
     bool isIsf = false;
     bool usesMacros = false;
+    int transformKind = 0;
     int graphSlot = -1;
     int textureReads = 0;
     std::shared_ptr<const ShaderPlan> plan{};

@@ -12,6 +12,7 @@
 #include "core/hardware_sync.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/mixer.hpp"
+#include "core/output_map.hpp"
 #include "core/optical_flow.hpp"
 #include "core/person_mask.hpp"
 #include "core/routing.hpp"
@@ -346,6 +347,18 @@ public:
     bool mixActive() const { return mixActive_; }
     bool mixTargetsAlive() const { return mixTargetsReady_; }
     unsigned long long mixPassCount() const { return mixPassCount_; }
+    struct SliceInfo {
+        int output = 0;
+        std::uint32_t id = 0;
+        bool enabled = true;
+        std::array<float, 4> rect{0.0f, 0.0f, 1.0f, 1.0f};
+        SliceMask mask;
+        std::string name;
+    };
+    void setSlices(std::vector<SliceInfo> slices);
+    bool sliceKnown(int output, std::uint32_t id) const;
+    unsigned long long transformPassCount() const { return transformPassCount_; }
+    size_t sliceMaskTextureCount() const { return sliceMasks_.size(); }
     int mixPreviewWidth() const { return kMixPreviewWidth; }
     int mixPreviewHeight() const { return kMixPreviewHeight; }
     RouteSlotStatus routeSlot(int slot) const;
@@ -485,6 +498,29 @@ private:
         GLint background = -1;
     };
 
+    struct TransformProgram {
+        GLuint id = 0;
+        GLint tex = -1;
+        GLint mask = -1;
+        GLint maskOn = -1;
+        GLint canvas = -1;
+        GLint inverse = -1;
+        GLint anchor = -1;
+        GLint origin = -1;
+        GLint rect = -1;
+        GLint extent = -1;
+    };
+
+    struct SliceMaskTexture {
+        GLuint texture = 0;
+        int width = 0;
+        int height = 0;
+        bool valid = false;
+        SliceMask mask;
+        std::shared_ptr<const MaskBitmap> bitmap;
+        std::uint64_t lastUsed = 0;
+    };
+
     struct FinalProgram {
         GLuint id = 0;
         GLint tex = -1;
@@ -569,7 +605,7 @@ private:
     void serviceGenerators();
     bool drawGenerator(size_t index, int instance, const Layer& layer, float scale, double clock, const RenderTarget& target);
     GeneratorFrame generatorFrame(const Layer& layer, float scale, double clock, int width, int height) const;
-    bool drawMedia(MediaPlayer& player, float scale, bool backdrop, double clock, const ClipPlayback* playback = nullptr);
+    bool drawMedia(MediaPlayer& player, float scale, bool backdrop, double clock, const ClipPlayback* playback = nullptr, FitMode fit = FitMode::Fit);
     void prewarmMedia();
     bool ensureEffect(size_t index);
     void uploadAudio();
@@ -591,6 +627,11 @@ private:
     RenderTarget* renderDeck(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing = nullptr);
     bool ensureMixTargets(bool groups);
     void destroyMixTargets();
+    void applyTransform(const Transform& transform, RenderTarget*& in, RenderTarget*& out);
+    void applySliceTransform(const EffectSlot& slot, RenderTarget*& in, RenderTarget*& out);
+    void transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture);
+    GLuint sliceMaskTexture(const SliceInfo& info);
+    void releaseSliceMasks(bool all);
     void mixPass(const RenderTarget* neutral, const RenderTarget* a, const RenderTarget* b, const CrossGains& gains, bool neutralBelow, float backgroundAlpha, const RenderTarget& destination);
     void finalPass(const RenderTarget& source, const ColorGrade& grade, float level, const RenderTarget& destination);
     void settleDeck(RenderTarget* result, const ColorGrade& grade, float level, RenderTarget& destination);
@@ -601,7 +642,7 @@ private:
     RenderTarget* runChain(const std::array<EffectSlot, kEffectSlots>& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner);
     FeedbackTarget* chainFeedback(int chain) { return &feedback_[static_cast<size_t>(chain * kEffectSlots)]; }
     bool* chainUsed(int chain) { return &feedbackUsed_[static_cast<size_t>(chain * kEffectSlots)]; }
-    void drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner = false, bool inWorld = false);
+    void drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner = false, bool inWorld = false, FitMode fit = FitMode::Fit);
     void releaseClipProgram(ClipProgram& clip);
     bool buildAdvancedClip(size_t index, const ClipDef& def, ClipProgram& clip);
     bool buildPlanPasses(const ShaderPlan& plan, bool shadertoy, const std::string& name, std::vector<PassProgram>& passes, std::string& errors);
@@ -630,12 +671,12 @@ private:
     void pollGpuQueries();
     void downsample(const RenderTarget& source, const RenderTarget& target);
     void prepareSpout(int slot);
-    bool drawSpout(int slot, float scale);
+    bool drawSpout(int slot, float scale, FitMode fit = FitMode::Fit);
     void serviceSpout();
     void prepareLive(const ClipDef& def);
     void prepareLiveSlot(LiveKind kind, int slot);
     void servicePerson();
-    bool drawLive(const ClipDef& def, float scale);
+    bool drawLive(const ClipDef& def, float scale, FitMode fit = FitMode::Fit);
     void serviceLive();
     LiveInput* liveSlot(LiveKind kind, int slot);
     static size_t liveIndex(LiveKind kind, int slot) { return static_cast<size_t>(kind == LiveKind::Ndi ? 0 : (kind == LiveKind::Camera ? kLiveInputSlots : (kind == LiveKind::Plugin ? kLiveInputSlots * 2 : kLiveInputSlots * 3))) + static_cast<size_t>(slot); }
@@ -699,6 +740,10 @@ private:
     CompositeProgram composite_;
     BlendProgram blend_;
     MixProgram mix_;
+    TransformProgram transform_;
+    std::vector<SliceInfo> slices_;
+    std::map<std::pair<int, std::uint32_t>, SliceMaskTexture> sliceMasks_;
+    unsigned long long transformPassCount_ = 0;
     FinalProgram final_;
     TransitionProgram transition_program_;
     ThumbProgram thumb_;

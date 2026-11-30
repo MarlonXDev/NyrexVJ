@@ -58,6 +58,12 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
         entry["enabled"] = slot.enabled;
         entry["params"] = json::array({slot.params[0], slot.params[1], slot.params[2], slot.params[3]});
         entry["react"] = nlohmann::json{{"band", audioBandName(slot.reactBand)}, {"param", slot.reactParam}, {"amount", slot.reactAmount}, {"mode", reactModeName(slot.reactMode)}};
+        if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size()) && library[static_cast<size_t>(slot.effect)].transformKind != 0) {
+            entry["transform"] = transformToJson(slot.transform);
+            if (library[static_cast<size_t>(slot.effect)].transformKind == kSliceTransformEffect) {
+                entry["slice"] = nlohmann::json{{"output", slot.sliceOutput}, {"id", slot.sliceId}};
+            }
+        }
         list.push_back(entry);
     }
     return list;
@@ -68,6 +74,7 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
     if (!node.is_array()) {
         return;
     }
+    const std::vector<EffectDef>& library = effectLibrary();
     for (size_t i = 0; i < node.size() && i < static_cast<size_t>(kEffectSlots); ++i) {
         const json& entry = node[i];
         EffectSlot& slot = slots[i];
@@ -98,6 +105,17 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
             slot.reactParam = static_cast<int>(readNumber(*react, "param", 0.0f, 0.0f, static_cast<float>(kParamCount - 1)));
             slot.reactAmount = readNumber(*react, "amount", 0.5f, 0.0f, 1.0f);
             slot.reactMode = reactModeFromName(readString(*react, "mode"));
+        }
+        if (library[static_cast<size_t>(index)].transformKind != 0) {
+            auto transform = entry.find("transform");
+            if (transform != entry.end()) {
+                slot.transform = transformFromJson(*transform);
+            }
+            auto slice = entry.find("slice");
+            if (slice != entry.end() && slice->is_object()) {
+                slot.sliceOutput = static_cast<int>(readNumber(*slice, "output", 0.0f, 0.0f, 3.0f));
+                slot.sliceId = static_cast<std::uint32_t>(readNumber(*slice, "id", 0.0f, 0.0f, 1000000.0f));
+            }
         }
     }
 }

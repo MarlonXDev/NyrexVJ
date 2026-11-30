@@ -915,6 +915,7 @@ void App::frame(double dt, bool drawUi) {
         }
         engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
         applySenderSources();
+        syncSlices();
         engine_.render();
         if (spout_.active()) {
             spout_.send(engine_.routedTexture(routing::SenderKind::Spout), engine_.width(), engine_.height());

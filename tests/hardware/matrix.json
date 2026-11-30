@@ -5026,6 +5026,81 @@
           "criteria": "Proposed: the output shows only A at the left end and only B at the right end; no jump while the fader moves; the neutral layers do not change with the fader; the effect of a group acts only on its layers; the old deck keeps its buses during a transition; the extra cost of buses and groups is small enough to keep the show at its frame rate on the graphics card in use; and the maintainer sets the real thresholds after the first runs."
         }
       ]
+    },
+    {
+      "id": "transform-slice",
+      "title": "Transform and Slice Transform: position, scale, rotation, anchor and fit mode for a clip cell, a layer, a group and the master, Transform and Slice Transform as effects, stable numbers for output slices, and a gizmo in the Preview window",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/TRANSFORM.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0079-transform-and-slice-transform.md"
+      ],
+      "sources": [
+        "src/core/transform.hpp",
+        "src/core/transform.cpp",
+        "src/core/output_map.cpp",
+        "src/core/preset.cpp",
+        "src/core/effect_json.cpp",
+        "src/render/engine.cpp",
+        "src/render/effects_transform.cpp",
+        "src/app/ui_transform.cpp",
+        "src/app/transform_selftest.cpp",
+        "tests/test_transform.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-TS-1",
+          "kind": "ctest",
+          "name": "nvj_transform_tests",
+          "note": "the mapping and its inverse, clamping, the four fit modes, the anchor, JSON and preset round trips with damaged values, stable slice numbers for new, copied, removed and old files, and the two effects in the library"
+        },
+        {
+          "id": "A-TS-2",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --transform-selftest 60 --bench-out transform.json",
+          "note": "pixel checks on the real engine: position, scale, rotation and anchor, alpha over a layer below, the order clip, layer, effect, group and master, the four fit modes on a picture file, slice transforms with the fit modes, a moved slice, a mask that changes, a missing number, two layers in two slices, two slices in one chain, save and reload, the preview, release of the mask pictures and a change of the resolution, and the frame times"
+        },
+        {
+          "id": "A-TS-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "presets, decks and output settings of earlier versions load unchanged"
+        },
+        {
+          "id": "A-TS-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 21 new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-TS-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Layer, Clip and Master windows draw their Transform sections and the Preview window its gizmo without changing a value, and with transforms, a Transform effect and a Slice Transform effect that points to a missing slice the windows draw and keep the values"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-TS-1",
+          "title": "Transform and Slice Transform on a real output setup: a layer moved, scaled and turned with the gizmo, fit modes on a video, and a Slice Transform on two projectors or screens with a mask",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a video clip, a picture file with another aspect ratio than the output, a mouse, and two projectors or two screens that show two slices of the output",
+          "steps": [
+            "Play a video on layer 1. In the Preview window switch on the layer gizmo, then move, scale and turn the picture with the mouse and move the anchor. Note whether the frame follows the picture exactly and whether the anchor changes only the point it turns around.",
+            "Put a picture file with another aspect ratio in a cell and go through Fit, Fill, Stretch and Original size in the Clip transform. Note bars, cropping and sizes.",
+            "Set a clip transform, a layer transform and a Transform effect before and after a colour effect. Note whether the order matches TRANSFORM.md.",
+            "Set up two slices on one output (or two outputs) with the corners of two surfaces. Put a Slice Transform on layer 1 for the first slice and one on layer 2 for the second slice. Move and resize a slice in the output window and note whether the picture follows at once.",
+            "Draw a mask on a slice and note whether the picture is cut at the edge of the surface. Delete the slice and note the warning in the effect and that the picture is not lost. Add a slice again and note whether the effect works with the same slice number.",
+            "Measure the frame time with no transform, with a layer transform on all four layers, with a clip and a layer transform on all four layers, with a Slice Transform on all four layers and with one mask, at the resolution of the show."
+          ],
+          "measure": "The frame time (average and 95th percentile) for the set-ups of the last step, the delay between moving a slice and the change of the picture, and the memory of the graphics card with and without transforms",
+          "criteria": "Proposed: the gizmo frame lies on the picture; the fit modes look as described; the order is clip, layer, effects; a moved slice moves the picture within one frame; a deleted slice does not lose the picture and does not crash; the cost of a transform is about one simple effect"
+        }
+      ]
     }
   ]
 }

@@ -77,13 +77,14 @@ std::vector<Cue> sampleCues() {
 }
 
 struct Seat {
-    Composition comp;
+    std::unique_ptr<Composition> store;
+    Composition& comp;
     std::vector<Cue> cues;
     Bridge bridge;
     Endpoint* endpoint = nullptr;
 
     Seat(Composition start, std::vector<Cue> cueList, std::uint64_t seed, bool autoShare)
-        : comp(std::move(start)), cues(std::move(cueList)), bridge(seeded(seed), makeConfig(autoShare)) {}
+        : store(std::make_unique<Composition>(std::move(start))), comp(*store), cues(std::move(cueList)), bridge(seeded(seed), makeConfig(autoShare)) {}
 
     static BridgeConfig makeConfig(bool autoShare) {
         BridgeConfig config;
@@ -290,11 +291,13 @@ void testProjectSizeLimits() {
 }
 
 void testApplyKeepsShowState() {
-    const Composition source = populated(0);
+    const auto sourceStore = std::make_unique<Composition>(populated(0));
+    const Composition& source = *sourceStore;
     Bridge bridge(seeded(2), BridgeConfig());
     const Json project = bridge.capture(source, sampleCues());
 
-    Composition target = populated(1);
+    const auto targetStore = std::make_unique<Composition>(populated(1));
+    Composition& target = *targetStore;
     CHECK(selectDeck(target, 2));
     const std::string nameBefore = target.name;
     const float bpmBefore = target.bpm;

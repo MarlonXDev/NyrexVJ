@@ -2,6 +2,7 @@
 
 #include "core/clip_transport.hpp"
 #include "core/playhead.hpp"
+#include "core/transform.hpp"
 #include "scene3d/scene_world.hpp"
 
 #include <array>
@@ -217,6 +218,9 @@ struct EffectSlot {
     int reactParam = 0;
     float reactAmount = 0.5f;
     int reactMode = ReactParameter;
+    Transform transform;
+    int sliceOutput = 0;
+    std::uint32_t sliceId = 0;
     bool operator==(const EffectSlot&) const = default;
 };
 
@@ -237,6 +241,8 @@ struct Layer {
     bool rainbow = false;
     float speed = 1.0f;
     float scale = 1.0f;
+    Transform transform;
+    std::array<Transform, kColumnCount> clipTransform;
     float cameraOrbit = 0.0f;
     float cameraTilt = 0.0f;
     float cameraFov = 0.0f;
@@ -255,6 +261,7 @@ struct Layer {
         if (cells[column] != clip) {
             playback[column] = ClipPlayback{};
             transport[column] = ClipTransport{};
+            clipTransform[column] = Transform{};
         }
         cells[column] = clip;
     }
@@ -263,6 +270,7 @@ struct Layer {
 
 struct Master {
     float level = 1.0f;
+    Transform transform;
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;
     std::array<EffectSlot, kEffectSlots> fx;
@@ -274,6 +282,7 @@ struct LayerGroup {
     float opacity = 1.0f;
     int blend = BlendNormal;
     bool bypass = false;
+    Transform transform;
     std::array<EffectSlot, kEffectSlots> fx;
     bool operator==(const LayerGroup&) const = default;
 };

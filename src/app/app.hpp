@@ -420,8 +420,13 @@ private:
     void drawMods(std::array<AudioMod, kModSlots>& mods, bool master);
     void drawModulators(Modulators& modulators);
     void drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots);
+    bool drawTransformFields(Transform& transform, bool withFit);
+    void drawTransformSection(Transform& transform, const char* title, const char* id, bool withFit);
+    void drawSliceTarget(EffectSlot& slot);
+    void drawTransformGizmo(const ImVec2& imageMin, const ImVec2& imageSize);
     void drawMixer();
     void drawGroups();
+    void syncSlices();
     void drawOutputControls();
     void drawOutputMapping(int index);
     void drawMappingCanvas(OutputSpec& spec, int index);
@@ -651,6 +656,15 @@ private:
     bool nodesOpen_ = false;
     bool routingOpen_ = false;
     bool mixMonitor_ = false;
+    bool transformLinkScale_ = true;
+    struct TransformGizmo {
+        int mode = 0;
+        int op = 0;
+        Transform start;
+        std::array<float, 2> press{};
+    } gizmo_;
+    std::array<OutputSpec, kMaxOutputs> sliceSource_{};
+    bool sliceSourceSet_ = false;
     bool failoverOpen_ = false;
     bool failoverConfirm_ = false;
     double snapshotAt_ = -1.0;

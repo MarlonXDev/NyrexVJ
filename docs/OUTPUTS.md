@@ -21,6 +21,7 @@ A slice shows a part of the picture in a part of the output. Every output starts
 - The canvas shows the outlines and names of the other slices in blue, so you can see where they lie.
 - Removing the first slice promotes the second one to first place. Reset everything for this output removes all extra slices, the mask and the colour.
 - A single slice with the default settings is drawn exactly as before, without blending.
+- Every slice has a number that never changes while the slice exists. It is saved with the outputs, a new or duplicated slice gets the next free number, a removed slice does not give its number away, and files from older versions get numbers when they are loaded. The effect Slice Transform finds its slice by this number, see [TRANSFORM.md](TRANSFORM.md).
 
 ## Picture area
 

@@ -544,6 +544,7 @@ void App::drawPreview() {
         ImVec2 cursor = ImGui::GetCursorPos();
         ImGui::SetCursorPos(ImVec2(cursor.x + (avail.x - size.x) * 0.5f, cursor.y + (avail.y - size.y) * 0.5f));
         ImGui::Image(ui::texId(texture), size, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        drawTransformGizmo(ImGui::GetItemRectMin(), size);
     }
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetTextLineHeightWithSpacing() - ImGui::GetStyle().WindowPadding.y * 0.5f);
     const std::vector<ClipDef>& library = clipLibrary();
@@ -561,6 +562,20 @@ void App::drawPreview() {
                 engine_.trigger(selectedLayer_, selectedColumn_);
             }
         }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ui::px(96.0f));
+        const char* gizmoLabels[3] = {tr("Gizmo off"), tr("Clip gizmo"), tr("Layer gizmo")};
+        gizmo_.mode = std::clamp(gizmo_.mode, 0, 2);
+        if (ui::beginCombo("##previewGizmo", gizmoLabels[gizmo_.mode])) {
+            for (int m = 0; m < 3; ++m) {
+                if (ImGui::Selectable(gizmoLabels[m], gizmo_.mode == m)) {
+                    gizmo_.mode = m;
+                    gizmo_.op = 0;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Move, scale, turn and set the anchor of the clip or the layer by dragging in the picture. Shift snaps the rotation, a double-click on the picture resets."));
         ImGui::SameLine();
     }
     ImGui::TextDisabled("%s", label.c_str());

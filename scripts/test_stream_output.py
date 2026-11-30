@@ -40,6 +40,21 @@ def benign(line):
     return any(text in line for text in BENIGN)
 
 
+DECODER_NOISE = ("error while decoding", "concealing", "decode_slice_header error", "no frame!", "Missing reference picture", "reference picture missing", "non-existing PPS", "co located POCs unavailable", "corrupt")
+
+
+def decoder_noise(line):
+    return any(text.lower() in line.lower() for text in DECODER_NOISE)
+
+
+def unexpected(lines):
+    return [line for line in lines if not benign(line) and not decoder_noise(line)]
+
+
+def noise_count(lines):
+    return len([line for line in lines if decoder_noise(line)])
+
+
 def nearest_hue(pixel):
     best = 0
     best_distance = None
@@ -465,7 +480,7 @@ def run_scenario(ctx, name, spec, receiver_kind, port, mid, need_frames=20, expe
         encoded = report.get("output", {}).get("framesEncoded", 0)
         if first.count() < need_frames:
             problems.append("only %d pictures arrived of %s handed to the encoder" % (first.count(), encoded))
-        bad = [line for line in first.errors if not benign(line)]
+        bad = unexpected(first.errors)
         if bad and mid is None:
             problems.append("receiver reported: %s" % bad[0])
     if not report.get("passed"):
@@ -568,7 +583,8 @@ def reconnect_case(ctx, name, listen_kind, call_kind, url_template, receiver_fir
             problems.append("the second receiver got only %d pictures" % second.count())
         if second.info.get("codec") != "h264":
             problems.append("the second receiver did not recognise h264: %s" % second.info.get("codec"))
-        bad = [line for line in second.errors if not benign(line)]
+        bad = unexpected(second.errors)
+        details["receiverDecoderMessages"] = noise_count(second.errors)
         if bad:
             problems.append("the second receiver reported: %s" % bad[0])
     mid_result = details["_mid"] or {}

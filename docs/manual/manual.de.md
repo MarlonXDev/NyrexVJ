@@ -1351,7 +1351,7 @@ Frame-Lock zeichnet zuerst alle Ausgabefenster und tauscht sie dann direkt nache
 
 ## Wie NyrexVJ mit Farbe umgeht {#color-model}
 
-Ebenen, Mischung und das Hauptbild sind 8 Bit und haben den sRGB-Look: Jedes Bild liegt mit der sRGB-Kurve und den Rec.-709-Farben vor, und Ebenen werden in diesen Werten gemischt, wie es schon immer war. Nichts in diesem Kapitel ändert das, und nichts davon ist an, bevor du es einschaltest, eine fertige Show sieht also genauso aus wie vorher. Drei Werkzeuge sind optional: eine Farbstufe mit LUT, Tone Mapping für HDR-Videos und eine Anzeige-Einstellung für jeden Ausgang. Die Seite docs/COLOR.md im Projekt listet Weg für Weg auf, was welche Bittiefe behält und wie das gemessen wurde.
+Ebenen, Mischung und das Hauptbild sind 8 Bit und haben den sRGB-Look: Jedes Bild liegt mit der sRGB-Kurve und den Rec.-709-Farben vor, und Ebenen werden in diesen Werten gemischt, wie es schon immer war. Nichts in diesem Kapitel ändert das, und nichts davon ist an, bevor du es einschaltest, eine fertige Show sieht also genauso aus wie vorher. Vier Werkzeuge sind optional: eine Farbstufe mit LUT, Tone Mapping für HDR-Videos, eine Anzeige-Einstellung für jeden Ausgang und eine Komposition der Ebenen in linearem Licht. Die Seite docs/COLOR.md im Projekt listet Weg für Weg auf, was welche Bittiefe behält und wie das gemessen wurde.
 
 ## Ein Look aus einer .cube-Datei {#color-lut}
 
@@ -1381,9 +1381,23 @@ Einstellungen, Ausgabe, Anzeige dieses Ausgangs sagt NyrexVJ, was der Bildschirm
 
 Wähle eine Einstellung nur, wenn Bildschirm oder Projektor wirklich so eingestellt ist, zum Beispiel ein Projektor im Display-P3-Modus. Eine falsche Einstellung macht Farben matt oder zu kräftig. Anzeige zurücksetzen bringt den Standard zurück. Die Einstellung steht im Venue-Setup und nur dann, wenn sie nicht der Standard ist.
 
+## Ebenen in linearem Licht {#color-linear}
+
+Normalerweise werden die Ebenen in den gespeicherten sRGB-Werten gemischt. So hat NyrexVJ schon immer ausgesehen, und deshalb wirkt eine Überblendung auf halbe Deckkraft dunkler als das halbe Licht und werden zwei helle Ebenen beim Addieren so schnell weiß. Die Komposition in linearem Licht (experimentell) mischt die Ebenen stattdessen so, wie sich Licht addiert. Du schaltest sie unter Einstellungen, Leistung, Farbe ein.
+
+- Die Ebenen werden in lineares Licht umgerechnet, in zwei 16-Bit-Float-Bildern gemischt und im letzten Schritt wieder in das normale 8-Bit-Bild verwandelt. Normal, Add, Screen und Multiply und die Deckkraft jeder Ebene folgen dann dem echten Licht. Eine Überblendung sieht heller aus als vorher, ein Add wirkt weicher und behält Farben, die früher in Weiß gelaufen sind.
+- Werte über Weiß bleiben bis zu diesem letzten Schritt erhalten. Werte über Weiß bestimmt, was dort mit ihnen passiert: Clip schneidet sie ab, wie es das normale Bild ohnehin tut, Weiche Schulter und Filmic holen sie in den Bereich zurück und behalten das Farbgleichgewicht. Weißpunkt legt fest, das Wievielfache von normalem Weiß das Tone Mapping auf Weiß herunterholt (4 ist der Startwert). Er wirkt nur mit Weicher Schulter und Filmic.
+- Alles nach der Komposition ist wie vorher: die Master-Effekte, die Farbkorrektur, der Übergang, die Farbstufe, die Ausgänge, NDI, Spout und die Aufnahme. Das Bild, das NyrexVJ verlässt, ist weiterhin 8 Bit.
+- Die Einstellungen zeigen, wie viele Bilder in linearem Licht und wie viele auf dem normalen Weg entstanden sind. NyrexVJ weicht auf den normalen Weg aus, solange der Crossfader, die Gruppen oder die Busse A und B mischen und solange eine Route ein Bild aus der Mitte des Ebenenstapels braucht; diese Fälle sehen also aus wie vorher. Die Effekte einer Ebene und die Modi ab Subtract rechnen weiterhin mit Werten zwischen 0 und 1.
+- Sie braucht zwei Bilder mehr Grafikspeicher (31,6 MiB bei 1920x1080) und mehr Grafikzeit. Mit dem Software-Renderer der Tests brauchten vier Ebenen bei 1920x1080 132 ms statt 72 ms pro Bild; eine echte Grafikkarte dürfte deutlich besser sein, das wurde aber nicht gemessen. Schaltest du sie aus, wird nichts mehr gehalten, und das Bild ist genau so, als wäre sie nie an gewesen.
+
+Eine Show, die mit der normalen Mischung gebaut wurde, ändert ihren Look, wenn du das einschaltest. Entscheide es also, bevor du einen Look baust, nicht während der Show.
+
+Auf der Ausgabeseite zeigt jedes Ausgabefenster das Format, das die Grafikkarte beim Öffnen des Fensters gemeldet hat (zum Beispiel 8/8/8/8 Bit), und die Erweiterungen, die der Treiber für Pixelformate und Farbräume auflistet. Eine aufgelistete Erweiterung ist kein Beweis, dass ein 10-Bit- oder HDR-Bild den Bildschirm erreicht, und NyrexVJ verlangt keins.
+
 ## Was Farbmanagement nicht kann {#color-limits}
 
-Das Bild bleibt auf jedem Weg 8 Bit und SDR. Es gibt keine 10-Bit-Ausgabe, keine HDR-Ausgabe, keine HDR-Angaben für einen Bildschirm, einen NDI-Empfänger oder eine Capture-Karte und kein SDI. Ein 10-Bit-Video wird beim Zeigen auf 8 Bit reduziert, und eine Aufnahme in einem 10-Bit-Format wie ProRes enthält trotzdem ein 8-Bit-Bild. NyrexVJ liest kein Farbprofil eines Bildschirms. Einstellungen, Leistung, Farbe zeigt die Farbtiefe, die die Grafikkarte für das Hauptbild meldet.
+Das Bild, das NyrexVJ verlässt, bleibt auf jedem Weg 8 Bit und SDR, auch mit der Komposition in linearem Licht, die ihre Float-Bilder nur innerhalb der Komposition hält. Es gibt keine 10-Bit-Ausgabe, keine HDR-Ausgabe, keine HDR-Angaben für einen Bildschirm, einen NDI-Empfänger oder eine Capture-Karte und kein SDI. Ein 10-Bit-Video wird beim Zeigen auf 8 Bit reduziert, und eine Aufnahme in einem 10-Bit-Format wie ProRes enthält trotzdem ein 8-Bit-Bild. NyrexVJ liest kein Farbprofil eines Bildschirms. Einstellungen, Leistung, Farbe zeigt die Farbtiefe, die die Grafikkarte für das Hauptbild meldet.
 
 > Warnung: Das Farbmanagement wurde gegen ein Rechenmodell der Farben gebaut und getestet, mit einem Software-Renderer und zwei kurzen HDR-Testclips. Mit einer echten HDR-Datei, einem Bildschirm oder Projektor mit großem Farbraum, einer Capture-Karte oder einer echten Grafikkarte wurde es nicht ausprobiert. Sieh dir das Bild vor der Show auf dem echten Bildschirm an.
 

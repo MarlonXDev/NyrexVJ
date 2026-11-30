@@ -6,6 +6,7 @@
 #include "core/clip_autopilot.hpp"
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
+#include "core/linear_compose.hpp"
 #include "core/composition.hpp"
 #include "core/gpu_diag.hpp"
 #include "core/graph_plan.hpp"
@@ -219,6 +220,18 @@ public:
     FramebufferDepth outputDepth() const;
     const ColorStageStatus& colorStageStatus() const { return colorStatus_; }
     std::uint64_t colorStageBytes() const;
+    struct LinearComposeStatus {
+        bool requested = false;
+        bool ready = false;
+        unsigned long long framesLinear = 0;
+        unsigned long long framesFallback = 0;
+        std::string error;
+    };
+    void setLinearCompose(const LinearCompose& settings);
+    const LinearCompose& linearCompose() const { return linearSettings_; }
+    const LinearComposeStatus& linearComposeStatus() const { return linearStatus_; }
+    std::uint64_t linearBytes() const;
+    bool linearProgramsBuilt() const { return encodeLin_.id != 0; }
     void setHdrToSdr(const std::optional<HdrToSdr>& params) { videoGpu_.setHdr(params); }
     const std::optional<HdrToSdr>& hdrToSdr() const { return videoGpu_.hdr(); }
     int gpuParticleBudgetMb() const { return gpuParticleBudgetMb_; }
@@ -488,6 +501,17 @@ private:
         GLint grade = -1;
     };
 
+    struct LinearProgram {
+        GLuint id = 0;
+        GLint tex = -1;
+        GLint back = -1;
+        GLint opacity = -1;
+        GLint mode = -1;
+        GLint grade = -1;
+        GLint tone = -1;
+        GLint peak = -1;
+    };
+
     struct MixProgram {
         GLuint id = 0;
         GLint neutral = -1;
@@ -753,6 +777,18 @@ private:
     VideoGpu videoGpu_;
     ColorStage colorStage_;
     RenderTarget colorScratch_;
+    LinearCompose linearSettings_;
+    LinearComposeStatus linearStatus_;
+    LinearProgram compositeLin_;
+    LinearProgram blendLin_;
+    LinearProgram encodeLin_;
+    RenderTarget linA_;
+    RenderTarget linB_;
+    bool linearFailed_ = false;
+    bool buildLinearPrograms();
+    void destroyLinear();
+    bool ensureLinearTargets();
+    void linearEncodePass(const RenderTarget& source, const RenderTarget& destination);
     ColorStageStatus colorStatus_;
     bool colorActive_ = false;
     float colorStrength_ = 1.0f;

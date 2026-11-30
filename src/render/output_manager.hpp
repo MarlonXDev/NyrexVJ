@@ -34,6 +34,7 @@ public:
     void setMarkers(int index, bool on, int selected);
     bool markers(int index) const;
     bool depthAvailable(int index) const;
+    const DisplayPath* displayPath(int index) const;
     void render(GLuint texture, int width, int height);
     bool capture(int index, GLuint texture, int width, int height, OutputCapture& out);
     size_t gpuBytes() const;

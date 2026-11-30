@@ -159,6 +159,10 @@ bool OutputManager::depthAvailable(int index) const {
     return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].depthAvailable();
 }
 
+const DisplayPath* OutputManager::displayPath(int index) const {
+    return valid(index) && windows_[static_cast<size_t>(index)].isOpen() ? &windows_[static_cast<size_t>(index)].displayPath() : nullptr;
+}
+
 void OutputManager::render(GLuint texture, int width, int height) {
     if (specs_ == nullptr) {
         return;

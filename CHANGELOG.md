@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.94.0 - 2026-11-30
+- New: Linear light composition (experimental), in Settings, Performance, Colour. It blends the layers of a deck in linear light in two 16 bit float pictures and turns the result into the normal 8 bit picture, so fades, overlaps and the modes Add, Screen and Multiply follow real light. It is off by default; while it is off nothing is allocated and the picture is exactly as before.
+- New: Values above white can be cut off (Clip), or brought back into range with Soft shoulder or Filmic and a white point from 1.5 to 16 times white.
+- New: The settings show how many pictures were made in linear light and how many the normal way, and the extra graphics memory (31.6 MiB at 1920x1080). While the crossfader, groups or the A and B buses mix, or a route needs a picture from the middle of the layer stack, the picture is made the normal way.
+- New: The Output page shows, for every output window, the colour format that the graphics card reported when the window was opened and the pixel format, float format, sRGB frame buffer and colour space extensions that the driver lists.
+- Change: The settings file can hold the keys linearCompose, linearTone and linearPeak. They are written only when they are not the defaults, and an older program ignores them.
+- Change: The modes from Subtract upward, the effects of a layer, the mixer and the transitions still work on values between 0 and 1. There is no 10 bit or HDR output and no HDR metadata.
+
 ## 0.93.0 - 2026-11-30
 - New: network output (Settings, Output, Network output, and the Output menu). It sends the picture of the main output as video over SRT, either to a receiver that waits (srt://host:9000) or as a listener that a receiver connects to (srt://:9000?mode=listener), or over RTSP to a streaming server that is already running (rtsp://server:8554/live). It is off by default and never starts by itself. It sends video only, no sound. UDP addresses are refused.
 - New: NyrexVJ does not run an RTSP server. An RTSP address publishes to a server such as MediaMTX, and viewers open the server.

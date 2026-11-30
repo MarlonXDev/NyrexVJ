@@ -4,7 +4,7 @@ Problems that are known today, how to see each one, and how it is known. This pa
 
 Checked at version: 0.50.0
 
-KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; the other entries were not walked through again.
+KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; the other entries were not walked through again.
 
 How to read an entry: **Known by** says whether it was seen running, found in a test, or read from the source. A problem that was only read from the source says so, because nobody has watched it happen.
 
@@ -139,9 +139,9 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 ### KI-15 There is no 10 bit or HDR output
 
 - **Area:** colour, outputs, recording
-- **Known by:** read from the source and measured with software OpenGL ([COLOR.md](COLOR.md)). The master picture and the layers are 8 bit integer; the output window is made without a colour depth hint and was measured as 8/8/8/8 on a virtual screen; NDI is sent as 8 bit RGBX; the recorder reads an 8 bit picture. A real graphics card, a 10 bit screen and an HDR chain were not used.
+- **Known by:** read from the source and measured with software OpenGL ([COLOR.md](COLOR.md)). The master picture and the layers are 8 bit integer; the output window is made without a colour depth hint and was measured as 8/8/8/8 on a virtual screen (since 0.94.0 every output window reports its own format, the Output page shows it and the extensions that the driver lists, and a hidden test window that asked for 10 bits per channel also got 8/8/8/8); NDI is sent as 8 bit RGBX; the recorder reads an 8 bit picture. A real graphics card, a 10 bit screen and an HDR chain were not used.
 - **What happens:** a 10 bit video is reduced to 8 bit when it is converted, HDR is tone mapped to SDR (if switched on) and never sent as PQ or HLG, no HDR metadata is written anywhere, and a 10 bit pixel format of the recorder (ProRes) holds an 8 bit picture. Gradients can show banding on a screen that could show more.
-- **Steps:** run `NyrexVJ --color-selftest` and read the first three checks (frame buffer, master and float target depth); the settings page shows the master depth the graphics card reports.
+- **Steps:** run `NyrexVJ --color-selftest` and read the first three checks (frame buffer, master and float target depth) and `displayPath` and `tenBitRequest` in the report; the settings page shows the master depth the graphics card reports and the Output page the format of each output window. A reported depth of 10 or more is the format of the window's frame buffer, not proof of what a screen shows.
 - **Impact:** an event that needs a true 10 bit or HDR chain cannot be done with this program.
 - **Workaround:** none. Dither or add a little grain to gradients that band.
 
@@ -291,6 +291,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Steps:** manual tests `M-STREAMOUT-1` to `M-STREAMOUT-4` in [TESTING.md](TESTING.md).
 - **Impact:** a first real run may show problems that loopback cannot show: an RTSP server that wants another transport or authentication scheme, a receiver that needs other SRT options, a slower hardware encoder start, or more delay than measured here.
 - **Workaround:** the output is off until you start it. Test your receiver and your network before a show, choose Smooth on a weak link, and keep Spout or NDI for a receiver on the same computer.
+
+### KI-32 Linear light composition changes the look, covers only the layers of a deck, and was measured on a software renderer only
+
+- **Area:** colour, composition
+- **Known by:** a processor model of the blend and `--color-selftest` on Linux with software OpenGL, 2 cores, no graphics card: nine scenes match the model to 0 levels, the off state is bit identical, the memory equals the plan ([COLOR.md](COLOR.md), [ADR 0088](adr/0088-optional-linear-light-composition-and-display-path-probe.md)). The limits below are read from the source and shown by the counters.
+- **What happens:** with the option on, the layers of a deck are blended in linear light, so fades, overlaps and the modes Add, Screen and Multiply look different from the normal blending (a fade to half opacity is lighter, an Add of bright layers keeps colour). The mixer (crossfader, groups, A and B buses), the transition between decks, a route that needs a picture from the middle of the layer stack, the effects of a layer and the shader blend modes from Subtract upward are not computed in linear light: the first three are made the normal way and counted, the last two work on values between 0 and 1. A show may therefore mix two behaviours. The option costs two more pictures of graphics memory (31.6 MiB at 1920x1080) and, on the software renderer, about 60 ms more per picture with four layers at 1920x1080 (72 ms to 132 ms); the cost on a real graphics card was not measured. Nothing above white leaves the composition: the picture is 8 bit.
+- **Steps:** switch on Linear light composition (experimental) in Settings, Performance, Colour, compare a fade and an Add of two bright layers with it off, and watch the counters of linear and normal pictures; `NyrexVJ --color-selftest` writes the scenes and the frame times in `linearScenes` and `linearBenchmark`.
+- **Impact:** a look that was built with the option on is different with it off, and a show that mixes with the crossfader or groups does not get linear light while it mixes. A weak graphics card or a full graphics memory may not take the extra targets; the option then switches itself off and says why.
+- **Workaround:** leave it off (the default) or decide before building a look; use Clip when the normal look of values above white is wanted; keep the crossfader and groups out of a show that needs linear light.
 
 ## Limits of the evidence, not of the program
 

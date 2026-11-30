@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.94.0 - 2026-11-30
+- Neu: Komposition in linearem Licht (experimentell), unter Einstellungen, Leistung, Farbe. Sie mischt die Ebenen eines Decks in linearem Licht in zwei 16-Bit-Float-Bildern und macht daraus das normale 8-Bit-Bild, sodass Überblendungen, Überlappungen und die Modi Add, Screen und Multiply dem echten Licht folgen. Sie ist standardmäßig aus; solange sie aus ist, wird nichts belegt und das Bild ist genau wie vorher.
+- Neu: Werte über Weiß können abgeschnitten werden (Clip) oder mit Weicher Schulter oder Filmic und einem Weißpunkt von 1,5 bis 16 mal Weiß in den Bereich zurückgeholt werden.
+- Neu: Die Einstellungen zeigen, wie viele Bilder in linearem Licht und wie viele auf dem normalen Weg entstanden sind, und den zusätzlichen Grafikspeicher (31,6 MiB bei 1920x1080). Solange der Crossfader, die Gruppen oder die Busse A und B mischen oder eine Route ein Bild aus der Mitte des Ebenenstapels braucht, entsteht das Bild auf dem normalen Weg.
+- Neu: Die Ausgabeseite zeigt für jedes Ausgabefenster das Farbformat, das die Grafikkarte beim Öffnen des Fensters gemeldet hat, und die Erweiterungen für Pixelformat, Float-Format, sRGB-Framebuffer und Farbraum, die der Treiber auflistet.
+- Änderung: Die Einstellungsdatei kann die Schlüssel linearCompose, linearTone und linearPeak enthalten. Sie werden nur geschrieben, wenn sie nicht dem Standard entsprechen, und ein älteres Programm ignoriert sie.
+- Änderung: Die Modi ab Subtract, die Effekte einer Ebene, der Mixer und die Übergänge arbeiten weiterhin mit Werten zwischen 0 und 1. Es gibt keine 10-Bit- oder HDR-Ausgabe und keine HDR-Metadaten.
+
 ## 0.93.0 - 2026-11-30
 - Neu: Netzwerk-Ausgabe (Einstellungen, Ausgabe, Netzwerk-Ausgabe, und im Menü Ausgabe). Sie schickt das Bild des Hauptausgangs als Video über SRT, entweder an einen Empfänger, der wartet (srt://host:9000), oder als Listener, mit dem sich ein Empfänger verbindet (srt://:9000?mode=listener), oder über RTSP an einen Streaming-Server, der schon läuft (rtsp://server:8554/live). Sie ist standardmäßig aus und startet nie von selbst. Gesendet wird nur Video, kein Ton. UDP-Adressen werden abgelehnt.
 - Neu: NyrexVJ startet keinen RTSP-Server. Eine RTSP-Adresse sendet an einen Server wie MediaMTX, und die Zuschauer öffnen den Server.

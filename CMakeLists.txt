@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.93.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.94.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -237,6 +237,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/spatial_mesh.cpp
     src/core/spatial_calibration.cpp
     src/core/color_model.cpp
+    src/core/display_path.cpp
+    src/core/linear_compose.cpp
     src/core/optical_flow.cpp
     src/core/person_mask.cpp
     src/core/onnx_lite.cpp
@@ -549,6 +551,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/person_session.cpp
     src/render/texture_history.cpp
     src/render/hardware_sync_probe.cpp
+    src/render/display_probe.cpp
     src/render/output_manager.cpp
     src/render/ndi_output.cpp
     src/render/pixel_sampler.cpp

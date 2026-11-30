@@ -86,6 +86,9 @@ struct Settings {
     int hdrWhiteNits = 203;
     int hdrPeakNits = 1000;
     std::string hdrTone = "shoulder";
+    bool linearCompose = false;
+    std::string linearTone = "clip";
+    float linearPeak = 4.0f;
     UpdateChannel channel = UpdateChannel::Nightly;
     std::array<OutputSpec, kMaxOutputs> outputs = defaultOutputs();
     std::string language = "en";

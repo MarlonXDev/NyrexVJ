@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "core/display_path.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
@@ -698,7 +699,7 @@ void App::drawSliceMask(OutputMapping& map) {
     normalizeMask(mask);
 }
 
-void App::drawOutputColor(OutputSpec& spec) {
+void App::drawOutputColor(OutputSpec& spec, int index) {
     ui::sectionHeader(tr("Colour of this output"));
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Matches the colour of this projector to its neighbours. It applies to all slices of this output but not to the test pattern."));
@@ -742,6 +743,13 @@ void App::drawOutputColor(OutputSpec& spec) {
     }
     ImGui::EndDisabled();
     spec.display = sanitized(spec.display);
+    const DisplayPath* path = outputs_.displayPath(index);
+    if (path != nullptr) {
+        ImGui::TextDisabled("%s: %s, %s", tr("Window format"), describeDisplayDepth(*path).c_str(), tr(displayPathVerdict(*path)));
+        ImGui::SetItemTooltip("%s", tr("What the graphics card reports for the window of this output when it was opened. It does not tell what the screen, the cable or the projector shows. Real 10 bit or HDR output is not built, see docs/COLOR.md."));
+        ImGui::TextDisabled("%s: %s", tr("Driver offers"), describeDisplayExtensions(*path).c_str());
+        ImGui::SetItemTooltip("%s", tr("Extensions that the driver lists. A listed extension is not proof that a 10 bit or HDR picture reaches the screen."));
+    }
 }
 
 void App::drawSliceColor(OutputMapping& map) {
@@ -948,7 +956,7 @@ void App::drawOutputMapping(int index) {
     ImGui::SetItemTooltip("%s", tr("Lower it to match this projector to a darker neighbour"));
     normalizeMapping(map);
 
-    drawOutputColor(spec);
+    drawOutputColor(spec, index);
 
     if (ImGui::SmallButton(tr("Reset everything for this output"))) {
         spec.map = OutputMapping{};

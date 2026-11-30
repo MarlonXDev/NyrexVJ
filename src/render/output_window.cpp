@@ -1,6 +1,7 @@
 #include "render/output_window.hpp"
 
 #include "render/color_gpu.hpp"
+#include "render/display_probe.hpp"
 #include "render/gl_util.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
@@ -254,6 +255,7 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
     glfwMakeContextCurrent(window_);
     glfwSwapInterval(0);
     bool ready = createResources();
+    displayPath_ = readDisplayPath();
     glfwMakeContextCurrent(previous);
     if (!ready) {
         glfwDestroyWindow(window_);

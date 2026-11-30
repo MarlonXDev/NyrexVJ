@@ -1351,7 +1351,7 @@ Frame lock draws all output windows first and swaps them right after each other,
 
 ## How NyrexVJ treats colour {#color-model}
 
-Layers, mixing and the main picture are 8 bit and use the sRGB look: every picture is stored with the sRGB curve and the Rec. 709 colours, and layers are blended in those stored values, as they always were. Nothing in this chapter changes that, and nothing here is on until you switch it on, so a show you have already built looks exactly as before. Three tools are optional: a colour stage with a LUT, tone mapping for HDR videos, and a display setting for each output. The page docs/COLOR.md of the project lists, path by path, what keeps which bit depth and how it was measured.
+Layers, mixing and the main picture are 8 bit and use the sRGB look: every picture is stored with the sRGB curve and the Rec. 709 colours, and layers are blended in those stored values, as they always were. Nothing in this chapter changes that, and nothing here is on until you switch it on, so a show you have already built looks exactly as before. Four tools are optional: a colour stage with a LUT, tone mapping for HDR videos, a display setting for each output, and a composition of the layers in linear light. The page docs/COLOR.md of the project lists, path by path, what keeps which bit depth and how it was measured.
 
 ## A look from a .cube file {#color-lut}
 
@@ -1381,9 +1381,23 @@ Settings, Output, Display of this output tells NyrexVJ what the screen or projec
 
 Choose a setting only if the screen or projector really is set to it, for example a projector in a Display P3 mode. A wrong setting makes colours dull or too strong. Reset display returns to the default. The setting is saved in the venue setup and only when it is not the default.
 
+## Layers in linear light {#color-linear}
+
+Normally the layers are blended in the stored sRGB values. That is how NyrexVJ has always looked, and it is why a fade to half opacity looks darker than half the light, and why two bright layers added together turn white so quickly. Linear light composition (experimental) blends the layers the way light adds up instead. Switch it on in Settings, Performance, Colour.
+
+- The layers are decoded to linear light, blended in two 16 bit float pictures, and turned back into the normal 8 bit picture in one last step. Normal, Add, Screen and Multiply, and the opacity of every layer, then follow the real light. A fade looks lighter than before, an Add looks softer and keeps colours that used to run into white.
+- Values above white are kept until that last step. Values above white means what happens to them there: Clip cuts them off, which is what the normal picture does anyway, while Soft shoulder and Filmic bring them back into range and keep the colour balance. White point sets how many times normal white the tone mapping brings down to white (4 is the start value). It is only used with Soft shoulder and Filmic.
+- Everything after the composition is as before: the master effects, the colour grade, the transition, the colour stage, the outputs, NDI, Spout and the recording. The picture that leaves NyrexVJ is still 8 bit.
+- The settings show how many pictures were made in linear light and how many the normal way. NyrexVJ steps aside to the normal way while the crossfader, the groups or the A and B buses are mixing, and while a route needs a picture from the middle of the layer stack, so these cases look as they did before. The effects of a layer and the modes from Subtract upward still work on values between 0 and 1.
+- It needs two more pictures of graphics memory (31.6 MiB at 1920x1080) and more graphics time. On the software renderer used for the tests four layers at 1920x1080 took 132 ms instead of 72 ms per picture; a real graphics card is expected to do much better, but this was not measured. Switch it off and nothing is held, and the picture is exactly as if it had never been on.
+
+A show that was built with the normal blending changes its look when you switch this on, so decide before you build a look, not during the show.
+
+On the Output page every output window shows the format that the graphics card reported when the window was opened (for example 8/8/8/8 bit) and the extensions that the driver lists for pixel formats and colour spaces. A listed extension is not proof that a 10 bit or HDR picture reaches the screen, and NyrexVJ does not ask for one.
+
 ## What colour management does not do {#color-limits}
 
-The picture stays 8 bit and SDR on every path. There is no 10 bit output, no HDR output, no HDR information for a screen, an NDI receiver or a capture card, and no SDI. A 10 bit video is reduced to 8 bit when it is shown, and a recording in a 10 bit format such as ProRes still holds an 8 bit picture. NyrexVJ does not read the colour profile of a screen. Settings, Performance, Colour shows the colour depth that the graphics card reports for the main picture.
+The picture that leaves NyrexVJ stays 8 bit and SDR on every path, also with linear light composition, which keeps its float pictures inside the composition only. There is no 10 bit output, no HDR output, no HDR information for a screen, an NDI receiver or a capture card, and no SDI. A 10 bit video is reduced to 8 bit when it is shown, and a recording in a 10 bit format such as ProRes still holds an 8 bit picture. NyrexVJ does not read the colour profile of a screen. Settings, Performance, Colour shows the colour depth that the graphics card reports for the main picture.
 
 > Warning: Colour management was built and tested against a computer model of the colours, with a software renderer and two short HDR test clips. It was not tried with a real HDR file, a wide gamut screen or projector, a capture card or a real graphics card. Look at the picture on the real screen before the show.
 

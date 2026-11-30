@@ -790,4 +790,16 @@ bool TimelineHistory::redo(TimelineDoc& current) {
     return true;
 }
 
+bool timelineHolds(const TimelineRunner& runner, const ShowTimeline& timeline, const std::string& target) {
+    if (!runner.config().enabled || !runner.engaged()) {
+        return false;
+    }
+    const int lane = findLane(timeline, target);
+    if (lane < 0) {
+        return false;
+    }
+    const Lane& entry = timeline.lanes[static_cast<size_t>(lane)];
+    return !entry.muted && !entry.keys.empty();
+}
+
 }

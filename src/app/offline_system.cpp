@@ -1,5 +1,6 @@
 #include "app/offline_system.hpp"
 
+#include "control/knob_host.hpp"
 #include "control/timeline_system.hpp"
 #include "core/cue_list.hpp"
 #include "core/log.hpp"
@@ -206,6 +207,7 @@ struct OfflineSystem::Run {
     Composition show;
     TimelineDoc doc;
     TimelineRunner runner;
+    KnobRunner knobs;
     WavData wav;
     bool hasWav = false;
     OfflineAudio audio;
@@ -552,6 +554,11 @@ bool OfflineSystem::renderFrame(std::string& error) {
         inputs.running = true;
         ControlTimelineHost host(control_);
         run.runner.update(inputs, run.doc.timeline, run.doc.cues, host);
+    }
+    if (knobsInUse(engine_.comp.modulators.knobs)) {
+        ControlKnobHost knobHost(
+            control_, [this](int band) { return engine_.sourceValue(band); }, [&run](const std::string& id) { return run.spec.timeline && timelineHolds(run.runner, run.doc.timeline, id); });
+        run.knobs.update(engine_.comp.modulators.knobs, engine_.comp.activeDeck, true, knobHost);
     }
     engine_.update(dt);
     if (prepare_) {

@@ -17,6 +17,8 @@
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
 #include "control/event_system.hpp"
+#include "control/knob_host.hpp"
+#include "core/knob_runner.hpp"
 #include "control/pixel_system.hpp"
 #include "app/stagetool_ui.hpp"
 #include "app/djshow_ui.hpp"
@@ -247,6 +249,10 @@ private:
     void drawRoutingWindow();
     void drawFailoverWindow();
     void drawEventWindow();
+    void updateKnobs(double dt);
+    void drawDashboardWindow();
+    void drawKnobCurve(int knobIndex, size_t bindingIndex);
+    void drawKnobTargetPick();
     void drawEventNode(size_t index, bool& changed);
     void drawEventTargetPick();
     void drawPixelMapWindow();
@@ -503,6 +509,18 @@ private:
     int eventPickNode_ = 0;
     bool eventPickRequest_ = false;
     char eventFilter_[64] = {};
+    KnobRunner knobs_;
+    bool dashboardOpen_ = false;
+    bool dashboardExpandAll_ = false;
+    int knobPick_ = 0;
+    bool knobPickRequest_ = false;
+    char knobFilter_[64] = {};
+    int knobCurveKnob_ = -1;
+    int knobCurveBinding_ = -1;
+    int knobCurveSelected_ = 0;
+    double knobCostMicros_ = 0.0;
+    size_t knobCostBindings_ = 0;
+    int knobCurveDrag_ = -1;
     PixelSystem pixels_;
     PixelSampler pixelSampler_;
     PixelMapConfig pixelEdit_;

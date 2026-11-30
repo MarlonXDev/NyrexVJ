@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.86.0 - 2026-11-30
+- Neu: das Dashboard (Zeitleiste, Dashboard...) mit acht benannten Reglern. Sie sind die acht Makros, also funktionieren Makro 1 bis 8 als Quelle, MIDI und OSC wie bisher. Jeder Regler hat einen Namen, einen Bereich (Projekt, Deck, Ebene oder Master), eine Quelle (von Hand, MIDI, OSC oder Zeitleiste, ein Band der Musik, ein LFO, der Beat oder der Takt) und einen Eingangsbereich.
+- Neu: ein Regler bewegt bis zu 16 Steuerungen auf einmal. Jede Steuerung hat einen eigenen Ausgangsbereich, Umkehren und eine Kurve mit bis zu 8 Punkten (Halten, Linear oder Weich), die du im Fenster zeichnest. Die Kurve nutzt dieselben Keyframes und dieselbe Glättung wie die Show-Zeitleiste.
+- Neu: eine Steuerung, die du von Hand bewegst, bleibt bei deiner Hand, bis du Zurückgeben drückst, und eine Steuerung, die eine Spur der Show-Zeitleiste hält, bewegt ein Regler nicht. Schleifen, zwei Regler auf einer Steuerung, Steuerungen außerhalb des Bereichs, Trigger und das Tempo werden abgelehnt, und das Fenster sagt, warum.
+- Änderung: Presets und Projekte speichern die Regler zusammen mit den Makros. Dateien aus früheren Versionen laden mit leeren Reglern.
+- Änderung: der Offline-Render führt die Regler zusammen mit der Show-Zeitleiste aus.
+
 ## 0.85.0 - 2026-11-30
 - Neu: eine Transformation für Clips, Ebenen, Gruppen und den Master (Clip-Fenster, Clip-Transformation; Ebenen-Fenster, Transformation; Master-Fenster, Transformation und Gruppen). Position, Skalierung, Drehung und Anker wirken in der Reihenfolge Clip, Ebene, Effekte; eine Gruppe und der Master machen dasselbe vor ihren eigenen Effekten. Presets und Decks speichern die Werte, ältere Dateien laden unverändert.
 - Neu: ein Anpassungsmodus für jede Clip-Zelle (Clip-Transformation): Einpassen, Füllen, Strecken und Originalgröße für Bilder, Videos und Eingänge. Einpassen ist das bisherige Verhalten.

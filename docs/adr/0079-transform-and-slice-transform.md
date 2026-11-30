@@ -48,7 +48,7 @@
 
 ## Measured
 All values come from a shared machine with two processor cores, software OpenGL (Mesa llvmpipe), 960 x 540, 60 frames, four layers of a gradient clip at opacity 0.9. They show the number of full screen passes, not the time on a graphics card, and they vary by a few milliseconds from run to run.
-- `nvj_transform_tests`: 126 checks, 0 failed, also with a stack of 1 MB.
+- `nvj_transform_tests`: 134 checks, 0 failed, also with a stack of 1 MB.
 - `NyrexVJ --transform-selftest 60`: 102 checks on the real engine, 0 failed. Frame times, mean and 95th percentile (99th in brackets): plain 19.8 and 20.9 ms (21.8); a layer transform on all four layers 30.1 and 33.9 ms (36.0), which is 4 passes and about 3.2 ms for each; a clip transform and a layer transform on all four layers 40.8 and 45.9 ms (48.1), 8 passes and about 3.1 ms for each; plus a master transform 45.0 and 49.0 ms (57.6); a Slice Transform on all four layers 32.4 and 40.4 ms (44.1); the same with a mask on one of them 30.9 and 33.7 ms (35.8). The last two differ by the noise of the machine, the mask is not free but it is one cached texture. Neutral values: 0 passes per frame.
 - The interface test: 190 checks, 0 failed, among them the Layer, Clip and Master windows with the Transform sections, the Preview window with the gizmo, and a Slice Transform effect that points to a missing slice.
 - ctest: all 88 tests pass, among them the frozen compatibility files. With a stack of 1 MB (`ulimit -s 1024`, the Windows default) all of them pass.

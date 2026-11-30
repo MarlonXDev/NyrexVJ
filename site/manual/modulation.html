@@ -62,7 +62,7 @@
 <li><a href="audio.html">Audio and music</a>
 </li>
 <li><a href="modulation.html" aria-current="page">Macros, LFOs and the beat grid</a>
-<ul><li><a href="#more-sources">Sources besides the music</a></li><li><a href="#macros">Macros</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo and the beat clock</a></li><li><a href="#beat-grid">The beat grid</a></li></ul>
+<ul><li><a href="#more-sources">Sources besides the music</a></li><li><a href="#macros">Macros</a></li><li><a href="#dashboard">Dashboard: knobs with curves</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo and the beat clock</a></li><li><a href="#beat-grid">The beat grid</a></li></ul>
 </li>
 </ul>
 <h4>Your own content</h4><ul>
@@ -156,7 +156,7 @@
 <li><a href="audio.html">Audio and music</a>
 </li>
 <li><a href="modulation.html" aria-current="page">Macros, LFOs and the beat grid</a>
-<ul><li><a href="#more-sources">Sources besides the music</a></li><li><a href="#macros">Macros</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo and the beat clock</a></li><li><a href="#beat-grid">The beat grid</a></li></ul>
+<ul><li><a href="#more-sources">Sources besides the music</a></li><li><a href="#macros">Macros</a></li><li><a href="#dashboard">Dashboard: knobs with curves</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#tempo">Tempo and the beat clock</a></li><li><a href="#beat-grid">The beat grid</a></li></ul>
 </li>
 </ul>
 <h4>Your own content</h4><ul>
@@ -217,13 +217,22 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Music and motion</p>
 <h1>Macros, LFOs and the beat grid</h1>
-<p class="meta">Chapter 14 of 38 &middot; 2 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#more-sources">Sources besides the music</a><a href="#macros">Macros</a><a href="#lfos">LFOs</a><a href="#tempo">Tempo and the beat clock</a><a href="#beat-grid">The beat grid</a></nav>
+<p class="meta">Chapter 14 of 38 &middot; 5 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#more-sources">Sources besides the music</a><a href="#macros">Macros</a><a href="#dashboard">Dashboard: knobs with curves</a><a href="#lfos">LFOs</a><a href="#tempo">Tempo and the beat clock</a><a href="#beat-grid">The beat grid</a></nav>
 <h2 id="more-sources"><a class="anchor" href="#more-sources" aria-label="Link">#</a>Sources besides the music</h2>
 <p>Every place that can follow Bass, Mid, High, Level or Kick, which are the two slots of a layer, the master and every effect slot, can follow three more kinds of source.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Source</th><th scope="col">Value</th></tr></thead><tbody><tr><td>Macro 1 to 8</td><td>The position of a knob that you turn by hand</td></tr><tr><td>LFO 1 to 4</td><td>A tempo synced oscillator</td></tr><tr><td>Beat</td><td>A ramp from 0 to 1 over one beat</td></tr><tr><td>Bar</td><td>A ramp from 0 to 1 over one bar</td></tr></tbody></table></div>
 <h2 id="macros"><a class="anchor" href="#macros" aria-label="Link">#</a>Macros</h2>
 <p>The Master window has a section Macros and LFOs with eight macro knobs. One macro can drive many values at once: choose Macro 1 as the source in several places, then one knob moves them all. Each macro can be mapped to a MIDI controller in Settings, Control, or set over OSC at <code>/nyrex/macro/1</code> to <code>/nyrex/macro/8</code>. Reset macros sets all knobs back.</p>
+<h2 id="dashboard"><a class="anchor" href="#dashboard" aria-label="Link">#</a>Dashboard: knobs with curves</h2>
+<p>The Dashboard turns the eight macros into named knobs. One knob moves up to 16 controls at once, and each control has its own range, direction and curve. Open it with Timeline, Dashboard.... The knobs are the same eight macros as in the Master window, so Macro 1 to 8 as a source and <code>/nyrex/macro/1</code> to <code>/nyrex/macro/8</code> over OSC work as before.</p>
+<p><strong>A knob.</strong> Each knob has a Name (up to 24 characters), a Value slider, a Scope, a Source and the controls it moves. The value of the knob is the macro. MIDI, OSC, the Show timeline and your hand move it through the control <code>macro/1</code> to <code>macro/8</code>.</p>
+<p><strong>Source.</strong> Hand, MIDI, OSC or timeline means the knob stays where you or a controller put it. You can also choose a band of the music or an LFO, then the knob follows it. Input from and Input to set the part of the knob that counts: below the first value the controls stay at their start, above the second at their end. The two values keep a distance of at least 0.01.</p>
+<p><strong>Scope.</strong> Project works on any control all the time. Deck works on any control but only while that deck is shown. Layer moves only the controls of that layer, and Master only the master and the mixer. A control outside the scope is refused and shown as Outside the scope.</p>
+<p><strong>The controls of a knob.</strong> Add a control... opens a list with a search field. Every control has Output from and Output to (the range it is moved through), Invert and a Curve. The curve starts as a straight line. Drag a point to bend it, double-click to add a point, right-click a point to remove it, and choose how it runs to the next point (Hold, Linear or Smooth). The first and the last point stay at the ends, a curve has at most 8 points, and a star next to Curve means it is not a straight line. The result is the value of the knob, put through the curve, turned around if Invert is on, and mapped into Output from and Output to. Switches go on above one half.</p>
+<p><strong>Who wins.</strong> What you move by hand wins over everything. A control that you move by hand is shown as Moved by hand and stays with you until you press Give back (or Give back all). The Show timeline comes second, a control that a lane holds is shown as The timeline moves it. The knobs come last. Changing the deck or editing a knob gives all controls back.</p>
+<p><strong>What a knob refuses.</strong> A knob cannot move itself, another macro, or a knob that would move it back, because that would be a loop (Would loop). Two knobs cannot move the same control (Another knob moves it), the same control cannot be added twice, and triggers and the tempo cannot be moved by a knob. A control of a deck that is not shown waits (Waits for its deck). A PC that follows another PC through network sync does not move controls with knobs.</p>
+<p><strong>Saving.</strong> The knobs are saved together with the macros, in presets and in the project, and they are the same for every deck. A preset from an earlier version has no knobs and loads as before. The knobs are not part of the undo history and they are not shared in a collaboration session, only the LFOs are.</p>
 <h2 id="lfos"><a class="anchor" href="#lfos" aria-label="Link">#</a>LFOs</h2>
 <p>An LFO is a repeating movement. NyrexVJ has four, with the shapes Sine, Triangle, Saw, Square, Random and Smooth random. The cycle runs from a quarter beat to 32 beats, and the phase sets where in its cycle the LFO starts. Because an LFO counts beats, Tap, Resync, Pause and the tempo move it along and a sweep never drifts off the beat.</p>
 <h2 id="tempo"><a class="anchor" href="#tempo" aria-label="Link">#</a>Tempo and the beat clock</h2>

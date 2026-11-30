@@ -79,7 +79,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
 | Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Offline render..., Collaboration..., Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
-| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
+| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Dashboard..., Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
 | Creator | Open the Clip Creator, New 3D scene, templates, the node effect editor, Text and particles, Effect chains, Shader editor |
 | Help | User manual, What's new, links, Language, Check for updates |
@@ -659,6 +659,24 @@ Every place that can follow Bass, Mid, High, Level or Kick, which are the two sl
 ## Macros {#macros}
 
 The Master window has a section Macros and LFOs with eight macro knobs. One macro can drive many values at once: choose Macro 1 as the source in several places, then one knob moves them all. Each macro can be mapped to a MIDI controller in Settings, Control, or set over OSC at `/nyrex/macro/1` to `/nyrex/macro/8`. Reset macros sets all knobs back.
+
+## Dashboard: knobs with curves {#dashboard}
+
+The Dashboard turns the eight macros into named knobs. One knob moves up to 16 controls at once, and each control has its own range, direction and curve. Open it with Timeline, Dashboard.... The knobs are the same eight macros as in the Master window, so Macro 1 to 8 as a source and `/nyrex/macro/1` to `/nyrex/macro/8` over OSC work as before.
+
+**A knob.** Each knob has a Name (up to 24 characters), a Value slider, a Scope, a Source and the controls it moves. The value of the knob is the macro. MIDI, OSC, the Show timeline and your hand move it through the control `macro/1` to `macro/8`.
+
+**Source.** Hand, MIDI, OSC or timeline means the knob stays where you or a controller put it. You can also choose a band of the music or an LFO, then the knob follows it. Input from and Input to set the part of the knob that counts: below the first value the controls stay at their start, above the second at their end. The two values keep a distance of at least 0.01.
+
+**Scope.** Project works on any control all the time. Deck works on any control but only while that deck is shown. Layer moves only the controls of that layer, and Master only the master and the mixer. A control outside the scope is refused and shown as Outside the scope.
+
+**The controls of a knob.** Add a control... opens a list with a search field. Every control has Output from and Output to (the range it is moved through), Invert and a Curve. The curve starts as a straight line. Drag a point to bend it, double-click to add a point, right-click a point to remove it, and choose how it runs to the next point (Hold, Linear or Smooth). The first and the last point stay at the ends, a curve has at most 8 points, and a star next to Curve means it is not a straight line. The result is the value of the knob, put through the curve, turned around if Invert is on, and mapped into Output from and Output to. Switches go on above one half.
+
+**Who wins.** What you move by hand wins over everything. A control that you move by hand is shown as Moved by hand and stays with you until you press Give back (or Give back all). The Show timeline comes second, a control that a lane holds is shown as The timeline moves it. The knobs come last. Changing the deck or editing a knob gives all controls back.
+
+**What a knob refuses.** A knob cannot move itself, another macro, or a knob that would move it back, because that would be a loop (Would loop). Two knobs cannot move the same control (Another knob moves it), the same control cannot be added twice, and triggers and the tempo cannot be moved by a knob. A control of a deck that is not shown waits (Waits for its deck). A PC that follows another PC through network sync does not move controls with knobs.
+
+**Saving.** The knobs are saved together with the macros, in presets and in the project, and they are the same for every deck. A preset from an earlier version has no knobs and loads as before. The knobs are not part of the undo history and they are not shared in a collaboration session, only the LFOs are.
 
 ## LFOs {#lfos}
 

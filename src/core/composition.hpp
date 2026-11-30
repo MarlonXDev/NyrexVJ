@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/clip_transport.hpp"
+#include "core/knob.hpp"
 #include "core/playhead.hpp"
 #include "core/transform.hpp"
 #include "scene3d/scene_world.hpp"
@@ -96,7 +97,7 @@ enum AudioBand {
 constexpr int kPluginBandCount = 8;
 
 constexpr int kLfoCount = 4;
-constexpr int kMacroCount = 8;
+constexpr int kMacroCount = kKnobCount;
 constexpr int kLfoRateCount = 8;
 constexpr float kLfoRateBeats[kLfoRateCount] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
 constexpr int kMinBeatsPerBar = 2;
@@ -197,6 +198,7 @@ struct Lfo {
 struct Modulators {
     std::array<Lfo, kLfoCount> lfos;
     std::array<float, kMacroCount> macros{};
+    KnobSet knobs;
     bool operator==(const Modulators&) const = default;
 };
 

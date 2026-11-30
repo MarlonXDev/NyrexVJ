@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.86.0 - 2026-11-30
+- New: the Dashboard (Timeline, Dashboard...) with eight named knobs. They are the eight macros, so Macro 1 to 8 as a source, MIDI and OSC work as before. Each knob has a name, a scope (Project, Deck, Layer or Master), a source (by hand, MIDI, OSC or timeline, a band of the music, an LFO, the beat or the bar) and an input range.
+- New: a knob moves up to 16 controls at once. Every control has its own output range, Invert and a curve with up to 8 points (Hold, Linear or Smooth) that you draw in the window. The curve uses the same keyframes and easing as the Show timeline.
+- New: a control that you move by hand stays with your hand until you press Give back, and a control that a lane of the Show timeline holds is not moved by a knob. Loops, two knobs on one control, controls outside the scope, triggers and the tempo are refused, and the window says why.
+- Change: presets and projects save the knobs together with the macros. Files from earlier versions load with empty knobs.
+- Change: the offline render runs the knobs together with the Show timeline.
+
 ## 0.85.0 - 2026-11-30
 - New: a transform for clips, layers, groups and the master (Clip window, Clip transform; Layer window, Transform; Master window, Transform and Groups). Position, scale, rotation and anchor work in the order clip, layer, effects; a group and the master do the same before their own effects. Presets and decks save the values, older files load unchanged.
 - New: a fit mode for every clip cell (Clip transform): Fit, Fill, Stretch and Original size for pictures, videos and inputs. Fit is the way it always worked.

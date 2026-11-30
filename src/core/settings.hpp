@@ -108,6 +108,7 @@ struct Settings {
     bool clipAudio = false;
     std::string clipAudioDevice;
     float clipAudioOffsetMs = 0.0f;
+    std::vector<std::string> mediaFolders;
     float audioCrossLow = 150.0f;
     float audioCrossHigh = 2000.0f;
     bool spoutEnabled = false;

@@ -79,7 +79,7 @@ This chapter names every part of the main window, so the rest of the manual can 
 | View | Workspaces, Reset window layout, interface size, High contrast, Keyboard navigation, Show status bar |
 | Output | Open or close the output windows, Fullscreen, Outputs and mapping, Start or stop recording, Recording settings, Offline render..., Collaboration..., Send to OBS via Spout, Send via NDI, Video routing, Pixel mapping..., Stage simulator..., VRChat stage toolkit... |
 | Audio | Choose the audio source: Off, Demo signal, System audio, Input, and Refresh devices |
-| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Dashboard..., Clip sound..., Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
+| Timeline | Run the timeline, Show the timeline window, Place the timeline (dock at the bottom, dock on the right, float as a window), Dashboard..., Clip sound..., Media manager..., Event automation..., DJ show automation..., Play, Pause, Stop, Release hand moves |
 | Settings | Opens the Settings window |
 | Creator | Open the Clip Creator, New 3D scene, templates, the node effect editor, Text and particles, Effect chains, Shader editor |
 | Help | User manual, What's new, links, Language, Check for updates |
@@ -175,6 +175,16 @@ An empty cell shows a hint. Cells show a small picture of their clip. A cell tha
 ## Playing and previewing {#playing}
 
 A normal click plays the cell. Ctrl+click only shows it in the Preview window, and Preview without playing in the cell menu does the same. Use this to look at the next clip before the audience does, then press Play now.
+
+## Selecting and changing many cells {#cell-selection}
+
+Shift+click on a cell selects the rectangle from the cell you clicked before to this one. Ctrl+Shift+click adds or removes a single cell. A normal click or Ctrl+click goes back to one cell. Selected cells have a blue frame, and a bar below the grid offers what you can do with them.
+
+**Move or copy.** Choose the layer and the column for the top left cell of the selection and press Move or Copy. The clips go with their loop, speed, transport settings and clip transform. If the cells do not fit into the grid, nothing changes and the bar says why. It also says how many clips in the target cells are replaced and whether a playing clip stops. The whole move is one undo step.
+
+**Settings for all selected clips.** Tick a setting (Loop mode, Clip speed, Clip length in beats, Trigger mode, Start mode, Quantize, Ignore column trigger), set the value and press Apply. Only the ticked settings change and empty cells are skipped. If the cells have different values, the bar says Different values. One undo step takes the change back.
+
+Follow actions store a column of their layer. A move does not change those numbers, so check them after you move cells that have a follow action.
 
 ## Layer controls in the grid {#layer-row}
 
@@ -432,6 +442,10 @@ Right click a clip and choose Add to favorites. Favorites show a small diamond i
 The search field understands tags: a word finds clips by name and by tag, `tag:red` finds only clips with that tag, and `is:fav` finds only favorites. You can combine them, for example `is:fav tag:intro`.
 
 Favorites and tags are saved in `library_meta.json` in the data folder, next to your own files, and not inside presets. They belong to the name of the clip. If you rename a file, the new name starts without a star and without tags. A file that cannot be read is kept as `library_meta.json.damaged` and you start with an empty list.
+
+## Selecting several clips {#library-select}
+
+Ctrl+click adds or removes a clip in the Library, Shift+click selects the range from the last clip. A bar under the list offers Mark as favorite, Remove favorite and Add tag to all. A normal click clears the selection and puts the clip into the selected cell as before. A clip that the project names but that has no file is not listed here, you find it in the [media manager](#video/media-manager).
 
 ## Replacing a clip everywhere {#replace-clip}
 
@@ -743,6 +757,22 @@ Video clips and audio files can play their sound through NyrexVJ. It is off by d
 **Sound and the analysis of your music.** The sound of clips is not given to the analysis. To let the visuals react to it, choose System audio as an input, see [More inputs and a mix](#audio/multi-input). The window warns you when an audio input listens to the output that the clip sound plays on, because a knob that moves a sound level from an audio band could then feed back.
 
 **Good to know.** Without the FFmpeg libraries only WAV files play, mixed down to mono. The sound is not part of recordings and offline renders. The mixer is saved in the project but is not in the undo history and not shared in a collaboration session. The details are in the page Clip sound of the documentation.
+
+## Media manager {#media-manager}
+
+The media manager (Timeline, Media manager...) keeps the images, videos and audio files of your project in order. It never deletes and never moves a file. Copies go to a temporary file and are renamed when they are complete, an existing file is never overwritten, and every job has a Cancel button. The files are handled in the background, so the picture does not wait for a slow drive.
+
+**A clip without a file.** A project remembers a clip by its name. If the file is not in the media folder when you load the project, the clip is kept. Its cells keep their settings and show File missing, and playing such a cell does nothing. As soon as a file with that name is in the media folder, the clip works again, also while the program runs. NyrexVJ looks every 10 seconds, and Check now looks at once.
+
+**Missing.** This tab lists every clip without a file with its type, how often it is used and where (deck, layer and column). To link one clip, pick it, type or paste the path of a file and press Link. To link many, type a folder and press Search. NyrexVJ looks in the folder and its subfolders (6 levels, 20,000 entries) for files with the names of the missing clips, ignoring capital letters, and ticks the matches. Link selected links them. The file is copied into the media folder under the name the clip expects. Nothing is overwritten and the original stays where it is. NyrexVJ has no file dialog yet, so you type or paste the path.
+
+**Duplicates.** Find duplicates compares files by size, then by their first and last part, then by a SHA-256 hash of the whole file. Choose the clip to keep in a group and press Use the marked clip everywhere: every cell in every deck that used one of the others uses the marked clip. Undo takes it back, and no file is deleted.
+
+**Collect.** Type a folder and press Check. The list shows what will be copied, what is already there, what is missing or blocked, the size and the free space. Copy files copies the media of the project into that folder, for example for a USB stick. Models, scene packs and shaders are not part of it, use a [show package](#presets/show-packages) for them.
+
+**Folders.** Up to 8 extra folders, for example on another drive, are searched for images, videos and audio files. Their files appear as clips and are only read, never changed. If the same name is in the media folder, that file is used. If a drive is not connected when the program starts, press Search the folders again once it is.
+
+Selecting many cells and clips is described in [Selecting and changing many cells](#clip-grid/cell-selection) and [Selecting several clips](#library/library-select). The details and limits are on the page Media manager of the documentation.
 
 ## Smooth clip changes {#prewarm}
 

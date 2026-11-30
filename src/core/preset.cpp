@@ -527,8 +527,8 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                 if (!cell.is_string()) {
                     continue;
                 }
-                int index = clipIndexByName(cell.get<std::string>());
-                if (index < 0 && warnings) {
+                int index = clipIndexOrMissing(cell.get<std::string>());
+                if ((index < 0 || clipLibrary()[static_cast<size_t>(index)].missing) && warnings) {
                     warnings->push_back("Unknown clip '" + cell.get<std::string>() + "'");
                 }
                 layer.cells[c] = index;

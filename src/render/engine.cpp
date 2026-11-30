@@ -868,6 +868,14 @@ size_t Engine::shaderBufferBytes() const {
 void Engine::syncLibrary() {
     const std::vector<ClipDef>& library = clipLibrary();
     const size_t before = clips_.size();
+    for (const size_t index : takeResolvedClips()) {
+        if (index < before && index < media_.size() && index < library.size()) {
+            media_[index] = makeMedia(library[index]);
+            if (media_[index]) {
+                deferredMediaThumbs_.push_back(index);
+            }
+        }
+    }
     if (library.size() <= before) {
         return;
     }

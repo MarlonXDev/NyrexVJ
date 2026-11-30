@@ -42,7 +42,7 @@
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">Das Clip-Raster</a>
-<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#layer-row">Layer-Regler im Raster</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
+<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#layer-row">Layer-Regler im Raster</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
@@ -136,7 +136,7 @@
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">Das Clip-Raster</a>
-<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#layer-row">Layer-Regler im Raster</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
+<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#layer-row">Layer-Regler im Raster</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
 <h1>Das Clip-Raster</h1>
-<p class="meta">Kapitel 5 von 38 &middot; 3 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#cells">Zellen, Zeilen und Spalten</a><a href="#filling">Das Raster füllen</a><a href="#playing">Abspielen und Vorschau</a><a href="#layer-row">Layer-Regler im Raster</a><a href="#quantize">Auf den Takt starten</a></nav>
+<p class="meta">Kapitel 5 von 38 &middot; 4 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#cells">Zellen, Zeilen und Spalten</a><a href="#filling">Das Raster füllen</a><a href="#playing">Abspielen und Vorschau</a><a href="#cell-selection">Viele Zellen auswählen und ändern</a><a href="#layer-row">Layer-Regler im Raster</a><a href="#quantize">Auf den Takt starten</a></nav>
 <h2 id="cells"><a class="anchor" href="#cells" aria-label="Link">#</a>Zellen, Zeilen und Spalten</h2>
 <p>Jedes Deck hat ein Raster aus 4 Layern mal 8 Spalten. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.</p>
 <p>Eine Spalte ist ein Satz Zellen, eine pro Layer. Ein Klick auf den Spaltenkopf oder die Taste <code>1</code> bis <code>8</code> spielt alle Zellen dieser Spalte auf einmal ab. So wechselst du einen ganzen Look mit einer Taste: Bau Looks als Spalten.</p>
@@ -228,6 +228,11 @@
 <p>Eine leere Zelle zeigt einen Hinweis. Zellen zeigen ein kleines Bild ihres Clips. Eine Zelle, die gerade spielt, ist hervorgehoben.</p>
 <h2 id="playing"><a class="anchor" href="#playing" aria-label="Link">#</a>Abspielen und Vorschau</h2>
 <p>Ein normaler Klick spielt die Zelle ab. Strg+Klick zeigt sie nur im Fenster Vorschau, und Nur Vorschau, nicht abspielen im Zellmenü macht dasselbe. Damit siehst du dir den nächsten Clip an, bevor das Publikum ihn sieht, und drückst dann Jetzt abspielen.</p>
+<h2 id="cell-selection"><a class="anchor" href="#cell-selection" aria-label="Link">#</a>Viele Zellen auswählen und ändern</h2>
+<p>Umschalt+Klick auf eine Zelle wählt das Rechteck von der zuletzt angeklickten Zelle bis zu dieser aus. Strg+Umschalt+Klick fügt eine einzelne Zelle hinzu oder nimmt sie wieder heraus. Ein normaler Klick oder Strg+Klick geht zurück auf eine Zelle. Gewählte Zellen haben einen blauen Rahmen, und eine Leiste unter dem Raster zeigt, was du mit ihnen tun kannst.</p>
+<p><strong>Verschieben oder kopieren.</strong> Wähle Layer und Spalte für die Zelle oben links der Auswahl und drücke Verschieben oder Kopieren. Die Clips nehmen ihre Schleifen-, Tempo- und Transport-Einstellungen und ihre Clip-Transformation mit. Passen die Zellen nicht ins Raster, ändert sich nichts und die Leiste sagt, warum. Sie sagt auch, wie viele Clips in den Zielzellen ersetzt werden und ob ein laufender Clip stoppt. Das ganze Verschieben ist ein Rückgängig-Schritt.</p>
+<p><strong>Einstellungen für alle gewählten Clips.</strong> Hak eine Einstellung an (Schleifenmodus, Clip-Tempo, Clip-Länge in Beats, Auslösemodus, Startverhalten, Quantisierung, Spalten-Trigger ignorieren), stell den Wert ein und drücke Anwenden. Nur die angehakten Einstellungen ändern sich, leere Zellen werden übersprungen. Haben die Zellen verschiedene Werte, steht in der Leiste Verschiedene Werte. Ein Rückgängig-Schritt nimmt die Änderung zurück.</p>
+<p>Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese Zahlen nicht, prüf sie also nach dem Verschieben von Zellen mit Folgeaktion.</p>
 <h2 id="layer-row"><a class="anchor" href="#layer-row" aria-label="Link">#</a>Layer-Regler im Raster</h2>
 <p>Am Anfang jeder Zeile siehst du den Namen des Layers, seinen Deckkraft-Regler, seinen Mischmodus und drei kleine Knöpfe. B schaltet den Layer auf Bypass, er wird dann komplett übersprungen. S schaltet ihn solo, es wird nur dieser Layer gezeigt. X stoppt den Layer und leert, was er spielt. Klick auf den Layer-Namen, um den Layer zu wählen, das Layer-Fenster arbeitet dann an ihm.</p>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Mit Rechtsklick auf einen Regler setzt du ihn auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Die Felder Minus und Plus links vom Balken ändern den Wert um ein Prozent des Bereichs (ganze Zahlen um eins) und wiederholen sich, solange du sie hältst; <code>Strg</code> und Klick auf den Balken tippt einen Wert ein.</p></aside>

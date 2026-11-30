@@ -79,7 +79,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
 | Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Offline-Render ..., Zusammenarbeit ..., Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping..., Bühnen-Simulator..., VRChat-Bühnenwerkzeug... |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
-| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Dashboard..., Clip-Ton..., Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
+| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Dashboard..., Clip-Ton..., Medienverwaltung..., Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
 | Creator | Clip Creator öffnen, Neue 3D-Szene, Vorlagen, der Node-Effekt-Editor, Text und Partikel, Effektketten, Shader-Editor |
 | Hilfe | Handbuch, Was ist neu, Links, Sprache, Nach Updates suchen |
@@ -175,6 +175,16 @@ Eine leere Zelle zeigt einen Hinweis. Zellen zeigen ein kleines Bild ihres Clips
 ## Abspielen und Vorschau {#playing}
 
 Ein normaler Klick spielt die Zelle ab. Strg+Klick zeigt sie nur im Fenster Vorschau, und Nur Vorschau, nicht abspielen im Zellmenü macht dasselbe. Damit siehst du dir den nächsten Clip an, bevor das Publikum ihn sieht, und drückst dann Jetzt abspielen.
+
+## Viele Zellen auswählen und ändern {#cell-selection}
+
+Umschalt+Klick auf eine Zelle wählt das Rechteck von der zuletzt angeklickten Zelle bis zu dieser aus. Strg+Umschalt+Klick fügt eine einzelne Zelle hinzu oder nimmt sie wieder heraus. Ein normaler Klick oder Strg+Klick geht zurück auf eine Zelle. Gewählte Zellen haben einen blauen Rahmen, und eine Leiste unter dem Raster zeigt, was du mit ihnen tun kannst.
+
+**Verschieben oder kopieren.** Wähle Layer und Spalte für die Zelle oben links der Auswahl und drücke Verschieben oder Kopieren. Die Clips nehmen ihre Schleifen-, Tempo- und Transport-Einstellungen und ihre Clip-Transformation mit. Passen die Zellen nicht ins Raster, ändert sich nichts und die Leiste sagt, warum. Sie sagt auch, wie viele Clips in den Zielzellen ersetzt werden und ob ein laufender Clip stoppt. Das ganze Verschieben ist ein Rückgängig-Schritt.
+
+**Einstellungen für alle gewählten Clips.** Hak eine Einstellung an (Schleifenmodus, Clip-Tempo, Clip-Länge in Beats, Auslösemodus, Startverhalten, Quantisierung, Spalten-Trigger ignorieren), stell den Wert ein und drücke Anwenden. Nur die angehakten Einstellungen ändern sich, leere Zellen werden übersprungen. Haben die Zellen verschiedene Werte, steht in der Leiste Verschiedene Werte. Ein Rückgängig-Schritt nimmt die Änderung zurück.
+
+Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese Zahlen nicht, prüf sie also nach dem Verschieben von Zellen mit Folgeaktion.
 
 ## Layer-Regler im Raster {#layer-row}
 
@@ -432,6 +442,10 @@ Klick mit rechts auf einen Clip und wähl Zu Favoriten hinzufügen. Favoriten ze
 Das Suchfeld versteht Tags: Ein Wort findet Clips nach Name und nach Tag, `tag:rot` findet nur Clips mit diesem Tag, und `is:fav` findet nur Favoriten. Du kannst sie verbinden, zum Beispiel `is:fav tag:intro`.
 
 Favoriten und Tags stehen in `library_meta.json` im Datenordner, neben deinen eigenen Dateien, und nicht in Presets. Sie gehören zum Namen des Clips. Benennst du eine Datei um, beginnt der neue Name ohne Stern und ohne Tags. Eine Datei, die sich nicht lesen lässt, bleibt als `library_meta.json.damaged` erhalten, und du beginnst mit einer leeren Liste.
+
+## Mehrere Clips auswählen {#library-select}
+
+Strg+Klick fügt in der Bibliothek einen Clip hinzu oder nimmt ihn heraus, Umschalt+Klick wählt den Bereich ab dem letzten Clip. Eine Leiste unter der Liste bietet Als Favorit markieren, Favorit entfernen und Tag allen hinzufügen. Ein normaler Klick hebt die Auswahl auf und legt den Clip wie bisher in die gewählte Zelle. Ein Clip, den das Projekt nennt, der aber keine Datei hat, steht hier nicht, du findest ihn in der [Medienverwaltung](#video/media-manager).
 
 ## Einen Clip überall ersetzen {#replace-clip}
 
@@ -743,6 +757,22 @@ Videoclips und Audiodateien können ihren Ton über NyrexVJ abspielen. Das ist s
 **Ton und die Analyse deiner Musik.** Der Ton der Clips geht nicht in die Analyse. Damit die Visuals darauf reagieren, wähle Systemaudio als Eingang, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input). Das Fenster warnt dich, wenn ein Audioeingang die Ausgabe abhört, auf der der Clip-Ton läuft, weil ein Regler, der einen Tonpegel aus einem Audioband bewegt, dann eine Rückkopplung auslösen könnte.
 
 **Gut zu wissen.** Ohne die FFmpeg-Bibliotheken spielen nur WAV-Dateien, gemischt auf Mono. Der Ton ist nicht Teil von Aufnahmen und Offline-Renderings. Der Mixer wird im Projekt gespeichert, ist aber nicht im Rückgängig-Verlauf und wird in einer Zusammenarbeit nicht geteilt. Die Einzelheiten stehen auf der Seite Clip-Ton der Dokumentation.
+
+## Medienverwaltung {#media-manager}
+
+Die Medienverwaltung (Zeitleiste, Medienverwaltung...) hält die Bilder, Videos und Audiodateien deines Projekts in Ordnung. Sie löscht nie eine Datei und verschiebt nie eine. Kopien gehen erst in eine temporäre Datei und werden umbenannt, wenn sie vollständig sind, eine vorhandene Datei wird nie überschrieben, und jeder Auftrag hat eine Abbrechen-Schaltfläche. Die Dateien werden im Hintergrund bearbeitet, das Bild wartet also nicht auf ein langsames Laufwerk.
+
+**Ein Clip ohne Datei.** Ein Projekt merkt sich einen Clip über seinen Namen. Liegt die Datei beim Laden des Projekts nicht im Medienordner, bleibt der Clip erhalten. Seine Zellen behalten ihre Einstellungen und zeigen Datei fehlt, und das Abspielen einer solchen Zelle tut nichts. Sobald eine Datei mit diesem Namen im Medienordner liegt, funktioniert der Clip wieder, auch während das Programm läuft. NyrexVJ schaut alle 10 Sekunden nach, Jetzt prüfen schaut sofort nach.
+
+**Fehlt.** Dieser Reiter listet jeden Clip ohne Datei mit seiner Art, wie oft er benutzt wird und wo (Deck, Layer und Spalte). Um einen Clip zu verknüpfen, wähle ihn, tippe oder füge den Pfad einer Datei ein und drücke Verknüpfen. Für viele tippst du einen Ordner ein und drückst Suchen. NyrexVJ sucht im Ordner und seinen Unterordnern (6 Ebenen, 20.000 Einträge) nach Dateien mit den Namen der fehlenden Clips, ohne auf Groß- und Kleinschreibung zu achten, und hakt die Treffer an. Ausgewählte verknüpfen verknüpft sie. Die Datei wird unter dem Namen, den der Clip erwartet, in den Medienordner kopiert. Nichts wird überschrieben und das Original bleibt, wo es ist. NyrexVJ hat noch keinen Dateidialog, du tippst oder fügst den Pfad also ein.
+
+**Duplikate.** Duplikate suchen vergleicht Dateien nach Größe, dann nach ihrem Anfang und Ende, dann über einen SHA-256-Hash der ganzen Datei. Wähle in einer Gruppe den Clip, der bleiben soll, und drücke Markierten Clip überall benutzen: Jede Zelle in jedem Deck, die einen der anderen benutzt hat, benutzt dann den markierten Clip. Rückgängig nimmt es zurück, und keine Datei wird gelöscht.
+
+**Sammeln.** Tippe einen Ordner ein und drücke Prüfen. Die Liste zeigt, was kopiert wird, was schon da ist, was fehlt oder gesperrt ist, die Größe und den freien Platz. Dateien kopieren kopiert die Medien des Projekts in diesen Ordner, zum Beispiel für einen USB-Stick. Modelle, Szenen-Pakete und Shader gehören nicht dazu, dafür nimmst du ein [Show-Paket](#presets/show-packages).
+
+**Ordner.** Bis zu 8 zusätzliche Ordner, zum Beispiel auf einem anderen Laufwerk, werden nach Bildern, Videos und Audiodateien durchsucht. Ihre Dateien erscheinen als Clips und werden nur gelesen, nie verändert. Liegt derselbe Name im Medienordner, wird diese Datei benutzt. Ist ein Laufwerk beim Start des Programms nicht angeschlossen, drücke Ordner neu durchsuchen, sobald es da ist.
+
+Viele Zellen und Clips auszuwählen steht unter [Viele Zellen auswählen und ändern](#clip-grid/cell-selection) und [Mehrere Clips auswählen](#library/library-select). Die Einzelheiten und Grenzen stehen auf der Seite Media manager der Dokumentation.
 
 ## Saubere Clip-Wechsel {#prewarm}
 

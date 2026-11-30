@@ -5271,6 +5271,116 @@
           "criteria": "Proposed: no crash and no hang when a device is lost, the sound returns within five seconds after the output is chosen again, the correction brings the offset within 40 milliseconds, the warning appears at once"
         }
       ]
+    },
+    {
+      "id": "media-manager",
+      "title": "Media manager: clips that keep their name when the file is missing, linking a clip or a folder of files to them again, duplicates by content, collecting the media of a project, extra media folders, and selecting, moving and changing many cells and clips at once with one undo step",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/MEDIA_MANAGER.md",
+        "docs/MEDIA.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0082-media-manager-relink-duplicates-and-batch-edit.md"
+      ],
+      "sources": [
+        "src/core/media_manager.cpp",
+        "src/app/media_manager_system.cpp",
+        "src/app/ui_media_manager.cpp",
+        "src/app/ui_deck.cpp",
+        "src/app/ui_browser.cpp",
+        "src/render/clip_library.cpp",
+        "src/render/engine.cpp",
+        "src/core/preset.cpp",
+        "src/core/settings.cpp",
+        "src/core/show_workflow.cpp",
+        "tests/test_media_manager.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-MM-1",
+          "kind": "ctest",
+          "name": "nvj_media_manager_tests",
+          "note": "names and the matching of file names with accents, capital letters and Japanese letters, the cell selection (rectangle, single cells, anchor), moving and copying cells with overlap, refusal as a whole and the data for undo, shared settings and their limits, the places that use a clip across decks, the folder search with its depth, entry and file limits and cancel, duplicates by size, quick check and SHA-256, the safe copy (cancel, no overwrite, no half file left), linking a clip, collecting with its check and the free space, and the life of a clip without a file in the library (saved and loaded again, names from old sessions, found again by a rescan, the check for files that disappear, extra files)"
+        },
+        {
+          "id": "A-MM-2",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "the settings file of earlier versions loads unchanged, mediaFolders is written only when it is not empty and is cleaned and limited to 8 when read"
+        },
+        {
+          "id": "A-MM-3",
+          "kind": "ctest",
+          "name": "nvj_show_workflow_tests",
+          "note": "a clip without a file is not in the catalogue of a show package"
+        },
+        {
+          "id": "A-MM-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-MM-5",
+          "kind": "script",
+          "command": "python3 scripts/build_manual_site.py --check",
+          "note": "the manual sections and links of the media manager build in English and German"
+        },
+        {
+          "id": "A-MM-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "a clip without a file with a Unicode name used by three cells in two decks keeps its name through saving and loading, the window opens inside the main window, a folder search finds the file, linking copies it and the clip loads without a restart, a cancel, duplicates and the merge with undo, collecting with its check, an extra folder, moving and changing many cells with one undo step each, and the frame time with the window open and closed"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-MM-1",
+          "title": "Media manager with a real network drive: searching, linking, collecting and an extra folder on a share that is slow or goes away",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a network share (SMB or NFS) with a few hundred images and videos, and a way to disconnect the network while a job runs",
+          "steps": [
+            "Add the share as an extra media folder and note how long the first search takes and that the picture keeps its frame rate while it runs.",
+            "Load a project whose clips are on the share while the share is disconnected and note that the clips stay in the project with File missing, then connect the share, press Search the folders again and note that they play.",
+            "Search the share for a missing clip with another letter case and with an accent in the name and link it.",
+            "Collect the project to a local folder and disconnect the network in the middle of the copy. Note that the program keeps running, that no half file stays in the folder and that the originals are untouched.",
+            "Press Cancel during a long search and during a long copy and note how fast the job stops."
+          ],
+          "measure": "The time of the first search and of a search of a large share, the frame time while a job runs, and the time between Cancel and the end of the job",
+          "criteria": "Proposed: no crash and no hang when the share goes away, no half file in the target folder, the originals untouched, Cancel stops a job within two seconds, and the frame time p99 while a job runs within 20 percent of the frame time without it"
+        },
+        {
+          "id": "M-MM-2",
+          "title": "Media manager with a removable drive: unplugging while a file plays, while a copy runs and while the folder search runs",
+          "needs": "A computer with Windows and one with Linux, NyrexVJ, a USB drive with images, videos and audio files, and a graphics card",
+          "steps": [
+            "Add the drive as an extra media folder, play a video from it and unplug the drive while it plays. Note what the picture does and whether the program keeps running.",
+            "Plug the drive in again and note how long it takes until the clip plays again without a restart.",
+            "Collect a project from the drive into a local folder and unplug the drive in the middle. Note that the program stays responsive and the target folder has no half file.",
+            "Collect a project into the drive and unplug it in the middle, then plug it in again and collect once more. Note that existing files are not overwritten.",
+            "Start a duplicate search on the drive, unplug it and note the message."
+          ],
+          "measure": "The time until the program notices that a file is gone, the time until it plays again after the drive is back, and the number of frames dropped when the drive goes",
+          "criteria": "Proposed: no crash and no hang, the clip shows File missing within ten seconds and plays again within ten seconds after the drive is back, and no half file stays in the target folder"
+        },
+        {
+          "id": "M-MM-3",
+          "title": "Media manager with a very large library: tens of thousands of files, duplicates, a search and the memory and frame time next to a real graphics card",
+          "needs": "A computer with Windows and one with Linux, NyrexVJ, a graphics card, a drive with at least 20,000 media files in many folders including some files with the same content, and a task manager or `top`",
+          "steps": [
+            "Add the folder as an extra media folder and note the message about the limit and that the picture keeps its frame rate.",
+            "Run Find duplicates on a media folder with about 1,000 files with twins and note the time and the memory.",
+            "Search a missing clip in the large folder and note the time and the limit message.",
+            "Select 100 or more cells and move them, then change their speed and undo both. Note the time of each step.",
+            "Leave the media manager open for an hour with a project that has clips without a file and note the frame time and the memory."
+          ],
+          "measure": "The time and the memory of each job, the frame time p50, p95 and p99 with the window open, and the memory after an hour",
+          "criteria": "Proposed: the picture is not slowed by a running job beyond 20 percent at p99, a job that reaches a limit says so, and the memory after an hour is within 5 percent of the memory at the start"
+        }
+      ]
     }
   ]
 }

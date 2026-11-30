@@ -4,6 +4,7 @@
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/preset.hpp"
 #include "core/shortcuts.hpp"
 #include "core/workspace.hpp"
 #include "render/recorder.hpp"
@@ -192,6 +193,52 @@ void writeToneWav(const fs::path& path, double seconds, int rate, double amplitu
     out.write("data", 4);
     put32(out, dataBytes);
     out.write(reinterpret_cast<const char*>(samples.data()), static_cast<std::streamsize>(dataBytes));
+}
+
+
+namespace {
+
+void writeTestPng(const fs::path& path, int width, int height, int seed) {
+    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            unsigned char* p = &pixels[(static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4u];
+            p[0] = static_cast<unsigned char>((x * 7 + seed * 31) & 255);
+            p[1] = static_cast<unsigned char>((y * 5 + seed * 17) & 255);
+            p[2] = static_cast<unsigned char>(((x + y) * 3 + seed * 53) & 255);
+            p[3] = 255;
+        }
+    }
+    std::vector<unsigned char> encoded;
+    stbi_write_png_to_func([](void* context, void* data, int size) {
+        std::vector<unsigned char>* out = static_cast<std::vector<unsigned char>*>(context);
+        const unsigned char* bytes = static_cast<const unsigned char*>(data);
+        out->insert(out->end(), bytes, bytes + size);
+    }, &encoded, width, height, 4, pixels.data(), width * 4);
+    std::error_code ec;
+    fs::create_directories(path.parent_path(), ec);
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(encoded.data()), static_cast<std::streamsize>(encoded.size()));
+}
+
+struct MediaTestState {
+    std::unique_ptr<Composition> saved;
+    fs::path base;
+    fs::path goneFile;
+    fs::path twinA;
+    fs::path twinB;
+    fs::path farFile;
+    fs::path collectFolder;
+    std::string goneName;
+    int gone = -1;
+    int twinAClip = -1;
+    int twinBClip = -1;
+    std::array<Layer, kLayerCount> before;
+    std::vector<double> openTimes;
+    std::vector<double> closedTimes;
+    std::chrono::steady_clock::time_point last;
+};
+
 }
 
 void App::startInterfaceTest() {
@@ -836,6 +883,269 @@ void App::buildInterfaceTest() {
         }
         std::error_code ec;
         fs::remove(*soundFile, ec);
+    }, 6);
+
+    const auto media = std::make_shared<MediaTestState>();
+    const auto settled = [](std::array<Layer, kLayerCount> layers) {
+        for (Layer& layer : layers) {
+            layer.activeColumn = -1;
+        }
+        return layers;
+    };
+    add([this, media, record]() {
+        media->saved = std::make_unique<Composition>(engine_.comp);
+        std::error_code ec;
+        media->base = fs::temp_directory_path() / "nvj_ui_media";
+        fs::remove_all(media->base, ec);
+        const std::string goneStem = "Interface Café 日本";
+        media->goneName = imageClipName(goneStem);
+        media->goneFile = media->base / pathFromUtf8("Übung Ordner 日本") / pathFromUtf8("interface café 日本.PNG");
+        writeTestPng(media->goneFile, 32, 24, 3);
+        const fs::path mediaFolder = pathFromUtf8(mediaDirectory());
+        media->twinA = mediaFolder / "Interface Twin A.png";
+        media->twinB = mediaFolder / "Interface Twin B.png";
+        writeTestPng(media->twinA, 40, 30, 9);
+        fs::copy_file(media->twinA, media->twinB, fs::copy_options::overwrite_existing, ec);
+        media->farFile = media->base / "Far Away" / "Interface Far.png";
+        writeTestPng(media->farFile, 16, 16, 5);
+        media->collectFolder = media->base / "Collected";
+        media->gone = clipIndexOrMissing(media->goneName);
+        rescanLibrary();
+        engine_.syncLibrary();
+        media->twinAClip = clipIndexByName(imageClipName("Interface Twin A"));
+        media->twinBClip = clipIndexByName(imageClipName("Interface Twin B"));
+        engine_.comp.deckUsed[2] = true;
+        engine_.comp.layers[0].cells[0] = media->gone;
+        engine_.comp.layers[0].playback[0].speed = 0.5f;
+        engine_.comp.layers[1].cells[2] = media->gone;
+        engine_.comp.decks[2].layers[0].cells[3] = media->gone;
+        engine_.comp.layers[2].cells[0] = media->twinAClip;
+        engine_.comp.layers[2].cells[1] = media->twinBClip;
+        engine_.trigger(0, 0);
+        mediaManagerOpen_ = true;
+        mediaUi_.tab = 0;
+        mediaUi_.requestTab = true;
+        const std::string json = compositionToJson(engine_.comp);
+        auto loaded = std::make_unique<Composition>();
+        std::string error;
+        std::vector<std::string> warnings;
+        const bool parsed = compositionFromJson(json, *loaded, error, &warnings);
+        const bool first = parsed && loaded->layers[0].cells[0] == media->gone;
+        const bool second = parsed && loaded->layers[1].cells[2] == media->gone;
+        const bool otherDeck = parsed && loaded->decks[2].layers[0].cells[3] == media->gone;
+        const bool kept = parsed && loaded->layers[0].playback[0].speed == 0.5f;
+        record("a clip whose file is missing keeps its name when the project is saved and loaded again", media->gone >= 0 && first && second && otherDeck && kept, error + " first " + std::to_string(first) + ", second " + std::to_string(second) + ", other deck " + std::to_string(otherDeck) + ", speed " + std::to_string(kept));
+        record("loading such a project tells which clip has no file", std::any_of(warnings.begin(), warnings.end(), [](const std::string& line) { return line.find("Interface Caf") != std::string::npos; }), warnings.empty() ? "no warning" : warnings.front());
+    }, 30, nullptr, [this, media, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###mediaManagerWindow");
+        record("the media manager opens inside the main window", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f), window ? describe(window) : "missing");
+        const std::vector<media::MissingItem> missing = media::missingItems(engine_.comp, clipLibrary());
+        size_t references = 0;
+        bool placeholder = false;
+        for (const media::MissingItem& item : missing) {
+            if (item.clip == media->gone) {
+                references = item.references;
+                placeholder = item.placeholder;
+            }
+        }
+        record("the missing clip is listed with all places that use it, also in other decks", references == 3 && placeholder, std::to_string(references) + " places");
+        MediaPlayer* player = engine_.mediaPlayer(media->gone);
+        record("playing a clip without a file fails quietly and the engine keeps running", player != nullptr && player->state() != MediaState::Ready, player ? std::to_string(static_cast<int>(player->state())) : "no player");
+    });
+    shot("media-manager-missing");
+    add([this, media]() {
+        std::vector<media::MissingItem> missing = media::missingItems(engine_.comp, clipLibrary());
+        mediaManager_.startFolderScan(std::move(missing), pathToUtf8(media->base));
+    }, 600, [this]() { return mediaUi_.scan.has_value(); }, [this, media, record]() {
+        bool matched = false;
+        std::string found;
+        if (mediaUi_.scan) {
+            for (const media::Candidate& candidate : mediaUi_.scan->candidates) {
+                if (candidate.clip == media->gone) {
+                    matched = true;
+                    found = candidate.path;
+                }
+            }
+        }
+        record("searching a folder finds the file by name, with other letter case, an accent and Japanese letters", matched && !mediaUi_.scan->scan.truncated, found.empty() ? "nothing" : found);
+    });
+    add([this, media]() {
+        mediaManager_.startRelink({{media->goneName, pathToUtf8(media->goneFile)}}, mediaDirectory());
+    }, 900, [this, media]() {
+        const std::vector<ClipDef>& library = clipLibrary();
+        MediaPlayer* player = engine_.mediaPlayer(media->gone);
+        return media->gone >= 0 && !library[static_cast<size_t>(media->gone)].missing && player != nullptr && player->poll() == MediaState::Ready;
+    }, [this, media, record]() {
+        const ClipDef& clip = clipLibrary()[static_cast<size_t>(media->gone)];
+        record("linking the file copies it into the media folder and the clip loads without a restart", !clip.missing && fs::exists(pathFromUtf8(clip.path)) && fs::exists(media->goneFile), clip.path);
+        record("the cells in every deck keep pointing at the linked clip", engine_.comp.layers[0].cells[0] == media->gone && engine_.comp.layers[1].cells[2] == media->gone && engine_.comp.decks[2].layers[0].cells[3] == media->gone && engine_.comp.layers[0].playback[0].speed == 0.5f, "");
+        record("the original file stays where it was", fs::exists(media->goneFile), media->goneFile.string());
+    });
+    add([this, media]() {
+        std::vector<media::HashInput> inputs;
+        const std::vector<ClipDef>& library = clipLibrary();
+        for (size_t i = 0; i < library.size() && inputs.size() < media::kMaxHashFiles; ++i) {
+            if (isFileClipName(library[i].name) && !library[i].missing && !library[i].path.empty()) {
+                inputs.push_back({i, library[i].name, library[i].path});
+            }
+        }
+        mediaManager_.startDuplicates(std::move(inputs));
+        mediaUi_.tab = 1;
+        mediaUi_.requestTab = true;
+    }, 600, [this]() { return mediaUi_.duplicates.has_value(); }, [this, media, record]() {
+        bool pair = false;
+        if (mediaUi_.duplicates) {
+            for (const media::DuplicateGroup& group : mediaUi_.duplicates->groups) {
+                bool a = false;
+                bool b = false;
+                for (const media::DuplicateMember& member : group.members) {
+                    a = a || static_cast<int>(member.index) == media->twinAClip;
+                    b = b || static_cast<int>(member.index) == media->twinBClip;
+                }
+                pair = pair || (a && b);
+            }
+        }
+        record("two files with the same content under different names are found as duplicates", pair, mediaUi_.duplicates ? std::to_string(mediaUi_.duplicates->groups.size()) + " groups" : "no result");
+    });
+    shot("media-manager-duplicates");
+    add([this, media]() {
+        replaceClipEverywhere(engine_.comp, media->twinBClip, media->twinAClip, true);
+    }, 50, nullptr, [this, media, record]() {
+        record("merging duplicates moves the cells to one clip and leaves both files on the disk", engine_.comp.layers[2].cells[1] == media->twinAClip && fs::exists(media->twinA) && fs::exists(media->twinB), "");
+        undoEdit();
+    });
+    add([]() {}, 6, nullptr, [this, media, record]() {
+        record("undo takes the merge back in one step", engine_.comp.layers[2].cells[1] == media->twinBClip, std::to_string(engine_.comp.layers[2].cells[1]));
+    });
+    add([this, media]() {
+        std::vector<media::CollectInput> inputs;
+        const std::vector<ClipDef>& library = clipLibrary();
+        const std::vector<media::Usage> usage = media::usageByClip(engine_.comp, library.size());
+        for (size_t i = 0; i < library.size(); ++i) {
+            if (isFileClipName(library[i].name) && usage[i].count > 0) {
+                inputs.push_back({i, library[i].name, library[i].missing ? std::string() : library[i].path, usage[i].count});
+            }
+        }
+        mediaManager_.startCollectPlan(std::move(inputs), pathToUtf8(media->collectFolder));
+        mediaUi_.tab = 2;
+        mediaUi_.requestTab = true;
+    }, 600, [this]() { return mediaUi_.plan.has_value(); }, [this, record]() {
+        const bool ok = mediaUi_.plan && mediaUi_.plan->count(media::CollectState::Copy) >= 3 && mediaUi_.plan->enoughSpace;
+        record("collecting the media of the project first shows what will be copied and checks the free space", ok, mediaUi_.plan ? std::to_string(mediaUi_.plan->count(media::CollectState::Copy)) + " to copy" : "no plan");
+        if (mediaUi_.plan) {
+            mediaManager_.startCollect(*mediaUi_.plan);
+        }
+    });
+    add([]() {}, 600, [this]() { return mediaUi_.collected.has_value(); }, [this, media, record]() {
+        const bool copied = mediaUi_.collected && mediaUi_.collected->copied >= 3 && mediaUi_.collected->failed == 0;
+        record("collecting copies the files into the folder and leaves the originals alone", copied && fs::exists(media->collectFolder / "Interface Twin A.png") && fs::exists(media->twinA) && fs::exists(media->goneFile), mediaUi_.collected ? std::to_string(mediaUi_.collected->copied) + " copied" : "no result");
+    });
+    shot("media-manager-collect");
+    add([this, media]() {
+        settings_.mediaFolders = {pathToUtf8(media->farFile.parent_path())};
+        mediaManager_.startExternals(settings_.mediaFolders);
+        mediaUi_.tab = 3;
+        mediaUi_.requestTab = true;
+    }, 600, [this]() { return clipIndexByName(imageClipName("Interface Far")) >= 0; }, [this, media, record]() {
+        const int far = clipIndexByName(imageClipName("Interface Far"));
+        record("a file in an extra media folder becomes a clip without being copied", far >= 0 && clipLibrary()[static_cast<size_t>(far)].external && fs::exists(media->farFile), far >= 0 ? clipLibrary()[static_cast<size_t>(far)].path : "no clip");
+    });
+    shot("media-manager-folders");
+    add([this, media]() {
+        mediaManager_.startFolderScan({}, pathToUtf8(media->base));
+        mediaManager_.cancel();
+    }, 600, [this]() { return mediaManager_.idle(); }, [this, record]() {
+        record("a search can be cancelled and the manager is ready for the next job", mediaManager_.idle(), "");
+    });
+    add([this]() {
+        mediaUi_.scan.reset();
+        for (int layer = 0; layer < 3; ++layer) {
+            for (int column = 0; column < 3; ++column) {
+                Layer& target = engine_.comp.layers[static_cast<size_t>(layer)];
+                target.cells[static_cast<size_t>(column)] = 0;
+                target.playback[static_cast<size_t>(column)].speed = 1.0f + static_cast<float>(layer);
+                target.transport[static_cast<size_t>(column)] = ClipTransport{};
+            }
+        }
+        cellSelection_.set(0, 0);
+        cellSelection_.extend(1, 1);
+    }, 60, nullptr, [this, media, record, settled]() {
+        media->before = settled(engine_.comp.layers);
+        record("a rectangle of cells can be selected from one corner to the other", cellSelection_.size() == 4 && cellSelection_.contains(1, 1) && !cellSelection_.contains(2, 2), std::to_string(cellSelection_.size()));
+        media::CellSelection placed;
+        const size_t moved = media::applyCellMove(engine_.comp.layers, cellSelection_, 2, 4, false, &placed);
+        cellSelection_ = placed;
+        record("moving the selected cells takes the clips and their settings along", moved == 4 && engine_.comp.layers[2].cells[4] == 0 && engine_.comp.layers[2].playback[4].speed == 1.0f && engine_.comp.layers[0].cells[0] == -1, std::to_string(moved));
+    });
+    add([]() {}, 40, nullptr, [this]() {
+        undoEdit();
+    });
+    add([]() {}, 6, nullptr, [this, media, record, settled]() {
+        record("undo puts all moved cells back in a single step", settled(engine_.comp.layers) == media->before, "");
+        media::CellPatch patch;
+        patch.setSpeed = true;
+        patch.speed = 2.5f;
+        patch.setLoop = true;
+        patch.loop = LoopMode::PingPong;
+        cellSelection_.set(0, 0);
+        cellSelection_.extend(1, 1);
+        const size_t changed = media::applyPatch(engine_.comp.layers, cellSelection_, patch);
+        record("shared settings change all selected clips at once", changed == 4 && engine_.comp.layers[1].playback[1].speed == 2.5f && engine_.comp.layers[0].playback[0].loop == LoopMode::PingPong && engine_.comp.layers[2].playback[0].speed == 3.0f, std::to_string(changed));
+    });
+    add([]() {}, 40, nullptr, [this]() {
+        undoEdit();
+    });
+    add([]() {}, 6, nullptr, [this, media, record, settled]() {
+        record("undo takes the shared settings back in a single step", settled(engine_.comp.layers) == media->before, "");
+    });
+    add([this, media]() {
+        media->openTimes.clear();
+        media->last = std::chrono::steady_clock::now();
+        mediaManagerOpen_ = true;
+        mediaUi_.tab = 0;
+        mediaUi_.requestTab = true;
+    }, 90, [media]() {
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        media->openTimes.push_back(std::chrono::duration<double, std::milli>(now - media->last).count());
+        media->last = now;
+        return false;
+    });
+    add([this, media]() {
+        media->closedTimes.clear();
+        media->last = std::chrono::steady_clock::now();
+        mediaManagerOpen_ = false;
+    }, 90, [media]() {
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        media->closedTimes.push_back(std::chrono::duration<double, std::milli>(now - media->last).count());
+        media->last = now;
+        return false;
+    }, [this, media, record, percentile]() {
+        const double openP50 = percentile(media->openTimes, 0.5);
+        const double openP95 = percentile(media->openTimes, 0.95);
+        const double openP99 = percentile(media->openTimes, 0.99);
+        const double closedP50 = percentile(media->closedTimes, 0.5);
+        const double closedP95 = percentile(media->closedTimes, 0.95);
+        const double closedP99 = percentile(media->closedTimes, 0.99);
+        record("the frame time with the media manager open stays close to the frame time with it closed", openP50 < closedP50 * 1.5 + 15.0 && openP95 < closedP95 * 1.5 + 30.0, "open p50 " + std::to_string(openP50) + " ms, p95 " + std::to_string(openP95) + " ms, p99 " + std::to_string(openP99) + " ms; closed p50 " + std::to_string(closedP50) + " ms, p95 " + std::to_string(closedP95) + " ms, p99 " + std::to_string(closedP99) + " ms");
+    });
+    add([this, media]() {
+        settings_.mediaFolders.clear();
+        setExternalMediaFiles({});
+        mediaManager_.shutdown();
+        mediaUi_ = MediaManagerUi{};
+        cellSelection_.clear();
+        if (media->saved) {
+            engine_.comp = *media->saved;
+            media->saved.reset();
+        }
+        std::error_code ec;
+        fs::remove(media->twinA, ec);
+        fs::remove(media->twinB, ec);
+        const ClipDef& gone = clipLibrary()[static_cast<size_t>(media->gone)];
+        if (gone.external == false && !gone.path.empty()) {
+            fs::remove(pathFromUtf8(gone.path), ec);
+        }
+        fs::remove_all(media->base, ec);
     }, 6);
 
     add([this]() {

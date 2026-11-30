@@ -483,6 +483,28 @@ bool loadSettings(Settings& settings) {
         }
     }
     result.clipAudioOffsetMs = number("clipAudioOffsetMs", 0.0f, -500.0f, 500.0f);
+    {
+        const auto folders = doc.find("mediaFolders");
+        if (folders != doc.end() && folders->is_array()) {
+            for (const nlohmann::json& entry : *folders) {
+                if (result.mediaFolders.size() >= 8) {
+                    break;
+                }
+                if (!entry.is_string()) {
+                    continue;
+                }
+                const std::string folder = entry.get<std::string>();
+                bool control = false;
+                for (unsigned char c : folder) {
+                    control = control || c < 0x20 || c == 0x7f;
+                }
+                if (folder.empty() || folder.size() > 1024 || control || std::find(result.mediaFolders.begin(), result.mediaFolders.end(), folder) != result.mediaFolders.end()) {
+                    continue;
+                }
+                result.mediaFolders.push_back(folder);
+            }
+        }
+    }
     result.audioCrossLow = number("audioCrossLow", 150.0f, 60.0f, 400.0f);
     result.audioCrossHigh = number("audioCrossHigh", 2000.0f, 800.0f, 6000.0f);
     result.timelineSource = choice("timelineSource", {"auto", "timecode", "transport"}, "auto");
@@ -742,6 +764,9 @@ bool saveSettings(const Settings& settings) {
     doc["clipAudio"] = settings.clipAudio;
     doc["clipAudioDevice"] = settings.clipAudioDevice;
     doc["clipAudioOffsetMs"] = settings.clipAudioOffsetMs;
+    if (!settings.mediaFolders.empty()) {
+        doc["mediaFolders"] = settings.mediaFolders;
+    }
     doc["audioCrossLow"] = settings.audioCrossLow;
     doc["audioCrossHigh"] = settings.audioCrossHigh;
     doc["midiFeedback"] = settings.midiFeedback;

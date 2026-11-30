@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -40,7 +41,10 @@ struct ClipDef {
     std::string error = {};
     long long stamp = 0;
     unsigned long long bytes = 0;
+    bool missing = false;
+    bool external = false;
 
+    bool isFilePlaceholder() const { return missing && path.empty(); }
     bool isShaderFile() const { return kind == ClipKind::ShaderFile; }
     bool isAdvancedShader() const { return plan != nullptr; }
     int passCount() const { return plan ? static_cast<int>(plan->passes.size()) : 1; }
@@ -56,6 +60,9 @@ constexpr size_t kMaxModelClips = 64;
 constexpr size_t kMaxPackClips = 128;
 constexpr size_t kMaxMediaClips = 128;
 constexpr size_t kMaxAudioClips = 128;
+constexpr size_t kMaxMissingClips = 256;
+constexpr size_t kMaxExternalFiles = 2048;
+constexpr size_t kMaxClipNameBytes = 240;
 constexpr size_t kMaxTextClips = 64;
 constexpr size_t kMaxParticleClips = 64;
 
@@ -96,6 +103,20 @@ ShaderScan refreshShaderClips();
 ShaderScan refreshGeneratorClips();
 std::string createExampleShader();
 int clipIndexByName(const std::string& name);
+bool isFileClipName(const std::string& name);
+int clipIndexOrMissing(const std::string& name);
+size_t missingClipCount();
+
+struct MediaFileRef {
+    size_t index = 0;
+    std::string path;
+};
+
+std::vector<MediaFileRef> mediaFileRefs();
+size_t applyMediaPresence(const std::vector<std::pair<size_t, bool>>& present);
+std::vector<size_t> takeResolvedClips();
+void setExternalMediaFiles(std::vector<std::string> files);
+std::vector<std::string> externalMediaFiles();
 const std::string& clipVertexSource();
 std::string clipFragmentSource(const ClipDef& clip);
 std::string clipPassFragmentSource(const ClipDef& clip, int pass);

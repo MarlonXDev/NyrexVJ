@@ -66,7 +66,7 @@
 </ul>
 <h4>Your own content</h4><ul>
 <li><a href="video.html" aria-current="page">Video and image clips</a>
-<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#clip-sound">Clip sound</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
+<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#clip-sound">Clip sound</a></li><li><a href="#media-manager">Media manager</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
 </li>
 <li><a href="shaders.html">Your own shaders</a>
 </li>
@@ -160,7 +160,7 @@
 </ul>
 <h4>Your own content</h4><ul>
 <li><a href="video.html" aria-current="page">Video and image clips</a>
-<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#clip-sound">Clip sound</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
+<ul><li><a href="#add-media">Adding files</a></li><li><a href="#ffmpeg">FFmpeg</a></li><li><a href="#playback">Playback controls</a></li><li><a href="#clip-sound">Clip sound</a></li><li><a href="#media-manager">Media manager</a></li><li><a href="#prewarm">Smooth clip changes</a></li><li><a href="#dxv">DXV videos</a></li><li><a href="#decoder">Choosing the video decoder</a></li><li><a href="#video-flow">Smoother motion with optical flow</a></li></ul>
 </li>
 <li><a href="shaders.html">Your own shaders</a>
 </li>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Your own content</p>
 <h1>Video and image clips</h1>
-<p class="meta">Chapter 15 of 38 &middot; 8 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#add-media">Adding files</a><a href="#ffmpeg">FFmpeg</a><a href="#playback">Playback controls</a><a href="#clip-sound">Clip sound</a><a href="#prewarm">Smooth clip changes</a><a href="#dxv">DXV videos</a><a href="#decoder">Choosing the video decoder</a><a href="#video-flow">Smoother motion with optical flow</a></nav>
+<p class="meta">Chapter 15 of 38 &middot; 11 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#add-media">Adding files</a><a href="#ffmpeg">FFmpeg</a><a href="#playback">Playback controls</a><a href="#clip-sound">Clip sound</a><a href="#media-manager">Media manager</a><a href="#prewarm">Smooth clip changes</a><a href="#dxv">DXV videos</a><a href="#decoder">Choosing the video decoder</a><a href="#video-flow">Smoother motion with optical flow</a></nav>
 <h2 id="add-media"><a class="anchor" href="#add-media" aria-label="Link">#</a>Adding files</h2>
 <p>Put images and videos into the media folder, or drag them onto the NyrexVJ window. Dragged files are copied into the folder in the background, up to 256 MiB each, and appear in the Library under Media. Images are PNG, JPG, JPEG, BMP, TGA and GIF (first frame). Videos are MP4, MOV, M4V, MKV, AVI and WEBM. At most 128 media clips are listed.</p>
 <p>Images with transparency keep it, so a logo with soft edges lies over the layers below without a halo. The picture is fitted into the layer with its own proportions and nothing is stretched. The Scale slider zooms it. The sound of videos plays only when you turn on <a href="video.html#clip-sound">Clip sound</a>.</p>
@@ -237,6 +237,14 @@
 <p><strong>Controls.</strong> Every level, mute and solo has a control id, <code>sound/layer/1/level</code> and so on, so MIDI, OSC, the Show timeline and the Dashboard can move them.</p>
 <p><strong>Sound and the analysis of your music.</strong> The sound of clips is not given to the analysis. To let the visuals react to it, choose System audio as an input, see <a href="audio.html#multi-input">More inputs and a mix</a>. The window warns you when an audio input listens to the output that the clip sound plays on, because a knob that moves a sound level from an audio band could then feed back.</p>
 <p><strong>Good to know.</strong> Without the FFmpeg libraries only WAV files play, mixed down to mono. The sound is not part of recordings and offline renders. The mixer is saved in the project but is not in the undo history and not shared in a collaboration session. The details are in the page Clip sound of the documentation.</p>
+<h2 id="media-manager"><a class="anchor" href="#media-manager" aria-label="Link">#</a>Media manager</h2>
+<p>The media manager (Timeline, Media manager...) keeps the images, videos and audio files of your project in order. It never deletes and never moves a file. Copies go to a temporary file and are renamed when they are complete, an existing file is never overwritten, and every job has a Cancel button. The files are handled in the background, so the picture does not wait for a slow drive.</p>
+<p><strong>A clip without a file.</strong> A project remembers a clip by its name. If the file is not in the media folder when you load the project, the clip is kept. Its cells keep their settings and show File missing, and playing such a cell does nothing. As soon as a file with that name is in the media folder, the clip works again, also while the program runs. NyrexVJ looks every 10 seconds, and Check now looks at once.</p>
+<p><strong>Missing.</strong> This tab lists every clip without a file with its type, how often it is used and where (deck, layer and column). To link one clip, pick it, type or paste the path of a file and press Link. To link many, type a folder and press Search. NyrexVJ looks in the folder and its subfolders (6 levels, 20,000 entries) for files with the names of the missing clips, ignoring capital letters, and ticks the matches. Link selected links them. The file is copied into the media folder under the name the clip expects. Nothing is overwritten and the original stays where it is. NyrexVJ has no file dialog yet, so you type or paste the path.</p>
+<p><strong>Duplicates.</strong> Find duplicates compares files by size, then by their first and last part, then by a SHA-256 hash of the whole file. Choose the clip to keep in a group and press Use the marked clip everywhere: every cell in every deck that used one of the others uses the marked clip. Undo takes it back, and no file is deleted.</p>
+<p><strong>Collect.</strong> Type a folder and press Check. The list shows what will be copied, what is already there, what is missing or blocked, the size and the free space. Copy files copies the media of the project into that folder, for example for a USB stick. Models, scene packs and shaders are not part of it, use a <a href="presets.html#show-packages">show package</a> for them.</p>
+<p><strong>Folders.</strong> Up to 8 extra folders, for example on another drive, are searched for images, videos and audio files. Their files appear as clips and are only read, never changed. If the same name is in the media folder, that file is used. If a drive is not connected when the program starts, press Search the folders again once it is.</p>
+<p>Selecting many cells and clips is described in <a href="clip-grid.html#cell-selection">Selecting and changing many cells</a> and <a href="library.html#library-select">Selecting several clips</a>. The details and limits are on the page Media manager of the documentation.</p>
 <h2 id="prewarm"><a class="anchor" href="#prewarm" aria-label="Link">#</a>Smooth clip changes</h2>
 <p>The next clip of each layer is prepared in the background, so a clip change shows no empty frame. A video that is not on a layer for a few seconds is released and loaded again when needed.</p>
 <h2 id="dxv"><a class="anchor" href="#dxv" aria-label="Link">#</a>DXV videos</h2>

@@ -714,7 +714,7 @@ void testJson() {
     PixelMapConfig untouched = sample();
     untouched.port = 1234;
     PixelMapConfig target = untouched;
-    CHECK(!pixelMapFromJson("{\"version\":2}", target));
+    CHECK(!pixelMapFromJson("{\"version\":3}", target));
     CHECK(target == untouched);
 
     PixelMapConfig base;
@@ -729,7 +729,7 @@ void testJson() {
         "null",
         "{}",
         "{\"version\":0}",
-        "{\"version\":2}",
+        "{\"version\":3}",
         "{\"version\":\"1\"}",
         "{\"version\":1.5}",
         "{\"version\":1,\"port\":0}",

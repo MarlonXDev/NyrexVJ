@@ -1,6 +1,7 @@
 #pragma once
 
 #include "control/control_targets.hpp"
+#include "control/dmx_map.hpp"
 #include "control/midi_feedback.hpp"
 #include "control/midi_input.hpp"
 #include "control/midi_output.hpp"
@@ -23,6 +24,10 @@ struct ControlConfig {
     std::string midiDevice;
     bool midiFeedback = false;
     std::string midiOutDevice;
+    bool dmxEnabled = false;
+    int dmxPort = kDmxInDefaultPort;
+    bool dmxAllowRemote = false;
+    std::vector<DmxSender> dmxSenders;
 };
 
 class ControlWriteListener {
@@ -97,10 +102,38 @@ public:
     bool learning() const { return learning_; }
     const std::string& learnTarget() const { return learnTarget_; }
 
+    std::vector<DmxBinding>& dmxBindings() { return dmxBindings_; }
+    const std::vector<DmxBinding>& dmxBindings() const { return dmxBindings_; }
+    void markDmxDirty();
+    void removeDmxBinding(size_t index);
+    bool addDmxBinding(const DmxBinding& binding, std::string& error);
+    bool loadDmxBindings();
+    bool saveDmxBindings();
+    bool dmxDamaged() const { return dmxDamaged_; }
+    int dmxSkipped() const { return dmxSkipped_; }
+    bool dmxListening() const { return dmxSocket_.isOpen(); }
+    int dmxPort() const { return dmxSocket_.localPort(); }
+    const std::string& dmxError() const { return dmxError_; }
+    unsigned long long dmxPackets() const { return dmxPackets_; }
+    unsigned long long dmxRejected() const { return dmxRejected_; }
+    unsigned long long dmxChanges() const { return dmxChanges_; }
+    unsigned long long dmxIgnored() const { return dmxBank_.ignored(); }
+    const std::vector<DmxIssue>& dmxLoops() const { return dmxLoops_; }
+    const DmxBank& dmxBank() const { return dmxBank_; }
+    void startDmxLearn(int bindingIndex, const std::string& target);
+    void cancelDmxLearn();
+    bool dmxLearning() const { return dmxLearning_; }
+    const std::string& dmxLearnTarget() const { return dmxLearnTarget_; }
+    const std::string& dmxLearnMessage() const { return dmxLearnMessage_; }
+    void clearDmxLearnMessage() { dmxLearnMessage_.clear(); }
+    void injectDmx(const ArtDmxFrame& frame);
+
 private:
     void controlWritten(int target, float value) override;
     void handleMidi(const MidiMessage& message);
     void finishLearn(const MidiEvent& event);
+    void handleDmx(const ArtDmxFrame& frame);
+    void finishDmxLearn(int universe, int channel);
 
     ControlHost& host_;
     ControlRouter router_;
@@ -139,6 +172,27 @@ private:
     bool socketWantsOpen_ = false;
     int socketPort_ = 0;
     bool socketRemote_ = false;
+    UdpSocket dmxSocket_;
+    DmxBank dmxBank_;
+    std::vector<DmxBinding> dmxBindings_;
+    std::vector<int> dmxLast_;
+    std::vector<char> dmxBlocked_;
+    std::vector<DmxIssue> dmxLoops_;
+    std::string dmxError_;
+    std::string dmxLearnTarget_;
+    std::string dmxLearnMessage_;
+    int dmxLearnIndex_ = -1;
+    bool dmxLearning_ = false;
+    bool dmxDirty_ = false;
+    bool dmxDamaged_ = false;
+    bool dmxWanted_ = false;
+    bool dmxRemote_ = false;
+    int dmxWantedPort_ = 0;
+    int dmxSkipped_ = 0;
+    double dmxDirtyFor_ = 0.0;
+    unsigned long long dmxPackets_ = 0;
+    unsigned long long dmxRejected_ = 0;
+    unsigned long long dmxChanges_ = 0;
 };
 
 class WriteScope {

@@ -1,6 +1,7 @@
 #include "control/control_system.hpp"
 
 #include "core/log.hpp"
+#include "core/recovery.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -24,6 +25,10 @@ std::filesystem::path bindingsPath() {
     return std::filesystem::path(userDataDir()) / "controls.json";
 }
 
+std::filesystem::path dmxPath() {
+    return std::filesystem::path(userDataDir()) / "dmxinput.json";
+}
+
 }
 
 ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : host_(host), router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {
@@ -39,6 +44,9 @@ void ControlSystem::controlWritten(int target, float value) {
 ControlSystem::~ControlSystem() {
     if (dirty_) {
         saveBindings();
+    }
+    if (dmxDirty_) {
+        saveDmxBindings();
     }
 }
 
@@ -78,6 +86,26 @@ void ControlSystem::configure(const ControlConfig& config) {
         }
         appliedMidiDevice_ = config.midiDevice;
         refreshMidiDevices();
+    }
+    dmxLoops_ = dmxLoopIssues(config.dmxEnabled, config.dmxPort, config.dmxAllowRemote, config.dmxSenders);
+    const bool dmxBlocked = config.dmxEnabled && dmxHasLoop(dmxLoops_);
+    const bool dmxWanted = config.dmxEnabled && !dmxBlocked;
+    if (!configured_ || dmxWanted != dmxWanted_ || config.dmxPort != dmxWantedPort_ || config.dmxAllowRemote != dmxRemote_) {
+        dmxSocket_.close();
+        dmxError_.clear();
+        dmxBank_.clear();
+        std::fill(dmxLast_.begin(), dmxLast_.end(), -1);
+        if (dmxWanted) {
+            dmxSocket_.openExclusive(config.dmxPort, config.dmxAllowRemote, dmxError_);
+        }
+        dmxWanted_ = dmxWanted;
+        dmxWantedPort_ = config.dmxPort;
+        dmxRemote_ = config.dmxAllowRemote;
+    }
+    if (dmxBlocked) {
+        dmxError_ = "The DMX input stays off because an output sends into its port";
+    } else if (!config.dmxEnabled) {
+        dmxError_.clear();
     }
     const std::string wantedOut = config.midiFeedback ? config.midiOutDevice : std::string();
     if (!configured_ || wantedOut != appliedOutDevice_) {
@@ -268,12 +296,169 @@ void ControlSystem::update(double dt) {
         }
     }
 
+    if (dmxSocket_.isOpen()) {
+        unsigned char buffer[1024];
+        std::uint32_t address = 0;
+        std::uint16_t port = 0;
+        for (int packets = 0; packets < kMaxPacketsPerUpdate; ++packets) {
+            const int received = dmxSocket_.receiveFrom(buffer, static_cast<int>(sizeof(buffer)), address, port);
+            if (received <= 0) {
+                break;
+            }
+            ArtDmxFrame frame;
+            if (parseArtDmx(buffer, static_cast<size_t>(received), frame)) {
+                ++dmxPackets_;
+                handleDmx(frame);
+            } else {
+                ++dmxRejected_;
+            }
+        }
+    }
+
     if (dirty_) {
         dirtyFor_ += dt;
         if (dirtyFor_ >= kSaveDelay) {
             saveBindings();
         }
     }
+    if (dmxDirty_) {
+        dmxDirtyFor_ += dt;
+        if (dmxDirtyFor_ >= kSaveDelay) {
+            saveDmxBindings();
+        }
+    }
+}
+
+void ControlSystem::injectDmx(const ArtDmxFrame& frame) {
+    ++dmxPackets_;
+    handleDmx(frame);
+}
+
+void ControlSystem::handleDmx(const ArtDmxFrame& frame) {
+    if (dmxLearning_) {
+        const int channel = dmxFirstMovement(dmxBank_.find(frame.universe), frame, kDmxInLearnStep);
+        dmxBank_.store(frame);
+        if (channel > 0) {
+            finishDmxLearn(frame.universe, channel);
+        }
+        return;
+    }
+    dmxBank_.store(frame);
+    dmxChanges_ += static_cast<unsigned long long>(applyDmxFrame(dmxBindings_, dmxBlocked_, dmxLast_, frame, router_).changed);
+}
+
+void ControlSystem::startDmxLearn(int bindingIndex, const std::string& target) {
+    dmxLearning_ = true;
+    dmxLearnIndex_ = bindingIndex;
+    dmxLearnTarget_ = target;
+    dmxLearnMessage_.clear();
+}
+
+void ControlSystem::cancelDmxLearn() {
+    dmxLearning_ = false;
+    dmxLearnIndex_ = -1;
+    dmxLearnTarget_.clear();
+}
+
+void ControlSystem::finishDmxLearn(int universe, int channel) {
+    DmxBinding candidate;
+    int ignore = -1;
+    if (dmxLearnIndex_ >= 0 && dmxLearnIndex_ < static_cast<int>(dmxBindings_.size())) {
+        ignore = dmxLearnIndex_;
+        candidate = dmxBindings_[static_cast<size_t>(ignore)];
+    } else {
+        candidate.target = dmxLearnTarget_;
+    }
+    candidate.universe = universe;
+    candidate.channel = channel;
+    if (candidate.wide && candidate.channel >= kDmxInChannels) {
+        candidate.wide = false;
+    }
+    const int blocking = dmxBlockingBinding(dmxBindings_, candidate, ignore);
+    if (blocking >= 0) {
+        dmxLearnMessage_ = "That channel is already used by another mapping";
+        cancelDmxLearn();
+        return;
+    }
+    if (ignore >= 0) {
+        dmxBindings_[static_cast<size_t>(ignore)] = candidate;
+    } else if (dmxBindings_.size() < kDmxInMaxBindings && dmxBindingValid(candidate)) {
+        dmxBindings_.push_back(candidate);
+    } else {
+        dmxLearnMessage_ = "There is no room for another mapping";
+        cancelDmxLearn();
+        return;
+    }
+    dmxLearnMessage_.clear();
+    cancelDmxLearn();
+    markDmxDirty();
+}
+
+void ControlSystem::markDmxDirty() {
+    dmxDirty_ = true;
+    dmxDirtyFor_ = 0.0;
+    dmxLast_.assign(dmxBindings_.size(), -1);
+    dmxBlocked_ = dmxBlockedBindings(dmxBindings_);
+}
+
+void ControlSystem::removeDmxBinding(size_t index) {
+    if (index >= dmxBindings_.size()) {
+        return;
+    }
+    dmxBindings_.erase(dmxBindings_.begin() + static_cast<std::ptrdiff_t>(index));
+    markDmxDirty();
+}
+
+bool ControlSystem::addDmxBinding(const DmxBinding& binding, std::string& error) {
+    if (dmxBindings_.size() >= kDmxInMaxBindings) {
+        error = "There is no room for another mapping";
+        return false;
+    }
+    if (!dmxBindingValid(binding)) {
+        error = "That mapping is not valid";
+        return false;
+    }
+    if (dmxBlockingBinding(dmxBindings_, binding, -1) >= 0) {
+        error = "That channel is already used by another mapping";
+        return false;
+    }
+    dmxBindings_.push_back(binding);
+    markDmxDirty();
+    return true;
+}
+
+bool ControlSystem::loadDmxBindings() {
+    dmxDamaged_ = false;
+    dmxSkipped_ = 0;
+    std::error_code sizeError;
+    const auto fileSize = std::filesystem::file_size(dmxPath(), sizeError);
+    if (sizeError) {
+        return false;
+    }
+    std::string text;
+    if (fileSize <= kDmxInMaxFileBytes && !readWholeFile(dmxPath(), text)) {
+        return false;
+    }
+    std::vector<DmxBinding> parsed;
+    std::string error;
+    if (fileSize > kDmxInMaxFileBytes || !dmxBindingsFromJson(text, parsed, dmxSkipped_, error)) {
+        dmxDamaged_ = true;
+        std::filesystem::path copy = dmxPath();
+        copy += ".damaged";
+        std::error_code ec;
+        std::filesystem::copy_file(dmxPath(), copy, std::filesystem::copy_options::overwrite_existing, ec);
+        return false;
+    }
+    dmxBindings_ = std::move(parsed);
+    dmxLast_.assign(dmxBindings_.size(), -1);
+    dmxBlocked_ = dmxBlockedBindings(dmxBindings_);
+    return true;
+}
+
+bool ControlSystem::saveDmxBindings() {
+    dmxDirty_ = false;
+    dmxDirtyFor_ = 0.0;
+    return writeFileAtomic(dmxPath(), dmxBindingsToJson(dmxBindings_));
 }
 
 bool ControlSystem::loadBindings() {

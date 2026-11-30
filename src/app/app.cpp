@@ -94,6 +94,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     appliedVsync_ = settings_.vsync ? 1 : 0;
     oscOverridePort_ = options.oscPort;
     control_.loadBindings();
+    control_.loadDmxBindings();
     loadLibraryMeta();
     sync_.loadCues();
     timeline_.load();
@@ -794,6 +795,11 @@ void App::frame(double dt, bool drawUi) {
     control.midiDevice = settings_.midiDevice;
     control.midiFeedback = settings_.midiFeedback;
     control.midiOutDevice = settings_.midiOutDevice;
+    control.dmxEnabled = settings_.dmxInEnabled;
+    control.dmxPort = settings_.dmxInPort;
+    control.dmxAllowRemote = settings_.dmxInAllowRemote;
+    control.dmxSenders.push_back({"Art-Net output in Settings, Stage", settings_.dmx.artnetEnabled, settings_.dmx.artnetHost, settings_.dmx.artnetPort});
+    control.dmxSenders.push_back({"LED pixel mapping", pixelModeFromName(settings_.pixelMapMode) == PixelMode::Live, pixels_.config().host, pixels_.config().port});
     control_.configure(control);
     if (!offlineBusy) {
         control_.update(dt);

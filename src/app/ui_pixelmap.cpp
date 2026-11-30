@@ -4,8 +4,10 @@
 #include "render/recorder.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <future>
 #include <string>
 #include <vector>
 
@@ -114,6 +116,71 @@ const char* kindLabel(FixtureKind kind) {
     return tr("Matrix");
 }
 
+constexpr float kGridValues[] = {0.0f, 1.0f / 64.0f, 1.0f / 32.0f, 1.0f / 16.0f, 1.0f / 8.0f, 1.0f / 4.0f};
+constexpr int kGridCount = 6;
+
+const char* gridLabel(int choice) {
+    switch (choice) {
+    case 1:
+        return "1/64";
+    case 2:
+        return "1/32";
+    case 3:
+        return "1/16";
+    case 4:
+        return "1/8";
+    case 5:
+        return "1/4";
+    default:
+        break;
+    }
+    return tr("Off");
+}
+
+float gridValue(int choice) {
+    return kGridValues[std::clamp(choice, 0, kGridCount - 1)];
+}
+
+bool gridCombo(int& choice) {
+    bool changed = false;
+    choice = std::clamp(choice, 0, kGridCount - 1);
+    if (ui::beginCombo(tr("Snap to the grid"), gridLabel(choice))) {
+        for (int i = 0; i < kGridCount; ++i) {
+            if (ImGui::Selectable(gridLabel(i), i == choice)) {
+                choice = i;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Moved points and fixtures land on this grid. Off moves freely."));
+    return changed;
+}
+
+const char* roleLabel(ChannelRole role) {
+    switch (role) {
+    case ChannelRole::Red:
+        return tr("Red");
+    case ChannelRole::Green:
+        return tr("Green");
+    case ChannelRole::Blue:
+        return tr("Blue");
+    case ChannelRole::White:
+        return tr("White");
+    case ChannelRole::Intensity:
+        return tr("Dimmer");
+    case ChannelRole::Fixed:
+        return tr("Fixed value");
+    case ChannelRole::Off:
+        break;
+    }
+    return tr("Not used");
+}
+
+bool contains(const std::vector<int>& list, int value) {
+    return std::find(list.begin(), list.end(), value) != list.end();
+}
+
 std::string fixtureTitle(const PixelFixture& fixture, size_t index) {
     const std::string name = fixture.name.empty() ? std::string(tr("Fixture")) + " " + std::to_string(index + 1) : fixture.name;
     return name + "  -  " + kindLabel(fixture.kind);
@@ -178,7 +245,7 @@ void App::drawPixelPreview(const PixelMapConfig& config) {
         draw->AddRectFilled(ImVec2(x - radius, y - radius), ImVec2(x + radius, y + radius), color);
     }
     for (const PixelFixturePlan& entry : plan.fixtures) {
-        if (entry.fixture != pixelSelected_ || entry.count <= 0) {
+        if (!contains(pixelPicked_, entry.fixture) || entry.count <= 0) {
             continue;
         }
         float left = 1e9f;
@@ -192,7 +259,7 @@ void App::drawPixelPreview(const PixelMapConfig& config) {
             top = std::min(top, pixel.v);
             bottom = std::max(bottom, pixel.v);
         }
-        draw->AddRect(ImVec2(origin.x + left * width - radius - 1.0f, origin.y + top * height - radius - 1.0f), ImVec2(origin.x + right * width + radius + 1.0f, origin.y + bottom * height + radius + 1.0f), ImGui::GetColorU32(ui::kAccent), 0.0f, 0, 1.5f);
+        draw->AddRect(ImVec2(origin.x + left * width - radius - 1.0f, origin.y + top * height - radius - 1.0f), ImVec2(origin.x + right * width + radius + 1.0f, origin.y + bottom * height + radius + 1.0f), ImGui::GetColorU32(entry.fixture == pixelSelected_ ? ui::kAccent : ui::kAccentDim), 0.0f, 0, 1.5f);
     }
     draw->PopClipRect();
     draw->AddRect(origin, end, IM_COL32(70, 70, 78, 255));
@@ -283,8 +350,10 @@ void App::drawPixelFixture(PixelFixture& fixture, bool& changed) {
         ImGui::SameLine();
         if (ImGui::Button(tr("Clear the points"))) {
             fixture.points.clear();
+            pixelPointsPicked_.clear();
             changed = true;
         }
+        drawPixelPointEditor(fixture, changed);
     }
 
     if (fixture.kind != FixtureKind::Points) {
@@ -314,11 +383,7 @@ void App::drawPixelFixture(PixelFixture& fixture, bool& changed) {
     ImGui::SetNextItemWidth(ui::px(160.0f));
     ImGui::InputInt(tr("First channel"), &fixture.channel);
     commitWhenDone();
-    int order = static_cast<int>(fixture.order);
-    if (comboChoice(tr("Colour order"), order, {"RGB", "RBG", "GRB", "GBR", "BRG", "BGR", "RGBW", "GRBW"})) {
-        fixture.order = static_cast<PixelOrder>(order);
-        changed = true;
-    }
+    drawPixelPersonalityPick(fixture, changed);
     int wrap = static_cast<int>(fixture.wrap);
     if (comboChoice(tr("At the end of a universe"), wrap, {tr("Whole pixels only"), tr("Run on across the border")})) {
         fixture.wrap = static_cast<UniverseWrap>(wrap);
@@ -328,6 +393,655 @@ void App::drawPixelFixture(PixelFixture& fixture, bool& changed) {
     if (ui::sliderFloat(tr("Fixture brightness"), &fixture.brightness, 0.0f, 1.0f, "%.2f")) {
         changed = true;
     }
+}
+
+void App::startFixtureLibraryLoad() {
+    if (!fixtureLibraryStarted_) {
+        fixtureLibraryStarted_ = true;
+        fixtureLibraryLoad_ = std::async(std::launch::async, [] {
+            FixtureLibraryLoad result;
+            result.found = loadFixtureLibrary(result.list, result.skipped, result.damaged);
+            return result;
+        });
+    }
+    if (fixtureLibraryLoad_.valid() && fixtureLibraryLoad_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        FixtureLibraryLoad result = fixtureLibraryLoad_.get();
+        fixtureLibrary_ = std::move(result.list);
+        fixtureLibraryDamaged_ = result.damaged;
+        fixtureLibrarySkipped_ = result.skipped;
+        fixtureLibraryReady_ = true;
+    }
+}
+
+void App::saveFixtureLibraryLater() {
+    if (fixtureLibrarySave_.valid()) {
+        fixtureLibrarySave_.get();
+    }
+    fixtureLibrarySave_ = std::async(std::launch::async, [list = fixtureLibrary_] { return saveFixtureLibrary(list); });
+}
+
+void App::drawPixelPersonalityPick(PixelFixture& fixture, bool& changed) {
+    startFixtureLibraryLoad();
+    const std::string current = personalityNameOf(fixture);
+    const bool known = resolvePersonality(pixelEdit_, fixture) != nullptr;
+    const std::string shown = known ? current : current + " (" + tr("missing") + ")";
+    if (ui::beginCombo(tr("Fixture type"), shown.c_str())) {
+        for (const Personality& entry : builtinPersonalities()) {
+            if (ImGui::Selectable(entry.name.c_str(), known && entry.name == current)) {
+                assignPersonality(fixture, entry.name);
+                changed = true;
+            }
+        }
+        if (!pixelEdit_.personalities.empty()) {
+            ImGui::Separator();
+            for (const Personality& entry : pixelEdit_.personalities) {
+                if (ImGui::Selectable(entry.name.c_str(), known && entry.name == current)) {
+                    assignPersonality(fixture, entry.name);
+                    changed = true;
+                }
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Says which channel carries what. The usual colour orders and dimmer layouts are built in; your own types are made under Fixture types below."));
+    const Personality* shownType = resolvePersonality(pixelEdit_, fixture);
+    if (shownType != nullptr) {
+        std::string line;
+        for (const PersonalityChannel& entry : shownType->channels) {
+            line += (line.empty() ? "" : "  ") + std::string(roleLabel(entry.role));
+        }
+        ImGui::TextDisabled("%s", line.c_str());
+    } else {
+        warnText(tr("This fixture uses a type that is not in this layout."));
+        for (const Personality& entry : fixtureLibrary_) {
+            if (entry.name == fixture.personality) {
+                if (ImGui::Button(tr("Take it from the library"))) {
+                    if (addMapPersonality(pixelEdit_, entry)) {
+                        changed = true;
+                    }
+                }
+                break;
+            }
+        }
+    }
+}
+
+void App::drawPixelPersonalities(bool& changed) {
+    startFixtureLibraryLoad();
+    ImGui::TextWrapped("%s", tr("A fixture type says which channel of a fixture carries red, green, blue, white or the dimmer, and which channels stay fixed or unused. Own types are saved with this layout. The library keeps them for other layouts."));
+
+    ui::sectionHeader(tr("Types in this layout"));
+    if (pixelEdit_.personalities.empty()) {
+        ImGui::TextDisabled("%s", tr("None yet. The built-in types are always there."));
+    }
+    int removeIndex = -1;
+    for (size_t i = 0; i < pixelEdit_.personalities.size(); ++i) {
+        const Personality& entry = pixelEdit_.personalities[i];
+        const bool used = pixelPersonalityInUse(pixelEdit_, entry.name);
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::TextUnformatted(entry.name.c_str());
+        ImGui::SameLine(ui::px(kLabelColumn));
+        ImGui::TextDisabled("%d %s", static_cast<int>(entry.channels.size()), tr("channels"));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Edit"))) {
+            personalityDraft_ = entry;
+            personalityOriginal_ = entry.name;
+            personalityEditing_ = true;
+            personalityToLibrary_ = false;
+            personalityMessage_.clear();
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!fixtureLibraryReady_ || fixtureLibrary_.size() >= kLibraryMaxPersonalities);
+        if (ImGui::SmallButton(tr("To the library"))) {
+            auto found = std::find_if(fixtureLibrary_.begin(), fixtureLibrary_.end(), [&](const Personality& other) { return other.name == entry.name; });
+            if (found != fixtureLibrary_.end()) {
+                *found = entry;
+            } else {
+                fixtureLibrary_.push_back(entry);
+            }
+            saveFixtureLibraryLater();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(used);
+        if (ImGui::SmallButton(tr("Remove"))) {
+            removeIndex = static_cast<int>(i);
+        }
+        ImGui::EndDisabled();
+        if (used) {
+            ImGui::SetItemTooltip("%s", tr("A fixture still uses this type."));
+        }
+        ImGui::PopID();
+    }
+    if (removeIndex >= 0) {
+        pixelEdit_.personalities.erase(pixelEdit_.personalities.begin() + removeIndex);
+        changed = true;
+    }
+    ImGui::BeginDisabled(pixelEdit_.personalities.size() >= kPersonalityMaxPerMap || personalityEditing_);
+    if (ImGui::Button(tr("New fixture type"))) {
+        personalityDraft_ = Personality{};
+        personalityDraft_.name = uniquePersonalityName(pixelEdit_.personalities, tr("Fixture type"));
+        personalityDraft_.channels = {{ChannelRole::Red, 0}, {ChannelRole::Green, 0}, {ChannelRole::Blue, 0}};
+        personalityOriginal_.clear();
+        personalityEditing_ = true;
+        personalityToLibrary_ = false;
+        personalityMessage_.clear();
+    }
+    ImGui::EndDisabled();
+
+    if (personalityEditing_) {
+        ImGui::Separator();
+        char name[kPersonalityMaxNameLength + 1] = {};
+        std::snprintf(name, sizeof(name), "%s", personalityDraft_.name.c_str());
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        if (ImGui::InputText(tr("Name of the type"), name, sizeof(name))) {
+            personalityDraft_.name = name;
+        }
+        int swapFrom = -1;
+        int swapTo = -1;
+        int dropIndex = -1;
+        for (size_t i = 0; i < personalityDraft_.channels.size(); ++i) {
+            PersonalityChannel& channel = personalityDraft_.channels[i];
+            ImGui::PushID(2000 + static_cast<int>(i));
+            ImGui::TextDisabled("%d", static_cast<int>(i) + 1);
+            ImGui::SameLine(ui::px(40.0f));
+            ImGui::SetNextItemWidth(ui::px(150.0f));
+            int roleIndex = static_cast<int>(channel.role);
+            if (comboChoice("##role", roleIndex, {roleLabel(ChannelRole::Red), roleLabel(ChannelRole::Green), roleLabel(ChannelRole::Blue), roleLabel(ChannelRole::White), roleLabel(ChannelRole::Intensity), roleLabel(ChannelRole::Fixed), roleLabel(ChannelRole::Off)})) {
+                channel.role = static_cast<ChannelRole>(roleIndex);
+                if (channel.role != ChannelRole::Fixed) {
+                    channel.value = 0;
+                }
+            }
+            if (channel.role == ChannelRole::Fixed) {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ui::px(90.0f));
+                ImGui::InputInt("##value", &channel.value, 0, 0);
+                channel.value = std::clamp(channel.value, 0, 255);
+            }
+            ImGui::SameLine();
+            ImGui::BeginDisabled(i == 0);
+            if (ImGui::SmallButton(tr("Up"))) {
+                swapFrom = static_cast<int>(i);
+                swapTo = static_cast<int>(i) - 1;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::BeginDisabled(i + 1 >= personalityDraft_.channels.size());
+            if (ImGui::SmallButton(tr("Down"))) {
+                swapFrom = static_cast<int>(i);
+                swapTo = static_cast<int>(i) + 1;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::BeginDisabled(personalityDraft_.channels.size() <= 1);
+            if (ImGui::SmallButton(tr("Remove"))) {
+                dropIndex = static_cast<int>(i);
+            }
+            ImGui::EndDisabled();
+            ImGui::PopID();
+        }
+        if (swapFrom >= 0) {
+            std::swap(personalityDraft_.channels[static_cast<size_t>(swapFrom)], personalityDraft_.channels[static_cast<size_t>(swapTo)]);
+        }
+        if (dropIndex >= 0) {
+            personalityDraft_.channels.erase(personalityDraft_.channels.begin() + dropIndex);
+        }
+        ImGui::BeginDisabled(personalityDraft_.channels.size() >= static_cast<size_t>(kPersonalityMaxChannels));
+        if (ImGui::Button(tr("Add a channel"))) {
+            personalityDraft_.channels.push_back(PersonalityChannel{});
+        }
+        ImGui::EndDisabled();
+
+        Personality candidate = personalityDraft_;
+        normalizePersonality(candidate);
+        std::string why;
+        bool ok = personalityValid(candidate, why);
+        if (ok) {
+            if (isBuiltinPersonalityName(candidate.name)) {
+                ok = false;
+                why = "A built-in type already has this name";
+            } else {
+                for (const Personality& other : pixelEdit_.personalities) {
+                    if (other.name == candidate.name && other.name != personalityOriginal_) {
+                        ok = false;
+                        why = "Another type in this layout has this name";
+                    }
+                }
+            }
+        }
+        if (!ok) {
+            warnText(tr(why.c_str()));
+        }
+        ImGui::Checkbox(tr("Also keep it in the library"), &personalityToLibrary_);
+        ImGui::BeginDisabled(!ok);
+        if (ImGui::Button(tr("Save the type"))) {
+            bool stored = false;
+            if (personalityOriginal_.empty()) {
+                stored = addMapPersonality(pixelEdit_, candidate);
+            } else {
+                for (Personality& other : pixelEdit_.personalities) {
+                    if (other.name == personalityOriginal_) {
+                        other = candidate;
+                        stored = true;
+                    }
+                }
+                if (stored && candidate.name != personalityOriginal_) {
+                    for (PixelFixture& fixture : pixelEdit_.fixtures) {
+                        if (fixture.personality == personalityOriginal_) {
+                            fixture.personality = candidate.name;
+                        }
+                    }
+                }
+            }
+            if (stored) {
+                changed = true;
+                if (personalityToLibrary_ && fixtureLibraryReady_) {
+                    auto found = std::find_if(fixtureLibrary_.begin(), fixtureLibrary_.end(), [&](const Personality& other) { return other.name == candidate.name; });
+                    if (found != fixtureLibrary_.end()) {
+                        *found = candidate;
+                        saveFixtureLibraryLater();
+                    } else if (fixtureLibrary_.size() < kLibraryMaxPersonalities) {
+                        fixtureLibrary_.push_back(candidate);
+                        saveFixtureLibraryLater();
+                    }
+                }
+                personalityEditing_ = false;
+            } else {
+                personalityMessage_ = tr("The type could not be saved.");
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Cancel"))) {
+            personalityEditing_ = false;
+        }
+    }
+    if (!personalityMessage_.empty()) {
+        warnText(personalityMessage_);
+    }
+
+    ui::sectionHeader(tr("Library"));
+    if (!fixtureLibraryReady_) {
+        ImGui::TextDisabled("%s", tr("Loading the library."));
+    } else {
+        if (fixtureLibraryDamaged_) {
+            warnText(tr("The fixture library file could not be read. A copy was kept as fixtures.json.damaged."));
+        }
+        if (fixtureLibrarySkipped_ > 0) {
+            warnText(std::string(tr("Entries of the library that were skipped: ")) + std::to_string(fixtureLibrarySkipped_));
+        }
+        if (fixtureLibrary_.empty()) {
+            ImGui::TextDisabled("%s", tr("The library is empty."));
+        }
+        int dropLibrary = -1;
+        for (size_t i = 0; i < fixtureLibrary_.size(); ++i) {
+            const Personality& entry = fixtureLibrary_[i];
+            ImGui::PushID(1000 + static_cast<int>(i));
+            ImGui::TextUnformatted(entry.name.c_str());
+            ImGui::SameLine(ui::px(kLabelColumn));
+            ImGui::TextDisabled("%d %s", static_cast<int>(entry.channels.size()), tr("channels"));
+            ImGui::SameLine();
+            const bool here = std::any_of(pixelEdit_.personalities.begin(), pixelEdit_.personalities.end(), [&](const Personality& other) { return other.name == entry.name; });
+            ImGui::BeginDisabled(here || pixelEdit_.personalities.size() >= kPersonalityMaxPerMap);
+            if (ImGui::SmallButton(tr("Use here"))) {
+                if (addMapPersonality(pixelEdit_, entry)) {
+                    changed = true;
+                }
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Delete from the library"))) {
+                dropLibrary = static_cast<int>(i);
+            }
+            ImGui::PopID();
+        }
+        if (dropLibrary >= 0) {
+            fixtureLibrary_.erase(fixtureLibrary_.begin() + dropLibrary);
+            saveFixtureLibraryLater();
+        }
+    }
+    ImGui::TextDisabled("%s", tr("The library is saved as fixtures.json in the user data folder."));
+}
+
+void App::drawPixelPointEditor(PixelFixture& fixture, bool& changed) {
+    std::vector<PixelPoint>& points = fixture.points;
+    pixelPointsPicked_ = cleanSelection(pixelPointsPicked_, points.size());
+    ui::sectionHeader(tr("Place the points"));
+    gridCombo(pixelGridChoice_);
+    const float grid = gridValue(pixelGridChoice_);
+    const float aspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+
+    const float canvasWidth = std::clamp(ImGui::GetContentRegionAvail().x, ui::px(160.0f), ui::px(560.0f));
+    const float canvasHeight = canvasWidth / aspect;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##pointCanvas", ImVec2(canvasWidth, canvasHeight), ImGuiButtonFlags_MouseButtonLeft);
+    const bool hovered = ImGui::IsItemHovered();
+    const ImGuiIO& io = ImGui::GetIO();
+    const ImVec2 mouse = io.MousePos;
+
+    if (pixelPointDrag_ && (pixelPointOrigin_.size() != points.size() || pixelPointsPicked_.empty())) {
+        pixelPointDrag_ = false;
+    }
+
+    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        std::vector<PixelPoint> onScreen(points.size());
+        for (size_t i = 0; i < points.size(); ++i) {
+            onScreen[i] = PixelPoint{points[i].x * canvasWidth, points[i].y * canvasHeight};
+        }
+        const int hit = nearestPoint(onScreen, mouse.x - origin.x, mouse.y - origin.y, ui::px(9.0f));
+        if (hit >= 0) {
+            if (io.KeyCtrl) {
+                pixelPointsPicked_ = toggleInSelection(pixelPointsPicked_, hit, points.size());
+            } else if (!contains(pixelPointsPicked_, hit)) {
+                pixelPointsPicked_ = {hit};
+            }
+            if (contains(pixelPointsPicked_, hit)) {
+                pixelPointDrag_ = true;
+                pixelPointStart_ = mouse;
+                pixelPointOrigin_ = points;
+            }
+        } else if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            if (points.size() < static_cast<size_t>(kPixelMaxPerFixture)) {
+                PixelPoint added = snapPoint(PixelPoint{(mouse.x - origin.x) / canvasWidth, (mouse.y - origin.y) / canvasHeight}, grid);
+                points.push_back(added);
+                pixelPointsPicked_ = {static_cast<int>(points.size()) - 1};
+                changed = true;
+            }
+        } else {
+            pixelPointBox_ = true;
+            pixelPointStart_ = mouse;
+            if (!io.KeyShift && !io.KeyCtrl) {
+                pixelPointsPicked_.clear();
+            }
+        }
+    }
+
+    if (pixelPointDrag_) {
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            points = pixelPointOrigin_;
+            movePoints(points, pixelPointsPicked_, (mouse.x - pixelPointStart_.x) / canvasWidth, (mouse.y - pixelPointStart_.y) / canvasHeight, grid);
+        } else {
+            pixelPointDrag_ = false;
+            changed = true;
+        }
+    }
+    ImVec2 boxMin(0.0f, 0.0f);
+    ImVec2 boxMax(0.0f, 0.0f);
+    if (pixelPointBox_) {
+        boxMin = ImVec2(std::min(pixelPointStart_.x, mouse.x), std::min(pixelPointStart_.y, mouse.y));
+        boxMax = ImVec2(std::max(pixelPointStart_.x, mouse.x), std::max(pixelPointStart_.y, mouse.y));
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            pixelPointBox_ = false;
+            const std::vector<int> found = pointsInRect(points, (boxMin.x - origin.x) / canvasWidth, (boxMin.y - origin.y) / canvasHeight, (boxMax.x - origin.x) / canvasWidth, (boxMax.y - origin.y) / canvasHeight);
+            std::vector<int> merged = pixelPointsPicked_;
+            merged.insert(merged.end(), found.begin(), found.end());
+            pixelPointsPicked_ = cleanSelection(merged, points.size());
+        }
+    }
+
+    if (hovered && !pixelPointDrag_) {
+        const float step = grid > 0.0f ? grid : 1.0f / 256.0f;
+        float dx = 0.0f;
+        float dy = 0.0f;
+        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+            dx = -step;
+        } else if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+            dx = step;
+        } else if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) {
+            dy = -step;
+        } else if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
+            dy = step;
+        }
+        if ((dx != 0.0f || dy != 0.0f) && !pixelPointsPicked_.empty()) {
+            movePoints(points, pixelPointsPicked_, dx, dy, 0.0f);
+            changed = true;
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_Delete) && !pixelPointsPicked_.empty()) {
+            pixelPointsPicked_ = deletePoints(points, pixelPointsPicked_);
+            changed = true;
+        }
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_A)) {
+            pixelPointsPicked_.clear();
+            for (size_t i = 0; i < points.size(); ++i) {
+                pixelPointsPicked_.push_back(static_cast<int>(i));
+            }
+        }
+    }
+
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 end(origin.x + canvasWidth, origin.y + canvasHeight);
+    draw->AddRectFilled(origin, end, IM_COL32(12, 12, 14, 255));
+    draw->PushClipRect(origin, end, true);
+    if (grid > 0.0f && grid * canvasWidth >= 6.0f) {
+        const int lines = static_cast<int>(std::lround(1.0f / grid));
+        for (int i = 1; i < lines; ++i) {
+            const float x = origin.x + static_cast<float>(i) * grid * canvasWidth;
+            const float y = origin.y + static_cast<float>(i) * grid * canvasHeight;
+            draw->AddLine(ImVec2(x, origin.y), ImVec2(x, end.y), IM_COL32(40, 40, 48, 255));
+            draw->AddLine(ImVec2(origin.x, y), ImVec2(end.x, y), IM_COL32(40, 40, 48, 255));
+        }
+    }
+    for (size_t i = 1; i < points.size(); ++i) {
+        draw->AddLine(ImVec2(origin.x + points[i - 1].x * canvasWidth, origin.y + points[i - 1].y * canvasHeight), ImVec2(origin.x + points[i].x * canvasWidth, origin.y + points[i].y * canvasHeight), IM_COL32(60, 60, 72, 255));
+    }
+    const float half = ui::px(3.5f);
+    for (size_t i = 0; i < points.size(); ++i) {
+        const float x = origin.x + points[i].x * canvasWidth;
+        const float y = origin.y + points[i].y * canvasHeight;
+        const bool picked = contains(pixelPointsPicked_, static_cast<int>(i));
+        ImU32 color = IM_COL32(150, 150, 160, 255);
+        if (picked) {
+            color = ImGui::GetColorU32(ui::kAccent);
+        } else if (i == 0) {
+            color = IM_COL32(110, 210, 110, 255);
+        }
+        const float size = picked ? half * 1.4f : half;
+        draw->AddRectFilled(ImVec2(x - size, y - size), ImVec2(x + size, y + size), color);
+    }
+    if (pixelPointBox_) {
+        draw->AddRect(boxMin, boxMax, ImGui::GetColorU32(ui::kAccent));
+    }
+    draw->PopClipRect();
+    draw->AddRect(origin, end, IM_COL32(70, 70, 78, 255));
+    ImGui::TextDisabled("%s", tr("Click a point to pick it, drag to move it, drag on empty space to pick several. Double click on empty space adds a point. Ctrl adds to the picked points, Delete removes them, arrow keys nudge them."));
+
+    const bool anyPicked = !pixelPointsPicked_.empty();
+    const bool severalPicked = pixelPointsPicked_.size() >= 2;
+    if (ImGui::Button(tr("Pick all"))) {
+        pixelPointsPicked_.clear();
+        for (size_t i = 0; i < points.size(); ++i) {
+            pixelPointsPicked_.push_back(static_cast<int>(i));
+        }
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!anyPicked);
+    if (ImGui::Button(tr("Pick none"))) {
+        pixelPointsPicked_.clear();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Delete the points"))) {
+        pixelPointsPicked_ = deletePoints(points, pixelPointsPicked_);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Copy the points"))) {
+        pixelPointsPicked_ = duplicatePoints(points, pixelPointsPicked_, 0.02f, 0.02f, static_cast<size_t>(kPixelMaxPerFixture));
+        changed = true;
+    }
+    if (ImGui::Button(tr("Mirror left and right"))) {
+        mirrorPoints(points, pixelPointsPicked_, true);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Mirror top and bottom"))) {
+        mirrorPoints(points, pixelPointsPicked_, false);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Turn 90 degrees"))) {
+        rotatePoints(points, pixelPointsPicked_, 90.0f, aspect);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Bigger"))) {
+        scalePoints(points, pixelPointsPicked_, 1.1f, 1.1f);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Smaller"))) {
+        scalePoints(points, pixelPointsPicked_, 1.0f / 1.1f, 1.0f / 1.1f);
+        changed = true;
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(grid <= 0.0f);
+    if (ImGui::Button(tr("Snap the points"))) {
+        snapSelectedPoints(points, pixelPointsPicked_, grid);
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!severalPicked);
+    int align = std::clamp(pixelAlignChoice_, 0, 5);
+    ImGui::SetNextItemWidth(ui::px(150.0f));
+    if (comboChoice(tr("Line up"), align, {tr("To the left"), tr("To the right"), tr("To the top"), tr("To the bottom"), tr("Horizontal middle"), tr("Vertical middle")})) {
+        pixelAlignChoice_ = align;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Line up the points"))) {
+        alignPoints(points, pixelPointsPicked_, static_cast<PointAlign>(align));
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Spread evenly across"))) {
+        distributePoints(points, pixelPointsPicked_, true);
+        changed = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Spread evenly down"))) {
+        distributePoints(points, pixelPointsPicked_, false);
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    if (ImGui::Button(tr("Reverse the wire order"))) {
+        reversePointOrder(points);
+        pixelPointsPicked_.clear();
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("The first point is the first pixel on the cable. This turns the whole order around."));
+    if (pixelPointsPicked_.size() == 1) {
+        PixelPoint& point = points[static_cast<size_t>(pixelPointsPicked_.front())];
+        if (ui::sliderFloat(tr("Point left"), &point.x, 0.0f, 1.0f, "%.3f")) {
+            changed = true;
+        }
+        if (ui::sliderFloat(tr("Point top"), &point.y, 0.0f, 1.0f, "%.3f")) {
+            changed = true;
+        }
+    } else if (anyPicked) {
+        ImGui::TextDisabled("%s", (std::to_string(pixelPointsPicked_.size()) + " " + tr("points picked")).c_str());
+    }
+}
+
+void App::drawPixelMultiEdit(bool& changed) {
+    ui::sectionHeader(tr("Edit the picked fixtures together"));
+    ImGui::TextDisabled("%s", (std::to_string(pixelPicked_.size()) + " " + tr("fixtures picked. Ctrl and click picks more.")).c_str());
+    const auto apply = [&](const PixelMultiEdit& edit) {
+        if (applyMultiEdit(pixelEdit_, pixelPicked_, edit)) {
+            changed = true;
+        }
+    };
+    if (ImGui::Button(tr("Send these"))) {
+        PixelMultiEdit edit;
+        edit.setEnabled = true;
+        edit.enabled = true;
+        apply(edit);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Do not send these"))) {
+        PixelMultiEdit edit;
+        edit.setEnabled = true;
+        edit.enabled = false;
+        apply(edit);
+    }
+    static const char* const groupNames[] = {"-", "1", "2", "3", "4", "5", "6", "7", "8"};
+    comboChoice(tr("Group"), pixelMultiGroup_, std::vector<const char*>(groupNames, groupNames + 9));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Set the group"))) {
+        PixelMultiEdit edit;
+        edit.setGroup = true;
+        edit.group = pixelMultiGroup_;
+        apply(edit);
+    }
+    ui::sliderFloat(tr("Fixture brightness"), &pixelMulti_.brightness, 0.0f, 1.0f, "%.2f");
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Set the brightness"))) {
+        PixelMultiEdit edit;
+        edit.setBrightness = true;
+        edit.brightness = pixelMulti_.brightness;
+        apply(edit);
+    }
+    const std::string typeShown = pixelMulti_.personality.empty() ? std::string("RGB") : pixelMulti_.personality;
+    if (ui::beginCombo(tr("Fixture type"), typeShown.c_str())) {
+        for (const Personality& entry : builtinPersonalities()) {
+            if (ImGui::Selectable(entry.name.c_str(), entry.name == typeShown)) {
+                pixelMulti_.personality = entry.name;
+            }
+        }
+        for (const Personality& entry : pixelEdit_.personalities) {
+            if (ImGui::Selectable(entry.name.c_str(), entry.name == typeShown)) {
+                pixelMulti_.personality = entry.name;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Set the type"))) {
+        PixelMultiEdit edit;
+        edit.setPersonality = true;
+        edit.personality = typeShown;
+        apply(edit);
+    }
+    gridCombo(pixelGridChoice_);
+    const float grid = gridValue(pixelGridChoice_);
+    const float step = grid > 0.0f ? grid : 0.01f;
+    const auto move = [&](float dx, float dy) {
+        if (moveFixtures(pixelEdit_, pixelPicked_, dx, dy, grid) > 0) {
+            changed = true;
+        }
+    };
+    if (ImGui::Button(tr("Left"))) {
+        move(-step, 0.0f);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Right"))) {
+        move(step, 0.0f);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Up"))) {
+        move(0.0f, -step);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Down"))) {
+        move(0.0f, step);
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(grid <= 0.0f);
+    if (ImGui::Button(tr("Snap the fixtures"))) {
+        if (snapFixtures(pixelEdit_, pixelPicked_, grid) > 0) {
+            changed = true;
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::InputInt(tr("First universe"), &pixelRepatchUniverse_);
+    pixelRepatchUniverse_ = std::clamp(pixelRepatchUniverse_, 0, kPixelMaxArtnetUniverse);
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Patch one after the other"))) {
+        if (repatchFixtures(pixelEdit_, pixelPicked_, pixelRepatchUniverse_) > 0) {
+            changed = true;
+        }
+    }
+    ImGui::SetItemTooltip("%s", tr("Every picked fixture starts at channel 1 of its own universe, in the order of the list."));
 }
 
 void App::drawPixelMapWindow() {
@@ -482,6 +1196,8 @@ void App::drawPixelMapWindow() {
         fixture.universe = pixelNextUniverse(pixelEdit_);
         pixelEdit_.fixtures.push_back(fixture);
         pixelSelected_ = static_cast<int>(pixelEdit_.fixtures.size()) - 1;
+        pixelPicked_ = {pixelSelected_};
+        pixelPointsPicked_.clear();
         changed = true;
     };
     if (ImGui::Button(tr("Add a matrix"))) {
@@ -503,6 +1219,12 @@ void App::drawPixelMapWindow() {
     }
     ImGui::EndDisabled();
     pixelSelected_ = std::clamp(pixelSelected_, 0, std::max(0, static_cast<int>(pixelEdit_.fixtures.size()) - 1));
+    pixelPicked_ = cleanSelection(pixelPicked_, pixelEdit_.fixtures.size());
+    if (pixelPicked_.empty()) {
+        pixelPicked_ = {pixelSelected_};
+    } else if (!contains(pixelPicked_, pixelSelected_)) {
+        pixelSelected_ = pixelPicked_.front();
+    }
     const bool any = !pixelEdit_.fixtures.empty();
     ImGui::BeginDisabled(!any || !room);
     ImGui::SameLine();
@@ -511,14 +1233,21 @@ void App::drawPixelMapWindow() {
         copy.universe = pixelNextUniverse(pixelEdit_);
         pixelEdit_.fixtures.push_back(copy);
         pixelSelected_ = static_cast<int>(pixelEdit_.fixtures.size()) - 1;
+        pixelPicked_ = {pixelSelected_};
+        pixelPointsPicked_.clear();
         changed = true;
     }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(!any);
     ImGui::SameLine();
     if (ImGui::Button(tr("Remove"))) {
-        pixelEdit_.fixtures.erase(pixelEdit_.fixtures.begin() + pixelSelected_);
-        pixelSelected_ = std::max(0, pixelSelected_ - 1);
+        std::vector<int> removed = pixelPicked_;
+        for (auto it = removed.rbegin(); it != removed.rend(); ++it) {
+            pixelEdit_.fixtures.erase(pixelEdit_.fixtures.begin() + *it);
+        }
+        pixelSelected_ = std::max(0, removed.front() - 1);
+        pixelPicked_ = {pixelSelected_};
+        pixelPointsPicked_.clear();
         changed = true;
     }
     ImGui::EndDisabled();
@@ -536,13 +1265,27 @@ void App::drawPixelMapWindow() {
         } else if (!pixelEdit_.fixtures[i].enabled) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
         }
-        if (ImGui::Selectable(fixtureTitle(pixelEdit_.fixtures[i], i).c_str(), static_cast<int>(i) == pixelSelected_)) {
-            pixelSelected_ = static_cast<int>(i);
+        if (ImGui::Selectable(fixtureTitle(pixelEdit_.fixtures[i], i).c_str(), contains(pixelPicked_, static_cast<int>(i)))) {
+            if (ImGui::GetIO().KeyCtrl) {
+                pixelPicked_ = toggleInSelection(pixelPicked_, static_cast<int>(i), pixelEdit_.fixtures.size());
+                if (pixelPicked_.empty()) {
+                    pixelPicked_ = {static_cast<int>(i)};
+                }
+                pixelSelected_ = contains(pixelPicked_, static_cast<int>(i)) ? static_cast<int>(i) : pixelPicked_.front();
+            } else {
+                pixelSelected_ = static_cast<int>(i);
+                pixelPicked_ = {pixelSelected_};
+            }
+            pixelPointsPicked_.clear();
         }
         if (failed || !pixelEdit_.fixtures[i].enabled) {
             ImGui::PopStyleColor();
         }
         ImGui::PopID();
+    }
+    if (any && pixelPicked_.size() > 1) {
+        ImGui::Separator();
+        drawPixelMultiEdit(changed);
     }
     if (any) {
         PixelFixture& selected = pixelEdit_.fixtures[static_cast<size_t>(pixelSelected_)];
@@ -569,6 +1312,10 @@ void App::drawPixelMapWindow() {
             std::snprintf(line, sizeof(line), tr("%d pixels, %d channels, universes %d to %d"), entry.count, entry.count * entry.channels, first, last);
             ImGui::TextDisabled("%s", line);
         }
+    }
+
+    if (ui::collapsingHeader(trId("Fixture types", "hdrFixtureTypes"))) {
+        drawPixelPersonalities(changed);
     }
 
     ui::sectionHeader(tr("Checks"));

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.88.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.89.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -273,6 +273,9 @@ set(NYREXVJ_CORE_SOURCES
     src/core/stage_json.cpp
     src/core/stage_toolkit.cpp
     src/core/stage_toolkit_json.cpp
+    src/core/fixture_library.cpp
+    src/core/pixel_edit.cpp
+    src/core/slice_layout.cpp
     src/core/pixel_map.cpp
     src/core/pixel_map_json.cpp
     src/core/stage_sim.cpp
@@ -353,6 +356,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/event_runner.cpp
     src/control/event_system.cpp
     src/control/control_targets.cpp
+    src/control/dmx_map.cpp
     src/control/midi_map.cpp
     src/control/midi_feedback.cpp
     src/control/osc.cpp
@@ -846,6 +850,21 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_media_manager_tests PRIVATE nvj_core)
     target_include_directories(nvj_media_manager_tests PRIVATE tests)
     add_test(NAME nvj_media_manager_tests COMMAND nvj_media_manager_tests)
+
+    add_executable(nvj_dmx_input_tests tests/test_dmx_input.cpp)
+    target_link_libraries(nvj_dmx_input_tests PRIVATE nvj_core)
+    target_include_directories(nvj_dmx_input_tests PRIVATE tests)
+    add_test(NAME nvj_dmx_input_tests COMMAND nvj_dmx_input_tests)
+
+    add_executable(nvj_fixture_edit_tests tests/test_fixture_edit.cpp)
+    target_link_libraries(nvj_fixture_edit_tests PRIVATE nvj_core)
+    target_include_directories(nvj_fixture_edit_tests PRIVATE tests)
+    add_test(NAME nvj_fixture_edit_tests COMMAND nvj_fixture_edit_tests)
+
+    add_executable(nvj_slice_layout_tests tests/test_slice_layout.cpp)
+    target_link_libraries(nvj_slice_layout_tests PRIVATE nvj_core)
+    target_include_directories(nvj_slice_layout_tests PRIVATE tests)
+    add_test(NAME nvj_slice_layout_tests COMMAND nvj_slice_layout_tests)
 
     add_executable(nvj_resoport_tests tests/test_resoport.cpp)
     target_link_libraries(nvj_resoport_tests PRIVATE nvj_core)

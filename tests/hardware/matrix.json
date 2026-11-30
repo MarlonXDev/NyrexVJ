@@ -5381,6 +5381,188 @@
           "criteria": "Proposed: the picture is not slowed by a running job beyond 20 percent at p99, a job that reaches a limit says so, and the memory after an hour is within 5 percent of the memory at the start"
         }
       ]
+    },
+    {
+      "id": "dmx-input",
+      "title": "DMX input: Art-Net received on its own port and mapped to the controls of MIDI and OSC, with learn, a 16 bit mode, invert, protection against overlapping channels and against a loop through the program's own Art-Net output, and a list that is saved in dmxinput.json",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/DMX.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0083-dmx-input-fixture-types-point-editing-and-slice-layouts.md"
+      ],
+      "sources": [
+        "src/control/dmx_map.cpp",
+        "src/control/control_system.cpp",
+        "src/app/ui_control.cpp",
+        "src/app/app.cpp",
+        "src/core/settings.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_dmx_input.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-DIN-1",
+          "kind": "ctest",
+          "name": "nvj_dmx_input_tests",
+          "note": "the ArtDmx parser with bad lengths, versions and op codes, the universe bank and its limit, the first packet that only records, changes that write a control, 16 bit values and invert, learn with a small movement that is ignored, overlapping mappings refused and blocked, the list of issues (double use, a control also on MIDI), the loop check for an output that sends to this computer or broadcasts to the port, the JSON file (round trip, damaged, too large, invalid entries skipped), and the real socket over loopback UDP with garbage and ArtPoll packets"
+        },
+        {
+          "id": "A-DIN-2",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-DIN-3",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Control page of the settings opens inside the main window with the DMX input block, turning it on opens a socket and nothing arrives by itself, a channel moves a control only after the first packet, a 16 bit mapping that overlaps another is refused and the same channel for a second control is allowed with a warning, an Art-Net output that sends into the input port keeps the input closed and is named, and turning the input off closes the socket"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-DIN-1",
+          "title": "DMX input with a real lighting desk or fader box and a real Art-Net node on the network",
+          "needs": "A computer with NyrexVJ, a lighting desk, a DMX fader box or QLC+ on another computer that sends Art-Net, and a network cable or a trusted network",
+          "steps": [
+            "Tick Receive DMX over Art-Net, Add DMX mapping for the opacity of layer 1 and move a fader. Note that the universe and channel are filled in.",
+            "Without Accept packets from other computers, send from the desk to the address of this computer and note that nothing arrives. Then tick it and note that the packets count up.",
+            "Move the fader through its whole range and note that the opacity follows it without a visible step and that a 16 bit mapping moves smoothly.",
+            "Start the desk after NyrexVJ and again before NyrexVJ and note that no control jumps when the first packet arrives.",
+            "Let the desk send all 16 universes at 44 packets a second for an hour and note the frame time and the memory."
+          ],
+          "measure": "The packets and changes counted in the window, the frame time p50, p95 and p99 with and without the desk sending, and the memory after an hour",
+          "criteria": "Proposed: the mapped controls follow the faders, nothing arrives from another computer while the switch is off, no control jumps at the first packet, the frame time p99 stays within 10 percent of the value without input and the memory after an hour is within 5 percent of the memory at the start"
+        }
+      ]
+    },
+    {
+      "id": "fixture-types",
+      "title": "Fixture types and editing of pixel fixtures: channel profiles of 1 to 16 channels (red, green, blue, white, dimmer, fixed, off) with 12 built in, own types in the layout and in the library file fixtures.json, the patch check with several fixtures one after the other, snapping, a point editor and editing of many fixtures at once",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/DMX.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0083-dmx-input-fixture-types-point-editing-and-slice-layouts.md"
+      ],
+      "sources": [
+        "src/core/fixture_library.cpp",
+        "src/core/pixel_edit.cpp",
+        "src/core/pixel_map.cpp",
+        "src/core/pixel_map_json.cpp",
+        "src/app/ui_pixelmap.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_fixture_edit.cpp",
+        "tests/test_pixelmap.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-FXT-1",
+          "kind": "ctest",
+          "name": "nvj_fixture_edit_tests",
+          "note": "the built-in types and their validation, the library file (round trip, damaged, too large, invalid entries skipped, names), the bytes of a pixel for Dimmer RGB, RGB Dimmer, RGBW Dimmer, Dimmer and own types with fixed and unused channels, the power limit with such channels, the types stored in the layout (limits, repeated and built-in names refused, written as version 2 and read back), the next free universe, snapping to the grid, moving points and fixtures with the shape kept, mirroring, turning with the aspect, scaling, aligning, spreading, copying, deleting, reversing the wire order, picking and the box select, the multi edit of fixtures, assigning a type, patching several fixtures one after the other, and that an edited layout still compiles"
+        },
+        {
+          "id": "A-FXT-2",
+          "kind": "ctest",
+          "name": "nvj_pixelmap_tests",
+          "note": "the existing checks of the pixel mapper still pass (all eight colour orders, the patch, the levels, the power limit, the sampling, the JSON and the output over UDP); the only change is that a file with version 2 is now valid and the two checks for a version that is too new use 3"
+        },
+        {
+          "id": "A-FXT-3",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the pixel mapping window draws the type editor, the point editor and the multi edit panel, a matrix, a ring and a strip with an own type get the channel count of that type, drawing changes neither the layout nor the picked fixtures and points, and the fixture library loads on a thread and is ready"
+        },
+        {
+          "id": "A-FXT-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the new texts have a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-FXT-1",
+          "title": "Fixture types with real lights that have a dimmer channel and fixed channels, and the point editor with a mouse",
+          "needs": "A computer with NyrexVJ, an LED controller or Art-Net node, a light or a panel with a dimmer channel and one with extra fixed channels, and a mouse",
+          "steps": [
+            "Make a type with the channels the light has (for example dimmer, red, green, blue, a fixed strobe channel at 0), patch a fixture with it and send a colour and a fade. Note the colour and the brightness against the same colour on a plain RGB light.",
+            "Put a fixed channel at a value the light reacts to and note that it stays there while the picture changes.",
+            "Add a fixture of the kind points, place about 50 points with the mouse, pick a box of them, mirror, turn and spread them and reverse the wire order. Note that the first point is the first pixel on the cable.",
+            "Pick several fixtures with Ctrl and click, patch them one after the other and note the universes the lights listen to."
+          ],
+          "measure": "The colour and brightness of the real lights against the picture, and the time the point editor needs to redraw with 1,000 points",
+          "criteria": "Proposed: the light shows the colour and brightness of the picture, fixed channels stay at their value, the point editor follows the mouse without a visible delay, and each patched fixture answers on its own universe"
+        }
+      ]
+    },
+    {
+      "id": "slice-layouts",
+      "title": "Slice layouts: reusable sets of picture areas for the slices of an output, seven built in and own ones in slicelayouts.json, with a check of the coverage and without touching corners, warp, masks, colour or blending of existing slices",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/OUTPUTS.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0083-dmx-input-fixture-types-point-editing-and-slice-layouts.md"
+      ],
+      "sources": [
+        "src/core/slice_layout.cpp",
+        "src/app/ui_outputs.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_slice_layout.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-SLY-1",
+          "kind": "ctest",
+          "name": "nvj_slice_layout_tests",
+          "note": "the names and cells and their limits, the seven built-in layouts, the coverage of a layout, using a layout with and without removing other slices, that corners, warp, mask, colour, blending and the first slice stay, that the numbers of slices are not given away, a layout made from an output, the JSON file (round trip, damaged, too large, newer version, invalid entries skipped) and unique names"
+        },
+        {
+          "id": "A-SLY-2",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the Output page of the settings draws the slice layouts section, the library loads on a thread and is ready, and drawing it changes no slice of the output"
+        },
+        {
+          "id": "A-SLY-3",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the new texts have a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-SLY-1",
+          "title": "Slice layouts on real projectors and a real display with a mouse",
+          "needs": "A computer with NyrexVJ, two or three projectors or screens, and a mouse",
+          "steps": [
+            "Use Three columns on an output that has one slice and note that two slices are added and that each shows its third of the picture.",
+            "Warp and mask the second slice, use Left and right and note that the warp and mask of the slice stay.",
+            "Use Use and remove other slices and note that the slices after the last cell are gone with their warp.",
+            "Save the slices as a layout, restart the program and use the layout again."
+          ],
+          "measure": "The picture areas on the real projectors and the frame time with eight slices",
+          "criteria": "Proposed: every slice shows the part of the picture that the layout names, existing warp and masks stay, and a saved layout is there after a restart"
+        }
+      ]
     }
   ]
 }

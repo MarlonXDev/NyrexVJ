@@ -14,7 +14,10 @@
 #include "app/timeline_view.hpp"
 #include "app/clip_audio_system.hpp"
 #include "app/media_manager_system.hpp"
+#include "core/fixture_library.hpp"
 #include "core/media_manager.hpp"
+#include "core/pixel_edit.hpp"
+#include "core/slice_layout.hpp"
 #include "audio/audio_hub.hpp"
 #include "audio/clip_audio_output.hpp"
 #include "audio/audio_system.hpp"
@@ -278,6 +281,12 @@ private:
     void drawPixelMapWindow();
     void drawPixelFixture(PixelFixture& fixture, bool& changed);
     void drawPixelPreview(const PixelMapConfig& config);
+    void drawPixelPersonalityPick(PixelFixture& fixture, bool& changed);
+    void drawPixelPersonalities(bool& changed);
+    void drawPixelPointEditor(PixelFixture& fixture, bool& changed);
+    void drawPixelMultiEdit(bool& changed);
+    void startFixtureLibraryLoad();
+    void saveFixtureLibraryLater();
     void drawStageSimWindow();
     void drawStageToolWindow();
     void drawStageToolOverview();
@@ -424,6 +433,7 @@ private:
     void drawMidiSection();
     void drawProfilesSection();
     void drawBindingsSection();
+    void drawDmxInputSection();
     void drawAudioSource();
     void drawAudioInputs();
     unsigned audioInputMask() const;
@@ -457,6 +467,9 @@ private:
     void drawOutputMapping(int index);
     void drawMappingCanvas(OutputSpec& spec, int index);
     void drawOutputSlices(OutputSpec& spec);
+    void drawSliceLayouts(OutputSpec& spec);
+    void pollSliceLayoutLibrary();
+    void saveSliceLayoutsLater();
     void drawSpatialMapping(OutputSpec& spec, int index, OutputMapping& map);
     void drawSpatialSurfaces(SpatialMapping& spatial);
     void drawSpatialCalibration(int index, SpatialMapping& spatial);
@@ -650,6 +663,35 @@ private:
     char stageViewName_[48] = {};
     int stageVenuePick_ = -1;
     int pixelSelected_ = 0;
+    std::vector<int> pixelPicked_;
+    std::vector<int> pixelPointsPicked_;
+    int pixelGridChoice_ = 0;
+    bool pixelPointDrag_ = false;
+    bool pixelPointBox_ = false;
+    ImVec2 pixelPointStart_{0.0f, 0.0f};
+    std::vector<PixelPoint> pixelPointOrigin_;
+    PixelMultiEdit pixelMulti_;
+    int pixelMultiGroup_ = 0;
+    int pixelRepatchUniverse_ = 0;
+    int pixelAlignChoice_ = 0;
+    struct FixtureLibraryLoad {
+        std::vector<Personality> list;
+        int skipped = 0;
+        bool damaged = false;
+        bool found = false;
+    };
+    std::vector<Personality> fixtureLibrary_;
+    std::future<FixtureLibraryLoad> fixtureLibraryLoad_;
+    std::future<bool> fixtureLibrarySave_;
+    bool fixtureLibraryStarted_ = false;
+    bool fixtureLibraryReady_ = false;
+    bool fixtureLibraryDamaged_ = false;
+    int fixtureLibrarySkipped_ = 0;
+    bool personalityEditing_ = false;
+    std::string personalityOriginal_;
+    Personality personalityDraft_;
+    bool personalityToLibrary_ = false;
+    std::string personalityMessage_;
     int pixelRingCount_ = 48;
     int pixelTestChoice_ = 0;
     TimelineView timelineView_;
@@ -819,6 +861,21 @@ private:
     char ndiOutputName_[64] = {};
     int ndiOutputNameFor_ = -1;
     int selectedSlice_ = 0;
+    struct SliceLayoutLoad {
+        std::vector<SliceLayout> list;
+        int skipped = 0;
+        bool damaged = false;
+    };
+    std::vector<SliceLayout> sliceLayouts_;
+    std::future<SliceLayoutLoad> sliceLayoutLoad_;
+    std::future<bool> sliceLayoutSave_;
+    bool sliceLayoutStarted_ = false;
+    bool sliceLayoutReady_ = false;
+    bool sliceLayoutDamaged_ = false;
+    int sliceLayoutSkipped_ = 0;
+    int sliceLayoutPick_ = 0;
+    char sliceLayoutName_[kSliceLayoutMaxName + 1] = {};
+    std::string sliceLayoutMessage_;
     int canvasMode_ = 0;
     int spatialOwner_ = -1;
     int spatialSurface_ = 0;
@@ -896,6 +953,7 @@ private:
     int appliedVsync_ = -1;
     int oscOverridePort_ = 0;
     char targetFilter_[64] = {};
+    bool dmxPickByHand_ = false;
 };
 
 }

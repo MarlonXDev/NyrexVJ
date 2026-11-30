@@ -232,7 +232,7 @@
 <h2 id="shader-error"><a class="anchor" href="#shader-error" aria-label="Link">#</a>A shader does not compile</h2>
 <p>The Clip window shows the message with the line number of your file. Fix the file and save it, NyrexVJ reloads it. The last working version keeps playing until then.</p>
 <h2 id="control-nothing"><a class="anchor" href="#control-nothing" aria-label="Link">#</a>MIDI or OSC does nothing</h2>
-<p>For MIDI, pick the device under Device and check that the controller is not used by another program. On Linux check that it appears in <code>aconnect -l</code>. For OSC tick Receive OSC messages, use port 9010 and allow the program in your firewall if the sender is another computer. The Settings page shows the last message that arrived.</p>
+<p>For MIDI, pick the device under Device and check that the controller is not used by another program. On Linux check that it appears in <code>aconnect -l</code>. For OSC tick Receive OSC messages, use port 9010 and allow the program in your firewall if the sender is another computer. The Settings page shows the last message that arrived. For DMX check that Receive DMX over Art-Net is ticked, that the port is right and that the desk sends to this computer and not to another one. The window shows how many packets arrived.</p>
 <h2 id="crash"><a class="anchor" href="#crash" aria-label="Link">#</a>The program crashed</h2>
 <p>NyrexVJ saves the session every 30 seconds. After a crash the next start asks which autosave to continue from and shows a crash report. Attach that report and the end of <code>nyrexvj.log</code> to a bug report on GitHub.</p>
 <h2 id="faq"><a class="anchor" href="#faq" aria-label="Link">#</a>Questions that come up</h2>

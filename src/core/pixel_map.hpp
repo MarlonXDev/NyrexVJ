@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/fixture_library.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +28,7 @@ constexpr size_t kPixelMaxFileBytes = 512u * 1024u;
 constexpr size_t kPixelMaxNameLength = 48;
 constexpr float kPixelMinLimit = 0.05f;
 constexpr int kPixelFileVersion = 1;
+constexpr int kPixelFileVersionPersonality = 2;
 
 enum class PixelMode { Off = 0, Offline = 1, Live = 2 };
 
@@ -79,6 +82,7 @@ struct PixelFixture {
     int universe = 0;
     int channel = 1;
     PixelOrder order = PixelOrder::RGB;
+    std::string personality;
     UniverseWrap wrap = UniverseWrap::WholePixels;
     float brightness = 1.0f;
 
@@ -97,6 +101,7 @@ struct PixelMapConfig {
     int sampleWidth = 256;
     std::array<float, kPixelGroups> groups{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     std::vector<PixelFixture> fixtures;
+    std::vector<Personality> personalities;
 
     bool operator==(const PixelMapConfig&) const = default;
 };
@@ -111,7 +116,7 @@ struct PixelIssue {
 struct PixelCompiled {
     float u = 0.0f;
     float v = 0.0f;
-    std::array<std::uint32_t, 4> slot{0, 0, 0, 0};
+    std::array<std::uint32_t, kPersonalityMaxChannels> slot{};
 };
 
 struct PixelFixturePlan {
@@ -120,7 +125,10 @@ struct PixelFixturePlan {
     int count = 0;
     int group = 0;
     int channels = 3;
-    PixelOrder order = PixelOrder::RGB;
+    int colour = 3;
+    bool white = false;
+    bool intensity = false;
+    std::vector<PersonalityChannel> profile;
     float brightness = 1.0f;
 };
 
@@ -176,6 +184,9 @@ PixelFixture makePixelMatrix(int columns, int rows);
 PixelFixture makePixelStrip(int count);
 PixelFixture makePixelRing(int count);
 int pixelNextUniverse(const PixelMapConfig& config);
+const Personality* resolvePersonality(const PixelMapConfig& config, const PixelFixture& fixture);
+bool pixelPersonalityInUse(const PixelMapConfig& config, const std::string& name);
+bool addMapPersonality(PixelMapConfig& config, const Personality& personality);
 
 std::vector<PixelPoint> pixelWirePositions(const PixelFixture& fixture, float aspect);
 std::vector<PixelPoint> pixelPanelPositions(const PixelFixture& fixture);

@@ -410,8 +410,8 @@ void testScanAndMatch() {
     const fs::path root = scratch("nvj_mm_scan");
     writeBytes(root / "top" / "Sonnenuntergang.PNG", pattern(100, 1));
     writeBytes(root / "top" / "deep" / "sonnenuntergang.png", pattern(101, 2));
-    writeBytes(root / "top" / "deep" / "Café Ünïcode.mp4", pattern(2000, 3));
-    writeBytes(root / "top" / "日本語のファイル.wav", pattern(300, 4));
+    writeBytes(root / "top" / "deep" / asPath("Café Ünïcode.mp4"), pattern(2000, 3));
+    writeBytes(root / "top" / asPath("日本語のファイル.wav"), pattern(300, 4));
     writeBytes(root / "top" / "notes.txt", "x");
     writeBytes(root / "top" / "a" / "b" / "c" / "d" / "e" / "f" / "g" / "toodeep.png", pattern(10, 5));
 
@@ -496,7 +496,7 @@ void testDuplicates() {
     writeBytes(root / "c.png", almost);
     writeBytes(root / "d.png", tail);
     writeBytes(root / "e.png", middle);
-    writeBytes(root / "f Ünï.mp4", same);
+    writeBytes(root / asPath("f Ünï.mp4"), same);
     writeBytes(root / "g.png", pattern(10, 12));
     writeBytes(root / "h.png", pattern(10, 13));
     writeBytes(root / "i.png", pattern(10, 12));
@@ -588,7 +588,7 @@ void testRelink() {
     const fs::path media = root / "media";
     fs::create_directories(media);
     const std::string data = pattern(5000, 31);
-    const fs::path elsewhere = root / "Neuer Ordner" / "Café.PNG";
+    const fs::path elsewhere = root / "Neuer Ordner" / asPath("Café.PNG");
     writeBytes(elsewhere, data);
 
     RelinkResult result = relinkClip("Image: Strand", nvj::media::textFromPath(elsewhere), media, nullptr, nullptr);
@@ -641,7 +641,7 @@ void testCollect() {
     const fs::path target = root / "projekt" / "media";
     writeBytes(root / "a" / "eins.png", pattern(1000, 41));
     writeBytes(root / "b" / "zwei.mp4", pattern(2000, 42));
-    writeBytes(root / "c" / "Café.wav", pattern(3000, 43));
+    writeBytes(root / "c" / asPath("Café.wav"), pattern(3000, 43));
     writeBytes(root / "d" / "drei.png", pattern(4000, 44));
     writeBytes(target / "drei.png", pattern(4000, 44));
     writeBytes(root / "e" / "vier.png", pattern(4000, 45));
@@ -651,7 +651,7 @@ void testCollect() {
     std::vector<CollectInput> inputs;
     inputs.push_back({0, "Image: eins", nvj::media::textFromPath(root / "a" / "eins.png"), 2});
     inputs.push_back({1, "Video: zwei", nvj::media::textFromPath(root / "b" / "zwei.mp4"), 1});
-    inputs.push_back({2, "Audio: Café", nvj::media::textFromPath(root / "c" / "Café.wav"), 0});
+    inputs.push_back({2, "Audio: Café", nvj::media::textFromPath(root / "c" / asPath("Café.wav")), 0});
     inputs.push_back({3, "Image: drei", nvj::media::textFromPath(root / "d" / "drei.png"), 1});
     inputs.push_back({4, "Image: vier", nvj::media::textFromPath(root / "e" / "vier.png"), 1});
     inputs.push_back({5, "Image: fünf", nvj::media::textFromPath(root / "x" / "fehlt.png"), 3});
@@ -677,7 +677,7 @@ void testCollect() {
     CHECK(result.placed.size() == 4);
     CHECK(readBytes(target / "eins.png") == pattern(1000, 41));
     CHECK(readBytes(target / "zwei.mp4") == pattern(2000, 42));
-    CHECK(readBytes(target / "Café.wav") == pattern(3000, 43));
+    CHECK(readBytes(target / asPath("Café.wav")) == pattern(3000, 43));
     CHECK(readBytes(target / "vier.png") == pattern(4000, 46));
     CHECK(fs::exists(root / "a" / "eins.png"));
     CHECK(fs::exists(root / "b" / "zwei.mp4"));

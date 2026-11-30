@@ -481,7 +481,7 @@ private:
     void drawSpatialOutputView(SpatialMapping& spatial);
     void drawSpatialTopView(SpatialMapping& spatial);
     void drawSliceMask(OutputMapping& map);
-    void drawOutputColor(OutputSpec& spec);
+    void drawOutputColor(OutputSpec& spec, int index);
     void drawSliceColor(OutputMapping& map);
     void drawOutputNdi(OutputSpec& spec, int index);
     void drawMaskImage(SliceMask& mask);

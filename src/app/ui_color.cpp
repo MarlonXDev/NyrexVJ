@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
+#include "core/linear_compose.hpp"
 #include "platform/platform.hpp"
 
 #include <imgui.h>
@@ -32,6 +33,12 @@ void App::applyColorSettings() {
         hdr = sanitized(params);
     }
     engine_.setHdrToSdr(hdr);
+
+    LinearCompose linear;
+    linear.enabled = settings_.linearCompose;
+    linear.tone = linearToneFromName(settings_.linearTone, LinearTone::Clip);
+    linear.peak = settings_.linearPeak;
+    engine_.setLinearCompose(linear);
 
     const std::string key = std::string(settings_.colorStage ? "1" : "0") + "|" + settings_.colorLut;
     if (key != colorApplied_) {
@@ -168,6 +175,51 @@ void App::drawColorSettings() {
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("%s", tr("Soft shoulder keeps normal brightness untouched and rolls off only the brightest parts. Filmic gives a stronger contrast."));
+    }
+
+    ImGui::Spacing();
+    if (ImGui::Checkbox(trId("Linear light composition (experimental)", "optLinearCompose"), &settings_.linearCompose)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Blends the layers in linear light with 16 bit float instead of on the 8 bit sRGB values. Fades, overlaps and the modes Add, Screen and Multiply then follow the real light, and values above white are kept until the picture is made. It costs two more pictures of graphics memory and some graphics time. Turn it off and nothing is allocated and the picture is exactly as before."));
+    if (settings_.linearCompose) {
+        const LinearTone currentTone = linearToneFromName(settings_.linearTone, LinearTone::Clip);
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        if (ui::beginCombo(trId("Values above white", "optLinearTone"), tr(linearToneLabel(currentTone)))) {
+            for (int i = 0; i < kLinearToneCount; ++i) {
+                const LinearTone tone = static_cast<LinearTone>(i);
+                if (ImGui::Selectable(tr(linearToneLabel(tone)), tone == currentTone)) {
+                    settings_.linearTone = linearToneName(tone);
+                    persist();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Clip cuts everything above white, which looks like the normal picture. Soft shoulder and Filmic bring values above white back into the range before the picture is made."));
+        if (currentTone != LinearTone::Clip) {
+            float peak = settings_.linearPeak;
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::SliderFloat(trId("White point (times white)", "optLinearPeak"), &peak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax), "%.1f")) {
+                settings_.linearPeak = std::clamp(peak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("The brightness, in times normal white, that the tone mapping brings down to white."));
+        }
+        const Engine::LinearComposeStatus& linearStatus = engine_.linearComposeStatus();
+        if (!linearStatus.error.empty()) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(kColorWarn, "%s: %s", tr("Linear light composition unavailable"), trMessage(linearStatus.error).c_str());
+            ImGui::PopTextWrapPos();
+        } else {
+            ImGui::TextDisabled("%s: %llu, %s: %llu", tr("Pictures in linear light"), linearStatus.framesLinear, tr("on the normal path"), linearStatus.framesFallback);
+            ImGui::SetItemTooltip("%s", tr("The normal path is used while the crossfader, groups or buses are mixing, and while a route needs a picture from the middle of the layer stack."));
+        }
+        ImGui::TextDisabled("%s: %.1f MB", tr("Extra graphics memory"), static_cast<double>(engine_.linearBytes()) / (1024.0 * 1024.0));
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Layer effects and the mixer stay on the 8 bit path. The modes from Subtract upward are computed on values between 0 and 1."));
+        ImGui::PopTextWrapPos();
     }
 
     const FramebufferDepth depth = engine_.outputDepth();

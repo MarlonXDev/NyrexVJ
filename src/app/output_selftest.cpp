@@ -1,6 +1,7 @@
 #include "app/output_selftest.hpp"
 
 #include "core/color_model.hpp"
+#include "core/display_path.hpp"
 #include "core/dynlib.hpp"
 #include "core/frame_lock.hpp"
 #include "core/hardware_sync.hpp"
@@ -1079,6 +1080,11 @@ void caseSpatialBasics(Runner& run) {
     run.draw(spatialSpec(spatial));
     quadrants(run, "spatial wall that fills the picture", kRed, kGreen, kBlue, kYellow);
     run.condition("the output window has a depth buffer", run.manager().depthAvailable(0));
+    const DisplayPath* windowPath = run.manager().displayPath(0);
+    run.condition("the output window reports its colour format", windowPath != nullptr && windowPath->depthMeasured && windowPath->red >= 8);
+    if (windowPath != nullptr) {
+        logLine("Output self test: window format " + describeDisplayDepth(*windowPath) + ", " + displayPathVerdict(*windowPath) + ", driver offers " + describeDisplayExtensions(*windowPath));
+    }
 
     SpatialMapping half = spatial;
     half.projector.pose.position.z = 2.0f * kSpatialDistance;

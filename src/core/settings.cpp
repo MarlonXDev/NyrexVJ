@@ -1,6 +1,7 @@
 #include "core/settings.hpp"
 
 #include "core/color_lut.hpp"
+#include "core/linear_compose.hpp"
 #include "core/optical_flow.hpp"
 #include "core/person_mask.hpp"
 #include "core/frame_pacer.hpp"
@@ -16,6 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 #include <filesystem>
 #include <fstream>
@@ -244,6 +246,12 @@ bool loadSettings(Settings& settings) {
     if (hdrTone != doc.end() && hdrTone->is_string()) {
         result.hdrTone = toneMapperName(toneMapperFromName(hdrTone->get<std::string>(), ToneMapper::Shoulder));
     }
+    result.linearCompose = boolean("linearCompose", false);
+    auto linearTone = doc.find("linearTone");
+    if (linearTone != doc.end() && linearTone->is_string()) {
+        result.linearTone = linearToneName(linearToneFromName(linearTone->get<std::string>(), LinearTone::Clip));
+    }
+    result.linearPeak = number("linearPeak", static_cast<float>(kLinearPeakDefault), static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
     result.audioGain = number("audioGain", 1.0f, 0.1f, 8.0f);
     result.audioSmoothing = number("audioSmoothing", 0.5f, 0.0f, 1.0f);
     result.audioBeatSensitivity = number("audioBeatSensitivity", 0.5f, 0.0f, 1.0f);
@@ -762,6 +770,15 @@ bool saveSettings(const Settings& settings) {
     }
     if (settings.hdrTone != "shoulder") {
         doc["hdrTone"] = toneMapperName(toneMapperFromName(settings.hdrTone, ToneMapper::Shoulder));
+    }
+    if (settings.linearCompose) {
+        doc["linearCompose"] = true;
+    }
+    if (settings.linearTone != "clip") {
+        doc["linearTone"] = linearToneName(linearToneFromName(settings.linearTone, LinearTone::Clip));
+    }
+    if (std::fabs(settings.linearPeak - static_cast<float>(kLinearPeakDefault)) > 1e-6f) {
+        doc["linearPeak"] = std::clamp(settings.linearPeak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
     }
     doc["theme"] = settings.theme;
     doc["design"] = settings.design;

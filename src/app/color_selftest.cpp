@@ -3,18 +3,24 @@
 #include "audio/audio_features.hpp"
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
+#include "core/composition.hpp"
+#include "core/display_path.hpp"
+#include "core/linear_compose.hpp"
 #include "core/log.hpp"
 #include "media/video_recorder.hpp"
 #include "media/video_types.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
 #include "render/color_gpu.hpp"
+#include "render/display_probe.hpp"
 #include "render/engine.hpp"
 #include "render/media_player.hpp"
 #include "render/shader_source.hpp"
 #include "render/video_gpu.hpp"
 
 #include <glad/gl.h>
+
+#include <GLFW/glfw3.h>
 
 #include <nlohmann/json.hpp>
 
@@ -171,6 +177,7 @@ public:
 
     void finish() {
         engine_.setColorStage(false, nullptr, 1.0f);
+        engine_.setLinearCompose(LinearCompose{});
         engine_.setHdrToSdr(std::nullopt);
         engine_.paused = false;
         reset();
@@ -737,6 +744,309 @@ double frameMs(Probe& p, int frames) {
     return std::chrono::duration<double, std::milli>(Clock::now() - begin).count() / std::max(frames, 1);
 }
 
+struct LinearLayerSpec {
+    int clip = -1;
+    Color3 encoded{};
+    double opacity = 1.0;
+    int blend = BlendNormal;
+};
+
+struct LinearScene {
+    const char* name = "";
+    std::vector<LinearLayerSpec> layers;
+    LinearTone tone = LinearTone::Clip;
+    double peak = 4.0;
+};
+
+Color3 modelOfScene(const LinearScene& scene) {
+    Color3 back{0.0, 0.0, 0.0};
+    for (const LinearLayerSpec& layer : scene.layers) {
+        back = compositeOnto(back, layer.encoded, 1.0, layer.opacity, layer.blend);
+    }
+    return encodeForOutput(back, scene.tone, scene.peak);
+}
+
+void applyScene(Probe& p, const LinearScene& scene) {
+    p.reset();
+    for (size_t i = 0; i < scene.layers.size(); ++i) {
+        const LinearLayerSpec& spec = scene.layers[i];
+        p.place(static_cast<int>(i), spec.clip);
+        Layer& layer = p.engine().comp.layers[i];
+        layer.opacity = static_cast<float>(spec.opacity);
+        layer.blend = spec.blend;
+    }
+}
+
+int largestChannelError(const Pixel& pixel, const Color3& model) {
+    const double expected[3] = {model[0] * 255.0, model[1] * 255.0, model[2] * 255.0};
+    const int got[3] = {pixel.r, pixel.g, pixel.b};
+    int worst = 0;
+    for (int i = 0; i < 3; ++i) {
+        worst = std::max(worst, static_cast<int>(std::lround(std::fabs(got[i] - expected[i]))));
+    }
+    return worst;
+}
+
+std::string pixelText(const Pixel& pixel) {
+    return std::to_string(pixel.r) + "," + std::to_string(pixel.g) + "," + std::to_string(pixel.b);
+}
+
+std::string colorText(const Color3& color) {
+    return number(color[0] * 255.0, 1) + "," + number(color[1] * 255.0, 1) + "," + number(color[2] * 255.0, 1);
+}
+
+void setLinear(Engine& e, bool enabled, LinearTone tone = LinearTone::Clip, double peak = 4.0) {
+    LinearCompose settings;
+    settings.enabled = enabled;
+    settings.tone = tone;
+    settings.peak = peak;
+    e.setLinearCompose(settings);
+}
+
+void testLinearOffState(Probe& p, const Shot& baseline) {
+    Engine& e = p.engine();
+    p.record("without linear light nothing is allocated", e.linearBytes() == 0 && !e.linearProgramsBuilt() && !e.linearComposeStatus().requested && e.linearComposeStatus().framesLinear == 0 && e.linearComposeStatus().framesFallback == 0, "bytes " + std::to_string(e.linearBytes()));
+
+    setLinear(e, true);
+    p.step(3);
+    const bool wasReady = e.linearComposeStatus().ready && e.linearProgramsBuilt();
+    const std::uint64_t held = e.linearBytes();
+    setLinear(e, false);
+    p.step(3);
+    const Shot afterOff = p.show(p.ramp());
+    p.record("switching linear light on and off leaves the picture bit identical", wasReady && identical(baseline, afterOff) && e.linearBytes() == 0 && !e.linearProgramsBuilt(), "ready " + std::string(wasReady ? "yes" : "no") + ", largest difference " + std::to_string(maxDifference(baseline, afterOff)));
+    p.summary()["linearBytes"] = held;
+    p.summary()["linearPicture"] = std::to_string(e.width()) + "x" + std::to_string(e.height());
+    p.record("linear light holds exactly two 16 bit float pictures", held == linearComposeBytes(e.width(), e.height()) && held > 0, std::to_string(held) + " bytes for " + std::to_string(e.width()) + "x" + std::to_string(e.height()));
+}
+
+void testLinearRamp(Probe& p, const Shot& baseline) {
+    Engine& e = p.engine();
+    setLinear(e, true);
+    const Shot linear = p.show(p.ramp());
+    const int difference = maxDifference(baseline, linear);
+    const Engine::LinearComposeStatus& status = e.linearComposeStatus();
+    p.record("an opaque layer comes out of linear light within one level of the normal path", linear.ok && difference <= 1 && status.framesLinear > 0, "largest difference " + std::to_string(difference) + " levels, " + std::to_string(status.framesLinear) + " pictures in linear light");
+    p.summary()["linearRampDifference"] = difference;
+    setLinear(e, false);
+}
+
+void testLinearScenes(Probe& p) {
+    Engine& e = p.engine();
+    const int a = p.addClip("cs_lin_a", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.2, 0.6, 0.8, 1.0); }\n");
+    const int b = p.addClip("cs_lin_b", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.4, 0.2, 0.6, 1.0); }\n");
+    const Color3 colorA{51.0 / 255.0, 153.0 / 255.0, 204.0 / 255.0};
+    const Color3 colorB{102.0 / 255.0, 51.0 / 255.0, 153.0 / 255.0};
+    const Color3 colorRed{1.0, 0.0, 0.0};
+    p.record("the test clips for linear light are in the library", a >= 0 && b >= 0 && p.red() >= 0, "clips " + std::to_string(a) + ", " + std::to_string(b));
+    if (a < 0 || b < 0) {
+        return;
+    }
+
+    std::vector<LinearScene> scenes;
+    scenes.push_back({"normal over normal at 50 percent", {{a, colorA, 1.0, BlendNormal}, {b, colorB, 0.5, BlendNormal}}});
+    scenes.push_back({"a fade to 50 percent over black", {{a, colorA, 0.5, BlendNormal}}});
+    scenes.push_back({"add at 50 percent", {{a, colorA, 1.0, BlendNormal}, {p.red(), colorRed, 0.5, BlendAdd}}});
+    scenes.push_back({"add that goes above white, clipped", {{a, colorA, 1.0, BlendNormal}, {a, colorA, 1.0, BlendAdd}}, LinearTone::Clip, 4.0});
+    scenes.push_back({"add that goes above white, soft shoulder", {{a, colorA, 1.0, BlendNormal}, {a, colorA, 1.0, BlendAdd}}, LinearTone::Shoulder, 4.0});
+    scenes.push_back({"add that goes above white, filmic", {{a, colorA, 1.0, BlendNormal}, {a, colorA, 1.0, BlendAdd}, {b, colorB, 1.0, BlendAdd}}, LinearTone::Filmic, 8.0});
+    scenes.push_back({"screen at 70 percent", {{a, colorA, 1.0, BlendNormal}, {b, colorB, 0.7, BlendScreen}}});
+    scenes.push_back({"multiply at 60 percent", {{a, colorA, 1.0, BlendNormal}, {b, colorB, 0.6, BlendMultiply}}});
+    scenes.push_back({"three layers with add and normal", {{b, colorB, 1.0, BlendNormal}, {a, colorA, 0.4, BlendAdd}, {p.red(), colorRed, 0.3, BlendNormal}}});
+
+    json list = json::array();
+    for (const LinearScene& scene : scenes) {
+        applyScene(p, scene);
+        setLinear(e, false);
+        p.step(3);
+        const Shot normal = p.capture();
+        setLinear(e, true, scene.tone, scene.peak);
+        p.step(3);
+        const Shot linear = p.capture();
+        setLinear(e, false);
+        const Pixel pixel = linear.at(0.5, 0.5);
+        const Pixel normalPixel = normal.at(0.5, 0.5);
+        const Color3 model = modelOfScene(scene);
+        const int error = largestChannelError(pixel, model);
+        const bool uniform = linear.ok && largestChannelError(linear.at(0.1, 0.9), model) <= 2 && largestChannelError(linear.at(0.9, 0.1), model) <= 2;
+        p.record(std::string("linear light: ") + scene.name + " matches the model", linear.ok && error <= 2 && uniform, "picture " + pixelText(pixel) + ", model " + colorText(model) + ", normal path " + pixelText(normalPixel) + ", largest error " + std::to_string(error));
+        json entry;
+        entry["scene"] = scene.name;
+        entry["linear"] = pixelText(pixel);
+        entry["model"] = colorText(model);
+        entry["normalPath"] = pixelText(normalPixel);
+        entry["error"] = error;
+        list.push_back(std::move(entry));
+    }
+    p.summary()["linearScenes"] = list;
+
+    const LinearScene bright{"bright", {{a, colorA, 1.0, BlendNormal}, {a, colorA, 1.0, BlendAdd}}};
+    applyScene(p, bright);
+    setLinear(e, true, LinearTone::Clip);
+    p.step(3);
+    const Pixel clipped = p.capture().at(0.5, 0.5);
+    setLinear(e, true, LinearTone::Shoulder, 4.0);
+    p.step(3);
+    const Pixel shoulder = p.capture().at(0.5, 0.5);
+    setLinear(e, false);
+    p.record("the soft shoulder keeps the colour balance that clipping destroys", clipped.b == 255 && shoulder.g < clipped.g && shoulder.b >= 250, "clipped " + pixelText(clipped) + ", soft shoulder " + pixelText(shoulder));
+}
+
+void testLinearFallback(Probe& p) {
+    Engine& e = p.engine();
+    p.reset();
+    p.place(0, p.ramp());
+    e.comp.layers[0].bus = MixBus::A;
+    setLinear(e, false);
+    p.step(3);
+    const Shot normal = p.capture();
+    setLinear(e, true);
+    p.step(1);
+    const unsigned long long before = e.linearComposeStatus().framesFallback;
+    p.step(3);
+    const Shot mixed = p.capture();
+    const unsigned long long counted = e.linearComposeStatus().framesFallback - before;
+    p.record("while a bus mixes, linear light steps aside and counts it", counted >= 3 && identical(normal, mixed), std::to_string(counted) + " pictures counted as normal path, largest difference " + std::to_string(maxDifference(normal, mixed)));
+    p.reset();
+    setLinear(e, true);
+    p.place(0, p.ramp());
+    p.step(3);
+    const unsigned long long linearBefore = e.linearComposeStatus().framesLinear;
+    p.step(3);
+    p.record("without a mix the pictures are made in linear light", e.linearComposeStatus().framesLinear - linearBefore >= 3, std::to_string(e.linearComposeStatus().framesLinear - linearBefore) + " of 3 pictures");
+    setLinear(e, false);
+    p.reset();
+}
+
+void testLinearResize(Probe& p) {
+    Engine& e = p.engine();
+    p.reset();
+    p.place(0, p.ramp());
+    setLinear(e, true);
+    p.step(3);
+    const std::uint64_t first = e.linearBytes();
+    const int before = e.comp.resolution;
+    e.setResolutionIndex(before == 0 ? 1 : 0);
+    p.step(3);
+    const std::uint64_t second = e.linearBytes();
+    const bool resized = second == linearComposeBytes(e.width(), e.height()) && second > 0;
+    e.setResolutionIndex(before);
+    p.step(3);
+    const bool back = e.linearBytes() == first;
+    setLinear(e, false);
+    p.step(2);
+    p.record("the float pictures follow a change of the picture size and are freed again", resized && back && e.linearBytes() == 0, std::to_string(first) + " then " + std::to_string(second) + " bytes, then " + std::to_string(e.linearBytes()) + " after switching off");
+}
+
+struct FrameSpread {
+    double mean = 0.0;
+    double p50 = 0.0;
+    double p95 = 0.0;
+    double p99 = 0.0;
+};
+
+FrameSpread frameSpread(Probe& p, int frames) {
+    p.step(10);
+    std::vector<double> times;
+    times.reserve(static_cast<size_t>(frames));
+    for (int i = 0; i < frames; ++i) {
+        const auto begin = Clock::now();
+        p.step(1);
+        times.push_back(std::chrono::duration<double, std::milli>(Clock::now() - begin).count());
+    }
+    FrameSpread spread;
+    if (times.empty()) {
+        return spread;
+    }
+    double sum = 0.0;
+    for (double value : times) {
+        sum += value;
+    }
+    std::sort(times.begin(), times.end());
+    const auto at = [&times](double fraction) {
+        return times[std::min(times.size() - 1, static_cast<size_t>(fraction * static_cast<double>(times.size())))];
+    };
+    spread.mean = sum / static_cast<double>(times.size());
+    spread.p50 = at(0.50);
+    spread.p95 = at(0.95);
+    spread.p99 = at(0.99);
+    return spread;
+}
+
+json spreadJson(const FrameSpread& spread) {
+    json value;
+    value["mean"] = spread.mean;
+    value["p50"] = spread.p50;
+    value["p95"] = spread.p95;
+    value["p99"] = spread.p99;
+    return value;
+}
+
+void benchmarkLinearAt(Probe& p, int resolution, int frames, json& list) {
+    Engine& e = p.engine();
+    p.reset();
+    e.setResolutionIndex(resolution);
+    for (int l = 0; l < 4; ++l) {
+        p.place(l, p.ramp());
+        e.comp.layers[static_cast<size_t>(l)].opacity = 0.7f;
+        e.comp.layers[static_cast<size_t>(l)].blend = l == 2 ? BlendAdd : BlendNormal;
+    }
+    setLinear(e, false);
+    const FrameSpread off = frameSpread(p, frames);
+    setLinear(e, true, LinearTone::Clip);
+    const FrameSpread clip = frameSpread(p, frames);
+    const std::uint64_t held = e.linearBytes();
+    setLinear(e, true, LinearTone::Filmic, 8.0);
+    const FrameSpread filmic = frameSpread(p, frames);
+    setLinear(e, false);
+    const FrameSpread offAgain = frameSpread(p, frames);
+    json result;
+    result["frames"] = frames;
+    result["picture"] = std::to_string(e.width()) + "x" + std::to_string(e.height());
+    result["layers"] = 4;
+    result["off"] = spreadJson(off);
+    result["linearClip"] = spreadJson(clip);
+    result["linearFilmic"] = spreadJson(filmic);
+    result["offAgain"] = spreadJson(offAgain);
+    result["overheadClipMs"] = clip.mean - (off.mean + offAgain.mean) / 2.0;
+    result["overheadFilmicMs"] = filmic.mean - (off.mean + offAgain.mean) / 2.0;
+    result["linearBytes"] = held;
+    result["note"] = "CPU frame times of the whole program on the software OpenGL renderer of this machine, not a graphics card number";
+    list.push_back(result);
+    p.record("linear light costs a measurable and bounded amount of frame time at " + result["picture"].get<std::string>(), clip.mean > 0.0 && filmic.mean > 0.0 && clip.mean < 4000.0 && filmic.mean < 4000.0 && std::fabs(offAgain.mean - off.mean) < std::max(off.mean, 1.0) && held == linearComposeBytes(e.width(), e.height()), "mean without " + number(off.mean, 2) + " ms (p95 " + number(off.p95, 2) + ", p99 " + number(off.p99, 2) + "), linear clip " + number(clip.mean, 2) + " ms (p95 " + number(clip.p95, 2) + ", p99 " + number(clip.p99, 2) + "), linear filmic " + number(filmic.mean, 2) + " ms (p95 " + number(filmic.p95, 2) + ", p99 " + number(filmic.p99, 2) + "), without again " + number(offAgain.mean, 2) + " ms, " + std::to_string(held) + " bytes held, 4 layers, software OpenGL");
+}
+
+void benchmarkLinear(Probe& p, int frames) {
+    json list = json::array();
+    benchmarkLinearAt(p, 0, frames, list);
+    benchmarkLinearAt(p, 2, frames, list);
+    p.summary()["linearBenchmark"] = list;
+    p.reset();
+}
+
+void testDisplayPath(Probe& p) {
+    const DisplayPath path = readDisplayPath();
+    json main;
+    main["renderer"] = path.renderer;
+    main["depth"] = describeDisplayDepth(path);
+    main["verdict"] = displayPathVerdict(path);
+    main["extensions"] = describeDisplayExtensions(path);
+    p.summary()["displayPath"] = main;
+    p.record("the main window reports its format and the extensions of the driver", path.contextKnown && path.depthMeasured, "format " + describeDisplayDepth(path) + ", verdict " + displayPathVerdict(path) + ", extensions " + describeDisplayExtensions(path));
+
+    const DisplayDepthRequest request = requestDisplayDepth(glfwGetCurrentContext(), 10);
+    json asked;
+    asked["windowCreated"] = request.windowCreated;
+    asked["depth"] = describeDisplayDepth(request.path);
+    asked["verdict"] = displayPathVerdict(request.path);
+    asked["tenBitMeasured"] = tenBitMeasured(request.path);
+    asked["note"] = "a request for 10 bits per channel; only the reported format counts, not the request";
+    p.summary()["tenBitRequest"] = asked;
+    p.record("a window asked for 10 bits per channel reports what it really got", !request.windowCreated || request.path.depthMeasured, request.windowCreated ? "got " + describeDisplayDepth(request.path) + ", " + displayPathVerdict(request.path) : std::string("the driver did not create such a window"));
+    GLFWwindow* current = glfwGetCurrentContext();
+    p.record("the main context is current again after the request", current != nullptr, "context restored");
+}
+
 void benchmark(Probe& p, int frames) {
     Engine& e = p.engine();
     p.reset();
@@ -783,6 +1093,12 @@ int runColorSelfTest(Engine& engine, const std::string& clipDirectory, const std
         testLifecycle(probe);
         testTransition(probe);
         testHdrShader(probe);
+        testLinearOffState(probe, baseline);
+        testLinearRamp(probe, baseline);
+        testLinearScenes(probe);
+        testLinearFallback(probe);
+        testLinearResize(probe);
+        testDisplayPath(probe);
         const RecordCapabilities video = probeRecordCapabilities();
         const char* required = std::getenv("NYREXVJ_REQUIRE_VIDEO");
         if (video.ffmpegLoaded) {
@@ -796,6 +1112,7 @@ int runColorSelfTest(Engine& engine, const std::string& clipDirectory, const std
             logLine("Colour self test: the video checks are skipped, FFmpeg is not available: " + video.problem);
         }
         benchmark(probe, 40);
+        benchmarkLinear(probe, 40);
         GLint program = 0;
         glGetIntegerv(GL_CURRENT_PROGRAM, &program);
         probe.record("the graphics state is left clean", glGetError() == GL_NO_ERROR && program == 0, "no error and no program left bound");

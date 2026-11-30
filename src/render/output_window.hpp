@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/display_path.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
@@ -46,6 +47,7 @@ public:
     void close();
     bool isOpen() const { return window_ != nullptr; }
     bool isFullscreen() const { return fullscreen_; }
+    const DisplayPath& displayPath() const { return displayPath_; }
     int monitorIndex() const { return monitorIndex_; }
     void setFullscreen(bool fullscreen, int monitorIndex);
     void render(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, OutputCapture* capture = nullptr);
@@ -107,6 +109,7 @@ private:
 
     static void onKey(GLFWwindow* window, int key, int scancode, int action, int mods);
     bool createResources();
+    DisplayPath displayPath_;
     void destroyResources();
     bool ensureSlice(SliceGpu& slice);
     void releaseSlice(SliceGpu& slice);

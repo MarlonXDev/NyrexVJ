@@ -5899,6 +5899,95 @@
           "criteria": "Proposed: the NDI and SDI lines are separate and honest: NDI is reported as run only when a real runtime was run, and SDI is reported as not built. No SDI claim is made for any card."
         }
       ]
+    },
+    {
+      "id": "linear-composition",
+      "title": "Linear light composition of the layers with 16 bit float targets (clip, soft shoulder, filmic) and the probe of the depth and extensions of every window: real graphics cards, frame time and graphics memory, 10 bit and HDR screens, Windows",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/COLOR.md",
+        "docs/adr/0088-optional-linear-light-composition-and-display-path-probe.md",
+        "docs/INTERFACES.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/core/linear_compose.cpp",
+        "src/core/display_path.cpp",
+        "src/core/settings.cpp",
+        "src/render/engine.cpp",
+        "src/render/display_probe.cpp",
+        "src/render/output_window.cpp",
+        "src/app/ui_color.cpp",
+        "src/app/color_selftest.cpp",
+        "src/app/output_selftest.cpp",
+        "tests/test_color.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LINEAR-1",
+          "kind": "ctest",
+          "name": "nvj_color_tests",
+          "note": "the processor model of the linear composition: the names and limits of the settings, the extended decode (curve, monotonic, above 1, negative and not-a-number), the encode for clip, soft shoulder and filmic, the blend of Normal, Add, Screen and Multiply with opacity, the settings keys with damaged and extreme values and the default staying out of the file, and the verdict text of the display path (8 bit, 10 bit and float only when measured); no OpenGL"
+        },
+        {
+          "id": "A-LINEAR-2",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --color-selftest tests/data --bench-out color.json",
+          "note": "the real shaders against the processor model: nothing allocated while off and the picture bit identical after switching on and off, one opaque ramp within one level of the normal path, nine scenes (Normal, a fade, Add, Add above white with clip, soft shoulder and filmic, Screen, Multiply, three layers) against the model, a mixed picture made the normal way and counted, the memory of the two float pictures equal to the plan and following a change of the picture size, the frame time with and without it at 960x540 and 1920x1080 with p50, p95 and p99, the format and extensions of the main window and what a hidden window that asks for 10 bits per channel really got; on a virtual screen with software OpenGL"
+        },
+        {
+          "id": "A-LINEAR-3",
+          "kind": "cli",
+          "command": "NYREXVJ_NDI_LIB=build/fake_ndi.so NyrexVJ --fresh --no-update-check --no-welcome --output-selftest",
+          "note": "the output window reports its colour format when it is opened; the other cases of this self test are unchanged and pass; with the fake NDI library, on a virtual screen"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LINEAR-1",
+          "title": "Frame time, graphics time and graphics memory of linear light on a real graphics card",
+          "needs": "A PC with a real graphics card (one each of the makes that matter to you), a tool that shows the graphics memory in use (the vendor tool, GPU-Z, nvidia-smi or similar), a deck with four layers of your usual clips with Add and Normal blends, and an output at 1920x1080 and, if you use it, 2560x1440",
+          "steps": [
+            "Open Settings, Performance and the performance window, play the deck for two minutes with Linear light composition switched off and note the frame time (mean, p95, p99) and the graphics time, and the graphics memory from the tool.",
+            "Switch Linear light composition on, once with Clip and once with Filmic, play for two minutes each and note the same numbers, the counters of pictures in linear light and on the normal path, and the extra graphics memory that the settings show.",
+            "Repeat at 2560x1440 and with the crossfader or a group in use, and then switch the option off again.",
+            "Check that the picture with the option off is the same as before you switched it on."
+          ],
+          "measure": "mean, p95 and p99 frame time and graphics time with it off, with Clip and with Filmic; the difference of the graphics memory from the tool against the figure in the settings (31.6 MiB at 1920x1080); the counters; whether a frame is ever late because of the option",
+          "criteria": "Proposed: p99 stays inside the frame time of the show (16.7 ms at 60 pictures per second) with the option on on the cards that the show needs, and the graphics memory grows by the two float pictures and by nothing else. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-LINEAR-2",
+          "title": "Does a 10 bit or float window exist on a real graphics card and screen, and does it show more levels",
+          "needs": "A graphics card and driver that offer a 10 bit output, a screen or projector with a 10 bit input on a cable that carries it, the driver set to 10 bit output, a full width gradient test picture, and a way to look at the result (a colorimeter, a capture card that records 10 bit, or at least a magnifier on a smooth gradient)",
+          "steps": [
+            "Open an output window on that screen and read, on the Output page, the window format and the extensions the driver offers.",
+            "Show the gradient on that output and look for banding at a low brightness, and compare with the same gradient on a screen that is set to 8 bit.",
+            "Note what the page reports for each output and what the screen shows.",
+            "Run NyrexVJ --color-selftest and read displayPath and tenBitRequest in the report."
+          ],
+          "measure": "the format that each window reports, the extensions that are listed, whether a window that asks for 10 bits per channel gets them, and whether the gradient shows more than 256 steps on the screen",
+          "criteria": "Proposed: a 10 bit or HDR output may be claimed only when a window reports 10 bits or more and the gradient measured at the screen shows more levels than 8 bit. Today NyrexVJ does not ask for such a window and claims nothing. The maintainer decides whether a request for such a window is built."
+        },
+        {
+          "id": "M-LINEAR-3",
+          "title": "Linear light and the window format on Windows",
+          "needs": "A Windows PC with a real graphics card and a release build of this version",
+          "steps": [
+            "Start the program and switch Linear light composition on and off several times during a show, with the picture size changed once in between.",
+            "Open two output windows, read the window format on the Output page for each and close one of them.",
+            "Use the crossfader and a group while the option is on and look at the counters.",
+            "Look at the log for shader or graphics errors."
+          ],
+          "measure": "whether the option can be switched on and off without a hitch or a wrong picture, the window formats, the counters, and any error in the log",
+          "criteria": "Proposed: no error in the log, the picture with the option off is the normal one, and the window formats are reported for each output window. The maintainer sets the real limit after the first runs."
+        }
+      ]
     }
   ]
 }

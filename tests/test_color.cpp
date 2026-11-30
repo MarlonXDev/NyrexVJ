@@ -2,6 +2,9 @@
 
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
+#include "core/composition.hpp"
+#include "core/display_path.hpp"
+#include "core/linear_compose.hpp"
 #include "core/output_map_json.hpp"
 #include "core/settings.hpp"
 #include "core/venue_setup.hpp"
@@ -732,6 +735,251 @@ void testSettingsJson() {
 
 }
 
+void testLinearNames() {
+    for (LinearTone tone : {LinearTone::Clip, LinearTone::Shoulder, LinearTone::Filmic}) {
+        CHECK(linearToneFromName(linearToneName(tone), LinearTone::Filmic) == tone);
+        CHECK(std::string(linearToneLabel(tone)).size() > 0);
+    }
+    CHECK(linearToneFromName("nonsense", LinearTone::Shoulder) == LinearTone::Shoulder);
+    CHECK(linearToneFromName("", LinearTone::Clip) == LinearTone::Clip);
+    LinearCompose defaults;
+    CHECK(!defaults.enabled && defaults.tone == LinearTone::Clip && near(defaults.peak, kLinearPeakDefault, 0.0));
+    LinearCompose low;
+    low.peak = 0.1;
+    CHECK(near(sanitized(low).peak, kLinearPeakMin, 0.0));
+    LinearCompose high;
+    high.peak = 1e9;
+    CHECK(near(sanitized(high).peak, kLinearPeakMax, 0.0));
+    LinearCompose broken;
+    broken.peak = std::nan("");
+    CHECK(near(sanitized(broken).peak, kLinearPeakDefault, 0.0));
+    LinearCompose fine;
+    fine.peak = 6.0;
+    CHECK(sanitized(fine) == fine);
+    CHECK(linearComposeBytes(1920, 1080) == 2ull * 1920ull * 1080ull * 8ull);
+    CHECK(linearComposeBytes(0, 1080) == 0 && linearComposeBytes(1920, -1) == 0);
+}
+
+void testDecodeExtended() {
+    CHECK(decodeExtended(0.0) == 0.0);
+    CHECK(decodeExtended(-2.0) == 0.0);
+    CHECK(decodeExtended(std::nan("")) == 0.0);
+    CHECK(near(decodeExtended(1.0), 1.0, 1e-12));
+    for (int i = 0; i <= 1000; ++i) {
+        const double v = i / 1000.0;
+        CHECK(near(decodeExtended(v), sdrToLinear(Transfer::Srgb, v), 1e-12));
+    }
+    CHECK(decodeExtended(1.5) > 1.0);
+    CHECK(near(decodeExtended(1.5), std::pow((1.5 + 0.055) / 1.055, 2.4), 1e-12));
+    double previous = -1.0;
+    for (int i = 0; i <= 3000; ++i) {
+        const double value = decodeExtended(i / 1000.0);
+        CHECK(value >= previous);
+        previous = value;
+    }
+}
+
+void testEncodeForOutput() {
+    for (LinearTone tone : {LinearTone::Clip, LinearTone::Shoulder, LinearTone::Filmic}) {
+        CHECK(nearColor(encodeForOutput({0.0, 0.0, 0.0}, tone, 4.0), {0.0, 0.0, 0.0}, 0.0));
+        CHECK(nearColor(encodeForOutput({-1.0, -0.5, -3.0}, tone, 4.0), {0.0, 0.0, 0.0}, 0.0));
+        std::uint32_t state = 77;
+        for (int i = 0; i < 2000; ++i) {
+            const Color3 linear{unit(state) * 12.0, unit(state) * 12.0, unit(state) * 12.0};
+            const Color3 out = encodeForOutput(linear, tone, 4.0);
+            for (double channel : out) {
+                CHECK(channel >= 0.0 && channel <= 1.0 + 1e-12);
+            }
+        }
+    }
+    for (int i = 0; i <= 1000; ++i) {
+        const double l = i / 1000.0;
+        CHECK(near(encodeForOutput({l, l, l}, LinearTone::Clip, 4.0)[0], linearToSdr(Transfer::Srgb, l), 1e-12));
+    }
+    CHECK(near(encodeForOutput({3.0, 3.0, 3.0}, LinearTone::Clip, 4.0)[1], 1.0, 1e-12));
+    CHECK(near(encodeForOutput({0.5, 0.25, 2.0}, LinearTone::Clip, 4.0)[2], 1.0, 1e-12));
+    for (int i = 0; i <= 80; ++i) {
+        const double l = i / 100.0;
+        CHECK(near(encodeForOutput({l, l, l}, LinearTone::Shoulder, 4.0)[0], linearToSdr(Transfer::Srgb, l), 1e-9));
+    }
+    CHECK(near(encodeForOutput({4.0, 4.0, 4.0}, LinearTone::Shoulder, 4.0)[0], 1.0, 1e-9));
+    CHECK(near(encodeForOutput({4.0, 4.0, 4.0}, LinearTone::Filmic, 4.0)[0], 1.0, 1e-9));
+    CHECK(near(encodeForOutput({9.0, 9.0, 9.0}, LinearTone::Shoulder, 4.0)[0], 1.0, 1e-12));
+    for (LinearTone tone : {LinearTone::Shoulder, LinearTone::Filmic}) {
+        double previous = -1.0;
+        for (int i = 0; i <= 2000; ++i) {
+            const double l = i / 400.0;
+            const double out = encodeForOutput({l, l, l}, tone, 4.0)[0];
+            CHECK(out >= previous - 1e-12);
+            previous = out;
+        }
+    }
+    const Color3 tint = encodeForOutput({2.0, 1.0, 0.5}, LinearTone::Shoulder, 4.0);
+    const double ratioBefore = 2.0 / 1.0;
+    const double ratioAfter = sdrToLinear(Transfer::Srgb, tint[0]) / sdrToLinear(Transfer::Srgb, tint[1]);
+    CHECK(near(ratioBefore, ratioAfter, 1e-6));
+    const Color3 saturated = encodeForOutput({8.0, 0.0, 0.0}, LinearTone::Shoulder, 4.0);
+    CHECK(near(saturated[0], 1.0, 1e-12) && saturated[1] == 0.0 && saturated[2] == 0.0);
+    CHECK(encodeForOutput({1.5, 1.5, 1.5}, LinearTone::Shoulder, 4.0)[0] < 1.0);
+    CHECK(near(encodeForOutput({1.5, 1.5, 1.5}, LinearTone::Clip, 4.0)[0], 1.0, 1e-12));
+}
+
+void testCompositeModel() {
+    const Color3 black{0.0, 0.0, 0.0};
+    const Color3 white{1.0, 1.0, 1.0};
+    const Color3 half = compositeOnto(black, white, 1.0, 0.5, BlendNormal);
+    CHECK(nearColor(half, {0.5, 0.5, 0.5}, 1e-12));
+    CHECK(near(linearToSdr(Transfer::Srgb, half[0]), 0.7354, 5e-4));
+    CHECK(nearColor(compositeOnto({0.2, 0.4, 0.6}, white, 1.0, 1.0, BlendNormal), white, 1e-12));
+    CHECK(nearColor(compositeOnto({0.2, 0.4, 0.6}, white, 0.0, 1.0, BlendNormal), {0.2, 0.4, 0.6}, 1e-12));
+    CHECK(nearColor(compositeOnto({0.2, 0.4, 0.6}, white, 1.0, 0.0, BlendNormal), {0.2, 0.4, 0.6}, 1e-12));
+
+    const double grey = decodeExtended(0.5);
+    const Color3 added = compositeOnto({grey, grey, grey}, {0.5, 0.5, 0.5}, 1.0, 1.0, BlendAdd);
+    CHECK(near(added[0], 2.0 * grey, 1e-12));
+    CHECK(near(linearToSdr(Transfer::Srgb, added[0]), 0.7354, 2e-3) || linearToSdr(Transfer::Srgb, added[0]) < 1.0);
+    CHECK(near(compositeOnto({0.9, 0.9, 0.9}, white, 1.0, 1.0, BlendAdd)[0], 1.9, 1e-12));
+
+    const Color3 screened = compositeOnto({0.5, 0.5, 0.5}, {1.0, 1.0, 1.0}, 1.0, 0.5, BlendScreen);
+    CHECK(near(screened[0], 0.5 + 0.5 * 0.5, 1e-12));
+    CHECK(near(compositeOnto({0.5, 0.5, 0.5}, {1.0, 1.0, 1.0}, 1.0, 1.0, BlendScreen)[0], 1.0, 1e-12));
+    CHECK(near(compositeOnto({0.5, 0.5, 0.5}, {2.0, 2.0, 2.0}, 1.0, 1.0, BlendScreen)[0], 1.0, 1e-12));
+
+    CHECK(nearColor(compositeOnto({0.4, 0.4, 0.4}, white, 1.0, 1.0, BlendMultiply), {0.4, 0.4, 0.4}, 1e-12));
+    CHECK(nearColor(compositeOnto({0.4, 0.4, 0.4}, black, 1.0, 1.0, BlendMultiply), black, 1e-12));
+    CHECK(nearColor(compositeOnto({0.4, 0.4, 0.4}, black, 1.0, 0.0, BlendMultiply), {0.4, 0.4, 0.4}, 1e-12));
+    const double mid = decodeExtended(0.5);
+    CHECK(near(compositeOnto({0.8, 0.8, 0.8}, {0.5, 0.5, 0.5}, 1.0, 1.0, BlendMultiply)[0], 0.8 * mid, 1e-12));
+
+    std::uint32_t state = 5;
+    for (int i = 0; i < 3000; ++i) {
+        const Color3 back{unit(state), unit(state), unit(state)};
+        const Color3 source{unit(state), unit(state), unit(state)};
+        const double alpha = unit(state);
+        const double opacity = unit(state);
+        for (int mode : {BlendNormal, BlendScreen, BlendMultiply}) {
+            const Color3 out = compositeOnto(back, source, alpha, opacity, mode);
+            for (double channel : out) {
+                CHECK(channel >= -1e-12 && channel <= 1.0 + 1e-9);
+            }
+        }
+        const Color3 sum = compositeOnto(back, source, alpha, opacity, BlendAdd);
+        for (size_t c = 0; c < 3; ++c) {
+            CHECK(sum[c] >= back[c] - 1e-12);
+        }
+    }
+}
+
+void testLinearSettingsJson() {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "nyrexvj_linear_settings";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir);
+    setDataDirectory(dir);
+
+    Settings defaults;
+    CHECK(!defaults.linearCompose && defaults.linearTone == "clip" && near(defaults.linearPeak, 4.0, 0.0));
+    CHECK(saveSettings(defaults));
+    {
+        std::ifstream plainFile(dir / "settings.json", std::ios::binary);
+        std::stringstream plainText;
+        plainText << plainFile.rdbuf();
+        const nlohmann::json plain = nlohmann::json::parse(plainText.str());
+        for (const char* key : {"linearCompose", "linearTone", "linearPeak"}) {
+            CHECK(!plain.contains(key));
+        }
+    }
+
+    Settings changed;
+    changed.linearCompose = true;
+    changed.linearTone = "filmic";
+    changed.linearPeak = 6.5f;
+    CHECK(saveSettings(changed));
+    Settings loaded;
+    CHECK(loadSettings(loaded));
+    CHECK(loaded.linearCompose && loaded.linearTone == "filmic" && near(loaded.linearPeak, 6.5, 1e-6));
+
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"linearCompose":"yes","linearTone":7,"linearPeak":"high"})";
+    }
+    Settings damaged;
+    CHECK(loadSettings(damaged));
+    CHECK(!damaged.linearCompose && damaged.linearTone == "clip" && near(damaged.linearPeak, 4.0, 0.0));
+
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"linearCompose":true,"linearTone":"nonsense","linearPeak":1e30})";
+    }
+    Settings wild;
+    CHECK(loadSettings(wild));
+    CHECK(wild.linearCompose && wild.linearTone == "clip" && near(wild.linearPeak, kLinearPeakMax, 0.0));
+
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"linearPeak":-5})";
+    }
+    Settings tiny;
+    CHECK(loadSettings(tiny));
+    CHECK(near(tiny.linearPeak, kLinearPeakMin, 0.0));
+
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", "");
+#else
+    unsetenv("NYREXVJ_DATA_DIR");
+#endif
+    std::filesystem::remove_all(dir, ec);
+}
+
+void testDisplayPath() {
+    DisplayPath none;
+    CHECK(std::string(displayPathVerdict(none)) == "unknown");
+    CHECK(describeDisplayDepth(none) == "unknown");
+    CHECK(describeDisplayExtensions(none) == "none");
+    CHECK(!tenBitMeasured(none) && !floatMeasured(none));
+
+    DisplayPath eight;
+    eight.contextKnown = true;
+    eight.depthMeasured = true;
+    eight.red = eight.green = eight.blue = eight.alpha = 8;
+    CHECK(describeDisplayDepth(eight) == "8/8/8/8 bit");
+    CHECK(std::string(displayPathVerdict(eight)) == "8 bit");
+    CHECK(!tenBitMeasured(eight));
+
+    DisplayPath ten = eight;
+    ten.red = ten.green = ten.blue = 10;
+    ten.alpha = 2;
+    CHECK(describeDisplayDepth(ten) == "10/10/10/2 bit");
+    CHECK(tenBitMeasured(ten) && !floatMeasured(ten));
+    CHECK(std::string(displayPathVerdict(ten)) == "10 bit picture reported");
+
+    DisplayPath mixed = eight;
+    mixed.red = 10;
+    CHECK(!tenBitMeasured(mixed));
+
+    DisplayPath half;
+    half.contextKnown = true;
+    half.depthMeasured = true;
+    half.red = half.green = half.blue = half.alpha = 16;
+    half.floating = true;
+    CHECK(describeDisplayDepth(half) == "16/16/16/16 bit float");
+    CHECK(floatMeasured(half) && !tenBitMeasured(half));
+    CHECK(std::string(displayPathVerdict(half)) == "float picture reported");
+
+    DisplayPath unmeasured;
+    unmeasured.contextKnown = true;
+    CHECK(std::string(displayPathVerdict(unmeasured)) == "unknown");
+
+    DisplayPath extensions = eight;
+    extensions.pixelFormatExtension = true;
+    extensions.srgbFramebufferExtension = true;
+    CHECK(describeDisplayExtensions(extensions) == "pixel format, sRGB framebuffer");
+    extensions.floatFormatExtension = true;
+    extensions.colorspaceExtension = true;
+    CHECK(describeDisplayExtensions(extensions) == "pixel format, float format, sRGB framebuffer, colour space");
+    CHECK(std::string(displayPathVerdict(extensions)) == "8 bit");
+}
+
 int main() {
     testNames();
     testMatrices();
@@ -748,5 +996,11 @@ int main() {
     testNamesAndFiles();
     testOutputJson();
     testSettingsJson();
+    testLinearNames();
+    testDecodeExtended();
+    testEncodeForOutput();
+    testCompositeModel();
+    testLinearSettingsJson();
+    testDisplayPath();
     return testing::finish();
 }

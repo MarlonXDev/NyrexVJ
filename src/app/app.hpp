@@ -1,5 +1,7 @@
 #pragma once
 
+#include <set>
+
 #include "app/creator.hpp"
 #include "app/engine_host.hpp"
 #include "app/generator_dialog.hpp"
@@ -11,6 +13,8 @@
 #include "app/show_dialog.hpp"
 #include "app/timeline_view.hpp"
 #include "app/clip_audio_system.hpp"
+#include "app/media_manager_system.hpp"
+#include "core/media_manager.hpp"
 #include "audio/audio_hub.hpp"
 #include "audio/clip_audio_output.hpp"
 #include "audio/audio_system.hpp"
@@ -254,6 +258,17 @@ private:
     void updateKnobs(double dt);
     void drawDashboardWindow();
     void drawClipAudioWindow();
+    void drawMediaManagerWindow();
+    void drawMediaMissing();
+    void drawMediaDuplicates();
+    void drawMediaCollect();
+    void drawMediaFolders();
+    void drawMediaBusy();
+    void serviceMediaManager(double dt);
+    void mediaLibraryChanged();
+    void startMediaCheck();
+    void drawCellBatchBar();
+    void drawLibraryBatchBar();
     bool clipAudioFeedsAnalysis() const;
     void updateClipAudio();
     void drawKnobCurve(int knobIndex, size_t bindingIndex);
@@ -517,6 +532,39 @@ private:
     KnobRunner knobs_;
     bool dashboardOpen_ = false;
     bool clipAudioOpen_ = false;
+    bool mediaManagerOpen_ = false;
+    MediaManagerSystem mediaManager_;
+    struct MediaManagerUi {
+        int tab = 0;
+        char relinkFile[1024] = {};
+        char searchFolder[1024] = {};
+        char collectFolder[1024] = {};
+        char externalFolder[1024] = {};
+        int selected = -1;
+        std::optional<MediaScanResult> scan;
+        std::vector<char> picked;
+        std::optional<media::DuplicateScan> duplicates;
+        std::vector<int> keep;
+        std::optional<media::CollectPlan> plan;
+        std::optional<media::CollectResult> collected;
+        std::string message;
+        std::string folderMessage;
+        double presenceTimer = 0.0;
+        bool externalsStarted = false;
+        bool requestTab = false;
+    } mediaUi_;
+    media::CellSelection cellSelection_;
+    std::set<int> librarySelection_;
+    int libraryAnchor_ = -1;
+    std::vector<int> libraryShown_;
+    char libraryBatchTag_[32] = {};
+    struct CellBatchUi {
+        int layer = 0;
+        int column = 0;
+        bool duplicate = false;
+        media::CellPatch patch;
+        std::string message;
+    } cellBatch_;
     double clipAudioDevicesAt_ = 0.0;
     std::vector<OutputDevice> clipAudioDevices_;
     ClipAudioSystem clipAudio_;

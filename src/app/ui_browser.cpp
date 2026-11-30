@@ -741,7 +741,14 @@ void App::drawClipTile(int index, const ImVec2& size) {
         draw->AddQuadFilled(ImVec2(center.x, center.y - 7.0f), ImVec2(center.x + 5.0f, center.y), ImVec2(center.x, center.y + 7.0f), ImVec2(center.x - 5.0f, center.y), ImGui::GetColorU32(ui::kAccent));
         draw->AddQuad(ImVec2(center.x, center.y - 7.0f), ImVec2(center.x + 5.0f, center.y), ImVec2(center.x, center.y + 7.0f), ImVec2(center.x - 5.0f, center.y), IM_COL32(0, 0, 0, 200), 1.0f);
     }
-    if (selected) {
+    if (clip.missing) {
+        draw->AddRectFilled(ImVec2(pos.x, pos.y + size.y * 0.35f), ImVec2(imageMax.x, pos.y + size.y * 0.35f + ImGui::GetTextLineHeight() + 4.0f), IM_COL32(150, 40, 35, 220));
+        draw->AddText(ImVec2(pos.x + 6.0f, pos.y + size.y * 0.35f + 2.0f), IM_COL32(255, 235, 230, 255), tr("File missing"));
+    }
+    if (librarySelection_.count(index) > 0) {
+        draw->AddRectFilled(pos, max, IM_COL32(90, 170, 255, 40), 3.0f);
+        draw->AddRect(pos, max, IM_COL32(90, 170, 255, 255), 3.0f, 0, 2.5f);
+    } else if (selected) {
         draw->AddRect(pos, max, ImGui::GetColorU32(ui::kAccent), 3.0f, 0, 2.5f);
     } else if (hovered) {
         draw->AddRect(pos, max, ImGui::GetColorU32(ui::kAccentHover), 3.0f, 0, 1.5f);
@@ -749,7 +756,32 @@ void App::drawClipTile(int index, const ImVec2& size) {
         draw->AddRect(pos, max, ImGui::GetColorU32(ImGuiCol_Border), 3.0f);
     }
 
-    if (clicked) {
+    if (clicked && ImGui::GetIO().KeyShift) {
+        const int anchor = libraryAnchor_ >= 0 ? libraryAnchor_ : selectedLibraryClip_;
+        const auto from = std::find(libraryShown_.begin(), libraryShown_.end(), anchor);
+        const auto to = std::find(libraryShown_.begin(), libraryShown_.end(), index);
+        if (from != libraryShown_.end() && to != libraryShown_.end()) {
+            librarySelection_.clear();
+            for (auto it = std::min(from, to); it <= std::max(from, to); ++it) {
+                librarySelection_.insert(*it);
+            }
+        } else {
+            librarySelection_.insert(index);
+        }
+        libraryAnchor_ = anchor;
+        selectedLibraryClip_ = index;
+    } else if (clicked && ImGui::GetIO().KeyCtrl) {
+        if (librarySelection_.empty() && selectedLibraryClip_ >= 0) {
+            librarySelection_.insert(selectedLibraryClip_);
+        }
+        if (!librarySelection_.erase(index)) {
+            librarySelection_.insert(index);
+        }
+        libraryAnchor_ = index;
+        selectedLibraryClip_ = index;
+    } else if (clicked) {
+        librarySelection_.clear();
+        libraryAnchor_ = index;
         selectedLibraryClip_ = index;
         assignClipToSelectedCell(index);
     }
@@ -778,6 +810,7 @@ void App::drawClipTile(int index, const ImVec2& size) {
         }
         ImGui::Separator();
         ImGui::TextDisabled("%s", tr("Click: put it into the selected cell and play it"));
+        ImGui::TextDisabled("%s", tr("Ctrl+click or Shift+click selects several clips"));
         ImGui::TextDisabled("%s", tr("Drag it onto any cell or column"));
         ImGui::TextDisabled("%s", tr("Right click for more"));
         ImGui::EndTooltip();
@@ -913,7 +946,7 @@ void App::drawLibraryPopups() {
         ImGui::BeginChild("##replaceList", ImVec2(300.0f, 220.0f), ImGuiChildFlags_Borders);
         for (int i = 0; i < static_cast<int>(library.size()); ++i) {
             const ClipDef& candidate = library[static_cast<size_t>(i)];
-            if (i == libraryPopupClip_ || !libraryMeta_.matches(candidate.name, query)) {
+            if (i == libraryPopupClip_ || candidate.isFilePlaceholder() || !libraryMeta_.matches(candidate.name, query)) {
                 continue;
             }
             if (ImGui::Selectable(candidate.name.c_str())) {
@@ -957,8 +990,9 @@ void App::drawLibraryClips() {
     int total = 0;
     const LibraryQuery query = parseLibraryQuery(libraryFilter_);
     const auto inKind = [this](const ClipDef& clip) {
-        return libraryKind_ == 10 ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_);
+        return !clip.isFilePlaceholder() && (libraryKind_ == 10 ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_));
     };
+    libraryShown_.clear();
     for (const ClipDef& clip : library) {
         if (inKind(clip)) {
             ++total;
@@ -973,6 +1007,7 @@ void App::drawLibraryClips() {
         if (shown % columns != 0) {
             ImGui::SameLine();
         }
+        libraryShown_.push_back(i);
         drawClipTile(i, tileSize);
         ++shown;
     }
@@ -981,6 +1016,7 @@ void App::drawLibraryClips() {
     }
     ImGui::Spacing();
     ImGui::TextDisabled("%d / %d %s", shown, total, tr("clips"));
+    drawLibraryBatchBar();
     ImGui::Spacing();
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("3D models: put .glb or .gltf files into this folder, then press Scan again"));

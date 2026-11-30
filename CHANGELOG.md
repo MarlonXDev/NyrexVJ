@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.88.0 - 2026-11-30
+- New: the media manager (Timeline, Media manager...) with four tabs. Missing lists the clips that have no file and every place that uses them, Duplicates finds files with the same content, Collect copies the media of the project into one folder and Folders adds extra media folders.
+- New: a clip whose file is missing stays in the project. Its name and its cells are kept when the project is saved and loaded, the cell shows File missing, and the clip plays again as soon as the file is back, also while the program runs. Before, such a clip was dropped when the project loaded.
+- New: link a clip to a file by typing or pasting its path, or search a folder and all its subfolders for files with the same names as the missing clips and link the matches you tick. The file is copied into the media folder under the name the clip expects and is never overwritten. Capital letters, accents and Japanese names are matched.
+- New: duplicates are found by size and then by a SHA-256 hash of the whole file. Merging only makes the cells use one clip, undo works, and no file is deleted or moved.
+- New: collect the media of the project into a folder. A check comes first and shows what will be copied, what is already there, what is missing and what is blocked, and the free space. Existing files are never overwritten, a copy can be cancelled, and the originals stay where they are.
+- New: extra media folders (up to 8, for example on another drive). Their images, videos and audio files appear as clips, are only read and are never changed. The setting `mediaFolders` is written only when it is not empty.
+- New: select several cells in the clip grid with Shift+click (a rectangle) and Ctrl+Shift+click (one more cell), move or copy them with their clip, loop, speed, transport and position, and change loop mode, speed, clip length in beats, trigger mode, start mode, quantize and Ignore column trigger for all of them at once. The move is refused as a whole when the cells do not fit, says how many clips it replaces, and each change is one undo step.
+- New: select several clips in the Library with Ctrl+click and Shift+click to mark them as favorites or add a tag to all of them.
+- Change: show packages, the offline render check and the failover check count a clip without a file as missing.
+- Change: the Clip window shows a hint and a button to the media manager for a clip without a file. Library clips without any file are hidden from the Library.
+
 ## 0.87.0 - 2026-11-30
 - New: clip sound (Timeline, Clip sound...). Video clips and audio files can play their sound through the sound output of the system (PulseAudio or PipeWire on Linux, WASAPI on Windows). It is off by default. The sound follows the position, speed, loop, In and Out point and pause of the clip, starts again at the right place after a scrub or a jump, and is silent when a clip plays backwards, is paused, has ended or sits on a hidden layer.
 - New: audio files (WAV, MP3, FLAC, OGG, Opus, M4A and AAC) in the media folder appear in the Library as clips named Audio: name. They play their sound and show no picture, and they are part of show packages, the project and the API like other media.

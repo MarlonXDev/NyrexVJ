@@ -52,7 +52,7 @@
 <li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html" aria-current="page">Die Bibliothek</a>
-<ul><li><a href="#library-modes">Clips, Effekte und Dateien</a></li><li><a href="#filters">Clips filtern</a></li><li><a href="#using-clips">Einen Clip benutzen</a></li><li><a href="#favorites-tags">Favoriten und Tags</a></li><li><a href="#replace-clip">Einen Clip überall ersetzen</a></li><li><a href="#library-files">Dateien und Ordner</a></li></ul>
+<ul><li><a href="#library-modes">Clips, Effekte und Dateien</a></li><li><a href="#filters">Clips filtern</a></li><li><a href="#using-clips">Einen Clip benutzen</a></li><li><a href="#favorites-tags">Favoriten und Tags</a></li><li><a href="#library-select">Mehrere Clips auswählen</a></li><li><a href="#replace-clip">Einen Clip überall ersetzen</a></li><li><a href="#library-files">Dateien und Ordner</a></li></ul>
 </li>
 <li><a href="presets.html">Presets und Sitzungen</a>
 </li>
@@ -146,7 +146,7 @@
 <li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html" aria-current="page">Die Bibliothek</a>
-<ul><li><a href="#library-modes">Clips, Effekte und Dateien</a></li><li><a href="#filters">Clips filtern</a></li><li><a href="#using-clips">Einen Clip benutzen</a></li><li><a href="#favorites-tags">Favoriten und Tags</a></li><li><a href="#replace-clip">Einen Clip überall ersetzen</a></li><li><a href="#library-files">Dateien und Ordner</a></li></ul>
+<ul><li><a href="#library-modes">Clips, Effekte und Dateien</a></li><li><a href="#filters">Clips filtern</a></li><li><a href="#using-clips">Einen Clip benutzen</a></li><li><a href="#favorites-tags">Favoriten und Tags</a></li><li><a href="#library-select">Mehrere Clips auswählen</a></li><li><a href="#replace-clip">Einen Clip überall ersetzen</a></li><li><a href="#library-files">Dateien und Ordner</a></li></ul>
 </li>
 <li><a href="presets.html">Presets und Sitzungen</a>
 </li>
@@ -218,7 +218,7 @@
 <p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
 <h1>Die Bibliothek</h1>
 <p class="meta">Kapitel 10 von 38 &middot; 3 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#library-modes">Clips, Effekte und Dateien</a><a href="#filters">Clips filtern</a><a href="#using-clips">Einen Clip benutzen</a><a href="#favorites-tags">Favoriten und Tags</a><a href="#replace-clip">Einen Clip überall ersetzen</a><a href="#library-files">Dateien und Ordner</a></nav>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#library-modes">Clips, Effekte und Dateien</a><a href="#filters">Clips filtern</a><a href="#using-clips">Einen Clip benutzen</a><a href="#favorites-tags">Favoriten und Tags</a><a href="#library-select">Mehrere Clips auswählen</a><a href="#replace-clip">Einen Clip überall ersetzen</a><a href="#library-files">Dateien und Ordner</a></nav>
 <h2 id="library-modes"><a class="anchor" href="#library-modes" aria-label="Link">#</a>Clips, Effekte und Dateien</h2>
 <p>Der Tab Bibliothek im Browser hat drei Ansichten. Clips listet alles auf, was du in eine Zelle legen kannst, Effekte listet alles auf, was du in einen Effekt-Slot legen kannst, und Dateien zeigt die Dateien, die deine eigenen Szenen nutzen können. Das Suchfeld oben findet Einträge über ihren Namen.</p>
 <figure class="shot"><a href="../../assets/manual/de/library.webp"><img src="../../assets/manual/de/library.webp" width="350" height="417" loading="lazy" alt="Der Tab Bibliothek in der Ansicht Clips"></a><figcaption>Der Tab Bibliothek in der Ansicht Clips</figcaption></figure>
@@ -231,6 +231,8 @@
 <p>Klick mit rechts auf einen Clip und wähl Zu Favoriten hinzufügen. Favoriten zeigen eine kleine Raute in der Liste und stehen alle im Filter Favoriten. Tags bearbeiten öffnet ein kleines Fenster, in dem du ein Wort tippst und mit Enter als Tag hinzufügst, zum Beispiel <code>intro</code> oder <code>rot</code>. Ein Clip kann 8 Tags mit bis zu 24 Zeichen haben, und das Fenster listet die Tags auf, die deine Bibliothek schon benutzt, damit du einen anklicken kannst, statt ihn noch einmal zu tippen.</p>
 <p>Das Suchfeld versteht Tags: Ein Wort findet Clips nach Name und nach Tag, <code>tag:rot</code> findet nur Clips mit diesem Tag, und <code>is:fav</code> findet nur Favoriten. Du kannst sie verbinden, zum Beispiel <code>is:fav tag:intro</code>.</p>
 <p>Favoriten und Tags stehen in <code>library_meta.json</code> im Datenordner, neben deinen eigenen Dateien, und nicht in Presets. Sie gehören zum Namen des Clips. Benennst du eine Datei um, beginnt der neue Name ohne Stern und ohne Tags. Eine Datei, die sich nicht lesen lässt, bleibt als <code>library_meta.json.damaged</code> erhalten, und du beginnst mit einer leeren Liste.</p>
+<h2 id="library-select"><a class="anchor" href="#library-select" aria-label="Link">#</a>Mehrere Clips auswählen</h2>
+<p>Strg+Klick fügt in der Bibliothek einen Clip hinzu oder nimmt ihn heraus, Umschalt+Klick wählt den Bereich ab dem letzten Clip. Eine Leiste unter der Liste bietet Als Favorit markieren, Favorit entfernen und Tag allen hinzufügen. Ein normaler Klick hebt die Auswahl auf und legt den Clip wie bisher in die gewählte Zelle. Ein Clip, den das Projekt nennt, der aber keine Datei hat, steht hier nicht, du findest ihn in der <a href="video.html#media-manager">Medienverwaltung</a>.</p>
 <h2 id="replace-clip"><a class="anchor" href="#replace-clip" aria-label="Link">#</a>Einen Clip überall ersetzen</h2>
 <p>Tauschst du ein Video gegen eine bessere Fassung, musst du nicht jede Zelle anfassen. Klick mit rechts auf den Clip in der Bibliothek, wähl Diesen Clip überall ersetzen und such den neuen Clip aus. Jede Zelle in jedem Deck, die den alten Clip spielt, spielt dann den neuen. Layer-, Effekt- und Mischeinstellungen bleiben.</p>
 <p>Hak Wiedergabe-Einstellungen der Zellen behalten an, wenn Tempo, Schleife und Start jeder Zelle so bleiben sollen, wie sie sind. Die Meldung danach sagt, wie viele Zellen geändert wurden. Rückgängig (<code>Strg+Z</code>) nimmt den ganzen Austausch in einem Schritt zurück.</p>

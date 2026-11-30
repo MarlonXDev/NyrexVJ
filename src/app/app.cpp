@@ -444,6 +444,7 @@ void App::shutdown() {
     settings_.recordFolder = recordFolder_;
     saveSettings(settings_);
     clipAudio_.shutdown();
+    mediaManager_.shutdown();
     audioHub_.setRecorder(nullptr);
     recorder_.shutdown(10.0);
     if (recordProbe_.valid()) {
@@ -956,6 +957,7 @@ void App::frame(double dt, bool drawUi) {
         toast(added > 0 ? std::string(tr("New files found: ")) + std::to_string(added) : std::string(tr("No new files found")));
     }
     serviceImports();
+    serviceMediaManager(dt);
     serviceConversion();
     shaderPoll_ += dt;
     if (shaderPoll_ >= 1.0) {
@@ -1021,6 +1023,7 @@ void App::frame(double dt, bool drawUi) {
     drawEventWindow();
     drawDashboardWindow();
     drawClipAudioWindow();
+    drawMediaManagerWindow();
     drawDjShowWindow();
     drawOfflineWindow();
     drawCollabWindow();
@@ -1432,6 +1435,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Clip sound..."), nullptr, clipAudioOpen_)) {
             clipAudioOpen_ = !clipAudioOpen_;
+        }
+        if (ImGui::MenuItem(tr("Media manager..."), nullptr, mediaManagerOpen_)) {
+            mediaManagerOpen_ = !mediaManagerOpen_;
         }
         if (ImGui::MenuItem(tr("Event automation..."), nullptr, eventsOpen_)) {
             eventsOpen_ = !eventsOpen_;

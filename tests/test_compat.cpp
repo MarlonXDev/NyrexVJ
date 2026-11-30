@@ -271,6 +271,27 @@ void testSettings() {
     CHECK(!eightyOne.clipAudio && eightyOne.clipAudioDevice.empty() && eightyOne.clipAudioOffsetMs == 0.0f);
 
     useDataDir(scratch);
+    nvj::Settings withoutFolders;
+    CHECK(writeText(scratch / "settings.json", text));
+    CHECK(nvj::loadSettings(withoutFolders));
+    CHECK(withoutFolders.mediaFolders.empty());
+    const nlohmann::json written = parsed(settingsText(scratch));
+    CHECK(written.find("mediaFolders") == written.end());
+
+    useDataDir(scratch);
+    nlohmann::json withFolders = parsed(text);
+    withFolders["mediaFolders"] = nlohmann::json::array({"/media/one", "/media/one", "", 5, "/media/bad\u0001", "/media/two", "/media/3", "/media/4", "/media/5", "/media/6", "/media/7", "/media/8", "/media/9"});
+    CHECK(writeText(scratch / "settings.json", withFolders.dump()));
+    nvj::Settings folders;
+    CHECK(nvj::loadSettings(folders));
+    CHECK(folders.mediaFolders.size() == 8);
+    CHECK(folders.mediaFolders[0] == "/media/one" && folders.mediaFolders[1] == "/media/two" && folders.mediaFolders[7] == "/media/8");
+    CHECK(nvj::saveSettings(folders));
+    nvj::Settings again;
+    CHECK(nvj::loadSettings(again));
+    CHECK(again.mediaFolders == folders.mediaFolders);
+
+    useDataDir(scratch);
     const std::string fromEighty = readText(compatDirectory() / "settings_v0.80.0.json");
     CHECK(!fromEighty.empty());
     CHECK(writeText(scratch / "settings.json", fromEighty));

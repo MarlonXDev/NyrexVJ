@@ -703,6 +703,22 @@ void App::drawClipPanel() {
         drawGeneratorClipInfo(def, clip);
     }
 
+    if (def.missing) {
+        ImGui::Spacing();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.65f, 0.2f, 1.0f));
+        ImGui::TextWrapped("%s", tr("The file of this clip is missing. The clip stays in the project and plays again as soon as the file is back."));
+        ImGui::PopStyleColor();
+        if (!def.path.empty()) {
+            ImGui::TextDisabled("%s", def.path.c_str());
+        }
+        if (ImGui::SmallButton(tr("Open media manager"))) {
+            mediaManagerOpen_ = true;
+            mediaUi_.tab = 0;
+            mediaUi_.requestTab = true;
+            mediaUi_.selected = clip;
+        }
+    }
+
     if (def.isShaderFile()) {
         ImGui::Spacing();
         const std::string shaderError = engine_.clipError(clip);

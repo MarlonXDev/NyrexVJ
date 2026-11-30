@@ -863,7 +863,12 @@ void testLayoutAndCatalogue(const fs::path& base) {
     nvj::rescanLibrary();
     const Catalogue catalogue = Catalogue::fromLibraries();
     const size_t accounted = catalogue.clips.size() + catalogue.builtInClips.size() + catalogue.liveClips.size() + catalogue.pluginClips.size();
-    CHECK(accounted == nvj::clipLibrary().size());
+    size_t placeholders = 0;
+    for (const nvj::ClipDef& clip : nvj::clipLibrary()) {
+        placeholders += clip.isFilePlaceholder() ? 1 : 0;
+        CHECK(!clip.isFilePlaceholder() || catalogue.clips.find(clip.name) == catalogue.clips.end());
+    }
+    CHECK(accounted + placeholders == nvj::clipLibrary().size());
     CHECK(!catalogue.builtInClips.empty());
     CHECK(!catalogue.builtInEffects.empty());
     CHECK(catalogue.effects.size() + catalogue.builtInEffects.size() == nvj::effectLibrary().size());

@@ -138,11 +138,11 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
             break;
         case ClipKind::ImageFile:
             ++inv.imageClips;
-            inv.assets.push_back({"Image", clip.name, clip.path});
+            inv.assets.push_back({"Image", clip.name, clip.isFilePlaceholder() ? std::string("(no file)") : clip.path});
             break;
         case ClipKind::VideoFile:
             ++inv.videoClips;
-            inv.assets.push_back({"Video", clip.name, clip.path});
+            inv.assets.push_back({"Video", clip.name, clip.isFilePlaceholder() ? std::string("(no file)") : clip.path});
             break;
         case ClipKind::TextFile:
             ++inv.textClips;
@@ -166,7 +166,7 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
             ++inv.routeClips;
             break;
         case ClipKind::AudioFile:
-            inv.assets.push_back({"Audio", clip.name, clip.path});
+            inv.assets.push_back({"Audio", clip.name, clip.isFilePlaceholder() ? std::string("(no file)") : clip.path});
             break;
         }
     }

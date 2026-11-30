@@ -12,7 +12,7 @@ Put the files into the `media` folder (Library, Files, Media folder opens it) or
 | Video | `.mp4` `.mov` `.m4v` `.mkv` `.avi` `.webm` | `Video: <file name without the ending>` |
 | Audio | `.wav` `.mp3` `.flac` `.ogg` `.opus` `.m4a` `.aac` | `Audio: <file name without the ending>` |
 
-At most 128 media clips and, separately, 128 audio clips are listed. An audio clip has a sound and no picture, see [CLIP_AUDIO.md](CLIP_AUDIO.md). Presets store the clip name, so a preset keeps working when the file is still in the media folder under the same name. A missing file shows an empty clip and a message in the Clip window; nothing else is disturbed.
+At most 128 media clips and, separately, 128 audio clips are listed. An audio clip has a sound and no picture, see [CLIP_AUDIO.md](CLIP_AUDIO.md). Presets store the clip name, so a preset keeps working when the file is still in the media folder under the same name. A missing file keeps its clip: the name stays in the project, the cell shows File missing, and the clip plays again when the file is back. The [media manager](MEDIA_MANAGER.md) lists such clips, links them to files again, finds duplicates, collects the media of a project and adds extra media folders.
 
 ## Transparency
 

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.87.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.88.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -213,6 +213,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/effect_json.cpp
     src/core/effect_chain.cpp
     src/core/show_workflow.cpp
+    src/core/media_manager.cpp
     src/core/resoport.cpp
     src/core/pack_workflow.cpp
     src/scene3d/builtin_docs.cpp
@@ -494,7 +495,9 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_transform.cpp
     src/app/ui_dashboard.cpp
     src/app/ui_clip_audio.cpp
+    src/app/ui_media_manager.cpp
     src/app/clip_audio_system.cpp
+    src/app/media_manager_system.cpp
     src/app/ui_live.cpp
     src/app/ui_plugins.cpp
     src/app/ui_welcome.cpp
@@ -839,6 +842,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_show_workflow_tests PRIVATE nvj_core)
     target_include_directories(nvj_show_workflow_tests PRIVATE tests)
     add_test(NAME nvj_show_workflow_tests COMMAND nvj_show_workflow_tests)
+    add_executable(nvj_media_manager_tests tests/test_media_manager.cpp)
+    target_link_libraries(nvj_media_manager_tests PRIVATE nvj_core)
+    target_include_directories(nvj_media_manager_tests PRIVATE tests)
+    add_test(NAME nvj_media_manager_tests COMMAND nvj_media_manager_tests)
 
     add_executable(nvj_resoport_tests tests/test_resoport.cpp)
     target_link_libraries(nvj_resoport_tests PRIVATE nvj_core)

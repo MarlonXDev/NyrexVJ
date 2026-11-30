@@ -384,36 +384,57 @@ void App::drawDeck() {
                 ImVec2 pos = ImGui::GetCursorScreenPos();
                 ImVec2 size(cellW, cellH);
                 const bool clicked = ImGui::InvisibleButton("cell", size);
+                const bool rangeClick = clicked && ImGui::GetIO().KeyShift;
+                if (rangeClick) {
+                    if (ImGui::GetIO().KeyCtrl) {
+                        if (!cellSelection_.hasAnchor()) {
+                            cellSelection_.set(selectedLayer_, selectedColumn_);
+                        }
+                        cellSelection_.toggle(row, c);
+                    } else {
+                        if (!cellSelection_.hasAnchor()) {
+                            cellSelection_.set(selectedLayer_, selectedColumn_);
+                        }
+                        cellSelection_.extend(row, c);
+                    }
+                    selectedLayer_ = row;
+                    selectedColumn_ = c;
+                    cellBatch_.message.clear();
+                }
                 if (clip >= 0 && layer.transport[static_cast<size_t>(c)].mode == TriggerMode::Piano) {
-                    if (ImGui::IsItemActivated() && !ImGui::GetIO().KeyCtrl) {
+                    if (ImGui::IsItemActivated() && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift) {
                         engine_.requestTrigger(row, c);
                         pianoLayer_ = row;
                         pianoColumn_ = c;
                         selectedLayer_ = row;
                         selectedColumn_ = c;
+                        cellSelection_.set(row, c);
                     }
                     if (ImGui::IsItemDeactivated() && pianoLayer_ == row && pianoColumn_ == c) {
                         engine_.requestRelease(row, c);
                         pianoLayer_ = -1;
                         pianoColumn_ = -1;
                     }
-                    if (clicked && ImGui::GetIO().KeyCtrl) {
+                    if (clicked && ImGui::GetIO().KeyCtrl && !rangeClick) {
                         selectedLayer_ = row;
                         selectedColumn_ = c;
+                        cellSelection_.set(row, c);
                     }
-                } else if (clicked) {
+                } else if (clicked && !rangeClick) {
                     if (ImGui::GetIO().KeyCtrl) {
                         selectedLayer_ = row;
                         selectedColumn_ = c;
+                        cellSelection_.set(row, c);
                     } else {
                         engine_.requestTrigger(row, c);
                         selectedLayer_ = row;
                         selectedColumn_ = c;
+                        cellSelection_.set(row, c);
                     }
                 }
                 bool hovered = ImGui::IsItemHovered();
                 if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-                    ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Drag to copy it to another cell. Right click for more.") : tr("Empty cell. Drag a clip here or click a clip in the Library."));
+                    ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag to copy it to another cell. Right click for more.") : tr("Empty cell. Drag a clip here or click a clip in the Library."));
                 }
 
                 ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -428,6 +449,16 @@ void App::drawDeck() {
                     draw->PopClipRect();
                 } else {
                     draw->AddRectFilled(pos, max, flat ? IM_COL32(27, 26, 25, 255) : IM_COL32(19, 19, 22, 255));
+                }
+                if (clip >= 0 && library[static_cast<size_t>(clip)].missing) {
+                    draw->AddRectFilled(pos, ImVec2(max.x, pos.y + 16.0f), IM_COL32(150, 40, 35, 220));
+                    draw->PushClipRect(pos, max, true);
+                    draw->AddText(ImVec2(pos.x + 4.0f, pos.y + 1.0f), IM_COL32(255, 235, 230, 255), tr("File missing"));
+                    draw->PopClipRect();
+                }
+                if (cellSelection_.size() >= 2 && cellSelection_.contains(row, c)) {
+                    draw->AddRectFilled(pos, max, IM_COL32(90, 170, 255, 45));
+                    draw->AddRect(ImVec2(pos.x + 1.0f, pos.y + 1.0f), ImVec2(max.x - 1.0f, max.y - 1.0f), IM_COL32(90, 170, 255, 255), 0.0f, 0, 2.0f);
                 }
                 if (row == selectedLayer_ && c == selectedColumn_) {
                     draw->AddTriangleFilled(pos, ImVec2(pos.x + 19.0f, pos.y), ImVec2(pos.x, pos.y + 19.0f), IM_COL32(0, 0, 0, 230));
@@ -481,6 +512,7 @@ void App::drawDeck() {
         }
         ImGui::EndTable();
     }
+    drawCellBatchBar();
     drawTransportBar();
     ImGui::End();
 }

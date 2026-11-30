@@ -433,6 +433,9 @@ Catalogue Catalogue::fromLibraries() {
             case ClipKind::ImageFile:
             case ClipKind::VideoFile:
             case ClipKind::AudioFile:
+                if (clip.isFilePlaceholder()) {
+                    break;
+                }
                 entry.kind = Kind::Media;
                 catalogue.clips[clip.name] = entry;
                 break;

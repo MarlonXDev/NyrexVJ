@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <set>
 #include <sstream>
 
@@ -183,28 +184,85 @@ void main() {
 }
 )glsl";
 
+std::mutex& externalMutex() {
+    static std::mutex mutex;
+    return mutex;
+}
+
+std::vector<std::string>& externalStore() {
+    static std::vector<std::string> files;
+    return files;
+}
+
+std::vector<size_t>& resolvedStore() {
+    static std::vector<size_t> resolved;
+    return resolved;
+}
+
+struct FoundMedia {
+    std::filesystem::path file;
+    bool external = false;
+};
+
+void fillMedia(ClipDef& def, const std::filesystem::path& file, bool external) {
+    std::error_code ec;
+    def.path = utf8(file);
+    def.missing = false;
+    def.external = external;
+    def.error.clear();
+    const auto size = std::filesystem::file_size(file, ec);
+    def.bytes = ec ? 0 : static_cast<unsigned long long>(size);
+}
+
 int appendMediaClips(std::vector<ClipDef>& clips) {
     namespace fs = std::filesystem;
     std::error_code ec;
     const fs::path directory = mediaDirectory();
     fs::create_directories(directory, ec);
-    std::vector<fs::path> files;
-    for (fs::directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec)) {
-        std::error_code entryEc;
-        if (!it->is_regular_file(entryEc) || entryEc) {
-            continue;
+    std::vector<FoundMedia> found;
+    {
+        std::vector<fs::path> files;
+        for (fs::directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec)) {
+            std::error_code entryEc;
+            if (!it->is_regular_file(entryEc) || entryEc) {
+                continue;
+            }
+            const std::string name = utf8(it->path().filename());
+            if (isImageFileName(name) || isVideoFileName(name) || isAudioFileName(name)) {
+                files.push_back(it->path());
+            }
         }
-        const std::string name = utf8(it->path().filename());
-        if (isImageFileName(name) || isVideoFileName(name) || isAudioFileName(name)) {
-            files.push_back(it->path());
+        std::sort(files.begin(), files.end());
+        for (fs::path& file : files) {
+            found.push_back({std::move(file), false});
         }
     }
-    std::sort(files.begin(), files.end());
+    {
+        std::vector<std::string> outside;
+        {
+            std::lock_guard<std::mutex> lock(externalMutex());
+            outside = externalStore();
+        }
+        for (const std::string& text : outside) {
+            const fs::path file = pathFromUtf8(text);
+            if (isImageFileName(utf8(file.filename())) || isVideoFileName(utf8(file.filename())) || isAudioFileName(utf8(file.filename()))) {
+                found.push_back({file, true});
+            }
+        }
+    }
     std::set<std::string> taken;
+    std::map<std::string, size_t> missingByName;
     size_t count = 0;
     size_t audioCount = 0;
-    for (const ClipDef& clip : clips) {
+    for (size_t i = 0; i < clips.size(); ++i) {
+        const ClipDef& clip = clips[i];
         taken.insert(lowerCase(clip.name));
+        if (clip.missing && (clip.kind == ClipKind::ImageFile || clip.kind == ClipKind::VideoFile || clip.kind == ClipKind::AudioFile)) {
+            missingByName[lowerCase(clip.name)] = i;
+        }
+        if (clip.isFilePlaceholder()) {
+            continue;
+        }
         if (clip.isMedia()) {
             ++count;
         }
@@ -213,20 +271,40 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
         }
     }
     int added = 0;
-    for (const fs::path& file : files) {
-        if (isAudioFileName(utf8(file.filename()))) {
+    for (const FoundMedia& item : found) {
+        const fs::path& file = item.file;
+        const bool audioFile = isAudioFileName(utf8(file.filename()));
+        const bool video = isVideoFileName(utf8(file.filename()));
+        const std::string name = audioFile ? audioClipName(utf8(file.stem())) : (video ? videoClipName(utf8(file.stem())) : imageClipName(utf8(file.stem())));
+        const auto waiting = missingByName.find(lowerCase(name));
+        if (waiting != missingByName.end()) {
+            ClipDef& def = clips[waiting->second];
+            const bool wasPlaceholder = def.isFilePlaceholder();
+            fillMedia(def, file, item.external);
+            resolvedStore().push_back(waiting->second);
+            if (wasPlaceholder) {
+                if (audioFile) {
+                    ++audioCount;
+                } else {
+                    ++count;
+                }
+            }
+            missingByName.erase(waiting);
+            ++added;
+            continue;
+        }
+        if (audioFile) {
             if (audioCount >= kMaxAudioClips) {
                 continue;
             }
-            const std::string audioName = audioClipName(utf8(file.stem()));
-            if (!taken.insert(lowerCase(audioName)).second) {
+            if (!taken.insert(lowerCase(name)).second) {
                 continue;
             }
             ClipDef audio;
-            audio.name = audioName;
+            audio.name = name;
             audio.kind = ClipKind::AudioFile;
-            audio.path = utf8(file);
             audio.body = kSilentPicture;
+            fillMedia(audio, file, item.external);
             clips.push_back(std::move(audio));
             ++audioCount;
             ++added;
@@ -236,15 +314,13 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
             logLine("More than " + std::to_string(kMaxMediaClips) + " media files found, the rest is ignored");
             break;
         }
-        const bool video = isVideoFileName(utf8(file.filename()));
-        const std::string name = video ? videoClipName(utf8(file.stem())) : imageClipName(utf8(file.stem()));
         if (!taken.insert(lowerCase(name)).second) {
             continue;
         }
         ClipDef def;
         def.name = name;
         def.kind = video ? ClipKind::VideoFile : ClipKind::ImageFile;
-        def.path = utf8(file);
+        fillMedia(def, file, item.external);
         clips.push_back(std::move(def));
         ++count;
         ++added;
@@ -1354,6 +1430,105 @@ std::string createExampleShader() {
         return std::string();
     }
     return utf8(target.filename());
+}
+
+bool isFileClipName(const std::string& name) {
+    return (name.compare(0, 7, "Image: ") == 0 || name.compare(0, 7, "Video: ") == 0 || name.compare(0, 7, "Audio: ") == 0) && name.size() > 7 && name.size() <= kMaxClipNameBytes;
+}
+
+size_t missingClipCount() {
+    size_t count = 0;
+    for (const ClipDef& clip : clipLibrary()) {
+        if (clip.missing) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int clipIndexOrMissing(const std::string& name) {
+    const int index = clipIndexByName(name);
+    if (index >= 0 || !isFileClipName(name)) {
+        return index;
+    }
+    for (unsigned char c : name) {
+        if (c < 0x20 || c == 0x7f) {
+            return -1;
+        }
+    }
+    if (missingClipCount() >= kMaxMissingClips) {
+        return -1;
+    }
+    ClipDef def;
+    def.name = name;
+    def.missing = true;
+    if (name.compare(0, 7, "Video: ") == 0) {
+        def.kind = ClipKind::VideoFile;
+    } else if (name.compare(0, 7, "Audio: ") == 0) {
+        def.kind = ClipKind::AudioFile;
+        def.body = kSilentPicture;
+    } else {
+        def.kind = ClipKind::ImageFile;
+    }
+    std::vector<ClipDef>& library = mutableLibrary();
+    library.push_back(std::move(def));
+    return static_cast<int>(library.size() - 1);
+}
+
+std::vector<MediaFileRef> mediaFileRefs() {
+    std::vector<MediaFileRef> out;
+    const std::vector<ClipDef>& library = clipLibrary();
+    for (size_t i = 0; i < library.size(); ++i) {
+        const ClipDef& clip = library[i];
+        if ((clip.kind == ClipKind::ImageFile || clip.kind == ClipKind::VideoFile || clip.kind == ClipKind::AudioFile) && !clip.path.empty()) {
+            out.push_back({i, clip.path});
+        }
+    }
+    return out;
+}
+
+size_t applyMediaPresence(const std::vector<std::pair<size_t, bool>>& present) {
+    std::vector<ClipDef>& library = mutableLibrary();
+    size_t changed = 0;
+    for (const auto& item : present) {
+        if (item.first >= library.size()) {
+            continue;
+        }
+        ClipDef& clip = library[item.first];
+        if (clip.path.empty()) {
+            continue;
+        }
+        const bool gone = !item.second;
+        if (clip.missing != gone) {
+            clip.missing = gone;
+            if (!gone) {
+                resolvedStore().push_back(item.first);
+            }
+            ++changed;
+        }
+    }
+    return changed;
+}
+
+std::vector<size_t> takeResolvedClips() {
+    std::vector<size_t> out;
+    out.swap(resolvedStore());
+    std::sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+void setExternalMediaFiles(std::vector<std::string> files) {
+    if (files.size() > kMaxExternalFiles) {
+        files.resize(kMaxExternalFiles);
+    }
+    std::lock_guard<std::mutex> lock(externalMutex());
+    externalStore() = std::move(files);
+}
+
+std::vector<std::string> externalMediaFiles() {
+    std::lock_guard<std::mutex> lock(externalMutex());
+    return externalStore();
 }
 
 int clipIndexByName(const std::string& name) {

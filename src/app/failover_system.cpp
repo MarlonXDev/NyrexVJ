@@ -126,9 +126,9 @@ void FailoverSystem::refreshLocal(double now, const FailoverEnv& env) {
             if (static_cast<size_t>(clip) >= library.size()) {
                 continue;
             }
-            const std::string& path = library[static_cast<size_t>(clip)].path;
+            const ClipDef& def = library[static_cast<size_t>(clip)];
             std::error_code ec;
-            if (!path.empty() && !std::filesystem::exists(std::filesystem::u8path(path), ec)) {
+            if (def.isFilePlaceholder() || (!def.path.empty() && !std::filesystem::exists(std::filesystem::u8path(def.path), ec))) {
                 ++missing;
             }
         }

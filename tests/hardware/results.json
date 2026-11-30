@@ -2301,6 +2301,84 @@
       "test": "A-CA-5",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "217 checks, 0 failed; a wav file becomes an audio clip and plays through the simulated output with an offset of -10.3 ms, the limiter holds a loud mix at 0.891251 with 0 clipped samples and 86,556 are counted without it, double speed follows at -30.4 ms, four layers play at once with 8.90 microseconds on average and 12.51 microseconds at p99 on the render thread and a mixer load of 1.43 % (3.26 % at most), the frame time with and without four layers of sound is 169.74 and 168.08 ms at p50 on software OpenGL, and switching clip sound off stops the output and the feeder"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.88.0 (branch feature/media-manager, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "media-manager",
+      "test": "A-MM-1",
+      "command": "ctest -R nvj_media_manager_tests",
+      "notes": "366 checks, 0 failed; names with accents, capital letters and Japanese letters, the cell selection, moving and copying cells (overlap, refusal as a whole, data for undo), shared settings, places that use a clip across decks, the folder search with its limits and cancel, duplicates, the safe copy (cancel, no overwrite, no half file), linking, collecting with the free space check, and a clip without a file through save and load, old session names, a rescan that finds the file, files that vanish and extra files; also run with a stack of 1 MB"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.88.0 (branch feature/media-manager, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "media-manager",
+      "test": "A-MM-2",
+      "command": "ctest -R nvj_compat_tests",
+      "notes": "205 checks, 0 failed; the settings file of earlier versions loads unchanged, mediaFolders is not written when empty and is cleaned, de-duplicated and limited to 8 when read"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.88.0 (branch feature/media-manager, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "media-manager",
+      "test": "A-MM-3",
+      "command": "ctest -R nvj_show_workflow_tests",
+      "notes": "435 checks, 0 failed; a clip without a file is not in the catalogue of a show package and the other clips are all counted"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.88.0 (branch feature/media-manager, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "media-manager",
+      "test": "A-MM-4",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "103 new texts, all 4259 keys covered in the seven tables"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.88.0 (branch feature/media-manager, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "media-manager",
+      "test": "A-MM-5",
+      "command": "python3 scripts/build_manual_site.py --check",
+      "notes": "88 pages checked, the manual sections Media manager, Selecting and changing many cells and Selecting several clips build in English and German"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-11-30",
+      "build": "0.88.0 (branch feature/media-manager, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no audio device (simulated devices)",
+      "area": "media-manager",
+      "test": "A-MM-6",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "239 checks, 0 failed, 3653 frames; a clip without a file with a Unicode name used by three cells in two decks keeps its name through save and load, the window opens inside the main window, the folder search finds the file with another letter case, linking copies it and the clip loads without a restart, the original stays, duplicates are found and merged with one undo, collecting checks and copies and leaves the originals, an extra folder gives a clip, a cancel, moving 4 cells and changing them with one undo each; frame time with the window open p50 173.57 ms, p95 218.38 ms, p99 225.04 ms against closed 156.06, 191.64 and 216.23 ms"
     }
   ]
 }

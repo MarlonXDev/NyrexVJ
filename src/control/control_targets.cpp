@@ -160,10 +160,13 @@ bool ControlRouter::set(int index, float value, bool edgeOnly) {
     case ControlKind::Trigger: {
         float& previous = previous_[index];
         const bool rising = previous < 0.5f;
+        const bool falling = previous >= 0.5f && value < 0.5f;
         previous = value;
         announce = value >= 0.5f && (!edgeOnly || rising);
         if (announce) {
             fire(target);
+        } else if (falling && target.item == ControlItem::ClipTrigger) {
+            host_.releaseClip(target.layer, target.index);
         }
         break;
     }

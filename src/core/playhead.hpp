@@ -64,6 +64,7 @@ public:
     double length() const { return range_.length(); }
     bool reverse() const;
     bool finished() const { return finished_; }
+    long long passes() const { return passes_; }
     bool visible() const;
     bool paused() const;
     const ClipPlayback& playback() const { return playback_; }
@@ -79,6 +80,7 @@ private:
     double position_ = 0.0;
     int leg_ = 1;
     long long wraps_ = 0;
+    long long passes_ = 0;
     bool finished_ = false;
 };
 

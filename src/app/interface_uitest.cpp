@@ -936,6 +936,20 @@ void App::buildInterfaceTest() {
     });
     add([this]() { settingsOpen_ = false; }, 3);
     add([this]() {
+        selectedLayer_ = 0;
+        selectedColumn_ = 0;
+        Layer& layer = engine_.comp.layers[0];
+        layer.cells[0] = 0;
+        layer.transport[0] = ClipTransport{};
+        layer.autopilot = FollowAction{FollowKind::Hold};
+    }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###clip");
+        const Layer& layer = engine_.comp.layers[0];
+        const bool drawn = window && !window->Hidden && !window->SkipItems && !window->Collapsed;
+        const bool untouched = layer.transport[0].isDefault() && layer.autopilot == FollowAction{FollowKind::Hold} && engine_.comp.autopilotSeed == 1;
+        record("the Clip window draws the Transport section for a selected clip and changes no value", drawn && untouched, std::string(drawn ? "drawn" : "not drawn") + (untouched ? ", values unchanged" : ", values changed"));
+    });
+    add([this]() {
         settings_.linkEnabled = false;
         openSettings(SettingsSync);
     }, 8, nullptr, [this, record]() {

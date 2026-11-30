@@ -62,6 +62,7 @@ class ControlHost {
 public:
     virtual ~ControlHost() = default;
     virtual void triggerClip(int layer, int column) = 0;
+    virtual void releaseClip(int, int) {}
     virtual void triggerColumn(int column) = 0;
     virtual void clearLayer(int layer) = 0;
     virtual void switchDeck(int index) = 0;

@@ -873,6 +873,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
         engine_.setSceneWorlds(settings_.sceneWorlds);
         setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
+        engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
         engine_.update(dt);
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
         updatePlugins();

@@ -169,6 +169,10 @@ bool NetSyncSystem::suppressesAutomation() const {
     return transport_.role() == netsync::Role::Follower && wanted_.follow.controls;
 }
 
+bool NetSyncSystem::suppressesClipAutopilot() const {
+    return transport_.role() == netsync::Role::Follower && wanted_.follow.clips;
+}
+
 bool NetSyncSystem::followingClock() const {
     const netsync::Follower* follower = transport_.follower();
     return follower != nullptr && wanted_.follow.clock && follower->phase() == netsync::FollowerPhase::Live && follower->clock(advanceStamp_ > 0.0 ? advanceStamp_ : 0.0).valid;

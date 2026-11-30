@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.82.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.83.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -324,6 +324,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/sha256.cpp
     src/core/library_meta.cpp
     src/core/launch_quantizer.cpp
+    src/core/clip_transport.cpp
+    src/core/clip_autopilot.cpp
     src/core/archive.cpp
     src/control/control_system.cpp
     src/control/djlink_input.cpp
@@ -440,6 +442,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/person_selftest.cpp
     src/app/pixelmap_selftest.cpp
     src/app/stagesim_selftest.cpp
+    src/app/transport_selftest.cpp
     src/app/stagetool_selftest.cpp
     src/app/djshow_selftest.cpp
     src/app/offline_selftest.cpp
@@ -850,6 +853,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_workflow_tests PRIVATE nvj_core)
     target_include_directories(nvj_workflow_tests PRIVATE tests)
     add_test(NAME nvj_workflow_tests COMMAND nvj_workflow_tests)
+    add_executable(nvj_transport_tests tests/test_transport.cpp)
+    target_link_libraries(nvj_transport_tests PRIVATE nvj_core)
+    target_include_directories(nvj_transport_tests PRIVATE tests)
+    add_test(NAME nvj_transport_tests COMMAND nvj_transport_tests)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)
@@ -980,4 +987,14 @@ if(NYREXVJ_BUILD_TESTS)
         target_include_directories(nvj_update_tests PRIVATE tests)
         add_test(NAME nvj_update_tests COMMAND nvj_update_tests)
     endif()
+endif()
+
+if(MSVC)
+    get_directory_property(nyrexvj_all_targets BUILDSYSTEM_TARGETS)
+    foreach(nyrexvj_target IN LISTS nyrexvj_all_targets)
+        get_target_property(nyrexvj_target_type ${nyrexvj_target} TYPE)
+        if(nyrexvj_target_type STREQUAL "EXECUTABLE")
+            target_link_options(${nyrexvj_target} PRIVATE "/STACK:8388608")
+        endif()
+    endforeach()
 endif()

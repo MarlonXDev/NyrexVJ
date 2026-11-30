@@ -383,7 +383,25 @@ void App::drawDeck() {
                 bool active = layer.activeColumn == c;
                 ImVec2 pos = ImGui::GetCursorScreenPos();
                 ImVec2 size(cellW, cellH);
-                if (ImGui::InvisibleButton("cell", size)) {
+                const bool clicked = ImGui::InvisibleButton("cell", size);
+                if (clip >= 0 && layer.transport[static_cast<size_t>(c)].mode == TriggerMode::Piano) {
+                    if (ImGui::IsItemActivated() && !ImGui::GetIO().KeyCtrl) {
+                        engine_.requestTrigger(row, c);
+                        pianoLayer_ = row;
+                        pianoColumn_ = c;
+                        selectedLayer_ = row;
+                        selectedColumn_ = c;
+                    }
+                    if (ImGui::IsItemDeactivated() && pianoLayer_ == row && pianoColumn_ == c) {
+                        engine_.requestRelease(row, c);
+                        pianoLayer_ = -1;
+                        pianoColumn_ = -1;
+                    }
+                    if (clicked && ImGui::GetIO().KeyCtrl) {
+                        selectedLayer_ = row;
+                        selectedColumn_ = c;
+                    }
+                } else if (clicked) {
                     if (ImGui::GetIO().KeyCtrl) {
                         selectedLayer_ = row;
                         selectedColumn_ = c;

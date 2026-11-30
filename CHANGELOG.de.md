@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.83.0 - 2026-11-30
+- Neu: Folgeaktionen für Clips und Ebenen (Clip-Fenster, Folgeaktion und Ebenen-Autopilot). Ein Clip kann an seinem Ende, nach einer Anzahl Beats oder nach einer Anzahl Frames den nächsten, vorherigen, zufälligen, ersten, letzten oder einen bestimmten Clip seiner Ebene starten, auch mit Wiederholungen. Leere Zellen werden übersprungen. Der Ebenen-Autopilot macht dasselbe für jeden Clip ohne eigene Folgeaktion. Die Zufallsreihenfolge hängt von einem Startwert ab, der im Preset gespeichert wird.
+- Neu: Transport-Einstellungen pro Clip (Clip-Fenster, Transport): Auslösemodus Normal, Umschalter oder Piano (spielt nur, solange Pad, Taste, MIDI-Note oder Maustaste gehalten wird), Startverhalten Neustart oder Fortsetzen, eine eigene Start-Quantisierung und Spalten-Trigger ignorieren. Presets speichern diese Werte, ältere Presets laden unverändert.
+- Änderung: Das Leeren einer Ebene bricht einen Clip-Start ab, der noch auf den nächsten Beat oder Takt wartet.
+- Änderung: Ein Netzwerk-Sync-Follower, der den Clips folgt, führt keine eigenen Folgeaktionen aus, er folgt den Clip-Wechseln des Masters.
+- Fix: Unter Windows reserviert das Programm mit seinen Tests 8 MB Stapelspeicher statt 1 MB. Die Komposition mit allen Decks und Ebenen ist jetzt über 100 KB groß, und mehrere Kopien davon gleichzeitig konnten den kleinen Standard-Stapel überlaufen lassen.
+
 ## 0.82.0 - 2026-11-29
 - Neu: Der Tooltip eines Videos im Video-Monitor zeigt, wie viele Bilder mit einem Hardware-Decoder von der Grafikkarte in den Arbeitsspeicher kopiert wurden, wie lange eine Kopie dauert und wie viele Bilder der Prozessor nach RGBA umgewandelt hat. Die Upload-Zeit steht jetzt auch beim 99. Perzentil.
 - Neu: `--bench-video` schreibt für jedes Video `hardwareDownloads`, `downloadMs`, `downloadBytes`, `cpuConversions` und `uploadP99Ms`.

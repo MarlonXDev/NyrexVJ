@@ -12,6 +12,29 @@ The Quantize menu in the transport bar sets the grid: Off, Beat, Bar, 2 bars or 
 - **No clock, no waiting.** The clock counts as usable when the show is not paused and the lock state is Locked or Free. In every other case (Searching, Acquiring, Lost, paused) a launch runs at once and is counted as `executedAfterClockLoss`. A launch also never waits longer than 30 seconds (`executedAfterTimeout`), and the queue holds at most 32 launches (a further one runs at once).
 - **Cost.** An update with launches waiting took 0.025 microseconds on the test machine; with nothing waiting it is a check of an empty list.
 
+## Trigger modes and follow actions
+
+Added in 0.83.0 ([ADR 0077](adr/0077-clip-and-layer-autopilot-and-transport.md)). Every value has a default that does what the program did before, and the preset only gets the new entries when one of them differs.
+
+**Per clip** (Clip window, section Transport; saved in the cell as `transport` in the preset):
+
+- **Trigger mode.** Normal starts the clip at every click or press. Toggle makes the second press on the playing clip clear the layer. Piano plays the clip only while the pad is held: the cell button reports press and release, a MIDI note off or an OSC value below 0.5 releases it. The web interface, cues and the timeline only start.
+- **Start mode.** Restart starts the clip from its In point at every trigger (the behaviour so far). Continue ignores a trigger of the clip that already plays on the layer.
+- **Quantize.** Deck setting uses the grid of the toolbar. Any other value is the grid of this clip alone, so a clip can start on the beat while the rest starts at once.
+- **Ignore column trigger.** A column trigger skips the clip. A click or press on the clip itself still starts it.
+- **Follow action.** Layer setting, Do nothing, Next clip, Previous clip, Random clip, First clip, Last clip or Clip number, after the end of the clip, after a number of beats (1 to 128) or after a number of clip frames (1 to 512), with 1 to 64 repeats.
+
+**Per layer:** the Layer autopilot (same choices, off by default) works for every clip that has Layer setting as its follow action. The random seed is saved with the composition.
+
+**Rules**
+
+- Empty cells are skipped. Next and previous wrap around, Random never takes the clip that plays when another exists, Clip number takes the next filled cell when its own is empty, and a layer with one clip follows itself.
+- Beats count on the beat clock from the start of the clip, clip frames on the layer clock (the frame rate of a video, 30 a second for other clips, so layer speed and pause count). The end is one run through the range from In to Out: a loop wrap, a ping-pong turn and the finish of hold or stop each count once, forwards or reversed. Only video clips have an end.
+- The random choice is a function of the seed, the layer and the number of follow starts since the last start by hand, so the same seed gives the same order after the same start.
+- A start by hand, a cleared layer and a deck switch start the interval again. A paused beat clock holds the beat based actions, a jump back starts the interval again, a jump forward fires once and not once per missed interval.
+- A follow start goes through the launch quantizer like a click, so the grid applies. It carries the start counter of its layer and is dropped when the layer was started by something else in the meantime, and a start by hand or clearing the layer cancels one that waits for the grid.
+- A network sync follower that follows the clips of a master runs no follow actions of its own.
+
 ## Favorites and tags
 
 Stored in `library_meta.json` (see [INTERFACES.md](INTERFACES.md)). A clip is identified by its name, as in presets. A clip has a favorite flag and at most 8 tags of up to 24 characters (turned to lower case, spaces become `-`, quotes, backslashes and control characters are dropped, a leading `#` is dropped). The file holds at most 4096 clips and 512 KiB. It is written through a temporary file and a rename, and a file that cannot be read is kept as `library_meta.json.damaged`.
@@ -60,3 +83,7 @@ A profile is the list of mappings under a name, saved as `midi_profiles/<name>.j
 ## What was tested
 
 Automatic: `nvj_workflow_tests`, 346 checks (tags and favorites, the query language, the library file with damaged and oversized input, replacing in every deck, the quantizer at every grid and with clock loss, timeouts and a full queue, the settings, which targets light up, feedback computation including range, channels, duplicates and the 64 message limit, profile names with hostile input, profile files, saving and loading through the control system, and the control system with a recording output that fails). Run on Linux with the Mesa software renderer. **Not tested:** a real controller (the Windows `midiOut` code was built by the CI and never run), launches on a real show clock, and a library of thousands of real clips. The manual tests M-LW-1 to M-LW-3 in [TESTING.md](TESTING.md) are open.
+
+## What was tested for 0.83.0
+
+Automatic: `nvj_transport_tests`, 447 checks on the pure parts (the choice of the next clip, the random function, the pass counter of the play head, the scheduler with beats, frames, the end, jumps and manual intervention, the quantizer with its own grid and cancel, the preset round trip and the release edge of the router) and `NyrexVJ --transport-selftest`, 69 checks on the real engine with a free beat clock and simulated time (toggle, piano, continue, ignore column, a grid per clip, every follow kind, repeats, seed, frames, a waiting start that is cancelled or replaced, jumps of the beat, pause, a suspended follower, a deck switch and the cost of an update, which rose from 5.18 to 5.23 microseconds with three layers on autopilot). The interface test checks that the Clip window draws the Transport section and changes nothing by drawing it. **Not tested:** a real controller with note on and note off, a network sync with two computers, the end of a real decoded video leading to a follow start, a video that plays in two layers, and a long run of random follow actions. The manual test M-TR-1 in [TESTING.md](TESTING.md) is open.

@@ -1,0 +1,756 @@
+#include "check.hpp"
+#include "control/control_targets.hpp"
+#include "core/clip_autopilot.hpp"
+#include "core/clip_transport.hpp"
+#include "core/composition.hpp"
+#include "core/launch_quantizer.hpp"
+#include "core/playhead.hpp"
+#include "core/preset.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <cmath>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace nvj;
+
+namespace {
+
+std::array<int, kColumnCount> cellsOf(std::initializer_list<int> filled) {
+    std::array<int, kColumnCount> cells;
+    cells.fill(-1);
+    for (int c : filled) {
+        cells[static_cast<size_t>(c)] = c + 10;
+    }
+    return cells;
+}
+
+FollowAction action(FollowKind kind, FollowTime time = FollowTime::Beats, int amount = 4, int repeats = 1, int target = 0) {
+    FollowAction result;
+    result.kind = kind;
+    result.time = time;
+    result.amount = amount;
+    result.repeats = repeats;
+    result.target = target;
+    return result;
+}
+
+void testNames() {
+    for (int i = 0; i < kTriggerModeCount; ++i) {
+        CHECK(static_cast<int>(triggerModeFromName(triggerModeName(static_cast<TriggerMode>(i)))) == i);
+    }
+    for (int i = 0; i < kStartModeCount; ++i) {
+        CHECK(static_cast<int>(startModeFromName(startModeName(static_cast<StartMode>(i)))) == i);
+    }
+    for (int i = 0; i < kFollowKindCount; ++i) {
+        CHECK(static_cast<int>(followKindFromName(followKindName(static_cast<FollowKind>(i)))) == i);
+    }
+    for (int i = 0; i < kFollowTimeCount; ++i) {
+        CHECK(static_cast<int>(followTimeFromName(followTimeName(static_cast<FollowTime>(i)))) == i);
+    }
+    CHECK(triggerModeFromName("nonsense") == TriggerMode::Normal);
+    CHECK(followKindFromName("") == FollowKind::Inherit);
+    CHECK(startModeFromName("x") == StartMode::Restart);
+    CHECK(followTimeFromName("x") == FollowTime::Beats);
+    CHECK(std::string(followKindName(static_cast<FollowKind>(99))) == "inherit");
+}
+
+void testClamp() {
+    FollowAction wild;
+    wild.kind = static_cast<FollowKind>(99);
+    wild.time = static_cast<FollowTime>(-4);
+    wild.amount = 100000;
+    wild.repeats = -3;
+    wild.target = 77;
+    const FollowAction clean = clampedFollow(wild, kColumnCount);
+    CHECK(clean.kind == FollowKind::Target);
+    CHECK(clean.time == FollowTime::End);
+    CHECK(clean.amount == kMaxFollowAmount);
+    CHECK(clean.repeats == 1);
+    CHECK(clean.target == kColumnCount - 1);
+    ClipTransport transport;
+    transport.quantize = 40;
+    transport.mode = static_cast<TriggerMode>(9);
+    const ClipTransport fixed = clampedTransport(transport, kColumnCount);
+    CHECK(fixed.quantize == kQuantizeGridCount - 1);
+    CHECK(fixed.mode == TriggerMode::Piano);
+    transport.quantize = -40;
+    CHECK(clampedTransport(transport, kColumnCount).quantize == kTransportGridInherit);
+    CHECK(ClipTransport{}.isDefault());
+    ClipTransport changed;
+    changed.ignoreColumn = true;
+    CHECK(!changed.isDefault());
+}
+
+void testChoose() {
+    const auto cells = cellsOf({1, 3, 4, 7});
+    const int* data = cells.data();
+    CHECK(chooseFollowTarget(data, kColumnCount, 1, action(FollowKind::Next), 0) == 3);
+    CHECK(chooseFollowTarget(data, kColumnCount, 3, action(FollowKind::Next), 0) == 4);
+    CHECK(chooseFollowTarget(data, kColumnCount, 7, action(FollowKind::Next), 0) == 1);
+    CHECK(chooseFollowTarget(data, kColumnCount, 1, action(FollowKind::Previous), 0) == 7);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Previous), 0) == 3);
+    CHECK(chooseFollowTarget(data, kColumnCount, 5, action(FollowKind::Next), 0) == 7);
+    CHECK(chooseFollowTarget(data, kColumnCount, 0, action(FollowKind::Previous), 0) == 7);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::First), 0) == 1);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Last), 0) == 7);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 3), 0) == 3);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 2), 0) == 3);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 5), 0) == 7);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 99), 0) == 7);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Hold), 0) == -1);
+    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Inherit), 0) == -1);
+    CHECK(chooseFollowTarget(nullptr, kColumnCount, 4, action(FollowKind::Next), 0) == -1);
+
+    const auto single = cellsOf({2});
+    CHECK(chooseFollowTarget(single.data(), kColumnCount, 2, action(FollowKind::Next), 0) == 2);
+    CHECK(chooseFollowTarget(single.data(), kColumnCount, 2, action(FollowKind::Previous), 0) == 2);
+    CHECK(chooseFollowTarget(single.data(), kColumnCount, 2, action(FollowKind::Random), 12345) == 2);
+    const auto none = cellsOf({});
+    CHECK(chooseFollowTarget(none.data(), kColumnCount, 2, action(FollowKind::Next), 0) == -1);
+    CHECK(chooseFollowTarget(none.data(), kColumnCount, 2, action(FollowKind::Random), 7) == -1);
+    CHECK(chooseFollowTarget(none.data(), kColumnCount, 0, action(FollowKind::Target), 7) == -1);
+
+    std::set<int> seen;
+    for (std::uint64_t r = 0; r < 200; ++r) {
+        const int pick = chooseFollowTarget(data, kColumnCount, 3, action(FollowKind::Random), r * 2654435761ull);
+        CHECK(pick == 1 || pick == 4 || pick == 7);
+        seen.insert(pick);
+    }
+    CHECK(seen.size() == 3);
+    seen.clear();
+    for (std::uint64_t r = 0; r < 200; ++r) {
+        seen.insert(chooseFollowTarget(data, kColumnCount, 0, action(FollowKind::Random), r * 40503ull + 1));
+    }
+    CHECK(seen.size() == 4);
+}
+
+void testRandom() {
+    CHECK(followRandom(1, 0, 0) == followRandom(1, 0, 0));
+    CHECK(followRandom(1, 0, 0) != followRandom(2, 0, 0));
+    CHECK(followRandom(1, 0, 0) != followRandom(1, 1, 0));
+    CHECK(followRandom(1, 0, 0) != followRandom(1, 0, 1));
+    std::set<std::uint64_t> values;
+    for (long long step = 0; step < 1000; ++step) {
+        values.insert(followRandom(42, 2, step));
+    }
+    CHECK(values.size() == 1000);
+    int low = 0;
+    for (long long step = 0; step < 4000; ++step) {
+        if (followRandom(9, 0, step) % 2 == 0) {
+            ++low;
+        }
+    }
+    CHECK(low > 1800 && low < 2200);
+}
+
+Playhead playheadFor(LoopMode loop, float speed, double duration = 4.0, double period = 0.04) {
+    ClipPlayback playback;
+    playback.loop = loop;
+    playback.speed = speed;
+    Playhead head;
+    head.configure(playback, duration, period);
+    head.restart();
+    return head;
+}
+
+void testPlayheadPasses() {
+    Playhead loop = playheadFor(LoopMode::Loop, 1.0f);
+    CHECK(loop.passes() == 0);
+    for (int i = 0; i < 95; ++i) {
+        loop.advance(0.1, 0.0);
+    }
+    CHECK(loop.passes() == 2);
+
+    Playhead jump = playheadFor(LoopMode::Loop, 1.0f);
+    jump.advance(10.5, 0.0);
+    CHECK(jump.passes() == 2);
+
+    Playhead reverseLoop = playheadFor(LoopMode::Loop, -1.0f);
+    for (int i = 0; i < 90; ++i) {
+        reverseLoop.advance(0.1, 0.0);
+    }
+    CHECK(reverseLoop.passes() >= 2 && reverseLoop.passes() <= 3);
+
+    Playhead pingpong = playheadFor(LoopMode::PingPong, 1.0f);
+    for (int i = 0; i < 100; ++i) {
+        pingpong.advance(0.1, 0.0);
+    }
+    CHECK(pingpong.passes() == 2);
+    for (int i = 0; i < 100; ++i) {
+        pingpong.advance(0.1, 0.0);
+    }
+    CHECK(pingpong.passes() == 5);
+
+    Playhead pingpongBack = playheadFor(LoopMode::PingPong, -1.0f);
+    for (int i = 0; i < 200; ++i) {
+        pingpongBack.advance(0.1, 0.0);
+    }
+    CHECK(pingpongBack.passes() >= 4 && pingpongBack.passes() <= 6);
+
+    Playhead hold = playheadFor(LoopMode::OnceHold, 1.0f);
+    hold.advance(3.0, 0.0);
+    CHECK(hold.passes() == 0);
+    hold.advance(2.0, 0.0);
+    CHECK(hold.finished());
+    CHECK(hold.passes() == 1);
+    hold.advance(5.0, 0.0);
+    CHECK(hold.passes() == 1);
+
+    Playhead stopBackwards = playheadFor(LoopMode::OnceStop, -1.0f);
+    stopBackwards.advance(1.0, 0.0);
+    CHECK(stopBackwards.passes() == 0);
+    stopBackwards.advance(4.0, 0.0);
+    CHECK(stopBackwards.finished());
+    CHECK(stopBackwards.passes() == 1);
+    stopBackwards.restart();
+    CHECK(stopBackwards.passes() == 0);
+    CHECK(!stopBackwards.finished());
+
+    Playhead scrub = playheadFor(LoopMode::Loop, 1.0f);
+    scrub.advance(5.0, 0.0);
+    CHECK(scrub.passes() == 1);
+    scrub.seek(0.5);
+    scrub.step(3);
+    CHECK(scrub.passes() == 1);
+
+    ClipPlayback beats;
+    beats.syncBeats = 4.0f;
+    Playhead synced;
+    synced.configure(beats, 4.0, 0.04);
+    synced.restart();
+    synced.advance(0.0, 9.0);
+    CHECK(synced.passes() == 2);
+
+    Playhead paused = playheadFor(LoopMode::Loop, 0.0f);
+    paused.advance(100.0, 0.0);
+    CHECK(paused.passes() == 0);
+}
+
+AutopilotLayer view(const std::array<int, kColumnCount>& cells, int column, std::uint32_t triggers, double clock, const FollowAction& follow, long long passes = 0, bool hasEnd = false) {
+    AutopilotLayer result;
+    result.playing = column >= 0;
+    result.column = column;
+    result.triggers = triggers;
+    result.clock = clock;
+    result.passes = passes;
+    result.hasEnd = hasEnd;
+    result.action = follow;
+    result.cells = cells.data();
+    return result;
+}
+
+std::vector<AutopilotDue> run(AutopilotScheduler& scheduler, double beat, double now, const std::array<AutopilotLayer, kLayerCount>& layers, bool usable = true) {
+    std::vector<AutopilotDue> due;
+    scheduler.update(beat, usable, now, layers, due);
+    return due;
+}
+
+void testSchedulerBeats() {
+    const auto cells = cellsOf({0, 1, 2, 3});
+    AutopilotScheduler scheduler;
+    std::array<AutopilotLayer, kLayerCount> layers{};
+    const FollowAction next = action(FollowKind::Next, FollowTime::Beats, 8);
+    scheduler.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(scheduler, 0.0, 0.0, layers).empty());
+    CHECK(run(scheduler, 7.9, 1.0, layers).empty());
+    std::vector<AutopilotDue> due = run(scheduler, 8.0, 2.0, layers);
+    CHECK(due.size() == 1);
+    CHECK(due.size() == 1 && due[0].layer == 0 && due[0].column == 1);
+    CHECK(scheduler.waiting(0));
+    CHECK(run(scheduler, 8.1, 2.1, layers).empty());
+    CHECK(run(scheduler, 20.0, 2.2, layers).empty());
+    CHECK(scheduler.issued() == 1);
+
+    scheduler.arm(0, 1, 2, 8.2, 0.0, 0, true);
+    layers[0] = view(cells, 1, 2, 0.0, next);
+    CHECK(!scheduler.waiting(0));
+    CHECK(scheduler.step(0) == 1);
+    CHECK(run(scheduler, 16.1, 3.0, layers).empty());
+    due = run(scheduler, 16.2, 4.0, layers);
+    CHECK(due.size() == 1 && due[0].column == 2);
+
+    AutopilotScheduler repeating;
+    const FollowAction twice = action(FollowKind::Next, FollowTime::Beats, 4, 2);
+    repeating.arm(1, 0, 1, 10.0, 0.0, 0, false);
+    layers[1] = view(cells, 0, 1, 0.0, twice);
+    CHECK(run(repeating, 17.9, 0.0, layers).empty());
+    CHECK(run(repeating, 18.0, 0.0, layers).size() == 1);
+
+    AutopilotScheduler stopped;
+    stopped.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(stopped, 100.0, 0.0, layers, false).empty());
+    CHECK(run(stopped, 100.0, 0.0, layers, true).size() == 1);
+}
+
+void testSchedulerFrames() {
+    const auto cells = cellsOf({0, 1});
+    AutopilotScheduler scheduler;
+    std::array<AutopilotLayer, kLayerCount> layers{};
+    const FollowAction frames = action(FollowKind::Next, FollowTime::Frames, 60);
+    scheduler.arm(2, 0, 1, 0.0, 5.0, 0, false);
+    layers[2] = view(cells, 0, 1, 5.0, frames);
+    layers[2].framePeriod = 1.0 / 30.0;
+    CHECK(run(scheduler, 0.0, 0.0, layers).empty());
+    layers[2].clock = 6.9;
+    CHECK(run(scheduler, 100.0, 1.0, layers).empty());
+    layers[2].clock = 7.0;
+    CHECK(run(scheduler, 100.0, 1.1, layers).size() == 1);
+
+    AutopilotScheduler second;
+    layers[2].framePeriod = 1.0 / 60.0;
+    layers[2].clock = 5.0;
+    second.arm(2, 0, 1, 0.0, 5.0, 0, false);
+    layers[2].clock = 5.99;
+    CHECK(run(second, 0.0, 0.0, layers).empty());
+    layers[2].clock = 6.0;
+    CHECK(run(second, 0.0, 0.0, layers).size() == 1);
+
+    AutopilotScheduler beatsStopped;
+    layers[2].framePeriod = 0.0;
+    beatsStopped.arm(2, 0, 1, 0.0, 0.0, 0, false);
+    layers[2].clock = 2.0;
+    CHECK(run(beatsStopped, 0.0, 0.0, layers, false).size() == 1);
+}
+
+void testSchedulerEnd() {
+    const auto cells = cellsOf({0, 1, 2});
+    AutopilotScheduler scheduler;
+    std::array<AutopilotLayer, kLayerCount> layers{};
+    const FollowAction end = action(FollowKind::Next, FollowTime::End, 1, 2);
+    scheduler.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, end, 0, true);
+    CHECK(run(scheduler, 0.0, 0.0, layers).empty());
+    layers[0].passes = 1;
+    CHECK(run(scheduler, 1.0, 0.1, layers).empty());
+    layers[0].passes = 2;
+    const std::vector<AutopilotDue> due = run(scheduler, 2.0, 0.2, layers);
+    CHECK(due.size() == 1 && due[0].column == 1);
+
+    AutopilotScheduler image;
+    image.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, end, 99, false);
+    CHECK(run(image, 5000.0, 9999.0, layers).empty());
+
+    AutopilotScheduler restarted;
+    restarted.arm(0, 0, 1, 0.0, 0.0, 7, false);
+    layers[0] = view(cells, 0, 1, 0.0, end, 7, true);
+    CHECK(run(restarted, 0.0, 0.0, layers).empty());
+    layers[0].passes = 0;
+    CHECK(run(restarted, 0.0, 0.1, layers).empty());
+    layers[0].passes = 1;
+    CHECK(run(restarted, 0.0, 0.2, layers).empty());
+    layers[0].passes = 2;
+    CHECK(run(restarted, 0.0, 0.3, layers).size() == 1);
+}
+
+void testSchedulerJumpsAndIntervention() {
+    const auto cells = cellsOf({0, 1, 2, 3});
+    const FollowAction next = action(FollowKind::Next, FollowTime::Beats, 4);
+    std::array<AutopilotLayer, kLayerCount> layers{};
+
+    AutopilotScheduler forward;
+    forward.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    const std::vector<AutopilotDue> big = run(forward, 100000.0, 0.0, layers);
+    CHECK(big.size() == 1);
+    CHECK(run(forward, 200000.0, 0.1, layers).empty());
+
+    AutopilotScheduler backward;
+    backward.arm(0, 0, 1, 100.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(backward, 103.0, 0.0, layers).empty());
+    CHECK(run(backward, 10.0, 0.1, layers).empty());
+    CHECK(backward.rebased() == 1);
+    CHECK(run(backward, 13.9, 0.2, layers).empty());
+    CHECK(run(backward, 14.0, 0.3, layers).size() == 1);
+
+    AutopilotScheduler clockBack;
+    const FollowAction frames = action(FollowKind::Next, FollowTime::Frames, 30);
+    clockBack.arm(0, 0, 1, 0.0, 50.0, 0, false);
+    layers[0] = view(cells, 0, 1, 50.0, frames);
+    CHECK(run(clockBack, 0.0, 0.0, layers).empty());
+    layers[0].clock = 0.5;
+    CHECK(run(clockBack, 0.0, 0.1, layers).empty());
+    layers[0].clock = 1.4;
+    CHECK(run(clockBack, 0.0, 0.2, layers).empty());
+    layers[0].clock = 1.5;
+    CHECK(run(clockBack, 0.0, 0.3, layers).size() == 1);
+
+    AutopilotScheduler manual;
+    manual.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(manual, 3.5, 0.0, layers).empty());
+    layers[0] = view(cells, 2, 2, 0.0, next);
+    CHECK(run(manual, 3.6, 0.1, layers).empty());
+    CHECK(run(manual, 7.5, 0.2, layers).empty());
+    const std::vector<AutopilotDue> after = run(manual, 7.7, 0.3, layers);
+    CHECK(after.size() == 1 && after[0].column == 3);
+
+    AutopilotScheduler sameColumn;
+    sameColumn.arm(0, 1, 5, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 1, 5, 0.0, next);
+    CHECK(run(sameColumn, 3.5, 0.0, layers).empty());
+    layers[0] = view(cells, 1, 6, 0.0, next);
+    CHECK(run(sameColumn, 3.6, 0.1, layers).empty());
+    CHECK(run(sameColumn, 7.5, 0.2, layers).empty());
+    CHECK(run(sameColumn, 7.7, 0.3, layers).size() == 1);
+
+    AutopilotScheduler cleared;
+    cleared.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(cleared, 2.0, 0.0, layers).empty());
+    layers[0] = view(cells, -1, 1, 0.0, next);
+    CHECK(run(cleared, 50.0, 0.1, layers).empty());
+    CHECK(!cleared.waiting(0));
+    layers[0] = view(cells, 0, 3, 0.0, next);
+    CHECK(run(cleared, 51.0, 0.2, layers).empty());
+    CHECK(run(cleared, 54.9, 0.3, layers).empty());
+    CHECK(run(cleared, 55.0, 0.4, layers).size() == 1);
+
+    AutopilotScheduler empty;
+    const auto nothing = cellsOf({});
+    layers[0] = view(nothing, 3, 1, 0.0, next);
+    layers[0].playing = true;
+    CHECK(run(empty, 500.0, 0.0, layers).empty());
+    CHECK(run(empty, 900.0, 0.0, layers).empty());
+
+    AutopilotScheduler vanished;
+    const auto single = cellsOf({2});
+    layers[0] = view(single, 2, 1, 0.0, next);
+    vanished.arm(0, 2, 1, 0.0, 0.0, 0, false);
+    const std::vector<AutopilotDue> self = run(vanished, 4.0, 0.0, layers);
+    CHECK(self.size() == 1 && self[0].column == 2);
+}
+
+void testSchedulerRetryAndIdle() {
+    const auto cells = cellsOf({0, 1});
+    const FollowAction next = action(FollowKind::Next, FollowTime::Beats, 4);
+    std::array<AutopilotLayer, kLayerCount> layers{};
+    AutopilotScheduler scheduler;
+    scheduler.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(scheduler, 4.0, 10.0, layers).size() == 1);
+    CHECK(run(scheduler, 9.0, 20.0, layers).empty());
+    CHECK(run(scheduler, 40.0, 10.0 + kAutopilotRetrySeconds - 0.1, layers).empty());
+    CHECK(run(scheduler, 40.0, 10.0 + kAutopilotRetrySeconds + 0.1, layers).empty());
+    CHECK(scheduler.retried() == 1);
+    CHECK(run(scheduler, 44.0, 10.0 + kAutopilotRetrySeconds + 0.2, layers).size() == 1);
+    CHECK(scheduler.issued() == 2);
+
+    AutopilotScheduler inactive;
+    layers[0] = view(cells, 0, 1, 0.0, action(FollowKind::Hold));
+    CHECK(run(inactive, 1000.0, 0.0, layers).empty());
+    layers[0] = view(cells, 0, 1, 0.0, action(FollowKind::Inherit));
+    CHECK(run(inactive, 2000.0, 0.0, layers).empty());
+    layers[0] = view(cells, -1, 1, 0.0, action(FollowKind::Next));
+    CHECK(run(inactive, 3000.0, 0.0, layers).empty());
+
+    AutopilotScheduler reset;
+    reset.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, next);
+    CHECK(run(reset, 3.9, 0.0, layers).empty());
+    reset.reset();
+    CHECK(run(reset, 4.5, 0.1, layers).empty());
+    CHECK(run(reset, 8.4, 0.2, layers).empty());
+    CHECK(run(reset, 8.5, 0.3, layers).size() == 1);
+}
+
+std::vector<int> randomSequence(std::uint32_t seed, int layerIndex, int steps) {
+    const auto cells = cellsOf({0, 1, 2, 3, 4, 5});
+    const FollowAction random = action(FollowKind::Random, FollowTime::Beats, 1);
+    AutopilotScheduler scheduler;
+    scheduler.setSeed(seed);
+    std::array<AutopilotLayer, kLayerCount> layers{};
+    int column = 0;
+    std::uint32_t triggers = 1;
+    double beat = 0.0;
+    scheduler.arm(layerIndex, column, triggers, beat, 0.0, 0, false);
+    std::vector<int> sequence;
+    for (int i = 0; i < steps; ++i) {
+        layers[static_cast<size_t>(layerIndex)] = view(cells, column, triggers, 0.0, random);
+        beat += 1.0;
+        const std::vector<AutopilotDue> due = run(scheduler, beat, beat, layers);
+        if (due.empty()) {
+            continue;
+        }
+        column = due[0].column;
+        sequence.push_back(column);
+        ++triggers;
+        scheduler.arm(layerIndex, column, triggers, beat, 0.0, 0, true);
+    }
+    return sequence;
+}
+
+void testSeed() {
+    const std::vector<int> a = randomSequence(5, 1, 40);
+    const std::vector<int> b = randomSequence(5, 1, 40);
+    const std::vector<int> c = randomSequence(6, 1, 40);
+    const std::vector<int> d = randomSequence(5, 2, 40);
+    CHECK(a.size() == 40);
+    CHECK(a == b);
+    CHECK(a != c);
+    CHECK(a != d);
+    bool repeats = false;
+    for (size_t i = 1; i < a.size(); ++i) {
+        repeats = repeats || a[i] == a[i - 1];
+    }
+    CHECK(!repeats);
+    std::set<int> seen(a.begin(), a.end());
+    CHECK(seen.size() == 6);
+}
+
+void testResolve() {
+    Layer layer;
+    layer.cells = {0, 1, 2, -1, -1, -1, -1, -1};
+    CHECK(resolveFollow(layer, 0).kind == FollowKind::Hold);
+    layer.autopilot = action(FollowKind::Next);
+    CHECK(resolveFollow(layer, 0).kind == FollowKind::Next);
+    layer.transport[1].follow = action(FollowKind::Hold);
+    CHECK(resolveFollow(layer, 1).kind == FollowKind::Hold);
+    CHECK(!resolveFollow(layer, 1).active());
+    layer.transport[2].follow = action(FollowKind::Last, FollowTime::Frames, 12);
+    CHECK(resolveFollow(layer, 2).kind == FollowKind::Last);
+    CHECK(resolveFollow(layer, 2).amount == 12);
+    CHECK(resolveFollow(layer, -1).kind == FollowKind::Hold);
+    CHECK(resolveFollow(layer, kColumnCount).kind == FollowKind::Hold);
+}
+
+void testQuantizerOverride() {
+    LaunchQuantizer quantizer;
+    QuantizeClock clock;
+    clock.beat = 1.5;
+    clock.bpm = 120.0;
+    clock.beatsPerBar = 4;
+    std::vector<LaunchRequest> now;
+
+    quantizer.setGrid(QuantizeGrid::Off);
+    CHECK(quantizer.request({LaunchKind::Clip, 0, 1}, clock, 0.0, now, static_cast<int>(QuantizeGrid::Bar)));
+    CHECK(now.empty());
+    CHECK(quantizer.pending() == 1);
+    std::vector<LaunchRequest> due;
+    clock.beat = 3.9;
+    quantizer.update(clock, 1.0, due);
+    CHECK(due.empty());
+    clock.beat = 4.0;
+    quantizer.update(clock, 2.0, due);
+    CHECK(due.size() == 1);
+
+    quantizer.setGrid(QuantizeGrid::Bar);
+    now.clear();
+    clock.beat = 5.0;
+    CHECK(!quantizer.request({LaunchKind::Clip, 1, 0}, clock, 3.0, now, static_cast<int>(QuantizeGrid::Off)));
+    CHECK(now.size() == 1);
+
+    now.clear();
+    CHECK(quantizer.request({LaunchKind::Clip, 1, 2}, clock, 3.0, now));
+    CHECK(quantizer.pending() == 1);
+    quantizer.setGrid(QuantizeGrid::Off);
+    due.clear();
+    quantizer.update(clock, 3.1, due);
+    CHECK(due.size() == 1);
+
+    quantizer.setGrid(QuantizeGrid::Off);
+    now.clear();
+    clock.beat = 5.0;
+    CHECK(quantizer.request({LaunchKind::Clip, 1, 2}, clock, 4.0, now, static_cast<int>(QuantizeGrid::Bar)));
+    quantizer.setGrid(QuantizeGrid::Beat);
+    due.clear();
+    quantizer.update(clock, 4.1, due);
+    CHECK(due.empty());
+    CHECK(quantizer.pending() == 1);
+    CHECK(!quantizer.cancelClip(0));
+    CHECK(!quantizer.cancelClip(1, 3));
+    CHECK(quantizer.cancelClip(1, 2));
+    CHECK(quantizer.pending() == 0);
+    CHECK(quantizer.cancelled() == 1);
+
+    CHECK(quantizer.request({LaunchKind::Clip, 3, 4}, clock, 5.0, now, static_cast<int>(QuantizeGrid::Bar)));
+    CHECK(quantizer.request({LaunchKind::Clip, 3, 5}, clock, 5.0, now, static_cast<int>(QuantizeGrid::Bar)));
+    CHECK(quantizer.pending() == 1);
+    CHECK(quantizer.cancelClip(3));
+    CHECK(quantizer.pending() == 0);
+
+    clock.usable = false;
+    now.clear();
+    CHECK(!quantizer.request({LaunchKind::Clip, 2, 2}, clock, 6.0, now, static_cast<int>(QuantizeGrid::Bar)));
+    CHECK(now.size() == 1);
+    CHECK(quantizer.executedAfterClockLoss() >= 1);
+
+    now.clear();
+    clock.usable = true;
+    CHECK(!quantizer.request({LaunchKind::Clip, 2, 2}, clock, 6.0, now, 77));
+    CHECK(quantizer.pending() == 0 || quantizer.pending() == 1);
+}
+
+Composition busyComposition() {
+    Composition comp;
+    comp.autopilotSeed = 4242;
+    Layer& layer = comp.layers[1];
+    layer.cells[0] = 0;
+    layer.cells[1] = 1;
+    layer.cells[2] = 2;
+    layer.autopilot = action(FollowKind::Random, FollowTime::Beats, 16, 2);
+    ClipTransport a;
+    a.mode = TriggerMode::Toggle;
+    a.start = StartMode::Continue;
+    a.quantize = static_cast<int>(QuantizeGrid::TwoBars);
+    a.ignoreColumn = true;
+    a.follow = action(FollowKind::Target, FollowTime::End, 1, 3, 2);
+    layer.transport[0] = a;
+    ClipTransport b;
+    b.mode = TriggerMode::Piano;
+    b.quantize = static_cast<int>(QuantizeGrid::Off);
+    b.follow = action(FollowKind::Hold);
+    layer.transport[1] = b;
+    ClipTransport c;
+    c.follow = action(FollowKind::Previous, FollowTime::Frames, 90);
+    layer.transport[2] = c;
+    return comp;
+}
+
+void testPreset() {
+    Composition plain;
+    const std::string plainText = compositionToJson(plain);
+    CHECK(plainText.find("transport") == std::string::npos);
+    CHECK(plainText.find("autopilot") == std::string::npos);
+
+    const Composition comp = busyComposition();
+    const std::string text = compositionToJson(comp);
+    CHECK(text.find("autopilotSeed") != std::string::npos);
+    Composition loaded;
+    std::string error;
+    CHECK(compositionFromJson(text, loaded, error));
+    CHECK(loaded.autopilotSeed == 4242);
+    for (int l = 0; l < kLayerCount; ++l) {
+        CHECK(loaded.layers[static_cast<size_t>(l)].transport == comp.layers[static_cast<size_t>(l)].transport);
+        CHECK(loaded.layers[static_cast<size_t>(l)].autopilot == comp.layers[static_cast<size_t>(l)].autopilot);
+    }
+    CHECK(compositionToJson(loaded) == text);
+
+    nlohmann::json doc = nlohmann::json::parse(plainText);
+    doc["autopilotSeed"] = "oops";
+    doc["layers"][0]["transport"] = nlohmann::json::array({nlohmann::json::object({{"mode", "weird"}, {"start", 5}, {"quantize", "nope"}, {"follow", nlohmann::json::object({{"kind", "random"}, {"amount", 99999}, {"repeats", -4}, {"target", 400}})}}), 7, "x"});
+    doc["layers"][0]["autopilot"] = nlohmann::json::array();
+    Composition rough;
+    CHECK(compositionFromJson(doc.dump(), rough, error));
+    CHECK(rough.autopilotSeed == 1);
+    CHECK(rough.layers[0].transport[0].mode == TriggerMode::Normal);
+    CHECK(rough.layers[0].transport[0].start == StartMode::Restart);
+    CHECK(rough.layers[0].transport[0].quantize == static_cast<int>(QuantizeGrid::Off));
+    CHECK(rough.layers[0].transport[0].follow.kind == FollowKind::Random);
+    CHECK(rough.layers[0].transport[0].follow.amount == kMaxFollowAmount);
+    CHECK(rough.layers[0].transport[0].follow.repeats == 1);
+    CHECK(rough.layers[0].transport[0].follow.target == kColumnCount - 1);
+    CHECK(rough.layers[0].transport[1].isDefault());
+    CHECK(rough.layers[0].transport[2].isDefault());
+    CHECK(rough.layers[0].autopilot.kind == FollowKind::Hold);
+
+    Composition oldFile;
+    CHECK(compositionFromJson(plainText, oldFile, error));
+    CHECK(oldFile.layers[0].transport[0].isDefault());
+    CHECK(oldFile.layers[0].autopilot.kind == FollowKind::Hold);
+    CHECK(oldFile.autopilotSeed == 1);
+}
+
+void testComposition() {
+    Composition comp = busyComposition();
+    Layer& layer = comp.layers[1];
+    CHECK(!layer.transport[0].isDefault());
+    layer.setCell(0, 0);
+    CHECK(!layer.transport[0].isDefault());
+    layer.setCell(0, 5);
+    CHECK(layer.transport[0].isDefault());
+    layer.cells[1] = 1;
+    layer.transport[1].mode = TriggerMode::Piano;
+    const int changed = replaceClipEverywhere(comp, 1, 6, true);
+    CHECK(changed >= 1);
+    CHECK(layer.cells[1] == 6);
+    CHECK(layer.transport[1].mode == TriggerMode::Piano);
+    replaceClipEverywhere(comp, 6, 7, false);
+    CHECK(layer.cells[1] == 7);
+    CHECK(layer.transport[1].isDefault());
+    const DeckData deck = captureDeck(comp);
+    Composition other;
+    restoreDeck(other, deck);
+    CHECK(other.layers[1].transport == comp.layers[1].transport);
+    CHECK(other.layers[1].autopilot == comp.layers[1].autopilot);
+}
+
+class ReleaseHost final : public ControlHost {
+public:
+    void triggerClip(int layer, int column) override { pressed.emplace_back(layer, column); }
+    void releaseClip(int layer, int column) override { released.emplace_back(layer, column); }
+    void triggerColumn(int) override {}
+    void clearLayer(int) override {}
+    void switchDeck(int) override {}
+    void tap() override {}
+    void resync() override {}
+    bool blackout() const override { return false; }
+    void setBlackout(bool) override {}
+
+    std::vector<std::pair<int, int>> pressed;
+    std::vector<std::pair<int, int>> released;
+};
+
+void testRelease() {
+    Composition comp;
+    ReleaseHost host;
+    ControlRouter router(comp, host);
+    const int clip = controlTargetIndex("layer/2/clip/3");
+    CHECK(clip >= 0);
+    router.set(clip, 1.0f, true);
+    CHECK(host.pressed.size() == 1);
+    CHECK(host.pressed[0] == std::make_pair(1, 2));
+    CHECK(host.released.empty());
+    router.set(clip, 1.0f, true);
+    CHECK(host.pressed.size() == 1);
+    router.set(clip, 0.0f, true);
+    CHECK(host.released.size() == 1);
+    CHECK(host.released[0] == std::make_pair(1, 2));
+    router.set(clip, 0.0f, true);
+    CHECK(host.released.size() == 1);
+    router.set(clip, 0.4f, true);
+    CHECK(host.released.size() == 1);
+    router.set(clip, 0.9f, true);
+    router.set(clip, 0.2f, true);
+    CHECK(host.pressed.size() == 2);
+    CHECK(host.released.size() == 2);
+    const int column = controlTargetIndex("column/2/trigger");
+    if (column >= 0) {
+        router.set(column, 1.0f, true);
+        router.set(column, 0.0f, true);
+        CHECK(host.released.size() == 2);
+    }
+    const int tap = controlTargetIndex("master/tap");
+    router.set(tap, 1.0f, true);
+    router.set(tap, 0.0f, true);
+    CHECK(host.released.size() == 2);
+}
+
+}
+
+int main() {
+    testNames();
+    testClamp();
+    testChoose();
+    testRandom();
+    testPlayheadPasses();
+    testSchedulerBeats();
+    testSchedulerFrames();
+    testSchedulerEnd();
+    testSchedulerJumpsAndIntervention();
+    testSchedulerRetryAndIdle();
+    testSeed();
+    testResolve();
+    testQuantizerOverride();
+    testPreset();
+    testComposition();
+    testRelease();
+    return testing::finish();
+}

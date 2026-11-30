@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <fstream>
 #include <chrono>
+#include <memory>
 #include <set>
 #include <string>
 #include <thread>
@@ -1197,8 +1198,10 @@ void settleHistory(nvj::EditHistory& history, const nvj::Composition& comp) {
 }
 
 void testEditHistory() {
-    nvj::Composition comp;
-    nvj::EditHistory history;
+    const auto compHeap = std::make_unique<nvj::Composition>();
+    const auto historyHeap = std::make_unique<nvj::EditHistory>();
+    nvj::Composition& comp = *compHeap;
+    nvj::EditHistory& history = *historyHeap;
     history.reset(comp);
     CHECK(!history.canUndo());
     CHECK(!history.canRedo());
@@ -1246,8 +1249,10 @@ void testEditHistory() {
     CHECK(history.redo(comp, 10));
     CHECK(comp.layers[3].opacity == 0.5f);
 
-    nvj::Composition cells;
-    nvj::EditHistory cellHistory;
+    const auto cellsHeap = std::make_unique<nvj::Composition>();
+    const auto cellHistoryHeap = std::make_unique<nvj::EditHistory>();
+    nvj::Composition& cells = *cellsHeap;
+    nvj::EditHistory& cellHistory = *cellHistoryHeap;
     cellHistory.reset(cells);
     cells.layers[0].cells[0] = 9;
     settleHistory(cellHistory, cells);
@@ -1258,8 +1263,10 @@ void testEditHistory() {
     CHECK(cellHistory.undo(cells, 5));
     CHECK(cells.layers[0].cells[0] == -1);
 
-    nvj::Composition decks;
-    nvj::EditHistory deckHistory;
+    const auto decksHeap = std::make_unique<nvj::Composition>();
+    const auto deckHistoryHeap = std::make_unique<nvj::EditHistory>();
+    nvj::Composition& decks = *decksHeap;
+    nvj::EditHistory& deckHistory = *deckHistoryHeap;
     decks.deckUsed[1] = true;
     deckHistory.reset(decks);
     CHECK(nvj::selectDeck(decks, 1));
@@ -1275,8 +1282,10 @@ void testEditHistory() {
     CHECK(nvj::selectDeck(decks, 1));
     CHECK(decks.layers[0].opacity == 1.0f);
 
-    nvj::Composition many;
-    nvj::EditHistory manyHistory;
+    const auto manyHeap = std::make_unique<nvj::Composition>();
+    const auto manyHistoryHeap = std::make_unique<nvj::EditHistory>();
+    nvj::Composition& many = *manyHeap;
+    nvj::EditHistory& manyHistory = *manyHistoryHeap;
     manyHistory.reset(many);
     for (int i = 0; i < 80; ++i) {
         many.master.level = 0.1f + 0.01f * static_cast<float>(i);

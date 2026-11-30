@@ -289,6 +289,19 @@ The Clip window shows the clip in the selected cell. If that cell is empty but t
 
 ![The Clip window with speed, scale, colours and the colour grade](clip-window.webp)
 
+## Follow actions and transport {#clip-transport}
+
+Under Transport the Clip window decides how the selected clip is started and what happens after it.
+
+- **Trigger mode.** Normal starts the clip at every click. Toggle stops it with the next click on the same clip. Piano plays it only while you hold the pad, the key or the mouse button; a MIDI note off or an OSC value below 0.5 counts as letting go. The web interface and cues only start a clip.
+- **Start mode.** Restart plays the clip from its In point at every trigger. Continue leaves a clip alone that already plays on the layer.
+- **Quantize.** Deck setting uses the grid of the toolbar. Choose another grid and this clip waits for it alone, or choose Off to start it at once even when the deck waits for the bar.
+- **Ignore column trigger.** The clip stays out of a column trigger. Clicking the clip itself still starts it.
+
+Under Follow action you choose what the layer plays next and when. Then play offers Layer setting, Do nothing, Next clip, Previous clip, Random clip, First clip, Last clip and Clip number. After sets the time: the end of the clip, a number of beats or a number of clip frames, and Repeats repeats it up to 64 times. Empty cells are skipped. The end exists for video clips only, because other clips never finish.
+
+The Layer autopilot offers the same list with Off in place of Layer setting and Do nothing, and it works for every clip of the layer that has Layer setting as its follow action. A start by hand, clearing the layer or switching the deck starts the time again. Random uses a seed that is saved in the preset, so the same seed gives the same order after the same start. Reset transport puts the clip back to the default values.
+
 ## Look and colour {#look}
 
 The Look section has Speed and Scale. Speed runs from 0.1 to 4 times and changes how fast the clip moves, Scale zooms the clip from 0.25 to 4 times. Both belong to the layer, so they stay when you change the clip on that layer.

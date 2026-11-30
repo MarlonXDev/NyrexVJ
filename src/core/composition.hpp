@@ -1,9 +1,11 @@
 #pragma once
 
+#include "core/clip_transport.hpp"
 #include "core/playhead.hpp"
 #include "scene3d/scene_world.hpp"
 
 #include <array>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -214,6 +216,8 @@ struct EffectSlot {
 struct Layer {
     std::array<int, kColumnCount> cells;
     std::array<ClipPlayback, kColumnCount> playback;
+    std::array<ClipTransport, kColumnCount> transport;
+    FollowAction autopilot{FollowKind::Hold};
     int activeColumn = -1;
     float opacity = 1.0f;
     int blend = BlendNormal;
@@ -241,6 +245,7 @@ struct Layer {
     void setCell(size_t column, int clip) {
         if (cells[column] != clip) {
             playback[column] = ClipPlayback{};
+            transport[column] = ClipTransport{};
         }
         cells[column] = clip;
     }
@@ -283,6 +288,7 @@ struct Composition {
     int resolution = kDefaultResolution;
     Master master;
     std::array<Layer, kLayerCount> layers;
+    std::uint32_t autopilotSeed = 1;
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};
     std::array<std::string, kDeckCount> deckNames;

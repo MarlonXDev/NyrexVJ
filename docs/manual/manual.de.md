@@ -289,6 +289,19 @@ Das Clip-Fenster zeigt den Clip der gewählten Zelle. Ist die Zelle leer, aber d
 
 ![Das Clip-Fenster mit Geschwindigkeit, Skalierung, Farben und Farbkorrektur](clip-window.webp)
 
+## Folgeaktionen und Transport {#clip-transport}
+
+Unter Transport legt das Clip-Fenster fest, wie der gewählte Clip gestartet wird und was danach passiert.
+
+- **Auslösemodus.** Normal startet den Clip bei jedem Klick. Umschalter stoppt ihn mit dem nächsten Klick auf denselben Clip. Piano spielt ihn nur, solange du das Pad, die Taste oder die Maustaste hältst; ein MIDI Note Off oder ein OSC-Wert unter 0,5 zählt als Loslassen. Die Weboberfläche und Cues starten einen Clip nur.
+- **Startverhalten.** Neustart spielt den Clip bei jedem Trigger ab dem In-Punkt. Fortsetzen lässt einen Clip in Ruhe, der schon auf dem Layer läuft.
+- **Quantisierung.** Wie im Deck nimmt das Raster aus der Werkzeugleiste. Wähle ein anderes Raster, dann wartet nur dieser Clip darauf, oder Aus, damit er sofort startet, auch wenn das Deck auf den Takt wartet.
+- **Spalten-Trigger ignorieren.** Der Clip bleibt bei einem Spalten-Trigger draußen. Ein Klick auf den Clip selbst startet ihn trotzdem.
+
+Unter Folgeaktion legst du fest, was der Layer als Nächstes spielt und wann. Danach spielen bietet Wie die Ebene, Nichts tun, Nächster Clip, Vorheriger Clip, Zufälliger Clip, Erster Clip, Letzter Clip und Clip-Nummer. Nach legt die Zeit fest: das Ende des Clips, eine Anzahl Beats oder eine Anzahl Clip-Frames, und Wiederholungen wiederholt sie bis zu 64 Mal. Leere Zellen werden übersprungen. Ein Ende gibt es nur bei Videoclips, weil andere Clips nie fertig werden.
+
+Der Ebenen-Autopilot bietet dieselbe Liste mit Aus statt Wie die Ebene und Nichts tun und gilt für jeden Clip des Layers, dessen Folgeaktion auf Wie die Ebene steht. Ein Start von Hand, das Leeren des Layers oder der Wechsel des Decks starten die Zeit neu. Der Zufallswert wird im Preset gespeichert, derselbe Wert ergibt also nach demselben Start dieselbe Reihenfolge. Transport zurücksetzen setzt den Clip auf die Standardwerte zurück.
+
 ## Look und Farbe {#look}
 
 Der Bereich Look hat Geschwindigkeit und Skalierung. Geschwindigkeit reicht vom 0,1- bis zum 4-Fachen und ändert, wie schnell sich der Clip bewegt, Skalierung zoomt den Clip vom 0,25- bis zum 4-Fachen. Beide gehören zum Layer, sie bleiben also erhalten, wenn du den Clip auf diesem Layer wechselst.

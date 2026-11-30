@@ -79,7 +79,7 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 | Ansicht | Arbeitsbereiche, Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung, Statusleiste zeigen |
 | Ausgabe | Ausgabefenster öffnen oder schließen, Vollbild, Ausgänge und Mapping, Aufnahme starten oder beenden, Aufnahme-Einstellungen, Offline-Render ..., Zusammenarbeit ..., Per Spout an OBS senden, Über NDI senden, Video-Routing, Pixel-Mapping..., Bühnen-Simulator..., VRChat-Bühnenwerkzeug... |
 | Audio | Audioquelle wählen: Aus, Demo-Signal, Systemaudio, Eingang, und Geräte aktualisieren |
-| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Dashboard..., Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
+| Zeitleiste | Zeitleiste ausführen, Fenster der Show-Zeitleiste anzeigen, Zeitleiste platzieren (unten andocken, rechts andocken, als frei schwebendes Fenster), Dashboard..., Clip-Ton..., Ereignis-Automatik..., DJ-Show-Automation..., Abspielen, Pause, Stopp, Handeingriffe freigeben |
 | Einstellungen | Öffnet das Einstellungsfenster |
 | Creator | Clip Creator öffnen, Neue 3D-Szene, Vorlagen, der Node-Effekt-Editor, Text und Partikel, Effektketten, Shader-Editor |
 | Hilfe | Handbuch, Was ist neu, Links, Sprache, Nach Updates suchen |
@@ -703,7 +703,7 @@ Das Beat-Raster steht im Trigger-Fenster unter Beat-Raster.
 
 Leg Bilder und Videos in den Ordner media oder zieh sie auf das NyrexVJ-Fenster. Gezogene Dateien werden im Hintergrund in den Ordner kopiert, bis zu 256 MiB je Datei, und erscheinen in der Bibliothek unter Medien. Bilder sind PNG, JPG, JPEG, BMP, TGA und GIF (erstes Bild). Videos sind MP4, MOV, M4V, MKV, AVI und WEBM. Es werden höchstens 128 Medien-Clips aufgelistet.
 
-Bilder mit Transparenz behalten sie, ein Logo mit weichen Kanten liegt also ohne Rand über den Layern darunter. Das Bild wird mit seinen eigenen Proportionen in den Layer eingepasst, nichts wird gestreckt. Der Regler Skalierung zoomt es. Ton in Videos wird ignoriert.
+Bilder mit Transparenz behalten sie, ein Logo mit weichen Kanten liegt also ohne Rand über den Layern darunter. Das Bild wird mit seinen eigenen Proportionen in den Layer eingepasst, nichts wird gestreckt. Der Regler Skalierung zoomt es. Der Ton von Videos spielt nur, wenn du [Clip-Ton](#video/clip-sound) einschaltest.
 
 ## FFmpeg {#ffmpeg}
 
@@ -725,6 +725,24 @@ Jede Video-Zelle hat ihren eigenen Abspielkopf. Im Clip-Fenster findest du diese
 | Wiedergabe zurücksetzen | Zurück zu den Standardwerten für diese Zelle |
 
 Rückwärtswiedergabe dekodiert kurze Stücke im Voraus. Videos mit langen Keyframe-Abständen brauchen dafür mehr Prozessorzeit und Speicher. Ein Video, das in mehreren Layern läuft, teilt sich einen Decoder.
+
+## Clip-Ton {#clip-sound}
+
+Videoclips und Audiodateien können ihren Ton über NyrexVJ abspielen. Das ist standardmäßig aus und ändert weder das Bild noch die Analyse deiner Musik. Öffne es mit Zeitleiste, Clip-Ton....
+
+**Einschalten.** Hake Ton von Clips abspielen an und wähle die Tonausgabe. Standardausgabe folgt der Wahl deines Systems. Ein Video spielt dann seinen Ton, sobald es auf einer Ebene läuft. Eine Audiodatei im Medienordner (WAV, MP3, FLAC, OGG, Opus, M4A oder AAC) erscheint in der Bibliothek als `Audio: Name`. Leg sie in eine Zelle wie jeden anderen Clip: Sie spielt ihren Ton und zeigt kein Bild. Ohne Soundkarte kannst du mit dem Eintrag Simulierte Ausgabe (kein Tongerät) alles ausprobieren.
+
+**Der Ton folgt dem Clip.** Position, Tempo, Loop, In- und Out-Punkt und Pause des Clips bestimmen, wo der Ton ist. Nach einem Scrub, einem Loop oder einem Sprung beginnt der Ton wieder an der richtigen Stelle, und kleine Abweichungen holt er auf, indem er etwas schneller oder langsamer läuft, was man nicht hört. Ein Clip mit doppeltem Tempo klingt eine Oktave höher. Ein Clip, der rückwärts läuft, pausiert, zu Ende ist oder auf einer verdeckten Ebene liegt, ist stumm. Wenn du nur den Ton eines Clips willst, nimm einen Audioclip.
+
+**Der Mixer.** Das Fenster hat einen Kanalzug für jede der vier Ebenen, für die zwei Gruppen und für den Master. Jeder Kanalzug hat Pegel (von stumm bis +12 dB), Mute, Solo (nicht beim Master), Tiefen, Mitten und Höhen (plus oder minus 12 dB) und einen Filter, entweder Tiefpass oder Hochpass mit einer Grenzfrequenz. Solo auf einer Ebene macht die anderen Ebenen stumm, Solo auf einer Gruppe die Ebenen außerhalb davon. Der Master hat einen Limiter, der die Summe unter seiner Obergrenze hält, damit ein lauter Mix nicht übersteuert. Die Anzeige neben jedem Kanalzug zeigt seinen Pegel. Unter Details siehst du für jede Ebene, wie weit der Ton vom Bild abweicht, wie oft er springen musste, wie viele Aussetzer es gab, die Last des Mixers und wie viele Samples der Limiter heruntergeregelt hat oder, bei ausgeschaltetem Limiter, abschneiden musste.
+
+**Ausgangsverzögerung ausgleichen.** NyrexVJ schickt den Ton um die Verzögerung früher, die die Ausgabe meldet. Bei einer Verzögerung, die es nicht kennen kann, etwa bei Bluetooth-Lautsprechern, erhöhst du Ausgangsverzögerung ausgleichen, bis Ton und Bild zusammenpassen: Erhöhe den Wert, wenn der Ton zu spät kommt, und senke ihn, wenn er zu früh kommt.
+
+**Steuerungen.** Jeder Pegel, jedes Mute und jedes Solo hat eine Steuer-ID, `sound/layer/1/level` und so weiter, damit MIDI, OSC, die Show-Zeitleiste und das Dashboard sie bewegen können.
+
+**Ton und die Analyse deiner Musik.** Der Ton der Clips geht nicht in die Analyse. Damit die Visuals darauf reagieren, wähle Systemaudio als Eingang, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input). Das Fenster warnt dich, wenn ein Audioeingang die Ausgabe abhört, auf der der Clip-Ton läuft, weil ein Regler, der einen Tonpegel aus einem Audioband bewegt, dann eine Rückkopplung auslösen könnte.
+
+**Gut zu wissen.** Ohne die FFmpeg-Bibliotheken spielen nur WAV-Dateien, gemischt auf Mono. Der Ton ist nicht Teil von Aufnahmen und Offline-Renderings. Der Mixer wird im Projekt gespeichert, ist aber nicht im Rückgängig-Verlauf und wird in einer Zusammenarbeit nicht geteilt. Die Einzelheiten stehen auf der Seite Clip-Ton der Dokumentation.
 
 ## Saubere Clip-Wechsel {#prewarm}
 

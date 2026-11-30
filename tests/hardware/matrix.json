@@ -5172,6 +5172,105 @@
           "criteria": "Proposed: the controls follow the knob within one frame; a control taken by hand stays with the hand until Give back; loops and controls outside the scope are refused; the knobs and the curves are the same after saving and loading; eight knobs with 128 controls cost less than one millisecond a frame"
         }
       ]
+    },
+    {
+      "id": "clip-audio",
+      "title": "Clip sound: the sound of video clips and audio files played through a sound output, mixed per layer, group and master with level, mute, solo, EQ, filter and a limiter, following the position, speed and loop of the clip, off by default",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/CLIP_AUDIO.md",
+        "docs/MEDIA.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0081-clip-audio-playback-and-mixing.md"
+      ],
+      "sources": [
+        "src/audio/clip_audio_types.cpp",
+        "src/audio/clip_audio_dsp.cpp",
+        "src/audio/clip_audio_voice.cpp",
+        "src/audio/clip_audio_mixer.cpp",
+        "src/audio/clip_audio_source.cpp",
+        "src/audio/clip_audio_follow.cpp",
+        "src/audio/clip_audio_feeder.cpp",
+        "src/audio/clip_audio_driver.cpp",
+        "src/audio/clip_audio_output.cpp",
+        "src/audio/clip_audio_output_linux.cpp",
+        "src/audio/clip_audio_output_win.cpp",
+        "src/app/clip_audio_system.cpp",
+        "src/app/ui_clip_audio.cpp",
+        "src/control/control_targets.cpp",
+        "src/core/preset.cpp",
+        "src/render/clip_library.cpp",
+        "tests/test_clip_audio.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-CA-1",
+          "kind": "ctest",
+          "name": "nvj_clip_audio_tests",
+          "note": "the strip filters and EQ against their formulas, gain ramps without clicks, the limiter under its ceiling, the resampler (alias level, passband, seek accuracy), the voice ring with flush and underruns, the mixer with solo, groups and master, sound files in WAV, FLAC, MP3, Ogg, Opus and AAC from 8 kHz to 192 kHz with mono, stereo and 5.1, the feeder with loops and the trimmed end, the follower in a simulation with clock skew, speed changes, scrubs, loops, pauses and uneven frame times, the check for an output that an input listens to, and the mixer in a preset"
+        },
+        {
+          "id": "A-CA-2",
+          "kind": "ctest",
+          "name": "nvj_control_tests",
+          "note": "the sound controls sound/layer, sound/group and sound/master with their ranges, toggles and limits"
+        },
+        {
+          "id": "A-CA-3",
+          "kind": "ctest",
+          "name": "nvj_compat_tests",
+          "note": "presets, decks and projects of earlier versions load unchanged and with a default mixer"
+        },
+        {
+          "id": "A-CA-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the 35 new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-CA-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "a wav file becomes an audio clip, it plays through the simulated output on the clock of the program, the level, offset, gaps, mute, level control, limiter without clipping, clipping counted without the limiter, double speed, a hidden layer, four layers at once, the cost on the render thread, the load of the mixer, the frame time with and without sound, and switching it off"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-CA-1",
+          "title": "Clip sound on a real sound device: drift, seek, loop, reverse limits, dropouts, sample rates, clipping and latency",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, the FFmpeg libraries, a graphics card, a sound card with speakers or headphones, a test video with a flash and a click at the same moment every second, a second audio channel or a microphone to record the speakers together with the screen (a phone camera at 120 frames per second also works), and audio files at 8, 22.05, 44.1, 48, 96 and 192 kHz",
+          "steps": [
+            "Turn on Play sound from clips in Timeline, Clip sound..., choose the sound output of the computer and play the test video on layer 1 for ten minutes. Record the screen and the speakers together and note the offset between flash and click at the start and at the end.",
+            "Scrub the video back and forth, jump with the In and Out points and with a loop of two seconds. After each jump note how long the sound is wrong or silent.",
+            "Play at speed 0.5, 2 and 4, backwards, paused and to the end of a clip that plays once. Note that the sound follows, is silent where it should be and returns when it should.",
+            "Start four layers with sound at once, move the levels, mute and solo of every strip and the three EQ bands, and note clicks, gaps and the load of the mixer in Details.",
+            "Play a loud mix with the limiter on and with it off, and note the reduction, the limited and the cut samples and whether the sound is clean.",
+            "Play the audio files at 8, 22.05, 44.1, 48, 96 and 192 kHz, and a 5.1 file, and note the pitch and the level of each.",
+            "Raise the load of the computer (a second video, a browser, a game) and note gaps and the frame time at the 95th and 99th percentile with and without clip sound.",
+            "Measure the latency from a pad press to the sound with a recording of the pad and the speakers, and note it together with the value that the output reports."
+          ],
+          "measure": "The offset between picture and sound (start, end, after each jump), the time of a gap after a jump, the number of gaps and jumps in ten minutes, the mixer load, the frame time at the 95th and 99th percentile with and without sound, and the latency from the pad to the sound",
+          "criteria": "Proposed: a start offset within 40 milliseconds and no drift beyond 60 milliseconds over ten minutes; the sound after a jump within 150 milliseconds; no gap in ten minutes on a quiet computer; no click when a level or a switch moves; no clipping with the limiter on; the frame time not more than 10 percent higher with four layers of sound"
+        },
+        {
+          "id": "M-CA-2",
+          "title": "Clip sound with devices that come and go and with delay: unplugging, Bluetooth, the default device and the delay to make up",
+          "needs": "A computer with Windows and one with Linux (PulseAudio or PipeWire), NyrexVJ, a USB sound card or headphones that can be unplugged, a Bluetooth speaker, and a test video with a flash and a click",
+          "steps": [
+            "Play a video with sound on the default output, then change the default device of the system and note whether the sound follows it.",
+            "Unplug the chosen output while it plays and note that the program keeps running and shows that the output stopped. Plug it in again, press Refresh and note that the sound returns.",
+            "Choose a Bluetooth speaker, record the flash and the click and note the offset. Raise Output delay to make up until they meet and note the value.",
+            "Choose an input in the Audio window that listens to the output of the computer and note the warning in the Clip sound window.",
+            "Quit NyrexVJ while sound plays and note that no sound stays behind and the program closes at once."
+          ],
+          "measure": "The time until the program notices a lost device, the time until the sound returns, the offset with a Bluetooth speaker before and after the correction, and the time to close",
+          "criteria": "Proposed: no crash and no hang when a device is lost, the sound returns within five seconds after the output is chosen again, the correction brings the offset within 40 milliseconds, the warning appears at once"
+        }
+      ]
     }
   ]
 }

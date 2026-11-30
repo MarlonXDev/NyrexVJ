@@ -443,6 +443,7 @@ void App::shutdown() {
     settings_.ndiName = ndiName_;
     settings_.recordFolder = recordFolder_;
     saveSettings(settings_);
+    clipAudio_.shutdown();
     audioHub_.setRecorder(nullptr);
     recorder_.shutdown(10.0);
     if (recordProbe_.valid()) {
@@ -730,6 +731,14 @@ void App::updateAudio(double dt) {
     }
 }
 
+void App::updateClipAudio() {
+    ClipAudioConfig config;
+    config.enabled = settings_.clipAudio;
+    config.device = settings_.clipAudioDevice;
+    config.offsetMs = settings_.clipAudioOffsetMs;
+    clipAudio_.update(engine_, engine_.comp, config, steadyNowSeconds());
+}
+
 void App::updateSync(double dt) {
     engine_.setQuantizeGrid(quantizeGridFromName(settings_.launchQuantize.c_str()));
     SyncConfig config;
@@ -876,6 +885,7 @@ void App::frame(double dt, bool drawUi) {
         setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
         engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
         engine_.update(dt);
+        updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
         updatePlugins();
         engine_.configureSpout(settings_.spoutInputs, spout_.active() ? std::string(spoutName_) : std::string(), settings_.spoutInputFlip);
@@ -1010,6 +1020,7 @@ void App::frame(double dt, bool drawUi) {
     drawFailoverWindow();
     drawEventWindow();
     drawDashboardWindow();
+    drawClipAudioWindow();
     drawDjShowWindow();
     drawOfflineWindow();
     drawCollabWindow();
@@ -1418,6 +1429,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Dashboard..."), nullptr, dashboardOpen_)) {
             dashboardOpen_ = !dashboardOpen_;
+        }
+        if (ImGui::MenuItem(tr("Clip sound..."), nullptr, clipAudioOpen_)) {
+            clipAudioOpen_ = !clipAudioOpen_;
         }
         if (ImGui::MenuItem(tr("Event automation..."), nullptr, eventsOpen_)) {
             eventsOpen_ = !eventsOpen_;

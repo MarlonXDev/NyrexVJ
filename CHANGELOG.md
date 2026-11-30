@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.87.0 - 2026-11-30
+- New: clip sound (Timeline, Clip sound...). Video clips and audio files can play their sound through the sound output of the system (PulseAudio or PipeWire on Linux, WASAPI on Windows). It is off by default. The sound follows the position, speed, loop, In and Out point and pause of the clip, starts again at the right place after a scrub or a jump, and is silent when a clip plays backwards, is paused, has ended or sits on a hidden layer.
+- New: audio files (WAV, MP3, FLAC, OGG, Opus, M4A and AAC) in the media folder appear in the Library as clips named Audio: name. They play their sound and show no picture, and they are part of show packages, the project and the API like other media.
+- New: a mixer for the sound with a strip for each of the four layers, the two groups and the master. Every strip has level, mute, three EQ bands and a low-pass or high-pass filter, layers and groups have solo, and the master has a limiter with a ceiling that keeps a loud mix from clipping. The window shows a meter for each strip and, under Details, how far the sound is off the picture, how often it jumped, the gaps, the load of the mixer and the limited and cut samples.
+- New: the controls `sound/layer/N/level`, `sound/layer/N/mute`, `sound/layer/N/solo`, the same for `sound/group/N` and `sound/master/level` and `sound/master/mute`, so MIDI, OSC, the Show timeline and the Dashboard can move them.
+- New: Output delay to make up for speakers with a delay that the program cannot measure, such as Bluetooth, and a warning when an audio input listens to the output that the clip sound plays on.
+- Change: presets and projects save the mixer when it differs from the defaults. Files from earlier versions load unchanged.
+- Change: the sound of videos, which was always ignored before, is played when Clip sound is on.
+
 ## 0.86.0 - 2026-11-30
 - New: the Dashboard (Timeline, Dashboard...) with eight named knobs. They are the eight macros, so Macro 1 to 8 as a source, MIDI and OSC work as before. Each knob has a name, a scope (Project, Deck, Layer or Master), a source (by hand, MIDI, OSC or timeline, a band of the music, an LFO, the beat or the bar) and an input range.
 - New: a knob moves up to 16 controls at once. Every control has its own output range, Invert and a curve with up to 8 points (Hold, Linear or Smooth) that you draw in the window. The curve uses the same keyframes and easing as the Show timeline.

@@ -24,7 +24,8 @@ enum class ClipKind {
     StreamSource,
     TextFile,
     ParticleClip,
-    RouteSource
+    RouteSource,
+    AudioFile
 };
 
 struct ClipDef {
@@ -48,11 +49,13 @@ struct ClipDef {
     bool isLive() const { return kind == ClipKind::NdiSource || kind == ClipKind::CameraSource || kind == ClipKind::PluginSource || kind == ClipKind::StreamSource; }
     bool isGenerator() const { return kind == ClipKind::TextFile || kind == ClipKind::ParticleClip; }
     bool isRoute() const { return kind == ClipKind::RouteSource; }
+    bool isAudio() const { return kind == ClipKind::AudioFile; }
 };
 
 constexpr size_t kMaxModelClips = 64;
 constexpr size_t kMaxPackClips = 128;
 constexpr size_t kMaxMediaClips = 128;
+constexpr size_t kMaxAudioClips = 128;
 constexpr size_t kMaxTextClips = 64;
 constexpr size_t kMaxParticleClips = 64;
 
@@ -73,6 +76,7 @@ std::vector<AssetFile> listPackAssets();
 std::vector<AssetFile> listMediaAssets();
 std::string imageClipName(const std::string& stem);
 std::string videoClipName(const std::string& stem);
+std::string audioClipName(const std::string& stem);
 std::string packClipName(const std::string& stem);
 std::string textClipName(const std::string& stem);
 std::string particleClipName(const std::string& stem);

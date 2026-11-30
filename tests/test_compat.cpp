@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.81.0";
+const char* const kSettingsNewest = "0.87.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -114,6 +114,9 @@ nvj::Settings makeSettings() {
     settings.mixxxEnabled = true;
     settings.mixxxDevice = "fixture-mixxx-port";
     settings.mixxxDeck = 3;
+    settings.clipAudio = true;
+    settings.clipAudioDevice = "fixture-sound-output";
+    settings.clipAudioOffsetMs = 35.0f;
     return settings;
 }
 
@@ -254,7 +257,18 @@ void testSettings() {
     CHECK(loaded.syncMode == "mixxx");
     CHECK(loaded.linkEnabled && loaded.linkQuantum == 8 && loaded.linkSendTempo && loaded.linkStartStop);
     CHECK(loaded.mixxxEnabled && loaded.mixxxDevice == "fixture-mixxx-port" && loaded.mixxxDeck == 3);
+    CHECK(loaded.clipAudio && loaded.clipAudioDevice == "fixture-sound-output" && loaded.clipAudioOffsetMs == 35.0f);
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    useDataDir(scratch);
+    const std::string fromEightyOne = readText(compatDirectory() / "settings_v0.81.0.json");
+    CHECK(!fromEightyOne.empty());
+    CHECK(writeText(scratch / "settings.json", fromEightyOne));
+    nvj::Settings eightyOne;
+    CHECK(nvj::loadSettings(eightyOne));
+    CHECK(eightyOne.syncMode == "mixxx");
+    CHECK(eightyOne.mixxxEnabled && eightyOne.mixxxDevice == "fixture-mixxx-port" && eightyOne.mixxxDeck == 3);
+    CHECK(!eightyOne.clipAudio && eightyOne.clipAudioDevice.empty() && eightyOne.clipAudioOffsetMs == 0.0f);
 
     useDataDir(scratch);
     const std::string fromEighty = readText(compatDirectory() / "settings_v0.80.0.json");
@@ -265,6 +279,7 @@ void testSettings() {
     CHECK(eighty.syncMode == "link");
     CHECK(eighty.linkEnabled && eighty.linkQuantum == 8 && eighty.linkSendTempo && eighty.linkStartStop);
     CHECK(!eighty.mixxxEnabled && eighty.mixxxDevice.empty() && eighty.mixxxDeck == 0);
+    CHECK(!eighty.clipAudio && eighty.clipAudioDevice.empty() && eighty.clipAudioOffsetMs == 0.0f);
 
     useDataDir(scratch);
     const std::string fromSeventyNine = readText(compatDirectory() / "settings_v0.79.0.json");
@@ -276,6 +291,7 @@ void testSettings() {
     CHECK(seventyNine.syncMode == "manual");
     CHECK(!seventyNine.linkEnabled && seventyNine.linkQuantum == 4 && !seventyNine.linkSendTempo && !seventyNine.linkStartStop);
     CHECK(!seventyNine.mixxxEnabled && seventyNine.mixxxDevice.empty() && seventyNine.mixxxDeck == 0);
+    CHECK(!seventyNine.clipAudio && seventyNine.clipAudioDevice.empty() && seventyNine.clipAudioOffsetMs == 0.0f);
 
     useDataDir(scratch);
     const std::string fromSixtyFour = readText(compatDirectory() / "settings_v0.64.0.json");
@@ -291,6 +307,7 @@ void testSettings() {
     CHECK(sixtyFour.audioReconnect);
     CHECK(!sixtyFour.linkEnabled && sixtyFour.linkQuantum == 4 && !sixtyFour.linkSendTempo && !sixtyFour.linkStartStop);
     CHECK(!sixtyFour.mixxxEnabled && sixtyFour.mixxxDevice.empty() && sixtyFour.mixxxDeck == 0);
+    CHECK(!sixtyFour.clipAudio && sixtyFour.clipAudioDevice.empty() && sixtyFour.clipAudioOffsetMs == 0.0f);
     for (const nvj::AudioExtraInput& extra : sixtyFour.audioExtra) {
         CHECK(extra.device.empty() && extra.gain == 1.0f && extra.mix);
     }

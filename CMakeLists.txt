@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.86.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.87.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -184,6 +184,15 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/audio_mixer.cpp
     src/audio/rate_matcher.cpp
     src/audio/synthetic_source.cpp
+    src/audio/clip_audio_types.cpp
+    src/audio/clip_audio_dsp.cpp
+    src/audio/clip_audio_voice.cpp
+    src/audio/clip_audio_mixer.cpp
+    src/audio/clip_audio_source.cpp
+    src/audio/clip_audio_follow.cpp
+    src/audio/clip_audio_feeder.cpp
+    src/audio/clip_audio_output.cpp
+    src/audio/clip_audio_driver.cpp
     src/render/asset_import.cpp
     src/render/clip_library.cpp
     src/render/shader_source.cpp
@@ -367,11 +376,11 @@ set(NYREXVJ_CORE_SOURCES
 )
 
 if(WIN32)
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/audio/audio_input_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp)
 else()
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/audio/audio_input_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp)
 endif()
 
 add_library(nvj_core STATIC ${NYREXVJ_CORE_SOURCES})
@@ -484,6 +493,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_panels.cpp
     src/app/ui_transform.cpp
     src/app/ui_dashboard.cpp
+    src/app/ui_clip_audio.cpp
+    src/app/clip_audio_system.cpp
     src/app/ui_live.cpp
     src/app/ui_plugins.cpp
     src/app/ui_welcome.cpp
@@ -879,6 +890,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_knob_tests PRIVATE nvj_core)
     target_include_directories(nvj_knob_tests PRIVATE tests)
     add_test(NAME nvj_knob_tests COMMAND nvj_knob_tests)
+    add_executable(nvj_clip_audio_tests tests/test_clip_audio.cpp)
+    target_link_libraries(nvj_clip_audio_tests PRIVATE nvj_core)
+    target_include_directories(nvj_clip_audio_tests PRIVATE tests)
+    target_compile_definitions(nvj_clip_audio_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_clip_audio_tests COMMAND nvj_clip_audio_tests)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)

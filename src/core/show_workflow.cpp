@@ -432,6 +432,7 @@ Catalogue Catalogue::fromLibraries() {
         switch (clip.kind) {
             case ClipKind::ImageFile:
             case ClipKind::VideoFile:
+            case ClipKind::AudioFile:
                 entry.kind = Kind::Media;
                 catalogue.clips[clip.name] = entry;
                 break;

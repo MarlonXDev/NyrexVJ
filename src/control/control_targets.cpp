@@ -86,6 +86,19 @@ std::vector<ControlTarget> buildTargets() {
     list.push_back(make("mixer/crossfader", ControlKind::Continuous, ControlItem::Crossfader));
     list.push_back(make("mixer/to-a", ControlKind::Trigger, ControlItem::CrossfaderToA));
     list.push_back(make("mixer/to-b", ControlKind::Trigger, ControlItem::CrossfaderToB));
+    for (int strip = 0; strip < kSoundStrips; ++strip) {
+        std::string prefix = "sound/master/";
+        if (strip < kClipAudioLayers) {
+            prefix = "sound/layer/" + number(strip + 1) + "/";
+        } else if (strip < kClipAudioLayers + kClipAudioGroups) {
+            prefix = "sound/group/" + number(strip - kClipAudioLayers + 1) + "/";
+        }
+        list.push_back(make(prefix + "level", ControlKind::Continuous, ControlItem::SoundLevel, -1, strip));
+        list.push_back(make(prefix + "mute", ControlKind::Toggle, ControlItem::SoundMute, -1, strip));
+        if (strip != kSoundMasterStrip) {
+            list.push_back(make(prefix + "solo", ControlKind::Toggle, ControlItem::SoundSolo, -1, strip));
+        }
+    }
     return list;
 }
 
@@ -126,6 +139,28 @@ int controlTargetIndex(const std::string& id) {
 }
 
 ControlRouter::ControlRouter(Composition& comp, ControlHost& host) : comp_(comp), host_(host) {}
+
+AudioStrip& ControlRouter::stripFor(const ControlTarget& target) {
+    const int strip = std::clamp(target.index, 0, kSoundStrips - 1);
+    if (strip < kClipAudioLayers) {
+        return comp_.audioMix.layers[static_cast<size_t>(strip)];
+    }
+    if (strip < kClipAudioLayers + kClipAudioGroups) {
+        return comp_.audioMix.groups[static_cast<size_t>(strip - kClipAudioLayers)];
+    }
+    return comp_.audioMix.master;
+}
+
+const AudioStrip& ControlRouter::stripFor(const ControlTarget& target) const {
+    const int strip = std::clamp(target.index, 0, kSoundStrips - 1);
+    if (strip < kClipAudioLayers) {
+        return comp_.audioMix.layers[static_cast<size_t>(strip)];
+    }
+    if (strip < kClipAudioLayers + kClipAudioGroups) {
+        return comp_.audioMix.groups[static_cast<size_t>(strip - kClipAudioLayers)];
+    }
+    return comp_.audioMix.master;
+}
 
 ColorGrade& ControlRouter::gradeFor(const ControlTarget& target) {
     return target.layer >= 0 ? comp_.layers[static_cast<size_t>(target.layer)].grade : comp_.master.grade;
@@ -197,6 +232,10 @@ bool ControlRouter::state(int index) const {
         return comp_.layers[static_cast<size_t>(target.layer)].solo;
     case ControlItem::EffectEnable:
         return slotFor(target).enabled;
+    case ControlItem::SoundMute:
+        return stripFor(target).mute;
+    case ControlItem::SoundSolo:
+        return stripFor(target).solo;
     default:
         return false;
     }
@@ -280,6 +319,8 @@ float ControlRouter::value(int index) const {
         return unlerp(-180.0f, 180.0f, comp_.layers[static_cast<size_t>(target.layer)].worldYaw);
     case ControlItem::EffectParam:
         return std::clamp(slotFor(target).params[static_cast<size_t>(target.param)], 0.0f, 1.0f);
+    case ControlItem::SoundLevel:
+        return unlerp(kMinStripDb, kMaxStripDb, stripFor(target).gainDb);
     case ControlItem::Macro:
         return std::clamp(comp_.modulators.macros[static_cast<size_t>(std::clamp(target.index, 0, kMacroCount - 1))], 0.0f, 1.0f);
     default:
@@ -311,6 +352,12 @@ void ControlRouter::setToggle(const ControlTarget& target, bool on) {
         break;
     case ControlItem::EffectEnable:
         slotFor(target).enabled = on;
+        break;
+    case ControlItem::SoundMute:
+        stripFor(target).mute = on;
+        break;
+    case ControlItem::SoundSolo:
+        stripFor(target).solo = on;
         break;
     default:
         break;
@@ -372,6 +419,9 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         break;
     case ControlItem::EffectParam:
         slotFor(target).params[static_cast<size_t>(target.param)] = value;
+        break;
+    case ControlItem::SoundLevel:
+        stripFor(target).gainDb = value <= 0.0f ? kMinStripDb : lerp(kMinStripDb, kMaxStripDb, value);
         break;
     case ControlItem::Macro:
         comp_.modulators.macros[static_cast<size_t>(std::clamp(target.index, 0, kMacroCount - 1))] = std::clamp(value, 0.0f, 1.0f);

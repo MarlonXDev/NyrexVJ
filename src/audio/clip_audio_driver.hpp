@@ -1,0 +1,103 @@
+#pragma once
+
+#include "audio/clip_audio_feeder.hpp"
+#include "audio/clip_audio_follow.hpp"
+#include "audio/clip_audio_mixer.hpp"
+#include "audio/clip_audio_output.hpp"
+
+#include <array>
+#include <memory>
+#include <string>
+
+namespace nvj {
+
+struct LayerAudioRequest {
+    bool wanted = false;
+    std::string path;
+    int group = 0;
+    double position = 0.0;
+    double rangeIn = 0.0;
+    double rangeOut = 0.0;
+    double nominalSpeed = 1.0;
+    bool reverse = false;
+    bool paused = false;
+    bool finished = false;
+    bool loops = false;
+    long long passes = 0;
+};
+
+struct LayerAudioStatus {
+    bool wanted = false;
+    bool audible = false;
+    bool primed = false;
+    std::string path;
+    FeedStatus feed;
+    double drift = 0.0;
+    double rate = 1.0;
+    double timeline = 0.0;
+    unsigned long long restarts = 0;
+    unsigned long long corrections = 0;
+    unsigned long long underruns = 0;
+    unsigned long long underrunFrames = 0;
+    int lastReason = 0;
+    float peak = 0.0f;
+};
+
+class ClipAudioDriver {
+public:
+    ClipAudioDriver();
+    ~ClipAudioDriver();
+
+    void setMix(const ClipAudioMix& mix) { mix_ = sanitisedMix(mix); }
+    const ClipAudioMix& mix() const { return mix_; }
+    void setOffsetSeconds(double seconds) { offset_ = seconds; }
+    void setLatencySeconds(double seconds) { fixedLatency_ = seconds; useFixedLatency_ = true; }
+    void configureFollow(const FollowSettings& settings);
+
+    bool startOutput(const std::string& deviceId, std::string& error);
+    void startOutputSimulated(double skew = 0.0);
+    void startOutputManual(double latencySeconds = 0.04);
+    void renderManual(double seconds);
+    void stopOutput();
+    bool outputRunning() const { return manual_ || (output_ && output_->running()); }
+    std::string outputDescription() const { return manual_ ? std::string("Simulated output (clock of the program)") : output_ ? output_->description() : std::string(); }
+    double outputLatency() const { return manual_ ? manualLatency_ : output_ ? output_->latencySeconds() : 0.0; }
+    unsigned long long outputFaults() const { return output_ ? output_->deviceFaults() : 0ull; }
+
+    void startThread();
+    void stopThread();
+
+    void update(double wall, const std::array<LayerAudioRequest, kClipAudioLayers>& layers);
+    LayerAudioStatus status(int layer) const;
+    MixerStats mixerStats() const { return mixer_.stats(); }
+    ClipAudioMixer& mixer() { return mixer_; }
+    ClipAudioFeeder& feeder() { return feeder_; }
+    double feederBusySeconds() const { return feeder_.busySeconds(); }
+
+private:
+    struct Lane {
+        AudioFollower follower;
+        std::string path;
+        unsigned serial = 0;
+        bool commanded = false;
+        FollowOutput last;
+        bool wanted = false;
+        double rate = 1.0;
+    };
+
+    ClipAudioMixer mixer_;
+    ClipAudioFeeder feeder_;
+    std::array<Lane, kClipAudioLayers> lanes_;
+    std::unique_ptr<AudioOutput> output_;
+    ClipAudioMix mix_;
+    double offset_ = 0.0;
+    double fixedLatency_ = 0.0;
+    bool useFixedLatency_ = false;
+    unsigned serialCounter_ = 0;
+    bool manual_ = false;
+    double manualLatency_ = 0.04;
+    double manualCarry_ = 0.0;
+    std::vector<float> manualBuffer_;
+};
+
+}

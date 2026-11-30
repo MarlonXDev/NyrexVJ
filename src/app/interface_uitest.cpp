@@ -24,6 +24,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -166,6 +167,31 @@ bool saveShot(const std::string& name) {
     return written != 0;
 }
 
+}
+
+void writeToneWav(const fs::path& path, double seconds, int rate, double amplitude) {
+    const int frames = static_cast<int>(seconds * rate);
+    std::vector<int16_t> samples(static_cast<size_t>(frames));
+    for (int i = 0; i < frames; ++i) {
+        samples[static_cast<size_t>(i)] = static_cast<int16_t>(std::lround(std::sin(6.283185307179586 * 440.0 * i / rate) * amplitude * 32767.0));
+    }
+    const uint32_t dataBytes = static_cast<uint32_t>(frames) * 2u;
+    const auto put32 = [](std::ofstream& out, uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
+    const auto put16 = [](std::ofstream& out, uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
+    std::ofstream out(path, std::ios::binary);
+    out.write("RIFF", 4);
+    put32(out, 36u + dataBytes);
+    out.write("WAVEfmt ", 8);
+    put32(out, 16u);
+    put16(out, 1);
+    put16(out, 1);
+    put32(out, static_cast<uint32_t>(rate));
+    put32(out, static_cast<uint32_t>(rate) * 2u);
+    put16(out, 2);
+    put16(out, 16);
+    out.write("data", 4);
+    put32(out, dataBytes);
+    out.write(reinterpret_cast<const char*>(samples.data()), static_cast<std::streamsize>(dataBytes));
 }
 
 void App::startInterfaceTest() {
@@ -649,6 +675,168 @@ void App::buildInterfaceTest() {
     }, 4, nullptr, [this, record]() {
         record("all knobs with every binding and a curve cost less than a millisecond a frame on the real control system", knobCostMicros_ < 1000.0 && knobCostBindings_ >= 100, std::to_string(knobCostBindings_) + " bindings, " + std::to_string(knobCostMicros_) + " microseconds a frame");
     });
+
+    const auto soundState = std::make_shared<std::unique_ptr<Composition>>();
+    const auto soundFile = std::make_shared<fs::path>();
+    add([this, soundState, soundFile, record]() {
+        *soundState = std::make_unique<Composition>(engine_.comp);
+        std::error_code ec;
+        *soundFile = pathFromUtf8(mediaDirectory()) / "Interface Tone.wav";
+        fs::create_directories(soundFile->parent_path(), ec);
+        writeToneWav(*soundFile, 40.0, 48000, 0.5);
+        rescanLibrary();
+        const int clip = clipIndexByName(audioClipName("Interface Tone"));
+        record("a wav file in the media folder becomes an audio clip", clip >= 0 && clipLibrary()[static_cast<size_t>(clip)].isAudio(), "clip " + std::to_string(clip));
+        engine_.comp.audioMix = ClipAudioMix{};
+        engine_.comp.layers[0].cells[0] = clip;
+        engine_.trigger(0, 0);
+        settings_.clipAudio = true;
+        settings_.clipAudioDevice = ClipAudioSystem::simulatedId();
+        settings_.clipAudioOffsetMs = 0.0f;
+        clipAudioOpen_ = true;
+    }, 400, [this]() { return clipAudio_.driver().status(0).audible && clipAudio_.driver().status(0).primed; }, [this, record]() {
+        const LayerAudioStatus status = clipAudio_.driver().status(0);
+        record("an audio clip on layer 1 starts to play through the simulated output", clipAudio_.running() && status.audible && status.primed && status.feed.open, "audible " + std::to_string(status.audible) + ", primed " + std::to_string(status.primed) + ", " + status.feed.error);
+    });
+    add([this]() {
+        clipAudio_.driver().mixer().clearStats();
+    }, 120, nullptr, [this, record]() {
+        const LayerAudioStatus status = clipAudio_.driver().status(0);
+        const MixerStats stats = clipAudio_.driver().mixerStats();
+        record("the sound has a level and follows the layer without gaps", stats.layerPeak[0] > 0.2f && stats.layerPeak[0] < 0.7f && status.underruns == 0, "peak " + std::to_string(stats.layerPeak[0]) + ", gaps " + std::to_string(status.underruns));
+        record("the sound stays within 60 ms of the layer clock", std::fabs(status.drift) < 0.06 && status.restarts <= 2, "offset " + std::to_string(status.drift * 1000.0) + " ms, restarts " + std::to_string(status.restarts));
+        record("the output reports its latency and the mixer its load", clipAudio_.driver().outputRunning() && clipAudio_.driver().outputLatency() >= 0.0 && stats.maxLoadPercent < 50.0, std::to_string(clipAudio_.driver().outputLatency() * 1000.0) + " ms, load " + std::to_string(stats.maxLoadPercent) + " %");
+        const ImGuiWindow* window = ImGui::FindWindowByName("###clipAudioWindow");
+        record("the clip sound window opens inside the main window", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f) && window->ContentSize.y > ImGui::GetFrameHeight() * 10.0f, window ? describe(window) : "missing");
+        record("the sound controls exist with their own ids", controlTargetIndex("sound/layer/1/level") >= 0 && controlTargetIndex("sound/group/2/solo") >= 0 && controlTargetIndex("sound/master/mute") >= 0 && controlTargetIndex("sound/master/solo") < 0, "");
+    });
+    shot("clip-sound");
+    add([this]() {
+        control_.setTarget(controlTargetIndex("sound/layer/1/mute"), 1.0f);
+    }, 30, nullptr, [this, record]() {
+        record("muting the layer through its control silences the sound", engine_.comp.audioMix.layers[0].mute && clipAudio_.driver().mixerStats().layerPeak[0] < 0.001f, std::to_string(clipAudio_.driver().mixerStats().layerPeak[0]));
+    });
+    add([this]() {
+        control_.setTarget(controlTargetIndex("sound/layer/1/mute"), 0.0f);
+        control_.setTarget(controlTargetIndex("sound/layer/1/level"), 0.0f);
+    }, 30, nullptr, [this, record]() {
+        record("the level control at its minimum is silent and at 0 dB it returns", engine_.comp.audioMix.layers[0].gainDb <= kMinStripDb + 0.01f && clipAudio_.driver().mixerStats().layerPeak[0] < 0.001f, std::to_string(engine_.comp.audioMix.layers[0].gainDb));
+    });
+    add([this]() {
+        engine_.comp.audioMix.layers[0].gainDb = 12.0f;
+        engine_.comp.audioMix.master.gainDb = 12.0f;
+        engine_.comp.audioMix.limiter = true;
+        engine_.comp.audioMix.ceilingDb = -1.0f;
+        clipAudio_.driver().mixer().clearStats();
+    }, 90, nullptr, [this, record]() {
+        const MixerStats stats = clipAudio_.driver().mixerStats();
+        const float ceiling = dbToGain(-1.0f) * 1.0001f;
+        record("a very loud mix is held under the ceiling by the limiter without clipping", stats.clippedSamples == 0 && std::max(stats.peakLeft, stats.peakRight) <= ceiling && stats.limiterReductionDb > 3.0f, "peak " + std::to_string(std::max(stats.peakLeft, stats.peakRight)) + ", reduction " + std::to_string(stats.limiterReductionDb) + " dB, clipped " + std::to_string(stats.clippedSamples));
+    });
+    add([this]() {
+        engine_.comp.audioMix.limiter = false;
+        clipAudio_.driver().mixer().clearStats();
+    }, 60, nullptr, [this, record]() {
+        const MixerStats stats = clipAudio_.driver().mixerStats();
+        record("without the limiter the clipping is counted instead of hidden", stats.clippedSamples > 0, std::to_string(stats.clippedSamples));
+    });
+    add([this]() {
+        engine_.comp.audioMix = ClipAudioMix{};
+        engine_.comp.layers[0].playback[0].speed = 2.0f;
+        clipAudio_.driver().mixer().clearStats();
+    }, 120, nullptr, [this, record]() {
+        const LayerAudioStatus status = clipAudio_.driver().status(0);
+        record("the sound follows a layer that plays at double speed", status.audible && std::fabs(status.drift) < 0.08 && status.rate > 1.8 && status.rate < 2.2, "offset " + std::to_string(status.drift * 1000.0) + " ms, speed " + std::to_string(status.rate));
+    });
+    add([this]() {
+        engine_.comp.layers[0].playback[0].speed = 1.0f;
+        engine_.comp.layers[0].bypass = true;
+    }, 40, nullptr, [this, record]() {
+        record("a hidden layer is silent", !clipAudio_.driver().status(0).audible, "");
+        engine_.comp.layers[0].bypass = false;
+    });
+    add([]() {}, 200, [this]() { return clipAudio_.driver().status(0).audible; }, [this, record]() {
+        record("the sound resumes when the layer is shown again", clipAudio_.driver().status(0).audible, "restarts " + std::to_string(clipAudio_.driver().status(0).restarts));
+    });
+    const auto onTimes = std::make_shared<std::vector<double>>();
+    const auto offTimes = std::make_shared<std::vector<double>>();
+    const auto lastTick = std::make_shared<std::chrono::steady_clock::time_point>();
+    const auto percentile = [](std::vector<double> values, double fraction) {
+        if (values.empty()) {
+            return 0.0;
+        }
+        std::sort(values.begin(), values.end());
+        return values[std::min(values.size() - 1, static_cast<size_t>(static_cast<double>(values.size()) * fraction))];
+    };
+    add([this]() {
+        for (int layer = 1; layer < 4; ++layer) {
+            engine_.comp.layers[static_cast<size_t>(layer)].cells[0] = engine_.comp.layers[0].cells[0];
+            engine_.trigger(layer, 0);
+        }
+    }, 400, [this]() {
+        for (int layer = 0; layer < 4; ++layer) {
+            const LayerAudioStatus status = clipAudio_.driver().status(layer);
+            if (!status.audible || !status.primed) {
+                return false;
+            }
+        }
+        return true;
+    }, [this, record]() {
+        int playing = 0;
+        for (int layer = 0; layer < 4; ++layer) {
+            playing += clipAudio_.driver().status(layer).audible ? 1 : 0;
+        }
+        record("four layers play the same audio clip at once", playing == 4, std::to_string(playing) + " of 4 layers audible");
+    });
+    add([this, onTimes, lastTick]() {
+        clipAudio_.clearCost();
+        clipAudio_.driver().mixer().clearStats();
+        onTimes->clear();
+        *lastTick = std::chrono::steady_clock::now();
+    }, 80, [onTimes, lastTick]() {
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        onTimes->push_back(std::chrono::duration<double, std::milli>(now - *lastTick).count());
+        *lastTick = now;
+        return false;
+    }, [this, record]() {
+        const ClipAudioCost cost = clipAudio_.cost();
+        const MixerStats stats = clipAudio_.driver().mixerStats();
+        unsigned long long gaps = 0;
+        for (int layer = 0; layer < 4; ++layer) {
+            gaps += clipAudio_.driver().status(layer).underruns;
+        }
+        record("four layers of sound cost the render thread less than a millisecond a frame", cost.samples >= 40 && cost.p99Micros < 1000.0, std::to_string(cost.samples) + " frames, average " + std::to_string(cost.averageMicros) + " us, p95 " + std::to_string(cost.p95Micros) + " us, p99 " + std::to_string(cost.p99Micros) + " us, highest " + std::to_string(cost.maxMicros) + " us");
+        record("four layers of sound mix without gaps and with room to spare", gaps == 0 && stats.maxLoadPercent < 60.0, "gaps " + std::to_string(gaps) + ", mixing load " + std::to_string(stats.loadPercent) + " %, highest " + std::to_string(stats.maxLoadPercent) + " %");
+    });
+    add([this, offTimes, lastTick]() {
+        settings_.clipAudio = false;
+        offTimes->clear();
+        *lastTick = std::chrono::steady_clock::now();
+    }, 80, [offTimes, lastTick]() {
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        offTimes->push_back(std::chrono::duration<double, std::milli>(now - *lastTick).count());
+        *lastTick = now;
+        return false;
+    }, [this, record, onTimes, offTimes, percentile]() {
+        record("switching clip sound off stops the output and the feeder", !clipAudio_.running() && !clipAudio_.driver().outputRunning() && !clipAudio_.driver().feeder().status(0).open, "");
+        const double onP50 = percentile(*onTimes, 0.5);
+        const double onP95 = percentile(*onTimes, 0.95);
+        const double onP99 = percentile(*onTimes, 0.99);
+        const double offP50 = percentile(*offTimes, 0.5);
+        const double offP95 = percentile(*offTimes, 0.95);
+        const double offP99 = percentile(*offTimes, 0.99);
+        record("the frame time with four layers of sound stays close to the frame time without", onP50 < offP50 * 1.5 + 15.0 && onP95 < offP95 * 1.5 + 30.0, "with sound p50 " + std::to_string(onP50) + " ms, p95 " + std::to_string(onP95) + " ms, p99 " + std::to_string(onP99) + " ms; without p50 " + std::to_string(offP50) + " ms, p95 " + std::to_string(offP95) + " ms, p99 " + std::to_string(offP99) + " ms");
+    });
+    add([this, soundState, soundFile]() {
+        clipAudioOpen_ = false;
+        settings_.clipAudioDevice.clear();
+        if (*soundState) {
+            engine_.comp = **soundState;
+            soundState->reset();
+        }
+        std::error_code ec;
+        fs::remove(*soundFile, ec);
+    }, 6);
 
     add([this]() {
         DjSet set;

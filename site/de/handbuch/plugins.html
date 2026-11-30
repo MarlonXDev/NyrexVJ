@@ -98,7 +98,7 @@
 <li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
 </li>
 <li><a href="plugins.html" aria-current="page">Plugins</a>
-<ul><li><a href="#plugin-what">Was ein Plugin ist</a></li><li><a href="#plugin-enable">Plugins aktivieren</a></li><li><a href="#plugin-safety">Sicherheit</a></li><li><a href="#plugin-write">Ein Plugin schreiben</a></li></ul>
+<ul><li><a href="#plugin-what">Was ein Plugin ist</a></li><li><a href="#plugin-enable">Plugins aktivieren</a></li><li><a href="#plugin-safety">Sicherheit</a></li><li><a href="#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a></li><li><a href="#plugin-write">Ein Plugin schreiben</a></li></ul>
 </li>
 </ul>
 <h4>Nachschlagen und Hilfe</h4><ul>
@@ -192,7 +192,7 @@
 <li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
 </li>
 <li><a href="plugins.html" aria-current="page">Plugins</a>
-<ul><li><a href="#plugin-what">Was ein Plugin ist</a></li><li><a href="#plugin-enable">Plugins aktivieren</a></li><li><a href="#plugin-safety">Sicherheit</a></li><li><a href="#plugin-write">Ein Plugin schreiben</a></li></ul>
+<ul><li><a href="#plugin-what">Was ein Plugin ist</a></li><li><a href="#plugin-enable">Plugins aktivieren</a></li><li><a href="#plugin-safety">Sicherheit</a></li><li><a href="#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a></li><li><a href="#plugin-write">Ein Plugin schreiben</a></li></ul>
 </li>
 </ul>
 <h4>Nachschlagen und Hilfe</h4><ul>
@@ -217,8 +217,8 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Live-Steuerung und Shows</p>
 <h1>Plugins</h1>
-<p class="meta">Kapitel 29 von 38 &middot; 1 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#plugin-what">Was ein Plugin ist</a><a href="#plugin-enable">Plugins aktivieren</a><a href="#plugin-safety">Sicherheit</a><a href="#plugin-write">Ein Plugin schreiben</a></nav>
+<p class="meta">Kapitel 29 von 38 &middot; 2 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#plugin-what">Was ein Plugin ist</a><a href="#plugin-enable">Plugins aktivieren</a><a href="#plugin-safety">Sicherheit</a><a href="#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a><a href="#plugin-write">Ein Plugin schreiben</a></nav>
 <h2 id="plugin-what"><a class="anchor" href="#plugin-what" aria-label="Link">#</a>Was ein Plugin ist</h2>
 <p>Ein Plugin ist eine Bibliothek mit einer kleinen C-Schnittstelle, die Modulationsquellen und Bildquellen aus deinem eigenen Code hinzufügt. Eine Modulationsquelle ist eine Zahl von 0 bis 1 etwa 60 Mal pro Sekunde. Sie erscheint als Plugin 1 bis Plugin 8 neben den Audio-Bändern, du kannst sie also überall nutzen, wo ein Band erlaubt ist. Eine Bildquelle liefert etwa 30 Mal pro Sekunde ein Bild mit 1280 x 720 und erscheint als die Clips Plugin Source 1 bis Plugin Source 4.</p>
 <aside class="note warning"><strong class="note-label">Warnung</strong><p>Ein Plugin ist nativer Code und läuft mit denselben Rechten wie NyrexVJ. Es gibt keine Sandbox. Aktiviere nur Plugins aus Quellen, denen du vertraust.</p></aside>
@@ -226,8 +226,11 @@
 <p>Plugins sind aus, bis du sie anhakst. Einstellungen, Plugins listet die Plugin-Ordner auf, die im Ordner plugins des Datenordners gefunden werden. Ein Ordner braucht eine Datei <code>plugin.json</code>. Hak Aktivieren für ein Plugin an und wähl dann seine Quelle für Plugin 1 bis Plugin 8 oder für einen der vier Bild-Slots. Jede Quelle hat bis zu vier Parameter. Die Startoption <code>--no-plugins</code> schaltet alle Plugins für einen Lauf ab. Ein Plugin kann auch in einem Community-Paket kommen, das es hierher kopiert und ausgeschaltet lässt, siehe <a href="presets.html#community-packages">Community-Pakete</a>.</p>
 <h2 id="plugin-safety"><a class="anchor" href="#plugin-safety" aria-label="Link">#</a>Sicherheit</h2>
 <p>Plugin-Code läuft nie im Render-Thread. Jeder Aufruf hat ein Zeitbudget. Ein Plugin, das zu langsam ist, hängt oder fehlschlägt, wird für die Sitzung abgeschaltet, ohne das Bild anzuhalten, und die Liste zeigt, warum. Ein Plugin, das lief, als das Programm abstürzte, kommt in den abgesicherten Modus und bleibt aus, bis du es wieder aktivierst. Plugin-Bänder sind im Bühnen-Ausgang nicht verfügbar.</p>
+<h2 id="plugin-process"><a class="anchor" href="#plugin-process" aria-label="Link">#</a>Ein Plugin in einem eigenen Prozess ausführen</h2>
+<p>Einstellungen, Plugins hat für jedes Plugin das Kästchen In eigenem Prozess ausführen. Es ist standardmäßig aus. Ist es an, läuft das Plugin in einem zweiten NyrexVJ-Prozess, der für das Plugin gestartet wird. Stürzt das Plugin ab, hängt es oder verlangt zu viel Speicher, wird nur dieser Prozess beendet und NyrexVJ läuft weiter. Ein Prozess, der von selbst endete, wird innerhalb einer Minute bis zu 3 Mal neu gestartet, danach wird das Plugin für die Sitzung mit dem Grund *Prozess beendet* ausgeschaltet. Ein Plugin in eigenem Prozess kommt nicht in den abgesicherten Modus, weil das Programm nicht abgestürzt ist.</p>
+<p>Das schützt die Show vor den Fehlern eines Plugins. Es ist <strong>keine Sandbox</strong>: Das Plugin hat dieselben Rechte wie NyrexVJ und kann weiterhin Dateien lesen, das Netzwerk nutzen und Programme starten. Der eigene Prozess kostet bei jedem Aufruf etwas Zeit. Kann das System den Prozess nicht starten, wird das Plugin nicht geladen und die Liste sagt es.</p>
 <h2 id="plugin-write"><a class="anchor" href="#plugin-write" aria-label="Link">#</a>Ein Plugin schreiben</h2>
-<p>Der C-Header, ein Beispiel-Plugin und die vollständige Referenz stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PLUGINS.md" target="_blank" rel="noopener noreferrer">docs/PLUGINS.md</a> des Projekts. Die Schnittstelle bleibt für jede 1.x-Version stabil.</p>
+<p>Der C-Header, ein Beispiel-Plugin und die vollständige Referenz stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PLUGINS.md" target="_blank" rel="noopener noreferrer">docs/PLUGINS.md</a> des Projekts. Die Schnittstelle bleibt für jede 1.x-Version stabil. Ein Plugin muss nicht geändert werden, um in einem eigenen Prozess zu laufen.</p>
 <nav class="pager" aria-label="Pager"><a class="prev" href="stage.html"><small>Zurück</small><span>Bühne: DMX, VRSL und VRChat</span></a><a class="next" href="settings.html"><small>Weiter</small><span>Einstellungen im Überblick</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>

@@ -210,6 +210,8 @@ jobs:
           build/NyrexVJ --live-selftest
           build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example
           build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-legacy
+          build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example --plugin-isolated
+          build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-legacy --plugin-isolated
           NYREXVJ_NDI_LIB="$PWD/build/fake_ndi.so" build/NyrexVJ --output-selftest
           NYREXVJ_REQUIRE_VIDEO="${FFMPEG_SDK:+1}" NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-color" build/NyrexVJ --fresh --no-update-check --no-welcome --color-selftest tests/data --bench-out "$RUNNER_TEMP/color.json"
           test -s "$RUNNER_TEMP/color.json"

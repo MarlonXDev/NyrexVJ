@@ -1,6 +1,6 @@
 # ADR 0026: Plugin System 2.0: a stable C interface 1.x with capability query, lifecycle fixes, limits and error kinds; process isolation evaluated and not built
 
-- **Status:** Accepted for everything that is implemented in v0.33.0 (requested by MarlonXDev, Prompt 09). **Process isolation: Proposed, not implemented, needs a maintainer decision.** Issue [#78](https://github.com/MarlonXDev/NyrexVJ/issues/78).
+- **Status:** Accepted for everything that is implemented in v0.33.0 (requested by MarlonXDev, Prompt 09). **Process isolation: Proposed here, then built as an optional worker process in [ADR 0085](0085-optional-plugin-worker-process.md) (v0.91.0). The text below is the evaluation as it was written in v0.33.0.** Issue [#78](https://github.com/MarlonXDev/NyrexVJ/issues/78).
 - **Date:** 2026-11-24
 - **Owners:** Maintainers (pending assignment)
 - **Related:** [PLUGINS.md](../PLUGINS.md), [ADR 0018](0018-plugin-system.md), [ADR 0012](0012-open-source-vj-platform-plan.md), [INTERFACES.md](../INTERFACES.md), [PERFORMANCE.md](../PERFORMANCE.md)

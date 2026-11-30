@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 0.91.0 - 2026-11-30
+- Neu: Ein Plugin kann in einem eigenen Prozess laufen (Einstellungen, Plugins, In eigenem Prozess ausführen). Es wird für jedes Plugin einzeln gesetzt und ist standardmäßig aus. Stürzt das Plugin ab oder hängt es, wird nur sein Prozess beendet, NyrexVJ und die anderen Plugins laufen weiter, und das Plugin kommt nicht in den abgesicherten Modus. Das ist ein Schutz vor Abstürzen, keine Sandbox: Das Plugin behält die Rechte von NyrexVJ.
+- Neu: Ein Plugin-Prozess, der von selbst endete, wird bis zu 3 Mal innerhalb einer Minute neu gestartet, danach wird das Plugin für die Sitzung mit dem Grund Prozess beendet ausgeschaltet. Ein Aufruf, der länger als sein Zeitbudget dauert, beendet den Prozess und lässt keinen Thread zurück.
+- Neu: Ein Plugin-Prozess hat ein Speicherlimit von 2 GiB. Das Bild einer Bildquelle geht durch gemeinsamen Speicher fester Größe mit Schutzbytes, und die Nachrichten zwischen NyrexVJ und dem Plugin-Prozess tragen eine Versionsnummer und eine Größengrenze. Ein Prozess, der eine falsche Nachricht sendet, wird beendet.
+- Neu: Die Plugin-Liste zeigt Eigener Prozess und die Zahl der Neustarts sowie die neue Fehlerart Prozess beendet.
+- Änderung: `has_capability("isolation.process")` antwortet für ein Plugin im eigenen Prozess mit 1 und bleibt im Programm bei 0. Die Plugin-Schnittstelle (API 1.1) und alle bestehenden Plugins sind unverändert.
+- Änderung: Das Laden eines Plugins im eigenen Prozess darf bis zu 3 Sekunden dauern statt 1.
+- Änderung: `plugins/config.json` hat einen neuen Schlüssel `isolated`, der nur geschrieben wird, wenn ein Plugin ihn nutzt. Ältere Programme ignorieren ihn.
+
 ## 0.90.0 - 2026-11-30
 - Neu: Gruppen im Node-Effekt-Editor. Nodes wählen und Auswahl gruppieren (Strg+G) drücken, und sie werden zu einem Node mit den Ein- und Ausgängen, die sie zum Rest des Graphen hatten. Doppelklick auf eine Gruppe öffnet sie zum Arbeiten. Eine Gruppe lässt sich beliebig oft einsetzen, kann andere Gruppen enthalten (bis 4 Ebenen), wird in der Datei des Effekts gespeichert und vor dem Bauen des Shaders in den Graphen eingesetzt, der Effekt bleibt also ein einziger Shader.
 - Neu: Übergänge aus Nodes (Node-Effekt-Editor, Neu, Neuer Übergang). Ein Graph mit den Nodes From Picture, To Picture und Progress wird als `.nyxtr`-Datei gespeichert und als Übergangs-Shader in den Shader-Ordner geschrieben. Er erscheint unter Eigene Übergänge und wird vom vorhandenen Übergangs-Renderer gezeichnet, mit dem Ausweichen auf eine einfache Überblendung, wenn der Shader ausfällt.

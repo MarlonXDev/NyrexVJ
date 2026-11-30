@@ -27,11 +27,13 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <thread>
 #include <vector>
 
 #ifdef __linux__
+#include <csignal>
 #include <unistd.h>
 #endif
 
@@ -2058,6 +2060,42 @@ int runLiveBenchmark(Engine& engine, const std::string& spec, const std::string&
 
 namespace {
 
+int stopPluginWorkers() {
+#ifdef __linux__
+    int stopped = 0;
+    const long self = static_cast<long>(getpid());
+    std::error_code error;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator("/proc", error)) {
+        const std::string name = entry.path().filename().string();
+        if (name.empty() || !std::all_of(name.begin(), name.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+            continue;
+        }
+        std::ifstream statFile(entry.path() / "stat");
+        std::string line;
+        std::getline(statFile, line);
+        const size_t close = line.rfind(')');
+        if (close == std::string::npos) {
+            continue;
+        }
+        std::istringstream rest(line.substr(close + 1));
+        std::string state;
+        long parent = 0;
+        rest >> state >> parent;
+        if (parent != self) {
+            continue;
+        }
+        std::ifstream commandFile(entry.path() / "cmdline", std::ios::binary);
+        std::string command((std::istreambuf_iterator<char>(commandFile)), std::istreambuf_iterator<char>());
+        if (command.find("--plugin-worker") != std::string::npos && kill(static_cast<pid_t>(std::stol(name)), SIGKILL) == 0) {
+            ++stopped;
+        }
+    }
+    return stopped;
+#else
+    return -1;
+#endif
+}
+
 int finishPluginSelfTest(json& report, bool passed, const std::string& outputPath) {
     report["passed"] = passed;
     const std::string text = report.dump(2);
@@ -2071,7 +2109,7 @@ int finishPluginSelfTest(json& report, bool passed, const std::string& outputPat
 
 }
 
-int runPluginSelfTest(Engine& engine, const std::string& folder, const std::string& outputPath) {
+int runPluginSelfTest(Engine& engine, const std::string& folder, const std::string& outputPath, bool isolated) {
     namespace fs = std::filesystem;
     json report;
     std::string manifestText;
@@ -2097,7 +2135,11 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
     }
     PluginConfig config;
     config.setEnabled(id, true);
+    if (isolated) {
+        config.setIsolated(id, true);
+    }
     writePluginConfig(temp, config);
+    report["isolated"] = isolated;
 
     bool passed = true;
     int threadsLeft = 0;
@@ -2137,6 +2179,11 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
         const bool loaded = info != nullptr && info->state == PluginState::Loaded;
         report["loaded"] = loaded;
         passed = passed && loaded;
+        if (isolated) {
+            const bool boxed = host.isolationAvailable() && host.isolated(id);
+            report["inOwnProcess"] = boxed;
+            passed = passed && boxed;
+        }
         std::string modulationKey;
         std::string frameKey;
         if (loaded) {
@@ -2169,9 +2216,29 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                 std::this_thread::sleep_for(std::chrono::milliseconds(8));
             }
             const PluginRunStats stats = host.modulationStats(0);
-            const bool modulationOk = inRange && !stats.failed && stats.calls > 10 && high - low > 0.02f && stats.maxCallMs < kPluginModulationBudget * 1000.0;
+            const bool modulationOk = inRange && !stats.failed && stats.calls > 10 && high - low > 0.02f && stats.maxCallMs < kPluginModulationBudget * 1000.0 && stats.isolated == isolated;
             report["modulation"] = {{"source", modulationKey}, {"min", low}, {"max", high}, {"calls", stats.calls}, {"maxCallMs", stats.maxCallMs}, {"passed", modulationOk}};
             passed = passed && modulationOk;
+            if (isolated) {
+                const unsigned restartsBefore = host.modulationStats(0).restarts;
+                const unsigned long long callsBefore = host.modulationStats(0).calls;
+                const int stopped = stopPluginWorkers();
+                bool recovered = false;
+                const auto killed = std::chrono::steady_clock::now();
+                while (stopped > 0 && std::chrono::steady_clock::now() - killed < std::chrono::seconds(8)) {
+                    step();
+                    const PluginRunStats after = host.modulationStats(0);
+                    if (after.restarts > restartsBefore && after.calls > callsBefore + 10 && !after.failed) {
+                        recovered = true;
+                        break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+                const PluginRunStats after = host.modulationStats(0);
+                const bool killOk = stopped < 0 || (stopped > 0 && recovered && !after.failed);
+                report["processStopped"] = {{"workersStopped", stopped}, {"restarts", after.restarts}, {"recovered", recovered}, {"stillRunning", !after.failed}, {"passed", killOk}};
+                passed = passed && killOk;
+            }
         }
 
         if (!frameKey.empty()) {

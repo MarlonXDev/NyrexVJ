@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.91.0 - 2026-11-30
+- New: a plugin can run in a process of its own (Settings, Plugins, Run in its own process). It is set for each plugin and off by default. If the plugin crashes or hangs, only its process is stopped, NyrexVJ and the other plugins go on, and the plugin is not put into safe mode. This is protection against crashes, not a sandbox: the plugin keeps the rights of NyrexVJ.
+- New: a plugin process that ended by itself is started again, up to 3 times within a minute, then the plugin is switched off for the session with the reason Process stopped. A call that takes longer than its time budget stops the process and leaves no thread behind.
+- New: a plugin process has a memory limit of 2 GiB. The picture of an image source goes through shared memory of a fixed size with guard bytes, and the messages between NyrexVJ and the plugin process carry a version number and a size limit. A process that sends a wrong message is stopped.
+- New: the plugin list shows Own process and the number of restarts, and the new error kind Process stopped.
+- Change: `has_capability("isolation.process")` answers 1 for a plugin in its own process and stays 0 in the program. The plugin interface (API 1.1) and every existing plugin are unchanged.
+- Change: Loading a plugin in its own process may take up to 3 seconds instead of 1.
+- Change: `plugins/config.json` has a new key `isolated` that is written only when a plugin uses it. Older programs ignore it.
+
 ## 0.90.0 - 2026-11-30
 - New: groups in the node effect editor. Pick nodes and press Group the selection (Ctrl+G), and they become one node with the inputs and outputs they had to the rest of the graph. Double click a group to work inside it. A group can be used as often as you like, can hold other groups (up to 4 levels), is saved inside the file of the effect and is put into the graph before the shader is made, so the effect is still one shader.
 - New: node transitions (Node effect editor, New, New transition). A graph with the nodes From Picture, To Picture and Progress is saved as a `.nyxtr` file and written as a transition shader into the shaders folder. It shows up under Your transitions and is drawn by the existing transition renderer, with its fall back to a plain mix if the shader fails.

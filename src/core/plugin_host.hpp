@@ -29,10 +29,16 @@ constexpr double kPluginMaxDuty = 0.8;
 constexpr size_t kPluginMaxErrorText = 200;
 constexpr int kPluginSourceKindModulation = 1;
 constexpr int kPluginSourceKindFrame = 2;
+constexpr double kPluginIsolatedLoadBudget = 3.0;
+constexpr double kPluginIsolatedSlack = 0.25;
+constexpr unsigned kPluginWorkerMemoryMiB = 2048;
+constexpr int kPluginWorkerRestarts = 3;
+constexpr double kPluginWorkerRestartWindow = 60.0;
+constexpr double kPluginWorkerBackoff = 0.25;
 
 enum class PluginState { NotEnabled, SafeMode, Incompatible, Loading, Loaded, Failed };
 
-enum class PluginErrorKind { None, Load, Incompatible, CallFailed, Exception, Timeout, BadOutput, Guard, Limit };
+enum class PluginErrorKind { None, Load, Incompatible, CallFailed, Exception, Timeout, BadOutput, Guard, Limit, Crash };
 
 const char* pluginErrorKindName(PluginErrorKind kind);
 
@@ -41,6 +47,12 @@ struct PluginLimits {
     int instancesTotal = kPluginMaxInstancesTotal;
     int abandoned = kPluginMaxAbandoned;
     double maxDuty = kPluginMaxDuty;
+    std::filesystem::path workerExecutable;
+    unsigned workerMemoryMiB = kPluginWorkerMemoryMiB;
+    int workerRestarts = kPluginWorkerRestarts;
+    double workerRestartWindow = kPluginWorkerRestartWindow;
+    double workerBackoff = kPluginWorkerBackoff;
+    double workerSlack = kPluginIsolatedSlack;
 };
 
 struct PluginSourceDesc {
@@ -65,6 +77,10 @@ struct PluginRunStats {
     bool running = false;
     bool failed = false;
     bool throttled = false;
+    bool isolated = false;
+    unsigned restarts = 0;
+    double lastRoundTripMs = 0.0;
+    double maxRoundTripMs = 0.0;
     PluginErrorKind errorKind = PluginErrorKind::None;
     std::string error;
     double duty = 0.0;
@@ -98,6 +114,9 @@ public:
     void markCrashed(const std::vector<std::string>& ids, long long time);
     void setEnabled(const std::string& id, bool on);
     void clearSafeMode(const std::string& id);
+    void setIsolated(const std::string& id, bool on);
+    bool isolated(const std::string& id) const;
+    bool isolationAvailable() const;
 
     const std::vector<PluginInfo>& plugins() const;
     const PluginInfo* find(const std::string& id) const;

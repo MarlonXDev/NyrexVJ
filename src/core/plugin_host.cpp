@@ -3,6 +3,8 @@
 #include "core/crash_handler.hpp"
 #include "core/dynlib.hpp"
 #include "core/log.hpp"
+#include "core/plugin_table.hpp"
+#include "core/plugin_worker_process.hpp"
 
 #include "nyrexvj_plugin.h"
 
@@ -13,6 +15,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <set>
@@ -23,11 +26,9 @@ namespace nvj {
 
 namespace fs = std::filesystem;
 
-namespace {
+using namespace plugintable;
 
-constexpr size_t kGuardBytes = 64;
-constexpr uint8_t kGuardByte = 0xA5;
-constexpr size_t kMaxLogLength = 400;
+namespace {
 
 std::atomic<int> gThreads{0};
 
@@ -51,222 +52,6 @@ void threadFinished() {
         --gThreads;
     }
     threadEnded().notify_all();
-}
-
-std::string boundedString(const char* text, size_t maxLength) {
-    if (text == nullptr) {
-        return std::string();
-    }
-    size_t length = 0;
-    while (length < maxLength && text[length] != '\0') {
-        ++length;
-    }
-    return std::string(text, length);
-}
-
-bool printable(const std::string& text, size_t maxLength) {
-    if (text.empty() || text.size() > maxLength) {
-        return false;
-    }
-    for (unsigned char c : text) {
-        if (c < 0x20 || c == 0x7f) {
-            return false;
-        }
-    }
-    return true;
-}
-
-struct SnapshotBox {
-    std::mutex mutex;
-    PluginHostSnapshot data;
-};
-
-struct ParamBlock {
-    std::array<std::atomic<float>, kPluginParameters> values;
-
-    ParamBlock() {
-        for (std::atomic<float>& value : values) {
-            value.store(0.5f);
-        }
-    }
-};
-
-struct HostContext {
-    std::string pluginId;
-    int maxInstances = kPluginMaxInstancesPerPlugin;
-    std::shared_ptr<SnapshotBox> snapshot;
-    std::shared_ptr<ParamBlock> params;
-    std::atomic<int> logBudget{kPluginLogsPerSecond};
-    std::mutex errorMutex;
-    std::string pluginError;
-
-    void storeError(const std::string& text) {
-        std::lock_guard<std::mutex> lock(errorMutex);
-        pluginError = text;
-    }
-
-    std::string takeError() {
-        std::lock_guard<std::mutex> lock(errorMutex);
-        std::string text;
-        text.swap(pluginError);
-        return text;
-    }
-};
-
-template <typename T>
-struct Guarded {
-    T value{};
-    uint8_t guard[kGuardBytes];
-
-    Guarded() { std::memset(guard, kGuardByte, sizeof(guard)); }
-
-    bool intact() const {
-        for (size_t i = 0; i < kGuardBytes; ++i) {
-            if (guard[i] != kGuardByte) {
-                return false;
-            }
-        }
-        return true;
-    }
-};
-
-std::string cleanText(const std::string& text) {
-    std::string out = text;
-    for (char& c : out) {
-        if (static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) == 0x7f) {
-            c = ' ';
-        }
-    }
-    return out;
-}
-
-void hostLog(void* context, int32_t level, const char* message) {
-    HostContext* host = static_cast<HostContext*>(context);
-    if (host == nullptr || message == nullptr) {
-        return;
-    }
-    if (host->logBudget.fetch_sub(1) <= 0) {
-        host->logBudget.store(-1);
-        return;
-    }
-    const char* label = level == NVJ_LOG_ERROR ? "error" : (level == NVJ_LOG_WARNING ? "warning" : "info");
-    std::string text = boundedString(message, kMaxLogLength);
-    for (char& c : text) {
-        if (static_cast<unsigned char>(c) < 0x20) {
-            c = ' ';
-        }
-    }
-    logLine("plugin " + host->pluginId + " " + label + ": " + text);
-}
-
-PluginHostSnapshot readSnapshot(HostContext* host) {
-    PluginHostSnapshot copy;
-    if (host != nullptr && host->snapshot) {
-        std::lock_guard<std::mutex> lock(host->snapshot->mutex);
-        copy = host->snapshot->data;
-    }
-    return copy;
-}
-
-int32_t hostAudio(void* context, NvjAudio* out) {
-    HostContext* host = static_cast<HostContext*>(context);
-    if (host == nullptr || out == nullptr || out->size < sizeof(uint32_t)) {
-        return NVJ_FAILED;
-    }
-    const PluginHostSnapshot snapshot = readSnapshot(host);
-    NvjAudio full{};
-    full.size = sizeof(NvjAudio);
-    full.bass = snapshot.bass;
-    full.mid = snapshot.mid;
-    full.high = snapshot.high;
-    full.level = snapshot.level;
-    full.kick = snapshot.kick;
-    const uint32_t given = out->size;
-    std::memcpy(out, &full, std::min<size_t>(given, sizeof(full)));
-    out->size = given;
-    return NVJ_OK;
-}
-
-int32_t hostBeat(void* context, NvjBeat* out) {
-    HostContext* host = static_cast<HostContext*>(context);
-    if (host == nullptr || out == nullptr || out->size < sizeof(uint32_t)) {
-        return NVJ_FAILED;
-    }
-    const PluginHostSnapshot snapshot = readSnapshot(host);
-    NvjBeat full{};
-    full.size = sizeof(NvjBeat);
-    full.beat = std::isfinite(snapshot.beat) ? snapshot.beat : 0.0;
-    full.bpm = snapshot.bpm;
-    full.beats_per_bar = snapshot.beatsPerBar;
-    const uint32_t given = out->size;
-    std::memcpy(out, &full, std::min<size_t>(given, sizeof(full)));
-    out->size = given;
-    return NVJ_OK;
-}
-
-float hostParameter(void* context, uint32_t index) {
-    HostContext* host = static_cast<HostContext*>(context);
-    if (host == nullptr || !host->params || index >= static_cast<uint32_t>(kPluginParameters)) {
-        return 0.5f;
-    }
-    return host->params->values[index].load();
-}
-
-int32_t hostHasCapability(void* context, const char* name) {
-    if (context == nullptr || name == nullptr) {
-        return 0;
-    }
-    return pluginHostHasCapability(boundedString(name, kMaxCapabilityLength + 1)) ? 1 : 0;
-}
-
-int32_t hostLimits(void* context, NvjLimits* out) {
-    HostContext* host = static_cast<HostContext*>(context);
-    if (host == nullptr || out == nullptr || out->size < sizeof(uint32_t)) {
-        return NVJ_FAILED;
-    }
-    NvjLimits full{};
-    full.size = sizeof(NvjLimits);
-    full.max_sources = NYREXVJ_PLUGIN_MAX_SOURCES;
-    full.max_parameters = NYREXVJ_PLUGIN_MAX_PARAMETERS;
-    full.frame_width = static_cast<uint32_t>(kPluginFrameWidth);
-    full.frame_height = static_cast<uint32_t>(kPluginFrameHeight);
-    full.frame_rate = static_cast<uint32_t>(kPluginFrameFps);
-    full.modulation_rate = static_cast<uint32_t>(kModulationRate);
-    full.modulation_budget_ms = static_cast<uint32_t>(kPluginModulationBudget * 1000.0);
-    full.frame_budget_ms = static_cast<uint32_t>(kPluginFrameBudget * 1000.0);
-    full.create_budget_ms = static_cast<uint32_t>(kPluginCreateBudget * 1000.0);
-    full.load_budget_ms = static_cast<uint32_t>(kPluginLoadBudget * 1000.0);
-    full.max_instances = static_cast<uint32_t>(std::max(0, host->maxInstances));
-    full.log_lines_per_second = static_cast<uint32_t>(kPluginLogsPerSecond);
-    full.log_line_length = static_cast<uint32_t>(kMaxLogLength);
-    const uint32_t given = out->size;
-    std::memcpy(out, &full, std::min<size_t>(given, sizeof(full)));
-    out->size = given;
-    return NVJ_OK;
-}
-
-void hostSetError(void* context, const char* message) {
-    HostContext* host = static_cast<HostContext*>(context);
-    if (host == nullptr || message == nullptr) {
-        return;
-    }
-    host->storeError(cleanText(boundedString(message, kPluginMaxErrorText)));
-}
-
-NvjHost makeHostTable(HostContext* context) {
-    NvjHost table{};
-    table.size = sizeof(NvjHost);
-    table.api_major = NYREXVJ_PLUGIN_API_MAJOR;
-    table.api_minor = NYREXVJ_PLUGIN_API_MINOR;
-    table.context = context;
-    table.log = hostLog;
-    table.get_audio = hostAudio;
-    table.get_beat = hostBeat;
-    table.get_parameter = hostParameter;
-    table.has_capability = hostHasCapability;
-    table.get_limits = hostLimits;
-    table.set_error = hostSetError;
-    return table;
 }
 
 struct Runner {
@@ -304,6 +89,20 @@ struct Runner {
     std::atomic<int> errorKind{static_cast<int>(PluginErrorKind::None)};
     std::string error;
     LiveFrameBox box;
+    bool isolated = false;
+    std::string sourceId;
+    fs::path workerExecutable;
+    fs::path libraryPath;
+    unsigned apiMajor = 0;
+    unsigned apiMinor = 0;
+    unsigned workerMemoryMiB = 0;
+    int restartLimit = kPluginWorkerRestarts;
+    double restartWindow = kPluginWorkerRestartWindow;
+    double restartBackoff = kPluginWorkerBackoff;
+    double slack = kPluginIsolatedSlack;
+    std::atomic<unsigned> restarts{0};
+    std::atomic<double> lastRoundTripMs{0.0};
+    std::atomic<double> maxRoundTripMs{0.0};
 
     void requestStop() {
         stop.store(true);
@@ -376,6 +175,104 @@ bool guardedCall(Runner& runner, double budget, const char* what, Fn&& fn) {
     return !runner.failed.load();
 }
 
+class Cadence {
+public:
+    Cadence(Runner& runner, bool frameKind) : r_(runner), period_(frameKind ? 1.0 / static_cast<double>(kPluginFrameFps) : 1.0 / kModulationRate) {
+        startTime_ = steadySeconds();
+        previous_ = startTime_;
+        next_ = startTime_;
+    }
+
+    bool wait() {
+        {
+            std::unique_lock<std::mutex> lock(r_.mutex);
+            const auto until = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(std::max(0.0, next_ - steadySeconds())));
+            r_.wake.wait_until(lock, until, [&]() { return r_.stop.load() || r_.failed.load(); });
+        }
+        if (r_.stop.load() || r_.failed.load()) {
+            return false;
+        }
+        const double now = steadySeconds();
+        delta_ = std::max(0.0, now - previous_);
+        previous_ = now;
+        next_ += period_;
+        if (next_ < now) {
+            next_ = now + period_;
+        }
+        time_ = now - startTime_;
+        if (lastCallBegin_ > 0.0 && now > lastCallBegin_) {
+            const double busyBefore = r_.lastCallMs.load() / 1000.0;
+            dutyAverage_ = dutyAverage_ * 0.8 + std::min(1.0, busyBefore / (now - lastCallBegin_)) * 0.2;
+            r_.duty.store(dutyAverage_);
+        }
+        lastCallBegin_ = now;
+        return true;
+    }
+
+    void settle() {
+        const double end = steadySeconds();
+        const double busy = r_.lastCallMs.load() / 1000.0;
+        const double gap = busy * (1.0 / r_.maxDuty - 1.0);
+        if (next_ < end + gap) {
+            next_ = end + gap;
+            r_.throttledAt.store(end);
+            if (!r_.throttleLogged.exchange(true)) {
+                logLine("plugin " + r_.pluginId + " is slowed down: its calls use more than " + std::to_string(static_cast<int>(r_.maxDuty * 100.0)) + " percent of the time of one thread");
+            }
+        }
+    }
+
+    double time() const { return time_; }
+    double delta() const { return delta_; }
+
+private:
+    Runner& r_;
+    double period_;
+    double startTime_ = 0.0;
+    double previous_ = 0.0;
+    double next_ = 0.0;
+    double time_ = 0.0;
+    double delta_ = 0.0;
+    double lastCallBegin_ = 0.0;
+    double dutyAverage_ = 0.0;
+};
+
+class FramePublisher {
+public:
+    explicit FramePublisher(Runner& runner) : r_(runner) {}
+
+    void publish(const uint8_t* pixels, size_t bytes) {
+        LiveFrame frame;
+        frame.format = LiveFormat::Rgba;
+        frame.width = r_.width;
+        frame.height = r_.height;
+        frame.stride = r_.width * 4;
+        frame.id = ++frameId_;
+        const double capturedAt = steadySeconds();
+        frame.capturedAt = capturedAt;
+        if (spare_.size() == bytes) {
+            frame.data = std::move(spare_);
+        }
+        frame.data.assign(pixels, pixels + bytes);
+        r_.box.publish(frame);
+        spare_ = std::move(frame.data);
+        ++r_.frames;
+        if (lastFrameAt_ > 0.0) {
+            const double instant = 1.0 / std::max(1.0e-3, capturedAt - lastFrameAt_);
+            fpsAverage_ = fpsAverage_ <= 0.0 ? instant : fpsAverage_ * 0.9 + instant * 0.1;
+            r_.fps.store(fpsAverage_);
+        }
+        lastFrameAt_ = capturedAt;
+    }
+
+private:
+    Runner& r_;
+    std::vector<uint8_t> spare_;
+    unsigned long long frameId_ = 0;
+    double fpsAverage_ = 0.0;
+    double lastFrameAt_ = 0.0;
+};
+
 void runnerMain(std::shared_ptr<Runner> runner) {
     Runner& r = *runner;
     void* instance = nullptr;
@@ -386,59 +283,17 @@ void runnerMain(std::shared_ptr<Runner> runner) {
     if (created) {
         r.started.store(true);
         const bool frameKind = r.kind == kPluginSourceKindFrame;
-        const double period = frameKind ? 1.0 / static_cast<double>(kPluginFrameFps) : 1.0 / kModulationRate;
-        const double startTime = steadySeconds();
-        double previous = startTime;
-        double next = startTime;
+        Cadence cadence(r, frameKind);
+        FramePublisher publisher(r);
         const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
         std::vector<uint8_t> work;
-        std::vector<uint8_t> spare;
-        unsigned long long frameId = 0;
-        double fpsAverage = 0.0;
-        double lastFrameAt = 0.0;
-        double lastCallBegin = 0.0;
-        double dutyAverage = 0.0;
-        const auto settleCycle = [&]() {
-            const double end = steadySeconds();
-            const double busy = r.lastCallMs.load() / 1000.0;
-            const double gap = busy * (1.0 / r.maxDuty - 1.0);
-            if (next < end + gap) {
-                next = end + gap;
-                r.throttledAt.store(end);
-                if (!r.throttleLogged.exchange(true)) {
-                    logLine("plugin " + r.pluginId + " is slowed down: its calls use more than " + std::to_string(static_cast<int>(r.maxDuty * 100.0)) + " percent of the time of one thread");
-                }
-            }
-        };
-        while (true) {
-            {
-                std::unique_lock<std::mutex> lock(r.mutex);
-                const auto until = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(std::max(0.0, next - steadySeconds())));
-                r.wake.wait_until(lock, until, [&]() { return r.stop.load() || r.failed.load(); });
-            }
-            if (r.stop.load() || r.failed.load()) {
-                break;
-            }
-            const double now = steadySeconds();
-            const double delta = std::max(0.0, now - previous);
-            previous = now;
-            next += period;
-            if (next < now) {
-                next = now + period;
-            }
-            const double time = now - startTime;
-            if (lastCallBegin > 0.0 && now > lastCallBegin) {
-                const double busyBefore = r.lastCallMs.load() / 1000.0;
-                dutyAverage = dutyAverage * 0.8 + std::min(1.0, busyBefore / (now - lastCallBegin)) * 0.2;
-                r.duty.store(dutyAverage);
-            }
-            lastCallBegin = now;
+        while (cadence.wait()) {
             if (!frameKind) {
                 float output = 0.0f;
-                if (!guardedCall(r, kPluginModulationBudget, "modulation", [&]() { return r.api.modulation(instance, time, delta, &output) == NVJ_OK; })) {
+                if (!guardedCall(r, kPluginModulationBudget, "modulation", [&]() { return r.api.modulation(instance, cadence.time(), cadence.delta(), &output) == NVJ_OK; })) {
                     break;
                 }
-                settleCycle();
+                cadence.settle();
                 if (!std::isfinite(output)) {
                     output = 0.0f;
                 }
@@ -453,10 +308,10 @@ void runnerMain(std::shared_ptr<Runner> runner) {
             image.height = static_cast<uint32_t>(r.height);
             image.stride = static_cast<uint32_t>(r.width) * 4u;
             image.data = work.data();
-            if (!guardedCall(r, kPluginFrameBudget, "frame", [&]() { return r.api.frame(instance, time, delta, &image) == NVJ_OK; })) {
+            if (!guardedCall(r, kPluginFrameBudget, "frame", [&]() { return r.api.frame(instance, cadence.time(), cadence.delta(), &image) == NVJ_OK; })) {
                 break;
             }
-            settleCycle();
+            cadence.settle();
             bool intact = image.width == static_cast<uint32_t>(r.width) && image.height == static_cast<uint32_t>(r.height) && image.stride == static_cast<uint32_t>(r.width) * 4u && image.data == work.data();
             if (!intact) {
                 failRunner(r, PluginErrorKind::BadOutput, "frame changed the image description");
@@ -472,27 +327,7 @@ void runnerMain(std::shared_ptr<Runner> runner) {
                 failRunner(r, PluginErrorKind::Guard, "frame wrote outside of the image");
                 break;
             }
-            LiveFrame frame;
-            frame.format = LiveFormat::Rgba;
-            frame.width = r.width;
-            frame.height = r.height;
-            frame.stride = r.width * 4;
-            frame.id = ++frameId;
-            const double capturedAt = steadySeconds();
-            frame.capturedAt = capturedAt;
-            if (spare.size() == frameBytes) {
-                frame.data = std::move(spare);
-            }
-            frame.data.assign(work.begin(), work.begin() + static_cast<std::ptrdiff_t>(frameBytes));
-            r.box.publish(frame);
-            spare = std::move(frame.data);
-            ++r.frames;
-            if (lastFrameAt > 0.0) {
-                const double instant = 1.0 / std::max(1.0e-3, capturedAt - lastFrameAt);
-                fpsAverage = fpsAverage <= 0.0 ? instant : fpsAverage * 0.9 + instant * 0.1;
-                r.fps.store(fpsAverage);
-            }
-            lastFrameAt = capturedAt;
+            publisher.publish(work.data(), frameBytes);
         }
         if (!r.failed.load() && r.api.destroy != nullptr) {
             guardedCall(r, kPluginCreateBudget, "destroy", [&]() {
@@ -501,6 +336,307 @@ void runnerMain(std::shared_ptr<Runner> runner) {
             });
         }
     }
+    crashMarkerRelease(r.markerSlot);
+    r.finished.store(true);
+    threadFinished();
+}
+
+struct Session {
+    std::unique_ptr<worker::Process> process;
+    uint32_t sequence = 0;
+};
+
+struct Failure {
+    PluginErrorKind kind = PluginErrorKind::None;
+    std::string text;
+    bool crashed = false;
+};
+
+const char* logLabel(uint32_t level) {
+    return level == NVJ_LOG_ERROR ? "error" : (level == NVJ_LOG_WARNING ? "warning" : "info");
+}
+
+void relayLogs(Runner& r, Session& s) {
+    if (!s.process) {
+        return;
+    }
+    for (const worker::LogMessage& log : s.process->takeLogs()) {
+        if (r.context.logBudget.fetch_sub(1) <= 0) {
+            r.context.logBudget.store(-1);
+            continue;
+        }
+        std::string text = log.text;
+        for (char& c : text) {
+            if (static_cast<unsigned char>(c) < 0x20) {
+                c = ' ';
+            }
+        }
+        logLine("plugin " + r.pluginId + " " + logLabel(log.level) + ": " + text);
+    }
+}
+
+void markGone(Session& s, Failure& failure, const std::string& what) {
+    const std::string exit = s.process->exitText();
+    s.process->kill();
+    failure.kind = PluginErrorKind::Crash;
+    failure.crashed = true;
+    failure.text = "the plugin process stopped while " + what + ": it " + exit;
+}
+
+bool awaitReply(Runner& r, Session& s, worker::MessageType expected, double seconds, const std::string& what, worker::Message& message, Failure& failure) {
+    std::string detail;
+    const worker::WaitResult result = s.process->wait(expected, s.sequence, seconds, message, detail);
+    relayLogs(r, s);
+    switch (result) {
+    case worker::WaitResult::Reply:
+        return true;
+    case worker::WaitResult::Timeout:
+        s.process->kill();
+        failure.kind = PluginErrorKind::Timeout;
+        failure.crashed = false;
+        failure.text = what + " did not answer within " + std::to_string(static_cast<int>(seconds * 1000.0)) + " ms, the plugin process was stopped";
+        return false;
+    case worker::WaitResult::Exited:
+        markGone(s, failure, what);
+        return false;
+    case worker::WaitResult::Incompatible:
+        s.process->kill();
+        failure.kind = PluginErrorKind::Incompatible;
+        failure.crashed = false;
+        failure.text = "the plugin process speaks another protocol (" + detail + ")";
+        return false;
+    case worker::WaitResult::Protocol:
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process sent data that does not follow the protocol (" + detail + ")";
+        return false;
+    }
+    return false;
+}
+
+bool exchange(Runner& r, Session& s, worker::MessageType type, const std::vector<uint8_t>& payload, worker::MessageType expected, double seconds, const std::string& what, worker::Message& message, Failure& failure) {
+    ++s.sequence;
+    if (!s.process->send(type, s.sequence, payload)) {
+        markGone(s, failure, what);
+        relayLogs(r, s);
+        return false;
+    }
+    return awaitReply(r, s, expected, seconds, what, message, failure);
+}
+
+bool startSession(Runner& r, Session& s, Failure& failure) {
+    s.process.reset();
+    s.sequence = 0;
+    const bool frameKind = r.kind == kPluginSourceKindFrame;
+    const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
+    worker::SpawnOptions options;
+    options.executable = r.workerExecutable;
+    options.sharedBytes = std::max<size_t>(4096, frameKind ? frameBytes + kGuardBytes : 0);
+    options.memoryMiB = r.workerMemoryMiB;
+    std::string error;
+    s.process = worker::Process::start(options, error);
+    if (!s.process) {
+        failure.kind = PluginErrorKind::Load;
+        failure.crashed = false;
+        failure.text = error;
+        return false;
+    }
+    worker::HelloRequest hello;
+    hello.apiMajor = r.apiMajor;
+    hello.apiMinor = r.apiMinor;
+    hello.mode = worker::Mode::Run;
+    hello.width = frameKind ? static_cast<uint32_t>(r.width) : 0u;
+    hello.height = frameKind ? static_cast<uint32_t>(r.height) : 0u;
+    hello.maxInstances = static_cast<uint32_t>(r.context.maxInstances);
+    hello.pluginId = r.pluginId;
+    hello.library = worker::pathToText(r.libraryPath);
+    worker::Message message;
+    if (!exchange(r, s, worker::MessageType::Hello, worker::encode(hello), worker::MessageType::HelloReply, kPluginIsolatedLoadBudget, "it started", message, failure)) {
+        return false;
+    }
+    worker::HelloReply reply;
+    if (!worker::decode(message.payload, reply)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    if (!reply.ok) {
+        s.process->kill();
+        failure.kind = static_cast<PluginErrorKind>(reply.kind);
+        failure.crashed = false;
+        failure.text = cleanText(reply.error);
+        return false;
+    }
+    if (r.sourceIndex >= reply.description.sources.size() || reply.description.sources[r.sourceIndex].id != r.sourceId || reply.description.sources[r.sourceIndex].kind != static_cast<uint32_t>(r.kind)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Incompatible;
+        failure.crashed = false;
+        failure.text = "the plugin changed since it was loaded";
+        return false;
+    }
+    worker::CreateRequest create;
+    create.sourceIndex = r.sourceIndex;
+    if (!exchange(r, s, worker::MessageType::Create, worker::encode(create), worker::MessageType::CreateReply, kPluginCreateBudget + r.slack, "create", message, failure)) {
+        return false;
+    }
+    worker::CreateReply created;
+    if (!worker::decode(message.payload, created)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    if (!created.ok) {
+        s.process->kill();
+        if (!created.pluginError.empty()) {
+            r.context.storeError(cleanText(created.pluginError));
+        }
+        failure.kind = PluginErrorKind::CallFailed;
+        failure.crashed = false;
+        failure.text = "create returned an error";
+        return false;
+    }
+    return true;
+}
+
+bool isolatedCall(Runner& r, Session& s, worker::MessageType type, const worker::CallRequest& request, double budget, const std::string& what, worker::CallReply& out, Failure& failure) {
+    const double begin = steadySeconds();
+    worker::Message message;
+    if (!exchange(r, s, type, worker::encode(request), worker::MessageType::CallReply, budget + r.slack, what, message, failure)) {
+        return false;
+    }
+    const double trip = (steadySeconds() - begin) * 1000.0;
+    r.lastRoundTripMs.store(trip);
+    if (trip > r.maxRoundTripMs.load()) {
+        r.maxRoundTripMs.store(trip);
+    }
+    if (!worker::decode(message.payload, out)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    const double ms = static_cast<double>(out.callMicros) / 1000.0;
+    r.lastCallMs.store(ms);
+    if (ms > r.maxCallMs.load()) {
+        r.maxCallMs.store(ms);
+    }
+    ++r.calls;
+    if (!out.pluginError.empty()) {
+        r.context.storeError(cleanText(out.pluginError));
+    }
+    failure.crashed = false;
+    switch (out.status) {
+    case worker::CallStatus::Ok:
+        break;
+    case worker::CallStatus::Failed:
+        failure.kind = PluginErrorKind::CallFailed;
+        failure.text = what + " returned an error";
+        return false;
+    case worker::CallStatus::Exception:
+        failure.kind = PluginErrorKind::Exception;
+        failure.text = what + " threw an exception";
+        return false;
+    case worker::CallStatus::BadImage:
+        failure.kind = PluginErrorKind::BadOutput;
+        failure.text = what + " changed the image description";
+        return false;
+    case worker::CallStatus::Guard:
+        failure.kind = PluginErrorKind::Guard;
+        failure.text = what + " wrote outside of the image";
+        return false;
+    }
+    if (ms > budget * 1000.0) {
+        failure.kind = PluginErrorKind::Timeout;
+        failure.text = what + " took " + std::to_string(static_cast<int>(ms)) + " ms, over the time budget of " + std::to_string(static_cast<int>(budget * 1000.0)) + " ms";
+        return false;
+    }
+    return true;
+}
+
+void runnerMainIsolated(std::shared_ptr<Runner> runner) {
+    Runner& r = *runner;
+    const bool frameKind = r.kind == kPluginSourceKindFrame;
+    const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
+    Session session;
+    Cadence cadence(r, frameKind);
+    FramePublisher publisher(r);
+    std::deque<double> crashes;
+    while (!r.stop.load() && !r.failed.load()) {
+        Failure failure;
+        bool alive = startSession(r, session, failure);
+        if (alive) {
+            r.started.store(true);
+            while (cadence.wait()) {
+                worker::CallRequest request;
+                {
+                    std::lock_guard<std::mutex> lock(r.context.snapshot->mutex);
+                    request.snapshot = r.context.snapshot->data;
+                }
+                for (size_t i = 0; i < request.parameters.size(); ++i) {
+                    request.parameters[i] = r.context.params->values[i].load();
+                }
+                request.time = cadence.time();
+                request.delta = cadence.delta();
+                worker::CallReply reply;
+                if (!frameKind) {
+                    if (!isolatedCall(r, session, worker::MessageType::CallModulation, request, kPluginModulationBudget, "modulation", reply, failure)) {
+                        alive = false;
+                        break;
+                    }
+                    cadence.settle();
+                    float output = reply.value;
+                    if (!std::isfinite(output)) {
+                        output = 0.0f;
+                    }
+                    r.value.store(std::clamp(output, 0.0f, 1.0f));
+                    continue;
+                }
+                if (!isolatedCall(r, session, worker::MessageType::CallFrame, request, kPluginFrameBudget, "frame", reply, failure)) {
+                    alive = false;
+                    break;
+                }
+                cadence.settle();
+                publisher.publish(session.process->shared(), frameBytes);
+            }
+        }
+        if (alive) {
+            break;
+        }
+        relayLogs(r, session);
+        session.process.reset();
+        if (!failure.crashed) {
+            failRunner(r, failure.kind, failure.text);
+            break;
+        }
+        const double now = steadySeconds();
+        crashes.push_back(now);
+        while (!crashes.empty() && now - crashes.front() > r.restartWindow) {
+            crashes.pop_front();
+        }
+        const int count = static_cast<int>(crashes.size());
+        if (count > r.restartLimit) {
+            failRunner(r, PluginErrorKind::Crash, failure.text + " (the process stopped " + std::to_string(count) + " times within " + std::to_string(static_cast<int>(r.restartWindow)) + " seconds)");
+            break;
+        }
+        ++r.restarts;
+        logLine("plugin " + r.pluginId + " lost its process and starts it again, " + std::to_string(count) + " of " + std::to_string(r.restartLimit) + ": " + failure.text);
+        const double delay = r.restartBackoff * (count <= 1 ? 1.0 : (count == 2 ? 4.0 : 8.0));
+        std::unique_lock<std::mutex> lock(r.mutex);
+        r.wake.wait_for(lock, std::chrono::duration<double>(delay), [&]() { return r.stop.load() || r.failed.load(); });
+    }
+    if (session.process && !r.failed.load()) {
+        Failure ignored;
+        worker::Message message;
+        exchange(r, session, worker::MessageType::Destroy, std::vector<uint8_t>(), worker::MessageType::DestroyReply, kPluginCreateBudget, "destroy", message, ignored);
+    }
+    relayLogs(r, session);
+    session.process.reset();
     crashMarkerRelease(r.markerSlot);
     r.finished.store(true);
     threadFinished();
@@ -554,96 +690,10 @@ struct LoadJob {
     PluginErrorKind kind = PluginErrorKind::None;
     std::atomic<bool> done{false};
     bool ok = false;
+    bool isolated = false;
+    fs::path workerExecutable;
+    unsigned workerMemoryMiB = 0;
 };
-
-bool describeSources(LoadJob& job, std::string& error, PluginErrorKind& kind) {
-    const NvjPlugin& api = job.api;
-    kind = PluginErrorKind::Load;
-    if (api.size < offsetof(NvjPlugin, source_count) + sizeof(uint32_t)) {
-        error = "the plugin table is too small";
-        return false;
-    }
-    if (api.api_major != NYREXVJ_PLUGIN_API_MAJOR || api.api_minor > NYREXVJ_PLUGIN_API_MINOR) {
-        error = "the library reports API " + std::to_string(api.api_major) + "." + std::to_string(api.api_minor);
-        kind = PluginErrorKind::Incompatible;
-        return false;
-    }
-    if (api.api_major != job.manifest.apiMajor || api.api_minor != job.manifest.apiMinor) {
-        error = "the library reports API " + std::to_string(api.api_major) + "." + std::to_string(api.api_minor) + " but plugin.json says " + std::to_string(job.manifest.apiMajor) + "." + std::to_string(job.manifest.apiMinor);
-        kind = PluginErrorKind::Incompatible;
-        return false;
-    }
-    if (boundedString(api.id, kMaxPluginIdLength + 1) != job.manifest.id) {
-        error = "the library id differs from plugin.json";
-        kind = PluginErrorKind::Incompatible;
-        return false;
-    }
-    if (!NYREXVJ_HAS_FIELD(&api, NvjPlugin, get_source) || !NYREXVJ_HAS_FIELD(&api, NvjPlugin, create) || !NYREXVJ_HAS_FIELD(&api, NvjPlugin, destroy) || api.get_source == nullptr || api.create == nullptr || api.destroy == nullptr) {
-        error = "the plugin does not provide get_source, create and destroy";
-        return false;
-    }
-    if (api.source_count == 0 || api.source_count > NYREXVJ_PLUGIN_MAX_SOURCES) {
-        error = "the plugin reports " + std::to_string(api.source_count) + " sources (1 to " + std::to_string(NYREXVJ_PLUGIN_MAX_SOURCES) + " are allowed)";
-        return false;
-    }
-    for (uint32_t i = 0; i < api.source_count; ++i) {
-        Guarded<NvjSourceInfo> infoBox;
-        NvjSourceInfo& info = infoBox.value;
-        info.size = sizeof(NvjSourceInfo);
-        if (api.get_source(i, &info) != NVJ_OK) {
-            error = "get_source failed for source " + std::to_string(i);
-            return false;
-        }
-        if (!infoBox.intact()) {
-            error = "get_source wrote behind the source description of source " + std::to_string(i);
-            kind = PluginErrorKind::Guard;
-            return false;
-        }
-        PluginSourceDesc desc;
-        desc.id = boundedString(info.id, kMaxPluginIdLength + 1);
-        desc.name = boundedString(info.name, kMaxPluginNameLength + 1);
-        desc.kind = static_cast<int>(info.kind);
-        desc.parameterCount = static_cast<int>(std::min<uint32_t>(info.parameter_count, NYREXVJ_PLUGIN_MAX_PARAMETERS));
-        if (!validPluginId(desc.id) || !printable(desc.name, kMaxPluginNameLength)) {
-            error = "source " + std::to_string(i) + " has an invalid id or name";
-            return false;
-        }
-        if (info.parameter_count > NYREXVJ_PLUGIN_MAX_PARAMETERS) {
-            error = "source " + desc.id + " has more than " + std::to_string(NYREXVJ_PLUGIN_MAX_PARAMETERS) + " parameters";
-            return false;
-        }
-        if (desc.kind == kPluginSourceKindModulation) {
-            if (!NYREXVJ_HAS_FIELD(&api, NvjPlugin, modulation) || api.modulation == nullptr) {
-                error = "source " + desc.id + " is a modulation source but the plugin has no modulation function";
-                return false;
-            }
-        } else if (desc.kind == kPluginSourceKindFrame) {
-            if (!NYREXVJ_HAS_FIELD(&api, NvjPlugin, frame) || api.frame == nullptr) {
-                error = "source " + desc.id + " is a frame source but the plugin has no frame function";
-                return false;
-            }
-        } else {
-            error = "source " + desc.id + " has an unknown kind";
-            return false;
-        }
-        for (int p = 0; p < kPluginParameters; ++p) {
-            std::string name = p < desc.parameterCount ? boundedString(info.parameter_names[p], 25) : std::string();
-            if (p < desc.parameterCount && !printable(name, 24)) {
-                name = "Parameter " + std::to_string(p + 1);
-            }
-            desc.parameterNames[static_cast<size_t>(p)] = name;
-        }
-        for (const PluginSourceDesc& other : job.sources) {
-            if (other.id == desc.id) {
-                error = "two sources use the id " + desc.id;
-                return false;
-            }
-        }
-        desc.key = pluginSourceKey(job.id, desc.id);
-        job.sources.push_back(std::move(desc));
-    }
-    return true;
-}
 
 void loadMain(std::shared_ptr<LoadJob> job) {
     const int slot = crashMarkerAcquire(job->id);
@@ -652,28 +702,10 @@ void loadMain(std::shared_ptr<LoadJob> job) {
     PluginErrorKind kind = PluginErrorKind::Load;
     bool ok = false;
     try {
-        if (!job->library.open(job->path, error)) {
-            error = "the library could not be loaded: " + error;
-        } else {
-            void* symbol = job->library.symbol(NYREXVJ_PLUGIN_ENTRY_NAME);
-            if (symbol == nullptr) {
-                error = std::string("the library has no ") + NYREXVJ_PLUGIN_ENTRY_NAME + " function";
-            } else {
-                NvjEntryFn entry = reinterpret_cast<NvjEntryFn>(symbol);
-                job->raw.value.size = sizeof(NvjPlugin);
-                if (entry(&job->table, &job->raw.value) != NVJ_OK) {
-                    error = "the entry function returned an error";
-                } else if (!job->raw.intact()) {
-                    error = "the entry function wrote behind the plugin table";
-                    kind = PluginErrorKind::Guard;
-                } else if (job->raw.value.size > sizeof(NvjPlugin)) {
-                    error = "the plugin reports a table of " + std::to_string(job->raw.value.size) + " bytes but the host offered " + std::to_string(sizeof(NvjPlugin));
-                    kind = PluginErrorKind::Guard;
-                } else {
-                    job->api = job->raw.value;
-                    ok = describeSources(*job, error, kind);
-                }
-            }
+        if (openPlugin(job->path, job->table, job->library, job->raw, error, kind)) {
+            job->api = job->raw.value;
+            RawDescription description;
+            ok = readPluginTable(job->api, description, error, kind, &job->manifest) && checkDescription(description, job->manifest, job->sources, error, kind);
         }
     } catch (...) {
         ok = false;
@@ -687,6 +719,86 @@ void loadMain(std::shared_ptr<LoadJob> job) {
         if (!said.empty()) {
             error += " (the plugin says: " + said + ")";
         }
+    }
+    job->ok = ok;
+    job->error = error;
+    job->kind = ok ? PluginErrorKind::None : kind;
+    job->done.store(true);
+    threadFinished();
+}
+
+void loadMainIsolated(std::shared_ptr<LoadJob> job) {
+    std::string error;
+    PluginErrorKind kind = PluginErrorKind::Load;
+    bool ok = false;
+    try {
+        worker::SpawnOptions options;
+        options.executable = job->workerExecutable;
+        options.sharedBytes = 4096;
+        options.memoryMiB = job->workerMemoryMiB;
+        std::unique_ptr<worker::Process> process = worker::Process::start(options, error);
+        if (process) {
+            worker::HelloRequest hello;
+            hello.apiMajor = job->manifest.apiMajor;
+            hello.apiMinor = job->manifest.apiMinor;
+            hello.mode = worker::Mode::Describe;
+            hello.maxInstances = static_cast<uint32_t>(job->context.maxInstances);
+            hello.pluginId = job->id;
+            hello.library = worker::pathToText(job->path);
+            worker::Message message;
+            std::string detail;
+            if (!process->send(worker::MessageType::Hello, 1, worker::encode(hello))) {
+                error = "the plugin process could not be reached: it " + process->exitText();
+                kind = PluginErrorKind::Crash;
+            } else {
+                switch (process->wait(worker::MessageType::HelloReply, 1, kPluginIsolatedLoadBudget, message, detail)) {
+                case worker::WaitResult::Reply: {
+                    worker::HelloReply reply;
+                    if (!worker::decode(message.payload, reply)) {
+                        error = "the plugin process answered with data that cannot be read";
+                        kind = PluginErrorKind::Crash;
+                    } else if (!reply.ok) {
+                        error = cleanText(reply.error);
+                        kind = static_cast<PluginErrorKind>(reply.kind);
+                    } else {
+                        ok = checkDescription(reply.description, job->manifest, job->sources, error, kind);
+                    }
+                    break;
+                }
+                case worker::WaitResult::Timeout:
+                    error = "loading did not finish within " + std::to_string(static_cast<int>(kPluginIsolatedLoadBudget * 1000.0)) + " ms, the plugin process was stopped";
+                    kind = PluginErrorKind::Timeout;
+                    break;
+                case worker::WaitResult::Exited:
+                    error = "the plugin process stopped while loading: it " + process->exitText();
+                    kind = PluginErrorKind::Crash;
+                    break;
+                case worker::WaitResult::Incompatible:
+                    error = "the plugin process speaks another protocol (" + detail + ")";
+                    kind = PluginErrorKind::Incompatible;
+                    break;
+                case worker::WaitResult::Protocol:
+                    error = "the plugin process sent data that does not follow the protocol (" + detail + ")";
+                    kind = PluginErrorKind::Crash;
+                    break;
+                }
+            }
+            for (const worker::LogMessage& log : process->takeLogs()) {
+                if (job->context.logBudget.fetch_sub(1) > 0) {
+                    std::string text = log.text;
+                    for (char& c : text) {
+                        if (static_cast<unsigned char>(c) < 0x20) {
+                            c = ' ';
+                        }
+                    }
+                    logLine("plugin " + job->id + " " + logLabel(log.level) + ": " + text);
+                }
+            }
+        }
+    } catch (...) {
+        ok = false;
+        error = "loading in the plugin process failed unexpectedly";
+        kind = PluginErrorKind::Load;
     }
     job->ok = ok;
     job->error = error;
@@ -729,6 +841,7 @@ struct PluginHost::Impl {
     std::vector<PluginInfo> plugins;
     std::map<std::string, NvjPlugin> apis;
     std::map<std::string, fs::path> apiPaths;
+    std::map<std::string, bool> loadedIsolated;
     std::map<std::string, std::vector<PluginSourceDesc>> sourceCache;
     std::set<std::string> pending;
     std::set<std::string> refusalLogged;
@@ -762,9 +875,20 @@ struct PluginHost::Impl {
         return block;
     }
 
+    bool wantsIsolation(const std::string& id) const {
+        return config.isIsolated(id);
+    }
+
+    bool isolationPossible() const {
+        return worker::workerSupported() && !limits.workerExecutable.empty();
+    }
+
     void startLoad(PluginInfo& info) {
         std::shared_ptr<LoadJob> job = std::make_shared<LoadJob>();
         job->id = info.entry.manifest.id;
+        job->isolated = wantsIsolation(job->id);
+        job->workerExecutable = limits.workerExecutable;
+        job->workerMemoryMiB = limits.workerMemoryMiB;
         job->path = info.entry.libraryPath;
         job->manifest = info.entry.manifest;
         job->context.pluginId = job->id;
@@ -775,7 +899,8 @@ struct PluginHost::Impl {
         jobStart[job->id] = steadySeconds();
         info.state = PluginState::Loading;
         info.message.clear();
-        if (!launchThread(loadMain, job)) {
+        const bool launched = job->isolated ? launchThread(loadMainIsolated, job) : launchThread(loadMain, job);
+        if (!launched) {
             jobs.erase(job->id);
             jobStart.erase(job->id);
             refuse(info, PluginErrorKind::Limit, "could not start a thread for loading");
@@ -821,9 +946,14 @@ struct PluginHost::Impl {
             refuse(info, PluginErrorKind::Limit, "was not loaded: " + std::to_string(abandoned) + " plugin calls are stuck in this session (the limit is " + std::to_string(limits.abandoned) + "). Restart NyrexVJ.");
             return;
         }
+        if (wantsIsolation(id) && !isolationPossible()) {
+            refuse(info, PluginErrorKind::Limit, "was not loaded: it is set to run in its own process, but plugin processes are not available here. Switch the setting off to load it in the program itself.");
+            return;
+        }
         const auto api = apis.find(id);
         const auto path = apiPaths.find(id);
-        if (api != apis.end() && path != apiPaths.end() && path->second == info.entry.libraryPath) {
+        const auto mode = loadedIsolated.find(id);
+        if (api != apis.end() && path != apiPaths.end() && path->second == info.entry.libraryPath && mode != loadedIsolated.end() && mode->second == wantsIsolation(id)) {
             info.sources = sourceCache[id];
             if (liveRunnersOf(id) > 0) {
                 info.state = PluginState::Loading;
@@ -885,6 +1015,7 @@ struct PluginHost::Impl {
 
     void harvestLoads(double now) {
         std::vector<std::string> finished;
+        std::vector<std::string> mismatched;
         for (auto& item : jobs) {
             const std::string& id = item.first;
             LoadJob& job = *item.second;
@@ -893,10 +1024,14 @@ struct PluginHost::Impl {
                 finished.push_back(id);
                 continue;
             }
-            if (job.done.load()) {
+            if (job.done.load() && job.isolated != wantsIsolation(id)) {
+                mismatched.push_back(id);
+                finished.push_back(id);
+            } else if (job.done.load()) {
                 if (job.ok) {
                     apis[id] = job.api;
                     apiPaths[id] = job.path;
+                    loadedIsolated[id] = job.isolated;
                     sourceCache[id] = job.sources;
                     if (info->state == PluginState::Loading) {
                         info->sources = job.sources;
@@ -914,7 +1049,7 @@ struct PluginHost::Impl {
                     logLine("plugin " + id + " could not be loaded [" + pluginErrorKindName(job.kind) + "]: " + job.error);
                 }
                 finished.push_back(id);
-            } else if (now - jobStart[id] > kPluginLoadBudget) {
+            } else if (now - jobStart[id] > (job.isolated ? kPluginIsolatedLoadBudget + 2.0 : kPluginLoadBudget)) {
                 info->state = PluginState::Failed;
                 info->errorKind = PluginErrorKind::Timeout;
                 info->message = "loading did not finish within " + std::to_string(static_cast<int>(kPluginLoadBudget * 1000.0)) + " ms";
@@ -927,6 +1062,15 @@ struct PluginHost::Impl {
             jobs.erase(id);
             jobStart.erase(id);
             pending.erase(id);
+        }
+        for (const std::string& id : mismatched) {
+            PluginInfo* info = record(id);
+            if (info != nullptr && info->state == PluginState::Loading) {
+                info->state = PluginState::NotEnabled;
+                if (config.isEnabled(id)) {
+                    activate(*info);
+                }
+            }
         }
     }
 
@@ -977,7 +1121,19 @@ struct PluginHost::Impl {
             return nullptr;
         }
         std::shared_ptr<Runner> runner = std::make_shared<Runner>();
+        const auto loadedMode = loadedIsolated.find(pluginId);
+        runner->isolated = loadedMode != loadedIsolated.end() && loadedMode->second;
         runner->api = apis[pluginId];
+        runner->sourceId = sourceId;
+        runner->libraryPath = info->entry.libraryPath;
+        runner->apiMajor = info->entry.manifest.apiMajor;
+        runner->apiMinor = info->entry.manifest.apiMinor;
+        runner->workerExecutable = limits.workerExecutable;
+        runner->workerMemoryMiB = limits.workerMemoryMiB;
+        runner->restartLimit = limits.workerRestarts;
+        runner->restartWindow = limits.workerRestartWindow;
+        runner->restartBackoff = limits.workerBackoff;
+        runner->slack = limits.workerSlack;
         runner->pluginId = pluginId;
         runner->key = key;
         runner->sourceName = info->entry.manifest.name + ": " + desc->name;
@@ -990,15 +1146,16 @@ struct PluginHost::Impl {
         runner->maxDuty = std::clamp(limits.maxDuty, 0.05, 1.0);
         runner->context.maxInstances = limits.instancesPerPlugin;
         runner->lastUse.store(steadySeconds());
-        runner->markerSlot = crashMarkerAcquire(pluginId);
-        if (runner->markerSlot < 0) {
+        runner->markerSlot = runner->isolated ? -1 : crashMarkerAcquire(pluginId);
+        if (!runner->isolated && runner->markerSlot < 0) {
             error = "too many plugin instances";
             return nullptr;
         }
         Tracked tracked;
         tracked.runner = runner;
         runners.push_back(tracked);
-        if (!launchThread(runnerMain, runner)) {
+        const bool started = runner->isolated ? launchThread(runnerMainIsolated, runner) : launchThread(runnerMain, runner);
+        if (!started) {
             runners.pop_back();
             crashMarkerRelease(runner->markerSlot);
             error = "limit: the system could not start another thread";
@@ -1014,7 +1171,7 @@ struct PluginHost::Impl {
             if (r.finished.load()) {
                 continue;
             }
-            if (r.inCall.load() && !r.failed.load()) {
+            if (!r.isolated && r.inCall.load() && !r.failed.load()) {
                 const double elapsed = now - r.callStart.load();
                 const double budget = r.budget.load();
                 if (elapsed > budget) {
@@ -1057,6 +1214,9 @@ PluginHost::PluginHost(fs::path dataDir, bool allowLoading, PluginLimits limits)
     impl_->dataDir = std::move(dataDir);
     impl_->allowLoading = allowLoading;
     impl_->limits = limits;
+    if (impl_->limits.workerExecutable.empty()) {
+        impl_->limits.workerExecutable = worker::currentExecutablePath();
+    }
     impl_->config = readPluginConfig(impl_->dataDir);
     rescan();
 }
@@ -1161,6 +1321,35 @@ void PluginHost::clearSafeMode(const std::string& id) {
         s.config.setEnabled(id, false);
         saveConfig();
     }
+}
+
+void PluginHost::setIsolated(const std::string& id, bool on) {
+    Impl& s = *impl_;
+    PluginInfo* info = s.record(id);
+    if (info == nullptr || s.config.isIsolated(id) == on) {
+        return;
+    }
+    s.config.setIsolated(id, on);
+    saveConfig();
+    s.pending.erase(id);
+    s.stopRunnersOf(id);
+    const bool reset = info->state == PluginState::Loaded || info->state == PluginState::Loading || (on && info->state == PluginState::Failed);
+    if (reset) {
+        info->state = PluginState::NotEnabled;
+        info->message.clear();
+        info->errorKind = PluginErrorKind::None;
+        if (s.allowLoading && s.config.isEnabled(id)) {
+            s.activate(*info);
+        }
+    }
+}
+
+bool PluginHost::isolated(const std::string& id) const {
+    return impl_->config.isIsolated(id);
+}
+
+bool PluginHost::isolationAvailable() const {
+    return impl_->isolationPossible();
 }
 
 const std::vector<PluginInfo>& PluginHost::plugins() const {
@@ -1300,6 +1489,10 @@ namespace {
 PluginRunStats statsOf(const Runner& runner, Runner& mutableRunner) {
     PluginRunStats stats;
     stats.running = !runner.stop.load() && !runner.finished.load() && !runner.failed.load();
+    stats.isolated = runner.isolated;
+    stats.restarts = runner.restarts.load();
+    stats.lastRoundTripMs = runner.lastRoundTripMs.load();
+    stats.maxRoundTripMs = runner.maxRoundTripMs.load();
     stats.failed = runner.failed.load();
     stats.errorKind = static_cast<PluginErrorKind>(runner.errorKind.load());
     stats.error = mutableRunner.errorText();
@@ -1405,6 +1598,8 @@ const char* pluginErrorKindName(PluginErrorKind kind) {
         return "memory guard";
     case PluginErrorKind::Limit:
         return "limit";
+    case PluginErrorKind::Crash:
+        return "crash";
     }
     return "none";
 }

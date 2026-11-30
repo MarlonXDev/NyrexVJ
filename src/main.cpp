@@ -30,6 +30,7 @@
 #include "core/frame_pacer.hpp"
 #include "core/frame_stats.hpp"
 #include "core/log.hpp"
+#include "core/plugin_worker.hpp"
 #include "platform/platform.hpp"
 #include "render/spout_input.hpp"
 #include "app/theme.hpp"
@@ -117,6 +118,7 @@ struct Options {
     int shaderEditorSelfTestBench = 0;
     int shaderSelfTestBench = 0;
     std::string pluginSelfTest;
+    bool pluginIsolated = false;
     bool outputSelfTest = false;
     bool colorSelfTest = false;
     std::string colorSelfTestDirectory = "tests/data";
@@ -207,6 +209,8 @@ Options parseOptions(int argc, char** argv) {
             }
         } else if (arg == "--plugin-selftest" && hasValue) {
             options.pluginSelfTest = argv[++i];
+        } else if (arg == "--plugin-isolated") {
+            options.pluginIsolated = true;
         } else if (arg == "--live-selftest") {
             options.liveSelfTest = true;
         } else if (arg == "--stream-selftest" && hasValue) {
@@ -534,6 +538,9 @@ bool saveOutput(const std::string& path, nvj::Engine& engine) {
 }
 
 int main(int argc, char** argv) {
+    if (nvj::worker::isWorkerCommand(argc, argv)) {
+        return nvj::worker::runPluginWorker(argc, argv);
+    }
     int helperExit = 0;
     if (nvj::platform::handleUpdateHelper(argc, argv, helperExit)) {
         return helperExit;
@@ -663,7 +670,7 @@ int main(int argc, char** argv) {
         } else if (options.collabSelfTest) {
             benchExit = nvj::runCollabSelfTest(app, options.benchOut);
         } else if (!options.pluginSelfTest.empty()) {
-            benchExit = nvj::runPluginSelfTest(app.engine(), options.pluginSelfTest, options.benchOut);
+            benchExit = nvj::runPluginSelfTest(app.engine(), options.pluginSelfTest, options.benchOut, options.pluginIsolated);
         } else if (options.shaderSelfTest) {
             benchExit = nvj::runShaderSelfTest(app.engine(), options.shaderSelfTestBench, options.benchOut);
         } else if (options.generatorSelfTest) {

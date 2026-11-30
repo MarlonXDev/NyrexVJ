@@ -116,6 +116,8 @@ const char* errorKindLabel(PluginErrorKind kind) {
         return tr("Memory guard");
     case PluginErrorKind::Limit:
         return tr("Limit reached");
+    case PluginErrorKind::Crash:
+        return tr("Process stopped");
     default:
         return tr("Failed");
     }
@@ -168,6 +170,13 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info) {
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::TextColored(stateColor(info.state), "%s", stateLabel(info.state));
+    bool boxed = host.isolated(id);
+    ImGui::BeginDisabled(blocked || (!boxed && !host.isolationAvailable()));
+    if (ImGui::Checkbox(tr("Run in its own process"), &boxed)) {
+        host.setIsolated(id, boxed);
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", host.isolationAvailable() ? tr("The plugin runs in a separate process. If it crashes or hangs, only that process is stopped and NyrexVJ keeps running. This protects against crashes, it is not a sandbox: the plugin keeps the same rights as NyrexVJ.") : tr("Plugin processes are not available on this system."));
     if (info.state == PluginState::SafeMode) {
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("Enable again"))) {
@@ -267,6 +276,14 @@ void App::drawPluginsPage() {
                 ImGui::TextColored(kPluginBad, "%s", tr("Failed"));
             } else if (stats.running) {
                 ImGui::TextDisabled("%s %.2f ms", tr("slowest call"), stats.maxCallMs);
+                if (stats.isolated) {
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%s", tr("Own process"));
+                    if (stats.restarts > 0) {
+                        ImGui::SameLine();
+                        ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
+                    }
+                }
                 if (stats.throttled) {
                     ImGui::SameLine();
                     ImGui::TextColored(kPluginWarn, "%s", tr("Slowed down"));
@@ -300,6 +317,14 @@ void App::drawPluginsPage() {
         }
         if (!current.empty()) {
             const PluginRunStats stats = host.runnerStats(current);
+            if (stats.isolated && !stats.failed) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", tr("Own process"));
+                if (stats.restarts > 0) {
+                    ImGui::SameLine();
+                    ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
+                }
+            }
             if (stats.throttled && !stats.failed) {
                 ImGui::SameLine();
                 ImGui::TextColored(kPluginWarn, "%s", tr("Slowed down"));

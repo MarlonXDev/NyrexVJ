@@ -1833,9 +1833,15 @@ Plugins sind aus, bis du sie anhakst. Einstellungen, Plugins listet die Plugin-O
 
 Plugin-Code läuft nie im Render-Thread. Jeder Aufruf hat ein Zeitbudget. Ein Plugin, das zu langsam ist, hängt oder fehlschlägt, wird für die Sitzung abgeschaltet, ohne das Bild anzuhalten, und die Liste zeigt, warum. Ein Plugin, das lief, als das Programm abstürzte, kommt in den abgesicherten Modus und bleibt aus, bis du es wieder aktivierst. Plugin-Bänder sind im Bühnen-Ausgang nicht verfügbar.
 
+## Ein Plugin in einem eigenen Prozess ausführen {#plugin-process}
+
+Einstellungen, Plugins hat für jedes Plugin das Kästchen In eigenem Prozess ausführen. Es ist standardmäßig aus. Ist es an, läuft das Plugin in einem zweiten NyrexVJ-Prozess, der für das Plugin gestartet wird. Stürzt das Plugin ab, hängt es oder verlangt zu viel Speicher, wird nur dieser Prozess beendet und NyrexVJ läuft weiter. Ein Prozess, der von selbst endete, wird innerhalb einer Minute bis zu 3 Mal neu gestartet, danach wird das Plugin für die Sitzung mit dem Grund *Prozess beendet* ausgeschaltet. Ein Plugin in eigenem Prozess kommt nicht in den abgesicherten Modus, weil das Programm nicht abgestürzt ist.
+
+Das schützt die Show vor den Fehlern eines Plugins. Es ist **keine Sandbox**: Das Plugin hat dieselben Rechte wie NyrexVJ und kann weiterhin Dateien lesen, das Netzwerk nutzen und Programme starten. Der eigene Prozess kostet bei jedem Aufruf etwas Zeit. Kann das System den Prozess nicht starten, wird das Plugin nicht geladen und die Liste sagt es.
+
 ## Ein Plugin schreiben {#plugin-write}
 
-Der C-Header, ein Beispiel-Plugin und die vollständige Referenz stehen in docs/PLUGINS.md des Projekts. Die Schnittstelle bleibt für jede 1.x-Version stabil.
+Der C-Header, ein Beispiel-Plugin und die vollständige Referenz stehen in docs/PLUGINS.md des Projekts. Die Schnittstelle bleibt für jede 1.x-Version stabil. Ein Plugin muss nicht geändert werden, um in einem eigenen Prozess zu laufen.
 
 # Einstellungen im Überblick {#settings}
 

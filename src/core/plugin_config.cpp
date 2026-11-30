@@ -67,6 +67,19 @@ void PluginConfig::setEnabled(const std::string& id, bool on) {
     }
 }
 
+bool PluginConfig::isIsolated(const std::string& id) const {
+    return std::find(isolated.begin(), isolated.end(), id) != isolated.end();
+}
+
+void PluginConfig::setIsolated(const std::string& id, bool on) {
+    const auto found = std::find(isolated.begin(), isolated.end(), id);
+    if (on && found == isolated.end() && isolated.size() < kMaxPluginConfigEntries) {
+        isolated.push_back(id);
+    } else if (!on && found != isolated.end()) {
+        isolated.erase(found);
+    }
+}
+
 std::array<float, kPluginParameters> PluginConfig::parametersFor(const std::string& key) const {
     const auto found = parameters.find(key);
     if (found != parameters.end()) {
@@ -123,6 +136,13 @@ PluginConfig pluginConfigFromJson(const std::string& text) {
             }
         }
     }
+    if (doc.contains("isolated") && doc["isolated"].is_array()) {
+        for (const nlohmann::json& item : doc["isolated"]) {
+            if (item.is_string() && validPluginId(item.get<std::string>())) {
+                config.setIsolated(item.get<std::string>(), true);
+            }
+        }
+    }
     if (doc.contains("modulation") && doc["modulation"].is_array()) {
         for (size_t i = 0; i < config.modulation.size() && i < doc["modulation"].size(); ++i) {
             const nlohmann::json& item = doc["modulation"][i];
@@ -162,6 +182,9 @@ std::string pluginConfigToJson(const PluginConfig& config) {
     doc["format"] = "nyrexvj-plugin-settings";
     doc["version"] = 1;
     doc["enabled"] = config.enabled;
+    if (!config.isolated.empty()) {
+        doc["isolated"] = config.isolated;
+    }
     doc["modulation"] = nlohmann::json::array();
     for (const std::string& key : config.modulation) {
         doc["modulation"].push_back(key);

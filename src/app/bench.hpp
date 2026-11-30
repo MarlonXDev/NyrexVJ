@@ -11,7 +11,7 @@ int runVideoSelfTest(Engine& engine, const std::string& directory, const std::st
 int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string& outputPath);
 int runLiveSelfTest(Engine& engine, const std::string& outputPath);
 int runStreamSelfTest(Engine& engine, const std::string& spec, const std::string& outputPath);
-int runPluginSelfTest(Engine& engine, const std::string& folder, const std::string& outputPath);
+int runPluginSelfTest(Engine& engine, const std::string& folder, const std::string& outputPath, bool isolated = false);
 int runLiveBenchmark(Engine& engine, const std::string& spec, const std::string& outputPath);
 int runSwitchBenchmark(Engine& engine, const std::string& spec, const std::string& outputPath);
 int runMemoryBenchmark(Engine& engine, const std::string& outputPath);

@@ -1833,9 +1833,15 @@ Plugins are off until you tick them. Settings, Plugins lists the plugin folders 
 
 Plugin code never runs on the render thread. Every call has a time budget. A plugin that is too slow, hangs or fails is switched off for the session without stopping the picture, and the list shows why. A plugin that was running when the program crashed is put into safe mode and stays off until you enable it again. Plugin bands are not available in the stage output.
 
+## Running a plugin in its own process {#plugin-process}
+
+Settings, Plugins has a box Run in its own process for every plugin. It is off by default. When it is on, the plugin runs in a second NyrexVJ process that is started for it. If the plugin crashes, hangs or asks for too much memory, only that process is stopped and NyrexVJ goes on. A process that ended by itself is started again up to 3 times within a minute, and then the plugin is switched off for the session with the reason *Process stopped*. A plugin in its own process is not put into safe mode, because the program did not crash.
+
+This protects the show from the mistakes of a plugin. It is **not a sandbox**: the plugin has the same rights as NyrexVJ and can still read files, use the network and start programs. Running in its own process costs a little time for every call. If the system can not start the process, the plugin is not loaded and the list says so.
+
 ## Writing a plugin {#plugin-write}
 
-The C header, an example plugin and the full reference are in docs/PLUGINS.md of the project. The interface is stable for every 1.x version.
+The C header, an example plugin and the full reference are in docs/PLUGINS.md of the project. The interface is stable for every 1.x version. A plugin does not need to be changed to run in its own process.
 
 # Settings reference {#settings}
 

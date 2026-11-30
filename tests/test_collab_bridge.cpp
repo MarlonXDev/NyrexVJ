@@ -800,10 +800,13 @@ void testDroppedFlightRecovers() {
 
 void testRandomizedConvergence() {
     for (std::uint64_t seed = 1; seed <= 4; ++seed) {
-        Seat owner(populated(0), sampleCues(), seed, true);
+        const auto ownerSeat = std::make_unique<Seat>(populated(0), sampleCues(), seed, true);
+        const auto adaSeat = std::make_unique<Seat>(populated(0), sampleCues(), seed + 10, true);
+        const auto cySeat = std::make_unique<Seat>(populated(0), sampleCues(), seed + 20, true);
+        Seat& owner = *ownerSeat;
+        Seat& ada = *adaSeat;
+        Seat& cy = *cySeat;
         Net net(owner);
-        Seat ada(populated(0), sampleCues(), seed + 10, true);
-        Seat cy(populated(0), sampleCues(), seed + 20, true);
         net.join(ada, net.ada, 0x7f000001u);
         net.join(cy, net.cy, 0x7f000002u);
         net.step(14);

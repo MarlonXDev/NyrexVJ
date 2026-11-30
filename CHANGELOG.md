@@ -5,6 +5,7 @@
 - New: transport settings per clip (Clip panel, Transport): trigger mode Normal, Toggle or Piano (plays only while the pad, key, MIDI note or mouse button is held), start mode Restart or Continue, its own launch quantize and Ignore column trigger. Presets save these values, older presets load unchanged.
 - Change: clearing a layer cancels a clip start that is still waiting for the next beat or bar.
 - Change: a network sync follower that follows the clips does not run follow actions of its own, it follows the clip changes of the master.
+- Fix: on Windows the program and its tests reserve 8 MB of stack instead of 1 MB. The composition with all decks and layers is over 100 KB now, and several copies of it at once could overflow the small default stack.
 
 ## 0.82.0 - 2026-11-29
 - New: the tooltip of a video in the video monitor shows how many pictures were copied from the graphics card to memory with a hardware decoder, how long a copy takes, and how many pictures the processor converted to RGBA. The upload time is also shown at the 99th percentile.

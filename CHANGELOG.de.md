@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.101.0 - 2026-12-01
+- Neu: Ein passiver StageLinq-Erkennungs-Listener. Wenn er an ist, hört NyrexVJ auf UDP-Port 51337 auf die Ankündigungen von Denon-DJ-Geräten und listet jedes Gerät mit Name, Software, Version, Verbindungsart und Port. Es wird nichts gesendet, keine Verbindung geöffnet und keine Beats gelesen.
+- Neu: Sync hat einen Abschnitt StageLinq mit einem Schalter (in einer neuen Installation aus, gespeichert als `stageLinqEnabled`), dem Zustand des Listeners, der Geräteliste und den Zahlen der angenommenen, abgewiesenen und verworfenen Pakete.
+- Neu: Der Parser hält jeden Text auf 256 Bytes, weist ungerade Längen, ungepaarte Surrogate und Pakete über 1.500 Bytes ab, nimmt höchstens 200 Pakete pro Sekunde an, hält höchstens 32 Geräte und entfernt ein Gerät, das 10 Sekunden schweigt oder sich abmeldet.
+- Neu: `nvj_stagelinq_tests` mit einem simulierten Gerät und vier Schritte in `--interface-uitest` für den Schalter.
+- Änderung: `docs/STAGELINQ.md`, ADR 0095, `docs/SYNC.md`, `docs/INTERFACES.md`, das Handbuch und `docs/KNOWN_ISSUES.md` (KI-38) sagen, dass das Paketformat aus einer öffentlichen Beschreibung eines Geräts stammt und nie an einem echten Gerät geprüft wurde und dass das Lesen von Beats weiterhin fehlt.
+
 ## 0.100.0 - 2026-12-01
 - Neu: ResoPort liest die Ebenen-Gruppen einer Resolume-Datei. Eine Ebene, die zu einer Gruppe gehört, kommt in die erste oder zweite Gruppe von NyrexVJ, und die Gruppe übernimmt Blendmodus und Deckkraft. Gruppen ab der dritten und Ebenen darin werden im Bericht gezählt und bleiben ohne Gruppe. Die Effekte einer Gruppe stehen als `layer group N` in der Liste.
 - Neu: Zwei echte Resolume-Dateien (Arena 7.22.4 und eine von einem Skript erzeugte Datei, die 7.29.0 nennt, beide unter MIT) sind Testdaten in `tests/data/resoport/`, mit ihren Lizenzen und einer README, die die Herkunft nennt.

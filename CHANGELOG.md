@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.101.0 - 2026-12-01
+- New: a passive StageLinq discovery listener. When it is on, NyrexVJ listens on UDP port 51337 for the announcements that Denon DJ devices send and lists each device with its name, software, version, connection type and port. Nothing is sent, no connection is opened and no beats are read.
+- New: Sync has a StageLinq section with a switch (off in a new installation, saved as `stageLinqEnabled`), the state of the listener, the list of devices and the counts of frames taken, refused and dropped.
+- New: the parser keeps every string to 256 bytes, refuses odd lengths, unpaired surrogates and frames over 1,500 bytes, takes at most 200 frames a second, holds at most 32 devices and drops a device that is silent for 10 seconds or announces its exit.
+- New: `nvj_stagelinq_tests` with a simulated device, and four steps of `--interface-uitest` for the switch.
+- Change: `docs/STAGELINQ.md`, ADR 0095, `docs/SYNC.md`, `docs/INTERFACES.md`, the manual and `docs/KNOWN_ISSUES.md` (KI-38) say that the frame layout comes from a public description of one device and was never checked against a real device, and that reading beats is still not done.
+
 ## 0.100.0 - 2026-12-01
 - New: ResoPort reads the layer groups of a Resolume file. A layer that belongs to a group joins the first or second group of NyrexVJ, and the group takes over its blend mode and opacity. Groups beyond the second and layers in them are counted in the report and stay outside a group. The effects of a group are listed as `layer group N`.
 - New: two real Resolume files (Arena 7.22.4 and a script-made file that names 7.29.0, both MIT licensed) are test data in `tests/data/resoport/`, with their licences and a README that names where they come from.

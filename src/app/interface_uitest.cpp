@@ -3,6 +3,7 @@
 #include "app/node_editor.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
+#include "control/udp_socket.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/graph_workspace.hpp"
 #include "core/log.hpp"
@@ -1917,6 +1918,51 @@ void App::buildInterfaceTest() {
         const LinkStatus status = sync_.linkStatus();
         const bool expected = sync_.linkBuilt() ? (status == LinkStatus::Alone || status == LinkStatus::Connected) : status == LinkStatus::Unavailable;
         record("turning Follow Ableton Link on shows the state of this build and changes no clock source", expected && engine_.beatClock().active() != SyncSource::Link, std::to_string(static_cast<int>(status)));
+    });
+    add([this]() {
+        settings_.stageLinqEnabled = false;
+    }, 6, nullptr, [this, record]() {
+        record("StageLinq is off after opening the Sync page, no port is open and nothing was read", !sync_.stageLinqListening() && sync_.stageLinqDatagrams() == 0 && sync_.stageLinq().deviceCount() == 0, std::to_string(sync_.stageLinqDatagrams()));
+    });
+    add([this]() { settings_.stageLinqEnabled = true; }, 8, nullptr, [this, record]() {
+        const bool listening = sync_.stageLinqListening();
+        record("turning StageLinq on opens the listener, or says why not, and lists no device", listening ? sync_.stageLinq().deviceCount() == 0 : !sync_.stageLinqError().empty(), listening ? "listening" : sync_.stageLinqError());
+    });
+    add([this]() {
+        std::vector<unsigned char> frame = {'a', 'i', 'r', 'D'};
+        for (int i = 0; i < 16; ++i) {
+            frame.push_back(static_cast<unsigned char>(0x20 + i));
+        }
+        const auto put = [&frame](const std::string& text, bool terminator) {
+            const size_t bytes = (text.size() + (terminator ? 1 : 0)) * 2;
+            frame.push_back(0);
+            frame.push_back(0);
+            frame.push_back(static_cast<unsigned char>((bytes >> 8) & 255));
+            frame.push_back(static_cast<unsigned char>(bytes & 255));
+            for (char c : text) {
+                frame.push_back(0);
+                frame.push_back(static_cast<unsigned char>(c));
+            }
+            if (terminator) {
+                frame.push_back(0);
+                frame.push_back(0);
+            }
+        };
+        put("UI Test Deck", false);
+        put("DISCOVERER_HOWDY_", false);
+        put("JP11", false);
+        put("2.0.0", false);
+        frame.push_back(0xC8);
+        frame.push_back(0xA7);
+        UdpSocket::sendLoopback(kStageLinqDiscoveryPort, frame.data(), static_cast<int>(frame.size()));
+    }, 10, nullptr, [this, record]() {
+        const StageLinqTracker& tracker = sync_.stageLinq();
+        const bool listening = sync_.stageLinqListening();
+        const bool listed = tracker.deviceCount() == 1 && tracker.devices()[0].deviceName == "UI Test Deck" && tracker.devices()[0].servicePort == 51367 && tracker.devices()[0].address == 0x7F000001u;
+        record("an announcement sent to the port is listed with its name, port and address", listening ? listed : true, listening ? std::to_string(tracker.deviceCount()) : std::string("port not available"));
+    });
+    add([this]() { settings_.stageLinqEnabled = false; }, 6, nullptr, [this, record]() {
+        record("turning StageLinq off closes the port and clears the list", !sync_.stageLinqListening() && sync_.stageLinq().deviceCount() == 0, std::to_string(sync_.stageLinq().deviceCount()));
     });
     add([this]() {
         settings_.linkEnabled = false;

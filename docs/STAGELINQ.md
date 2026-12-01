@@ -1,17 +1,19 @@
 # StageLinq (Denon DJ): risk and protocol analysis
 
-Version 0.56.0, written 2026-11-26. [ADR 0050](adr/0050-stagelinq-analysis-first.md) has the decision that is waiting for the maintainer, [SYNC.md](SYNC.md) the sync sources that exist, [ADR 0016](adr/0016-show-sync.md) the first evaluation, [TESTING.md](TESTING.md) the test matrix. Issue [#128](https://github.com/MarlonXDev/NyrexVJ/issues/128).
+Version 0.56.0, written 2026-11-26; step A was built at 0.101.0 (see the update below). [ADR 0050](adr/0050-stagelinq-analysis-first.md) has the decision that was waiting for the maintainer, [ADR 0095](adr/0095-stagelinq-passive-discovery-listener.md) the decision for step A, [SYNC.md](SYNC.md) the sync sources that exist, [ADR 0016](adr/0016-show-sync.md) the first evaluation, [TESTING.md](TESTING.md) the test matrix. Issue [#128](https://github.com/MarlonXDev/NyrexVJ/issues/128).
 
-**Nothing in this document is built.** NyrexVJ does not contain StageLinq code and this change adds none. The prompt that asked for this analysis says to implement StageLinq only after the maintainer approves it explicitly, to start read only and opt in, and never to send unchecked network packets to DJ equipment. No Denon device was available, so no packet that a real device would see can be checked. This page therefore gives the analysis, a proposal in steps, and the tests and hardware checks each step would need.
+**Update at 0.101.0: step A is built, nothing else is.** NyrexVJ now has a passive listener for the discovery announcements of StageLinq devices on UDP 51337: Settings, Sync, StageLinq, off by default, opened shared, no send call in the code, and it lists the devices that announce themselves (name, software, address, service port). It reads no beats and opens no connection to a device. Steps B and C (a client that announces itself and reads BeatInfo, and a beat source) are **not built and not approved**. No Denon device was available, so **no real frame has been read**: the parser was written from the public description below and tested with computer made frames only (`nvj_stagelinq_tests`, [ADR 0095](adr/0095-stagelinq-passive-discovery-listener.md)). Everything below this paragraph is the analysis of 0.56.0 and still holds for what it says about steps B and C.
+
+The prompt that asked for the analysis says to implement StageLinq only after the maintainer approves it explicitly, to start read only and opt in, and never to send unchecked network packets to DJ equipment. At 0.56.0 nothing was built; the approval for step A is described in ADR 0095.
 
 ## What was decided here
 
 | Question | Answer in this version |
 | --- | --- |
-| Is StageLinq built? | No. Nothing was added to the program. |
+| Is StageLinq built? | Since 0.101.0 only step A, the passive listener for the discovery announcements. Not the beats, not a client. At 0.56.0 nothing was built. |
 | Is a safe, passive subset possible? | Only a small one, and only on one reading of one source (see "What a passive listener could and could not do"). It gives the names of devices, not beats. |
 | Can beats be read without sending anything to the DJ equipment? | Not according to any description found. A client has to announce itself and open connections to the device. |
-| What would the next step be? | A passive listener for the discovery announcements (step A in the proposal). It still needs the maintainer's approval, and its first real check needs a Denon device. |
+| What would the next step be? | Step A was built at 0.101.0. Its first real check needs a Denon device (`M-STAGELINQ-2`). Step B needs the approval, a device, captures and the licence question. |
 | What does the maintainer have to decide? | See "Approval gate". |
 
 ## Inventory: what exists today
@@ -21,7 +23,7 @@ Status words: **Existing**, **Partial**, **Not found**, **Not verified**. "Code"
 | Item | Status | Where | Note |
 | --- | --- | --- | --- |
 | A written evaluation of StageLinq | Existing | [SYNC.md](SYNC.md) section "StageLinq (evaluation)", [ADR 0016](adr/0016-show-sync.md) item 8 | Says: not built, reverse engineered, a client must announce itself on UDP 51337, cannot be tested without a Denon player and mixer. This document checks those statements again and adds sources. |
-| StageLinq code (parser, socket, source) | Not found | a search for the name in `src`, `tests` and `CMakeLists.txt` finds nothing | Only documents and changelog lines mention it. |
+| StageLinq code (parser, socket, source) | Partial since 0.101.0 | at 0.56.0 a search found nothing; now `src/core/stagelinq.*` (parser and device list), `src/control/stagelinq_input.*` (the listener), `tests/test_stagelinq.cpp` | Step A only. No client, no beat source. |
 | A place where a new beat source plugs in | Existing | `SyncSource` in `src/core/beat_clock.hpp:8`, `kAutoOrder` in `src/core/beat_clock.cpp:36` (Network, Pro DJ Link, timecode, MIDI clock, audio), `SyncObservation` | A source only has to report `SyncObservation` values. Adding a source changes `kSyncSourceCount` and the Automatic order, which has to be handled in settings and presets. |
 | Pro DJ Link as a passive beat listener | Existing | `src/core/djlink.*` (packet parser and `DjLinkTracker`), `src/control/djlink_input.*` (socket), `src/control/sync_system.cpp:57` (opened only when enabled), settings `djLinkEnabled`, `djLinkPlayer` | Reviewed below. |
 | Tests for Pro DJ Link | Existing | `tests/test_djlink.cpp` (`nvj_djlink_tests`, 135 `CHECK` lines in seven tests: parse, fuzz, following, selection, end to end, beat only, a real socket on loopback), `tests/djlink_sim.hpp` (the packet builder) | Computer made packets only. |
@@ -102,15 +104,15 @@ None of these steps is built or approved.
 | Step | What it is | Sends something? | Needs | Gives |
 | --- | --- | --- | --- | --- |
 | 0 | This analysis and the decision (this change) | no | nothing | the decision and the tests |
-| A | A passive listener for the discovery frames on UDP 51337: parser, fuzz tests, a page that lists the devices that announce themselves. Off by default, port opened only while on, opened shared. | **no** | approval; a Denon device for the first real check | the names, software versions and ports of devices, and real frames to build fixtures from |
+| A | A passive listener for the discovery frames on UDP 51337: parser, fuzz tests, a page that lists the devices that announce themselves. Off by default, port opened only while on, opened shared. **Built at 0.101.0** (ADR 0095), tested with made frames only. | **no** | approval (see ADR 0095); a Denon device for the first real check (`M-STAGELINQ-2`, open) | the names, software versions and ports of devices, and real frames to build fixtures from |
 | B | A minimal read only client for BeatInfo: announce, service request, BeatInfo only. No FileTransfer, no StateMap writes. Off by default, a warning when switched on, an allow list of outgoing messages. | **yes** | approval, a Denon player (better a player and a mixer), real captures of the BeatInfo messages, the licence question answered | beats from a Denon player |
 | C | A new beat source `StageLinq` behind the beat clock: `SyncObservation` for phase and tempo, an entry in the Automatic order after Pro DJ Link, a Sync page section, settings keys, translations, manual chapter | no further | step B working on a real device | the source for a show |
 
-Step A could be done without hardware as far as the code and the simulated tests go, but its value is small, and it only means something once a real device has been used to check the parser. It is not started because the prompt requires the maintainer's approval first.
+Step A could be done without hardware as far as the code and the simulated tests go, but its value is small, and it only means something once a real device has been used to check the parser. It was built at 0.101.0 after the maintainer asked in chat to finish everything that can be finished (ADR 0095 says how that is taken); steps B and C were not.
 
 ## Approval gate
 
-Before step A or B starts, the maintainer decides (in issue [#128](https://github.com/MarlonXDev/NyrexVJ/issues/128) or the pull request):
+Step A was built at 0.101.0 on the basis described in [ADR 0095](adr/0095-stagelinq-passive-discovery-listener.md); the questions that matter for step B are still open. Before step B starts, the maintainer decides (in issue [#128](https://github.com/MarlonXDev/NyrexVJ/issues/128) or the pull request):
 
 1. Is StageLinq wanted at all, and is step A alone enough for now?
 2. Is the licence and legal question for a reverse engineered protocol accepted for this project? (This document does not answer it.)
@@ -134,7 +136,9 @@ If a step is approved, these tests can be written and run without hardware. Thei
 | Clock | `SyncObservation` values from a simulated stream move `BeatClock` the way the Pro DJ Link simulator does (phase offset, jumps, loss of source) |
 | Off by default | With the setting off, no socket, no thread and no port exist (as for the stream and the person modules) |
 
-### Hardware validation (to be added to the test matrix when a step is approved)
+Step A has these tests (`nvj_stagelinq_tests`, 6,468 checks at 0.101.0): the frame parser (a round trip, UTF-16 big endian with surrogate pairs, trailing zero characters, control characters replaced, empty strings, trailing bytes, the connection types), refusal of every cut of a frame, odd and oversized and out of range lengths, unpaired surrogates, a frame of exactly the limit and one byte more, 6,000 changed frames and 3,000 random ones (every accepted frame has valid UTF-8 and bounded strings), the device list (update, rename, expiry after 10 seconds, the leave announcement, the limit of 32 devices, the limit of 200 frames a second and its recovery, not a number as a time), a real socket on loopback (a frame, a frame of another type, garbage, a cut frame and one of 3,000 bytes; opened shared; closed), and a compile time check that the listener class has no `send` or `sendTo`. The Sync page steps of `--interface-uitest` check that it is off after opening the page, that turning it on opens the port or says why not, that an announcement sent to the port is listed with name, port and address, and that turning it off closes the port.
+
+### Hardware validation (`M-STAGELINQ-1` and `M-STAGELINQ-2` are in the test matrix since 0.101.0, the other two will be added with step B)
 
 Proposed manual tests; the real limits would be set by the maintainer after the first runs.
 
@@ -147,7 +151,7 @@ Proposed manual tests; the real limits would be set by the maintainer after the 
 
 ## Not tested and not claimed
 
-- No Denon device was used. No packet was sent to any DJ equipment. No traffic from a real StageLinq device was read.
+- No Denon device was used. No packet was sent to any DJ equipment. No traffic from a real StageLinq device was read, so whether the parser reads a real announcement (the byte order, the unit of the string lengths, whether trailing data follows, the connection type strings) is **not verified**: the layout is the one in the public description of one device.
 - No library was run. The public pages were read, not their code.
 - The Pro DJ Link review compares the code with a public description; no real player was used.
 - Whether the announcements, the services or the addressing are the same on current firmware (4.x, 5.x) is not known.

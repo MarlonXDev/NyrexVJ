@@ -151,6 +151,9 @@ void App::drawSyncPage() {
     ui::sectionHeader("Pro DJ Link");
     drawSyncDjLinkSection();
     ImGui::Spacing();
+    ui::sectionHeader("StageLinq");
+    drawSyncStageLinqSection();
+    ImGui::Spacing();
     ui::sectionHeader("Ableton Link");
     drawSyncLinkSection();
     ImGui::Spacing();
@@ -385,6 +388,42 @@ void App::drawSyncDjLinkSection() {
     const std::string counts = number(dj.packets()) + " " + tr("packets") + "   " + number(dj.ignored()) + " " + tr("ignored") + "   " + number(dj.malformed()) + " " + tr("malformed");
     valueRow(tr("Packets"), counts.c_str());
     ImGui::TextDisabled("%s", tr("Only the beat packets are used. NyrexVJ never announces itself as a player and gets no play state."));
+}
+
+void App::drawSyncStageLinqSection() {
+    auto persist = [this]() { saveSettings(settings_); };
+    if (ImGui::Checkbox(trId("Listen for StageLinq devices", "stageLinqEnable"), &settings_.stageLinqEnabled)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Opens a UDP listener on port 51337 in your local network and lists the Denon DJ devices that announce themselves. NyrexVJ sends nothing. Off by default."));
+    if (!settings_.stageLinqEnabled) {
+        ImGui::TextDisabled("%s", tr("Off. NyrexVJ does not listen on the network."));
+        return;
+    }
+    if (!sync_.stageLinqError().empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+        ImGui::TextWrapped("%s", sync_.stageLinqError().c_str());
+        ImGui::PopStyleColor();
+        return;
+    }
+
+    const StageLinqTracker& tracker = sync_.stageLinq();
+    const ImVec4 good = kGood;
+    valueRow(tr("Listener"), sync_.stageLinqListening() ? tr("Listening") : tr("Not listening"), sync_.stageLinqListening() ? &good : nullptr);
+    if (tracker.devices().empty()) {
+        ImGui::TextDisabled("%s", tr("No device has announced itself yet."));
+    }
+    for (const StageLinqDevice& device : tracker.devices()) {
+        const std::uint32_t address = device.address;
+        const std::string where = std::to_string((address >> 24) & 255u) + "." + std::to_string((address >> 16) & 255u) + "." + std::to_string((address >> 8) & 255u) + "." + std::to_string(address & 255u) + ":" + std::to_string(device.servicePort);
+        const std::string software = device.softwareName.empty() && device.softwareVersion.empty() ? std::string("-") : device.softwareName + " " + device.softwareVersion;
+        const std::string text = where + "   " + software + "   " + fixed(tracker.secondsSince(device), 0) + " s";
+        valueRow(device.deviceName.empty() ? tr("(no name)") : device.deviceName.c_str(), text.c_str(), &good);
+    }
+    const unsigned long long refused = tracker.dropped() + tracker.limited();
+    const std::string counts = number(tracker.frames()) + " " + tr("frames") + "   " + number(tracker.other()) + " " + tr("ignored") + "   " + number(tracker.malformed()) + " " + tr("malformed") + "   " + number(refused) + " " + tr("dropped");
+    valueRow(tr("Packets"), counts.c_str());
+    ImGui::TextDisabled("%s", tr("Only the announcements of the devices are read, to show that they are there. No beats are read and nothing is sent."));
 }
 
 void App::drawSyncLinkSection() {

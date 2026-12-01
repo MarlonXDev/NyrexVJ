@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.100.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.101.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -266,6 +266,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/timecode.cpp
     src/core/ltc.cpp
     src/core/djlink.cpp
+    src/core/stagelinq.cpp
     src/core/link_tracker.cpp
     src/core/mixxx_bridge.cpp
     src/core/midi_clock.cpp
@@ -364,6 +365,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/archive.cpp
     src/control/control_system.cpp
     src/control/djlink_input.cpp
+    src/control/stagelinq_input.cpp
     src/control/link_session.cpp
     src/control/mixxx_input.cpp
     src/control/sync_system.cpp
@@ -823,6 +825,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_djlink_tests PRIVATE nvj_core)
     target_include_directories(nvj_djlink_tests PRIVATE tests)
     add_test(NAME nvj_djlink_tests COMMAND nvj_djlink_tests)
+
+    add_executable(nvj_stagelinq_tests tests/test_stagelinq.cpp)
+    target_link_libraries(nvj_stagelinq_tests PRIVATE nvj_core)
+    target_include_directories(nvj_stagelinq_tests PRIVATE tests)
+    add_test(NAME nvj_stagelinq_tests COMMAND nvj_stagelinq_tests)
     add_executable(nvj_link_tests tests/test_link.cpp)
     target_link_libraries(nvj_link_tests PRIVATE nvj_core)
     target_include_directories(nvj_link_tests PRIVATE tests)

@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.87.0";
+const char* const kSettingsNewest = "0.101.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -117,6 +117,7 @@ nvj::Settings makeSettings() {
     settings.clipAudio = true;
     settings.clipAudioDevice = "fixture-sound-output";
     settings.clipAudioOffsetMs = 35.0f;
+    settings.stageLinqEnabled = true;
     return settings;
 }
 
@@ -258,7 +259,18 @@ void testSettings() {
     CHECK(loaded.linkEnabled && loaded.linkQuantum == 8 && loaded.linkSendTempo && loaded.linkStartStop);
     CHECK(loaded.mixxxEnabled && loaded.mixxxDevice == "fixture-mixxx-port" && loaded.mixxxDeck == 3);
     CHECK(loaded.clipAudio && loaded.clipAudioDevice == "fixture-sound-output" && loaded.clipAudioOffsetMs == 35.0f);
+    CHECK(loaded.stageLinqEnabled);
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    useDataDir(scratch);
+    const std::string fromEightySeven = readText(compatDirectory() / "settings_v0.87.0.json");
+    CHECK(!fromEightySeven.empty());
+    CHECK(writeText(scratch / "settings.json", fromEightySeven));
+    nvj::Settings eightySeven;
+    CHECK(nvj::loadSettings(eightySeven));
+    CHECK(eightySeven.syncMode == "mixxx");
+    CHECK(eightySeven.clipAudio && eightySeven.clipAudioDevice == "fixture-sound-output" && eightySeven.clipAudioOffsetMs == 35.0f);
+    CHECK(!eightySeven.stageLinqEnabled);
 
     useDataDir(scratch);
     const std::string fromEightyOne = readText(compatDirectory() / "settings_v0.81.0.json");

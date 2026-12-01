@@ -373,6 +373,7 @@ private:
     void drawSyncMidiSection();
     void drawSyncTimecodeSection();
     void drawSyncDjLinkSection();
+    void drawSyncStageLinqSection();
     void drawSyncLinkSection();
     void drawSyncMixxxSection();
     void drawSyncNetworkSection();

@@ -160,6 +160,7 @@ struct Settings {
     int linkQuantum = 4;
     bool linkSendTempo = false;
     bool linkStartStop = false;
+    bool stageLinqEnabled = false;
     bool mixxxEnabled = false;
     std::string mixxxDevice;
     int mixxxDeck = 0;

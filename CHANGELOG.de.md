@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.100.0 - 2026-12-01
+- Neu: ResoPort liest die Ebenen-Gruppen einer Resolume-Datei. Eine Ebene, die zu einer Gruppe gehört, kommt in die erste oder zweite Gruppe von NyrexVJ, und die Gruppe übernimmt Blendmodus und Deckkraft. Gruppen ab der dritten und Ebenen darin werden im Bericht gezählt und bleiben ohne Gruppe. Die Effekte einer Gruppe stehen als `layer group N` in der Liste.
+- Neu: Zwei echte Resolume-Dateien (Arena 7.22.4 und eine von einem Skript erzeugte Datei, die 7.29.0 nennt, beide unter MIT) sind Testdaten in `tests/data/resoport/`, mit ihren Lizenzen und einer README, die die Herkunft nennt.
+- Änderung: Ist der Tempo-Controller einer Resolume-Datei leer, wie in beiden echten Dateien, sagt der Bericht, dass die Datei kein Tempo speichert und das Tempo der offenen Komposition bleibt.
+- Änderung: `docs/RESOPORT.md` und ADR 0094 sagen, was die beiden Dateien über Gruppen, Tempo, Deckkraft, Transform und Clip-Daten zeigen und was weiterhin nicht übernommen werden kann (Effekte, Transform, Clip-Wiedergabe).
+
 ## 0.99.0 - 2026-12-01
 - Neu: ResoPort listet die ganze Resolume-Datei auf. Unter „Alles in der Datei, was nicht importiert wird“ zeigt das Fenster jeden Effekt mit Name, Typ und Werten und jede Art von Element, die nicht gelesen wird, mit der Häufigkeit. Nichts aus der Datei wird ausgeführt.
 - Neu: „Bericht speichern“ im ResoPort-Fenster und nach jedem Import schreibt `resoport-reports/<Datum Zeit> <Name>.json` und `.txt` in den Datenordner: die Version der Resolume-Datei, ihre SHA-256, die Zahlen, eine Zeile je Objektart (exakt, angenähert oder nicht unterstützt, mit Grund), eine Zeile je Zelle mit Ergebnis und Bibliotheksdatei, die Effekte, die Arten der Videoquellen und die nicht gelesenen Pfade. Die neuesten 20 Berichte bleiben erhalten.

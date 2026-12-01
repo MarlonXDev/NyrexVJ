@@ -3168,6 +3168,8 @@ const Translation kSpanish[] = {
     {"%d elements of the file are not read, see the report", "%d elementos del archivo no se leen, consulta el informe"},
     {"Everything in the file that is not imported", "Todo lo del archivo que no se importa"},
     {"Save report", "Guardar informe"},
+    {"%d layer groups are taken over", "Se importan %d grupos de capas"},
+    {"%d layer groups are ignored, NyrexVJ has 2", "Se ignoran %d grupos de capas, NyrexVJ tiene 2"},
     {"The report lists every cell, every effect with its values and every element that was not read. It is saved in the data folder.", "El informe lista cada celda, cada efecto con sus valores y cada elemento que no se leyó. Se guarda en la carpeta de datos."},
     {"Importing media...", "Importando archivos multimedia..."},
     {"Made with %s %d.%d", "Creado con %s %d.%d"},

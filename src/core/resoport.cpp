@@ -580,6 +580,15 @@ void collectParameters(const XmlDocument& xml, int node, EffectEntry& entry) {
 void buildInventory(const XmlDocument& xml, const std::vector<char>& used, const std::vector<int>& deckOf, Inventory& out) {
     out = Inventory{};
     out.nodes = xml.nodes.size();
+    std::vector<int> groupOf(xml.nodes.size(), -1);
+    {
+        int seen = 0;
+        for (int child : xml.nodes[0].children) {
+            if (xml.nodes[static_cast<size_t>(child)].tag == "Group") {
+                groupOf[static_cast<size_t>(child)] = seen++;
+            }
+        }
+    }
     std::vector<std::string> pathNames;
     pathNames.push_back("(other paths)");
     std::unordered_map<std::string, int> pathIds;
@@ -671,12 +680,14 @@ void buildInventory(const XmlDocument& xml, const std::vector<char>& used, const
         int owner = node.parent;
         while (owner >= 0) {
             const std::string& tag = xml.nodes[static_cast<size_t>(owner)].tag;
-            if (tag == "Clip" || tag == "Layer") {
+            if (tag == "Clip" || tag == "Layer" || tag == "Group") {
                 break;
             }
             owner = xml.nodes[static_cast<size_t>(owner)].parent;
         }
-        if (owner >= 0) {
+        if (owner >= 0 && xml.nodes[static_cast<size_t>(owner)].tag == "Group") {
+            entry.group = groupOf[static_cast<size_t>(owner)];
+        } else if (owner >= 0) {
             toInt(attr(xml, owner, "layerIndex"), entry.layer);
             if (xml.nodes[static_cast<size_t>(owner)].tag == "Clip") {
                 toInt(attr(xml, owner, "columnIndex"), entry.column);
@@ -733,6 +744,27 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
 
     int layerCount = 0;
     int deckCount = 0;
+    const auto readBlend = [&](int track, std::string& blend, float& opacity) {
+        if (track < 0) {
+            return;
+        }
+        markNode(xml, used, track);
+        for (int item : xml.nodes[static_cast<size_t>(track)].children) {
+            if (xml.nodes[static_cast<size_t>(item)].tag == "ChoosableMixer" && attr(xml, item, "name") == "Blend") {
+                markNode(xml, used, item);
+                const int pass = childWithTag(xml, item, "RenderPass");
+                blend = attr(xml, pass, "type");
+                markNode(xml, used, pass);
+                float value = 1.0f;
+                const int param = namedParameter(xml, pass, "Opacity");
+                if (param >= 0 && toFloat(attr(xml, param, "value"), value)) {
+                    opacity = std::clamp(value, 0.0f, 1.0f);
+                    markNode(xml, used, param);
+                }
+                break;
+            }
+        }
+    };
     for (int child : xml.nodes[0].children) {
         const std::string& tag = xml.nodes[static_cast<size_t>(child)].tag;
         if (tag == "Layer") {
@@ -741,26 +773,14 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
             toInt(attr(xml, child, "layerIndex"), layer.index);
             ++layerCount;
             markNode(xml, used, child);
-            const int track = childWithTag(xml, child, "VideoTrack");
-            if (track >= 0) {
-                markNode(xml, used, track);
-                for (int item : xml.nodes[static_cast<size_t>(track)].children) {
-                    if (xml.nodes[static_cast<size_t>(item)].tag == "ChoosableMixer" && attr(xml, item, "name") == "Blend") {
-                        markNode(xml, used, item);
-                        const int pass = childWithTag(xml, item, "RenderPass");
-                        layer.blend = attr(xml, pass, "type");
-                        markNode(xml, used, pass);
-                        float opacity = 1.0f;
-                        const int param = namedParameter(xml, pass, "Opacity");
-                        if (param >= 0 && toFloat(attr(xml, param, "value"), opacity)) {
-                            layer.opacity = std::clamp(opacity, 0.0f, 1.0f);
-                            markNode(xml, used, param);
-                        }
-                        break;
-                    }
-                }
-            }
+            toInt(attr(xml, child, "layerGroup"), layer.group);
+            readBlend(childWithTag(xml, child, "VideoTrack"), layer.blend, layer.opacity);
             out.layers.push_back(std::move(layer));
+        } else if (tag == "Group") {
+            GroupInfo group;
+            markNode(xml, used, child);
+            readBlend(childWithTag(xml, child, "VideoTrack"), group.blend, group.opacity);
+            out.groups.push_back(std::move(group));
         } else if (tag == "Deck") {
             DeckInfo deck;
             deck.name = tidyName(deckName(xml, child));
@@ -821,6 +841,7 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
 
     const int tempo = childWithTag(xml, 0, "TempoController");
     if (tempo >= 0) {
+        out.tempoControllerEmpty = xml.nodes[static_cast<size_t>(tempo)].children.empty();
         for (const char* name : {"Tempo", "BPM"}) {
             const int param = namedParameter(xml, tempo, name);
             float value = 0.0f;
@@ -1075,6 +1096,40 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
     report.decksSkipped = std::max(0, deckTotal - kDeckCount);
     report.effectPasses = doc.effectPasses;
 
+    std::array<int, kLayerCount> groupOfLayer{};
+    for (const LayerInfo& layer : doc.layers) {
+        if (layer.index < 0 || layer.index >= kLayerCount || layer.group < 0) {
+            continue;
+        }
+        if (layer.group < kGroupCount && layer.group < static_cast<int>(doc.groups.size())) {
+            groupOfLayer[static_cast<size_t>(layer.index)] = layer.group + 1;
+            ++report.layersGrouped;
+        } else {
+            ++report.layersGroupLost;
+        }
+    }
+    std::array<LayerGroup, kGroupCount> groupData;
+    std::array<bool, kGroupCount> groupUsed{};
+    for (int g = 0; g < kGroupCount; ++g) {
+        for (int l = 0; l < kLayerCount; ++l) {
+            if (groupOfLayer[static_cast<size_t>(l)] == g + 1) {
+                groupUsed[static_cast<size_t>(g)] = true;
+            }
+        }
+        if (!groupUsed[static_cast<size_t>(g)]) {
+            continue;
+        }
+        const GroupInfo& source = doc.groups[static_cast<size_t>(g)];
+        bool known = true;
+        groupData[static_cast<size_t>(g)].blend = blendModeFor(source.blend, known);
+        groupData[static_cast<size_t>(g)].opacity = source.opacity;
+        ++report.groupsTaken;
+        if (!known && unknown.insert(source.blend).second && report.unknownBlends.size() < kMaxListed) {
+            report.unknownBlends.push_back(source.blend);
+        }
+    }
+    report.groupsSkipped = std::max(0, static_cast<int>(doc.groups.size()) - report.groupsTaken);
+
     std::array<DeckData, kDeckCount> decks;
     std::array<bool, kDeckCount> used{};
     used[0] = true;
@@ -1082,7 +1137,9 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         for (int l = 0; l < kLayerCount; ++l) {
             deck.layers[static_cast<size_t>(l)].blend = blends[static_cast<size_t>(l)];
             deck.layers[static_cast<size_t>(l)].opacity = opacities[static_cast<size_t>(l)];
+            deck.layers[static_cast<size_t>(l)].group = groupOfLayer[static_cast<size_t>(l)];
         }
+        deck.groups = groupData;
     }
 
     std::set<std::string> missingNames;
@@ -1220,7 +1277,7 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     };
     add("composition name", Fidelity::Exact, doc.name.empty() ? 0 : 1, "");
     add("tempo", Fidelity::Exact, report.tempoTaken ? 1 : 0, "");
-    add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f ? 1 : 0, "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
+    add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f ? 1 : 0, doc.tempoControllerEmpty ? "the file stores no tempo, its tempo controller is empty, so the tempo of the open composition stays" : "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
     if (doc.width > 0 && doc.height > 0) {
         add("picture size", report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate, 1, report.resolutionMatched ? "" : "the size is not offered, the nearest one is used");
     }
@@ -1230,6 +1287,9 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("layers (blend and opacity)", Fidelity::Exact, layersTaken, "");
     add("layers", Fidelity::NotSupported, report.layersSkipped, "NyrexVJ has 4 layers");
     add("layer blend mode", Fidelity::Exact, report.layerBlendsMapped, "");
+    add("layer groups (membership, blend mode, opacity)", Fidelity::Exact, report.groupsTaken, "");
+    add("layer groups", Fidelity::NotSupported, report.groupsSkipped, "NyrexVJ has 2 groups, or no layer of the group is one of the 4 layers NyrexVJ has");
+    add("layers in a group", Fidelity::NotSupported, report.layersGroupLost, "the group is beyond the 2 groups NyrexVJ has, the layer stays outside a group");
     add("layer blend mode", Fidelity::Approximate, static_cast<int>(report.unknownBlends.size()), "the blend mode has no known counterpart, Normal is used");
     add("media clips", Fidelity::Exact, report.clipsImported, "");
     add("media clips", Fidelity::NotSupported, report.clipsMissing, "the file was not found, the cell stays empty");
@@ -1240,7 +1300,7 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("other clip sources", Fidelity::NotSupported, report.clipsOther, "the kind of source is not known");
     add("effects", Fidelity::NotSupported, static_cast<int>(doc.inventory.effectsTotal), "the parameter layout of Resolume effects is not verified with real files, so no effect is mapped; names and values are in the report");
     add("transform of layers and clips", Fidelity::NotSupported, static_cast<int>(doc.inventory.transformsTotal), "the transform is not read");
-    add("other content of the file", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u)), "not read; grouped by element in the report. Groups, clip transport, triggers, autopilot, envelopes, dashboard, audio, MIDI, OSC, DMX, outputs, slices and fixtures are not verified with real files");
+    add("other content of the file", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u)), "not read; grouped by element in the report. Clip transport, triggers, autopilot, envelopes, dashboard, audio, MIDI, OSC, DMX, outputs, slices and fixtures are not verified with real files");
     return out;
 }
 
@@ -1362,6 +1422,10 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     counts["clipsOther"] = report.clipsOther;
     counts["clipsOutside"] = report.clipsSkippedPosition;
     counts["layerBlendsMapped"] = report.layerBlendsMapped;
+    counts["groupsTaken"] = report.groupsTaken;
+    counts["groupsSkipped"] = report.groupsSkipped;
+    counts["layersGrouped"] = report.layersGrouped;
+    counts["layersGroupLost"] = report.layersGroupLost;
     counts["duplicatesMerged"] = context.duplicatesMerged;
     counts["duplicateBytes"] = context.duplicateBytes;
     counts["linksSkipped"] = context.linksSkipped;
@@ -1395,6 +1459,7 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
         entry["deck"] = effect.deck < 0 ? -1 : effect.deck + 1;
         entry["layer"] = effect.layer < 0 ? -1 : effect.layer + 1;
         entry["column"] = effect.column < 0 ? -1 : effect.column + 1;
+        entry["group"] = effect.group < 0 ? -1 : effect.group + 1;
         entry["name"] = effect.name;
         entry["type"] = effect.type;
         nlohmann::json parameters = nlohmann::json::array();
@@ -1480,7 +1545,7 @@ std::string reportText(const Document& doc, const Report& report, const ReportCo
     }
     out += "\nEffects (" + std::to_string(doc.inventory.effectsTotal) + " not transform, " + std::to_string(doc.inventory.transformsTotal) + " transform, " + std::to_string(doc.inventory.effects.size()) + " listed)\n";
     for (const EffectEntry& effect : doc.inventory.effects) {
-        out += "- " + std::string(effect.deck >= 0 ? "deck " + std::to_string(effect.deck + 1) + ", " : "") + (effect.layer >= 0 ? "layer " + std::to_string(effect.layer + 1) : std::string("composition")) + (effect.column >= 0 ? ", column " + std::to_string(effect.column + 1) : std::string()) + ": " + effect.name + " (" + effect.type + ")";
+        out += "- " + std::string(effect.deck >= 0 ? "deck " + std::to_string(effect.deck + 1) + ", " : "") + (effect.layer >= 0 ? "layer " + std::to_string(effect.layer + 1) : effect.group >= 0 ? "layer group " + std::to_string(effect.group + 1) : std::string("composition")) + (effect.column >= 0 ? ", column " + std::to_string(effect.column + 1) : std::string()) + ": " + effect.name + " (" + effect.type + ")";
         for (const auto& parameter : effect.parameters) {
             out += " " + parameter.first + "=" + parameter.second;
         }

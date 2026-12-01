@@ -342,6 +342,12 @@ void App::drawResoPort() {
         if (r.layersSkipped > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d layers beyond the fourth are ignored"), r.layersSkipped).c_str());
         }
+        if (r.groupsTaken > 0) {
+            ImGui::TextDisabled("%s", formatted(tr("%d layer groups are taken over"), r.groupsTaken).c_str());
+        }
+        if (r.groupsSkipped > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d layer groups are ignored, NyrexVJ has 2"), r.groupsSkipped).c_str());
+        }
         if (r.decksSkipped > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d decks beyond the sixteenth are ignored"), r.decksSkipped).c_str());
         }

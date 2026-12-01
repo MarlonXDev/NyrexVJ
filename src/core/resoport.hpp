@@ -59,6 +59,12 @@ struct LayerInfo {
     int index = 0;
     std::string blend;
     float opacity = 1.0f;
+    int group = -1;
+};
+
+struct GroupInfo {
+    std::string blend;
+    float opacity = 1.0f;
 };
 
 struct DeckInfo {
@@ -73,6 +79,7 @@ struct PathSummary {
 };
 
 struct EffectEntry {
+    int group = -1;
     int deck = -1;
     int layer = -1;
     int column = -1;
@@ -103,12 +110,14 @@ struct Document {
     int width = 0;
     int height = 0;
     float bpm = 0.0f;
+    bool tempoControllerEmpty = false;
     int declaredDecks = 0;
     int declaredLayers = 0;
     int declaredColumns = 0;
     int effectPasses = 0;
     std::vector<DeckInfo> decks;
     std::vector<LayerInfo> layers;
+    std::vector<GroupInfo> groups;
     std::vector<ClipInfo> clips;
     Inventory inventory;
 };
@@ -170,6 +179,10 @@ struct Report {
     int clipsOther = 0;
     int effectPasses = 0;
     int layerBlendsMapped = 0;
+    int groupsTaken = 0;
+    int groupsSkipped = 0;
+    int layersGrouped = 0;
+    int layersGroupLost = 0;
     bool resolutionMatched = false;
     bool tempoTaken = false;
     std::vector<std::string> missing;

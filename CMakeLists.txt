@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.99.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.100.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -909,6 +909,7 @@ if(NYREXVJ_BUILD_TESTS)
     add_executable(nvj_resoport_tests tests/test_resoport.cpp)
     target_link_libraries(nvj_resoport_tests PRIVATE nvj_core)
     target_include_directories(nvj_resoport_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_resoport_tests COMMAND nvj_resoport_tests)
 
     add_executable(nvj_pack_tests tests/test_pack.cpp)

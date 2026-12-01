@@ -407,6 +407,8 @@ void testDefaultShortcuts() {
     CHECK(sc::format(table.get(sc::Action::Fullscreen)) == "F11");
     CHECK(sc::format(table.get(sc::Action::Undo)) == "Ctrl+Z");
     CHECK(sc::format(table.get(sc::Action::Redo)) == "Ctrl+Y");
+    CHECK(sc::format(table.get(sc::Action::Copy)) == "Ctrl+C");
+    CHECK(sc::format(table.get(sc::Action::Paste)) == "Ctrl+V");
     CHECK(sc::format(table.get(sc::Action::Settings)) == "Ctrl+,");
     CHECK(sc::format(table.get(sc::Action::Record)) == "Ctrl+Shift+R");
     CHECK(sc::format(table.get(sc::Action::Manual)) == "F1");
@@ -605,6 +607,153 @@ void testShortcutFiles() {
     fs::remove_all(dir, ec);
 }
 
+void testShortcutFocus() {
+    sc::Focus main;
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        CHECK(sc::available(static_cast<sc::Action>(i), main));
+    }
+    sc::Focus typing;
+    typing.textInput = true;
+    sc::Focus capturing;
+    capturing.capturing = true;
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        CHECK(!sc::available(static_cast<sc::Action>(i), typing));
+        CHECK(!sc::available(static_cast<sc::Action>(i), capturing));
+    }
+    const sc::Action project[] = {sc::Action::Undo, sc::Action::Redo, sc::Action::Copy, sc::Action::Paste};
+    for (sc::Action action : project) {
+        CHECK(sc::actsOnProject(action));
+        sc::Focus creator;
+        creator.creator = true;
+        sc::Focus nodes;
+        nodes.nodes = true;
+        sc::Focus timeline;
+        timeline.timeline = true;
+        CHECK(!sc::available(action, creator));
+        CHECK(!sc::available(action, nodes));
+        CHECK(!sc::available(action, timeline));
+    }
+    sc::Focus timeline;
+    timeline.timeline = true;
+    CHECK(!sc::available(sc::Action::Tap, timeline));
+    CHECK(sc::available(sc::Action::Blackout, timeline));
+    CHECK(sc::available(sc::Action::NextDeck, timeline));
+    CHECK(!sc::actsOnProject(sc::Action::Tap));
+    CHECK(!sc::actsOnProject(sc::Action::Blackout));
+    CHECK(!sc::actsOnProject(sc::Action::Fullscreen));
+}
+
+void testBuiltinPresets() {
+    CHECK(sc::builtinPresets().size() == 2);
+    sc::Table table;
+    table.set(sc::Action::Tap, sc::Binding{"T", false, false, false});
+    CHECK(sc::builtinPreset("default", table));
+    CHECK(table.isDefault());
+    CHECK(sc::builtinPreset("left-hand", table));
+    CHECK(!table.isDefault());
+    CHECK(sc::format(table.get(sc::Action::Redo)) == "Ctrl+R");
+    CHECK(sc::format(table.get(sc::Action::NextDeck)) == "E");
+    CHECK(sc::format(table.get(sc::Action::Undo)) == "Ctrl+Z");
+    CHECK(sc::format(table.get(sc::Action::Copy)) == "Ctrl+C");
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        const sc::Binding& binding = table.get(static_cast<sc::Action>(i));
+        CHECK(!binding.empty());
+        CHECK(sc::reservedReason(binding).empty());
+        CHECK(table.find(binding) == i);
+    }
+    sc::Table untouched;
+    untouched.set(sc::Action::Tap, sc::Binding{"T", false, false, false});
+    CHECK(!sc::builtinPreset("nothing", untouched));
+    CHECK(!sc::builtinPreset("", untouched));
+    CHECK(sc::format(untouched.get(sc::Action::Tap)) == "T");
+}
+
+void testPresetNames() {
+    std::string error;
+    CHECK(sc::validPresetName("Club night", error));
+    CHECK(sc::validPresetName("Mix 2", error));
+    CHECK(!sc::validPresetName("", error));
+    CHECK(!sc::validPresetName(" lead", error));
+    CHECK(!sc::validPresetName("trail ", error));
+    CHECK(!sc::validPresetName("a/b", error));
+    CHECK(!sc::validPresetName("a\\b", error));
+    CHECK(!sc::validPresetName("..", error));
+    CHECK(!sc::validPresetName(".hidden", error));
+    CHECK(!sc::validPresetName("dot.", error));
+    CHECK(!sc::validPresetName("a:b", error));
+    CHECK(!sc::validPresetName("a*b", error));
+    CHECK(!sc::validPresetName("a?b", error));
+    CHECK(!sc::validPresetName("a\"b", error));
+    CHECK(!sc::validPresetName("a<b>", error));
+    CHECK(!sc::validPresetName("a|b", error));
+    CHECK(!sc::validPresetName(std::string("a\nb"), error));
+    CHECK(!sc::validPresetName("CON", error));
+    CHECK(!sc::validPresetName("nul", error));
+    CHECK(!sc::validPresetName("Com1", error));
+    CHECK(!sc::validPresetName("Default", error));
+    CHECK(!sc::validPresetName("left hand", error));
+    CHECK(!sc::validPresetName("Left-Hand", error));
+    CHECK(!sc::validPresetName(std::string(sc::kMaxPresetName + 1, 'x'), error));
+    CHECK(sc::validPresetName(std::string(sc::kMaxPresetName, 'x'), error));
+}
+
+void testUserPresets() {
+    const fs::path dir = scratch("shortcutPresets") / "presets";
+    CHECK(sc::userPresets(dir).empty());
+    sc::Table table;
+    table.set(sc::Action::Blackout, sc::Binding{"K", true, false, false});
+    std::string error;
+    CHECK(sc::savePreset(dir, "Zeta", table, error));
+    CHECK(sc::savePreset(dir, "alpha", table, error));
+    CHECK(sc::savePreset(dir, "Beta", table, error));
+    CHECK(!sc::savePreset(dir, "../escape", table, error));
+    CHECK(!sc::savePreset(dir, "Default", table, error));
+    CHECK(!fs::exists(dir.parent_path() / "escape.json"));
+    const std::vector<std::string> names = sc::userPresets(dir);
+    CHECK(names.size() == 3 && names[0] == "alpha" && names[1] == "Beta" && names[2] == "Zeta");
+    sc::Table back;
+    CHECK(sc::loadPreset(dir, "Beta", back).state == sc::LoadState::Loaded);
+    CHECK(sc::format(back.get(sc::Action::Blackout)) == "Ctrl+K");
+    CHECK(sc::loadPreset(dir, "Missing", back).state == sc::LoadState::Missing);
+    CHECK(sc::loadPreset(dir, "../x", back).state == sc::LoadState::Damaged);
+    writeAll(dir / "Broken.json", "{ nope");
+    writeAll(dir / "notes.txt", "x");
+    writeAll(dir / ".hidden.json", "{}");
+    CHECK(sc::userPresets(dir).size() == 4);
+    sc::Table keep;
+    keep.set(sc::Action::Tap, sc::Binding{"T", false, false, false});
+    CHECK(sc::loadPreset(dir, "Broken", keep).state == sc::LoadState::Damaged);
+    CHECK(sc::format(keep.get(sc::Action::Tap)) == "T");
+    CHECK(sc::removePreset(dir, "Zeta"));
+    CHECK(!sc::removePreset(dir, "Zeta"));
+    CHECK(!sc::removePreset(dir, "../presets"));
+    CHECK(fs::exists(dir / "notes.txt"));
+    CHECK(sc::userPresets(dir).size() == 3);
+    for (size_t i = 0; i < sc::kMaxUserPresets + 5; ++i) {
+        sc::savePreset(dir, "bulk " + std::to_string(i), table, error);
+    }
+    CHECK(sc::userPresets(dir).size() <= sc::kMaxUserPresets);
+    CHECK(!sc::savePreset(dir, "one more", table, error));
+    CHECK(sc::savePreset(dir, "Beta", table, error));
+    std::error_code ec;
+    fs::remove_all(dir.parent_path(), ec);
+}
+
+void testOldShortcutFileKeepsWorking() {
+    sc::Table table;
+    const sc::LoadResult result = table.fromJson("{\"version\":1,\"bindings\":{\"tap\":\"Space\",\"undo\":\"Ctrl+Z\",\"redo\":\"Ctrl+Y\",\"blackout\":\"B\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(sc::format(table.get(sc::Action::Copy)) == "Ctrl+C");
+    CHECK(sc::format(table.get(sc::Action::Paste)) == "Ctrl+V");
+    sc::Table taken;
+    const sc::LoadResult clash = taken.fromJson("{\"version\":1,\"bindings\":{\"blackout\":\"Ctrl+C\"}}");
+    CHECK(clash.state == sc::LoadState::Loaded);
+    CHECK(sc::format(taken.get(sc::Action::Blackout)) == "Ctrl+C");
+    CHECK(taken.get(sc::Action::Copy).empty());
+    CHECK(!clash.notes.empty());
+    CHECK(sc::format(taken.get(sc::Action::Paste)) == "Ctrl+V");
+}
+
 void testContrast() {
     using nvj::contrast::Rgb;
     const Rgb black{0.0f, 0.0f, 0.0f};
@@ -706,6 +855,11 @@ int main() {
     testMatches();
     testJson();
     testShortcutFiles();
+    testShortcutFocus();
+    testBuiltinPresets();
+    testPresetNames();
+    testUserPresets();
+    testOldShortcutFileKeepsWorking();
     testContrast();
     return testing::finish();
 }

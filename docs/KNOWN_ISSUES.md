@@ -310,6 +310,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** a show moved to a screen or a limit with another frame rate changes its look. Nothing breaks. On a real graphics card at 144 frames per second the difference was not looked at, only the numbers above exist.
 - **Workaround:** keep the frame limit of the show the same as the one it was built with, or use Time Echo or Accumulate. The effects are not changed until the maintainer decides (open question 1 in ADR 0089: a time constant for these two, or an exact variant next to them).
 
+### KI-34 Undo covers the composition only, is forgotten when the program closes, and moving an effect keeps the feedback of its slot
+
+- **Area:** editing, undo and redo
+- **Known by:** [ADR 0090](adr/0090-project-undo-in-parts-clipboard-effect-order-and-shortcut-presets.md), `nvj_edit_history_tests` (what is recorded and what is not) and the code of `src/core/edit_history.cpp`.
+- **What happens:** Edit, Undo and Redo take back changes of the master, the layers with their cells, settings and effects, the groups, the LFOs, the deck settings, the deck names and the decks in use. A change of a MIDI, OSC or DMX mapping, a preset, an entry of the library and a setting is not a step. The history is not saved, so closing the program or the project empties it. A part that was changed later is kept and counted, so one Ctrl+Z can do less than the person expects. A layer is one part: when two people change two fields of the same layer, the later change keeps the whole layer from being put back. A new order of the effects moves the slots but not their feedback pictures, so a feedback effect shows the picture of the slot it moved to until it has faded.
+- **Steps:** change a layer, move another computer's value in a shared session, press Ctrl+Z (the message says how many parts were kept); move a Trails effect from slot 1 to slot 3 while the picture is moving.
+- **Impact:** a person can expect an undo to restore a mapping or a library entry and find that it does not. Nothing is deleted: the history never touches a media file or an entry of the library.
+- **Workaround:** save the project before a large change and keep copies of mapping profiles (Settings, Control) and presets as files. After moving a feedback effect, use Reset feedback.
+
 ## Limits of the evidence, not of the program
 
 These are not bugs. They are what the numbers cannot tell you.
@@ -323,4 +332,5 @@ These are not bugs. They are what the numbers cannot tell you.
 - **The display scale was tested with injected values.** `--interface-uitest` sets 1.25, 1.5 and 2.0 by hand; the value that the operating system reports for a real monitor was never read from a real 125 to 200 percent display, and the high contrast and focus colours were judged by calculation and by screenshots, not by people.
 - **Two real PCs have not been used for sync or hot standby.** The tests use two processes on one PC ([SYNC.md](SYNC.md)).
 - **The edge blend of two projectors in space is the flat model.** Each output blends in its own picture; it does not know which surface the light hits. The test shows that two overlapping projectors add up to one picture in the model; no two real projectors were overlapped.
+- **Undo, the clipboard and the shortcut presets were run by tests, not by a person with a controller.** The unit tests and the interface self test cover the history, the clipboard, the focus rules and the preset files. The drag of a slot, the menus and the toasts were not clicked through, no MIDI or OSC controller was moving while an undo ran, no shared session of two computers was used during an undo, and Windows with its stack was not run ([ADR 0090](adr/0090-project-undo-in-parts-clipboard-effect-order-and-shortcut-presets.md), `M-EDIT-1` to `M-EDIT-5`).
 - **4K and 144 frames per second were only run on a software renderer.** The 3840 x 2160 composition, the soak at 60 and 144 frames per second, the drift value, the draw call cost of geometry graphs and the decoders NVDEC, D3D11VA and VA-API have tests in the matrix (`M-SOAK-2` to `M-SOAK-5`, `M-FF-3` to `M-FF-5`, `M-GEO-2`) and no run on a real graphics card; the only numbers are from llvmpipe ([ADR 0089](adr/0089-live-stability-matrix-4k-composition-and-schedule-drift.md)).

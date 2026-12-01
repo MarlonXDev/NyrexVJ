@@ -1216,13 +1216,17 @@ void App::handleShortcuts() {
         }
     }
     using shortcuts::Action;
-    if (!creatorHasFocus_ && !nodesHasFocus_ && !timelineHasFocus_) {
+    if (shortcutAvailable(Action::Undo)) {
         if (shortcutPressed(Action::Undo)) {
             undoEdit();
         } else if (shortcutPressed(Action::Redo)) {
             redoEdit();
         } else if (io.KeyCtrl && io.KeyShift && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
             redoEdit();
+        } else if (shortcutPressed(Action::Copy)) {
+            copySelection();
+        } else if (shortcutPressed(Action::Paste)) {
+            pasteSelection();
         }
     }
     if (shortcutPressed(Action::Settings)) {
@@ -1241,7 +1245,7 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::PreviousDeck)) {
         switchDeckTo(nextUsedDeck(engine_.comp, engine_.comp.activeDeck, -1));
     }
-    if (!timelineHasFocus_ && shortcutPressed(Action::Tap)) {
+    if (shortcutAvailable(Action::Tap) && shortcutPressed(Action::Tap)) {
         engine_.tap();
     }
     if (shortcutPressed(Action::Blackout)) {
@@ -1266,19 +1270,155 @@ void App::handleShortcuts() {
     }
 }
 
-void App::undoEdit() {
-    if (history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()))) {
-        toast(tr("Undone"));
+void App::reportHistory(bool done, const char* doneText, const char* emptyText) {
+    const EditHistory::Result& result = history_.lastResult();
+    if (!done) {
+        if (result.skipped > 0) {
+            toast(std::string(tr("Nothing could be changed, later edits are kept: ")) + std::to_string(result.skipped));
+        } else {
+            toast(emptyText);
+        }
+        return;
+    }
+    if (result.skipped > 0) {
+        toast(std::string(doneText) + ". " + tr("Parts edited later were kept: ") + std::to_string(result.skipped));
     } else {
-        toast(tr("Nothing to undo"));
+        toast(doneText);
     }
 }
 
+void App::undoEdit() {
+    const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
+    reportHistory(done, tr("Undone"), tr("Nothing to undo"));
+}
+
 void App::redoEdit() {
-    if (history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()))) {
-        toast(tr("Redone"));
+    const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()));
+    reportHistory(done, tr("Redone"), tr("Nothing to redo"));
+}
+
+editclip::Kind App::clipboardKind() const {
+    const double now = ImGui::GetTime();
+    if (clipboardKindTime_ < 0.0 || now - clipboardKindTime_ >= 0.5) {
+        const char* text = ImGui::GetClipboardText();
+        clipboardKindCached_ = text ? editclip::kindOf(text) : editclip::Kind::None;
+        clipboardKindTime_ = now;
+    }
+    return clipboardKindCached_;
+}
+
+void App::drawLayerMenu(int layer) {
+    const editclip::Kind kind = clipboardKind();
+    if (ImGui::MenuItem(tr("Copy layer"))) {
+        copyLayerAt(layer);
+    }
+    if (ImGui::MenuItem(tr("Paste layer"), nullptr, false, kind == editclip::Kind::Layer)) {
+        pasteLayerAt(layer);
+    }
+}
+
+void App::copyLayerAt(int layer) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return;
+    }
+    ImGui::SetClipboardText(editclip::copyLayer(engine_.comp.layers[static_cast<size_t>(layer)]).c_str());
+    clipboardKindTime_ = -1.0;
+    toast(tr("Layer copied"));
+}
+
+void App::copyEffectSlot(const EffectSlot& slot) {
+    if (slot.effect < 0) {
+        toast(tr("This effect slot is empty"));
+        return;
+    }
+    ImGui::SetClipboardText(editclip::copyEffect(slot).c_str());
+    clipboardKindTime_ = -1.0;
+    toast(tr("Effect copied"));
+}
+
+void App::copySelection() {
+    selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    const Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
+    if (layer.cells[static_cast<size_t>(selectedColumn_)] < 0) {
+        toast(tr("The selected cell is empty"));
+        return;
+    }
+    ImGui::SetClipboardText(editclip::copyCell(layer, static_cast<size_t>(selectedColumn_)).c_str());
+    clipboardKindTime_ = -1.0;
+    toast(tr("Cell copied"));
+}
+
+void App::reportPaste(const editclip::Pasted& pasted) {
+    if (pasted.warnings.empty()) {
+        return;
+    }
+    toast(std::string(tr("Pasted. Clips that are not in this project were left empty: ")) + std::to_string(pasted.warnings.size()));
+}
+
+void App::pasteLayerAt(int index) {
+    if (index < 0 || index >= kLayerCount) {
+        return;
+    }
+    const char* text = ImGui::GetClipboardText();
+    const editclip::Pasted pasted = editclip::parse(text ? text : "");
+    if (!pasted.ok() || pasted.kind != editclip::Kind::Layer) {
+        toast(pasted.ok() ? tr("The clipboard holds a different kind of item") : trMessage(pasted.error));
+        return;
+    }
+    EditHistory::Transaction batch(history_, engine_.comp);
+    editclip::pasteLayer(engine_.comp.layers[static_cast<size_t>(index)], pasted);
+    if (pasted.warnings.empty()) {
+        toast(tr("Layer pasted"));
     } else {
-        toast(tr("Nothing to redo"));
+        reportPaste(pasted);
+    }
+}
+
+void App::pasteEffectInto(EffectSlot& slot) {
+    const char* text = ImGui::GetClipboardText();
+    const editclip::Pasted pasted = editclip::parse(text ? text : "");
+    if (!pasted.ok() || pasted.kind != editclip::Kind::Effect) {
+        toast(pasted.ok() ? tr("The clipboard holds a different kind of item") : trMessage(pasted.error));
+        return;
+    }
+    EditHistory::Transaction batch(history_, engine_.comp);
+    editclip::pasteEffect(slot, pasted);
+    toast(tr("Effect pasted"));
+}
+
+void App::pasteSelection() {
+    const char* text = ImGui::GetClipboardText();
+    const editclip::Pasted pasted = editclip::parse(text ? text : "");
+    if (!pasted.ok()) {
+        toast(trMessage(pasted.error));
+        return;
+    }
+    selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
+    switch (pasted.kind) {
+    case editclip::Kind::Cell: {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        editclip::pasteCell(layer, static_cast<size_t>(selectedColumn_), pasted);
+        toast(tr("Cell pasted"));
+        break;
+    }
+    case editclip::Kind::Layer:
+        pasteLayerAt(selectedLayer_);
+        break;
+    case editclip::Kind::Effect: {
+        for (EffectSlot& slot : layer.fx) {
+            if (slot.effect < 0) {
+                pasteEffectInto(slot);
+                return;
+            }
+        }
+        toast(tr("All effect slots of this layer are in use"));
+        break;
+    }
+    case editclip::Kind::None:
+        break;
     }
 }
 
@@ -1326,6 +1466,14 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Redo"), shortcuts::format(shortcuts_.get(shortcuts::Action::Redo)).c_str(), false, history_.canRedo())) {
             redoEdit();
+        }
+        ImGui::Separator();
+        const editclip::Kind clipboardItem = clipboardKind();
+        if (ImGui::MenuItem(tr("Copy"), shortcuts::format(shortcuts_.get(shortcuts::Action::Copy)).c_str())) {
+            copySelection();
+        }
+        if (ImGui::MenuItem(tr("Paste"), shortcuts::format(shortcuts_.get(shortcuts::Action::Paste)).c_str(), false, clipboardItem != editclip::Kind::None)) {
+            pasteSelection();
         }
         ImGui::EndMenu();
     }

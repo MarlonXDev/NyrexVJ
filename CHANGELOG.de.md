@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## 0.96.0 - 2026-12-01
+- Neu: Bearbeiten, Kopieren und Einfügen (`Strg+C`, `Strg+V`) kopieren eine Zelle, eine Ebene oder einen Effekt als Text und fügen ihn in eine andere Zelle, Ebene oder einen anderen Slot ein, auch in einem anderen Projekt. Rechtsklick auf eine Zelle, den Namen einer Ebene oder einen Effekt-Slot bietet dieselben Einträge. Eine Zelle, deren Clip nicht in der Bibliothek ist, bleibt leer und wird gezählt; der Bibliothek wird nichts hinzugefügt.
+- Neu: Umschalt und eine Zelle auf eine andere ziehen verschiebt sie mit ihren Einstellungen.
+- Neu: Die Reihenfolge der Effekte ändert sich, indem man das Häkchen eines Slots auf einen anderen Slot zieht, oder mit Nach oben und Nach unten im Rechtsklick-Menü.
+- Neu: Rückgängig und Wiederherstellen gelten auch für Gruppen, LFOs, die Deck-Einstellungen, Deck-Namen und die benutzten Decks. Eine Meldung sagt, was getan wurde und wie viele Teile erhalten blieben, weil sie später geändert wurden.
+- Neu: Einstellungen, Tastenkürzel hat Presets: Standard, Linke Hand und eigene Sätze als Dateien im Ordner `shortcut-presets` (bis zu 64), mit Preset anwenden, Aktuelle Tastenkürzel als Preset speichern und Preset löschen.
+- Änderung: Ein Strg+Z nimmt eine ganze Aktion zurück: Zellen verschieben oder kopieren, Einstellungen für alle markierten Clips, den markierten Clip überall verwenden, einen Clip überall ersetzen, eine Effektkette anwenden, ein Einfügen und eine neue Reihenfolge der Effekte.
+- Änderung: Rückgängig stellt nur die Teile wieder her, die ein Schritt geändert hat und die noch den Wert haben, den der Schritt hinterlassen hat. Ein Wert, den später eine andere Person oder ein Controller geändert hat, bleibt. Ein Schritt, in dem nichts mehr zurückzusetzen ist, wird verworfen.
+- Änderung: Rückgängig und Wiederherstellen ändern nie die laufende Spalte einer Ebene, und der Verlauf ist auf 64 Schritte und 16 MB begrenzt.
+- Änderung: Rückgängig, Wiederherstellen, Kopieren und Einfügen sind aus, solange ein Textfeld aktiv ist, solange das Programm auf ein neues Tastenkürzel wartet und solange der Clip Creator, der Node-Editor oder die Zeitleiste den Fokus hat. Das Tap-Tempo ist in der Zeitleiste aus.
+- Änderung: Die Liste der Tastenkürzel hat fünfzehn Aktionen. Eine ältere Tastenkürzel-Datei bekommt Kopieren und Einfügen auf `Strg+C` und `Strg+V`, außer eine dieser Tasten gehört schon einer anderen Aktion.
+- Änderung: MIDI, OSC, DMX und die Steuer-Schnittstelle haben kein Ziel für Rückgängig, Wiederherstellen, Kopieren oder Einfügen.
+
 ## 0.95.0 - 2026-12-01
 - Neu: 3840 x 2160 in der Liste Auflösung (Master), als letzter Eintrag. Ein Projekt behält die Größe, mit der es gespeichert wurde; eine ältere Version öffnet ein mit 3840 x 2160 gespeichertes Projekt als 1920 x 1080. Die Render-Ziele brauchen viermal so viel Grafikspeicher wie bei 1920 x 1080.
 - Neu: Der Soak-Bericht sagt, wie weit der Lauf hinter dem Zeitplan seiner Bildrate zu Ende ging (`scheduleDriftSeconds`, `scheduleDriftSecondsPerHour` und `driftSeconds` in jedem Messpunkt) und nennt die Bildgröße am Ende und in jedem Messpunkt.

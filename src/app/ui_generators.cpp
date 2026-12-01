@@ -769,6 +769,7 @@ void App::drawChainLibrary() {
                     textLine(kWarn, trMessage(warning));
                 }
                 if (ImGui::Button(tr("Apply"))) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
                     slots = selectedDoc.slots;
                     d.status = std::string(tr("Applied to ")) + targetLabel;
                     d.statusBad = false;

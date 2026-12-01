@@ -388,6 +388,7 @@ void App::drawMediaDuplicates() {
             if (ImGui::Button(label.c_str())) {
                 const int target = static_cast<int>(group.members[static_cast<size_t>(keep)].index);
                 int changed = 0;
+                EditHistory::Transaction batch(history_, engine_.comp);
                 for (size_t m = 0; m < group.members.size(); ++m) {
                     if (static_cast<int>(m) != keep) {
                         changed += replaceClipEverywhere(engine_.comp, static_cast<int>(group.members[m].index), target, true);
@@ -685,6 +686,7 @@ void App::drawCellBatchBar() {
         }
         ImGui::BeginDisabled(!plan.ok);
         if (ImGui::Button(tr("Apply"))) {
+            EditHistory::Transaction batch(history_, engine_.comp);
             media::CellSelection placed;
             const size_t done = media::applyCellMove(engine_.comp.layers, cellSelection_, cellBatch_.layer, cellBatch_.column, cellBatch_.duplicate, &placed);
             if (done > 0) {
@@ -779,6 +781,7 @@ void App::drawCellBatchBar() {
         ImGui::Separator();
         ImGui::BeginDisabled(patch.empty());
         if (ImGui::Button(tr("Apply"))) {
+            EditHistory::Transaction batch(history_, engine_.comp);
             const size_t changed = media::applyPatch(engine_.comp.layers, cellSelection_, patch);
             cellBatch_.message = std::to_string(changed) + " " + tr("clips changed") + ". " + tr("Undo brings them back.");
             toast(cellBatch_.message);

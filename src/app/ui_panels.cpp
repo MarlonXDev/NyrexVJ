@@ -193,8 +193,28 @@ const char* crossfaderCurveLabel(CrossfaderCurve curve) {
 
 }
 
+namespace {
+
+struct SlotDrag {
+    const void* rack;
+    int index;
+};
+
+}
+
 void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
+    int moveFrom = -1;
+    int moveTo = -1;
+    const auto slotDragSource = [&slots](int index, const EffectSlot& item) {
+        if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
+            const SlotDrag drag{slots.data(), index};
+            ImGui::SetDragDropPayload("NVJ_FXSLOT", &drag, sizeof(drag));
+            ImGui::TextUnformatted(item.effect >= 0 ? effectLibrary()[static_cast<size_t>(item.effect)].name.c_str() : tr("- empty -"));
+            ImGui::TextDisabled("%s", tr("Drop on another slot to change the order"));
+            ImGui::EndDragDropSource();
+        }
+    };
     for (int s = 0; s < kEffectSlots; ++s) {
         EffectSlot& slot = slots[static_cast<size_t>(s)];
         ImGui::PushID(s);
@@ -222,6 +242,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             if (ImGui::IsItemClicked()) {
                 openStore->SetInt(openId, expanded ? 0 : 1);
             }
+            slotDragSource(s, slot);
             const ImVec2 arrowMin = ImGui::GetItemRectMin();
             const float arrowSize = std::max(3.0f, rowHeight * 0.17f);
             const float arrowX = arrowMin.x + rowHeight * 0.4f;
@@ -236,6 +257,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             ImGui::SetNextItemWidth(-(rowHeight * 2.0f + rowStyle.ItemSpacing.x * 2.0f));
         } else {
             ImGui::Checkbox("##enabled", &slot.enabled);
+            slotDragSource(s, slot);
             ImGui::SameLine();
             ImGui::SetNextItemWidth(-FLT_MIN);
         }
@@ -299,7 +321,37 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT")) {
                 setEffect(slot, *static_cast<const int*>(payload->Data));
             }
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_FXSLOT")) {
+                const SlotDrag drag = *static_cast<const SlotDrag*>(payload->Data);
+                if (drag.rack == slots.data() && drag.index != s) {
+                    moveFrom = drag.index;
+                    moveTo = s;
+                }
+            }
             ImGui::EndDragDropTarget();
+        }
+        if (ImGui::BeginPopupContextItem("##fxmenu")) {
+            if (ImGui::MenuItem(tr("Copy effect"), nullptr, false, slot.effect >= 0)) {
+                copyEffectSlot(slot);
+            }
+            if (ImGui::MenuItem(tr("Paste effect"), nullptr, false, clipboardKind() == editclip::Kind::Effect)) {
+                pasteEffectInto(slot);
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Move up"), nullptr, false, s > 0)) {
+                moveFrom = s;
+                moveTo = s - 1;
+            }
+            if (ImGui::MenuItem(tr("Move down"), nullptr, false, s + 1 < kEffectSlots)) {
+                moveFrom = s;
+                moveTo = s + 1;
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Remove this effect"), nullptr, false, slot.effect >= 0)) {
+                setEffect(slot, -1);
+                slot.enabled = true;
+            }
+            ImGui::EndPopup();
         }
         if (flatRow) {
             const float rowHeight = ImGui::GetFrameHeight();
@@ -415,6 +467,15 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
         ImGui::PopID();
         if (s + 1 < kEffectSlots) {
             ImGui::Separator();
+        }
+    }
+    if (moveFrom >= 0 && moveTo >= 0 && moveFrom != moveTo && moveFrom < kEffectSlots && moveTo < kEffectSlots) {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        const auto first = slots.begin();
+        if (moveFrom < moveTo) {
+            std::rotate(first + moveFrom, first + moveFrom + 1, first + moveTo + 1);
+        } else {
+            std::rotate(first + moveTo, first + moveFrom, first + moveFrom + 1);
         }
     }
     bool feedbackInChain = false;

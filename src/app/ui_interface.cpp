@@ -100,6 +100,8 @@ void App::recoverInterfaceFiles(const StartOptions& options) {
 
 void App::loadShortcuts() {
     shortcutsPath_ = (std::filesystem::path(userDataDir()) / "shortcuts.json").string();
+    shortcutPresetFolder_ = (std::filesystem::path(userDataDir()) / "shortcut-presets").string();
+    shortcutPresetsStale_ = true;
     const shortcuts::LoadResult result = shortcuts::loadFile(shortcutsPath_, shortcuts_);
     if (result.state == shortcuts::LoadState::Damaged) {
         logLine("shortcuts.json is not usable: " + result.error);
@@ -132,6 +134,20 @@ void App::saveShortcuts() {
 bool App::shortcutBlocked() const {
     const ImGuiIO& io = ImGui::GetIO();
     return io.WantTextInput || shortcutCapture_ >= 0;
+}
+
+shortcuts::Focus App::shortcutFocus() const {
+    shortcuts::Focus focus;
+    focus.textInput = ImGui::GetIO().WantTextInput;
+    focus.capturing = shortcutCapture_ >= 0;
+    focus.creator = creatorHasFocus_;
+    focus.nodes = nodesHasFocus_;
+    focus.timeline = timelineHasFocus_;
+    return focus;
+}
+
+bool App::shortcutAvailable(shortcuts::Action action) const {
+    return shortcuts::available(action, shortcutFocus());
 }
 
 bool App::shortcutPressed(shortcuts::Action action) {
@@ -538,6 +554,126 @@ void App::drawInterfaceOptions() {
     }
 }
 
+void App::drawShortcutPresets() {
+    ui::sectionHeader(tr("Presets"));
+    if (shortcutPresetsStale_) {
+        shortcutPresets_ = shortcuts::userPresets(std::filesystem::path(shortcutPresetFolder_));
+        shortcutPresetsStale_ = false;
+    }
+    std::string pickLabel;
+    bool pickKnown = false;
+    for (const shortcuts::PresetInfo& preset : shortcuts::builtinPresets()) {
+        if (shortcutPresetPick_ == std::string("builtin:") + preset.id) {
+            pickLabel = tr(preset.label);
+            pickKnown = true;
+        }
+    }
+    for (const std::string& name : shortcutPresets_) {
+        if (shortcutPresetPick_ == "user:" + name) {
+            pickLabel = name;
+            pickKnown = true;
+        }
+    }
+    if (!pickKnown) {
+        shortcutPresetPick_ = "builtin:default";
+        pickLabel = tr("Default");
+    }
+    ImGui::SetNextItemWidth(ui::px(220.0f));
+    if (ui::beginCombo("##shortcutPreset", pickLabel.c_str())) {
+        for (const shortcuts::PresetInfo& preset : shortcuts::builtinPresets()) {
+            const std::string key = std::string("builtin:") + preset.id;
+            if (ImGui::Selectable(tr(preset.label), shortcutPresetPick_ == key)) {
+                shortcutPresetPick_ = key;
+                shortcutPresetConfirmRemove_ = false;
+            }
+        }
+        if (!shortcutPresets_.empty()) {
+            ImGui::Separator();
+        }
+        for (const std::string& name : shortcutPresets_) {
+            ImGui::PushID(name.c_str());
+            if (ImGui::Selectable(name.c_str(), shortcutPresetPick_ == "user:" + name)) {
+                shortcutPresetPick_ = "user:" + name;
+                shortcutPresetConfirmRemove_ = false;
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Apply preset"))) {
+        shortcutPresetMessage_.clear();
+        shortcutPresetMessageBad_ = false;
+        bool applied = false;
+        if (shortcutPresetPick_.rfind("builtin:", 0) == 0) {
+            applied = shortcuts::builtinPreset(shortcutPresetPick_.substr(8), shortcuts_);
+        } else if (shortcutPresetPick_.rfind("user:", 0) == 0) {
+            shortcuts::Table loaded;
+            const shortcuts::LoadResult result = shortcuts::loadPreset(std::filesystem::path(shortcutPresetFolder_), shortcutPresetPick_.substr(5), loaded);
+            if (result.state == shortcuts::LoadState::Loaded) {
+                shortcuts_ = loaded;
+                applied = true;
+            } else {
+                shortcutPresetMessage_ = result.error.empty() ? std::string(tr("The preset could not be read")) : translatedReason(result.error);
+                shortcutPresetMessageBad_ = true;
+            }
+        }
+        if (applied) {
+            saveShortcuts();
+            shortcutCapture_ = -1;
+            shortcutMessage_.clear();
+            shortcutPresetMessage_ = tr("Preset applied");
+        }
+    }
+    ImGui::SetItemTooltip("%s", tr("Replaces all shortcuts with the ones of the preset. Your current shortcuts are only kept if you saved them as a preset."));
+    if (shortcutPresetPick_.rfind("user:", 0) == 0) {
+        ImGui::SameLine();
+        if (!shortcutPresetConfirmRemove_) {
+            if (ImGui::Button(tr("Delete preset"))) {
+                shortcutPresetConfirmRemove_ = true;
+            }
+        } else {
+            if (ImGui::Button(tr("Really delete?"))) {
+                const bool removed = shortcuts::removePreset(std::filesystem::path(shortcutPresetFolder_), shortcutPresetPick_.substr(5));
+                shortcutPresetMessage_ = removed ? std::string(tr("Preset deleted")) : std::string(tr("The preset could not be deleted"));
+                shortcutPresetMessageBad_ = !removed;
+                shortcutPresetPick_ = "builtin:default";
+                shortcutPresetConfirmRemove_ = false;
+                shortcutPresetsStale_ = true;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Cancel"))) {
+                shortcutPresetConfirmRemove_ = false;
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Removes only the preset file. The shortcuts in use stay as they are."));
+    }
+    ImGui::SetNextItemWidth(ui::px(220.0f));
+    ImGui::InputTextWithHint("##shortcutPresetName", tr("Name for a new preset"), shortcutPresetNameBuf_, sizeof(shortcutPresetNameBuf_));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Save current shortcuts as preset"))) {
+        std::string error;
+        const std::string name = shortcutPresetNameBuf_;
+        if (shortcuts::savePreset(std::filesystem::path(shortcutPresetFolder_), name, shortcuts_, error)) {
+            shortcutPresetMessage_ = tr("Preset saved");
+            shortcutPresetMessageBad_ = false;
+            shortcutPresetPick_ = "user:" + name;
+            shortcutPresetNameBuf_[0] = '\0';
+            shortcutPresetsStale_ = true;
+        } else {
+            shortcutPresetMessage_ = translatedReason(error);
+            shortcutPresetMessageBad_ = true;
+        }
+    }
+    if (!shortcutPresetMessage_.empty()) {
+        if (shortcutPresetMessageBad_) {
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", shortcutPresetMessage_.c_str());
+        } else {
+            ImGui::TextDisabled("%s", shortcutPresetMessage_.c_str());
+        }
+    }
+}
+
 void App::drawShortcutsPage() {
     ImGui::TextWrapped("%s", tr("Click a shortcut, then press the new key combination. Esc cancels."));
     ImGuiIO& io = ImGui::GetIO();
@@ -633,6 +769,7 @@ void App::drawShortcutsPage() {
         shortcutCapture_ = -1;
     }
     ImGui::EndDisabled();
+    drawShortcutPresets();
     ui::sectionHeader(tr("Fixed shortcuts"));
     ImGui::BulletText("%s", tr("1 - 8  trigger a column"));
     ImGui::BulletText("%s", tr("Ctrl + 1 - 8  deck 1 - 8"));

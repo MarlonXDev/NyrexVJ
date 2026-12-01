@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.96.0 - 2026-12-01
+- New: Edit, Copy and Paste (`Ctrl+C`, `Ctrl+V`) copy a cell, a layer or an effect as text and paste it into another cell, layer or slot, also in another project. Right click a cell, the name of a layer or an effect slot for the same entries. A cell whose clip is not in the library stays empty and is counted; nothing is added to the library.
+- New: Shift and drag a cell onto another cell moves it with its settings.
+- New: the order of the effects changes by dragging the tick box of a slot onto another slot, or with Move up and Move down in the right click menu.
+- New: Undo and Redo also cover groups, LFOs, the deck settings, deck names and the decks in use. A message says what was done and how many parts were kept because they were changed later.
+- New: Settings, Shortcuts has Presets: Default, Left hand and your own sets as files in the folder `shortcut-presets` (up to 64), with Apply preset, Save current shortcuts as preset and Delete preset.
+- Change: one Ctrl+Z takes back a whole action: moving or copying cells, settings for all selected clips, using the marked clip everywhere, replacing a clip everywhere, applying an effect chain, a paste and a new order of the effects.
+- Change: Undo puts back only the parts that a step changed and that still have the value the step left. A value that another person or a controller changed later is kept. A step with nothing left to put back is dropped.
+- Change: Undo and Redo never change the playing column of a layer, and the history is limited to 64 steps and 16 MB.
+- Change: Undo, Redo, Copy and Paste are off while a text field is active, while the program waits for a new shortcut and while the Clip Creator, the node editor or the timeline has the focus. Tap tempo is off in the timeline.
+- Change: the shortcut list has fifteen actions. An older shortcuts file gets Copy and Paste on `Ctrl+C` and `Ctrl+V`, unless one of those keys is used by another action.
+- Change: MIDI, OSC, DMX and the control interface have no target for Undo, Redo, Copy or Paste.
+
 ## 0.95.0 - 2026-12-01
 - New: 3840 x 2160 in the Resolution list (Master), as the last entry. A project keeps the size it was saved with; an older version opens a project saved at 3840 x 2160 as 1920 x 1080. The render targets need four times the graphics memory of 1920 x 1080.
 - New: the soak report says how far the run ended behind the schedule of its frame rate (`scheduleDriftSeconds`, `scheduleDriftSecondsPerHour` and `driftSeconds` in every sample) and the picture size at the end and in every sample.

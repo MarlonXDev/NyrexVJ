@@ -215,6 +215,9 @@ void App::drawDeckBar() {
 
 void App::drawDeck() {
     ImGui::Begin(trId("Deck", "deck"));
+    if (ImGui::GetDragDropPayload() == nullptr) {
+        dragCell_ = media::Cell{-1, -1};
+    }
     const std::vector<ClipDef>& library = clipLibrary();
     Composition& comp = engine_.comp;
     const float cellW = 108.0f;
@@ -312,6 +315,10 @@ void App::drawDeck() {
                 if (ImGui::Selectable(name.c_str(), nameSelected, 0, ImVec2(cellW, 16.0f))) {
                     selectedLayer_ = row;
                 }
+                if (ImGui::BeginPopupContextItem("layermenu")) {
+                    drawLayerMenu(row);
+                    ImGui::EndPopup();
+                }
                 if (nameSelected) {
                     ImGui::PopStyleColor(3);
                 }
@@ -349,6 +356,10 @@ void App::drawDeck() {
                 std::string title = std::string(tr("Layer ")) + std::to_string(row + 1);
                 if (ImGui::Selectable(title.c_str(), row == selectedLayer_, 0, ImVec2(62.0f, 0.0f))) {
                     selectedLayer_ = row;
+                }
+                if (ImGui::BeginPopupContextItem("layermenu")) {
+                    drawLayerMenu(row);
+                    ImGui::EndPopup();
                 }
                 ImGui::SameLine();
                 ui::toggleButton("B", layer.bypass);
@@ -434,7 +445,7 @@ void App::drawDeck() {
                 }
                 bool hovered = ImGui::IsItemHovered();
                 if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-                    ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag to copy it to another cell. Right click for more.") : tr("Empty cell. Drag a clip here or click a clip in the Library."));
+                    ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag to copy it to another cell, Shift+drag moves it with its settings. Right click for more.") : tr("Empty cell. Drag a clip here or click a clip in the Library."));
                 }
 
                 ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -474,12 +485,27 @@ void App::drawDeck() {
 
                 if (clip >= 0 && ImGui::BeginDragDropSource()) {
                     ImGui::SetDragDropPayload("NVJ_CLIP", &clip, sizeof(int));
+                    dragCell_ = media::Cell{row, c};
                     ImGui::TextUnformatted(library[static_cast<size_t>(clip)].name.c_str());
+                    if (ImGui::GetIO().KeyShift) {
+                        ImGui::TextDisabled("%s", tr("Move with its settings"));
+                    }
                     ImGui::EndDragDropSource();
                 }
                 if (ImGui::BeginDragDropTarget()) {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_CLIP")) {
-                        layer.setCell(static_cast<size_t>(c), *static_cast<const int*>(payload->Data));
+                        const bool fromCell = dragCell_.layer >= 0 && !(dragCell_.layer == row && dragCell_.column == c);
+                        if (fromCell && ImGui::GetIO().KeyShift) {
+                            EditHistory::Transaction batch(history_, comp);
+                            media::CellSelection single;
+                            single.set(dragCell_.layer, dragCell_.column);
+                            media::CellSelection placed;
+                            if (media::applyCellMove(comp.layers, single, row, c, false, &placed) > 0) {
+                                cellSelection_ = placed;
+                            }
+                        } else {
+                            layer.setCell(static_cast<size_t>(c), *static_cast<const int*>(payload->Data));
+                        }
                         selectedLayer_ = row;
                         selectedColumn_ = c;
                     }
@@ -497,6 +523,18 @@ void App::drawDeck() {
                             layer.activeColumn = -1;
                         }
                     }
+                    ImGui::Separator();
+                    if (ImGui::MenuItem(tr("Copy cell"), shortcuts::format(shortcuts_.get(shortcuts::Action::Copy)).c_str(), false, clip >= 0)) {
+                        selectedLayer_ = row;
+                        selectedColumn_ = c;
+                        copySelection();
+                    }
+                    if (ImGui::MenuItem(tr("Paste cell"), shortcuts::format(shortcuts_.get(shortcuts::Action::Paste)).c_str(), false, clipboardKind() == editclip::Kind::Cell)) {
+                        selectedLayer_ = row;
+                        selectedColumn_ = c;
+                        pasteSelection();
+                    }
+                    ImGui::Separator();
                     if (ImGui::BeginMenu(tr("Assign clip"))) {
                         for (int i = 0; i < static_cast<int>(library.size()); ++i) {
                             if (ImGui::MenuItem(library[static_cast<size_t>(i)].name.c_str(), nullptr, clip == i)) {

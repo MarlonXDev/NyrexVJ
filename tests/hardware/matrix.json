@@ -6126,6 +6126,120 @@
           "criteria": "Proposed: no error in the log, the picture with the option off is the normal one, and the window formats are reported for each output window. The maintainer sets the real limit after the first runs."
         }
       ]
+    },
+    {
+      "id": "undo-clipboard-shortcuts",
+      "title": "Undo and redo in parts with batches, the clipboard for cells, layers and effects, the order of the effects, focus rules and shortcut presets: live use with controllers, a shared session, Windows with its small stack, and clipboards between two projects",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/adr/0090-project-undo-in-parts-clipboard-effect-order-and-shortcut-presets.md",
+        "docs/COLLAB.md",
+        "docs/INTERFACES.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/core/edit_history.cpp",
+        "src/core/edit_clipboard.cpp",
+        "src/core/shortcuts.cpp",
+        "src/core/preset.cpp",
+        "src/app/app.cpp",
+        "src/app/ui_deck.cpp",
+        "src/app/ui_panels.cpp",
+        "src/app/ui_interface.cpp",
+        "tests/test_edit_history.cpp",
+        "tests/test_edit_clipboard.cpp",
+        "tests/test_interface.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-EDIT-1",
+          "kind": "ctest",
+          "name": "nvj_edit_history_tests",
+          "note": "the history of edits: groups are undone and redone, a batch inside a transaction is one step (cells, layers, effects, groups, LFOs and deck settings together), nested and blocked transactions, a checkpoint that keeps two edits apart, changes made after a step are kept and counted, a part that was changed again is skipped and a step with only such parts is dropped, a change that arrives from outside is not a step, the playing column of every layer is never changed, the crossfader, macros, sound mixer and tempo are not recorded, the bound of 64 steps and of the memory, no entry of the clip library is added or removed, the project written after undo and redo is the same and holds no history, decks, a new edit ends redo, loading a project is one step, and no control target of MIDI, OSC, DMX or the control interface names undo, redo, copy or paste; also run with a stack of 1 MiB like the one of Windows"
+        },
+        {
+          "id": "A-EDIT-2",
+          "kind": "ctest",
+          "name": "nvj_edit_clipboard_tests",
+          "note": "copy and paste of a cell, an effect and a layer as text: the round trip with the playback, transport and transform settings, an empty cell that cannot be pasted, the playing column that stays when its cell is still filled, text from another program, damaged, from a newer version or larger than 1 MiB that is refused and changes nothing, a kind that does not fit, clips that are not in the library cleared with a warning without adding anything to the library, an unknown effect refused, values clamped to their range, and a copy that changes nothing"
+        },
+        {
+          "id": "A-EDIT-3",
+          "kind": "ctest",
+          "name": "nvj_interface_tests",
+          "note": "the shortcuts: Copy and Paste with their defaults, an old shortcut file that gets them without taking a key from another action, the rule for which actions work in which focus (text field, waiting for a key, Clip Creator, node editor, timeline), the built-in presets without a clash, the rules for the names of own presets (no path, no reserved device names, no built-in name, a length), saving, listing, loading, a damaged file that changes nothing, deleting only the preset file, and the limit of 64 presets"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-EDIT-1",
+          "title": "Undo and the clipboard during a live show with a MIDI controller and OSC",
+          "needs": "A PC, a MIDI controller and an OSC app that trigger columns and move level and layer opacity, and a deck with four layers of your usual clips",
+          "steps": [
+            "Map the controller to trigger columns and to the opacity of two layers, and play for a minute.",
+            "While the controller moves, press Ctrl+Z and Ctrl+Y several times, copy a cell, a layer and an effect and paste them.",
+            "Move a cell with Shift and drag, change the order of the effects by dragging and by Move up and Move down, and run Replace a clip everywhere, each once, and undo each with one Ctrl+Z.",
+            "Press Ctrl+Z while the controller still moves a mapped value."
+          ],
+          "measure": "Whether a column that plays is ever stopped or started by Undo, Redo or a paste, whether a value that the controller moved after your edit is kept and counted in the message, whether one Ctrl+Z takes back each batch whole, and whether a frame is late while you do this",
+          "criteria": "Proposed: no clip is started or stopped by Undo or Redo, the value moved by the controller stays, the message names the kept parts, one Ctrl+Z takes each batch back, and no frame is dropped."
+        },
+        {
+          "id": "M-EDIT-2",
+          "title": "Undo in a shared session with two computers",
+          "needs": "Two computers in one shared session (see docs/COLLAB.md), one as host with edit rights and one as guest",
+          "steps": [
+            "On the guest change the opacity of a layer, then on the host change the same layer's blend mode and a group.",
+            "On the guest press Ctrl+Z.",
+            "Repeat with both editing the same value.",
+            "Press Undo my last change in the Share window on the guest."
+          ],
+          "measure": "Which parts the editor's Ctrl+Z puts back and which it keeps, the number in the message, and whether the host sees an unwanted change",
+          "criteria": "Proposed: only the parts that the guest changed and that nobody changed after are put back, the other parts stay and are counted, and the host sees no change that it did not make."
+        },
+        {
+          "id": "M-EDIT-3",
+          "title": "Clipboard between two projects and between two computers",
+          "needs": "Two computers or two data folders with different clip libraries, and the same program on both",
+          "steps": [
+            "Copy a layer that uses clips of the first library, paste it into the second project.",
+            "Copy an effect and a cell, and paste them into the second project.",
+            "Paste into a text editor and back, and paste text from a web page.",
+            "Paste while the clipboard holds a file from the file manager."
+          ],
+          "measure": "Which cells stay empty and how the message counts them, whether a single cell with an unknown clip is refused, whether the library of the second project is unchanged, and whether text that is not from the program changes anything",
+          "criteria": "Proposed: unknown clips leave cells empty with a count, the library stays as it was, a foreign text changes nothing and says so."
+        },
+        {
+          "id": "M-EDIT-4",
+          "title": "Windows with its small stack: sixteen filled decks, many undo steps and a long session",
+          "needs": "A Windows PC and a project with sixteen decks, four layers each, effects in every slot",
+          "steps": [
+            "Edit the project for ten minutes with sliders and batches until 64 steps are kept.",
+            "Undo and redo all of them, switch decks while you do.",
+            "Watch the memory of the program in the task manager."
+          ],
+          "measure": "Whether the program ever crashes or hangs, the memory of the program before and after, and the time of one Undo with sixteen decks",
+          "criteria": "Proposed: no crash, the memory grows by less than 20 MB for the history, and one Undo takes less than one frame at 60 pictures per second."
+        },
+        {
+          "id": "M-EDIT-5",
+          "title": "Shortcut presets on a real keyboard",
+          "needs": "A PC with a keyboard in the layout that you use (QWERTZ, AZERTY or QWERTY) and a MIDI controller",
+          "steps": [
+            "Apply Left hand and check that every key works with the left hand.",
+            "Save the current shortcuts as a preset, change two shortcuts, apply the saved preset.",
+            "Delete the preset with two clicks, then start the program again."
+          ],
+          "measure": "Whether every key of the preset works on the keyboard layout, whether a layout without the key (for example Comma) is a problem, and whether the saved preset survives a restart",
+          "criteria": "Proposed: every key works, the preset survives the restart, the deleted preset is gone and the used shortcuts did not change by deleting."
+        }
+      ]
     }
   ]
 }

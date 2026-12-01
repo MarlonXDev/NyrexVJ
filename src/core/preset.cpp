@@ -1047,6 +1047,10 @@ nlohmann::json presetLayersJson(const std::array<Layer, kLayerCount>& layers) {
     return layersToJson(layers);
 }
 
+void presetLayersFromJson(const nlohmann::json& layers, std::array<Layer, kLayerCount>& result, std::vector<std::string>* warnings) {
+    layersFromJson(layers, result, warnings);
+}
+
 nlohmann::json presetLfosJson(const Modulators& modulators) {
     return modulatorsToJson(modulators)["lfos"];
 }

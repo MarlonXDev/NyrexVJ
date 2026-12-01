@@ -950,6 +950,7 @@ void App::drawLibraryPopups() {
                 continue;
             }
             if (ImGui::Selectable(candidate.name.c_str())) {
+                EditHistory::Transaction batch(history_, engine_.comp);
                 const int changed = replaceClipEverywhere(engine_.comp, libraryPopupClip_, i, replaceKeepPlayback_);
                 toast(std::to_string(changed) + " " + tr("cells now play") + " " + candidate.name);
                 ImGui::CloseCurrentPopup();

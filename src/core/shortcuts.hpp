@@ -13,6 +13,8 @@ enum class Action {
     Fullscreen,
     Undo,
     Redo,
+    Copy,
+    Paste,
     Settings,
     Record,
     Manual,
@@ -69,6 +71,25 @@ struct LoadResult {
     std::vector<std::string> notes;
 };
 
+struct Focus {
+    bool textInput = false;
+    bool capturing = false;
+    bool creator = false;
+    bool nodes = false;
+    bool timeline = false;
+};
+
+bool actsOnProject(Action action);
+bool available(Action action, const Focus& focus);
+
+struct PresetInfo {
+    const char* id;
+    const char* label;
+};
+
+constexpr size_t kMaxUserPresets = 64;
+constexpr size_t kMaxPresetName = 40;
+
 const ActionInfo& info(Action action);
 int actionIndex(const std::string& id);
 
@@ -103,5 +124,13 @@ private:
 
 LoadResult loadFile(const std::filesystem::path& path, Table& table);
 bool saveFile(const std::filesystem::path& path, const Table& table);
+
+const std::vector<PresetInfo>& builtinPresets();
+bool builtinPreset(const std::string& id, Table& table);
+bool validPresetName(const std::string& name, std::string& error);
+std::vector<std::string> userPresets(const std::filesystem::path& folder);
+LoadResult loadPreset(const std::filesystem::path& folder, const std::string& name, Table& table);
+bool savePreset(const std::filesystem::path& folder, const std::string& name, const Table& table, std::string& error);
+bool removePreset(const std::filesystem::path& folder, const std::string& name);
 
 }

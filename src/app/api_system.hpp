@@ -18,6 +18,8 @@ struct ApiConfig {
     bool enabled = false;
     int port = 9020;
     bool allowRemote = false;
+    bool webSocket = false;
+    bool webSocketWrite = false;
     bool operator==(const ApiConfig&) const = default;
 };
 
@@ -44,6 +46,8 @@ public:
     const std::string& token() const { return token_; }
     std::string browserUrl() const;
     api::ServerStats serverStats() const { return server_.stats(); }
+    bool webSocketActive() const { return active_.webSocket && server_.running(); }
+    bool webSocketWrite() const { return active_.webSocketWrite; }
     const api::Stats* routerStats() const { return router_ ? &router_->stats() : nullptr; }
     size_t queued() const { return hub_.queued(); }
     std::uint64_t applied() const { return applied_; }

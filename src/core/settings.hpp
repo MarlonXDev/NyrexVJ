@@ -127,6 +127,8 @@ struct Settings {
     bool apiEnabled = false;
     int apiPort = 9020;
     bool apiAllowRemote = false;
+    bool apiWebSocket = false;
+    bool apiWebSocketWrite = false;
     std::string midiDevice;
     std::string launchQuantize = "off";
     bool midiFeedback = false;

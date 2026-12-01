@@ -4623,6 +4623,13 @@ const Translation kGerman[] = {
     {"That name belongs to a built-in preset", "Dieser Name gehört zu einem eingebauten Preset"},
     {"There are too many presets", "Es gibt zu viele Presets"},
     {"The preset could not be saved", "Das Preset konnte nicht gespeichert werden"},
+    {"Turn on the WebSocket stream", "WebSocket-Stream einschalten"},
+    {"Allow changes through the WebSocket", "Änderungen über den WebSocket erlauben"},
+    {"Apps and tools can follow the live state and send controls over one open connection. They sign in with the same token. Nothing can be changed until you allow it.", "Apps und Tools können den Live-Zustand verfolgen und Regler über eine offene Verbindung senden. Sie melden sich mit demselben Token an. Ohne deine Erlaubnis lässt sich nichts ändern."},
+    {"Clients", "Clients"},
+    {"Received", "Empfangen"},
+    {"Closed as too slow", "Als zu langsam getrennt"},
+    {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "Es gibt kein eingebautes TLS. Für wss:// einen Reverse-Proxy mit TLS davorsetzen."},
 };
 
 }

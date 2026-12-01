@@ -14,6 +14,7 @@ namespace nvj {
 namespace {
 
 constexpr double kPublishInterval = 0.25;
+constexpr double kPublishIntervalWithSockets = 0.05;
 constexpr int kCommandsPerFrame = 16;
 
 static_assert(api::kLayers == kLayerCount);
@@ -190,6 +191,9 @@ void ApiSystem::configure(const ApiConfig& config) {
     routerConfig.port = wanted_.port;
     routerConfig.allowRemote = wanted_.allowRemote;
     routerConfig.token = token_;
+    routerConfig.appVersion = NYREXVJ_VERSION;
+    routerConfig.webSocket = wanted_.webSocket;
+    routerConfig.webSocketWrite = wanted_.webSocketWrite;
     router_ = std::make_unique<api::Router>(hub_, routerConfig);
     api::ServerConfig serverConfig;
     serverConfig.port = wanted_.port;
@@ -213,7 +217,8 @@ void ApiSystem::update(double dt, float fps) {
     const int applied = hub_.drain(kCommandsPerFrame, [this](const api::Command& command) { return execute(command); });
     applied_ += static_cast<std::uint64_t>(applied);
     publishTimer_ += dt;
-    if (applied > 0 || publishTimer_ >= kPublishInterval || !hub_.snapshot()) {
+    const double interval = active_.webSocket && server_.stats().webSockets > 0 ? kPublishIntervalWithSockets : kPublishInterval;
+    if (applied > 0 || publishTimer_ >= interval || !hub_.snapshot()) {
         hub_.publish(buildSnapshot(fps));
         publishTimer_ = 0.0;
     }

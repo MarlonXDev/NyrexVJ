@@ -20,6 +20,8 @@ struct ServerConfig {
     double commandSeconds = 1.0;
     double drainSeconds = 1.0;
     int idlePollMs = 50;
+    int wsPollMs = 10;
+    size_t maxWebSockets = 16;
 };
 
 struct ServerStats {
@@ -27,6 +29,13 @@ struct ServerStats {
     std::uint64_t refused = 0;
     std::uint64_t timeouts = 0;
     int connections = 0;
+    int webSockets = 0;
+    std::uint64_t wsAccepted = 0;
+    std::uint64_t wsMessagesIn = 0;
+    std::uint64_t wsMessagesOut = 0;
+    std::uint64_t wsDropped = 0;
+    std::uint64_t wsClosed = 0;
+    std::uint64_t wsSlowClosed = 0;
 };
 
 class Server {
@@ -54,6 +63,13 @@ private:
     std::atomic<std::uint64_t> refused_{0};
     std::atomic<std::uint64_t> timeouts_{0};
     std::atomic<int> connections_{0};
+    std::atomic<int> webSockets_{0};
+    std::atomic<std::uint64_t> wsAccepted_{0};
+    std::atomic<std::uint64_t> wsMessagesIn_{0};
+    std::atomic<std::uint64_t> wsMessagesOut_{0};
+    std::atomic<std::uint64_t> wsDropped_{0};
+    std::atomic<std::uint64_t> wsClosed_{0};
+    std::atomic<std::uint64_t> wsSlowClosed_{0};
     TcpListener listener_;
 };
 

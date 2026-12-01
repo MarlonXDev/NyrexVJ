@@ -4623,6 +4623,13 @@ const Translation kJapanese[] = {
     {"That name belongs to a built-in preset", "その名前は組み込みプリセットで使われています"},
     {"There are too many presets", "プリセットが多すぎます"},
     {"The preset could not be saved", "プリセットを保存できませんでした"},
+    {"Turn on the WebSocket stream", "WebSocketストリームをオンにする"},
+    {"Allow changes through the WebSocket", "WebSocket経由の変更を許可"},
+    {"Apps and tools can follow the live state and send controls over one open connection. They sign in with the same token. Nothing can be changed until you allow it.", "アプリやツールは、1つの接続でライブの状態を追い、コントロールを送れます。同じトークンでサインインします。許可するまで何も変更できません。"},
+    {"Clients", "クライアント"},
+    {"Received", "受信"},
+    {"Closed as too slow", "遅すぎて切断"},
+    {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "TLSは内蔵されていません。wss://を使うには、TLS対応のリバースプロキシを前に置いてください。"},
 };
 
 }

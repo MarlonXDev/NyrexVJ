@@ -1564,6 +1564,8 @@ Sie ist aus, bis du sie einschaltest, und nur dieser Computer kommt heran. Hakst
 
 Jede Anfrage braucht das Token. Es steht auf der Einstellungsseite und liegt in einer eigenen Datei. Token kopieren kopiert es, und Neues Token ersetzt es und meldet jede offene Seite ab. Zeig das Token nicht in einem Stream. Derselbe Server bietet eine dokumentierte REST-API unter `/api/v1/` für Skripte, beschrieben in docs/API.md des Projekts.
 
+**WebSocket-Stream.** Apps und Tools, die die Show live verfolgen wollen, können eine einzige Verbindung offen halten, statt immer wieder zu fragen. Hak unter der Web-Oberfläche WebSocket-Stream einschalten an. Die Adresse ist `ws://127.0.0.1:9020/api/v1/ws` (mit deinem Port). Ein Client meldet sich mit demselben Token an, entweder beim Verbindungsaufbau oder in seiner ersten Nachricht, und folgt dann Themen: dem Status, den Layern, den Decks, den Ausgängen und den Reglerwerten, allen oder nur denen, deren Id mit einem Präfix wie `layer/1/` beginnt. Er bekommt einmal den ganzen Inhalt und danach nur noch, was sich geändert hat, höchstens 10-mal pro Sekunde, wenn er nicht mehr verlangt (bis zu 30). Der Stream kann nur lesen, bis du Änderungen über den WebSocket erlauben anhakst; dann kann ein Client auch Regler setzen, mit denselben Ids wie bei MIDI und OSC. Beide Optionen sind in einer neuen Installation aus. Ein Client, der nicht schnell genug liest, wird getrennt, und nichts, was ein Client tut, kann das Bild aufhalten. Wie der Rest der Oberfläche ist der Stream nicht verschlüsselt. Die Nachrichten, Grenzen und Fehlercodes stehen in docs/API.md des Projekts.
+
 # Show-Sync und Timecode {#sync}
 
 ## Eine Beat-Clock {#sync-clock}

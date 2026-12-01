@@ -286,6 +286,8 @@ bool loadSettings(Settings& settings) {
     }
     result.apiEnabled = boolean("apiEnabled", false);
     result.apiAllowRemote = boolean("apiAllowRemote", false);
+    result.apiWebSocket = boolean("apiWebSocket", false);
+    result.apiWebSocketWrite = boolean("apiWebSocketWrite", false);
     auto apiPort = doc.find("apiPort");
     if (apiPort != doc.end() && apiPort->is_number_integer()) {
         result.apiPort = std::clamp(apiPort->get<int>(), 1024, 65535);
@@ -810,6 +812,12 @@ bool saveSettings(const Settings& settings) {
     doc["apiEnabled"] = settings.apiEnabled;
     doc["apiPort"] = settings.apiPort;
     doc["apiAllowRemote"] = settings.apiAllowRemote;
+    if (settings.apiWebSocket) {
+        doc["apiWebSocket"] = true;
+    }
+    if (settings.apiWebSocketWrite) {
+        doc["apiWebSocketWrite"] = true;
+    }
     doc["midiDevice"] = settings.midiDevice;
     doc["launchQuantize"] = settings.launchQuantize;
     doc["audioTracking"] = settings.audioTracking;

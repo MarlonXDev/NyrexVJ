@@ -1,5 +1,6 @@
 #include "control/api_router.hpp"
 
+#include "control/api_json.hpp"
 #include "control/api_page.hpp"
 #include "control/control_targets.hpp"
 #include "core/preset.hpp"
@@ -15,15 +16,8 @@ using json = nlohmann::json;
 
 namespace {
 
-constexpr int kMaxJsonDepth = 12;
 constexpr size_t kMaxPresetNameBytes = 96;
 
-double num(float value) {
-    if (!std::isfinite(value)) {
-        return 0.0;
-    }
-    return std::round(static_cast<double>(value) * 1e6) / 1e6;
-}
 
 Reply ready(HttpResponse response) {
     Reply reply;
@@ -74,33 +68,6 @@ std::string joinPath(const std::vector<std::string>& parts, size_t from) {
     return out;
 }
 
-bool jsonDepthOk(const std::string& text) {
-    int depth = 0;
-    bool inString = false;
-    bool escaped = false;
-    for (const char c : text) {
-        if (inString) {
-            if (escaped) {
-                escaped = false;
-            } else if (c == '\\') {
-                escaped = true;
-            } else if (c == '"') {
-                inString = false;
-            }
-            continue;
-        }
-        if (c == '"') {
-            inString = true;
-        } else if (c == '[' || c == '{') {
-            if (++depth > kMaxJsonDepth) {
-                return false;
-            }
-        } else if (c == ']' || c == '}') {
-            --depth;
-        }
-    }
-    return true;
-}
 
 bool jsonContentType(const HttpRequest& request) {
     const std::string* type = request.header("content-type");
@@ -136,82 +103,18 @@ bool readBody(const HttpRequest& request, json& out, HttpResponse& error) {
     return true;
 }
 
-const char* kindName(ControlKind kind) {
-    switch (kind) {
-    case ControlKind::Continuous:
-        return "continuous";
-    case ControlKind::Toggle:
-        return "toggle";
-    case ControlKind::Trigger:
-        return "trigger";
-    }
-    return "continuous";
-}
 
 float valueAt(const Snapshot& snapshot, size_t index) {
     return index < snapshot.controlValues.size() ? snapshot.controlValues[index] : 0.0f;
 }
 
-json nameOrNull(const Snapshot& snapshot, int clip) {
-    if (snapshot.library && clip >= 0 && static_cast<size_t>(clip) < snapshot.library->clips.size()) {
-        return snapshot.library->clips[static_cast<size_t>(clip)].name;
-    }
-    return nullptr;
-}
 
-json slotJson(const Snapshot& snapshot, const SlotInfo& slot, int number) {
-    json node;
-    node["slot"] = number;
-    if (snapshot.library && slot.effect >= 0 && static_cast<size_t>(slot.effect) < snapshot.library->effects.size()) {
-        node["effect"] = snapshot.library->effects[static_cast<size_t>(slot.effect)].name;
-    } else {
-        node["effect"] = nullptr;
-    }
-    node["enabled"] = slot.enabled;
-    node["params"] = json::array();
-    for (const float param : slot.params) {
-        node["params"].push_back(num(param));
-    }
-    return node;
-}
 
-json layerJson(const Snapshot& snapshot, int index) {
-    const LayerInfo& layer = snapshot.layers[static_cast<size_t>(index)];
-    json node;
-    node["index"] = index + 1;
-    node["opacity"] = num(layer.opacity);
-    node["bypass"] = layer.bypass;
-    node["solo"] = layer.solo;
-    node["speed"] = num(layer.speed);
-    node["scale"] = num(layer.scale);
-    if (layer.activeColumn >= 0) {
-        node["activeColumn"] = layer.activeColumn + 1;
-    } else {
-        node["activeColumn"] = nullptr;
-    }
-    node["clips"] = json::array();
-    for (int column = 0; column < kColumns; ++column) {
-        json cell;
-        cell["column"] = column + 1;
-        cell["clip"] = nameOrNull(snapshot, layer.cells[static_cast<size_t>(column)]);
-        node["clips"].push_back(cell);
-    }
-    node["effects"] = json::array();
-    for (int slot = 0; slot < kSlots; ++slot) {
-        node["effects"].push_back(slotJson(snapshot, layer.fx[static_cast<size_t>(slot)], slot + 1));
-    }
-    return node;
-}
 
 json deckListJson(const Snapshot& snapshot) {
     json list = json::array();
     for (int deck = 0; deck < kDecks; ++deck) {
-        json node;
-        node["index"] = deck + 1;
-        node["name"] = snapshot.deckNames[static_cast<size_t>(deck)];
-        node["used"] = snapshot.deckUsed[static_cast<size_t>(deck)];
-        node["active"] = deck == snapshot.activeDeck;
-        list.push_back(node);
+        list.push_back(deckJson(snapshot, deck));
     }
     return list;
 }
@@ -303,6 +206,9 @@ Reply Router::handle(const HttpRequest& request, std::uint32_t peerAddress, doub
         response.setHeader("Retry-After", std::to_string(static_cast<int>(std::ceil(std::max(retryAfter, 1.0)))));
         return ready(std::move(response));
     }
+    if (request.path == kWsPath) {
+        return upgrade(request, peerAddress, now);
+    }
     if (request.method != "GET" && request.method != "POST" && request.method != "PUT") {
         return methodNotAllowed("GET, POST, PUT");
     }
@@ -331,6 +237,113 @@ Reply Router::handle(const HttpRequest& request, std::uint32_t peerAddress, doub
     }
     limiter_.recordAuthSuccess(peerAddress);
     return dispatch(request);
+}
+
+std::unique_ptr<WsSession> Router::makeSession(bool authenticated, double now) {
+    WsConfig config;
+    config.token = config_.token;
+    config.appVersion = config_.appVersion;
+    config.allowWrite = config_.webSocketWrite;
+    config.limits = config_.wsLimits;
+    return std::make_unique<WsSession>(hub_, config, authenticated, now);
+}
+
+void Router::reportSessionAuth(std::uint32_t peerAddress, WsAuthEvent event, double now) {
+    if (event == WsAuthEvent::Failed) {
+        ++stats_.authFailures;
+        limiter_.recordAuthFailure(peerAddress, now);
+    } else if (event == WsAuthEvent::Succeeded) {
+        limiter_.recordAuthSuccess(peerAddress);
+    }
+}
+
+Reply Router::upgrade(const HttpRequest& request, std::uint32_t peerAddress, double now) {
+    if (!config_.webSocket) {
+        return notFound();
+    }
+    if (request.method != "GET") {
+        return methodNotAllowed("GET");
+    }
+    const std::string* upgradeHeader = request.header("upgrade");
+    const std::string* connection = request.header("connection");
+    const bool asked = upgradeHeader != nullptr && lowerAscii(trimHttpSpace(*upgradeHeader)) == "websocket" && connection != nullptr;
+    bool hasUpgradeToken = false;
+    if (asked) {
+        const std::string lower = lowerAscii(*connection);
+        size_t start = 0;
+        while (start <= lower.size()) {
+            size_t end = lower.find(',', start);
+            if (end == std::string::npos) {
+                end = lower.size();
+            }
+            if (trimHttpSpace(lower.substr(start, end - start)) == "upgrade") {
+                hasUpgradeToken = true;
+            }
+            start = end + 1;
+        }
+    }
+    if (!asked || !hasUpgradeToken) {
+        ++stats_.upgradeRefused;
+        return ready(errorResponse(400, "upgrade_required", "This address speaks WebSocket only"));
+    }
+    const std::string* version = request.header("sec-websocket-version");
+    if (version == nullptr || trimHttpSpace(*version) != "13" || request.headerCount("sec-websocket-version") != 1) {
+        ++stats_.upgradeRefused;
+        HttpResponse response = errorResponse(426, "unsupported_version", "Use WebSocket version 13");
+        response.setHeader("Sec-WebSocket-Version", "13");
+        return ready(std::move(response));
+    }
+    const std::string* key = request.header("sec-websocket-key");
+    if (key == nullptr || request.headerCount("sec-websocket-key") != 1 || !ws::validClientKey(trimHttpSpace(*key))) {
+        ++stats_.upgradeRefused;
+        return ready(errorResponse(400, "bad_key", "The Sec-WebSocket-Key is missing or not valid"));
+    }
+    bool offered = false;
+    bool matched = false;
+    if (const std::string* protocols = request.header("sec-websocket-protocol")) {
+        offered = true;
+        size_t start = 0;
+        while (start <= protocols->size()) {
+            size_t end = protocols->find(',', start);
+            if (end == std::string::npos) {
+                end = protocols->size();
+            }
+            if (trimHttpSpace(protocols->substr(start, end - start)) == kWsSubprotocol) {
+                matched = true;
+            }
+            start = end + 1;
+        }
+    }
+    if (offered && !matched) {
+        ++stats_.upgradeRefused;
+        return ready(errorResponse(400, "unsupported_protocol", std::string("Offer the protocol ") + kWsSubprotocol));
+    }
+    bool authenticated = false;
+    if (const std::string* authorization = request.header("authorization")) {
+        std::string presented;
+        if (!parseBearer(*authorization, presented) || config_.token.empty() || !constantTimeEqual(presented, config_.token)) {
+            ++stats_.authFailures;
+            limiter_.recordAuthFailure(peerAddress, now);
+            HttpResponse response = errorResponse(401, "unauthorized", "A valid token is required");
+            response.setHeader("WWW-Authenticate", "Bearer");
+            return ready(std::move(response));
+        }
+        limiter_.recordAuthSuccess(peerAddress);
+        authenticated = true;
+    }
+    ++stats_.upgrades;
+    std::string text = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ";
+    text += ws::acceptKey(trimHttpSpace(*key));
+    text += "\r\n";
+    if (matched) {
+        text += std::string("Sec-WebSocket-Protocol: ") + kWsSubprotocol + "\r\n";
+    }
+    text += "Cache-Control: no-store\r\n\r\n";
+    Reply reply;
+    reply.upgrade = true;
+    reply.authenticated = authenticated;
+    reply.upgradeResponse = std::move(text);
+    return reply;
 }
 
 Reply Router::dispatch(const HttpRequest& request) {
@@ -395,23 +408,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
     }
     json node;
     if (head == "status") {
-        node["app"] = "NyrexVJ";
-        node["version"] = snapshot->appVersion;
-        node["apiVersion"] = kApiVersion;
-        node["revision"] = snapshot->revision;
-        node["composition"] = snapshot->composition;
-        node["bpm"] = num(snapshot->bpm);
-        node["beatsPerBar"] = snapshot->beatsPerBar;
-        node["activeDeck"] = snapshot->activeDeck + 1;
-        node["blackout"] = snapshot->blackout;
-        node["masterLevel"] = num(snapshot->masterLevel);
-        node["fps"] = num(snapshot->fps);
-        node["output"]["width"] = snapshot->width;
-        node["output"]["height"] = snapshot->height;
-        node["audioActive"] = snapshot->audioActive;
-        node["layers"] = kLayers;
-        node["columns"] = kColumns;
-        node["decks"] = kDecks;
+        node = statusJson(*snapshot);
     } else if (head == "clips") {
         node["clips"] = json::array();
         if (snapshot->library) {
@@ -441,18 +438,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         node["outputs"] = json::array();
         int number = 0;
         for (const OutputInfo& output : snapshot->outputs) {
-            json item;
-            item["index"] = ++number;
-            item["name"] = output.name;
-            item["enabled"] = output.enabled;
-            item["open"] = output.open;
-            item["fullscreen"] = output.fullscreen;
-            item["monitor"] = output.monitor + 1;
-            item["ndi"] = output.ndi;
-            if (output.ndi) {
-                item["ndiName"] = output.ndiName;
-            }
-            node["outputs"].push_back(item);
+            node["outputs"].push_back(outputJson(output, ++number));
         }
     }
     return ready(jsonResponse(200, node.dump()));

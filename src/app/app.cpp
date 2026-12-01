@@ -811,6 +811,8 @@ void App::frame(double dt, bool drawUi) {
     api.enabled = settings_.apiEnabled;
     api.port = settings_.apiPort;
     api.allowRemote = settings_.apiAllowRemote;
+    api.webSocket = settings_.apiWebSocket;
+    api.webSocketWrite = settings_.apiWebSocketWrite;
     api_.configure(api);
     if (!offlineBusy) {
         api_.update(dt, ImGui::GetIO().Framerate);

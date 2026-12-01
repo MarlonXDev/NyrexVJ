@@ -427,6 +427,7 @@ private:
     void openResoPort(const std::string& path);
     void startResoPortCheck();
     void startResoPortImport();
+    void startResoPortReport(bool afterImport);
     void drawShowExport();
     void drawShowImport();
     void drawShowProgress();

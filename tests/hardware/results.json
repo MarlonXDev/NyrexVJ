@@ -3042,6 +3042,32 @@
       "test": "A-FX-6",
       "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-shaders 40 (1920 x 1080, old and new build) and --preset \"Bench Heavy Chain\" --bench-comp 300 (960 x 540, two runs each)",
       "notes": "median ratio of the effect times new to old 1.005; Invert 11.8 ms at Normal, 13.3 Add, 14.2 Multiply, 15.5 Color Dodge, 17.3 Soft Light; heavy chain graphics time average / p95 / p99 163.5 / 185.7 / 202.3 and 158.9 / 173.5 / 193.1 ms on 0.97.0, 158.2 / 177.7 / 200.4 and 156.6 / 171.9 / 187.7 ms on 0.98.0, 160.4 / 179.9 / 191.3 and 163.9 / 182.2 / 200.5 ms with Soft Light at 50 % on all five effects; estimated graphics memory 18,892,128 bytes in all cases; software renderer, not a graphics card"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.99.0 (branch feature/resoport-migration, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "resoport-and-output",
+      "test": "A-RP-1",
+      "command": "ctest -R nvj_resoport_tests (nvj_resoport_tests)",
+      "notes": "448 checks, 0 failed (174 before): the inventory by path with sample values and bounds, effects with parameters, source types, the classification with a reason, the list of every cell, symbolic links never taken as media, media with the same content merged by size and SHA-256, the JSON and text report and its limit of 20 files, the names and the limit of five backup presets, one undo step of an import, saving and loading the imported composition. A made-up composition of 12 MB (322,895 elements, 2,048 clips, 51,360 effects): parseXml alone 105 ms, parseDocument with the inventory 206 ms (mean of five), peak memory about 117 MB, report built in 6 ms (593,167 bytes JSON, 206,868 bytes text); no real show composition, no Windows run, no graphics card involved"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.99.0 (branch feature/resoport-migration, release build of the working tree; the interface test ran on the same code with the version still at 0.98.0-dev)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "resoport-and-output",
+      "test": "A-RP-4",
+      "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "268 checks, 0 failed in 4,058 frames (about 12 minutes of software rendering). New ResoPort checks: the import saves the open composition as the preset ResoPort backup <date time>, the report file lists the missing and generator cells, one Undo after the import brings back the clips and the deck name that were open before, Redo brings the imported cell back. Software renderer on a virtual screen, not a real window on Windows"
     }
   ]
 }

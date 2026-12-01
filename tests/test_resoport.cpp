@@ -1,11 +1,17 @@
 #include "check.hpp"
 
+#include "core/composition.hpp"
+#include "core/edit_history.hpp"
+#include "core/preset.hpp"
 #include "core/resoport.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 
 namespace {
@@ -118,6 +124,11 @@ void touch(const fs::path& file) {
     fs::create_directories(file.parent_path(), ec);
     std::ofstream out(file, std::ios::binary);
     out << "x";
+}
+
+std::string pathToUtf8Name(const std::string& path) {
+    const size_t cut = path.find_last_of("/\\");
+    return cut == std::string::npos ? path : path.substr(cut + 1);
 }
 
 std::string text(const fs::path& path) {
@@ -407,6 +418,402 @@ void testBuild() {
     CHECK(fourKReport.resolutionMatched && fourKComp.resolution == nvj::resolutionIndexFor(3840, 2160) && nvj::kResolutions[static_cast<size_t>(fourKComp.resolution)].width == 3840);
 }
 
+void writeFile(const fs::path& file, const std::string& content) {
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream out(file, std::ios::binary);
+    out << content;
+}
+
+const PathSummary* findPath(const Document& doc, const std::string& path) {
+    for (const PathSummary& item : doc.inventory.unread) {
+        if (item.path == path) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
+
+const Classification* findClass(const std::vector<Classification>& list, const std::string& object, Fidelity fidelity) {
+    for (const Classification& item : list) {
+        if (item.object == object && item.fidelity == fidelity) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
+
+void testInventory() {
+    Document doc;
+    std::string error;
+    CHECK(parseDocument(kFixture, doc, error));
+    XmlDocument xml;
+    CHECK(parseXml(kFixture, xml, error));
+    const Inventory& inv = doc.inventory;
+    CHECK(inv.nodes == xml.nodes.size());
+    CHECK(inv.readNodes + inv.unreadNodes == inv.nodes);
+    CHECK(inv.readNodes > 0 && inv.unreadNodes > 0);
+    CHECK(doc.versionMicro == 4);
+
+    CHECK(findPath(doc, "Composition/Layer") == nullptr);
+    CHECK(findPath(doc, "Composition/Deck") == nullptr);
+    CHECK(findPath(doc, "Composition/versionInfo") == nullptr);
+    CHECK(findPath(doc, "Composition/CompositionInfo") == nullptr);
+
+    const PathSummary* deckInfo = findPath(doc, "Composition/CompositionInfo/DeckInfo");
+    CHECK(deckInfo && deckInfo->count == 1);
+    CHECK(deckInfo && deckInfo->samples.size() == 1 && deckInfo->samples[0].find("name=\"Opener\"") != std::string::npos);
+    CHECK(deckInfo && std::find(deckInfo->attributes.begin(), deckInfo->attributes.end(), "closed") != deckInfo->attributes.end());
+    const PathSummary* passes = findPath(doc, "Composition/Layer/VideoTrack/RenderPass/RenderPass");
+    CHECK(passes && passes->count == 2);
+    const PathSummary* transition = findPath(doc, "Composition/Layer/VideoTrack/ChoosableMixer");
+    CHECK(transition && transition->count == 1);
+    const PathSummary* column = findPath(doc, "Composition/Deck/Column");
+    CHECK(column && column->count == 1);
+    const PathSummary* preload = findPath(doc, "Composition/Deck/Clip/PreloadData/VideoFile");
+    CHECK(preload && preload->count == 1);
+    CHECK(inv.unreadPaths >= inv.unread.size());
+    CHECK(!inv.pathsCapped);
+    for (size_t i = 1; i < inv.unread.size(); ++i) {
+        CHECK(inv.unread[i - 1].count >= inv.unread[i].count);
+    }
+
+    CHECK(inv.effectsTotal == 1 && inv.transformsTotal == 1 && inv.effects.size() == 2);
+    CHECK(inv.effects[0].name == "Blur" && inv.effects[0].type == "BlurEffect" && inv.effects[0].layer == 0 && inv.effects[0].deck == -1 && inv.effects[0].column == -1);
+    CHECK(inv.effects[1].type == "TransformEffect");
+    CHECK(inv.sourceTypes.size() == 3);
+    int media = 0;
+    for (const auto& item : inv.sourceTypes) {
+        media += item.first == "VideoFormatReaderSource" ? item.second : 0;
+    }
+    CHECK(media == 7);
+
+    Document clipEffects;
+    CHECK(parseDocument(
+        "<Composition><Deck><Clip layerIndex='1' columnIndex='3'><VideoTrack><RenderPass name='Chain'>"
+        "<RenderPass name='Glow' type='GlowEffect' baseType='Effect'><Params><ParamRange name='Amount' value='0.25'/><Param name='Mode' value='Soft'/></Params></RenderPass>"
+        "</RenderPass></VideoTrack></Clip></Deck><Deck><Clip layerIndex='0' columnIndex='0'><VideoTrack><RenderPass name='Chain'>"
+        "<RenderPass name='Edge' type='EdgeEffect' baseType='Effect'/></RenderPass></VideoTrack></Clip></Deck></Composition>", clipEffects, error));
+    CHECK(clipEffects.inventory.effects.size() == 2);
+    CHECK(clipEffects.inventory.effects[0].deck == 0 && clipEffects.inventory.effects[0].layer == 1 && clipEffects.inventory.effects[0].column == 3);
+    CHECK(clipEffects.inventory.effects[0].parameters.size() == 2 && clipEffects.inventory.effects[0].parameters[0].first == "Amount" && clipEffects.inventory.effects[0].parameters[0].second == "0.25");
+    CHECK(clipEffects.inventory.effects[1].deck == 1 && clipEffects.inventory.effects[1].column == 0);
+
+    std::string crowded = "<Composition>";
+    for (int i = 0; i < 700; ++i) {
+        crowded += "<RenderPass name='e" + std::to_string(i) + "' type='T' baseType='Effect'/>";
+    }
+    crowded += "</Composition>";
+    Document many;
+    CHECK(parseDocument(crowded, many, error));
+    CHECK(many.inventory.effectsTotal == 700 && many.inventory.effects.size() == kMaxEffectEntries);
+
+    std::string tags = "<Composition>";
+    for (int i = 0; i < 6000; ++i) {
+        tags += "<Tag" + std::to_string(i) + " a='1'/>";
+    }
+    tags += "</Composition>";
+    Document spread;
+    CHECK(parseDocument(tags, spread, error));
+    CHECK(spread.inventory.pathsCapped && spread.inventory.unread.size() <= kMaxInventoryPaths);
+    CHECK(spread.inventory.unreadNodes == 6000);
+
+    std::string longValue = "<Composition><Odd name='" + std::string(5000, 'x') + "' other='\x01\x02ok'/></Composition>";
+    Document longDoc;
+    CHECK(parseDocument(longValue, longDoc, error));
+    const PathSummary* odd = findPath(longDoc, "Composition/Odd");
+    CHECK(odd && !odd->samples.empty() && odd->samples[0].size() <= kMaxSampleLength + 3);
+    CHECK(odd && odd->samples[0].find('\x01') == std::string::npos);
+}
+
+void testCellsAndClasses() {
+    const fs::path root = scratch("resoport_cells");
+    touch(root / "show.avc");
+    touch(root / "Tunnel.mp4");
+    touch(root / "logo.png");
+    touch(root / "extra.mp4");
+
+    Document doc;
+    std::string error;
+    CHECK(parseDocument(kFixture, doc, error));
+    MediaFinder finder(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+    Report report;
+    buildComposition(doc, resolved, [](const std::string&) { return 3; }, report);
+
+    CHECK(report.cellsTotal == 9 && report.cells.size() == 9);
+    int counts[7] = {};
+    for (const CellResult& cell : report.cells) {
+        ++counts[static_cast<int>(cell.state)];
+    }
+    CHECK(counts[static_cast<int>(CellState::Imported)] == 3);
+    CHECK(counts[static_cast<int>(CellState::Missing)] == 1);
+    CHECK(counts[static_cast<int>(CellState::Unsupported)] == 1);
+    CHECK(counts[static_cast<int>(CellState::Generator)] == 1);
+    CHECK(counts[static_cast<int>(CellState::Router)] == 1);
+    CHECK(counts[static_cast<int>(CellState::Outside)] == 2);
+    CHECK(report.cells[0].deck == 0 && report.cells[0].layer == 0 && report.cells[0].column == 0 && report.cells[0].state == CellState::Imported);
+    CHECK(report.cells[0].name == "Tunnel" && report.cells[0].recordedPath == "C:\\Media\\Loops\\Tunnel.MP4" && report.cells[0].file == text(root / "Tunnel.mp4"));
+    CHECK(std::string(cellStateName(CellState::Missing)) == "media not found");
+
+    const std::vector<Classification> classes = classify(doc, report);
+    const Classification* media = findClass(classes, "media clips", Fidelity::Exact);
+    CHECK(media && media->count == 3);
+    CHECK(findClass(classes, "media clips", Fidelity::NotSupported) != nullptr);
+    const Classification* effects = findClass(classes, "effects", Fidelity::NotSupported);
+    CHECK(effects && effects->count == 1 && !effects->reason.empty());
+    CHECK(findClass(classes, "picture size", Fidelity::Exact) != nullptr);
+    CHECK(findClass(classes, "tempo", Fidelity::Exact) != nullptr);
+    const Classification* blends = findClass(classes, "layer blend mode", Fidelity::Approximate);
+    CHECK(blends && blends->count == 1);
+    CHECK(findClass(classes, "layer blend mode", Fidelity::Exact) != nullptr);
+    CHECK(findClass(classes, "layers", Fidelity::NotSupported) != nullptr);
+    CHECK(findClass(classes, "other content of the file", Fidelity::NotSupported) != nullptr);
+    for (const Classification& item : classes) {
+        CHECK(item.count > 0);
+        CHECK(item.fidelity == Fidelity::Exact || !item.reason.empty());
+    }
+    CHECK(std::string(fidelityName(Fidelity::Approximate)) == "approximate");
+
+    Document sized = doc;
+    sized.width = 5120;
+    sized.height = 2880;
+    Report sizedReport;
+    buildComposition(sized, resolved, [](const std::string&) { return 3; }, sizedReport);
+    CHECK(findClass(classify(sized, sizedReport), "picture size", Fidelity::Approximate) != nullptr);
+
+    Document empty;
+    CHECK(parseDocument("<Composition/>", empty, error));
+    Report emptyReport;
+    buildComposition(empty, {}, [](const std::string&) { return 1; }, emptyReport);
+    const std::vector<Classification> emptyClasses = classify(empty, emptyReport);
+    CHECK(findClass(emptyClasses, "tempo", Fidelity::NotSupported) != nullptr);
+    CHECK(findClass(emptyClasses, "media clips", Fidelity::Exact) == nullptr);
+}
+
+void testLinksAreNotMedia() {
+    const fs::path root = scratch("resoport_links");
+    touch(root / "show.avc");
+    writeFile(root / "real.mp4", "real media");
+    writeFile(root / "other" / "secret.txt", "private");
+    std::error_code ec;
+    fs::create_symlink(root / "real.mp4", root / "alias.mp4", ec);
+    if (ec) {
+        std::fprintf(stderr, "symbolic links cannot be created here, the link checks are skipped\n");
+        return;
+    }
+    fs::create_symlink(root / "other" / "secret.txt", root / "other" / "photo.png", ec);
+    fs::create_directory_symlink(root / "other", root / "folder_link", ec);
+
+    MediaFinder finder(text(root / "show.avc"), {});
+    CHECK(finder.find("alias.mp4").empty());
+    CHECK(finder.find("C:\\Media\\alias.mp4").empty());
+    CHECK(finder.find(text(root / "alias.mp4")).empty());
+    CHECK(finder.find("photo.png").empty());
+    CHECK(finder.find("real.mp4") == text(root / "real.mp4"));
+    CHECK(finder.linksSkipped() >= 3);
+
+    Document doc;
+    std::string error;
+    CHECK(parseDocument("<Composition><Deck><Clip layerIndex='0' columnIndex='0'><VideoTrack><PrimarySource><VideoSource type='VideoFormatReaderSource' fileName='alias.mp4'/></PrimarySource></VideoTrack></Clip></Deck></Composition>", doc, error));
+    MediaFinder second(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, second);
+    CHECK(resolved.size() == 1 && resolved[0].missing && resolved[0].file.empty());
+}
+
+void testDedupe() {
+    const fs::path root = scratch("resoport_dedupe");
+    writeFile(root / "a.mp4", "same");
+    writeFile(root / "b.mp4", "same");
+    writeFile(root / "sub" / "c.mov", "same");
+    writeFile(root / "d.mp4", "sam3");
+    writeFile(root / "e.png", "longer");
+    writeFile(root / "empty1.mp4", "");
+    writeFile(root / "empty2.mp4", "");
+    const std::vector<std::string> files = {text(root / "b.mp4"), text(root / "a.mp4"), text(root / "sub" / "c.mov"), text(root / "d.mp4"), text(root / "e.png"), text(root / "empty1.mp4"), text(root / "empty2.mp4"), text(root / "a.mp4"), text(root / "gone.mp4")};
+    const DedupeResult result = dedupeByContent(files);
+    CHECK(result.merged == 2 && result.bytesSaved == 8);
+    CHECK(result.unreadable == 1);
+    CHECK(result.canonical.at(text(root / "a.mp4")) == text(root / "a.mp4"));
+    CHECK(result.canonical.at(text(root / "b.mp4")) == text(root / "a.mp4"));
+    CHECK(result.canonical.at(text(root / "sub" / "c.mov")) == text(root / "a.mp4"));
+    CHECK(result.canonical.at(text(root / "d.mp4")) == text(root / "d.mp4"));
+    CHECK(result.canonical.at(text(root / "e.png")) == text(root / "e.png"));
+    CHECK(result.canonical.at(text(root / "empty1.mp4")) == text(root / "empty1.mp4"));
+    CHECK(result.canonical.at(text(root / "empty2.mp4")) == text(root / "empty2.mp4"));
+    CHECK(result.canonical.at(text(root / "gone.mp4")) == text(root / "gone.mp4"));
+    CHECK(result.canonical.size() == 8);
+    const DedupeResult none = dedupeByContent({});
+    CHECK(none.merged == 0 && none.canonical.empty());
+}
+
+void testReportFiles() {
+    const fs::path root = scratch("resoport_report");
+    touch(root / "show.avc");
+    touch(root / "Tunnel.mp4");
+    touch(root / "logo.png");
+    touch(root / "extra.mp4");
+    Document doc;
+    std::string error;
+    CHECK(parseDocument(kFixture, doc, error));
+    MediaFinder finder(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+    Report report;
+    buildComposition(doc, resolved, [](const std::string&) { return 3; }, report);
+
+    std::unordered_map<std::string, std::string> library;
+    library[text(root / "Tunnel.mp4")] = "Tunnel.mp4";
+    ReportContext context;
+    context.sourceFile = text(root / "show.avc");
+    context.sourceSha256 = "abc123";
+    context.stamp = "2026-12-01 10-00-00";
+    context.duplicatesMerged = 2;
+    context.duplicateBytes = 8;
+    context.linksSkipped = 1;
+    context.backupName = backupPresetName(context.stamp);
+    context.libraryNames = &library;
+
+    const std::string json = reportJson(doc, report, context);
+    const nlohmann::json parsed = nlohmann::json::parse(json);
+    CHECK(parsed["format"] == "nyrexvj-resoport-report" && parsed["version"] == 1);
+    CHECK(parsed["source"]["sha256"] == "abc123" && parsed["source"]["version"] == "7.22.4");
+    CHECK(parsed["counts"]["clipsImported"] == 3 && parsed["counts"]["clipsMissing"] == 1 && parsed["counts"]["duplicatesMerged"] == 2);
+    CHECK(parsed["cells"].size() == 9 && parsed["cellsTotal"] == 9);
+    CHECK(parsed["cells"][0]["state"] == "imported" && parsed["cells"][0]["libraryFile"] == "Tunnel.mp4" && parsed["cells"][0]["deck"] == 1);
+    CHECK(parsed["effects"].size() == 2 && parsed["effects"][0]["type"] == "BlurEffect" && parsed["effectsTotal"] == 1);
+    CHECK(parsed["classification"].size() > 5);
+    CHECK(parsed["notMigrated"]["nodes"] == doc.inventory.unreadNodes && !parsed["notMigrated"]["listed"].empty());
+    CHECK(parsed["backup"] == context.backupName);
+    CHECK(parsed["sourceTypes"].size() == 3);
+
+    const std::string plain = reportText(doc, report, context);
+    CHECK(plain.find("What was taken over and what was not") != std::string::npos);
+    CHECK(plain.find("effects: 1 not supported") != std::string::npos);
+    CHECK(plain.find("Blur (BlurEffect)") != std::string::npos);
+    CHECK(plain.find("Composition/Layer/VideoTrack/RenderPass/RenderPass x2") != std::string::npos);
+
+    Document hostile;
+    CHECK(parseDocument("<Composition name='\xFF\xFE bad'><Odd v='\xC3'/></Composition>", hostile, error));
+    Report hostileReport;
+    buildComposition(hostile, {}, [](const std::string&) { return 1; }, hostileReport);
+    const std::string hostileJson = reportJson(hostile, hostileReport, ReportContext{});
+    CHECK(!nlohmann::json::parse(hostileJson).empty());
+
+    const fs::path folder = root / "reports";
+    ReportFiles written;
+    CHECK(writeReportFiles(text(folder), "Club: Show/..", "2026-12-01 10-00-00", json, plain, written, error));
+    CHECK(fs::exists(written.json) && fs::exists(written.text));
+    CHECK(pathToUtf8Name(written.json).find("2026-12-01 10-00-00 Club_ Show_") == 0);
+    std::ifstream in(written.json, std::ios::binary);
+    std::string back((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(back == json);
+
+    for (int i = 0; i < 30; ++i) {
+        char stamp[32];
+        std::snprintf(stamp, sizeof(stamp), "2026-11-%02d 08-00-00", i + 1);
+        ReportFiles extra;
+        CHECK(writeReportFiles(text(folder), "x", stamp, "{}", "t", extra, error));
+    }
+    touch(folder / "notes.json");
+    touch(folder / "readme.txt");
+    ReportFiles last;
+    CHECK(writeReportFiles(text(folder), "y", "2026-12-02 08-00-00", "{}", "t", last, error));
+    int jsonFiles = 0;
+    int others = 0;
+    for (const auto& entry : fs::directory_iterator(folder)) {
+        const std::string name = pathToUtf8Name(entry.path().string());
+        if (name.find("notes.json") != std::string::npos || name.find("readme.txt") != std::string::npos) {
+            ++others;
+        } else if (entry.path().extension() == ".json") {
+            ++jsonFiles;
+        }
+    }
+    CHECK(jsonFiles == static_cast<int>(kMaxReportFiles));
+    CHECK(others == 2);
+    CHECK(fs::exists(last.json) && fs::exists(last.text));
+    CHECK(!fs::exists(folder / "2026-11-01 08-00-00 x.json") && !fs::exists(folder / "2026-11-01 08-00-00 x.txt"));
+    CHECK(fs::exists(folder / "2026-11-30 08-00-00 x.json"));
+
+    const fs::path blocker = root / "blocked";
+    touch(blocker);
+    ReportFiles refused;
+    CHECK(!writeReportFiles(text(blocker / "inside"), "z", "2026-12-03 08-00-00", "{}", "t", refused, error) && !error.empty());
+}
+
+void testBackups() {
+    const std::string name = backupPresetName("2026-12-01 10-00-00");
+    CHECK(name == "ResoPort backup 2026-12-01 10-00-00" && isBackupPresetName(name));
+    CHECK(!isBackupPresetName("My show") && !isBackupPresetName("Backup ResoPort"));
+    CHECK(nvj::sanitizePresetName(name) == name);
+    const std::string stamp = stampNow();
+    CHECK(stamp.size() == 19 && stamp[4] == '-' && stamp[10] == ' ' && stamp[13] == '-');
+
+    std::vector<std::string> names = {"My show", "ResoPort backup 2026-12-01 10-00-00", "ResoPort backup 2026-11-30 09-00-00", "ResoPort backup 2026-12-02 11-00-00", "ResoPort backup 2026-10-01 00-00-00", "ResoPort backup 2026-12-03 12-00-00", "ResoPort backup 2026-12-04 13-00-00", "ResoPort backup 2026-09-01 00-00-00", "Zed"};
+    const std::vector<std::string> remove = backupsToRemove(names, 5);
+    CHECK(remove.size() == 2);
+    CHECK(remove[0] == "ResoPort backup 2026-10-01 00-00-00" && remove[1] == "ResoPort backup 2026-09-01 00-00-00");
+    CHECK(backupsToRemove(names, 7).empty());
+    CHECK(backupsToRemove({}, 5).empty());
+    CHECK(backupsToRemove({"My show"}, 0).empty());
+}
+
+void testImportIsOneUndoStepAndSurvivesSaving() {
+    const fs::path root = scratch("resoport_undo");
+    touch(root / "show.avc");
+    touch(root / "Tunnel.mp4");
+    touch(root / "logo.png");
+    touch(root / "extra.mp4");
+    Document doc;
+    std::string error;
+    CHECK(parseDocument(kFixture, doc, error));
+    MediaFinder finder(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+    Report report;
+    const auto imported = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [&](const std::string& file) {
+        return file == text(root / "Tunnel.mp4") ? 5 : (file == text(root / "logo.png") ? 6 : 7);
+    }, report));
+
+    const auto open = std::make_unique<nvj::Composition>();
+    open->name = "Open show";
+    open->bpm = 99.0f;
+    open->layers[0].opacity = 0.6f;
+    open->layers[2].setCell(1, 4);
+    const auto before = std::make_unique<nvj::Composition>(*open);
+
+    nvj::EditHistory history;
+    history.reset(*open);
+    *open = *imported;
+    history.observe(*open, 0.5, false);
+    history.observe(*open, 0.5, false);
+    CHECK(history.undoCount() == 1);
+    CHECK(open->layers[0].cells[0] == 5 && open->layers[1].cells[2] == 6);
+    CHECK(history.undo(*open, 100000));
+    CHECK(open->layers[0].cells == before->layers[0].cells);
+    CHECK(open->layers[0].opacity == 0.6f);
+    CHECK(open->layers[2].cells[1] == 4);
+    CHECK(open->layers[0].blend == before->layers[0].blend);
+    CHECK(history.redo(*open, 100000));
+    CHECK(open->layers[0].cells[0] == 5);
+    CHECK(open->layers[0].blend == nvj::BlendAdd && open->layers[0].opacity == 0.5f);
+
+    const std::string json = nvj::compositionToJson(*imported);
+    const auto loaded = std::make_unique<nvj::Composition>();
+    CHECK(nvj::compositionFromJson(json, *loaded, error));
+    CHECK(loaded->name == imported->name && loaded->bpm == imported->bpm && loaded->resolution == imported->resolution);
+    CHECK(loaded->deckUsed == imported->deckUsed && loaded->deckNames == imported->deckNames);
+    CHECK(loaded->activeDeck == imported->activeDeck);
+    for (int d = 0; d < nvj::kDeckCount; ++d) {
+        for (int l = 0; l < nvj::kLayerCount; ++l) {
+            const bool active = d == imported->activeDeck;
+            const nvj::Layer& a = active ? loaded->layers[static_cast<size_t>(l)] : loaded->decks[static_cast<size_t>(d)].layers[static_cast<size_t>(l)];
+            const nvj::Layer& b = active ? imported->layers[static_cast<size_t>(l)] : imported->decks[static_cast<size_t>(d)].layers[static_cast<size_t>(l)];
+            CHECK(a.cells == b.cells && a.blend == b.blend && a.opacity == b.opacity);
+        }
+    }
+    CHECK(loaded->decks[2].layers[3].cells[7] == 7);
+    CHECK(loaded->layers[0].cells[0] == 5 && loaded->layers[1].cells[2] == 6 && loaded->layers[0].blend == nvj::BlendAdd);
+}
+
 }
 
 int main() {
@@ -416,5 +823,12 @@ int main() {
     testBlendNames();
     testFinder();
     testBuild();
+    testInventory();
+    testCellsAndClasses();
+    testLinksAreNotMedia();
+    testDedupe();
+    testReportFiles();
+    testBackups();
+    testImportIsOneUndoStepAndSurvivesSaving();
     return testing::finish();
 }

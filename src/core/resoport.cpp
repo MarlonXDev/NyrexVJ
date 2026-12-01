@@ -1,5 +1,6 @@
 #include "core/resoport.hpp"
 
+#include "core/sha256.hpp"
 #include "media/media_image.hpp"
 #include "scene3d/scene_pack.hpp"
 
@@ -10,8 +11,13 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <map>
+#include <nlohmann/json.hpp>
 #include <set>
+#include <ctime>
+#include <fstream>
 #include <system_error>
+#include <unordered_map>
 
 namespace nvj::resoport {
 
@@ -454,6 +460,20 @@ std::string onDiskPath(const fs::path& file) {
     return pathToUtf8(alike.empty() ? normal : parent / alike);
 }
 
+enum class FileKind { None, Regular, Link };
+
+FileKind kindOf(const fs::path& file) {
+    std::error_code ec;
+    const fs::file_status status = fs::symlink_status(file, ec);
+    if (ec) {
+        return FileKind::None;
+    }
+    if (fs::is_symlink(status)) {
+        return FileKind::Link;
+    }
+    return fs::is_regular_file(status) ? FileKind::Regular : FileKind::None;
+}
+
 bool mediaName(const std::string& name) {
     return isImageFileName(name) || isVideoFileName(name);
 }
@@ -495,6 +515,182 @@ std::string tidyName(const std::string& text) {
     return out;
 }
 
+
+std::string shortValue(const std::string& text, size_t limit) {
+    std::string out;
+    for (unsigned char c : text) {
+        if (c >= 0x20 && c != 0x7F) {
+            out.push_back(static_cast<char>(c));
+        }
+        if (out.size() >= limit) {
+            out += "...";
+            break;
+        }
+    }
+    return out;
+}
+
+std::string sampleOf(const XmlNode& node) {
+    std::string out;
+    size_t shown = 0;
+    for (const auto& item : node.attributes) {
+        if (shown >= 4 || out.size() >= kMaxSampleLength) {
+            break;
+        }
+        if (!out.empty()) {
+            out += ' ';
+        }
+        out += shortValue(item.first, 24) + "=\"" + shortValue(item.second, 40) + "\"";
+        ++shown;
+    }
+    if (out.size() > kMaxSampleLength) {
+        out.resize(kMaxSampleLength);
+    }
+    return out;
+}
+
+struct PathStat {
+    int count = 0;
+    std::vector<std::string> attributes;
+    std::vector<std::string> samples;
+};
+
+void markNode(const XmlDocument& xml, std::vector<char>& used, int node) {
+    while (node >= 0 && !used[static_cast<size_t>(node)]) {
+        used[static_cast<size_t>(node)] = 1;
+        node = xml.nodes[static_cast<size_t>(node)].parent;
+    }
+}
+
+void collectParameters(const XmlDocument& xml, int node, EffectEntry& entry) {
+    std::vector<int> pending{node};
+    while (!pending.empty() && entry.parameters.size() < kMaxEffectParameters) {
+        const int current = pending.back();
+        pending.pop_back();
+        const XmlNode& item = xml.nodes[static_cast<size_t>(current)];
+        if (current != node && (item.tag == "Param" || item.tag == "ParamRange")) {
+            entry.parameters.emplace_back(shortValue(attr(xml, current, "name"), 40), shortValue(attr(xml, current, "value"), 40));
+        }
+        for (auto it = item.children.rbegin(); it != item.children.rend(); ++it) {
+            pending.push_back(*it);
+        }
+    }
+}
+
+void buildInventory(const XmlDocument& xml, const std::vector<char>& used, const std::vector<int>& deckOf, Inventory& out) {
+    out = Inventory{};
+    out.nodes = xml.nodes.size();
+    std::vector<std::string> pathNames;
+    pathNames.push_back("(other paths)");
+    std::unordered_map<std::string, int> pathIds;
+    std::vector<int> pathOf(xml.nodes.size(), 0);
+    std::vector<PathStat> stats(1);
+    for (size_t i = 0; i < xml.nodes.size(); ++i) {
+        const XmlNode& node = xml.nodes[i];
+        int parentPath = node.parent < 0 ? -1 : pathOf[static_cast<size_t>(node.parent)];
+        int id = 0;
+        if (parentPath != 0) {
+            const std::string key = std::to_string(parentPath) + '\x1f' + node.tag;
+            const auto found = pathIds.find(key);
+            if (found != pathIds.end()) {
+                id = found->second;
+            } else if (pathNames.size() < kMaxTrackedPaths) {
+                id = static_cast<int>(pathNames.size());
+                pathNames.push_back((parentPath < 0 ? std::string() : pathNames[static_cast<size_t>(parentPath)] + "/") + shortValue(node.tag, 48));
+                stats.emplace_back();
+                pathIds.emplace(key, id);
+            } else {
+                out.pathsCapped = true;
+            }
+        }
+        pathOf[i] = id;
+        if (used[i]) {
+            ++out.readNodes;
+            continue;
+        }
+        ++out.unreadNodes;
+        PathStat& stat = stats[static_cast<size_t>(id)];
+        ++stat.count;
+        for (const auto& item : node.attributes) {
+            if (stat.attributes.size() < kMaxPathAttributes && std::find(stat.attributes.begin(), stat.attributes.end(), item.first) == stat.attributes.end()) {
+                stat.attributes.push_back(shortValue(item.first, 40));
+            }
+        }
+        if (stat.samples.size() < kMaxPathSamples && !node.attributes.empty()) {
+            stat.samples.push_back(sampleOf(node));
+        }
+    }
+
+    std::vector<int> order;
+    for (size_t i = 0; i < stats.size(); ++i) {
+        if (stats[i].count > 0) {
+            order.push_back(static_cast<int>(i));
+        }
+    }
+    out.unreadPaths = order.size();
+    std::sort(order.begin(), order.end(), [&](int a, int b) {
+        if (stats[static_cast<size_t>(a)].count != stats[static_cast<size_t>(b)].count) {
+            return stats[static_cast<size_t>(a)].count > stats[static_cast<size_t>(b)].count;
+        }
+        return pathNames[static_cast<size_t>(a)] < pathNames[static_cast<size_t>(b)];
+    });
+    for (size_t k = 0; k < order.size() && k < kMaxInventoryPaths; ++k) {
+        PathSummary summary;
+        summary.path = pathNames[static_cast<size_t>(order[k])];
+        summary.count = stats[static_cast<size_t>(order[k])].count;
+        summary.attributes = std::move(stats[static_cast<size_t>(order[k])].attributes);
+        summary.samples = std::move(stats[static_cast<size_t>(order[k])].samples);
+        out.unread.push_back(std::move(summary));
+    }
+
+    std::map<std::string, int> sources;
+    for (size_t i = 0; i < xml.nodes.size(); ++i) {
+        const XmlNode& node = xml.nodes[i];
+        if (node.tag == "VideoSource") {
+            const std::string& type = attr(xml, static_cast<int>(i), "type");
+            if (sources.size() < 64 || sources.count(shortValue(type, 48)) > 0) {
+                ++sources[shortValue(type, 48)];
+            }
+            continue;
+        }
+        if (node.tag != "RenderPass" || attr(xml, static_cast<int>(i), "baseType") != "Effect") {
+            continue;
+        }
+        const bool transform = attr(xml, static_cast<int>(i), "type") == "TransformEffect";
+        if (transform) {
+            ++out.transformsTotal;
+        } else {
+            ++out.effectsTotal;
+        }
+        if (out.effects.size() >= kMaxEffectEntries) {
+            continue;
+        }
+        EffectEntry entry;
+        entry.name = shortValue(attr(xml, static_cast<int>(i), "name"), 48);
+        entry.type = shortValue(attr(xml, static_cast<int>(i), "type"), 48);
+        int owner = node.parent;
+        while (owner >= 0) {
+            const std::string& tag = xml.nodes[static_cast<size_t>(owner)].tag;
+            if (tag == "Clip" || tag == "Layer") {
+                break;
+            }
+            owner = xml.nodes[static_cast<size_t>(owner)].parent;
+        }
+        if (owner >= 0) {
+            toInt(attr(xml, owner, "layerIndex"), entry.layer);
+            if (xml.nodes[static_cast<size_t>(owner)].tag == "Clip") {
+                toInt(attr(xml, owner, "columnIndex"), entry.column);
+                entry.deck = deckOf[static_cast<size_t>(owner)];
+            }
+        }
+        collectParameters(xml, static_cast<int>(i), entry);
+        out.effects.push_back(std::move(entry));
+    }
+    for (const auto& item : sources) {
+        out.sourceTypes.emplace_back(item.first, item.second);
+    }
+}
+
 }
 
 bool parseXml(const std::string& text, XmlDocument& out, std::string& error) {
@@ -516,6 +712,8 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
         return false;
     }
     out = Document{};
+    std::vector<char> used(xml.nodes.size(), 0);
+    markNode(xml, used, 0);
     out.name = attr(xml, 0, "name");
     toInt(attr(xml, 0, "numDecks"), out.declaredDecks);
     toInt(attr(xml, 0, "numLayers"), out.declaredLayers);
@@ -525,10 +723,13 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
     out.application = attr(xml, version, "name");
     toInt(attr(xml, version, "majorVersion"), out.versionMajor);
     toInt(attr(xml, version, "minorVersion"), out.versionMinor);
+    toInt(attr(xml, version, "microVersion"), out.versionMicro);
+    markNode(xml, used, version);
 
     const int info = childWithTag(xml, 0, "CompositionInfo");
     toInt(attr(xml, info, "width"), out.width);
     toInt(attr(xml, info, "height"), out.height);
+    markNode(xml, used, info);
 
     int layerCount = 0;
     int deckCount = 0;
@@ -539,16 +740,21 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
             layer.index = layerCount;
             toInt(attr(xml, child, "layerIndex"), layer.index);
             ++layerCount;
+            markNode(xml, used, child);
             const int track = childWithTag(xml, child, "VideoTrack");
             if (track >= 0) {
+                markNode(xml, used, track);
                 for (int item : xml.nodes[static_cast<size_t>(track)].children) {
                     if (xml.nodes[static_cast<size_t>(item)].tag == "ChoosableMixer" && attr(xml, item, "name") == "Blend") {
+                        markNode(xml, used, item);
                         const int pass = childWithTag(xml, item, "RenderPass");
                         layer.blend = attr(xml, pass, "type");
+                        markNode(xml, used, pass);
                         float opacity = 1.0f;
                         const int param = namedParameter(xml, pass, "Opacity");
                         if (param >= 0 && toFloat(attr(xml, param, "value"), opacity)) {
                             layer.opacity = std::clamp(opacity, 0.0f, 1.0f);
+                            markNode(xml, used, param);
                         }
                         break;
                     }
@@ -558,6 +764,10 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
         } else if (tag == "Deck") {
             DeckInfo deck;
             deck.name = tidyName(deckName(xml, child));
+            markNode(xml, used, child);
+            if (!deck.name.empty()) {
+                markNode(xml, used, namedParameter(xml, childWithTag(xml, child, "Params"), "Name"));
+            }
             const int index = deckCount;
             ++deckCount;
             out.decks.push_back(std::move(deck));
@@ -587,7 +797,16 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
                     clip.source = SourceKind::Router;
                 }
                 const int params = childWithTag(xml, item, "Params");
-                clip.name = tidyName(attr(xml, namedParameter(xml, params, "Name"), "value"));
+                const int nameParam = namedParameter(xml, params, "Name");
+                clip.name = tidyName(attr(xml, nameParam, "value"));
+                markNode(xml, used, item);
+                markNode(xml, used, source);
+                if (!clip.name.empty()) {
+                    markNode(xml, used, nameParam);
+                }
+                if (clip.source == SourceKind::Media && attr(xml, source, "fileName").empty()) {
+                    markNode(xml, used, firstDescendant(xml, item, "VideoFile"));
+                }
                 out.clips.push_back(std::move(clip));
             }
         }
@@ -607,10 +826,22 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
             float value = 0.0f;
             if (param >= 0 && toFloat(attr(xml, param, "value"), value) && value >= 40.0f && value <= 240.0f) {
                 out.bpm = value;
+                markNode(xml, used, param);
                 break;
             }
         }
     }
+    std::vector<int> deckOf(xml.nodes.size(), -1);
+    int deckSeen = 0;
+    for (size_t i = 1; i < xml.nodes.size(); ++i) {
+        const int parent = xml.nodes[i].parent;
+        if (parent == 0 && xml.nodes[i].tag == "Deck") {
+            deckOf[i] = deckSeen++;
+        } else if (parent > 0) {
+            deckOf[i] = deckOf[static_cast<size_t>(parent)];
+        }
+    }
+    buildInventory(xml, used, deckOf, out.inventory);
     return true;
 }
 
@@ -719,11 +950,13 @@ void MediaFinder::buildIndex() {
             if (it.depth() >= kMaxSearchDepth) {
                 it.disable_recursion_pending();
             }
-            std::error_code fileEc;
-            if (it->is_regular_file(fileEc) && !fileEc) {
-                const std::string name = pathToUtf8(it->path().filename());
-                if (mediaName(name)) {
+            const std::string name = pathToUtf8(it->path().filename());
+            if (mediaName(name)) {
+                const FileKind kind = kindOf(it->path());
+                if (kind == FileKind::Regular) {
                     byName_.emplace(lowerCase(name), pathToUtf8(it->path()));
+                } else if (kind == FileKind::Link) {
+                    ++linksSkipped_;
                 }
             }
             it.increment(ec);
@@ -739,18 +972,21 @@ std::string MediaFinder::find(const std::string& recordedPath) {
     if (path.empty() || !mediaName(fileNameOf(path))) {
         return std::string();
     }
-    std::error_code ec;
     const fs::path direct = pathFromUtf8(path);
     if (direct.is_absolute()) {
-        if (fs::is_regular_file(direct, ec)) {
+        const FileKind kind = kindOf(direct);
+        if (kind == FileKind::Regular) {
             return onDiskPath(direct);
         }
+        linksSkipped_ += kind == FileKind::Link ? 1 : 0;
     } else if (!hasParentSteps(path)) {
         for (const std::string& root : roots_) {
             const fs::path candidate = pathFromUtf8(root) / direct;
-            if (fs::is_regular_file(candidate, ec)) {
+            const FileKind kind = kindOf(candidate);
+            if (kind == FileKind::Regular) {
                 return onDiskPath(candidate);
             }
+            linksSkipped_ += kind == FileKind::Link ? 1 : 0;
         }
     }
     const std::string name = fileNameOf(path);
@@ -759,9 +995,11 @@ std::string MediaFinder::find(const std::string& recordedPath) {
     }
     for (const std::string& root : roots_) {
         const fs::path candidate = pathFromUtf8(root) / pathFromUtf8(name);
-        if (fs::is_regular_file(candidate, ec)) {
+        const FileKind kind = kindOf(candidate);
+        if (kind == FileKind::Regular) {
             return onDiskPath(candidate);
         }
+        linksSkipped_ += kind == FileKind::Link ? 1 : 0;
     }
     if (!indexed_) {
         buildIndex();
@@ -849,26 +1087,45 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
 
     std::set<std::string> missingNames;
     std::set<std::string> unsupportedNames;
+    const auto addCell = [&report](const ClipInfo& clip, CellState state, const std::string& file) {
+        ++report.cellsTotal;
+        if (report.cells.size() < kMaxCellEntries) {
+            CellResult cell;
+            cell.deck = clip.deck;
+            cell.layer = clip.layer;
+            cell.column = clip.column;
+            cell.state = state;
+            cell.name = clip.name;
+            cell.recordedPath = clip.path.size() > 260 ? clip.path.substr(0, 260) : clip.path;
+            cell.file = file;
+            report.cells.push_back(std::move(cell));
+        }
+    };
     for (size_t i = 0; i < doc.clips.size(); ++i) {
         const ClipInfo& clip = doc.clips[i];
         if (clip.deck < 0 || clip.deck >= kDeckCount) {
+            addCell(clip, CellState::Outside, std::string());
             continue;
         }
         if (clip.source == SourceKind::Generator) {
             ++report.clipsGenerator;
+            addCell(clip, CellState::Generator, std::string());
             continue;
         }
         if (clip.source == SourceKind::Router) {
             ++report.clipsRouter;
+            addCell(clip, CellState::Router, std::string());
             continue;
         }
         if (clip.source != SourceKind::Media) {
             ++report.clipsOther;
+            addCell(clip, CellState::Other, std::string());
             continue;
         }
         const ResolvedClip item = i < resolved.size() ? resolved[i] : ResolvedClip{};
         const std::string shown = fileNameOf(clip.path);
         if (item.unsupported) {
+            addCell(clip, CellState::Unsupported, std::string());
             ++report.clipsUnsupported;
             if (unsupportedNames.insert(shown).second && report.unsupported.size() < kMaxListed) {
                 report.unsupported.push_back(shown);
@@ -876,6 +1133,7 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             continue;
         }
         if (item.missing || item.file.empty()) {
+            addCell(clip, CellState::Missing, std::string());
             ++report.clipsMissing;
             if (missingNames.insert(shown).second && report.missing.size() < kMaxListed) {
                 report.missing.push_back(shown);
@@ -883,11 +1141,13 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             continue;
         }
         if (clip.layer < 0 || clip.layer >= kLayerCount || clip.column < 0 || clip.column >= kColumnCount) {
+            addCell(clip, CellState::Outside, item.file);
             ++report.clipsSkippedPosition;
             continue;
         }
         const int index = clipIndexFor(item.file);
         if (index < 0) {
+            addCell(clip, CellState::Missing, item.file);
             ++report.clipsMissing;
             if (missingNames.insert(shown).second && report.missing.size() < kMaxListed) {
                 report.missing.push_back(shown);
@@ -896,6 +1156,7 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         }
         decks[static_cast<size_t>(clip.deck)].layers[static_cast<size_t>(clip.layer)].setCell(static_cast<size_t>(clip.column), index);
         used[static_cast<size_t>(clip.deck)] = true;
+        addCell(clip, CellState::Imported, item.file);
         ++report.clipsImported;
     }
 
@@ -915,6 +1176,410 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
     comp.activeDeck = 0;
     normalizeDecks(comp);
     return comp;
+}
+
+
+const char* fidelityName(Fidelity fidelity) {
+    switch (fidelity) {
+    case Fidelity::Exact:
+        return "exact";
+    case Fidelity::Approximate:
+        return "approximate";
+    case Fidelity::NotSupported:
+        break;
+    }
+    return "not supported";
+}
+
+const char* cellStateName(CellState state) {
+    switch (state) {
+    case CellState::Imported:
+        return "imported";
+    case CellState::Missing:
+        return "media not found";
+    case CellState::Unsupported:
+        return "file type cannot be played";
+    case CellState::Generator:
+        return "generator, not imported";
+    case CellState::Router:
+        return "router, not imported";
+    case CellState::Other:
+        return "other source, not imported";
+    case CellState::Outside:
+        return "outside the decks, layers and columns of NyrexVJ";
+    }
+    return "unknown";
+}
+
+std::vector<Classification> classify(const Document& doc, const Report& report) {
+    std::vector<Classification> out;
+    const auto add = [&out](const char* object, Fidelity fidelity, int count, const char* reason) {
+        if (count > 0) {
+            out.push_back(Classification{object, fidelity, count, reason});
+        }
+    };
+    add("composition name", Fidelity::Exact, doc.name.empty() ? 0 : 1, "");
+    add("tempo", Fidelity::Exact, report.tempoTaken ? 1 : 0, "");
+    add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f ? 1 : 0, "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
+    if (doc.width > 0 && doc.height > 0) {
+        add("picture size", report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate, 1, report.resolutionMatched ? "" : "the size is not offered, the nearest one is used");
+    }
+    add("decks", Fidelity::Exact, report.decksImported, "");
+    add("decks", Fidelity::NotSupported, report.decksSkipped, "NyrexVJ has 16 decks");
+    const int layersTaken = std::min(static_cast<int>(doc.layers.size()), kLayerCount);
+    add("layers (blend and opacity)", Fidelity::Exact, layersTaken, "");
+    add("layers", Fidelity::NotSupported, report.layersSkipped, "NyrexVJ has 4 layers");
+    add("layer blend mode", Fidelity::Exact, report.layerBlendsMapped, "");
+    add("layer blend mode", Fidelity::Approximate, static_cast<int>(report.unknownBlends.size()), "the blend mode has no known counterpart, Normal is used");
+    add("media clips", Fidelity::Exact, report.clipsImported, "");
+    add("media clips", Fidelity::NotSupported, report.clipsMissing, "the file was not found, the cell stays empty");
+    add("media clips", Fidelity::NotSupported, report.clipsUnsupported, "the file type cannot be played by NyrexVJ");
+    add("media clips", Fidelity::NotSupported, report.clipsSkippedPosition, "the cell lies outside the 4 layers and 8 columns");
+    add("generator clips", Fidelity::NotSupported, report.clipsGenerator, "no verified counterpart, the parameters of a Resolume generator are not known");
+    add("router clips", Fidelity::NotSupported, report.clipsRouter, "a composition router has no counterpart in a file import");
+    add("other clip sources", Fidelity::NotSupported, report.clipsOther, "the kind of source is not known");
+    add("effects", Fidelity::NotSupported, static_cast<int>(doc.inventory.effectsTotal), "the parameter layout of Resolume effects is not verified with real files, so no effect is mapped; names and values are in the report");
+    add("transform of layers and clips", Fidelity::NotSupported, static_cast<int>(doc.inventory.transformsTotal), "the transform is not read");
+    add("other content of the file", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u)), "not read; grouped by element in the report. Groups, clip transport, triggers, autopilot, envelopes, dashboard, audio, MIDI, OSC, DMX, outputs, slices and fixtures are not verified with real files");
+    return out;
+}
+
+DedupeResult dedupeByContent(const std::vector<std::string>& files) {
+    DedupeResult out;
+    std::map<unsigned long long, std::vector<std::string>> bySize;
+    std::set<std::string> seen;
+    for (const std::string& file : files) {
+        if (!seen.insert(file).second) {
+            continue;
+        }
+        std::error_code ec;
+        const auto size = fs::file_size(pathFromUtf8(file), ec);
+        if (ec) {
+            ++out.unreadable;
+            out.canonical[file] = file;
+            continue;
+        }
+        bySize[static_cast<unsigned long long>(size)].push_back(file);
+    }
+    for (auto& entry : bySize) {
+        std::vector<std::string>& group = entry.second;
+        std::sort(group.begin(), group.end());
+        if (group.size() == 1 || entry.first == 0) {
+            for (const std::string& file : group) {
+                out.canonical[file] = file;
+            }
+            continue;
+        }
+        std::map<std::string, std::string> byHash;
+        for (const std::string& file : group) {
+            std::string hex;
+            if (!sha256FileHex(pathFromUtf8(file), hex)) {
+                ++out.unreadable;
+                out.canonical[file] = file;
+                continue;
+            }
+            const auto placed = byHash.emplace(hex, file);
+            out.canonical[file] = placed.first->second;
+            if (!placed.second) {
+                ++out.merged;
+                out.bytesSaved += entry.first;
+            }
+        }
+    }
+    return out;
+}
+
+std::string stampNow() {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    char buffer[32];
+    std::strftime(buffer, sizeof(buffer), "%Y-%m-%d %H-%M-%S", &local);
+    return buffer;
+}
+
+namespace {
+
+nlohmann::json classificationJson(const std::vector<Classification>& list) {
+    nlohmann::json out = nlohmann::json::array();
+    for (const Classification& item : list) {
+        nlohmann::json entry;
+        entry["object"] = item.object;
+        entry["state"] = fidelityName(item.fidelity);
+        entry["count"] = item.count;
+        if (!item.reason.empty()) {
+            entry["reason"] = item.reason;
+        }
+        out.push_back(std::move(entry));
+    }
+    return out;
+}
+
+std::string libraryNameOf(const ReportContext& context, const std::string& file) {
+    if (!context.libraryNames || file.empty()) {
+        return std::string();
+    }
+    const auto found = context.libraryNames->find(file);
+    return found == context.libraryNames->end() ? std::string() : found->second;
+}
+
+}
+
+std::string reportJson(const Document& doc, const Report& report, const ReportContext& context) {
+    nlohmann::json root;
+    root["format"] = "nyrexvj-resoport-report";
+    root["version"] = 1;
+    root["created"] = context.stamp;
+    nlohmann::json source;
+    source["file"] = context.sourceFile;
+    if (!context.sourceSha256.empty()) {
+        source["sha256"] = context.sourceSha256;
+    }
+    source["application"] = doc.application;
+    source["version"] = std::to_string(doc.versionMajor) + "." + std::to_string(doc.versionMinor) + "." + std::to_string(doc.versionMicro);
+    source["name"] = doc.name;
+    source["width"] = doc.width;
+    source["height"] = doc.height;
+    source["tempo"] = doc.bpm;
+    source["declaredDecks"] = doc.declaredDecks;
+    source["declaredLayers"] = doc.declaredLayers;
+    source["declaredColumns"] = doc.declaredColumns;
+    root["source"] = std::move(source);
+
+    nlohmann::json counts;
+    counts["decksImported"] = report.decksImported;
+    counts["decksSkipped"] = report.decksSkipped;
+    counts["layersSkipped"] = report.layersSkipped;
+    counts["clipsImported"] = report.clipsImported;
+    counts["clipsMissing"] = report.clipsMissing;
+    counts["clipsUnsupported"] = report.clipsUnsupported;
+    counts["clipsGenerator"] = report.clipsGenerator;
+    counts["clipsRouter"] = report.clipsRouter;
+    counts["clipsOther"] = report.clipsOther;
+    counts["clipsOutside"] = report.clipsSkippedPosition;
+    counts["layerBlendsMapped"] = report.layerBlendsMapped;
+    counts["duplicatesMerged"] = context.duplicatesMerged;
+    counts["duplicateBytes"] = context.duplicateBytes;
+    counts["linksSkipped"] = context.linksSkipped;
+    root["counts"] = std::move(counts);
+    root["classification"] = classificationJson(classify(doc, report));
+
+    nlohmann::json cells = nlohmann::json::array();
+    for (const CellResult& cell : report.cells) {
+        nlohmann::json entry;
+        entry["deck"] = cell.deck + 1;
+        entry["layer"] = cell.layer + 1;
+        entry["column"] = cell.column + 1;
+        entry["state"] = cellStateName(cell.state);
+        entry["name"] = cell.name;
+        entry["recordedPath"] = cell.recordedPath;
+        if (!cell.file.empty()) {
+            entry["file"] = cell.file;
+            const std::string library = libraryNameOf(context, cell.file);
+            if (!library.empty()) {
+                entry["libraryFile"] = library;
+            }
+        }
+        cells.push_back(std::move(entry));
+    }
+    root["cells"] = std::move(cells);
+    root["cellsTotal"] = report.cellsTotal;
+
+    nlohmann::json effects = nlohmann::json::array();
+    for (const EffectEntry& effect : doc.inventory.effects) {
+        nlohmann::json entry;
+        entry["deck"] = effect.deck < 0 ? -1 : effect.deck + 1;
+        entry["layer"] = effect.layer < 0 ? -1 : effect.layer + 1;
+        entry["column"] = effect.column < 0 ? -1 : effect.column + 1;
+        entry["name"] = effect.name;
+        entry["type"] = effect.type;
+        nlohmann::json parameters = nlohmann::json::array();
+        for (const auto& parameter : effect.parameters) {
+            parameters.push_back({{"name", parameter.first}, {"value", parameter.second}});
+        }
+        entry["parameters"] = std::move(parameters);
+        effects.push_back(std::move(entry));
+    }
+    root["effects"] = std::move(effects);
+    root["effectsTotal"] = doc.inventory.effectsTotal;
+    root["transformsTotal"] = doc.inventory.transformsTotal;
+
+    nlohmann::json sources = nlohmann::json::array();
+    for (const auto& item : doc.inventory.sourceTypes) {
+        sources.push_back({{"type", item.first}, {"clips", item.second}});
+    }
+    root["sourceTypes"] = std::move(sources);
+
+    nlohmann::json unread;
+    unread["nodes"] = doc.inventory.unreadNodes;
+    unread["readNodes"] = doc.inventory.readNodes;
+    unread["totalNodes"] = doc.inventory.nodes;
+    unread["paths"] = doc.inventory.unreadPaths;
+    unread["pathsCapped"] = doc.inventory.pathsCapped;
+    nlohmann::json listed = nlohmann::json::array();
+    for (const PathSummary& path : doc.inventory.unread) {
+        nlohmann::json entry;
+        entry["path"] = path.path;
+        entry["count"] = path.count;
+        entry["attributes"] = path.attributes;
+        entry["samples"] = path.samples;
+        listed.push_back(std::move(entry));
+    }
+    unread["listed"] = std::move(listed);
+    root["notMigrated"] = std::move(unread);
+
+    nlohmann::json media;
+    media["missing"] = report.missing;
+    media["unsupported"] = report.unsupported;
+    media["unknownBlends"] = report.unknownBlends;
+    root["media"] = std::move(media);
+    if (!context.backupName.empty()) {
+        root["backup"] = context.backupName;
+    }
+    return root.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
+}
+
+std::string reportText(const Document& doc, const Report& report, const ReportContext& context) {
+    std::string out;
+    out += "ResoPort report " + context.stamp + "\n";
+    out += "File: " + context.sourceFile + "\n";
+    if (!context.sourceSha256.empty()) {
+        out += "SHA-256: " + context.sourceSha256 + "\n";
+    }
+    out += "Made with " + doc.application + " " + std::to_string(doc.versionMajor) + "." + std::to_string(doc.versionMinor) + "." + std::to_string(doc.versionMicro) + ", composition '" + doc.name + "', " + std::to_string(doc.width) + " x " + std::to_string(doc.height) + "\n";
+    if (!context.backupName.empty()) {
+        out += "Backup of the open composition: preset '" + context.backupName + "'\n";
+    }
+    out += "\nWhat was taken over and what was not\n";
+    for (const Classification& item : classify(doc, report)) {
+        out += std::string("- ") + item.object + ": " + std::to_string(item.count) + " " + fidelityName(item.fidelity);
+        if (!item.reason.empty()) {
+            out += " (" + item.reason + ")";
+        }
+        out += "\n";
+    }
+    out += "\nMedia: " + std::to_string(context.duplicatesMerged) + " duplicate files merged, " + std::to_string(context.linksSkipped) + " links skipped\n";
+    out += "\nCells (" + std::to_string(report.cellsTotal) + ", " + std::to_string(report.cells.size()) + " listed)\n";
+    for (const CellResult& cell : report.cells) {
+        out += "- deck " + std::to_string(cell.deck + 1) + ", layer " + std::to_string(cell.layer + 1) + ", column " + std::to_string(cell.column + 1) + ": " + cellStateName(cell.state);
+        if (!cell.name.empty()) {
+            out += ", '" + cell.name + "'";
+        }
+        if (!cell.recordedPath.empty()) {
+            out += ", recorded " + cell.recordedPath;
+        }
+        const std::string library = libraryNameOf(context, cell.file);
+        if (!library.empty()) {
+            out += ", library " + library;
+        }
+        out += "\n";
+    }
+    out += "\nEffects (" + std::to_string(doc.inventory.effectsTotal) + " not transform, " + std::to_string(doc.inventory.transformsTotal) + " transform, " + std::to_string(doc.inventory.effects.size()) + " listed)\n";
+    for (const EffectEntry& effect : doc.inventory.effects) {
+        out += "- " + std::string(effect.deck >= 0 ? "deck " + std::to_string(effect.deck + 1) + ", " : "") + (effect.layer >= 0 ? "layer " + std::to_string(effect.layer + 1) : std::string("composition")) + (effect.column >= 0 ? ", column " + std::to_string(effect.column + 1) : std::string()) + ": " + effect.name + " (" + effect.type + ")";
+        for (const auto& parameter : effect.parameters) {
+            out += " " + parameter.first + "=" + parameter.second;
+        }
+        out += "\n";
+    }
+    out += "\nContent that was not read (" + std::to_string(doc.inventory.unreadNodes) + " of " + std::to_string(doc.inventory.nodes) + " elements, " + std::to_string(doc.inventory.unreadPaths) + " kinds)\n";
+    for (const PathSummary& path : doc.inventory.unread) {
+        out += "- " + path.path + " x" + std::to_string(path.count) + "\n";
+        for (const std::string& sample : path.samples) {
+            out += "    " + sample + "\n";
+        }
+    }
+    return out;
+}
+
+bool writeReportFiles(const std::string& folderUtf8, const std::string& compositionName, const std::string& stamp, const std::string& json, const std::string& text, ReportFiles& written, std::string& error) {
+    const fs::path folder = pathFromUtf8(folderUtf8);
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    if (ec) {
+        error = "The report folder cannot be created";
+        return false;
+    }
+    std::string safe;
+    for (unsigned char c : compositionName) {
+        if (std::isalnum(c) || c == ' ' || c == '-' || c == '_' || c >= 0x80) {
+            safe.push_back(static_cast<char>(c));
+        } else {
+            safe.push_back('_');
+        }
+        if (safe.size() >= 40) {
+            break;
+        }
+    }
+    while (!safe.empty() && (safe.back() == ' ' || safe.back() == '.')) {
+        safe.pop_back();
+    }
+    if (safe.empty()) {
+        safe = "composition";
+    }
+    const std::string base = stamp + " " + safe;
+    const fs::path jsonFile = folder / pathFromUtf8(base + ".json");
+    const fs::path textFile = folder / pathFromUtf8(base + ".txt");
+    for (const auto& item : {std::make_pair(jsonFile, &json), std::make_pair(textFile, &text)}) {
+        std::ofstream out(item.first, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            error = "The report cannot be written";
+            return false;
+        }
+        out.write(item.second->data(), static_cast<std::streamsize>(item.second->size()));
+        out.flush();
+        if (!out) {
+            error = "The report cannot be written";
+            return false;
+        }
+    }
+    written.json = pathToUtf8(jsonFile);
+    written.text = pathToUtf8(textFile);
+
+    std::vector<std::string> stems;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = pathToUtf8(it->path().filename());
+        const bool dated = name.size() > 24 && std::isdigit(static_cast<unsigned char>(name[0])) && name[4] == '-' && name[7] == '-' && name[10] == ' ' && name[13] == '-' && name[16] == '-';
+        if (dated && name.size() > 5 && name.compare(name.size() - 5, 5, ".json") == 0) {
+            stems.push_back(name.substr(0, name.size() - 5));
+        }
+    }
+    std::sort(stems.begin(), stems.end(), std::greater<std::string>());
+    for (size_t i = kMaxReportFiles; i < stems.size(); ++i) {
+        fs::remove(folder / pathFromUtf8(stems[i] + ".json"), ec);
+        fs::remove(folder / pathFromUtf8(stems[i] + ".txt"), ec);
+    }
+    return true;
+}
+
+namespace {
+const char kBackupPrefix[] = "ResoPort backup ";
+}
+
+std::string backupPresetName(const std::string& stamp) {
+    return std::string(kBackupPrefix) + stamp;
+}
+
+bool isBackupPresetName(const std::string& name) {
+    return name.rfind(kBackupPrefix, 0) == 0;
+}
+
+std::vector<std::string> backupsToRemove(const std::vector<std::string>& presetNames, size_t keep) {
+    std::vector<std::string> backups;
+    for (const std::string& name : presetNames) {
+        if (isBackupPresetName(name)) {
+            backups.push_back(name);
+        }
+    }
+    std::sort(backups.begin(), backups.end(), std::greater<std::string>());
+    if (backups.size() <= keep) {
+        return {};
+    }
+    return std::vector<std::string>(backups.begin() + static_cast<std::ptrdiff_t>(keep), backups.end());
 }
 
 }

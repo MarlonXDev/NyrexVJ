@@ -18,6 +18,16 @@ constexpr size_t kMaxValueLength = 8192;
 constexpr size_t kMaxSearchEntries = 60000;
 constexpr int kMaxSearchDepth = 6;
 constexpr size_t kMaxListed = 12;
+constexpr size_t kMaxTrackedPaths = 4096;
+constexpr size_t kMaxInventoryPaths = 64;
+constexpr size_t kMaxPathAttributes = 12;
+constexpr size_t kMaxPathSamples = 3;
+constexpr size_t kMaxSampleLength = 160;
+constexpr size_t kMaxEffectEntries = 512;
+constexpr size_t kMaxEffectParameters = 16;
+constexpr size_t kMaxCellEntries = 8192;
+constexpr size_t kMaxReportFiles = 20;
+constexpr size_t kMaxBackups = 5;
 
 struct XmlNode {
     std::string tag;
@@ -55,11 +65,41 @@ struct DeckInfo {
     std::string name;
 };
 
+struct PathSummary {
+    std::string path;
+    int count = 0;
+    std::vector<std::string> attributes;
+    std::vector<std::string> samples;
+};
+
+struct EffectEntry {
+    int deck = -1;
+    int layer = -1;
+    int column = -1;
+    std::string name;
+    std::string type;
+    std::vector<std::pair<std::string, std::string>> parameters;
+};
+
+struct Inventory {
+    size_t nodes = 0;
+    size_t readNodes = 0;
+    size_t unreadNodes = 0;
+    size_t unreadPaths = 0;
+    bool pathsCapped = false;
+    std::vector<PathSummary> unread;
+    size_t effectsTotal = 0;
+    size_t transformsTotal = 0;
+    std::vector<EffectEntry> effects;
+    std::vector<std::pair<std::string, int>> sourceTypes;
+};
+
 struct Document {
     std::string name;
     std::string application;
     int versionMajor = 0;
     int versionMinor = 0;
+    int versionMicro = 0;
     int width = 0;
     int height = 0;
     float bpm = 0.0f;
@@ -70,6 +110,7 @@ struct Document {
     std::vector<DeckInfo> decks;
     std::vector<LayerInfo> layers;
     std::vector<ClipInfo> clips;
+    Inventory inventory;
 };
 
 bool parseDocument(const std::string& text, Document& out, std::string& error);
@@ -89,6 +130,31 @@ private:
     std::vector<std::string> roots_;
     std::unordered_map<std::string, std::string> byName_;
     bool indexed_ = false;
+    int linksSkipped_ = 0;
+
+public:
+    int linksSkipped() const { return linksSkipped_; }
+};
+
+enum class CellState { Imported, Missing, Unsupported, Generator, Router, Other, Outside };
+
+struct CellResult {
+    int deck = 0;
+    int layer = 0;
+    int column = 0;
+    CellState state = CellState::Other;
+    std::string name;
+    std::string recordedPath;
+    std::string file;
+};
+
+enum class Fidelity { Exact, Approximate, NotSupported };
+
+struct Classification {
+    std::string object;
+    Fidelity fidelity = Fidelity::Exact;
+    int count = 0;
+    std::string reason;
 };
 
 struct Report {
@@ -109,6 +175,8 @@ struct Report {
     std::vector<std::string> missing;
     std::vector<std::string> unsupported;
     std::vector<std::string> unknownBlends;
+    std::vector<CellResult> cells;
+    size_t cellsTotal = 0;
 };
 
 struct ResolvedClip {
@@ -117,8 +185,47 @@ struct ResolvedClip {
     bool unsupported = false;
 };
 
+struct DedupeResult {
+    std::unordered_map<std::string, std::string> canonical;
+    int merged = 0;
+    unsigned long long bytesSaved = 0;
+    int unreadable = 0;
+};
+
 std::vector<ResolvedClip> resolveClips(const Document& doc, MediaFinder& finder);
 
 nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report);
+
+std::vector<Classification> classify(const Document& doc, const Report& report);
+const char* fidelityName(Fidelity fidelity);
+const char* cellStateName(CellState state);
+
+DedupeResult dedupeByContent(const std::vector<std::string>& files);
+
+struct ReportContext {
+    std::string sourceFile;
+    std::string sourceSha256;
+    std::string stamp;
+    int duplicatesMerged = 0;
+    unsigned long long duplicateBytes = 0;
+    int linksSkipped = 0;
+    std::string backupName;
+    const std::unordered_map<std::string, std::string>* libraryNames = nullptr;
+};
+
+std::string reportJson(const Document& doc, const Report& report, const ReportContext& context);
+std::string reportText(const Document& doc, const Report& report, const ReportContext& context);
+
+struct ReportFiles {
+    std::string json;
+    std::string text;
+};
+
+bool writeReportFiles(const std::string& folderUtf8, const std::string& compositionName, const std::string& stamp, const std::string& json, const std::string& text, ReportFiles& written, std::string& error);
+
+std::string stampNow();
+std::string backupPresetName(const std::string& stamp);
+bool isBackupPresetName(const std::string& name);
+std::vector<std::string> backupsToRemove(const std::vector<std::string>& presetNames, size_t keep);
 
 }

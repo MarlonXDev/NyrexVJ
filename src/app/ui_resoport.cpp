@@ -2,6 +2,8 @@
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/preset.hpp"
+#include "core/sha256.hpp"
 #include "media/media_image.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
@@ -14,6 +16,7 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -81,6 +84,8 @@ void App::startResoPortCheck() {
         return;
     }
     d.checked = false;
+    d.hasImported = false;
+    d.reportMessage.clear();
     d.message.clear();
     if (d.file[0] == '\0') {
         d.message = tr("Enter the path of a Resolume composition (.avc) first");
@@ -94,8 +99,10 @@ void App::startResoPortCheck() {
         result.file = file;
         result.ok = resoport::loadDocument(file, result.document, result.error);
         if (result.ok) {
+            sha256FileHex(pathFromUtf8(file), result.sha256);
             resoport::MediaFinder finder(file, folders);
             result.resolved = resoport::resolveClips(result.document, finder);
+            result.linksSkipped = finder.linksSkipped();
         }
         return result;
     });
@@ -113,9 +120,32 @@ void App::startResoPortImport() {
         }
     }
     d.message.clear();
-    d.importJob = std::async(std::launch::async, [files]() {
+    d.reportMessage.clear();
+    d.hasImported = false;
+    const std::shared_ptr<Composition> snapshot = d.backup ? std::make_shared<Composition>(engine_.comp) : nullptr;
+    d.importJob = std::async(std::launch::async, [files, snapshot]() {
         ResoPortImport result;
-        for (const std::string& file : files) {
+        if (snapshot) {
+            const std::string name = resoport::backupPresetName(resoport::stampNow());
+            std::string error;
+            if (!saveUserPreset(*snapshot, name, error)) {
+                result.backupFailed = true;
+                return result;
+            }
+            result.backupName = name;
+            for (const std::string& old : resoport::backupsToRemove(listUserPresets(), resoport::kMaxBackups)) {
+                deleteUserPreset(old);
+            }
+        }
+        const std::vector<std::string> listed(files.begin(), files.end());
+        const resoport::DedupeResult dedupe = resoport::dedupeByContent(listed);
+        result.duplicatesMerged = dedupe.merged;
+        result.duplicateBytes = dedupe.bytesSaved;
+        for (const std::string& file : listed) {
+            const auto canonical = dedupe.canonical.find(file);
+            if (canonical != dedupe.canonical.end() && canonical->second != file) {
+                continue;
+            }
             const ImportResult imported = importAsset(file);
             if (imported.kind == ImportKind::Media) {
                 result.libraryNames[file] = imported.name;
@@ -126,6 +156,51 @@ void App::startResoPortImport() {
                 ++result.failed;
             }
         }
+        for (const auto& item : dedupe.canonical) {
+            if (item.first != item.second) {
+                const auto found = result.libraryNames.find(item.second);
+                if (found != result.libraryNames.end()) {
+                    result.libraryNames[item.first] = found->second;
+                }
+            }
+        }
+        return result;
+    });
+}
+
+void App::startResoPortReport(bool afterImport) {
+    ResoPortDialog& d = resoPort_;
+    if (d.reportJob.valid() || !d.checked || !d.check.ok) {
+        return;
+    }
+    const resoport::Document document = d.check.document;
+    resoport::Report report;
+    std::unordered_map<std::string, std::string> library;
+    if (afterImport && d.hasImported) {
+        library = d.imported.libraryNames;
+        report = d.preview;
+    } else {
+        resoport::buildComposition(document, d.check.resolved, [](const std::string&) { return 0; }, report);
+    }
+    resoport::ReportContext context;
+    context.sourceFile = d.check.file;
+    context.sourceSha256 = d.check.sha256;
+    context.stamp = resoport::stampNow();
+    context.linksSkipped = d.check.linksSkipped;
+    if (afterImport && d.hasImported) {
+        context.duplicatesMerged = d.imported.duplicatesMerged;
+        context.duplicateBytes = d.imported.duplicateBytes;
+        context.backupName = d.imported.backupName;
+    }
+    d.reportMessage.clear();
+    d.reportJob = std::async(std::launch::async, [document, report, context, library, afterImport]() mutable {
+        ResoPortReportJob result;
+        result.afterImport = afterImport;
+        context.libraryNames = &library;
+        resoport::ReportFiles written;
+        const std::string folder = userDataDir() + "/resoport-reports";
+        result.ok = resoport::writeReportFiles(folder, document.name, context.stamp, resoport::reportJson(document, report, context), resoport::reportText(document, report, context), written, result.error);
+        result.textFile = written.text;
         return result;
     });
 }
@@ -143,8 +218,23 @@ void App::serviceResoPort() {
             d.messageGood = false;
         }
     }
+    if (d.reportJob.valid() && d.reportJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const ResoPortReportJob done = d.reportJob.get();
+        d.reportGood = done.ok;
+        d.reportMessage = done.ok ? formatted(tr("Report saved: %s"), done.textFile.c_str()) : std::string(tr("The report could not be saved"));
+        logLine(done.ok ? "ResoPort report saved: " + done.textFile : "ResoPort report failed: " + done.error);
+    }
     if (d.importJob.valid() && d.importJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const ResoPortImport imported = d.importJob.get();
+        if (imported.backupFailed) {
+            d.message = tr("The backup could not be saved, nothing was changed");
+            d.messageGood = false;
+            logLine("ResoPort import stopped: the backup of the open composition could not be saved");
+            return;
+        }
+        if (!imported.backupName.empty()) {
+            refreshUserPresets();
+        }
         rescanLibrary();
         engine_.syncLibrary();
         assetsDirty_ = true;
@@ -160,8 +250,14 @@ void App::serviceResoPort() {
         }, report);
         loadComposition(comp, formatted(tr("Imported Resolume composition: %s"), comp.name.c_str()));
         d.preview = report;
+        d.imported = imported;
+        d.hasImported = true;
         d.message = formatted(tr("Imported %d clips, %d media files copied into the library"), report.clipsImported, imported.copied);
+        if (!imported.backupName.empty()) {
+            d.message += "\n" + formatted(tr("Backup saved as preset: %s"), imported.backupName.c_str());
+        }
         d.messageGood = true;
+        startResoPortReport(true);
         logLine("ResoPort imported '" + comp.name + "': " + std::to_string(report.clipsImported) + " clips, " + std::to_string(report.clipsMissing) + " missing, " + std::to_string(imported.failed) + " copy failures");
     }
 }
@@ -185,8 +281,10 @@ void App::drawResoPort() {
         return;
     }
     const bool busy = d.checkJob.valid() || d.importJob.valid();
+    const bool reporting = d.reportJob.valid();
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Reads a Resolume composition (.avc) and builds a NyrexVJ composition from it: media clips, layer blend modes, layer opacity and deck names. Effects, generators and other Resolume settings are not imported. You first see what would happen, nothing is changed until you press Import. You can also drop an .avc file onto the window."));
+    ImGui::TextDisabled("%s", tr("The report lists every cell, every effect with its values and every element that was not read. It is saved in the data folder."));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
 
@@ -260,14 +358,46 @@ void App::drawResoPort() {
         if (r.tempoTaken) {
             ImGui::TextDisabled("%s", formatted(tr("Tempo %.1f BPM is taken over"), doc.bpm).c_str());
         }
+        if (d.check.linksSkipped > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d links to media files were ignored"), d.check.linksSkipped).c_str());
+        }
+        if (d.hasImported && d.imported.duplicatesMerged > 0) {
+            ImGui::TextDisabled("%s", formatted(tr("%d media files had the same content as another one and were copied once"), d.imported.duplicatesMerged).c_str());
+        }
+        if (doc.inventory.unreadNodes > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d elements of the file are not read, see the report"), static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u))).c_str());
+            if (ImGui::TreeNode(tr("Everything in the file that is not imported"))) {
+                for (const resoport::EffectEntry& effect : doc.inventory.effects) {
+                    std::string line = (effect.layer >= 0 ? "L" + std::to_string(effect.layer + 1) : std::string("-")) + (effect.column >= 0 ? " C" + std::to_string(effect.column + 1) : std::string()) + "  " + effect.name + " (" + effect.type + ")";
+                    for (const auto& parameter : effect.parameters) {
+                        line += "  " + parameter.first + "=" + parameter.second;
+                    }
+                    ImGui::TextDisabled("%s", line.c_str());
+                }
+                for (const resoport::PathSummary& path : doc.inventory.unread) {
+                    ImGui::TextDisabled("%s", (path.path + "  x" + std::to_string(path.count)).c_str());
+                }
+                ImGui::TreePop();
+            }
+        }
+        if (!d.reportMessage.empty()) {
+            ImGui::TextColored(d.reportGood ? kGood : kBad, "%s", d.reportMessage.c_str());
+        }
         ImGui::PopTextWrapPos();
         ImGui::EndChild();
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Replaces the current composition. The media files are copied into the library."));
         ImGui::PopTextWrapPos();
+        ImGui::Checkbox(tr("Keep a backup of the open composition as a preset first"), &d.backup);
         ImGui::BeginDisabled(busy);
         if (ImGui::Button(tr("Import"))) {
             startResoPortImport();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(busy || reporting);
+        if (ImGui::Button(tr("Save report"))) {
+            startResoPortReport(d.hasImported);
         }
         ImGui::EndDisabled();
         ImGui::SameLine();

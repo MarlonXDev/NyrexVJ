@@ -4,6 +4,7 @@
 #include "core/stagelinq.hpp"
 
 #include <string>
+#include <vector>
 
 namespace nvj {
 
@@ -18,6 +19,7 @@ public:
 
 private:
     UdpSocket socket_;
+    std::vector<unsigned char> buffer_;
     int port_ = kStageLinqDiscoveryPort;
     unsigned long long datagrams_ = 0;
 };

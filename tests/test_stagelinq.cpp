@@ -85,12 +85,12 @@ void testParse() {
     CHECK(parse(sltest::frame(sltest::token(1), sltest::widen("with end"), "DISCOVERER_HOWDY_", sltest::widen("JP11"), sltest::widen("2.0.0"), 5, true), out) == StageLinqParse::Frame);
     CHECK(out.deviceName == "with end" && out.softwareVersion == "2.0.0" && out.connectionType == "DISCOVERER_HOWDY_");
 
-    const std::u16string unicode = u"DJ Müller 日本 \U0001F3A7";
+    const std::u16string unicode = u"DJ M\u00fcller \u65e5\u672c \U0001F3A7";
     CHECK(parse(sltest::frame(sltest::token(1), unicode, "DISCOVERER_HOWDY_", sltest::widen("a"), sltest::widen("b"), 1), out) == StageLinqParse::Frame);
     CHECK(out.deviceName == "DJ M\xC3\xBC" "ller \xE6\x97\xA5\xE6\x9C\xAC \xF0\x9F\x8E\xA7");
     CHECK(validUtf8(out.deviceName));
 
-    CHECK(parse(sltest::frame(sltest::token(1), std::u16string(u"a\nb\x01" "c\x7f" "d\x85" "e"), "DISCOVERER_HOWDY_", sltest::widen("a"), sltest::widen("b"), 1), out) == StageLinqParse::Frame);
+    CHECK(parse(sltest::frame(sltest::token(1), std::u16string(u"a\nb\x01" u"c\x7f" u"d\x85" u"e"), "DISCOVERER_HOWDY_", sltest::widen("a"), sltest::widen("b"), 1), out) == StageLinqParse::Frame);
     CHECK(out.deviceName == "a?b?c?d?e");
 
     CHECK(parse(sltest::frame(sltest::token(1), u"", "DISCOVERER_HOWDY_", u"", u"", 0), out) == StageLinqParse::Frame);

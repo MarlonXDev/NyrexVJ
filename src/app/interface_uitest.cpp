@@ -2396,8 +2396,50 @@ void App::buildInterfaceTest() {
         std::error_code ec;
         record("the media file was copied into the library", fs::exists(pathFromUtf8(mediaDirectory()) / "Red Square.png", ec), mediaDirectory());
     });
+    add([]() {}, 400, [this]() { return !resoPort_.reportJob.valid() && !resoPort_.reportMessage.empty(); }, [this, record]() {
+        std::string backupName;
+        for (const std::string& name : listUserPresets()) {
+            if (resoport::isBackupPresetName(name)) {
+                backupName = name;
+            }
+        }
+        record("ResoPort saves the open composition as a backup preset before it replaces it", !backupName.empty(), backupName);
+        std::error_code ec;
+        std::string reportText;
+        const fs::path folder = fs::path(userDataDir()) / "resoport-reports";
+        for (const auto& entry : fs::directory_iterator(folder, ec)) {
+            if (entry.path().extension() == ".txt") {
+                std::ifstream in(entry.path(), std::ios::binary);
+                reportText.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            }
+        }
+        record("ResoPort writes a report with every cell and what was not taken over", resoPort_.reportGood && reportText.find("What was taken over and what was not") != std::string::npos && reportText.find("gone.mp4") != std::string::npos && reportText.find("generator, not imported") != std::string::npos, resoPort_.reportMessage);
+        saveShot("resoport-report");
+    });
+    add([]() {}, 40);
+    add([this]() {
+        undoEdit();
+    }, 6, nullptr, [this, record]() {
+        const Composition& comp = engine_.comp;
+        const int clip = clipIndexByName(imageClipName("Red Square"));
+        record("one undo after a ResoPort import brings back the clips, layers and deck names that were open before", clip >= 0 && comp.layers[0].cells[0] != clip && comp.layers[0].blend != BlendAdd && comp.deckNames[0] != "Opener", "cell " + std::to_string(comp.layers[0].cells[0]) + ", deck name " + comp.deckNames[0]);
+    });
+    add([this]() {
+        redoEdit();
+    }, 6, nullptr, [this, record]() {
+        const Composition& comp = engine_.comp;
+        const int clip = clipIndexByName(imageClipName("Red Square"));
+        record("redo brings the imported Resolume composition back", clip >= 0 && comp.layers[0].cells[0] == clip && comp.layers[0].blend == BlendAdd && comp.deckNames[0] == "Opener", "cell " + std::to_string(comp.layers[0].cells[0]));
+    });
     add([this, resoDir]() {
         resoPort_.open = false;
+        std::error_code cleanEc;
+        for (const std::string& name : listUserPresets()) {
+            if (resoport::isBackupPresetName(name)) {
+                deleteUserPreset(name);
+            }
+        }
+        fs::remove_all(fs::path(userDataDir()) / "resoport-reports", cleanEc);
         loadComposition(Composition{}, std::string());
         std::error_code ec;
         fs::remove_all(*resoDir, ec);

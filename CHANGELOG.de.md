@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 0.99.0 - 2026-12-01
+- Neu: ResoPort listet die ganze Resolume-Datei auf. Unter „Alles in der Datei, was nicht importiert wird“ zeigt das Fenster jeden Effekt mit Name, Typ und Werten und jede Art von Element, die nicht gelesen wird, mit der Häufigkeit. Nichts aus der Datei wird ausgeführt.
+- Neu: „Bericht speichern“ im ResoPort-Fenster und nach jedem Import schreibt `resoport-reports/<Datum Zeit> <Name>.json` und `.txt` in den Datenordner: die Version der Resolume-Datei, ihre SHA-256, die Zahlen, eine Zeile je Objektart (exakt, angenähert oder nicht unterstützt, mit Grund), eine Zeile je Zelle mit Ergebnis und Bibliotheksdatei, die Effekte, die Arten der Videoquellen und die nicht gelesenen Pfade. Die neuesten 20 Berichte bleiben erhalten.
+- Neu: Bevor ein Import die offene Komposition ersetzt, wird sie als Preset `ResoPort backup <Datum Zeit>` gesichert (ein Häkchen, standardmäßig an; die neuesten fünf bleiben). Lässt sich die Sicherung nicht speichern, wird nichts verändert.
+- Neu: Mediendateien mit gleicher Größe und gleichem Inhalt werden nur einmal in die Bibliothek kopiert, und jede Zelle, die eine davon nutzte, nutzt diese Datei.
+- Neu: `docs/RESOPORT.md` sagt, was aus einer Resolume-Datei in NyrexVJ wird und was nicht.
+- Änderung: Ein symbolischer Link mit dem Namen einer Mediendatei wird nicht mehr als Medium genommen. ResoPort zählt solche Links und sagt es.
+- Fix: Das Handbuch sagte, ein Import lasse sich nicht rückgängig machen. Ein Rückgängig bringt Clips, Ebenen, Gruppen und Deck-Namen zurück; Name, Tempo und Bildgröße kommen aus dem Backup-Preset.
+
 ## 0.98.0 - 2026-12-01
 - Neu: Jeder Effekt hat unter seinen Reglern Deckkraft und Mischen. Deckkraft (0 bis 1, Rechtsklick setzt 1) sagt, wie viel vom Effekt über dem Bild davor zu sehen ist. Mischen nutzt die 14 Modi des Layer-Mischmodus (Normal, Add, Screen, Multiply, Subtract, Difference, Exclusion, Overlay, Soft Light, Hard Light, Lighten, Darken, Color Dodge, Linear Burn) und sagt, wie der Effekt über dieses Bild gelegt wird. Es gilt für die eingebauten Effekte, ISF-Filter und Node-Graph-Effekte, auf Layern, Gruppen und dem Master, ohne zusätzlichen Render-Durchgang. Die beiden Transform-Effekte haben keins von beiden.
 - Neu: der Regler `fx/N/opacity` für jeden Effekt-Slot, für MIDI, OSC, die API und den WebSocket-Stream. Er steht in der Liste der Regler hinter `fx/N/enable`.

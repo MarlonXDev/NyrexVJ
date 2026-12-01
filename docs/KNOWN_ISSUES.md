@@ -4,7 +4,7 @@ Problems that are known today, how to see each one, and how it is known. This pa
 
 Checked at version: 0.50.0
 
-KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; the other entries were not walked through again.
+KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; KI-37 was added at 0.99.0; the other entries were not walked through again.
 
 How to read an entry: **Known by** says whether it was seen running, found in a test, or read from the source. A problem that was only read from the source says so, because nobody has watched it happen.
 
@@ -336,6 +336,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Steps:** put an effect in a slot, set Blend to Multiply and Opacity to 50 % on a graphics card and compare with the picture of the reference sheet; map `fx/1/opacity` of a slot with a transform effect; start two computers with different versions in a network sync and look at what the second one follows.
 - **Impact:** a blend can look slightly different on a card than on the reference sheet; a mapped opacity on a transform slot looks dead; two computers with different versions follow only the clock of each other, not the controls and clips, until both have the same version.
 - **Workaround:** compare the look on the real card before a show, map opacity only to slots with a colour effect, and update both computers together.
+
+### KI-37 ResoPort lists what it does not understand, but it was never run on a real show composition of another Resolume version, and its undo is partial
+
+- **Area:** ResoPort (Resolume import)
+- **Known by:** [ADR 0093](adr/0093-resoport-inventory-report-backup-and-safe-media.md), [RESOPORT.md](RESOPORT.md), `nvj_resoport_tests` (448 checks) and the ResoPort steps of `--interface-uitest`, and by the manual tests `M-RP-1` to `M-RP-6`.
+- **What happens:** the importer was written from four sample files of Resolume Arena 7.22 of a third-party project and from files made for the tests. Everything else in a file (effects with their parameters, generators, groups, clip transport, triggers, autopilot, transform, envelopes, dashboard, audio, MIDI, OSC, DMX, outputs, slices, fixtures) is listed in the report by the element names that occur, and none of it is taken over. Whether those element names are the same in other versions of Resolume is not known. `.pack` files, Wire files and export are not built. Undo of an import brings back the clips, layers, groups and deck names, but not the name, tempo and picture size of the composition; the backup preset brings back everything. The merge of equal media and the refusal of symbolic links were tried on Linux only; Windows junctions and shortcut files were not tried. The backup, the report and the merge were not tried with a real show.
+- **Steps:** import a composition saved by a Resolume version other than 7.22, read the lines of the report under what was not read and compare them with what the composition does in Resolume; import twice with the backup on and load the newest `ResoPort backup` preset.
+- **Impact:** a composition with effects, groups or generators comes in as media clips only, and the report is the only place that says what is missing. A composition of an older or newer Resolume version may be read with fewer clips than it has, or be refused.
+- **Workaround:** read the report before relying on the import, keep the Resolume file, and use the backup preset to go back.
 
 ## Limits of the evidence, not of the program
 

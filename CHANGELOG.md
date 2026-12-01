@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.99.0 - 2026-12-01
+- New: ResoPort lists the whole Resolume file. Under Everything in the file that is not imported, the dialog shows every effect with its name, type and values, and every kind of element that is not read, with how often it occurs. Nothing in the file is run.
+- New: Save report in the ResoPort window, and after every import, writes `resoport-reports/<date time> <name>.json` and `.txt` into the data folder: the version of the Resolume file, its SHA-256, the counts, a line for every object class (exact, approximate or not supported, with the reason), one line for every cell with its result and library file, the effects, the kinds of video sources and the paths that were not read. The newest 20 reports are kept.
+- New: before an import replaces the open composition, it is saved as the preset `ResoPort backup <date time>` (a check box, on by default; the newest five are kept). If the backup cannot be saved, nothing is changed.
+- New: media files with the same size and the same content are copied into the library once, and every cell that used one of them uses that file.
+- New: `docs/RESOPORT.md` says what a Resolume file becomes in NyrexVJ and what it does not.
+- Change: a symbolic link with the name of a media file is no longer taken as a medium. ResoPort counts such links and says so.
+- Fix: the manual said that an import cannot be undone. One undo brings back the clips, layers, groups and deck names; the name, tempo and picture size come back from the backup preset.
+
 ## 0.98.0 - 2026-12-01
 - New: every effect has Opacity and Blend under its sliders. Opacity (0 to 1, right click sets 1) says how much of the effect shows over the picture before it. Blend uses the 14 modes of the layer blend mode (Normal, Add, Screen, Multiply, Subtract, Difference, Exclusion, Overlay, Soft Light, Hard Light, Lighten, Darken, Color Dodge, Linear Burn) and says how the effect is laid over that picture. It works for the built-in effects, ISF filters and node graph effects, on layers, groups and the master, with no extra render pass. The two transform effects have neither.
 - New: the control `fx/N/opacity` for every effect slot, for MIDI, OSC, the API and the WebSocket stream. It comes after `fx/N/enable` in the list of controls.

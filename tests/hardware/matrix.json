@@ -3480,7 +3480,9 @@
         "docs/manual/manual.en.md",
         "docs/TESTING.md",
         "docs/INTERFACES.md",
-        "docs/adr/0054-resoport-glass-effects-transitions-and-minimized-output.md"
+        "docs/adr/0054-resoport-glass-effects-transitions-and-minimized-output.md",
+        "docs/RESOPORT.md",
+        "docs/adr/0093-resoport-inventory-report-backup-and-safe-media.md"
       ],
       "sources": [
         "src/core/resoport.cpp",
@@ -3502,7 +3504,7 @@
           "id": "A-RP-1",
           "kind": "ctest",
           "name": "nvj_resoport_tests",
-          "note": "the XML reader (entities, comments, CDATA, a document type declaration with definitions, limits), a Resolume composition read into a document, a cut and a randomly changed file (3,000 rounds), the blend names, the media finder (next to the file, recorded path, extra folder, only media file names) and the build of a composition with its report"
+          "note": "the XML reader (entities, comments, CDATA, a document type declaration with definitions, limits), a Resolume composition read into a document, a cut and a randomly changed file (3,000 rounds), the blend names, the media finder (next to the file, recorded path, extra folder, only media file names, symbolic links are not media), the build of a composition with its report and the list of every cell, the inventory of everything that was and was not read (paths, sample values, effects with parameters, source types, bounds), the classification with a reason, media with the same content merged, the report as JSON and text and its files with their limit, the names of the backup presets and which are removed, one undo step of an import and saving and loading the imported composition"
         },
         {
           "id": "A-RP-2",
@@ -3520,7 +3522,7 @@
           "id": "A-RP-4",
           "kind": "cli",
           "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
-          "note": "the whole ResoPort import in the real window (open, check a file, report, import, the composition and the library afterwards) and that the engine keeps counting frames while the interface is not drawn; on a virtual screen with software OpenGL, so it proves the logic and not how a real minimized window behaves. Since 0.78.1 it also opens the effect list with a real click and samples it for every visible frame at the normal and at double size: the right edge stays put, also while typing in the search, the list is never a window of its own and stays inside the main window"
+          "note": "the whole ResoPort import in the real window (open, check a file, report, import, the composition and the library afterwards) and that the engine keeps counting frames while the interface is not drawn; on a virtual screen with software OpenGL, so it proves the logic and not how a real minimized window behaves. Since 0.78.1 it also opens the effect list with a real click and samples it for every visible frame at the normal and at double size: the right edge stays put, also while typing in the search, the list is never a window of its own and stays inside the main window. Since 0.99.0 it also checks that an import saves the open composition as a backup preset, that the report file names the missing and the generator cells, and that undo and redo after an import bring back the clips, layers and deck names"
         },
         {
           "id": "A-RP-5",
@@ -3576,6 +3578,42 @@
           ],
           "measure": "whether the DXV files are found and copied, whether the HAP copies are made and used, and whether picture and speed match Resolume",
           "criteria": "Proposed: the movies play after the conversion at the right speed and the cells hold the converted clips."
+        },
+        {
+          "id": "M-RP-4",
+          "title": "Real Resolume compositions of several versions, with effects, groups, transport settings, triggers, autopilot, envelopes, dashboard links, audio, MIDI, OSC and DMX settings",
+          "needs": "Compositions saved by at least two Resolume versions (for example 6 and 7.x) that use effects with parameters, layer groups, clip transport settings, triggers, autopilot, envelopes, dashboard links and audio, MIDI, OSC or DMX settings, with the permission to commit a trimmed copy of each as a test file, and this build",
+          "steps": [
+            "Check each file with ResoPort and save the report.",
+            "Compare the list of effects and the list of paths that were not read with what Resolume shows for the same composition.",
+            "Write down which element names carry which setting, in which version."
+          ],
+          "measure": "for each version: which settings appear in the report as effects or as unread paths, which names they have, whether any setting that Resolume has is missing from the report, and whether the version number in the report is the one Resolume shows",
+          "criteria": "Proposed: nothing that is in the file is missing from the report, and the element names found become the facts for a mapping table. No mapping is built before this test has produced them."
+        },
+        {
+          "id": "M-RP-5",
+          "title": "A large real show: time, the backup preset, the merge of equal media and the report",
+          "needs": "A real Resolume show composition with at least 100 media files (some of them copies of each other under different names) on a disk with the usual reading speed, and this build",
+          "steps": [
+            "Press Check file and note the time until the report appears.",
+            "Import with the backup on and note the time until the composition is built.",
+            "Load the backup preset and compare it with the composition that was open before.",
+            "Open the report file and compare the cells with Resolume."
+          ],
+          "measure": "seconds for the check and for the import, how many files were merged and the bytes saved, whether the backup preset restores the old composition including name, tempo and picture size, whether the interface stayed responsive while the hash and the copy ran",
+          "criteria": "Proposed: the interface keeps drawing while the import runs, the backup restores everything, and the number of merged files equals the number of true copies."
+        },
+        {
+          "id": "M-RP-6",
+          "title": "Links to media on Windows and Linux",
+          "needs": "A Windows PC (symbolic links, a junction and a shortcut to a media file or a folder) and a Linux computer (symbolic links to files and folders), and this build",
+          "steps": [
+            "Make a composition whose media are reached through a symbolic link, a junction and a shortcut.",
+            "Check it with ResoPort and read the line about links."
+          ],
+          "measure": "which kinds of links are ignored and counted, which are followed or are not noticed, and whether any file outside the media folders reached the library",
+          "criteria": "Proposed: no file is copied into the library through a link, and the links are named in the report."
         },
         {
           "id": "M-WIN-1",

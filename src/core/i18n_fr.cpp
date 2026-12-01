@@ -3168,6 +3168,8 @@ const Translation kFrench[] = {
     {"%d elements of the file are not read, see the report", "%d éléments du fichier ne sont pas lus, voir le rapport"},
     {"Everything in the file that is not imported", "Tout ce qui, dans le fichier, n'est pas importé"},
     {"Save report", "Enregistrer le rapport"},
+    {"%d layer groups are taken over", "%d groupes de calques sont repris"},
+    {"%d layer groups are ignored, NyrexVJ has 2", "%d groupes de calques sont ignorés, NyrexVJ en a 2"},
     {"The report lists every cell, every effect with its values and every element that was not read. It is saved in the data folder.", "Le rapport liste chaque cellule, chaque effet avec ses valeurs et chaque élément qui n'a pas été lu. Il est enregistré dans le dossier de données."},
     {"Importing media...", "Importation des médias..."},
     {"Made with %s %d.%d", "Créé avec %s %d.%d"},

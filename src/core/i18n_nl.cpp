@@ -3168,6 +3168,8 @@ const Translation kDutch[] = {
     {"%d elements of the file are not read, see the report", "%d elementen van het bestand worden niet gelezen, zie het rapport"},
     {"Everything in the file that is not imported", "Alles in het bestand dat niet wordt geïmporteerd"},
     {"Save report", "Rapport opslaan"},
+    {"%d layer groups are taken over", "%d lagengroepen worden overgenomen"},
+    {"%d layer groups are ignored, NyrexVJ has 2", "%d lagengroepen worden genegeerd, NyrexVJ heeft er 2"},
     {"The report lists every cell, every effect with its values and every element that was not read. It is saved in the data folder.", "Het rapport toont elke cel, elk effect met zijn waarden en elk element dat niet is gelezen. Het wordt opgeslagen in de gegevensmap."},
     {"Importing media...", "Media importeren..."},
     {"Made with %s %d.%d", "Gemaakt met %s %d.%d"},

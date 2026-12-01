@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.0 - 2026-12-01
+- New: ResoPort reads the layer groups of a Resolume file. A layer that belongs to a group joins the first or second group of NyrexVJ, and the group takes over its blend mode and opacity. Groups beyond the second and layers in them are counted in the report and stay outside a group. The effects of a group are listed as `layer group N`.
+- New: two real Resolume files (Arena 7.22.4 and a script-made file that names 7.29.0, both MIT licensed) are test data in `tests/data/resoport/`, with their licences and a README that names where they come from.
+- Change: when the tempo controller of a Resolume file is empty, as in both real files, the report says that the file stores no tempo and that the tempo of the open composition stays.
+- Change: `docs/RESOPORT.md` and ADR 0094 say what the two files show about groups, tempo, opacity, transform and clip data, and what still cannot be mapped (effects, transform, clip transport).
+
 ## 0.99.0 - 2026-12-01
 - New: ResoPort lists the whole Resolume file. Under Everything in the file that is not imported, the dialog shows every effect with its name, type and values, and every kind of element that is not read, with how often it occurs. Nothing in the file is run.
 - New: Save report in the ResoPort window, and after every import, writes `resoport-reports/<date time> <name>.json` and `.txt` into the data folder: the version of the Resolume file, its SHA-256, the counts, a line for every object class (exact, approximate or not supported, with the reason), one line for every cell with its result and library file, the effects, the kinds of video sources and the paths that were not read. The newest 20 reports are kept.

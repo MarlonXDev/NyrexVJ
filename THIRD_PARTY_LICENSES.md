@@ -19,6 +19,7 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | PulseAudio client library | any | LGPL 2.1 or later | Linux only, not included, loaded at run time |
 | ALSA library | any | LGPL 2.1 or later | Linux only, not included, loaded at run time |
 | libcurl | any | curl license | Linux only, not included, loaded at run time for the updater |
+| Two Resolume composition files ([tijnisfijn/resolume-composition-converter](https://github.com/tijnisfijn/resolume-composition-converter), [Lucation321/kosmik-vj-pack](https://github.com/Lucation321/kosmik-vj-pack)) | commits `c5a29ef`, `8525ad0` | MIT | Test data only, in `tests/data/resoport/`. Not compiled into the program, not in the release files |
 
 Libraries that are not included are opened with `dlopen` or `LoadLibrary` after the program started. NyrexVJ declares the few types and functions it needs for PulseAudio, ALSA, libcurl and NDI itself. For FFmpeg only the headers are used while building. None of these libraries is linked into or shipped with the program, so they stay separate works under their own licenses.
 
@@ -184,6 +185,10 @@ Draco is licensed under the Apache License, Version 2.0 (<https://www.apache.org
 ## U²-Net-P model file
 
 The segmentation network U²-Net (<https://github.com/xuebinqin/U-2-Net>) is published under the Apache License, Version 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>); the LICENSE file of the project says so. NyrexVJ does not contain the file `u2netp.onnx` and does not ship it: the person downloads it once, after agreeing on the settings page, from the release files of the rembg project (<https://github.com/danielgatis/rembg/releases/tag/v0.0.0>). The code that reads and runs the file is NyrexVJ's own (`src/core/onnx_lite.cpp`) and contains no code of U²-Net, rembg or ONNX Runtime. The weights file has no licence text of its own that was found; this is an open point in [ADR 0086](docs/adr/0086-optional-local-ai-model-for-person-segmentation.md).
+
+## ResoPort test files
+
+`tests/data/resoport/` holds two Resolume composition files that `nvj_resoport_tests` reads. Both come from public repositories under the MIT licence, and the licence texts are next to the files (`LICENSE-resolume-composition-converter.txt`, copyright 2025 tijnisfijn; `LICENSE-kosmik-vj-pack.txt`, copyright 2026 Lucation321). They are test data: they are not compiled into the program, not installed and not in the release files. The first file has one change, the user name in eight recorded media paths was replaced by `example`. [tests/data/resoport/README.md](tests/data/resoport/README.md) says where each file comes from.
 
 ## Ableton Link
 

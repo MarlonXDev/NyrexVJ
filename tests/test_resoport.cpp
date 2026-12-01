@@ -757,6 +757,152 @@ void testBackups() {
     CHECK(backupsToRemove({"My show"}, 0).empty());
 }
 
+const fs::path& realFilesDir() {
+    static const fs::path dir = fs::path(NYREXVJ_TEST_DATA) / "resoport";
+    return dir;
+}
+
+const EffectEntry* findEffect(const Document& doc, const std::string& type, const std::string& parameter, const std::string& value) {
+    for (const EffectEntry& effect : doc.inventory.effects) {
+        if (effect.type != type) {
+            continue;
+        }
+        for (const auto& item : effect.parameters) {
+            if (item.first == parameter && item.second == value) {
+                return &effect;
+            }
+        }
+    }
+    return nullptr;
+}
+
+bool hasClass(const std::vector<Classification>& list, const std::string& object, Fidelity fidelity, int count) {
+    for (const Classification& item : list) {
+        if (item.object == object && item.fidelity == fidelity && item.count == count) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void testRealFiles() {
+    Document old;
+    std::string error;
+    CHECK(loadDocument(text(realFilesDir() / "arena-7.22.4-groups-transform-text.avc"), old, error));
+    CHECK(old.application == "Resolume Arena" && old.versionMajor == 7 && old.versionMinor == 22 && old.versionMicro == 4);
+    CHECK(old.name == "111" && old.width == 3840 && old.height == 2160);
+    CHECK(old.declaredDecks == 3 && old.declaredLayers == 3 && old.declaredColumns == 9);
+    CHECK(old.decks.size() == 3 && old.decks[0].name == "Recorded");
+    CHECK(old.bpm == 0.0f && old.tempoControllerEmpty);
+    CHECK(old.layers.size() == 3 && old.groups.size() == 1);
+    CHECK(old.layers[0].blend == "Add" && old.layers[0].opacity == 1.0f && old.layers[0].group == 0);
+    CHECK(old.layers[1].blend == "Add" && old.layers[1].opacity == 0.5f && old.layers[1].group == -1);
+    CHECK(old.layers[2].group == -1);
+    CHECK(old.groups[0].blend == "Alpha" && old.groups[0].opacity == 1.0f);
+    CHECK(old.clips.size() == 8);
+    CHECK(old.clips[0].source == SourceKind::Media && old.clips[0].name == "Test Movie" && old.clips[0].path == "/Users/example/Downloads/Resize stock/HD/Test Movie.mov");
+    CHECK(old.clips[3].source == SourceKind::Generator && old.clips[3].name == "Text Block");
+    CHECK(old.clips[6].source == SourceKind::Router && old.clips[6].column == 3 && old.clips[6].layer == 0);
+    CHECK(old.inventory.effectsTotal == 2 && old.inventory.transformsTotal == 17 && old.inventory.effects.size() == 19);
+    CHECK(old.inventory.unreadNodes == 704 && old.inventory.nodes == 786);
+    int inGroup = 0;
+    for (const EffectEntry& effect : old.inventory.effects) {
+        if (effect.group == 0) {
+            ++inGroup;
+            CHECK(effect.layer < 0 && effect.column < 0);
+        }
+    }
+    CHECK(inGroup == 3);
+    const EffectEntry* moved = findEffect(old, "TransformEffect", "Position X", "96.0078125");
+    CHECK(moved != nullptr && moved->group < 0 && moved->layer < 0);
+    const EffectEntry* scaled = findEffect(old, "TransformEffect", "Scale", "50");
+    CHECK(scaled != nullptr && scaled->deck == 0 && scaled->layer == 0 && scaled->column == 0);
+    CHECK(findEffect(old, "TextEffect", "Position Y", "-100") != nullptr);
+    int generators = 0;
+    int routers = 0;
+    int media = 0;
+    for (const auto& item : old.inventory.sourceTypes) {
+        generators += item.first == "GeneratorVideoSource" ? item.second : 0;
+        routers += item.first == "CompositionRouterVideoSource" ? item.second : 0;
+        media += item.first == "VideoFormatReaderSource" ? item.second : 0;
+    }
+    CHECK(generators == 3 && routers == 1 && media == 4);
+
+    std::vector<ResolvedClip> none(old.clips.size());
+    Report report;
+    const auto built = std::make_unique<nvj::Composition>(buildComposition(old, none, [](const std::string&) { return -1; }, report));
+    CHECK(built->resolution == nvj::resolutionIndexFor(3840, 2160) && report.resolutionMatched);
+    CHECK(!report.tempoTaken && built->bpm == nvj::Composition{}.bpm);
+    CHECK(built->layers[0].group == 1 && built->layers[1].group == 0 && built->layers[2].group == 0);
+    CHECK(built->layers[0].blend == nvj::BlendAdd && built->layers[1].opacity == 0.5f);
+    CHECK(built->groups[0].blend == nvj::BlendNormal && built->groups[0].opacity == 1.0f);
+    CHECK(report.groupsTaken == 1 && report.groupsSkipped == 0 && report.layersGrouped == 1 && report.layersGroupLost == 0);
+    CHECK(report.clipsMissing == 4 && report.clipsGenerator == 3 && report.clipsRouter == 1 && report.cellsTotal == 8);
+    const std::vector<Classification> classes = classify(old, report);
+    CHECK(hasClass(classes, "layer groups (membership, blend mode, opacity)", Fidelity::Exact, 1));
+    bool tempoReason = false;
+    for (const Classification& item : classes) {
+        tempoReason = tempoReason || (item.object == "tempo" && item.fidelity == Fidelity::NotSupported && item.reason.find("tempo controller is empty") != std::string::npos);
+    }
+    CHECK(tempoReason);
+    const std::string reportText = nvj::resoport::reportText(old, report, ReportContext{});
+    CHECK(reportText.find("layer group 1: TextBlock") != std::string::npos);
+    CHECK(reportText.find("Position X=96.0078125") != std::string::npos);
+    const nlohmann::json json = nlohmann::json::parse(nvj::resoport::reportJson(old, report, ReportContext{}));
+    CHECK(json["counts"]["groupsTaken"] == 1 && json["counts"]["layersGrouped"] == 1);
+    bool groupEffects = false;
+    for (const auto& effect : json["effects"]) {
+        groupEffects = groupEffects || effect["group"] == 1;
+    }
+    CHECK(groupEffects);
+
+    Document made;
+    CHECK(loadDocument(text(realFilesDir() / "arena-7.29.0-four-groups-ffgl.avc"), made, error));
+    CHECK(made.versionMajor == 7 && made.versionMinor == 29 && made.versionMicro == 0);
+    CHECK(made.declaredDecks == 1 && made.declaredLayers == 8 && made.declaredColumns == 6);
+    CHECK(made.decks.size() == 1 && made.decks[0].name == "Kosmik Selftest");
+    CHECK(made.layers.size() == 8 && made.groups.size() == 4);
+    for (int i = 0; i < 8; ++i) {
+        CHECK(made.layers[static_cast<size_t>(i)].group == i / 2);
+    }
+    CHECK(made.clips.size() == 13);
+    for (const ClipInfo& clip : made.clips) {
+        CHECK(clip.source == SourceKind::Generator);
+    }
+    CHECK(made.inventory.effectsTotal == 2 && made.inventory.transformsTotal == 14);
+    CHECK(findEffect(made, "FFGLEffect", "Amount", "0.5") != nullptr);
+    CHECK(made.tempoControllerEmpty && made.bpm == 0.0f);
+    Report madeReport;
+    const auto madeBuilt = std::make_unique<nvj::Composition>(buildComposition(made, std::vector<ResolvedClip>(made.clips.size()), [](const std::string&) { return -1; }, madeReport));
+    CHECK(madeBuilt->layers[0].group == 1 && madeBuilt->layers[1].group == 1 && madeBuilt->layers[2].group == 2 && madeBuilt->layers[3].group == 2);
+    CHECK(madeReport.groupsTaken == 2 && madeReport.groupsSkipped == 2 && madeReport.layersGrouped == 4 && madeReport.layersGroupLost == 0);
+    CHECK(madeReport.layersSkipped == 4);
+    const std::vector<Classification> madeClasses = classify(made, madeReport);
+    CHECK(hasClass(madeClasses, "layer groups (membership, blend mode, opacity)", Fidelity::Exact, 2));
+    CHECK(hasClass(madeClasses, "layer groups", Fidelity::NotSupported, 2));
+}
+
+void testGroupEdges() {
+    Document doc;
+    std::string error;
+    CHECK(parseDocument("<Composition numLayers='3'><Group><VideoTrack><ChoosableMixer name='Blend'><RenderPass type='Multiply'><Params><ParamRange name='Opacity' value='0.25'/></Params></RenderPass></ChoosableMixer></VideoTrack></Group><Group/><Group/><Layer layerIndex='0' layerGroup='0'/><Layer layerIndex='1' layerGroup='2'/><Layer layerIndex='2' layerGroup='9'/></Composition>", doc, error));
+    CHECK(doc.groups.size() == 3 && doc.groups[0].blend == "Multiply" && doc.groups[0].opacity == 0.25f);
+    CHECK(doc.layers.size() == 3 && doc.layers[0].group == 0 && doc.layers[1].group == 2 && doc.layers[2].group == 9);
+    Report report;
+    const auto built = std::make_unique<nvj::Composition>(buildComposition(doc, std::vector<ResolvedClip>(), [](const std::string&) { return -1; }, report));
+    CHECK(built->layers[0].group == 1 && built->layers[1].group == 0 && built->layers[2].group == 0);
+    CHECK(built->groups[0].blend == nvj::BlendMultiply && built->groups[0].opacity == 0.25f);
+    CHECK(built->groups[1].blend == nvj::BlendNormal);
+    CHECK(report.groupsTaken == 1 && report.groupsSkipped == 2 && report.layersGrouped == 1 && report.layersGroupLost == 2);
+    CHECK(hasClass(classify(doc, report), "layers in a group", Fidelity::NotSupported, 2));
+
+    CHECK(parseDocument("<Composition><Layer layerIndex='0' layerGroup='x'/><Layer layerIndex='1' layerGroup='-5'/></Composition>", doc, error));
+    CHECK(doc.layers[0].group == -1 && doc.layers[1].group == -5);
+    Report none;
+    const auto plain = std::make_unique<nvj::Composition>(buildComposition(doc, std::vector<ResolvedClip>(), [](const std::string&) { return -1; }, none));
+    CHECK(plain->layers[0].group == 0 && plain->layers[1].group == 0 && none.groupsTaken == 0 && none.layersGroupLost == 0);
+}
+
 void testImportIsOneUndoStepAndSurvivesSaving() {
     const fs::path root = scratch("resoport_undo");
     touch(root / "show.avc");
@@ -830,5 +976,7 @@ int main() {
     testReportFiles();
     testBackups();
     testImportIsOneUndoStepAndSurvivesSaving();
+    testRealFiles();
+    testGroupEdges();
     return testing::finish();
 }

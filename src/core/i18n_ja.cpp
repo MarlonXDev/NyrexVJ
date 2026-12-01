@@ -3168,6 +3168,8 @@ const Translation kJapanese[] = {
     {"%d elements of the file are not read, see the report", "ファイル内の %d 個の要素は読み込まれません。レポートを参照してください"},
     {"Everything in the file that is not imported", "ファイル内でインポートされないものすべて"},
     {"Save report", "レポートを保存"},
+    {"%d layer groups are taken over", "%d 個のレイヤーグループを取り込みます"},
+    {"%d layer groups are ignored, NyrexVJ has 2", "%d 個のレイヤーグループは無視されます。NyrexVJ のグループは 2 つです"},
     {"The report lists every cell, every effect with its values and every element that was not read. It is saved in the data folder.", "レポートには、すべてのセル、値付きのすべてのエフェクト、読み込まれなかったすべての要素が記載されます。データフォルダに保存されます。"},
     {"Importing media...", "メディアをインポートしています..."},
     {"Made with %s %d.%d", "%s %d.%d で作成"},

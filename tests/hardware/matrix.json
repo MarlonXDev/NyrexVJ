@@ -3482,7 +3482,8 @@
         "docs/INTERFACES.md",
         "docs/adr/0054-resoport-glass-effects-transitions-and-minimized-output.md",
         "docs/RESOPORT.md",
-        "docs/adr/0093-resoport-inventory-report-backup-and-safe-media.md"
+        "docs/adr/0093-resoport-inventory-report-backup-and-safe-media.md",
+        "docs/adr/0094-resoport-layer-groups-and-the-first-real-files.md"
       ],
       "sources": [
         "src/core/resoport.cpp",
@@ -3504,7 +3505,7 @@
           "id": "A-RP-1",
           "kind": "ctest",
           "name": "nvj_resoport_tests",
-          "note": "the XML reader (entities, comments, CDATA, a document type declaration with definitions, limits), a Resolume composition read into a document, a cut and a randomly changed file (3,000 rounds), the blend names, the media finder (next to the file, recorded path, extra folder, only media file names, symbolic links are not media), the build of a composition with its report and the list of every cell, the inventory of everything that was and was not read (paths, sample values, effects with parameters, source types, bounds), the classification with a reason, media with the same content merged, the report as JSON and text and its files with their limit, the names of the backup presets and which are removed, one undo step of an import and saving and loading the imported composition"
+          "note": "the XML reader (entities, comments, CDATA, a document type declaration with definitions, limits), a Resolume composition read into a document, a cut and a randomly changed file (3,000 rounds), the blend names, the media finder (next to the file, recorded path, extra folder, only media file names, symbolic links are not media), the build of a composition with its report and the list of every cell, the inventory of everything that was and was not read (paths, sample values, effects with parameters, source types, bounds), the classification with a reason, media with the same content merged, the report as JSON and text and its files with their limit, the names of the backup presets and which are removed, one undo step of an import, saving and loading the imported composition, and since 0.100.0 two real Resolume files (Arena 7.22.4, and a script-made file that names 7.29.0) with their layer groups, the effects on a group, the empty tempo controller and groups with missing, malformed or out-of-range indexes"
         },
         {
           "id": "A-RP-2",
@@ -3589,7 +3590,7 @@
             "Write down which element names carry which setting, in which version."
           ],
           "measure": "for each version: which settings appear in the report as effects or as unread paths, which names they have, whether any setting that Resolume has is missing from the report, and whether the version number in the report is the one Resolume shows",
-          "criteria": "Proposed: nothing that is in the file is missing from the report, and the element names found become the facts for a mapping table. No mapping is built before this test has produced them."
+          "criteria": "Proposed: nothing that is in the file is missing from the report, and the element names found become the facts for a mapping table. No mapping is built before this test has produced them. Partly answered in 0.100.0 by two real files (ADR 0094): layer groups, the empty tempo controller, the opacity of a layer and the units of the transform are known; built-in effects, clip transport, triggers, autopilot, envelopes, outputs and slices are not in either file and stay open."
         },
         {
           "id": "M-RP-5",

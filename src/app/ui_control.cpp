@@ -204,6 +204,17 @@ void App::drawApiSection() {
     if (ImGui::Checkbox(trId("Allow other devices on the network", "apiRemote"), &settings_.apiAllowRemote)) {
         persist();
     }
+    if (ImGui::Checkbox(trId("Turn on the WebSocket stream", "apiWs"), &settings_.apiWebSocket)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Apps and tools can follow the live state and send controls over one open connection. They sign in with the same token. Nothing can be changed until you allow it."));
+    ImGui::BeginDisabled(!settings_.apiWebSocket);
+    ImGui::Indent();
+    if (ImGui::Checkbox(trId("Allow changes through the WebSocket", "apiWsWrite"), &settings_.apiWebSocketWrite)) {
+        persist();
+    }
+    ImGui::Unindent();
+    ImGui::EndDisabled();
     ImGui::EndDisabled();
     if (settings_.apiEnabled && settings_.apiAllowRemote) {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("Anyone on your network who has the token can then control NyrexVJ. The connection is not encrypted. Only turn this on in a network you trust."));
@@ -228,6 +239,12 @@ void App::drawApiSection() {
     }
     if (!api_.running()) {
         return;
+    }
+    if (api_.webSocketActive()) {
+        const api::ServerStats sockets = api_.serverStats();
+        ImGui::TextDisabled("%s: ws://127.0.0.1:%d/api/v1/ws", tr("Address"), api_.port());
+        ImGui::TextDisabled("%s: %d   %s: %llu   %s: %llu   %s: %llu", tr("Clients"), sockets.webSockets, tr("Sent"), static_cast<unsigned long long>(sockets.wsMessagesOut), tr("Received"), static_cast<unsigned long long>(sockets.wsMessagesIn), tr("Closed as too slow"), static_cast<unsigned long long>(sockets.wsSlowClosed));
+        ImGui::TextDisabled("%s", tr("There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it."));
     }
 
     ImGuiStorage* storage = ImGui::GetStateStorage();

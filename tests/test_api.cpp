@@ -1402,6 +1402,7 @@ void testSettingsRoundTrip() {
     Settings defaults;
     CHECK(!defaults.apiEnabled);
     CHECK(!defaults.apiAllowRemote);
+    CHECK(!defaults.apiWebSocket && !defaults.apiWebSocketWrite);
     CHECK(defaults.apiPort == 9020);
     Settings loaded;
     CHECK(!loadSettings(loaded) || !loaded.apiEnabled);
@@ -1409,10 +1410,18 @@ void testSettingsRoundTrip() {
     wanted.apiEnabled = true;
     wanted.apiAllowRemote = true;
     wanted.apiPort = 9555;
+    wanted.apiWebSocket = true;
+    wanted.apiWebSocketWrite = true;
     CHECK(saveSettings(wanted));
     Settings back;
     CHECK(loadSettings(back));
     CHECK(back.apiEnabled && back.apiAllowRemote && back.apiPort == 9555);
+    CHECK(back.apiWebSocket && back.apiWebSocketWrite);
+    wanted.apiWebSocketWrite = false;
+    CHECK(saveSettings(wanted));
+    Settings readOnly;
+    CHECK(loadSettings(readOnly));
+    CHECK(readOnly.apiWebSocket && !readOnly.apiWebSocketWrite);
     for (const auto& [written, expected] : std::vector<std::pair<int, int>>{{80, 1024}, {-5, 1024}, {1023, 1024}, {1024, 1024}, {65535, 65535}, {70000, 65535}, {0, 1024}}) {
         std::ofstream file(std::filesystem::path(dir) / "settings.json", std::ios::trunc);
         file << "{\"apiEnabled\":true,\"apiPort\":" << written << "}";
@@ -1422,15 +1431,17 @@ void testSettingsRoundTrip() {
         CHECK(clamped.apiPort == expected);
         CHECK(clamped.apiEnabled);
         CHECK(!clamped.apiAllowRemote);
+        CHECK(!clamped.apiWebSocket && !clamped.apiWebSocketWrite);
     }
     {
         std::ofstream file(std::filesystem::path(dir) / "settings.json", std::ios::trunc);
-        file << "{\"apiEnabled\":\"yes\",\"apiPort\":\"9020\",\"apiAllowRemote\":1}";
+        file << "{\"apiEnabled\":\"yes\",\"apiPort\":\"9020\",\"apiAllowRemote\":1,\"apiWebSocket\":\"on\",\"apiWebSocketWrite\":1}";
     }
     Settings odd;
     CHECK(loadSettings(odd));
     CHECK(!odd.apiEnabled);
     CHECK(!odd.apiAllowRemote);
+    CHECK(!odd.apiWebSocket && !odd.apiWebSocketWrite);
     CHECK(odd.apiPort == 9020);
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);

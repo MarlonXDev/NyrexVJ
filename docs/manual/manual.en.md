@@ -1564,6 +1564,8 @@ It is off until you turn it on, and only this computer can reach it. If you tick
 
 Every request needs the token. It is shown on the Settings page and kept in a file of its own. Copy token copies it, and New token replaces it and signs out every open page. Do not show the token on a stream. The same server offers a documented REST API under `/api/v1/` for scripts, described in docs/API.md of the project.
 
+**WebSocket stream.** Apps and tools that want to follow the show live can keep one connection open instead of asking again and again. Tick Turn on the WebSocket stream below the web interface. The address is `ws://127.0.0.1:9020/api/v1/ws` (with your port). A client signs in with the same token, either in the handshake or in its first message, and then follows topics: the status, the layers, the decks, the outputs and the control values, all of them or only the ones whose id starts with a prefix such as `layer/1/`. It gets the whole content once and after that only what changed, at most 10 times a second unless it asks for more (up to 30). The stream can only read until you tick Allow changes through the WebSocket; then a client can also set controls, with the same ids as MIDI and OSC. Both choices are off in a new installation. A client that does not read fast enough is closed, and nothing a client does can hold up the picture. Like the rest of the interface the stream is not encrypted. The messages, limits and error codes are in docs/API.md of the project.
+
 # Show sync and timecode {#sync}
 
 ## One beat clock {#sync-clock}

@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 0.97.0 - 2026-12-01
+- Neu: ein optionaler WebSocket-Stream an der Web-Oberfläche, unter `ws://127.0.0.1:<Port>/api/v1/ws`. Apps und Tools verfolgen den Status, die Layer, die Decks, die Ausgänge und die Reglerwerte live: einmal den ganzen Inhalt, danach nur noch, was sich geändert hat, höchstens 10-mal pro Sekunde (auf Wunsch bis zu 30). Ein Client kann alle Regler verfolgen oder nur die, deren Id mit einem Präfix wie `layer/1/` beginnt.
+- Neu: Einstellungen, Steuerung, Web-Oberfläche hat WebSocket-Stream einschalten und Änderungen über den WebSocket erlauben, mit der Adresse, der Zahl der Clients, den Nachrichten und den Clients, die als zu langsam getrennt wurden. Beides ist in einer neuen Installation aus und wird als `apiWebSocket` und `apiWebSocketWrite` gespeichert.
+- Neu: Der Stream kann nur lesen, bis Änderungen erlaubt sind. Dann setzt ein Client Regler mit den Ids von MIDI und OSC, über dieselbe Warteschlange und denselben Hauptthread-Weg wie die REST-API, und bekommt zu jedem Befehl ein Ergebnis.
+- Neu: Ein Client meldet sich mit dem Token beim Verbindungsaufbau oder in seiner ersten Nachricht an. Ein falsches Token zählt für dieselbe Sperre wie bei der REST-API, und ein Verbindungsaufbau zählt als eine Anfrage für die Ratenbegrenzung.
+- Neu: Grenzen für jeden Stream: Nachrichten bis 8 KiB, 50 Nachrichten pro Sekunde, 16 verfolgte Themen, 16 wartende Befehle, zehn ungültige Nachrichten hintereinander. Ein Client, der nicht schnell genug liest, bekommt weniger Updates und wird mit dem Code 1013 getrennt, wenn er zurückbleibt. Nach 20 Sekunden Stille geht ein Ping hinaus.
+- Änderung: Solange ein Stream offen ist, veröffentlicht das Programm seinen Zustand für die Web-Oberfläche 20-mal pro Sekunde statt 4-mal.
+- Änderung: `--bench-api` misst den Stream in vier weiteren Phasen.
+
 ## 0.96.0 - 2026-12-01
 - Neu: Bearbeiten, Kopieren und Einfügen (`Strg+C`, `Strg+V`) kopieren eine Zelle, eine Ebene oder einen Effekt als Text und fügen ihn in eine andere Zelle, Ebene oder einen anderen Slot ein, auch in einem anderen Projekt. Rechtsklick auf eine Zelle, den Namen einer Ebene oder einen Effekt-Slot bietet dieselben Einträge. Eine Zelle, deren Clip nicht in der Bibliothek ist, bleibt leer und wird gezählt; der Bibliothek wird nichts hinzugefügt.
 - Neu: Umschalt und eine Zelle auf eine andere ziehen verschiebt sie mit ihren Einstellungen.

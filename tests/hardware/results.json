@@ -2886,6 +2886,84 @@
       "test": "A-EDIT-3",
       "command": "ctest -R nvj_interface_tests",
       "notes": "727 checks passed, 0 failed (Copy and Paste, focus rules, built in presets, preset names, saving, loading, deleting, the limit of 64, an old shortcut file)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.97.0 (branch feature/websocket-realtime-api, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "websocket-api",
+      "test": "A-WS-1",
+      "command": "ctest -R nvj_ws_tests",
+      "notes": "9,091 checks passed, 0 failed, three runs in a row (codec, session, handshake in the router and the real server on loopback sockets, including stopping right after an upgrade in 20 rounds, a client that never reads, twelve clients that end on the same values, and the rate limit of handshakes)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.97.0 (branch feature/websocket-realtime-api, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "websocket-api",
+      "test": "A-WS-2",
+      "command": "ctest -R nvj_api_tests",
+      "notes": "21,347 checks passed, 0 failed (the settings apiWebSocket and apiWebSocketWrite: off by default, a round trip, a wrong type repaired to off, written only when on)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.97.0 (branch feature/websocket-realtime-api, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "websocket-api",
+      "test": "A-WS-3",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --api-selftest",
+      "notes": "86 passed, 0 failed (the stream through the real engine: 404 while off, read-only, sign in by header and by message, a change reaches the program and the delta comes back, errors, resync, a binary frame, a foreign Origin, and a close with 1001 when the stream is turned off)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.97.0 (branch feature/websocket-realtime-api, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "websocket-api",
+      "test": "A-WS-4",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-api 240 --bench-out bench.json",
+      "notes": "one run, 960 x 540, software renderer: frame p95 44.2 to 52.1 ms in the two baseline phases and 45.0 to 46.5 ms with the stream on (8 clients, 4 of them writing), p99 46.6 to 57.9 ms and 48.4 to 55.9 ms; API update on the main thread 71 µs on average and 0.7 ms at most per frame with 8 clients; control round trip p50 13.7 ms, p99 26.8 ms (about one frame when the writers do not pause); nobody rate limited or closed as too slow; two of eight connections failed in the phase with REST clients; CPU of the server alone, memory and video memory not measured"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.97.0 (branch feature/websocket-realtime-api, Debug build with -fsanitize=address,undefined -O1, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, no graphics card used by this test",
+      "area": "websocket-api",
+      "test": "A-WS-1",
+      "command": "nvj_ws_tests from the sanitizer build, ASAN_OPTIONS=detect_leaks=1",
+      "notes": "9,091 checks passed, 0 failed, no finding of AddressSanitizer, LeakSanitizer or UndefinedBehaviorSanitizer"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.97.0 (branch feature/websocket-realtime-api, Debug build with -fsanitize=address,undefined -O1, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, no graphics card used by this test",
+      "area": "websocket-api",
+      "test": "A-WS-2",
+      "command": "nvj_api_tests from the sanitizer build, ASAN_OPTIONS=detect_leaks=1",
+      "notes": "21,347 checks passed, 0 failed, no finding of AddressSanitizer, LeakSanitizer or UndefinedBehaviorSanitizer"
     }
   ]
 }

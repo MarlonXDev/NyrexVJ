@@ -319,6 +319,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** a person can expect an undo to restore a mapping or a library entry and find that it does not. Nothing is deleted: the history never touches a media file or an entry of the library.
 - **Workaround:** save the project before a large change and keep copies of mapping profiles (Settings, Control) and presets as files. After moving a feedback effect, use Reset feedback.
 
+### KI-35 The WebSocket stream is not encrypted, a web page of another address cannot use it, and it was only run against its own test client
+
+- **Area:** web interface, REST API and WebSocket stream
+- **Known by:** [ADR 0091](adr/0091-websocket-stream-on-the-existing-web-interface.md), [API.md](API.md), `nvj_ws_tests` and the code of `src/control/api_ws.cpp`.
+- **What happens:** the stream (`ws://`) carries the token and the state in plain text, like the rest of the interface; there is no `wss://`. Behind a reverse proxy with TLS only clients that send no `Origin` header work, because the program accepts only the Origin of its own address, so a web app served from another address (including the proxy) is refused with 403. The stream was run against the client written for the tests and the self test, which follow the standard; no browser, no library of another language and no second computer was used. A client that keeps sending more than 50 messages a second is closed with 1008, and a client that does not read is closed with 1013 after 10 seconds. The updates are the state at the time of a snapshot (every 50 ms while a stream is open), so a change that is over within 50 ms, such as a short trigger, is not seen in the stream. The page of the web interface does not use the stream.
+- **Steps:** connect with `ws://<IP address>:<port>/api/v1/ws` from a second computer; connect from a page of another site in a browser; trigger a clip for 20 ms and follow `layers`.
+- **Impact:** on a network that is not trusted the token can be read; an app that needs `wss://` or runs in a browser from another address cannot connect; a client may find that a very short change is missing.
+- **Workaround:** use the stream only on the same computer or in a network you trust, put a reverse proxy with TLS in front of it for clients that send no `Origin`, and read triggers from the result of the command that sent them.
+
 ## Limits of the evidence, not of the program
 
 These are not bugs. They are what the numbers cannot tell you.

@@ -6240,6 +6240,123 @@
           "criteria": "Proposed: every key works, the preset survives the restart, the deleted preset is gone and the used shortcuts did not change by deleting."
         }
       ]
+    },
+    {
+      "id": "websocket-api",
+      "title": "WebSocket stream on the web interface: real clients and browsers, a second computer, reconnecting over Wi-Fi, a slow client, changes by an app during a show, Windows, a TLS proxy, and hours of running",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/adr/0091-websocket-stream-on-the-existing-web-interface.md",
+        "docs/API.md",
+        "docs/INTERFACES.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/core/ws_codec.cpp",
+        "src/control/api_ws.cpp",
+        "src/control/api_json.cpp",
+        "src/control/api_router.cpp",
+        "src/control/api_server.cpp",
+        "src/control/ws_client.cpp",
+        "src/app/api_system.cpp",
+        "src/app/api_selftest.cpp",
+        "src/app/ui_control.cpp",
+        "tests/test_ws.cpp",
+        "tests/test_api.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-WS-1",
+          "kind": "ctest",
+          "name": "nvj_ws_tests",
+          "note": "the codec (SHA-1 and Base64 against known values, the accept key of the standard, strict UTF-8, frames of every length, fragments, byte by byte feeding, every protocol error and random input), the session (sign in by header and by message, a wrong token, a missing sign in, topics, state and delta with sequence numbers and the whole state for a large change, resync, rights, controls with every refusal, a full queue and a timeout, the limits on messages, topics, invalid messages and size, ping and pong, the close handshake, backpressure up to the close with 1013), the handshake in the router (disabled, method, headers, version, key, protocol, token, lockout, Host and Origin) and a real server on loopback sockets (a command and its answer, a delta, reconnecting twelve times, abrupt disconnects, bad frames, the limit of sockets, stop and restart, a client that never reads while another is answered in time, twelve clients that follow three hundred changes and end with the same values, and the rate limit of handshakes)"
+        },
+        {
+          "id": "A-WS-2",
+          "kind": "ctest",
+          "name": "nvj_api_tests",
+          "note": "the settings apiWebSocket and apiWebSocketWrite: off by default, a round trip, a wrong type is repaired to off"
+        },
+        {
+          "id": "A-WS-3",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --api-selftest",
+          "note": "the stream through the real engine: 404 while off, read-only, sign in by header and by message, a change reaches the program, the delta comes back, errors, resync, a binary frame, a foreign Origin, and a close with 1001 when the stream is turned off"
+        },
+        {
+          "id": "A-WS-4",
+          "kind": "cli",
+          "command": "NyrexVJ --bench-api 240",
+          "note": "frame time and the update on the main thread with the stream idle, with eight clients, with eight clients and web clients, and under a flood of messages; the round trip of a control change"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-WS-1",
+          "title": "An app on a second computer follows and controls a show",
+          "needs": "Two computers in the same network (or a computer and a phone), the operating system firewall asking about the port, and a WebSocket client (an app, a script, or a browser tool that can set the Authorization header)",
+          "steps": [
+            "Turn on the web interface, Allow other devices on the network, Turn on the WebSocket stream and Allow changes through the WebSocket.",
+            "Connect from the second device with the token, follow status, layers and controls, and move a fader and trigger clips on the stage computer.",
+            "Send controls from the second device while a show runs and watch the picture."
+          ],
+          "measure": "Whether every change arrives, the delay from a change to the update on the second device, the delay from a command to its result, and the frame time of NyrexVJ with and without the client",
+          "criteria": "Proposed: every change arrives, the delay is below 150 ms on a wired network and below 300 ms on Wi-Fi, and the frame time rises by less than 0.2 ms."
+        },
+        {
+          "id": "M-WS-2",
+          "title": "Reconnecting after a Wi-Fi drop and after a restart of the program",
+          "needs": "A second device on Wi-Fi and a way to switch the Wi-Fi off and on",
+          "steps": [
+            "Connect and follow all topics.",
+            "Switch the Wi-Fi off for 10 seconds and on again, then reconnect with back off and subscribe again.",
+            "Close NyrexVJ and start it again while the client keeps trying."
+          ],
+          "measure": "Whether the client gets a fresh state after each reconnect, whether the server shows no left over connection, and whether the revision after a restart is lower than before",
+          "criteria": "Proposed: the state after a reconnect is complete, the count of clients on the Settings page returns to 0 within 30 seconds of a lost connection, and nothing the client sent while it was gone is run later."
+        },
+        {
+          "id": "M-WS-3",
+          "title": "Windows sockets",
+          "needs": "A Windows computer",
+          "steps": [
+            "Run nvj_ws_tests and then turn on the stream in the program.",
+            "Connect from a browser tool or script, follow topics, send controls and close the program with the client still connected.",
+            "Turn the stream off and on several times with clients connected."
+          ],
+          "measure": "Whether the tests pass, whether the stream opens, receives and sends, and whether the port and the clients are released",
+          "criteria": "Proposed: the tests pass, the stream works as on Linux, and no connection is left."
+        },
+        {
+          "id": "M-WS-4",
+          "title": "Behind a reverse proxy with TLS",
+          "needs": "A reverse proxy with TLS (for example Caddy or nginx) and a client that sends no Origin header",
+          "steps": [
+            "Let the proxy forward wss:// to 127.0.0.1 and the port, with the Host header set to the local address.",
+            "Connect with the token in the handshake and send controls.",
+            "Connect from a browser page served by the proxy and see how the program answers."
+          ],
+          "measure": "Whether the stream works behind the proxy, how long an idle connection survives the timeouts of the proxy, and the answer to the browser page",
+          "criteria": "Proposed: a client without Origin works, the idle connection stays open through the pings, and a browser page from the proxy address is refused with 403."
+        },
+        {
+          "id": "M-WS-5",
+          "title": "Hours of streaming next to VRChat",
+          "needs": "A computer that runs VRChat and a second device that keeps a client connected",
+          "steps": [
+            "Start VRChat and NyrexVJ, turn on the stream and connect a client that follows all topics and changes a value now and then.",
+            "Run a show or --soak for one hour with the client connected.",
+            "Compare the VRChat frame time and the memory of NyrexVJ with a run without the client."
+          ],
+          "measure": "VRChat frame time, NyrexVJ frame time, memory and handle growth, the number of messages, and clients closed for being too slow",
+          "criteria": "Proposed: no change in the VRChat frame time and no growth beyond the soak limits."
+        }
+      ]
     }
   ]
 }

@@ -2,6 +2,7 @@
 
 #include "control/api_hub.hpp"
 #include "control/api_security.hpp"
+#include "control/api_ws.hpp"
 #include "core/http_message.hpp"
 
 #include <atomic>
@@ -17,6 +18,10 @@ struct RouterConfig {
     int port = 9020;
     bool allowRemote = false;
     std::string token;
+    std::string appVersion;
+    bool webSocket = false;
+    bool webSocketWrite = false;
+    WsLimits wsLimits;
     RateLimitConfig limits;
 };
 
@@ -31,6 +36,9 @@ struct Reply {
     HttpResponse response;
     std::shared_ptr<Ticket> ticket;
     std::function<void(const Result&, HttpResponse&)> finish;
+    bool upgrade = false;
+    bool authenticated = false;
+    std::string upgradeResponse;
 };
 
 struct Stats {
@@ -41,6 +49,8 @@ struct Stats {
     std::atomic<std::uint64_t> badRequests{0};
     std::atomic<std::uint64_t> commands{0};
     std::atomic<std::uint64_t> busy{0};
+    std::atomic<std::uint64_t> upgrades{0};
+    std::atomic<std::uint64_t> upgradeRefused{0};
 };
 
 class Router {
@@ -52,9 +62,12 @@ public:
     HttpResponse timeoutResponse();
     Stats& stats() { return stats_; }
     void setPort(int port) { config_.port = port; }
+    std::unique_ptr<WsSession> makeSession(bool authenticated, double now);
+    void reportSessionAuth(std::uint32_t peerAddress, WsAuthEvent event, double now);
 
 private:
     Reply dispatch(const HttpRequest& request);
+    Reply upgrade(const HttpRequest& request, std::uint32_t peerAddress, double now);
     Reply route(const std::string& method, const std::vector<std::string>& segments, const HttpRequest& request);
     Reply controlRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request);
     Reply layerRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request);

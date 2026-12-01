@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.97.0 - 2026-12-01
+- New: an optional WebSocket stream on the web interface, at `ws://127.0.0.1:<port>/api/v1/ws`. Apps and tools follow the status, the layers, the decks, the outputs and the control values live: the whole content once, then only what changed, at most 10 times a second (up to 30 on request). A client can follow all controls or only those whose id starts with a prefix such as `layer/1/`.
+- New: Settings, Control, Web interface has Turn on the WebSocket stream and Allow changes through the WebSocket, with the address, the number of clients, the messages and the clients closed for being too slow. Both are off in a new installation and saved as `apiWebSocket` and `apiWebSocketWrite`.
+- New: the stream can only read until changes are allowed. Then a client sets controls with the ids of MIDI and OSC, through the same queue and the same main thread path as the REST API, and gets a result for each command.
+- New: a client signs in with the token in the handshake or in its first message. A wrong token counts toward the same lockout as the REST API, and a handshake counts as a request for the rate limit.
+- New: limits for every stream: messages up to 8 KiB, 50 messages a second, 16 followed topics, 16 waiting commands, ten invalid messages in a row. A client that does not read fast enough gets fewer updates and is closed with code 1013 if it stays behind. A ping goes out after 20 seconds of silence.
+- Change: while a stream is open the program publishes its state for the web interface 20 times a second instead of 4.
+- Change: `--bench-api` measures the stream in four more phases.
+
 ## 0.96.0 - 2026-12-01
 - New: Edit, Copy and Paste (`Ctrl+C`, `Ctrl+V`) copy a cell, a layer or an effect as text and paste it into another cell, layer or slot, also in another project. Right click a cell, the name of a layer or an effect slot for the same entries. A cell whose clip is not in the library stays empty and is counted; nothing is added to the library.
 - New: Shift and drag a cell onto another cell moves it with its settings.

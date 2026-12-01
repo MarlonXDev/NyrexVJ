@@ -4,6 +4,7 @@
 #include "control/api_security.hpp"
 #include "control/control_targets.hpp"
 #include "control/http_client.hpp"
+#include "control/ws_client.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "platform/platform.hpp"
@@ -19,7 +20,9 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <future>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -112,6 +115,151 @@ struct Rig {
 
 bool near(double a, double b, double tolerance = 0.002) {
     return std::fabs(a - b) <= tolerance;
+}
+
+json socketWait(Rig& rig, ws::Client& client, const std::function<bool(const json&)>& wanted, int timeoutMs = 3000) {
+    return rig.pump([&client, &wanted, timeoutMs] {
+        const auto end = Clock::now() + std::chrono::milliseconds(timeoutMs);
+        while (Clock::now() < end) {
+            const int left = std::max(1, static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(end - Clock::now()).count()));
+            std::string text;
+            if (!client.readText(text, left)) {
+                return json();
+            }
+            json parsed = json::parse(text, nullptr, false);
+            if (!parsed.is_discarded() && wanted(parsed)) {
+                return parsed;
+            }
+        }
+        return json();
+    });
+}
+
+json socketType(Rig& rig, ws::Client& client, const std::string& type, int timeoutMs = 3000) {
+    return socketWait(rig, client, [&type](const json& message) { return message.value("type", "") == type; }, timeoutMs);
+}
+
+bool socketOpen(Rig& rig, ws::Client& client, bool authorized = true) {
+    const int port = rig.api.port();
+    const std::string header = authorized ? "Authorization: Bearer " + rig.api.token() + "\r\n" : std::string();
+    return rig.pump([&client, port, header] { return client.connect(port, header, "nyrexvj.v1", 3000); });
+}
+
+void socketSelfTest(Rig& rig, Report& report, const ApiConfig& base) {
+    Engine& engine = rig.engine;
+    const float originalOpacity = engine.comp.layers[1].opacity;
+    report.check(!rig.api.webSocketActive(), "the WebSocket is off by default");
+    {
+        ws::Client client;
+        report.check(!socketOpen(rig, client) && client.status() == 404, "the WebSocket address answers 404 while the stream is off", std::to_string(client.status()));
+    }
+
+    ApiConfig readOnly = base;
+    readOnly.webSocket = true;
+    readOnly.webSocketWrite = false;
+    rig.api.configure(readOnly);
+    report.check(rig.api.running() && rig.api.webSocketActive() && !rig.api.webSocketWrite(), "the WebSocket starts read-only", rig.api.error());
+    rig.settle();
+    {
+        ws::Client client;
+        const bool opened = socketOpen(rig, client);
+        report.check(opened && client.status() == 101 && client.acceptOk(), "a token in the handshake opens the stream");
+        const json hello = socketType(rig, client, "hello");
+        report.check(hello.value("type", "") == "hello" && hello["rights"] == json::array({"read"}), "the greeting names the rights");
+        client.sendText("{\"type\":\"subscribe\",\"id\":1,\"topics\":[\"status\",\"layers\"]}");
+        const json status = socketWait(rig, client, [](const json& m) { return m.value("type", "") == "state" && m.value("topic", "") == "status"; });
+        report.check(status.contains("data") && near(status["data"].value("masterLevel", -1.0), engine.comp.master.level), "the first state matches the program");
+        const float before = engine.comp.layers[1].opacity;
+        client.sendText("{\"type\":\"control\",\"id\":\"w\",\"control\":\"layer/2/opacity\",\"value\":0.1}");
+        const json refused = socketType(rig, client, "error");
+        report.check(refused.value("code", "") == "forbidden", "a read-only stream refuses changes");
+        report.check(near(engine.comp.layers[1].opacity, before, 0.0001), "a refused change leaves the program alone");
+    }
+    {
+        ws::Client client;
+        const int port = rig.api.port();
+        const bool opened = rig.pump([&client, port] { return client.connect(port, "Authorization: Bearer wrong\r\n", "", 3000); });
+        report.check(!opened && client.status() == 401, "a wrong token is refused at the handshake", std::to_string(client.status()));
+    }
+
+    ApiConfig writable = base;
+    writable.webSocket = true;
+    writable.webSocketWrite = true;
+    rig.api.configure(writable);
+    rig.settle();
+    report.check(rig.api.running() && rig.api.webSocketActive() && rig.api.webSocketWrite(), "the WebSocket restarts with changes allowed", rig.api.error());
+    {
+        ws::Client client;
+        report.check(socketOpen(rig, client, false) && client.status() == 101, "a stream can open before it signs in");
+        client.sendText("{\"type\":\"auth\",\"id\":\"a\",\"token\":\"" + rig.api.token() + "\"}");
+        const json hello = socketType(rig, client, "hello");
+        report.check(hello.value("type", "") == "hello" && hello["rights"] == json::array({"read", "write"}), "a token in the first message signs in");
+        client.sendText("{\"type\":\"subscribe\",\"topics\":[\"controls:layer/2/\"],\"rate\":30}");
+        const json state = socketWait(rig, client, [](const json& m) { return m.value("type", "") == "state" && m.value("topic", "") == "controls:layer/2/"; });
+        report.check(state.contains("data") && state["data"].contains("layer/2/opacity"), "a control topic lists the values of one layer");
+        client.sendText("{\"type\":\"control\",\"id\":\"c1\",\"control\":\"layer/2/opacity\",\"value\":0.37}");
+        const json result = socketWait(rig, client, [](const json& m) { return m.value("id", "") == "c1"; });
+        report.check(result.value("type", "") == "result" && result.value("ok", false), "a control change is answered with a result");
+        report.check(near(engine.comp.layers[1].opacity, 0.37), "the change reaches the program", std::to_string(engine.comp.layers[1].opacity));
+        const json delta = socketWait(rig, client, [](const json& m) { return m.value("type", "") == "delta" && m.contains("changes") && m["changes"].contains("layer/2/opacity"); });
+        report.check(delta.contains("changes") && near(delta["changes"].value("layer/2/opacity", -1.0), 0.37), "the new value comes back as a delta");
+        client.sendText("{\"type\":\"control\",\"id\":\"c2\",\"control\":\"layer/2/opacity\",\"value\":4}");
+        report.check(socketType(rig, client, "error").value("code", "") == "value_out_of_range", "a value outside 0 to 1 is refused");
+        client.sendText("{\"type\":\"control\",\"id\":\"c3\",\"control\":\"nothing/here\",\"value\":0.5}");
+        report.check(socketType(rig, client, "error").value("code", "") == "unknown_control", "an unknown control is refused");
+        client.sendText("not json");
+        report.check(socketType(rig, client, "error").value("code", "") == "bad_json", "a broken message gets an error and the stream stays open");
+        client.sendText("{\"type\":\"resync\",\"id\":\"r\"}");
+        const json resync = socketWait(rig, client, [](const json& m) { return m.value("type", "") == "state"; });
+        report.check(resync.contains("data") && near(resync["data"].value("layer/2/opacity", -1.0), 0.37), "a resync sends the whole state again");
+        client.sendFrame(ws::Opcode::Binary, "x");
+        ws::Message frame;
+        const bool closed = rig.pump([&client, &frame] {
+            for (int i = 0; i < 30; ++i) {
+                if (client.read(frame, 200) && frame.opcode == ws::Opcode::Close) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        report.check(closed && client.peerCloseCode() == ws::kCloseUnsupported, "a binary message closes the stream with 1003");
+    }
+    {
+        ws::Client client;
+        const int port = rig.api.port();
+        const bool opened = rig.pump([&client, port] { return client.connect(port, "Origin: http://evil.example\r\n", "", 3000); });
+        report.check(!opened && client.status() == 403, "a page from another site cannot open the stream", std::to_string(client.status()));
+    }
+    {
+        const api::ServerStats stats = rig.api.serverStats();
+        report.check(stats.wsAccepted >= 1 && stats.wsMessagesIn >= 6 && stats.wsMessagesOut >= 10, "the server counts the stream traffic", std::to_string(stats.wsAccepted) + " accepted, " + std::to_string(stats.wsMessagesIn) + " in, " + std::to_string(stats.wsMessagesOut) + " out");
+        rig.settle();
+        report.check(rig.pump([&rig] {
+            for (int i = 0; i < 100; ++i) {
+                if (rig.api.serverStats().webSockets == 0) {
+                    return true;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+            return false;
+        }), "closed streams leave no connection behind");
+    }
+    ws::Client leaving;
+    report.check(socketOpen(rig, leaving), "a stream opens once more before turning off");
+    ApiConfig plain = base;
+    rig.api.configure(plain);
+    ws::Message goodbye;
+    const bool told = rig.pump([&leaving, &goodbye] {
+        while (leaving.read(goodbye, 200)) {
+            if (goodbye.opcode == ws::Opcode::Close) {
+                return true;
+            }
+        }
+        return false;
+    });
+    report.check(told && leaving.peerCloseCode() == ws::kCloseGoingAway, "turning the WebSocket off tells open streams with 1001", std::string(told ? "told" : "not told") + ", code " + std::to_string(leaving.peerCloseCode()) + (leaving.closed() ? ", closed" : ", open"));
+    report.check(!rig.api.webSocketActive(), "the stream is off again after turning it off");
+    engine.comp.layers[1].opacity = originalOpacity;
 }
 
 }
@@ -366,6 +514,8 @@ int runApiSelfTest(App& app, const std::string& outputPath) {
         report.check(rig.pump([port, text] { return httpExchange(port, text, 3000); }).status == 401, "the old token no longer works");
     }
 
+    socketSelfTest(rig, report, config);
+
     const int closedPort = rig.api.port();
     ApiConfig off;
     off.enabled = false;
@@ -447,8 +597,12 @@ int runApiBenchmark(App& app, const std::string& spec, const std::string& output
     on.enabled = true;
     on.port = 0;
 
-    const auto runPhase = [&](const std::string& name, bool enabled, int clients, bool flood) {
+    const auto runPhase = [&](const std::string& name, bool enabled, int clients, bool flood, int sockets = 0) {
         ApiConfig config = enabled ? on : ApiConfig{};
+        if (enabled && sockets >= 0) {
+            config.webSocket = sockets > 0 || name == "websocket idle";
+            config.webSocketWrite = config.webSocket;
+        }
         rig.api.configure(config);
         for (int i = 0; i < 20; ++i) {
             rig.frame();
@@ -479,6 +633,73 @@ int runApiBenchmark(App& app, const std::string& spec, const std::string& output
                 });
             }
         }
+        std::vector<std::thread> socketWorkers;
+        std::mutex socketMutex;
+        std::vector<double> roundTrips;
+        std::atomic<long long> socketReceived{0};
+        std::atomic<long long> socketRateLimited{0};
+        std::atomic<int> socketFailed{0};
+        const api::ServerStats socketsBefore = rig.api.serverStats();
+        if (enabled && sockets > 0) {
+            const int port = rig.api.port();
+            const std::string token = rig.api.token();
+            const float opacity = engine.comp.layers[1].opacity;
+            for (int i = 0; i < sockets; ++i) {
+                socketWorkers.emplace_back([&, port, token, opacity, i] {
+                    ws::Client client;
+                    if (!client.connect(port, "Authorization: Bearer " + token + "\r\n", "nyrexvj.v1", 3000)) {
+                        ++socketFailed;
+                        return;
+                    }
+                    client.sendText("{\"type\":\"subscribe\",\"topics\":[\"controls\",\"layers\",\"status\"],\"rate\":30}");
+                    const bool writer = i % 2 == 0;
+                    long long counter = 0;
+                    while (!stop.load() && !client.closed()) {
+                        if (!writer) {
+                            std::string text;
+                            if (client.readText(text, 100)) {
+                                ++socketReceived;
+                            }
+                            continue;
+                        }
+                        const std::string id = std::to_string(i) + "-" + std::to_string(++counter);
+                        const auto begin = Clock::now();
+                        client.sendText("{\"type\":\"control\",\"id\":\"" + id + "\",\"control\":\"layer/2/opacity\",\"value\":" + std::to_string(opacity) + "}");
+                        const auto limit = begin + std::chrono::milliseconds(1500);
+                        while (Clock::now() < limit && !stop.load()) {
+                            std::string text;
+                            if (!client.readText(text, 50)) {
+                                if (client.closed()) {
+                                    break;
+                                }
+                                continue;
+                            }
+                            ++socketReceived;
+                            const json message = json::parse(text, nullptr, false);
+                            if (message.is_discarded() || message.value("id", "") != id) {
+                                continue;
+                            }
+                            if (message.value("type", "") == "result") {
+                                std::lock_guard<std::mutex> lock(socketMutex);
+                                roundTrips.push_back(std::chrono::duration<double, std::milli>(Clock::now() - begin).count());
+                            } else if (message.value("code", "") == "rate_limited") {
+                                ++socketRateLimited;
+                            }
+                            break;
+                        }
+                        if (!flood) {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                        }
+                    }
+                    client.sendFrame(ws::Opcode::Close, "");
+                });
+            }
+            const auto settleEnd = Clock::now() + std::chrono::seconds(3);
+            while (Clock::now() < settleEnd && rig.api.serverStats().webSockets < sockets - socketFailed.load()) {
+                rig.frame();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        }
         std::vector<double> work;
         std::vector<double> update;
         const double cpuStart = platform::processCpuSeconds();
@@ -506,7 +727,25 @@ int runApiBenchmark(App& app, const std::string& spec, const std::string& output
         for (std::thread& worker : workers) {
             worker.join();
         }
+        for (std::thread& worker : socketWorkers) {
+            worker.join();
+        }
         json item;
+        if (sockets > 0) {
+            const api::ServerStats socketsAfter = rig.api.serverStats();
+            json socket;
+            socket["clients"] = sockets;
+            socket["failedConnects"] = socketFailed.load();
+            socket["messagesReceivedByClients"] = static_cast<long long>(socketReceived.load());
+            socket["messagesPerSecond"] = wall > 0.0 ? static_cast<double>(socketReceived.load()) / wall : 0.0;
+            socket["serverMessagesIn"] = static_cast<long long>(socketsAfter.wsMessagesIn - socketsBefore.wsMessagesIn);
+            socket["serverMessagesOut"] = static_cast<long long>(socketsAfter.wsMessagesOut - socketsBefore.wsMessagesOut);
+            socket["rateLimitedReplies"] = static_cast<long long>(socketRateLimited.load());
+            socket["closedAsTooSlow"] = static_cast<long long>(socketsAfter.wsSlowClosed - socketsBefore.wsSlowClosed);
+            socket["controlRoundTrips"] = static_cast<long long>(roundTrips.size());
+            socket["controlRoundTripMs"] = spreadJson(spreadOf(roundTrips));
+            item["webSocket"] = socket;
+        }
         item["frameMs"] = spreadJson(spreadOf(work));
         item["apiUpdateMs"] = spreadJson(spreadOf(update));
         item["cpuSeconds"] = cpu;
@@ -522,6 +761,10 @@ int runApiBenchmark(App& app, const std::string& spec, const std::string& output
     runPhase("idle", true, 0, false);
     runPhase("clients", true, 3, false);
     runPhase("flood", true, 6, true);
+    runPhase("websocket idle", true, 0, false, 0);
+    runPhase("websocket", true, 0, false, 8);
+    runPhase("websocket and web clients", true, 3, false, 8);
+    runPhase("websocket flood", true, 0, true, 8);
     rig.api.configure(ApiConfig{});
     runPhase("off again", false, 0, false);
 

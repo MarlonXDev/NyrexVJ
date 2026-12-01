@@ -16,7 +16,7 @@ double steadySeconds() {
 
 }
 
-enum class Phase { Reading, Waiting, Writing, Draining };
+enum class Phase { Reading, Waiting, Writing, Draining, WebSocket };
 
 struct Server::Connection {
     std::unique_ptr<TcpConnection> tcp;
@@ -30,6 +30,8 @@ struct Server::Connection {
     std::string out;
     size_t sent = 0;
     bool dead = false;
+    std::unique_ptr<WsSession> ws;
+    WsCounters synced;
 };
 
 Server::Server() = default;
@@ -49,6 +51,13 @@ bool Server::start(const ServerConfig& config, Router& router, std::string& erro
     refused_ = 0;
     timeouts_ = 0;
     connections_ = 0;
+    webSockets_ = 0;
+    wsAccepted_ = 0;
+    wsMessagesIn_ = 0;
+    wsMessagesOut_ = 0;
+    wsDropped_ = 0;
+    wsClosed_ = 0;
+    wsSlowClosed_ = 0;
     stopRequested_ = false;
     running_ = true;
     thread_ = std::thread([this, config, &router] { run(config, &router); });
@@ -64,6 +73,7 @@ void Server::stop() {
     running_ = false;
     port_ = 0;
     connections_ = 0;
+    webSockets_ = 0;
 }
 
 ServerStats Server::stats() const {
@@ -72,6 +82,13 @@ ServerStats Server::stats() const {
     out.refused = refused_.load();
     out.timeouts = timeouts_.load();
     out.connections = connections_.load();
+    out.webSockets = webSockets_.load();
+    out.wsAccepted = wsAccepted_.load();
+    out.wsMessagesIn = wsMessagesIn_.load();
+    out.wsMessagesOut = wsMessagesOut_.load();
+    out.wsDropped = wsDropped_.load();
+    out.wsClosed = wsClosed_.load();
+    out.wsSlowClosed = wsSlowClosed_.load();
     return out;
 }
 
@@ -87,8 +104,43 @@ void Server::run(ServerConfig config, Router* router) {
         connection.phase = Phase::Writing;
     };
 
+    auto syncCounters = [&](Connection& connection) {
+        if (!connection.ws) {
+            return;
+        }
+        const WsCounters& now = connection.ws->counters();
+        wsMessagesIn_ += now.messagesIn - connection.synced.messagesIn;
+        wsMessagesOut_ += now.messagesOut - connection.synced.messagesOut;
+        wsDropped_ += now.dropped - connection.synced.dropped;
+        connection.synced = now;
+    };
+
     auto handleRequest = [&](Connection& connection, double now) {
         Reply reply = router->handle(connection.parser.request(), connection.tcp->peer().address, now);
+        if (reply.upgrade) {
+            size_t open = 0;
+            for (const auto& other : connections) {
+                if (other->ws) {
+                    ++open;
+                }
+            }
+            if (connection.parser.extraBytes() > 0) {
+                begin(connection, router->parseError(400, "Wait for the answer before sending data"));
+                return;
+            }
+            if (open >= config.maxWebSockets) {
+                HttpResponse response = errorResponse(503, "busy", "Too many WebSocket connections");
+                response.setHeader("Retry-After", "5");
+                begin(connection, std::move(response));
+                return;
+            }
+            connection.ws = router->makeSession(reply.authenticated, now);
+            connection.out = std::move(reply.upgradeResponse);
+            connection.sent = 0;
+            connection.phase = Phase::WebSocket;
+            ++wsAccepted_;
+            return;
+        }
         if (reply.ticket) {
             connection.ticket = std::move(reply.ticket);
             connection.finish = std::move(reply.finish);
@@ -105,15 +157,17 @@ void Server::run(ServerConfig config, Router* router) {
         listening.listener = &listener_;
         entries.push_back(listening);
         bool waiting = false;
+        bool hasSockets = false;
         for (const auto& connection : connections) {
             TcpPollEntry entry;
             entry.connection = connection->tcp.get();
-            entry.wantWrite = connection->phase == Phase::Writing;
+            entry.wantWrite = connection->phase == Phase::Writing || (connection->phase == Phase::WebSocket && (connection->sent < connection->out.size() || connection->ws->outputSize() > 0));
             entries.push_back(entry);
-            waiting = waiting || connection->phase == Phase::Waiting;
+            waiting = waiting || connection->phase == Phase::Waiting || (connection->ws && connection->ws->pendingCommands() > 0);
+            hasSockets = hasSockets || connection->phase == Phase::WebSocket;
         }
         const size_t polled = connections.size();
-        tcpPoll(entries, waiting ? 2 : config.idlePollMs);
+        tcpPoll(entries, waiting ? 2 : (hasSockets ? config.wsPollMs : config.idlePollMs));
         if (stopRequested_.load()) {
             break;
         }
@@ -217,6 +271,63 @@ void Server::run(ServerConfig config, Router* router) {
                 }
                 break;
             }
+            case Phase::WebSocket: {
+                WsSession& session = *connection.ws;
+                unsigned char buffer[4096];
+                for (int round = 0; round < 4 && entry.readable && !connection.dead; ++round) {
+                    const int got = connection.tcp->receive(buffer, sizeof(buffer));
+                    if (got < 0) {
+                        connection.dead = true;
+                        break;
+                    }
+                    if (got == 0) {
+                        break;
+                    }
+                    session.receive(reinterpret_cast<const char*>(buffer), static_cast<size_t>(got), now);
+                }
+                if (connection.dead) {
+                    break;
+                }
+                session.update(now);
+                const WsAuthEvent event = session.takeAuthEvent();
+                if (event != WsAuthEvent::None) {
+                    router->reportSessionAuth(connection.tcp->peer().address, event, now);
+                }
+                while (connection.sent < connection.out.size()) {
+                    const int chunk = static_cast<int>(std::min<size_t>(connection.out.size() - connection.sent, 16384));
+                    const int wrote = connection.tcp->send(connection.out.data() + connection.sent, chunk);
+                    if (wrote < 0) {
+                        connection.dead = true;
+                        break;
+                    }
+                    if (wrote == 0) {
+                        break;
+                    }
+                    connection.sent += static_cast<size_t>(wrote);
+                }
+                while (!connection.dead && connection.sent >= connection.out.size() && session.outputSize() > 0) {
+                    const int chunk = static_cast<int>(std::min<size_t>(session.outputSize(), 16384));
+                    const int wrote = connection.tcp->send(session.output(), chunk);
+                    if (wrote < 0) {
+                        connection.dead = true;
+                        break;
+                    }
+                    if (wrote == 0) {
+                        break;
+                    }
+                    session.consume(static_cast<size_t>(wrote));
+                }
+                syncCounters(connection);
+                if (!connection.dead && session.finished(now)) {
+                    if (session.closeCode() == ws::kCloseTryAgain) {
+                        ++wsSlowClosed_;
+                    }
+                    connection.tcp->shutdownWrite();
+                    connection.phase = Phase::Draining;
+                    connection.drainStarted = now;
+                }
+                break;
+            }
             case Phase::Draining: {
                 unsigned char buffer[1024];
                 for (int round = 0; round < 8; ++round) {
@@ -239,6 +350,10 @@ void Server::run(ServerConfig config, Router* router) {
 
         for (size_t i = 0; i < connections.size();) {
             if (connections[i]->dead) {
+                if (connections[i]->ws) {
+                    syncCounters(*connections[i]);
+                    ++wsClosed_;
+                }
                 const std::uint32_t address = connections[i]->tcp->peer().address;
                 auto it = perAddress.find(address);
                 if (it != perAddress.end() && --it->second == 0) {
@@ -250,11 +365,24 @@ void Server::run(ServerConfig config, Router* router) {
             }
         }
         connections_ = static_cast<int>(connections.size());
+        int sockets = 0;
+        for (const auto& connection : connections) {
+            if (connection->ws) {
+                ++sockets;
+            }
+        }
+        webSockets_ = sockets;
     }
 
     for (auto& connection : connections) {
         if (connection->ticket) {
             connection->ticket->cancel();
+        }
+        if (connection->ws && connection->phase == Phase::WebSocket) {
+            connection->ws->shutdown(ws::kCloseGoingAway, "The program is closing the interface", steadySeconds());
+            if (connection->sent >= connection->out.size() && connection->ws->outputSize() > 0) {
+                connection->tcp->send(connection->ws->output(), static_cast<int>(std::min<size_t>(connection->ws->outputSize(), 4096)));
+            }
         }
     }
     connections.clear();

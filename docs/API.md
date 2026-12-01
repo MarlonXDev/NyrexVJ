@@ -2,7 +2,7 @@
 
 NyrexVJ can be controlled from a web page in a browser, on the same computer or, if you allow it, from a phone or a tablet in the same network. The page talks to a small HTTP server inside the program, and the same server is a documented REST API for scripts. **It is off by default.** Nothing listens until you turn it on.
 
-This page describes version 1 of the API, which came with v0.36.0. The decisions behind it are in [ADR 0029](adr/0029-rest-api.md).
+This page describes version 1 of the API, which came with v0.36.0, and the optional WebSocket stream that came with v0.97.0. The decisions behind them are in [ADR 0029](adr/0029-rest-api.md) and [ADR 0091](adr/0091-websocket-stream-on-the-existing-web-interface.md).
 
 ## Turning it on
 
@@ -54,7 +54,109 @@ Status codes: 200 done, 400 a request that cannot be read or a value out of rang
 
 ### What the API does not do
 
-By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, changing the structure of a composition (assigning clips to cells, effects to slots), recording, uploading files, events or WebSocket, several users with different rights, encryption (TLS), and any form of discovery. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
+By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, changing the structure of a composition (assigning clips to cells, effects to slots), recording, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
+
+## WebSocket stream
+
+Polling twice a second is fine for a page and poor for an app that wants to follow the show: a fader moved on the stage shows up late, and every poll asks for everything. The optional WebSocket stream keeps one connection open, sends only what changed, and takes control changes on the same connection. **It is off by default and read-only by default.** It runs on the same server, with the same token, the same control ids and the same path to the main thread as the REST API; there is no second control logic. The page of the web interface keeps polling.
+
+### Turning it on
+
+Turn on the web interface first. Then tick *Turn on the WebSocket stream* in Settings, Control, Web interface. The address is `ws://127.0.0.1:<port>/api/v1/ws`, for example `ws://127.0.0.1:9020/api/v1/ws`. A client that connects can read the state and nothing else until you also tick *Allow changes through the WebSocket*. Both choices are saved (`apiWebSocket`, `apiWebSocketWrite`), both are off in a new installation, and ticking either one restarts the server for a moment. With *Allow other devices on the network* off, only this computer can connect. The Settings page shows the address, the number of connected clients, the messages sent and received and how many clients were closed for being too slow. With the stream off, the address answers 404 like any unknown address.
+
+### Connecting
+
+A normal WebSocket handshake: `GET /api/v1/ws` with `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Version: 13` and a `Sec-WebSocket-Key`. Other versions get 426 with `Sec-WebSocket-Version: 13`. A client may offer the subprotocol `nyrexvj.v1`; it is confirmed if offered. If a client offers only other protocol names the handshake fails with 400 `unsupported_protocol`. No extensions are negotiated (no compression). The `Host` and `Origin` rules are the ones of the REST API, so a page from another site cannot open the stream.
+
+There are two ways to sign in, and the token is never read from the address:
+
+1. **Header.** Send `Authorization: Bearer <token>` with the handshake. A wrong token gets 401 and counts toward the lockout (five wrong tokens in a minute lock the address out for a minute, the same counter as REST).
+2. **First message.** A browser page cannot set a header on a WebSocket, so the stream may open without one. The first message must then be `{"type":"auth","token":"<token>"}` within 5 seconds. Anything else, a wrong token or silence closes the stream with 1008. A wrong token counts toward the lockout.
+
+After signing in the server sends `hello`. The handshake counts as one request for the rate limit of the address.
+
+### Messages
+
+Every message is one JSON object in a text frame, at most 8192 bytes, nested at most 12 levels, with a string `type`. A message may carry an `id` (a string of up to 64 bytes or a whole number); the answer to it carries the same `id`. A binary frame closes the stream with 1003.
+
+| Client sends | What it does |
+| --- | --- |
+| `{"type":"auth","token":"..."}` | Sign in (only needed if the handshake had no header) |
+| `{"type":"subscribe","topics":["status","controls:layer/1/"],"rate":10}` | Follow topics. Answered by `ack` and then one `state` per topic. `rate` is optional, 1 to 30 updates a second, default 10, and counts for the whole connection |
+| `{"type":"unsubscribe","topics":["status"]}` | Stop following topics. Unknown names are ignored |
+| `{"type":"control","control":"layer/1/opacity","value":0.5}` | Set a control. Needs the right to change. A trigger needs no `value` |
+| `{"type":"resync"}` | Send `state` again for every topic that is followed |
+| `{"type":"ping"}` | Answered by `pong` |
+
+| Server sends | What it means |
+| --- | --- |
+| `{"type":"hello","version":1,"apiVersion":1,"app":"0.97.0","rights":["read","write"],"topics":[...],"rate":10,"limits":{...},"revision":123}` | Signed in. `version` is the version of this schema, `rights` says whether changes are allowed, `limits` lists the limits of this connection |
+| `{"type":"ack","id":...}` | The message was accepted. `subscribe` adds `topics` and `rate` |
+| `{"type":"state","topic":"status","seq":1,"revision":124,"data":{...}}` | The whole content of a topic |
+| `{"type":"delta","topic":"status","seq":2,"revision":125,"changes":{...}}` | Only what changed since the last message of that topic |
+| `{"type":"result","id":...,"ok":true,"control":"layer/1/opacity","value":0.5}` | A control change was done. `value` is the value the control has now |
+| `{"type":"error","id":...,"code":"...","message":"..."}` | A message was refused. The stream stays open unless the text says otherwise |
+| `{"type":"pong","id":...}` | Answer to `ping` |
+
+### Topics
+
+| Topic | Content of `data` and `changes` |
+| --- | --- |
+| `status` | `version`, `composition`, `bpm`, `beatsPerBar`, `activeDeck` (1 to 16), `blackout`, `masterLevel`, `fps` (whole number), `width`, `height`, `audioActive` |
+| `layers` | Keys `"1"` to `"4"`; each is the layer object of `GET /api/v1/layers/{n}` without `index`: opacity, bypass, solo, speed, scale, `activeColumn`, the 8 clips and the 4 effect slots. A delta carries the whole object of each layer that changed |
+| `decks` | Keys `"01"` to `"16"` with `name`, `used`, `active`. A delta carries the whole object of each deck that changed |
+| `outputs` | Keys `"1"` to `"4"` with the output object of `GET /api/v1/outputs` without `index` |
+| `controls` | Every control id with its value from 0 to 1. A delta carries the ids that changed |
+| `controls:<prefix>` | The same for the ids that start with the prefix, for example `controls:layer/1/` or `controls:master/`. A prefix that matches nothing is refused with `unknown_topic` |
+
+At most 16 topics can be followed at once, and at most 16 in one message. Following a topic that is already followed sends its `state` again and keeps its `seq`.
+
+### How updates work
+
+The server does not keep a queue of old changes. For every followed topic it remembers what that client was last sent, compares it with the current state at most `rate` times a second and sends the difference. A client that reads slowly therefore receives fewer and larger messages, never old ones. When a `controls` topic changes in at least 16 ids and in more than half of them, a `state` is sent instead of a `delta`. Control values are rounded to four decimals and a change smaller than that is not sent. `seq` counts up by one for each message of a topic on a connection. The main thread publishes the state every 0.05 seconds while a stream is open (every 0.25 seconds otherwise), so about 20 updates a second is the most any client can see. `revision` increases with every published state and starts again at 1 when the program starts.
+
+A client that finds a gap in `seq`, a delta for a key it does not know or any message it cannot apply sends `resync`. After a lost connection a client signs in and subscribes again and replaces its copy with the new `state`; it does not resend commands, because it cannot know whether the last one was done. Wait 1, 2, 4 and so on up to 30 seconds with some random spread before trying again.
+
+### Changing controls
+
+`{"type":"control","id":"a1","control":"layer/2/opacity","value":0.4}` goes through the same queue as REST: at most 64 commands wait for the whole server, the main thread runs at most 16 a frame, and the command is run on the main thread like an OSC message. `result` means it was run; the new value of the whole program arrives with the next delta. A connection may have 16 commands waiting. A command that was not run within one second is cancelled and answered with `timeout`, and it is never run later. Values are numbers from 0 to 1 or `true` and `false`.
+
+### Errors and closing
+
+| `code` | Meaning |
+| --- | --- |
+| `bad_json`, `bad_message`, `unknown_type` | The message cannot be read, has a wrong field or an unknown `type` |
+| `unauthorized` | A wrong token; the stream is closed with 1008 |
+| `unknown_topic`, `bad_rate`, `too_many_subscriptions` | A topic, rate or number of topics that is not allowed |
+| `starting` | The program has not published a state yet; try again |
+| `forbidden` | Changes are not allowed on this connection |
+| `unknown_control`, `missing_value`, `invalid_value`, `value_out_of_range` | The control or the value is not valid |
+| `too_many_pending`, `busy`, `timeout` | Too many commands from this connection, a full queue, or no answer within a second |
+| `rate_limited` | More than 50 messages a second (a burst of 100); the message was dropped |
+| `rejected`, `not_found` | The control system did not accept the value |
+
+The server closes with: 1000 when the client asked, 1001 when the server stops, the stream is turned off or a ping went unanswered, 1002 for a broken frame, 1003 for a binary frame, 1007 for text that is not UTF-8, 1008 for a failed or missing sign in, ten invalid messages in a row, or a client that kept going after 100 dropped messages in 10 seconds, 1009 for a message over 8192 bytes, 1013 for a client that does not read fast enough. The server sends a ping after 20 seconds without a message and closes with 1001 if there is no answer within 10 seconds; browsers answer on their own. Frames from the client must be masked, as the standard requires.
+
+### Limits
+
+| What | Limit |
+| --- | --- |
+| Open streams | 16 for the program, and the 8 connections an address may have |
+| Message size | 8192 bytes, nesting 12 |
+| Messages from a client | 50 a second, burst 100 |
+| Invalid messages in a row | 10 |
+| Topics followed | 16 |
+| Updates a second | 1 to 30, default 10 |
+| Commands waiting | 16 per connection, 64 for the server |
+| Output waiting for a slow client | updates pause above 256 KiB; the client is closed with 1013 after 10 seconds there or at once above 1 MiB |
+| Time to sign in | 5 seconds |
+| Closing handshake | 2 seconds |
+
+### Security
+
+Everything under *Security model* applies. In addition: the stream is read-only until you allow changes; a failed sign in counts toward the same lockout as REST; the token is never taken from the address, so it cannot end up in a log or in the browser history; client frames must be masked, unknown opcodes, reserved bits, extensions and fragmented control frames are protocol errors; text is checked as strict UTF-8; and no part of the stream waits for a client, because every socket is non-blocking and the main thread never touches a socket.
+
+**There is no TLS.** `ws://` is not encrypted, like the rest of the interface, so on a shared network someone can read the token and the traffic. TLS needs a library and a way to keep a certificate, which is a decision for the maintainer (see [ADR 0091](adr/0091-websocket-stream-on-the-existing-web-interface.md)). If you need `wss://`, put a reverse proxy with TLS in front of the program and let it forward to `127.0.0.1`. The proxy must send the `Host` header of the local address (for example `127.0.0.1:9020`). A browser page served from the proxy's own address is refused by the `Origin` check; only clients that send no `Origin` (scripts, apps, other programs) work behind a proxy, and rewriting `Origin` in the proxy removes a protection, so it is not recommended.
 
 ## Security model
 
@@ -68,30 +170,49 @@ The threat is a web page in your browser, or another device on the network, that
 
 ## How it stays out of the way of the show
 
-The server runs on one extra thread at background priority and does no work per client thread: a poll based state machine handles all connections. **It never touches the engine, the composition or the control system.** It reads an immutable snapshot that the main thread builds every quarter second and after every command (about 9 µs, measured), and it hands writes to a queue of at most 64 commands. The main thread drains at most 16 commands per frame before it updates the engine and runs them through the same code as OSC. The server waits for the answer for one second at most; after that the request is cancelled (a command that timed out is never run later) and the client gets 503 `busy`. A stuck main thread therefore cannot block the server, and the server cannot block the main thread. File access for presets is on the server thread (the text of a user preset is read there), and parsing happens on the main thread because it reads the global libraries. No network or file operation runs on the render thread. With the interface off, the cost per frame is one boolean check.
+The server runs on one extra thread at background priority and does no work per client thread: a poll based state machine handles all connections. **It never touches the engine, the composition or the control system.** It reads an immutable snapshot that the main thread builds every quarter second and after every command (about 9 µs, measured; every 0.05 seconds while a WebSocket stream is open), and it hands writes to a queue of at most 64 commands. The main thread drains at most 16 commands per frame before it updates the engine and runs them through the same code as OSC. The server waits for the answer for one second at most; after that the request is cancelled (a command that timed out is never run later) and the client gets 503 `busy`. A stuck main thread therefore cannot block the server, and the server cannot block the main thread. File access for presets is on the server thread (the text of a user preset is read there), and parsing happens on the main thread because it reads the global libraries. No network or file operation runs on the render thread. With the interface off, the cost per frame is one boolean check.
 
 ## Measurements
 
-On the build server (Linux, 2 cores, 8 GB, Mesa llvmpipe software OpenGL, no graphics card), 960 x 540, 240 frames per phase paced at 60 frames a second, `NyrexVJ --bench-api 240`. The frame time is render plus `glFinish` on a software renderer that uses both cores, so the absolute numbers say nothing about a graphics card. What counts is the difference between the phases.
+On the build server (Linux, 2 cores, 8 GB, Mesa llvmpipe software OpenGL, no graphics card), 960 x 540, 240 frames per phase paced at 60 frames a second, `NyrexVJ --bench-api 240`, one run. The frame time is render plus `glFinish` on a software renderer that uses both cores, so the absolute numbers say nothing about a graphics card. What counts is the difference between the phases.
 
-| Phase | Frame average | p50 | p95 | p99 | API update per frame |
+| Phase | Frame average | p50 | p95 | p99 | API update per frame (average) | longest API update | CPU, in percent of one core |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Off (baseline) | 41.8 ms | 40.9 | 52.1 | 57.9 | 1.9 µs | 0.042 ms | 193 % |
+| On, idle | 39.7 ms | 38.6 | 48.9 | 53.9 | 7.4 µs | 0.090 ms | 193 % |
+| On, 3 clients polling and writing (54 requests a second) | 38.4 ms | 37.5 | 45.3 | 48.4 | 33.9 µs | 0.102 ms | 194 % |
+| On, flood: 6 client threads, 49,267 requests a second | 70.7 ms | 71.3 | 91.0 | 108.9 | 35.7 µs | 0.106 ms | 195 % |
+| Stream on, no client | 37.5 ms | 36.6 | 45.0 | 48.4 | 7.7 µs | 0.093 ms | 195 % |
+| Stream on, 8 clients (4 of them write) | 39.7 ms | 39.1 | 46.5 | 50.8 | 71.1 µs | 0.291 ms | 193 % |
+| Stream on, 8 clients and 3 polling clients | 38.5 ms | 38.2 | 45.6 | 55.9 | 68.5 µs | 0.273 ms | 194 % |
+| Stream on, 8 clients, the writers without a pause | 38.8 ms | 38.3 | 45.8 | 52.3 | 74.7 µs | 0.699 ms | 194 % |
+| Off again | 37.6 ms | 37.2 | 44.2 | 46.6 | 1.4 µs | 0.018 ms | 193 % |
+
+The two baseline phases differ by 4 ms (the first phase includes warming up), and every phase of the interface in normal use, with or without the stream, lies inside or below that spread. The longest update of the interface on the main thread was 0.7 ms (stream, writers without a pause). The CPU of the process is the same in every phase because the software renderer uses both cores in every phase; this measurement cannot show what the server costs in CPU.
+
+What the three stream phases did, with the numbers of the table above:
+
+| Phase | Control round trip p50 / p95 / p99 / longest | Messages the clients received a second | Rate limited | Closed as too slow | Connections that failed |
 | --- | --- | --- | --- | --- | --- |
-| Off (baseline) | 43.9 ms | 42.1 | 53.5 | 71.0 | 0.8 µs |
-| On, idle | 42.5 ms | 41.1 | 49.0 | 58.6 | 5.5 µs |
-| On, 3 clients polling and writing (55 requests a second) | 43.4 ms | 41.9 | 51.2 | 58.1 | 23.7 µs |
-| On, flood: 6 client threads, 36,454 requests a second | 82.6 ms | 78.5 | 112.0 | 127.0 | 31.4 µs |
-| Off again | 41.6 ms | 40.3 | 48.0 | 52.7 | 0.7 µs |
+| 8 clients (4 write) | 13.7 / 21.6 / 26.8 / 33.9 ms | 105 | 0 | 0 | 0 |
+| 8 clients and 3 polling clients | 12.7 / 20.4 / 29.5 / 35.1 ms | 107 | 0 | 0 | 2 of 8 |
+| 8 clients, the writers without a pause | 38.3 / 45.9 / 52.0 / 54.7 ms | 107 | 0 | 0 | 0 |
 
-With the interface on and used normally, the frame time did not change beyond the spread between two runs of the baseline (41.6 to 43.9 ms). The longest API update on the main thread in any phase was 0.098 ms. **The flood doubled the frame time. That number mixes two things:** the load generator is six busy threads inside the same process on the same two cores that the software renderer also uses, and at that rate nearly every request must have been refused by the rate limiter (the limit is 40 a second), but the benchmark does not count the status codes. The measurement shows that a flood from the same computer is not free on a two core machine; it does not show what a flood costs on a computer with a graphics card and more cores, and it was not repeated with a load generator in a separate process. Memory and video memory were not measured (the server allocates no GPU resources; the snapshot, the connection table and the pool of at most 64 commands are small and bounded).
+A round trip is the time from sending a control message to the `result` message, and it contains one wait for the main thread, which runs queued commands once per frame. It is therefore shorter than one frame when the writers pause and about one frame when they do not. Each writer completed about one command per frame (960 round trips in total in each phase). Two of the eight connections failed in the phase with polling clients; the likely reason is that the polling clients count against the 8 connections per address as well (the benchmark does not record the reason), and the six that connected ran normally. Nobody was closed for being too slow in the benchmark because every benchmark client reads; closing slow clients is covered by the tests below.
+
+**The flood of the REST interface doubled the frame time. That number mixes two things:** the load generator is six busy threads inside the same process on the same two cores that the software renderer also uses, and at that rate nearly every request must have been refused by the rate limiter (the limit is 40 a second), but the benchmark does not count the status codes. The measurement shows that a flood from the same computer is not free on a two core machine; it does not show what a flood costs on a computer with a graphics card and more cores, and it was not repeated with a load generator in a separate process. The writers of the stream cannot flood the way the REST threads did: a client sends the next command only after the answer, so the benchmark never reached the limit of 50 messages a second, and the message flood against the limit is part of `nvj_ws_tests` (see below). Memory and video memory were not measured (the server allocates no GPU resources; the snapshot, the connection table, the pool of at most 64 commands and at most 16 streams with at most 1 MiB of waiting output each are small and bounded).
 
 ## Tests
 
-- `nvj_api_tests` (21,016 checks, part of `ctest`): the HTTP parser, including random input and the smuggling and slow client cases; the security functions; the rate limiter; the router on every endpoint; the hub with threads; and the real server on a loopback socket, including a stalled main thread, a slow client, many connections, restart and stop; the page (no inline script, no forbidden calls, all text keys exist in all 8 languages), the token file and the settings.
-- `NyrexVJ --api-selftest` (59 checks, in the Linux CI): the interface through the real engine. It is off by default, turns on, saves the token with private rights, reads and writes controls and sees the effect in the engine (master level, opacity, blackout, clip, clear), loads factory and user presets, refuses a broken one without a change, stops answering with 503 while the main thread stalls, rate limits, locks out, replaces the token and closes the port.
+- `nvj_api_tests` (21,347 checks, part of `ctest`): the HTTP parser, including random input and the smuggling and slow client cases; the security functions; the rate limiter; the router on every endpoint; the hub with threads; and the real server on a loopback socket, including a stalled main thread, a slow client, many connections, restart and stop; the page (no inline script, no forbidden calls, all text keys exist in all 8 languages), the token file and the settings, including the two settings of the stream.
+- `nvj_ws_tests` (9,091 checks, part of `ctest`): the WebSocket stream. SHA-1, Base64 and the accept key against known values and the example of the standard; strict UTF-8 including overlong forms, surrogates and cut sequences; the frame parser with valid frames, every protocol error, input split at every byte and random input; the session without a socket (sign in, topics and limits, state and deltas, layers and decks, resync, controls through the queue, ping and pong, keep-alive, rate limit, ten invalid messages in a row, bad frames, closing, backpressure and partial writes); the upgrade in the router (every refusal and the lockout); and the real server on loopback sockets: connecting and the first state, sign in by header and by first message, the timeout for signing in, refusals before the upgrade, read-only rights and timeouts, reconnecting, abrupt disconnects, bad frames on the wire, the limit of sockets, restart, stopping the server right after an upgrade (20 rounds: every client is told with 1001), a client that does not read (it is paused and closed with 1013 while a client that reads is not disturbed), 12 clients at 30 updates a second that all end on the same final state without a gap in the sequence numbers, and a burst of handshakes against the rate limit.
+- `NyrexVJ --api-selftest` (86 checks, in the Linux CI): the interface through the real engine, now including the stream: it is off by default and answers 404 while off, starts read-only, opens with a token in the handshake or in the first message, refuses a wrong token and a page of another site, refuses a change while read-only and leaves the program alone, and after changes are allowed a control change reaches the engine and comes back as a delta; a value outside 0 to 1, an unknown control and a broken message are refused without closing the stream; a resync sends the whole state again; a binary message closes the stream with 1003; and turning the stream off tells open streams with 1001.
 - `NyrexVJ --bench-api [FRAMES]`: the measurement above (`--bench-out` writes JSON).
-- `scripts/test_web_ui.mjs`: the page in a real Chrome (46 checks: connecting, no violation of the content security policy, the token leaving the address bar, clicks reaching the program, all eight languages, a phone width, the token form, a cross-origin request being blocked). It needs Node, Chrome and `npm install puppeteer-core` in the folder you start it from, and a running NyrexVJ with the interface on; it changes the state of that program. It is not part of the CI.
-- Run once for this release: `nvj_api_tests` under AddressSanitizer and UndefinedBehaviorSanitizer and under ThreadSanitizer without a finding; the whole program with `--api-selftest` under ThreadSanitizer: 59 checks passed, and the four warnings all lie inside Mesa's software renderer (`libgallium`, at engine start and window close), none in the code of the interface.
+- `scripts/test_web_ui.mjs`: the page in a real Chrome (46 checks: connecting, no violation of the content security policy, the token leaving the address bar, clicks reaching the program, all eight languages, a phone width, the token form, a cross-origin request being blocked). It needs Node, Chrome and `npm install puppeteer-core` in the folder you start it from, and a running NyrexVJ with the interface on; it changes the state of that program. It is not part of the CI, and it was not run for the WebSocket change (the page does not use the stream).
+- Run once for the first release of the interface: `nvj_api_tests` under AddressSanitizer and UndefinedBehaviorSanitizer and under ThreadSanitizer without a finding; the whole program with `--api-selftest` under ThreadSanitizer: 59 checks passed, and the four warnings all lie inside Mesa's software renderer (`libgallium`, at engine start and window close), none in the code of the interface. Run once for the WebSocket stream: `nvj_ws_tests` (9,091 checks) and `nvj_api_tests` (21,347 checks) under AddressSanitizer and UndefinedBehaviorSanitizer with leak detection (Debug build, `-O1`), without a finding. The self test and the benchmark were not run under a sanitizer, and ThreadSanitizer was not run for the stream.
 
 ## What was not tested
 
 **On Windows only the unit tests ran**, in the CI: `nvj_api_tests` passed there (30 of 30 tests), including the real server on loopback sockets with the Winsock code (`tcp_socket_win.cpp`), token generation with `BCryptGenRandom` and the token file. Not run on Windows: `--api-selftest`, the page in a browser, the exclusive port (`SO_EXCLUSIVEADDRUSE`) against a second program, and the rights of the token file. Nothing ran on a real graphics card, next to VRChat or on a show computer, and no phone or tablet was used: the phone layout was checked at 390 pixels wide in desktop Chrome. `Allow other devices` was tested for what is bound (`127.0.0.1` when off) but never with a second computer on a network, and no firewall was involved. Touch behaviour of the sliders is untested. The Chrome check used Chrome only; Firefox and Safari were not tried. Slow or lossy networks were not simulated. The flood measurement is explained above. The token file on Windows has the rights of the profile folder and they were not checked there. Long runs (hours) with a client polling were not done.
+
+**The WebSocket stream was not tested** with the WebSocket client of a browser, with a library in another language, with a reverse proxy in front of it, or from a second computer; every client in the tests is the one in `src/control/ws_client.cpp`, which is written against the standard and was checked only against the known values of the standard (the accept key) and against the server. There is no TLS, so nothing was tested with `wss://`. The unit tests of the stream run in the Windows CI, but the self test, the benchmark and the settings page were not run on Windows. The frame times come from a software renderer on two cores that the load generators share, one run per phase, so they do not say what the stream costs on a computer with a graphics card; no CPU share of the server alone, no memory and no video memory were measured. The longest test of the stream runs 25 seconds: no run of hours, so slow growth in memory or in the connection table would not have shown. A slow or lossy network was not simulated; the slow client of the tests is a client that stops reading on a fast loopback connection. The window of the program with the new settings was not clicked through by a person. ThreadSanitizer was not run on the stream.

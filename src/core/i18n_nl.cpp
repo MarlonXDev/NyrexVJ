@@ -4623,6 +4623,13 @@ const Translation kDutch[] = {
     {"That name belongs to a built-in preset", "Die naam hoort bij een ingebouwd preset"},
     {"There are too many presets", "Er zijn te veel presets"},
     {"The preset could not be saved", "Het preset kon niet worden opgeslagen"},
+    {"Turn on the WebSocket stream", "WebSocket-stream aanzetten"},
+    {"Allow changes through the WebSocket", "Wijzigingen via de WebSocket toestaan"},
+    {"Apps and tools can follow the live state and send controls over one open connection. They sign in with the same token. Nothing can be changed until you allow it.", "Apps en tools kunnen de live status volgen en regelaars sturen via een open verbinding. Ze melden zich aan met hetzelfde token. Er kan niets worden gewijzigd totdat je dat toestaat."},
+    {"Clients", "Clients"},
+    {"Received", "Ontvangen"},
+    {"Closed as too slow", "Gesloten wegens traagheid"},
+    {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "Er is geen ingebouwde TLS. Zet voor wss:// een reverse proxy met TLS ervoor."},
 };
 
 }

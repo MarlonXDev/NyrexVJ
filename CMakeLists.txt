@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.96.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.97.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -306,6 +306,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/collab_bridge.cpp
     src/core/edit_history.cpp
     src/core/edit_clipboard.cpp
+    src/core/ws_codec.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
     src/core/hardware_sync.cpp
@@ -385,9 +386,12 @@ set(NYREXVJ_CORE_SOURCES
     src/control/stage_profile_store.cpp
     src/control/dj_show_system.cpp
     src/control/api_hub.cpp
+    src/control/api_json.cpp
     src/control/api_page.cpp
     src/control/api_page_lang.cpp
     src/control/api_router.cpp
+    src/control/api_ws.cpp
+    src/control/ws_client.cpp
     src/control/api_security.cpp
     src/control/api_server.cpp
     src/control/http_client.cpp
@@ -811,6 +815,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_api_tests PRIVATE nvj_core)
     target_include_directories(nvj_api_tests PRIVATE tests)
     add_test(NAME nvj_api_tests COMMAND nvj_api_tests)
+    add_executable(nvj_ws_tests tests/test_ws.cpp)
+    target_link_libraries(nvj_ws_tests PRIVATE nvj_core)
+    target_include_directories(nvj_ws_tests PRIVATE tests)
+    add_test(NAME nvj_ws_tests COMMAND nvj_ws_tests)
     add_executable(nvj_djlink_tests tests/test_djlink.cpp)
     target_link_libraries(nvj_djlink_tests PRIVATE nvj_core)
     target_include_directories(nvj_djlink_tests PRIVATE tests)

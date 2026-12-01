@@ -395,6 +395,7 @@ bool loadSettings(Settings& settings) {
     }
     result.linkSendTempo = boolean("linkSendTempo", false);
     result.linkStartStop = boolean("linkStartStop", false);
+    result.stageLinqEnabled = boolean("stageLinqEnabled", false);
     result.mixxxEnabled = boolean("mixxxEnabled", false);
     auto mixxxDevice = doc.find("mixxxDevice");
     if (mixxxDevice != doc.end() && mixxxDevice->is_string()) {
@@ -853,6 +854,7 @@ bool saveSettings(const Settings& settings) {
     doc["linkQuantum"] = settings.linkQuantum;
     doc["linkSendTempo"] = settings.linkSendTempo;
     doc["linkStartStop"] = settings.linkStartStop;
+    doc["stageLinqEnabled"] = settings.stageLinqEnabled;
     doc["mixxxEnabled"] = settings.mixxxEnabled;
     doc["mixxxDevice"] = settings.mixxxDevice;
     doc["mixxxDeck"] = settings.mixxxDeck;

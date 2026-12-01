@@ -65,6 +65,16 @@ void SyncSystem::configure(const SyncConfig& config) {
         }
         djPortApplied_ = wantedPort;
     }
+    const int wantedStageLinq = config.stageLinq ? 1 : 0;
+    if (wantedStageLinq != stageLinqApplied_) {
+        stageLinqInput_.stop();
+        stageLinqError_.clear();
+        stageLinq_.reset();
+        if (wantedStageLinq != 0) {
+            stageLinqInput_.start(kStageLinqDiscoveryPort, stageLinqError_);
+        }
+        stageLinqApplied_ = wantedStageLinq;
+    }
     dj_.setPlayer(config.djPlayer);
     if (config.link && !linkSession_ && !linkSessionInjected_) {
         linkSession_ = createLinkSession(config.linkBpm);
@@ -220,6 +230,8 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     serviceLtc(dt);
     dj_.advance(dt);
     djInput_.poll(dj_);
+    stageLinq_.advance(dt);
+    stageLinqInput_.poll(stageLinq_);
     serviceTimecodeSource();
 
     clock.setMode(config_.mode);

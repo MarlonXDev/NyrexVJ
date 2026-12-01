@@ -6514,6 +6514,79 @@
           "criteria": "Proposed: all pass and the saved project of an unchanged effect is identical to the one of 0.97.0."
         }
       ]
+    },
+    {
+      "id": "stagelinq-discovery",
+      "title": "StageLinq discovery listener: an optional listener on UDP 51337 that lists the Denon DJ devices that announce themselves (off by default, no send call, no beats, not a sync source), never run against a real device",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/STAGELINQ.md",
+        "docs/SYNC.md",
+        "docs/INTERFACES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0095-stagelinq-passive-discovery-listener.md"
+      ],
+      "sources": [
+        "src/core/stagelinq.hpp",
+        "src/core/stagelinq.cpp",
+        "src/control/stagelinq_input.hpp",
+        "src/control/stagelinq_input.cpp",
+        "src/control/sync_system.cpp",
+        "src/core/settings.cpp",
+        "src/app/ui_sync.cpp",
+        "tests/test_stagelinq.cpp",
+        "tests/stagelinq_sim.hpp"
+      ],
+      "automated": [
+        {
+          "id": "A-SL-1",
+          "kind": "ctest",
+          "name": "nvj_stagelinq_tests",
+          "note": "the frame parser (a round trip, UTF-16 big endian with surrogate pairs, control characters, trailing zero characters, the two connection types and another one), every cut of a frame, odd, oversized and out of range lengths, unpaired surrogates, a frame at the size limit and one byte over, 6,000 changed frames and 3,000 random ones, the device list (update, rename, expiry after 10 seconds, the exit announcement, 32 devices, 200 frames a second and its recovery, not a number as a time), a real socket on loopback with a frame, a frame of another type, garbage, a cut frame and a frame of 3,000 bytes, opened shared and closed, and a compile time check that the listener has no send call"
+        },
+        {
+          "id": "A-SL-2",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "StageLinq is off after opening the Sync page with no port open, turning it on opens the listener or says why not, an announcement sent to the port is listed with its name, service port and the loopback address, and turning it off closes the port and clears the list; the frames come from the test itself, not from a device"
+        },
+        {
+          "id": "A-SL-3",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the five new texts of the StageLinq section have a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-STAGELINQ-1",
+          "title": "A capture of the announcements of a real Denon device",
+          "needs": "A Denon DJ player or mixer (for example a Prime Go, Prime 4, SC6000 or X1850), a switch, a PC with Wireshark, and the permission to keep the frames as a test file",
+          "steps": [
+            "Capture five minutes of the network with the device on and a track playing, with NyrexVJ not running, filtered on UDP port 51337.",
+            "Write down the layout of one frame (byte order, the unit of the string lengths, the strings, the port, any bytes after the port), the time between frames and the addressing of the device (link local or DHCP).",
+            "Keep the anonymised frames as a fixture and compare them with the parser of nvj_stagelinq_tests."
+          ],
+          "measure": "whether the frames start with the characters airD and the 16 byte token, whether the four strings and the port are where ADR 0095 says, how often a device announces itself, the firmware version of the device",
+          "criteria": "Proposed: the parser reads every captured announcement without a malformed count; a difference is written down and the parser or the description is corrected before anything else is built on it."
+        },
+        {
+          "id": "M-STAGELINQ-2",
+          "title": "The listener next to a real device, on Windows and on Linux",
+          "needs": "A Denon DJ player or mixer on the same network segment as the PC, NyrexVJ, Wireshark, optionally another program that listens on UDP port 51337",
+          "steps": [
+            "Tick Listen for StageLinq devices in Settings, Sync and note the time until the device appears and which name, software, address and port it shows.",
+            "Power the device off and on and pull its cable; note the time until it leaves the list and until it returns.",
+            "Start another program that listens on port 51337 first, then NyrexVJ; note the message, and the reverse order; check with Wireshark that NyrexVJ sends nothing."
+          ],
+          "measure": "the fields of the list against Wireshark, the time until a device appears and until it is gone, the message when the port is held by another program, whether NyrexVJ sends any packet",
+          "criteria": "Proposed: the list matches the capture, a device appears within five seconds and leaves within twelve, the message names the port, and Wireshark shows no packet from NyrexVJ."
+        }
+      ]
     }
   ]
 }

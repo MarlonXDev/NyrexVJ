@@ -1593,6 +1593,12 @@ MIDI-Clock, Start, Stopp und Song-Position werden verfolgt. Das MIDI-Gerät wäh
 
 Hak Auf Pro-DJ-Link-Beats hören an, um den Beat-Paketen von DJ-Playern zu folgen, die Pro DJ Link nutzen, in deinem lokalen Netzwerk. NyrexVJ öffnet dazu einen UDP-Listener auf Port 50001. Es meldet sich nie als Player an und sendet nichts, es gibt also keinen Wiedergabe-Zustand und kein Master-Flag, nur die Beats. Wähl, welchem Player gefolgt wird.
 
+## StageLinq {#stagelinq}
+
+Hak Auf StageLinq-Geräte hören an, um zu sehen, welche Denon-DJ-Geräte in deinem Netzwerk sind. NyrexVJ öffnet einen UDP-Listener auf Port 51337 und listet jedes Gerät, das sich meldet: Name, Software und Version, Adresse und Service-Port und wie lange es her ist, dass es zuletzt zu hören war. Ein Gerät verschwindet nach zehn Sekunden Stille aus der Liste oder wenn es meldet, dass es offline geht. Der Listener empfängt nur. Er meldet sich nie an, verbindet sich nie mit einem Gerät und sendet nichts, und er liest keine Beats. Er ist also **keine Sync-Quelle**: Die Beat-Clock nutzt ihn nicht. Nimm MIDI-Clock oder die Audio-Analyse für das Tempo von Denon-Geräten.
+
+> Hinweis: Der Listener wurde nach einer öffentlichen Beschreibung der Meldung eines einzigen Geräts geschrieben und mit Frames getestet, die die Tests selbst gebaut haben. Mit einem echten Denon-Player oder -Mixer wurde er nicht ausprobiert. Erscheint dein Gerät nicht, zählt die Seite die Frames, die als fehlerhaft oder ignoriert abgewiesen wurden; ein Gerät in einem anderen Subnetz oder hinter einem Router wird nicht gehört.
+
 ## Ableton Link {#ableton-link}
 
 Ableton Link hält Tempo und Beat zwischen Programmen im selben Netzwerk im Takt, zum Beispiel einem DJ-Programm oder einem Musikprogramm mit Link. Dafür braucht es einen NyrexVJ-Build, der das Link-SDK enthält. Die offiziellen Downloads enthalten es nicht, weil das SDK unter der GPL steht (siehe das Ende dieses Abschnitts). In einem Build ohne SDK ist das Kästchen ausgeschaltet, und die Seite sagt das.
@@ -1750,7 +1756,7 @@ Die DJ-Show-Automation folgt einem DJ-Set mit Szenen und Cues. Jedem Song gibst 
 
 Du öffnest sie mit Zeitleiste, DJ-Show-Automation.... Das Fenster hat drei Reiter: Live, Sets und Protokoll.
 
-**Sie erkennt keine Titel.** NyrexVJ weiß nicht, welcher Titel läuft. Pro DJ Link liefert nur die Beats und das Tempo, nie einen Titel oder einen Track, und StageLinq und Rekordbox sind in dieser Version nicht enthalten. Ein Song startet, wenn du seinen Knopf drückst, wenn sein Auslöser eintrifft oder wenn der Timecode in seinem Fenster liegt, nie weil ein Tempo ähnlich aussieht. Das Tempo, das du für einen Song eintragen kannst, wird neben dem Live-Tempo als Hinweis gezeigt (passt, passt bei halber oder doppelter Geschwindigkeit, weicht ab) und wählt nie etwas aus.
+**Sie erkennt keine Titel.** NyrexVJ weiß nicht, welcher Titel läuft. Pro DJ Link liefert nur die Beats und das Tempo, nie einen Titel oder einen Track, und StageLinq (das NyrexVJ nur auflisten kann, siehe Kapitel Sync) und Rekordbox liefern in dieser Version nichts. Ein Song startet, wenn du seinen Knopf drückst, wenn sein Auslöser eintrifft oder wenn der Timecode in seinem Fenster liegt, nie weil ein Tempo ähnlich aussieht. Das Tempo, das du für einen Song eintragen kannst, wird neben dem Live-Tempo als Hinweis gezeigt (passt, passt bei halber oder doppelter Geschwindigkeit, weicht ab) und wählt nie etwas aus.
 
 **Modus.** Show laufen lassen hat drei Möglichkeiten. Aus tut nichts. Probelauf folgt der Show und listet nur auf, was passieren würde, nichts wird bewegt. Live bewegt die Steuerungen. Probiere ein neues Set zuerst im Probelauf und sieh dir den Reiter Live und das Protokoll an. Der Modus und das gewählte Set werden gemerkt, ein in Live geschlossenes Programm startet also wieder in Live.
 

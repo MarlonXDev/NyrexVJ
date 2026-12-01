@@ -4,7 +4,7 @@ Problems that are known today, how to see each one, and how it is known. This pa
 
 Checked at version: 0.50.0
 
-KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; KI-37 was added at 0.99.0 and changed at 0.100.0; the other entries were not walked through again.
+KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; KI-37 was added at 0.99.0 and changed at 0.100.0; KI-38 was added at 0.101.0; the other entries were not walked through again.
 
 How to read an entry: **Known by** says whether it was seen running, found in a test, or read from the source. A problem that was only read from the source says so, because nobody has watched it happen.
 
@@ -345,6 +345,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Steps:** import a composition saved by a Resolume version other than 7.22, read the lines of the report under what was not read and compare them with what the composition does in Resolume; import twice with the backup on and load the newest `ResoPort backup` preset.
 - **Impact:** a composition with effects, groups or generators comes in as media clips only, and the report is the only place that says what is missing. A composition of an older or newer Resolume version may be read with fewer clips than it has, or be refused.
 - **Workaround:** read the report before relying on the import, keep the Resolume file, and use the backup preset to go back.
+
+### KI-38 The StageLinq listener was never run against a real Denon device
+
+- **Area:** StageLinq discovery listener (Settings, Sync, StageLinq)
+- **Known by:** [ADR 0095](adr/0095-stagelinq-passive-discovery-listener.md), [STAGELINQ.md](STAGELINQ.md), `nvj_stagelinq_tests` (6,468 checks), the StageLinq steps of `--interface-uitest`, and the manual tests `M-STAGELINQ-1` and `M-STAGELINQ-2`.
+- **What happens:** the parser was written from the public description of the announcement of one device (a Denon Prime Go). No real frame has been read. Whether current devices and firmware announce themselves like this, in the same byte order, with the length of a string counted in bytes and with the same strings, is not known. A device may not show up, may show wrong text, or the page may count its frames as malformed or ignored. The listener opens UDP port 51337 shared; whether another program on that port can run next to it was not tried on Windows or Linux. A device on another subnet, or behind a router, is not heard, and NyrexVJ changes no network setting.
+- **Steps:** tick Listen for StageLinq devices next to a Denon player or mixer and compare the list with a Wireshark capture of port 51337 (`M-STAGELINQ-2`).
+- **Impact:** the list may be empty or wrong. Nothing else is affected: the listener sends nothing, reads no beats, does not feed the beat clock and costs nothing when it is off.
+- **Workaround:** leave it off; use MIDI clock or the audio analysis for the tempo of Denon equipment.
 
 ## Limits of the evidence, not of the program
 

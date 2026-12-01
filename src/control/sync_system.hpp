@@ -5,6 +5,7 @@
 #include "control/link_session.hpp"
 #include "control/midi_map.hpp"
 #include "control/mixxx_input.hpp"
+#include "control/stagelinq_input.hpp"
 #include "core/beat_clock.hpp"
 #include "core/cue_list.hpp"
 #include "core/djlink.hpp"
@@ -12,6 +13,7 @@
 #include "core/ltc.hpp"
 #include "core/midi_clock.hpp"
 #include "core/mixxx_bridge.hpp"
+#include "core/stagelinq.hpp"
 #include "core/timecode.hpp"
 
 #include <memory>
@@ -25,6 +27,7 @@ struct SyncConfig {
     double latencyMs = 0.0;
     bool barAlign = true;
     bool djLink = false;
+    bool stageLinq = false;
     int djPlayer = 0;
     int djPort = kDjLinkBeatPort;
     std::string ltcDevice;
@@ -74,6 +77,10 @@ public:
     const MixxxTracker& mixxx() const { return mixxx_; }
     MixxxInput& mixxxInput() { return mixxxInput_; }
     const MixxxInput& mixxxInput() const { return mixxxInput_; }
+    bool stageLinqListening() const { return stageLinqInput_.running(); }
+    const StageLinqTracker& stageLinq() const { return stageLinq_; }
+    const std::string& stageLinqError() const { return stageLinqError_; }
+    unsigned long long stageLinqDatagrams() const { return stageLinqInput_.datagrams(); }
     bool djLinkListening() const { return djInput_.running(); }
     const std::string& djLinkError() const { return djError_; }
     bool ltcRunning() const { return ltcInput_ && ltcInput_->running(); }
@@ -105,6 +112,10 @@ private:
     DjLinkInput djInput_;
     std::string djError_;
     int djPortApplied_ = 0;
+    StageLinqTracker stageLinq_;
+    StageLinqInput stageLinqInput_;
+    std::string stageLinqError_;
+    int stageLinqApplied_ = -1;
     LinkTracker link_;
     std::unique_ptr<LinkSession> linkSession_;
     bool linkSessionInjected_ = false;

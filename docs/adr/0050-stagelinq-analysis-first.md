@@ -1,6 +1,6 @@
 # ADR 0050: StageLinq (Denon DJ): analysis first, no code until the maintainer approves, and a passive listener as the only proposed first step
 
-- **Status:** Proposed. The analysis part is done in 0.56.0; **the implementation waits for the maintainer's decision.** Requested by MarlonXDev as prompt 11 (optional). Issue [#128](https://github.com/MarlonXDev/NyrexVJ/issues/128).
+- **Status:** Proposed. The analysis part is done in 0.56.0; **the implementation waits for the maintainer's decision.** Step A was built at 0.101.0 under [ADR 0095](0095-stagelinq-passive-discovery-listener.md); steps B and C still wait. Requested by MarlonXDev as prompt 11 (optional). Issue [#128](https://github.com/MarlonXDev/NyrexVJ/issues/128).
 - **Date:** 2026-11-26
 - **Owners:** Maintainers (pending assignment)
 - **Related:** [STAGELINQ.md](../STAGELINQ.md), [SYNC.md](../SYNC.md), [ADR 0016](0016-show-sync.md), [ADR 0041](0041-multi-pc-sync.md), [TESTING.md](../TESTING.md)

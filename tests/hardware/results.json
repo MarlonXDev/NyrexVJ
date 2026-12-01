@@ -3094,6 +3094,45 @@
       "test": "A-RP-4",
       "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "all checks passed, 0 failed, 4,058 frames (about 13 minutes of software rendering), the ResoPort steps among them (check a file, media, backup preset, report, one undo of an import); the two new dialog lines for layer groups were not drawn by a step of their own, no file with groups is imported there"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.101.0 (branch feature/stagelinq-discovery, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "stagelinq-discovery",
+      "test": "A-SL-1",
+      "command": "ctest -R nvj_stagelinq_tests (nvj_stagelinq_tests), and the same test built with -fsanitize=address,undefined",
+      "notes": "6,468 checks, 0 failed, also under AddressSanitizer and UndefinedBehaviorSanitizer with no finding; the full ctest run passed 102 of 102 with a stack of 1 MB. The frames come from the test, not from a device."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.101.0 (branch feature/stagelinq-discovery, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "stagelinq-discovery",
+      "test": "A-SL-2",
+      "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "all 272 checks passed, 0 failed, 4,092 frames (about 13 minutes of software rendering), among them the four StageLinq steps; the announcement was sent by the test itself over loopback, no device was involved"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.101.0 (branch feature/stagelinq-discovery, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "stagelinq-discovery",
+      "test": "A-SL-3",
+      "command": "python3 scripts/check_i18n.py",
+      "notes": "all 4,645 translation keys are covered, the five new texts of the StageLinq section have a translation in all seven tables"
     }
   ]
 }

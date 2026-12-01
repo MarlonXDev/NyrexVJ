@@ -752,6 +752,7 @@ void App::updateSync(double dt) {
     config.barAlign = settings_.syncBarAlign;
     config.djLink = settings_.djLinkEnabled;
     config.djPlayer = settings_.djLinkPlayer;
+    config.stageLinq = settings_.stageLinqEnabled;
     config.link = settings_.linkEnabled;
     config.linkQuantum = settings_.linkQuantum;
     config.linkSendTempo = settings_.linkSendTempo;

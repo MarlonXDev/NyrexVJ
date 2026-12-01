@@ -1593,6 +1593,12 @@ MIDI clock, start, stop and song position are followed. The MIDI device is chose
 
 Tick Listen for Pro DJ Link beats to follow the beat packets of DJ players that use Pro DJ Link in your local network. NyrexVJ opens a UDP listener on port 50001. It never announces itself as a player and sends nothing, so there is no play state and no master flag, only the beats. Choose which player to follow.
 
+## StageLinq {#stagelinq}
+
+Tick Listen for StageLinq devices to see which Denon DJ devices are on your network. NyrexVJ opens a UDP listener on port 51337 and lists every device that announces itself: its name, its software and version, its address and service port and how long ago it was last heard. A device disappears from the list after ten seconds of silence or when it says it is going offline. The listener only receives. It never announces itself, never connects to a device and sends nothing, and it does not read beats, so it is **not a sync source**: the beat clock does not use it. Use MIDI clock or the audio analysis for the tempo of Denon equipment.
+
+> Note: the listener was written from a public description of the announcement of one device and was tested with frames made by the tests. It has not been tried with a real Denon player or mixer. If your device does not show up, the page counts the frames that were refused as malformed or ignored; a device on another subnet or behind a router is not heard.
+
 ## Ableton Link {#ableton-link}
 
 Ableton Link keeps tempo and beat in time between programs in the same network, for example a DJ program or a music program that has Link. It needs a build of NyrexVJ that contains the Link SDK. The official downloads do not, because the SDK is licensed under the GPL (see the end of this section). In a build without it the checkbox is switched off and the page says so.
@@ -1750,7 +1756,7 @@ DJ show automation follows a DJ set with scenes and cues. You give each song a t
 
 Open it with Timeline, DJ show automation.... The window has three tabs: Live, Sets and Log.
 
-**It does not recognise tracks.** NyrexVJ does not know which track is playing. Pro DJ Link only tells it the beats and the tempo, never a title or a track, and StageLinq and Rekordbox are not part of this version. A song starts when you press its button, when its trigger arrives or when the timecode is inside its window, never because a tempo looks similar. The tempo you can enter for a song is shown next to the live tempo as a hint (fits, fits at half or double speed, differs) and never chooses anything.
+**It does not recognise tracks.** NyrexVJ does not know which track is playing. Pro DJ Link only tells it the beats and the tempo, never a title or a track, and StageLinq (which NyrexVJ can only list, see the Sync chapter) and Rekordbox give it nothing in this version. A song starts when you press its button, when its trigger arrives or when the timecode is inside its window, never because a tempo looks similar. The tempo you can enter for a song is shown next to the live tempo as a hint (fits, fits at half or double speed, differs) and never chooses anything.
 
 **Mode.** Run the show has three choices. Off does nothing. Dry run follows the show and only lists what would happen, and nothing is moved. Live moves the controls. Try a new set in Dry run first and watch the Live tab and the Log. The mode and the chosen set are remembered, so a program that was closed in Live starts in Live again.
 

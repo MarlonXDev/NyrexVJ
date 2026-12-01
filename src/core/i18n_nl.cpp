@@ -4630,6 +4630,8 @@ const Translation kDutch[] = {
     {"Received", "Ontvangen"},
     {"Closed as too slow", "Gesloten wegens traagheid"},
     {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "Er is geen ingebouwde TLS. Zet voor wss:// een reverse proxy met TLS ervoor."},
+    {"How much of this effect shows over the picture before it. Right click sets 1.", "Hoeveel van dit effect over het vorige beeld te zien is. Rechtsklikken zet 1."},
+    {"How the effect is laid over the picture before it. Normal shows the effect alone.", "Hoe het effect over het vorige beeld wordt gelegd. Normaal toont alleen het effect."},
 };
 
 }

@@ -4630,6 +4630,8 @@ const Translation kSpanish[] = {
     {"Received", "Recibidos"},
     {"Closed as too slow", "Cerrados por lentos"},
     {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "No hay TLS integrado. Para wss:// pon delante un proxy inverso con TLS."},
+    {"How much of this effect shows over the picture before it. Right click sets 1.", "Cuánto se ve este efecto sobre la imagen anterior. Clic derecho pone 1."},
+    {"How the effect is laid over the picture before it. Normal shows the effect alone.", "Cómo se superpone el efecto a la imagen anterior. Normal muestra solo el efecto."},
 };
 
 }

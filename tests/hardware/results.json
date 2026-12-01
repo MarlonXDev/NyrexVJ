@@ -2964,6 +2964,84 @@
       "test": "A-WS-2",
       "command": "nvj_api_tests from the sanitizer build, ASAN_OPTIONS=detect_leaks=1",
       "notes": "21,347 checks passed, 0 failed, no finding of AddressSanitizer, LeakSanitizer or UndefinedBehaviorSanitizer"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.98.0 (branch feature/effect-source-parity, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "effect-opacity-blend",
+      "test": "A-FX-1",
+      "command": "ctest -R nvj_tests",
+      "notes": "22,181 checks passed, 0 failed (opacity and blend of an effect slot: defaults, a round trip through a project with a master effect and a layer effect, written only when not default, a damaged opacity and an unknown blend name, setting a new effect resets both)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.98.0 (branch feature/effect-source-parity, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "effect-opacity-blend",
+      "test": "A-FX-2",
+      "command": "ctest -R nvj_control_tests",
+      "notes": "794 checks passed, 0 failed (fx/N/opacity for the master and the layer slots: it exists, it is continuous, values are clamped, a change touches only its slot, a value that is not a number is refused)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.98.0 (branch feature/effect-source-parity, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "effect-opacity-blend",
+      "test": "A-FX-3",
+      "command": "ctest -R nvj_edit_clipboard_tests",
+      "notes": "67 checks passed, 0 failed (opacity and blend travel with a copied effect)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.98.0 (branch feature/effect-source-parity, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "effect-opacity-blend",
+      "test": "A-FX-4",
+      "command": "ctest -R nvj_effect_catalog_tests",
+      "notes": "1,856 checks passed, 0 failed (the two tables of docs/EFFECT_CATALOG.md against the libraries row by row, 85 effects, 92 sources, and the limits of every built-in effect)"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.98.0 (branch feature/effect-source-parity, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "effect-opacity-blend",
+      "test": "A-FX-5",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --shader-selftest",
+      "notes": "314 passed, 0 failed, 34 of them new: ten blend modes on a standard effect and on an ISF filter against their formulas, opacity at 100, 50, 25 and 0 %, opacity with a blend, the master, no leak into the next effect, the defaults of a new effect, and the reference sheet. Overlay, Soft Light, Hard Light and Color Dodge are on the sheet but not compared with a formula"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-01",
+      "build": "0.98.0 (branch feature/effect-source-parity, build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card",
+      "area": "effect-opacity-blend",
+      "test": "A-FX-6",
+      "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-shaders 40 (1920 x 1080, old and new build) and --preset \"Bench Heavy Chain\" --bench-comp 300 (960 x 540, two runs each)",
+      "notes": "median ratio of the effect times new to old 1.005; Invert 11.8 ms at Normal, 13.3 Add, 14.2 Multiply, 15.5 Color Dodge, 17.3 Soft Light; heavy chain graphics time average / p95 / p99 163.5 / 185.7 / 202.3 and 158.9 / 173.5 / 193.1 ms on 0.97.0, 158.2 / 177.7 / 200.4 and 156.6 / 171.9 / 187.7 ms on 0.98.0, 160.4 / 179.9 / 191.3 and 163.9 / 182.2 / 200.5 ms with Soft Light at 50 % on all five effects; estimated graphics memory 18,892,128 bytes in all cases; software renderer, not a graphics card"
     }
   ]
 }

@@ -6357,6 +6357,124 @@
           "criteria": "Proposed: no change in the VRChat frame time and no growth beyond the soak limits."
         }
       ]
+    },
+    {
+      "id": "effect-opacity-blend",
+      "title": "Opacity and blend mode per effect: all 14 modes on a real graphics card, the cost of the blend on a real card, feedback effects, user ISF filters and node graphs with a blend, a long show with blended chains, and Windows",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/adr/0092-effect-opacity-and-blend-in-the-shader.md",
+        "docs/EFFECT_CATALOG.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/TESTING.md",
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/render/shader_source.cpp",
+        "src/render/effect_library.cpp",
+        "src/render/clip_library.cpp",
+        "src/render/engine.cpp",
+        "src/core/effect_json.cpp",
+        "src/control/control_targets.cpp",
+        "src/app/ui_panels.cpp",
+        "src/app/shader_selftest.cpp",
+        "src/app/bench.cpp",
+        "tests/test_effect_catalog.cpp",
+        "tests/tests.cpp",
+        "tests/test_control.cpp",
+        "tests/test_edit_clipboard.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-FX-1",
+          "kind": "ctest",
+          "name": "nvj_tests",
+          "note": "opacity and blend of an effect slot: defaults, a round trip through a project with a master effect and a layer effect, written only when not default, a damaged opacity and an unknown blend name, setting a new effect resets both"
+        },
+        {
+          "id": "A-FX-2",
+          "kind": "ctest",
+          "name": "nvj_control_tests",
+          "note": "the control target fx/N/opacity for the master and every layer slot: it exists, it is continuous, values are clamped, a change touches only its slot, and a value that is not a number is refused"
+        },
+        {
+          "id": "A-FX-3",
+          "kind": "ctest",
+          "name": "nvj_edit_clipboard_tests",
+          "note": "opacity and blend travel with a copied effect"
+        },
+        {
+          "id": "A-FX-4",
+          "kind": "ctest",
+          "name": "nvj_effect_catalog_tests",
+          "note": "the two tables of docs/EFFECT_CATALOG.md against the effect and clip libraries row by row, the counts (85 effects, 92 sources), and the limits every built-in effect keeps"
+        },
+        {
+          "id": "A-FX-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --shader-selftest",
+          "note": "pixels through the real engine: ten blend modes on a standard effect and on an ISF filter against their formulas, opacity at 100, 50, 25 and 0 %, opacity with a blend, the master, a blend that does not reach the next effect, a new effect with the defaults, and the reference sheet when NYREXVJ_REFERENCE_DIR is set"
+        },
+        {
+          "id": "A-FX-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-shaders 40",
+          "note": "the cost of every effect, and of one effect with Normal, Add, Multiply, Soft Light and Color Dodge blends and with opacity 50 %"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-FX-1",
+          "title": "All 14 blend modes and opacity on a real graphics card",
+          "needs": "A Windows or Linux computer with an NVIDIA, AMD or Intel graphics card",
+          "steps": [
+            "Run NyrexVJ --shader-selftest with NYREXVJ_REFERENCE_DIR set to a folder and open effect-blend-modes.png.",
+            "Compare the sheet with docs/images/effect-blend-modes.png tile by tile.",
+            "Put Invert in a layer slot over a colour clip, step through the 14 modes and move Opacity from 0 to 1."
+          ],
+          "measure": "The number of selftest checks that fail, the largest difference per tile between the two sheets, and whether any mode flickers, shows a banding or breaks a tile",
+          "criteria": "Proposed: no check fails, no tile differs by more than 2 levels from the reference and no mode flickers."
+        },
+        {
+          "id": "M-FX-2",
+          "title": "Cost of the blend on a real graphics card",
+          "needs": "A real graphics card and a project with four layers and four effects each",
+          "steps": [
+            "Run NyrexVJ --bench-shaders 120 and note the effect times for Invert with Normal, Add, Multiply, Soft Light and Color Dodge.",
+            "Load a project with a heavy chain and run --bench-comp with every effect on Normal, then with every effect on Soft Light at 50 % opacity.",
+            "Read the p95 and p99 of the frame time and the video memory in both runs."
+          ],
+          "measure": "GPU time of the effects in ms, frame time p95 and p99, video memory",
+          "criteria": "Proposed: the blend adds less than 0.05 ms per effect at 1080p and no video memory."
+        },
+        {
+          "id": "M-FX-3",
+          "title": "Feedback effects, ISF filters and node graph effects with a blend",
+          "needs": "A project with Trails, Hue Feedback and Time Echo, two ISF filters from the examples and two node graph effects",
+          "steps": [
+            "Set Blend to Add and Multiply and Opacity to 50 % on each of these effects while the picture moves.",
+            "Reset the feedback and let a feedback effect run for 10 minutes with opacity at 50 %.",
+            "Reload a changed ISF file and a changed node graph while the blend is set."
+          ],
+          "measure": "Whether the picture matches what the blend should do, whether the feedback stays stable, and whether the blend survives the reload",
+          "criteria": "Proposed: the feedback does not grow brighter or darker without a limit, and the blend and opacity stay as set after every reload."
+        },
+        {
+          "id": "M-FX-4",
+          "title": "Windows",
+          "needs": "A Windows computer",
+          "steps": [
+            "Run nvj_effect_catalog_tests, nvj_tests and nvj_control_tests.",
+            "Run NyrexVJ --shader-selftest.",
+            "Open a project from an older version and save it again."
+          ],
+          "measure": "Whether the tests and the selftest pass, and whether the saved project contains no opacity and blend entries for unchanged effects",
+          "criteria": "Proposed: all pass and the saved project of an unchanged effect is identical to the one of 0.97.0."
+        }
+      ]
     }
   ]
 }

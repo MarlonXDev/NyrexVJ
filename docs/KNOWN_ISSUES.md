@@ -328,6 +328,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** on a network that is not trusted the token can be read; an app that needs `wss://` or runs in a browser from another address cannot connect; a client may find that a very short change is missing.
 - **Workaround:** use the stream only on the same computer or in a network you trust, put a reverse proxy with TLS in front of it for clients that send no `Origin`, and read triggers from the result of the command that sent them.
 
+### KI-36 The blend of an effect was only checked with a software renderer, the opacity of a transform effect does nothing, and two computers need the same version
+
+- **Area:** effects, controls and network sync
+- **Known by:** [ADR 0092](adr/0092-effect-opacity-and-blend-in-the-shader.md), [EFFECT_CATALOG.md](EFFECT_CATALOG.md), `NyrexVJ --shader-selftest` and `nvj_effect_catalog_tests`.
+- **What happens:** the opacity and blend of an effect were checked on pixels with Mesa llvmpipe only (ten blend modes on a standard effect and on an ISF filter, opacity at 100, 50, 25 and 0 %, the master, and a blend that does not reach the next effect). The four modes Overlay, Soft Light, Hard Light and Color Dodge were rendered for the reference picture but not checked on a pixel against a formula. No graphics card was used, so rounding and the speed of the extra branch on a real card are not known. A slot that holds a transform effect keeps an `fx/N/opacity` value that can be set by MIDI, OSC or the API and is ignored. Effects made by node graphs got the blend through the same footer but were not each tested. A project saved with opacity or blend and opened in an older version shows the effect at full strength. The control list has one more id per slot, so the schema of the network sync differs between this and an older version, and the sync falls back to the clock only.
+- **Steps:** put an effect in a slot, set Blend to Multiply and Opacity to 50 % on a graphics card and compare with the picture of the reference sheet; map `fx/1/opacity` of a slot with a transform effect; start two computers with different versions in a network sync and look at what the second one follows.
+- **Impact:** a blend can look slightly different on a card than on the reference sheet; a mapped opacity on a transform slot looks dead; two computers with different versions follow only the clock of each other, not the controls and clips, until both have the same version.
+- **Workaround:** compare the look on the real card before a show, map opacity only to slots with a colour effect, and update both computers together.
+
 ## Limits of the evidence, not of the program
 
 These are not bugs. They are what the numbers cannot tell you.

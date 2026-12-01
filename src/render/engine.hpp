@@ -422,6 +422,7 @@ private:
         GLint frame = -1;
         GLint delta = -1;
         GLint mix = -1;
+        GLint fxBlend = -1;
         GLint picture = -1;
         GLint progress = -1;
         std::array<GLint, kMaxShaderParams> param{-1, -1, -1, -1, -1, -1, -1, -1};
@@ -465,6 +466,7 @@ private:
         GLint kick = -1;
         GLint audioTex = -1;
         GLint mix = -1;
+        GLint fxBlend = -1;
         GLint delta = -1;
         GLint macros = -1;
         GLint person = -1;
@@ -968,6 +970,7 @@ private:
     unsigned long long feedbackBudget_ = kDefaultFeedbackBudgetBytes;
     bool feedbackReuse_ = true;
     bool feedbackFrozen_ = false;
+    int fxBlend_ = 0;
     float frameDelta_ = 0.0f;
     unsigned long long feedbackCreated_ = 0;
     unsigned long long feedbackReused_ = 0;

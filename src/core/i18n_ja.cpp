@@ -4630,6 +4630,8 @@ const Translation kJapanese[] = {
     {"Received", "受信"},
     {"Closed as too slow", "遅すぎて切断"},
     {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "TLSは内蔵されていません。wss://を使うには、TLS対応のリバースプロキシを前に置いてください。"},
+    {"How much of this effect shows over the picture before it. Right click sets 1.", "このエフェクトが直前の映像の上にどれだけ表示されるか。右クリックで1に戻します。"},
+    {"How the effect is laid over the picture before it. Normal shows the effect alone.", "エフェクトを直前の映像にどう重ねるか。通常はエフェクトだけを表示します。"},
 };
 
 }

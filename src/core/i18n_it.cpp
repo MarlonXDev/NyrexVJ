@@ -4630,6 +4630,8 @@ const Translation kItalian[] = {
     {"Received", "Ricevuti"},
     {"Closed as too slow", "Chiusi perché troppo lenti"},
     {"There is no built-in TLS. For wss:// put a reverse proxy with TLS in front of it.", "Non c'è TLS integrato. Per wss:// metti davanti un reverse proxy con TLS."},
+    {"How much of this effect shows over the picture before it. Right click sets 1.", "Quanto di questo effetto si vede sull'immagine precedente. Il clic destro imposta 1."},
+    {"How the effect is laid over the picture before it. Normal shows the effect alone.", "Come l'effetto viene sovrapposto all'immagine precedente. Normale mostra solo l'effetto."},
 };
 
 }

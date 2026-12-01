@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.98.0 - 2026-12-01
+- Neu: Jeder Effekt hat unter seinen Reglern Deckkraft und Mischen. Deckkraft (0 bis 1, Rechtsklick setzt 1) sagt, wie viel vom Effekt über dem Bild davor zu sehen ist. Mischen nutzt die 14 Modi des Layer-Mischmodus (Normal, Add, Screen, Multiply, Subtract, Difference, Exclusion, Overlay, Soft Light, Hard Light, Lighten, Darken, Color Dodge, Linear Burn) und sagt, wie der Effekt über dieses Bild gelegt wird. Es gilt für die eingebauten Effekte, ISF-Filter und Node-Graph-Effekte, auf Layern, Gruppen und dem Master, ohne zusätzlichen Render-Durchgang. Die beiden Transform-Effekte haben keins von beiden.
+- Neu: der Regler `fx/N/opacity` für jeden Effekt-Slot, für MIDI, OSC, die API und den WebSocket-Stream. Er steht in der Liste der Regler hinter `fx/N/enable`.
+- Neu: Deckkraft und Mischen werden in Projekten, Presets, Ketten und der Zwischenablage nur gespeichert, wenn sie von 1 und Normal abweichen. Alte Projekte öffnen sich wie bisher.
+- Neu: `docs/EFFECT_CATALOG.md` listet die 85 Effekte mit ihren Parametern und die 92 eingebauten Quellen, die Grenzen, die jeder Effekt einhält, einen Referenzbogen der Mischmodi und die Funktionsbereiche im Vergleich zu dem, was Resolume öffentlich nennt. Ein Test vergleicht die beiden Tabellen mit dem Programm.
+- Änderung: `--bench-shaders` misst auch die Kosten von Deckkraft und Mischen an einem Effekt, und `--shader-selftest` schreibt den Referenzbogen, wenn `NYREXVJ_REFERENCE_DIR` gesetzt ist.
+- Fix: Die README nannte 54 Clips und 79 Effekte. Das Programm hat 85 Effekte und 92 eingebaute Quellen, 43 davon Generator-Clips. Die README nennt jetzt die richtigen Zahlen.
+
 ## 0.97.0 - 2026-12-01
 - Neu: ein optionaler WebSocket-Stream an der Web-Oberfläche, unter `ws://127.0.0.1:<Port>/api/v1/ws`. Apps und Tools verfolgen den Status, die Layer, die Decks, die Ausgänge und die Reglerwerte live: einmal den ganzen Inhalt, danach nur noch, was sich geändert hat, höchstens 10-mal pro Sekunde (auf Wunsch bis zu 30). Ein Client kann alle Regler verfolgen oder nur die, deren Id mit einem Präfix wie `layer/1/` beginnt.
 - Neu: Einstellungen, Steuerung, Web-Oberfläche hat WebSocket-Stream einschalten und Änderungen über den WebSocket erlauben, mit der Adresse, der Zahl der Clients, den Nachrichten und den Clients, die als zu langsam getrennt wurden. Beides ist in einer neuen Installation aus und wird als `apiWebSocket` und `apiWebSocketWrite` gespeichert.

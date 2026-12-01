@@ -830,6 +830,7 @@ std::string advancedHeader(const ShaderPlan& plan, bool shadertoy) {
     }
     if (plan.filter) {
         text += "uniform sampler2D uPicture;\nuniform float uMix;\n";
+        text += effectBlendGlsl();
     }
     if (plan.transition) {
         text += kTransitionUniforms;
@@ -845,15 +846,12 @@ std::string passTail(const ShaderPlan& plan, bool imagePass, bool shadertoy) {
         return "\n#undef main\nvoid main() {\n    nyrexUserMain();\n    fragColor = vec4(fragColor.rgb, 1.0);\n}\n";
     }
     if (plan.filter) {
-        const char* mixed = "uMix >= 0.999 ? SRC : mix(texture(uPicture, vUv), SRC, clamp(uMix, 0.0, 1.0))";
-        std::string expression = mixed;
         const std::string source = shadertoy ? "shaderColor" : "fragColor";
-        expression.replace(expression.find("SRC"), 3, source);
-        expression.replace(expression.find("SRC"), 3, source);
+        const std::string blended = std::string("    vec4 nyrexFxBase = texture(uPicture, vUv);\n    vec4 nyrexFxOut = ") + source + ";\n    if (uFxBlend != 0) {\n        nyrexFxOut.rgb = clamp(nyrexFxBlend(nyrexFxBase.rgb, nyrexFxOut.rgb, uFxBlend), 0.0, 1.0);\n    }\n    fragColor = uMix >= 0.999 ? nyrexFxOut : mix(nyrexFxBase, nyrexFxOut, clamp(uMix, 0.0, 1.0));\n";
         if (shadertoy) {
-            return "    fragColor = " + expression + ";\n}\n";
+            return blended + "}\n";
         }
-        return "\n#undef main\nvoid main() {\n    nyrexUserMain();\n    fragColor = " + expression + ";\n}\n";
+        return "\n#undef main\nvoid main() {\n    nyrexUserMain();\n" + blended + "}\n";
     }
     if (shadertoy) {
         if (!plan.alpha) {

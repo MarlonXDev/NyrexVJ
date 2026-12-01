@@ -57,6 +57,8 @@ void testEffectRoundTrip() {
     slot.enabled = false;
     slot.reactBand = nvj::BandBass;
     slot.reactAmount = 0.9f;
+    slot.opacity = 0.6f;
+    slot.blend = nvj::BlendScreen;
     const std::string text = nvj::editclip::copyEffect(slot);
     CHECK(nvj::editclip::kindOf(text) == Kind::Effect);
     const nvj::editclip::Pasted pasted = nvj::editclip::parse(text);
@@ -68,6 +70,8 @@ void testEffectRoundTrip() {
     CHECK(target.enabled == false);
     CHECK(target.reactBand == nvj::BandBass);
     CHECK(target.reactAmount == 0.9f);
+    CHECK(std::fabs(target.opacity - 0.6f) < 1e-5f);
+    CHECK(target.blend == nvj::BlendScreen);
 }
 
 void testLayerRoundTrip() {

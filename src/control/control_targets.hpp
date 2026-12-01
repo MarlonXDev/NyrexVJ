@@ -32,6 +32,7 @@ enum class ControlItem {
     DeckNext,
     DeckPrevious,
     EffectEnable,
+    EffectOpacity,
     EffectParam,
     Macro,
     FeedbackFreeze,

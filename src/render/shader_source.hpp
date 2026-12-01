@@ -124,6 +124,7 @@ struct ShaderSource {
 
 bool isShaderFileName(const std::string& name);
 std::string shaderClipName(const std::string& stem);
+const char* effectBlendGlsl();
 ShaderSource prepareShaderSource(const std::string& text);
 char shaderBufferLetter(int buffer);
 float fitShaderScale(float requested, int width, int height, int bytesPerPixel, int copies, unsigned long long available);

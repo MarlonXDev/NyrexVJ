@@ -150,6 +150,9 @@ void main() {
     vec4 s = texture(uTex, vUv);
     float alpha = s.a >= 0.999 ? 1.0 : clamp(max(s.a, max(e.r, max(e.g, e.b))), 0.0, 1.0);
     vec4 o = vec4(e.rgb, alpha);
+    if (uFxBlend != 0) {
+        o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
+    }
     fragColor = uMix >= 0.999 ? o : mix(s, o, clamp(uMix, 0.0, 1.0));
 }
 )glsl";
@@ -813,6 +816,8 @@ void setEffect(EffectSlot& slot, int effectIndex) {
     }
     slot.effect = effectIndex;
     slot.enabled = true;
+    slot.opacity = 1.0f;
+    slot.blend = BlendNormal;
     slot.params = library[static_cast<size_t>(effectIndex)].defaults;
     slot.transform = Transform{};
     slot.sliceOutput = 0;
@@ -833,7 +838,7 @@ int registerEffect(const std::string& name, const std::string& body, bool usesPr
 }
 
 std::string assembleEffectSource(const std::string& body) {
-    return std::string(kEffectHeader) + kGrade + kEffectFooter + body;
+    return std::string(kEffectHeader) + kGrade + effectBlendGlsl() + kEffectFooter + body;
 }
 
 const std::string& effectFragmentSource(int effectIndex) {

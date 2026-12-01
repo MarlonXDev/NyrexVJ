@@ -959,6 +959,32 @@ int runShaderBenchmark(Engine& engine, int frames, const std::string& outputPath
             effects.push_back(std::move(item));
             logLine("Effect " + defs[e].name + ": " + std::to_string(effectMs) + " ms");
         }
+        json mixes = json::array();
+        const int invert = effectIndexByName("Invert");
+        if (invert >= 0) {
+            struct Mix {
+                int blend;
+                float opacity;
+            };
+            for (const Mix mix : {Mix{BlendNormal, 1.0f}, Mix{BlendNormal, 0.5f}, Mix{BlendAdd, 1.0f}, Mix{BlendMultiply, 1.0f}, Mix{BlendSoftLight, 1.0f}, Mix{BlendColorDodge, 1.0f}, Mix{BlendSoftLight, 0.5f}}) {
+                layer.fx = {};
+                setEffect(layer.fx[0], invert);
+                layer.fx[0].enabled = true;
+                layer.fx[0].blend = mix.blend;
+                layer.fx[0].opacity = mix.opacity;
+                double effectMs = 0.0;
+                double totalMs = 0.0;
+                measure(PassKind::Effect, effectMs, totalMs);
+                json item;
+                item["blend"] = blendName(mix.blend);
+                item["opacity"] = mix.opacity;
+                item["effectMs"] = effectMs;
+                item["frameMs"] = totalMs;
+                mixes.push_back(std::move(item));
+                logLine(std::string("Effect mix ") + blendName(mix.blend) + " at " + std::to_string(mix.opacity) + ": " + std::to_string(effectMs) + " ms");
+            }
+        }
+        report["effectMix"] = std::move(mixes);
         layer.fx = {};
     }
     std::sort(effects.begin(), effects.end(), [](const json& a, const json& b) { return a["effectMs"].get<double>() > b["effectMs"].get<double>(); });

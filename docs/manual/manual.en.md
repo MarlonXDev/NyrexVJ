@@ -363,6 +363,8 @@ Every layer has four effect slots and so does the master. Effects run from slot 
 
 Each slot is a coloured band like in Resolume with a small triangle, the list to choose the effect (type in the list to search it), the button B and the button X. The triangle folds the slot up and down, B bypasses the effect (the button lights up and the sliders turn grey) and X empties the slot. Under the band are up to four sliders and a row for the music reaction. With high contrast switched on the old tick box takes the place of B and X. A slider that you moved goes back to its default with a right click. Effects that draw in three dimensions carry a [3D] mark in the list.
 
+Under the sliders of an effect sit **Opacity** and **Blend**. Opacity says how much of the effect shows over the picture before it: at 0 the effect changes nothing, at 1 it shows fully. Blend says how the effect is laid over that picture before opacity is applied. Normal shows the effect alone, Add brightens the picture with it, Multiply darkens, Difference shows where the two differ, and so on: it is the same list of 14 modes as the blend mode of a layer. A right click on Opacity sets it back to 1. Opacity can be played like a slider through MIDI, OSC and the API as `fx/N/opacity`, where N is the slot. The two transform effects have neither, and an effect in Gate mode shows as much as the music and the opacity allow together. Old projects open as before, because every effect starts with opacity 1 and Normal.
+
 ## Adding effects {#adding-effects}
 
 - Open the Library, switch to Effects and click an effect: it goes into the first free slot of the selected layer. If all four slots are used, NyrexVJ says so.
@@ -1527,6 +1529,7 @@ Send one number to an address. Floats, integers and true or false are accepted a
 | `/nyrex/layer/L/bypass` | Bypass a layer |
 | `/nyrex/layer/L/clear` | Stop the layer |
 | `/nyrex/layer/L/fx/S/enable` | Effect slot S on or off |
+| `/nyrex/layer/L/fx/S/opacity` | Opacity of the effect in slot S |
 | `/nyrex/layer/L/fx/S/param/P` | Parameter P of the effect in slot S |
 | `/nyrex/macro/1` to `/nyrex/macro/8` | The eight macro knobs |
 

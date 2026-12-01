@@ -1,6 +1,7 @@
 #include <algorithm>
 #include "render/clip_library.hpp"
 #include "core/composition.hpp"
+#include "core/effect_json.hpp"
 #include "core/edit_history.hpp"
 #include "core/frame_pacer.hpp"
 #include "platform/platform.hpp"
@@ -843,6 +844,56 @@ void testNovelty() {
     CHECK(!nvj::isNewPresetIn("Neon Sigil", "0.8.0"));
 }
 
+void testEffectOpacityBlend() {
+    nvj::Composition comp = nvj::factoryPresets()[0];
+    nvj::setEffect(comp.master.fx[0], 1);
+    CHECK(comp.master.fx[0].opacity == 1.0f && comp.master.fx[0].blend == nvj::BlendNormal);
+    nvj::Composition loaded;
+    std::string error;
+    CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
+    CHECK(loaded.master.fx[0].opacity == 1.0f && loaded.master.fx[0].blend == nvj::BlendNormal);
+
+    comp.master.fx[0].opacity = 0.35f;
+    comp.master.fx[0].blend = nvj::BlendMultiply;
+    nvj::setEffect(comp.layers[1].fx[2], 2);
+    comp.layers[1].fx[2].opacity = 0.0f;
+    comp.layers[1].fx[2].blend = nvj::BlendSoftLight;
+    CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
+    CHECK(std::fabs(loaded.master.fx[0].opacity - 0.35f) < 1e-5f);
+    CHECK(loaded.master.fx[0].blend == nvj::BlendMultiply);
+    CHECK(loaded.layers[1].fx[2].opacity == 0.0f && loaded.layers[1].fx[2].blend == nvj::BlendSoftLight);
+    CHECK(loaded.layers[0].fx[0].opacity == 1.0f && loaded.layers[0].fx[0].blend == nvj::BlendNormal);
+    CHECK(sameComposition(comp, loaded));
+
+    nvj::setEffect(comp.master.fx[0], 3);
+    CHECK(comp.master.fx[0].opacity == 1.0f && comp.master.fx[0].blend == nvj::BlendNormal);
+
+    std::array<nvj::EffectSlot, nvj::kEffectSlots> slots;
+    nvj::setEffect(slots[0], 1);
+    const nlohmann::json untouched = nvj::effectsToJson(slots);
+    CHECK(!untouched[0].contains("opacity") && !untouched[0].contains("blend"));
+    slots[0].opacity = 0.5f;
+    slots[0].blend = nvj::BlendAdd;
+    const nlohmann::json written = nvj::effectsToJson(slots);
+    CHECK(written[0].contains("opacity") && written[0].contains("blend"));
+    CHECK(written[0]["blend"].get<std::string>() == nvj::blendName(nvj::BlendAdd));
+
+    nlohmann::json broken = written;
+    broken[0]["opacity"] = 7.5;
+    broken[0]["blend"] = "No such mode";
+    std::array<nvj::EffectSlot, nvj::kEffectSlots> readBack;
+    std::vector<std::string> warnings;
+    nvj::effectsFromJson(broken, readBack, &warnings);
+    CHECK(readBack[0].opacity == 1.0f && readBack[0].blend == nvj::BlendNormal);
+    broken[0]["opacity"] = -2.0;
+    nvj::effectsFromJson(broken, readBack, &warnings);
+    CHECK(readBack[0].opacity == 0.0f);
+    broken[0].erase("opacity");
+    broken[0].erase("blend");
+    nvj::effectsFromJson(broken, readBack, &warnings);
+    CHECK(readBack[0].opacity == 1.0f && readBack[0].blend == nvj::BlendNormal);
+}
+
 void testBlendModes() {
     CHECK(nvj::BlendModeCount == 14);
     std::vector<std::string> names;
@@ -1461,6 +1512,7 @@ int main() {
     testPresets();
     testPlaybackPersistence();
     testBlendModes();
+    testEffectOpacityBlend();
     testFrameStats();
     testFramePacer();
     testRenderCost();

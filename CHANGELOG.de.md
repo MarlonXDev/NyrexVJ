@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.95.0 - 2026-12-01
+- Neu: 3840 x 2160 in der Liste Auflösung (Master), als letzter Eintrag. Ein Projekt behält die Größe, mit der es gespeichert wurde; eine ältere Version öffnet ein mit 3840 x 2160 gespeichertes Projekt als 1920 x 1080. Die Render-Ziele brauchen viermal so viel Grafikspeicher wie bei 1920 x 1080.
+- Neu: Der Soak-Bericht sagt, wie weit der Lauf hinter dem Zeitplan seiner Bildrate zu Ende ging (`scheduleDriftSeconds`, `scheduleDriftSecondsPerHour` und `driftSeconds` in jedem Messpunkt) und nennt die Bildgröße am Ende und in jedem Messpunkt.
+- Änderung: Eine Resolume-Komposition mit 3840 x 2160 behält ihre Größe im ResoPort-Import. Vorher wurde sie als 1920 x 1080 importiert.
+- Fix: `--soak` mit `--resolution` lief nach dem ersten Look-Wechsel in der Größe des Looks (1920 x 1080), während der Bericht die gewählte Größe nannte.
+
 ## 0.94.0 - 2026-11-30
 - Neu: Komposition in linearem Licht (experimentell), unter Einstellungen, Leistung, Farbe. Sie mischt die Ebenen eines Decks in linearem Licht in zwei 16-Bit-Float-Bildern und macht daraus das normale 8-Bit-Bild, sodass Überblendungen, Überlappungen und die Modi Add, Screen und Multiply dem echten Licht folgen. Sie ist standardmäßig aus; solange sie aus ist, wird nichts belegt und das Bild ist genau wie vorher.
 - Neu: Werte über Weiß können abgeschnitten werden (Clip) oder mit Weicher Schulter oder Filmic und einem Weißpunkt von 1,5 bis 16 mal Weiß in den Bereich zurückgeholt werden.

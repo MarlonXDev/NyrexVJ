@@ -761,10 +761,11 @@ SceneDoc graphDoc(const GeometryGraph& graph, std::array<float, 3> color = {0.9f
     return doc;
 }
 
-GeometryGraph crowdGraph(int count, bool audio) {
+GeometryGraph crowdGraph(int count, bool audio, PrimitiveKind kind = PrimitiveKind::Sphere) {
     GeometryGraph graph;
     graph.name = "Crowd";
     GeoNode sphere = makeGeoNode(GeoNodeType::Primitive, "n1");
+    sphere.primitive = kind;
     GeoNode shrink = makeGeoNode(GeoNodeType::Transform, "n2");
     shrink.inputs[0] = "n1";
     shrink.scale = {0.25f, 0.25f, 0.25f};
@@ -972,6 +973,23 @@ void runGeometryChecks(Engine& engine, RenderTarget& target, Checker& check, jso
                 const double ms = graphFrameMs(renderer, *crowd, target, audio);
                 report["geometry"]["frameMs"][std::to_string(count)][audio ? "withAudio" : "plain"] = ms;
             }
+        }
+        {
+            double cubeMs[2] = {0.0, 0.0};
+            size_t cubeDrawn[2] = {0, 0};
+            const int cubeCounts[2] = {1, 1000};
+            for (int i = 0; i < 2; ++i) {
+                auto cubes = docScene(graphDoc(crowdGraph(cubeCounts[i], false, PrimitiveKind::Cube), red), "geometry cubes speed");
+                cubes->wait();
+                cubeMs[i] = graphFrameMs(renderer, *cubes, target, false);
+                cubeDrawn[i] = renderer.drawnInstances();
+                report["geometry"]["frameMs"]["cubes" + std::to_string(cubeCounts[i])] = cubeMs[i];
+                report["geometry"]["drawnCubes" + std::to_string(cubeCounts[i])] = cubeDrawn[i];
+            }
+            const double extraDraws = static_cast<double>(cubeDrawn[1]) - static_cast<double>(cubeDrawn[0]);
+            const double perDrawMs = extraDraws > 0.0 ? (cubeMs[1] - cubeMs[0]) / extraDraws : 0.0;
+            report["geometry"]["drawCallCostMs"] = perDrawMs;
+            check.expect("geometry graph: the cost of one more draw call of a 12 triangle instance is measured", extraDraws > 100.0 && std::isfinite(perDrawMs), "1 cube " + number(cubeMs[0]) + " ms, 1000 cubes (" + std::to_string(cubeDrawn[1]) + " drawn) " + number(cubeMs[1]) + " ms, " + number(perDrawMs * 1000.0) + " us per extra draw call (software OpenGL, a graphics card is not measured)");
         }
         report["geometry"]["frameMs"]["rock"] = [&]() {
             auto rock = docScene(graphDoc(makeDefaultGeometryGraph(), red), "geometry rock speed");

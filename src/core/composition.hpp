@@ -163,6 +163,7 @@ constexpr Resolution kResolutions[] = {
     {"1280 x 720", 1280, 720},
     {"1920 x 1080", 1920, 1080},
     {"2560 x 1440", 2560, 1440},
+    {"3840 x 2160", 3840, 2160},
 };
 
 constexpr int kResolutionCount = static_cast<int>(sizeof(kResolutions) / sizeof(kResolutions[0]));

@@ -301,6 +301,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** a look that was built with the option on is different with it off, and a show that mixes with the crossfader or groups does not get linear light while it mixes. A weak graphics card or a full graphics memory may not take the extra targets; the option then switches itself off and says why.
 - **Workaround:** leave it off (the default) or decide before building a look; use Clip when the normal look of values above white is wanted; keep the crossfader and groups out of a show that needs linear light.
 
+### KI-33 Trails and Hue Feedback fade by a number per frame, so their trails are four times shorter at 144 than at 60 frames per second
+
+- **Area:** effects, feedback
+- **Known by:** `NyrexVJ --shader-selftest` on Linux with software OpenGL, no graphics card: after one second of black from a grey of 204 Trails shows 131 at 30, 85 at 60 and 33 at 144 frames per second, Hue Feedback 149, 85 and 27; Time Echo (103 at 60, 104 at 144) and Accumulate (100 at 60, 101 at 144) stay near 102 ([ADR 0060](adr/0060-gpu-feedback-lab-budget-pool-freeze-reset-and-feedback-effects.md), [ADR 0089](adr/0089-live-stability-matrix-4k-composition-and-schedule-drift.md)).
+- **What happens:** both effects multiply the previous picture by a fixed number (up to 0.985 for Trails) on every frame. A show that was built at 60 frames per second shows trails that hang about as long as before at 30 frames per second and vanish in a quarter of the time at 144. The four newer feedback effects fade by time and look the same at every rate.
+- **Steps:** put Trails (Feedback at the top) on a layer, cut a bright clip to black and time how long the trail takes to vanish at a frame limit of 60 and of 144 (`M-FBK-2` in [TESTING.md](TESTING.md)).
+- **Impact:** a show moved to a screen or a limit with another frame rate changes its look. Nothing breaks. On a real graphics card at 144 frames per second the difference was not looked at, only the numbers above exist.
+- **Workaround:** keep the frame limit of the show the same as the one it was built with, or use Time Echo or Accumulate. The effects are not changed until the maintainer decides (open question 1 in ADR 0089: a time constant for these two, or an exact variant next to them).
+
 ## Limits of the evidence, not of the program
 
 These are not bugs. They are what the numbers cannot tell you.
@@ -314,3 +323,4 @@ These are not bugs. They are what the numbers cannot tell you.
 - **The display scale was tested with injected values.** `--interface-uitest` sets 1.25, 1.5 and 2.0 by hand; the value that the operating system reports for a real monitor was never read from a real 125 to 200 percent display, and the high contrast and focus colours were judged by calculation and by screenshots, not by people.
 - **Two real PCs have not been used for sync or hot standby.** The tests use two processes on one PC ([SYNC.md](SYNC.md)).
 - **The edge blend of two projectors in space is the flat model.** Each output blends in its own picture; it does not know which surface the light hits. The test shows that two overlapping projectors add up to one picture in the model; no two real projectors were overlapped.
+- **4K and 144 frames per second were only run on a software renderer.** The 3840 x 2160 composition, the soak at 60 and 144 frames per second, the drift value, the draw call cost of geometry graphs and the decoders NVDEC, D3D11VA and VA-API have tests in the matrix (`M-SOAK-2` to `M-SOAK-5`, `M-FF-3` to `M-FF-5`, `M-GEO-2`) and no run on a real graphics card; the only numbers are from llvmpipe ([ADR 0089](adr/0089-live-stability-matrix-4k-composition-and-schedule-drift.md)).

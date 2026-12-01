@@ -649,6 +649,45 @@
           ],
           "measure": "hardwareDownloads, downloadMs, downloadBytes, cpuConversions, decodeMs, uploadMs, uploadP95Ms, uploadP99Ms, dropped and underruns per clip; processor, graphics card and video memory use",
           "criteria": "Proposed: hardwareDownloads is about one per decoded picture and cpuConversions is 0 on the hardware route; at 4K the copy stays below a third of the frame time and the upload p99 stays below the frame time; the numbers are the baseline for deciding on a zero copy route (ADR 0076)."
+        },
+        {
+          "id": "M-FF-3",
+          "title": "Hardware decoding with NVDEC (NVIDIA, Windows and Linux)",
+          "needs": "A PC with an NVIDIA card whose driver offers NVDEC, the FFmpeg build of NyrexVJ with the cuda or d3d11va route, and H.264 and HEVC test clips at 1080p and 4K",
+          "steps": [
+            "Run NyrexVJ --bench-video 20:h264_1080,h264_4k,hevc_1080,hevc_4k --video-mode hardware --bench-out hw-NVDEC.json and note which decoder and route the report names.",
+            "Run the same with --video-mode software --bench-out sw.json on the same machine.",
+            "Play an H.264 clip and an HEVC clip for ten minutes in a show with --video-mode auto and watch the Clip window (decoder, route, fallback reason).",
+            "Unplug nothing and change no driver setting during the run; note the driver version of the card."
+          ],
+          "measure": "decoder name and route per clip, hardwareDownloads, downloadMs, cpuConversions, decodeMs, uploadP95Ms and uploadP99Ms, dropped and underruns, processor, graphics card and video memory use, driver version",
+          "criteria": "Proposed: the report names NVDEC as the decoder on the hardware route, cpuConversions is 0 on that route, a clip the card cannot decode falls back to the processor with its reason and keeps playing; the numbers are recorded either way."
+        },
+        {
+          "id": "M-FF-4",
+          "title": "Hardware decoding with D3D11VA (Windows, any card)",
+          "needs": "A Windows PC with a card that supports D3D11 video decoding (NVIDIA, AMD or Intel), and H.264 and HEVC test clips at 1080p and 4K",
+          "steps": [
+            "Run NyrexVJ --bench-video 20:h264_1080,h264_4k,hevc_1080,hevc_4k --video-mode hardware --bench-out hw-D3D11VA.json and note which decoder and route the report names.",
+            "Run the same with --video-mode software --bench-out sw.json on the same machine.",
+            "Play an H.264 clip and an HEVC clip for ten minutes in a show with --video-mode auto and watch the Clip window (decoder, route, fallback reason).",
+            "Repeat once on a PC whose card has no HEVC decoder, if one is at hand, and note the fallback."
+          ],
+          "measure": "decoder name and route per clip, hardwareDownloads, downloadMs, cpuConversions, decodeMs, uploadP95Ms and uploadP99Ms, dropped and underruns, processor, graphics card and video memory use, driver version",
+          "criteria": "Proposed: the report names D3D11VA as the decoder on the hardware route, cpuConversions is 0 on that route, a clip the card cannot decode falls back to the processor with its reason and keeps playing; the numbers are recorded either way."
+        },
+        {
+          "id": "M-FF-5",
+          "title": "Hardware decoding with VA-API (Linux, AMD or Intel)",
+          "needs": "A Linux PC with an AMD or Intel card and a working VA-API driver (vainfo lists H.264 and HEVC profiles), and H.264 and HEVC test clips at 1080p and 4K",
+          "steps": [
+            "Run NyrexVJ --bench-video 20:h264_1080,h264_4k,hevc_1080,hevc_4k --video-mode hardware --bench-out hw-VA-API.json and note which decoder and route the report names.",
+            "Run the same with --video-mode software --bench-out sw.json on the same machine.",
+            "Play an H.264 clip and an HEVC clip for ten minutes in a show with --video-mode auto and watch the Clip window (decoder, route, fallback reason).",
+            "Note the output of vainfo next to the result."
+          ],
+          "measure": "decoder name and route per clip, hardwareDownloads, downloadMs, cpuConversions, decodeMs, uploadP95Ms and uploadP99Ms, dropped and underruns, processor, graphics card and video memory use, driver version",
+          "criteria": "Proposed: the report names VA-API as the decoder on the hardware route, cpuConversions is 0 on that route, a clip the card cannot decode falls back to the processor with its reason and keeps playing; the numbers are recorded either way."
         }
       ]
     },
@@ -732,6 +771,18 @@
           "kind": "script",
           "command": "python3 scripts/check_test_matrix.py",
           "note": "checks this matrix, the results file and the table in docs/TESTING.md"
+        },
+        {
+          "id": "A-SOAK-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --resolution 4 --soak 10,60 --bench-out OUT.json",
+          "note": "short smoke run at 3840 x 2160 (also a step of the continuous build): the run keeps the chosen size through every look change (resolutionAtEnd and the width and height of every sample say 3840 x 2160), the schedule drift is written (scheduleDriftSeconds, scheduleDriftSecondsPerHour and driftSeconds in every sample), there is no OpenGL error; on software OpenGL it runs below one frame a second and says nothing about a graphics card"
+        },
+        {
+          "id": "A-SOAK-7",
+          "kind": "ctest",
+          "name": "nvj_soak_tests",
+          "note": "the schedule drift arithmetic (ahead, behind, bad input, one hour at 30, 60, 90, 120 and 144 frames per second) and the list of composition resolutions including 3840 x 2160"
         }
       ],
       "manual": [
@@ -746,6 +797,58 @@
           ],
           "measure": "growth block of soak.json (RSS, GPU estimate, threads, handles), over-budget frames, device.json VRAM curve",
           "criteria": "Proposed: no leak verdict, VRAM of the whole card stays flat after the first 25 percent. The soak estimate counts only allocations the program makes itself; device.json is the check against drivers."
+        },
+        {
+          "id": "M-SOAK-2",
+          "title": "Soak at 1920 x 1080 and 60 frames per second on a real graphics card",
+          "needs": "A PC with a real graphics card and a screen or a dummy plug that can show the frame rate, the output of the show, an idle desktop and NyrexVJ with the media of the show in a scratch media folder",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 2 --soak-media FOLDER --soak 1800,60 --bench-out soak.json (the folder holds the images, videos and models of the show).",
+            "In a second window run scripts/measure_live.py --seconds 1800 --out device.json (give it --system, --driver, --resolution 1920x1080 and the conditions of the run) to get the VRAM of the whole card.",
+            "Run python3 scripts/release_gate.py soak.json --profile hardware-release --live device.json --exit-code 0 and keep the output.",
+            "Do not touch the PC while it runs."
+          ],
+          "measure": "workMs p95 and p99, over budget frames, missedFrames and estimatedDroppedFrames, achievedFps, scheduleDriftSeconds and scheduleDriftSecondsPerHour, the growth block (RSS, GPU estimate, threads, handles), glErrors, VRAM and decoder load from device.json, driver and card name from the conditions block",
+          "criteria": "Proposed: no leak verdict, glErrors 0, achievedFps within 1 percent of 60, the schedule drift below 0.5 seconds per hour, the p99 of the work time below the frame time of 16.7 ms; if the card cannot hold the rate, the numbers go into the result and the limit is noted for the maintainer."
+        },
+        {
+          "id": "M-SOAK-3",
+          "title": "Soak at 1920 x 1080 and 144 frames per second on a real graphics card",
+          "needs": "A PC with a real graphics card and a screen or a dummy plug that can show the frame rate, the output of the show, an idle desktop and NyrexVJ with the media of the show in a scratch media folder",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 2 --soak-media FOLDER --soak 1800,144 --bench-out soak.json (the folder holds the images, videos and models of the show).",
+            "In a second window run scripts/measure_live.py --seconds 1800 --out device.json (give it --system, --driver, --resolution 1920x1080 and the conditions of the run) to get the VRAM of the whole card.",
+            "Run python3 scripts/release_gate.py soak.json --profile hardware-release --live device.json --exit-code 0 and keep the output.",
+            "Do not touch the PC while it runs."
+          ],
+          "measure": "workMs p95 and p99, over budget frames, missedFrames and estimatedDroppedFrames, achievedFps, scheduleDriftSeconds and scheduleDriftSecondsPerHour, the growth block (RSS, GPU estimate, threads, handles), glErrors, VRAM and decoder load from device.json, driver and card name from the conditions block",
+          "criteria": "Proposed: no leak verdict, glErrors 0, achievedFps within 1 percent of 144, the schedule drift below 0.5 seconds per hour, the p99 of the work time below the frame time of 6.9 ms; if the card cannot hold the rate, the numbers go into the result and the limit is noted for the maintainer."
+        },
+        {
+          "id": "M-SOAK-4",
+          "title": "Soak at 3840 x 2160 and 60 frames per second on a real graphics card",
+          "needs": "A PC with a real graphics card and a screen or a dummy plug that can show the frame rate, the output of the show, an idle desktop and NyrexVJ with the media of the show in a scratch media folder",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 4 --soak-media FOLDER --soak 1800,60 --bench-out soak.json (the folder holds the images, videos and models of the show).",
+            "In a second window run scripts/measure_live.py --seconds 1800 --out device.json (give it --system, --driver, --resolution 3840x2160 and the conditions of the run) to get the VRAM of the whole card.",
+            "Run python3 scripts/release_gate.py soak.json --profile hardware-release --live device.json --exit-code 0 and keep the output.",
+            "Do not touch the PC while it runs."
+          ],
+          "measure": "workMs p95 and p99, over budget frames, missedFrames and estimatedDroppedFrames, achievedFps, scheduleDriftSeconds and scheduleDriftSecondsPerHour, the growth block (RSS, GPU estimate, threads, handles), glErrors, VRAM and decoder load from device.json, driver and card name from the conditions block",
+          "criteria": "Proposed: no leak verdict, glErrors 0, achievedFps within 1 percent of 60, the schedule drift below 0.5 seconds per hour, the p99 of the work time below the frame time of 16.7 ms; if the card cannot hold the rate, the numbers go into the result and the limit is noted for the maintainer."
+        },
+        {
+          "id": "M-SOAK-5",
+          "title": "Soak at 3840 x 2160 and 144 frames per second on a real graphics card",
+          "needs": "A PC with a real graphics card and a screen or a dummy plug that can show the frame rate, the output of the show, an idle desktop and NyrexVJ with the media of the show in a scratch media folder",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 4 --soak-media FOLDER --soak 1800,144 --bench-out soak.json (the folder holds the images, videos and models of the show).",
+            "In a second window run scripts/measure_live.py --seconds 1800 --out device.json (give it --system, --driver, --resolution 3840x2160 and the conditions of the run) to get the VRAM of the whole card.",
+            "Run python3 scripts/release_gate.py soak.json --profile hardware-release --live device.json --exit-code 0 and keep the output.",
+            "Do not touch the PC while it runs."
+          ],
+          "measure": "workMs p95 and p99, over budget frames, missedFrames and estimatedDroppedFrames, achievedFps, scheduleDriftSeconds and scheduleDriftSecondsPerHour, the growth block (RSS, GPU estimate, threads, handles), glErrors, VRAM and decoder load from device.json, driver and card name from the conditions block",
+          "criteria": "Proposed: no leak verdict, glErrors 0, achievedFps within 1 percent of 144, the schedule drift below 0.5 seconds per hour, the p99 of the work time below the frame time of 6.9 ms; if the card cannot hold the rate, the numbers go into the result and the limit is noted for the maintainer."
         }
       ]
     },
@@ -3699,6 +3802,12 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "every new text has a translation in all seven tables, with the same printf specifiers"
+        },
+        {
+          "id": "A-FBK-7",
+          "kind": "cli",
+          "command": "NyrexVJ --shader-selftest",
+          "note": "the targeted frame rate regression: Time Echo at 30, 60, 120 and 144 frames per second and Accumulate at 30, 60 and 144 keep their half-life; Trails and Hue Feedback are recorded as dependent on the frame rate (one second of black after a grey of 204 at 30, 60 and 144 frames per second, ADR 0060 open question); a change of those two effects has to update this record"
         }
       ],
       "manual": [
@@ -3717,6 +3826,18 @@
           ],
           "measure": "the frame time with and without feedback effects at the output size you play at, the graphics memory of the feedback buffers (Settings, Performance, Memory) at the start and after an hour, the time of the first frame after an effect starts, and any visible jump when a buffer changes size",
           "criteria": "Proposed: the half-life within 10 percent of the slider value at 30, 60 and 144 frames per second, no visible jump or black frame when a buffer shrinks or grows, a refused buffer never stops the output, the feedback memory after an hour within 5 percent of the start, and Freeze and Reset through MIDI and OSC working in the same frame."
+        },
+        {
+          "id": "M-FBK-2",
+          "title": "Feedback effects at 60 and 144 frames per second on a real graphics card",
+          "needs": "A PC with a real graphics card and a screen that can run 60 and 144 Hz (or a frame rate limit setting for both), one layer with a bright clip and a cut to black",
+          "steps": [
+            "Set the frame rate limit to 60, put Trails (Feedback at the top) and, in a second run, Time Echo on the layer, cut the clip to black and record the screen or time how long the trail takes to vanish.",
+            "Repeat with the limit at 144.",
+            "Repeat both runs with Hue Feedback and Accumulate."
+          ],
+          "measure": "the time until the trail is gone at each rate, and the grey that stays",
+          "criteria": "Proposed: Time Echo and Accumulate vanish in the same time at both rates; Trails and Hue Feedback are about four times shorter at 144, which is the documented behaviour until the maintainer decides about ADR 0060."
         }
       ]
     },
@@ -4085,6 +4206,12 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "every text of the graph editor, the node kinds, the warnings and the new setting has a translation in all seven tables, with the same printf specifiers"
+        },
+        {
+          "id": "A-GEO-4",
+          "kind": "cli",
+          "command": "NyrexVJ --scene-selftest tests/data/models --bench-out OUT.json",
+          "note": "adds the cost of one more draw call: 1 and 1000 cube instances of a geometry graph (12 triangles each), written as geometry.drawCallCostMs and geometry.frameMs.cubes1 and cubes1000; software OpenGL only"
         }
       ],
       "manual": [
@@ -4103,6 +4230,17 @@
           ],
           "measure": "Frame time and late frames with 1, 10, 100 and 1,000 instances with and without music, the time a graph clip needs to show after it is launched, graphics memory with the graph clips loaded (the report in Settings, Performance), and anything on the editor that looks wrong or cannot be used",
           "criteria": "Proposed: a graph clip of the size used in a show keeps the 16.7 ms budget with the other layers, a launch shows without a visible gap, a graph with an error never stops the clip, and the editor can be used without the 2D node editor. The maintainer sets the real thresholds after the first runs."
+        },
+        {
+          "id": "M-GEO-2",
+          "title": "Cost of the draw calls of geometry graph instances on a real graphics card",
+          "needs": "A PC with a real graphics card, the program built as a release build, an idle desktop",
+          "steps": [
+            "Run NyrexVJ --scene-selftest tests/data/models --bench-out geo.json three times and keep the geometry block of each report.",
+            "In a show, make a geometry graph with 1,000 instances of a small mesh and look at the GPU time in Settings, Performance, Where the GPU time goes."
+          ],
+          "measure": "geometry.drawCallCostMs, geometry.frameMs.cubes1 and cubes1000 (the cost of the draw calls shows in the difference), the GPU time of the scene in the performance page",
+          "criteria": "Proposed: this decides whether GPU instancing for the geometry graphs is worth building: if 1,000 instances of a small mesh take more than a quarter of the frame time at the rate of the show, instancing is the next step; below that it is not."
         }
       ]
     },

@@ -212,10 +212,12 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     size_t clearCursor = 0;
     int faultsMax = 0;
 
+    const int soakResolution = engine.comp.resolution;
     const auto prepareLook = [&]() {
         Composition emptyLook;
         emptyLook.name = "Empty";
         engine.applyComposition(plan.media ? emptyLook : looks[lookIndex % looks.size()]);
+        engine.setResolutionIndex(soakResolution);
         engine.duplicateActiveDeckTo(1);
         engine.comp.deckSettings.syncBeats = false;
         engine.comp.deckSettings.seconds = 0.5f;
@@ -335,6 +337,9 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
             json sample;
             sample["t"] = seconds(Clock::now());
             sample["frames"] = windowFrames;
+            sample["width"] = engine.width();
+            sample["height"] = engine.height();
+            sample["driftSeconds"] = soakScheduleDrift(sample["t"].get<double>(), frames, period);
             sample["workMs"] = summaryJson(windowStats.summary());
             sample["overBudget"] = windowOverBudget;
             sample["cpuPercentOfOneCore"] = sinceWindow > 0.0 ? (cpu - windowCpuStart) / sinceWindow * 100.0 : 0.0;
@@ -369,6 +374,10 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     report["wallSeconds"] = wall;
     report["frames"] = frames;
     report["achievedFps"] = wall > 0.0 ? static_cast<double>(frames) / wall : 0.0;
+    report["resolutionAtEnd"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
+    const double drift = soakScheduleDrift(wall, frames, period);
+    report["scheduleDriftSeconds"] = drift;
+    report["scheduleDriftSecondsPerHour"] = soakDriftPerHour(drift, wall);
     report["workMs"] = summaryJson(runStats.summary());
     report["overBudgetFrames"] = overBudget;
     report["overBudgetFraction"] = frames > 0 ? static_cast<double>(overBudget) / static_cast<double>(frames) : 0.0;

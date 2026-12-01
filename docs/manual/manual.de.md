@@ -589,7 +589,7 @@ Pegel oben ist die Helligkeit des fertigen Bildes von 0 bis 1, ein Master-Fader.
 
 ## Auflösung {#resolution}
 
-Die Liste Auflösung legt die Größe des fertigen Bildes fest: 960 x 540, 1280 x 720, 1920 x 1080 (der Standard) oder 2560 x 1440. Eine kleinere Größe schont die Grafikkarte. Die Ausgabefenster skalieren das Bild auf ihre eigene Größe, die Auflösung hier ist also die Qualität dessen, was gerendert wird.
+Die Liste Auflösung legt die Größe des fertigen Bildes fest: 960 x 540, 1280 x 720, 1920 x 1080 (der Standard), 2560 x 1440 oder 3840 x 2160. Eine kleinere Größe schont die Grafikkarte; 3840 x 2160 hat viermal so viele Pixel wie 1920 x 1080 und braucht etwa viermal so viel Grafikspeicher und Füllrate, probiere es also vor einer Show auf deiner Grafikkarte aus. Ein Projekt, das mit 3840 x 2160 gespeichert wurde, öffnet sich in einer älteren Version als 1920 x 1080. Die Ausgabefenster skalieren das Bild auf ihre eigene Größe, die Auflösung hier ist also die Qualität dessen, was gerendert wird.
 
 ## Farbkorrektur, Reaktionen und Effekte {#master-sections}
 

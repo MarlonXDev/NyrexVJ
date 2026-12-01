@@ -589,7 +589,7 @@ Level at the top is the brightness of the final picture from 0 to 1, a master fa
 
 ## Resolution {#resolution}
 
-The Resolution list sets the size of the final picture: 960 x 540, 1280 x 720, 1920 x 1080 (the default) or 2560 x 1440. A smaller size is easier on the graphics card. The output windows scale the picture to their own size, so the resolution here is the quality of what is rendered.
+The Resolution list sets the size of the final picture: 960 x 540, 1280 x 720, 1920 x 1080 (the default), 2560 x 1440 or 3840 x 2160. A smaller size is easier on the graphics card; 3840 x 2160 has four times the pixels of 1920 x 1080 and needs about four times the graphics memory and fill rate, so try it on your graphics card before a show. A project saved with 3840 x 2160 opens as 1920 x 1080 in an older version. The output windows scale the picture to their own size, so the resolution here is the quality of what is rendered.
 
 ## Grade, reactions and effects {#master-sections}
 

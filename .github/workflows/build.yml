@@ -319,12 +319,17 @@ jobs:
           soak_code=$?
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-soakmedia" build/NyrexVJ --fresh --no-update-check --no-welcome --soak 20 --soak-media "$media" --bench-out "$gates/soak-media.json"
           media_code=$?
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-soak4k" build/NyrexVJ --fresh --no-update-check --no-welcome --resolution 4 --soak 10,60 --bench-out "$gates/soak-4k.json"
+          fourk_code=$?
           set -e
           test -s "$gates/soak.json"
           test -s "$gates/soak-media.json"
+          test -s "$gates/soak-4k.json"
           failed=0
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); assert r['resolutionAtEnd']=='3840x2160' and all(s['width']==3840 and s['height']==2160 for s in r['samples']) and 'scheduleDriftSeconds' in r, 'the 4K soak did not run at 3840x2160'" "$gates/soak-4k.json" || failed=1
           python3 scripts/release_gate.py "$gates/soak.json" --profile smoke --exit-code "$soak_code" --json "$gates/gate-soak.json" --summary "$GITHUB_STEP_SUMMARY" || failed=1
           python3 scripts/release_gate.py "$gates/soak-media.json" --profile smoke --exit-code "$media_code" --json "$gates/gate-soak-media.json" --summary "$GITHUB_STEP_SUMMARY" || failed=1
+          python3 scripts/release_gate.py "$gates/soak-4k.json" --profile smoke --exit-code "$fourk_code" --json "$gates/gate-soak-4k.json" --summary "$GITHUB_STEP_SUMMARY" || failed=1
           exit $failed
 
       - name: Keep the soak reports (software OpenGL)

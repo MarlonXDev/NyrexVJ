@@ -241,6 +241,13 @@ const char* kIsfTrail =
 const char* kRed = "void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0, 0.0, 0.0, 1.0); }\n";
 const char* kSplitRedBlue = "void mainImage(out vec4 c, in vec2 p) { c = p.x < iResolution.x * 0.5 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 1.0); }\n";
 
+const char* kEffectReferenceRamp =
+    "void mainImage(out vec4 c, in vec2 p) {\n"
+    "    vec2 uv = p / iResolution.xy;\n"
+    "    vec3 hue = clamp(abs(mod(uv.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n"
+    "    c = vec4(mix(vec3(0.5), hue, uv.y), 1.0);\n"
+    "}\n";
+
 class Runner {
 public:
     Runner(Engine& engine, json& report) : engine_(engine), report_(report) {}
@@ -1795,6 +1802,197 @@ void testIsfFilter(Runner& run) {
     run.expect("a filter on an empty layer does not touch the layers below", run.centre(), 0, 0, 255, 3);
 }
 
+void testEffectOpacityBlend(Runner& run) {
+    const int blue = clipIndexByName(shaderClipName("blue"));
+    const int swap = run.addFilter("isf_mix_swap", kIsfSwap);
+    const int invert = effectIndexByName("Invert");
+    run.record("effect mix test has its effects", blue >= 0 && swap >= 0 && invert >= 0, "blue clip, ISF swap filter and Invert");
+    if (blue < 0 || swap < 0 || invert < 0) {
+        return;
+    }
+
+    struct Expected {
+        BlendMode mode;
+        const char* label;
+        int r, g, b;
+    };
+    const Expected swapped[] = {
+        {BlendNormal, "normal", 255, 0, 0},
+        {BlendAdd, "add", 255, 0, 255},
+        {BlendScreen, "screen", 255, 0, 255},
+        {BlendMultiply, "multiply", 0, 0, 0},
+        {BlendSubtract, "subtract", 0, 0, 255},
+        {BlendDifference, "difference", 255, 0, 255},
+        {BlendExclusion, "exclusion", 255, 0, 255},
+        {BlendLighten, "lighten", 255, 0, 255},
+        {BlendDarken, "darken", 0, 0, 0},
+        {BlendLinearBurn, "linear burn", 0, 0, 0},
+    };
+    for (const Expected& item : swapped) {
+        run.clearAll();
+        run.place(0, blue);
+        run.useEffect(0, swap);
+        EffectSlot& slot = run.engine().comp.layers[0].fx[0];
+        slot.params[0] = 1.0f;
+        slot.blend = item.mode;
+        run.step(3);
+        run.expect(std::string("ISF filter blend ") + item.label, run.centre(), item.r, item.g, item.b, 3);
+    }
+
+    const Expected inverted[] = {
+        {BlendNormal, "normal", 255, 255, 0},
+        {BlendAdd, "add", 255, 255, 255},
+        {BlendScreen, "screen", 255, 255, 255},
+        {BlendMultiply, "multiply", 0, 0, 0},
+        {BlendSubtract, "subtract", 0, 0, 255},
+        {BlendDifference, "difference", 255, 255, 255},
+        {BlendExclusion, "exclusion", 255, 255, 255},
+        {BlendLighten, "lighten", 255, 255, 255},
+        {BlendDarken, "darken", 0, 0, 0},
+        {BlendLinearBurn, "linear burn", 0, 0, 0},
+    };
+    for (const Expected& item : inverted) {
+        run.clearAll();
+        run.place(0, blue);
+        run.useEffect(0, invert);
+        run.engine().comp.layers[0].fx[0].blend = item.mode;
+        run.step(3);
+        run.expect(std::string("standard effect blend ") + item.label, run.centre(), item.r, item.g, item.b, 3);
+    }
+
+    run.clearAll();
+    run.place(0, blue);
+    run.useEffect(0, invert);
+    EffectSlot& fade = run.engine().comp.layers[0].fx[0];
+    for (const float opacity : {1.0f, 0.5f, 0.25f, 0.0f}) {
+        fade.opacity = opacity;
+        run.step(3);
+        const int expected = static_cast<int>(std::lround(255.0f * opacity));
+        run.expect("standard effect opacity " + std::to_string(static_cast<int>(opacity * 100.0f)) + " %", run.centre(), expected, expected, static_cast<int>(std::lround(255.0f * (1.0f - opacity))), 4);
+    }
+
+    run.clearAll();
+    run.place(0, blue);
+    run.useEffect(0, swap);
+    EffectSlot& isfFade = run.engine().comp.layers[0].fx[0];
+    isfFade.params[0] = 1.0f;
+    isfFade.opacity = 0.5f;
+    run.step(3);
+    run.expect("ISF filter opacity 50 %", run.centre(), 128, 0, 128, 4);
+    isfFade.opacity = 0.0f;
+    run.step(3);
+    run.expect("ISF filter opacity 0 leaves the picture alone", run.centre(), 0, 0, 255, 3);
+    isfFade.opacity = 0.5f;
+    isfFade.blend = BlendAdd;
+    run.step(3);
+    run.expect("ISF filter opacity 50 % with add", run.centre(), 128, 0, 255, 4);
+
+    run.clearAll();
+    run.place(0, blue);
+    run.useEffect(0, invert);
+    run.engine().comp.layers[0].fx[0].opacity = 0.5f;
+    run.engine().comp.layers[0].fx[0].blend = BlendMultiply;
+    run.step(3);
+    run.expect("opacity and blend work together", run.centre(), 0, 0, 128, 4);
+
+    run.clearAll();
+    run.place(0, blue);
+    run.useEffect(0, swap);
+    EffectSlot& first = run.engine().comp.layers[0].fx[0];
+    first.params[0] = 1.0f;
+    first.blend = BlendMultiply;
+    setEffect(run.engine().comp.layers[0].fx[1], invert);
+    run.step(3);
+    run.expect("the blend of one effect does not reach the next effect", run.centre(), 255, 255, 255, 3);
+
+    run.clearAll();
+    run.place(0, blue);
+    setEffect(run.engine().comp.master.fx[0], invert);
+    run.engine().comp.master.fx[0].opacity = 0.5f;
+    run.step(3);
+    run.expect("master effect opacity 50 %", run.centre(), 128, 128, 128, 4);
+    run.engine().comp.master.fx[0].opacity = 1.0f;
+    run.engine().comp.master.fx[0].blend = BlendMultiply;
+    run.step(3);
+    run.expect("master effect blend multiply", run.centre(), 0, 0, 0, 3);
+
+    run.clearAll();
+    run.place(0, blue);
+    run.useEffect(0, invert);
+    run.step(3);
+    run.expect("a new effect starts with full opacity and normal blend", run.centre(), 255, 255, 0, 3);
+}
+
+void writeEffectReferenceSheet(Runner& run) {
+    const char* directory = std::getenv("NYREXVJ_REFERENCE_DIR");
+    if (!directory || !*directory) {
+        return;
+    }
+    const int ramp = run.add("effect_reference_ramp", kEffectReferenceRamp);
+    const int invert = effectIndexByName("Invert");
+    if (ramp < 0 || invert < 0) {
+        run.record("effect reference sheet", false, "ramp clip or Invert effect missing");
+        return;
+    }
+    struct Tile {
+        bool effect;
+        float opacity;
+        int blend;
+    };
+    std::vector<Tile> tiles;
+    tiles.push_back({false, 1.0f, BlendNormal});
+    for (int mode = 0; mode < BlendModeCount; ++mode) {
+        tiles.push_back({true, 1.0f, mode});
+    }
+    for (const float opacity : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
+        tiles.push_back({true, opacity, BlendNormal});
+    }
+    constexpr int kColumns = 5;
+    constexpr int kTileWidth = 192;
+    constexpr int kTileHeight = 108;
+    const int rows = (static_cast<int>(tiles.size()) + kColumns - 1) / kColumns;
+    const int sheetWidth = kColumns * kTileWidth;
+    const int sheetHeight = rows * kTileHeight;
+    std::vector<unsigned char> sheet(static_cast<size_t>(sheetWidth) * static_cast<size_t>(sheetHeight) * 3u, 0);
+    bool complete = true;
+    for (size_t i = 0; i < tiles.size(); ++i) {
+        run.clearAll();
+        run.place(0, ramp);
+        run.useEffect(0, invert);
+        EffectSlot& slot = run.engine().comp.layers[0].fx[0];
+        slot.enabled = tiles[i].effect;
+        slot.opacity = tiles[i].opacity;
+        slot.blend = tiles[i].blend;
+        run.step(3);
+        std::vector<unsigned char> pixels;
+        int width = 0;
+        int height = 0;
+        if (!run.engine().readOutput(pixels, width, height) || width <= 0 || height <= 0) {
+            complete = false;
+            continue;
+        }
+        const int originX = (static_cast<int>(i) % kColumns) * kTileWidth;
+        const int originY = (static_cast<int>(i) / kColumns) * kTileHeight;
+        for (int y = 0; y < kTileHeight; ++y) {
+            const int sourceY = height - 1 - y * height / kTileHeight;
+            for (int x = 0; x < kTileWidth; ++x) {
+                const int sourceX = x * width / kTileWidth;
+                const size_t from = (static_cast<size_t>(sourceY) * static_cast<size_t>(width) + static_cast<size_t>(sourceX)) * 4u;
+                const size_t to = (static_cast<size_t>(originY + y) * static_cast<size_t>(sheetWidth) + static_cast<size_t>(originX + x)) * 3u;
+                sheet[to] = pixels[from];
+                sheet[to + 1] = pixels[from + 1];
+                sheet[to + 2] = pixels[from + 2];
+            }
+        }
+    }
+    std::error_code ec;
+    fs::create_directories(fs::path(directory), ec);
+    const fs::path file = fs::path(directory) / "effect-blend-modes.png";
+    stbi_flip_vertically_on_write(0);
+    const bool written = complete && stbi_write_png(file.string().c_str(), sheetWidth, sheetHeight, 3, sheet.data(), sheetWidth * 3) != 0;
+    run.record("effect reference sheet", written, file.string());
+}
+
 void testIsfFallbacks(Runner& run) {
     const int blue = clipIndexByName(shaderClipName("blue"));
     const int broken = run.add("isf_broken", kIsfBroken);
@@ -2799,6 +2997,8 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testBudget(run);
     testIsfGenerator(run);
     testIsfFilter(run);
+    testEffectOpacityBlend(run);
+    writeEffectReferenceSheet(run);
     testIsfFallbacks(run);
     testIsfReload(run);
     testIsfExamples(run);

@@ -86,6 +86,8 @@ std::string itemName(const ControlTarget& target) {
         return tr("Previous deck");
     case ControlItem::EffectEnable:
         return std::string(tr("Effect")) + " " + std::to_string(target.slot + 1) + " / " + tr("Enable");
+    case ControlItem::EffectOpacity:
+        return std::string(tr("Effect")) + " " + std::to_string(target.slot + 1) + " / " + tr("Opacity");
     case ControlItem::EffectParam:
         return std::string(tr("Effect")) + " " + std::to_string(target.slot + 1) + " / " + tr("Parameter") + " " + std::to_string(target.param + 1);
     case ControlItem::Macro:

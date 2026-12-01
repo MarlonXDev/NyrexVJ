@@ -56,6 +56,12 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
             entry["effect"] = nullptr;
         }
         entry["enabled"] = slot.enabled;
+        if (slot.opacity != 1.0f) {
+            entry["opacity"] = slot.opacity;
+        }
+        if (slot.blend != BlendNormal) {
+            entry["blend"] = blendName(slot.blend);
+        }
         entry["params"] = json::array({slot.params[0], slot.params[1], slot.params[2], slot.params[3]});
         entry["react"] = nlohmann::json{{"band", audioBandName(slot.reactBand)}, {"param", slot.reactParam}, {"amount", slot.reactAmount}, {"mode", reactModeName(slot.reactMode)}};
         if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size()) && library[static_cast<size_t>(slot.effect)].transformKind != 0) {
@@ -91,6 +97,8 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
         }
         setEffect(slot, index);
         slot.enabled = readBool(entry, "enabled", true);
+        slot.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
+        slot.blend = blendFromName(readString(entry, "blend"));
         auto params = entry.find("params");
         if (params != entry.end() && params->is_array()) {
             for (size_t p = 0; p < params->size() && p < static_cast<size_t>(kParamCount); ++p) {

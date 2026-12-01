@@ -34,6 +34,7 @@ void addEffects(std::vector<ControlTarget>& list, const std::string& prefix, int
     for (int slot = 0; slot < kEffectSlots; ++slot) {
         const std::string base = prefix + "fx/" + number(slot + 1) + "/";
         list.push_back(make(base + "enable", ControlKind::Toggle, ControlItem::EffectEnable, layer, 0, slot));
+        list.push_back(make(base + "opacity", ControlKind::Continuous, ControlItem::EffectOpacity, layer, 0, slot));
         for (int param = 0; param < kParamCount; ++param) {
             list.push_back(make(base + "param/" + number(param + 1), ControlKind::Continuous, ControlItem::EffectParam, layer, 0, slot, param));
         }
@@ -317,6 +318,8 @@ float ControlRouter::value(int index) const {
         return unlerp(-4.0f, 4.0f, comp_.layers[static_cast<size_t>(target.layer)].worldZ);
     case ControlItem::WorldYaw:
         return unlerp(-180.0f, 180.0f, comp_.layers[static_cast<size_t>(target.layer)].worldYaw);
+    case ControlItem::EffectOpacity:
+        return std::clamp(slotFor(target).opacity, 0.0f, 1.0f);
     case ControlItem::EffectParam:
         return std::clamp(slotFor(target).params[static_cast<size_t>(target.param)], 0.0f, 1.0f);
     case ControlItem::SoundLevel:
@@ -416,6 +419,9 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         break;
     case ControlItem::WorldYaw:
         comp_.layers[static_cast<size_t>(target.layer)].worldYaw = lerp(-180.0f, 180.0f, value);
+        break;
+    case ControlItem::EffectOpacity:
+        slotFor(target).opacity = value;
         break;
     case ControlItem::EffectParam:
         slotFor(target).params[static_cast<size_t>(target.param)] = value;

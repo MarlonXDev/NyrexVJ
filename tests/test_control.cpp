@@ -391,6 +391,9 @@ void testTargets() {
     CHECK(index("macro/0") < 0 && index("macro/9") < 0);
     CHECK(index("layer/4/fx/4/param/4") >= 0);
     CHECK(index("master/fx/1/enable") >= 0);
+    CHECK(index("master/fx/1/opacity") >= 0 && index("layer/4/fx/4/opacity") >= 0);
+    CHECK(index("master/fx/5/opacity") < 0 && index("layer/1/fx/0/opacity") < 0);
+    CHECK(targets[static_cast<size_t>(index("layer/2/fx/3/opacity"))].kind == ControlKind::Continuous);
     CHECK(index("deck/16") >= 0);
     CHECK(index("deck/17") < 0);
     CHECK(index("layer/5/opacity") < 0);
@@ -399,6 +402,30 @@ void testTargets() {
     CHECK(targets[static_cast<size_t>(index("master/blackout"))].kind == ControlKind::Toggle);
     CHECK(targets[static_cast<size_t>(index("column/3"))].kind == ControlKind::Trigger);
     CHECK(targets[static_cast<size_t>(index("layer/2/speed"))].kind == ControlKind::Continuous);
+}
+
+void testEffectOpacityTarget() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    for (const char* id : {"master/fx/1/opacity", "layer/1/fx/2/opacity", "layer/4/fx/4/opacity"}) {
+        CHECK(near(router.value(index(id)), 1.0f));
+        for (const float value : {0.0f, 0.25f, 0.5f, 1.0f}) {
+            CHECK(router.set(index(id), value, false));
+            CHECK(near(router.value(index(id)), value));
+        }
+    }
+    CHECK(router.set(index("layer/1/fx/2/opacity"), 0.4f, false));
+    CHECK(near(comp.layers[0].fx[1].opacity, 0.4f));
+    CHECK(near(comp.layers[0].fx[0].opacity, 1.0f) && near(comp.layers[1].fx[1].opacity, 1.0f));
+    CHECK(router.set(index("master/fx/1/opacity"), 0.7f, false));
+    CHECK(near(comp.master.fx[0].opacity, 0.7f));
+    router.set(index("layer/1/fx/2/opacity"), 9.0f, false);
+    CHECK(near(comp.layers[0].fx[1].opacity, 1.0f));
+    router.set(index("layer/1/fx/2/opacity"), -3.0f, false);
+    CHECK(near(comp.layers[0].fx[1].opacity, 0.0f));
+    CHECK(!router.set(index("layer/1/fx/2/opacity"), std::nanf(""), false));
+    CHECK(near(comp.layers[0].fx[1].opacity, 0.0f));
 }
 
 void testSoundTargets() {
@@ -1041,6 +1068,7 @@ void testPongUdp() {
 int main() {
     testOscParser();
     testTargets();
+    testEffectOpacityTarget();
     testSoundTargets();
     testRouter();
     testRouterValues();

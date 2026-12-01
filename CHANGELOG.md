@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.98.0 - 2026-12-01
+- New: every effect has Opacity and Blend under its sliders. Opacity (0 to 1, right click sets 1) says how much of the effect shows over the picture before it. Blend uses the 14 modes of the layer blend mode (Normal, Add, Screen, Multiply, Subtract, Difference, Exclusion, Overlay, Soft Light, Hard Light, Lighten, Darken, Color Dodge, Linear Burn) and says how the effect is laid over that picture. It works for the built-in effects, ISF filters and node graph effects, on layers, groups and the master, with no extra render pass. The two transform effects have neither.
+- New: the control `fx/N/opacity` for every effect slot, for MIDI, OSC, the API and the WebSocket stream. It comes after `fx/N/enable` in the list of controls.
+- New: opacity and blend are saved in projects, presets, chains and the clipboard only when they differ from 1 and Normal. Old projects open as before.
+- New: `docs/EFFECT_CATALOG.md` lists the 85 effects with their parameters and the 92 built-in sources, the limits every effect keeps, a reference sheet of the blend modes and the function areas compared with what Resolume names publicly. A test compares the two tables with the program.
+- Change: `--bench-shaders` also measures the cost of Opacity and Blend on one effect, and `--shader-selftest` writes the reference sheet when `NYREXVJ_REFERENCE_DIR` is set.
+- Fix: the README counted 54 clips and 79 effects. The program has 85 effects and 92 built-in sources, 43 of them generator clips. The README names the right numbers now.
+
 ## 0.97.0 - 2026-12-01
 - New: an optional WebSocket stream on the web interface, at `ws://127.0.0.1:<port>/api/v1/ws`. Apps and tools follow the status, the layers, the decks, the outputs and the control values live: the whole content once, then only what changed, at most 10 times a second (up to 30 on request). A client can follow all controls or only those whose id starts with a prefix such as `layer/1/`.
 - New: Settings, Control, Web interface has Turn on the WebSocket stream and Allow changes through the WebSocket, with the address, the number of clients, the messages and the clients closed for being too slow. Both are off in a new installation and saved as `apiWebSocket` and `apiWebSocketWrite`.

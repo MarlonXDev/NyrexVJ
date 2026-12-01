@@ -363,6 +363,8 @@ Jeder Layer hat vier Effekt-Slots, und der Master auch. Die Effekte laufen von S
 
 Jeder Slot ist wie bei Resolume ein farbiges Band mit einem kleinen Dreieck, der Liste zur Wahl des Effekts (tipp in die Liste, um zu suchen), dem Knopf B und dem Knopf X. Das Dreieck klappt den Slot zu und auf, B überbrückt den Effekt (der Knopf leuchtet und die Regler werden grau) und X leert den Slot. Unter dem Band stehen bis zu vier Regler und eine Zeile für die Musikreaktion. Bei eingeschaltetem hohen Kontrast tritt das alte Häkchen an die Stelle von B und X. Ein Regler, den du bewegt hast, geht mit Rechtsklick auf seinen Standardwert zurück. Effekte, die dreidimensional zeichnen, tragen in der Liste die Markierung [3D].
 
+Unter den Reglern eines Effekts stehen **Deckkraft** und **Mischen**. Deckkraft sagt, wie viel vom Effekt über dem Bild davor zu sehen ist: bei 0 ändert der Effekt nichts, bei 1 ist er voll zu sehen. Mischen sagt, wie der Effekt über dieses Bild gelegt wird, bevor die Deckkraft wirkt. Normal zeigt nur den Effekt, Add hellt das Bild damit auf, Multiply dunkelt ab, Difference zeigt, wo die beiden sich unterscheiden, und so weiter: es ist dieselbe Liste mit 14 Modi wie beim Mischmodus eines Layers. Ein Rechtsklick auf Deckkraft setzt sie auf 1 zurück. Die Deckkraft lässt sich wie ein Regler über MIDI, OSC und die API als `fx/N/opacity` spielen, N ist der Slot. Die beiden Transform-Effekte haben keins von beiden, und ein Effekt im Gate-Modus zeigt so viel, wie Musik und Deckkraft zusammen erlauben. Alte Projekte öffnen sich wie bisher, denn jeder Effekt beginnt mit Deckkraft 1 und Normal.
+
 ## Effekte hinzufügen {#adding-effects}
 
 - Öffne die Bibliothek, wechsel zu Effekte und klick einen Effekt an: Er kommt in den ersten freien Slot des gewählten Layers. Sind alle vier Slots belegt, sagt dir NyrexVJ das.
@@ -1527,6 +1529,7 @@ Schick eine Zahl an eine Adresse. Fließkommazahlen, ganze Zahlen und wahr oder 
 | `/nyrex/layer/L/bypass` | Einen Layer auf Bypass schalten |
 | `/nyrex/layer/L/clear` | Den Layer stoppen |
 | `/nyrex/layer/L/fx/S/enable` | Effekt-Slot S ein- oder ausschalten |
+| `/nyrex/layer/L/fx/S/opacity` | Deckkraft des Effekts in Slot S |
 | `/nyrex/layer/L/fx/S/param/P` | Parameter P des Effekts in Slot S |
 | `/nyrex/macro/1` bis `/nyrex/macro/8` | Die acht Makro-Regler |
 

@@ -5,7 +5,7 @@ NyrexVJ often runs next to VRChat on the same computer and the same graphics car
 ## What the renderer already skipped (unchanged)
 
 - Effects that are switched off and layers that have no active clip, are bypassed or are not soloed.
-- Gated effects (React mode Gate) while their gate is closed. A closed feedback effect still copies its input into its feedback picture.
+- Gated effects (React mode Gate) while their gate is closed, and since 0.98.0 effects whose Opacity is 0 (the gate and the opacity are multiplied). A closed feedback effect still copies its input into its feedback picture. Blend and Opacity cost no extra pass and no extra picture, see [EFFECT_CATALOG.md](EFFECT_CATALOG.md#gpu-cost).
 - Feedback pictures only exist while a feedback effect needs them. Until 0.65.0 they were freed in the same frame when it did not; since 0.66.0 a released one waits up to five seconds in a small pool for reuse (see below).
 - Shader programs are compiled once, when a clip or effect is first used, and then reused.
 - The picture of the cue preview is only drawn while a clip is waiting in it.

@@ -424,6 +424,24 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 }
                 ImGui::PopID();
             }
+            ImGui::PushID("fxmix");
+            ui::sliderFloat(tr("Opacity"), &slot.opacity, 0.0f, 1.0f, "%.2f");
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                slot.opacity = 1.0f;
+            }
+            ImGui::SetItemTooltip("%s", tr("How much of this effect shows over the picture before it. Right click sets 1."));
+            ui::fieldLabel(tr("Blend"));
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ui::beginCombo("##fxBlendMode", tr(blendName(slot.blend)))) {
+                for (int b = 0; b < BlendModeCount; ++b) {
+                    if (ImGui::Selectable(tr(blendName(b)), slot.blend == b)) {
+                        slot.blend = b;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("How the effect is laid over the picture before it. Normal shows the effect alone."));
+            ImGui::PopID();
             slot.reactParam = std::clamp(slot.reactParam, 0, std::max(0, def.paramCount() - 1));
             ImGui::PushID("react");
             bandCombo("##band", slot.reactBand, 78.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);

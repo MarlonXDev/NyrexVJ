@@ -2128,6 +2128,7 @@ Engine::PassProgram Engine::passProgramFor(GLuint program, const ShaderPlan& pla
     pass.frame = glGetUniformLocation(program, "uFrame");
     pass.delta = glGetUniformLocation(program, "uDelta");
     pass.mix = glGetUniformLocation(program, "uMix");
+    pass.fxBlend = glGetUniformLocation(program, "uFxBlend");
     pass.picture = glGetUniformLocation(program, "uPicture");
     pass.progress = glGetUniformLocation(program, "uProgress");
     for (size_t k = 0; k < plan.params.size() && k < pass.param.size(); ++k) {
@@ -2224,6 +2225,7 @@ bool Engine::ensureEffect(size_t index) {
     effect.kick = glGetUniformLocation(program, "uKick");
     effect.audioTex = glGetUniformLocation(program, "uAudioTex");
     effect.mix = glGetUniformLocation(program, "uMix");
+    effect.fxBlend = glGetUniformLocation(program, "uFxBlend");
     effect.delta = glGetUniformLocation(program, "uDelta");
     effect.macros = def.usesMacros ? glGetUniformLocation(program, "uMacros") : -1;
     effect.person = glGetUniformLocation(program, "uPerson");
@@ -3830,6 +3832,9 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
         }
         if (plan.filter && picture) {
             glUniform1f(program.mix, mixAmount);
+            if (program.fxBlend >= 0) {
+                glUniform1i(program.fxBlend, fxBlend_);
+            }
             glActiveTexture(GL_TEXTURE0 + 7);
             glBindTexture(GL_TEXTURE_2D, picture->texture);
             glUniform1i(program.picture, 7);
@@ -4138,6 +4143,7 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
                 params[target] = std::clamp(params[target] + level * slot.reactAmount, 0.0f, 1.0f);
             }
         }
+        mixAmount *= std::clamp(slot.opacity, 0.0f, 1.0f);
         if (mixAmount <= 0.002f) {
             if (effect.usesPrevious && feedback[s].fbo) {
                 if (!feedbackFrozen_) {
@@ -4153,7 +4159,10 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             const FeedbackTarget* base = feedback_.data();
             const bool inMain = !std::less<const FeedbackTarget*>{}(slotAddress, base) && std::less<const FeedbackTarget*>{}(slotAddress, base + feedback_.size());
             const int key = kEffectKeyBase + (inMain ? static_cast<int>(slotAddress - base) : static_cast<int>(feedback_.size()) + s);
-            if (runPlanEffect(static_cast<size_t>(slot.effect), key, slot, params, mixAmount, in, out) == out) {
+            fxBlend_ = std::clamp(slot.blend, 0, static_cast<int>(BlendModeCount) - 1);
+            RenderTarget* planned = runPlanEffect(static_cast<size_t>(slot.effect), key, slot, params, mixAmount, in, out);
+            fxBlend_ = 0;
+            if (planned == out) {
                 std::swap(in, out);
             }
             continue;
@@ -4176,6 +4185,9 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             glActiveTexture(GL_TEXTURE0);
         }
         glUniform1f(effect.mix, mixAmount);
+        if (effect.fxBlend >= 0) {
+            glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, static_cast<int>(BlendModeCount) - 1));
+        }
         if (effect.delta >= 0) {
             glUniform1f(effect.delta, frameDelta_);
         }

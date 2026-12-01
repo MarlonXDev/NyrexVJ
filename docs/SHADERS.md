@@ -143,6 +143,7 @@ A control you never touched uses the value from the file, so changing a default 
 
 - In the first channel of a pass, `#pragma nyrexvj channel 0 picture` reads that picture (`iChannel0`, or `uChannel0` in the NyrexVJ style). `picture` is allowed only in a filter, and it can be used in several passes.
 - The result is mixed with the input by the strength of the effect (the gate in the effect's audio settings uses it), so a filter fades in and out like every other effect.
+- Since 0.98.0 the Blend and Opacity of the effect slot are applied after your filter, inside the same pass: the result is blended with the input by the chosen mode and then mixed by the strength. The names `uFxBlend` and `nyrexFxBlend` are reserved and cannot be used for controls.
 - The first four controls (float, int, bool or list, in the order of the file) become the four controls of the effect, with the label and the default from the file. They are saved with presets, can follow audio, LFOs and macros like any effect control, and the effect list shows the range of each as 0 to 1 over the range from the file. More controls than four keep the value from the file, and the Clip window and the effect panel say which.
 - A filter can have buffers and several passes exactly like a clip. Its buffers are held per effect slot, are freed after four seconds without use and count in the 512 MiB budget.
 - An error stays with the effect: the picture passes through unchanged, the effect panel shows the message in red with the line number of the file, and the other effects and layers keep running.

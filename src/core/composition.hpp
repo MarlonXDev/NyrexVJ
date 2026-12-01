@@ -217,6 +217,8 @@ struct ColorGrade {
 struct EffectSlot {
     int effect = -1;
     bool enabled = true;
+    float opacity = 1.0f;
+    int blend = BlendNormal;
     std::array<float, kParamCount> params{0.5f, 0.5f, 0.5f, 0.5f};
     int reactBand = BandOff;
     int reactParam = 0;

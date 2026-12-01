@@ -892,13 +892,63 @@ float shaderControlFromParam(const ShaderParam& param, float value) {
     return range > 0.0f ? std::clamp((value - param.min[0]) / range, 0.0f, 1.0f) : 0.0f;
 }
 
+const char* effectBlendGlsl() {
+    return R"glsl(
+uniform int uFxBlend;
+
+vec3 nyrexFxBlend(vec3 b, vec3 s, int mode) {
+    if (mode == 1) {
+        return b + s;
+    }
+    if (mode == 2) {
+        return 1.0 - (1.0 - b) * (1.0 - s);
+    }
+    if (mode == 3) {
+        return b * s;
+    }
+    if (mode == 4) {
+        return max(b - s, 0.0);
+    }
+    if (mode == 5) {
+        return abs(b - s);
+    }
+    if (mode == 6) {
+        return b + s - 2.0 * b * s;
+    }
+    if (mode == 7) {
+        return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(0.5, b));
+    }
+    if (mode == 8) {
+        vec3 d = mix(((16.0 * b - 12.0) * b + 4.0) * b, sqrt(b), step(0.25, b));
+        return mix(b - (1.0 - 2.0 * s) * b * (1.0 - b), b + (2.0 * s - 1.0) * (d - b), step(0.5, s));
+    }
+    if (mode == 9) {
+        return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(0.5, s));
+    }
+    if (mode == 10) {
+        return max(b, s);
+    }
+    if (mode == 11) {
+        return min(b, s);
+    }
+    if (mode == 12) {
+        return b / max(1.0 - s, vec3(0.001));
+    }
+    if (mode == 13) {
+        return max(b + s - 1.0, 0.0);
+    }
+    return s;
+}
+)glsl";
+}
+
 bool isReservedShaderName(const std::string& name) {
     static const char* const kNames[] = {
         "main", "void", "float", "int", "uint", "bool", "double", "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4", "bvec2", "bvec3", "bvec4",
         "mat2", "mat3", "mat4", "sampler2D", "sampler3D", "samplerCube", "if", "else", "for", "while", "do", "return", "break", "continue", "discard",
         "struct", "uniform", "in", "out", "inout", "const", "layout", "precision", "highp", "mediump", "lowp", "true", "false", "texture", "vUv",
         "fragColor", "uTime", "uBeat", "uBpm", "uRes", "uColorA", "uColorB", "uRainbow", "uScale", "uAudio", "uKick", "uAudioTex", "uPerson", "uPersonOn", "uPersonFit", "personMask", "uChannel0",
-        "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uMix", "uPicture", "uProgress", "uFrom", "uTo", "colFrom", "colTo", "iResolution", "iTime",
+        "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uMix", "uFxBlend", "nyrexFxBlend", "uPicture", "uProgress", "uFrom", "uTo", "colFrom", "colTo", "iResolution", "iTime",
         "iFrame", "iTimeDelta", "iMouse", "iDate", "iSampleRate", "iChannel0", "iChannel1", "iChannel2", "iChannel3", "iChannelResolution",
         "iChannelTime", "mainImage", "attribute", "varying", "switch", "case", "default", "sampler2DRect", "flat", "smooth", "centroid", "patch",
         "input", "output", "filter", "long", "short", "half", "fixed", "common", "active", "partition", "template", "this", "packed", "public",

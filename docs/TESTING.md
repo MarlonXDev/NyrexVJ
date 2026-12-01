@@ -15,6 +15,57 @@ The short version: **no hardware result has been recorded yet.** Everything belo
 
 The continuous build runs the unit tests on Windows and on Linux for every change. Those runs are not copied into the results file: it records only runs that somebody documented on purpose. A cell therefore says "implemented" when nothing was recorded, even if a unit test covers part of it.
 
+## Build and test commands
+
+These are the commands of the continuous build (`.github/workflows/build.yml`), so a run on your own machine does what the runner does. The video part is optional: without the FFmpeg headers and libraries the program builds with `-DNYREXVJ_VIDEO=OFF` and the video tests are skipped. The Linux commands use the options of the build that produced the results in this project (release build, Ubuntu 22.04, software OpenGL on a virtual screen); the Windows commands are copied from the workflow and were not run on a Windows machine while this page was written.
+
+Linux (CMake 3.21 or newer, a C++20 compiler, Ninja, Xvfb):
+
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF -DNYREXVJ_FFMPEG_ROOT=/path/to/ffmpeg-sdk
+cmake --build build --parallel
+Xvfb :99 -screen 0 1280x720x24 &
+export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
+mkdir -p build/ffmpeg && cp -a /path/to/ffmpeg-sdk/lib/*.so* build/ffmpeg/
+export NYREXVJ_REQUIRE_VIDEO=1 LD_LIBRARY_PATH="$PWD/build/ffmpeg"
+ctest --test-dir build --output-on-failure
+export NYREXVJ_DATA_DIR=/tmp/nyrexvj-data
+build/NyrexVJ --check-shaders
+build/NyrexVJ --shader-selftest
+```
+
+Replace `-DNYREXVJ_FFMPEG_ROOT=...` by `-DNYREXVJ_VIDEO=OFF` and leave out the lines about `build/ffmpeg`, `NYREXVJ_REQUIRE_VIDEO` and `LD_LIBRARY_PATH` to build without video. On a machine with two cores, `ctest -j2` under `ulimit -s 1024` keeps the memory use of the tests low.
+
+Windows (PowerShell, Visual Studio 2022 with the C++ workload, CMake 3.21 or newer):
+
+```
+cmake -S . -B build -A x64 -DNYREXVJ_FFMPEG_ROOT=C:\ffmpeg-sdk
+cmake --build build --config Release --parallel
+New-Item -ItemType Directory -Path build/Release/ffmpeg -Force | Out-Null
+Copy-Item C:\ffmpeg-sdk\bin\*.dll build/Release/ffmpeg/
+$env:NYREXVJ_REQUIRE_VIDEO = '1'
+ctest --test-dir build -C Release --output-on-failure
+$env:NYREXVJ_DATA_DIR = "$env:TEMP\nyrexvj-data"
+build\Release\NyrexVJ.exe --check-shaders
+build\Release\NyrexVJ.exe --shader-selftest
+```
+
+Without video, leave out `-DNYREXVJ_FFMPEG_ROOT`, the `Copy-Item` line and `NYREXVJ_REQUIRE_VIDEO`, and add `-DNYREXVJ_VIDEO=OFF`. The `ctest` and `--shader-selftest` runs open a window, so they need a desktop session or, on Linux, the virtual display above.
+
+The checks on the repository itself need only Python 3 and run the same way on both systems (`python` instead of `python3` on Windows):
+
+```
+python3 -B scripts/check_i18n.py
+python3 -B scripts/check_test_matrix.py
+python3 -B scripts/build_manual_site.py --check
+python3 -B scripts/test_measure_live.py
+python3 -B scripts/check_release.py
+python3 -B scripts/test_release_gate.py
+python3 -B scripts/test_check_release.py
+```
+
+The soak runs, the 4K smoke run and the other self tests are described under [Long runs](#long-runs---soak) and in the matrix below. A software renderer such as llvmpipe runs these commands, but its frame times say nothing about a graphics card.
+
 ## The matrix
 
 The table is generated from `tests/hardware/matrix.json` and `tests/hardware/results.json` by `python3 scripts/check_test_matrix.py --write`. The script checks that every test it names exists (unit tests in `CMakeLists.txt`, options in `src/main.cpp`, scripts, documents, sources), that results are complete, and that the table below is current. A result marked `hardware` is refused when its environment names a software renderer or a virtual machine.
@@ -33,9 +84,9 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | MIDI controllers and MIDI clock | implemented | automated 2/3 | 3 | M-MIDI-1 open |
 | Art-Net / DMX output | implemented | automated 2/2 | 2 | M-ART-1 open |
 | DJ sync: Pro DJ Link, MIDI clock, timecode | implemented | automated 4/4 | 4 | M-SYNC-1 open |
-| FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 4/4 | 4 | M-FF-1 open; M-FF-2 open |
+| FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 4/4 | 4 | M-FF-1 open; M-FF-2 open; M-FF-3 open; M-FF-4 open; M-FF-5 open |
 | Plugin errors, limits and recovery | implemented | automated 3/3 | 3 | none |
-| Long shows: frame times, memory growth, threads and handles over time | implemented | automated 4/5 | 5 | M-SOAK-1 open |
+| Long shows: frame times, memory growth, threads and handles over time | implemented | automated 6/7 | 7 | M-SOAK-1 open; M-SOAK-2 open; M-SOAK-3 open; M-SOAK-4 open; M-SOAK-5 open |
 | Restart and recovery after a crash | implemented | automated 2/3 | 3 | M-REC-1 open |
 | Running next to VRChat (CPU, GPU and VRAM shared) | implemented | n/a | 0 | M-VRC-1 open |
 | Media outages: file removed or truncated while it plays | implemented | automated 1/1 | 1 | M-OUT-1 open |
@@ -65,12 +116,12 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | ResoPort (Resolume import), translucent 3D meshes, output while the window is minimized or moved, the effect list drop-down, the 15 transitions and the glass effects: real Resolume compositions, real Windows, real graphics cards | implemented | automated 3/7 | 7 | M-RP-1 open; M-RP-2 open; M-RP-3 open; M-WIN-1 open; M-WIN-2 open |
 | Audio analysis 2: the optional beat tracker (tempo, phase, confidence, grid beats), the audio latency setting, the adjustable band split and the left, right or mixed channel choice | implemented | implemented | 2 | M-AUD-1 open |
 | Transition designer: deck transitions of your own as GLSL or ISF files (outgoing and incoming picture, progress, controls, preview, fallback to the built-in transition) | implemented | implemented | 5 | M-TRN-1 open |
-| GPU feedback lab: a memory budget for feedback buffers, buffer reuse, freeze and reset, the frame time as uDelta, and the new effects Time Echo, Motion Smear, Feedback Transform and Accumulate | implemented | implemented | 6 | M-FBK-1 open |
+| GPU feedback lab: a memory budget for feedback buffers, buffer reuse, freeze and reset, the frame time as uDelta, and the new effects Time Echo, Motion Smear, Feedback Transform and Accumulate | implemented | automated 1/7 | 7 | M-FBK-1 open; M-FBK-2 open |
 | GPU effect graph optimizer: the last layer is drawn straight into the output, the colour look needs no extra picture, and a transition draws its two decks without a copy, with the switch Skip passes that only copy | implemented | implemented | 6 | M-GRF-1 open |
 | Music on 3D materials: the beat and eight spectrum bands as sources, Colour shift, Roughness, Texture shift X and Y, Inflate and Ripple as targets, four rows, scene version 2 only when needed, notes for unknown keys, and the switch Music moves 3D materials | implemented | implemented | 4 | M-MBD-1 open |
 | Virtual camera for 3D scenes: roll, look-at offset and shot length per camera, a glide between cameras on the Show timeline curves, seven camera targets for the audio bindings, three layer controls (camera-orbit, camera-tilt, camera-fov), model cameras as a choice in the Clip Creator, scene version 3 only when needed, and the switch Camera moves in 3D scenes | implemented | implemented | 4 | M-VCM-1 open |
 | Shared 3D scene: a parent for objects, a model used twice built once, shared worlds across layers with one depth buffer per world, culling of instances outside the view, four layer controls (world-x, world-y, world-z, world-yaw), scene version 4 only when needed, and the switch Shared 3D worlds | implemented | implemented | 5 | M-WLD-1 open |
-| Geometry graphs for 3D scenes: a separate node graph that builds, changes and repeats a mesh once on the processor, cached by content, with instances that share one mesh, music through the shader, limits, visible errors, scene version 5 only when used, and the switch Geometry graphs | implemented | implemented | 3 | M-GEO-1 open |
+| Geometry graphs for 3D scenes: a separate node graph that builds, changes and repeats a mesh once on the processor, cached by content, with instances that share one mesh, music through the shader, limits, visible errors, scene version 5 only when used, and the switch Geometry graphs | implemented | automated 1/4 | 4 | M-GEO-1 open; M-GEO-2 open |
 | Event automation: an optional graph of rules (Event, Compare, Condition, Delay, Gate, State, Action) on the existing control targets and the beat clock, with the order hand, timeline, rules, limits, a stop after sustained overload, dry run, a debug view, a follower pause and the setting eventMode | implemented | implemented | 4 | M-EVT-1 open |
 | LED pixel mapping: an optional mapping of the output picture onto LED matrices, strips and point fixtures, sent as Art-Net over the existing socket, with the modes Off, Offline test and Live, wire and picture test patterns, a packet budget, a power limit, a blackout on leaving and the setting pixelMapMode | implemented | implemented | 5 | M-PIX-1 open |
 | Stage simulator: an optional 3D room that draws the real 3D mapping of the outputs, saved venue setups and the pixel mapper (projection surfaces lit by every projector, cones, LED walls, platforms, a free camera and fixed views, test pictures, a coverage and overlap check, stagesim.json and a plan export), created only while its window is open | implemented | implemented | 4 | M-SIM-1 open |

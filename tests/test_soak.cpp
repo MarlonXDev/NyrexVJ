@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/composition.hpp"
 #include "core/growth_check.hpp"
 #include "core/soak_plan.hpp"
 
@@ -188,6 +189,46 @@ void testEvents() {
     }
 }
 
+void testScheduleDrift() {
+    CHECK(std::fabs(nvj::soakScheduleDrift(10.0, 600, 1.0 / 60.0)) < 1e-9);
+    CHECK(std::fabs(nvj::soakScheduleDrift(10.5, 600, 1.0 / 60.0) - 0.5) < 1e-9);
+    CHECK(std::fabs(nvj::soakScheduleDrift(9.5, 600, 1.0 / 60.0) + 0.5) < 1e-9);
+    CHECK(std::fabs(nvj::soakScheduleDrift(100.0, 14400, 1.0 / 144.0)) < 1e-9);
+    CHECK(nvj::soakScheduleDrift(10.0, 0, 1.0 / 60.0) == 10.0);
+    CHECK(nvj::soakScheduleDrift(10.0, -1, 1.0 / 60.0) == 0.0);
+    CHECK(nvj::soakScheduleDrift(10.0, 600, 0.0) == 0.0);
+    CHECK(nvj::soakScheduleDrift(10.0, 600, -1.0) == 0.0);
+    CHECK(nvj::soakScheduleDrift(std::nan(""), 600, 1.0 / 60.0) == 0.0);
+    CHECK(nvj::soakScheduleDrift(10.0, 600, std::nan("")) == 0.0);
+    CHECK(nvj::soakScheduleDrift(HUGE_VAL, 600, 1.0 / 60.0) == 0.0);
+    CHECK(std::fabs(nvj::soakDriftPerHour(0.5, 60.0) - 30.0) < 1e-9);
+    CHECK(std::fabs(nvj::soakDriftPerHour(-1.0, 1800.0) + 2.0) < 1e-9);
+    CHECK(nvj::soakDriftPerHour(1.0, 0.0) == 0.0);
+    CHECK(nvj::soakDriftPerHour(1.0, -5.0) == 0.0);
+    CHECK(nvj::soakDriftPerHour(std::nan(""), 60.0) == 0.0);
+    for (const int fps : {30, 60, 90, 120, 144}) {
+        const double period = 1.0 / static_cast<double>(fps);
+        const long long frames = static_cast<long long>(fps) * 3600;
+        CHECK(std::fabs(nvj::soakScheduleDrift(3600.0, frames, period)) < 1e-6);
+        CHECK(std::fabs(nvj::soakScheduleDrift(3601.0, frames, period) - 1.0) < 1e-6);
+    }
+}
+
+void testFourKResolution() {
+    CHECK(nvj::kResolutionCount == 5);
+    CHECK(nvj::kResolutions[nvj::kResolutionCount - 1].width == 3840);
+    CHECK(nvj::kResolutions[nvj::kResolutionCount - 1].height == 2160);
+    CHECK(nvj::resolutionIndexFor(3840, 2160) == nvj::kResolutionCount - 1);
+    CHECK(nvj::resolutionIndexFor(1920, 1080) == 2);
+    CHECK(nvj::resolutionIndexFor(2560, 1440) == 3);
+    CHECK(nvj::resolutionIndexFor(3841, 2160) == nvj::kDefaultResolution);
+    CHECK(nvj::resolutionIndexFor(0, 0) == nvj::kDefaultResolution);
+    CHECK(nvj::kDefaultResolution == 2);
+    for (int i = 1; i < nvj::kResolutionCount; ++i) {
+        CHECK(nvj::kResolutions[i].width * nvj::kResolutions[i].height > nvj::kResolutions[i - 1].width * nvj::kResolutions[i - 1].height);
+    }
+}
+
 }
 
 int main() {
@@ -204,5 +245,7 @@ int main() {
     testShrinkingIsNotALeak();
     testLimits();
     testBadWarmupValues();
+    testScheduleDrift();
+    testFourKResolution();
     return testing::finish();
 }

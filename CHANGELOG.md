@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.95.0 - 2026-12-01
+- New: 3840 x 2160 in the Resolution list (Master), as the last entry. A project keeps the size it was saved with; an older version opens a project saved at 3840 x 2160 as 1920 x 1080. The render targets need four times the graphics memory of 1920 x 1080.
+- New: the soak report says how far the run ended behind the schedule of its frame rate (`scheduleDriftSeconds`, `scheduleDriftSecondsPerHour` and `driftSeconds` in every sample) and the picture size at the end and in every sample.
+- Change: a Resolume composition of 3840 x 2160 keeps its size in the ResoPort import. It was imported as 1920 x 1080 before.
+- Fix: `--soak` with `--resolution` ran at the size of the look (1920 x 1080) after the first look change while the report named the chosen size.
+
 ## 0.94.0 - 2026-11-30
 - New: Linear light composition (experimental), in Settings, Performance, Colour. It blends the layers of a deck in linear light in two 16 bit float pictures and turns the result into the normal 8 bit picture, so fades, overlaps and the modes Add, Screen and Multiply follow real light. It is off by default; while it is off nothing is allocated and the picture is exactly as before.
 - New: Values above white can be cut off (Clip), or brought back into range with Soft shoulder or Filmic and a white point from 1.5 to 16 times white.

@@ -390,14 +390,21 @@ void testBuild() {
     CHECK(blank.resolution == nvj::kDefaultResolution && !emptyReport.resolutionMatched);
 
     Document large = doc;
-    large.width = 3840;
-    large.height = 2160;
+    large.width = 5120;
+    large.height = 2880;
     large.declaredDecks = nvj::kDeckCount + 3;
     large.declaredLayers = 9;
     nvj::resoport::Report largeReport;
     const nvj::Composition fitted = buildComposition(large, resolved, [](const std::string&) { return 2; }, largeReport);
     CHECK(!largeReport.resolutionMatched && fitted.resolution == nvj::kDefaultResolution);
     CHECK(largeReport.decksSkipped == 3 && largeReport.layersSkipped == 5);
+
+    Document fourK = doc;
+    fourK.width = 3840;
+    fourK.height = 2160;
+    nvj::resoport::Report fourKReport;
+    const nvj::Composition fourKComp = buildComposition(fourK, resolved, [](const std::string&) { return 2; }, fourKReport);
+    CHECK(fourKReport.resolutionMatched && fourKComp.resolution == nvj::resolutionIndexFor(3840, 2160) && nvj::kResolutions[static_cast<size_t>(fourKComp.resolution)].width == 3840);
 }
 
 }

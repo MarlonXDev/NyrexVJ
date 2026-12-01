@@ -1149,7 +1149,7 @@ void testFeedbackDecay(Runner& run, const FeedbackClips& clips) {
     const int echoLit = run.lit(3);
     run.record("feedback_echo_fades_to_black", echoLit < total / 50, "after 15 s the lit part is " + std::to_string(echoLit * 100 / std::max(total, 1)) + " % of the picture (Trails above: " + std::to_string(trailsLit * 100 / std::max(total, 1)) + " %)");
 
-    for (const int rate : {30, 120}) {
+    for (const int rate : {30, 120, 144}) {
         run.clearAll();
         feedbackDefaults(run);
         feedbackEffect(run, 0, "Time Echo", kHalfLifeOneSecondEcho, 0.0f, 0.0f, 0.0f);
@@ -1157,6 +1157,34 @@ void testFeedbackDecay(Runner& run, const FeedbackClips& clips) {
         run.place(0, clips.black);
         run.stepWith(rate, 1.0 / static_cast<double>(rate));
         run.expect("feedback_echo_half_after_one_second_" + std::to_string(rate) + "fps", run.centre(), 102, 102, 102, 12);
+    }
+
+    for (const int rate : {30, 144}) {
+        run.clearAll();
+        feedbackDefaults(run);
+        feedbackEffect(run, 0, "Accumulate", kHalfLifeOneSecondAccumulate, 0.0f, 0.0f, 0.0f);
+        run.place(0, clips.black);
+        run.stepWith(rate / 2, 1.0 / static_cast<double>(rate));
+        run.place(0, clips.grey);
+        run.stepWith(rate, 1.0 / static_cast<double>(rate));
+        run.expect("feedback_accumulate_average_half_after_one_second_" + std::to_string(rate) + "fps", run.centre(), 102, 102, 102, 12);
+    }
+
+    const char* const dependent[] = {"Trails", "Hue Feedback"};
+    for (const char* name : dependent) {
+        int oneSecond[3] = {0, 0, 0};
+        const int rates[3] = {30, 60, 144};
+        for (int i = 0; i < 3; ++i) {
+            run.clearAll();
+            feedbackDefaults(run);
+            feedbackEffect(run, 0, name, 1.0f, 0.5f, 0.5f, 0.5f);
+            charge(run, clips, 90);
+            run.place(0, clips.black);
+            run.stepWith(rates[i], 1.0 / static_cast<double>(rates[i]));
+            oneSecond[i] = run.centre().r;
+        }
+        const std::string key = std::string("feedback_") + (std::string(name) == "Trails" ? "trails" : "hue_feedback") + "_frame_rate_dependence_documented";
+        run.record(key, oneSecond[0] > oneSecond[1] + 20 && oneSecond[1] > oneSecond[2] + 20, std::string(name) + " after one second of black from 204: " + std::to_string(oneSecond[0]) + " at 30 fps, " + std::to_string(oneSecond[1]) + " at 60 fps, " + std::to_string(oneSecond[2]) + " at 144 fps; it fades by a number per frame, see ADR 0060 (open question)");
     }
 
     run.clearAll();

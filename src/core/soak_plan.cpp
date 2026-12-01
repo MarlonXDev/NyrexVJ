@@ -31,6 +31,20 @@ double soakSampleSeconds(double seconds) {
     return std::clamp(seconds / 30.0, 0.5, 60.0);
 }
 
+double soakScheduleDrift(double wallSeconds, long long frames, double periodSeconds) {
+    if (!std::isfinite(wallSeconds) || !std::isfinite(periodSeconds) || frames < 0 || periodSeconds <= 0.0) {
+        return 0.0;
+    }
+    return wallSeconds - static_cast<double>(frames) * periodSeconds;
+}
+
+double soakDriftPerHour(double driftSeconds, double wallSeconds) {
+    if (!std::isfinite(driftSeconds) || !std::isfinite(wallSeconds) || wallSeconds <= 0.0) {
+        return 0.0;
+    }
+    return driftSeconds / wallSeconds * 3600.0;
+}
+
 bool parseSoakSpec(const std::string& text, SoakPlan& plan, std::string& error) {
     plan = SoakPlan{};
     const size_t comma = text.find(',');

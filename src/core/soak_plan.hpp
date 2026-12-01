@@ -30,6 +30,8 @@ struct SoakEvents {
 
 bool parseSoakSpec(const std::string& text, SoakPlan& plan, std::string& error);
 double soakSampleSeconds(double seconds);
+double soakScheduleDrift(double wallSeconds, long long frames, double periodSeconds);
+double soakDriftPerHour(double driftSeconds, double wallSeconds);
 SoakEvents soakEventsAt(const SoakPlan& plan, int second);
 
 }

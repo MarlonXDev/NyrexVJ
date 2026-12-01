@@ -577,7 +577,23 @@ ResoPort looks for each medium next to the `.avc` file, at the path that Resolum
 
 ## Undo and redo {#undo}
 
-Edit, Undo and Redo, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z` also redoes), step through your changes to sliders, clips, effects and decks. Playing a clip, triggering a column and moving the macro knobs are performance actions and are not part of undo. In the timeline and the node editor the same keys work on their own history while those windows have the focus.
+Edit, Undo and Redo, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z` also redoes), step through your changes to sliders, clips, effects, groups, LFOs, deck settings and decks. In the timeline and the node editor the same keys work on their own history while those windows have the focus.
+
+- **What a step holds.** A step is the set of changes you made between two pauses of 0.35 seconds, or one action that changes many things at once: Move or Copy of selected cells, Settings for all selected clips, Use the marked clip everywhere, Replace a clip everywhere, Apply of an effect chain, a paste, and a change of the order of the effects. One Ctrl+Z takes such an action back as a whole.
+- **Only what you changed.** Undo puts back the parts that the step changed (a layer, a group, the master, an LFO, the deck settings, a deck name) and only where the part still has the value that the step left. A part that was changed again later, by you in a later step or by someone else in a shared session, stays as it is, and the message names how many parts were kept. If nothing in a step can be put back, the step is dropped and the next Ctrl+Z goes one step further.
+- **Not part of undo.** Playing a clip, triggering a column, clearing a layer, the crossfader, the macro knobs, the sound mixer and the tempo are performance actions. Undo and Redo never start or stop a clip, and they never undo the clip that is playing: the playing column of every layer stays as it is.
+- **Files are never touched.** A step only moves references in the project. Undo does not delete, move or rename a media file, and it does not add or remove an entry of the library. If a step would put back a clip that is not in the library any more, that cell stays empty.
+- **How far back.** Up to 64 steps and about 16 MB of memory. The history is not saved: closing the program or the project forgets it, and a saved project does not change because of it. Loading a preset or a project is one step that you can undo.
+- **Only on the main window.** Undo, Redo, Copy and Paste work while the deck, layer, master and library windows have the focus. They are off while a text field is active, while the Clip Creator, the node editor or the timeline has the focus, and while the program waits for a new shortcut. MIDI, OSC, DMX and the control interface have no target for Undo, Redo, Copy or Paste, so a controller can never take your work back by accident.
+
+## Copy, paste and change the order {#clipboard}
+
+- **Cell.** Right click a cell, Copy cell, or select it and press `Ctrl+C`. The cell goes to the clipboard with its clip, loop, speed, trigger settings and clip transform. Right click another cell, Paste cell, or select it and press `Ctrl+V`.
+- **Layer.** Right click the name of a layer in the deck, Copy layer or Paste layer. The whole layer is copied with its clips, settings and effects, and a paste replaces the layer that you chose. The playing column of the target layer stays if it still has a clip there and stops otherwise.
+- **Effect.** Right click the effect list of a slot, Copy effect or Paste effect. Paste effect replaces that slot. `Ctrl+V` puts a copied effect into the first empty slot of the selected layer and says so if all four slots are in use.
+- **Order of the effects.** Drag the tick box of a slot (in the flat look the small arrow at the left) onto another slot, or use Move up and Move down in the right click menu. The effects before and after move along, and Ctrl+Z puts them back.
+- **Moving a cell.** Drag a cell onto another cell as before to copy only the clip. Hold `Shift` while you drop to move the cell with its settings; whatever was in the target cell is replaced. A cell that is playing stops when it is moved.
+- **What is on the clipboard.** Plain text that starts with `nyrexvj-clipboard`, so you can also paste it into a text editor to look at it or keep it. It holds clip names, not files. A paste into another project leaves a cell empty if its clip is not in that library and says how many; a single cell whose clip is not in the library is refused. The paste never adds a clip to the library, never copies a file and checks every value against its range. Text that is not from NyrexVJ, from a newer version or larger than 1 MiB is refused with a message and changes nothing.
 
 # The Master window {#master}
 
@@ -1977,7 +1993,7 @@ The thickness of the ring cannot be changed; its colour can (it is the accent co
 
 ## Your own shortcuts {#own-shortcuts}
 
-Settings, Shortcuts lists thirteen actions with their keys. Click the key of an action, press the new combination (for example `Ctrl+K`) and it is saved. `Esc` cancels. Clear removes the key from an action, Default puts the original key back, Reset all shortcuts restores everything.
+Settings, Shortcuts lists fifteen actions with their keys. Click the key of an action, press the new combination (for example `Ctrl+K`) and it is saved. `Esc` cancels. Clear removes the key from an action, Default puts the original key back, Reset all shortcuts restores everything.
 
 | Action | Default |
 | --- | --- |
@@ -1985,6 +2001,7 @@ Settings, Shortcuts lists thirteen actions with their keys. Click the key of an 
 | Blackout | `B` |
 | Fullscreen output | `F11` |
 | Undo, Redo | `Ctrl+Z`, `Ctrl+Y` |
+| Copy, Paste | `Ctrl+C`, `Ctrl+V` |
 | Open settings | `Ctrl+,` |
 | Start or stop recording | `Ctrl+Shift+R` |
 | Open the manual | `F1` |
@@ -1996,6 +2013,10 @@ Settings, Shortcuts lists thirteen actions with their keys. Click the key of an 
 - The modifier keys must match exactly. `B` does not fire while `Ctrl` is held, and `Ctrl+K` does not fire with `Shift` as well. Before version 0.51.0 some keys, for example `B` and `Space`, also fired with `Ctrl` held.
 - The shortcuts are saved in `shortcuts.json` in the data folder. A shortcut does nothing while you type in a text field or while the program waits for a new key.
 - The editors (Clip Creator, node editor, timeline, shader editor) keep their own keys, such as `Ctrl+Z`, `Delete` and `Space`. These are not part of the table and cannot be changed.
+- Undo, Redo, Copy and Paste only work while the main window has the focus, see Undo and redo in [Presets and sessions](#presets). Tap tempo does nothing while the timeline has the focus, where `Space` plays and pauses.
+- A shortcut file from an earlier version has no Copy and Paste. They get `Ctrl+C` and `Ctrl+V`, unless you gave one of those keys to another action. Then Copy or Paste stays without a key and you can assign one.
+
+**Presets.** Under the table, Presets holds two ready made sets and your own. Default is the set of this page. Left hand puts every action within reach of the left hand while the right hand stays on the mouse or a controller: Redo `Ctrl+R`, Settings `Ctrl+E`, Fullscreen `F`, Next deck `E`, Previous deck `Q`, larger, smaller and normal interface `Ctrl+Shift+E`, `Ctrl+Shift+Q` and `Ctrl+Shift+W`. Choose a set and press Apply preset to replace all shortcuts at once. To keep your own set, type a name and press Save current shortcuts as preset. Each preset is a file in the folder `shortcut-presets` of the data folder (up to 64, a name of up to 40 characters without `/ \ : * ? " < > |`, no leading or trailing dot or space). Delete preset removes only that file after a second click and leaves the shortcuts in use as they are. A preset that is damaged or from a newer version is refused and your shortcuts stay.
 
 ## Zooming the node canvas {#canvas-zoom}
 
@@ -2042,6 +2063,7 @@ These are the keys as delivered. Most of them can be changed in Settings, Shortc
 | `Ctrl+Shift+1` to `Ctrl+Shift+8` | Deck 9 to 16 |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |
+| `Ctrl+C`, `Ctrl+V` | Copy and paste a cell, a layer or an effect |
 | `Ctrl+,` | Open Settings |
 | `Ctrl+Shift+R` | Start or stop recording |
 | `Ctrl+=`, `Ctrl+-`, `Ctrl+0` | Larger interface, smaller interface, normal interface size |
@@ -2058,7 +2080,11 @@ The keys do nothing while you type in a text field. In the timeline window `Spac
 | Click a cell | Play that clip on its layer |
 | Ctrl+click a cell | Show it in the Preview without playing |
 | Click a column header | Trigger the whole column |
-| Right click a cell | Assign or clear a clip, or preview |
+| Right click a cell | Assign or clear a clip, copy or paste the cell, or preview |
+| Shift and drag a cell onto another cell | Move the cell with its settings |
+| Right click the name of a layer | Copy or paste the layer |
+| Right click an effect slot | Copy, paste, move up or down, or remove the effect |
+| Drag the tick box of an effect slot onto another slot | Change the order of the effects |
 | Right click a deck button | Rename, copy, fill, clear or remove the deck |
 | Right click a slider | Reset it to its default |
 | Click a clip in the Library | Put it into the selected cell and play it |

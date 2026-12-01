@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.95.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.96.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -305,6 +305,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/collab_client.cpp
     src/core/collab_bridge.cpp
     src/core/edit_history.cpp
+    src/core/edit_clipboard.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
     src/core/hardware_sync.cpp
@@ -790,6 +791,14 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_soak_tests PRIVATE nvj_core)
     target_include_directories(nvj_soak_tests PRIVATE tests)
     add_test(NAME nvj_soak_tests COMMAND nvj_soak_tests)
+    add_executable(nvj_edit_history_tests tests/test_edit_history.cpp)
+    target_link_libraries(nvj_edit_history_tests PRIVATE nvj_core)
+    target_include_directories(nvj_edit_history_tests PRIVATE tests)
+    add_test(NAME nvj_edit_history_tests COMMAND nvj_edit_history_tests)
+    add_executable(nvj_edit_clipboard_tests tests/test_edit_clipboard.cpp)
+    target_link_libraries(nvj_edit_clipboard_tests PRIVATE nvj_core)
+    target_include_directories(nvj_edit_clipboard_tests PRIVATE tests)
+    add_test(NAME nvj_edit_clipboard_tests COMMAND nvj_edit_clipboard_tests)
     add_executable(nvj_record_tests tests/test_record.cpp)
     target_link_libraries(nvj_record_tests PRIVATE nvj_core)
     target_include_directories(nvj_record_tests PRIVATE tests)

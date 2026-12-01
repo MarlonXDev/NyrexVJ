@@ -52,6 +52,7 @@
 #include "core/spatial_calibration.hpp"
 #include "core/spatial_mesh.hpp"
 #include "core/settings.hpp"
+#include "core/edit_clipboard.hpp"
 #include "core/shortcuts.hpp"
 #include "core/workspace.hpp"
 #include "core/person_model.hpp"
@@ -199,6 +200,8 @@ private:
     void handleShortcuts();
     bool shortcutPressed(shortcuts::Action action);
     bool shortcutBlocked() const;
+    shortcuts::Focus shortcutFocus() const;
+    bool shortcutAvailable(shortcuts::Action action) const;
     void recoverInterfaceFiles(const StartOptions& options);
     void loadShortcuts();
     void saveShortcuts();
@@ -215,6 +218,7 @@ private:
     void drawViewMenu();
     void drawWorkspacePanel();
     void drawShortcutsPage();
+    void drawShortcutPresets();
     void drawInterfaceOptions();
     void drawMenuBar();
     void drawDeck();
@@ -254,6 +258,16 @@ private:
     void openCreatorWith(const std::string& clipName);
     bool creatorSave(bool copy, bool useAsClip);
     void undoEdit();
+    void copySelection();
+    void pasteSelection();
+    void copyLayerAt(int layer);
+    void drawLayerMenu(int layer);
+    editclip::Kind clipboardKind() const;
+    void pasteLayerAt(int layer);
+    void copyEffectSlot(const EffectSlot& slot);
+    void pasteEffectInto(EffectSlot& slot);
+    void reportPaste(const editclip::Pasted& pasted);
+    void reportHistory(bool done, const char* doneText, const char* emptyText);
     void drawPerformancePage();
     void drawGpuDiagnostics();
     void drawFeedbackSettings();
@@ -768,6 +782,17 @@ private:
     std::string shortcutsPath_;
     int shortcutCapture_ = -1;
     std::string shortcutMessage_;
+    std::string shortcutPresetFolder_;
+    char shortcutPresetNameBuf_[64] = {};
+    std::string shortcutPresetPick_ = "builtin:default";
+    std::string shortcutPresetMessage_;
+    bool shortcutPresetMessageBad_ = false;
+    bool shortcutPresetConfirmRemove_ = false;
+    bool shortcutPresetsStale_ = true;
+    std::vector<std::string> shortcutPresets_;
+    media::Cell dragCell_{-1, -1};
+    mutable double clipboardKindTime_ = -1.0;
+    mutable editclip::Kind clipboardKindCached_ = editclip::Kind::None;
     std::vector<workspace::Entry> workspaces_;
     bool workspacesStale_ = true;
     char workspaceName_[64] = {};

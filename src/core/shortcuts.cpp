@@ -22,6 +22,8 @@ const ActionInfo kActions[] = {
     {Action::Fullscreen, "fullscreen", "Fullscreen output"},
     {Action::Undo, "undo", "Undo"},
     {Action::Redo, "redo", "Redo"},
+    {Action::Copy, "copy", "Copy"},
+    {Action::Paste, "paste", "Paste"},
     {Action::Settings, "settings", "Open settings"},
     {Action::Record, "record", "Start or stop recording"},
     {Action::Manual, "manual", "Open the manual"},
@@ -233,6 +235,14 @@ Binding defaultBinding(Action action) {
         binding.key = "Y";
         binding.ctrl = true;
         break;
+    case Action::Copy:
+        binding.key = "C";
+        binding.ctrl = true;
+        break;
+    case Action::Paste:
+        binding.key = "V";
+        binding.ctrl = true;
+        break;
     case Action::Settings:
         binding.key = "Comma";
         binding.ctrl = true;
@@ -284,6 +294,23 @@ std::string reservedReason(const Binding& binding) {
         return "Alt+F4 closes the window";
     }
     return std::string();
+}
+
+bool actsOnProject(Action action) {
+    return action == Action::Undo || action == Action::Redo || action == Action::Copy || action == Action::Paste;
+}
+
+bool available(Action action, const Focus& focus) {
+    if (focus.textInput || focus.capturing) {
+        return false;
+    }
+    if (actsOnProject(action)) {
+        return !focus.creator && !focus.nodes && !focus.timeline;
+    }
+    if (action == Action::Tap) {
+        return !focus.timeline;
+    }
+    return true;
 }
 
 Table::Table() {
@@ -484,6 +511,167 @@ bool saveFile(const fs::path& path, const Table& table) {
         return false;
     }
     return true;
+}
+
+const std::vector<PresetInfo>& builtinPresets() {
+    static const std::vector<PresetInfo> list = {
+        {"default", "Default"},
+        {"left-hand", "Left hand"},
+    };
+    return list;
+}
+
+bool builtinPreset(const std::string& id, Table& table) {
+    if (id == "default") {
+        table.resetAll();
+        return true;
+    }
+    if (id == "left-hand") {
+        Table result;
+        struct Change {
+            Action action;
+            Binding binding;
+        };
+        const Change changes[] = {
+            {Action::Redo, Binding{"R", true, false, false}},
+            {Action::Settings, Binding{"E", true, false, false}},
+            {Action::Fullscreen, Binding{"F", false, false, false}},
+            {Action::NextDeck, Binding{"E", false, false, false}},
+            {Action::PreviousDeck, Binding{"Q", false, false, false}},
+            {Action::InterfaceLarger, Binding{"E", true, true, false}},
+            {Action::InterfaceSmaller, Binding{"Q", true, true, false}},
+            {Action::InterfaceReset, Binding{"W", true, true, false}},
+        };
+        for (const Change& change : changes) {
+            if (!result.set(change.action, change.binding).ok) {
+                return false;
+            }
+        }
+        table = result;
+        return true;
+    }
+    return false;
+}
+
+bool validPresetName(const std::string& name, std::string& error) {
+    const std::string clean = trim(name);
+    if (clean.empty()) {
+        error = "A preset needs a name";
+        return false;
+    }
+    if (clean != name) {
+        error = "The name must not start or end with a space";
+        return false;
+    }
+    if (clean.size() > kMaxPresetName) {
+        error = "The name is too long";
+        return false;
+    }
+    for (unsigned char c : clean) {
+        if (c < 32 || c == 127 || std::string("/\\:*?\"<>|").find(static_cast<char>(c)) != std::string::npos) {
+            error = "The name contains a character that is not allowed";
+            return false;
+        }
+    }
+    if (clean.front() == '.' || clean.back() == '.') {
+        error = "The name must not start or end with a dot";
+        return false;
+    }
+    const std::string folded = lower(clean);
+    static const char* const reserved[] = {"con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+                                           "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"};
+    for (const char* word : reserved) {
+        if (folded == word) {
+            error = "The name contains a character that is not allowed";
+            return false;
+        }
+    }
+    for (const PresetInfo& preset : builtinPresets()) {
+        std::string label = lower(preset.label);
+        std::string id = lower(preset.id);
+        if (folded == label || folded == id) {
+            error = "That name belongs to a built-in preset";
+            return false;
+        }
+    }
+    return true;
+}
+
+namespace {
+
+fs::path presetPath(const fs::path& folder, const std::string& name) {
+    return folder / (name + ".json");
+}
+
+}
+
+std::vector<std::string> userPresets(const fs::path& folder) {
+    std::vector<std::string> names;
+    std::error_code ec;
+    if (!fs::is_directory(folder, ec)) {
+        return names;
+    }
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code entryEc;
+        if (!it->is_regular_file(entryEc) || entryEc || it->path().extension() != ".json") {
+            continue;
+        }
+        const std::string stem = it->path().stem().string();
+        std::string error;
+        if (validPresetName(stem, error)) {
+            names.push_back(stem);
+        }
+    }
+    std::sort(names.begin(), names.end(), [](const std::string& a, const std::string& b) {
+        const std::string la = lower(a);
+        const std::string lb = lower(b);
+        return la == lb ? a < b : la < lb;
+    });
+    if (names.size() > kMaxUserPresets) {
+        names.resize(kMaxUserPresets);
+    }
+    return names;
+}
+
+LoadResult loadPreset(const fs::path& folder, const std::string& name, Table& table) {
+    std::string error;
+    if (!validPresetName(name, error)) {
+        LoadResult result;
+        result.state = LoadState::Damaged;
+        result.error = error;
+        return result;
+    }
+    return loadFile(presetPath(folder, name), table);
+}
+
+bool savePreset(const fs::path& folder, const std::string& name, const Table& table, std::string& error) {
+    if (!validPresetName(name, error)) {
+        return false;
+    }
+    const fs::path path = presetPath(folder, name);
+    std::error_code ec;
+    if (!fs::exists(path, ec) && userPresets(folder).size() >= kMaxUserPresets) {
+        error = "There are too many presets";
+        return false;
+    }
+    if (!saveFile(path, table)) {
+        error = "The preset could not be saved";
+        return false;
+    }
+    return true;
+}
+
+bool removePreset(const fs::path& folder, const std::string& name) {
+    std::string error;
+    if (!validPresetName(name, error)) {
+        return false;
+    }
+    const fs::path path = presetPath(folder, name);
+    std::error_code ec;
+    if (!fs::is_regular_file(path, ec)) {
+        return false;
+    }
+    return fs::remove(path, ec) && !ec;
 }
 
 }

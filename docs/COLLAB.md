@@ -81,7 +81,7 @@ The **People** tab shows who is in the session, their role, the deck they are lo
 
 **Undo my last change** takes back your last shared change and shares the take-back at once. It only undoes your own changes, and only where nobody changed the value after you; a value that someone else changed since is left as it is and counted as skipped. **Redo** works the same way in the other direction. At most 64 steps are kept, and they are forgotten when you leave the session.
 
-This is separate from the whole-state undo of the editor (Edit, Undo). That one also records the changes that arrive from others as a step of your own, because it watches the show and cannot tell where a change came from. Undoing such a step in the editor is a local change that you can share or not.
+This is separate from the undo of the editor (Edit, Undo). That one records the changes that arrive from others as a step of your own, because it watches the show and cannot tell where a change came from, but it puts back only the parts of a step that still have the value that the step left. A part that someone else changed after your step is kept and counted in the message, so your Ctrl+Z does not overwrite their change. A layer is one part, so a change of another person to any field of that layer keeps the whole layer. The editor's undo never changes the playing column of a layer. Undoing a step in the editor is a local change that you can share or not.
 
 ## Offline work and reconnecting
 

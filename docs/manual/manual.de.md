@@ -577,7 +577,23 @@ ResoPort sucht jedes Medium neben der `.avc`-Datei, am Pfad, den Resolume aufgez
 
 ## Rückgängig und Wiederherstellen {#undo}
 
-Bearbeiten, Rückgängig und Wiederherstellen, oder `Strg+Z` und `Strg+Y` (auch `Strg+Umschalt+Z` stellt wieder her), gehen durch deine Änderungen an Reglern, Clips, Effekten und Decks. Einen Clip abspielen, eine Spalte starten und die Makro-Regler bewegen sind Performance-Aktionen und gehören nicht zu Rückgängig. In der Zeitleiste und im Node-Editor wirken dieselben Tasten auf ihren eigenen Verlauf, solange diese Fenster den Fokus haben.
+Bearbeiten, Rückgängig und Wiederherstellen, oder `Strg+Z` und `Strg+Y` (auch `Strg+Umschalt+Z` stellt wieder her), gehen durch deine Änderungen an Reglern, Clips, Effekten, Gruppen, LFOs, Deck-Einstellungen und Decks. In der Zeitleiste und im Node-Editor wirken dieselben Tasten auf ihren eigenen Verlauf, solange diese Fenster den Fokus haben.
+
+- **Was ein Schritt enthält.** Ein Schritt sind die Änderungen zwischen zwei Pausen von 0,35 Sekunden, oder eine Aktion, die viele Dinge auf einmal ändert: Verschieben oder Kopieren markierter Zellen, Einstellungen für alle markierten Clips, Den markierten Clip überall verwenden, Einen Clip überall ersetzen, Anwenden einer Effektkette, ein Einfügen und eine neue Reihenfolge der Effekte. Ein Strg+Z nimmt so eine Aktion als Ganzes zurück.
+- **Nur, was du geändert hast.** Rückgängig stellt die Teile wieder her, die der Schritt geändert hat (eine Ebene, eine Gruppe, den Master, einen LFO, die Deck-Einstellungen, einen Deck-Namen), und zwar nur dort, wo der Teil noch den Wert hat, den der Schritt hinterlassen hat. Ein Teil, der später noch einmal geändert wurde, von dir in einem späteren Schritt oder von jemand anderem in einer gemeinsamen Sitzung, bleibt, wie er ist, und die Meldung nennt, wie viele Teile erhalten blieben. Lässt sich in einem Schritt nichts zurücksetzen, wird der Schritt verworfen, und das nächste Strg+Z geht einen Schritt weiter.
+- **Nicht Teil von Rückgängig.** Einen Clip abspielen, eine Spalte starten, eine Ebene leeren, der Crossfader, die Makro-Regler, der Sound-Mixer und das Tempo sind Performance-Aktionen. Rückgängig und Wiederherstellen starten oder stoppen nie einen Clip und nehmen nie den Clip zurück, der gerade läuft: Die laufende Spalte jeder Ebene bleibt, wie sie ist.
+- **Dateien bleiben unberührt.** Ein Schritt verschiebt nur Verweise im Projekt. Rückgängig löscht, verschiebt oder benennt keine Mediendatei um und fügt keinen Eintrag der Bibliothek hinzu oder entfernt ihn. Würde ein Schritt einen Clip zurückbringen, der nicht mehr in der Bibliothek steht, bleibt diese Zelle leer.
+- **Wie weit zurück.** Bis zu 64 Schritte und etwa 16 MB Speicher. Der Verlauf wird nicht gespeichert: Beim Schließen des Programms oder des Projekts ist er weg, und ein gespeichertes Projekt ändert sich dadurch nicht. Ein Preset oder ein Projekt zu laden ist ein Schritt, den du zurücknehmen kannst.
+- **Nur im Hauptfenster.** Rückgängig, Wiederherstellen, Kopieren und Einfügen wirken, solange die Fenster Deck, Layer, Master und Bibliothek den Fokus haben. Sie sind aus, solange ein Textfeld aktiv ist, solange der Clip Creator, der Node-Editor oder die Zeitleiste den Fokus hat und solange das Programm auf ein neues Tastenkürzel wartet. MIDI, OSC, DMX und die Steuer-Schnittstelle haben kein Ziel für Rückgängig, Wiederherstellen, Kopieren oder Einfügen, deshalb kann ein Controller deine Arbeit nie aus Versehen zurücknehmen.
+
+## Kopieren, einfügen und die Reihenfolge ändern {#clipboard}
+
+- **Zelle.** Rechtsklick auf eine Zelle, Zelle kopieren, oder die Zelle wählen und `Strg+C` drücken. Die Zelle kommt mit Clip, Loop, Tempo, Trigger-Einstellungen und Clip-Transformation in die Zwischenablage. Rechtsklick auf eine andere Zelle, Zelle einfügen, oder die Zelle wählen und `Strg+V` drücken.
+- **Ebene.** Rechtsklick auf den Namen einer Ebene im Deck, Ebene kopieren oder Ebene einfügen. Die ganze Ebene wird mit Clips, Einstellungen und Effekten kopiert, und ein Einfügen ersetzt die gewählte Ebene. Die laufende Spalte der Ziel-Ebene bleibt, wenn dort noch ein Clip liegt, und stoppt sonst.
+- **Effekt.** Rechtsklick auf die Effektliste eines Slots, Effekt kopieren oder Effekt einfügen. Effekt einfügen ersetzt diesen Slot. `Strg+V` legt einen kopierten Effekt in den ersten leeren Slot der gewählten Ebene und sagt es, wenn alle vier Slots belegt sind.
+- **Reihenfolge der Effekte.** Ziehe das Häkchen eines Slots (im flachen Look den kleinen Pfeil links) auf einen anderen Slot, oder nimm Nach oben und Nach unten im Rechtsklick-Menü. Die Effekte davor und danach rücken mit, und Strg+Z stellt sie zurück.
+- **Eine Zelle verschieben.** Eine Zelle auf eine andere ziehen kopiert wie bisher nur den Clip. Mit gehaltener `Umschalt`-Taste beim Loslassen wird die Zelle mit ihren Einstellungen verschoben; was in der Zielzelle war, wird ersetzt. Eine Zelle, die gerade läuft, stoppt beim Verschieben.
+- **Was in der Zwischenablage liegt.** Reiner Text, der mit `nyrexvj-clipboard` beginnt, du kannst ihn also auch in einen Texteditor einfügen, um ihn anzusehen oder aufzuheben. Er enthält Clip-Namen, keine Dateien. Ein Einfügen in ein anderes Projekt lässt eine Zelle leer, wenn ihr Clip nicht in dieser Bibliothek ist, und sagt, wie viele; eine einzelne Zelle, deren Clip nicht in der Bibliothek ist, wird abgelehnt. Das Einfügen legt nie einen Clip in der Bibliothek an, kopiert nie eine Datei und prüft jeden Wert gegen seinen Bereich. Text, der nicht von NyrexVJ stammt, aus einer neueren Version kommt oder größer als 1 MiB ist, wird mit einer Meldung abgelehnt und ändert nichts.
 
 # Das Master-Fenster {#master}
 
@@ -1977,7 +1993,7 @@ Die Dicke des Rings lässt sich nicht ändern; seine Farbe schon (es ist die Akz
 
 ## Eigene Tastenkürzel {#own-shortcuts}
 
-Einstellungen, Tastenkürzel listet dreizehn Aktionen mit ihren Tasten. Klicke auf die Taste einer Aktion, drücke die neue Kombination (zum Beispiel `Strg+K`) und sie ist gespeichert. `Esc` bricht ab. Leeren nimmt einer Aktion die Taste weg, Standard stellt die ursprüngliche Taste wieder her, Alle Tastenkürzel zurücksetzen stellt alles wieder her.
+Einstellungen, Tastenkürzel listet fünfzehn Aktionen mit ihren Tasten. Klicke auf die Taste einer Aktion, drücke die neue Kombination (zum Beispiel `Strg+K`) und sie ist gespeichert. `Esc` bricht ab. Leeren nimmt einer Aktion die Taste weg, Standard stellt die ursprüngliche Taste wieder her, Alle Tastenkürzel zurücksetzen stellt alles wieder her.
 
 | Aktion | Standard |
 | --- | --- |
@@ -1985,6 +2001,7 @@ Einstellungen, Tastenkürzel listet dreizehn Aktionen mit ihren Tasten. Klicke a
 | Blackout | `B` |
 | Ausgabe im Vollbild | `F11` |
 | Rückgängig, Wiederherstellen | `Strg+Z`, `Strg+Y` |
+| Kopieren, Einfügen | `Strg+C`, `Strg+V` |
 | Einstellungen öffnen | `Strg+,` |
 | Aufnahme starten oder beenden | `Strg+Umschalt+R` |
 | Handbuch öffnen | `F1` |
@@ -1996,6 +2013,10 @@ Einstellungen, Tastenkürzel listet dreizehn Aktionen mit ihren Tasten. Klicke a
 - Die Zusatztasten müssen genau passen. `B` löst nicht aus, solange `Strg` gehalten wird, und `Strg+K` löst nicht aus, wenn zusätzlich `Umschalt` gedrückt ist. Vor Version 0.51.0 lösten einige Tasten, zum Beispiel `B` und `Leertaste`, auch mit gehaltener `Strg`-Taste aus.
 - Die Tastenkürzel stehen in `shortcuts.json` im Datenordner. Ein Kürzel tut nichts, solange du in ein Textfeld tippst oder das Programm auf eine neue Taste wartet.
 - Die Editoren (Clip Creator, Node-Editor, Zeitleiste, Shader-Editor) behalten ihre eigenen Tasten, etwa `Strg+Z`, `Entf` und `Leertaste`. Sie gehören nicht zur Tabelle und lassen sich nicht ändern.
+- Rückgängig, Wiederherstellen, Kopieren und Einfügen wirken nur, solange das Hauptfenster den Fokus hat, siehe Rückgängig und Wiederherstellen in [Presets und Sitzungen](#presets). Das Tap-Tempo tut nichts, solange die Zeitleiste den Fokus hat, in der die `Leertaste` abspielt und pausiert.
+- Eine Tastenkürzel-Datei aus einer früheren Version kennt Kopieren und Einfügen nicht. Beide bekommen `Strg+C` und `Strg+V`, außer du hast eine dieser Tasten einer anderen Aktion gegeben. Dann bleibt Kopieren oder Einfügen ohne Taste, und du kannst eine vergeben.
+
+**Presets.** Unter der Tabelle enthält Presets zwei fertige Sätze und deine eigenen. Standard ist der Satz dieser Seite. Linke Hand legt jede Aktion in Reichweite der linken Hand, während die rechte an Maus oder Controller bleibt: Wiederherstellen `Strg+R`, Einstellungen `Strg+E`, Vollbild `F`, Nächstes Deck `E`, Vorheriges Deck `Q`, größere, kleinere und normale Oberfläche `Strg+Umschalt+E`, `Strg+Umschalt+Q` und `Strg+Umschalt+W`. Wähle einen Satz und drücke Preset anwenden, um alle Tastenkürzel auf einmal zu ersetzen. Um einen eigenen Satz zu behalten, tippe einen Namen und drücke Aktuelle Tastenkürzel als Preset speichern. Jedes Preset ist eine Datei im Ordner `shortcut-presets` des Datenordners (bis zu 64, ein Name mit bis zu 40 Zeichen ohne `/ \ : * ? " < > |`, ohne Punkt oder Leerzeichen am Anfang oder Ende). Preset löschen entfernt nach einem zweiten Klick nur diese Datei und lässt die benutzten Tastenkürzel, wie sie sind. Ein Preset, das beschädigt ist oder aus einer neueren Version stammt, wird abgelehnt, und deine Tastenkürzel bleiben.
 
 ## Die Node-Fläche zoomen {#canvas-zoom}
 
@@ -2042,6 +2063,7 @@ Das sind die Tasten, wie sie ausgeliefert werden. Die meisten lassen sich unter 
 | `Strg+Umschalt+1` bis `Strg+Umschalt+8` | Deck 9 bis 16 |
 | `Strg+Z` | Rückgängig |
 | `Strg+Y` oder `Strg+Umschalt+Z` | Wiederherstellen |
+| `Strg+C`, `Strg+V` | Eine Zelle, eine Ebene oder einen Effekt kopieren und einfügen |
 | `Strg+,` | Einstellungen öffnen |
 | `Strg+Umschalt+R` | Aufnahme starten oder beenden |
 | `Strg+=`, `Strg+-`, `Strg+0` | Größere Oberfläche, kleinere Oberfläche, normale Oberflächengröße |
@@ -2058,7 +2080,11 @@ Die Tasten tun nichts, solange du in ein Textfeld tippst. Im Zeitleisten-Fenster
 | Zelle anklicken | Diesen Clip auf seinem Layer abspielen |
 | Strg+Klick auf eine Zelle | In der Vorschau zeigen, ohne abzuspielen |
 | Spaltenkopf anklicken | Die ganze Spalte starten |
-| Rechtsklick auf eine Zelle | Einen Clip zuweisen oder leeren, oder Vorschau |
+| Rechtsklick auf eine Zelle | Einen Clip zuweisen oder leeren, die Zelle kopieren oder einfügen, oder Vorschau |
+| Umschalt und eine Zelle auf eine andere ziehen | Die Zelle mit ihren Einstellungen verschieben |
+| Rechtsklick auf den Namen einer Ebene | Die Ebene kopieren oder einfügen |
+| Rechtsklick auf einen Effekt-Slot | Den Effekt kopieren, einfügen, nach oben oder unten schieben oder entfernen |
+| Das Häkchen eines Effekt-Slots auf einen anderen Slot ziehen | Die Reihenfolge der Effekte ändern |
 | Rechtsklick auf einen Deck-Knopf | Das Deck umbenennen, kopieren, füllen, leeren oder entfernen |
 | Rechtsklick auf einen Regler | Auf den Standardwert zurücksetzen |
 | Clip in der Bibliothek anklicken | In die gewählte Zelle legen und abspielen |

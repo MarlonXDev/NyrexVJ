@@ -29,6 +29,7 @@
 #include "control/event_system.hpp"
 #include "control/knob_host.hpp"
 #include "core/knob_runner.hpp"
+#include "core/layer_strip.hpp"
 #include "control/pixel_system.hpp"
 #include "app/stagetool_ui.hpp"
 #include "app/djshow_ui.hpp"
@@ -262,6 +263,16 @@ private:
     void pasteSelection();
     void copyLayerAt(int layer);
     void drawLayerMenu(int layer);
+    void drawLayerStrip(int row, float height);
+    void drawCompositionStrip(float height);
+    void drawLayerStripHeader(float width);
+    void drawLayerStripOptions();
+    void drawLayerStripMenu(int row);
+    void drawCompositionStripMenu();
+    void drawCompositionTransitionMenu();
+    void registerLayerStripSettings();
+    void learnTarget(const std::string& id);
+    bool stripFader(const char* id, const char* letter, float* value, float low, float high, const ImVec2& size, const ImVec4& tint, float resetValue, const char* format, const char* tip, const std::string& learnId);
     editclip::Kind clipboardKind() const;
     void pasteLayerAt(int layer);
     void copyEffectSlot(const EffectSlot& slot);
@@ -863,6 +874,7 @@ private:
     double perfRefresh_ = 0.0;
     bool restart_ = false;
     int selectedLayer_ = 0;
+    LayerStripState layerStrip_;
     float transitionPreviewProgress_ = 0.5f;
     bool transitionPreviewPlay_ = true;
     int selectedColumn_ = 0;

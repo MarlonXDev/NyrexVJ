@@ -62,6 +62,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     ImGuiIO& io = ImGui::GetIO();
     iniPath_ = (std::filesystem::path(userDataDir()) / "layout_v8.ini").string();
     io.IniFilename = iniPath_.c_str();
+    registerLayerStripSettings();
     recoverInterfaceFiles(options);
 
     loadSettings(settings_);

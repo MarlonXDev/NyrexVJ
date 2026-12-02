@@ -2388,6 +2388,7 @@ void Engine::shutdown() {
 
 bool Engine::createTargets(int width, int height) {
     destroyTransitionTargets();
+    destroyFadeTargets();
     linA_.destroy();
     linB_.destroy();
     destroyMixTargets();
@@ -2401,6 +2402,59 @@ void Engine::destroyTransitionTargets() {
     }
     transitionTargetsReady_ = false;
     transition_ = Transition{};
+}
+
+void Engine::destroyFadeTargets() {
+    for (size_t i = 0; i < fadeLast_.size(); ++i) {
+        fadeLast_[i].destroy();
+        fadeFrom_[i].destroy();
+        layerFade_[i] = LayerFade{};
+    }
+}
+
+bool Engine::ensureFadeTargets(int layer, int width, int height) {
+    const size_t li = static_cast<size_t>(layer);
+    if (fadeLast_[li].fbo && fadeFrom_[li].fbo && fadeLast_[li].width == width && fadeLast_[li].height == height) {
+        return true;
+    }
+    fadeLast_[li].destroy();
+    fadeFrom_[li].destroy();
+    layerFade_[li] = LayerFade{};
+    if (fadeLast_[li].create(width, height) && fadeFrom_[li].create(width, height)) {
+        return true;
+    }
+    fadeLast_[li].destroy();
+    fadeFrom_[li].destroy();
+    return false;
+}
+
+RenderTarget* Engine::applyLayerFade(int layer, int clipIndex, const Layer& source, RenderTarget* result, RenderTarget* spare) {
+    const size_t li = static_cast<size_t>(layer);
+    const bool wanted = source.transitionSeconds > 0.0f || layerFade_[li].running || layerFade_[li].haveLast;
+    if (!wanted || result == nullptr) {
+        return result;
+    }
+    if (source.transitionSeconds <= 0.0f) {
+        layerFade_[li] = LayerFade{};
+        return result;
+    }
+    if (!ensureFadeTargets(layer, result->width, result->height)) {
+        return result;
+    }
+    const LayerFadeStep step = stepLayerFade(layerFade_[li], clipIndex, source.activeColumn, source.transitionSeconds, source.transitionType, clock_);
+    RenderTarget* shown = result;
+    if (step.swapToFrom) {
+        std::swap(fadeLast_[li], fadeFrom_[li]);
+    }
+    if (step.blend && spare != nullptr && spare != result) {
+        transitionPass(fadeFrom_[li], *result, step.progress, step.type, *spare);
+        shown = spare;
+    }
+    if (step.capture) {
+        blit(*shown, fadeLast_[li]);
+        fadeUsed_ = true;
+    }
+    return shown;
 }
 
 bool Engine::ensureTransitionTargets() {
@@ -4365,6 +4419,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         applyTransform(layer.transform, scopeIn, scopeOut);
 
         RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
+        if (updatePreviews && !hidden) {
+            result = applyLayerFade(l, clipIndex, layer, result, result == chainSource ? chainScratch : chainSource);
+        }
         routeCapture(deck, l, *result, plan);
         if (updatePreviews) {
             profiler_.mark(PassKind::Preview, deck, l + 1, 0, "");
@@ -5024,6 +5081,10 @@ void Engine::render() {
     if (transitionTargetsReady_ && transitionIdle_.update(transition_.active)) {
         destroyTransitionTargets();
     }
+    if (fadeIdle_.update(fadeUsed_)) {
+        destroyFadeTargets();
+    }
+    fadeUsed_ = false;
     mixActiveSeen_ = false;
 
     ++graphStats_.frames;

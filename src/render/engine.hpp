@@ -12,6 +12,7 @@
 #include "core/graph_plan.hpp"
 #include "core/hardware_sync.hpp"
 #include "core/launch_quantizer.hpp"
+#include "core/layer_fade.hpp"
 #include "core/mixer.hpp"
 #include "core/output_map.hpp"
 #include "core/optical_flow.hpp"
@@ -666,6 +667,9 @@ private:
     void settleDeck(RenderTarget* result, const ColorGrade& grade, float level, RenderTarget& destination);
     void applyColorStageFrom(const RenderTarget& source);
     void transitionPass(const RenderTarget& a, const RenderTarget& b, float progress, int type, const RenderTarget& destination);
+    RenderTarget* applyLayerFade(int layer, int clipIndex, const Layer& source, RenderTarget* result, RenderTarget* spare);
+    bool ensureFadeTargets(int layer, int width, int height);
+    void destroyFadeTargets();
     void setAudioUniforms(GLint audio, GLint kick, GLint audioTex);
     void drawClip(const ClipProgram& clip, float time, float beat, float bpm, float width, float height, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale);
     RenderTarget* runChain(const std::array<EffectSlot, kEffectSlots>& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner);
@@ -870,6 +874,11 @@ private:
     RenderTarget compB_;
     RenderTarget out_;
     std::array<RenderTarget, 2> deckTex_;
+    std::array<RenderTarget, kLayerCount> fadeLast_;
+    std::array<RenderTarget, kLayerCount> fadeFrom_;
+    std::array<LayerFade, kLayerCount> layerFade_;
+    IdleRelease fadeIdle_{300};
+    bool fadeUsed_ = false;
     bool transitionTargetsReady_ = false;
     IdleRelease transitionIdle_{300};
     int qualityMode_ = QualityFull;

@@ -435,6 +435,70 @@ void App::buildInterfaceTest() {
         record("a workspace is saved and listed with its screen size", found, std::to_string(workspaces_.size()) + " entries");
     });
 
+    const auto stripColumn = []() {
+        ImGuiWindow* deck = ImGui::FindWindowByName("###deck");
+        if (!deck) {
+            return -1.0f;
+        }
+        const ImGuiTable* table = ImGui::TableFindByID(deck->GetID("deck"));
+        return table && table->ColumnsCount > 0 ? table->Columns[0].WidthGiven : -1.0f;
+    };
+    add(nullptr, 6, nullptr, [this, record, stripColumn]() {
+        const float width = stripColumn();
+        record("The layer strip next to the clip matrix is 130 to 150 pixels wide by default", width >= 130.0f && width <= 150.0f, std::to_string(width) + " px");
+    });
+    add([this]() {
+        layerStrip_.collapsed = true;
+    }, 6, nullptr, [this, record, stripColumn]() {
+        const float width = stripColumn();
+        record("The narrow layer strip is much slimmer than the default", width > 0.0f && width <= 70.0f, std::to_string(width) + " px");
+    });
+    add([this]() {
+        layerStrip_.collapsed = false;
+        layerStrip_.width = 200.0f;
+    }, 6, nullptr, [this, record, stripColumn]() {
+        const float width = stripColumn();
+        record("The layer strip follows its width setting", std::fabs(width - 200.0f) <= 1.5f, std::to_string(width) + " px");
+        layerStrip_ = LayerStripState{};
+    });
+    add([this]() {
+        layerStrip_.collapsed = true;
+        layerStrip_.width = 180.0f;
+        layerStrip_.scale = 1.1f;
+        layerStrip_.showComposition = false;
+        ImGui::MarkIniSettingsDirty();
+        saveWorkspaceAs("uitest-strip");
+    }, 3, nullptr, [this, record]() {
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        const std::string text(data ? data : "", data ? size : 0);
+        record("The layer strip settings are written into the saved layout", text.find("[NyrexLayerStrip][Strip]") != std::string::npos && text.find("Collapsed=1") != std::string::npos && text.find("Width=180") != std::string::npos, "layout of " + std::to_string(text.size()) + " bytes");
+        record("A layout with the layer strip section passes the workspace check", workspace::inspectLayout(text).ok, workspace::inspectLayout(text).reason);
+    });
+    add([this]() {
+        layerStrip_ = LayerStripState{};
+        requestWorkspace("uitest-strip");
+    }, 4, nullptr, [this, record]() {
+        record("Loading a workspace restores the layer strip", layerStrip_.collapsed && layerStrip_.width == 180.0f && std::fabs(layerStrip_.scale - 1.1f) < 0.01f && !layerStrip_.showComposition, std::to_string(layerStrip_.width) + " px, scale " + std::to_string(layerStrip_.scale));
+        layerStrip_ = LayerStripState{};
+    });
+    add([this]() {
+        layerStrip_.collapsed = true;
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        std::string text(data ? data : "", data ? size : 0);
+        const size_t at = text.find("[NyrexLayerStrip][Strip]");
+        if (at != std::string::npos) {
+            const size_t end = text.find("\n\n", at);
+            text.erase(at, end == std::string::npos ? std::string::npos : end - at + 2);
+        }
+        const ImVec2 view = ImGui::GetMainViewport()->Size;
+        workspace::save(userDataDir(), "uitest-old", text, static_cast<int>(view.x), static_cast<int>(view.y), "NyrexVJ test");
+        requestWorkspace("uitest-old");
+    }, 4, nullptr, [this, record]() {
+        record("A workspace from before the layer strip existed restores the default strip", layerStrip_ == LayerStripState{}, layerStrip_.collapsed ? "still narrow" : "default");
+    });
+
     add([this]() {
         const fs::path out = fs::path(userDataDir()) / "uitest-layout-share";
         std::error_code ec;

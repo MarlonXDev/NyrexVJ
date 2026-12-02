@@ -4,6 +4,8 @@
 #include "control/control_targets.hpp"
 #include "core/clip_transport.hpp"
 #include "core/composition.hpp"
+#include "core/layer_fade.hpp"
+#include "core/layer_strip.hpp"
 #include "core/preset.hpp"
 
 #include <nlohmann/json.hpp>
@@ -234,6 +236,156 @@ void testPreset() {
 
 }
 
+void testLayerFade() {
+    LayerFade fade;
+    LayerFadeStep step = stepLayerFade(fade, 3, 0, 2.0f, TransitionDissolve, 10.0);
+    CHECK(!step.swapToFrom);
+    CHECK(!step.blend);
+    CHECK(step.capture);
+
+    step = stepLayerFade(fade, 3, 0, 2.0f, TransitionDissolve, 10.5);
+    CHECK(!step.swapToFrom && !step.blend && step.capture);
+
+    step = stepLayerFade(fade, 4, 1, 2.0f, TransitionDissolve, 11.0);
+    CHECK(step.swapToFrom);
+    CHECK(step.blend);
+    CHECK(step.progress == 0.0f);
+    CHECK(step.type == TransitionDissolve);
+
+    step = stepLayerFade(fade, 4, 1, 2.0f, TransitionDissolve, 12.0);
+    CHECK(!step.swapToFrom);
+    CHECK(step.blend);
+    CHECK(std::fabs(step.progress - 0.5f) < 1.0e-5f);
+
+    step = stepLayerFade(fade, 4, 1, 2.0f, TransitionDissolve, 13.0);
+    CHECK(!step.blend);
+    CHECK(step.capture);
+
+    step = stepLayerFade(fade, 4, 1, 2.0f, TransitionDissolve, 14.0);
+    CHECK(!step.blend);
+
+    stepLayerFade(fade, 5, 2, 4.0f, TransitionWipe, 20.0);
+    step = stepLayerFade(fade, 5, 2, 4.0f, TransitionWipe, 21.0);
+    CHECK(step.blend && step.type == TransitionWipe);
+    step = stepLayerFade(fade, 6, 3, 4.0f, TransitionZoom, 21.5);
+    CHECK(step.swapToFrom && step.blend && step.progress == 0.0f && step.type == TransitionZoom);
+
+    step = stepLayerFade(fade, 7, 4, 0.0f, TransitionFade, 22.0);
+    CHECK(!step.swapToFrom && !step.blend && !step.capture);
+    step = stepLayerFade(fade, 8, 5, 2.0f, TransitionFade, 22.5);
+    CHECK(!step.swapToFrom && !step.blend);
+
+    LayerFade empty;
+    step = stepLayerFade(empty, -1, -1, 2.0f, TransitionFade, 1.0);
+    CHECK(!step.blend && !step.capture);
+    step = stepLayerFade(empty, 1, 0, 2.0f, TransitionFade, 2.0);
+    step = stepLayerFade(empty, -1, -1, 2.0f, TransitionFade, 3.0);
+    CHECK(!step.blend && !step.swapToFrom);
+    step = stepLayerFade(empty, 2, 1, 2.0f, TransitionFade, 4.0);
+    CHECK(!step.swapToFrom && !step.blend);
+
+    LayerFade bad;
+    stepLayerFade(bad, 1, 0, 1.0f, 999, 1.0);
+    step = stepLayerFade(bad, 2, 1, 1.0f, 999, 2.0);
+    CHECK(step.blend && step.type == TransitionTypeCount - 1);
+    step = stepLayerFade(bad, 3, 2, std::numeric_limits<float>::quiet_NaN(), TransitionFade, 3.0);
+    CHECK(!step.blend && !step.swapToFrom);
+    LayerFade clock;
+    stepLayerFade(clock, 1, 0, 1.0f, TransitionFade, 5.0);
+    step = stepLayerFade(clock, 2, 1, 1.0f, TransitionFade, 6.0);
+    CHECK(step.blend);
+    step = stepLayerFade(clock, 2, 1, 1.0f, TransitionFade, 3.0);
+    CHECK(!step.blend);
+    step = stepLayerFade(clock, 2, 1, 1.0f, TransitionFade, std::numeric_limits<double>::infinity());
+    CHECK(!step.blend);
+}
+
+void testLayerStrip() {
+    LayerStripState state;
+    CHECK(state.width == kLayerStripDefaultWidth);
+    CHECK(state.width >= 130.0f && state.width <= 150.0f);
+    CHECK(!state.collapsed && state.showComposition && state.scale == 1.0f);
+    CHECK(layerStripWidth(state) == kLayerStripDefaultWidth);
+
+    LayerStripState wide;
+    wide.width = 900.0f;
+    wide.scale = 9.0f;
+    const LayerStripState clamped = sanitizeLayerStrip(wide);
+    CHECK(clamped.width == kLayerStripMaxWidth && clamped.scale == kLayerStripMaxScale);
+    LayerStripState tiny;
+    tiny.width = -5.0f;
+    tiny.scale = 0.0f;
+    CHECK(sanitizeLayerStrip(tiny).width == kLayerStripMinWidth && sanitizeLayerStrip(tiny).scale == kLayerStripMinScale);
+    LayerStripState broken;
+    broken.width = std::numeric_limits<float>::quiet_NaN();
+    broken.scale = std::numeric_limits<float>::infinity();
+    CHECK(sanitizeLayerStrip(broken).width == kLayerStripDefaultWidth && sanitizeLayerStrip(broken).scale == 1.0f);
+
+    LayerStripState collapsed;
+    collapsed.collapsed = true;
+    CHECK(layerStripWidth(collapsed) == kLayerStripCollapsedWidth);
+    CHECK(layerStripWidth(collapsed) < kLayerStripMinWidth);
+    collapsed.scale = 1.25f;
+    CHECK(std::fabs(layerStripWidth(collapsed) - kLayerStripCollapsedWidth * 1.25f) < 1.0e-4f);
+
+    LayerStripState custom;
+    custom.width = 170.0f;
+    custom.scale = 1.25f;
+    custom.collapsed = true;
+    custom.showComposition = false;
+    const std::string text = formatLayerStrip(custom);
+    LayerStripState loaded;
+    size_t at = 0;
+    int applied = 0;
+    while (at < text.size()) {
+        const size_t end = text.find('\n', at);
+        const std::string line = text.substr(at, end - at);
+        const size_t eq = line.find('=');
+        if (eq != std::string::npos && applyLayerStripSetting(loaded, line.substr(0, eq), line.substr(eq + 1))) {
+            ++applied;
+        }
+        at = end == std::string::npos ? text.size() : end + 1;
+    }
+    CHECK(applied == 4);
+    CHECK(loaded.width == 170.0f && loaded.collapsed && !loaded.showComposition);
+    CHECK(std::fabs(loaded.scale - 1.25f) < 1.0e-4f);
+
+    LayerStripState untouched;
+    CHECK(!applyLayerStripSetting(untouched, "Width", "abc"));
+    CHECK(!applyLayerStripSetting(untouched, "Width", ""));
+    CHECK(!applyLayerStripSetting(untouched, "Width", "nan"));
+    CHECK(!applyLayerStripSetting(untouched, "Width", "inf"));
+    CHECK(!applyLayerStripSetting(untouched, "Collapsed", "yes"));
+    CHECK(!applyLayerStripSetting(untouched, "Unknown", "1"));
+    CHECK(!applyLayerStripSetting(untouched, "Scale", std::string(200, '9')));
+    CHECK(untouched == LayerStripState{});
+    CHECK(applyLayerStripSetting(untouched, "Width", "9999"));
+    CHECK(untouched.width == kLayerStripMaxWidth);
+
+    const StripLayout layout = layoutLayerStrip(LayerStripState{}, 2.0f);
+    CHECK(layout.faders);
+    CHECK(layout.master.x < layout.audio.x && layout.audio.x < layout.video.x);
+    CHECK(layout.leftWidth > 60.0f);
+    CHECK(layout.video.x + layout.video.width <= kLayerStripDefaultWidth + 0.5f);
+    CHECK(layout.master.width >= 10.0f);
+    LayerStripState small;
+    small.width = kLayerStripMinWidth;
+    const StripLayout narrow = layoutLayerStrip(small, 2.0f);
+    CHECK(narrow.video.x + narrow.video.width <= kLayerStripMinWidth + 0.5f);
+    CHECK(narrow.leftWidth >= 40.0f);
+    const StripLayout folded = layoutLayerStrip(collapsed, 2.0f);
+    CHECK(!folded.faders && folded.leftWidth == kLayerStripCollapsedWidth * 1.25f);
+    const StripLayout oddGap = layoutLayerStrip(LayerStripState{}, std::numeric_limits<float>::quiet_NaN());
+    CHECK(oddGap.faders && std::isfinite(oddGap.video.x));
+
+    CHECK(std::string(layerBusLabel(0)) == "-");
+    CHECK(std::string(layerBusLabel(1)) == "A");
+    CHECK(std::string(layerBusLabel(2)) == "B");
+    CHECK(std::string(layerBusLabel(7)) == "-");
+    CHECK(nextLayerBus(0) == 1 && nextLayerBus(1) == 2 && nextLayerBus(2) == 0);
+    CHECK(nextLayerBus(-3) == 0 && nextLayerBus(40) == 0);
+}
+
 int main() {
     testTargets();
     testMixAndBus();
@@ -241,5 +393,7 @@ int main() {
     testStepTarget();
     testAudioMix();
     testPreset();
+    testLayerFade();
+    testLayerStrip();
     return testing::finish();
 }

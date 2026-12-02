@@ -360,6 +360,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/library_meta.cpp
     src/core/launch_quantizer.cpp
     src/core/clip_transport.cpp
+    src/core/layer_fade.cpp
+    src/core/layer_strip.cpp
     src/core/mixer.cpp
     src/core/transform.cpp
     src/core/clip_autopilot.cpp
@@ -508,6 +510,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_browser.cpp
     src/app/ui_chrome.cpp
     src/app/ui_deck.cpp
+    src/app/ui_layer_strip.cpp
     src/app/ui_control.cpp
     src/app/ui_creator.cpp
     src/app/ui_nodes.cpp

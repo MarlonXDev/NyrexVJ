@@ -120,11 +120,11 @@ std::string itemName(const ControlTarget& target) {
     case ControlItem::NextClip:
         return tr("Next clip");
     case ControlItem::AutopilotNext:
-        return tr("Auto pilot next");
+        return tr("Auto Pilot next");
     case ControlItem::AutopilotPrevious:
-        return tr("Auto pilot previous");
+        return tr("Auto Pilot previous");
     case ControlItem::AutopilotRandom:
-        return tr("Auto pilot random");
+        return tr("Auto Pilot random");
     case ControlItem::LayerTransitionTime:
         return tr("Transition time");
     case ControlItem::StopAll:

@@ -241,16 +241,16 @@ void App::drawDeck() {
     }
     if (deckTable) {
         ImGui::TableSetupScrollFreeze(1, 1);
-        ImGui::TableSetupColumn("##layers", ImGuiTableColumnFlags_WidthFixed, flat ? 270.0f : 300.0f);
+        const float stripWidth = layerStripWidth(layerStrip_);
+        ImGui::TableSetupColumn("##layers", ImGuiTableColumnFlags_WidthFixed, stripWidth);
         for (int c = 0; c < kColumnCount; ++c) {
             ImGui::TableSetupColumn(("##column" + std::to_string(c)).c_str(), ImGuiTableColumnFlags_WidthFixed, flat ? cellW : cellW + 8.0f);
         }
 
+        ImGui::TableSetColumnWidth(0, stripWidth);
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
-        ImGui::AlignTextToFramePadding();
-        const std::string& activeName = comp.deckNames[static_cast<size_t>(comp.activeDeck)];
-        ImGui::TextDisabled("%s", activeName.empty() ? comp.name.c_str() : activeName.c_str());
+        drawLayerStripHeader(stripWidth);
         for (int c = 0; c < kColumnCount; ++c) {
             ImGui::TableSetColumnIndex(c + 1);
             ImGui::PushID(c);
@@ -291,6 +291,12 @@ void App::drawDeck() {
             ImGui::PopID();
         }
 
+        if (layerStrip_.showComposition) {
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, flat ? cellH : 84.0f);
+            ImGui::TableSetColumnIndex(0);
+            drawCompositionStrip(flat ? cellH : 84.0f);
+        }
+
         for (int row = kLayerCount - 1; row >= 0; --row) {
             Layer& layer = comp.layers[static_cast<size_t>(row)];
             ImGui::TableNextRow(ImGuiTableRowFlags_None, flat ? cellH : 84.0f);
@@ -298,94 +304,7 @@ void App::drawDeck() {
             if (row == selectedLayer_) {
                 ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg, ImGui::GetColorU32(ui::kSelectionBg));
             }
-            ImGui::PushID(row);
-            if (flat) {
-                const ImVec2 start = ImGui::GetCursorScreenPos();
-                ImGui::Image(ui::texId(engine_.layerPreview(row)), ImVec2(cellW, cellH), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-                const ImVec2 nameMin(start.x, start.y + cellH - 16.0f);
-                ImGui::GetWindowDrawList()->AddRectFilled(nameMin, ImVec2(nameMin.x + cellW, nameMin.y + 16.0f), ImGui::GetColorU32(ImGuiCol_Button));
-                ImGui::SetCursorScreenPos(nameMin);
-                const bool nameSelected = row == selectedLayer_;
-                if (nameSelected) {
-                    ImGui::PushStyleColor(ImGuiCol_Header, ui::kAccentHover);
-                    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ui::kAccentHover);
-                    ImGui::PushStyleColor(ImGuiCol_Text, ui::kBlack);
-                }
-                const std::string name = std::string(tr("Layer ")) + std::to_string(row + 1);
-                if (ImGui::Selectable(name.c_str(), nameSelected, 0, ImVec2(cellW, 16.0f))) {
-                    selectedLayer_ = row;
-                }
-                if (ImGui::BeginPopupContextItem("layermenu")) {
-                    drawLayerMenu(row);
-                    ImGui::EndPopup();
-                }
-                if (nameSelected) {
-                    ImGui::PopStyleColor(3);
-                }
-                ImGui::SetCursorScreenPos(ImVec2(start.x + cellW + 6.0f, start.y));
-                ImGui::BeginGroup();
-                ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(3.0f, 2.0f));
-                const float buttonWidth = std::floor((ImGui::GetContentRegionAvail().x - 6.0f) / 3.0f);
-                const ImVec2 buttonSize(buttonWidth, 0.0f);
-                if (ImGui::Button("X", buttonSize)) {
-                    engine_.clearLayer(row);
-                }
-                ImGui::SameLine();
-                ui::toggleButton("B", layer.bypass, buttonSize);
-                ImGui::SameLine();
-                ui::toggleButton("S", layer.solo, buttonSize);
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                if (ui::beginCombo("##blend", tr(blendName(layer.blend)))) {
-                    for (int b = 0; b < BlendModeCount; ++b) {
-                        if (ImGui::Selectable(tr(blendName(b)), layer.blend == b)) {
-                            layer.blend = b;
-                        }
-                    }
-                    ImGui::EndCombo();
-                }
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ui::kSliderSteppers = false;
-                ui::sliderFloat("##opacity", &layer.opacity, 0.0f, 1.0f, "%.2f");
-                ui::kSliderSteppers = true;
-                ImGui::PopStyleVar();
-            } else {
-                ImGui::Image(ui::texId(engine_.layerPreview(row)), ImVec2(96.0f, 54.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-                ImGui::SameLine();
-                ImGui::BeginGroup();
-                ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(6.0f, 3.0f));
-                std::string title = std::string(tr("Layer ")) + std::to_string(row + 1);
-                if (ImGui::Selectable(title.c_str(), row == selectedLayer_, 0, ImVec2(62.0f, 0.0f))) {
-                    selectedLayer_ = row;
-                }
-                if (ImGui::BeginPopupContextItem("layermenu")) {
-                    drawLayerMenu(row);
-                    ImGui::EndPopup();
-                }
-                ImGui::SameLine();
-                ui::toggleButton("B", layer.bypass);
-                ImGui::SameLine();
-                ui::toggleButton("S", layer.solo);
-                ImGui::SameLine();
-                if (ImGui::SmallButton("X")) {
-                    engine_.clearLayer(row);
-                }
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ui::kSliderSteppers = false;
-                ui::sliderFloat("##opacity", &layer.opacity, 0.0f, 1.0f, "%.2f");
-                ui::kSliderSteppers = true;
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                if (ui::beginCombo("##blend", tr(blendName(layer.blend)))) {
-                    for (int b = 0; b < BlendModeCount; ++b) {
-                        if (ImGui::Selectable(tr(blendName(b)), layer.blend == b)) {
-                            layer.blend = b;
-                        }
-                    }
-                    ImGui::EndCombo();
-                }
-                ImGui::PopStyleVar();
-            }
-            ImGui::EndGroup();
-            ImGui::PopID();
+            drawLayerStrip(row, flat ? cellH : 84.0f);
 
             for (int c = 0; c < kColumnCount; ++c) {
                 ImGui::TableSetColumnIndex(c + 1);

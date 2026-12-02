@@ -2404,6 +2404,14 @@ void Engine::destroyTransitionTargets() {
     transition_ = Transition{};
 }
 
+std::uint64_t Engine::layerFadeBytes() const {
+    std::uint64_t total = 0;
+    for (size_t i = 0; i < fadeLast_.size(); ++i) {
+        total += static_cast<std::uint64_t>(fadeLast_[i].bytes()) + static_cast<std::uint64_t>(fadeFrom_[i].bytes());
+    }
+    return total;
+}
+
 void Engine::destroyFadeTargets() {
     for (size_t i = 0; i < fadeLast_.size(); ++i) {
         fadeLast_[i].destroy();

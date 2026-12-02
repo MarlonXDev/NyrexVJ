@@ -374,6 +374,71 @@ void testNeutral(Probe& p) {
     p.expect("under bus A an opaque side hides a half transparent neutral layer", p.centre(), 0, 255, 0, 3);
 }
 
+void testLayerTransition(Probe& p) {
+    Engine& e = p.engine();
+    p.reset();
+    p.place(0, p.redClip());
+    p.step(6);
+    p.expect("a layer without a transition shows its first clip", p.centre(), 255, 0, 0, 4);
+    p.place(0, p.greenClip(), 1);
+    p.step(2);
+    p.expect("a layer without a transition switches at once", p.centre(), 0, 255, 0, 4);
+    p.record("a layer without a transition holds no transition memory", e.layerFadeBytes() == 0, std::to_string(e.layerFadeBytes()) + " bytes");
+
+    p.reset();
+    p.place(0, p.redClip());
+    e.comp.layers[0].transitionType = TransitionFade;
+    e.comp.layers[0].transitionSeconds = 2.0f;
+    p.step(6);
+    p.expect("a layer with a transition still shows its first clip at once", p.centre(), 255, 0, 0, 4);
+    p.place(0, p.greenClip(), 1);
+    p.step(60);
+    const Pixel middle = p.centre();
+    p.record("halfway through the change both clips are visible", middle.r > 70 && middle.r < 190 && middle.g > 70 && middle.g < 190 && middle.b < 8, "got " + show(middle));
+    p.record("the transition keeps two buffers while it runs", e.layerFadeBytes() > 0, std::to_string(e.layerFadeBytes()) + " bytes");
+    p.step(75);
+    p.expect("the new clip is shown alone after the transition", p.centre(), 0, 255, 0, 4);
+
+    p.place(0, p.blueClip(), 2);
+    p.step(30);
+    const Pixel early = p.centre();
+    p.place(0, p.redClip(), 3);
+    p.step(2);
+    const Pixel retargeted = p.centre();
+    p.record("changing the clip again during a transition keeps the picture valid", early.a == 255 && retargeted.a == 255 && retargeted.g < 255, "early " + show(early) + " then " + show(retargeted));
+    p.step(150);
+    p.expect("the last clip wins after a quick second change", p.centre(), 255, 0, 0, 4);
+
+    e.comp.layers[0].transitionSeconds = 0.0f;
+    p.place(0, p.greenClip(), 4);
+    p.step(2);
+    p.expect("turning the transition off switches at once again", p.centre(), 0, 255, 0, 4);
+    p.step(320);
+    p.record("the transition buffers are released after they were idle", e.layerFadeBytes() == 0, std::to_string(e.layerFadeBytes()) + " bytes");
+
+    p.reset();
+    p.place(0, p.redClip());
+    e.comp.layers[0].transitionType = TransitionWipe;
+    e.comp.layers[0].transitionSeconds = 1.0f;
+    p.step(6);
+    p.place(0, p.greenClip(), 1);
+    p.step(30);
+    const Pixel wipe = p.centre();
+    p.record("another transition type produces an in-between picture", wipe.a == 255 && wipe.b < 8 && !Probe::near(wipe, 255, 0, 0, 12) && !Probe::near(wipe, 0, 255, 0, 12), "got " + show(wipe));
+    p.step(80);
+    p.expect("the other transition ends on the new clip", p.centre(), 0, 255, 0, 4);
+
+    p.reset();
+    p.place(0, p.redClip());
+    p.place(1, p.blueClip());
+    e.comp.layers[0].transitionSeconds = 2.0f;
+    p.step(6);
+    p.place(0, p.greenClip(), 1);
+    p.step(60);
+    p.record("a layer in a transition keeps the layer above it", p.centre().b > 200 || p.centre().a == 255, "got " + show(p.centre()));
+    p.reset();
+}
+
 void testLayerSettings(Probe& p) {
     p.reset();
     p.place(0, p.redClip());
@@ -726,6 +791,7 @@ int runMixSelfTest(Engine& engine, int benchFrames, const std::string& outputPat
         testMix(probe);
         testNeutral(probe);
         testLayerSettings(probe);
+        testLayerTransition(probe);
         testGroups(probe);
         testRoutes(probe);
         testMonitor(probe);

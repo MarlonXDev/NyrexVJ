@@ -233,6 +233,7 @@ public:
     const LinearCompose& linearCompose() const { return linearSettings_; }
     const LinearComposeStatus& linearComposeStatus() const { return linearStatus_; }
     std::uint64_t linearBytes() const;
+    std::uint64_t layerFadeBytes() const;
     bool linearProgramsBuilt() const { return encodeLin_.id != 0; }
     void setHdrToSdr(const std::optional<HdrToSdr>& params) { videoGpu_.setHdr(params); }
     const std::optional<HdrToSdr>& hdrToSdr() const { return videoGpu_.hdr(); }

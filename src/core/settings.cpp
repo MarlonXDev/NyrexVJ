@@ -67,6 +67,10 @@ bool loadSettings(Settings& settings) {
     if (videoDecoder != doc.end() && videoDecoder->is_string()) {
         result.videoDecoder = videoDecodeModeName(videoDecodeModeFromName(videoDecoder->get<std::string>()));
     }
+    auto videoGpu = doc.find("videoGpu");
+    if (videoGpu != doc.end() && videoGpu->is_string() && !videoGpu->get<std::string>().empty() && videoGpu->get<std::string>().size() <= 200) {
+        result.videoGpu = videoGpu->get<std::string>();
+    }
     result.hapDirect = boolean("hapDirect", true);
     result.videoGpuConvert = boolean("videoGpuConvert", true);
     result.prewarmNext = boolean("prewarmNext", true);
@@ -662,6 +666,7 @@ bool saveSettings(const Settings& settings) {
     doc["vsync"] = settings.vsync;
     doc["fpsLimit"] = settings.fpsLimit;
     doc["videoDecoder"] = settings.videoDecoder;
+    doc["videoGpu"] = settings.videoGpu.empty() ? std::string("auto") : settings.videoGpu;
     doc["hapDirect"] = settings.hapDirect;
     doc["videoGpuConvert"] = settings.videoGpuConvert;
     doc["prewarmNext"] = settings.prewarmNext;

@@ -479,6 +479,7 @@ void testPresetFiles() {
     settings.uiScale = 1.25f;
     settings.fpsLimit = 90;
     settings.videoDecoder = "hardware";
+    settings.videoGpu = "Big Card";
     settings.hapDirect = false;
     settings.videoGpuConvert = false;
     settings.convertMode = "automatic";
@@ -492,11 +493,14 @@ void testPresetFiles() {
     CHECK(!back.checkUpdates && back.channel == nvj::UpdateChannel::Stable && back.outputs[0].monitor == 2);
     CHECK(!back.autoInstall && !back.vsync && back.openOutputOnStart && !back.showStatusBar && back.uiScale == 1.25f);
     CHECK(back.fpsLimit == 90 && back.videoDecoder == "hardware" && !back.hapDirect && !back.videoGpuConvert);
+    CHECK(back.videoGpu == "Big Card");
 
     nvj::Settings defaults;
     CHECK(defaults.fpsLimit == 60 && defaults.videoDecoder == "auto" && defaults.hapDirect && defaults.videoGpuConvert);
+    CHECK(defaults.videoGpu == "auto");
     CHECK(defaults.convertMode == "ask" && defaults.convertFormat == "auto" && defaults.convertCacheMb == 4096 && !defaults.ffmpegHintDismissed);
     settings.videoDecoder = "nonsense";
+    settings.videoGpu.clear();
     settings.fpsLimit = 77;
     settings.convertMode = "sometimes";
     settings.convertFormat = "dxv";
@@ -504,7 +508,7 @@ void testPresetFiles() {
     CHECK(nvj::saveSettings(settings));
     nvj::Settings repaired;
     CHECK(nvj::loadSettings(repaired));
-    CHECK(repaired.videoDecoder == "auto" && repaired.fpsLimit == 90);
+    CHECK(repaired.videoDecoder == "auto" && repaired.fpsLimit == 90 && repaired.videoGpu == "auto");
     CHECK(repaired.convertMode == "ask" && repaired.convertFormat == "auto" && repaired.convertCacheMb == 256);
 
     CHECK(defaults.design == 2 && defaults.theme == "arena");

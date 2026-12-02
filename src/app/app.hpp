@@ -853,6 +853,7 @@ private:
     FrameSummary perfGpuSummary_;
     std::unique_ptr<gpudiag::Monitor> diagMonitor_ = std::make_unique<gpudiag::Monitor>();
     std::future<HardwareProbeReport> hardwareProbe_;
+    std::future<void> gpuListLoad_;
     HardwareProbeReport hardwareReport_;
     std::string colorApplied_;
     CubeLut colorLut_;

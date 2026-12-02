@@ -53,7 +53,7 @@ const char* uploadRouteLabel(UploadRoute route) {
 
 std::string backendText(const VideoStatus& status) {
     if (status.path == DecodePath::Hardware && !status.backend.empty()) {
-        return hardwareBackendLabel(status.backend);
+        return hardwareBackendLabel(status.backend) + (status.card.empty() ? std::string() : ", " + status.card);
     }
     return std::string();
 }
@@ -106,6 +106,54 @@ void App::drawVideoSettings() {
     }
     ImGui::SetItemTooltip("%s", tr("Automatic lets the graphics card decode large H.264, HEVC, AV1 and VP9 videos and keeps small ones on the processor. Prefer hardware always tries the graphics card first. Force software never uses it. If the graphics card cannot decode a video, the processor takes over by itself."));
 
+    {
+        const bool listReady = gpuAdaptersReady();
+        if (!listReady && !gpuListLoad_.valid()) {
+            gpuListLoad_ = std::async(std::launch::async, [] { gpuAdapters(); });
+        }
+        const std::vector<GpuAdapter> adapters = listReady ? gpuAdapters() : std::vector<GpuAdapter>();
+        std::vector<const GpuAdapter*> cards;
+        for (const GpuAdapter& adapter : adapters) {
+            if (!adapter.software) {
+                cards.push_back(&adapter);
+            }
+        }
+        const std::string choice = settings_.videoGpu.empty() ? std::string("auto") : settings_.videoGpu;
+        bool known = choice == "auto" || !listReady;
+        std::string current = tr("Automatic");
+        for (const GpuAdapter* card : cards) {
+            if (card->name == choice) {
+                current = gpuAdapterLabel(*card);
+                known = true;
+            }
+        }
+        if (!known) {
+            current = choice + " (" + tr("not found") + ")";
+        }
+        ImGui::SetNextItemWidth(ui::px(360.0f));
+        if (ui::beginCombo(trId("Graphics card for decoding", "optVideoGpu"), current.c_str())) {
+            if (ImGui::Selectable(tr("Automatic"), choice == "auto")) {
+                settings_.videoGpu = "auto";
+                persist();
+            }
+            for (size_t i = 0; i < cards.size(); ++i) {
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::Selectable(gpuAdapterLabel(*cards[i]).c_str(), cards[i]->name == choice)) {
+                    settings_.videoGpu = cards[i]->name;
+                    persist();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Automatic tries every graphics card for decoding, the one with the most memory first, and takes the first one that can decode the video. A chosen card is the only one that is used: interfaces that cannot run on it are skipped, and the processor takes over if it cannot decode a video. This sets the decoder only, not the card that draws the picture. Videos that are playing reload with the new choice."));
+        if (!known) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(kWarn, "%s", tr("The chosen graphics card is not in this computer, Automatic is used."));
+            ImGui::PopTextWrapPos();
+        }
+    }
+
     if (ImGui::Checkbox(trId("Convert video colours on the graphics card", "optVideoGpuConvert"), &settings_.videoGpuConvert)) {
         persist();
     }
@@ -139,7 +187,11 @@ void App::drawVideoSettings() {
     }
     ImGui::BeginDisabled(hardwareProbe_.valid());
     if (ImGui::Button(trId("Test hardware decoding", "optHardwareTest"))) {
-        hardwareProbe_ = std::async(std::launch::async, [] { return probeHardwareDecoding(); });
+        const std::string choice = settings_.videoGpu.empty() ? std::string("auto") : settings_.videoGpu;
+        hardwareProbe_ = std::async(std::launch::async, [choice] {
+            gpuAdapters(true);
+            return probeHardwareDecoding(choice);
+        });
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", tr("Tries to decode a tiny test video of each type on every graphics card interface. This only takes a moment."));
@@ -156,6 +208,11 @@ void App::drawVideoSettings() {
         ImGui::TextColored(kWarn, "%s", hardwareReport_.problem.empty() ? tr("The FFmpeg libraries are missing, so videos cannot be tested.") : trMessage(hardwareReport_.problem).c_str());
         ImGui::PopTextWrapPos();
         return;
+    }
+    if (!hardwareReport_.note.empty()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(kWarn, "%s", trMessage(hardwareReport_.note).c_str());
+        ImGui::PopTextWrapPos();
     }
     if (ImGui::BeginTable("##hwmatrix", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn(tr("Interface"), ImGuiTableColumnFlags_WidthStretch, 1.8f);

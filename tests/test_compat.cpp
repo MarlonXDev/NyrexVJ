@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.101.0";
+const char* const kSettingsNewest = "0.102.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -118,6 +118,7 @@ nvj::Settings makeSettings() {
     settings.clipAudioDevice = "fixture-sound-output";
     settings.clipAudioOffsetMs = 35.0f;
     settings.stageLinqEnabled = true;
+    settings.videoGpu = "fixture-graphics-card";
     return settings;
 }
 
@@ -260,7 +261,17 @@ void testSettings() {
     CHECK(loaded.mixxxEnabled && loaded.mixxxDevice == "fixture-mixxx-port" && loaded.mixxxDeck == 3);
     CHECK(loaded.clipAudio && loaded.clipAudioDevice == "fixture-sound-output" && loaded.clipAudioOffsetMs == 35.0f);
     CHECK(loaded.stageLinqEnabled);
+    CHECK(loaded.videoGpu == "fixture-graphics-card");
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    useDataDir(scratch);
+    const std::string fromHundredOne = readText(compatDirectory() / "settings_v0.101.0.json");
+    CHECK(!fromHundredOne.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredOne));
+    nvj::Settings hundredOne;
+    CHECK(nvj::loadSettings(hundredOne));
+    CHECK(hundredOne.stageLinqEnabled);
+    CHECK(hundredOne.videoGpu == "auto");
 
     useDataDir(scratch);
     const std::string fromEightySeven = readText(compatDirectory() / "settings_v0.87.0.json");
@@ -271,6 +282,7 @@ void testSettings() {
     CHECK(eightySeven.syncMode == "mixxx");
     CHECK(eightySeven.clipAudio && eightySeven.clipAudioDevice == "fixture-sound-output" && eightySeven.clipAudioOffsetMs == 35.0f);
     CHECK(!eightySeven.stageLinqEnabled);
+    CHECK(eightySeven.videoGpu == "auto");
 
     useDataDir(scratch);
     const std::string fromEightyOne = readText(compatDirectory() / "settings_v0.81.0.json");

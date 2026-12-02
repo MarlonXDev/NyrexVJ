@@ -594,11 +594,14 @@
       },
       "docs": [
         "docs/MEDIA.md",
-        "docs/FFMPEG.md"
+        "docs/FFMPEG.md",
+        "docs/adr/0096-decoder-graphics-card-choice-and-failure-reasons.md"
       ],
       "sources": [
         "src/media/video_decoder.cpp",
-        "src/media/ffmpeg_setup.cpp"
+        "src/media/ffmpeg_setup.cpp",
+        "src/media/video_hardware.cpp",
+        "src/media/gpu_adapters.cpp"
       ],
       "automated": [
         {
@@ -622,6 +625,17 @@
           "kind": "cli",
           "command": "NyrexVJ --bench-video SECONDS:CLIP",
           "note": "decode and upload times of one clip"
+        },
+        {
+          "id": "A-FF-5",
+          "kind": "ctest",
+          "name": "nvj_compat_tests"
+        },
+        {
+          "id": "A-FF-6",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "opens the Performance page with a saved graphics card that is not in the computer and checks the decoder plan"
         }
       ],
       "manual": [
@@ -688,6 +702,33 @@
           ],
           "measure": "decoder name and route per clip, hardwareDownloads, downloadMs, cpuConversions, decodeMs, uploadP95Ms and uploadP99Ms, dropped and underruns, processor, graphics card and video memory use, driver version",
           "criteria": "Proposed: the report names VA-API as the decoder on the hardware route, cpuConversions is 0 on that route, a clip the card cannot decode falls back to the processor with its reason and keeps playing; the numbers are recorded either way."
+        },
+        {
+          "id": "M-FF-6",
+          "title": "Graphics card choice for decoding on a PC with two graphics cards (a laptop with an integrated and a separate card)",
+          "needs": "A Windows PC with two graphics cards that can decode video (for example Intel and NVIDIA), an H.264 test clip at 1080p and one at 4K, a way to see which card decodes (the video engine graph of the Task Manager, one graph per card)",
+          "steps": [
+            "Open Settings, Performance, Video playback, set the graphics card for decoding to Automatic, press Test hardware decoding and note the rows (one per interface and card).",
+            "Play the 4K clip and note the card and interface named in the clip panel; check in the Task Manager which card shows load on its video decode engine.",
+            "Choose the other card in the list, play the clip again and check that the clip panel names that card and that its decode engine shows the load.",
+            "Choose a card that cannot decode the clip (or choose a card and unplug nothing) and check that the clip falls back to the processor and lists one reason per attempt.",
+            "Note driver versions of both cards."
+          ],
+          "measure": "card and interface named in the clip panel, the card that shows decode load in the Task Manager, the test table rows, the reasons of any fallback, processor use with each choice, driver versions",
+          "criteria": "Proposed: the card named in the clip panel is the card that shows decode load, a chosen card is the only one used, and a failed attempt lists its reason."
+        },
+        {
+          "id": "M-FF-7",
+          "title": "A real clip that decodes in software although the test table shows hardware decoding",
+          "needs": "A Windows PC where the test table shows D3D11VA or NVDEC working for H.264 and a real clip (for example 10 bit, 4:2:2 or very large) that is decoded by the processor, plus FFprobe or MediaInfo for the clip",
+          "steps": [
+            "Open the clip panel for the clip and copy the lines under Why (video format and one line per interface and card).",
+            "Run ffprobe on the clip and note profile, pixel format, size and frame rate.",
+            "Convert the clip to 8 bit 4:2:0 H.264 and check whether the clip now decodes on the graphics card.",
+            "Send the lines, the ffprobe output, the card and the driver version."
+          ],
+          "measure": "the failure lines of the clip panel, ffprobe profile and pixel format, card and driver version, whether the 8 bit 4:2:0 copy decodes on the graphics card",
+          "criteria": "Proposed: the lines name the reason for every interface and card (profile or size not supported, an open error, no decoder session), and the cause of the fallback is understood."
         }
       ]
     },

@@ -100,6 +100,16 @@ bool hasAlphaFormat(const FfmpegApi& api, int format) {
     return descriptor != nullptr && (descriptor->flags & AV_PIX_FMT_FLAG_ALPHA) != 0;
 }
 
+std::string streamSummary(const FfmpegApi& api, const AVCodecParameters* parameters, const std::string& codec, int width, int height) {
+    std::string text = "Video: " + codec + " " + std::to_string(width) + "x" + std::to_string(height);
+    const char* format = parameters != nullptr ? api.av_get_pix_fmt_name(static_cast<AVPixelFormat>(parameters->format)) : nullptr;
+    if (format != nullptr) {
+        text += " ";
+        text += format;
+    }
+    return text;
+}
+
 int ceilShift(int value, int shift) {
     return -((-value) >> shift);
 }
@@ -1136,24 +1146,30 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
         d.status.hardwareWanted = wantHardware;
         std::string failures;
         if (wantHardware) {
-            for (const std::string& backend : hardwareBackendOrder()) {
+            const HardwarePlan plan = planHardware(options.gpu);
+            failures = plan.note;
+            if (plan.attempts.empty() && failures.empty()) {
+                failures = "no graphics card interface fits the chosen graphics card";
+            }
+            for (const HardwareAttempt& attempt : plan.attempts) {
                 HardwareSetup setup;
                 std::string why;
-                if (!prepareHardware(api, codecId, backend, setup, why)) {
-                    failures += (failures.empty() ? "" : "; ") + hardwareBackendLabel(backend) + ": " + why;
+                const std::string label = hardwareAttemptLabel(attempt);
+                if (!prepareHardware(api, codecId, attempt, setup, why)) {
+                    failures += (failures.empty() ? "" : "; ") + label + ": " + why;
                     continue;
                 }
                 AVCodecContext* context = nullptr;
                 if (!openHardwareContext(api, stream->codecpar, setup, context, why)) {
                     releaseHardware(api, setup);
-                    failures += (failures.empty() ? "" : "; ") + hardwareBackendLabel(backend) + ": " + why;
+                    failures += (failures.empty() ? "" : "; ") + label + ": " + why;
                     continue;
                 }
                 if (!d.probeHardware(context, why)) {
                     api.avcodec_free_context(&context);
                     releaseHardware(api, setup);
                     d.rewind();
-                    failures += (failures.empty() ? "" : "; ") + hardwareBackendLabel(backend) + ": " + why;
+                    failures += (failures.empty() ? "" : "; ") + label + ": " + why;
                     continue;
                 }
                 d.codec = context;
@@ -1162,7 +1178,8 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
                 api.avcodec_flush_buffers(d.codec);
                 d.seekTo(0, 0.0);
                 d.status.path = DecodePath::Hardware;
-                d.status.backend = backend;
+                d.status.backend = attempt.backend;
+                d.status.card = attempt.card;
                 d.status.decoder = setup.decoder->name;
                 d.status.threads = 1;
                 break;
@@ -1196,7 +1213,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
                 d.status.fallbackDetail = options.hardwareFailure;
             } else if (!failures.empty()) {
                 d.status.fallbackReason = "no hardware decoder worked on this computer";
-                d.status.fallbackDetail = failures;
+                d.status.fallbackDetail = streamSummary(api, stream->codecpar, d.info.codec, width, height) + "; " + failures;
             }
         }
     }

@@ -34,6 +34,7 @@ struct Settings {
     bool vsync = true;
     int fpsLimit = 60;
     std::string videoDecoder = "auto";
+    std::string videoGpu = "auto";
     bool hapDirect = true;
     bool videoGpuConvert = true;
     bool prewarmNext = true;

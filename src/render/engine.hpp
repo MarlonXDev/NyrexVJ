@@ -311,10 +311,11 @@ public:
     GLuint shaderPlaygroundTexture() const { return playground_.hasFrame ? playground_.target.texture : 0; }
     int shaderPlaygroundWidth() const { return playground_.target.width; }
     int shaderPlaygroundHeight() const { return playground_.target.height; }
-    void setVideoSettings(VideoDecodeMode mode, bool hapDirect, bool gpuConversion = true);
+    void setVideoSettings(VideoDecodeMode mode, bool hapDirect, bool gpuConversion = true, const std::string& gpu = "auto");
     VideoDecodeMode videoDecodeMode() const { return videoMode_; }
     bool hapDirect() const { return hapDirect_; }
     bool gpuConversion() const { return gpuConversion_; }
+    const std::string& videoGpuChoice() const { return videoGpuChoice_; }
     const VideoGpuCaps& videoCaps() const { return videoGpu_.caps(); }
     VideoOptions videoOptions() const;
     void setFlowSettings(const flow::Settings& settings);
@@ -805,6 +806,7 @@ private:
     flow::Settings flowSettings_;
     bool hapDirect_ = true;
     bool gpuConversion_ = true;
+    std::string videoGpuChoice_ = "auto";
     std::vector<std::unique_ptr<MediaPlayer>> media_;
     std::vector<std::unique_ptr<GeneratorPlayer>> generators_;
     std::vector<size_t> deferredGeneratorThumbs_;

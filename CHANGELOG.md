@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.102.0 - 2026-12-02
+- New: Settings, Performance, Video playback has a Graphics card for decoding list: Automatic or one card of this computer (saved as `videoGpu`). A chosen card is the only one that is used for hardware decoding; interfaces that cannot run on it are skipped, and the processor takes over when it cannot decode a video. It does not change the card that draws the picture.
+- Change: Automatic tries every graphics card, the one with the most memory first, instead of only the default device of each interface: Direct3D 11 by adapter, NVIDIA CUDA by NVIDIA card, VA-API by render node on Linux. The software adapter of Windows is not tried.
+- Change: the table of Test hardware decoding has a row for every interface and card, and says so when the saved card is not in this computer (Automatic is used then).
+- New: the clip panel shows the graphics card that decodes a clip, and the video monitor shows it next to the interface.
+- Change: when a clip is decoded in software although hardware decoding was wanted, the clip panel lists the video format (codec, size, picture format) and one line for every interface and card that was tried with the reason it failed. Before, the reasons were only in a tooltip, joined in one line.
+- Change: `docs/MEDIA.md`, `docs/PERFORMANCE.md`, the manual, ADR 0096 and `docs/KNOWN_ISSUES.md` (KI-39) describe the choice and say that a clip that fell back to software although the test table showed hardware decoding is not explained yet.
+
 ## 0.101.0 - 2026-12-01
 - New: a passive StageLinq discovery listener. When it is on, NyrexVJ listens on UDP port 51337 for the announcements that Denon DJ devices send and lists each device with its name, software, version, connection type and port. Nothing is sent, no connection is opened and no beats are read.
 - New: Sync has a StageLinq section with a switch (off in a new installation, saved as `stageLinqEnabled`), the state of the listener, the list of devices and the counts of frames taken, refused and dropped.

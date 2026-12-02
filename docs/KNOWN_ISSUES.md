@@ -4,7 +4,7 @@ Problems that are known today, how to see each one, and how it is known. This pa
 
 Checked at version: 0.50.0
 
-KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; KI-37 was added at 0.99.0 and changed at 0.100.0; KI-38 was added at 0.101.0; the other entries were not walked through again.
+KI-9 to KI-11 were added at 0.51.0, and KI-1 to KI-8 were not walked through again at that version; the release did not change the areas they name. KI-15 and KI-16 were added and KI-8 was changed at 0.53.0; KI-17 and KI-18 were added at 0.54.0; KI-19 to KI-23 were added at 0.55.0; KI-24 to KI-27 were added at 0.56.0; KI-28 was added at 0.57.0; KI-29 was added at 0.58.0; KI-27 was changed and KI-30 was added at 0.92.0; KI-31 was added at 0.93.0; KI-15 was changed and KI-32 was added at 0.94.0; KI-37 was added at 0.99.0 and changed at 0.100.0; KI-38 was added at 0.101.0; KI-39 was added at 0.102.0; the other entries were not walked through again.
 
 How to read an entry: **Known by** says whether it was seen running, found in a test, or read from the source. A problem that was only read from the source says so, because nobody has watched it happen.
 
@@ -354,6 +354,16 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Steps:** tick Listen for StageLinq devices next to a Denon player or mixer and compare the list with a Wireshark capture of port 51337 (`M-STAGELINQ-2`).
 - **Impact:** the list may be empty or wrong. Nothing else is affected: the listener sends nothing, reads no beats, does not feed the beat clock and costs nothing when it is off.
 - **Workaround:** leave it off; use MIDI clock or the audio analysis for the tempo of Denon equipment.
+
+### KI-39 A clip that decodes in software on a computer whose test table shows hardware decoding is not explained yet
+
+- **Area:** hardware video decoding (Settings, Performance, Video playback; the clip panel)
+- **Known by:** a screenshot of NyrexVJ 0.90.0-dev (build 227) on Windows: the table of Test hardware decoding showed D3D11VA and DXVA2 working for H.264 and AV1, NVDEC (CUDA) working for H.264, HEVC and AV1, and a real H.264 clip said "Decoding: software (processor)" with the reason "no hardware decoder worked on this computer". [ADR 0096](adr/0096-decoder-graphics-card-choice-and-failure-reasons.md), `src/media/video_decoder.cpp`, `src/media/video_hardware.cpp`.
+- **What happens:** the test table uses a few tiny built-in streams and passes no codec parameters of a real file, so it can say "works" while a real clip fails. Since three different interfaces passed the test and all failed on the clip, the cause is most likely the clip itself (for example 10 bit, 4:2:2 or 4:4:4 colours, a profile or size the decoder does not take) or a step that every interface shares. **The real cause for that clip is not confirmed**: the failure text of the old version was only a tooltip and was not seen, and no real graphics card or hardware decoder exists where this was written, so no fix of the decoder itself was possible or tested.
+- **What changed at 0.102.0:** the clip panel and the video monitor now show the video format (codec, size, picture format) and one line for every interface and graphics card that was tried, with the reason it failed, so the cause can be read. Automatic now tries every graphics card, and the graphics card for decoding can be chosen.
+- **Steps:** open the clip panel of the clip, read the lines under "Why" and send them together with the card and driver version.
+- **Impact:** the clip plays on the processor. The picture is the same, the processor load is higher, and a 4K clip may not keep its frame rate.
+- **Workaround:** convert the clip to 8 bit 4:2:0 H.264 or to HAP, or choose Force software to skip the failed attempts.
 
 ## Limits of the evidence, not of the program
 

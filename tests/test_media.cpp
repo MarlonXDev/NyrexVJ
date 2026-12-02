@@ -953,6 +953,114 @@ void testHardwareLibraryGuard() {
     CHECK(nvj::missingHardwareLibrary("software").empty());
 }
 
+void testGpuPlan() {
+    std::vector<nvj::GpuAdapter> adapters(3);
+    adapters[0].name = "Integrated Graphics";
+    adapters[0].vendorId = nvj::kVendorIntel;
+    adapters[0].dedicatedBytes = 128ull * 1024 * 1024;
+    adapters[0].index = 0;
+    adapters[1].name = "Big Card";
+    adapters[1].vendorId = nvj::kVendorNvidia;
+    adapters[1].dedicatedBytes = 8ull * 1024 * 1024 * 1024;
+    adapters[1].index = 1;
+    adapters[2].name = "Basic Render";
+    adapters[2].vendorId = nvj::kVendorMicrosoft;
+    adapters[2].index = 2;
+    adapters[2].software = true;
+    const std::vector<std::string> order = {"d3d11va", "dxva2", "cuda", "qsv"};
+
+    const nvj::HardwarePlan automatic = nvj::planHardware(adapters, "auto", order);
+    CHECK(automatic.note.empty());
+    CHECK(automatic.attempts.size() == 5);
+    CHECK(automatic.attempts[0].backend == "d3d11va" && automatic.attempts[0].card == "Big Card" && automatic.attempts[0].device == "1");
+    CHECK(automatic.attempts[1].backend == "d3d11va" && automatic.attempts[1].card == "Integrated Graphics" && automatic.attempts[1].device == "0");
+    CHECK(automatic.attempts[2].backend == "dxva2" && automatic.attempts[2].device.empty());
+    CHECK(automatic.attempts[3].backend == "cuda" && automatic.attempts[3].card == "Big Card");
+    CHECK(automatic.attempts[4].backend == "qsv");
+
+    const nvj::HardwarePlan nvidia = nvj::planHardware(adapters, "Big Card", order);
+    CHECK(nvidia.note.empty());
+    CHECK(nvidia.attempts.size() == 2);
+    CHECK(nvidia.attempts[0].backend == "d3d11va" && nvidia.attempts[0].device == "1");
+    CHECK(nvidia.attempts[1].backend == "cuda" && nvidia.attempts[1].device == "0" && nvidia.attempts[1].card == "Big Card");
+
+    const nvj::HardwarePlan intel = nvj::planHardware(adapters, "Integrated Graphics", order);
+    CHECK(intel.attempts.size() == 2);
+    CHECK(intel.attempts[0].backend == "d3d11va" && intel.attempts[0].device == "0");
+    CHECK(intel.attempts[1].backend == "qsv");
+
+    const nvj::HardwarePlan missing = nvj::planHardware(adapters, "Gone Card", order);
+    CHECK(!missing.note.empty());
+    CHECK(missing.attempts.size() == automatic.attempts.size());
+
+    const nvj::HardwarePlan software = nvj::planHardware(adapters, "Basic Render", order);
+    CHECK(!software.note.empty());
+
+    const nvj::HardwarePlan none = nvj::planHardware(std::vector<nvj::GpuAdapter>(), "auto", order);
+    CHECK(none.attempts.size() == 4);
+    CHECK(none.attempts[0].backend == "d3d11va" && none.attempts[0].device.empty() && none.attempts[0].card.empty());
+
+    std::vector<nvj::GpuAdapter> linuxCards(2);
+    linuxCards[0].name = "Intel (renderD128)";
+    linuxCards[0].vendorId = nvj::kVendorIntel;
+    linuxCards[0].index = 0;
+    linuxCards[0].node = "/dev/dri/renderD128";
+    linuxCards[1].name = "NVIDIA (renderD129)";
+    linuxCards[1].vendorId = nvj::kVendorNvidia;
+    linuxCards[1].dedicatedBytes = 4ull * 1024 * 1024 * 1024;
+    linuxCards[1].index = 1;
+    linuxCards[1].node = "/dev/dri/renderD129";
+    const std::vector<std::string> linuxOrder = {"cuda", "vaapi", "qsv", "vdpau"};
+    const nvj::HardwarePlan linuxAuto = nvj::planHardware(linuxCards, "auto", linuxOrder);
+    CHECK(linuxAuto.attempts.size() == 5);
+    CHECK(linuxAuto.attempts[1].backend == "vaapi" && linuxAuto.attempts[1].device == "/dev/dri/renderD129");
+    CHECK(linuxAuto.attempts[2].backend == "vaapi" && linuxAuto.attempts[2].device == "/dev/dri/renderD128");
+    const nvj::HardwarePlan linuxIntel = nvj::planHardware(linuxCards, "Intel (renderD128)", linuxOrder);
+    CHECK(linuxIntel.attempts.size() == 2);
+    CHECK(linuxIntel.attempts[0].backend == "vaapi" && linuxIntel.attempts[0].device == "/dev/dri/renderD128");
+    CHECK(linuxIntel.attempts[1].backend == "qsv");
+
+    nvj::HardwareAttempt attempt;
+    attempt.backend = "d3d11va";
+    attempt.card = "Big Card";
+    CHECK(nvj::hardwareAttemptLabel(attempt).find("Big Card") != std::string::npos);
+    attempt.card.clear();
+    CHECK(nvj::hardwareAttemptLabel(attempt) == nvj::hardwareBackendLabel("d3d11va"));
+
+    nvj::GpuAdapter card;
+    card.name = "Big Card";
+    card.dedicatedBytes = 8ull * 1024 * 1024 * 1024;
+    CHECK(nvj::gpuAdapterLabel(card) == "Big Card (8.0 GB)");
+    CHECK(nvj::gpuVendorName(nvj::kVendorNvidia) == "NVIDIA");
+    CHECK(nvj::gpuVendorName(0x1234) == "0x1234");
+    const std::filesystem::path sysfs = std::filesystem::temp_directory_path() / "nvj_fake_sysfs_drm";
+    std::error_code removeError;
+    std::filesystem::remove_all(sysfs, removeError);
+    std::filesystem::create_directories(sysfs / "renderD129" / "device");
+    std::filesystem::create_directories(sysfs / "renderD128" / "device");
+    std::filesystem::create_directories(sysfs / "card0" / "device");
+    {
+        std::ofstream(sysfs / "renderD128" / "device" / "vendor") << "0x8086\n";
+        std::ofstream(sysfs / "renderD129" / "device" / "vendor") << "0x10de\n";
+        std::ofstream(sysfs / "renderD129" / "device" / "mem_info_vram_total") << "4294967296\n";
+    }
+    const std::vector<nvj::GpuAdapter> fake = nvj::listRenderNodes(sysfs);
+    CHECK(fake.size() == 2);
+    if (fake.size() == 2) {
+        CHECK(fake[0].node == "/dev/dri/renderD128" && fake[0].vendorId == nvj::kVendorIntel && fake[0].dedicatedBytes == 0 && fake[0].index == 0);
+        CHECK(fake[1].node == "/dev/dri/renderD129" && fake[1].vendorId == nvj::kVendorNvidia && fake[1].dedicatedBytes == 4294967296ull && fake[1].index == 1);
+        CHECK(fake[1].name == "NVIDIA (renderD129)");
+    }
+    CHECK(nvj::listRenderNodes(sysfs / "missing").empty());
+    std::filesystem::remove_all(sysfs, removeError);
+
+    const std::vector<nvj::GpuAdapter> listed = nvj::gpuAdapters(true);
+    CHECK(nvj::gpuAdaptersReady());
+    for (const nvj::GpuAdapter& entry : listed) {
+        CHECK(!entry.name.empty());
+    }
+}
+
 void testHardwareProbe() {
     const nvj::HardwareProbeReport report = nvj::probeHardwareDecoding();
     CHECK(report.ffmpegAvailable);
@@ -1777,6 +1885,7 @@ int main() {
         testDecodeModes();
         testSoftwareOnlyCodecs();
         testYcocg();
+        testGpuPlan();
         testHardwareProbe();
         testLoopContinuity();
         testExactSeek();

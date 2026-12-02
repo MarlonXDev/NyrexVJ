@@ -156,7 +156,7 @@ Command line: `--shader-selftest [FRAMES]` runs the checks and the timing (`--be
 
 - **Measured here.** A 1080p test clip with the software decoder on the graphics card route: `hardwareDownloads` 0, `downloadBytes` 0, `cpuConversions` 0. The colour test clips in `nvj_media_tests` show the same, and the processor route counts one conversion per picture.
 - **Allocation of a downloaded picture.** A throwaway program measured the allocation and the first write of an NV12 picture (`av_frame_get_buffer`): 0.008 ms for 1080p and 0.030 ms for 4K when allocated each time, 0.004 and 0.018 ms from a pool, on Linux with glibc (mean of three runs of 120). Not a gap there; Windows was not measured.
-- **Not measured, because it needs hardware that was not available:** hardware decoding (copy time, bytes, CPU and graphics card load, p95 and p99 with a real card), 4K at 60 frames a second, next to VRChat. The test `M-FF-2` asks for these numbers.
+- **Not measured, because it needs hardware that was not available:** hardware decoding (copy time, bytes, CPU and graphics card load, p95 and p99 with a real card), what decoding on the second graphics card of a laptop costs against the first (the graphics card choice of 0.102.0, `M-FF-6`), 4K at 60 frames a second, next to VRChat. The test `M-FF-2` asks for these numbers.
 
 ## What is new in 0.31.0: video pipeline audit
 

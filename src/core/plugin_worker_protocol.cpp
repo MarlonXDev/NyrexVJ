@@ -148,7 +148,7 @@ std::filesystem::path pathFromText(const std::string& text) {
 }
 
 bool validMessageType(uint16_t value) {
-    return value >= static_cast<uint16_t>(MessageType::Hello) && value <= static_cast<uint16_t>(MessageType::Log);
+    return value >= static_cast<uint16_t>(MessageType::Hello) && value <= static_cast<uint16_t>(MessageType::SetParameter);
 }
 
 const char* messageTypeName(MessageType type) {
@@ -175,6 +175,16 @@ const char* messageTypeName(MessageType type) {
         return "shutdown";
     case MessageType::Log:
         return "log";
+    case MessageType::DescribeSource:
+        return "describe source";
+    case MessageType::DescribeSourceReply:
+        return "describe source reply";
+    case MessageType::CallSync:
+        return "sync call";
+    case MessageType::SyncReply:
+        return "sync reply";
+    case MessageType::SetParameter:
+        return "set parameter";
     }
     return "unknown";
 }
@@ -294,18 +304,7 @@ std::vector<uint8_t> encode(const HelloReply& message) {
     w.text(d.id, kMaxPluginIdLength + 1);
     w.text(d.name, kMaxPluginNameLength + 1);
     w.text(d.version, 32);
-    const size_t count = std::min(d.sources.size(), kMaxSources);
-    w.u8(static_cast<uint8_t>(count));
-    for (size_t i = 0; i < count; ++i) {
-        const plugintable::RawSource& s = d.sources[i];
-        w.text(s.id, kMaxPluginIdLength + 1);
-        w.text(s.name, kMaxPluginNameLength + 1);
-        w.u32(s.kind);
-        w.u32(s.parameterCount);
-        for (int p = 0; p < kPluginParameters; ++p) {
-            w.text(s.parameterNames[static_cast<size_t>(p)], 25);
-        }
-    }
+    w.u8(static_cast<uint8_t>(std::min<size_t>(message.sourceCount, kMaxSources)));
     return w.take();
 }
 
@@ -321,20 +320,9 @@ bool decode(const std::vector<uint8_t>& payload, HelloReply& out) {
     d.id = r.text(kMaxPluginIdLength + 1);
     d.name = r.text(kMaxPluginNameLength + 1);
     d.version = r.text(32);
-    const size_t count = r.u8();
-    if (count > kMaxSources) {
+    value.sourceCount = r.u8();
+    if (value.sourceCount > kMaxSources) {
         return false;
-    }
-    for (size_t i = 0; i < count; ++i) {
-        plugintable::RawSource s;
-        s.id = r.text(kMaxPluginIdLength + 1);
-        s.name = r.text(kMaxPluginNameLength + 1);
-        s.kind = r.u32();
-        s.parameterCount = r.u32();
-        for (int p = 0; p < kPluginParameters; ++p) {
-            s.parameterNames[static_cast<size_t>(p)] = r.text(25);
-        }
-        d.sources.push_back(std::move(s));
     }
     if (!r.finished() || value.kind > kMaxErrorKind) {
         return false;
@@ -456,6 +444,236 @@ bool decode(const std::vector<uint8_t>& payload, LogMessage& out) {
     LogMessage value;
     value.level = r.u32();
     value.text = r.text(plugintable::kMaxLogLength);
+    if (!r.finished()) {
+        return false;
+    }
+    out = std::move(value);
+    return true;
+}
+
+namespace {
+
+void writeParam(Writer& w, const PluginParamDesc& p) {
+    w.text(p.id, kPluginMaxParamId + 1);
+    w.text(p.name, kPluginMaxParamName + 1);
+    w.u32(static_cast<uint32_t>(p.type));
+    w.f64(p.minimum);
+    w.f64(p.maximum);
+    w.f64(p.defaultNumber);
+    w.text(p.defaultText, kPluginMaxStringValue + 1);
+    w.u8(static_cast<uint8_t>(std::min(p.options.size(), kPluginMaxEnumOptions + 1)));
+    for (size_t i = 0; i < p.options.size() && i <= kPluginMaxEnumOptions; ++i) {
+        w.text(p.options[i], kPluginMaxOptionName + 1);
+    }
+    w.text(p.unit, kPluginMaxParamUnit + 1);
+    w.text(p.description, kPluginMaxParamDescription + 1);
+}
+
+bool readParam(Reader& r, PluginParamDesc& p) {
+    p.id = r.text(kPluginMaxParamId + 1);
+    p.name = r.text(kPluginMaxParamName + 1);
+    p.type = static_cast<PluginParamType>(r.u32());
+    p.minimum = r.f64();
+    p.maximum = r.f64();
+    p.defaultNumber = r.f64();
+    p.defaultText = r.text(kPluginMaxStringValue + 1);
+    const size_t options = r.u8();
+    if (options > kPluginMaxEnumOptions + 1) {
+        return false;
+    }
+    for (size_t i = 0; i < options; ++i) {
+        p.options.push_back(r.text(kPluginMaxOptionName + 1));
+    }
+    p.unit = r.text(kPluginMaxParamUnit + 1);
+    p.description = r.text(kPluginMaxParamDescription + 1);
+    return true;
+}
+
+void writeSyncState(Writer& w, const PluginSyncState& s) {
+    w.u32(s.status);
+    w.u32(s.flags);
+    w.u32(s.participants);
+    w.f64(s.bpm);
+    w.f64(s.beat);
+    w.f64(s.quantum);
+    w.f64(s.age);
+    w.u32(s.playing);
+}
+
+void readSyncState(Reader& r, PluginSyncState& s) {
+    s.status = r.u32();
+    s.flags = r.u32();
+    s.participants = r.u32();
+    s.bpm = r.f64();
+    s.beat = r.f64();
+    s.quantum = r.f64();
+    s.age = r.f64();
+    s.playing = r.u32();
+}
+
+}
+
+std::vector<uint8_t> encode(const DescribeSourceRequest& message) {
+    Writer w;
+    w.u32(message.sourceIndex);
+    return w.take();
+}
+
+bool decode(const std::vector<uint8_t>& payload, DescribeSourceRequest& out) {
+    Reader r(payload);
+    DescribeSourceRequest value;
+    value.sourceIndex = r.u32();
+    if (!r.finished()) {
+        return false;
+    }
+    out = value;
+    return true;
+}
+
+std::vector<uint8_t> encode(const DescribeSourceReply& message) {
+    Writer w;
+    w.u8(message.ok ? 1 : 0);
+    const plugintable::RawSource& s = message.source;
+    w.text(s.id, kMaxPluginIdLength + 1);
+    w.text(s.name, kMaxPluginNameLength + 1);
+    w.u32(s.kind);
+    w.u32(s.parameterCount);
+    w.u8(s.typed ? 1 : 0);
+    if (s.typed) {
+        w.u8(static_cast<uint8_t>(std::min(s.params.size(), kPluginMaxParametersTyped + 1)));
+        for (size_t i = 0; i < s.params.size() && i <= kPluginMaxParametersTyped; ++i) {
+            writeParam(w, s.params[i]);
+        }
+    } else {
+        for (int p = 0; p < kPluginParameters; ++p) {
+            w.text(s.parameterNames[static_cast<size_t>(p)], 25);
+        }
+    }
+    return w.take();
+}
+
+bool decode(const std::vector<uint8_t>& payload, DescribeSourceReply& out) {
+    Reader r(payload);
+    DescribeSourceReply value;
+    value.ok = r.u8() == 1;
+    plugintable::RawSource& s = value.source;
+    s.id = r.text(kMaxPluginIdLength + 1);
+    s.name = r.text(kMaxPluginNameLength + 1);
+    s.kind = r.u32();
+    s.parameterCount = r.u32();
+    s.typed = r.u8() == 1;
+    if (s.typed) {
+        const size_t count = r.u8();
+        if (count > kPluginMaxParametersTyped + 1) {
+            return false;
+        }
+        for (size_t i = 0; i < count; ++i) {
+            PluginParamDesc param;
+            if (!readParam(r, param)) {
+                return false;
+            }
+            s.params.push_back(std::move(param));
+        }
+    } else {
+        for (int p = 0; p < kPluginParameters; ++p) {
+            s.parameterNames[static_cast<size_t>(p)] = r.text(25);
+        }
+    }
+    if (!r.finished()) {
+        return false;
+    }
+    out = std::move(value);
+    return true;
+}
+
+std::vector<uint8_t> encode(const SyncCall& message) {
+    Writer w;
+    const std::vector<uint8_t> call = encode(message.call);
+    w.u16(static_cast<uint16_t>(call.size()));
+    std::vector<uint8_t> head = w.take();
+    head.insert(head.end(), call.begin(), call.end());
+    Writer q;
+    q.u32(message.request.flags);
+    q.f64(message.request.time);
+    q.f64(message.request.delta);
+    q.f64(message.request.hostBpm);
+    q.f64(message.request.quantum);
+    q.f64(message.request.setBpm);
+    q.u32(message.request.setPlaying);
+    const std::vector<uint8_t> tail = q.take();
+    head.insert(head.end(), tail.begin(), tail.end());
+    return head;
+}
+
+bool decode(const std::vector<uint8_t>& payload, SyncCall& out) {
+    if (payload.size() < 2) {
+        return false;
+    }
+    const size_t callBytes = static_cast<size_t>(payload[0]) | (static_cast<size_t>(payload[1]) << 8);
+    if (2 + callBytes > payload.size()) {
+        return false;
+    }
+    SyncCall value;
+    const std::vector<uint8_t> call(payload.begin() + 2, payload.begin() + 2 + static_cast<std::ptrdiff_t>(callBytes));
+    if (!decode(call, value.call)) {
+        return false;
+    }
+    const std::vector<uint8_t> rest(payload.begin() + 2 + static_cast<std::ptrdiff_t>(callBytes), payload.end());
+    Reader r(rest);
+    value.request.flags = r.u32();
+    value.request.time = r.f64();
+    value.request.delta = r.f64();
+    value.request.hostBpm = r.f64();
+    value.request.quantum = r.f64();
+    value.request.setBpm = r.f64();
+    value.request.setPlaying = r.u32();
+    if (!r.finished()) {
+        return false;
+    }
+    out = std::move(value);
+    return true;
+}
+
+std::vector<uint8_t> encode(const SyncReply& message) {
+    Writer w;
+    w.u32(static_cast<uint32_t>(message.status));
+    w.u32(message.callMicros);
+    w.text(message.pluginError, kMaxText);
+    writeSyncState(w, message.state);
+    return w.take();
+}
+
+bool decode(const std::vector<uint8_t>& payload, SyncReply& out) {
+    Reader r(payload);
+    SyncReply value;
+    const uint32_t status = r.u32();
+    value.callMicros = r.u32();
+    value.pluginError = r.text(kMaxText);
+    readSyncState(r, value.state);
+    if (!r.finished() || status > static_cast<uint32_t>(CallStatus::Exception)) {
+        return false;
+    }
+    value.status = static_cast<CallStatus>(status);
+    out = std::move(value);
+    return true;
+}
+
+std::vector<uint8_t> encode(const SetParameterRequest& message) {
+    Writer w;
+    w.u32(message.parameterIndex);
+    w.u32(message.type);
+    w.f64(message.number);
+    w.text(message.text, kPluginMaxStringValue);
+    return w.take();
+}
+
+bool decode(const std::vector<uint8_t>& payload, SetParameterRequest& out) {
+    Reader r(payload);
+    SetParameterRequest value;
+    value.parameterIndex = r.u32();
+    value.type = r.u32();
+    value.number = r.f64();
+    value.text = r.text(kPluginMaxStringValue);
     if (!r.finished()) {
         return false;
     }

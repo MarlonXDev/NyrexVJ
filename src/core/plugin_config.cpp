@@ -90,6 +90,31 @@ std::array<float, kPluginParameters> PluginConfig::parametersFor(const std::stri
     return defaults;
 }
 
+PluginValue PluginConfig::valueFor(const std::string& key, const PluginParamDesc& desc) const {
+    const auto source = values.find(key);
+    if (source != values.end()) {
+        const auto found = source->second.find(desc.id);
+        if (found != source->second.end()) {
+            return normalizeParamValue(desc, found->second);
+        }
+    }
+    return defaultParamValue(desc);
+}
+
+void PluginConfig::setValue(const std::string& key, const std::string& paramId, const PluginValue& value) {
+    auto source = values.find(key);
+    if (source == values.end()) {
+        if (values.size() >= kMaxPluginConfigEntries) {
+            return;
+        }
+        source = values.emplace(key, std::map<std::string, PluginValue>()).first;
+    }
+    if (source->second.find(paramId) == source->second.end() && source->second.size() >= kMaxPluginValueEntries) {
+        return;
+    }
+    source->second[paramId] = value;
+}
+
 std::string pluginSourceKey(const std::string& pluginId, const std::string& sourceId) {
     return pluginId + "/" + sourceId;
 }
@@ -174,6 +199,48 @@ PluginConfig pluginConfigFromJson(const std::string& text) {
             config.parameters[it.key()] = values;
         }
     }
+    if (doc.contains("values") && doc["values"].is_object()) {
+        for (auto it = doc["values"].begin(); it != doc["values"].end() && config.values.size() < kMaxPluginConfigEntries; ++it) {
+            if (!validSourceKey(it.key()) || !it.value().is_object()) {
+                continue;
+            }
+            for (auto item = it.value().begin(); item != it.value().end(); ++item) {
+                if (!validPluginId(item.key())) {
+                    continue;
+                }
+                PluginValue value;
+                if (item.value().is_number()) {
+                    value.number = item.value().get<double>();
+                } else if (item.value().is_string()) {
+                    value.text = item.value().get<std::string>();
+                    if (value.text.size() > kPluginMaxStringValue) {
+                        value.text.resize(kPluginMaxStringValue);
+                    }
+                } else if (item.value().is_boolean()) {
+                    value.number = item.value().get<bool>() ? 1.0 : 0.0;
+                } else {
+                    continue;
+                }
+                config.setValue(it.key(), item.key(), value);
+            }
+        }
+    }
+    if (doc.contains("sync") && doc["sync"].is_object()) {
+        const nlohmann::json& sync = doc["sync"];
+        const std::string source = textField(sync, "source");
+        if (source.empty() || validSourceKey(source)) {
+            config.sync.source = source;
+        }
+        if (sync.contains("quantum") && sync["quantum"].is_number_integer()) {
+            config.sync.quantum = static_cast<int>(std::clamp<long long>(sync["quantum"].get<long long>(), kPluginSyncQuantumMin, kPluginSyncQuantumMax));
+        }
+        if (sync.contains("sendTempo") && sync["sendTempo"].is_boolean()) {
+            config.sync.sendTempo = sync["sendTempo"].get<bool>();
+        }
+        if (sync.contains("transport") && sync["transport"].is_boolean()) {
+            config.sync.transport = sync["transport"].get<bool>();
+        }
+    }
     return config;
 }
 
@@ -196,6 +263,28 @@ std::string pluginConfigToJson(const PluginConfig& config) {
     doc["parameters"] = nlohmann::json::object();
     for (const auto& item : config.parameters) {
         doc["parameters"][item.first] = std::vector<float>(item.second.begin(), item.second.end());
+    }
+    if (!config.values.empty()) {
+        doc["values"] = nlohmann::json::object();
+        for (const auto& source : config.values) {
+            nlohmann::json object = nlohmann::json::object();
+            for (const auto& item : source.second) {
+                if (item.second.text.empty()) {
+                    object[item.first] = item.second.number;
+                } else {
+                    object[item.first] = item.second.text;
+                }
+            }
+            doc["values"][source.first] = object;
+        }
+    }
+    if (!(config.sync == PluginSyncConfig())) {
+        nlohmann::json sync = nlohmann::json::object();
+        sync["source"] = config.sync.source;
+        sync["quantum"] = config.sync.quantum;
+        sync["sendTempo"] = config.sync.sendTempo;
+        sync["transport"] = config.sync.transport;
+        doc["sync"] = sync;
     }
     return doc.dump(2) + "\n";
 }

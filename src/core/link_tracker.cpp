@@ -55,6 +55,7 @@ void LinkTracker::reset() {
     phase_ = 0.0;
     playing_ = false;
     pending_ = false;
+    phasePending_ = false;
     pendingJump_ = false;
     jumpNext_ = true;
     transportPending_ = false;
@@ -138,8 +139,11 @@ void LinkTracker::update(const LinkSample& sample) {
         jumpNext_ = false;
         pendingJump_ = pendingJump_ || jump;
         pending_ = true;
+        phasePending_ = true;
         phase_ = phase;
         phaseTime_ = sample.time;
+    } else if (connected && tempoOnly_ && tempoOk) {
+        pending_ = true;
     }
 
     bpm_ = bpm;
@@ -153,10 +157,11 @@ bool LinkTracker::takeObservation(SyncObservation& out, bool barAlign) {
     }
     pending_ = false;
     SyncObservation observation;
-    observation.source = SyncSource::Link;
+    observation.source = source_;
     observation.hasTempo = bpm_ >= kMinBpm && bpm_ <= kMaxBpm;
     observation.bpm = observation.hasTempo ? bpm_ : 0.0;
-    observation.hasPhase = true;
+    observation.hasPhase = phasePending_;
+    phasePending_ = false;
     observation.modulus = barAlign ? quantum_ : 1;
     observation.beat = barAlign ? phase_ : std::fmod(phase_, 1.0);
     observation.age = 0.0;

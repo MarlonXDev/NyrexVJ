@@ -22,7 +22,10 @@ std::filesystem::path cuesPath() {
 
 }
 
-SyncSystem::SyncSystem() = default;
+SyncSystem::SyncSystem() {
+    plugin_.setSource(SyncSource::Plugin);
+    plugin_.setTempoOnly(true);
+}
 
 SyncSystem::~SyncSystem() {
     if (cuesDirty_) {
@@ -97,6 +100,21 @@ void SyncSystem::configure(const SyncConfig& config) {
     link_.setQuantum(config.linkQuantum);
     link_.setSendTempo(config.link && config.linkSendTempo);
     link_.setStartStop(config.link && config.linkStartStop);
+    if (pluginSession_) {
+        const int enabled = config.plugin ? 1 : 0;
+        const int startStop = config.plugin && config.pluginStartStop ? 1 : 0;
+        if (enabled != pluginEnabledApplied_) {
+            pluginSession_->setEnabled(config.plugin);
+            pluginEnabledApplied_ = enabled;
+        }
+        if (startStop != pluginStartStopApplied_) {
+            pluginSession_->setStartStopSync(startStop != 0);
+            pluginStartStopApplied_ = startStop;
+        }
+    }
+    plugin_.setQuantum(config.pluginQuantum);
+    plugin_.setSendTempo(config.plugin && config.pluginSendTempo);
+    plugin_.setStartStop(config.plugin && config.pluginStartStop);
     config_ = config;
     configured_ = true;
 }
@@ -107,6 +125,23 @@ void SyncSystem::setLinkSession(std::unique_ptr<LinkSession> session) {
     linkEnabledApplied_ = -1;
     linkStartStopApplied_ = -1;
     link_.reset();
+}
+
+void SyncSystem::setPluginSession(std::unique_ptr<LinkSession> session) {
+    pluginSession_ = std::move(session);
+    pluginEnabledApplied_ = -1;
+    pluginStartStopApplied_ = -1;
+    plugin_.reset();
+}
+
+LinkStatus SyncSystem::pluginStatus() const {
+    if (!config_.plugin) {
+        return LinkStatus::Off;
+    }
+    if (!pluginSession_) {
+        return LinkStatus::Unavailable;
+    }
+    return plugin_.status();
 }
 
 LinkStatus SyncSystem::linkStatus() const {
@@ -134,6 +169,26 @@ bool SyncSystem::syncLinkTransport(bool& playing) {
         linkSession_->requestPlaying(outgoing);
     }
     return false;
+}
+
+bool SyncSystem::syncTransport(bool& playing) {
+    bool changed = false;
+    if (config_.link && config_.linkStartStop && linkSession_) {
+        changed = syncLinkTransport(playing);
+    }
+    if (!changed && config_.plugin && config_.pluginStartStop && pluginSession_) {
+        bool incoming = false;
+        if (plugin_.takeTransport(incoming)) {
+            plugin_.noteLocalPlaying(incoming);
+            playing = incoming;
+            return true;
+        }
+        bool outgoing = false;
+        if (plugin_.takeLocalPlaying(playing, outgoing)) {
+            pluginSession_->requestPlaying(outgoing);
+        }
+    }
+    return changed;
 }
 
 void SyncSystem::pushLtcSamples(const float* samples, size_t count, int sampleRate) {
@@ -248,6 +303,10 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     while (link_.takeObservation(observation, config_.barAlign)) {
         clock.report(observation);
     }
+    plugin_.update(config_.plugin && pluginSession_ ? pluginSession_->sample(static_cast<double>(plugin_.quantum())) : LinkSample{});
+    while (plugin_.takeObservation(observation, config_.barAlign)) {
+        clock.report(observation);
+    }
     mixxxInput_.poll(mixxx_, now_);
     mixxx_.update(now_);
     while (mixxx_.takeObservation(observation, now_)) {
@@ -257,6 +316,10 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     double linkTempo = 0.0;
     if (link_.takeTempoToSend(clock.bpm(), clock.active() == SyncSource::Link || clock.mode() == SyncMode::Link, linkTempo) && linkSession_) {
         linkSession_->requestTempo(linkTempo);
+    }
+    double pluginTempo = 0.0;
+    if (plugin_.takeTempoToSend(clock.bpm(), clock.active() == SyncSource::Plugin || clock.mode() == SyncMode::Plugin, pluginTempo) && pluginSession_) {
+        pluginSession_->requestTempo(pluginTempo);
     }
     TimecodeTracker* tracker = source_ == TimecodeSource::Ltc ? &ltcTracker_ : source_ == TimecodeSource::Mtc ? &mtcTracker_ : nullptr;
     if (source_ == TimecodeSource::Network) {

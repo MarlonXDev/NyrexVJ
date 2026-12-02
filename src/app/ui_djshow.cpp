@@ -127,6 +127,8 @@ const char* sourceLabel(SyncSource source) {
         return "Ableton Link";
     case SyncSource::Mixxx:
         return "Mixxx";
+    case SyncSource::Plugin:
+        return tr("Plugin sync");
     default:
         return tr("Manual");
     }

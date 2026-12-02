@@ -111,6 +111,10 @@ const char* pluginProblemName(PluginProblem problem) {
         return "the list of required capabilities is not valid";
     case PluginProblem::MissingCapability:
         return "the plugin needs a capability that this NyrexVJ does not have";
+    case PluginProblem::BadCategory:
+        return "the plugin category is not valid";
+    case PluginProblem::CategoryUnavailable:
+        return "this NyrexVJ can not run plugins of this category yet";
     }
     return "unknown";
 }
@@ -145,6 +149,28 @@ bool validCapabilityName(const std::string& name) {
     return true;
 }
 
+const std::vector<PluginCategory>& pluginCategories() {
+    static const std::vector<PluginCategory> list = {
+        {"sync.provider", true, 3},
+        {"source.audio", false, kSourceKindNone},
+        {"source.video", true, 2},
+        {"control.input", true, 1},
+        {"control.output", false, kSourceKindNone},
+        {"effect.video", false, kSourceKindNone},
+        {"effect.audio", false, kSourceKindNone},
+        {"service.background", false, kSourceKindNone}};
+    return list;
+}
+
+const PluginCategory* findPluginCategory(const std::string& name) {
+    for (const PluginCategory& category : pluginCategories()) {
+        if (name == category.name) {
+            return &category;
+        }
+    }
+    return nullptr;
+}
+
 const std::vector<std::string>& pluginHostCapabilities() {
     static const std::vector<std::string> list = {
         NYREXVJ_CAP_SOURCE_MODULATION,
@@ -155,7 +181,10 @@ const std::vector<std::string>& pluginHostCapabilities() {
         NYREXVJ_CAP_HOST_BEAT,
         NYREXVJ_CAP_HOST_PARAMETERS,
         NYREXVJ_CAP_HOST_LIMITS,
-        NYREXVJ_CAP_HOST_SET_ERROR};
+        NYREXVJ_CAP_HOST_SET_ERROR,
+        NYREXVJ_CAP_SOURCE_SYNC,
+        NYREXVJ_CAP_PARAMETERS_TYPED,
+        NYREXVJ_CAP_SOURCES_DYNAMIC};
     return list;
 }
 
@@ -237,6 +266,23 @@ PluginEntry parseManifest(const std::string& text, const fs::path& directory, un
             if (std::find(entry.manifest.requiredCapabilities.begin(), entry.manifest.requiredCapabilities.end(), name) == entry.manifest.requiredCapabilities.end()) {
                 entry.manifest.requiredCapabilities.push_back(name);
             }
+        }
+    }
+    if (doc.contains("category")) {
+        if (!doc["category"].is_string()) {
+            return fail(entry, PluginProblem::BadCategory, "");
+        }
+        const std::string category = doc["category"].get<std::string>();
+        const PluginCategory* known = findPluginCategory(category);
+        if (known == nullptr) {
+            return fail(entry, PluginProblem::BadCategory, category.substr(0, 40));
+        }
+        if (manifest.apiMajor == hostMajor && manifest.apiMinor < 2) {
+            return fail(entry, PluginProblem::BadCategory, "a category needs API 1.2");
+        }
+        entry.manifest.category = category;
+        if (!known->implemented && manifest.apiMajor == hostMajor && manifest.apiMinor <= hostMinor) {
+            return fail(entry, PluginProblem::CategoryUnavailable, category);
         }
     }
     const std::string apiText = std::to_string(manifest.apiMajor) + "." + std::to_string(manifest.apiMinor);

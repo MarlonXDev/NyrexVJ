@@ -1,0 +1,13 @@
+{
+  "format": "nyrexvj-plugin",
+  "version": 1,
+  "id": "nyrexvj-example",
+  "name": "Example Plugin",
+  "pluginVersion": "1.0.0",
+  "api": { "major": 1, "minor": 1 },
+  "requires": ["source.modulation", "source.frame", "host.audio", "host.parameters"],
+  "library": {
+    "linux-x64": "nyrexvj_example11.so",
+    "windows-x64": "nyrexvj_example11.dll"
+  }
+}

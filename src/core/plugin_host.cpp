@@ -1,5 +1,6 @@
 #include "core/plugin_host.hpp"
 
+#include "core/beat_clock.hpp"
 #include "core/crash_handler.hpp"
 #include "core/dynlib.hpp"
 #include "core/log.hpp"
@@ -103,6 +104,8 @@ struct Runner {
     std::atomic<unsigned> restarts{0};
     std::atomic<double> lastRoundTripMs{0.0};
     std::atomic<double> maxRoundTripMs{0.0};
+    std::shared_ptr<TypedParams> typed;
+    std::shared_ptr<SyncChannel> sync;
 
     void requestStop() {
         stop.store(true);
@@ -177,7 +180,7 @@ bool guardedCall(Runner& runner, double budget, const char* what, Fn&& fn) {
 
 class Cadence {
 public:
-    Cadence(Runner& runner, bool frameKind) : r_(runner), period_(frameKind ? 1.0 / static_cast<double>(kPluginFrameFps) : 1.0 / kModulationRate) {
+    Cadence(Runner& runner, int kind) : r_(runner), period_(kind == kPluginSourceKindFrame ? 1.0 / static_cast<double>(kPluginFrameFps) : (kind == kPluginSourceKindSync ? 1.0 / kPluginSyncRate : 1.0 / kModulationRate)) {
         startTime_ = steadySeconds();
         previous_ = startTime_;
         next_ = startTime_;
@@ -283,11 +286,57 @@ void runnerMain(std::shared_ptr<Runner> runner) {
     if (created) {
         r.started.store(true);
         const bool frameKind = r.kind == kPluginSourceKindFrame;
-        Cadence cadence(r, frameKind);
+        const bool syncKind = r.kind == kPluginSourceKindSync;
+        Cadence cadence(r, r.kind);
         FramePublisher publisher(r);
         const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
         std::vector<uint8_t> work;
+        std::vector<uint64_t> applied;
+        std::vector<TypedParams::Change> changes;
         while (cadence.wait()) {
+            if (r.typed) {
+                r.typed->collect(applied, changes);
+                bool applyOk = true;
+                for (const TypedParams::Change& change : changes) {
+                    NvjValue value;
+                    fillValue(r.typed->descs[change.index], change.value, value);
+                    const uint32_t index = static_cast<uint32_t>(change.index);
+                    if (!guardedCall(r, kPluginModulationBudget, "set_parameter", [&]() { return r.api.set_parameter(instance, index, &value) == NVJ_OK; })) {
+                        applyOk = false;
+                        break;
+                    }
+                }
+                if (!applyOk) {
+                    break;
+                }
+            }
+            if (syncKind) {
+                PluginHostSnapshot snapshot;
+                {
+                    std::lock_guard<std::mutex> lock(r.context.snapshot->mutex);
+                    snapshot = r.context.snapshot->data;
+                }
+                NvjSyncRequest raw;
+                toRawSyncRequest(r.sync->buildRequest(cadence.time(), cadence.delta(), snapshot.bpm), raw);
+                Guarded<NvjSyncState> box;
+                box.value.size = sizeof(NvjSyncState);
+                if (!guardedCall(r, kPluginSyncBudget, "sync_update", [&]() { return r.api.sync_update(instance, &raw, &box.value) == NVJ_OK; })) {
+                    break;
+                }
+                cadence.settle();
+                if (!box.intact()) {
+                    failRunner(r, PluginErrorKind::Guard, "sync_update wrote outside of the state");
+                    break;
+                }
+                PluginSyncState state = fromRawSyncState(box.value);
+                std::string problem;
+                if (!sanitizeSyncState(state, problem)) {
+                    failRunner(r, PluginErrorKind::BadOutput, problem);
+                    break;
+                }
+                r.sync->publish(state, steadySeconds());
+                continue;
+            }
             if (!frameKind) {
                 float output = 0.0f;
                 if (!guardedCall(r, kPluginModulationBudget, "modulation", [&]() { return r.api.modulation(instance, cadence.time(), cadence.delta(), &output) == NVJ_OK; })) {
@@ -375,44 +424,81 @@ void relayLogs(Runner& r, Session& s) {
     }
 }
 
-void markGone(Session& s, Failure& failure, const std::string& what) {
-    const std::string exit = s.process->exitText();
-    s.process->kill();
+void markGoneProcess(worker::Process& process, Failure& failure, const std::string& what) {
+    const std::string exit = process.exitText();
+    process.kill();
     failure.kind = PluginErrorKind::Crash;
     failure.crashed = true;
     failure.text = "the plugin process stopped while " + what + ": it " + exit;
+}
+
+void markGone(Session& s, Failure& failure, const std::string& what) {
+    markGoneProcess(*s.process, failure, what);
+}
+
+void failureFromWait(worker::WaitResult result, worker::Process& process, const std::string& detail, const std::string& what, double seconds, Failure& failure) {
+    switch (result) {
+    case worker::WaitResult::Reply:
+        return;
+    case worker::WaitResult::Timeout:
+        process.kill();
+        failure.kind = PluginErrorKind::Timeout;
+        failure.crashed = false;
+        failure.text = what + " did not answer within " + std::to_string(static_cast<int>(seconds * 1000.0)) + " ms, the plugin process was stopped";
+        return;
+    case worker::WaitResult::Exited:
+        markGoneProcess(process, failure, what);
+        return;
+    case worker::WaitResult::Incompatible:
+        process.kill();
+        failure.kind = PluginErrorKind::Incompatible;
+        failure.crashed = false;
+        failure.text = "the plugin process speaks another protocol (" + detail + ")";
+        return;
+    case worker::WaitResult::Protocol:
+        process.kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process sent data that does not follow the protocol (" + detail + ")";
+        return;
+    }
 }
 
 bool awaitReply(Runner& r, Session& s, worker::MessageType expected, double seconds, const std::string& what, worker::Message& message, Failure& failure) {
     std::string detail;
     const worker::WaitResult result = s.process->wait(expected, s.sequence, seconds, message, detail);
     relayLogs(r, s);
-    switch (result) {
-    case worker::WaitResult::Reply:
+    if (result == worker::WaitResult::Reply) {
         return true;
-    case worker::WaitResult::Timeout:
-        s.process->kill();
-        failure.kind = PluginErrorKind::Timeout;
-        failure.crashed = false;
-        failure.text = what + " did not answer within " + std::to_string(static_cast<int>(seconds * 1000.0)) + " ms, the plugin process was stopped";
-        return false;
-    case worker::WaitResult::Exited:
-        markGone(s, failure, what);
-        return false;
-    case worker::WaitResult::Incompatible:
-        s.process->kill();
-        failure.kind = PluginErrorKind::Incompatible;
-        failure.crashed = false;
-        failure.text = "the plugin process speaks another protocol (" + detail + ")";
-        return false;
-    case worker::WaitResult::Protocol:
-        s.process->kill();
-        failure.kind = PluginErrorKind::Crash;
-        failure.crashed = true;
-        failure.text = "the plugin process sent data that does not follow the protocol (" + detail + ")";
+    }
+    failureFromWait(result, *s.process, detail, what, seconds, failure);
+    return false;
+}
+
+bool fetchSource(worker::Process& process, uint32_t& sequence, uint32_t index, worker::DescribeSourceReply& out, Failure& failure) {
+    ++sequence;
+    worker::DescribeSourceRequest request;
+    request.sourceIndex = index;
+    const std::string what = "describing source " + std::to_string(index);
+    if (!process.send(worker::MessageType::DescribeSource, sequence, worker::encode(request))) {
+        markGoneProcess(process, failure, what);
         return false;
     }
-    return false;
+    worker::Message message;
+    std::string detail;
+    const worker::WaitResult result = process.wait(worker::MessageType::DescribeSourceReply, sequence, kPluginIsolatedLoadBudget, message, detail);
+    if (result != worker::WaitResult::Reply) {
+        failureFromWait(result, process, detail, what, kPluginIsolatedLoadBudget, failure);
+        return false;
+    }
+    if (!worker::decode(message.payload, out) || !out.ok) {
+        process.kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    return true;
 }
 
 bool exchange(Runner& r, Session& s, worker::MessageType type, const std::vector<uint8_t>& payload, worker::MessageType expected, double seconds, const std::string& what, worker::Message& message, Failure& failure) {
@@ -470,7 +556,20 @@ bool startSession(Runner& r, Session& s, Failure& failure) {
         failure.text = cleanText(reply.error);
         return false;
     }
-    if (r.sourceIndex >= reply.description.sources.size() || reply.description.sources[r.sourceIndex].id != r.sourceId || reply.description.sources[r.sourceIndex].kind != static_cast<uint32_t>(r.kind)) {
+    if (r.sourceIndex >= reply.sourceCount) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Incompatible;
+        failure.crashed = false;
+        failure.text = "the plugin changed since it was loaded";
+        return false;
+    }
+    worker::DescribeSourceReply described;
+    if (!fetchSource(*s.process, s.sequence, r.sourceIndex, described, failure)) {
+        relayLogs(r, s);
+        return false;
+    }
+    relayLogs(r, s);
+    if (described.source.id != r.sourceId || described.source.kind != static_cast<uint32_t>(r.kind) || (r.typed && described.source.params.size() != r.typed->descs.size())) {
         s.process->kill();
         failure.kind = PluginErrorKind::Incompatible;
         failure.crashed = false;
@@ -503,35 +602,9 @@ bool startSession(Runner& r, Session& s, Failure& failure) {
     return true;
 }
 
-bool isolatedCall(Runner& r, Session& s, worker::MessageType type, const worker::CallRequest& request, double budget, const std::string& what, worker::CallReply& out, Failure& failure) {
-    const double begin = steadySeconds();
-    worker::Message message;
-    if (!exchange(r, s, type, worker::encode(request), worker::MessageType::CallReply, budget + r.slack, what, message, failure)) {
-        return false;
-    }
-    const double trip = (steadySeconds() - begin) * 1000.0;
-    r.lastRoundTripMs.store(trip);
-    if (trip > r.maxRoundTripMs.load()) {
-        r.maxRoundTripMs.store(trip);
-    }
-    if (!worker::decode(message.payload, out)) {
-        s.process->kill();
-        failure.kind = PluginErrorKind::Crash;
-        failure.crashed = true;
-        failure.text = "the plugin process answered with data that cannot be read";
-        return false;
-    }
-    const double ms = static_cast<double>(out.callMicros) / 1000.0;
-    r.lastCallMs.store(ms);
-    if (ms > r.maxCallMs.load()) {
-        r.maxCallMs.store(ms);
-    }
-    ++r.calls;
-    if (!out.pluginError.empty()) {
-        r.context.storeError(cleanText(out.pluginError));
-    }
+bool applyCallStatus(worker::CallStatus status, double ms, double budget, const std::string& what, Failure& failure) {
     failure.crashed = false;
-    switch (out.status) {
+    switch (status) {
     case worker::CallStatus::Ok:
         break;
     case worker::CallStatus::Failed:
@@ -548,7 +621,7 @@ bool isolatedCall(Runner& r, Session& s, worker::MessageType type, const worker:
         return false;
     case worker::CallStatus::Guard:
         failure.kind = PluginErrorKind::Guard;
-        failure.text = what + " wrote outside of the image";
+        failure.text = what + " wrote outside of the " + (what.rfind("sync", 0) == 0 ? "state" : "image");
         return false;
     }
     if (ms > budget * 1000.0) {
@@ -559,12 +632,89 @@ bool isolatedCall(Runner& r, Session& s, worker::MessageType type, const worker:
     return true;
 }
 
+void noteTrip(Runner& r, double begin, uint32_t callMicros, const std::string& pluginError) {
+    const double trip = (steadySeconds() - begin) * 1000.0;
+    r.lastRoundTripMs.store(trip);
+    if (trip > r.maxRoundTripMs.load()) {
+        r.maxRoundTripMs.store(trip);
+    }
+    const double ms = static_cast<double>(callMicros) / 1000.0;
+    r.lastCallMs.store(ms);
+    if (ms > r.maxCallMs.load()) {
+        r.maxCallMs.store(ms);
+    }
+    ++r.calls;
+    if (!pluginError.empty()) {
+        r.context.storeError(cleanText(pluginError));
+    }
+}
+
+bool isolatedCall(Runner& r, Session& s, worker::MessageType type, const worker::CallRequest& request, double budget, const std::string& what, worker::CallReply& out, Failure& failure) {
+    const double begin = steadySeconds();
+    worker::Message message;
+    if (!exchange(r, s, type, worker::encode(request), worker::MessageType::CallReply, budget + r.slack, what, message, failure)) {
+        return false;
+    }
+    if (!worker::decode(message.payload, out)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    noteTrip(r, begin, out.callMicros, out.pluginError);
+    return applyCallStatus(out.status, static_cast<double>(out.callMicros) / 1000.0, budget, what, failure);
+}
+
+bool isolatedSyncCall(Runner& r, Session& s, const worker::SyncCall& call, worker::SyncReply& out, Failure& failure) {
+    const double begin = steadySeconds();
+    worker::Message message;
+    if (!exchange(r, s, worker::MessageType::CallSync, worker::encode(call), worker::MessageType::SyncReply, kPluginSyncBudget + r.slack, "sync_update", message, failure)) {
+        return false;
+    }
+    if (!worker::decode(message.payload, out)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    noteTrip(r, begin, out.callMicros, out.pluginError);
+    return applyCallStatus(out.status, static_cast<double>(out.callMicros) / 1000.0, kPluginSyncBudget, "sync_update", failure);
+}
+
+bool isolatedSetParameter(Runner& r, Session& s, uint32_t index, const PluginParamDesc& desc, const PluginValue& value, Failure& failure) {
+    const double begin = steadySeconds();
+    worker::SetParameterRequest request;
+    request.parameterIndex = index;
+    request.type = static_cast<uint32_t>(desc.type);
+    request.number = value.number;
+    request.text = value.text;
+    worker::Message message;
+    if (!exchange(r, s, worker::MessageType::SetParameter, worker::encode(request), worker::MessageType::CallReply, kPluginModulationBudget + r.slack, "set_parameter", message, failure)) {
+        return false;
+    }
+    worker::CallReply reply;
+    if (!worker::decode(message.payload, reply)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    noteTrip(r, begin, reply.callMicros, reply.pluginError);
+    return applyCallStatus(reply.status, static_cast<double>(reply.callMicros) / 1000.0, kPluginModulationBudget, "set_parameter", failure);
+}
+
 void runnerMainIsolated(std::shared_ptr<Runner> runner) {
     Runner& r = *runner;
     const bool frameKind = r.kind == kPluginSourceKindFrame;
+    const bool syncKind = r.kind == kPluginSourceKindSync;
     const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
     Session session;
-    Cadence cadence(r, frameKind);
+    std::vector<uint64_t> applied;
+    std::vector<TypedParams::Change> changes;
+    Cadence cadence(r, r.kind);
     FramePublisher publisher(r);
     std::deque<double> crashes;
     while (!r.stop.load() && !r.failed.load()) {
@@ -572,7 +722,22 @@ void runnerMainIsolated(std::shared_ptr<Runner> runner) {
         bool alive = startSession(r, session, failure);
         if (alive) {
             r.started.store(true);
+            applied.clear();
             while (cadence.wait()) {
+                if (r.typed) {
+                    r.typed->collect(applied, changes);
+                    bool applyOk = true;
+                    for (const TypedParams::Change& change : changes) {
+                        if (!isolatedSetParameter(r, session, static_cast<uint32_t>(change.index), r.typed->descs[change.index], change.value, failure)) {
+                            applyOk = false;
+                            break;
+                        }
+                    }
+                    if (!applyOk) {
+                        alive = false;
+                        break;
+                    }
+                }
                 worker::CallRequest request;
                 {
                     std::lock_guard<std::mutex> lock(r.context.snapshot->mutex);
@@ -583,6 +748,29 @@ void runnerMainIsolated(std::shared_ptr<Runner> runner) {
                 }
                 request.time = cadence.time();
                 request.delta = cadence.delta();
+                if (syncKind) {
+                    worker::SyncCall call;
+                    call.call = request;
+                    call.request = r.sync->buildRequest(cadence.time(), cadence.delta(), request.snapshot.bpm);
+                    worker::SyncReply syncReply;
+                    if (!isolatedSyncCall(r, session, call, syncReply, failure)) {
+                        alive = false;
+                        break;
+                    }
+                    cadence.settle();
+                    PluginSyncState state = syncReply.state;
+                    std::string problem;
+                    if (!sanitizeSyncState(state, problem)) {
+                        session.process->kill();
+                        failure.kind = PluginErrorKind::BadOutput;
+                        failure.crashed = false;
+                        failure.text = problem;
+                        alive = false;
+                        break;
+                    }
+                    r.sync->publish(state, steadySeconds());
+                    continue;
+                }
                 worker::CallReply reply;
                 if (!frameKind) {
                     if (!isolatedCall(r, session, worker::MessageType::CallModulation, request, kPluginModulationBudget, "modulation", reply, failure)) {
@@ -676,6 +864,50 @@ private:
     std::shared_ptr<Runner> runner_;
 };
 
+class PluginSyncProvider : public SyncProvider {
+public:
+    explicit PluginSyncProvider(std::shared_ptr<Runner> runner) : runner_(std::move(runner)) {}
+    ~PluginSyncProvider() override { stop(); }
+
+    void stop() override { runner_->requestStop(); }
+    bool running() const override { return !runner_->stop.load() && !runner_->failed.load() && !runner_->finished.load(); }
+    bool failed() const override { return runner_->failed.load(); }
+    std::string error() const override { return runner_->errorText(); }
+
+    bool latest(PluginSyncState& state, double& receivedAt, unsigned long long& sequence) const override {
+        return runner_->sync->latest(state, receivedAt, sequence);
+    }
+
+    void requestTempo(double bpm) override {
+        if (!std::isfinite(bpm)) {
+            return;
+        }
+        runner_->sync->tempoValue.store(std::clamp(bpm, kMinBpm, kMaxBpm));
+        runner_->sync->tempoPending.store(true);
+    }
+
+    void requestPlaying(bool playing) override {
+        runner_->sync->transportValue.store(playing);
+        runner_->sync->transportPending.store(true);
+    }
+
+    void setQuantum(double quantum) override {
+        if (std::isfinite(quantum)) {
+            runner_->sync->quantum.store(std::clamp(quantum, 1.0, 16.0));
+        }
+    }
+
+    unsigned long long tempoRequests() const override { return runner_->sync->tempoSent.load(); }
+    unsigned long long transportRequests() const override { return runner_->sync->transportSent.load(); }
+    unsigned long long updates() const override { return runner_->sync->updates.load(); }
+    unsigned restarts() const override { return runner_->restarts.load(); }
+    bool isolated() const override { return runner_->isolated; }
+    double lastCallMs() const override { return runner_->lastCallMs.load(); }
+
+private:
+    std::shared_ptr<Runner> runner_;
+};
+
 struct LoadJob {
     std::string id;
     fs::path path;
@@ -761,7 +993,22 @@ void loadMainIsolated(std::shared_ptr<LoadJob> job) {
                         error = cleanText(reply.error);
                         kind = static_cast<PluginErrorKind>(reply.kind);
                     } else {
-                        ok = checkDescription(reply.description, job->manifest, job->sources, error, kind);
+                        uint32_t sequence = 1;
+                        Failure failure;
+                        bool fetched = true;
+                        for (uint32_t i = 0; i < reply.sourceCount && fetched; ++i) {
+                            worker::DescribeSourceReply described;
+                            fetched = fetchSource(*process, sequence, i, described, failure);
+                            if (fetched) {
+                                reply.description.sources.push_back(std::move(described.source));
+                            }
+                        }
+                        if (!fetched) {
+                            error = failure.text;
+                            kind = failure.kind;
+                        } else {
+                            ok = checkDescription(reply.description, job->manifest, job->sources, error, kind);
+                        }
                     }
                     break;
                 }
@@ -849,6 +1096,7 @@ struct PluginHost::Impl {
     std::map<std::string, double> jobStart;
     std::shared_ptr<SnapshotBox> snapshot = std::make_shared<SnapshotBox>();
     std::map<std::string, std::shared_ptr<ParamBlock>> params;
+    std::map<std::string, std::shared_ptr<TypedParams>> typedBlocks;
     std::vector<Tracked> runners;
     std::array<ModSlot, kPluginModulationSlots> modSlots;
     int abandoned = 0;
@@ -873,6 +1121,49 @@ struct PluginHost::Impl {
             }
         }
         return block;
+    }
+
+    const PluginSourceDesc* sourceDesc(const std::string& key) const {
+        std::string pluginId;
+        std::string sourceId;
+        if (!splitPluginSourceKey(key, pluginId, sourceId)) {
+            return nullptr;
+        }
+        for (const PluginInfo& info : plugins) {
+            if (info.entry.manifest.id != pluginId) {
+                continue;
+            }
+            for (const PluginSourceDesc& source : info.sources) {
+                if (source.id == sourceId) {
+                    return &source;
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    std::shared_ptr<TypedParams> typedBlock(const std::string& key) {
+        const PluginSourceDesc* desc = sourceDesc(key);
+        if (desc == nullptr || !desc->typed) {
+            return nullptr;
+        }
+        std::shared_ptr<TypedParams>& block = typedBlocks[key];
+        if (!block) {
+            block = std::make_shared<TypedParams>();
+            block->init(desc->params, config, key);
+        }
+        return block;
+    }
+
+    void dropTypedBlocksOf(const std::string& id) {
+        const std::string prefix = id + "/";
+        for (auto it = typedBlocks.begin(); it != typedBlocks.end();) {
+            if (it->first.compare(0, prefix.size(), prefix) == 0) {
+                it = typedBlocks.erase(it);
+            } else {
+                ++it;
+            }
+        }
     }
 
     bool wantsIsolation(const std::string& id) const {
@@ -1033,6 +1324,7 @@ struct PluginHost::Impl {
                     apiPaths[id] = job.path;
                     loadedIsolated[id] = job.isolated;
                     sourceCache[id] = job.sources;
+                    dropTypedBlocksOf(id);
                     if (info->state == PluginState::Loading) {
                         info->sources = job.sources;
                         info->state = PluginState::Loaded;
@@ -1142,6 +1434,10 @@ struct PluginHost::Impl {
         runner->context.pluginId = pluginId;
         runner->context.snapshot = snapshot;
         runner->context.params = paramBlock(key);
+        runner->typed = desc->typed ? typedBlock(key) : nullptr;
+        if (kind == kPluginSourceKindSync) {
+            runner->sync = std::make_shared<SyncChannel>();
+        }
         runner->table = makeHostTable(&runner->context);
         runner->maxDuty = std::clamp(limits.maxDuty, 0.05, 1.0);
         runner->context.maxInstances = limits.instancesPerPlugin;
@@ -1436,6 +1732,73 @@ void PluginHost::setParameter(const std::string& key, int index, float value) {
     impl_->paramBlock(key)->values[static_cast<size_t>(index)].store(clamped);
 }
 
+bool PluginHost::setTypedParameter(const std::string& key, const std::string& paramId, const PluginValue& value) {
+    const PluginSourceDesc* desc = impl_->sourceDesc(key);
+    if (desc == nullptr || !desc->typed) {
+        return false;
+    }
+    for (const PluginParamDesc& param : desc->params) {
+        if (param.id != paramId) {
+            continue;
+        }
+        const PluginValue normal = normalizeParamValue(param, value);
+        impl_->config.setValue(key, paramId, normal);
+        std::shared_ptr<TypedParams> block = impl_->typedBlock(key);
+        if (block) {
+            block->set(paramId, normal);
+        }
+        return true;
+    }
+    return false;
+}
+
+bool PluginHost::typedParameter(const std::string& key, const std::string& paramId, PluginValue& out) const {
+    const PluginSourceDesc* desc = impl_->sourceDesc(key);
+    if (desc == nullptr) {
+        return false;
+    }
+    for (const PluginParamDesc& param : desc->params) {
+        if (param.id != paramId) {
+            continue;
+        }
+        if (desc->typed) {
+            const auto found = impl_->typedBlocks.find(key);
+            if (found != impl_->typedBlocks.end() && found->second->get(paramId, out)) {
+                return true;
+            }
+            out = impl_->config.valueFor(key, param);
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
+bool PluginHost::setSyncChoice(const PluginSyncConfig& choice) {
+    PluginSyncConfig next = choice;
+    next.quantum = std::clamp(next.quantum, kPluginSyncQuantumMin, kPluginSyncQuantumMax);
+    if (!next.source.empty()) {
+        std::string pluginId;
+        std::string sourceId;
+        if (!splitPluginSourceKey(next.source, pluginId, sourceId)) {
+            return false;
+        }
+    }
+    if (next == impl_->config.sync) {
+        return false;
+    }
+    impl_->config.sync = next;
+    return true;
+}
+
+std::shared_ptr<SyncProvider> PluginHost::openSyncProvider(const std::string& key, std::string& error) {
+    std::shared_ptr<Runner> runner = impl_->startRunner(key, kPluginSourceKindSync, error);
+    if (!runner) {
+        return nullptr;
+    }
+    return std::make_shared<PluginSyncProvider>(runner);
+}
+
 void PluginHost::publish(const PluginHostSnapshot& snapshot) {
     std::lock_guard<std::mutex> lock(impl_->snapshot->mutex);
     impl_->snapshot->data = snapshot;
@@ -1602,6 +1965,36 @@ const char* pluginErrorKindName(PluginErrorKind kind) {
         return "crash";
     }
     return "none";
+}
+
+std::string pluginEffectiveCategory(const PluginInfo& info) {
+    if (!info.entry.manifest.category.empty()) {
+        return info.entry.manifest.category;
+    }
+    bool frame = false;
+    bool modulation = false;
+    for (const PluginSourceDesc& source : info.sources) {
+        frame = frame || source.kind == kPluginSourceKindFrame;
+        modulation = modulation || source.kind == kPluginSourceKindModulation;
+    }
+    if (frame && modulation) {
+        return "source.video, control.input";
+    }
+    return frame ? "source.video" : (modulation ? "control.input" : std::string());
+}
+
+const char* pluginSyncStatusName(uint32_t status) {
+    switch (status) {
+    case NVJ_SYNC_OFFLINE:
+        return "offline";
+    case NVJ_SYNC_CONNECTING:
+        return "connecting";
+    case NVJ_SYNC_ALONE:
+        return "alone";
+    case NVJ_SYNC_ACTIVE:
+        return "active";
+    }
+    return "unknown";
 }
 
 int pluginThreadsAlive() {

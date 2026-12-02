@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dynlib.hpp"
+#include "core/plugin_config.hpp"
 #include "core/plugin_host.hpp"
 #include "core/plugin_manifest.hpp"
 
@@ -37,6 +38,52 @@ struct ParamBlock {
 
     ParamBlock();
 };
+
+constexpr double kPluginSyncBudget = 0.020;
+constexpr double kPluginSyncRate = 100.0;
+constexpr double kPluginSyncStale = 1.0;
+
+struct TypedParams {
+    struct Change {
+        size_t index = 0;
+        PluginValue value;
+    };
+
+    std::mutex mutex;
+    std::vector<PluginParamDesc> descs;
+    std::vector<PluginValue> values;
+    std::vector<uint64_t> versions;
+    uint64_t counter = 1;
+
+    void init(const std::vector<PluginParamDesc>& list, const PluginConfig& config, const std::string& key);
+    bool set(const std::string& id, const PluginValue& value);
+    bool get(const std::string& id, PluginValue& out);
+    void collect(std::vector<uint64_t>& applied, std::vector<Change>& out);
+};
+
+struct SyncChannel {
+    std::mutex mutex;
+    PluginSyncState state;
+    double receivedAt = 0.0;
+    unsigned long long sequence = 0;
+    bool have = false;
+    std::atomic<bool> tempoPending{false};
+    std::atomic<double> tempoValue{0.0};
+    std::atomic<bool> transportPending{false};
+    std::atomic<bool> transportValue{false};
+    std::atomic<double> quantum{4.0};
+    std::atomic<unsigned long long> updates{0};
+    std::atomic<unsigned long long> tempoSent{0};
+    std::atomic<unsigned long long> transportSent{0};
+
+    PluginSyncRequest buildRequest(double time, double delta, double hostBpm);
+    void publish(const PluginSyncState& value, double now);
+    bool latest(PluginSyncState& out, double& at, unsigned long long& number);
+};
+
+bool sanitizeSyncState(PluginSyncState& state, std::string& problem);
+void toRawSyncRequest(const PluginSyncRequest& request, NvjSyncRequest& out);
+PluginSyncState fromRawSyncState(const NvjSyncState& state);
 
 struct HostContext {
     std::string pluginId;
@@ -79,6 +126,8 @@ struct RawSource {
     uint32_t kind = 0;
     uint32_t parameterCount = 0;
     std::array<std::string, kPluginParameters> parameterNames;
+    bool typed = false;
+    std::vector<PluginParamDesc> params;
 };
 
 struct RawDescription {
@@ -91,6 +140,9 @@ struct RawDescription {
 };
 
 bool matchesManifest(uint32_t apiMajor, uint32_t apiMinor, const std::string& id, const PluginManifest& manifest, std::string& error, PluginErrorKind& kind);
+
+void fillValue(const PluginParamDesc& desc, const PluginValue& value, NvjValue& out);
+bool readValue(const NvjValue& value, PluginValue& out);
 
 bool openPlugin(const std::filesystem::path& path, NvjHost& table, DynamicLibrary& library, Guarded<NvjPlugin>& raw, std::string& error, PluginErrorKind& kind);
 

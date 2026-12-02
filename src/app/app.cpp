@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "control/plugin_sync_session.hpp"
 
 #include "app/fonts.hpp"
 #include "app/theme.hpp"
@@ -764,12 +765,13 @@ void App::updateSync(double dt) {
     config.mixxxDeck = settings_.mixxxDeck;
     config.ltcDevice = settings_.ltcDevice;
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
+    updatePluginSync(config, steadyNowSeconds());
     sync_.configure(config);
     std::vector<MidiMessage> midi;
     control_.takeSyncMessages(midi);
     sync_.update(dt, midi, engine_.beatClock());
     bool linkPlaying = !engine_.paused;
-    if (sync_.syncLinkTransport(linkPlaying)) {
+    if (sync_.syncTransport(linkPlaying)) {
         engine_.paused = !linkPlaying;
     }
     engine_.setMixxx(sync_.mixxx().signals());
@@ -781,6 +783,67 @@ void App::updateSync(double dt) {
         }
     }
     netSync_.noteCues(sync_.firedCues().size());
+}
+
+void App::updatePluginSync(SyncConfig& config, double now) {
+    if (!plugins_) {
+        return;
+    }
+    const PluginSyncConfig choice = plugins_->config().sync;
+    config.plugin = !choice.source.empty();
+    config.pluginQuantum = choice.quantum;
+    config.pluginSendTempo = choice.sendTempo;
+    config.pluginStartStop = choice.transport;
+    if (choice.source.empty()) {
+        if (pluginSyncProvider_ || sync_.pluginSessionPresent()) {
+            sync_.setPluginSession(nullptr);
+            pluginSyncProvider_.reset();
+        }
+        pluginSyncOpenKey_.clear();
+        pluginSyncFailedKey_.clear();
+        pluginSyncMessage_.clear();
+        return;
+    }
+    if (pluginSyncProvider_) {
+        const unsigned long long updates = pluginSyncProvider_->updates();
+        if (updates != pluginSyncUpdates_) {
+            pluginSyncUpdates_ = updates;
+            pluginSyncChangedAt_ = now;
+        }
+        const bool changedChoice = pluginSyncOpenKey_ != choice.source;
+        const bool failed = pluginSyncProvider_->failed();
+        if (changedChoice || failed || !pluginSyncProvider_->running()) {
+            if (failed && !changedChoice) {
+                pluginSyncFailedKey_ = choice.source;
+                pluginSyncMessage_ = pluginSyncProvider_->error();
+            } else if (!changedChoice) {
+                pluginSyncMessage_ = "the plugin was switched off";
+            }
+            sync_.setPluginSession(nullptr);
+            pluginSyncProvider_.reset();
+            pluginSyncOpenKey_.clear();
+            pluginSyncRetryAt_ = now + 1.0;
+        } else {
+            return;
+        }
+    }
+    if (pluginSyncFailedKey_ == choice.source || now < pluginSyncRetryAt_) {
+        return;
+    }
+    pluginSyncFailedKey_.clear();
+    std::string error;
+    std::shared_ptr<SyncProvider> provider = plugins_->openSyncProvider(choice.source, error);
+    pluginSyncRetryAt_ = now + 2.0;
+    if (!provider) {
+        pluginSyncMessage_ = error;
+        return;
+    }
+    pluginSyncMessage_.clear();
+    pluginSyncProvider_ = provider;
+    pluginSyncOpenKey_ = choice.source;
+    pluginSyncUpdates_ = provider->updates();
+    pluginSyncChangedAt_ = now;
+    sync_.setPluginSession(std::make_unique<PluginSyncSession>(provider));
 }
 
 void App::frame(double dt, bool drawUi) {

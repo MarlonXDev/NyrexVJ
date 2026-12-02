@@ -1,0 +1,14 @@
+{
+  "format": "nyrexvj-plugin",
+  "version": 1,
+  "id": "nyrexvj-example-sync",
+  "name": "Example Sync Provider",
+  "pluginVersion": "1.0.0",
+  "api": { "major": 1, "minor": 2 },
+  "category": "sync.provider",
+  "requires": ["source.sync", "parameters.typed"],
+  "library": {
+    "linux-x64": "nyrexvj_example_sync.so",
+    "windows-x64": "nyrexvj_example_sync.dll"
+  }
+}

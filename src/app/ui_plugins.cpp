@@ -2,8 +2,10 @@
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/plugin_params.hpp"
 #include "platform/platform.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <string>
@@ -74,8 +76,160 @@ bool pickSource(PluginHost& host, const char* id, int kind, const std::string& c
     return changed;
 }
 
+std::string percentSafe(const std::string& text) {
+    std::string out;
+    for (char c : text) {
+        out += c;
+        if (c == '%') {
+            out += '%';
+        }
+    }
+    return out;
+}
+
+void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source) {
+    ImGui::PushID(source.key.c_str());
+    ImGui::Indent();
+    bool anyChange = false;
+    for (const PluginParamDesc& param : source.params) {
+        PluginValue current;
+        host.typedParameter(source.key, param.id, current);
+        PluginValue next = current;
+        bool changed = false;
+        bool commit = false;
+        ImGui::PushID(param.id.c_str());
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        switch (param.type) {
+        case PluginParamType::Float: {
+            float value = static_cast<float>(current.number);
+            const std::string format = std::string("%.2f") + (param.unit.empty() ? std::string() : " " + percentSafe(param.unit));
+            if (ui::sliderFloat(param.name.c_str(), &value, static_cast<float>(param.minimum), static_cast<float>(param.maximum), format.c_str())) {
+                next.number = value;
+                changed = true;
+            }
+            commit = ImGui::IsItemDeactivatedAfterEdit();
+            break;
+        }
+        case PluginParamType::Integer: {
+            int value = static_cast<int>(current.number);
+            const std::string format = std::string("%d") + (param.unit.empty() ? std::string() : " " + percentSafe(param.unit));
+            if (ui::sliderInt(param.name.c_str(), &value, static_cast<int>(param.minimum), static_cast<int>(param.maximum), format.c_str())) {
+                next.number = value;
+                changed = true;
+            }
+            commit = ImGui::IsItemDeactivatedAfterEdit();
+            break;
+        }
+        case PluginParamType::Boolean: {
+            bool value = current.number >= 0.5;
+            if (ImGui::Checkbox(param.name.c_str(), &value)) {
+                next.number = value ? 1.0 : 0.0;
+                changed = true;
+                commit = true;
+            }
+            break;
+        }
+        case PluginParamType::Enum: {
+            const size_t index = static_cast<size_t>(std::clamp(current.number, 0.0, static_cast<double>(param.options.empty() ? 0 : param.options.size() - 1)));
+            const char* preview = index < param.options.size() ? param.options[index].c_str() : "";
+            if (ui::beginCombo(param.name.c_str(), preview)) {
+                for (size_t i = 0; i < param.options.size(); ++i) {
+                    if (ImGui::Selectable(param.options[i].c_str(), i == index)) {
+                        next.number = static_cast<double>(i);
+                        changed = true;
+                        commit = true;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            break;
+        }
+        case PluginParamType::String: {
+            char buffer[kPluginMaxStringValue + 1];
+            std::snprintf(buffer, sizeof(buffer), "%s", current.text.c_str());
+            if (ImGui::InputText(param.name.c_str(), buffer, sizeof(buffer))) {
+                next.text = buffer;
+                changed = true;
+            }
+            commit = ImGui::IsItemDeactivatedAfterEdit();
+            break;
+        }
+        }
+        if (!param.description.empty() && ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", param.description.c_str());
+        }
+        if (changed) {
+            host.setTypedParameter(source.key, param.id, next);
+        }
+        anyChange = anyChange || commit;
+        ImGui::PopID();
+    }
+    if (!source.params.empty() && ImGui::SmallButton(tr("Reset to defaults"))) {
+        for (const PluginParamDesc& param : source.params) {
+            host.setTypedParameter(source.key, param.id, defaultParamValue(param));
+        }
+        anyChange = true;
+    }
+    if (anyChange) {
+        host.saveConfig();
+    }
+    ImGui::Unindent();
+    ImGui::PopID();
+}
+
+std::string categoryLabel(const std::string& category) {
+    std::string out;
+    size_t start = 0;
+    while (start <= category.size()) {
+        size_t end = category.find(", ", start);
+        if (end == std::string::npos) {
+            end = category.size();
+        }
+        const std::string part = category.substr(start, end - start);
+        const char* label = part.c_str();
+        if (part == "sync.provider") {
+            label = tr("Sync provider");
+        } else if (part == "source.audio") {
+            label = tr("Audio source");
+        } else if (part == "source.video") {
+            label = tr("Video source");
+        } else if (part == "control.input") {
+            label = tr("Control input");
+        } else if (part == "control.output") {
+            label = tr("Control output");
+        } else if (part == "effect.video") {
+            label = tr("Video effect");
+        } else if (part == "effect.audio") {
+            label = tr("Audio effect");
+        } else if (part == "service.background") {
+            label = tr("Background service");
+        }
+        out += out.empty() ? std::string() : std::string(", ");
+        out += label;
+        if (end >= category.size()) {
+            break;
+        }
+        start = end + 2;
+    }
+    return out;
+}
+
+const char* sourceKindLabel(int kind) {
+    if (kind == kPluginSourceKindFrame) {
+        return tr("Image source");
+    }
+    if (kind == kPluginSourceKindSync) {
+        return tr("Sync source");
+    }
+    return tr("Modulation source");
+}
+
 void drawParameters(PluginHost& host, const std::string& key) {
     const PluginSourceDesc* source = host.findSource(key);
+    if (source != nullptr && source->typed) {
+        drawTypedParameters(host, *source);
+        return;
+    }
     if (source == nullptr || source->parameterCount <= 0) {
         return;
     }
@@ -161,6 +315,18 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info) {
     ImGui::SameLine();
     ImGui::TextDisabled("%s", info.entry.manifest.version.c_str());
     ImGui::SetItemTooltip("%s\nAPI %u.%u", info.entry.directory.string().c_str(), info.entry.manifest.apiMajor, info.entry.manifest.apiMinor);
+    const std::string category = pluginEffectiveCategory(info);
+    if (!category.empty()) {
+        ImGui::TextDisabled("%s: %s", tr("Category"), categoryLabel(category).c_str());
+    }
+    if (!info.entry.manifest.requiredCapabilities.empty()) {
+        std::string needs;
+        for (const std::string& capability : info.entry.manifest.requiredCapabilities) {
+            needs += needs.empty() ? std::string() : std::string(", ");
+            needs += capability;
+        }
+        ImGui::TextDisabled("%s: %s", tr("Needs"), needs.c_str());
+    }
     const bool blocked = info.state == PluginState::SafeMode || info.state == PluginState::Incompatible;
     ImGui::BeginDisabled(blocked);
     bool on = host.config().isEnabled(id) && !blocked;
@@ -192,8 +358,28 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info) {
         ImGui::TextDisabled("%s", tr("A failed plugin stays switched off until NyrexVJ is restarted."));
     }
     if (info.state == PluginState::Loaded) {
+        ImGui::TextDisabled("%s: %s", tr("Mode"), host.isolated(id) && host.isolationAvailable() ? tr("Own process") : tr("In NyrexVJ"));
+        const bool usedForSync = !host.config().sync.source.empty();
         for (const PluginSourceDesc& source : info.sources) {
-            ImGui::BulletText("%s  (%s)", source.name.c_str(), source.kind == kPluginSourceKindFrame ? tr("Image source") : tr("Modulation source"));
+            ImGui::BulletText("%s  (%s)", source.name.c_str(), sourceKindLabel(source.kind));
+            if (source.kind != kPluginSourceKindSync) {
+                continue;
+            }
+            const PluginRunStats stats = host.runnerStats(source.key);
+            if (usedForSync && host.config().sync.source == source.key) {
+                ImGui::SameLine();
+                ImGui::TextColored(ui::kAccent, "%s", tr("Used for the clock"));
+            }
+            if (stats.failed && !stats.error.empty()) {
+                ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
+                ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
+                ImGui::PopStyleColor();
+            } else if (stats.running && stats.restarts > 0) {
+                ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
+            }
+            if (source.typed && !source.params.empty()) {
+                drawTypedParameters(host, source);
+            }
         }
     }
     ImGui::Spacing();

@@ -1,0 +1,13 @@
+{
+  "format": "nyrexvj-plugin",
+  "version": 1,
+  "id": "test-typed",
+  "name": "Test Typed Parameters",
+  "pluginVersion": "1.0.0",
+  "api": { "major": 1, "minor": 2 },
+  "requires": ["source.modulation", "parameters.typed"],
+  "library": {
+    "linux-x64": "nyrexvj_test_typed.so",
+    "windows-x64": "nyrexvj_test_typed.dll"
+  }
+}

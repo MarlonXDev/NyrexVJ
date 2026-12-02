@@ -136,6 +136,12 @@ private:
             return callModulation(message);
         case MessageType::CallFrame:
             return callFrame(message);
+        case MessageType::DescribeSource:
+            return describeSource(message);
+        case MessageType::CallSync:
+            return callSync(message);
+        case MessageType::SetParameter:
+            return setParameter(message);
         case MessageType::Destroy:
             return destroy(message, code);
         case MessageType::Shutdown:
@@ -196,15 +202,76 @@ private:
         }
         reply.ok = true;
         reply.description = description_;
+        reply.sourceCount = static_cast<uint32_t>(description_.sources.size());
         if (!send(MessageType::HelloReply, message.sequence, encode(reply))) {
             code = kExitNoChannel;
             return false;
         }
-        if (!run) {
-            code = 0;
+        return true;
+    }
+
+    bool describeSource(const Message& message) {
+        DescribeSourceRequest request;
+        if (!decode(message.payload, request) || request.sourceIndex >= description_.sources.size()) {
             return false;
         }
-        return true;
+        DescribeSourceReply reply;
+        reply.ok = true;
+        reply.source = description_.sources[request.sourceIndex];
+        return send(MessageType::DescribeSourceReply, message.sequence, encode(reply));
+    }
+
+    bool replySync(const Message& message, CallStatus status, const PluginSyncState& state, uint32_t micros) {
+        SyncReply out;
+        out.status = status;
+        out.callMicros = micros;
+        out.state = state;
+        if (status != CallStatus::Ok) {
+            out.pluginError = context_.takeError().substr(0, kMaxText);
+        }
+        return send(MessageType::SyncReply, message.sequence, encode(out));
+    }
+
+    bool callSync(const Message& message) {
+        SyncCall call;
+        if (!created_ || !decode(message.payload, call)) {
+            return false;
+        }
+        if (sourceKind_ != static_cast<uint32_t>(kPluginSourceKindSync) || api_.sync_update == nullptr) {
+            return replySync(message, CallStatus::Failed, PluginSyncState(), 0);
+        }
+        applyInputs(call.call);
+        NvjSyncRequest request;
+        plugintable::toRawSyncRequest(call.request, request);
+        plugintable::Guarded<NvjSyncState> stateBox;
+        stateBox.value.size = sizeof(NvjSyncState);
+        uint32_t micros = 0;
+        CallStatus status = guarded([&]() { return api_.sync_update(instance_, &request, &stateBox.value) == NVJ_OK; }, micros);
+        PluginSyncState state;
+        if (status == CallStatus::Ok) {
+            if (!stateBox.intact()) {
+                status = CallStatus::Guard;
+            } else {
+                state = plugintable::fromRawSyncState(stateBox.value);
+            }
+        }
+        return replySync(message, status, state, micros);
+    }
+
+    bool setParameter(const Message& message) {
+        SetParameterRequest request;
+        if (!created_ || !decode(message.payload, request)) {
+            return false;
+        }
+        const std::vector<PluginParamDesc>& params = description_.sources[sourceIndex_].params;
+        if (api_.set_parameter == nullptr || request.parameterIndex >= params.size() || request.type != static_cast<uint32_t>(params[request.parameterIndex].type)) {
+            return reply(message, CallStatus::Failed, 0.0f, 0);
+        }
+        NvjValue value;
+        plugintable::fillValue(params[request.parameterIndex], PluginValue{request.number, request.text}, value);
+        uint32_t micros = 0;
+        const CallStatus status = guarded([&]() { return api_.set_parameter(instance_, request.parameterIndex, &value) == NVJ_OK; }, micros);
+        return reply(message, status, 0.0f, micros);
     }
 
     bool create(const Message& message) {
@@ -213,6 +280,7 @@ private:
             return false;
         }
         sourceKind_ = description_.sources[request.sourceIndex].kind;
+        sourceIndex_ = request.sourceIndex;
         uint32_t micros = 0;
         const CallStatus status = guarded(
             [&]() {
@@ -333,6 +401,7 @@ private:
     plugintable::RawDescription description_;
     void* instance_ = nullptr;
     uint32_t sourceKind_ = 0;
+    uint32_t sourceIndex_ = 0;
     double lastRefill_ = 0.0;
 };
 

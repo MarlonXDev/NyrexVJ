@@ -387,9 +387,11 @@ private:
     void drawSyncStageLinqSection();
     void drawSyncLinkSection();
     void drawSyncMixxxSection();
+    void drawSyncPluginSection();
     void drawSyncNetworkSection();
     void drawSyncCueSection();
     void updateSync(double dt);
+    void updatePluginSync(SyncConfig& config, double now);
     void updateTimeline(double dt);
     void updateEvents(double dt);
     void updateDjShow(double dt);
@@ -1016,6 +1018,13 @@ private:
     bool settingsFocus_ = false;
     int settingsPage_ = 0;
     bool mixxxDevicesReady_ = false;
+    std::shared_ptr<SyncProvider> pluginSyncProvider_;
+    std::string pluginSyncOpenKey_;
+    std::string pluginSyncFailedKey_;
+    std::string pluginSyncMessage_;
+    double pluginSyncRetryAt_ = 0.0;
+    double pluginSyncChangedAt_ = 0.0;
+    unsigned long long pluginSyncUpdates_ = 0;
     float uiScaleEdit_ = 1.0f;
     bool updateCardCollapsed_ = false;
     std::string autoInstallKey_;

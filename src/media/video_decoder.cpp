@@ -541,7 +541,7 @@ struct VideoDecoder::Impl {
     void produce(double absolute) {
         AVFrame* source = frame;
         AVFrame* download = nullptr;
-        if (hardwareActive && frame->format == static_cast<int>(hardware.format)) {
+        if (hardwareActive && isHardwareFrame(frame->format, hardware.format)) {
             download = api->av_frame_alloc();
             if (download == nullptr) {
                 return;
@@ -870,64 +870,8 @@ struct VideoDecoder::Impl {
         }
     }
 
-    bool probeHardware(AVCodecContext* context, std::string& problem) {
-        AVPacket* probe = api->av_packet_alloc();
-        AVFrame* picture = api->av_frame_alloc();
-        bool success = false;
-        if (probe == nullptr || picture == nullptr) {
-            problem = "out of memory";
-        } else {
-            for (int i = 0; i < kProbePackets && !success; ++i) {
-                const int read = api->av_read_frame(format, probe);
-                if (read < 0) {
-                    problem = "the stream ended before a picture was decoded";
-                    break;
-                }
-                if (probe->stream_index == stream) {
-                    const int sent = api->avcodec_send_packet(context, probe);
-                    if (sent < 0 && sent != AVERROR(EAGAIN)) {
-                        problem = "the graphics card refused the stream (" + ffmpegError(*api, sent) + ")";
-                        api->av_packet_unref(probe);
-                        break;
-                    }
-                    const int received = api->avcodec_receive_frame(context, picture);
-                    if (received >= 0) {
-                        if (picture->format != static_cast<int>(hardware.format)) {
-                            problem = "the graphics card did not take over the decoding";
-                        } else {
-                            AVFrame* check = api->av_frame_alloc();
-                            if (check != nullptr && api->av_hwframe_transfer_data(check, picture, 0) >= 0) {
-                                success = true;
-                            } else {
-                                problem = "the picture could not be read back from the graphics card";
-                            }
-                            if (check != nullptr) {
-                                api->av_frame_free(&check);
-                            }
-                        }
-                        api->av_frame_unref(picture);
-                        api->av_packet_unref(probe);
-                        break;
-                    }
-                    if (received != AVERROR(EAGAIN)) {
-                        problem = "the graphics card could not decode the stream (" + ffmpegError(*api, received) + ")";
-                        api->av_packet_unref(probe);
-                        break;
-                    }
-                }
-                api->av_packet_unref(probe);
-            }
-            if (!success && problem.empty()) {
-                problem = "no picture came out of the graphics card";
-            }
-        }
-        if (picture != nullptr) {
-            api->av_frame_free(&picture);
-        }
-        if (probe != nullptr) {
-            api->av_packet_free(&probe);
-        }
-        return success;
+    bool probeHardware(const HardwareSetup& setup, AVCodecContext* context, std::string& problem) {
+        return probeHardwareStream(*api, format, stream, context, setup.format, true, kProbePackets, problem);
     }
 
     std::shared_ptr<const VideoFrame> pickForward(double seconds, bool& wake) {
@@ -1165,7 +1109,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
                     failures += (failures.empty() ? "" : "; ") + label + ": " + why;
                     continue;
                 }
-                if (!d.probeHardware(context, why)) {
+                if (!d.probeHardware(setup, context, why)) {
                     api.avcodec_free_context(&context);
                     releaseHardware(api, setup);
                     d.rewind();

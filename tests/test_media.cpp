@@ -7,6 +7,7 @@
 #include "media/playback_driver.hpp"
 #include "media/video_decoder.hpp"
 #include "media/video_hardware.hpp"
+#include "media/video_hardware_internal.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
 
@@ -1061,6 +1062,63 @@ void testGpuPlan() {
     }
 }
 
+void testHardwareProbeUsesTheGivenFormat() {
+#ifdef NYREXVJ_HAVE_FFMPEG
+    CHECK(nvj::isHardwareFrame(AV_PIX_FMT_D3D11, AV_PIX_FMT_D3D11));
+    CHECK(nvj::isHardwareFrame(AV_PIX_FMT_CUDA, AV_PIX_FMT_CUDA));
+    CHECK(!nvj::isHardwareFrame(AV_PIX_FMT_YUV420P, AV_PIX_FMT_D3D11));
+    CHECK(!nvj::isHardwareFrame(AV_PIX_FMT_D3D11, AV_PIX_FMT_NONE));
+    CHECK(!nvj::isHardwareFrame(AV_PIX_FMT_NONE, AV_PIX_FMT_NONE));
+    std::string problem;
+    const nvj::FfmpegApi* api = nvj::ffmpegApi(problem);
+    if (api == nullptr) {
+        std::printf("hardware probe test skipped: FFmpeg libraries not found (%s)\n", problem.c_str());
+        return;
+    }
+    AVFormatContext* format = nullptr;
+    const std::string path = (kData / "test_h264.mp4").string();
+    CHECK(api->avformat_open_input(&format, path.c_str(), nullptr, nullptr) >= 0);
+    if (format == nullptr) {
+        return;
+    }
+    CHECK(api->avformat_find_stream_info(format, nullptr) >= 0);
+    const int stream = api->av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+    CHECK(stream >= 0);
+    const AVCodec* decoder = stream >= 0 ? api->avcodec_find_decoder(format->streams[stream]->codecpar->codec_id) : nullptr;
+    AVCodecContext* context = decoder != nullptr ? api->avcodec_alloc_context3(decoder) : nullptr;
+    CHECK(context != nullptr);
+    if (context != nullptr && api->avcodec_parameters_to_context(context, format->streams[stream]->codecpar) >= 0 && api->avcodec_open2(context, decoder, nullptr) >= 0) {
+        const auto rewind = [&]() {
+            api->av_seek_frame(format, -1, 0, AVSEEK_FLAG_BACKWARD);
+            api->avcodec_flush_buffers(context);
+        };
+        std::string why;
+        CHECK(nvj::probeHardwareStream(*api, format, stream, context, AV_PIX_FMT_YUV420P, false, 160, why));
+        CHECK(why.empty());
+        rewind();
+        why.clear();
+        CHECK(!nvj::probeHardwareStream(*api, format, stream, context, AV_PIX_FMT_D3D11, false, 160, why));
+        CHECK(why == "the graphics card did not take over the decoding");
+        rewind();
+        why.clear();
+        CHECK(!nvj::probeHardwareStream(*api, format, stream, context, AV_PIX_FMT_NONE, false, 160, why));
+        CHECK(!why.empty());
+        rewind();
+        why.clear();
+        CHECK(!nvj::probeHardwareStream(*api, format, stream, context, AV_PIX_FMT_YUV420P, true, 160, why));
+        CHECK(why == "the picture could not be read back from the graphics card");
+        rewind();
+        why.clear();
+        CHECK(!nvj::probeHardwareStream(*api, format, stream, context, AV_PIX_FMT_YUV420P, false, 0, why));
+        CHECK(why == "no picture came out of the graphics card");
+    }
+    if (context != nullptr) {
+        api->avcodec_free_context(&context);
+    }
+    api->avformat_close_input(&format);
+#endif
+}
+
 void testHardwareProbe() {
     const nvj::HardwareProbeReport report = nvj::probeHardwareDecoding();
     CHECK(report.ffmpegAvailable);
@@ -1886,6 +1944,7 @@ int main() {
         testSoftwareOnlyCodecs();
         testYcocg();
         testGpuPlan();
+        testHardwareProbeUsesTheGivenFormat();
         testHardwareProbe();
         testLoopContinuity();
         testExactSeek();

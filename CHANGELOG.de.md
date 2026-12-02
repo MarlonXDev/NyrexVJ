@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.102.1 - 2026-12-02
+- Fix: Ein Video, das eine Grafikkarte decodieren kann, wurde immer vom Prozessor decodiert, auf jeder Schnittstelle und jeder Grafikkarte, mit dem Grund "the graphics card did not take over the decoding". Die Prüfung am Anfang eines Videos verglich das Bildformat mit einem Wert, der erst nach der Prüfung gesetzt wurde. Sie vergleicht jetzt mit dem Bildformat der Schnittstelle, die gerade probiert wird.
+- Änderung: Die Prüfung eines Hardware-Decoders ist eine eigene Funktion, die das erwartete Bildformat als Argument bekommt und ohne eines nicht läuft.
+- Änderung: `docs/KNOWN_ISSUES.md` (KI-39), ADR 0096, `docs/MEDIA.md` und der Test `M-FF-7` beschreiben die Ursache und sagen, dass der Fix an einer echten Grafikkarte noch nicht gesehen wurde.
+
 ## 0.102.0 - 2026-12-02
 - Neu: Einstellungen, Leistung, Videowiedergabe hat eine Liste Grafikkarte für die Decodierung: Automatisch oder eine Karte dieses Computers (gespeichert als `videoGpu`). Eine gewählte Karte ist die einzige, die für das Hardware-Decodieren benutzt wird; Schnittstellen, die auf ihr nicht laufen, werden übersprungen, und der Prozessor übernimmt, wenn sie ein Video nicht decodieren kann. Die Karte, die das Bild zeichnet, ändert sich nicht.
 - Änderung: Automatisch probiert jede Grafikkarte, die mit dem meisten Speicher zuerst, statt nur das Standardgerät jeder Schnittstelle: Direct3D 11 je Adapter, NVIDIA CUDA je NVIDIA-Karte, unter Linux VA-API je Render-Knoten. Der Software-Adapter von Windows wird nicht probiert.

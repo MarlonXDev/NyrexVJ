@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.102.1 - 2026-12-02
+- Fix: a video that a graphics card can decode was always decoded by the processor, on every interface and every graphics card, with the reason "the graphics card did not take over the decoding". The check at the start of a video compared the picture format with a value that was set only after the check. It now compares with the picture format of the interface that is tried.
+- Change: the check of a hardware decoder is a function of its own that takes the expected picture format as an argument and refuses to run without one.
+- Change: `docs/KNOWN_ISSUES.md` (KI-39), ADR 0096, `docs/MEDIA.md` and the test `M-FF-7` describe the cause and say that the fix has not been seen on a real graphics card.
+
 ## 0.102.0 - 2026-12-02
 - New: Settings, Performance, Video playback has a Graphics card for decoding list: Automatic or one card of this computer (saved as `videoGpu`). A chosen card is the only one that is used for hardware decoding; interfaces that cannot run on it are skipped, and the processor takes over when it cannot decode a video. It does not change the card that draws the picture.
 - Change: Automatic tries every graphics card, the one with the most memory first, instead of only the default device of each interface: Direct3D 11 by adapter, NVIDIA CUDA by NVIDIA card, VA-API by render node on Linux. The software adapter of Windows is not tried.

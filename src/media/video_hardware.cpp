@@ -250,6 +250,7 @@ std::string softwareOnlyReason(const std::string& codecName) {
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 
+#include <cerrno>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -383,6 +384,76 @@ bool openHardwareContext(const FfmpegApi& api, const AVCodecParameters* paramete
         return false;
     }
     return true;
+}
+
+bool isHardwareFrame(int frameFormat, AVPixelFormat expected) {
+    return expected != AV_PIX_FMT_NONE && frameFormat == static_cast<int>(expected);
+}
+
+bool probeHardwareStream(const FfmpegApi& api, AVFormatContext* format, int stream, AVCodecContext* context, AVPixelFormat expected, bool readBack, int packetLimit, std::string& problem) {
+    if (expected == AV_PIX_FMT_NONE) {
+        problem = "no picture format of the graphics card was given";
+        return false;
+    }
+    AVPacket* probe = api.av_packet_alloc();
+    AVFrame* picture = api.av_frame_alloc();
+    bool success = false;
+    if (probe == nullptr || picture == nullptr) {
+        problem = "out of memory";
+    } else {
+        for (int i = 0; i < packetLimit && !success; ++i) {
+            const int read = api.av_read_frame(format, probe);
+            if (read < 0) {
+                problem = "the stream ended before a picture was decoded";
+                break;
+            }
+            if (probe->stream_index == stream) {
+                const int sent = api.avcodec_send_packet(context, probe);
+                if (sent < 0 && sent != AVERROR(EAGAIN)) {
+                    problem = "the graphics card refused the stream (" + ffmpegError(api, sent) + ")";
+                    api.av_packet_unref(probe);
+                    break;
+                }
+                const int received = api.avcodec_receive_frame(context, picture);
+                if (received >= 0) {
+                    if (!isHardwareFrame(picture->format, expected)) {
+                        problem = "the graphics card did not take over the decoding";
+                    } else if (!readBack) {
+                        success = true;
+                    } else {
+                        AVFrame* check = api.av_frame_alloc();
+                        if (check != nullptr && api.av_hwframe_transfer_data(check, picture, 0) >= 0) {
+                            success = true;
+                        } else {
+                            problem = "the picture could not be read back from the graphics card";
+                        }
+                        if (check != nullptr) {
+                            api.av_frame_free(&check);
+                        }
+                    }
+                    api.av_frame_unref(picture);
+                    api.av_packet_unref(probe);
+                    break;
+                }
+                if (received != AVERROR(EAGAIN)) {
+                    problem = "the graphics card could not decode the stream (" + ffmpegError(api, received) + ")";
+                    api.av_packet_unref(probe);
+                    break;
+                }
+            }
+            api.av_packet_unref(probe);
+        }
+        if (!success && problem.empty()) {
+            problem = "no picture came out of the graphics card";
+        }
+    }
+    if (picture != nullptr) {
+        api.av_frame_free(&picture);
+    }
+    if (probe != nullptr) {
+        api.av_packet_free(&probe);
+    }
+    return success;
 }
 
 namespace {

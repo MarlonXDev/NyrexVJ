@@ -719,16 +719,17 @@
         },
         {
           "id": "M-FF-7",
-          "title": "A real clip that decodes in software although the test table shows hardware decoding",
-          "needs": "A Windows PC where the test table shows D3D11VA or NVDEC working for H.264 and a real clip (for example 10 bit, 4:2:2 or very large) that is decoded by the processor, plus FFprobe or MediaInfo for the clip",
+          "title": "A real clip decodes on the graphics card (fix of 0.102.1) on a PC where the test table shows hardware decoding",
+          "needs": "A Windows PC with an NVIDIA, AMD or Intel card where the test table shows D3D11VA or NVDEC working for H.264, an 8 bit 4:2:0 H.264 clip at 1080p, and FFprobe or MediaInfo for the clip",
           "steps": [
-            "Open the clip panel for the clip and copy the lines under Why (video format and one line per interface and card).",
-            "Run ffprobe on the clip and note profile, pixel format, size and frame rate.",
-            "Convert the clip to 8 bit 4:2:0 H.264 and check whether the clip now decodes on the graphics card.",
+            "Play the H.264 clip on a layer and open the clip panel: note the line Decoding, the interface and the graphics card named there.",
+            "Open the Task Manager, Performance, and check that the video decode engine of that card shows load while the clip plays.",
+            "If the clip panel still says software, copy the lines under Why (video format and one line per interface and card).",
+            "Run ffprobe on the clip and note profile, pixel format, size and frame rate; play a 10 bit or 4:2:2 clip and note what the panel says.",
             "Send the lines, the ffprobe output, the card and the driver version."
           ],
-          "measure": "the failure lines of the clip panel, ffprobe profile and pixel format, card and driver version, whether the 8 bit 4:2:0 copy decodes on the graphics card",
-          "criteria": "Proposed: the lines name the reason for every interface and card (profile or size not supported, an open error, no decoder session), and the cause of the fallback is understood."
+          "measure": "the Decoding line, interface and card of the clip panel, the video decode load of the card in the Task Manager, the failure lines of any fallback, ffprobe profile and pixel format, card and driver version",
+          "criteria": "Proposed: the 8 bit 4:2:0 H.264 clip is decoded by the graphics card (interface and card named, decode load visible), a clip the card cannot decode falls back with a reason that names why, and the reason is no longer the same line for every clip."
         }
       ]
     },

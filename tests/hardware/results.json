@@ -3172,6 +3172,19 @@
       "test": "A-FF-6",
       "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
       "notes": "all 275 checks passed, 0 failed, 4,106 frames (about 13 minutes of software rendering), among them three steps for the Performance page and the saved graphics card. The list of graphics cards is empty in this container, so the combo list itself was not seen with a card in it."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-02",
+      "build": "0.102.1 (branch fix/hardware-probe-pixel-format, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-1",
+      "command": "ctest -R nvj_media_tests (nvj_media_tests), and the same test built with -fsanitize=address,undefined with the FFmpeg libraries loaded",
+      "notes": "1,435 checks, 0 failed, also under AddressSanitizer and UndefinedBehaviorSanitizer with no finding. New: the check of a hardware decoder is called with a decoded stream and a software picture format: the right format passes, another format gives the reason that the graphics card did not take over, no format is refused, the read back of a software picture is refused and a limit of zero packets gives no picture. The full ctest run passed 102 of 102 with a stack of 1 MB. No hardware decoder was opened, so the call from the open loop with a real card was not run."
     }
   ]
 }

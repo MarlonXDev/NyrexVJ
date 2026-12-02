@@ -22,6 +22,8 @@ const AVCodec* hardwareDecoder(const FfmpegApi& api, AVCodecID codec, const std:
 bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const HardwareAttempt& attempt, HardwareSetup& setup, std::string& reason);
 void releaseHardware(const FfmpegApi& api, HardwareSetup& setup);
 bool openHardwareContext(const FfmpegApi& api, const AVCodecParameters* parameters, HardwareSetup& setup, AVCodecContext*& context, std::string& reason);
+bool isHardwareFrame(int frameFormat, AVPixelFormat expected);
+bool probeHardwareStream(const FfmpegApi& api, AVFormatContext* format, int stream, AVCodecContext* context, AVPixelFormat expected, bool readBack, int packetLimit, std::string& problem);
 std::string ffmpegError(const FfmpegApi& api, int code);
 
 }

@@ -435,7 +435,7 @@ void testLayerTransition(Probe& p) {
     p.step(6);
     p.place(0, p.greenClip(), 1);
     p.step(60);
-    p.record("a layer in a transition keeps the layer above it", p.centre().b > 200 || p.centre().a == 255, "got " + show(p.centre()));
+    p.expect("a layer in a transition keeps the layer above it", p.centre(), 0, 0, 255, 6);
     p.reset();
 }
 

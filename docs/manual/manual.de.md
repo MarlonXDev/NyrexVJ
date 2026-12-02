@@ -94,7 +94,7 @@ Die zwei Zeilen direkt unter dem Clip-Raster enthalten, was du in jedem Moment b
 
 ## Das Deck-Fenster {#deck-window}
 
-Das große Fenster oben quer ist das Deck-Fenster. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Knöpfe und die Transportleiste. Vor jeder Layer-Zeile steht eine Kachel mit dem Bild des Layers und seinem Namen auf einer Leiste am unteren Rand (die Leiste wird mintgrün, wenn der Layer gewählt ist), daneben die Knöpfe X (leert den Layer), B (Bypass) und S (Solo), der Mischmodus und die Deckkraft. Die Kacheln sitzen wie bei Resolume drei Pixel auseinander. Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Grade und die anderen) klappen mit einem Klick zu und auf, und die Reiter jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
+Das große Fenster oben quer ist das Deck-Fenster. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Knöpfe und die Transportleiste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist), dem Mischmodus, den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), dem Crossfader-Bus, den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V. Über den vier Layer-Blöcken sitzt der Composition-Block mit den globalen Fadern. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row). Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Grade und die anderen) klappen mit einem Klick zu und auf, und die Reiter jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
 
 ## Vorschau und Ausgabe {#preview-output}
 
@@ -186,9 +186,36 @@ Umschalt+Klick auf eine Zelle wählt das Rechteck von der zuletzt angeklickten Z
 
 Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese Zahlen nicht, prüf sie also nach dem Verschieben von Zellen mit Folgeaktion.
 
-## Layer-Regler im Raster {#layer-row}
+## Die Layer-Leiste neben dem Raster {#layer-row}
 
-Am Anfang jeder Zeile siehst du den Namen des Layers, seinen Deckkraft-Regler, seinen Mischmodus und drei kleine Knöpfe. B schaltet den Layer auf Bypass, er wird dann komplett übersprungen. S schaltet ihn solo, es wird nur dieser Layer gezeigt. X stoppt den Layer und leert, was er spielt. Klick auf den Layer-Namen, um den Layer zu wählen, das Layer-Fenster arbeitet dann an ihm.
+Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Pixel breit. Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
+
+Ein Block hat von oben nach unten:
+
+- Das Kürzel **L1** bis **L4**. Ein Klick wählt den Layer, das Layer-Fenster arbeitet dann an ihm, und das Kürzel wird mintgrün. Daneben der Mischmodus des Layers.
+- Die Knöpfe **X** (stoppt den Clip des Layers), **B** (Bypass, blendet den Layer aus und behält seinen Clip) und **S** (Solo, zeigt nur die Layer mit Solo).
+- Den Knopf **A/B** für den Crossfader-Bus: ein Klick geht durch Neutral, A und B. Ein neutraler Layer ignoriert den Crossfader. Dann **<** und **>**, der vorherige und der nächste Clip des Layers in seiner Zeile des Rasters. Spielt auf dem Layer kein Clip, startet **>** den ersten und **<** den letzten Clip. Leere Zellen werden übersprungen, und am Ende der Zeile springt der Schritt ans andere Ende. Die beiden Knöpfe leuchten, solange der Auto Pilot des Layers rückwärts oder vorwärts läuft.
+- Drei senkrechte Fader. **M** bewegt Ton und Bild zusammen: er multipliziert die Deckkraft des Layers und die Lautstärke seines Tons, 1,0 ändert nichts. **A** ist die Lautstärke des Tons des Layers, von stumm bis +12 dB, derselbe Fader wie im Audio-Fenster. **V** ist die Deckkraft des Layers. Doppelklick auf einen Fader setzt ihn zurück.
+
+Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er ist im Bypass oder er hat Solo. Fahre über das Kürzel, um Mischmodus, Bus, Auto Pilot und Übergang zu sehen. **Rechtsklick** auf den Block, das Kürzel, einen Knopf oder einen Fader öffnet das Menü des Layers:
+
+- **Clip stoppen**, **Vorheriger Clip** und **Nächster Clip**.
+- **Crossfader-Bus** (Neutral, A, B).
+- **Auto Pilot** (Aus, Nächster, Vorheriger, Zufall). Es ist der Layer-Autopilot des Clip-Fensters, siehe [Follow-Aktionen und Transport](#clip-window/clip-transport).
+- **Übergang**: Aus oder einer der Übergangstypen (dieselbe Liste wie bei den Deck-Übergängen) und ein Regler für die Dauer von 0 bis 10 Sekunden. Wählst du einen Typ bei Dauer 0, wird 1 Sekunde gesetzt. Bei 0 wechselt der Clip sofort, wie bisher. Bei einer Dauer über 0 blendet das alte Bild des Layers mit dem gewählten Typ ins neue. Während der Überblendung hält der Layer zwei zusätzliche Bilder und gibt sie nach 300 Bildern Ruhe wieder frei. Ein Deck-Wechsel behält seinen eigenen Übergang, siehe [Decks und Übergänge](#decks).
+- **MIDI lernen** für die drei Fader, Stopp, Bypass, Solo, vorherigen und nächsten Clip, die beiden Busse, die drei Auto-Pilot-Arten und die Übergangsdauer. Der nächste Regler oder die nächste Taste, die du bewegst, wird zugewiesen.
+- **Fader und Übergang zurücksetzen** setzt M, A und V und den Übergang zurück.
+- Darunter das gewohnte Layer-Menü des Rasters.
+
+### Der Composition-Block {#composition-strip}
+
+Der Block über den Layern trägt das Kürzel **Komp** und enthält die Regler der ganzen Komposition: einen Regler für den **Crossfader** zwischen Bus A und Bus B und darunter die Knöpfe A, - (Mitte) und B, den Knopf **X** (stoppt alle Clips), den Knopf **B** (alles umgehen: schwärzt den Ausgang und lässt jeden Clip weiterlaufen), den Knopf **T** (die Übergangseinstellungen zwischen Decks: Typ, Beat-Sync, Schläge oder Sekunden) und die Fader **M**, **A** und **V**. M skaliert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, A ist der Master-Pegel des Tons und V der Master-Pegel des Bilds. Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.
+
+### Größe, Breite und Speichern {#layer-strip-settings}
+
+Der Kopf der Leiste zeigt den Namen des Arbeits-Decks, einen kleinen Knopf, der die Leiste schmal macht (es bleiben nur das Kürzel, X, B, S und ein dünner Deckkraft-Balken, 58 Pixel), und einen Knopf mit drei Punkten. Sein Menü hat Schmale Leiste, Kompositionszeile zeigen, die Breite (100 bis 240 Pixel), die Größe (80 bis 125 Prozent) und Ebenenleiste zurücksetzen. Die Einstellungen der Leiste gehören zum Arbeitsbereich: sie werden mit dem Layout gespeichert und kommen mit ihm zurück, und ein Arbeitsbereich aus der Zeit vor der Leiste lädt mit der Standardleiste. Die Fader, der Bus, der Auto Pilot und der Übergang gehören zur Komposition: sie stehen in Presets, Decks und Shows, und eine ältere Datei lädt mit M auf 1,0 und ohne Layer-Übergang.
+
+Jeder Regler hat eine ID, so erreichen ihn MIDI, OSC, die Weboberfläche, die REST-API, die Timeline und der Ereignisgraph: `layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `layer/N/previous`, `layer/N/next`, `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random`, `layer/N/transition-time`, `master/mix`, `master/level`, `sound/master/level`, `master/stop` und die Crossfader-Ziele aus [Busse, Gruppen und der Crossfader](#layers/crossfader-mixer).
 
 > Tipp: Mit Rechtsklick auf einen Regler setzt du ihn auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Die Felder Minus und Plus links vom Balken ändern den Wert um ein Prozent des Bereichs (ganze Zahlen um eins) und wiederholen sich, solange du sie hältst; `Strg` und Klick auf den Balken tippt einen Wert ein.
 

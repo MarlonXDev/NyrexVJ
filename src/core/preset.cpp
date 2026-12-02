@@ -574,8 +574,7 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                 if (text.empty()) {
                     continue;
                 }
-                layer.labels[c].text = std::move(text);
-                layer.labels[c].clip = clipLibrary()[static_cast<size_t>(index)].name;
+                layer.labels.set(c, std::move(text), clipLibrary()[static_cast<size_t>(index)].name);
             }
         }
         auto playback = entry.find("playback");

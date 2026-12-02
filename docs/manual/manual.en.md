@@ -94,7 +94,7 @@ The two rows right under the clip grid hold what you need at every moment. The f
 
 ## The deck window {#deck-window}
 
-The big window across the top is the deck window. It holds the clip grid with 8 columns and 4 layers and, right below the grid, the deck buttons and the transport bar. In front of each layer row is a tile with the picture of the layer and its name on a bar at the bottom (the bar turns mint when the layer is selected), and next to it the buttons X (clears the layer), B (bypass) and S (solo), the blend mode and the opacity. The tiles sit three pixels apart, like in Resolume. The grey bands in the panels (Audio reactivity, Effects, Grade and the others) fold up and down with a click, and the tabs of every window are at least 72 points wide with the name in the middle. Everything you play live starts here. See [The clip grid](#clip-grid) and [Decks and transitions](#decks).
+The big window across the top is the deck window. It holds the clip grid with 8 columns and 4 layers and, right below the grid, the deck buttons and the transport bar. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected), the blend mode, the buttons X (stops the clip), B (bypass) and S (solo), the crossfader bus, the buttons for the previous and the next clip and three vertical faders M, A and V. Above the four layer blocks sits the composition block with the global faders. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row). The grey bands in the panels (Audio reactivity, Effects, Grade and the others) fold up and down with a click, and the tabs of every window are at least 72 points wide with the name in the middle. Everything you play live starts here. See [The clip grid](#clip-grid) and [Decks and transitions](#decks).
 
 ## Preview and output {#preview-output}
 
@@ -186,9 +186,36 @@ Shift+click on a cell selects the rectangle from the cell you clicked before to 
 
 Follow actions store a column of their layer. A move does not change those numbers, so check them after you move cells that have a follow action.
 
-## Layer controls in the grid {#layer-row}
+## The layer strip next to the grid {#layer-row}
 
-At the start of each row you see the name of the layer, its opacity slider, its blend mode and three small buttons. B bypasses the layer, which skips it completely. S solos it, so only this layer is shown. X stops the layer and clears what it plays. Click the layer name to select the layer, the Layer window then works on it.
+Left of the clip grid there is a narrow strip with the controls of every layer, about 144 pixels wide at first. Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
+
+A block has, from the top:
+
+- The tag **L1** to **L4**. Click selects the layer, the Layer window then works on it, and the tag turns mint. Next to it the blend mode of the layer.
+- The buttons **X** (stops the clip of the layer), **B** (bypass, hides the layer and keeps its clip) and **S** (solo, shows only the soloed layers).
+- The button **A/B** for the crossfader bus: a click goes through Neutral, A and B. A Neutral layer ignores the crossfader. Then **<** and **>**, the previous and the next clip of the layer in its row of the grid. When no clip plays on the layer, **>** starts the first clip and **<** the last one. Empty cells are skipped, and at the end of the row the step wraps around to the other end. The two buttons light up while the Auto Pilot of the layer goes backwards or forwards.
+- Three vertical faders. **M** moves audio and video together: it multiplies the opacity of the layer and the level of its sound, and 1.0 changes nothing. **A** is the level of the sound of the layer, from silent to +12 dB, the same fader as in the Audio window. **V** is the opacity of the layer. Double-click a fader to reset it.
+
+A thin coloured edge at the left of the block shows the state: the layer plays, it is bypassed, or it is soloed. Hover the tag to see the blend mode, the bus, the Auto Pilot and the transition. **Right click** on the block, on the tag, on a button or on a fader opens the menu of the layer:
+
+- **Stop clip**, **Previous clip** and **Next clip**.
+- **Crossfader bus** (Neutral, A, B).
+- **Auto Pilot** (Off, Next, Previous, Random). It is the Layer autopilot of the Clip window, see [Follow actions and transport](#clip-window/clip-transport).
+- **Transition**: Off, or one of the transition types (the same list as the deck transitions), and a slider for the length from 0 to 10 seconds. Choosing a type with the length at 0 sets 1 second. At 0 the clip changes at once, as before. With a length above 0 the old picture of the layer fades into the new one with the chosen type. While it fades the layer keeps two extra pictures, and it releases them after it has been idle for 300 frames. A deck switch keeps its own transition, see [Decks and transitions](#decks).
+- **MIDI learn** for the three faders, stop, bypass, solo, previous and next clip, the two buses, the three Auto Pilot kinds and the transition length. The next control change or note you move is assigned.
+- **Reset fader and transition** puts M, A and V and the transition back.
+- Below that the usual Layer menu of the grid.
+
+### The composition block {#composition-strip}
+
+The block above the layers is tagged **Comp** and holds the controls of the whole composition: a slider for the **crossfader** between bus A and bus B and the buttons A, - (center) and B under it, the button **X** (stops all clips), the button **B** (bypass all: blacks out the output and keeps every clip running), the button **T** (the transition settings between decks: type, beat sync, beats or seconds) and the faders **M**, **A** and **V**. M scales the opacity of every layer and the level of all sound, A is the master level of the sound and V the master level of the picture. Right click on the tag or a button opens a menu with Stop all clips, Bypass all, Crossfader, Transition, MIDI learn and Reset faders.
+
+### Size, width and saving {#layer-strip-settings}
+
+The head of the strip shows the name of the working deck, a small button that makes the strip narrow (only the tag, X, B, S and a thin opacity bar remain, 58 pixels) and a button with three dots. Its menu has Narrow strip, Show composition row, the width (100 to 240 pixels), the size (80 to 125 percent) and Reset layer strip. The strip settings belong to the workspace: they are saved with the layout and come back with it, and a workspace from before the strip existed loads with the default strip. The faders, the bus, the Auto Pilot and the transition are part of the composition: they are saved in presets, decks and shows, and a file from before loads with M at 1.0 and no layer transition.
+
+Every control has an id, so MIDI, OSC, the web interface, the REST API, the timeline and the event graph reach it: `layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `layer/N/previous`, `layer/N/next`, `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random`, `layer/N/transition-time`, `master/mix`, `master/level`, `sound/master/level`, `master/stop` and the crossfader targets of [Buses, groups and the crossfader](#layers/crossfader-mixer).
 
 > Tip: Right click a slider to put it back to its default value. This works for most sliders in the program. The minus and plus fields left of the bar move the value by one percent of the range (whole numbers by one) and repeat while you hold them; `Ctrl` and click on the bar types a value.
 

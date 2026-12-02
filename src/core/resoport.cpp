@@ -1627,8 +1627,7 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         if (text.empty()) {
             return;
         }
-        layer.labels[column].text = std::move(text);
-        layer.labels[column].clip = options.clipNameAt(index);
+        layer.labels.set(column, std::move(text), options.clipNameAt(index));
         ++report.labelsKept;
     };
     const auto placeholder = [&](Layer& layer, size_t column, const ClipInfo& clip) {

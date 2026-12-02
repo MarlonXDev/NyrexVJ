@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 namespace {
@@ -1158,7 +1159,7 @@ void testPlaceholdersLabelsAndCollisions() {
 
     nvj::Layer layer;
     layer.setCell(0, 2);
-    layer.labels[0] = nvj::CellLabel{"Name", "lib2"};
+    layer.labels.set(0, "Name", "lib2");
     layer.setCell(0, 3);
     CHECK(layer.labels[0].text.empty() && layer.labelFor(0, "lib3").empty());
 
@@ -1245,7 +1246,7 @@ void testClipNamesSurviveSaving() {
     nvj::Composition comp;
     comp.layers[0].setCell(0, 3);
     const std::string library = nvj::clipLibrary()[3].name;
-    comp.layers[0].labels[0] = nvj::CellLabel{"Opener \xC3\xA4", library};
+    comp.layers[0].labels.set(0, "Opener \xC3\xA4", library);
     comp.layers[0].setCell(1, 4);
     const std::string json = nvj::compositionToJson(comp);
     nvj::Composition loaded;
@@ -1260,7 +1261,7 @@ void testClipNamesSurviveSaving() {
 
     nvj::Composition swapped;
     swapped.layers[0].setCell(0, 3);
-    swapped.layers[0].labels[0] = nvj::CellLabel{"Stale", "something else"};
+    swapped.layers[0].labels.set(0, "Stale", "something else");
     CHECK(nvj::compositionToJson(swapped).find("Stale") == std::string::npos);
 }
 
@@ -1451,6 +1452,35 @@ void testStagingTransaction() {
     CHECK(skipped.ok && skipped.skipped == 1 && skipped.copied == 1 && skipped.failures.size() == 1 && skipped.failures[0].kind == nvj::resoport::FailureKind::Skipped);
     CHECK(skipped.libraryNames.size() == 1);
     CHECK(!nvj::resoport::summarizeFailures(skipped.failures, 5).empty());
+
+    writeBytes(source / "Six.mp4", "content six");
+    writeBytes(source / "Zzz.mp4", "content zzz");
+    nvj::resoport::StageRequest throwing;
+    throwing.files = {file("Six.mp4"), file("Zzz.mp4")};
+    throwing.importer = [](const std::string& path, const nvj::ImportControl* control) -> nvj::ImportResult {
+        if (path.find("Zzz") != std::string::npos) {
+            throw std::runtime_error("importer broke");
+        }
+        return nvj::importAsset(path, control);
+    };
+    nvj::resoport::Progress throwProgress;
+    const nvj::resoport::StageResult thrown = nvj::resoport::stageMedia(throwing, throwProgress);
+    CHECK(!thrown.ok && !thrown.cancelled && thrown.rolledBack == 1 && thrown.rollbackFailed == 0);
+    CHECK(thrown.failures.size() == 1 && thrown.failures[0].kind == nvj::resoport::FailureKind::Internal && thrown.failures[0].reason.find("importer broke") != std::string::npos);
+    CHECK(!fs::exists(media / "Six.mp4", ec) && !fs::exists(media / "Zzz.mp4", ec) && fs::exists(media / "Four.mp4", ec));
+
+    nvj::resoport::StageRequest oddThrow;
+    oddThrow.files = {file("Six.mp4"), file("Zzz.mp4")};
+    oddThrow.importer = [](const std::string& path, const nvj::ImportControl* control) -> nvj::ImportResult {
+        if (path.find("Zzz") != std::string::npos) {
+            throw 7;
+        }
+        return nvj::importAsset(path, control);
+    };
+    nvj::resoport::Progress oddProgress;
+    const nvj::resoport::StageResult odd = nvj::resoport::stageMedia(oddThrow, oddProgress);
+    CHECK(!odd.ok && odd.rolledBack == 1 && odd.failures.size() == 1 && odd.failures[0].kind == nvj::resoport::FailureKind::Internal);
+    CHECK(!fs::exists(media / "Six.mp4", ec));
 }
 
 }

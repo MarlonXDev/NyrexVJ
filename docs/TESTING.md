@@ -85,7 +85,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | Art-Net / DMX output | implemented | automated 2/2 | 2 | M-ART-1 open |
 | DJ sync: Pro DJ Link, MIDI clock, timecode | implemented | automated 4/4 | 4 | M-SYNC-1 open |
 | FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 6/6 | 6 | M-FF-1 open; M-FF-2 open; M-FF-3 open; M-FF-4 open; M-FF-5 open; M-FF-6 open; M-FF-7 open |
-| Plugin errors, limits and recovery | implemented | automated 3/3 | 3 | none |
+| Plugin errors, limits and recovery | implemented | automated 3/5 | 5 | M-PLG-1 open |
 | Long shows: frame times, memory growth, threads and handles over time | implemented | automated 6/7 | 7 | M-SOAK-1 open; M-SOAK-2 open; M-SOAK-3 open; M-SOAK-4 open; M-SOAK-5 open |
 | Restart and recovery after a crash | implemented | automated 2/3 | 3 | M-REC-1 open |
 | Running next to VRChat (CPU, GPU and VRAM shared) | implemented | n/a | 0 | M-VRC-1 open |
@@ -113,7 +113,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | Person detection (mask and 2D tracking from a camera, NDI or stream picture; background difference and the optional AI model U2-Net-P with a one time download): real cameras, real stage light, a real graphics card, Windows, a processor without AVX2 and VRChat on the same PC | implemented | automated 3/3 | 3 | M-PERSON-1 open; M-PERSON-2 open; M-PERSON-3 open; M-PERSON-4 open; M-PERSON-5 open; M-PERSON-6 open; M-PERSON-7 open |
 | Hardware frame lock and genlock status: the swap group and genlock extension names a real driver lists, what a consumer card, a professional card and a card with a sync board show, the software frame lock next to it, Windows and Linux | implemented | automated 4/4 | 4 | M-GENLOCK-1 open; M-GENLOCK-2 open; M-GENLOCK-3 open; M-GENLOCK-4 open |
 | Unreal Engine link: the plugin in a real editor and a packaged game, the connection state, the ping and pong round trip, the Python example client, Windows and Linux | implemented | automated 4/4 | 4 | M-UNREAL-1 open; M-UNREAL-2 open; M-UNREAL-3 open; M-UNREAL-4 open; M-UNREAL-5 open |
-| ResoPort (Resolume import), translucent 3D meshes, output while the window is minimized or moved, the effect list drop-down, the 15 transitions and the glass effects: real Resolume compositions, real Windows, real graphics cards | implemented | automated 4/7 | 7 | M-RP-1 open; M-RP-2 open; M-RP-3 open; M-RP-4 open; M-RP-5 open; M-RP-6 open; M-WIN-1 open; M-WIN-2 open |
+| ResoPort (Resolume import), translucent 3D meshes, output while the window is minimized or moved, the effect list drop-down, the 15 transitions and the glass effects: real Resolume compositions, real Windows, real graphics cards | implemented | automated 4/7 | 7 | M-RP-1 open; M-RP-2 open; M-RP-3 open; M-RP-4 open; M-RP-5 open; M-RP-6 open; M-WIN-1 open; M-WIN-2 open; M-RP-7 open |
 | Audio analysis 2: the optional beat tracker (tempo, phase, confidence, grid beats), the audio latency setting, the adjustable band split and the left, right or mixed channel choice | implemented | implemented | 2 | M-AUD-1 open |
 | Transition designer: deck transitions of your own as GLSL or ISF files (outgoing and incoming picture, progress, controls, preview, fallback to the built-in transition) | implemented | implemented | 5 | M-TRN-1 open |
 | GPU feedback lab: a memory budget for feedback buffers, buffer reuse, freeze and reset, the frame time as uDelta, and the new effects Time Echo, Motion Smear, Feedback Transform and Accumulate | implemented | automated 1/7 | 7 | M-FBK-1 open; M-FBK-2 open |
@@ -149,6 +149,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | WebSocket stream on the web interface: real clients and browsers, a second computer, reconnecting over Wi-Fi, a slow client, changes by an app during a show, Windows, a TLS proxy, and hours of running | implemented | automated 4/4 | 4 | M-WS-1 open; M-WS-2 open; M-WS-3 open; M-WS-4 open; M-WS-5 open |
 | Opacity and blend mode per effect: all 14 modes on a real graphics card, the cost of the blend on a real card, feedback effects, user ISF filters and node graphs with a blend, a long show with blended chains, and Windows | implemented | automated 6/6 | 6 | M-FX-1 open; M-FX-2 open; M-FX-3 open; M-FX-4 open |
 | StageLinq discovery listener: an optional listener on UDP 51337 that lists the Denon DJ devices that announce themselves (off by default, no send call, no beats, not a sync source), never run against a real device | implemented | automated 3/3 | 3 | M-STAGELINQ-1 open; M-STAGELINQ-2 open |
+| Layer strip and composition controls: M, A and V faders, previous and next clip, Auto Pilot, a transition per layer and the strip itself, on a real display, a real graphics card and a real controller | implemented | implemented | 3 | M-LS-1 open |
 <!-- matrix:end -->
 
 Each area in `matrix.json` lists its automatic tests (`A-...`) and its manual tests (`M-...`) with the steps, what to measure and a proposed pass criterion. The pass criteria are proposals: the maintainer decides the real limits.

@@ -250,9 +250,48 @@ struct CellLabel {
     bool operator==(const CellLabel&) const = default;
 };
 
+class CellLabels {
+public:
+    const CellLabel& operator[](size_t column) const {
+        static const CellLabel none;
+        return column < items_.size() ? items_[column] : none;
+    }
+    void set(size_t column, std::string text, std::string clip) {
+        if (column >= kColumnCount) {
+            return;
+        }
+        if (text.empty()) {
+            clear(column);
+            return;
+        }
+        if (items_.empty()) {
+            items_.resize(kColumnCount);
+        }
+        items_[column].text = std::move(text);
+        items_[column].clip = std::move(clip);
+    }
+    void clear(size_t column) {
+        if (column >= items_.size()) {
+            return;
+        }
+        items_[column] = CellLabel{};
+        for (const CellLabel& item : items_) {
+            if (!item.text.empty() || !item.clip.empty()) {
+                return;
+            }
+        }
+        items_.clear();
+    }
+    bool empty() const { return items_.empty(); }
+    bool operator==(const CellLabels&) const = default;
+
+private:
+    std::vector<CellLabel> items_;
+};
+
 struct Layer {
     std::array<int, kColumnCount> cells;
-    std::array<CellLabel, kColumnCount> labels;
+    CellLabels labels;
     std::array<ClipPlayback, kColumnCount> playback;
     std::array<ClipTransport, kColumnCount> transport;
     FollowAction autopilot{FollowKind::Hold};
@@ -292,7 +331,7 @@ struct Layer {
             playback[column] = ClipPlayback{};
             transport[column] = ClipTransport{};
             clipTransform[column] = Transform{};
-            labels[column] = CellLabel{};
+            labels.clear(column);
         }
         cells[column] = clip;
     }

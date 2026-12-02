@@ -100,6 +100,20 @@ std::vector<ControlTarget> buildTargets() {
             list.push_back(make(prefix + "solo", ControlKind::Toggle, ControlItem::SoundSolo, -1, strip));
         }
     }
+    for (int layer = 0; layer < kLayerCount; ++layer) {
+        const std::string prefix = "layer/" + number(layer + 1) + "/";
+        list.push_back(make(prefix + "mix", ControlKind::Continuous, ControlItem::LayerMix, layer));
+        list.push_back(make(prefix + "bus-a", ControlKind::Toggle, ControlItem::BusA, layer));
+        list.push_back(make(prefix + "bus-b", ControlKind::Toggle, ControlItem::BusB, layer));
+        list.push_back(make(prefix + "previous", ControlKind::Trigger, ControlItem::PreviousClip, layer));
+        list.push_back(make(prefix + "next", ControlKind::Trigger, ControlItem::NextClip, layer));
+        list.push_back(make(prefix + "autopilot-next", ControlKind::Toggle, ControlItem::AutopilotNext, layer));
+        list.push_back(make(prefix + "autopilot-previous", ControlKind::Toggle, ControlItem::AutopilotPrevious, layer));
+        list.push_back(make(prefix + "autopilot-random", ControlKind::Toggle, ControlItem::AutopilotRandom, layer));
+        list.push_back(make(prefix + "transition-time", ControlKind::Continuous, ControlItem::LayerTransitionTime, layer));
+    }
+    list.push_back(make("master/mix", ControlKind::Continuous, ControlItem::MasterMix));
+    list.push_back(make("master/stop", ControlKind::Trigger, ControlItem::StopAll));
     return list;
 }
 
@@ -231,6 +245,16 @@ bool ControlRouter::state(int index) const {
         return comp_.layers[static_cast<size_t>(target.layer)].bypass;
     case ControlItem::Solo:
         return comp_.layers[static_cast<size_t>(target.layer)].solo;
+    case ControlItem::BusA:
+        return comp_.layers[static_cast<size_t>(target.layer)].bus == MixBus::A;
+    case ControlItem::BusB:
+        return comp_.layers[static_cast<size_t>(target.layer)].bus == MixBus::B;
+    case ControlItem::AutopilotNext:
+        return comp_.layers[static_cast<size_t>(target.layer)].autopilot.kind == FollowKind::Next;
+    case ControlItem::AutopilotPrevious:
+        return comp_.layers[static_cast<size_t>(target.layer)].autopilot.kind == FollowKind::Previous;
+    case ControlItem::AutopilotRandom:
+        return comp_.layers[static_cast<size_t>(target.layer)].autopilot.kind == FollowKind::Random;
     case ControlItem::EffectEnable:
         return slotFor(target).enabled;
     case ControlItem::SoundMute:
@@ -286,6 +310,12 @@ float ControlRouter::value(int index) const {
     switch (target.item) {
     case ControlItem::Level:
         return std::clamp(comp_.master.level, 0.0f, 1.0f);
+    case ControlItem::MasterMix:
+        return std::clamp(comp_.master.mix, 0.0f, 1.0f);
+    case ControlItem::LayerMix:
+        return std::clamp(comp_.layers[static_cast<size_t>(target.layer)].mix, 0.0f, 1.0f);
+    case ControlItem::LayerTransitionTime:
+        return unlerp(0.0f, kMaxLayerTransitionSeconds, comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds);
     case ControlItem::Crossfader:
         return std::clamp(comp_.crossfader.position, 0.0f, 1.0f);
     case ControlItem::Bpm:
@@ -353,6 +383,34 @@ void ControlRouter::setToggle(const ControlTarget& target, bool on) {
     case ControlItem::Solo:
         comp_.layers[static_cast<size_t>(target.layer)].solo = on;
         break;
+    case ControlItem::BusA:
+    case ControlItem::BusB: {
+        Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        const MixBus wanted = target.item == ControlItem::BusA ? MixBus::A : MixBus::B;
+        if (on) {
+            layer.bus = wanted;
+        } else if (layer.bus == wanted) {
+            layer.bus = MixBus::Neutral;
+        }
+        break;
+    }
+    case ControlItem::AutopilotNext:
+    case ControlItem::AutopilotPrevious:
+    case ControlItem::AutopilotRandom: {
+        Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        FollowKind wanted = FollowKind::Next;
+        if (target.item == ControlItem::AutopilotPrevious) {
+            wanted = FollowKind::Previous;
+        } else if (target.item == ControlItem::AutopilotRandom) {
+            wanted = FollowKind::Random;
+        }
+        if (on) {
+            layer.autopilot.kind = wanted;
+        } else if (layer.autopilot.kind == wanted) {
+            layer.autopilot.kind = FollowKind::Hold;
+        }
+        break;
+    }
     case ControlItem::EffectEnable:
         slotFor(target).enabled = on;
         break;
@@ -371,6 +429,15 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
     switch (target.item) {
     case ControlItem::Level:
         comp_.master.level = value;
+        break;
+    case ControlItem::MasterMix:
+        comp_.master.mix = value;
+        break;
+    case ControlItem::LayerMix:
+        comp_.layers[static_cast<size_t>(target.layer)].mix = value;
+        break;
+    case ControlItem::LayerTransitionTime:
+        comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds = lerp(0.0f, kMaxLayerTransitionSeconds, value);
         break;
     case ControlItem::Crossfader:
         comp_.crossfader.position = std::clamp(value, 0.0f, 1.0f);
@@ -462,6 +529,17 @@ void ControlRouter::fire(const ControlTarget& target) {
         break;
     case ControlItem::ClearLayer:
         host_.clearLayer(target.layer);
+        break;
+    case ControlItem::PreviousClip:
+        host_.stepClip(target.layer, -1);
+        break;
+    case ControlItem::NextClip:
+        host_.stepClip(target.layer, 1);
+        break;
+    case ControlItem::StopAll:
+        for (int layer = 0; layer < kLayerCount; ++layer) {
+            host_.clearLayer(layer);
+        }
         break;
     case ControlItem::DeckSelect:
         host_.switchDeck(target.index);

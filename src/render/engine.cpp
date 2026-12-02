@@ -2825,7 +2825,7 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
                 break;
             }
         }
-        eff.opacity = std::clamp(eff.opacity, 0.0f, 1.0f);
+        eff.opacity = std::clamp(eff.opacity, 0.0f, 1.0f) * std::clamp(layer.mix, 0.0f, 1.0f);
         eff.scale = std::clamp(eff.scale, 0.25f, 4.0f);
         eff.speed = std::clamp(eff.speed, 0.1f, 6.0f);
         eff.grade.hue = std::clamp(eff.grade.hue, -0.5f, 0.5f);
@@ -2856,7 +2856,7 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
             break;
         }
     }
-    level = std::clamp(level, 0.0f, 1.0f);
+    level = std::clamp(level, 0.0f, 1.0f) * std::clamp(master.mix, 0.0f, 1.0f);
     grade.hue = std::clamp(grade.hue, -0.5f, 0.5f);
     grade.brightness = std::clamp(grade.brightness, -0.5f, 0.5f);
     grade.saturation = std::clamp(grade.saturation, 0.0f, 2.0f);
@@ -3512,6 +3512,17 @@ void Engine::clearLayer(int layer) {
     comp.layers[static_cast<size_t>(layer)].activeColumn = -1;
     quantizer_.cancelClip(layer);
     autopilot_.disarm(layer);
+}
+
+void Engine::stepClip(int layer, int direction) {
+    if (layer < 0 || layer >= kLayerCount || direction == 0) {
+        return;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    const int column = stepClipTarget(l.cells.data(), kColumnCount, l.activeColumn, direction);
+    if (column >= 0) {
+        requestTrigger(layer, column);
+    }
 }
 
 void Engine::tap() {

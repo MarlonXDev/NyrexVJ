@@ -108,6 +108,27 @@ std::string itemName(const ControlTarget& target) {
         return tr("Sound mute");
     case ControlItem::SoundSolo:
         return tr("Sound solo");
+    case ControlItem::LayerMix:
+    case ControlItem::MasterMix:
+        return tr("Master fader (audio and video)");
+    case ControlItem::BusA:
+        return tr("Crossfader side A");
+    case ControlItem::BusB:
+        return tr("Crossfader side B");
+    case ControlItem::PreviousClip:
+        return tr("Previous clip");
+    case ControlItem::NextClip:
+        return tr("Next clip");
+    case ControlItem::AutopilotNext:
+        return tr("Auto pilot next");
+    case ControlItem::AutopilotPrevious:
+        return tr("Auto pilot previous");
+    case ControlItem::AutopilotRandom:
+        return tr("Auto pilot random");
+    case ControlItem::LayerTransitionTime:
+        return tr("Transition time");
+    case ControlItem::StopAll:
+        return tr("Stop all clips");
     }
     return "";
 }

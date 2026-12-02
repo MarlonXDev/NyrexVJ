@@ -154,4 +154,19 @@ int chooseFollowTarget(const int* cells, int columns, int from, const FollowActi
     return -1;
 }
 
+int stepClipTarget(const int* cells, int columns, int active, int direction) {
+    if (cells == nullptr || columns <= 0 || direction == 0) {
+        return -1;
+    }
+    const bool forward = direction > 0;
+    FollowAction action;
+    if (active < 0 || active >= columns) {
+        action.kind = forward ? FollowKind::First : FollowKind::Last;
+    } else {
+        action.kind = forward ? FollowKind::Next : FollowKind::Previous;
+    }
+    const int column = chooseFollowTarget(cells, columns, active, action, 0);
+    return column == active ? -1 : column;
+}
+
 }

@@ -126,6 +126,7 @@ enum ModTarget {
 
 constexpr int kModSlots = 2;
 constexpr int kDeckCount = 16;
+constexpr float kMaxLayerTransitionSeconds = 10.0f;
 
 enum TransitionType {
     TransitionFade = 0,
@@ -240,6 +241,9 @@ struct Layer {
     int blend = BlendNormal;
     bool bypass = false;
     bool solo = false;
+    float mix = 1.0f;
+    int transitionType = TransitionFade;
+    float transitionSeconds = 0.0f;
     MixBus bus = MixBus::Neutral;
     int group = 0;
     std::array<float, 3> colorA{1.0f, 0.45f, 0.0f};
@@ -276,6 +280,7 @@ struct Layer {
 
 struct Master {
     float level = 1.0f;
+    float mix = 1.0f;
     Transform transform;
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;

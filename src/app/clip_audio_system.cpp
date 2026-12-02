@@ -77,7 +77,11 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
     }
 
     const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
-    driver_.setMix(comp.audioMix);
+    std::array<float, kClipAudioLayers> layerMix{};
+    for (size_t i = 0; i < layerMix.size(); ++i) {
+        layerMix[i] = comp.layers[i].mix;
+    }
+    driver_.setMix(withMixFaders(comp.audioMix, layerMix, comp.master.mix));
     driver_.setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
     const std::vector<ClipDef>& clips = clipLibrary();
     const double clock = engine.time();

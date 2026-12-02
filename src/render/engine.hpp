@@ -172,6 +172,7 @@ public:
     std::uint32_t triggerCount(int layer) const { return layer >= 0 && layer < kLayerCount ? triggerCounts_[static_cast<size_t>(layer)] : 0; }
     void triggerColumn(int column);
     void clearLayer(int layer);
+    void stepClip(int layer, int direction);
     void requestTrigger(int layer, int column);
     void requestRelease(int layer, int column);
     void requestTriggerColumn(int column);

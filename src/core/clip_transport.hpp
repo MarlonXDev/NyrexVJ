@@ -58,5 +58,6 @@ ClipTransport clampedTransport(const ClipTransport& transport, int columns);
 std::uint64_t followRandom(std::uint32_t seed, int layer, long long step);
 
 int chooseFollowTarget(const int* cells, int columns, int from, const FollowAction& action, std::uint64_t random);
+int stepClipTarget(const int* cells, int columns, int active, int direction);
 
 }

@@ -147,7 +147,7 @@ void testControlTargets() {
     CHECK(freeze >= 0 && reset >= 0);
     CHECK(reset == freeze + 1);
     CHECK(controlTargetIndex("mixer/crossfader") == reset + 1);
-    CHECK(reset == static_cast<int>(targets.size()) - 4 - (kSoundStrips * 3 - 1));
+    CHECK(reset == static_cast<int>(targets.size()) - 4 - (kSoundStrips * 3 - 1) - (kLayerCount * 9 + 2));
     CHECK(targets[static_cast<size_t>(freeze)].kind == ControlKind::Toggle);
     CHECK(targets[static_cast<size_t>(freeze)].item == ControlItem::FeedbackFreeze);
     CHECK(targets[static_cast<size_t>(reset)].kind == ControlKind::Trigger);

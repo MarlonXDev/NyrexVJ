@@ -80,3 +80,6 @@ Ableton Live or any other Link app as the second peer (Mixxx cannot be one, it h
 5. Should a peer that sends tempo also be able to move the beat (a "Re-sync to Link" button that asks the session for a bar start)? It changes the music of the others and is left out.
 6. Should the start and stop be offered in one direction only (follow, never send)?
 7. Which numbers does the maintainer want as thresholds for `M-LNK-1` (the time to follow a tempo change of a real peer, the phase error against a second computer, the time until a lost network is noticed)?
+
+## Addendum at 0.103.0
+Since 0.103.0 the sync plugin API ([ADR 0097](0097-plugin-api-1-2-sync-providers-and-typed-parameters.md)) gives a second way to attach Link in the future: an MIT adapter plugin without Link code that talks over a local connection to a separate GPL bridge program. It is not built. The Link SDK still never enters the repository, the release files or the NyrexVJ process, and no statement about the compatibility of the licences is made. The tracker of this ADR (`link_tracker.*`) is now shared with the plugin source.

@@ -1,6 +1,6 @@
 # Show sync
 
-Since v0.24.0 NyrexVJ has one beat clock that every part of the program reads (effects, clip speed in beats, modulation, OSC output, the deck BPM display). Several sources can feed it: tapping, the audio analysis, MIDI clock, timecode (LTC or MTC), the beat packets of Pro DJ Link players, the decks of Mixxx through a small controller script and, in a build that contains the Link SDK, Ableton Link. Timecode can also start cues. Outputs can be locked to show the same frame. All settings are on one page: Settings, Sync (output settings are in Settings, Output, Frame lock).
+Since v0.24.0 NyrexVJ has one beat clock that every part of the program reads (effects, clip speed in beats, modulation, OSC output, the deck BPM display). Several sources can feed it: tapping, the audio analysis, MIDI clock, timecode (LTC or MTC), the beat packets of Pro DJ Link players, the decks of Mixxx through a small controller script, a sync plugin (API 1.2, see [Plugin sync](#plugin-sync-api-12)) and, in a build that contains the Link SDK, Ableton Link. Timecode can also start cues. Outputs can be locked to show the same frame. All settings are on one page: Settings, Sync (output settings are in Settings, Output, Frame lock).
 
 Design and reasons: [ADR 0016](adr/0016-show-sync.md). The numbers in this file come from tests with generated signals and a packet simulator. Nothing was tried with real players, mixers, timecode generators or projectors, see [What was not tested](#what-was-not-tested).
 
@@ -24,10 +24,11 @@ Settings, Sync, Clock source chooses one source or Automatic. Automatic uses the
 | 2 | Pro DJ Link | a beat packet arrived in the last 2 s | tempo, beat in the bar, phase |
 | 3 | Mixxx ([below](#mixxx)) | the bridge script of Mixxx sends its heartbeat (last one within 3 s) and the followed deck plays (last report within 1 s) | tempo, position inside the beat |
 | 4 | Timecode (LTC or MTC) | a timecode fix arrived in the last 0.5 s | position, so phase and bar |
-| 5 | Ableton Link ([below](#ableton-link)) | at least one other program is connected, observed every frame (last report within 1 s) | tempo, position inside the bar |
-| 6 | MIDI clock | a clock tick arrived in the last 1 s | tempo; phase after a Start |
-| 7 | Audio | the audio analysis is running and Sync BPM to audio is on, or Audio is the chosen source (last report within 3 s) | tempo and a nudge towards the beat |
-| 8 | Manual | always | tap tempo, BPM field, Resync |
+| 5 | Plugin sync ([below](#plugin-sync-api-12)) | the chosen sync plugin reports a tempo as alone or active and its data changed in the last second | what the plugin says it has: tempo, beat position, play state |
+| 6 | Ableton Link ([below](#ableton-link)) | at least one other program is connected, observed every frame (last report within 1 s) | tempo, position inside the bar |
+| 7 | MIDI clock | a clock tick arrived in the last 1 s | tempo; phase after a Start |
+| 8 | Audio | the audio analysis is running and Sync BPM to audio is on, or Audio is the chosen source (last report within 3 s) | tempo and a nudge towards the beat |
+| 9 | Manual | always | tap tempo, BPM field, Resync |
 
 When a chosen source is lost, Automatic falls back to the next one and returns when the better source is back; a fixed choice stays on its source and shows Searching or Lost. The old setting "Sync BPM to audio" still works: with the clock source on Manual it blends the audio tempo in as before, so decks saved by earlier versions behave the same.
 
@@ -147,6 +148,18 @@ Settings, Sync, Mixxx. Optional and off by default. Mixxx has no MIDI clock outp
 - **Priority.** Above timecode, below Network and Pro DJ Link: it is the program that makes the music. A show that needs timecode first fixes Timecode as the source.
 - **Not tested with a real Mixxx.** See [MIXXX.md](MIXXX.md).
 
+## Plugin sync (API 1.2)
+
+Settings, Sync, Plugin sync. A plugin with a sync source ([PLUGINS.md](PLUGINS.md), [ADR 0097](adr/0097-plugin-api-1-2-sync-providers-and-typed-parameters.md)) can feed the beat clock with the tempo, the beat position and the play state of another program or device. Nothing is on by default: the plugin must be enabled in Settings, Plugins, and a source chosen on this page.
+
+- **One clock.** The plugin is one source of the table above, between timecode and Ableton Link, or it is chosen as the fixed source (Clock source, Plugin sync). The clock, its priority, smoothing, bar alignment and fallback are the same as for every source; a plugin never sets the tempo while another source is the one the clock follows.
+- **What it follows.** Only what the plugin says it has. A source without a beat position gives a tempo and nothing else, and the clock keeps its own phase. The bar is Beats per bar (1 to 16). The first report after a join, after a change of the bar length and after a jump of more than a quarter of a beat is a jump, so the clock moves at once.
+- **Present only with data.** The source reports while the plugin says *alone* or *active* with a tempo. A plugin that goes offline, fails, is switched off or does not change its data for one second is *No answer*, and Automatic falls back to the next source at once without a jump of the tempo.
+- **Nothing is sent by default.** With **Send my tempo to the plugin** the tempo of the beat clock is passed once and again at a change of 0.1 BPM or more, at most twice a second, never while the plugin is the source the clock follows. With **Share play and pause** the play state follows the plugin and a play or pause in NyrexVJ is passed on. Both only when the plugin says it can; the page counts what was sent. The beat position of the plugin is never changed.
+- **A crash** of a plugin in a process of its own restarts the process (at most 3 times in 60 seconds); the source is *No answer* while it is down and returns when the plugin reports again. A hang is stopped with the process and fails the source.
+- **The page** shows the status (no answer, offline, connecting, no peers, connected), participants, tempo, the beat in the bar, the transport, where the plugin runs, the time of its last call, restarts, requests sent and the joins, leaves, tempo changes and phase jumps.
+- **Ableton Link and Mixxx.** Neither is a sync plugin in this version. The way to attach Link without GPL code in the MIT program, and what a Mixxx plugin can honestly report, is in [PLUGINS.md](PLUGINS.md). Only the example plugin (a simulated session) and test plugins have been connected, never a real peer.
+
 ## Network sync (several PCs)
 
 Settings, Sync, Network sync. Off by default. One NyrexVJ is the **master** and up to eight others are **followers**. The decision and the alternatives are in [ADR 0041](adr/0041-multi-pc-sync.md).
@@ -240,6 +253,7 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 
 - `src/core/beat_clock.*` the clock, `timecode.*` frame maths, MTC decoder and tracker, `ltc.*` the LTC decoder, `midi_clock.*`, `djlink.*`, `cue_list.*`, `frame_lock.*` (delay ring logic, swap skew, sync bar numbers).
 - `src/control/sync_system.*` ties the sources to the clock, `djlink_input.*` is the UDP listener, `udp_socket*` has a shared open mode.
+- Plugin sync: `src/control/plugin_sync_session.*` (the state of a plugin as a Link sample), `src/core/plugin_host.*` (`SyncProvider`, `PluginSyncProvider`), `plugins/example-sync`; the tracker is the same `link_tracker.*`.
 - Ableton Link: `src/core/link_tracker.*` (the tracker without the SDK), `src/control/link_session.*` (the small interface and, only with the SDK, the adapter), `cmake/AbletonLink/CMakeLists.txt` (the optional build).
 - `src/render/output_manager.*`, `output_window.*` (draw and swap are separate steps), `texture_history.*` (the delay ring).
 - `src/app/ui_sync.cpp` the Sync page.
@@ -247,7 +261,7 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 - Live collaboration (0.78.0, a different thing: edits of a project between people, not the running show): `src/core/collab_*`, `src/control/collab_net.*`, `src/app/collab_system.*`; see [COLLAB.md](COLLAB.md) and [ADR 0072](adr/0072-optional-live-collaboration-on-a-project-document.md).
 - Hot standby: `src/core/failover.*` (readiness checks, state machine, measures), `src/app/failover_system.*`, `ui_failover.cpp`, `failover_selftest.*`, `scripts/test_failover_two_instances.py`.
 - DJ show automation: `src/core/dj_show.*`, `dj_show_json.cpp`, `dj_show_runner.cpp`, `src/control/dj_show_system.*`, `src/app/ui_djshow.cpp`, `djshow_selftest.*`, with `test_djshow` and the cases of `--djshow-selftest`.
-- Tests: `test_beat_clock`, `test_timecode` (LTC, MTC, cues), `test_djlink` with a packet simulator, `test_midi_clock`, `test_link` (the tracker, the whole sync system with a simulated session and, in a build with the SDK, two real Link instances), `test_sync_system`, `test_frame_lock`, `test_netsync`, `test_netsync_show`, `test_netsync_transport`, `test_failover`, and the cases of `--output-selftest`, `--netsync-selftest` and `--failover-selftest`.
+- Tests: `test_beat_clock`, `test_timecode` (LTC, MTC, cues), `test_djlink` with a packet simulator, `test_midi_clock`, `test_plugin_sync` (a plugin as a sync source: mapping, stale data, priority, tempo and transport both ways, outage and return, replacement of the session, with a simulated clock), `test_plugins` (the sync provider with real runner threads and processes), `test_link` (the tracker, the whole sync system with a simulated session and, in a build with the SDK, two real Link instances), `test_sync_system`, `test_frame_lock`, `test_netsync`, `test_netsync_show`, `test_netsync_transport`, `test_failover`, and the cases of `--output-selftest`, `--netsync-selftest` and `--failover-selftest`.
 
 ## What was not tested
 
@@ -255,6 +269,7 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 - Network sync on a real network: switches, Wi-Fi, a firewall, loss and delay of a real link, a second network segment, three or more real PCs, two different program versions on real PCs, a master that runs for hours, and Windows at run time (the socket code is built in CI; the two program test was run on Linux only). The simulated and the local tests share one author, so a shared misunderstanding of the protocol would not be found. No encryption, no discovery, no IPv6.
 - Hot standby on two real PCs: a pulled network cable, a switch that dies, a power loss, a real projector or capture card on the standby, a real video switcher, matrix or NDI router and the person who presses its button, a graphics card, hardware decoders that fail in their own ways, a show of hours, Windows at run time, and a v0.48.0 master against a v0.49.0 follower. A network split in which both PCs lead was reasoned about and not run. The times above are those of one container with software rendering.
 - Ableton Link with another program (Ableton Live, a phone app; Mixxx has no Link) and on two computers: a real network with a switch, Wi-Fi or a firewall that blocks multicast, a peer that disappears without a goodbye, a long session with a tempo ramp, Windows at run time and with MSVC (`M-LNK-1`). The real SDK was only tried with two instances inside one test program on Linux, so a misunderstanding that both instances share would not be found.
+- A sync plugin with a real program or device. Only a simulated session (the example plugin) and test plugins ran, with real runner threads and processes on Linux; no Link peer, no Mixxx, no DAW and no hardware source was connected through one (`M-PLG-1`), and Windows ran in CI only.
 - Mixxx: a real Mixxx on Windows or Linux with the bridge files, the loopback ports, the delay between the sound card and the picture and a long set (`M-MIX-1`). The script and the mapping file were run only against a simulation of the script interface of Mixxx ([MIXXX.md](MIXXX.md)).
 - Real Pioneer players or mixers, real Denon gear, a real network with switches, a firewall or a second network segment. The packet layout comes from the public analysis; the simulator was written from the same description, so a shared misunderstanding would not be found.
 - The improved beat tracker on real music and real audio devices: real DJ mixes with long tempo changes, live bands, a loopback measurement of the audio latency, the left and right channel of a real device on PulseAudio and WASAPI (the Windows capture was changed and built in CI but not run), other frame rates and other machines for the CPU numbers. The tests use synthetic tracks, see `M-AUD-1`.

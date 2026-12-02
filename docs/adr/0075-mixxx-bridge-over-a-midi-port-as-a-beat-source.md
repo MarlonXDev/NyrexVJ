@@ -85,3 +85,6 @@ A real Mixxx on Windows and on Linux (the script and the mapping file are writte
 5. **Samplers and preview decks** are not read. Is that right?
 6. **Thresholds for `M-MIX-1`:** which numbers does the maintainer want for the delay between sound and picture with a real Mixxx, for the time until a lost script is noticed and for the time to follow a tempo change?
 7. **Mixxx versions.** The script needs 2.4 for `sync_leader` and `[App],num_decks`. Should it also run on 2.3 (a fallback to `[Master],num_decks` exists, `sync_leader` does not)?
+
+## Addendum at 0.103.0
+Since 0.103.0 a Mixxx source could also be written as a sync plugin ([ADR 0097](0097-plugin-api-1-2-sync-providers-and-typed-parameters.md)). It would carry only what the MIDI channel of this ADR carries (tempo, position inside the beat, play state) and could set nothing back. No such plugin is built; the bridge of this ADR stays the way Mixxx is read.

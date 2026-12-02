@@ -108,3 +108,6 @@ Three runs of the benchmark, one after the other. A range is the lowest and the 
 7. **Protocol versions.** Should the protocol be negotiated (a host that speaks 2 and a worker that speaks 1) or stay a strict match? Strict is simpler and the worker is always the same file as the host.
 8. **Latency of audio values.** Should audio and beat values be refreshed for a plugin that reads them from its own thread? That needs a second channel or shared memory that the plugin reads, and a rule for it in the header.
 9. **Real hardware.** The behaviour on a real graphics card, on Windows, and next to VRChat in use is open (`M-PIS-1`, `M-PIS-2`).
+
+## Addendum at 0.103.0
+At 0.103.0 the protocol became version 2 to carry the description of a source with typed parameters, the setting of a parameter and the call of `sync_update`. The rules of this ADR (timeouts stop the process, restart at most 3 times in 60 seconds, memory limit, no sandbox) apply to the new calls unchanged. See [ADR 0097](0097-plugin-api-1-2-sync-providers-and-typed-parameters.md).

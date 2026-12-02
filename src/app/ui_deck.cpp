@@ -375,7 +375,8 @@ void App::drawDeck() {
                     draw->AddImage(ui::texId(texture), pos, max, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), tint);
                     draw->AddRectFilled(ImVec2(pos.x, max.y - 16.0f), max, flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170));
                     draw->PushClipRect(pos, max, true);
-                    draw->AddText(ImVec2(pos.x + 4.0f, max.y - 15.0f), IM_COL32(235, 235, 235, 255), library[static_cast<size_t>(clip)].name.c_str());
+                    const std::string& cellLabel = layer.labelFor(static_cast<size_t>(c), library[static_cast<size_t>(clip)].name);
+                    draw->AddText(ImVec2(pos.x + 4.0f, max.y - 15.0f), IM_COL32(235, 235, 235, 255), cellLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : cellLabel.c_str());
                     draw->PopClipRect();
                 } else {
                     draw->AddRectFilled(pos, max, flat ? IM_COL32(27, 26, 25, 255) : IM_COL32(19, 19, 22, 255));
@@ -405,7 +406,8 @@ void App::drawDeck() {
                 if (clip >= 0 && ImGui::BeginDragDropSource()) {
                     ImGui::SetDragDropPayload("NVJ_CLIP", &clip, sizeof(int));
                     dragCell_ = media::Cell{row, c};
-                    ImGui::TextUnformatted(library[static_cast<size_t>(clip)].name.c_str());
+                    const std::string& dragLabel = layer.labelFor(static_cast<size_t>(c), library[static_cast<size_t>(clip)].name);
+                    ImGui::TextUnformatted(dragLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : dragLabel.c_str());
                     if (ImGui::GetIO().KeyShift) {
                         ImGui::TextDisabled("%s", tr("Move with its settings"));
                     }

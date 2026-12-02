@@ -406,6 +406,22 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
             }
         }
         entry["cells"] = cells;
+        {
+            json labels = json::array();
+            bool anyLabel = false;
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                const int cell = layer.cells[c];
+                if (cell >= 0 && cell < static_cast<int>(clips.size()) && !layer.labelFor(c, clips[static_cast<size_t>(cell)].name).empty()) {
+                    labels.push_back(layer.labels[c].text);
+                    anyLabel = true;
+                } else {
+                    labels.push_back(nullptr);
+                }
+            }
+            if (anyLabel) {
+                entry["labels"] = labels;
+            }
+        }
         bool anyPlayback = false;
         json playback = json::array();
         for (const ClipPlayback& item : layer.playback) {
@@ -543,6 +559,23 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                     warnings->push_back("Unknown clip '" + cell.get<std::string>() + "'");
                 }
                 layer.cells[c] = index;
+            }
+        }
+        auto labels = entry.find("labels");
+        if (labels != entry.end() && labels->is_array()) {
+            for (size_t c = 0; c < labels->size() && c < static_cast<size_t>(kColumnCount); ++c) {
+                const json& label = (*labels)[c];
+                const int index = layer.cells[c];
+                if (!label.is_string() || index < 0 || index >= static_cast<int>(clipLibrary().size())) {
+                    continue;
+                }
+                std::string text = label.get<std::string>();
+                clampCellLabel(text);
+                if (text.empty()) {
+                    continue;
+                }
+                layer.labels[c].text = std::move(text);
+                layer.labels[c].clip = clipLibrary()[static_cast<size_t>(index)].name;
             }
         }
         auto playback = entry.find("playback");

@@ -442,6 +442,9 @@ private:
     void startResoPortCheck();
     void startResoPortImport();
     void startResoPortReport(bool afterImport);
+    void rebuildResoPortPreview();
+    std::vector<bool> resoPortSelection(int& noRoom) const;
+    void cancelResoPort();
     void drawShowExport();
     void drawShowImport();
     void drawShowProgress();

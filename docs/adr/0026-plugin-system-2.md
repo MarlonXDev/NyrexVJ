@@ -106,3 +106,6 @@ The tests are in `tests/test_plugins.cpp` and the plugins under `tests/plugins`;
 - **Limiting plugin memory with a replaced allocator.** Rejected: a plugin that calls the allocator of its own C library or uses `mmap` is not affected, so it would look like a limit and not be one.
 - **A new major version (2.0) for the new functions.** Rejected: appending to the host table is compatible by the rules of ADR 0018, and a major version would make every existing plugin *Not compatible*.
 - **Failing a plugin that uses too much of a thread.** Rejected for this change: it would punish a plugin that works correctly. The source is slowed down and the slot says so.
+
+## Addendum at 0.103.0
+The 1.x rules of this ADR held for the step to 1.2: struct fields only added at the end, new capability names only added, a plugin that needs a higher minor version is refused. A plugin built with the 1.1 header runs against the 1.2 program in the tests. The limits of 8 sources and 4 parameters stay for plugins that do not use the 1.2 functions. See [ADR 0097](0097-plugin-api-1-2-sync-providers-and-typed-parameters.md).

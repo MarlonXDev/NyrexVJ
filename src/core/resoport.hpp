@@ -2,6 +2,7 @@
 
 #include "core/composition.hpp"
 
+#include <atomic>
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -18,6 +19,10 @@ constexpr size_t kMaxValueLength = 8192;
 constexpr size_t kMaxSearchEntries = 60000;
 constexpr int kMaxSearchDepth = 6;
 constexpr size_t kMaxListed = 12;
+constexpr size_t kMaxReportNames = 4096;
+constexpr size_t kMaxCandidates = 16;
+constexpr size_t kMaxExternalFolders = 256;
+constexpr size_t kMaxRecordedPath = 4096;
 constexpr size_t kMaxTrackedPaths = 4096;
 constexpr size_t kMaxInventoryPaths = 64;
 constexpr size_t kMaxPathAttributes = 12;
@@ -47,6 +52,7 @@ bool parseXml(const std::string& text, XmlDocument& out, std::string& error);
 enum class SourceKind { Media, Generator, Router, Other };
 
 struct ClipInfo {
+    std::string id;
     int deck = 0;
     int layer = 0;
     int column = 0;
@@ -101,7 +107,17 @@ struct Inventory {
     std::vector<std::pair<std::string, int>> sourceTypes;
 };
 
+struct AdapterInfo {
+    std::string id;
+    bool verified = false;
+    std::string versions;
+    std::string note;
+};
+
+AdapterInfo adapterFor(const std::string& application, int major, int minor, int micro);
+
 struct Document {
+    AdapterInfo adapter;
     std::string name;
     std::string application;
     int versionMajor = 0;
@@ -127,27 +143,71 @@ bool loadDocument(const std::string& fileUtf8, Document& out, std::string& error
 
 int blendModeFor(const std::string& resolumeName, bool& known);
 
+struct RecordedPath {
+    std::string original;
+    std::string native;
+    std::vector<std::string> components;
+    std::string name;
+    bool absolute = false;
+    bool uri = false;
+    bool windowsStyle = false;
+    bool parentSteps = false;
+};
+
+RecordedPath parseRecordedPath(const std::string& recorded);
+std::string foldName(const std::string& utf8);
+
+struct MediaCandidate {
+    std::string file;
+    std::string relative;
+    unsigned long long size = 0;
+    int score = 0;
+};
+
+enum class MatchState { Found, Ambiguous, Missing };
+
+struct MediaMatch {
+    MatchState state = MatchState::Missing;
+    std::string file;
+    std::vector<MediaCandidate> candidates;
+    bool external = false;
+    std::string how;
+};
+
 class MediaFinder {
 public:
     MediaFinder(const std::string& compositionFileUtf8, const std::vector<std::string>& extraFoldersUtf8);
 
+    MediaMatch lookup(const std::string& recordedPath);
     std::string find(const std::string& recordedPath);
+    bool insideRoots(const std::string& fileUtf8) const;
 
 private:
     void buildIndex();
 
     std::vector<std::string> roots_;
-    std::unordered_map<std::string, std::string> byName_;
+    std::unordered_map<std::string, std::vector<MediaCandidate>> byName_;
     bool indexed_ = false;
     int linksSkipped_ = 0;
 
 public:
     int linksSkipped() const { return linksSkipped_; }
+    bool indexCapped() const { return capped_; }
+    void setCancel(const std::atomic<bool>* cancel) { cancel_ = cancel; }
+    bool cancelled() const { return cancel_ != nullptr && cancel_->load(); }
+
+private:
+    bool capped_ = false;
+    const std::atomic<bool>* cancel_ = nullptr;
 };
 
-enum class CellState { Imported, Missing, Unsupported, Generator, Router, Other, Outside };
+enum class CellState { Imported, Missing, Unsupported, Generator, Router, Other, Outside, Ambiguous, External, Deselected, Collided };
 
 struct CellResult {
+    std::string id;
+    std::string how;
+    std::vector<std::string> candidates;
+    bool placeholder = false;
     int deck = 0;
     int layer = 0;
     int column = 0;
@@ -177,6 +237,21 @@ struct Report {
     int clipsGenerator = 0;
     int clipsRouter = 0;
     int clipsOther = 0;
+    int clipsAmbiguous = 0;
+    int clipsExternal = 0;
+    int clipsDeselected = 0;
+    int cellsCollided = 0;
+    int columnsSkipped = 0;
+    int decksDeselected = 0;
+    int decksEmpty = 0;
+    int placeholders = 0;
+    int placeholdersLost = 0;
+    int labelsKept = 0;
+    int transformPasses = 0;
+    bool merged = false;
+    std::vector<std::string> ambiguous;
+    std::vector<std::string> external;
+    std::vector<std::string> neededFiles;
     int effectPasses = 0;
     int layerBlendsMapped = 0;
     int groupsTaken = 0;
@@ -196,7 +271,14 @@ struct ResolvedClip {
     std::string file;
     bool missing = false;
     bool unsupported = false;
+    bool ambiguous = false;
+    bool external = false;
+    std::string how;
+    std::vector<MediaCandidate> candidates;
 };
+
+bool chooseCandidate(std::vector<ResolvedClip>& resolved, const Document& doc, const std::string& recordedPath, const std::string& file);
+std::vector<std::string> externalFolders(const Document& doc, const std::vector<ResolvedClip>& resolved);
 
 struct DedupeResult {
     std::unordered_map<std::string, std::string> canonical;
@@ -207,7 +289,24 @@ struct DedupeResult {
 
 std::vector<ResolvedClip> resolveClips(const Document& doc, MediaFinder& finder);
 
+struct BuildOptions {
+    std::vector<bool> deckSelected;
+    bool allowExternal = true;
+    std::function<int(const std::string& mediaFileName)> placeholderFor;
+    std::function<std::string(int clipIndex)> clipNameAt;
+};
+
 nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report);
+nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report, const BuildOptions& options);
+
+struct MergeResult {
+    int decksPlaced = 0;
+    int decksNoRoom = 0;
+    std::vector<int> slots;
+};
+
+MergeResult mergeDecks(nvj::Composition& target, const nvj::Composition& imported, const std::vector<int>& importedDecks);
+std::vector<int> usedDecks(const nvj::Composition& imported);
 
 std::vector<Classification> classify(const Document& doc, const Report& report);
 const char* fidelityName(Fidelity fidelity);
@@ -222,6 +321,10 @@ struct ReportContext {
     int duplicatesMerged = 0;
     unsigned long long duplicateBytes = 0;
     int linksSkipped = 0;
+    bool indexCapped = false;
+    std::string mode;
+    std::string outcome;
+    std::vector<std::string> failures;
     std::string backupName;
     const std::unordered_map<std::string, std::string>* libraryNames = nullptr;
 };

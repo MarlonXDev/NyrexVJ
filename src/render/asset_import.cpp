@@ -7,7 +7,9 @@
 #include "scene3d/scene_pack.hpp"
 
 #include <filesystem>
+#include <fstream>
 #include <system_error>
+#include <vector>
 
 namespace nvj {
 
@@ -42,9 +44,67 @@ fs::path freeName(const fs::path& directory, const fs::path& file) {
     return fs::path();
 }
 
+enum class CopyOutcome { Done, Cancelled, Failed };
+
+CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportControl& control, unsigned long long expected, std::string& reason) {
+    std::ifstream in(from, std::ios::binary);
+    if (!in) {
+        reason = "the source file cannot be opened";
+        return CopyOutcome::Failed;
+    }
+    std::ofstream out(to, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        reason = "the target file cannot be created";
+        return CopyOutcome::Failed;
+    }
+    std::vector<char> buffer(1024 * 1024);
+    unsigned long long total = 0;
+    CopyOutcome outcome = CopyOutcome::Done;
+    while (true) {
+        if (control.cancel != nullptr && control.cancel->load()) {
+            outcome = CopyOutcome::Cancelled;
+            break;
+        }
+        in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const std::streamsize got = in.gcount();
+        if (got > 0) {
+            out.write(buffer.data(), got);
+            if (!out) {
+                reason = "writing failed, the disk may be full";
+                outcome = CopyOutcome::Failed;
+                break;
+            }
+            total += static_cast<unsigned long long>(got);
+            if (control.progress) {
+                control.progress(static_cast<unsigned long long>(got));
+            }
+        }
+        if (in.eof()) {
+            break;
+        }
+        if (!in) {
+            reason = "reading failed";
+            outcome = CopyOutcome::Failed;
+            break;
+        }
+    }
+    out.flush();
+    const bool wrote = static_cast<bool>(out);
+    out.close();
+    if (outcome == CopyOutcome::Done && (!wrote || total != expected)) {
+        reason = wrote ? "the copy has a different size than the original" : "writing failed, the disk may be full";
+        outcome = CopyOutcome::Failed;
+    }
+    if (outcome != CopyOutcome::Done) {
+        std::error_code ec;
+        fs::remove(to, ec);
+    }
+    return outcome;
 }
 
-ImportResult importAsset(const std::string& sourceUtf8) {
+}
+
+ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* control) {
     ImportResult result;
     const fs::path source = pathFromUtf8(sourceUtf8);
     result.name = pathToUtf8(source.filename());
@@ -88,6 +148,8 @@ ImportResult importAsset(const std::string& sourceUtf8) {
     if (fs::exists(target, ec)) {
         if (sameFile(source, target)) {
             result.added = false;
+            result.target = pathToUtf8(target);
+            result.bytes = static_cast<unsigned long long>(size);
             return result;
         }
         target = freeName(directory, source.filename());
@@ -97,12 +159,28 @@ ImportResult importAsset(const std::string& sourceUtf8) {
             return result;
         }
     }
-    fs::copy_file(source, target, fs::copy_options::none, ec);
-    if (ec) {
-        result.kind = ImportKind::Failed;
-        result.reason = ec.message();
-        logLine("Import of '" + name + "' failed: " + result.reason);
-        return result;
+    if (control != nullptr) {
+        std::string reason;
+        const CopyOutcome copied = copyInChunks(source, target, *control, static_cast<unsigned long long>(size), reason);
+        if (copied == CopyOutcome::Cancelled) {
+            result.kind = ImportKind::Cancelled;
+            result.reason = "cancelled";
+            return result;
+        }
+        if (copied == CopyOutcome::Failed) {
+            result.kind = ImportKind::Failed;
+            result.reason = reason;
+            logLine("Import of '" + name + "' failed: " + result.reason);
+            return result;
+        }
+    } else {
+        fs::copy_file(source, target, fs::copy_options::none, ec);
+        if (ec) {
+            result.kind = ImportKind::Failed;
+            result.reason = ec.message();
+            logLine("Import of '" + name + "' failed: " + result.reason);
+            return result;
+        }
     }
     std::error_code timeEc;
     const fs::file_time_type stamp = fs::last_write_time(source, timeEc);
@@ -110,6 +188,8 @@ ImportResult importAsset(const std::string& sourceUtf8) {
         fs::last_write_time(target, stamp, timeEc);
     }
     result.name = pathToUtf8(target.filename());
+    result.target = pathToUtf8(target);
+    result.bytes = static_cast<unsigned long long>(size);
     result.added = true;
     logLine("Imported '" + result.name + "' into " + directoryText);
     return result;

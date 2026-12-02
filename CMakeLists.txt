@@ -194,6 +194,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/clip_audio_output.cpp
     src/audio/clip_audio_driver.cpp
     src/render/asset_import.cpp
+    src/render/resoport_import.cpp
     src/render/clip_library.cpp
     src/render/shader_source.cpp
     src/render/isf.cpp

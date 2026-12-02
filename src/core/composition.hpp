@@ -231,8 +231,28 @@ struct EffectSlot {
     bool operator==(const EffectSlot&) const = default;
 };
 
+constexpr size_t kMaxCellLabel = 96;
+
+inline void clampCellLabel(std::string& text) {
+    if (text.size() <= kMaxCellLabel) {
+        return;
+    }
+    size_t cut = kMaxCellLabel;
+    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0u) == 0x80u) {
+        --cut;
+    }
+    text.resize(cut);
+}
+
+struct CellLabel {
+    std::string text;
+    std::string clip;
+    bool operator==(const CellLabel&) const = default;
+};
+
 struct Layer {
     std::array<int, kColumnCount> cells;
+    std::array<CellLabel, kColumnCount> labels;
     std::array<ClipPlayback, kColumnCount> playback;
     std::array<ClipTransport, kColumnCount> transport;
     FollowAction autopilot{FollowKind::Hold};
@@ -272,8 +292,13 @@ struct Layer {
             playback[column] = ClipPlayback{};
             transport[column] = ClipTransport{};
             clipTransform[column] = Transform{};
+            labels[column] = CellLabel{};
         }
         cells[column] = clip;
+    }
+    const std::string& labelFor(size_t column, const std::string& clipName) const {
+        static const std::string none;
+        return labels[column].text.empty() || labels[column].clip != clipName ? none : labels[column].text;
     }
     bool operator==(const Layer&) const = default;
 };

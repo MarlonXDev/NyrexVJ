@@ -96,3 +96,7 @@ A change of the layout means a new version number. NyrexVJ and the script check 
 - The real delay from the sound card to the picture, and a long set with tempo changes, loops and hot cues.
 - Any Mixxx version at all (see above); 2.4 is the oldest the script needs, and a newer version could rename or change a control.
 - A fourth deck (the simulation has two decks; the code is the same for four).
+
+## Through the plugin API
+
+Plugin API 1.2 has a sync source that could carry Mixxx too ([PLUGINS.md](PLUGINS.md)). Nothing of that is built: the bridge above is the way Mixxx is read. A Mixxx sync plugin could only report what this channel carries. That is the tempo and the position inside a beat (HAS_TEMPO and, only if it counts beats itself, HAS_BEAT), and the play state (HAS_TRANSPORT) of the followed deck. It has no position inside the bar and no way to set a tempo or to start and stop Mixxx, so it would never set CAN_SET_TEMPO or CAN_SET_TRANSPORT. NyrexVJ sends nothing to Mixxx, with the built-in bridge and with a plugin.

@@ -4,8 +4,9 @@ A plugin is a shared library (`.dll` on Windows, `.so` on Linux) that adds sourc
 
 - **Modulation sources** give one number from 0 to 1 about 60 times a second. They appear as `Plugin 1` to `Plugin 8` in every list of sources (modulations, effect reactions) once you have put a plugin source into the slot.
 - **Image sources** give a picture of 1280 x 720 pixels about 30 times a second. They appear as the clips `Plugin Source 1` to `Plugin Source 4` in the clip browser and behave like a camera or an NDI input.
+- **Sync sources** (API 1.2) give the tempo, the beat position and the play state of another program or device about 100 times a second, and can take a tempo or a play and pause back. They can be the source of the beat clock, see [Sync sources](#sync-sources-api-12).
 
-The interface is a C header, [`plugins/include/nyrexvj_plugin.h`](../plugins/include/nyrexvj_plugin.h), version 1.1 (every 1.x version is stable, see below). A working plugin is in [`plugins/example`](../plugins/example). The reasoning is in [ADR 0018](adr/0018-plugin-system.md), the questions of stability, limits and isolation are in [ADR 0026](adr/0026-plugin-system-2.md).
+The interface is a C header, [`plugins/include/nyrexvj_plugin.h`](../plugins/include/nyrexvj_plugin.h), version 1.2 (every 1.x version is stable, see below). Working plugins are in [`plugins/example`](../plugins/example) and, for sync, [`plugins/example-sync`](../plugins/example-sync). The reasoning is in [ADR 0018](adr/0018-plugin-system.md), the questions of stability, limits and isolation are in [ADR 0026](adr/0026-plugin-system-2.md), the 1.2 extension is in [ADR 0097](adr/0097-plugin-api-1-2-sync-providers-and-typed-parameters.md).
 
 ## Trust
 
@@ -20,7 +21,8 @@ Because of this, plugins are **off by default**. NyrexVJ lists what it finds, bu
 3. Press **Rescan**. The plugin is listed with its state. Tick **Enable**.
 4. In the section *Modulation sources*, pick a plugin source for `Plugin 1` to `Plugin 8`. Then choose that `Plugin N` as the source of a modulation or an effect reaction, like any audio band.
 5. In the section *Image sources*, pick a plugin source for a slot. The clip `Plugin Source N` then shows its picture. It is an ordinary live clip: put it on a layer, add effects, use it in a preset.
-6. Each plugin source has up to four parameters. They are sliders from 0 to 1 and are saved in `plugins/config.json`.
+6. A plugin that was written before API 1.2 has up to four parameters per source. They are sliders from 0 to 1. A plugin for 1.2 can describe up to 16 typed parameters per source (a slider, a whole number, a switch, a list or a short text, see [Typed parameters](#typed-parameters-api-12)); Settings, Plugins draws the right control for each one. All values are saved in `plugins/config.json`.
+7. A *sync source* is chosen in Settings, Sync, **Plugin sync** (see [Sync sources](#sync-sources-api-12)).
 
 A plugin can also come in a community package (`.nyxpack`, [PACKAGES.md](PACKAGES.md)). The installer asks for your consent, copies the folder into `plugins/` and leaves the plugin off. Switching it on stays a step you take here in step 3.
 
@@ -66,6 +68,7 @@ Plugin bands are not available in the stage (3D scene) source list, which is a f
 | `name` | Shown to the user, 1 to 40 printable characters. |
 | `pluginVersion` | Free text, at most 24 characters. |
 | `api` | The lowest API version the plugin needs. The **major** number must be the same as the one of NyrexVJ. The **minor** number must be the same or lower. A plugin for a newer minor version is refused, because it may need functions that this program does not have. The library reports the same numbers in its table, and a difference between the two is an error. |
+| `category` | Optional, only with API 1.2 or higher. What the plugin is for: `sync.provider`, `source.video` or `control.input` run in this version. The names `source.audio`, `control.output`, `effect.video`, `effect.audio` and `service.background` are reserved: a manifest that uses one is listed as *Not compatible* with the reason that this NyrexVJ cannot run that category yet, and no code of the plugin is run. A plugin without a category gets one from its sources (see [Categories](#categories-api-12)). |
 | `requires` | Optional. Up to 16 names of capabilities (see below) that the plugin cannot work without, each 1 to 48 characters of `a-z`, `0-9` and `-`, `_`, `.`. A name that this NyrexVJ does not know makes the plugin *Not compatible* and no code of the plugin is run. Only NyrexVJ 0.33.0 and later read this field, an older program ignores it, so a plugin that needs a 1.1 function also writes `"minor": 1`. |
 | `library` | The file for each system, `linux-x64` and `windows-x64`. A file name in the plugin folder: no path, extension `.so` or `.dll`. The file must exist. |
 
@@ -85,13 +88,17 @@ Every struct begins with a `size` field. The side that fills a struct writes its
 
 **The entry function** gets a table in which `size` is the number of bytes the program offers. A plugin that needs the whole 1.x table checks `plugin->size >= sizeof(NvjPlugin)` first and returns `NVJ_FAILED` if it does not hold; a plugin built for a larger table than the program offers must not write the fields that do not fit (`NYREXVJ_HAS_FIELD(plugin, NvjPlugin, field)`). The plugin then writes its own `size`, sets `api_major` and `api_minor` to the lowest version it needs (the `NYREXVJ_PLUGIN_API_*` values when it uses everything), an `id` that is the same as in `plugin.json`, a `name`, a `version`, the number of sources (at most 8), and the functions below. It returns `NVJ_OK`. Any other result, a source count above 8, an id that differs from the manifest, a `size` larger than the offered table, a write behind the table or a missing function marks the plugin as Failed.
 
-**`get_source(index, out)`** describes source `index`: an `id` (unique inside the plugin), a `name`, a `kind` (`NVJ_SOURCE_MODULATION` or `NVJ_SOURCE_FRAME`) and up to four parameter names.
+**`get_source(index, out)`** describes source `index`: an `id` (unique inside the plugin), a `name`, a `kind` (`NVJ_SOURCE_MODULATION`, `NVJ_SOURCE_FRAME` or, since 1.2, `NVJ_SOURCE_SYNC`) and up to four parameter names (a 1.2 plugin that sets `get_parameter_info` describes its parameters there instead, see below).
 
 **`create(source_index, host)`** makes an instance of a source and returns a pointer, or `NULL` to fail. `host` is valid until `destroy`.
 
 **`destroy(instance)`** frees it.
 
 **`modulation(instance, time, delta, &value)`** writes a number into `value`. It is clamped to 0 to 1, and not a number becomes 0. `time` is the seconds since the instance was created, `delta` the seconds since the last call.
+
+**`sync_update(instance, request, state)`** (1.2, sync sources only) is called about 100 times a second. `request` carries the time, the tempo and the bar length of NyrexVJ and, when NyrexVJ wants it, a tempo or a play state to pass on. The plugin writes what it knows into `state`. See [Sync sources](#sync-sources-api-12).
+
+**`get_parameter_info(source_index, parameter_index, out)`** and **`set_parameter(instance, parameter_index, value)`** (1.2) describe and change typed parameters. See [Typed parameters](#typed-parameters-api-12).
 
 **`frame(instance, time, delta, &image)`** writes a picture into `image.data`: 1280 x 720, 4 bytes per pixel in the order R, G, B, A, straight alpha, the first row is the top, `stride` is `width * 4`. Do not change the fields of `image`, do not write outside the buffer and do not keep the pointer after the call.
 
@@ -126,8 +133,88 @@ A capability is a name for something the program offers. A plugin asks at run ti
 | `host.parameters` | `get_parameter` works. |
 | `host.limits` | `get_limits` works. |
 | `host.set_error` | `set_error` works. |
+| `source.sync` | Sync sources (`NVJ_SOURCE_SYNC`, `sync_update`). Since 1.2. |
+| `parameters.typed` | `get_parameter_info` and `set_parameter` with typed parameters. Since 1.2. |
+| `sources.dynamic` | A plugin may list up to 32 sources, each with up to 16 parameters. Since 1.2. |
 
 The name `isolation.process` is answered by the program, not offered as a feature a plugin can demand. `has_capability("isolation.process")` is 1 while the plugin runs in a process of its own (see "Process isolation") and 0 in the program itself. It tells a plugin where it runs, it is not a promise of a sandbox. A `requires` entry with this name is not supported, because the user decides where a plugin runs.
+
+### Categories (API 1.2)
+
+A category says what a plugin is for, so the plugin manager and the lists can group it. It is optional in `plugin.json` (`category`). A plugin that does not write one gets it from its sources: a plugin with a sync source is a `sync.provider`, one with an image source `source.video`, one with only modulation sources `control.input`. A plugin that mixes kinds is shown with every category that fits.
+
+| Category | Runs in this version |
+| --- | --- |
+| `sync.provider` | Yes. Its sync source can feed the beat clock. |
+| `source.video` | Yes. Image sources. |
+| `control.input` | Yes. Modulation sources. |
+| `source.audio`, `control.output`, `effect.video`, `effect.audio`, `service.background` | No. The names are reserved so a plugin can already say what it is. A plugin that declares one is listed as *Not compatible*. |
+
+### Typed parameters (API 1.2)
+
+A plugin that sets `get_parameter_info` and `set_parameter` (and says `parameters.typed` in `requires`) describes each parameter with an `NvjParameterInfo`: a unique `id` (1 to 24 characters of `a-z`, `0-9`, `_`, `-`), a `name`, a `type`, the range (`minimum`, `maximum`) and `default_number` for numbers, `default_text` for text, up to 8 `enum_names` for a list, a `unit` and a `description`.
+
+| Type | Value | Control in Settings, Plugins |
+| --- | --- | --- |
+| `NVJ_PARAM_FLOAT` | A number inside the range | Slider, the unit is shown behind the value |
+| `NVJ_PARAM_INTEGER` | A whole number inside the range | Slider with whole steps |
+| `NVJ_PARAM_BOOLEAN` | 0 or 1 | Check box |
+| `NVJ_PARAM_ENUM` | The index of an option, 0 to `enum_count - 1` | Drop-down list |
+| `NVJ_PARAM_STRING` | Text of at most 63 characters | Text field |
+
+Rules, all checked by NyrexVJ and covered by the tests:
+
+- Every id in a source is unique, a range has `minimum` below `maximum`, the default lies inside it, a list has 1 to 8 options. A plugin that breaks one of these is *Failed* (Load error) with the reason.
+- The values are kept in `plugins/config.json` under `values`, per source and per parameter id, and come back after a restart. A value that does not fit the description any more (a plugin update changed the range, a list got shorter) is replaced by the default. A parameter id that the plugin no longer has is dropped.
+- NyrexVJ sends all values to a new instance before its first call, and afterwards only the ones that changed, from the thread of the source. A change is never sent from the render thread. `set_parameter` has 20 ms. A value that the plugin refuses fails the source (Call failed) and names the parameter.
+- A plugin that was written for 1.0 or 1.1 does not change. Its sources keep the four sliders from 0 to 1 and the limits of 8 sources; they are shown to the user as typed parameters with the ids `p1` to `p4` of type float, so the manager and the config use one model.
+- The plugin reads the same values as before with `get_parameter(index)` for a legacy source. A typed source gets its values through `set_parameter` only.
+
+### Sources and parameters: limits
+
+The old limits of 8 sources per plugin and 4 parameters per source stay for a plugin that does not use the 1.2 functions, so every older plugin behaves as before. A plugin that sets API 1.2 and `get_parameter_info` may list up to **32 sources** with up to **16 parameters** each (`sources.dynamic`). Registration is bounded: ids, names, units, descriptions and text values have a maximum length, a list has at most 8 options, and a plugin that goes beyond a bound is *Failed* (Limit reached or Load error) instead of being cut. The number of running instances is limited as before (12 per plugin, 24 in total).
+
+### Sync sources (API 1.2)
+
+A sync source connects NyrexVJ to something that has its own clock: another program (Ableton Link, Mixxx, a DAW), a device, a network protocol. The plugin does the talking, NyrexVJ keeps the clock. A sync plugin is *not* allowed to drive the clock directly, it reports what it sees and the existing beat clock decides, with the same priority, the same smoothing, the same fallback and the same bar alignment as for every other source.
+
+`sync_update` is called about 100 times a second on the thread of the source, with a budget of 20 ms. It must not block. The request (`NvjSyncRequest`) holds:
+
+| Field | Meaning |
+| --- | --- |
+| `time`, `delta` | Seconds since the instance was created and since the last call. |
+| `host_bpm`, `quantum` | The tempo of the beat clock of NyrexVJ and the bar length (Beats per bar, 1 to 16). |
+| `flags` | `NVJ_SYNC_REQUEST_TEMPO` when `set_bpm` carries a tempo to pass on, `NVJ_SYNC_REQUEST_TRANSPORT` when `set_playing` carries a play or pause. |
+| `set_bpm`, `set_playing` | The tempo (40 to 240, other values are not sent) and the play state to pass on. Only sent when the user turned it on and the plugin said it can (below). |
+
+The state (`NvjSyncState`) is what the plugin writes back:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `NVJ_SYNC_OFFLINE` (nothing there), `NVJ_SYNC_CONNECTING`, `NVJ_SYNC_ALONE` (the session exists, no other participant) or `NVJ_SYNC_ACTIVE` (at least one other participant). A value above ACTIVE fails the plugin (Invalid result). |
+| `flags` | `NVJ_SYNC_HAS_TEMPO`, `NVJ_SYNC_HAS_BEAT`, `NVJ_SYNC_HAS_TRANSPORT` say which of `bpm`, `beat`, `playing` are valid. `NVJ_SYNC_CAN_SET_TEMPO` and `NVJ_SYNC_CAN_SET_TRANSPORT` say that the plugin can take a tempo or a play state back. A plugin sets only what it really has: a source without a beat position does not set HAS_BEAT. |
+| `participants` | How many take part including NyrexVJ. |
+| `bpm`, `beat`, `quantum` | Tempo, the beat position (monotonic, beats since the start of the session, the bar position is `beat` modulo the quantum) and the bar length the plugin uses. A tempo that is not a number clears HAS_TEMPO for that update, it does not fail the plugin. |
+| `age` | How old the data is, in seconds (the transport delay and the time since the last packet). NyrexVJ moves the time stamp back by it, so a slow link does not shift the phase. It is limited to 1 s. |
+| `playing` | 1 while the other side plays. |
+
+What NyrexVJ does with it:
+
+- **One master.** The plugin is one more source in the list of the beat clock (Automatic order: Network, Pro DJ Link, Mixxx, timecode, **Plugin**, Ableton Link, MIDI clock, audio, manual). Only the source that the clock follows sets the tempo; two sources never set it at the same time. A fixed choice in Settings, Sync, Source always wins.
+- **Present only with data.** The source reports only while the status is ALONE or ACTIVE, HAS_TEMPO is set and the data is not stale. If the plugin does not change its data for 1 s (the call counter stays the same), the source is *No answer* and Automatic falls back to the next source at once.
+- **Clean switch.** When the plugin goes offline, fails, is switched off or is removed, the clock continues at its last tempo and the internal sources take over. There is no jump of the tempo and no second master.
+- **Both directions.** With **Send my tempo to the plugin** (off by default) the tempo of NyrexVJ is passed to the plugin once and again at each change of 0.1 BPM or more, at most twice a second, never while the plugin itself is the active source and never when the plugin said it cannot set a tempo. With **Share play and pause** (off by default) the play state follows the plugin, and a play or pause in NyrexVJ is passed on, when the plugin said it can. The beat position of the plugin is never changed. Requests that the plugin could not take are counted and shown (*Tempo sent / transport sent*).
+- **Outage and return.** A plugin that crashes in a process of its own is restarted (see "Process isolation") and the source reports again as soon as the plugin does. A plugin that is *Failed* stays off until the program is restarted, and the page offers *Try again* for a plugin that was not loaded yet.
+- **Threads.** The plugin runs on its own thread, the clock reads the last state under a short lock and never waits for the plugin. The render thread is never involved.
+
+The page Settings, Sync, Plugin sync shows the choice of source, the quantum, the two options above and the live data: status, participants, tempo, beat in the bar, transport, mode (own process or in NyrexVJ), the time of the last call, restarts, requests sent and the joins, leaves, tempo changes and phase jumps counted by the tracker.
+
+#### Ableton Link and Mixxx through a sync plugin
+
+The API is built so that a Link adapter and a Mixxx adapter can be sync plugins. Neither is part of this version: the repository has the interface and the example, not these two integrations.
+
+- **Ableton Link.** The Link SDK is licensed GPL v2 or later (see [ADR 0074](adr/0074-optional-ableton-link-beat-source.md) and [DEPENDENCIES.md](DEPENDENCIES.md)). NyrexVJ is MIT. A plugin is loaded into the NyrexVJ process or into a worker process that is the program itself, so **a plugin that contains the Link SDK would put GPL code into an MIT program. Do not build one.** The way this API supports instead: an MIT licensed adapter plugin that contains no Link code and talks over a local connection (loopback only, `127.0.0.1` or a local socket, never a network address) to a **separate bridge program** that contains the Link SDK and is published under the GPL with its complete source. The adapter maps what the bridge reports to `NvjSyncState` (`bpm`, `beat` and `quantum` of the Link session, `participants` from the peer count, HAS_TEMPO and HAS_BEAT, and HAS_TRANSPORT and CAN_SET_TRANSPORT only when start and stop sync is on) and passes `set_bpm` and `set_playing` back as requests. The bridge is a program of its own that the user installs next to NyrexVJ; it is not started by NyrexVJ and not shipped in the NyrexVJ download. Whoever distributes the bridge is responsible for the source offer and for the licence text that the GPL asks for. This text is not legal advice and **NyrexVJ does not claim that this arrangement is compatible with the GPL**; ask a lawyer if that matters to you. Neither the adapter nor the bridge exist yet, so Link through a plugin has **not been tried with any real Link peer**.
+- **Mixxx.** Mixxx is already read by the built-in bridge over a MIDI port ([MIXXX.md](MIXXX.md)). A Mixxx provider through this API may report only what that channel really carries: the tempo, the position inside the beat and the play state of a deck. It has no position inside the bar and cannot take a tempo or a transport command back, so such a plugin sets HAS_TEMPO and HAS_TRANSPORT, sets HAS_BEAT only if it counts beats itself and says so in its description, and never sets CAN_SET_TEMPO or CAN_SET_TRANSPORT. NyrexVJ does not assume any function that is not set in the flags: a flag that is not set means the value is not used, whatever the field holds.
 
 ### Threads and time
 
@@ -136,6 +223,8 @@ Plugin code never runs on the render thread. Every plugin call happens on a thre
 | Call | Time allowed |
 | --- | --- |
 | `modulation` | 20 ms |
+| `sync_update` (about 100 calls a second) | 20 ms |
+| `set_parameter` | 20 ms |
 | `frame` | 100 ms |
 | `create`, `destroy` | 500 ms |
 | loading the library and the entry function | 1 s |
@@ -162,8 +251,9 @@ These limits protect the picture and the thread count. In the program itself the
 | --- | --- | --- |
 | Instances per plugin | 12 | The next instance is refused, the plugin and the other slots go on. The slot shows the reason. |
 | Instances in total | 24 | Same. |
-| Sources per plugin | 8 | The plugin is Failed. |
-| Parameters per source | 4 | The plugin is Failed. |
+| Sources per plugin | 8 (32 with API 1.2 and typed parameters) | The plugin is Failed. |
+| Parameters per source | 4 (16 with API 1.2 and typed parameters) | The plugin is Failed. |
+| Options of a list parameter, length of a text value | 8 options, 63 characters | The plugin is Failed. |
 | Stuck calls in this session | 16 | A plugin is not loaded any more. Every stuck call keeps a thread and its stack. Restart the program. |
 | Share of one thread | 80 % | The runner of the source waits between calls. The source is *slowed down* (shown in the slot), it does not fail. |
 | Log lines | 20 per second per plugin, 400 characters each | The rest is dropped. |
@@ -197,6 +287,8 @@ The API version has two numbers. Everything below holds for every 1.x version an
 | Plugin and program have the same major version, the plugin needs the same or a lower minor version | Loads. |
 | The plugin needs a higher minor version than the program | **Not compatible**, no code is run. |
 | Different major version | **Not compatible**, no code is run. |
+| A 1.0 or 1.1 plugin on a 1.2 program | Loads and behaves exactly as before: the same limits (8 sources, 4 parameters), the same four sliders, no sync source. A table that is smaller than the 1.2 one is read as far as its `size` says. The plugin tests run a plugin built with the 1.1 header against the 1.2 program. |
+| A 1.2 plugin on a 1.1 program | **Not compatible**, no code is run, because the plugin needs a minor version that the program does not have. |
 | A 1.0 plugin on a 1.1 program | Loads. A table that is smaller than the 1.1 one is read as far as its `size` says. |
 | A 1.1 plugin that writes `"minor": 0` on a 1.0 program | Loads, if it checks the fields it uses with `NYREXVJ_HAS_FIELD`. |
 | The version in the manifest and the version the library reports differ | The plugin is Failed (Load error). |
@@ -226,7 +318,7 @@ What it does **not** give you:
 - It does not make a plugin faster, and it does not hide a plugin that is slow. The share of one thread (80 %) and the time budgets apply as before.
 - It does not work where the program can not start a process of its own file. Then the plugin is **not loaded** and the reason is shown (*Limit reached* or *Load error*). The program never falls back to loading the plugin in itself, because then the setting would promise something that is not true.
 
-How it works, in short: the program file itself is started with `--plugin-worker`, once per running instance and once for loading. Messages go over a socket pair on Linux and anonymous pipes on Windows. The picture of an image source is written into shared memory of 1280 x 720 x 4 bytes plus 64 guard bytes (the same size and the same guard check as in the program), and one call is on its way at a time. A message has a 16 byte header (marker, protocol version 1, type, length of at most 8 KiB, sequence number) and a fixed binary body. A message that is too long, has a wrong marker or type, or comes from another protocol version ends the connection. A protocol version that does not fit is reported as *Not compatible*.
+How it works, in short: the program file itself is started with `--plugin-worker`, once per running instance and once for loading. Messages go over a socket pair on Linux and anonymous pipes on Windows. The picture of an image source is written into shared memory of 1280 x 720 x 4 bytes plus 64 guard bytes (the same size and the same guard check as in the program), and one call is on its way at a time. A message has a 16 byte header (marker, protocol version 2, type, length of at most 8 KiB, sequence number) and a fixed binary body. A message that is too long, has a wrong marker or type, or comes from another protocol version ends the connection. A protocol version that does not fit is reported as *Not compatible*. Version 2 added the messages that describe a source with its typed parameters, set a parameter and call `sync_update`; the two sides are always the same program file, so a version difference can only come from a damaged or foreign process. A sync source in a process of its own behaves like the other sources: a call that does not answer within its 20 ms (plus 250 ms) stops the process and fails the source without a restart, a crash restarts it (at most 3 times within 60 seconds) and the clock falls back while the process is down.
 
 Differences a plugin can notice in a process of its own:
 
@@ -265,6 +357,8 @@ cc -std=c99 -O2 -fPIC -shared -fvisibility=hidden -Iplugins/include \
 
 The example has two sources: **pulse** (modulation, parameters *Rate* and *Kick mix*) and **plasma** (image, parameters *Speed*, *Color shift* and *Zoom*).
 
+The sync example is built the same way (target `nyrexvj_example_sync_plugin`, folder `build/plugins/nyrexvj-example-sync`). It is a simulated session: one sync source, **Simulated session**, with the typed parameters *Session tempo* (float, BPM), *Other participants* (whole number) and *Connected* (switch). It counts beats at that tempo, reports ALONE or ACTIVE depending on the number of participants and OFFLINE while *Connected* is off, takes a tempo and a play state back (CAN_SET_TEMPO, CAN_SET_TRANSPORT) and has no other function. It has no connection to any real program, it exists to show the interface and to run the tests.
+
 ## Check a plugin
 
 ```
@@ -278,6 +372,13 @@ NyrexVJ --plugin-selftest plugins/nyrexvj-example --plugin-isolated
 ```
 
 runs the same check with the plugin in a process of its own. On Linux it also ends that process from outside while the modulation source runs and checks that NyrexVJ goes on and the plugin delivers again after a restart.
+
+```
+NyrexVJ --plugin-selftest plugins/nyrexvj-example-sync
+NyrexVJ --plugin-selftest plugins/nyrexvj-example-sync --plugin-isolated
+```
+
+For a sync plugin the check also opens the source as a sync provider, waits for updates, checks that the tempo and the status arrive, that the call time stays inside 20 ms and, in a process of its own, that the source comes back after the process was ended from outside.
 
 The self test copies the plugin folder into a temporary data folder, enables it, assigns its first modulation source and its first image source, and checks that the modulation stays in range and changes, that the image has the right size and is not empty, that the call times stay inside the budget and that no thread is left behind. It exits with 1 on an error. `--bench-out FILE` writes the result as JSON. CI runs it on Linux with the example plugin.
 
@@ -294,7 +395,7 @@ The self test copies the plugin folder into a temporary data folder, enables it,
 | File | Content |
 | --- | --- |
 | `plugins/<folder>/plugin.json` | The manifest of the plugin. |
-| `plugins/config.json` | Which plugins are enabled, which of them run in their own process (`isolated`, only written when at least one does), which source sits in which slot, and the parameter values. Format `nyrexvj-plugin-settings`, version 1. |
+| `plugins/config.json` | Which plugins are enabled, which of them run in their own process (`isolated`, only written when at least one does), which source sits in which slot, the slider values of legacy sources, the typed parameter values (`values`, per source and parameter id) and the sync choice (`sync`: `source`, `quantum`, `sendTempo`, `transport`). Format `nyrexvj-plugin-settings`, version 1. An older file without `values` and `sync` is read as it is and gets the defaults. |
 | `plugins/disabled.json` | The plugins in safe mode. Format `nyrexvj-plugin-safe-list`, version 1. |
 
 ## What is not checked
@@ -302,6 +403,8 @@ The self test copies the plugin folder into a temporary data folder, enables it,
 - NyrexVJ does not stop a plugin from doing something harmful, only from blocking or damaging the picture by mistake.
 - A plugin that writes into memory that is not its own can still crash the program or damage it. The program checks the image buffer, not the rest of the memory.
 - Plugins were tried with the example plugin and a set of test plugins that break each rule on purpose, on Linux. The plugin tests also pass on Windows in CI (loading a `.dll`, the crash handler, the hang test), but nobody has used a plugin by hand on Windows.
-- The header is **version 1.1 and declared stable** for every 1.x version (see "Compatibility rules"). "Stable" is a promise about the header and the rules, backed by automatic tests. Only the example plugin and the test plugins have used it so far, no plugin from outside.
+- The header is **version 1.2 and declared stable** for every 1.x version (see "Compatibility rules"). "Stable" is a promise about the header and the rules, backed by automatic tests. Only the example plugins and the test plugins have used it so far, no plugin from outside.
+- **Sync plugins were tested with a simulated session only.** The clock, the tempo in both directions, the transport, an outage and a return, the crash and the hang of a sync plugin, and the switch back to the internal clock are covered by tests with the example sync plugin and test plugins, with a simulated clock and with real threads and real processes on Linux. No real Ableton Link peer, no real Mixxx and no other real program was ever connected through a sync plugin, because no such plugin exists yet. The 1.2 tests ran on Linux with the memory checker; the Windows build and the same tests run in CI, nobody used a sync plugin by hand on Windows.
+- A call budget of 20 ms at 100 calls a second means a sync plugin may use up to the whole budget of its thread; the 80 % share rule slows the source down instead of failing it, as for the other sources.
 - Plugin memory is limited only in a process of its own, and a plugin process is **not a sandbox** (see "Process isolation"). The process isolation was tried on Linux with test plugins that crash, hang, return wrong results, ask for too much memory and break the protocol. On Windows it is built the same way (pipes, a job object, shared memory) and runs the same tests in CI, but nobody has measured it or used it by hand on Windows.
 - The plugin tests (including the broken, hanging and fuzzed plugins) ran on Linux with the memory checker (AddressSanitizer and UndefinedBehaviorSanitizer) and on Windows in CI. They did not run on real hardware with a real graphics card.

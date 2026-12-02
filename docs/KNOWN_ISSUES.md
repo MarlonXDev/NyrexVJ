@@ -385,6 +385,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** a real sync plugin may need changes to the interface. The built-in sync sources are not affected.
 - **Workaround:** use the built-in Ableton Link, Mixxx or MIDI clock sources.
 
+### KI-42 The calmer default layout was only seen on a virtual screen
+
+- **Area:** default window layout, Status window, clip grid without a tab strip, deck tabs
+- **Known by:** [ADR 0100](adr/0100-calmer-default-layout-status-window-and-grid-without-tab-strip.md), `--interface-uitest` and the manual test `M-UI-12`.
+- **What happens:** the new arrangement was drawn and used by the interface test and looked at in screenshots on a virtual screen with software OpenGL at 1600x900. A real screen, display scaling above 100 percent and the Windows build were not used.
+- **Steps:** start with `--reset-layout`, look at the arrangement at your screen size and at 125 and 150 percent, open the Status window and fold its sections (`M-UI-12`).
+- **Impact:** on an unusual screen the Status window may need scrolling, and the grid may leave empty room below the layers. Nothing else is affected: every control of the five old windows is in the Status window.
+- **Workaround:** drag a window to another place, fold a section, or load a saved workspace.
+
 ## Limits of the evidence, not of the program
 
 These are not bugs. They are what the numbers cannot tell you.

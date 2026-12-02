@@ -2724,6 +2724,20 @@
           ],
           "measure": "any difference to Resolume that disturbs you (gaps, colours, band height, tab width), whether a folded effect slot hides something you need, whether the X of a window is easy to see and hit, and whether the tabs of the right column are still readable",
           "criteria": "Proposed: the tiles sit 3 points apart, every band and effect row is flat over the full width, the tabs show their names in the middle and stay readable at 125 and 150 percent, and high contrast keeps the old controls."
+        },
+        {
+          "id": "M-UI-12",
+          "title": "The calmer default layout: the Status window, the clip grid without a tab strip and the wider deck tabs",
+          "needs": "A PC with this build and a screen of 1920x1080 or more; a MIDI device, an audio source and an OSC client are useful",
+          "steps": [
+            "Start with --reset-layout and look at the whole window: the clip grid starts under the menu bar without a title strip, the right column of the bottom row has the three tabs Browser, Audio and Status, and no tab is cut off.",
+            "Open the Status window and check its five sections: change the level and press Blackout, choose an audio source and watch the level meter, switch NDI or Spout on and off, choose a MIDI device and send a message, switch OSC on and send a message; fold and open each section.",
+            "Switch the interface size to 125 and 150 percent and to a window of 1366x768 and look at the grid, the deck tabs and the Status window again.",
+            "Make two more decks, give them names and check that each deck tab is at least as wide as the others and the name sits in the middle; make the window narrow and check that the tabs become one button with the list.",
+            "Load a workspace that you saved before 0.104.0 and check that it keeps its arrangement and that the Status window floats and can be docked."
+          ],
+          "measure": "whether anything you need during a show is harder to reach than before, whether a section of the Status window needs scrolling at your screen size, and whether the grid leaves too much empty room below the layers",
+          "criteria": "Proposed: all five sections are usable without scrolling at 1920x1080 and 100 percent, the three tabs are readable at 125 and 150 percent, and an older workspace still loads."
         }
       ]
     },

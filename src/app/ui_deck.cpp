@@ -70,7 +70,7 @@ void App::drawDeckBar() {
             firstFree = firstFree < 0 ? d : firstFree;
             continue;
         }
-        tabsWidth += ImGui::CalcTextSize(deckDisplayName(comp, d).c_str()).x + ui::px(30.0f);
+        tabsWidth += std::max(ui::px(112.0f), ImGui::CalcTextSize(deckDisplayName(comp, d).c_str()).x + ui::px(26.0f)) + ui::px(4.0f);
     }
     if (!namedTabs) {
         ImGui::AlignTextToFramePadding();
@@ -102,7 +102,7 @@ void App::drawDeckBar() {
             colors = 1;
         }
         const std::string label = tab ? deckDisplayName(comp, d) : std::to_string(d + 1);
-        const float width = tab ? ImGui::CalcTextSize(label.c_str()).x + ui::px(26.0f) : buttonWidth;
+        const float width = tab ? std::max(ui::px(112.0f), ImGui::CalcTextSize(label.c_str()).x + ui::px(26.0f)) : buttonWidth;
         if (ImGui::Button(label.c_str(), ImVec2(width, 0.0f))) {
             switchDeckTo(d);
             if (inPicker) {

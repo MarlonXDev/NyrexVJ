@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.104.0 - 2026-12-02
+- Änderung: die fünf kleinen Fenster Master-Pegel, Audio-Eingang, Netzwerk, MIDI und OSC sind jetzt fünf Abschnitte eines Fensters, Status. Die rechte Spalte der unteren Reihe hat drei Reiter: Browser, Audio und Status. Die Regler und ihre Texte sind dieselben.
+- Änderung: das Fenster des Clip-Rasters hat in der Standardanordnung keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Das Raster nimmt 49 statt 52 Prozent der Fensterhöhe, und die Bereiche darunter bekommen den Platz.
+- Änderung: Deck-Reiter sind mindestens 112 Punkte breit, der Name steht in der Mitte.
+- Änderung: die Fensteranordnung wird in `layout_v9.ini` gespeichert. Die alte `layout_v8.ini` bleibt auf der Platte und wird nicht gelesen, die neue Aufteilung erscheint also einmal nach dem Update. Gespeicherte Arbeitsbereiche behalten ihre Aufteilung; das Status-Fenster schwebt darin, bis du es platzierst.
+- Neu: `--tab 4` holt das Status-Fenster nach vorn.
+
 ## 0.103.0 - 2026-12-02
 - Neu: die Ebenenleiste. Links neben dem Clip-Raster (anfangs 144 Pixel breit) hat jeder Layer einen Block mit seinem Kürzel (L1 bis L4, ein Klick wählt den Layer), dem Mischmodus, X (stoppt den Clip), B (Bypass), S (Solo), dem Crossfader-Bus (Neutral, A, B), den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V. Ein Doppelklick setzt einen Fader zurück. Rechtsklick öffnet ein Menü mit Stopp, Vorheriger, Nächster, Bus, Auto Pilot, Übergang, MIDI lernen und Zurücksetzen. Die Leiste zeigt kein Bild des Layers.
 - Neu: der Composition-Block über den Layer-Blöcken (Komp) mit dem Crossfader-Regler und seinen Knöpfen A, Mitte und B, X (stoppt alle Clips), B (alles umgehen), T (die Übergangseinstellungen zwischen Decks) und den Fadern M, A und V für die ganze Komposition.

@@ -6,7 +6,7 @@
 
 NyrexVJ is a program for live visuals. You play generative clips, 3D models, videos and your own shaders on layers, stack effects on top, let everything follow your music and send the final picture to OBS, a projector or a screen. It was made for VRChat events and parties, and it is small enough to start in a second: one file, no installer, no game engine.
 
-If you know Resolume Arena or similar programs, the layout will feel familiar: the clip grid across the top with the deck buttons and the transport bar right below it, and underneath a row with Output above Preview on the left, then the Master and Layer panels, then Clip and Trigger, and on the right the Browser with the Audio window, the master level, the audio input and the connections as tabs.
+If you know Resolume Arena or similar programs, the layout will feel familiar: the clip grid across the top with the deck buttons and the transport bar right below it, and underneath a row with Output above Preview on the left, then the Master and Layer panels, then Clip and Trigger, and on the right the Browser with the Audio window and the Status window as tabs.
 
 ## What you can do with it {#what-you-can-do}
 
@@ -88,13 +88,13 @@ This chapter names every part of the main window, so the rest of the manual can 
 
 ## The transport bar {#transport-bar}
 
-The two rows right under the clip grid hold what you need at every moment. The first row has the decks as tabs with their names, the selected deck in the light tint of the theme, a plus button that starts the next free deck, and Previous and Next. A deck that is empty has no tab. The second row has the BPM field with minus, plus, /2 and x2, Tap and Resync, then Play, Pause and Stop, and the beat display. Play lets the tempo clock and all clip motion run, Pause freezes them, and Stop pauses and restarts the beat count at 1. The beat display shows the beat in the bar, one tick for every beat of the bar and the position inside the beat as Phase. A thin line along the lower edge of the deck window shows how far a deck transition has come. When the tabs do not fit the width of the window they shrink to one button that shows the active deck and opens the list of all 16 decks, and in a very narrow window the buttons /2 and x2, Resync and the beat display make room for Play, Pause and Stop.
+The two rows right under the clip grid hold what you need at every moment. The first row has the decks as tabs with their names, each at least 112 points wide with the name in the middle, the selected deck in the light tint of the theme, a plus button that starts the next free deck, and Previous and Next. A deck that is empty has no tab. The second row has the BPM field with minus, plus, /2 and x2, Tap and Resync, then Play, Pause and Stop, and the beat display. Play lets the tempo clock and all clip motion run, Pause freezes them, and Stop pauses and restarts the beat count at 1. The beat display shows the beat in the bar, one tick for every beat of the bar and the position inside the beat as Phase. A thin line along the lower edge of the deck window shows how far a deck transition has come. When the tabs do not fit the width of the window they shrink to one button that shows the active deck and opens the list of all 16 decks, and in a very narrow window the buttons /2 and x2, Resync and the beat display make room for Play, Pause and Stop.
 
 ![The transport bar with the deck buttons, the tempo controls, Play, Pause and Stop and the beat display](transport-bar.webp)
 
 ## The deck window {#deck-window}
 
-The big window across the top is the deck window. It holds the clip grid with 8 columns and 4 layers and, right below the grid, the deck buttons and the transport bar. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected), the blend mode, the buttons X (stops the clip), B (bypass) and S (solo), the crossfader bus, the buttons for the previous and the next clip and three vertical faders M, A and V. Above the four layer blocks sits the composition block with the global faders. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row). The grey bands in the panels (Audio reactivity, Effects, Grade and the others) fold up and down with a click, and the tabs of every window are at least 72 points wide with the name in the middle. Everything you play live starts here. See [The clip grid](#clip-grid) and [Decks and transitions](#decks).
+The big window across the top is the deck window. It has no tab strip of its own, so the grid starts right under the menu bar. It holds the clip grid with 8 columns and 4 layers and, right below the grid, the deck buttons and the transport bar. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected), the blend mode, the buttons X (stops the clip), B (bypass) and S (solo), the crossfader bus, the buttons for the previous and the next clip and three vertical faders M, A and V. Above the four layer blocks sits the composition block with the global faders. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row). The grey bands in the panels (Audio reactivity, Effects, Grade and the others) fold up and down with a click, and the tabs of every window are at least 72 points wide with the name in the middle. Everything you play live starts here. See [The clip grid](#clip-grid) and [Decks and transitions](#decks).
 
 ## Preview and output {#preview-output}
 
@@ -116,11 +116,11 @@ The Audio window is a tab in the tab bar of the Browser. It shows the live spect
 
 The Browser at the bottom right has two tabs of its own. Presets holds the factory looks and your own looks, and Library holds all clips, effects and files you can use. See [Presets and sessions](#presets) and [The Library](#library).
 
-## The tabs next to the Browser {#bottom-strip}
+## The Status window {#status-window}
 
-The tab bar of the right column holds, besides the Browser and the Audio window, five small windows that show the state at a glance. Master level has the level slider, the level in dB and Blackout. Audio input has the source, Refresh devices and a level meter. Network has the switches for NDI and Spout and the state of the network sync, with a button to its settings; MIDI shows the device, its state and the last message; OSC has the switch for receiving and shows its state and the last message. They are windows like all others, so you can drag a tab out and place it where you want it, for example below the pictures. All options are still in Settings.
+The tab bar of the right column has three tabs: Browser, Audio and Status. The Status window shows the state at a glance in five sections that you can fold like the bands in other panels. Master level has the level slider, the level in dB and Blackout. Audio input has the source, Refresh devices and a level meter. Network has the switches for NDI and Spout and the state of the network sync, with a button to its settings; MIDI shows the device, its state and the last message; OSC has the switch for receiving and shows its state and the last message. The window is a window like all others, so you can drag its tab out and place it where you want it, for example below the pictures. All options are still in Settings. Before 0.104.0 these five sections were five separate tabs. The window layout is saved in a new file, so you see the new arrangement once after the update; a workspace that you saved earlier keeps its old arrangement, and the Status window floats in it until you place it.
 
-![The tab bar next to the Browser with the tabs Audio, Browser, Master level and Audio input](bottom-strip.webp)
+![The Status window with the sections Master level, Audio input, Network, MIDI and OSC](status-window.webp)
 
 ## The status bar {#status-bar}
 
@@ -138,7 +138,7 @@ These nine steps take you from the first start to a picture that reacts to your 
 
 1. Start NyrexVJ. A look called Neon Club is loaded, so you see a picture right away.
 2. Click a cell in the clip grid. The clip plays on its layer. Press the keys `1` to `8` to trigger whole columns.
-3. Open the Audio input window at the bottom. Choose System audio and pick the output your music plays on. Start your DJ program or a music player and watch the Bass, Mid, High and Level meters move. No music at hand? Choose Demo signal.
+3. Open the Status window at the bottom right and look at Audio input. Choose System audio and pick the output your music plays on. Start your DJ program or a music player and watch the Bass, Mid, High and Level meters move. No music at hand? Choose Demo signal.
 4. Open the Library tab, switch to Effects and click an effect. It is added to the selected layer. Move its sliders and watch the picture change.
 5. Open the Layer window. In the Audio reactivity section pick Bass as a source for Scale or Brightness and raise the amount. The picture now breathes with your kick.
 6. Press `Space` a few times in the beat of your music. This is the tap tempo. The clips that follow the beat now follow yours.
@@ -648,7 +648,7 @@ The Grade section has Hue, Saturation, Brightness and Contrast for the whole pic
 
 ## Choosing a source {#sources}
 
-Choose the source in the Audio input window at the bottom, or in Settings, Audio, or the Audio menu.
+Choose the source in the Audio input section of the Status window, or in Settings, Audio, or the Audio menu.
 
 | Source | What it listens to |
 | --- | --- |
@@ -657,7 +657,7 @@ Choose the source in the Audio input window at the bottom, or in Settings, Audio
 | Demo signal | A built-in beat, so you can build looks without music |
 | Off | Nothing. Clips and effects follow the BPM clock instead |
 
-The Audio window is a tab in the tab bar of the Browser. It shows the live spectrum, the meters for Bass, Mid, High and Level, the beat detection and a detected tempo. If the chosen device delivers no sound for a few seconds, the Audio input window and the status bar say so and suggest to play something or to pick another source.
+The Audio window is a tab in the tab bar of the Browser. It shows the live spectrum, the meters for Bass, Mid, High and Level, the beat detection and a detected tempo. If the chosen device delivers no sound for a few seconds, the Status window and the status bar say so and suggest to play something or to pick another source.
 
 ![The Audio window with the spectrum and the Bass, Mid, High and Level meters](audio-tab.webp)
 
@@ -2068,7 +2068,7 @@ A power cut or a hand edit can leave a file unreadable. At the start NyrexVJ che
 
 | File | What happens when it is damaged |
 | --- | --- |
-| `layout_v8.ini` (the window layout) | It is renamed to `layout_v8.ini.bad` and the default layout is built. A layout whose window positions are far outside any screen counts as damaged. |
+| `layout_v9.ini` (the window layout) | It is renamed to `layout_v9.ini.bad` and the default layout is built. A layout whose window positions are far outside any screen counts as damaged. |
 | `settings.json` | It is renamed to `settings.json.bad` and the defaults are used. A single wrong value, such as an interface size of 99, does not make the file damaged; that value is brought into its range. |
 | `shortcuts.json` | It is renamed to `shortcuts.json.bad` and the default shortcuts are used. A file that was written by a newer version of NyrexVJ is left alone and the default shortcuts are used. If you then change a shortcut, a copy of the newer file is kept as `shortcuts.json.bad` first. |
 
@@ -2238,7 +2238,7 @@ Check the simple things first. Is Blackout on, the key `B` toggles it? Is the Ma
 
 ## The visuals do not react to the music {#no-reaction}
 
-Choose an audio source in the Audio input window. The meters must move. If they do not, the window says that no sound arrives on this device. Play something on the chosen output, or pick another source. Then check that a layer, the master or an effect has a band set with an amount above zero. Without a source the clips follow the BPM clock.
+Choose an audio source in the Audio input section of the Status window. The meters must move. If they do not, the window says that no sound arrives on this device. Play something on the chosen output, or pick another source. Then check that a layer, the master or an effect has a band set with an amount above zero. Without a source the clips follow the BPM clock.
 
 ## OBS shows nothing {#obs-nothing}
 
@@ -2311,7 +2311,7 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--shader-editor [FILE]` | Open the shader editor on start, with a file of the shaders folder if you give one, otherwise with a template |
 | `--shader-editor-selftest [FRAMES]` | Check the shader editor in the real engine and exit, with a number of frames after it for a benchmark and `--bench-out FILE.json` for the result |
 | `--shader-editor-uitest` | Drive the shader editor with real key and mouse events, check what it holds and exit with code 0 or 1, with `--bench-out FILE.json` for the result |
-| `--reset-layout` | Set the saved window layout aside as `layout_v8.ini.bad` and build the default layout, for a window that can no longer be used |
+| `--reset-layout` | Set the saved window layout aside as `layout_v9.ini.bad` and build the default layout, for a window that can no longer be used |
 | `--reset-interface` | Like `--reset-layout`, and also set the shortcuts file aside and reset interface size, display scale, contrast and keyboard navigation |
 | `--interface-uitest` | Drive the interface with real key and mouse events (workspaces, shortcuts, sizes, high contrast, keyboard navigation, node canvas zoom), check the result and exit with code 0 or 1, with `--bench-out FILE.json` for the result; use `NYREXVJ_DATA_DIR` |
 | `--routing-selftest [FRAMES]` | Check video routing in the real engine and exit, with a number of frames after it for a benchmark and `--bench-out FILE.json` for the result |

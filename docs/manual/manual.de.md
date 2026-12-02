@@ -6,7 +6,7 @@
 
 NyrexVJ ist ein Programm für Live-Visuals. Du spielst generative Clips, 3D-Modelle, Videos und eigene Shader auf Layern ab, legst Effekte darüber, lässt alles auf deine Musik reagieren und schickst das fertige Bild an OBS, einen Projektor oder einen Bildschirm. Es ist für VRChat-Events und Partys gemacht und so klein, dass es in einer Sekunde startet: eine Datei, kein Installer, keine Game-Engine.
 
-Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung bekannt vor: oben quer das Clip-Raster mit den Deck-Knöpfen und der Transportleiste direkt darunter und darunter eine Reihe mit Ausgabe über Vorschau links, dann den Bereichen Master und Layer, dann Clip und Trigger und rechts dem Browser, in dessen Reiterleiste auch das Audio-Fenster, der Master-Pegel, der Audio-Eingang und die Verbindungen liegen.
+Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung bekannt vor: oben quer das Clip-Raster mit den Deck-Knöpfen und der Transportleiste direkt darunter und darunter eine Reihe mit Ausgabe über Vorschau links, dann den Bereichen Master und Layer, dann Clip und Trigger und rechts dem Browser, in dessen Reiterleiste auch das Audio-Fenster und das Status-Fenster liegen.
 
 ## Was du damit machen kannst {#what-you-can-do}
 
@@ -88,13 +88,13 @@ Dieses Kapitel benennt jeden Teil des Hauptfensters, damit sich der Rest des Han
 
 ## Die Transportleiste {#transport-bar}
 
-Die zwei Zeilen direkt unter dem Clip-Raster enthalten, was du in jedem Moment brauchst. Die erste Zeile hat die Decks als Reiter mit ihren Namen, das gewählte Deck in der hellen Tönung des Themas, einen Plus-Knopf, der das nächste freie Deck anlegt, und Zurück und Weiter. Ein leeres Deck hat keinen Reiter. Die zweite Zeile hat das BPM-Feld mit Minus, Plus, /2 und x2, Tap und Neu sync, dann Abspielen, Pause und Stopp und die Beat-Anzeige. Abspielen lässt die Tempo-Clock und alle Clip-Bewegung laufen, Pause friert sie ein, und Stopp hält an und beginnt die Beat-Zählung wieder bei 1. Die Beat-Anzeige zeigt den Beat im Takt, einen Strich für jeden Beat des Takts und die Position innerhalb des Beats als Phase. Eine dünne Linie am unteren Rand des Deck-Fensters zeigt, wie weit ein Deck-Übergang ist. Passen die Reiter nicht in die Breite des Fensters, werden sie zu einem Knopf, der das aktive Deck zeigt und die Liste aller 16 Decks öffnet, und in einem sehr schmalen Fenster machen die Knöpfe /2 und x2, Neu sync und die Beat-Anzeige Platz für Abspielen, Pause und Stopp.
+Die zwei Zeilen direkt unter dem Clip-Raster enthalten, was du in jedem Moment brauchst. Die erste Zeile hat die Decks als Reiter mit ihren Namen, jeder mindestens 112 Punkte breit mit dem Namen in der Mitte, das gewählte Deck in der hellen Tönung des Themas, einen Plus-Knopf, der das nächste freie Deck anlegt, und Zurück und Weiter. Ein leeres Deck hat keinen Reiter. Die zweite Zeile hat das BPM-Feld mit Minus, Plus, /2 und x2, Tap und Neu sync, dann Abspielen, Pause und Stopp und die Beat-Anzeige. Abspielen lässt die Tempo-Clock und alle Clip-Bewegung laufen, Pause friert sie ein, und Stopp hält an und beginnt die Beat-Zählung wieder bei 1. Die Beat-Anzeige zeigt den Beat im Takt, einen Strich für jeden Beat des Takts und die Position innerhalb des Beats als Phase. Eine dünne Linie am unteren Rand des Deck-Fensters zeigt, wie weit ein Deck-Übergang ist. Passen die Reiter nicht in die Breite des Fensters, werden sie zu einem Knopf, der das aktive Deck zeigt und die Liste aller 16 Decks öffnet, und in einem sehr schmalen Fenster machen die Knöpfe /2 und x2, Neu sync und die Beat-Anzeige Platz für Abspielen, Pause und Stopp.
 
 ![Die Transportleiste mit den Deck-Knöpfen, den Tempo-Reglern, Abspielen, Pause und Stopp und der Beat-Anzeige](transport-bar.webp)
 
 ## Das Deck-Fenster {#deck-window}
 
-Das große Fenster oben quer ist das Deck-Fenster. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Knöpfe und die Transportleiste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist), dem Mischmodus, den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), dem Crossfader-Bus, den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V. Über den vier Layer-Blöcken sitzt der Composition-Block mit den globalen Fadern. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row). Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Grade und die anderen) klappen mit einem Klick zu und auf, und die Reiter jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
+Das große Fenster oben quer ist das Deck-Fenster. Es hat keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Knöpfe und die Transportleiste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist), dem Mischmodus, den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), dem Crossfader-Bus, den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V. Über den vier Layer-Blöcken sitzt der Composition-Block mit den globalen Fadern. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row). Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Grade und die anderen) klappen mit einem Klick zu und auf, und die Reiter jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
 
 ## Vorschau und Ausgabe {#preview-output}
 
@@ -116,11 +116,11 @@ Das Audio-Fenster ist ein Reiter in der Reiterleiste des Browsers. Es zeigt das 
 
 Der Browser unten rechts hat zwei eigene Tabs. Presets enthält die Werks-Looks und deine eigenen Looks, und Bibliothek enthält alle Clips, Effekte und Dateien, die du nutzen kannst. Siehe [Presets und Sitzungen](#presets) und [Die Bibliothek](#library).
 
-## Die Reiter neben dem Browser {#bottom-strip}
+## Das Status-Fenster {#status-window}
 
-Die Reiterleiste der rechten Spalte enthält außer dem Browser und dem Audio-Fenster fünf kleine Fenster, die den Zustand auf einen Blick zeigen. Master-Pegel hat den Pegel-Regler, den Pegel in dB und Blackout. Audio-Eingang hat die Quelle, Geräte aktualisieren und eine Pegelanzeige. Netzwerk hat die Schalter für NDI und Spout und den Zustand des Netzwerk-Syncs, mit einem Knopf zu dessen Einstellungen; MIDI zeigt das Gerät, seinen Zustand und die letzte Nachricht; OSC hat den Schalter zum Empfangen und zeigt seinen Zustand und die letzte Nachricht. Es sind Fenster wie alle anderen, du kannst also einen Reiter herausziehen und hinlegen, wohin du willst, zum Beispiel unter die Bilder. Alle Optionen stehen weiterhin unter Einstellungen.
+Die Reiterleiste der rechten Spalte hat drei Reiter: Browser, Audio und Status. Das Status-Fenster zeigt den Zustand auf einen Blick in fünf Abschnitten, die du wie die Bänder in anderen Bereichen einklappen kannst. Master-Pegel hat den Pegel-Regler, den Pegel in dB und Blackout. Audio-Eingang hat die Quelle, Geräte aktualisieren und eine Pegelanzeige. Netzwerk hat die Schalter für NDI und Spout und den Zustand des Netzwerk-Syncs, mit einem Knopf zu dessen Einstellungen; MIDI zeigt das Gerät, seinen Zustand und die letzte Nachricht; OSC hat den Schalter zum Empfangen und zeigt seinen Zustand und die letzte Nachricht. Das Fenster ist ein Fenster wie alle anderen, du kannst also seinen Reiter herausziehen und hinlegen, wohin du willst, zum Beispiel unter die Bilder. Alle Optionen stehen weiterhin unter Einstellungen. Vor 0.104.0 waren diese fünf Abschnitte fünf einzelne Reiter. Die Fensteranordnung wird in einer neuen Datei gespeichert, du siehst die neue Aufteilung also einmal nach dem Update; ein Arbeitsbereich, den du früher gespeichert hast, behält seine alte Aufteilung, und das Status-Fenster schwebt darin, bis du es platzierst.
 
-![Die Reiterleiste neben dem Browser mit den Reitern Audio, Browser, Master-Pegel und Audio-Eingang](bottom-strip.webp)
+![Das Status-Fenster mit den Abschnitten Master-Pegel, Audio-Eingang, Netzwerk, MIDI und OSC](status-window.webp)
 
 ## Die Statusleiste {#status-bar}
 
@@ -138,7 +138,7 @@ Diese neun Schritte führen dich vom ersten Start zu einem Bild, das auf deine M
 
 1. Starte NyrexVJ. Ein Look namens Neon Club ist geladen, du siehst also sofort ein Bild.
 2. Klick auf eine Zelle im Clip-Raster. Der Clip läuft auf seinem Layer. Mit den Tasten `1` bis `8` startest du ganze Spalten.
-3. Öffne unten das Fenster Audio-Eingang. Wähle Systemaudio und such den Ausgang, auf dem deine Musik läuft. Starte dein DJ-Programm oder einen Player und sieh zu, wie sich die Anzeigen für Bass, Mitten, Höhen und Pegel bewegen. Keine Musik zur Hand? Wähle Demo-Signal.
+3. Öffne unten rechts das Fenster Status und sieh dir Audio-Eingang an. Wähle Systemaudio und such den Ausgang, auf dem deine Musik läuft. Starte dein DJ-Programm oder einen Player und sieh zu, wie sich die Anzeigen für Bass, Mitten, Höhen und Pegel bewegen. Keine Musik zur Hand? Wähle Demo-Signal.
 4. Öffne den Tab Bibliothek, wechsel zu Effekte und klick auf einen Effekt. Er wird zum gewählten Layer hinzugefügt. Beweg seine Regler und sieh zu, wie sich das Bild verändert.
 5. Öffne das Layer-Fenster. Wähle im Bereich Audio-Reaktivität Bass als Quelle für Skalierung oder Helligkeit und erhöhe die Stärke. Das Bild atmet jetzt mit deiner Kick.
 6. Drück ein paar Mal `Leertaste` im Takt deiner Musik. Das ist das Tap-Tempo. Die Clips, die dem Beat folgen, folgen jetzt deinem.
@@ -648,7 +648,7 @@ Der Bereich Farbkorrektur hat Farbton, Sättigung, Helligkeit und Kontrast für 
 
 ## Eine Quelle wählen {#sources}
 
-Wähle die Quelle im Fenster Audio-Eingang unten, oder unter Einstellungen, Audio, oder im Menü Audio.
+Wähle die Quelle im Abschnitt Audio-Eingang des Status-Fensters, oder unter Einstellungen, Audio, oder im Menü Audio.
 
 | Quelle | Worauf sie hört |
 | --- | --- |
@@ -657,7 +657,7 @@ Wähle die Quelle im Fenster Audio-Eingang unten, oder unter Einstellungen, Audi
 | Demo-Signal | Ein eingebauter Beat, damit du Looks ohne Musik bauen kannst |
 | Aus | Nichts. Clips und Effekte folgen stattdessen dem BPM-Takt |
 
-Das Audio-Fenster ist ein Reiter in der Reiterleiste des Browsers. Es zeigt das Live-Spektrum, die Anzeigen für Bass, Mitten, Höhen und Pegel, die Beat-Erkennung und ein erkanntes Tempo. Liefert das gewählte Gerät einige Sekunden lang keinen Ton, sagen das das Fenster Audio-Eingang und die Statusleiste und schlagen vor, etwas abzuspielen oder eine andere Quelle zu wählen.
+Das Audio-Fenster ist ein Reiter in der Reiterleiste des Browsers. Es zeigt das Live-Spektrum, die Anzeigen für Bass, Mitten, Höhen und Pegel, die Beat-Erkennung und ein erkanntes Tempo. Liefert das gewählte Gerät einige Sekunden lang keinen Ton, sagen das das Status-Fenster und die Statusleiste und schlagen vor, etwas abzuspielen oder eine andere Quelle zu wählen.
 
 ![Das Audio-Fenster mit Spektrum und den Anzeigen für Bass, Mitten, Höhen und Pegel](audio-tab.webp)
 
@@ -2068,7 +2068,7 @@ Ein Stromausfall oder eine Änderung von Hand kann eine Datei unlesbar machen. B
 
 | Datei | Was bei einer Beschädigung geschieht |
 | --- | --- |
-| `layout_v8.ini` (die Fensteranordnung) | Sie wird in `layout_v8.ini.bad` umbenannt und die Standardanordnung wird aufgebaut. Eine Anordnung mit Fensterpositionen weit außerhalb jedes Bildschirms gilt als beschädigt. |
+| `layout_v9.ini` (die Fensteranordnung) | Sie wird in `layout_v9.ini.bad` umbenannt und die Standardanordnung wird aufgebaut. Eine Anordnung mit Fensterpositionen weit außerhalb jedes Bildschirms gilt als beschädigt. |
 | `settings.json` | Sie wird in `settings.json.bad` umbenannt und die Standardwerte gelten. Ein einzelner falscher Wert, etwa eine Oberflächengröße von 99, macht die Datei nicht beschädigt; dieser Wert wird in seinen Bereich geholt. |
 | `shortcuts.json` | Sie wird in `shortcuts.json.bad` umbenannt und die Standardkürzel gelten. Eine Datei, die eine neuere Version von NyrexVJ geschrieben hat, bleibt unberührt, und die Standardkürzel gelten. Änderst du danach ein Kürzel, wird zuerst eine Kopie der neueren Datei als `shortcuts.json.bad` behalten. |
 
@@ -2238,7 +2238,7 @@ Prüf zuerst die einfachen Dinge. Ist Blackout an, die Taste `B` schaltet ihn um
 
 ## Die Visuals reagieren nicht auf die Musik {#no-reaction}
 
-Wähl im Fenster Audio-Eingang eine Audioquelle. Die Anzeigen müssen sich bewegen. Tun sie das nicht, sagt das Fenster, dass auf diesem Gerät kein Ton ankommt. Spiel etwas auf dem gewählten Ausgang ab oder wähl eine andere Quelle. Prüf dann, dass ein Layer, der Master oder ein Effekt ein Band mit einer Stärke über null hat. Ohne Quelle folgen die Clips dem BPM-Takt.
+Wähl im Abschnitt Audio-Eingang des Status-Fensters eine Audioquelle. Die Anzeigen müssen sich bewegen. Tun sie das nicht, sagt das Fenster, dass auf diesem Gerät kein Ton ankommt. Spiel etwas auf dem gewählten Ausgang ab oder wähl eine andere Quelle. Prüf dann, dass ein Layer, der Master oder ein Effekt ein Band mit einer Stärke über null hat. Ohne Quelle folgen die Clips dem BPM-Takt.
 
 ## OBS zeigt nichts {#obs-nothing}
 
@@ -2311,7 +2311,7 @@ NyrexVJ lässt sich mit Optionen starten. Die meisten sind für Tests und Screen
 | `--shader-editor [DATEI]` | Den Shader-Editor beim Start öffnen, mit einer Datei aus dem Ordner shaders, wenn du eine angibst, sonst mit einer Vorlage |
 | `--shader-editor-selftest [BILDER]` | Den Shader-Editor in der echten Engine prüfen und beenden, mit einer Bilderzahl danach für einen Benchmark und `--bench-out DATEI.json` für das Ergebnis |
 | `--shader-editor-uitest` | Den Shader-Editor mit echten Tasten- und Mausereignissen bedienen, prüfen, was er enthält, und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis |
-| `--reset-layout` | Die gespeicherte Fensteranordnung als `layout_v8.ini.bad` beiseitelegen und die Standardanordnung aufbauen, für ein Fenster, das sich nicht mehr bedienen lässt |
+| `--reset-layout` | Die gespeicherte Fensteranordnung als `layout_v9.ini.bad` beiseitelegen und die Standardanordnung aufbauen, für ein Fenster, das sich nicht mehr bedienen lässt |
 | `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast und Tastaturbedienung zurück |
 | `--interface-uitest` | Die Oberfläche mit echten Tasten- und Mausereignissen bedienen (Arbeitsbereiche, Kürzel, Größen, hoher Kontrast, Tastaturbedienung, Zoom der Node-Fläche), das Ergebnis prüfen und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis; mit `NYREXVJ_DATA_DIR` benutzen |
 | `--routing-selftest [BILDER]` | Das Video-Routing in der echten Engine prüfen und beenden, mit einer Bildanzahl dahinter für einen Benchmark und `--bench-out DATEI.json` für das Ergebnis |

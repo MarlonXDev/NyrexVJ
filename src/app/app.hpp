@@ -229,11 +229,12 @@ private:
     void drawTransportBar();
     void drawTrigger();
     void drawAudioWindow();
-    void drawStripMaster();
-    void drawStripAudio();
-    void drawStripNetwork();
-    void drawStripMidi();
-    void drawStripOsc();
+    void drawStatusWindow();
+    void drawStatusMaster();
+    void drawStatusAudio();
+    void drawStatusNetwork();
+    void drawStatusMidi();
+    void drawStatusOsc();
     void applyTimelineDock();
     void drawSceneControls(ScenePlayer& player);
     void drawLayer();

@@ -4,14 +4,21 @@
 #include "core/edit_history.hpp"
 #include "core/preset.hpp"
 #include "core/resoport.hpp"
+#include "render/asset_import.hpp"
+#include "render/clip_library.hpp"
+#include "render/resoport_import.hpp"
+#include "scene3d/scene_pack.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <atomic>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 namespace {
@@ -367,7 +374,7 @@ void testBuild() {
     CHECK(comp.bpm == 132.5f && report.tempoTaken);
     CHECK(comp.resolution == nvj::resolutionIndexFor(1280, 720) && report.resolutionMatched);
     CHECK(comp.activeDeck == 0);
-    CHECK(comp.deckUsed[0] && !comp.deckUsed[1] && comp.deckUsed[2]);
+    CHECK(comp.deckUsed[0] && comp.deckUsed[1] && comp.deckUsed[2] && !comp.deckUsed[3]);
     CHECK(comp.deckNames[0] == "Opener" && comp.deckNames[2] == "Late");
     CHECK(comp.layers[0].cells[0] == 5 && comp.layers[1].cells[2] == 6);
     CHECK(comp.layers[0].blend == nvj::BlendAdd && comp.layers[0].opacity == 0.5f);
@@ -382,7 +389,7 @@ void testBuild() {
     CHECK(report.clipsUnsupported == 1 && report.unsupported.size() == 1 && report.unsupported[0] == "clip.dxv");
     CHECK(report.clipsGenerator == 1 && report.clipsRouter == 1 && report.clipsOther == 0);
     CHECK(report.clipsSkippedPosition == 2);
-    CHECK(report.layersSkipped == 1 && report.decksSkipped == 0 && report.decksImported == 2);
+    CHECK(report.layersSkipped == 1 && report.decksSkipped == 0 && report.decksImported == 3 && report.decksEmpty == 1 && report.columnsSkipped == 1);
     CHECK(report.effectPasses == 1);
     CHECK(report.layerBlendsMapped == 3 && report.unknownBlends.size() == 1 && report.unknownBlends[0] == "PlasmaMix");
     CHECK(calls == 3);
@@ -390,7 +397,7 @@ void testBuild() {
     nvj::resoport::Report refused;
     const nvj::Composition none = buildComposition(doc, resolved, [](const std::string&) { return -1; }, refused);
     CHECK(refused.clipsImported == 0 && refused.clipsMissing == 4);
-    CHECK(none.deckUsed[0] && !none.deckUsed[2]);
+    CHECK(none.deckUsed[0] && none.deckUsed[2] && refused.decksEmpty == 3);
     CHECK(none.layers[0].cells[0] == -1);
 
     Document empty;
@@ -960,6 +967,523 @@ void testImportIsOneUndoStepAndSurvivesSaving() {
     CHECK(loaded->layers[0].cells[0] == 5 && loaded->layers[1].cells[2] == 6 && loaded->layers[0].blend == nvj::BlendAdd);
 }
 
+
+ClipInfo mediaClip(int deck, int layer, int column, const std::string& name, const std::string& path) {
+    ClipInfo clip;
+    clip.id = "d" + std::to_string(deck + 1) + "-l" + std::to_string(layer + 1) + "-c" + std::to_string(column + 1);
+    clip.deck = deck;
+    clip.layer = layer;
+    clip.column = column;
+    clip.name = name;
+    clip.path = path;
+    clip.source = SourceKind::Media;
+    return clip;
+}
+
+void writeBytes(const fs::path& file, const std::string& bytes) {
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream out(file, std::ios::binary);
+    out << bytes;
+}
+
+void testSameNameFiles() {
+    const fs::path root = scratch("resoport_same_name");
+    touch(root / "show.avc");
+    writeBytes(root / "a" / "Loop.mp4", "first loop");
+    writeBytes(root / "b" / "Loop.mp4", "second loop, longer");
+    writeBytes(root / "c" / "Twin.mp4", "same bytes");
+    writeBytes(root / "d" / "Twin.mp4", "same bytes");
+    writeBytes(root / "only" / "Solo.mp4", "solo");
+
+    MediaFinder finder(text(root / "show.avc"), {});
+    const MediaMatch plain = finder.lookup("/elsewhere/Loop.mp4");
+    CHECK(plain.state == MatchState::Ambiguous && plain.file.empty() && plain.candidates.size() == 2);
+    CHECK(finder.find("/elsewhere/Loop.mp4").empty());
+
+    const MediaMatch hinted = finder.lookup("/old/disk/b/Loop.mp4");
+    CHECK(hinted.state == MatchState::Found && hinted.file == text(root / "b" / "Loop.mp4"));
+
+    const MediaMatch twins = finder.lookup("/old/Twin.mp4");
+    CHECK(twins.state == MatchState::Found && twins.how == "identical copies");
+
+    const MediaMatch solo = finder.lookup("C:\\Users\\vj\\Videos\\Solo.mp4");
+    CHECK(solo.state == MatchState::Found && solo.file == text(root / "only" / "Solo.mp4"));
+
+    Document doc;
+    doc.declaredDecks = 1;
+    doc.decks.push_back(DeckInfo{"One"});
+    doc.clips.push_back(mediaClip(0, 0, 0, "Loop A", "/elsewhere/Loop.mp4"));
+    doc.clips.push_back(mediaClip(0, 0, 1, "Loop B", "/elsewhere/Loop.mp4"));
+    std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+    CHECK(resolved.size() == 2 && resolved[0].ambiguous && resolved[1].ambiguous && resolved[0].candidates.size() == 2);
+
+    Report report;
+    const auto before = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 3; }, report));
+    CHECK(report.clipsAmbiguous == 2 && report.clipsImported == 0 && report.ambiguous.size() == 1);
+    CHECK(before->layers[0].cells[0] == -1);
+    CHECK(report.cells.size() == 2 && report.cells[0].state == CellState::Ambiguous && report.cells[0].candidates.size() == 2);
+
+    CHECK(chooseCandidate(resolved, doc, "/elsewhere/Loop.mp4", text(root / "a" / "Loop.mp4")));
+    CHECK(!chooseCandidate(resolved, doc, "/elsewhere/Loop.mp4", text(root / "a" / "Other.mp4")));
+    CHECK(!resolved[0].ambiguous && !resolved[1].ambiguous && resolved[0].file == text(root / "a" / "Loop.mp4"));
+    Report chosen;
+    const auto after = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 3; }, chosen));
+    CHECK(chosen.clipsImported == 2 && chosen.clipsAmbiguous == 0 && after->layers[0].cells[0] == 3 && after->layers[0].cells[1] == 3);
+}
+
+void testPathForms() {
+    const RecordedPath windows = parseRecordedPath("C:\\Media\\Sub Folder\\Clip.mp4");
+    CHECK(windows.absolute && windows.windowsStyle && !windows.uri);
+    CHECK(windows.components.size() == 3 && windows.name == "Clip.mp4");
+
+    const RecordedPath uri = parseRecordedPath("file:///C:/Media/Clip%20One%20%C3%A4.mp4");
+    CHECK(uri.uri && uri.windowsStyle && uri.absolute && uri.name == "Clip One \xC3\xA4.mp4");
+
+    const RecordedPath posix = parseRecordedPath("file:///Users/vj/Movies/Loop.mov");
+    CHECK(posix.uri && posix.absolute && !posix.windowsStyle && posix.native == "/Users/vj/Movies/Loop.mov");
+
+    const RecordedPath unc = parseRecordedPath("\\\\server\\share\\a.mp4");
+    CHECK(unc.absolute && unc.windowsStyle && unc.name == "a.mp4");
+
+    const RecordedPath relative = parseRecordedPath("..\\media\\a.mp4");
+    CHECK(!relative.absolute && relative.parentSteps && relative.name == "a.mp4");
+
+    const RecordedPath quoted = parseRecordedPath("  \"Loops/a.mp4\"  ");
+    CHECK(!quoted.absolute && quoted.components.size() == 2 && quoted.name == "a.mp4");
+
+    CHECK(parseRecordedPath("").name.empty());
+    CHECK(parseRecordedPath("/").name.empty());
+    CHECK(parseRecordedPath(std::string(10000, 'a')).original.size() == kMaxRecordedPath);
+
+    CHECK(foldName("Cafe\xCC\x81.mp4") == foldName("Caf\xC3\xA9.mp4"));
+    CHECK(foldName("LOGO.PNG") == foldName("logo.png"));
+    CHECK(foldName("A.mp4") != foldName("B.mp4"));
+
+    const fs::path root = scratch("resoport_unicode");
+    touch(root / "show.avc");
+    touch(root / nvj::pathFromUtf8("Caf\xC3\xA9 Loop.mp4"));
+    MediaFinder finder(text(root / "show.avc"), {});
+    const MediaMatch decomposed = finder.lookup("/old/Cafe\xCC\x81 Loop.mp4");
+    CHECK(decomposed.state == MatchState::Found);
+    const MediaMatch encoded = finder.lookup("file:///old/Caf%C3%A9%20Loop.mp4");
+    CHECK(encoded.state == MatchState::Found);
+}
+
+void testExternalFiles() {
+    const fs::path root = scratch("resoport_external_root");
+    const fs::path outside = scratch("resoport_external_other");
+    touch(root / "show.avc");
+    touch(root / "inside.mp4");
+    touch(outside / "far.mp4");
+
+    Document doc;
+    doc.declaredDecks = 1;
+    doc.decks.push_back(DeckInfo{"One"});
+    doc.clips.push_back(mediaClip(0, 0, 0, "Near", "/old/inside.mp4"));
+    doc.clips.push_back(mediaClip(0, 0, 1, "Far", text(outside / "far.mp4")));
+
+    MediaFinder finder(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+    CHECK(!resolved[0].external && resolved[1].external && resolved[1].file == text(outside / "far.mp4"));
+    const std::vector<std::string> folders = externalFolders(doc, resolved);
+    CHECK(folders.size() == 1 && folders[0] == text(outside));
+
+    Report blocked;
+    BuildOptions refuse;
+    refuse.allowExternal = false;
+    const auto closed = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 4; }, blocked, refuse));
+    CHECK(blocked.clipsExternal == 1 && blocked.clipsImported == 1 && blocked.external.size() == 1);
+    CHECK(closed->layers[0].cells[0] == 4 && closed->layers[0].cells[1] == -1);
+    CHECK(blocked.neededFiles.size() == 1 && blocked.neededFiles[0] == text(root / "inside.mp4"));
+
+    Report allowed;
+    const auto open = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 4; }, allowed));
+    CHECK(allowed.clipsExternal == 0 && allowed.clipsImported == 2 && allowed.neededFiles.size() == 2);
+    CHECK(open->layers[0].cells[1] == 4);
+
+    MediaFinder wide(text(root / "show.avc"), {text(outside)});
+    const std::vector<ResolvedClip> widened = resolveClips(doc, wide);
+    CHECK(!widened[1].external);
+}
+
+void testPlaceholdersLabelsAndCollisions() {
+    const fs::path root = scratch("resoport_placeholders");
+    touch(root / "show.avc");
+    touch(root / "here.mp4");
+
+    Document doc;
+    doc.declaredDecks = 3;
+    doc.decks.push_back(DeckInfo{"First"});
+    doc.decks.push_back(DeckInfo{"Empty on purpose"});
+    doc.decks.push_back(DeckInfo{"Third"});
+    doc.clips.push_back(mediaClip(0, 0, 0, "Intro \xC3\xA4\xE4\xB8\xAD", "/old/here.mp4"));
+    doc.clips.push_back(mediaClip(0, 0, 1, "Gone", "/old/gone.mp4"));
+    doc.clips.push_back(mediaClip(0, 1, 0, "Winner", "/old/here.mp4"));
+    doc.clips.push_back(mediaClip(0, 1, 0, "Loser", "/old/here.mp4"));
+    doc.clips.push_back(mediaClip(2, 0, 0, "Third deck", "/old/here.mp4"));
+    doc.clips.push_back(mediaClip(0, 0, 8, "Beyond", "/old/here.mp4"));
+
+    MediaFinder finder(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+
+    std::vector<std::string> asked;
+    BuildOptions options;
+    options.placeholderFor = [&](const std::string& fileName) {
+        asked.push_back(fileName);
+        return 9;
+    };
+    options.clipNameAt = [](int index) { return "lib" + std::to_string(index); };
+    Report report;
+    const auto comp = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 2; }, report, options));
+
+    CHECK(comp->deckUsed[0] && comp->deckUsed[1] && comp->deckUsed[2] && !comp->deckUsed[3]);
+    CHECK(comp->deckNames[1] == "Empty on purpose");
+    CHECK(report.decksImported == 3 && report.decksEmpty == 1);
+    CHECK(report.clipsImported == 3 && report.clipsMissing == 1 && report.placeholders == 1 && report.placeholdersLost == 0);
+    CHECK(asked.size() == 1 && asked[0] == "gone.mp4");
+    CHECK(comp->layers[0].cells[0] == 2 && comp->layers[0].cells[1] == 9);
+    CHECK(comp->layers[0].labelFor(0, "lib2") == "Intro \xC3\xA4\xE4\xB8\xAD");
+    CHECK(comp->layers[0].labelFor(0, "other").empty());
+    CHECK(comp->layers[0].labelFor(1, "lib9") == "Gone");
+    CHECK(comp->layers[1].cells[0] == 2 && comp->layers[1].labelFor(0, "lib2") == "Winner");
+    CHECK(report.cellsCollided == 1);
+    CHECK(report.clipsSkippedPosition == 1 && report.columnsSkipped == 0);
+    CHECK(report.labelsKept == 4);
+    CHECK(comp->decks[2].layers[0].cells[0] == 2 && comp->decks[2].layers[0].labelFor(0, "lib2") == "Third deck");
+
+    bool sawCollision = false;
+    for (const CellResult& cell : report.cells) {
+        sawCollision = sawCollision || (cell.state == CellState::Collided && cell.name == "Loser");
+    }
+    CHECK(sawCollision);
+
+    nvj::Layer layer;
+    layer.setCell(0, 2);
+    layer.labels.set(0, "Name", "lib2");
+    layer.setCell(0, 3);
+    CHECK(layer.labels[0].text.empty() && layer.labelFor(0, "lib3").empty());
+
+    BuildOptions lost;
+    lost.placeholderFor = [](const std::string&) { return -1; };
+    Report lostReport;
+    const auto lostComp = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 2; }, lostReport, lost));
+    CHECK(lostReport.placeholdersLost == 1 && lostReport.placeholders == 0 && lostComp->layers[0].cells[1] == -1);
+
+    BuildOptions chosen;
+    chosen.deckSelected = {true, false, false};
+    Report picked;
+    const auto pickedComp = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 2; }, picked, chosen));
+    CHECK(pickedComp->deckUsed[0] && !pickedComp->deckUsed[1] && !pickedComp->deckUsed[2]);
+    CHECK(picked.decksDeselected == 2 && picked.clipsDeselected == 1 && picked.decksImported == 1);
+}
+
+void testLongNamesAndLimits() {
+    Document doc;
+    doc.declaredDecks = 2;
+    doc.decks.push_back(DeckInfo{std::string(200, 'x')});
+    doc.decks.push_back(DeckInfo{std::string(39, 'z') + "\xC3\xA4\xC3\xA4"});
+    for (int i = 0; i < 40; ++i) {
+        doc.clips.push_back(mediaClip(i / 32, (i / 8) % 4, i % 8, "Clip " + std::to_string(i), "/old/missing" + std::to_string(i) + ".mp4"));
+    }
+    doc.clips.push_back(mediaClip(1, 3, 7, std::string(300, 'y') + "\xC3\xA4", "/old/long.mp4"));
+    doc.name = std::string(63, 'a') + "\xC3\xA4\xC3\xA4";
+    const fs::path root = scratch("resoport_limits");
+    touch(root / "show.avc");
+    touch(root / "long.mp4");
+    MediaFinder finder(text(root / "show.avc"), {});
+    const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);
+    BuildOptions options;
+    options.clipNameAt = [](int) { return std::string("lib"); };
+    Report report;
+    const auto comp = std::make_unique<nvj::Composition>(buildComposition(doc, resolved, [](const std::string&) { return 1; }, report, options));
+    CHECK(report.missing.size() == 40);
+    CHECK(report.missing.size() > kMaxListed);
+    CHECK(comp->name.size() <= 64);
+    bool valid = true;
+    for (size_t i = 0; i < comp->name.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(comp->name[i]);
+        if (c >= 0xC0u && (i + 1 >= comp->name.size() || (static_cast<unsigned char>(comp->name[i + 1]) & 0xC0u) != 0x80u)) {
+            valid = false;
+        }
+    }
+    CHECK(valid);
+    CHECK(comp->decks[1].layers[3].labelFor(7, "lib").size() == nvj::kMaxCellLabel);
+    CHECK(comp->deckNames[0] == std::string(40, 'x'));
+    CHECK(comp->deckNames[1] == std::string(39, 'z'));
+}
+
+void testMergeDecks() {
+    nvj::Composition target;
+    target.deckUsed[0] = true;
+    target.activeDeck = 0;
+    target.layers[0].setCell(0, 1);
+    target.deckUsed[1] = true;
+    target.deckNames[1] = "Keep me";
+
+    nvj::Composition imported;
+    imported.deckUsed[0] = true;
+    imported.deckUsed[2] = true;
+    imported.deckNames[0] = "In A";
+    imported.deckNames[2] = "In C";
+    imported.decks[2].layers[1].setCell(3, 6);
+    CHECK(usedDecks(imported) == std::vector<int>({0, 2}));
+
+    const MergeResult merged = mergeDecks(target, imported, usedDecks(imported));
+    CHECK(merged.decksPlaced == 2 && merged.decksNoRoom == 0 && merged.slots == std::vector<int>({2, 3}));
+    CHECK(target.deckNames[1] == "Keep me" && target.deckNames[2] == "In A" && target.deckNames[3] == "In C");
+    CHECK(target.decks[3].layers[1].cells[3] == 6);
+    CHECK(target.layers[0].cells[0] == 1 && target.activeDeck == 0);
+
+    nvj::Composition full;
+    for (int d = 0; d < nvj::kDeckCount; ++d) {
+        full.deckUsed[static_cast<size_t>(d)] = true;
+    }
+    const MergeResult none = mergeDecks(full, imported, usedDecks(imported));
+    CHECK(none.decksPlaced == 0 && none.decksNoRoom == 2 && none.slots.empty());
+}
+
+void testClipNamesSurviveSaving() {
+    nvj::Composition comp;
+    comp.layers[0].setCell(0, 3);
+    const std::string library = nvj::clipLibrary()[3].name;
+    comp.layers[0].labels.set(0, "Opener \xC3\xA4", library);
+    comp.layers[0].setCell(1, 4);
+    const std::string json = nvj::compositionToJson(comp);
+    nvj::Composition loaded;
+    std::string error;
+    CHECK(nvj::compositionFromJson(json, loaded, error));
+    CHECK(loaded.layers[0].labelFor(0, library) == "Opener \xC3\xA4");
+    CHECK(loaded.layers[0].labelFor(1, nvj::clipLibrary()[4].name).empty());
+
+    nvj::Composition plain;
+    plain.layers[0].setCell(0, 3);
+    CHECK(nvj::compositionToJson(plain).find("\"labels\"") == std::string::npos);
+
+    nvj::Composition swapped;
+    swapped.layers[0].setCell(0, 3);
+    swapped.layers[0].labels.set(0, "Stale", "something else");
+    CHECK(nvj::compositionToJson(swapped).find("Stale") == std::string::npos);
+}
+
+void testTransformIsReported() {
+    const std::string xml = R"xml(<?xml version='1.0' encoding='utf-8'?>
+<Composition name="T" numDecks="1" numLayers="1" numColumns="1">
+	<Deck name="D" uniqueId="1">
+		<Layer uniqueId="2">
+			<Clip name="c" layerIndex="0" columnIndex="0">
+				<VideoTrack><PositionParams><Params name="Position"><Param name="X" value="5"/></Params></PositionParams></VideoTrack>
+			</Clip>
+		</Layer>
+	</Deck>
+</Composition>)xml";
+    Document doc;
+    std::string error;
+    CHECK(parseDocument(xml, doc, error));
+    CHECK(doc.adapter.id == "resolume-unknown" || doc.adapter.id == "unknown");
+    Report report;
+    buildComposition(doc, {}, [](const std::string&) { return 1; }, report);
+    const std::vector<Classification> classes = classify(doc, report);
+    bool adapterNoted = false;
+    for (const Classification& item : classes) {
+        adapterNoted = adapterNoted || item.object == "file version";
+    }
+    CHECK(adapterNoted);
+}
+
+void testAdapters() {
+    CHECK(adapterFor("Resolume Arena", 7, 22, 4).verified);
+    CHECK(adapterFor("Resolume Arena", 7, 29, 0).verified);
+    CHECK(!adapterFor("Resolume Arena", 7, 25, 1).verified);
+    CHECK(adapterFor("Resolume Arena", 7, 25, 1).id == "resolume-7");
+    CHECK(adapterFor("Resolume Avenue", 8, 0, 0).id == "resolume-unknown" && !adapterFor("Resolume Avenue", 8, 0, 0).verified);
+    CHECK(adapterFor("Something else", 1, 0, 0).id == "unknown");
+}
+
+
+void setDataDir(const std::string& path) {
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", path.c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", path.c_str(), 1);
+#endif
+}
+
+bool sameBytes(const fs::path& file, const std::string& expected) {
+    std::ifstream in(file, std::ios::binary);
+    const std::string got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return got == expected;
+}
+
+void testChunkedCopy() {
+    const fs::path data = scratch("resoport_data_chunk");
+    setDataDir(text(data));
+    const fs::path source = scratch("resoport_chunk_source");
+    std::string big(3 * 1024 * 1024 + 123, 'q');
+    big[1000] = 'z';
+    writeBytes(source / "Big.mp4", big);
+
+    unsigned long long seen = 0;
+    nvj::ImportControl control;
+    control.progress = [&seen](unsigned long long bytes) { seen += bytes; };
+    const nvj::ImportResult done = nvj::importAsset(text(source / "Big.mp4"), &control);
+    CHECK(done.kind == nvj::ImportKind::Media && done.added && done.bytes == big.size() && seen == big.size());
+    CHECK(sameBytes(fs::path(done.target), big));
+
+    std::atomic<bool> stop{true};
+    nvj::ImportControl stopped;
+    stopped.cancel = &stop;
+    writeBytes(source / "Other.mp4", "other");
+    const nvj::ImportResult cancelled = nvj::importAsset(text(source / "Other.mp4"), &stopped);
+    std::error_code ec;
+    CHECK(cancelled.kind == nvj::ImportKind::Cancelled && !fs::exists(fs::path(nvj::mediaDirectory()) / "Other.mp4", ec));
+
+    const nvj::ImportResult again = nvj::importAsset(text(source / "Big.mp4"), &control);
+    CHECK(again.kind == nvj::ImportKind::Media && !again.added && again.target == done.target);
+}
+
+void testStagingTransaction() {
+    const fs::path data = scratch("resoport_data_stage");
+    setDataDir(text(data));
+    const fs::path source = scratch("resoport_stage_source");
+    writeBytes(source / "One.mp4", "content one");
+    writeBytes(source / "Two.mp4", "content two");
+    writeBytes(source / "Copy of Two.mp4", "content two");
+    writeBytes(source / "Three.png", "content three");
+    const auto file = [&](const char* name) { return text(source / name); };
+    const fs::path media = fs::path(nvj::mediaDirectory());
+    std::error_code ec;
+
+    nvj::resoport::Progress progress;
+    nvj::resoport::StageRequest request;
+    request.files = {file("One.mp4"), file("Two.mp4"), file("Copy of Two.mp4"), file("Three.png")};
+    request.backupOf = std::make_shared<nvj::Composition>();
+    const nvj::resoport::StageResult ok = nvj::resoport::stageMedia(request, progress);
+    CHECK(ok.ok && !ok.cancelled && ok.failures.empty());
+    CHECK(ok.copied == 3 && ok.duplicatesMerged == 1 && ok.created.size() == 3 && ok.libraryNames.size() == 4);
+    CHECK(ok.libraryNames.at(file("Copy of Two.mp4")) == ok.libraryNames.at(file("Two.mp4")) || ok.libraryNames.at(file("Copy of Two.mp4")) == "Copy of Two.mp4");
+    CHECK(!ok.backupName.empty() && isBackupPresetName(ok.backupName));
+    CHECK(progress.filesDone.load() == progress.filesTotal.load() && progress.bytesDone.load() == progress.bytesTotal.load());
+    CHECK(fs::exists(media / "One.mp4", ec) && fs::exists(media / "Three.png", ec));
+
+    nvj::resoport::Progress second;
+    const nvj::resoport::StageResult again = nvj::resoport::stageMedia(request, second);
+    CHECK(again.ok && again.copied == 0 && again.existing == 3 && again.created.empty());
+    int failed = 0;
+    CHECK(nvj::resoport::rollbackCreated(again.created, failed) == 0 && failed == 0);
+    CHECK(fs::exists(media / "One.mp4", ec));
+
+    writeBytes(source / "Four.mp4", "content four");
+    writeBytes(source / "Five.mp4", "content five");
+    const std::string before = [&]() {
+        std::string names;
+        for (const auto& entry : fs::directory_iterator(media, ec)) {
+            names += pathToUtf8Name(entry.path().string()) + ";";
+        }
+        return names;
+    }();
+
+    writeBytes(source / "Zulu.mp4", "content zulu");
+    nvj::resoport::StageRequest failing;
+    failing.files = {file("Four.mp4"), file("Zulu.mp4"), file("One.mp4")};
+    failing.importer = [](const std::string& path, const nvj::ImportControl* control) {
+        if (path.find("Zulu") != std::string::npos) {
+            nvj::ImportResult result;
+            result.kind = nvj::ImportKind::Failed;
+            result.name = "Zulu.mp4";
+            result.reason = "disk error";
+            return result;
+        }
+        return nvj::importAsset(path, control);
+    };
+    nvj::resoport::Progress failingProgress;
+    const nvj::resoport::StageResult broken = nvj::resoport::stageMedia(failing, failingProgress);
+    CHECK(!broken.ok && !broken.cancelled && broken.rolledBack == 1 && broken.rollbackFailed == 0);
+    CHECK(broken.failures.size() == 1 && broken.failures[0].kind == nvj::resoport::FailureKind::Copy && broken.failures[0].subject == "Zulu.mp4");
+    CHECK(!fs::exists(media / "Four.mp4", ec) && fs::exists(media / "One.mp4", ec));
+    std::string after;
+    for (const auto& entry : fs::directory_iterator(media, ec)) {
+        after += pathToUtf8Name(entry.path().string()) + ";";
+    }
+    CHECK(after == before);
+
+    nvj::resoport::StageRequest stopping;
+    stopping.files = {file("Four.mp4"), file("Five.mp4")};
+    nvj::resoport::Progress stopProgress;
+    int seenFiles = 0;
+    stopping.importer = [&](const std::string& path, const nvj::ImportControl* control) {
+        const nvj::ImportResult result = nvj::importAsset(path, control);
+        if (++seenFiles == 1) {
+            stopProgress.cancel.store(true);
+        }
+        return result;
+    };
+    const nvj::resoport::StageResult stopped = nvj::resoport::stageMedia(stopping, stopProgress);
+    CHECK(!stopped.ok && stopped.cancelled && stopped.rolledBack == 1);
+    CHECK(!fs::exists(media / "Four.mp4", ec) && !fs::exists(media / "Five.mp4", ec) && fs::exists(media / "One.mp4", ec));
+
+    nvj::resoport::Progress early;
+    early.cancel.store(true);
+    const nvj::resoport::StageResult before0 = nvj::resoport::stageMedia(stopping, early);
+    CHECK(!before0.ok && before0.cancelled && before0.created.empty() && !fs::exists(media / "Four.mp4", ec));
+
+    nvj::resoport::StageRequest roomless;
+    roomless.files = {file("Four.mp4")};
+    nvj::resoport::Progress roomProgress;
+    const nvj::resoport::StageResult noRoom = nvj::resoport::stageMedia(roomless, roomProgress, [](const std::string&, unsigned long long& available) {
+        available = 1024;
+        return true;
+    });
+    CHECK(!noRoom.ok && noRoom.failures.size() == 1 && noRoom.failures[0].kind == nvj::resoport::FailureKind::Space && !fs::exists(media / "Four.mp4", ec));
+
+    nvj::resoport::StageRequest skipping;
+    skipping.files = {file("Four.mp4"), file("Five.mp4")};
+    skipping.importer = [](const std::string& path, const nvj::ImportControl* control) {
+        if (path.find("Five") != std::string::npos) {
+            nvj::ImportResult result;
+            result.kind = nvj::ImportKind::TooLarge;
+            result.name = "Five.mp4";
+            result.reason = "file is larger than 256 MiB";
+            return result;
+        }
+        return nvj::importAsset(path, control);
+    };
+    nvj::resoport::Progress skipProgress;
+    const nvj::resoport::StageResult skipped = nvj::resoport::stageMedia(skipping, skipProgress);
+    CHECK(skipped.ok && skipped.skipped == 1 && skipped.copied == 1 && skipped.failures.size() == 1 && skipped.failures[0].kind == nvj::resoport::FailureKind::Skipped);
+    CHECK(skipped.libraryNames.size() == 1);
+    CHECK(!nvj::resoport::summarizeFailures(skipped.failures, 5).empty());
+
+    writeBytes(source / "Six.mp4", "content six");
+    writeBytes(source / "Zzz.mp4", "content zzz");
+    nvj::resoport::StageRequest throwing;
+    throwing.files = {file("Six.mp4"), file("Zzz.mp4")};
+    throwing.importer = [](const std::string& path, const nvj::ImportControl* control) -> nvj::ImportResult {
+        if (path.find("Zzz") != std::string::npos) {
+            throw std::runtime_error("importer broke");
+        }
+        return nvj::importAsset(path, control);
+    };
+    nvj::resoport::Progress throwProgress;
+    const nvj::resoport::StageResult thrown = nvj::resoport::stageMedia(throwing, throwProgress);
+    CHECK(!thrown.ok && !thrown.cancelled && thrown.rolledBack == 1 && thrown.rollbackFailed == 0);
+    CHECK(thrown.failures.size() == 1 && thrown.failures[0].kind == nvj::resoport::FailureKind::Internal && thrown.failures[0].reason.find("importer broke") != std::string::npos);
+    CHECK(!fs::exists(media / "Six.mp4", ec) && !fs::exists(media / "Zzz.mp4", ec) && fs::exists(media / "Four.mp4", ec));
+
+    nvj::resoport::StageRequest oddThrow;
+    oddThrow.files = {file("Six.mp4"), file("Zzz.mp4")};
+    oddThrow.importer = [](const std::string& path, const nvj::ImportControl* control) -> nvj::ImportResult {
+        if (path.find("Zzz") != std::string::npos) {
+            throw 7;
+        }
+        return nvj::importAsset(path, control);
+    };
+    nvj::resoport::Progress oddProgress;
+    const nvj::resoport::StageResult odd = nvj::resoport::stageMedia(oddThrow, oddProgress);
+    CHECK(!odd.ok && odd.rolledBack == 1 && odd.failures.size() == 1 && odd.failures[0].kind == nvj::resoport::FailureKind::Internal);
+    CHECK(!fs::exists(media / "Six.mp4", ec));
+}
+
 }
 
 int main() {
@@ -978,5 +1502,16 @@ int main() {
     testImportIsOneUndoStepAndSurvivesSaving();
     testRealFiles();
     testGroupEdges();
+    testSameNameFiles();
+    testPathForms();
+    testExternalFiles();
+    testPlaceholdersLabelsAndCollisions();
+    testLongNamesAndLimits();
+    testMergeDecks();
+    testClipNamesSurviveSaving();
+    testTransformIsReported();
+    testAdapters();
+    testChunkedCopy();
+    testStagingTransaction();
     return testing::finish();
 }

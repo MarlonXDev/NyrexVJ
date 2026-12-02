@@ -3,8 +3,10 @@
 #include "core/live_source.hpp"
 #include "core/plugin_config.hpp"
 #include "core/plugin_manifest.hpp"
+#include "core/plugin_params.hpp"
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -29,6 +31,7 @@ constexpr double kPluginMaxDuty = 0.8;
 constexpr size_t kPluginMaxErrorText = 200;
 constexpr int kPluginSourceKindModulation = 1;
 constexpr int kPluginSourceKindFrame = 2;
+constexpr int kPluginSourceKindSync = 3;
 constexpr double kPluginIsolatedLoadBudget = 3.0;
 constexpr double kPluginIsolatedSlack = 0.25;
 constexpr unsigned kPluginWorkerMemoryMiB = 2048;
@@ -62,6 +65,8 @@ struct PluginSourceDesc {
     int kind = 0;
     int parameterCount = 0;
     std::array<std::string, kPluginParameters> parameterNames;
+    bool typed = false;
+    std::vector<PluginParamDesc> params;
 };
 
 struct PluginInfo {
@@ -90,6 +95,46 @@ struct PluginRunStats {
     double maxCallMs = 0.0;
     double fps = 0.0;
     float value = 0.0f;
+};
+
+struct PluginSyncRequest {
+    uint32_t flags = 0;
+    double time = 0.0;
+    double delta = 0.0;
+    double hostBpm = 120.0;
+    double quantum = 4.0;
+    double setBpm = 0.0;
+    uint32_t setPlaying = 0;
+};
+
+struct PluginSyncState {
+    uint32_t status = 0;
+    uint32_t flags = 0;
+    uint32_t participants = 0;
+    double bpm = 0.0;
+    double beat = 0.0;
+    double quantum = 0.0;
+    double age = 0.0;
+    uint32_t playing = 0;
+};
+
+class SyncProvider {
+public:
+    virtual ~SyncProvider() = default;
+    virtual void stop() = 0;
+    virtual bool running() const = 0;
+    virtual bool failed() const = 0;
+    virtual std::string error() const = 0;
+    virtual bool latest(PluginSyncState& state, double& receivedAt, unsigned long long& sequence) const = 0;
+    virtual void requestTempo(double bpm) = 0;
+    virtual void requestPlaying(bool playing) = 0;
+    virtual void setQuantum(double quantum) = 0;
+    virtual unsigned long long tempoRequests() const = 0;
+    virtual unsigned long long transportRequests() const = 0;
+    virtual unsigned long long updates() const = 0;
+    virtual unsigned restarts() const = 0;
+    virtual bool isolated() const = 0;
+    virtual double lastCallMs() const = 0;
 };
 
 struct PluginHostSnapshot {
@@ -131,6 +176,10 @@ public:
     void assignModulation(int slot, const std::string& key);
     void assignFrame(int slot, const std::string& key);
     void setParameter(const std::string& key, int index, float value);
+    bool setTypedParameter(const std::string& key, const std::string& paramId, const PluginValue& value);
+    bool typedParameter(const std::string& key, const std::string& paramId, PluginValue& out) const;
+    bool setSyncChoice(const PluginSyncConfig& choice);
+    std::shared_ptr<SyncProvider> openSyncProvider(const std::string& key, std::string& error);
 
     void publish(const PluginHostSnapshot& snapshot);
     void update();
@@ -149,6 +198,9 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
+
+std::string pluginEffectiveCategory(const PluginInfo& info);
+const char* pluginSyncStatusName(uint32_t status);
 
 int pluginThreadsAlive();
 std::vector<std::string> recordPluginCrashes(const std::filesystem::path& dataDir, const std::string& report, long long time);

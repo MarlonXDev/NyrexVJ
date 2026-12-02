@@ -67,4 +67,7 @@ struct ClipAudioMix {
 
 ClipAudioMix sanitisedMix(const ClipAudioMix& mix);
 
+float gainDbWithMix(float gainDb, float mix);
+ClipAudioMix withMixFaders(const ClipAudioMix& mix, const std::array<float, kClipAudioLayers>& layerMix, float masterMix);
+
 }

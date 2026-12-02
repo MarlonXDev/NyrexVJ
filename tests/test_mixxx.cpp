@@ -175,7 +175,7 @@ void startDeck(nvj::MixxxTracker& t, int channel, double bpm, double now, int fl
 }
 
 void testNames() {
-    CHECK(nvj::kSyncSourceCount == 8);
+    CHECK(nvj::kSyncSourceCount == 9);
     CHECK(nvj::syncModeFromName("mixxx") == nvj::SyncMode::Mixxx);
     CHECK(std::string(nvj::syncModeName(nvj::SyncMode::Mixxx)) == "mixxx");
     CHECK(nvj::modeSource(nvj::SyncMode::Mixxx) == nvj::SyncSource::Mixxx);
@@ -704,7 +704,7 @@ struct Rig {
 void testSessionReplay() {
     Rig rig;
     CHECK(rig.events.size() > 1000);
-    CHECK(nvj::kSyncSourceCount == 8);
+    CHECK(nvj::kSyncSourceCount == 9);
 
     rig.runTo(0.5);
     CHECK(rig.system.mixxx().status() == nvj::MixxxStatus::Idle);

@@ -13,12 +13,12 @@
 namespace nvj::worker {
 
 constexpr uint32_t kMagic = 0x4A57564Eu;
-constexpr uint16_t kProtocolVersion = 1;
+constexpr uint16_t kProtocolVersion = 2;
 constexpr size_t kHeaderBytes = 16;
 constexpr size_t kMaxPayload = 8192;
 constexpr size_t kMaxText = 200;
 constexpr size_t kMaxPath = 1024;
-constexpr size_t kMaxSources = 8;
+constexpr size_t kMaxSources = 32;
 
 enum class MessageType : uint16_t {
     Hello = 1,
@@ -31,7 +31,12 @@ enum class MessageType : uint16_t {
     Destroy = 8,
     DestroyReply = 9,
     Shutdown = 10,
-    Log = 11
+    Log = 11,
+    DescribeSource = 12,
+    DescribeSourceReply = 13,
+    CallSync = 14,
+    SyncReply = 15,
+    SetParameter = 16
 };
 
 std::string pathToText(const std::filesystem::path& path);
@@ -88,6 +93,7 @@ struct HelloReply {
     uint32_t kind = 0;
     std::string error;
     plugintable::RawDescription description;
+    uint32_t sourceCount = 0;
 };
 
 struct CreateRequest {
@@ -120,6 +126,34 @@ struct LogMessage {
     std::string text;
 };
 
+struct DescribeSourceRequest {
+    uint32_t sourceIndex = 0;
+};
+
+struct DescribeSourceReply {
+    bool ok = false;
+    plugintable::RawSource source;
+};
+
+struct SyncCall {
+    CallRequest call;
+    PluginSyncRequest request;
+};
+
+struct SyncReply {
+    CallStatus status = CallStatus::Failed;
+    uint32_t callMicros = 0;
+    std::string pluginError;
+    PluginSyncState state;
+};
+
+struct SetParameterRequest {
+    uint32_t parameterIndex = 0;
+    uint32_t type = 0;
+    double number = 0.0;
+    std::string text;
+};
+
 std::vector<uint8_t> encode(const HelloRequest& message);
 std::vector<uint8_t> encode(const HelloReply& message);
 std::vector<uint8_t> encode(const CreateRequest& message);
@@ -127,6 +161,11 @@ std::vector<uint8_t> encode(const CreateReply& message);
 std::vector<uint8_t> encode(const CallRequest& message);
 std::vector<uint8_t> encode(const CallReply& message);
 std::vector<uint8_t> encode(const LogMessage& message);
+std::vector<uint8_t> encode(const DescribeSourceRequest& message);
+std::vector<uint8_t> encode(const DescribeSourceReply& message);
+std::vector<uint8_t> encode(const SyncCall& message);
+std::vector<uint8_t> encode(const SyncReply& message);
+std::vector<uint8_t> encode(const SetParameterRequest& message);
 
 bool decode(const std::vector<uint8_t>& payload, HelloRequest& out);
 bool decode(const std::vector<uint8_t>& payload, HelloReply& out);
@@ -135,5 +174,10 @@ bool decode(const std::vector<uint8_t>& payload, CreateReply& out);
 bool decode(const std::vector<uint8_t>& payload, CallRequest& out);
 bool decode(const std::vector<uint8_t>& payload, CallReply& out);
 bool decode(const std::vector<uint8_t>& payload, LogMessage& out);
+bool decode(const std::vector<uint8_t>& payload, DescribeSourceRequest& out);
+bool decode(const std::vector<uint8_t>& payload, DescribeSourceReply& out);
+bool decode(const std::vector<uint8_t>& payload, SyncCall& out);
+bool decode(const std::vector<uint8_t>& payload, SyncReply& out);
+bool decode(const std::vector<uint8_t>& payload, SetParameterRequest& out);
 
 }

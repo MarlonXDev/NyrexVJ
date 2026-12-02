@@ -741,11 +741,17 @@
         "linux": true
       },
       "docs": [
-        "docs/PLUGINS.md"
+        "docs/PLUGINS.md",
+        "docs/SYNC.md",
+        "docs/adr/0097-plugin-api-1-2-sync-providers-and-typed-parameters.md"
       ],
       "sources": [
         "src/core/plugin_host.cpp",
-        "plugins/include/nyrexvj_plugin.h"
+        "plugins/include/nyrexvj_plugin.h",
+        "src/control/plugin_sync_session.cpp",
+        "src/core/plugin_params.cpp",
+        "src/app/ui_plugins.cpp",
+        "plugins/example-sync/example_sync_plugin.c"
       ],
       "automated": [
         {
@@ -764,9 +770,35 @@
           "kind": "cli",
           "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-legacy",
           "note": "loads a plugin of the old interface version"
+        },
+        {
+          "id": "A-PLUG-4",
+          "kind": "ctest",
+          "name": "nvj_plugin_sync_tests",
+          "note": "the sync provider model without a plugin: a state is turned into a Link sample (tempo, beat and phase, quantum, transport, participants, the age of the data), no signal and stale data fall back, outage and return, the priority order, one master, a replaced session, and tempo and play state sent back only when switched on and with the rate limits"
+        },
+        {
+          "id": "A-PLUG-5",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example-sync",
+          "note": "the simulated sync plugin opened through the host: it reports its status, tempo and participants, the updates keep arriving within the call budget, and in a process of its own the worker can be stopped and the source recovers; no real peer is involved and the clock is not followed here"
         }
       ],
-      "manual": []
+      "manual": [
+        {
+          "id": "M-PLG-1",
+          "title": "A sync plugin against a real peer",
+          "needs": "A sync plugin built for a real peer (Ableton Link through an adapter and a separate bridge, Mixxx, a DAW or a hardware source), the peer running on a computer in the same network, and this build",
+          "steps": [
+            "Install the plugin, open Settings, Plugins and check that it shows the category sync.provider and the sync source.",
+            "Open Settings, Sync, choose the plugin as the source and start the peer with a tempo of 120 and then change it to 90 and 140.",
+            "Stop and start the peer's play state, then stop the peer for ten seconds and start it again.",
+            "Switch on Send my tempo and change the tempo in NyrexVJ, then switch on Share play and pause and press play."
+          ],
+          "measure": "the tempo shown against the peer, the phase error in beats over five minutes, the time the clock needs to follow a tempo change, what the clock does while the peer is away and when it returns, and whether the peer takes the tempo and the play state back",
+          "criteria": "Proposed: the clock follows within one beat, falls back to the internal clock within two seconds of silence, returns without a jump, and no tempo or play state goes back to the peer while the options are off."
+        }
+      ]
     },
     {
       "id": "soak",
@@ -3525,7 +3557,8 @@
         "docs/adr/0054-resoport-glass-effects-transitions-and-minimized-output.md",
         "docs/RESOPORT.md",
         "docs/adr/0093-resoport-inventory-report-backup-and-safe-media.md",
-        "docs/adr/0094-resoport-layer-groups-and-the-first-real-files.md"
+        "docs/adr/0094-resoport-layer-groups-and-the-first-real-files.md",
+        "docs/adr/0099-resoport-transactional-import-and-complete-migration-model.md"
       ],
       "sources": [
         "src/core/resoport.cpp",
@@ -3547,7 +3580,7 @@
           "id": "A-RP-1",
           "kind": "ctest",
           "name": "nvj_resoport_tests",
-          "note": "the XML reader (entities, comments, CDATA, a document type declaration with definitions, limits), a Resolume composition read into a document, a cut and a randomly changed file (3,000 rounds), the blend names, the media finder (next to the file, recorded path, extra folder, only media file names, symbolic links are not media), the build of a composition with its report and the list of every cell, the inventory of everything that was and was not read (paths, sample values, effects with parameters, source types, bounds), the classification with a reason, media with the same content merged, the report as JSON and text and its files with their limit, the names of the backup presets and which are removed, one undo step of an import, saving and loading the imported composition, and since 0.100.0 two real Resolume files (Arena 7.22.4, and a script-made file that names 7.29.0) with their layer groups, the effects on a group, the empty tempo controller and groups with missing, malformed or out-of-range indexes"
+          "note": "the XML reader (entities, comments, CDATA, a document type declaration with definitions, limits), a Resolume composition read into a document, a cut and a randomly changed file (3,000 rounds), the blend names, the media finder (next to the file, recorded path, extra folder, only media file names, symbolic links are not media), the build of a composition with its report and the list of every cell, the inventory of everything that was and was not read (paths, sample values, effects with parameters, source types, bounds), the classification with a reason, media with the same content merged, the report as JSON and text and its files with their limit, the names of the backup presets and which are removed, one undo step of an import, saving and loading the imported composition, and since 0.100.0 two real Resolume files (Arena 7.22.4, and a script-made file that names 7.29.0) with their layer groups, the effects on a group, the empty tempo controller and groups with missing, malformed or out-of-range indexes. Since 0.103.0 also same-named files (scoring by folder names, identical copies merged, ambiguous), path forms (Windows, UNC, file:// with percent signs, parent steps), media outside the composition folder, placeholders for missing files with cell labels and collisions, long names and limits, adding decks to a composition, clip names surviving saving, the reported transform, the version adapters, the chunked copy with cancel and progress, and the transaction (space check, backup failure, copy failure with rollback of only the files it created, an importer that throws)"
         },
         {
           "id": "A-RP-2",
@@ -3682,6 +3715,19 @@
           ],
           "measure": "whether the right edge or any other edge of the list moves while it opens or while you type, whether it flickers, whether it opens above or below the field and whether any part of it lies outside the main window",
           "criteria": "Proposed: the list shows at its final width in the first picture, typing does not change the width, it never leaves the main window and it opens above the field when there is no room below."
+        },
+        {
+          "id": "M-RP-7",
+          "title": "A real show with media on several drives and a network share",
+          "needs": "A Resolume composition saved by a version other than 7.22.4 and 7.29.0 whose media lie on two drives and a network share, some under the same file name in different folders, and this build",
+          "steps": [
+            "Check the file with the extra folder empty and read the lists of missing, ambiguous and outside files.",
+            "Choose the right file for two ambiguous names, tick the option for outside media and press Import in the mode Add.",
+            "Cancel a second import while it copies and look in the media folder for files that were left behind.",
+            "Import into a new preset and compare its cells with Resolume."
+          ],
+          "measure": "the number of files in each list against what Resolume shows, whether a wrong file was ever chosen without a question, the time of the check and of the copy, and the files left in the library after the cancel",
+          "criteria": "Proposed: no file is picked between same-named candidates without a question, a cancel leaves no file that was not there before, and the cells agree with Resolume."
         }
       ]
     },
@@ -6627,6 +6673,67 @@
           ],
           "measure": "the fields of the list against Wireshark, the time until a device appears and until it is gone, the message when the port is held by another program, whether NyrexVJ sends any packet",
           "criteria": "Proposed: the list matches the capture, a device appears within five seconds and leaves within twelve, the message names the port, and Wireshark shows no packet from NyrexVJ."
+        }
+      ]
+    },
+    {
+      "id": "layer-strip-controls",
+      "title": "Layer strip and composition controls: M, A and V faders, previous and next clip, Auto Pilot, a transition per layer and the strip itself, on a real display, a real graphics card and a real controller",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/MIXER.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0098-compact-layer-and-composition-controls.md"
+      ],
+      "sources": [
+        "src/core/composition.hpp",
+        "src/core/clip_transport.cpp",
+        "src/core/layer_fade.cpp",
+        "src/core/layer_strip.cpp",
+        "src/control/control_targets.cpp",
+        "src/render/engine.cpp",
+        "src/app/ui_layer_strip.cpp",
+        "src/app/mix_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_layer_controls.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LS-1",
+          "kind": "ctest",
+          "name": "nvj_layer_controls_tests",
+          "note": "the new control targets (list, ranges, effect on the composition), the M fader on opacity and on the bus, Auto Pilot and the previous and next step (wrap, empty layer, a single clip), the sound gain with M, the preset round trip with old files, the fade logic (progress, a second change, off, a bad clock) and the strip settings, clamping and layout"
+        },
+        {
+          "id": "A-LS-2",
+          "kind": "cli",
+          "command": "NyrexVJ --mix-selftest",
+          "note": "the real engine on software OpenGL: a layer without a transition switches at once and holds no memory, halfway through a change both clips are visible, the two pictures exist while it runs and are released after idle frames, a second change during a change, another transition type, and an opaque layer above a fading layer stays on top; no graphics card"
+        },
+        {
+          "id": "A-LS-3",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the strip in the real window on a virtual screen: its width and narrow state, saving and loading with the layout and a layout without the section; no real display"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LS-1",
+          "title": "The layer strip, the layer transition and a controller on a real computer",
+          "needs": "A Windows PC and a Linux computer with a real graphics card and display (also a display with 150 percent scaling), a MIDI controller with faders and buttons, and this build",
+          "steps": [
+            "Open the deck window at 100, 125 and 150 percent interface size and change the strip width and size in its menu; read every label and move every fader.",
+            "Assign the M, A and V faders of a layer and the previous and next buttons to a controller with MIDI learn and play with them.",
+            "Set a transition length of 1 second on all four layers, trigger clips on every layer one after another at the show resolution and read the frame time in the performance window.",
+            "Switch the deck while a layer transition runs."
+          ],
+          "measure": "whether labels and faders fit at each size, the frame time with no transition and with four layers in a transition, the memory shown for the two pictures, and whether the picture shows a jump or a wrong frame during the deck switch",
+          "criteria": "Proposed: nothing is cut off or overlaps at any size, the fader and button moves arrive without a jump, the frame time with four layers in a transition stays within 10 percent of the frame time without, and the deck switch shows no wrong frame."
         }
       ]
     }

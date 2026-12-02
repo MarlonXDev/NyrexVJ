@@ -126,6 +126,7 @@ enum ModTarget {
 
 constexpr int kModSlots = 2;
 constexpr int kDeckCount = 16;
+constexpr float kMaxLayerTransitionSeconds = 10.0f;
 
 enum TransitionType {
     TransitionFade = 0,
@@ -230,8 +231,67 @@ struct EffectSlot {
     bool operator==(const EffectSlot&) const = default;
 };
 
+constexpr size_t kMaxCellLabel = 96;
+
+inline void clampCellLabel(std::string& text) {
+    if (text.size() <= kMaxCellLabel) {
+        return;
+    }
+    size_t cut = kMaxCellLabel;
+    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0u) == 0x80u) {
+        --cut;
+    }
+    text.resize(cut);
+}
+
+struct CellLabel {
+    std::string text;
+    std::string clip;
+    bool operator==(const CellLabel&) const = default;
+};
+
+class CellLabels {
+public:
+    const CellLabel& operator[](size_t column) const {
+        static const CellLabel none;
+        return column < items_.size() ? items_[column] : none;
+    }
+    void set(size_t column, std::string text, std::string clip) {
+        if (column >= kColumnCount) {
+            return;
+        }
+        if (text.empty()) {
+            clear(column);
+            return;
+        }
+        if (items_.empty()) {
+            items_.resize(kColumnCount);
+        }
+        items_[column].text = std::move(text);
+        items_[column].clip = std::move(clip);
+    }
+    void clear(size_t column) {
+        if (column >= items_.size()) {
+            return;
+        }
+        items_[column] = CellLabel{};
+        for (const CellLabel& item : items_) {
+            if (!item.text.empty() || !item.clip.empty()) {
+                return;
+            }
+        }
+        items_.clear();
+    }
+    bool empty() const { return items_.empty(); }
+    bool operator==(const CellLabels&) const = default;
+
+private:
+    std::vector<CellLabel> items_;
+};
+
 struct Layer {
     std::array<int, kColumnCount> cells;
+    CellLabels labels;
     std::array<ClipPlayback, kColumnCount> playback;
     std::array<ClipTransport, kColumnCount> transport;
     FollowAction autopilot{FollowKind::Hold};
@@ -240,6 +300,9 @@ struct Layer {
     int blend = BlendNormal;
     bool bypass = false;
     bool solo = false;
+    float mix = 1.0f;
+    int transitionType = TransitionFade;
+    float transitionSeconds = 0.0f;
     MixBus bus = MixBus::Neutral;
     int group = 0;
     std::array<float, 3> colorA{1.0f, 0.45f, 0.0f};
@@ -268,14 +331,20 @@ struct Layer {
             playback[column] = ClipPlayback{};
             transport[column] = ClipTransport{};
             clipTransform[column] = Transform{};
+            labels.clear(column);
         }
         cells[column] = clip;
+    }
+    const std::string& labelFor(size_t column, const std::string& clipName) const {
+        static const std::string none;
+        return labels[column].text.empty() || labels[column].clip != clipName ? none : labels[column].text;
     }
     bool operator==(const Layer&) const = default;
 };
 
 struct Master {
     float level = 1.0f;
+    float mix = 1.0f;
     Transform transform;
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;

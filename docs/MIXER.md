@@ -55,6 +55,29 @@ The position and the curve are one setting of the composition and are the same i
 
 They are in the target list like every other target, so Settings, Control (learn and mapping), the OSC output, the API target list, the timeline and the event graph use them the same way. Position and curve move only through these targets or the Mixer section.
 
+## The layer strip: faders M, A and V, steps, Auto Pilot and layer transitions
+
+The strip left of the clip grid ([manual](manual/manual.en.md#layer-row)) does not add a second mixer: it puts the existing settings of a layer in one place and adds three things.
+
+- **M, the layer fader.** `Layer::mix` (0 to 1, default 1) multiplies the opacity of the layer in the same place where the opacity of the layer is used for drawing (`computeEffectiveFor`), so a layer with M at 0 is not drawn at all, like opacity 0. For the sound of the layer it moves the strip gain of the clip audio mixer by `20 * log10(M)` dB (M at 0 is silent, at 1 nothing changes, the result stays between the limits of the strip). `Master::mix` does the same for the master level and the master gain. The A and V faders are the existing strip gain (`sound/layer/N/level`) and the existing opacity (`layer/N/opacity`); no setting was duplicated.
+- **Previous and next clip.** `stepClipTarget` (`src/core/clip_transport.*`) uses the follow action code: an empty layer goes to the first (next) or the last (previous) filled cell, a playing layer to the next or previous filled cell in its row. Empty cells are skipped and the row wraps around: next from the last filled cell goes to the first one. A layer whose only filled cell is the playing one stays on it. The step starts the clip like a click, so the launch quantizer and the trigger mode apply.
+- **Auto Pilot** in the menu sets `Layer::autopilot.kind` (Hold, Next, Previous, Random). It is the existing layer autopilot, with its time, repeats and seed.
+- **Transition per layer.** `Layer::transitionType` and `Layer::transitionSeconds` (0 to 10 s, 0 is off and is the default). When the clip of a layer changes and the length is above 0, the engine blends the last picture of the layer (`fadeLast_`, captured at the end of the layer chain) into the new one with `transitionPass`, the same pass as the deck transition. The step logic is a pure function (`stepLayerFade` in `src/core/layer_fade.*`). Cost: two pictures of the size of the composition per layer that has a length above 0, allocated when the first change needs them and released 300 frames after the last fade (`Engine::layerFadeBytes()`). A layer with length 0 allocates nothing and runs no extra pass. The transition is part of the layer, not of the deck transition.
+
+Further targets, kinds and ids (all in the target list like the crossfader ones):
+
+| Target | Kind | What it does |
+| --- | --- | --- |
+| `layer/N/mix` | continuous | the M fader of a layer |
+| `layer/N/bus-a`, `layer/N/bus-b` | toggle | the crossfader bus of the layer (on sets it, off sets Neutral when it was this bus) |
+| `layer/N/previous`, `layer/N/next` | trigger | step to the previous or next clip |
+| `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random` | toggle | the kind of the layer Auto Pilot (off sets Hold) |
+| `layer/N/transition-time` | continuous | the length of the layer transition, 0 to 10 s over the range of the target |
+| `master/mix` | continuous | the M fader of the composition |
+| `master/stop` | trigger | stops the clip of every layer |
+
+The strip itself (collapsed, width, size, composition row) is a workspace setting stored in the layout file under `[NyrexLayerStrip][Strip]` (`Collapsed`, `Width`, `Scale`, `Composition`); the values of the layers (mix, transition, bus, Auto Pilot) are part of the composition.
+
 ## Routing sources
 
 The sources of [OUTPUTS.md](OUTPUTS.md) work with buses and groups:
@@ -83,8 +106,10 @@ Measured on Linux with software OpenGL (Mesa llvmpipe, 960 x 540, four layers wi
 
 `src/core/mixer.*` (gains, names, units, limits), `src/render/engine.*` (the bus path, the mix pass, the monitor), `src/control/control_targets.*`, the Layer and Master panels in `src/app/ui_panels.cpp`, the preset keys in `src/core/preset.cpp`.
 
-Preset keys, written only when they differ from the default: on a layer `bus` (`a` or `b`) and `group` (1 or 2); in the document `groups` (two entries with `bus`, `opacity`, `blend`, `bypass`, `fx`) and `crossfader` (`position`, `curve`, `neutralBelow`); in a deck slot `groups`. A file without these keys loads as before, and a wrong value falls back to the default.
+Preset keys, written only when they differ from the default: on a layer `mix`, `transition` and `transitionSeconds` (the type is only read when the length is above 0), on the master `mix`, on a layer `bus` (`a` or `b`) and `group` (1 or 2); in the document `groups` (two entries with `bus`, `opacity`, `blend`, `bypass`, `fx`) and `crossfader` (`position`, `curve`, `neutralBelow`); in a deck slot `groups`. A file without these keys loads as before, and a wrong value falls back to the default.
 
 ## What was tested
 
-Automatic: `nvj_mixer_tests` (the gains of every curve, the names, the units of groups, the limits, the preset round trip, damaged and wrong typed values, decks and groups, and the control targets) and `NyrexVJ --mix-selftest` on the real engine (pixel checks for bus A and B alone and mixed along the whole travel, every curve, the neutral bus over and under, half transparent layers, add and subtract on a bus, a group with effects, opacity, blend and bypass, groups on A and B, the routing sources, the monitor, master level, blackout, the legacy deck transition with buses and groups, the release of the targets and a change of the resolution). `--mix-selftest 120` adds the frame times above. **Not tested:** a graphics card, a transparent offline render, 3D scene layers split over several buses, a real controller on the crossfader and the network sync with two computers. The manual test M-MX-1 in [TESTING.md](TESTING.md) is open.
+Automatic: `nvj_mixer_tests` (the gains of every curve, the names, the units of groups, the limits, the preset round trip, damaged and wrong typed values, decks and groups, and the control targets) and `NyrexVJ --mix-selftest` on the real engine (pixel checks for bus A and B alone and mixed along the whole travel, every curve, the neutral bus over and under, half transparent layers, add and subtract on a bus, a group with effects, opacity, blend and bypass, groups on A and B, the routing sources, the monitor, master level, blackout, the legacy deck transition with buses and groups, the release of the targets and a change of the resolution). `--mix-selftest 120` adds the frame times above. **Not tested:** a graphics card, a transparent offline render, 3D scene layers split over several buses, a real controller on the crossfader and the network sync with two computers.
+
+The layer strip is covered by `nvj_layer_controls_tests` (the new targets and their state, the M fader on opacity and on the bus, Auto Pilot and the step target, the sound gain with M, the preset round trip with old files, the fade logic and the strip settings and layout), by the layer transition cases of `--mix-selftest` (a layer without a transition switches at once and holds no memory, halfway through a change both clips are visible, the two pictures exist while it runs, the new clip stands alone afterwards, a second change during a change, turning the transition off, the release of the pictures after 300 idle frames, another transition type, and an opaque layer above a fading layer stays on top) and by the checks of `--interface-uitest` (width, narrow strip, saving and loading in the layout, a layout without the section). **Not tested:** the strip on a real display and graphics card (the look and the cost of the transition pass were only seen with software OpenGL), a real MIDI controller learning the new targets, the new targets through a real OSC or web client, and a deck switch while a layer transition runs. The manual test M-LS-1 in [TESTING.md](TESTING.md) is open. The manual test M-MX-1 in [TESTING.md](TESTING.md) is open.

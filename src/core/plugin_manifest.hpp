@@ -8,7 +8,7 @@
 namespace nvj {
 
 constexpr unsigned kPluginApiMajor = 1;
-constexpr unsigned kPluginApiMinor = 1;
+constexpr unsigned kPluginApiMinor = 2;
 constexpr size_t kMaxPluginFolders = 16;
 constexpr size_t kMaxManifestBytes = 16 * 1024;
 constexpr size_t kMaxPluginIdLength = 32;
@@ -37,10 +37,23 @@ enum class PluginProblem {
     MissingLibrary,
     DuplicateId,
     BadRequires,
-    MissingCapability
+    MissingCapability,
+    BadCategory,
+    CategoryUnavailable
 };
 
 const char* pluginProblemName(PluginProblem problem);
+
+constexpr int kSourceKindNone = 0;
+
+struct PluginCategory {
+    const char* name;
+    bool implemented;
+    int sourceKind;
+};
+
+const std::vector<PluginCategory>& pluginCategories();
+const PluginCategory* findPluginCategory(const std::string& name);
 
 struct PluginManifest {
     std::string id;
@@ -49,6 +62,7 @@ struct PluginManifest {
     unsigned apiMajor = 0;
     unsigned apiMinor = 0;
     std::string library;
+    std::string category;
     std::vector<std::string> requiredCapabilities;
 };
 

@@ -7,6 +7,7 @@
 #include "core/node_compile.hpp"
 #include "core/node_graph.hpp"
 #include "core/plugin_host.hpp"
+#include "core/plugin_table.hpp"
 #include "core/preset.hpp"
 #include "core/recovery.hpp"
 #include "core/stream_url.hpp"
@@ -2212,12 +2213,15 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
         }
         std::string modulationKey;
         std::string frameKey;
+        std::string syncKey;
         if (loaded) {
             for (const PluginSourceDesc& source : info->sources) {
                 if (source.kind == kPluginSourceKindModulation && modulationKey.empty()) {
                     modulationKey = source.key;
                 } else if (source.kind == kPluginSourceKindFrame && frameKey.empty()) {
                     frameKey = source.key;
+                } else if (source.kind == kPluginSourceKindSync && syncKey.empty()) {
+                    syncKey = source.key;
                 }
             }
             report["sources"] = info->sources.size();
@@ -2264,6 +2268,47 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                 const bool killOk = stopped < 0 || (stopped > 0 && recovered && !after.failed);
                 report["processStopped"] = {{"workersStopped", stopped}, {"restarts", after.restarts}, {"recovered", recovered}, {"stillRunning", !after.failed}, {"passed", killOk}};
                 passed = passed && killOk;
+            }
+        }
+
+        if (!syncKey.empty()) {
+            std::string openError;
+            std::shared_ptr<SyncProvider> provider = host.openSyncProvider(syncKey, openError);
+            bool received = false;
+            PluginSyncState state;
+            if (provider) {
+                const auto start = std::chrono::steady_clock::now();
+                while (std::chrono::steady_clock::now() - start < std::chrono::milliseconds(2500)) {
+                    step();
+                    double receivedAt = 0.0;
+                    unsigned long long sequence = 0;
+                    received = provider->latest(state, receivedAt, sequence) || received;
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+            }
+            const bool syncOk = provider && received && !provider->failed() && provider->updates() > 20 && provider->lastCallMs() < plugintable::kPluginSyncBudget * 1000.0 && provider->isolated() == isolated;
+            report["sync"] = {{"source", syncKey}, {"status", pluginSyncStatusName(state.status)}, {"bpm", state.bpm}, {"participants", state.participants}, {"updates", provider ? provider->updates() : 0ull}, {"lastCallMs", provider ? provider->lastCallMs() : 0.0}, {"openError", openError}, {"passed", syncOk}};
+            passed = passed && syncOk;
+            if (provider && isolated) {
+                const unsigned restartsBefore = provider->restarts();
+                const unsigned long long updatesBefore = provider->updates();
+                const int stopped = stopPluginWorkers();
+                bool recovered = false;
+                const auto killed = std::chrono::steady_clock::now();
+                while (stopped > 0 && std::chrono::steady_clock::now() - killed < std::chrono::seconds(8)) {
+                    step();
+                    if (provider->restarts() > restartsBefore && provider->updates() > updatesBefore + 10 && !provider->failed()) {
+                        recovered = true;
+                        break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+                const bool killOk = stopped < 0 || (stopped > 0 && recovered && !provider->failed());
+                report["syncProcessStopped"] = {{"workersStopped", stopped}, {"restarts", provider->restarts()}, {"recovered", recovered}, {"stillRunning", !provider->failed()}, {"passed", killOk}};
+                passed = passed && killOk;
+            }
+            if (provider) {
+                provider->stop();
             }
         }
 

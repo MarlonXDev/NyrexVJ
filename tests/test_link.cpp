@@ -152,7 +152,7 @@ nvj::SyncObservation presence(nvj::SyncSource source, double bpm) {
 }
 
 void testNames() {
-    CHECK(nvj::kSyncSourceCount == 8);
+    CHECK(nvj::kSyncSourceCount == 9);
     CHECK(nvj::syncModeFromName("link") == nvj::SyncMode::Link);
     CHECK(std::string(nvj::syncModeName(nvj::SyncMode::Link)) == "link");
     CHECK(nvj::modeSource(nvj::SyncMode::Link) == nvj::SyncSource::Link);

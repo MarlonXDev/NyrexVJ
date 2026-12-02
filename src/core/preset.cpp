@@ -136,6 +136,9 @@ fs::path presetPath(const std::string& name) {
 json masterToJson(const Master& master) {
     json node;
     node["level"] = master.level;
+    if (master.mix != 1.0f) {
+        node["mix"] = master.mix;
+    }
     if (!transformIsDefault(master.transform)) {
         node["transform"] = transformToJson(master.transform);
     }
@@ -403,6 +406,22 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
             }
         }
         entry["cells"] = cells;
+        {
+            json labels = json::array();
+            bool anyLabel = false;
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                const int cell = layer.cells[c];
+                if (cell >= 0 && cell < static_cast<int>(clips.size()) && !layer.labelFor(c, clips[static_cast<size_t>(cell)].name).empty()) {
+                    labels.push_back(layer.labels[c].text);
+                    anyLabel = true;
+                } else {
+                    labels.push_back(nullptr);
+                }
+            }
+            if (anyLabel) {
+                entry["labels"] = labels;
+            }
+        }
         bool anyPlayback = false;
         json playback = json::array();
         for (const ClipPlayback& item : layer.playback) {
@@ -429,6 +448,13 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
         entry["blend"] = blendName(layer.blend);
         entry["bypass"] = layer.bypass;
         entry["solo"] = layer.solo;
+        if (layer.mix != 1.0f) {
+            entry["mix"] = layer.mix;
+        }
+        if (layer.transitionSeconds > 0.0f) {
+            entry["transition"] = transitionName(layer.transitionType);
+            entry["transitionSeconds"] = layer.transitionSeconds;
+        }
         if (layer.bus != MixBus::Neutral) {
             entry["bus"] = mixBusName(layer.bus);
         }
@@ -495,6 +521,7 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
         return;
     }
     master.level = readNumber(node, "level", 1.0f, 0.0f, 1.0f);
+    master.mix = readNumber(node, "mix", 1.0f, 0.0f, 1.0f);
     if (node.contains("transform")) {
         master.transform = transformFromJson(node["transform"]);
     }
@@ -534,6 +561,22 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                 layer.cells[c] = index;
             }
         }
+        auto labels = entry.find("labels");
+        if (labels != entry.end() && labels->is_array()) {
+            for (size_t c = 0; c < labels->size() && c < static_cast<size_t>(kColumnCount); ++c) {
+                const json& label = (*labels)[c];
+                const int index = layer.cells[c];
+                if (!label.is_string() || index < 0 || index >= static_cast<int>(clipLibrary().size())) {
+                    continue;
+                }
+                std::string text = label.get<std::string>();
+                clampCellLabel(text);
+                if (text.empty()) {
+                    continue;
+                }
+                layer.labels.set(c, std::move(text), clipLibrary()[static_cast<size_t>(index)].name);
+            }
+        }
         auto playback = entry.find("playback");
         if (playback != entry.end() && playback->is_array()) {
             for (size_t c = 0; c < playback->size() && c < static_cast<size_t>(kColumnCount); ++c) {
@@ -560,6 +603,9 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.blend = blendFromName(readString(entry, "blend"));
         layer.bypass = readBool(entry, "bypass", false);
         layer.solo = readBool(entry, "solo", false);
+        layer.mix = readNumber(entry, "mix", 1.0f, 0.0f, 1.0f);
+        layer.transitionSeconds = readNumber(entry, "transitionSeconds", 0.0f, 0.0f, kMaxLayerTransitionSeconds);
+        layer.transitionType = layer.transitionSeconds > 0.0f ? transitionFromName(readString(entry, "transition")) : static_cast<int>(TransitionFade);
         layer.bus = mixBusFromName(readString(entry, "bus").c_str(), MixBus::Neutral);
         layer.group = static_cast<int>(readNumber(entry, "group", 0.0f, 0.0f, static_cast<float>(kGroupCount)));
         layer.colorA = colorFromJson(entry, "colorA", layer.colorA);

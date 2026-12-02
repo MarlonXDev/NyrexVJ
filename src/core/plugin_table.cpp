@@ -1,6 +1,7 @@
 #include "core/plugin_table.hpp"
 
 #include "core/log.hpp"
+#include "core/beat_clock.hpp"
 #include "core/plugin_config.hpp"
 
 #include <algorithm>
@@ -46,6 +47,154 @@ ParamBlock::ParamBlock() {
     for (std::atomic<float>& value : values) {
         value.store(0.5f);
     }
+}
+
+void TypedParams::init(const std::vector<PluginParamDesc>& list, const PluginConfig& config, const std::string& key) {
+    std::lock_guard<std::mutex> lock(mutex);
+    descs = list;
+    values.clear();
+    versions.clear();
+    for (const PluginParamDesc& desc : descs) {
+        values.push_back(config.valueFor(key, desc));
+        versions.push_back(counter++);
+    }
+}
+
+bool TypedParams::set(const std::string& id, const PluginValue& value) {
+    std::lock_guard<std::mutex> lock(mutex);
+    for (size_t i = 0; i < descs.size(); ++i) {
+        if (descs[i].id != id) {
+            continue;
+        }
+        const PluginValue normal = normalizeParamValue(descs[i], value);
+        if (normal == values[i]) {
+            return false;
+        }
+        values[i] = normal;
+        versions[i] = counter++;
+        return true;
+    }
+    return false;
+}
+
+bool TypedParams::get(const std::string& id, PluginValue& out) {
+    std::lock_guard<std::mutex> lock(mutex);
+    for (size_t i = 0; i < descs.size(); ++i) {
+        if (descs[i].id == id) {
+            out = values[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+void TypedParams::collect(std::vector<uint64_t>& applied, std::vector<Change>& out) {
+    out.clear();
+    std::lock_guard<std::mutex> lock(mutex);
+    if (applied.size() != versions.size()) {
+        applied.assign(versions.size(), 0);
+    }
+    for (size_t i = 0; i < versions.size(); ++i) {
+        if (applied[i] != versions[i]) {
+            applied[i] = versions[i];
+            Change change;
+            change.index = i;
+            change.value = values[i];
+            out.push_back(std::move(change));
+        }
+    }
+}
+
+PluginSyncRequest SyncChannel::buildRequest(double time, double delta, double hostBpm) {
+    PluginSyncRequest request;
+    request.time = time;
+    request.delta = delta;
+    request.hostBpm = hostBpm;
+    request.quantum = quantum.load();
+    if (tempoPending.exchange(false)) {
+        request.flags |= NVJ_SYNC_REQUEST_TEMPO;
+        request.setBpm = tempoValue.load();
+        ++tempoSent;
+    }
+    if (transportPending.exchange(false)) {
+        request.flags |= NVJ_SYNC_REQUEST_TRANSPORT;
+        request.setPlaying = transportValue.load() ? 1u : 0u;
+        ++transportSent;
+    }
+    return request;
+}
+
+void SyncChannel::publish(const PluginSyncState& value, double now) {
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        state = value;
+        receivedAt = now;
+        have = true;
+        ++sequence;
+    }
+    ++updates;
+}
+
+bool SyncChannel::latest(PluginSyncState& out, double& at, unsigned long long& number) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!have) {
+        return false;
+    }
+    out = state;
+    at = receivedAt;
+    number = sequence;
+    return true;
+}
+
+bool sanitizeSyncState(PluginSyncState& state, std::string& problem) {
+    if (state.status > NVJ_SYNC_ACTIVE) {
+        problem = "the sync state has an unknown status " + std::to_string(state.status);
+        return false;
+    }
+    state.flags &= (NVJ_SYNC_HAS_TEMPO | NVJ_SYNC_HAS_BEAT | NVJ_SYNC_HAS_TRANSPORT | NVJ_SYNC_CAN_SET_TEMPO | NVJ_SYNC_CAN_SET_TRANSPORT);
+    if ((state.flags & NVJ_SYNC_HAS_TEMPO) != 0 && !(std::isfinite(state.bpm) && state.bpm >= kMinBpm && state.bpm <= kMaxBpm)) {
+        state.flags &= ~static_cast<uint32_t>(NVJ_SYNC_HAS_TEMPO);
+        state.bpm = 0.0;
+    }
+    if ((state.flags & NVJ_SYNC_HAS_BEAT) != 0 && !std::isfinite(state.beat)) {
+        state.flags &= ~static_cast<uint32_t>(NVJ_SYNC_HAS_BEAT);
+        state.beat = 0.0;
+    }
+    if (!std::isfinite(state.quantum) || state.quantum < 1.0 || state.quantum > 64.0) {
+        state.quantum = 0.0;
+    }
+    if (!std::isfinite(state.age) || state.age < 0.0) {
+        state.age = 0.0;
+    }
+    state.age = std::min(state.age, 5.0);
+    state.participants = std::min<uint32_t>(state.participants, 65535u);
+    state.playing = state.playing != 0 ? 1u : 0u;
+    return true;
+}
+
+void toRawSyncRequest(const PluginSyncRequest& request, NvjSyncRequest& out) {
+    std::memset(&out, 0, sizeof(out));
+    out.size = sizeof(NvjSyncRequest);
+    out.flags = request.flags;
+    out.time = request.time;
+    out.delta = request.delta;
+    out.host_bpm = request.hostBpm;
+    out.quantum = request.quantum;
+    out.set_bpm = request.setBpm;
+    out.set_playing = request.setPlaying;
+}
+
+PluginSyncState fromRawSyncState(const NvjSyncState& state) {
+    PluginSyncState out;
+    out.status = state.status;
+    out.flags = state.flags;
+    out.participants = state.participants;
+    out.bpm = state.bpm;
+    out.beat = state.beat;
+    out.quantum = state.quantum;
+    out.age = state.age;
+    out.playing = state.playing;
+    return out;
 }
 
 void HostContext::storeError(const std::string& text) {
@@ -246,6 +395,62 @@ bool openPlugin(const std::filesystem::path& path, NvjHost& table, DynamicLibrar
     return true;
 }
 
+namespace {
+
+bool readParameterInfo(const NvjPlugin& api, uint32_t sourceIndex, uint32_t parameterIndex, PluginParamDesc& out, std::string& error, PluginErrorKind& kind) {
+    Guarded<NvjParameterInfo> infoBox;
+    NvjParameterInfo& info = infoBox.value;
+    info.size = sizeof(NvjParameterInfo);
+    if (api.get_parameter_info(sourceIndex, parameterIndex, &info) != NVJ_OK) {
+        error = "get_parameter_info failed for parameter " + std::to_string(parameterIndex) + " of source " + std::to_string(sourceIndex);
+        return false;
+    }
+    if (!infoBox.intact()) {
+        error = "get_parameter_info wrote behind the parameter description";
+        kind = PluginErrorKind::Guard;
+        return false;
+    }
+    out = PluginParamDesc();
+    out.id = boundedString(info.id, kPluginMaxParamId + 1);
+    out.name = boundedString(info.name, kPluginMaxParamName + 1);
+    out.type = static_cast<PluginParamType>(info.type);
+    out.minimum = info.minimum;
+    out.maximum = info.maximum;
+    out.defaultNumber = info.default_number;
+    out.defaultText = boundedString(info.default_text, kPluginMaxStringValue + 1);
+    out.unit = boundedString(info.unit, kPluginMaxParamUnit + 1);
+    out.description = boundedString(info.description, kPluginMaxParamDescription + 1);
+    if (info.enum_count > kPluginMaxEnumOptions) {
+        error = "parameter " + out.id + " has more than " + std::to_string(kPluginMaxEnumOptions) + " options";
+        return false;
+    }
+    for (uint32_t i = 0; i < info.enum_count; ++i) {
+        out.options.push_back(boundedString(info.enum_names[i], kPluginMaxOptionName + 1));
+    }
+    return true;
+}
+
+}
+
+void fillValue(const PluginParamDesc& desc, const PluginValue& value, NvjValue& out) {
+    std::memset(&out, 0, sizeof(out));
+    out.size = sizeof(NvjValue);
+    out.type = static_cast<uint32_t>(desc.type);
+    out.number = value.number;
+    const size_t length = std::min(value.text.size(), static_cast<size_t>(NYREXVJ_PLUGIN_MAX_STRING - 1));
+    std::memcpy(out.text, value.text.data(), length);
+    out.text[length] = '\0';
+}
+
+bool readValue(const NvjValue& value, PluginValue& out) {
+    if (value.size < sizeof(uint32_t)) {
+        return false;
+    }
+    out.number = value.number;
+    out.text = boundedString(value.text, kPluginMaxStringValue);
+    return true;
+}
+
 bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& error, PluginErrorKind& kind, const PluginManifest* manifest) {
     kind = PluginErrorKind::Load;
     if (api.size < offsetof(NvjPlugin, source_count) + sizeof(uint32_t)) {
@@ -269,10 +474,15 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
         error = "the plugin does not provide get_source, create and destroy";
         return false;
     }
-    if (api.source_count == 0 || api.source_count > NYREXVJ_PLUGIN_MAX_SOURCES) {
-        error = "the plugin reports " + std::to_string(api.source_count) + " sources (1 to " + std::to_string(NYREXVJ_PLUGIN_MAX_SOURCES) + " are allowed)";
+    const bool extended = api.api_minor >= 2;
+    const uint32_t sourceLimit = extended ? NYREXVJ_PLUGIN_MAX_SOURCES_V12 : NYREXVJ_PLUGIN_MAX_SOURCES;
+    if (api.source_count == 0 || api.source_count > sourceLimit) {
+        error = "the plugin reports " + std::to_string(api.source_count) + " sources (1 to " + std::to_string(sourceLimit) + " are allowed)";
         return false;
     }
+    const bool hasInfo = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, get_parameter_info) && api.get_parameter_info != nullptr;
+    const bool hasSetter = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, set_parameter) && api.set_parameter != nullptr;
+    const bool hasSync = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, sync_update) && api.sync_update != nullptr;
     for (uint32_t i = 0; i < api.source_count; ++i) {
         Guarded<NvjSourceInfo> infoBox;
         NvjSourceInfo& info = infoBox.value;
@@ -295,10 +505,6 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
             error = "source " + std::to_string(i) + " has an invalid id or name";
             return false;
         }
-        if (info.parameter_count > NYREXVJ_PLUGIN_MAX_PARAMETERS) {
-            error = "source " + source.id + " has more than " + std::to_string(NYREXVJ_PLUGIN_MAX_PARAMETERS) + " parameters";
-            return false;
-        }
         if (source.kind == kPluginSourceKindModulation) {
             if (!NYREXVJ_HAS_FIELD(&api, NvjPlugin, modulation) || api.modulation == nullptr) {
                 error = "source " + source.id + " is a modulation source but the plugin has no modulation function";
@@ -309,12 +515,38 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
                 error = "source " + source.id + " is a frame source but the plugin has no frame function";
                 return false;
             }
+        } else if (source.kind == kPluginSourceKindSync && extended) {
+            if (!hasSync) {
+                error = "source " + source.id + " is a sync source but the plugin has no sync_update function";
+                return false;
+            }
         } else {
             error = "source " + source.id + " has an unknown kind";
             return false;
         }
-        for (int p = 0; p < kPluginParameters; ++p) {
-            source.parameterNames[static_cast<size_t>(p)] = static_cast<uint32_t>(p) < source.parameterCount ? boundedString(info.parameter_names[p], 25) : std::string();
+        const bool typed = hasInfo && source.parameterCount > 0;
+        const uint32_t parameterLimit = typed ? NYREXVJ_PLUGIN_MAX_PARAMETERS_V12 : NYREXVJ_PLUGIN_MAX_PARAMETERS;
+        if (info.parameter_count > parameterLimit) {
+            error = "source " + source.id + " has more than " + std::to_string(parameterLimit) + " parameters";
+            return false;
+        }
+        if (typed) {
+            if (!hasSetter) {
+                error = "source " + source.id + " has typed parameters but the plugin has no set_parameter function";
+                return false;
+            }
+            source.typed = true;
+            for (uint32_t p = 0; p < source.parameterCount; ++p) {
+                PluginParamDesc desc;
+                if (!readParameterInfo(api, i, p, desc, error, kind)) {
+                    return false;
+                }
+                source.params.push_back(std::move(desc));
+            }
+        } else {
+            for (int p = 0; p < kPluginParameters; ++p) {
+                source.parameterNames[static_cast<size_t>(p)] = static_cast<uint32_t>(p) < source.parameterCount ? boundedString(info.parameter_names[p], 25) : std::string();
+            }
         }
         out.sources.push_back(std::move(source));
     }
@@ -327,8 +559,16 @@ bool checkDescription(const RawDescription& description, const PluginManifest& m
     if (!matchesManifest(description.apiMajor, description.apiMinor, description.id, manifest, error, kind)) {
         return false;
     }
-    if (description.sources.empty() || description.sources.size() > NYREXVJ_PLUGIN_MAX_SOURCES) {
-        error = "the plugin reports " + std::to_string(description.sources.size()) + " sources (1 to " + std::to_string(NYREXVJ_PLUGIN_MAX_SOURCES) + " are allowed)";
+    const bool extended = description.apiMinor >= 2;
+    const size_t sourceLimit = extended ? kPluginMaxSourcesTyped : kPluginMaxSourcesLegacy;
+    if (description.sources.empty() || description.sources.size() > sourceLimit) {
+        error = "the plugin reports " + std::to_string(description.sources.size()) + " sources (1 to " + std::to_string(sourceLimit) + " are allowed)";
+        return false;
+    }
+    const PluginCategory* category = manifest.category.empty() ? nullptr : findPluginCategory(manifest.category);
+    if (!manifest.category.empty() && category == nullptr) {
+        error = "the category in plugin.json is not known";
+        kind = PluginErrorKind::Incompatible;
         return false;
     }
     for (size_t i = 0; i < description.sources.size(); ++i) {
@@ -341,24 +581,56 @@ bool checkDescription(const RawDescription& description, const PluginManifest& m
             error = "source " + std::to_string(i) + " has an invalid id or name";
             return false;
         }
-        if (raw.parameterCount > NYREXVJ_PLUGIN_MAX_PARAMETERS) {
-            error = "source " + desc.id + " has more than " + std::to_string(NYREXVJ_PLUGIN_MAX_PARAMETERS) + " parameters";
-            return false;
-        }
-        if (desc.kind != kPluginSourceKindModulation && desc.kind != kPluginSourceKindFrame) {
+        if (desc.kind != kPluginSourceKindModulation && desc.kind != kPluginSourceKindFrame && !(desc.kind == kPluginSourceKindSync && extended)) {
             error = "source " + desc.id + " has an unknown kind";
             return false;
         }
+        if (category != nullptr && category->sourceKind != kSourceKindNone && desc.kind != category->sourceKind) {
+            error = "source " + desc.id + " does not fit the category " + manifest.category + " in plugin.json";
+            kind = PluginErrorKind::Incompatible;
+            return false;
+        }
+        if (category == nullptr && desc.kind == kPluginSourceKindSync) {
+            error = "source " + desc.id + " is a sync source, plugin.json must say \"category\": \"sync.provider\"";
+            kind = PluginErrorKind::Incompatible;
+            return false;
+        }
+        const size_t parameterLimit = raw.typed ? kPluginMaxParametersTyped : static_cast<size_t>(kPluginParameters);
+        if (raw.parameterCount > parameterLimit || (raw.typed && raw.params.size() != raw.parameterCount)) {
+            error = "source " + desc.id + " has more than " + std::to_string(parameterLimit) + " parameters";
+            return false;
+        }
         desc.parameterCount = static_cast<int>(raw.parameterCount);
-        for (int p = 0; p < kPluginParameters; ++p) {
-            std::string name = raw.parameterNames[static_cast<size_t>(p)];
-            if (p < desc.parameterCount && !printable(name, 24)) {
-                name = "Parameter " + std::to_string(p + 1);
+        desc.typed = raw.typed;
+        if (raw.typed) {
+            for (const PluginParamDesc& param : raw.params) {
+                std::string problem;
+                if (!validateParamDesc(param, problem)) {
+                    error = "source " + desc.id + ": " + problem;
+                    return false;
+                }
+                for (const PluginParamDesc& other : desc.params) {
+                    if (other.id == param.id) {
+                        error = "source " + desc.id + " has two parameters with the id " + param.id;
+                        return false;
+                    }
+                }
+                desc.params.push_back(param);
             }
-            if (p >= desc.parameterCount) {
-                name.clear();
+        } else {
+            for (int p = 0; p < kPluginParameters; ++p) {
+                std::string name = raw.parameterNames[static_cast<size_t>(p)];
+                if (p < desc.parameterCount && !printable(name, 24)) {
+                    name = "Parameter " + std::to_string(p + 1);
+                }
+                if (p >= desc.parameterCount) {
+                    name.clear();
+                }
+                desc.parameterNames[static_cast<size_t>(p)] = name;
+                if (p < desc.parameterCount) {
+                    desc.params.push_back(legacyParamDesc(p, name));
+                }
             }
-            desc.parameterNames[static_cast<size_t>(p)] = name;
         }
         for (const PluginSourceDesc& other : sources) {
             if (other.id == desc.id) {

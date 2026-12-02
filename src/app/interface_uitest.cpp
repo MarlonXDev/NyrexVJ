@@ -435,6 +435,70 @@ void App::buildInterfaceTest() {
         record("a workspace is saved and listed with its screen size", found, std::to_string(workspaces_.size()) + " entries");
     });
 
+    const auto stripColumn = []() {
+        ImGuiWindow* deck = ImGui::FindWindowByName("###deck");
+        if (!deck) {
+            return -1.0f;
+        }
+        const ImGuiTable* table = ImGui::TableFindByID(deck->GetID("deck"));
+        return table && table->ColumnsCount > 0 ? table->Columns[0].WidthGiven : -1.0f;
+    };
+    add(nullptr, 6, nullptr, [this, record, stripColumn]() {
+        const float width = stripColumn();
+        record("The layer strip next to the clip matrix is 130 to 150 pixels wide by default", width >= 130.0f && width <= 150.0f, std::to_string(width) + " px");
+    });
+    add([this]() {
+        layerStrip_.collapsed = true;
+    }, 6, nullptr, [this, record, stripColumn]() {
+        const float width = stripColumn();
+        record("The narrow layer strip is much slimmer than the default", width > 0.0f && width <= 70.0f, std::to_string(width) + " px");
+    });
+    add([this]() {
+        layerStrip_.collapsed = false;
+        layerStrip_.width = 200.0f;
+    }, 6, nullptr, [this, record, stripColumn]() {
+        const float width = stripColumn();
+        record("The layer strip follows its width setting", std::fabs(width - 200.0f) <= 1.5f, std::to_string(width) + " px");
+        layerStrip_ = LayerStripState{};
+    });
+    add([this]() {
+        layerStrip_.collapsed = true;
+        layerStrip_.width = 180.0f;
+        layerStrip_.scale = 1.1f;
+        layerStrip_.showComposition = false;
+        ImGui::MarkIniSettingsDirty();
+        saveWorkspaceAs("uitest-strip");
+    }, 3, nullptr, [this, record]() {
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        const std::string text(data ? data : "", data ? size : 0);
+        record("The layer strip settings are written into the saved layout", text.find("[NyrexLayerStrip][Strip]") != std::string::npos && text.find("Collapsed=1") != std::string::npos && text.find("Width=180") != std::string::npos, "layout of " + std::to_string(text.size()) + " bytes");
+        record("A layout with the layer strip section passes the workspace check", workspace::inspectLayout(text).ok, workspace::inspectLayout(text).reason);
+    });
+    add([this]() {
+        layerStrip_ = LayerStripState{};
+        requestWorkspace("uitest-strip");
+    }, 4, nullptr, [this, record]() {
+        record("Loading a workspace restores the layer strip", layerStrip_.collapsed && layerStrip_.width == 180.0f && std::fabs(layerStrip_.scale - 1.1f) < 0.01f && !layerStrip_.showComposition, std::to_string(layerStrip_.width) + " px, scale " + std::to_string(layerStrip_.scale));
+        layerStrip_ = LayerStripState{};
+    });
+    add([this]() {
+        layerStrip_.collapsed = true;
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        std::string text(data ? data : "", data ? size : 0);
+        const size_t at = text.find("[NyrexLayerStrip][Strip]");
+        if (at != std::string::npos) {
+            const size_t end = text.find("\n\n", at);
+            text.erase(at, end == std::string::npos ? std::string::npos : end - at + 2);
+        }
+        const ImVec2 view = ImGui::GetMainViewport()->Size;
+        workspace::save(userDataDir(), "uitest-old", text, static_cast<int>(view.x), static_cast<int>(view.y), "NyrexVJ test");
+        requestWorkspace("uitest-old");
+    }, 4, nullptr, [this, record]() {
+        record("A workspace from before the layer strip existed restores the default strip", layerStrip_ == LayerStripState{}, layerStrip_.collapsed ? "still narrow" : "default");
+    });
+
     add([this]() {
         const fs::path out = fs::path(userDataDir()) / "uitest-layout-share";
         std::error_code ec;
@@ -2448,7 +2512,11 @@ void App::buildInterfaceTest() {
         const Composition& comp = engine_.comp;
         const int clip = clipIndexByName(imageClipName("Red Square"));
         const bool placed = clip >= 0 && comp.layers[0].cells[0] == clip;
-        record("importing a Resolume composition builds the composition", comp.name == "Demo Import" && placed && comp.layers[1].cells[1] == -1 && comp.deckNames[0] == "Opener", comp.name + ", clip " + std::to_string(clip));
+        const int goneIndex = comp.layers[1].cells[1];
+        const bool keptMissing = goneIndex >= 0 && clipLibrary()[static_cast<size_t>(goneIndex)].missing && clipLibrary()[static_cast<size_t>(goneIndex)].name == videoClipName("gone");
+        record("importing a Resolume composition builds the composition", comp.name == "Demo Import" && placed && comp.deckNames[0] == "Opener", comp.name + ", clip " + std::to_string(clip));
+        record("a clip whose file was not found stays in its cell as a missing clip with the recorded name", keptMissing, "cell " + std::to_string(goneIndex));
+        record("a successful import says so and lists no problems", resoPort_.messageGood && resoPort_.failures.empty() && resoPort_.hasImported, resoPort_.message);
         record("the Resolume layer blend modes and opacity are taken over", comp.layers[0].blend == BlendAdd && std::fabs(comp.layers[0].opacity - 0.5f) < 0.001f && comp.layers[1].blend == BlendNormal && comp.resolution == resolutionIndexFor(1280, 720), "blend " + std::to_string(comp.layers[0].blend) + ", opacity " + std::to_string(comp.layers[0].opacity));
         std::error_code ec;
         record("the media file was copied into the library", fs::exists(pathFromUtf8(mediaDirectory()) / "Red Square.png", ec), mediaDirectory());
@@ -2488,9 +2556,45 @@ void App::buildInterfaceTest() {
         const int clip = clipIndexByName(imageClipName("Red Square"));
         record("redo brings the imported Resolume composition back", clip >= 0 && comp.layers[0].cells[0] == clip && comp.layers[0].blend == BlendAdd && comp.deckNames[0] == "Opener", "cell " + std::to_string(comp.layers[0].cells[0]));
     });
+    add([this]() {
+        const std::string folderBefore = resoPort_.folder;
+        std::snprintf(resoPort_.folder, sizeof(resoPort_.folder), "%s", "/somewhere/else");
+        resoPort_.message.clear();
+        startResoPortImport();
+        const bool refused = !resoPort_.importJob.valid() && !resoPort_.message.empty() && !resoPort_.messageGood;
+        std::snprintf(resoPort_.folder, sizeof(resoPort_.folder), "%s", folderBefore.c_str());
+        resoPort_.message = refused ? "refused" : "started";
+    }, 4, nullptr, [this, record]() {
+        record("changing the media folder after the check stops the import until the file is checked again", resoPort_.message == "refused", resoPort_.message);
+    });
+    add([this]() {
+        resoPort_.mode = static_cast<int>(ResoPortMode::Merge);
+        rebuildResoPortPreview();
+        resoPort_.message.clear();
+        startResoPortImport();
+    }, 600, [this]() { return !resoPort_.importJob.valid() && !resoPort_.message.empty(); }, [this, record]() {
+        const Composition& comp = engine_.comp;
+        const int clip = clipIndexByName(imageClipName("Red Square"));
+        record("adding the decks of a Resolume composition puts them into the next free deck and keeps the open one", comp.deckUsed[0] && comp.deckUsed[1] && comp.deckNames[0] == "Opener" && comp.deckNames[1] == "Opener" && clip >= 0 && comp.decks[1].layers[0].cells[0] == clip, comp.deckNames[1]);
+    });
+    add([this]() {
+        resoPort_.mode = static_cast<int>(ResoPortMode::NewPreset);
+        std::snprintf(resoPort_.presetName, sizeof(resoPort_.presetName), "%s", "Interface ResoPort Preset");
+        rebuildResoPortPreview();
+        resoPort_.message.clear();
+        startResoPortImport();
+    }, 600, [this]() { return !resoPort_.importJob.valid() && !resoPort_.message.empty(); }, [this, record]() {
+        bool listed = false;
+        for (const std::string& name : listUserPresets()) {
+            listed = listed || name == "Interface ResoPort Preset";
+        }
+        record("saving a Resolume composition as a new preset leaves the open composition untouched", listed && engine_.comp.deckUsed[1] && resoPort_.messageGood, resoPort_.message);
+    });
     add([this, resoDir]() {
         resoPort_.open = false;
+        resoPort_.mode = static_cast<int>(ResoPortMode::Replace);
         std::error_code cleanEc;
+        deleteUserPreset("Interface ResoPort Preset");
         for (const std::string& name : listUserPresets()) {
             if (resoport::isBackupPresetName(name)) {
                 deleteUserPreset(name);

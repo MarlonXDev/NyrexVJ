@@ -1,11 +1,15 @@
 #include "check.hpp"
 
+#include "control/plugin_sync_session.hpp"
+#include "control/sync_system.hpp"
+#include "core/beat_clock.hpp"
 #include "core/crash_handler.hpp"
 #include "core/dynlib.hpp"
 #include "core/log.hpp"
 #include "core/plugin_config.hpp"
 #include "core/plugin_host.hpp"
 #include "core/plugin_manifest.hpp"
+#include "core/plugin_params.hpp"
 #include "core/plugin_table.hpp"
 #include "core/plugin_worker.hpp"
 #include "core/plugin_worker_process.hpp"
@@ -18,6 +22,8 @@ extern "C" {
 #include "plugins/abi_entry.h"
 size_t abi_v1_0_count(void);
 const AbiEntry* abi_v1_0_entry(size_t index);
+size_t abi_v1_1_count(void);
+const AbiEntry* abi_v1_1_entry(size_t index);
 size_t abi_current_count(void);
 const AbiEntry* abi_current_entry(size_t index);
 }
@@ -31,6 +37,7 @@ const AbiEntry* abi_current_entry(size_t index);
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -95,8 +102,8 @@ const char* libraryFileName() {
 #endif
 }
 
-std::string manifestText(const std::string& id, unsigned major, unsigned minor) {
-    return std::string("{\"format\":\"nyrexvj-plugin\",\"version\":1,\"id\":\"") + id + "\",\"name\":\"Test " + id + "\",\"pluginVersion\":\"1.0.0\",\"api\":{\"major\":" + std::to_string(major) + ",\"minor\":" + std::to_string(minor) + "},\"library\":{\"linux-x64\":\"plugin.so\",\"windows-x64\":\"plugin.dll\"}}";
+std::string manifestText(const std::string& id, unsigned major, unsigned minor, const std::string& extra = std::string()) {
+    return std::string("{\"format\":\"nyrexvj-plugin\",\"version\":1,\"id\":\"") + id + "\",\"name\":\"Test " + id + "\",\"pluginVersion\":\"1.0.0\",\"api\":{\"major\":" + std::to_string(major) + ",\"minor\":" + std::to_string(minor) + "}," + extra + "\"library\":{\"linux-x64\":\"plugin.so\",\"windows-x64\":\"plugin.dll\"}}";
 }
 
 void writeText(const fs::path& path, const std::string& text) {
@@ -106,12 +113,12 @@ void writeText(const fs::path& path, const std::string& text) {
     file << text;
 }
 
-fs::path installPlugin(const fs::path& dataDir, const std::string& folder, const std::string& library, const std::string& id, unsigned major = 1, unsigned minor = kPluginApiMinor) {
+fs::path installPlugin(const fs::path& dataDir, const std::string& folder, const std::string& library, const std::string& id, unsigned major = 1, unsigned minor = kPluginApiMinor, const std::string& extra = std::string()) {
     const fs::path dir = pluginsFolder(dataDir) / folder;
     std::error_code ec;
     fs::create_directories(dir, ec);
     fs::copy_file(library, dir / libraryFileName(), fs::copy_options::overwrite_existing, ec);
-    writeText(dir / "plugin.json", manifestText(id, major, minor));
+    writeText(dir / "plugin.json", manifestText(id, major, minor, extra));
     return dir;
 }
 
@@ -156,9 +163,9 @@ struct LoadResult {
     std::string message;
 };
 
-LoadResult loadBroken(const std::string& name, const std::string& library) {
+LoadResult loadBroken(const std::string& name, const std::string& library, unsigned minor = kPluginApiMinor) {
     const fs::path dir = freshDir("load_" + name);
-    installPlugin(dir, "broken", library, "broken");
+    installPlugin(dir, "broken", library, "broken", 1, minor);
     enablePlugins(dir, {"broken"});
     PluginHost host(dir);
     waitFor(host, [&]() { return settled(host, "broken"); }, 3.0);
@@ -281,6 +288,16 @@ void testManifest() {
         CHECK(shipped.manifest.id == "nyrexvj-example");
         CHECK(shipped.manifest.apiMajor == 1 && shipped.manifest.apiMinor == kPluginApiMinor);
         CHECK(shipped.manifest.library == "nyrexvj_example.so");
+    } else {
+        CHECK(false);
+    }
+    std::string exampleSync;
+    if (readWholeFile(NVJ_PLUGIN_EXAMPLE_SYNC_MANIFEST, exampleSync)) {
+        const PluginEntry shipped = parseManifest(exampleSync, fs::path(NVJ_PLUGIN_EXAMPLE_SYNC_MANIFEST).parent_path(), 1, kPluginApiMinor, "linux-x64");
+        CHECK(shipped.manifest.id == "nyrexvj-example-sync" && shipped.manifest.category == "sync.provider");
+        CHECK(shipped.manifest.apiMajor == 1 && shipped.manifest.apiMinor == kPluginApiMinor);
+        CHECK(shipped.manifest.library == "nyrexvj_example_sync.so");
+        CHECK(shipped.problem == PluginProblem::MissingLibrary || shipped.usable());
     } else {
         CHECK(false);
     }
@@ -627,13 +644,32 @@ void testAbiLayout() {
         after[entry->name] = *entry;
     }
     CHECK(before.size() > 50);
+    std::map<std::string, AbiEntry> middle;
+    for (size_t i = 0; i < abi_v1_1_count(); ++i) {
+        const AbiEntry* entry = abi_v1_1_entry(i);
+        middle[entry->name] = *entry;
+    }
+    CHECK(middle.size() > before.size());
+    for (const auto& item : middle) {
+        const auto found = after.find(item.first);
+        CHECK(found != after.end());
+        if (found == after.end()) {
+            continue;
+        }
+        if (item.first == "NvjPlugin sizeof") {
+            CHECK(found->second.offset > item.second.offset);
+            continue;
+        }
+        CHECK(found->second.offset == item.second.offset);
+        CHECK(found->second.size == item.second.size);
+    }
     for (const auto& item : before) {
         const auto found = after.find(item.first);
         CHECK(found != after.end());
         if (found == after.end()) {
             continue;
         }
-        if (item.first == "NvjHost sizeof") {
+        if (item.first == "NvjHost sizeof" || item.first == "NvjPlugin sizeof") {
             CHECK(found->second.offset > item.second.offset);
             continue;
         }
@@ -647,7 +683,11 @@ void testAbiLayout() {
         CHECK(after["NvjHost.has_capability"].offset == 56);
         CHECK(after["NvjHost.get_limits"].offset == 64);
         CHECK(after["NvjHost.set_error"].offset == 72);
-        CHECK(after["NvjPlugin sizeof"].offset == 88);
+        CHECK(after["NvjPlugin sizeof"].offset == 112);
+        CHECK(before["NvjPlugin sizeof"].offset == 88);
+        CHECK(after["NvjPlugin.get_parameter_info"].offset == 88);
+        CHECK(after["NvjPlugin.set_parameter"].offset == 96);
+        CHECK(after["NvjPlugin.sync_update"].offset == 104);
         CHECK(after["NvjPlugin.source_count"].offset == 40);
         CHECK(after["NvjPlugin.get_source"].offset == 48);
         CHECK(after["NvjPlugin.frame"].offset == 80);
@@ -671,7 +711,7 @@ void testAbiLayout() {
 
 void testCapabilityList() {
     const std::vector<std::string>& list = pluginHostCapabilities();
-    CHECK(list.size() == 9);
+    CHECK(list.size() == 12);
     for (const std::string& name : list) {
         CHECK(validCapabilityName(name));
         CHECK(pluginHostHasCapability(name));
@@ -890,6 +930,7 @@ struct BrokenCase {
     const char* library;
     PluginErrorKind kind;
     const char* message;
+    unsigned minor = kPluginApiMinor;
 };
 
 void testTableGuardsAndErrorKinds() {
@@ -903,11 +944,11 @@ void testTableGuardsAndErrorKinds() {
         {"mismatch", NVJ_PLUGIN_MISMATCH, PluginErrorKind::Incompatible, "reports API 2.0"},
         {"idmismatch", NVJ_PLUGIN_IDMISMATCH, PluginErrorKind::Incompatible, "id differs"},
         {"duplicate", NVJ_PLUGIN_DUPLICATE, PluginErrorKind::Load, "two sources"},
-        {"toomany", NVJ_PLUGIN_TOOMANY, PluginErrorKind::Load, "9 sources"},
+        {"toomany", NVJ_PLUGIN_TOOMANY, PluginErrorKind::Load, "9 sources", 1},
     };
     for (const BrokenCase& item : cases) {
         const fs::path dir = freshDir(std::string("guard_") + item.name);
-        installPlugin(dir, "broken", item.library, "broken");
+        installPlugin(dir, "broken", item.library, "broken", 1, item.minor);
         enablePlugins(dir, {"broken"});
         PluginHost host(dir);
         CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 3.0));
@@ -1506,6 +1547,7 @@ void testBrokenLoads() {
         const char* name;
         const char* library;
         const char* message;
+        unsigned minor = kPluginApiMinor;
     };
     const Case cases[] = {
         {"mismatch", NVJ_PLUGIN_MISMATCH, "reports API 2.0"},
@@ -1513,11 +1555,11 @@ void testBrokenLoads() {
         {"entryfail", NVJ_PLUGIN_ENTRYFAIL, "entry function returned an error"},
         {"noentry", NVJ_PLUGIN_NOENTRY, "no nyrexvj_plugin_entry"},
         {"duplicate", NVJ_PLUGIN_DUPLICATE, "two sources"},
-        {"toomany", NVJ_PLUGIN_TOOMANY, "9 sources"},
+        {"toomany", NVJ_PLUGIN_TOOMANY, "9 sources", 1},
         {"nomodulation", NVJ_PLUGIN_NOMODULATION, "no modulation function"},
     };
     for (const Case& item : cases) {
-        const LoadResult result = loadBroken(item.name, item.library);
+        const LoadResult result = loadBroken(item.name, item.library, item.minor);
         CHECK(result.state == PluginState::Failed);
         CHECK(contains(result.message, item.message));
     }
@@ -1973,10 +2015,109 @@ void testWorkerProtocol() {
         source.parameterNames[1] = "Mix";
         reply.description.sources.push_back(source);
     }
+    reply.sourceCount = 3;
     HelloReply replyBack;
     CHECK(decode(encode(reply), replyBack) && replyBack.ok);
-    CHECK(replyBack.description.id == "probe" && replyBack.description.version == "1.2.3" && replyBack.description.sources.size() == 3);
-    CHECK(replyBack.description.sources[2].id == "src2" && replyBack.description.sources[2].kind == 1 && replyBack.description.sources[2].parameterNames[1] == "Mix");
+    CHECK(replyBack.description.id == "probe" && replyBack.description.version == "1.2.3" && replyBack.sourceCount == 3);
+    DescribeSourceReply described;
+    described.ok = true;
+    described.source = reply.description.sources[2];
+    DescribeSourceReply describedBack;
+    CHECK(decode(encode(described), describedBack) && describedBack.ok);
+    CHECK(describedBack.source.id == "src2" && describedBack.source.kind == 1 && describedBack.source.parameterNames[1] == "Mix" && !describedBack.source.typed);
+
+    {
+        DescribeSourceRequest askBack;
+        DescribeSourceRequest ask;
+        ask.sourceIndex = 17;
+        CHECK(decode(encode(ask), askBack) && askBack.sourceIndex == 17);
+
+        DescribeSourceReply typed;
+        typed.ok = true;
+        typed.source.id = std::string(32, 's');
+        typed.source.name = std::string(40, 'n');
+        typed.source.kind = 3;
+        typed.source.typed = true;
+        for (unsigned i = 0; i < 16; ++i) {
+            PluginParamDesc param;
+            param.id = std::string(32, static_cast<char>('a' + i));
+            param.name = std::string(40, 'N');
+            param.type = PluginParamType::Enum;
+            param.minimum = 0;
+            param.maximum = 7;
+            param.defaultNumber = 2;
+            param.defaultText = std::string(63, 'd');
+            for (unsigned o = 0; o < 8; ++o) {
+                param.options.push_back(std::string(24, static_cast<char>('A' + o)));
+            }
+            param.unit = std::string(8, 'u');
+            param.description = std::string(80, 'x');
+            typed.source.params.push_back(param);
+        }
+        typed.source.parameterCount = 16;
+        const std::vector<uint8_t> bytes = encode(typed);
+        CHECK(bytes.size() <= kMaxPayload);
+        DescribeSourceReply typedBack;
+        CHECK(decode(bytes, typedBack) && typedBack.ok && typedBack.source.typed && typedBack.source.params.size() == 16);
+        CHECK(typedBack.source.params[15].id == std::string(32, 'p') && typedBack.source.params[15].options.size() == 8);
+        CHECK(typedBack.source.params[3].options[7] == std::string(24, 'H') && typedBack.source.params[3].description == std::string(80, 'x'));
+        CHECK(typedBack.source.params[0].type == PluginParamType::Enum && typedBack.source.params[0].defaultText == std::string(63, 'd'));
+        for (size_t cut = 0; cut < bytes.size(); cut += 37) {
+            std::vector<uint8_t> shortened(bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(cut));
+            DescribeSourceReply scratch;
+            CHECK(!decode(shortened, scratch));
+        }
+
+        SyncCall call;
+        call.call.time = 12.5;
+        call.call.delta = 0.01;
+        call.request.flags = NVJ_SYNC_REQUEST_TEMPO | NVJ_SYNC_REQUEST_TRANSPORT;
+        call.request.time = 12.5;
+        call.request.delta = 0.01;
+        call.request.hostBpm = 128.25;
+        call.request.quantum = 8.0;
+        call.request.setBpm = 131.5;
+        call.request.setPlaying = 1;
+        SyncCall callBack;
+        CHECK(decode(encode(call), callBack));
+        CHECK(callBack.request.flags == call.request.flags && callBack.request.hostBpm == 128.25 && callBack.request.quantum == 8.0);
+        CHECK(callBack.request.setBpm == 131.5 && callBack.request.setPlaying == 1 && callBack.call.time == 12.5);
+
+        SyncReply syncReply;
+        syncReply.status = CallStatus::Ok;
+        syncReply.callMicros = 345;
+        syncReply.pluginError = "none";
+        syncReply.state.status = NVJ_SYNC_ACTIVE;
+        syncReply.state.flags = NVJ_SYNC_HAS_TEMPO | NVJ_SYNC_HAS_BEAT;
+        syncReply.state.participants = 3;
+        syncReply.state.bpm = 127.75;
+        syncReply.state.beat = 33.25;
+        syncReply.state.quantum = 4.0;
+        syncReply.state.age = 0.002;
+        syncReply.state.playing = 1;
+        SyncReply syncBack;
+        CHECK(decode(encode(syncReply), syncBack));
+        CHECK(syncBack.status == CallStatus::Ok && syncBack.callMicros == 345 && syncBack.pluginError == "none");
+        CHECK(syncBack.state.status == NVJ_SYNC_ACTIVE && syncBack.state.participants == 3 && syncBack.state.bpm == 127.75);
+        CHECK(syncBack.state.beat == 33.25 && syncBack.state.playing == 1 && syncBack.state.flags == syncReply.state.flags);
+        const std::vector<uint8_t> syncBytes = encode(syncReply);
+        for (size_t cut = 0; cut + 1 < syncBytes.size(); cut += 5) {
+            std::vector<uint8_t> shortened(syncBytes.begin(), syncBytes.begin() + static_cast<std::ptrdiff_t>(cut));
+            SyncReply scratch;
+            CHECK(!decode(shortened, scratch));
+        }
+
+        SetParameterRequest set;
+        set.parameterIndex = 4;
+        set.type = static_cast<uint32_t>(PluginParamType::String);
+        set.number = 2.5;
+        set.text = std::string(300, 't');
+        SetParameterRequest setBack;
+        CHECK(decode(encode(set), setBack));
+        CHECK(setBack.parameterIndex == 4 && setBack.type == set.type && setBack.number == 2.5 && setBack.text.size() <= kMaxText);
+        CHECK(validMessageType(static_cast<uint16_t>(MessageType::SetParameter)));
+        CHECK(!validMessageType(static_cast<uint16_t>(MessageType::SetParameter) + 1));
+    }
 
     HelloReply failure;
     failure.ok = false;
@@ -1986,11 +2127,9 @@ void testWorkerProtocol() {
     CHECK(decode(encode(failure), failureBack) && !failureBack.ok && failureBack.error.size() == kMaxText && failureBack.kind == static_cast<uint32_t>(PluginErrorKind::Incompatible));
 
     HelloReply many = reply;
-    for (int i = 0; i < 12; ++i) {
-        many.description.sources.push_back(reply.description.sources[0]);
-    }
+    many.sourceCount = 60;
     HelloReply manyBack;
-    CHECK(decode(encode(many), manyBack) && manyBack.description.sources.size() == kMaxSources);
+    CHECK(decode(encode(many), manyBack) && manyBack.sourceCount == kMaxSources);
 
     CreateRequest createBack;
     CreateRequest create;
@@ -2098,10 +2237,10 @@ void testWorkerProtocol() {
         const bool stays = decoder.next(item) == DecodeStatus::Bad;
         decoder.feed(first.data(), first.size());
         const bool noRecovery = decoder.next(item) == DecodeStatus::Bad;
-        return bad && stays && noRecovery && (!protocolMismatch || decoder.foundProtocol() == 2);
+        return bad && stays && noRecovery && (!protocolMismatch || decoder.foundProtocol() == 7);
     };
     CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[0] ^= 0xFF; }, false));
-    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[4] = 2; }, true));
+    CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[4] = 7; }, true));
     CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[6] = 99; }, false));
     CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[6] = 0; }, false));
     CHECK(badStream([](std::vector<uint8_t>& bytes) { bytes[8] = 0x01; bytes[9] = 0x20; }, false));
@@ -2560,13 +2699,14 @@ void testIsolatedLoadErrorsMatchInProcess() {
     struct Case {
         const char* name;
         const char* library;
+        unsigned minor = kPluginApiMinor;
     };
     const Case cases[] = {
         {"entryfail", NVJ_PLUGIN_ENTRYFAIL},
         {"noentry", NVJ_PLUGIN_NOENTRY},
         {"duplicate", NVJ_PLUGIN_DUPLICATE},
         {"mismatch", NVJ_PLUGIN_MISMATCH},
-        {"toomany", NVJ_PLUGIN_TOOMANY},
+        {"toomany", NVJ_PLUGIN_TOOMANY, 1},
         {"idmismatch", NVJ_PLUGIN_IDMISMATCH},
         {"nomodulation", NVJ_PLUGIN_NOMODULATION},
         {"tableoverflow", NVJ_PLUGIN_TABLEOVERFLOW},
@@ -2574,9 +2714,9 @@ void testIsolatedLoadErrorsMatchInProcess() {
         {"sourceoverflow", NVJ_PLUGIN_SOURCEOVERFLOW},
     };
     for (const Case& item : cases) {
-        const LoadResult plain = loadBroken(std::string("iso_cmp_a_") + item.name, item.library);
+        const LoadResult plain = loadBroken(std::string("iso_cmp_a_") + item.name, item.library, item.minor);
         const fs::path dir = freshDir(std::string("iso_cmp_b_") + item.name);
-        installPlugin(dir, "broken", item.library, "broken");
+        installPlugin(dir, "broken", item.library, "broken", 1, item.minor);
         enablePlugins(dir, {"broken"});
         isolate(dir, {"broken"});
         PluginHost host(dir, true, workerLimits());
@@ -3037,6 +3177,879 @@ void benchIsolation() {
     }
 }
 
+
+const char* kSyncExtra = "\"category\":\"sync.provider\",\"requires\":[\"source.sync\",\"parameters.typed\"],";
+const char* kTypedExtra = "\"requires\":[\"source.modulation\",\"parameters.typed\"],";
+
+void testParamModel() {
+    PluginParamDesc number;
+    number.id = "level";
+    number.name = "Level";
+    number.type = PluginParamType::Float;
+    number.minimum = 0.0;
+    number.maximum = 2.0;
+    number.defaultNumber = 1.0;
+    number.unit = "x";
+    std::string error;
+    CHECK(validateParamDesc(number, error));
+    PluginParamDesc broken = number;
+    broken.id = "Bad Id";
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.minimum = 2.0;
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.defaultNumber = 3.0;
+    CHECK(!validateParamDesc(broken, error) && contains(error, "default outside"));
+    broken = number;
+    broken.maximum = std::nan("");
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.type = PluginParamType::Integer;
+    broken.maximum = 4000000000.0;
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.type = static_cast<PluginParamType>(42);
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.unit = "123456789";
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.description = std::string(81, 'd');
+    CHECK(!validateParamDesc(broken, error));
+    broken = number;
+    broken.name = "bad\nname";
+    CHECK(!validateParamDesc(broken, error));
+
+    PluginParamDesc choice;
+    choice.id = "mode";
+    choice.name = "Mode";
+    choice.type = PluginParamType::Enum;
+    choice.options = {"a", "b", "c"};
+    choice.defaultNumber = 1.0;
+    CHECK(validateParamDesc(choice, error));
+    broken = choice;
+    broken.options.clear();
+    CHECK(!validateParamDesc(broken, error));
+    broken = choice;
+    broken.options.assign(9, "x");
+    CHECK(!validateParamDesc(broken, error));
+    broken = choice;
+    broken.options[1] = std::string(25, 'o');
+    CHECK(!validateParamDesc(broken, error));
+    broken = choice;
+    broken.defaultNumber = 3.0;
+    CHECK(!validateParamDesc(broken, error));
+
+    PluginParamDesc text;
+    text.id = "label";
+    text.name = "Label";
+    text.type = PluginParamType::String;
+    text.defaultText = std::string(63, 't');
+    CHECK(validateParamDesc(text, error));
+    text.defaultText = std::string(64, 't');
+    CHECK(!validateParamDesc(text, error));
+
+    PluginValue raw;
+    raw.number = 7.0;
+    CHECK(normalizeParamValue(number, raw).number == 2.0);
+    raw.number = -4.0;
+    CHECK(normalizeParamValue(number, raw).number == 0.0);
+    raw.number = std::nan("");
+    CHECK(normalizeParamValue(number, raw).number == 1.0);
+    raw.number = std::numeric_limits<double>::infinity();
+    CHECK(normalizeParamValue(number, raw).number == 1.0);
+    PluginParamDesc whole = number;
+    whole.type = PluginParamType::Integer;
+    whole.maximum = 10.0;
+    raw.number = 3.6;
+    CHECK(normalizeParamValue(whole, raw).number == 4.0);
+    PluginParamDesc flag;
+    flag.id = "on";
+    flag.name = "On";
+    flag.type = PluginParamType::Boolean;
+    raw.number = 0.7;
+    CHECK(normalizeParamValue(flag, raw).number == 1.0);
+    raw.number = 0.2;
+    CHECK(normalizeParamValue(flag, raw).number == 0.0);
+    raw.number = 9.0;
+    CHECK(normalizeParamValue(choice, raw).number == 2.0);
+    raw.number = -1.0;
+    CHECK(normalizeParamValue(choice, raw).number == 0.0);
+    raw.text = std::string("a\nb\tc") + std::string(100, 'z');
+    const PluginValue cleaned = normalizeParamValue(text, raw);
+    CHECK(cleaned.text.size() == kPluginMaxStringValue && cleaned.text.find('\n') == std::string::npos && cleaned.text.find('\t') == std::string::npos);
+
+    CHECK(defaultParamValue(number).number == 1.0);
+    CHECK(defaultParamValue(choice).number == 1.0);
+    CHECK(defaultParamValue(text).text.size() == 63);
+    PluginValue shown;
+    shown.number = 0.5;
+    CHECK(formatParamValue(number, shown) == "0.50 x");
+    CHECK(formatParamValue(flag, shown) == "on");
+    shown.number = 2.0;
+    CHECK(formatParamValue(choice, shown) == "c");
+    shown.number = 9.0;
+    CHECK(formatParamValue(choice, shown).empty());
+    shown.number = 5.0;
+    CHECK(formatParamValue(whole, shown) == "5 x");
+    PluginValue label;
+    label.text = "hello";
+    CHECK(formatParamValue(text, label) == "hello");
+
+    const PluginParamDesc legacy = legacyParamDesc(2, "Speed");
+    CHECK(legacy.id == "p3" && legacy.name == "Speed" && legacy.type == PluginParamType::Float);
+    CHECK(legacy.minimum == 0.0 && legacy.maximum == 1.0 && legacy.defaultNumber == 0.5 && validateParamDesc(legacy, error));
+}
+
+void testCategories() {
+    const fs::path dir = freshDir("categories");
+    const fs::path base = pluginsFolder(dir);
+    const auto put = [&](const std::string& folder, const std::string& extra, unsigned minor) {
+        writeText(base / folder / "plugin.json", manifestText(folder, 1, minor, extra));
+        writeText(base / folder / "plugin.so", "x");
+        writeText(base / folder / "plugin.dll", "x");
+    };
+    put("syncok", "\"category\":\"sync.provider\",", 2);
+    put("unknown", "\"category\":\"nonsense\",", 2);
+    put("tooold", "\"category\":\"sync.provider\",", 1);
+    put("reserved", "\"category\":\"effect.video\",", 2);
+    put("notext", "\"category\":5,", 2);
+    put("plain", "", 2);
+    put("control", "\"category\":\"control.input\",", 2);
+    const std::vector<PluginEntry> entries = scanPlugins(base);
+    const auto find = [&](const std::string& folder) -> const PluginEntry* {
+        for (const PluginEntry& entry : entries) {
+            if (entry.directory.filename().string() == folder) {
+                return &entry;
+            }
+        }
+        return nullptr;
+    };
+    CHECK(entries.size() == 7);
+    CHECK(find("syncok") != nullptr && find("syncok")->usable() && find("syncok")->manifest.category == "sync.provider");
+    CHECK(find("plain") != nullptr && find("plain")->usable() && find("plain")->manifest.category.empty());
+    CHECK(find("control") != nullptr && find("control")->usable());
+    CHECK(find("unknown") != nullptr && find("unknown")->problem == PluginProblem::BadCategory);
+    CHECK(find("tooold") != nullptr && find("tooold")->problem == PluginProblem::BadCategory);
+    CHECK(find("notext") != nullptr && find("notext")->problem == PluginProblem::BadCategory);
+    CHECK(find("reserved") != nullptr && find("reserved")->problem == PluginProblem::CategoryUnavailable);
+    CHECK(find("reserved") != nullptr && contains(pluginProblemName(find("reserved")->problem), "category"));
+    CHECK(pluginCategories().size() == 8);
+    size_t implemented = 0;
+    for (const PluginCategory& category : pluginCategories()) {
+        implemented += category.implemented ? 1u : 0u;
+        CHECK(findPluginCategory(category.name) == &category);
+    }
+    CHECK(implemented == 3);
+    CHECK(findPluginCategory("sync.provider") != nullptr && findPluginCategory("sync.provider")->sourceKind == kPluginSourceKindSync);
+    CHECK(findPluginCategory("nonsense") == nullptr && findPluginCategory("") == nullptr);
+}
+
+struct TypedEnv {
+    EnvGuard sources;
+    EnvGuard fault;
+    TypedEnv(const char* count, const char* faultName) : sources("NVJ_TYPED_SOURCES", count), fault("NVJ_TYPED_FAULT", faultName) {}
+};
+
+fs::path typedDir(const std::string& name, bool boxed) {
+    const fs::path dir = freshDir(name);
+    installPlugin(dir, "typed", NVJ_PLUGIN_TYPED, "test-typed", 1, kPluginApiMinor, kTypedExtra);
+    enablePlugins(dir, {"test-typed"});
+    if (boxed) {
+        isolate(dir, {"test-typed"});
+    }
+    return dir;
+}
+
+bool setTyped(PluginHost& host, const std::string& id, double number, const std::string& text = std::string()) {
+    PluginValue value;
+    value.number = number;
+    value.text = text;
+    return host.setTypedParameter("test-typed/echo", id, value);
+}
+
+void typedParametersRound(bool boxed) {
+    const fs::path dir = typedDir(boxed ? "typed_boxed" : "typed_plain", boxed);
+    {
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-typed") == PluginState::Loaded; }, 5.0));
+        const PluginInfo* info = host.find("test-typed");
+        CHECK(info != nullptr && info->sources.size() == 2);
+        if (info == nullptr || info->sources.size() != 2) {
+            return;
+        }
+        const PluginSourceDesc& echo = info->sources[0];
+        CHECK(echo.typed && echo.params.size() == 6 && echo.parameterCount == 6 && echo.key == "test-typed/echo");
+        CHECK(echo.params[0].id == "probe" && echo.params[0].type == PluginParamType::Enum && echo.params[0].options.size() == 6 && echo.params[0].options[5] == "sets");
+        CHECK(echo.params[1].id == "level" && echo.params[1].type == PluginParamType::Float && echo.params[1].defaultNumber == 0.25 && echo.params[1].unit == "x" && echo.params[1].description == "A float between 0 and 1");
+        CHECK(echo.params[2].type == PluginParamType::Integer && echo.params[2].maximum == 10.0 && echo.params[2].defaultNumber == 3.0);
+        CHECK(echo.params[3].type == PluginParamType::Enum && echo.params[3].options.size() == 3 && echo.params[3].defaultNumber == 1.0);
+        CHECK(echo.params[4].type == PluginParamType::Boolean);
+        CHECK(echo.params[5].type == PluginParamType::String && echo.params[5].defaultText == "hi");
+        CHECK(!info->sources[1].typed && info->sources[1].params.empty() && info->sources[1].id == "filler1");
+
+        PluginValue current;
+        CHECK(host.typedParameter("test-typed/echo", "level", current) && current.number == 0.25);
+        CHECK(host.typedParameter("test-typed/echo", "text", current) && current.text == "hi");
+        CHECK(!host.typedParameter("test-typed/echo", "missing", current));
+        CHECK(!host.typedParameter("test-typed/nothing", "level", current));
+        CHECK(!setTyped(host, "missing", 1.0));
+        CHECK(!host.setTypedParameter("test-typed/filler1", "level", current));
+
+        host.assignModulation(0, "test-typed/echo");
+        CHECK(setTyped(host, "probe", 0));
+        CHECK(valueReaches(host, 0, 0.25f, 3.0));
+        CHECK(setTyped(host, "level", 0.8));
+        CHECK(valueReaches(host, 0, 0.8f, 3.0));
+        CHECK(setTyped(host, "level", 5.0));
+        CHECK(valueReaches(host, 0, 1.0f, 3.0));
+        CHECK(host.typedParameter("test-typed/echo", "level", current) && current.number == 1.0);
+        CHECK(setTyped(host, "probe", 1));
+        CHECK(valueReaches(host, 0, 0.3f, 3.0));
+        CHECK(setTyped(host, "count", 6.6));
+        CHECK(valueReaches(host, 0, 0.7f, 3.0));
+        CHECK(setTyped(host, "count", 99));
+        CHECK(valueReaches(host, 0, 1.0f, 3.0));
+        CHECK(setTyped(host, "probe", 2));
+        CHECK(setTyped(host, "choice", 2));
+        CHECK(valueReaches(host, 0, 1.0f, 3.0));
+        CHECK(setTyped(host, "choice", 0));
+        CHECK(valueReaches(host, 0, 0.0f, 3.0));
+        CHECK(setTyped(host, "probe", 3));
+        CHECK(setTyped(host, "on", 1));
+        CHECK(valueReaches(host, 0, 1.0f, 3.0));
+        CHECK(setTyped(host, "on", 0));
+        CHECK(valueReaches(host, 0, 0.0f, 3.0));
+        CHECK(setTyped(host, "probe", 4));
+        CHECK(setTyped(host, "text", 0, "abcdefghij"));
+        CHECK(valueReaches(host, 0, 10.0f / 63.0f, 3.0));
+        CHECK(setTyped(host, "text", 0, std::string("x\ny") + std::string(200, 'q')));
+        CHECK(valueReaches(host, 0, 63.0f / 63.0f, 3.0));
+        CHECK(host.typedParameter("test-typed/echo", "text", current) && current.text.size() == 63 && current.text.find('\n') == std::string::npos);
+        CHECK(setTyped(host, "text", 0, "keep this"));
+        CHECK(host.saveConfig());
+        CHECK(host.modulationStats(0).isolated == boxed);
+        CHECK(!host.modulationStats(0).failed);
+        host.stopAll();
+    }
+    {
+        PluginHost again(dir, true, workerLimits());
+        CHECK(waitFor(again, [&]() { return stateOf(again, "test-typed") == PluginState::Loaded; }, 5.0));
+        PluginValue current;
+        CHECK(again.typedParameter("test-typed/echo", "text", current) && current.text == "keep this");
+        CHECK(again.typedParameter("test-typed/echo", "level", current) && current.number == 1.0);
+        CHECK(again.typedParameter("test-typed/echo", "probe", current) && current.number == 4.0);
+        CHECK(again.config().modulation[0] == "test-typed/echo");
+        CHECK(valueReaches(again, 0, 9.0f / 63.0f, 3.0));
+        CHECK(setTyped(again, "probe", 5));
+        CHECK(waitFor(again, [&]() { return again.modulation(0) > 0.0f; }, 3.0));
+        again.stopAll();
+    }
+}
+
+void testTypedParameters() {
+    typedParametersRound(false);
+    typedParametersRound(true);
+}
+
+void testTypedParameterSetsOnlyOnChange() {
+    const fs::path dir = typedDir("typed_sets", false);
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-typed") == PluginState::Loaded; }, 5.0));
+    host.assignModulation(0, "test-typed/echo");
+    CHECK(setTyped(host, "probe", 5));
+    CHECK(waitFor(host, [&]() { return host.modulation(0) > 0.0f; }, 3.0));
+    const float first = host.modulation(0);
+    pause(300);
+    host.update();
+    CHECK(std::fabs(host.modulation(0) - first) < 0.0001f);
+    CHECK(setTyped(host, "level", 0.5));
+    CHECK(waitFor(host, [&]() { return host.modulation(0) > first; }, 3.0));
+    host.stopAll();
+}
+
+void testTypedParameterFaults() {
+    struct Case {
+        const char* fault;
+        const char* sources;
+        const char* message;
+    };
+    const Case cases[] = {
+        {"dupid", "2", "two parameters with the id"},
+        {"badtype", "2", "unknown type"},
+        {"toomanyenum", "2", "more than 8 options"},
+        {"toomanyparams", "2", "more than 16 parameters"},
+        {"infofail", "2", "get_parameter_info failed"},
+        {"overflow", "2", "wrote behind"},
+        {"nosetter", "2", "no set_parameter"},
+        {"", "33", "33 sources (1 to 32"},
+    };
+    for (const Case& item : cases) {
+        const TypedEnv env(item.sources, item.fault);
+        const std::string label = std::string("typed_fault_") + (item.fault[0] != '\0' ? item.fault : "many");
+        const fs::path plain = typedDir(label + "_a", false);
+        const fs::path boxed = typedDir(label + "_b", true);
+        PluginHost one(plain, true, workerLimits());
+        PluginHost two(boxed, true, workerLimits());
+        CHECK(waitFor(one, [&]() { return settled(one, "test-typed"); }, 5.0));
+        CHECK(waitFor(two, [&]() { return settled(two, "test-typed"); }, 5.0));
+        CHECK(stateOf(one, "test-typed") == PluginState::Failed);
+        CHECK(contains(messageOf(one, "test-typed"), item.message));
+        CHECK(stateOf(two, "test-typed") == stateOf(one, "test-typed"));
+        CHECK(messageOf(two, "test-typed") == messageOf(one, "test-typed"));
+        const PluginInfo* a = one.find("test-typed");
+        const PluginInfo* b = two.find("test-typed");
+        CHECK(a != nullptr && b != nullptr && a->errorKind == b->errorKind);
+        one.stopAll();
+        two.stopAll();
+    }
+    {
+        const TypedEnv env("32", "");
+        const fs::path plain = typedDir("typed_many_a", false);
+        const fs::path boxed = typedDir("typed_many_b", true);
+        PluginHost one(plain, true, workerLimits());
+        PluginHost two(boxed, true, workerLimits());
+        CHECK(waitFor(one, [&]() { return stateOf(one, "test-typed") == PluginState::Loaded; }, 5.0));
+        CHECK(waitFor(two, [&]() { return stateOf(two, "test-typed") == PluginState::Loaded; }, 5.0));
+        CHECK(one.find("test-typed")->sources.size() == 32 && two.find("test-typed")->sources.size() == 32);
+        CHECK(two.find("test-typed")->sources[31].key == "test-typed/filler31");
+        one.assignModulation(0, "test-typed/filler31");
+        two.assignModulation(0, "test-typed/filler31");
+        CHECK(valueReaches(one, 0, 31.0f / 32.0f, 3.0));
+        CHECK(valueReaches(two, 0, 31.0f / 32.0f, 3.0));
+        one.stopAll();
+        two.stopAll();
+    }
+    {
+        const TypedEnv env("2", "setfail");
+        const fs::path boxed = typedDir("typed_setfail", true);
+        PluginHost host(boxed, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-typed") == PluginState::Loaded; }, 5.0));
+        host.assignModulation(0, "test-typed/echo");
+        CHECK(waitFor(host, [&]() { host.modulation(0); return stateOf(host, "test-typed") == PluginState::Failed; }, 3.0));
+        CHECK(contains(messageOf(host, "test-typed"), "set_parameter returned an error"));
+        CHECK(host.modulation(0) == 0.0f);
+        host.stopAll();
+    }
+}
+
+fs::path syncDir(const std::string& name, bool boxed) {
+    const fs::path dir = freshDir(name);
+    installPlugin(dir, "sync", NVJ_PLUGIN_SYNC, "test-sync", 1, kPluginApiMinor, kSyncExtra);
+    enablePlugins(dir, {"test-sync"});
+    if (boxed) {
+        isolate(dir, {"test-sync"});
+    }
+    return dir;
+}
+
+bool setClock(PluginHost& host, const std::string& id, double number, const std::string& text = std::string()) {
+    PluginValue value;
+    value.number = number;
+    value.text = text;
+    return host.setTypedParameter("test-sync/clock", id, value);
+}
+
+enum ClockMode { ModeActive = 0, ModeAlone, ModeConnecting, ModeOffline, ModeCrash, ModeHang, ModeBadStatus, ModeNan };
+
+bool providerReaches(const std::shared_ptr<SyncProvider>& provider, PluginHost& host, const std::function<bool(const PluginSyncState&)>& wanted, double seconds) {
+    return waitFor(host, [&]() {
+        PluginSyncState state;
+        double at = 0.0;
+        unsigned long long sequence = 0;
+        return provider->latest(state, at, sequence) && wanted(state);
+    }, seconds);
+}
+
+void syncProviderRound(bool boxed) {
+    const fs::path dir = syncDir(boxed ? "sync_boxed" : "sync_plain", boxed);
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+    const PluginInfo* info = host.find("test-sync");
+    CHECK(info != nullptr && info->sources.size() == 2);
+    if (info == nullptr || info->sources.size() != 2) {
+        return;
+    }
+    CHECK(info->sources[0].kind == kPluginSourceKindSync && info->sources[0].typed && info->sources[0].params.size() == 5);
+    CHECK(info->sources[1].kind == kPluginSourceKindSync && !info->sources[1].typed);
+    CHECK(pluginEffectiveCategory(*info) == "sync.provider");
+
+    std::string error;
+    CHECK(host.openSyncProvider("test-sync/missing", error) == nullptr && !error.empty());
+    CHECK(host.openSyncProvider("nothing/clock", error) == nullptr);
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+    CHECK(provider != nullptr);
+    if (!provider) {
+        return;
+    }
+    CHECK(provider->isolated() == boxed);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE && s.participants == 2 && std::fabs(s.bpm - 120.0) < 0.001; }, 3.0));
+    PluginSyncState first;
+    double at = 0.0;
+    unsigned long long sequence = 0;
+    CHECK(provider->latest(first, at, sequence));
+    CHECK((first.flags & NVJ_SYNC_HAS_TEMPO) != 0 && (first.flags & NVJ_SYNC_HAS_BEAT) != 0 && (first.flags & NVJ_SYNC_CAN_SET_TEMPO) != 0 && first.playing == 0);
+    CHECK(waitFor(host, [&]() { PluginSyncState s; double a; unsigned long long q; return provider->latest(s, a, q) && s.beat > first.beat + 1.0; }, 4.0));
+    CHECK(waitFor(host, [&]() { return provider->updates() > 60; }, 3.0));
+    CHECK(provider->running() && !provider->failed() && provider->restarts() == 0);
+
+    CHECK(setClock(host, "tempo", 140.0));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 140.0) < 0.001; }, 3.0));
+    CHECK(setClock(host, "peers", 3.0));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.participants == 4; }, 3.0));
+    CHECK(setClock(host, "playing", 1.0));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.playing == 1; }, 3.0));
+
+    const unsigned long long tempoBefore = provider->tempoRequests();
+    provider->requestTempo(133.5);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 133.5) < 0.001; }, 3.0));
+    CHECK(provider->tempoRequests() == tempoBefore + 1);
+    provider->requestTempo(1000.0);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 240.0) < 0.001; }, 3.0));
+    const unsigned long long clampedRequests = provider->tempoRequests();
+    provider->requestTempo(std::nan(""));
+    pause(150);
+    host.update();
+    CHECK(provider->tempoRequests() == clampedRequests);
+    provider->requestTempo(133.5);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 133.5) < 0.001; }, 3.0));
+    const unsigned long long transportBefore = provider->transportRequests();
+    provider->requestPlaying(false);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.playing == 0; }, 3.0));
+    provider->requestPlaying(true);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.playing == 1; }, 3.0));
+    CHECK(provider->transportRequests() == transportBefore + 2);
+    provider->setQuantum(8.0);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.quantum - 8.0) < 0.001; }, 3.0));
+
+    CHECK(setClock(host, "mode", ModeAlone));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ALONE && s.participants == 1; }, 3.0));
+    CHECK(setClock(host, "mode", ModeConnecting));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_CONNECTING && s.flags == 0; }, 3.0));
+    CHECK(setClock(host, "mode", ModeOffline));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_OFFLINE; }, 3.0));
+    const unsigned long long offlineUpdates = provider->updates();
+    CHECK(waitFor(host, [&]() { return provider->updates() > offlineUpdates + 30; }, 3.0));
+    CHECK(provider->running() && !provider->failed());
+    CHECK(setClock(host, "mode", ModeActive));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE && std::fabs(s.bpm - 133.5) < 0.001; }, 3.0));
+    CHECK(setClock(host, "mode", ModeNan));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE && (s.flags & NVJ_SYNC_HAS_TEMPO) == 0 && s.bpm == 0.0; }, 3.0));
+    CHECK(provider->running() && !provider->failed());
+    CHECK(setClock(host, "mode", ModeActive));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return (s.flags & NVJ_SYNC_HAS_TEMPO) != 0; }, 3.0));
+
+    provider->stop();
+    CHECK(waitFor(host, [&]() { return !provider->running(); }, 3.0));
+    unsigned long long frozen = provider->updates();
+    pause(100);
+    CHECK(provider->updates() <= frozen + 1);
+    std::shared_ptr<SyncProvider> second = host.openSyncProvider("test-sync/fixed", error);
+    CHECK(second != nullptr);
+    if (second) {
+        CHECK(providerReaches(second, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE && std::fabs(s.bpm - 90.0) < 0.001 && s.playing == 1; }, 3.0));
+        second->requestTempo(100.0);
+        CHECK(providerReaches(second, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 90.0) < 0.001; }, 1.0));
+        second->stop();
+    }
+    host.stopAll();
+}
+
+void testSyncProvider() {
+    syncProviderRound(false);
+    syncProviderRound(true);
+}
+
+void testSyncProviderValuesBeforeOpen() {
+    const fs::path dir = syncDir("sync_values_first", false);
+    {
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+        CHECK(setClock(host, "tempo", 150.0));
+        CHECK(setClock(host, "peers", 2.0));
+        CHECK(setClock(host, "mode", ModeAlone));
+        PluginSyncConfig choice;
+        choice.source = "test-sync/clock";
+        choice.quantum = 8;
+        choice.sendTempo = true;
+        choice.transport = true;
+        CHECK(host.setSyncChoice(choice));
+        CHECK(host.saveConfig());
+        host.stopAll();
+    }
+    PluginConfig config = readPluginConfig(dir);
+    CHECK(config.sync.source == "test-sync/clock" && config.sync.quantum == 8 && config.sync.sendTempo && config.sync.transport);
+    PluginHost host(dir, true, workerLimits());
+    CHECK(host.config().sync.source == "test-sync/clock" && host.config().sync.quantum == 8);
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+    std::string error;
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+    CHECK(provider != nullptr);
+    if (provider) {
+        CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ALONE && std::fabs(s.bpm - 150.0) < 0.001; }, 3.0));
+        provider->stop();
+    }
+    PluginSyncConfig invalid;
+    invalid.source = "no slash";
+    CHECK(!host.setSyncChoice(invalid));
+    invalid.source = "test-sync/clock";
+    invalid.quantum = 99;
+    CHECK(host.setSyncChoice(invalid) && host.config().sync.quantum == 16);
+    host.stopAll();
+}
+
+void testSyncProviderFaults() {
+    {
+        const fs::path dir = syncDir("sync_hang_plain", false);
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+        std::string error;
+        std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+        CHECK(provider != nullptr);
+        if (provider) {
+            CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE; }, 3.0));
+            CHECK(setClock(host, "mode", ModeHang));
+            CHECK(waitFor(host, [&]() { return provider->failed(); }, 5.0));
+            CHECK(contains(provider->error(), "time budget"));
+        }
+        host.stopAll();
+    }
+    {
+        const fs::path dir = syncDir("sync_hang_boxed", true);
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+        std::string error;
+        std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+        CHECK(provider != nullptr);
+        if (provider) {
+            CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE; }, 3.0));
+            CHECK(setClock(host, "mode", ModeHang));
+            CHECK(waitFor(host, [&]() { return provider->failed(); }, 8.0));
+            CHECK(contains(provider->error(), "the plugin process was stopped"));
+            CHECK(stateOf(host, "test-sync") == PluginState::Failed);
+        }
+        host.stopAll();
+    }
+    {
+        const fs::path dir = syncDir("sync_status_bad", false);
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+        std::string error;
+        std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+        CHECK(provider != nullptr);
+        if (provider) {
+            CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE; }, 3.0));
+            CHECK(setClock(host, "mode", ModeBadStatus));
+            CHECK(waitFor(host, [&]() { return provider->failed(); }, 3.0));
+            CHECK(contains(provider->error(), "unknown status"));
+        }
+        host.stopAll();
+    }
+    {
+        const fs::path dir = syncDir("sync_crash_boxed", true);
+        installPlugin(dir, "good", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example");
+        enablePlugins(dir, {"nyrexvj-example"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded && stateOf(host, "nyrexvj-example") == PluginState::Loaded; }, 5.0));
+        host.assignModulation(0, "nyrexvj-example/pulse");
+        host.setParameter("nyrexvj-example/pulse", 1, 0.0f);
+        std::string error;
+        std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+        CHECK(provider != nullptr);
+        if (provider) {
+            CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE; }, 3.0));
+            CHECK(setClock(host, "mode", ModeCrash));
+            CHECK(waitFor(host, [&]() { host.modulation(0); return provider->failed(); }, 8.0));
+            CHECK(contains(provider->error(), "the plugin process stopped"));
+            CHECK(provider->restarts() == 3);
+            CHECK(host.abandonedInstances() == 0);
+            float lowest = 2.0f;
+            float highest = -1.0f;
+            for (int i = 0; i < 40; ++i) {
+                host.update();
+                const float value = host.modulation(0);
+                lowest = std::min(lowest, value);
+                highest = std::max(highest, value);
+                pause(10);
+            }
+            CHECK(highest - lowest > 0.01f);
+            CHECK(!host.modulationStats(0).failed);
+            CHECK(stateOf(host, "nyrexvj-example") == PluginState::Loaded);
+        }
+        host.stopAll();
+    }
+    {
+        EnvGuard fault("NVJ_SYNC_FAULT", "nosync");
+        const fs::path dir = syncDir("sync_nosync", false);
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "test-sync"); }, 5.0));
+        CHECK(stateOf(host, "test-sync") == PluginState::Failed);
+        CHECK(contains(messageOf(host, "test-sync"), "no sync_update function"));
+        host.stopAll();
+    }
+    {
+        const fs::path dir = freshDir("sync_no_category");
+        installPlugin(dir, "sync", NVJ_PLUGIN_SYNC, "test-sync", 1, kPluginApiMinor, "\"requires\":[\"source.sync\",\"parameters.typed\"],");
+        enablePlugins(dir, {"test-sync"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "test-sync"); }, 5.0));
+        CHECK(stateOf(host, "test-sync") == PluginState::Failed);
+        CHECK(contains(messageOf(host, "test-sync"), "\"category\": \"sync.provider\""));
+        host.stopAll();
+    }
+    {
+        const fs::path dir = freshDir("sync_wrong_category");
+        installPlugin(dir, "sync", NVJ_PLUGIN_SYNC, "test-sync", 1, kPluginApiMinor, "\"category\":\"control.input\",\"requires\":[\"source.sync\",\"parameters.typed\"],");
+        enablePlugins(dir, {"test-sync"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "test-sync"); }, 5.0));
+        CHECK(stateOf(host, "test-sync") == PluginState::Failed);
+        CHECK(contains(messageOf(host, "test-sync"), "does not fit the category"));
+        host.stopAll();
+    }
+}
+
+
+struct LiveRig {
+    PluginHost& host;
+    nvj::SyncSystem system;
+    nvj::BeatClock clock;
+    nvj::SyncConfig config;
+    double last = now();
+    bool paused = false;
+
+    explicit LiveRig(PluginHost& owner) : host(owner) {}
+
+    void step() {
+        const double t = now();
+        const double dt = std::min(t - last, 0.1);
+        last = t;
+        host.update();
+        system.configure(config);
+        system.update(dt, {}, clock, t);
+        bool playing = !paused;
+        if (system.syncTransport(playing)) {
+            paused = !playing;
+        }
+        clock.advance(dt, !paused);
+        pause(8);
+    }
+
+    bool until(const std::function<bool()>& done, double seconds) {
+        const double end = now() + seconds;
+        while (now() < end) {
+            step();
+            if (done()) {
+                return true;
+            }
+        }
+        return done();
+    }
+
+    void run(double seconds) {
+        until([]() { return false; }, seconds);
+    }
+};
+
+double beatDistance(double a, double b, double modulus) {
+    double d = std::fmod(a - b, modulus);
+    if (d < 0.0) {
+        d += modulus;
+    }
+    return std::min(d, modulus - d);
+}
+
+void syncPluginEndToEnd(bool boxed) {
+    const fs::path dir = syncDir(boxed ? "sync_e2e_boxed" : "sync_e2e_plain", boxed);
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded; }, 5.0));
+    std::string error;
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+    CHECK(provider != nullptr);
+    if (!provider) {
+        return;
+    }
+    LiveRig rig(host);
+    rig.system.setPluginSession(std::make_unique<nvj::PluginSyncSession>(provider));
+    CHECK(rig.system.pluginSessionPresent());
+    rig.config.mode = nvj::SyncMode::Auto;
+    rig.config.plugin = true;
+    rig.config.pluginQuantum = 4;
+    rig.clock.setTempo(100.0);
+
+    CHECK(rig.until([&]() { return rig.clock.active() == nvj::SyncSource::Plugin && rig.clock.locked(); }, 8.0));
+    CHECK(std::fabs(rig.clock.bpm() - 120.0) < 0.3);
+    CHECK(rig.system.pluginStatus() == nvj::LinkStatus::Connected);
+    double best = 99.0;
+    for (int i = 0; i < 60; ++i) {
+        rig.step();
+        PluginSyncState state;
+        double receivedAt = 0.0;
+        unsigned long long sequence = 0;
+        if (provider->latest(state, receivedAt, sequence)) {
+            const double elapsed = std::max(0.0, nvj::pluginSyncClockSeconds() - receivedAt);
+            const double predicted = state.beat + elapsed * state.bpm / 60.0;
+            best = std::min(best, beatDistance(rig.clock.beat(), predicted, 4.0));
+        }
+    }
+    std::printf("sync plugin %s: clock %.2f BPM, best phase error %.3f beats\n", boxed ? "isolated" : "in process", rig.clock.bpm(), best);
+    CHECK(best < 0.25);
+
+    CHECK(setClock(host, "tempo", 150.0));
+    CHECK(rig.until([&]() { return std::fabs(rig.clock.bpm() - 150.0) < 0.5; }, 8.0));
+    CHECK(rig.clock.active() == nvj::SyncSource::Plugin);
+
+    rig.config.mode = nvj::SyncMode::Manual;
+    rig.config.pluginSendTempo = true;
+    rig.run(0.5);
+    CHECK(rig.clock.active() == nvj::SyncSource::Manual);
+    rig.clock.setTempo(111.0);
+    CHECK(rig.until([&]() {
+        PluginSyncState state;
+        double at = 0.0;
+        unsigned long long seq = 0;
+        return provider->latest(state, at, seq) && std::fabs(state.bpm - 111.0) < 0.001;
+    }, 6.0));
+    CHECK(provider->tempoRequests() >= 1);
+    CHECK(std::fabs(rig.clock.bpm() - 111.0) < 0.5);
+
+    rig.config.mode = nvj::SyncMode::Auto;
+    rig.config.pluginSendTempo = false;
+    rig.config.pluginStartStop = true;
+    CHECK(rig.until([&]() { return rig.clock.active() == nvj::SyncSource::Plugin && std::fabs(rig.clock.bpm() - 111.0) < 0.5; }, 8.0));
+    CHECK(setClock(host, "playing", 1.0));
+    rig.run(1.0);
+    CHECK(!rig.paused);
+    CHECK(setClock(host, "playing", 0.0));
+    CHECK(rig.until([&]() { return rig.paused; }, 4.0));
+    CHECK(setClock(host, "playing", 1.0));
+    CHECK(rig.until([&]() { return !rig.paused; }, 4.0));
+    const unsigned long long transportBefore = provider->transportRequests();
+    rig.paused = true;
+    CHECK(rig.until([&]() {
+        PluginSyncState state;
+        double at = 0.0;
+        unsigned long long seq = 0;
+        return provider->latest(state, at, seq) && state.playing == 0;
+    }, 4.0));
+    CHECK(provider->transportRequests() > transportBefore);
+    CHECK(rig.paused);
+
+    CHECK(setClock(host, "mode", ModeOffline));
+    CHECK(rig.until([&]() { return rig.clock.active() != nvj::SyncSource::Plugin; }, 6.0));
+    CHECK(rig.system.pluginStatus() == nvj::LinkStatus::Off);
+    CHECK(provider->running() && !provider->failed());
+    const double tempoDuringOutage = rig.clock.bpm();
+    CHECK(tempoDuringOutage > 40.0 && tempoDuringOutage < 240.0);
+    CHECK(setClock(host, "mode", ModeConnecting));
+    rig.run(1.0);
+    CHECK(rig.clock.active() != nvj::SyncSource::Plugin);
+    CHECK(setClock(host, "mode", ModeActive));
+    CHECK(rig.until([&]() { return rig.clock.active() == nvj::SyncSource::Plugin; }, 6.0));
+    CHECK(setClock(host, "mode", ModeAlone));
+    rig.run(2.5);
+    CHECK(rig.clock.active() != nvj::SyncSource::Plugin);
+    CHECK(rig.system.pluginStatus() == nvj::LinkStatus::Alone);
+    CHECK(setClock(host, "mode", ModeActive));
+    CHECK(rig.until([&]() { return rig.clock.active() == nvj::SyncSource::Plugin; }, 6.0));
+
+    CHECK(setClock(host, "mode", boxed ? ModeCrash : ModeHang));
+    CHECK(rig.until([&]() { return provider->failed(); }, 10.0));
+    CHECK(rig.until([&]() { return rig.clock.active() != nvj::SyncSource::Plugin; }, 6.0));
+    CHECK(rig.system.pluginSessionPresent());
+    if (boxed) {
+        CHECK(provider->restarts() == 3);
+        CHECK(contains(provider->error(), "the plugin process stopped"));
+    }
+    CHECK(rig.clock.bpm() > 40.0 && rig.clock.bpm() < 240.0);
+    rig.system.setPluginSession(nullptr);
+    CHECK(!provider->running());
+    host.stopAll();
+}
+
+void testSyncPluginEndToEnd() {
+    syncPluginEndToEnd(false);
+    syncPluginEndToEnd(true);
+}
+
+
+void exampleSyncRound(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "example_sync_boxed" : "example_sync_plain");
+    installPlugin(dir, "sync", NVJ_PLUGIN_EXAMPLE_SYNC, "nyrexvj-example-sync", 1, kPluginApiMinor, kSyncExtra);
+    enablePlugins(dir, {"nyrexvj-example-sync"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example-sync"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example-sync") == PluginState::Loaded; }, 5.0));
+    std::string error;
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("nyrexvj-example-sync/session", error);
+    CHECK(provider != nullptr);
+    if (!provider) {
+        return;
+    }
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE && s.participants == 2 && std::fabs(s.bpm - 124.0) < 0.001 && s.playing == 1; }, 3.0));
+    PluginSyncState first;
+    double at = 0.0;
+    unsigned long long sequence = 0;
+    CHECK(provider->latest(first, at, sequence));
+    CHECK(waitFor(host, [&]() { PluginSyncState s; double a; unsigned long long q; return provider->latest(s, a, q) && s.beat > first.beat + 2.0; }, 4.0));
+    provider->requestTempo(99.0);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 99.0) < 0.001; }, 3.0));
+    provider->requestPlaying(false);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.playing == 0; }, 3.0));
+    PluginValue value;
+    value.number = 0.0;
+    CHECK(host.setTypedParameter("nyrexvj-example-sync/session", "connected", value));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_OFFLINE; }, 3.0));
+    value.number = 1.0;
+    CHECK(host.setTypedParameter("nyrexvj-example-sync/session", "connected", value));
+    value.number = 0.0;
+    CHECK(host.setTypedParameter("nyrexvj-example-sync/session", "peers", value));
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ALONE && s.participants == 1; }, 3.0));
+    provider->stop();
+    host.stopAll();
+}
+
+void testExampleSyncPlugin() {
+    exampleSyncRound(false);
+    exampleSyncRound(true);
+}
+
+void testCompat11Plugin() {
+    const fs::path dir = freshDir("compat11");
+    installPlugin(dir, "old", NVJ_PLUGIN_COMPAT11, "nyrexvj-example", 1, 1, "\"requires\":[\"source.modulation\",\"source.frame\",\"host.audio\",\"host.parameters\"],");
+    enablePlugins(dir, {"nyrexvj-example"});
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example") == PluginState::Loaded; }, 5.0));
+    const PluginInfo* info = host.find("nyrexvj-example");
+    CHECK(info != nullptr && !info->sources.empty());
+    if (info != nullptr) {
+        for (const PluginSourceDesc& source : info->sources) {
+            CHECK(!source.typed && source.params.size() == source.parameterCount && source.kind != kPluginSourceKindSync);
+        }
+        CHECK(pluginEffectiveCategory(*info) != "sync.provider");
+    }
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    host.setParameter("nyrexvj-example/pulse", 1, 0.0f);
+    float lowest = 2.0f;
+    float highest = -1.0f;
+    const double start = now();
+    while (now() - start < 0.6) {
+        host.update();
+        const float value = host.modulation(0);
+        lowest = std::min(lowest, value);
+        highest = std::max(highest, value);
+        pause(5);
+    }
+    CHECK(highest - lowest > 0.01f);
+    CHECK(!host.modulationStats(0).failed);
+    PluginValue ignored;
+    CHECK(!host.typedParameter("nyrexvj-example/pulse", "p1", ignored));
+    host.stopAll();
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetErrorMode(SEM_NOGPFAULTERRORBOX | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
@@ -3089,6 +4102,17 @@ int main(int argc, char** argv) {
     testFuzzSettingsFiles();
     testFuzzCrashReports();
     testFuzzPluginTables();
+    testParamModel();
+    testCategories();
+    testTypedParameters();
+    testTypedParameterSetsOnlyOnChange();
+    testTypedParameterFaults();
+    testSyncProvider();
+    testSyncProviderValuesBeforeOpen();
+    testSyncProviderFaults();
+    testSyncPluginEndToEnd();
+    testExampleSyncPlugin();
+    testCompat11Plugin();
     testWorkerProtocol();
     testIsolationSettingsFile();
     testWorkerProcessEdges();

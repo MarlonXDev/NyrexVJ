@@ -40,6 +40,10 @@ struct SyncConfig {
     bool mixxx = false;
     std::string mixxxDevice;
     int mixxxDeck = 0;
+    bool plugin = false;
+    int pluginQuantum = kLinkQuantumDefault;
+    bool pluginSendTempo = false;
+    bool pluginStartStop = false;
 };
 
 enum class TimecodeSource { None, Ltc, Mtc, Network };
@@ -74,6 +78,11 @@ public:
     bool linkBuilt() const { return linkSession_ != nullptr || abletonLinkBuilt(); }
     void setLinkSession(std::unique_ptr<LinkSession> session);
     bool syncLinkTransport(bool& playing);
+    bool syncTransport(bool& playing);
+    const LinkTracker& pluginTracker() const { return plugin_; }
+    LinkStatus pluginStatus() const;
+    bool pluginSessionPresent() const { return pluginSession_ != nullptr; }
+    void setPluginSession(std::unique_ptr<LinkSession> session);
     const MixxxTracker& mixxx() const { return mixxx_; }
     MixxxInput& mixxxInput() { return mixxxInput_; }
     const MixxxInput& mixxxInput() const { return mixxxInput_; }
@@ -117,6 +126,10 @@ private:
     std::string stageLinqError_;
     int stageLinqApplied_ = -1;
     LinkTracker link_;
+    LinkTracker plugin_;
+    std::unique_ptr<LinkSession> pluginSession_;
+    int pluginEnabledApplied_ = -1;
+    int pluginStartStopApplied_ = -1;
     std::unique_ptr<LinkSession> linkSession_;
     bool linkSessionInjected_ = false;
     int linkEnabledApplied_ = -1;

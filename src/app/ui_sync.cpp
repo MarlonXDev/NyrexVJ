@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
 #include "core/cue_list.hpp"
+#include "core/plugin_table.hpp"
 #include "core/timecode.hpp"
 
 #include <algorithm>
@@ -26,9 +27,9 @@ const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 constexpr float kLabelColumn = 170.0f;
 constexpr float kFieldWidth = 220.0f;
 
-const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network, SyncMode::Link, SyncMode::Mixxx};
+const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network, SyncMode::Link, SyncMode::Mixxx, SyncMode::Plugin};
 
-const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Mixxx, SyncSource::Timecode, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
+const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Mixxx, SyncSource::Timecode, SyncSource::Plugin, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
 
 const char* sourceLabel(SyncSource source) {
     switch (source) {
@@ -46,6 +47,8 @@ const char* sourceLabel(SyncSource source) {
         return "Ableton Link";
     case SyncSource::Mixxx:
         return "Mixxx";
+    case SyncSource::Plugin:
+        return tr("Plugin sync");
     default:
         return tr("Manual");
     }
@@ -160,6 +163,9 @@ void App::drawSyncPage() {
     ui::sectionHeader("Mixxx");
     drawSyncMixxxSection();
     ImGui::Spacing();
+    ui::sectionHeader(tr("Plugin sync"));
+    drawSyncPluginSection();
+    ImGui::Spacing();
     ui::sectionHeader(tr("Network sync"));
     drawSyncNetworkSection();
     ImGui::Spacing();
@@ -183,7 +189,7 @@ void App::drawSyncClockSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Network, Pro DJ Link, Mixxx, timecode, Ableton Link, MIDI clock, audio and finally manual."));
+    ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Network, Pro DJ Link, Mixxx, timecode, a sync plugin, Ableton Link, MIDI clock, audio and finally manual."));
 
     const SyncSource active = clock.active();
     const LockState state = clock.state();
@@ -495,6 +501,146 @@ void App::drawSyncLinkSection() {
     valueRow(tr("Tempo changes"), number(link.tempoChanges()).c_str());
     valueRow(tr("Phase jumps"), number(link.jumps()).c_str());
     ImGui::TextDisabled("%s", tr("Other apps in the Link session can see this PC. Nothing is sent to them unless you turn on one of the options above."));
+}
+
+void App::drawSyncPluginSection() {
+    if (!plugins_) {
+        ImGui::TextDisabled("%s", tr("Plugins are switched off for this session."));
+        return;
+    }
+    PluginHost& host = *plugins_;
+    PluginSyncConfig choice = host.config().sync;
+    std::vector<std::pair<std::string, std::string>> providers;
+    for (const PluginInfo& info : host.plugins()) {
+        if (info.state != PluginState::Loaded) {
+            continue;
+        }
+        for (const PluginSourceDesc& source : info.sources) {
+            if (source.kind == kPluginSourceKindSync) {
+                providers.emplace_back(source.key, info.entry.manifest.name + ": " + source.name);
+            }
+        }
+    }
+    std::string preview = tr("None");
+    if (!choice.source.empty()) {
+        preview = choice.source;
+        for (const auto& item : providers) {
+            if (item.first == choice.source) {
+                preview = item.second;
+            }
+        }
+    }
+    bool changed = false;
+    rowLabel(tr("Sync provider"));
+    ImGui::SetNextItemWidth(ui::px(280.0f));
+    if (ui::beginCombo("##pluginSyncSource", preview.c_str())) {
+        if (ImGui::Selectable(tr("None"), choice.source.empty())) {
+            choice.source.clear();
+            changed = true;
+        }
+        for (const auto& item : providers) {
+            if (ImGui::Selectable(item.second.c_str(), choice.source == item.first)) {
+                choice.source = item.first;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("A plugin of the category sync.provider can pass tempo, beat position and play state from another program or device. It is only followed when the clock source is Automatic or Plugin sync."));
+    if (providers.empty()) {
+        ImGui::TextDisabled("%s", tr("No sync provider plugin is loaded. Enable one in Settings, Plugins."));
+    }
+    if (choice.source.empty()) {
+        if (changed) {
+            host.setSyncChoice(choice);
+            host.saveConfig();
+        }
+        ImGui::TextDisabled("%s", tr("Off. No plugin supplies the clock."));
+        return;
+    }
+
+    rowLabel(tr("Beats per bar"));
+    ImGui::SetNextItemWidth(kFieldWidth);
+    if (ui::sliderInt("##pluginSyncQuantum", &choice.quantum, 1, 16, "%d beats")) {
+        choice.quantum = std::clamp(choice.quantum, 1, 16);
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("The number of beats in one bar that is passed to the plugin. 4 is the usual value."));
+    if (ImGui::Checkbox(trId("Send my tempo to the plugin", "pluginSyncSendTempo"), &choice.sendTempo)) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Off by default. When on, the tempo of NyrexVJ is passed to the plugin once, and again each time you change it, unless the plugin itself is the active source. The beat position of the plugin is never changed."));
+    if (ImGui::Checkbox(trId("Share play and pause", "pluginSyncTransport"), &choice.transport)) {
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Off by default. Play and pause of NyrexVJ follow the transport of the plugin and the other way round, as far as the plugin supports it."));
+    if (changed) {
+        host.setSyncChoice(choice);
+        host.saveConfig();
+    }
+
+    const ImVec4 good = kGood;
+    const ImVec4 warn = kWarn;
+    const ImVec4 bad = kBad;
+    PluginSyncState state;
+    double receivedAt = 0.0;
+    unsigned long long sequence = 0;
+    const bool hasState = pluginSyncProvider_ && pluginSyncProvider_->latest(state, receivedAt, sequence);
+    const bool stale = pluginSyncProvider_ && steadyNowSeconds() - pluginSyncChangedAt_ > plugintable::kPluginSyncStale;
+    if (!pluginSyncProvider_) {
+        valueRow(tr("Status"), pluginSyncFailedKey_.empty() ? tr("Not available") : tr("Failed"), pluginSyncFailedKey_.empty() ? &warn : &bad);
+    } else if (stale || !hasState) {
+        valueRow(tr("Status"), tr("No answer"), &warn);
+    } else if (state.status == NVJ_SYNC_OFFLINE) {
+        valueRow(tr("Status"), tr("Offline"), &warn);
+    } else if (state.status == NVJ_SYNC_CONNECTING) {
+        valueRow(tr("Status"), tr("Connecting"), &warn);
+    } else if (state.status == NVJ_SYNC_ALONE) {
+        valueRow(tr("Status"), tr("No peers"), &warn);
+    } else {
+        valueRow(tr("Status"), tr("Connected"), &good);
+    }
+    if (pluginSyncProvider_ && hasState && !stale) {
+        const bool usable = state.status == NVJ_SYNC_ALONE || state.status == NVJ_SYNC_ACTIVE;
+        if (usable) {
+            valueRow(tr("Participants"), number(state.participants).c_str());
+            if ((state.flags & NVJ_SYNC_HAS_TEMPO) != 0u) {
+                valueRow(tr("Tempo"), (fixed(state.bpm, 2) + " BPM").c_str());
+            }
+            if ((state.flags & NVJ_SYNC_HAS_BEAT) != 0u) {
+                const double bar = std::max(1.0, static_cast<double>(choice.quantum));
+                valueRow(tr("Beat in bar"), fixed(std::fmod(std::max(0.0, state.beat), bar) + 1.0, 2).c_str());
+            }
+            if ((state.flags & NVJ_SYNC_HAS_TRANSPORT) != 0u) {
+                valueRow(tr("Transport"), state.playing != 0u ? tr("Playing") : tr("Stopped"));
+            }
+        }
+    }
+    if (pluginSyncProvider_) {
+        valueRow(tr("Mode"), pluginSyncProvider_->isolated() ? tr("Own process") : tr("In NyrexVJ"));
+        valueRow(tr("Last call"), (fixed(pluginSyncProvider_->lastCallMs(), 2) + " ms").c_str());
+        if (pluginSyncProvider_->restarts() > 0) {
+            valueRow(tr("Restarts"), number(pluginSyncProvider_->restarts()).c_str());
+        }
+        valueRow(tr("Tempo sent / transport sent"), (number(pluginSyncProvider_->tempoRequests()) + " / " + number(pluginSyncProvider_->transportRequests())).c_str());
+    }
+    const LinkTracker& tracker = sync_.pluginTracker();
+    valueRow(tr("Joined / left"), (number(tracker.joins()) + " / " + number(tracker.leaves())).c_str());
+    valueRow(tr("Tempo changes"), number(tracker.tempoChanges()).c_str());
+    valueRow(tr("Phase jumps"), number(tracker.jumps()).c_str());
+    if (!pluginSyncMessage_.empty()) {
+        warnText(pluginSyncMessage_.c_str());
+    }
+    if (!pluginSyncProvider_ || !pluginSyncFailedKey_.empty()) {
+        if (ImGui::SmallButton(tr("Try again"))) {
+            pluginSyncFailedKey_.clear();
+            pluginSyncRetryAt_ = 0.0;
+        }
+        ImGui::SetItemTooltip("%s", tr("A plugin that failed stays switched off until NyrexVJ is restarted. This only helps when the plugin was not loaded yet."));
+    }
+    ImGui::TextDisabled("%s", tr("The plugin runs native code. Turn on Run in its own process in Settings, Plugins so that a crash only stops the plugin."));
 }
 
 void App::drawSyncMixxxSection() {

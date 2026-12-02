@@ -68,3 +68,6 @@ Measured on the maintainer's build machine, Linux, software OpenGL (Mesa llvmpip
 - memory: a running image source holds about four to five frame buffers of 3.5 MiB in system memory and one 3.5 MiB texture on the graphics card; a modulation source holds nothing noticeable.
 
 Not measured: the cost of a plugin that does real work; plugin sources next to VRChat; the program with a plugin by hand on Windows, `--plugin-selftest` and timings on Windows; a plugin written in another language than C; the start time with many large plugins; plugins with long running threads of their own.
+
+## Addendum at 0.103.0
+The interface grew to 1.2 at 0.103.0 without breaking 1.0 or 1.1: categories, a sync source kind, typed parameters and up to 32 sources per plugin. Plugins are still native code without a sandbox, still off by default. See [ADR 0097](0097-plugin-api-1-2-sync-providers-and-typed-parameters.md).

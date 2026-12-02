@@ -35,6 +35,26 @@ AudioStrip sanitisedStrip(const AudioStrip& strip) {
     return result;
 }
 
+float gainDbWithMix(float gainDb, float mix) {
+    const float clean = std::clamp(finiteAudioOr(mix, 1.0f), 0.0f, 1.0f);
+    if (clean >= 1.0f) {
+        return gainDb;
+    }
+    if (clean <= 0.0f) {
+        return kMinStripDb;
+    }
+    return std::clamp(gainDb + 20.0f * std::log10(clean), kMinStripDb, kMaxStripDb);
+}
+
+ClipAudioMix withMixFaders(const ClipAudioMix& mix, const std::array<float, kClipAudioLayers>& layerMix, float masterMix) {
+    ClipAudioMix result = mix;
+    for (size_t i = 0; i < result.layers.size(); ++i) {
+        result.layers[i].gainDb = gainDbWithMix(result.layers[i].gainDb, layerMix[i]);
+    }
+    result.master.gainDb = gainDbWithMix(result.master.gainDb, masterMix);
+    return result;
+}
+
 ClipAudioMix sanitisedMix(const ClipAudioMix& mix) {
     ClipAudioMix result = mix;
     for (AudioStrip& strip : result.layers) {

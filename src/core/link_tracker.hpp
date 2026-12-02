@@ -27,6 +27,10 @@ public:
     bool sendTempo() const { return sendTempo_; }
     void setStartStop(bool enabled);
     bool startStop() const { return startStop_; }
+    void setSource(SyncSource source) { source_ = source; }
+    SyncSource source() const { return source_; }
+    void setTempoOnly(bool enabled) { tempoOnly_ = enabled; }
+    bool tempoOnly() const { return tempoOnly_; }
 
     void update(const LinkSample& sample);
     void reset();
@@ -55,6 +59,9 @@ public:
     unsigned long long transportSent() const { return transportSent_; }
 
 private:
+    SyncSource source_ = SyncSource::Link;
+    bool tempoOnly_ = false;
+    bool phasePending_ = false;
     int quantum_ = kLinkQuantumDefault;
     bool sendTempo_ = false;
     bool startStop_ = false;

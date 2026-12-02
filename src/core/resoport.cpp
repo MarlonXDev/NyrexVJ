@@ -17,6 +17,7 @@
 #include <ctime>
 #include <fstream>
 #include <system_error>
+#include <tuple>
 #include <unordered_map>
 
 namespace nvj::resoport {
@@ -499,15 +500,25 @@ std::string deckName(const XmlDocument& xml, int deck) {
     return attr(xml, name, "value");
 }
 
-std::string tidyName(const std::string& text) {
+std::string tidyName(const std::string& text, size_t limit = 64) {
     std::string out;
     for (unsigned char c : text) {
         if (c >= 0x20 && c != 0x7F) {
             out.push_back(static_cast<char>(c));
         }
-        if (out.size() >= 64) {
+        if (out.size() >= limit) {
             break;
         }
+    }
+    if (out.size() >= limit && text.size() > out.size()) {
+        size_t back = out.size();
+        while (back > 0 && (static_cast<unsigned char>(out[back - 1]) & 0xC0u) == 0x80u) {
+            --back;
+        }
+        if (back > 0 && static_cast<unsigned char>(out[back - 1]) >= 0xC0u) {
+            --back;
+        }
+        out.resize(back);
     }
     while (!out.empty() && isSpace(out.back())) {
         out.pop_back();
@@ -736,6 +747,7 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
     toInt(attr(xml, version, "minorVersion"), out.versionMinor);
     toInt(attr(xml, version, "microVersion"), out.versionMicro);
     markNode(xml, used, version);
+    out.adapter = adapterFor(out.application, out.versionMajor, out.versionMinor, out.versionMicro);
 
     const int info = childWithTag(xml, 0, "CompositionInfo");
     toInt(attr(xml, info, "width"), out.width);
@@ -800,6 +812,7 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
                 if (!toInt(attr(xml, item, "layerIndex"), clip.layer) || !toInt(attr(xml, item, "columnIndex"), clip.column)) {
                     continue;
                 }
+                clip.id = "d" + std::to_string(index + 1) + "-l" + std::to_string(clip.layer + 1) + "-c" + std::to_string(clip.column + 1);
                 const int source = firstDescendant(xml, item, "VideoSource");
                 if (source < 0) {
                     continue;
@@ -946,6 +959,225 @@ int blendModeFor(const std::string& resolumeName, bool& known) {
     return BlendNormal;
 }
 
+namespace {
+
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
+    return -1;
+}
+
+std::string percentDecoded(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == '%' && i + 2 < text.size() && hexValue(text[i + 1]) >= 0 && hexValue(text[i + 2]) >= 0) {
+            out.push_back(static_cast<char>(hexValue(text[i + 1]) * 16 + hexValue(text[i + 2])));
+            i += 2;
+        } else {
+            out.push_back(text[i]);
+        }
+    }
+    return out;
+}
+
+bool nextCodePoint(const std::string& text, size_t& index, unsigned long& code) {
+    const unsigned char first = static_cast<unsigned char>(text[index]);
+    size_t length = 1;
+    unsigned long value = first;
+    if (first >= 0xF0 && first <= 0xF4) {
+        length = 4;
+        value = first & 0x07u;
+    } else if (first >= 0xE0) {
+        length = 3;
+        value = first & 0x0Fu;
+    } else if (first >= 0xC2) {
+        length = 2;
+        value = first & 0x1Fu;
+    } else if (first >= 0x80) {
+        code = 0xFFFD;
+        ++index;
+        return false;
+    }
+    if (length > 1) {
+        if (index + length > text.size()) {
+            code = 0xFFFD;
+            ++index;
+            return false;
+        }
+        for (size_t k = 1; k < length; ++k) {
+            const unsigned char next = static_cast<unsigned char>(text[index + k]);
+            if ((next & 0xC0u) != 0x80u) {
+                code = 0xFFFD;
+                ++index;
+                return false;
+            }
+            value = (value << 6) | (next & 0x3Fu);
+        }
+    }
+    code = value;
+    index += length;
+    return true;
+}
+
+unsigned long lowerCode(unsigned long code) {
+    if (code >= 'A' && code <= 'Z') {
+        return code + 32;
+    }
+    if (code >= 0xC0 && code <= 0xDE && code != 0xD7) {
+        return code + 32;
+    }
+    if (code >= 0x391 && code <= 0x3A9 && code != 0x3A2) {
+        return code + 32;
+    }
+    if (code >= 0x410 && code <= 0x42F) {
+        return code + 32;
+    }
+    if (code >= 0x400 && code <= 0x40F) {
+        return code + 80;
+    }
+    if (code >= 0x100 && code <= 0x17F && code != 0x130 && code != 0x131 && code != 0x138 && code != 0x149 && code != 0x178 && code != 0x17F) {
+        const bool pairedOdd = (code >= 0x139 && code <= 0x148) || (code >= 0x179 && code <= 0x17E);
+        if (pairedOdd) {
+            return (code % 2 == 1) ? code + 1 : code;
+        }
+        return (code % 2 == 0) ? code + 1 : code;
+    }
+    return code;
+}
+
+unsigned long composedCode(unsigned long base, unsigned long mark) {
+    struct Entry {
+        unsigned long base;
+        unsigned long mark;
+        unsigned long result;
+    };
+    static const Entry table[] = {
+        {'a', 0x300, 0xE0}, {'e', 0x300, 0xE8}, {'i', 0x300, 0xEC}, {'o', 0x300, 0xF2}, {'u', 0x300, 0xF9},
+        {'a', 0x301, 0xE1}, {'e', 0x301, 0xE9}, {'i', 0x301, 0xED}, {'o', 0x301, 0xF3}, {'u', 0x301, 0xFA}, {'y', 0x301, 0xFD},
+        {'a', 0x302, 0xE2}, {'e', 0x302, 0xEA}, {'i', 0x302, 0xEE}, {'o', 0x302, 0xF4}, {'u', 0x302, 0xFB},
+        {'a', 0x303, 0xE3}, {'n', 0x303, 0xF1}, {'o', 0x303, 0xF5},
+        {'a', 0x308, 0xE4}, {'e', 0x308, 0xEB}, {'i', 0x308, 0xEF}, {'o', 0x308, 0xF6}, {'u', 0x308, 0xFC}, {'y', 0x308, 0xFF},
+        {'a', 0x30A, 0xE5}, {'c', 0x327, 0xE7}};
+    for (const Entry& entry : table) {
+        if (entry.base == base && entry.mark == mark) {
+            return entry.result;
+        }
+    }
+    return 0;
+}
+
+}
+
+std::string foldName(const std::string& utf8) {
+    std::vector<unsigned long> codes;
+    codes.reserve(utf8.size());
+    size_t index = 0;
+    while (index < utf8.size()) {
+        unsigned long code = 0;
+        nextCodePoint(utf8, index, code);
+        code = lowerCode(code);
+        if (!codes.empty() && code >= 0x300 && code <= 0x36F) {
+            const unsigned long composed = composedCode(codes.back(), code);
+            if (composed != 0) {
+                codes.back() = composed;
+                continue;
+            }
+        }
+        codes.push_back(code);
+    }
+    std::string out;
+    out.reserve(utf8.size());
+    for (unsigned long code : codes) {
+        appendUtf8(out, code);
+    }
+    return out;
+}
+
+RecordedPath parseRecordedPath(const std::string& recorded) {
+    RecordedPath out;
+    out.original = recorded.size() > kMaxRecordedPath ? recorded.substr(0, kMaxRecordedPath) : recorded;
+    std::string text = out.original;
+    while (!text.empty() && (isSpace(text.front()) || text.front() == '"')) {
+        text.erase(text.begin());
+    }
+    while (!text.empty() && (isSpace(text.back()) || text.back() == '"')) {
+        text.pop_back();
+    }
+    if (text.size() >= 7 && lowerCase(text.substr(0, 7)) == "file://") {
+        out.uri = true;
+        text.erase(0, 7);
+        if (text.size() >= 10 && lowerCase(text.substr(0, 10)) == "localhost/") {
+            text.erase(0, 9);
+        }
+        text = percentDecoded(text);
+        if (text.size() >= 3 && text[0] == '/' && std::isalpha(static_cast<unsigned char>(text[1])) && text[2] == ':') {
+            text.erase(0, 1);
+        }
+    }
+    for (char& c : text) {
+        if (c == '\\') {
+            c = '/';
+        }
+    }
+    out.native = text;
+    size_t skip = 0;
+    if (text.size() >= 2 && std::isalpha(static_cast<unsigned char>(text[0])) && text[1] == ':') {
+        out.windowsStyle = true;
+        out.absolute = text.size() == 2 || text[2] == '/';
+        skip = 2;
+    } else if (text.size() >= 2 && text[0] == '/' && text[1] == '/') {
+        out.windowsStyle = true;
+        out.absolute = true;
+    } else if (!text.empty() && text[0] == '/') {
+        out.absolute = true;
+    }
+    size_t start = skip;
+    while (start <= text.size()) {
+        size_t end = text.find('/', start);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        const std::string part = text.substr(start, end - start);
+        if (part == "..") {
+            out.parentSteps = true;
+        } else if (!part.empty() && part != ".") {
+            out.components.push_back(part);
+        }
+        start = end + 1;
+    }
+    if (!out.components.empty()) {
+        out.name = out.components.back();
+    }
+    return out;
+}
+
+AdapterInfo adapterFor(const std::string& application, int major, int minor, int micro) {
+    AdapterInfo out;
+    const std::string app = lowerCase(application);
+    const bool resolume = app.find("resolume") != std::string::npos || app.find("arena") != std::string::npos || app.find("avenue") != std::string::npos;
+    out.versions = "7.22.4 (saved by Arena), 7.29.0 (made by a script)";
+    if (resolume && major == 7) {
+        out.id = "resolume-7";
+        out.verified = (minor == 22 && micro == 4) || (minor == 29 && micro == 0);
+        out.note = out.verified ? "this version was read from a real or scripted file when the adapter was written" : "version 7." + std::to_string(minor) + "." + std::to_string(micro) + " was not checked against a real file, it is read with the layout of 7.22.4 and 7.29.0";
+    } else if (resolume) {
+        out.id = "resolume-unknown";
+        out.note = "major version " + std::to_string(major) + " was never seen, it is read with the layout of version 7 and anything unexpected ends up in the list of unread elements";
+    } else {
+        out.id = "unknown";
+        out.note = "the application name is not Resolume Arena or Avenue, the file is read with the layout of version 7";
+    }
+    return out;
+}
+
 MediaFinder::MediaFinder(const std::string& compositionFileUtf8, const std::vector<std::string>& extraFoldersUtf8) {
     std::error_code ec;
     const fs::path parent = pathFromUtf8(compositionFileUtf8).parent_path();
@@ -959,14 +1191,34 @@ MediaFinder::MediaFinder(const std::string& compositionFileUtf8, const std::vect
     }
 }
 
+bool MediaFinder::insideRoots(const std::string& fileUtf8) const {
+    std::error_code ec;
+    const fs::path file = pathFromUtf8(fileUtf8).lexically_normal();
+    for (const std::string& root : roots_) {
+        const fs::path relative = file.lexically_relative(pathFromUtf8(root).lexically_normal());
+        if (!relative.empty() && *relative.begin() != "..") {
+            return true;
+        }
+    }
+    return false;
+}
+
 void MediaFinder::buildIndex() {
     indexed_ = true;
     size_t visited = 0;
     for (const std::string& root : roots_) {
         std::error_code ec;
-        fs::recursive_directory_iterator it(pathFromUtf8(root), fs::directory_options::skip_permission_denied, ec);
+        const fs::path rootPath = pathFromUtf8(root);
+        fs::recursive_directory_iterator it(rootPath, fs::directory_options::skip_permission_denied, ec);
         const fs::recursive_directory_iterator end;
-        while (!ec && it != end && visited < kMaxSearchEntries) {
+        while (!ec && it != end) {
+            if (cancelled()) {
+                return;
+            }
+            if (visited >= kMaxSearchEntries) {
+                capped_ = true;
+                break;
+            }
             ++visited;
             if (it.depth() >= kMaxSearchDepth) {
                 it.disable_recursion_pending();
@@ -975,7 +1227,20 @@ void MediaFinder::buildIndex() {
             if (mediaName(name)) {
                 const FileKind kind = kindOf(it->path());
                 if (kind == FileKind::Regular) {
-                    byName_.emplace(lowerCase(name), pathToUtf8(it->path()));
+                    std::vector<MediaCandidate>& list = byName_[foldName(name)];
+                    const std::string file = pathToUtf8(it->path());
+                    const bool known = std::any_of(list.begin(), list.end(), [&](const MediaCandidate& item) { return item.file == file; });
+                    if (!known && list.size() < kMaxCandidates) {
+                        MediaCandidate candidate;
+                        candidate.file = file;
+                        candidate.relative = pathToUtf8(it->path().lexically_relative(rootPath));
+                        std::error_code sizeEc;
+                        const auto size = fs::file_size(it->path(), sizeEc);
+                        candidate.size = sizeEc ? 0 : static_cast<unsigned long long>(size);
+                        list.push_back(std::move(candidate));
+                    } else if (!known) {
+                        capped_ = true;
+                    }
                 } else if (kind == FileKind::Link) {
                     ++linksSkipped_;
                 }
@@ -985,54 +1250,162 @@ void MediaFinder::buildIndex() {
     }
 }
 
-std::string MediaFinder::find(const std::string& recordedPath) {
-    std::string path = recordedPath;
-    if (path.rfind("file://", 0) == 0) {
-        path.erase(0, 7);
+namespace {
+
+std::vector<std::string> directoryParts(const std::string& relative) {
+    RecordedPath parsed = parseRecordedPath(relative);
+    if (!parsed.components.empty()) {
+        parsed.components.pop_back();
     }
-    if (path.empty() || !mediaName(fileNameOf(path))) {
-        return std::string();
+    return parsed.components;
+}
+
+int trailingMatches(const std::vector<std::string>& wanted, const std::vector<std::string>& have) {
+    int score = 0;
+    size_t a = wanted.size();
+    size_t b = have.size();
+    while (a > 0 && b > 0 && foldName(wanted[a - 1]) == foldName(have[b - 1])) {
+        ++score;
+        --a;
+        --b;
     }
-    const fs::path direct = pathFromUtf8(path);
-    if (direct.is_absolute()) {
-        const FileKind kind = kindOf(direct);
-        if (kind == FileKind::Regular) {
-            return onDiskPath(direct);
+    return score;
+}
+
+}
+
+MediaMatch MediaFinder::lookup(const std::string& recordedPath) {
+    MediaMatch match;
+    const RecordedPath recorded = parseRecordedPath(recordedPath);
+    if (recorded.name.empty() || !mediaName(recorded.name)) {
+        return match;
+    }
+    const std::string& native = recorded.native;
+    if (recorded.absolute && !recorded.parentSteps) {
+        const fs::path direct = pathFromUtf8(native);
+        if (direct.is_absolute()) {
+            const FileKind kind = kindOf(direct);
+            if (kind == FileKind::Regular) {
+                match.state = MatchState::Found;
+                match.file = onDiskPath(direct);
+                match.external = !insideRoots(match.file);
+                match.how = "recorded path";
+                return match;
+            }
+            linksSkipped_ += kind == FileKind::Link ? 1 : 0;
         }
-        linksSkipped_ += kind == FileKind::Link ? 1 : 0;
-    } else if (!hasParentSteps(path)) {
+    } else if (!recorded.absolute && !recorded.parentSteps) {
         for (const std::string& root : roots_) {
-            const fs::path candidate = pathFromUtf8(root) / direct;
+            const fs::path candidate = pathFromUtf8(root) / pathFromUtf8(native);
             const FileKind kind = kindOf(candidate);
             if (kind == FileKind::Regular) {
-                return onDiskPath(candidate);
+                match.state = MatchState::Found;
+                match.file = onDiskPath(candidate);
+                match.how = "relative to the composition";
+                return match;
             }
             linksSkipped_ += kind == FileKind::Link ? 1 : 0;
         }
     }
-    const std::string name = fileNameOf(path);
-    if (name.empty()) {
-        return std::string();
-    }
-    for (const std::string& root : roots_) {
-        const fs::path candidate = pathFromUtf8(root) / pathFromUtf8(name);
-        const FileKind kind = kindOf(candidate);
-        if (kind == FileKind::Regular) {
-            return onDiskPath(candidate);
+
+    std::vector<MediaCandidate> candidates;
+    const auto addCandidate = [&candidates](MediaCandidate candidate) {
+        const bool known = std::any_of(candidates.begin(), candidates.end(), [&](const MediaCandidate& item) { return item.file == candidate.file; });
+        if (!known && candidates.size() < kMaxCandidates) {
+            candidates.push_back(std::move(candidate));
         }
-        linksSkipped_ += kind == FileKind::Link ? 1 : 0;
+    };
+    for (const std::string& root : roots_) {
+        const fs::path flat = pathFromUtf8(root) / pathFromUtf8(recorded.name);
+        const FileKind kind = kindOf(flat);
+        if (kind == FileKind::Regular) {
+            MediaCandidate candidate;
+            candidate.file = onDiskPath(flat);
+            candidate.relative = recorded.name;
+            std::error_code ec;
+            const auto size = fs::file_size(pathFromUtf8(candidate.file), ec);
+            candidate.size = ec ? 0 : static_cast<unsigned long long>(size);
+            addCandidate(std::move(candidate));
+        } else if (kind == FileKind::Link) {
+            ++linksSkipped_;
+        }
     }
     if (!indexed_) {
         buildIndex();
     }
-    const auto found = byName_.find(lowerCase(name));
-    return found == byName_.end() ? std::string() : found->second;
+    const auto listed = byName_.find(foldName(recorded.name));
+    if (listed != byName_.end()) {
+        for (const MediaCandidate& item : listed->second) {
+            addCandidate(item);
+        }
+    }
+    if (candidates.empty()) {
+        return match;
+    }
+    std::vector<std::string> wanted = recorded.components;
+    wanted.pop_back();
+    for (MediaCandidate& candidate : candidates) {
+        candidate.score = trailingMatches(wanted, directoryParts(candidate.relative));
+    }
+    std::sort(candidates.begin(), candidates.end(), [](const MediaCandidate& a, const MediaCandidate& b) {
+        if (a.score != b.score) {
+            return a.score > b.score;
+        }
+        return a.relative < b.relative;
+    });
+    match.candidates = candidates;
+    if (candidates.size() == 1) {
+        match.state = MatchState::Found;
+        match.file = candidates[0].file;
+        match.how = candidates[0].relative == recorded.name ? "next to the composition" : "name search";
+        return match;
+    }
+    size_t tied = 1;
+    while (tied < candidates.size() && candidates[tied].score == candidates[0].score) {
+        ++tied;
+    }
+    if (tied == 1) {
+        match.state = MatchState::Found;
+        match.file = candidates[0].file;
+        match.how = "folder names match";
+        return match;
+    }
+    bool sameSize = true;
+    for (size_t i = 1; i < tied; ++i) {
+        sameSize = sameSize && candidates[i].size == candidates[0].size && candidates[0].size > 0;
+    }
+    if (sameSize) {
+        std::string first;
+        bool identical = sha256FileHex(pathFromUtf8(candidates[0].file), first);
+        for (size_t i = 1; identical && i < tied; ++i) {
+            std::string other;
+            identical = sha256FileHex(pathFromUtf8(candidates[i].file), other) && other == first;
+        }
+        if (identical) {
+            match.state = MatchState::Found;
+            match.file = candidates[0].file;
+            match.how = "identical copies";
+            return match;
+        }
+    }
+    match.state = MatchState::Ambiguous;
+    match.candidates.assign(candidates.begin(), candidates.end());
+    match.how = "several files with this name";
+    return match;
+}
+
+std::string MediaFinder::find(const std::string& recordedPath) {
+    const MediaMatch match = lookup(recordedPath);
+    return match.state == MatchState::Found ? match.file : std::string();
 }
 
 std::vector<ResolvedClip> resolveClips(const Document& doc, MediaFinder& finder) {
     std::vector<ResolvedClip> out(doc.clips.size());
     std::unordered_map<std::string, ResolvedClip> memo;
     for (size_t i = 0; i < doc.clips.size(); ++i) {
+        if (finder.cancelled()) {
+            break;
+        }
         const ClipInfo& clip = doc.clips[i];
         if (clip.source != SourceKind::Media) {
             continue;
@@ -1043,11 +1416,24 @@ std::vector<ResolvedClip> resolveClips(const Document& doc, MediaFinder& finder)
             continue;
         }
         ResolvedClip resolved;
-        if (!mediaName(fileNameOf(clip.path))) {
+        const RecordedPath recorded = parseRecordedPath(clip.path);
+        if (recorded.name.empty() || !mediaName(recorded.name)) {
             resolved.unsupported = true;
         } else {
-            resolved.file = finder.find(clip.path);
-            resolved.missing = resolved.file.empty();
+            const MediaMatch match = finder.lookup(clip.path);
+            resolved.how = match.how;
+            resolved.external = match.external;
+            if (match.state == MatchState::Found) {
+                resolved.file = match.file;
+                if (match.candidates.size() > 1) {
+                    resolved.candidates = match.candidates;
+                }
+            } else if (match.state == MatchState::Ambiguous) {
+                resolved.ambiguous = true;
+                resolved.candidates = match.candidates;
+            } else {
+                resolved.missing = true;
+            }
         }
         memo.emplace(clip.path, resolved);
         out[i] = resolved;
@@ -1055,7 +1441,44 @@ std::vector<ResolvedClip> resolveClips(const Document& doc, MediaFinder& finder)
     return out;
 }
 
+bool chooseCandidate(std::vector<ResolvedClip>& resolved, const Document& doc, const std::string& recordedPath, const std::string& file) {
+    bool changed = false;
+    for (size_t i = 0; i < doc.clips.size() && i < resolved.size(); ++i) {
+        if (doc.clips[i].path != recordedPath || !resolved[i].ambiguous) {
+            continue;
+        }
+        const bool listed = std::any_of(resolved[i].candidates.begin(), resolved[i].candidates.end(), [&](const MediaCandidate& item) { return item.file == file; });
+        if (!listed) {
+            return false;
+        }
+        resolved[i].file = file;
+        resolved[i].ambiguous = false;
+        resolved[i].missing = false;
+        resolved[i].how = "chosen by the user";
+        changed = true;
+    }
+    return changed;
+}
+
+std::vector<std::string> externalFolders(const Document& doc, const std::vector<ResolvedClip>& resolved) {
+    std::vector<std::string> out;
+    for (size_t i = 0; i < doc.clips.size() && i < resolved.size(); ++i) {
+        if (!resolved[i].external || resolved[i].file.empty()) {
+            continue;
+        }
+        const std::string folder = pathToUtf8(pathFromUtf8(resolved[i].file).parent_path());
+        if (out.size() < kMaxExternalFolders && std::find(out.begin(), out.end(), folder) == out.end()) {
+            out.push_back(folder);
+        }
+    }
+    return out;
+}
+
 nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report) {
+    return buildComposition(doc, resolved, clipIndexFor, report, BuildOptions{});
+}
+
+nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report, const BuildOptions& options) {
     report = Report{};
     nvj::Composition comp;
     comp.name = tidyName(doc.name);
@@ -1076,6 +1499,11 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
     std::array<float, kLayerCount> opacities{};
     opacities.fill(1.0f);
     std::set<std::string> unknown;
+    const auto noteUnknown = [&](const std::string& name) {
+        if (unknown.insert(name).second && report.unknownBlends.size() < kMaxReportNames) {
+            report.unknownBlends.push_back(name);
+        }
+    };
     for (const LayerInfo& layer : doc.layers) {
         if (layer.index < 0 || layer.index >= kLayerCount) {
             continue;
@@ -1086,15 +1514,18 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         opacities[static_cast<size_t>(layer.index)] = layer.opacity;
         if (known) {
             ++report.layerBlendsMapped;
-        } else if (unknown.insert(layer.blend).second && report.unknownBlends.size() < kMaxListed) {
-            report.unknownBlends.push_back(layer.blend);
+        } else {
+            noteUnknown(layer.blend);
         }
     }
     const int layerTotal = std::max(static_cast<int>(doc.layers.size()), doc.declaredLayers);
     report.layersSkipped = std::max(0, layerTotal - kLayerCount);
+    report.columnsSkipped = std::max(0, doc.declaredColumns - kColumnCount);
     const int deckTotal = std::max(static_cast<int>(doc.decks.size()), doc.declaredDecks);
     report.decksSkipped = std::max(0, deckTotal - kDeckCount);
+    const int deckLimit = std::min(deckTotal, kDeckCount);
     report.effectPasses = doc.effectPasses;
+    report.transformPasses = static_cast<int>(std::min<size_t>(doc.inventory.transformsTotal, 2000000000u));
 
     std::array<int, kLayerCount> groupOfLayer{};
     for (const LayerInfo& layer : doc.layers) {
@@ -1124,15 +1555,25 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         groupData[static_cast<size_t>(g)].blend = blendModeFor(source.blend, known);
         groupData[static_cast<size_t>(g)].opacity = source.opacity;
         ++report.groupsTaken;
-        if (!known && unknown.insert(source.blend).second && report.unknownBlends.size() < kMaxListed) {
-            report.unknownBlends.push_back(source.blend);
+        if (!known) {
+            noteUnknown(source.blend);
         }
     }
     report.groupsSkipped = std::max(0, static_cast<int>(doc.groups.size()) - report.groupsTaken);
 
-    std::array<DeckData, kDeckCount> decks;
+    const auto deckChosen = [&options](int deck) {
+        return options.deckSelected.empty() || deck >= static_cast<int>(options.deckSelected.size()) || options.deckSelected[static_cast<size_t>(deck)];
+    };
+    std::vector<DeckData> decks(static_cast<size_t>(kDeckCount));
     std::array<bool, kDeckCount> used{};
-    used[0] = true;
+    std::array<int, kDeckCount> deckCells{};
+    for (int d = 0; d < deckLimit; ++d) {
+        if (deckChosen(d)) {
+            used[static_cast<size_t>(d)] = true;
+        } else {
+            ++report.decksDeselected;
+        }
+    }
     for (DeckData& deck : decks) {
         for (int l = 0; l < kLayerCount; ++l) {
             deck.layers[static_cast<size_t>(l)].blend = blends[static_cast<size_t>(l)];
@@ -1144,10 +1585,15 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
 
     std::set<std::string> missingNames;
     std::set<std::string> unsupportedNames;
-    const auto addCell = [&report](const ClipInfo& clip, CellState state, const std::string& file) {
+    std::set<std::string> ambiguousNames;
+    std::set<std::string> externalNames;
+    std::set<std::string> neededFiles;
+    std::set<std::tuple<int, int, int>> taken;
+    const auto addCell = [&report](const ClipInfo& clip, CellState state, const std::string& file, const ResolvedClip* item, bool placeholder) {
         ++report.cellsTotal;
         if (report.cells.size() < kMaxCellEntries) {
             CellResult cell;
+            cell.id = clip.id;
             cell.deck = clip.deck;
             cell.layer = clip.layer;
             cell.column = clip.column;
@@ -1155,84 +1601,216 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             cell.name = clip.name;
             cell.recordedPath = clip.path.size() > 260 ? clip.path.substr(0, 260) : clip.path;
             cell.file = file;
+            cell.placeholder = placeholder;
+            if (item != nullptr) {
+                cell.how = item->how;
+                if (state == CellState::Ambiguous) {
+                    for (const MediaCandidate& candidate : item->candidates) {
+                        cell.candidates.push_back(candidate.file);
+                    }
+                }
+            }
             report.cells.push_back(std::move(cell));
         }
     };
+    const auto noteName = [](std::set<std::string>& seen, std::vector<std::string>& list, const std::string& name) {
+        if (seen.insert(name).second && list.size() < kMaxReportNames) {
+            list.push_back(name);
+        }
+    };
+    const auto label = [&](Layer& layer, size_t column, const ClipInfo& clip, int index) {
+        if (clip.name.empty() || !options.clipNameAt) {
+            return;
+        }
+        std::string text = clip.name;
+        clampCellLabel(text);
+        if (text.empty()) {
+            return;
+        }
+        layer.labels.set(column, std::move(text), options.clipNameAt(index));
+        ++report.labelsKept;
+    };
+    const auto placeholder = [&](Layer& layer, size_t column, const ClipInfo& clip) {
+        if (!options.placeholderFor) {
+            return false;
+        }
+        const int index = options.placeholderFor(fileNameOf(clip.path));
+        if (index < 0) {
+            ++report.placeholdersLost;
+            return false;
+        }
+        layer.setCell(column, index);
+        label(layer, column, clip, index);
+        ++report.placeholders;
+        return true;
+    };
+
     for (size_t i = 0; i < doc.clips.size(); ++i) {
         const ClipInfo& clip = doc.clips[i];
-        if (clip.deck < 0 || clip.deck >= kDeckCount) {
-            addCell(clip, CellState::Outside, std::string());
+        if (clip.deck < 0 || clip.deck >= kDeckCount || clip.deck >= deckLimit) {
+            addCell(clip, CellState::Outside, std::string(), nullptr, false);
+            continue;
+        }
+        if (!deckChosen(clip.deck)) {
+            ++report.clipsDeselected;
+            addCell(clip, CellState::Deselected, std::string(), nullptr, false);
             continue;
         }
         if (clip.source == SourceKind::Generator) {
             ++report.clipsGenerator;
-            addCell(clip, CellState::Generator, std::string());
+            addCell(clip, CellState::Generator, std::string(), nullptr, false);
             continue;
         }
         if (clip.source == SourceKind::Router) {
             ++report.clipsRouter;
-            addCell(clip, CellState::Router, std::string());
+            addCell(clip, CellState::Router, std::string(), nullptr, false);
             continue;
         }
         if (clip.source != SourceKind::Media) {
             ++report.clipsOther;
-            addCell(clip, CellState::Other, std::string());
+            addCell(clip, CellState::Other, std::string(), nullptr, false);
             continue;
         }
         const ResolvedClip item = i < resolved.size() ? resolved[i] : ResolvedClip{};
         const std::string shown = fileNameOf(clip.path);
+        if (clip.layer < 0 || clip.layer >= kLayerCount || clip.column < 0 || clip.column >= kColumnCount) {
+            addCell(clip, CellState::Outside, item.file, &item, false);
+            ++report.clipsSkippedPosition;
+            continue;
+        }
+        const std::tuple<int, int, int> position(clip.deck, clip.layer, clip.column);
+        if (taken.count(position) > 0) {
+            ++report.cellsCollided;
+            addCell(clip, CellState::Collided, item.file, &item, false);
+            continue;
+        }
+        Layer& layer = decks[static_cast<size_t>(clip.deck)].layers[static_cast<size_t>(clip.layer)];
+        const size_t column = static_cast<size_t>(clip.column);
         if (item.unsupported) {
-            addCell(clip, CellState::Unsupported, std::string());
+            addCell(clip, CellState::Unsupported, std::string(), &item, false);
             ++report.clipsUnsupported;
-            if (unsupportedNames.insert(shown).second && report.unsupported.size() < kMaxListed) {
-                report.unsupported.push_back(shown);
+            noteName(unsupportedNames, report.unsupported, shown);
+            continue;
+        }
+        if (item.ambiguous) {
+            taken.insert(position);
+            ++report.clipsAmbiguous;
+            noteName(ambiguousNames, report.ambiguous, shown);
+            const bool kept = placeholder(layer, column, clip);
+            if (kept) {
+                ++deckCells[static_cast<size_t>(clip.deck)];
             }
+            addCell(clip, CellState::Ambiguous, std::string(), &item, kept);
             continue;
         }
         if (item.missing || item.file.empty()) {
-            addCell(clip, CellState::Missing, std::string());
+            taken.insert(position);
             ++report.clipsMissing;
-            if (missingNames.insert(shown).second && report.missing.size() < kMaxListed) {
-                report.missing.push_back(shown);
+            noteName(missingNames, report.missing, shown);
+            const bool kept = placeholder(layer, column, clip);
+            if (kept) {
+                ++deckCells[static_cast<size_t>(clip.deck)];
             }
+            addCell(clip, CellState::Missing, std::string(), &item, kept);
             continue;
         }
-        if (clip.layer < 0 || clip.layer >= kLayerCount || clip.column < 0 || clip.column >= kColumnCount) {
-            addCell(clip, CellState::Outside, item.file);
-            ++report.clipsSkippedPosition;
+        if (item.external && !options.allowExternal) {
+            taken.insert(position);
+            ++report.clipsExternal;
+            noteName(externalNames, report.external, shown);
+            const bool kept = placeholder(layer, column, clip);
+            if (kept) {
+                ++deckCells[static_cast<size_t>(clip.deck)];
+            }
+            addCell(clip, CellState::External, item.file, &item, kept);
             continue;
         }
         const int index = clipIndexFor(item.file);
         if (index < 0) {
-            addCell(clip, CellState::Missing, item.file);
+            taken.insert(position);
             ++report.clipsMissing;
-            if (missingNames.insert(shown).second && report.missing.size() < kMaxListed) {
-                report.missing.push_back(shown);
+            noteName(missingNames, report.missing, shown);
+            const bool kept = placeholder(layer, column, clip);
+            if (kept) {
+                ++deckCells[static_cast<size_t>(clip.deck)];
             }
+            addCell(clip, CellState::Missing, item.file, &item, kept);
             continue;
         }
-        decks[static_cast<size_t>(clip.deck)].layers[static_cast<size_t>(clip.layer)].setCell(static_cast<size_t>(clip.column), index);
-        used[static_cast<size_t>(clip.deck)] = true;
-        addCell(clip, CellState::Imported, item.file);
+        taken.insert(position);
+        layer.setCell(column, index);
+        label(layer, column, clip, index);
+        ++deckCells[static_cast<size_t>(clip.deck)];
+        if (neededFiles.insert(item.file).second) {
+            report.neededFiles.push_back(item.file);
+        }
+        addCell(clip, CellState::Imported, item.file, &item, false);
         ++report.clipsImported;
     }
 
+    bool anyDeck = false;
     for (int d = 0; d < kDeckCount; ++d) {
         const size_t di = static_cast<size_t>(d);
         comp.deckUsed[di] = used[di];
         if (!used[di]) {
             continue;
         }
+        anyDeck = true;
         comp.decks[di] = decks[di];
         if (d < static_cast<int>(doc.decks.size())) {
-            comp.deckNames[di] = doc.decks[di].name;
+            comp.deckNames[di] = tidyName(doc.decks[di].name, 40);
+        }
+        if (deckCells[di] == 0) {
+            ++report.decksEmpty;
         }
         ++report.decksImported;
+    }
+    if (!anyDeck) {
+        comp.deckUsed[0] = true;
+        comp.decks[0] = decks[0];
     }
     restoreDeck(comp, comp.decks[0]);
     comp.activeDeck = 0;
     normalizeDecks(comp);
     return comp;
+}
+
+std::vector<int> usedDecks(const nvj::Composition& imported) {
+    std::vector<int> out;
+    for (int d = 0; d < kDeckCount; ++d) {
+        if (imported.deckUsed[static_cast<size_t>(d)]) {
+            out.push_back(d);
+        }
+    }
+    return out;
+}
+
+MergeResult mergeDecks(nvj::Composition& target, const nvj::Composition& imported, const std::vector<int>& importedDecks) {
+    MergeResult out;
+    target.decks[static_cast<size_t>(target.activeDeck)] = captureDeck(target);
+    target.deckUsed[static_cast<size_t>(target.activeDeck)] = true;
+    for (int d : importedDecks) {
+        if (d < 0 || d >= kDeckCount || !imported.deckUsed[static_cast<size_t>(d)]) {
+            continue;
+        }
+        int slot = -1;
+        for (int s = 0; s < kDeckCount; ++s) {
+            if (!target.deckUsed[static_cast<size_t>(s)]) {
+                slot = s;
+                break;
+            }
+        }
+        if (slot < 0) {
+            ++out.decksNoRoom;
+            continue;
+        }
+        target.decks[static_cast<size_t>(slot)] = imported.decks[static_cast<size_t>(d)];
+        target.deckNames[static_cast<size_t>(slot)] = imported.deckNames[static_cast<size_t>(d)];
+        target.deckUsed[static_cast<size_t>(slot)] = true;
+        out.slots.push_back(slot);
+        ++out.decksPlaced;
+    }
+    return out;
 }
 
 
@@ -1264,6 +1842,14 @@ const char* cellStateName(CellState state) {
         return "other source, not imported";
     case CellState::Outside:
         return "outside the decks, layers and columns of NyrexVJ";
+    case CellState::Ambiguous:
+        return "several files with this name, none chosen";
+    case CellState::External:
+        return "file outside the allowed folders";
+    case CellState::Deselected:
+        return "deck not chosen for the import";
+    case CellState::Collided:
+        return "same cell as an earlier clip, not placed";
     }
     return "unknown";
 }
@@ -1276,13 +1862,16 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
         }
     };
     add("composition name", Fidelity::Exact, doc.name.empty() ? 0 : 1, "");
-    add("tempo", Fidelity::Exact, report.tempoTaken ? 1 : 0, "");
+    add("tempo", report.merged ? Fidelity::NotSupported : Fidelity::Exact, report.tempoTaken ? 1 : 0, report.merged ? "merging keeps the tempo of the open composition" : "");
     add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f ? 1 : 0, doc.tempoControllerEmpty ? "the file stores no tempo, its tempo controller is empty, so the tempo of the open composition stays" : "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
     if (doc.width > 0 && doc.height > 0) {
-        add("picture size", report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate, 1, report.resolutionMatched ? "" : "the size is not offered, the nearest one is used");
+        add("picture size", report.merged ? Fidelity::NotSupported : (report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate), 1, report.merged ? "merging keeps the picture size of the open composition" : (report.resolutionMatched ? "" : "the size is not offered, the nearest one is used"));
     }
     add("decks", Fidelity::Exact, report.decksImported, "");
+    add("empty decks kept with their name", Fidelity::Exact, report.decksEmpty, "");
     add("decks", Fidelity::NotSupported, report.decksSkipped, "NyrexVJ has 16 decks");
+    add("decks", Fidelity::NotSupported, report.decksDeselected, "left out by the choice made before the import");
+    add("columns", Fidelity::NotSupported, report.columnsSkipped, "NyrexVJ has 8 columns, the clips beyond them are listed as outside");
     const int layersTaken = std::min(static_cast<int>(doc.layers.size()), kLayerCount);
     add("layers (blend and opacity)", Fidelity::Exact, layersTaken, "");
     add("layers", Fidelity::NotSupported, report.layersSkipped, "NyrexVJ has 4 layers");
@@ -1292,14 +1881,24 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("layers in a group", Fidelity::NotSupported, report.layersGroupLost, "the group is beyond the 2 groups NyrexVJ has, the layer stays outside a group");
     add("layer blend mode", Fidelity::Approximate, static_cast<int>(report.unknownBlends.size()), "the blend mode has no known counterpart, Normal is used");
     add("media clips", Fidelity::Exact, report.clipsImported, "");
-    add("media clips", Fidelity::NotSupported, report.clipsMissing, "the file was not found, the cell stays empty");
+    add("clip names", Fidelity::Exact, report.labelsKept, "the name from Resolume is shown on the cell, the media file keeps its own name");
+    add("media clips", Fidelity::NotSupported, report.clipsMissing, "the file was not found, the cell holds a missing clip with the recorded file name that can be linked again in the media manager");
+    add("media clips", Fidelity::NotSupported, report.clipsAmbiguous, "several different files have this name and none was chosen, the cell holds a missing clip that can be linked again in the media manager");
+    add("media clips", Fidelity::NotSupported, report.clipsExternal, "the file lies outside the folders that were named, it was not copied; allow its folder in the import dialog");
+    add("media clips", Fidelity::NotSupported, report.clipsDeselected, "the clip belongs to a deck that was not chosen");
+    add("cells with two clips", Fidelity::NotSupported, report.cellsCollided, "two clips use the same deck, layer and column, the first one is kept");
+    add("missing clips kept as placeholders", Fidelity::Approximate, report.placeholders, "the cell exists, the picture is missing until the file is linked");
+    add("missing clips that could not be kept", Fidelity::NotSupported, report.placeholdersLost, "no missing clip could be kept: NyrexVJ keeps a limited number of them, or the library already holds a different file under this name, the cell stays empty");
+    if (!doc.adapter.verified) {
+        out.push_back(Classification{"file version", Fidelity::Approximate, 1, doc.adapter.note});
+    }
     add("media clips", Fidelity::NotSupported, report.clipsUnsupported, "the file type cannot be played by NyrexVJ");
     add("media clips", Fidelity::NotSupported, report.clipsSkippedPosition, "the cell lies outside the 4 layers and 8 columns");
     add("generator clips", Fidelity::NotSupported, report.clipsGenerator, "no verified counterpart, the parameters of a Resolume generator are not known");
     add("router clips", Fidelity::NotSupported, report.clipsRouter, "a composition router has no counterpart in a file import");
     add("other clip sources", Fidelity::NotSupported, report.clipsOther, "the kind of source is not known");
     add("effects", Fidelity::NotSupported, static_cast<int>(doc.inventory.effectsTotal), "the parameter layout of Resolume effects is not verified with real files, so no effect is mapped; names and values are in the report");
-    add("transform of layers and clips", Fidelity::NotSupported, static_cast<int>(doc.inventory.transformsTotal), "the transform is not read");
+    add("transform of layers and clips", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.transformsTotal, 2000000000u)), "the values are in the report, they are not applied; the direction of Position Y and of the rotation cannot be told from the real files");
     add("other content of the file", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u)), "not read; grouped by element in the report. Clip transport, triggers, autopilot, envelopes, dashboard, audio, MIDI, OSC, DMX, outputs, slices and fixtures are not verified with real files");
     return out;
 }
@@ -1408,6 +2007,12 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     source["declaredDecks"] = doc.declaredDecks;
     source["declaredLayers"] = doc.declaredLayers;
     source["declaredColumns"] = doc.declaredColumns;
+    nlohmann::json adapter;
+    adapter["id"] = doc.adapter.id;
+    adapter["verified"] = doc.adapter.verified;
+    adapter["verifiedVersions"] = doc.adapter.versions;
+    adapter["note"] = doc.adapter.note;
+    source["adapter"] = std::move(adapter);
     root["source"] = std::move(source);
 
     nlohmann::json counts;
@@ -1421,6 +2026,17 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     counts["clipsRouter"] = report.clipsRouter;
     counts["clipsOther"] = report.clipsOther;
     counts["clipsOutside"] = report.clipsSkippedPosition;
+    counts["clipsAmbiguous"] = report.clipsAmbiguous;
+    counts["clipsExternal"] = report.clipsExternal;
+    counts["clipsDeselected"] = report.clipsDeselected;
+    counts["cellsCollided"] = report.cellsCollided;
+    counts["columnsSkipped"] = report.columnsSkipped;
+    counts["decksDeselected"] = report.decksDeselected;
+    counts["decksEmpty"] = report.decksEmpty;
+    counts["placeholders"] = report.placeholders;
+    counts["placeholdersLost"] = report.placeholdersLost;
+    counts["clipNamesKept"] = report.labelsKept;
+    counts["transforms"] = report.transformPasses;
     counts["layerBlendsMapped"] = report.layerBlendsMapped;
     counts["groupsTaken"] = report.groupsTaken;
     counts["groupsSkipped"] = report.groupsSkipped;
@@ -1435,12 +2051,22 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     nlohmann::json cells = nlohmann::json::array();
     for (const CellResult& cell : report.cells) {
         nlohmann::json entry;
+        entry["id"] = cell.id;
         entry["deck"] = cell.deck + 1;
         entry["layer"] = cell.layer + 1;
         entry["column"] = cell.column + 1;
         entry["state"] = cellStateName(cell.state);
         entry["name"] = cell.name;
         entry["recordedPath"] = cell.recordedPath;
+        if (cell.placeholder) {
+            entry["placeholder"] = true;
+        }
+        if (!cell.how.empty()) {
+            entry["found"] = cell.how;
+        }
+        if (!cell.candidates.empty()) {
+            entry["candidates"] = cell.candidates;
+        }
         if (!cell.file.empty()) {
             entry["file"] = cell.file;
             const std::string library = libraryNameOf(context, cell.file);
@@ -1501,9 +2127,21 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     media["missing"] = report.missing;
     media["unsupported"] = report.unsupported;
     media["unknownBlends"] = report.unknownBlends;
+    media["ambiguous"] = report.ambiguous;
+    media["external"] = report.external;
+    media["indexCapped"] = context.indexCapped;
     root["media"] = std::move(media);
     if (!context.backupName.empty()) {
         root["backup"] = context.backupName;
+    }
+    if (!context.mode.empty()) {
+        root["mode"] = context.mode;
+    }
+    if (!context.outcome.empty()) {
+        root["outcome"] = context.outcome;
+    }
+    if (!context.failures.empty()) {
+        root["failures"] = context.failures;
     }
     return root.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
@@ -1527,7 +2165,31 @@ std::string reportText(const Document& doc, const Report& report, const ReportCo
         }
         out += "\n";
     }
+    out += "\nFile format adapter: " + doc.adapter.id + (doc.adapter.verified ? " (verified)" : " (not verified)") + " - " + doc.adapter.note + "\n";
+    if (!context.mode.empty()) {
+        out += "Mode: " + context.mode + "\n";
+    }
+    if (!context.outcome.empty()) {
+        out += "Result: " + context.outcome + "\n";
+    }
+    for (const std::string& failure : context.failures) {
+        out += "- problem: " + failure + "\n";
+    }
     out += "\nMedia: " + std::to_string(context.duplicatesMerged) + " duplicate files merged, " + std::to_string(context.linksSkipped) + " links skipped\n";
+    const auto listNames = [&out](const char* title, const std::vector<std::string>& names) {
+        if (names.empty()) {
+            return;
+        }
+        out += std::string(title) + " (" + std::to_string(names.size()) + ")\n";
+        for (const std::string& name : names) {
+            out += "- " + name + "\n";
+        }
+    };
+    listNames("Media not found", report.missing);
+    listNames("Several files with this name, none chosen", report.ambiguous);
+    listNames("Files outside the allowed folders", report.external);
+    listNames("File types NyrexVJ cannot play", report.unsupported);
+    listNames("Blend modes without a counterpart", report.unknownBlends);
     out += "\nCells (" + std::to_string(report.cellsTotal) + ", " + std::to_string(report.cells.size()) + " listed)\n";
     for (const CellResult& cell : report.cells) {
         out += "- deck " + std::to_string(cell.deck + 1) + ", layer " + std::to_string(cell.layer + 1) + ", column " + std::to_string(cell.column + 1) + ": " + cellStateName(cell.state);
@@ -1536,6 +2198,12 @@ std::string reportText(const Document& doc, const Report& report, const ReportCo
         }
         if (!cell.recordedPath.empty()) {
             out += ", recorded " + cell.recordedPath;
+        }
+        if (cell.placeholder) {
+            out += ", kept as a missing clip";
+        }
+        for (const std::string& candidate : cell.candidates) {
+            out += "\n    candidate " + candidate;
         }
         const std::string library = libraryNameOf(context, cell.file);
         if (!library.empty()) {

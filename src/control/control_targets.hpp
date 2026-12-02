@@ -49,7 +49,18 @@ enum class ControlItem {
     CrossfaderToB,
     SoundLevel,
     SoundMute,
-    SoundSolo
+    SoundSolo,
+    LayerMix,
+    MasterMix,
+    BusA,
+    BusB,
+    PreviousClip,
+    NextClip,
+    AutopilotNext,
+    AutopilotPrevious,
+    AutopilotRandom,
+    LayerTransitionTime,
+    StopAll
 };
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
@@ -75,6 +86,7 @@ public:
     virtual void releaseClip(int, int) {}
     virtual void triggerColumn(int column) = 0;
     virtual void clearLayer(int layer) = 0;
+    virtual void stepClip(int, int) {}
     virtual void switchDeck(int index) = 0;
     virtual void tap() = 0;
     virtual void resync() = 0;

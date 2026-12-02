@@ -7,6 +7,7 @@
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
 #include "render/resoport_import.hpp"
+#include "scene3d/scene_pack.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -1061,7 +1062,7 @@ void testPathForms() {
 
     const fs::path root = scratch("resoport_unicode");
     touch(root / "show.avc");
-    touch(root / "Caf\xC3\xA9 Loop.mp4");
+    touch(root / nvj::pathFromUtf8("Caf\xC3\xA9 Loop.mp4"));
     MediaFinder finder(text(root / "show.avc"), {});
     const MediaMatch decomposed = finder.lookup("/old/Cafe\xCC\x81 Loop.mp4");
     CHECK(decomposed.state == MatchState::Found);

@@ -1906,6 +1906,17 @@ void App::buildInterfaceTest() {
         ImGui::SetWindowFocus("###layer");
     }, 4);
     add([this]() {
+        settings_.videoGpu = "no-such-graphics-card";
+        openSettings(SettingsPerformance);
+    }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        record("the Performance page opens inside the main window with a saved graphics card that is not in this computer", window && insideMainWindow(window, 2.0f) && settingsPage_ == SettingsPerformance, describe(window));
+        record("a saved graphics card that is not in this computer is kept as it is and the decoder plan falls back to Automatic with a note", settings_.videoGpu == "no-such-graphics-card" && !planHardware(settings_.videoGpu).note.empty(), settings_.videoGpu);
+    });
+    add([this]() { settings_.videoGpu = "auto"; }, 4, nullptr, [this, record]() {
+        record("with Automatic the decoder plan has no note", planHardware(settings_.videoGpu).note.empty(), settings_.videoGpu);
+    });
+    add([this]() {
         settings_.linkEnabled = false;
         openSettings(SettingsSync);
     }, 8, nullptr, [this, record]() {

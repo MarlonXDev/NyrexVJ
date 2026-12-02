@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.102.0 - 2026-12-02
+- Neu: Einstellungen, Leistung, Videowiedergabe hat eine Liste Grafikkarte für die Decodierung: Automatisch oder eine Karte dieses Computers (gespeichert als `videoGpu`). Eine gewählte Karte ist die einzige, die für das Hardware-Decodieren benutzt wird; Schnittstellen, die auf ihr nicht laufen, werden übersprungen, und der Prozessor übernimmt, wenn sie ein Video nicht decodieren kann. Die Karte, die das Bild zeichnet, ändert sich nicht.
+- Änderung: Automatisch probiert jede Grafikkarte, die mit dem meisten Speicher zuerst, statt nur das Standardgerät jeder Schnittstelle: Direct3D 11 je Adapter, NVIDIA CUDA je NVIDIA-Karte, unter Linux VA-API je Render-Knoten. Der Software-Adapter von Windows wird nicht probiert.
+- Änderung: Die Tabelle von Hardware-Decodierung testen hat eine Zeile für jede Schnittstelle und Karte und sagt es, wenn die gespeicherte Karte nicht im Computer ist (dann gilt Automatisch).
+- Neu: Das Clip-Panel zeigt die Grafikkarte, die einen Clip decodiert, und der Videomonitor zeigt sie neben der Schnittstelle.
+- Änderung: Wird ein Clip in Software decodiert, obwohl Hardware gewollt war, listet das Clip-Panel das Videoformat (Codec, Größe, Bildformat) und eine Zeile für jede probierte Schnittstelle und Karte mit dem Grund, warum sie ausfiel. Vorher standen die Gründe nur in einem Tooltip, in einer Zeile verbunden.
+- Änderung: `docs/MEDIA.md`, `docs/PERFORMANCE.md`, das Handbuch, ADR 0096 und `docs/KNOWN_ISSUES.md` (KI-39) beschreiben die Wahl und sagen, dass ein Clip, der in Software zurückfiel, obwohl die Testtabelle Hardware-Decodierung zeigte, noch nicht erklärt ist.
+
 ## 0.101.0 - 2026-12-01
 - Neu: Ein passiver StageLinq-Erkennungs-Listener. Wenn er an ist, hört NyrexVJ auf UDP-Port 51337 auf die Ankündigungen von Denon-DJ-Geräten und listet jedes Gerät mit Name, Software, Version, Verbindungsart und Port. Es wird nichts gesendet, keine Verbindung geöffnet und keine Beats gelesen.
 - Neu: Sync hat einen Abschnitt StageLinq mit einem Schalter (in einer neuen Installation aus, gespeichert als `stageLinqEnabled`), dem Zustand des Listeners, der Geräteliste und den Zahlen der angenommenen, abgewiesenen und verworfenen Pakete.

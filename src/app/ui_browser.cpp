@@ -270,6 +270,9 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
                     path = tr("HAP, processor fallback");
                 }
                 ImGui::Text("%s: %s", tr("Decoding"), path);
+                if (status.path == DecodePath::Hardware && !status.card.empty()) {
+                    ImGui::Text("%s: %s", tr("Graphics card"), status.card.c_str());
+                }
                 if (!status.transfer.empty()) {
                     ImGui::PushTextWrapPos(tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);
                     ImGui::TextDisabled("%s (%s): %s", tr("HDR video"), status.transfer.c_str(), tr("Shown without tone mapping, so colours look flat."));
@@ -279,8 +282,18 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
                     ImGui::PushTextWrapPos(tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);
                     ImGui::TextDisabled("%s: %s", tr("Why"), trMessage(status.fallbackReason).c_str());
                     ImGui::PopTextWrapPos();
-                    if (!tooltip && !status.fallbackDetail.empty() && ImGui::IsItemHovered()) {
-                        ImGui::SetTooltip("%s", status.fallbackDetail.c_str());
+                    if (!tooltip && !status.fallbackDetail.empty()) {
+                        size_t start = 0;
+                        while (start < status.fallbackDetail.size()) {
+                            size_t end = status.fallbackDetail.find("; ", start);
+                            if (end == std::string::npos) {
+                                end = status.fallbackDetail.size();
+                            }
+                            ImGui::PushTextWrapPos(0.0f);
+                            ImGui::TextDisabled("%s", status.fallbackDetail.substr(start, end - start).c_str());
+                            ImGui::PopTextWrapPos();
+                            start = end + 2;
+                        }
                     }
                 }
             }

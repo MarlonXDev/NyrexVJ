@@ -3133,6 +3133,45 @@
       "test": "A-SL-3",
       "command": "python3 scripts/check_i18n.py",
       "notes": "all 4,645 translation keys are covered, the five new texts of the StageLinq section have a translation in all seven tables"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-02",
+      "build": "0.102.0 (branch feature/gpu-decoder-selection, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-1",
+      "command": "ctest -R nvj_media_tests (nvj_media_tests), and the same test built with -fsanitize=address,undefined",
+      "notes": "1,416 checks, 0 failed, also under AddressSanitizer and UndefinedBehaviorSanitizer with no finding. The plan of attempts per graphics card is checked with made-up cards (Windows and Linux shaped, a chosen card, a card that is not there, the software adapter, no cards) and the Linux listing with a made-up sysfs folder. No hardware decoder was opened: the log of the test clip shows every interface refused with its reason."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-02",
+      "build": "0.102.0 (branch feature/gpu-decoder-selection, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-5",
+      "command": "ctest -R nvj_compat_tests (nvj_compat_tests)",
+      "notes": "219 checks, 0 failed: the new frozen file settings_v0.102.0.json holds videoGpu, the 0.101.0 and 0.87.0 files load with videoGpu auto. The full ctest run passed 102 of 102 with a stack of 1 MB."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-02",
+      "build": "0.102.0 (branch feature/gpu-decoder-selection, release build of the working tree)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-6",
+      "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+      "notes": "all 275 checks passed, 0 failed, 4,106 frames (about 13 minutes of software rendering), among them three steps for the Performance page and the saved graphics card. The list of graphics cards is empty in this container, so the combo list itself was not seen with a card in it."
     }
   ]
 }

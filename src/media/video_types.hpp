@@ -51,6 +51,7 @@ struct VideoFrame {
 struct VideoOptions {
     int maxDimension = 1920;
     VideoDecodeMode mode = VideoDecodeMode::Auto;
+    std::string gpu = "auto";
     bool gpuConversion = true;
     bool hapDirect = true;
     bool compressedTextures = true;
@@ -62,6 +63,7 @@ struct VideoStatus {
     std::string codec;
     std::string decoder;
     std::string backend;
+    std::string card;
     std::string pixelFormat;
     std::string variant;
     std::string transfer;

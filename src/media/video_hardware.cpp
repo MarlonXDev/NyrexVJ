@@ -5,6 +5,8 @@
 #include "media/video_hardware_internal.hpp"
 #include "media/video_probe_data.hpp"
 
+#include <algorithm>
+
 #ifndef _WIN32
 #include <dlfcn.h>
 #endif
@@ -92,6 +94,130 @@ std::string hardwareBackendLabel(const std::string& backend) {
         return "VDPAU";
     }
     return backend;
+}
+
+std::string hardwareAttemptLabel(const HardwareAttempt& attempt) {
+    std::string label = hardwareBackendLabel(attempt.backend);
+    if (!attempt.card.empty()) {
+        label += " - " + attempt.card;
+    }
+    return label;
+}
+
+namespace {
+
+std::vector<const GpuAdapter*> usableCards(const std::vector<GpuAdapter>& adapters) {
+    std::vector<const GpuAdapter*> cards;
+    for (const GpuAdapter& adapter : adapters) {
+        if (!adapter.software) {
+            cards.push_back(&adapter);
+        }
+    }
+    std::stable_sort(cards.begin(), cards.end(), [](const GpuAdapter* a, const GpuAdapter* b) {
+        if (a->dedicatedBytes != b->dedicatedBytes) {
+            return a->dedicatedBytes > b->dedicatedBytes;
+        }
+        return a->index < b->index;
+    });
+    return cards;
+}
+
+int vendorOrdinal(const std::vector<GpuAdapter>& adapters, const GpuAdapter& chosen) {
+    int ordinal = 0;
+    for (const GpuAdapter& adapter : adapters) {
+        if (!adapter.software && adapter.vendorId == chosen.vendorId && adapter.index < chosen.index) {
+            ++ordinal;
+        }
+    }
+    return ordinal;
+}
+
+const GpuAdapter* firstOfVendor(const std::vector<const GpuAdapter*>& cards, unsigned vendor) {
+    for (const GpuAdapter* card : cards) {
+        if (card->vendorId == vendor) {
+            return card;
+        }
+    }
+    return nullptr;
+}
+
+}
+
+HardwarePlan planHardware(const std::vector<GpuAdapter>& adapters, const std::string& selected, const std::vector<std::string>& order) {
+    HardwarePlan plan;
+    const std::vector<const GpuAdapter*> cards = usableCards(adapters);
+    const GpuAdapter* chosen = nullptr;
+    if (!selected.empty() && selected != kGpuAuto) {
+        for (const GpuAdapter* card : cards) {
+            if (card->name == selected) {
+                chosen = card;
+                break;
+            }
+        }
+        if (chosen == nullptr) {
+            plan.note = "the chosen graphics card is not in this computer, Automatic is used";
+        }
+    }
+    for (const std::string& backend : order) {
+        if (backend == "d3d11va") {
+            if (chosen != nullptr) {
+                plan.attempts.push_back({backend, std::to_string(chosen->index), chosen->name});
+            } else if (cards.empty()) {
+                plan.attempts.push_back({backend, std::string(), std::string()});
+            } else {
+                for (const GpuAdapter* card : cards) {
+                    plan.attempts.push_back({backend, std::to_string(card->index), card->name});
+                }
+            }
+        } else if (backend == "cuda") {
+            if (chosen != nullptr) {
+                if (chosen->vendorId == kVendorNvidia) {
+                    plan.attempts.push_back({backend, std::to_string(vendorOrdinal(adapters, *chosen)), chosen->name});
+                }
+            } else {
+                const GpuAdapter* nvidia = firstOfVendor(cards, kVendorNvidia);
+                plan.attempts.push_back({backend, std::string(), nvidia != nullptr ? nvidia->name : std::string()});
+            }
+        } else if (backend == "qsv") {
+            if (chosen != nullptr) {
+                if (chosen->vendorId == kVendorIntel) {
+                    plan.attempts.push_back({backend, std::string(), chosen->name});
+                }
+            } else {
+                plan.attempts.push_back({backend, std::string(), std::string()});
+            }
+        } else if (backend == "vaapi") {
+            if (chosen != nullptr) {
+                if (!chosen->node.empty()) {
+                    plan.attempts.push_back({backend, chosen->node, chosen->name});
+                }
+            } else {
+                bool any = false;
+                for (const GpuAdapter* card : cards) {
+                    if (!card->node.empty()) {
+                        plan.attempts.push_back({backend, card->node, card->name});
+                        any = true;
+                    }
+                }
+                if (!any) {
+                    plan.attempts.push_back({backend, std::string(), std::string()});
+                }
+            }
+        } else if (backend == "vdpau") {
+            if (chosen == nullptr) {
+                plan.attempts.push_back({backend, std::string(), std::string()});
+            } else if (chosen->vendorId == kVendorNvidia) {
+                plan.attempts.push_back({backend, std::string(), chosen->name});
+            }
+        } else if (chosen == nullptr) {
+            plan.attempts.push_back({backend, std::string(), std::string()});
+        }
+    }
+    return plan;
+}
+
+HardwarePlan planHardware(const std::string& selected) {
+    return planHardware(gpuAdapters(), selected, hardwareBackendOrder());
 }
 
 std::string softwareOnlyCodecLabel(const std::string& codecName) {
@@ -182,9 +308,11 @@ const AVCodec* hardwareDecoder(const FfmpegApi& api, AVCodecID codec, const std:
     return api.avcodec_find_decoder(codec);
 }
 
-bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const std::string& backend, HardwareSetup& setup, std::string& reason) {
+bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const HardwareAttempt& attempt, HardwareSetup& setup, std::string& reason) {
+    const std::string& backend = attempt.backend;
     setup = HardwareSetup{};
     setup.backend = backend;
+    setup.card = attempt.card;
     const AVHWDeviceType type = api.av_hwdevice_find_type_by_name(backend.c_str());
     if (type == AV_HWDEVICE_TYPE_NONE) {
         reason = "this FFmpeg has no " + hardwareBackendLabel(backend) + " support";
@@ -216,7 +344,7 @@ bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const std::string& b
         return false;
     }
     AVBufferRef* device = nullptr;
-    const int created = api.av_hwdevice_ctx_create(&device, type, nullptr, nullptr, 0);
+    const int created = api.av_hwdevice_ctx_create(&device, type, attempt.device.empty() ? nullptr : attempt.device.c_str(), nullptr, 0);
     if (created < 0 || device == nullptr) {
         reason = hardwareBackendLabel(backend) + " is not available on this computer (" + ffmpegError(api, created) + ")";
         return false;
@@ -259,10 +387,10 @@ bool openHardwareContext(const FfmpegApi& api, const AVCodecParameters* paramete
 
 namespace {
 
-ProbeState probeStream(const FfmpegApi& api, AVCodecID codec, const std::string& backend, const unsigned char* data, size_t size, std::string& detail) {
+ProbeState probeStream(const FfmpegApi& api, AVCodecID codec, const HardwareAttempt& attempt, const unsigned char* data, size_t size, std::string& detail) {
     HardwareSetup setup;
     AVCodecContext* context = nullptr;
-    const bool software = backend == "software";
+    const bool software = attempt.backend == "software";
     std::string reason;
     if (software) {
         const AVCodec* decoder = api.avcodec_find_decoder(codec);
@@ -279,7 +407,7 @@ ProbeState probeStream(const FfmpegApi& api, AVCodecID codec, const std::string&
             return ProbeState::Failed;
         }
     } else {
-        if (!prepareHardware(api, codec, backend, setup, reason)) {
+        if (!prepareHardware(api, codec, attempt, setup, reason)) {
             detail = reason;
             return ProbeState::Unsupported;
         }
@@ -336,7 +464,7 @@ ProbeState probeStream(const FfmpegApi& api, AVCodecID codec, const std::string&
 
 }
 
-HardwareProbeReport probeHardwareDecoding() {
+HardwareProbeReport probeHardwareDecoding(const std::string& selectedGpu) {
     HardwareProbeReport report;
     std::string problem;
     const FfmpegApi* api = ffmpegApi(problem);
@@ -355,14 +483,17 @@ HardwareProbeReport probeHardwareDecoding() {
         {AV_CODEC_ID_HEVC, kProbeHevc, kProbeHevcSize},
         {AV_CODEC_ID_AV1, kProbeAv1, kProbeAv1Size},
     };
-    std::vector<std::string> backends = {"software"};
-    for (const std::string& name : hardwareBackendOrder()) {
-        backends.push_back(name);
+    const HardwarePlan plan = planHardware(selectedGpu);
+    report.note = plan.note;
+    std::vector<HardwareAttempt> attempts = {HardwareAttempt{"software", std::string(), std::string()}};
+    for (const HardwareAttempt& attempt : plan.attempts) {
+        attempts.push_back(attempt);
     }
-    for (const std::string& backend : backends) {
+    for (const HardwareAttempt& attempt : attempts) {
+        const std::string& backend = attempt.backend;
         HardwareProbeRow row;
         row.backend = backend;
-        row.label = backend == "software" ? "Processor" : hardwareBackendLabel(backend);
+        row.label = backend == "software" ? "Processor" : hardwareAttemptLabel(attempt);
         row.deviceFound = backend == "software";
         if (backend != "software") {
             const AVHWDeviceType type = api->av_hwdevice_find_type_by_name(backend.c_str());
@@ -373,7 +504,7 @@ HardwareProbeReport probeHardwareDecoding() {
                 row.detail = "no device (" + missing + " is not installed)";
             } else {
                 AVBufferRef* device = nullptr;
-                const int created = api->av_hwdevice_ctx_create(&device, type, nullptr, nullptr, 0);
+                const int created = api->av_hwdevice_ctx_create(&device, type, attempt.device.empty() ? nullptr : attempt.device.c_str(), nullptr, 0);
                 if (created >= 0 && device != nullptr) {
                     row.deviceFound = true;
                     api->av_buffer_unref(&device);
@@ -388,7 +519,7 @@ HardwareProbeReport probeHardwareDecoding() {
                 row.codecs[i].detail = row.detail;
                 continue;
             }
-            row.codecs[i].state = probeStream(*api, streams[i].codec, backend, streams[i].data, streams[i].size, row.codecs[i].detail);
+            row.codecs[i].state = probeStream(*api, streams[i].codec, attempt, streams[i].data, streams[i].size, row.codecs[i].detail);
         }
         report.rows.push_back(std::move(row));
     }
@@ -401,7 +532,7 @@ HardwareProbeReport probeHardwareDecoding() {
 
 namespace nvj {
 
-HardwareProbeReport probeHardwareDecoding() {
+HardwareProbeReport probeHardwareDecoding(const std::string&) {
     HardwareProbeReport report;
     report.problem = "this build was made without video support";
     return report;

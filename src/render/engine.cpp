@@ -668,6 +668,7 @@ bool Engine::buildPrograms() {
 VideoOptions Engine::videoOptions() const {
     VideoOptions options;
     options.mode = videoMode_;
+    options.gpu = videoGpuChoice_;
     options.gpuConversion = gpuConversion_ && videoGpu_.caps().conversion;
     options.compressedTextures = videoGpu_.caps().compressedTextures;
     options.hapDirect = hapDirect_ && videoGpu_.caps().compressedTextures;
@@ -684,11 +685,12 @@ std::vector<const MediaPlayer*> Engine::activeVideos() const {
     return result;
 }
 
-void Engine::setVideoSettings(VideoDecodeMode mode, bool hapDirect, bool gpuConversion) {
-    if (mode == videoMode_ && hapDirect == hapDirect_ && gpuConversion == gpuConversion_) {
+void Engine::setVideoSettings(VideoDecodeMode mode, bool hapDirect, bool gpuConversion, const std::string& gpu) {
+    if (mode == videoMode_ && hapDirect == hapDirect_ && gpuConversion == gpuConversion_ && gpu == videoGpuChoice_) {
         return;
     }
     videoMode_ = mode;
+    videoGpuChoice_ = gpu;
     hapDirect_ = hapDirect;
     gpuConversion_ = gpuConversion;
     const VideoOptions options = videoOptions();

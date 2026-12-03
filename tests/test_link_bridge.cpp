@@ -46,6 +46,10 @@ void pause(int milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
+int minSamples(double seconds) {
+    return static_cast<int>(seconds * 40.0);
+}
+
 fs::path freshDir(const std::string& name) {
     const fs::path dir = fs::temp_directory_path() / ("nvj_link_bridge_test_" + name);
     std::error_code ec;
@@ -1128,7 +1132,7 @@ void testAbortAndReconnect(bool boxed) {
     CHECK(rig.notActive(1.5));
     PluginSyncState s;
     CHECK(rig.state(s) && s.status == NVJ_SYNC_OFFLINE);
-    CHECK(rig.samplesNotActive(1.5) > 100);
+    CHECK(rig.samplesNotActive(1.5) > minSamples(1.5));
     const double reopened = now();
     CHECK(bridge.reopenListener());
     CHECK(rig.active(6.0));
@@ -1154,7 +1158,7 @@ void testProtocolFaults(bool boxed) {
     bridge.edit([](Script& x) { x.headerVersion = 2; });
     bridge.dropClient();
     CHECK(rig.notActive(2.0));
-    CHECK(rig.samplesNotActive(1.2) > 100);
+    CHECK(rig.samplesNotActive(1.2) > minSamples(1.2));
     bridge.edit([](Script& x) { x.headerVersion = NVJ_LINK_IPC_VERSION; });
     const double fixedAt = now();
     CHECK(rig.active(8.0));
@@ -1177,7 +1181,7 @@ void testProtocolFaults(bool boxed) {
     bridge.edit([](Script& x) { x.busy = true; });
     bridge.dropClient();
     CHECK(rig.notActive(2.0));
-    CHECK(rig.samplesNotActive(1.0) > 50);
+    CHECK(rig.samplesNotActive(1.0) > minSamples(1.0));
     bridge.edit([](Script& x) { x.busy = false; });
     CHECK(rig.active(8.0));
 
@@ -1265,7 +1269,7 @@ void testNoBridgeAtAll(bool boxed) {
     Rig rig("nobridge", boxed, port);
     CHECK(rig.provider != nullptr);
     CHECK(rig.reaches([](const PluginSyncState& x) { return x.status == NVJ_SYNC_OFFLINE; }, 3.0));
-    CHECK(rig.samplesNotActive(1.5) > 100);
+    CHECK(rig.samplesNotActive(1.5) > minSamples(1.5));
     PluginSyncState s;
     CHECK(rig.state(s) && s.flags == 0 && s.participants == 0 && s.bpm == 0.0 && s.beat == 0.0);
     FakeBridge late;

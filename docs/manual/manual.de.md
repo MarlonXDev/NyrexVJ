@@ -190,12 +190,11 @@ Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese 
 
 Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Pixel breit. Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
 
-Ein Block hat von oben nach unten:
+Ein Block besteht aus diesen Teilen:
 
-- Das Kürzel **L1** bis **L4**. Ein Klick wählt den Layer, das Layer-Fenster arbeitet dann an ihm, und das Kürzel wird mintgrün. Daneben der Mischmodus des Layers.
-- Die Knöpfe **X** (stoppt den Clip des Layers), **B** (Bypass, blendet den Layer aus und behält seinen Clip) und **S** (Solo, zeigt nur die Layer mit Solo).
-- Den Knopf **A/B** für den Crossfader-Bus: ein Klick geht durch Neutral, A und B. Ein neutraler Layer ignoriert den Crossfader. Dann **<** und **>**, der vorherige und der nächste Clip des Layers in seiner Zeile des Rasters. Spielt auf dem Layer kein Clip, startet **>** den ersten und **<** den letzten Clip. Leere Zellen werden übersprungen, und am Ende der Zeile springt der Schritt ans andere Ende. Die beiden Knöpfe leuchten, solange der Auto Pilot des Layers rückwärts oder vorwärts läuft.
-- Drei senkrechte Fader. **M** bewegt Ton und Bild zusammen: er multipliziert die Deckkraft des Layers und die Lautstärke seines Tons, 1,0 ändert nichts. **A** ist die Lautstärke des Tons des Layers, von stumm bis +12 dB, derselbe Fader wie im Audio-Fenster. **V** ist die Deckkraft des Layers. Doppelklick auf einen Fader setzt ihn zurück.
+- Drei senkrechte Fader rechts im Block, jeder mit einem farbigen Buchstabenfeld oben: **M** (grau) bewegt Ton und Bild zusammen: er multipliziert die Deckkraft des Layers und die Lautstärke seines Tons, 1,0 ändert nichts. **A** (rosa) ist die Lautstärke des Tons des Layers, von stumm bis +12 dB, dieselbe Lautstärke wie im Audio-Fenster. **V** (grün) ist die Deckkraft des Layers. Doppelklick auf einen Fader setzt ihn zurück. Unter den drei Fadern sitzen zwei Knöpfe, **A** und **B**: sie legen den Layer auf Crossfader-Bus A oder Bus B. Ein Klick auf den leuchtenden Knopf geht zurück auf Neutral. Ein neutraler Layer ignoriert den Crossfader.
+- Links von den Fadern: das Kürzel **L1** bis **L4** mit dem Mischmodus des Layers daneben, darunter die Knöpfe **X** (stoppt den Clip des Layers), **B** (Bypass, blendet den Layer aus und behält seinen Clip) und **S** (Solo, zeigt nur die Layer mit Solo). Ein Klick auf das Kürzel wählt den Layer, das Layer-Fenster arbeitet dann an ihm, und das Kürzel wird mintgrün.
+- **<** und **>** in der untersten Zeile: der vorherige und der nächste Clip des Layers in seiner Zeile des Rasters. Spielt auf dem Layer kein Clip, startet **>** den ersten und **<** den letzten Clip. Leere Zellen werden übersprungen, und am Ende der Zeile springt der Schritt ans andere Ende. Die beiden Knöpfe leuchten, solange der Auto Pilot des Layers rückwärts oder vorwärts läuft.
 
 Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er ist im Bypass oder er hat Solo. Fahre über das Kürzel, um Mischmodus, Bus, Auto Pilot und Übergang zu sehen. **Rechtsklick** auf den Block, das Kürzel, einen Knopf oder einen Fader öffnet das Menü des Layers:
 
@@ -209,7 +208,7 @@ Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er
 
 ### Der Composition-Block {#composition-strip}
 
-Der Block über den Layern trägt das Kürzel **Komp** und enthält die Regler der ganzen Komposition: einen Regler für den **Crossfader** zwischen Bus A und Bus B und darunter die Knöpfe A, - (Mitte) und B, den Knopf **X** (stoppt alle Clips), den Knopf **B** (alles umgehen: schwärzt den Ausgang und lässt jeden Clip weiterlaufen), den Knopf **T** (die Übergangseinstellungen zwischen Decks: Typ, Beat-Sync, Schläge oder Sekunden) und die Fader **M**, **A** und **V**. M skaliert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, A ist der Master-Pegel des Tons und V der Master-Pegel des Bilds. Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.
+Der Block über den Layern trägt das Kürzel **Komp** und enthält die Regler der ganzen Komposition: die Fader **M**, **A** und **V** mit ihren Buchstabenfeldern oben, einen Regler für den **Crossfader** zwischen Bus A und Bus B, die Knöpfe **A** und **B** unter den Fadern (Crossfader ganz auf Bus A oder auf Bus B), den Knopf **-** (Crossfader in die Mitte), den Knopf **X** (stoppt alle Clips), den Knopf **B** (alles umgehen: schwärzt den Ausgang und lässt jeden Clip weiterlaufen) und den Knopf **T** (die Übergangseinstellungen zwischen Decks: Typ, Beat-Sync, Schläge oder Sekunden). M skaliert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, A ist der Master-Pegel des Tons und V der Master-Pegel des Bilds. Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.
 
 ### Größe, Breite und Speichern {#layer-strip-settings}
 

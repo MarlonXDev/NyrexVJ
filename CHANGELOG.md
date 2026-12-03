@@ -3,6 +3,7 @@
 ## 0.104.0 - 2026-12-02
 - Change: the five small windows Master level, Audio input, Network, MIDI and OSC are now five sections of one window, Status. The right column of the bottom row has three tabs: Browser, Audio and Status. The controls and their texts are the same.
 - Change: the clip grid window has no tab strip of its own in the default layout, so the grid starts under the menu bar. The grid takes 49 instead of 52 percent of the window height and the panels below it get the room.
+- Change: the layer block next to the clip grid has a new look: the three faders M, A and V are a little wider and carry a coloured letter chip on top (grey, pink, green). The crossfader bus is set with two buttons, A and B, under the faders instead of one button that cycles; a click on the lit one goes back to Neutral. The tag and the blend mode share the top row, X, B and S the second, the two step buttons the third. The block of the composition follows the same order, with A and B under its faders for the crossfader. All controls and their ids work as before.
 - Change: deck tabs are at least 112 points wide with the name in the middle.
 - Change: the window layout is saved in `layout_v9.ini`. The old `layout_v8.ini` stays on the disk and is not read, so the new arrangement shows once after the update. Saved workspaces keep their arrangement; the Status window floats in them until you place it.
 - New: `--tab 4` brings the Status window forward.

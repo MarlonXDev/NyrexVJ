@@ -190,12 +190,11 @@ Follow actions store a column of their layer. A move does not change those numbe
 
 Left of the clip grid there is a narrow strip with the controls of every layer, about 144 pixels wide at first. Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
 
-A block has, from the top:
+A block is made of these parts:
 
-- The tag **L1** to **L4**. Click selects the layer, the Layer window then works on it, and the tag turns mint. Next to it the blend mode of the layer.
-- The buttons **X** (stops the clip of the layer), **B** (bypass, hides the layer and keeps its clip) and **S** (solo, shows only the soloed layers).
-- The button **A/B** for the crossfader bus: a click goes through Neutral, A and B. A Neutral layer ignores the crossfader. Then **<** and **>**, the previous and the next clip of the layer in its row of the grid. When no clip plays on the layer, **>** starts the first clip and **<** the last one. Empty cells are skipped, and at the end of the row the step wraps around to the other end. The two buttons light up while the Auto Pilot of the layer goes backwards or forwards.
-- Three vertical faders. **M** moves audio and video together: it multiplies the opacity of the layer and the level of its sound, and 1.0 changes nothing. **A** is the level of the sound of the layer, from silent to +12 dB, the same fader as in the Audio window. **V** is the opacity of the layer. Double-click a fader to reset it.
+- Three vertical faders at the right of the block, each with a coloured letter chip on top: **M** (grey) moves audio and video together: it multiplies the opacity of the layer and the level of its sound, and 1.0 changes nothing. **A** (pink) is the level of the sound of the layer, from silent to +12 dB, the same level as in the Audio window. **V** (green) is the opacity of the layer. Double-click a fader to reset it. Under the three faders there are two buttons, **A** and **B**: they put the layer on crossfader bus A or bus B. Click the lit one again to go back to Neutral. A Neutral layer ignores the crossfader.
+- Left of the faders: the tag **L1** to **L4** with the blend mode of the layer next to it, then the buttons **X** (stops the clip of the layer), **B** (bypass, hides the layer and keeps its clip) and **S** (solo, shows only the soloed layers). Click the tag to select the layer, the Layer window then works on it, and the tag turns mint.
+- **<** and **>** in the bottom row: the previous and the next clip of the layer in its row of the grid. When no clip plays on the layer, **>** starts the first clip and **<** the last one. Empty cells are skipped, and at the end of the row the step wraps around to the other end. The two buttons light up while the Auto Pilot of the layer goes backwards or forwards.
 
 A thin coloured edge at the left of the block shows the state: the layer plays, it is bypassed, or it is soloed. Hover the tag to see the blend mode, the bus, the Auto Pilot and the transition. **Right click** on the block, on the tag, on a button or on a fader opens the menu of the layer:
 
@@ -209,7 +208,7 @@ A thin coloured edge at the left of the block shows the state: the layer plays, 
 
 ### The composition block {#composition-strip}
 
-The block above the layers is tagged **Comp** and holds the controls of the whole composition: a slider for the **crossfader** between bus A and bus B and the buttons A, - (center) and B under it, the button **X** (stops all clips), the button **B** (bypass all: blacks out the output and keeps every clip running), the button **T** (the transition settings between decks: type, beat sync, beats or seconds) and the faders **M**, **A** and **V**. M scales the opacity of every layer and the level of all sound, A is the master level of the sound and V the master level of the picture. Right click on the tag or a button opens a menu with Stop all clips, Bypass all, Crossfader, Transition, MIDI learn and Reset faders.
+The block above the layers is tagged **Comp** and holds the controls of the whole composition: the faders **M**, **A** and **V** with their letter chips on top, a slider for the **crossfader** between bus A and bus B, the buttons **A** and **B** under the faders (the crossfader fully to bus A or to bus B), the button **-** (crossfader to the center), the button **X** (stops all clips), the button **B** (bypass all: blacks out the output and keeps every clip running) and the button **T** (the transition settings between decks: type, beat sync, beats or seconds). M scales the opacity of every layer and the level of all sound, A is the master level of the sound and V the master level of the picture. Right click on the tag or a button opens a menu with Stop all clips, Bypass all, Crossfader, Transition, MIDI learn and Reset faders.
 
 ### Size, width and saving {#layer-strip-settings}
 

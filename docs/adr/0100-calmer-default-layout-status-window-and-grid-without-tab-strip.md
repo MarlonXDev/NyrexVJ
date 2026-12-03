@@ -1,4 +1,4 @@
-# ADR 0100: A calmer default layout: one Status window instead of five tabs, a clip grid without a tab strip, wider deck tabs
+# ADR 0100: A calmer default layout: one Status window instead of five tabs, a clip grid without a tab strip, wider deck tabs and coloured letter chips and A/B buttons in the layer block
 
 - **Status:** Accepted for the layout change, with software OpenGL and virtual screen checks. **Not claimed:** the look on a real screen, at other display scalings and on Windows. Issue [#229](https://github.com/MarlonXDev/NyrexVJ/issues/229).
 - **Date:** 2026-12-02
@@ -23,9 +23,11 @@ The request was to bring the deck and the general design closer to Resolume Aren
 5. **The grid takes 49 percent of the dock area instead of 52** (`DockBuilderSplitNode` ratio), because the strip of about 22 points is gone. The lower panels get the room.
 6. **The layout file is `layout_v9.ini`.** `layout_v8.ini` is left on the disk and not read, so everybody sees the new default once. Workspaces (`workspaces/*.ini`) keep their arrangement; the Status window is unknown to them and floats until it is placed. A damaged layout is set aside as `layout_v9.ini.bad` (the text of the message changed in all seven language tables).
 7. **Texts.** No new text: Status, Master level, Audio input and Network were already in the seven language tables; the section titles MIDI and OSC are written as before without a table entry.
+8. **The layer block (ADR 0098) gets coloured letter chips on its faders and two bus buttons.** The three vertical faders M, A and V stay at the right of the block, now 16 points wide at scale 1 (`layoutLayerStrip`, was 14), and span the first two rows. A chip with the letter sits on top of each fader (grey for M, pink for A, green for V), drawn in the fader's colour. Under the faders two buttons, A and B, set the crossfader bus; a click on the lit one sets Neutral, as the bus control targets already do. The old single button that cycled Neutral, A and B is gone. The left column holds the tag and the blend mode in the first row, X, B and S in the second and < and > in the third. The composition block follows the same order: faders with chips, A and B under them (crossfader fully to bus A or B), and on the left the crossfader slider, X, B and T and a button that centres the crossfader. The behaviour, the ids (`layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `master/mix`, `master/level`, `sound/master/level`) and the saved values are unchanged; the narrow strip (58 pixels) is unchanged. Two tooltips are new (bus A and bus B) and exist in all seven language tables.
 
 ## Not done
-- Changes to the layer strip, the composition row, the Output and Preview windows, the transport bar rows and the font. The composition row of the grid is as high as a layer row and has empty room on its right; moving something there needs its own decision.
+- Changes to the Output and Preview windows, the transport bar rows and the font. The composition row of the grid is as high as a layer row and has empty room on its right; moving something there needs its own decision.
+- A name field in the layer block, a different row height of the grid, or horizontal sliders (an earlier attempt in this version, dropped for vertical faders with chips after the Resolume layer header was shown).
 - Merging Trigger into Clip, or Master into Layer. Both pairs are tabs of one panel already.
 - A copy of any Resolume asset, name or icon. The arrangement follows the common order of a clip grid, a transport bar, monitors, parameter panels and a file and effect browser.
 

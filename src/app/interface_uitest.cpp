@@ -2490,8 +2490,8 @@ void App::buildInterfaceTest() {
                "<Composition name=\"Demo Import\" numDecks=\"1\" numLayers=\"2\" numColumns=\"3\">\n"
                "<versionInfo name=\"Resolume Arena\" majorVersion=\"7\" minorVersion=\"22\" />\n"
                "<CompositionInfo name=\"Demo Import\" width=\"1280\" height=\"720\" />\n"
-               "<Layer layerIndex=\"0\"><VideoTrack><ChoosableMixer name=\"Blend\"><RenderPass type=\"Add\" baseType=\"Mixer\"><Params><ParamRange name=\"Opacity\" value=\"0.5\" /></Params></RenderPass></ChoosableMixer></VideoTrack></Layer>\n"
-               "<Layer layerIndex=\"1\"><VideoTrack><ChoosableMixer name=\"Blend\"><RenderPass type=\"Alpha\" baseType=\"Mixer\" /></ChoosableMixer></VideoTrack></Layer>\n"
+               "<Layer layerIndex=\"0\"><VideoTrack><RenderPass name=\"RenderPassChain\"><RenderPass name=\"Transform\" type=\"TransformEffect\" baseType=\"Effect\"><Params><ParamRange name=\"Position X\" T=\"DOUBLE\" default=\"0\" value=\"128\"><PhaseSourceStatic /></ParamRange></Params></RenderPass></RenderPass><ChoosableMixer name=\"Blend\"><RenderPass type=\"Add\" baseType=\"Mixer\"><Params><ParamRange name=\"Opacity\" value=\"0.5\" /></Params></RenderPass></ChoosableMixer></VideoTrack></Layer>\n"
+               "<Layer layerIndex=\"1\"><VideoTrack><RenderPass name=\"RenderPassChain\"><RenderPass name=\"Transform\" type=\"TransformEffect\" baseType=\"Effect\"><Params><ParamRange name=\"Position X\" T=\"DOUBLE\" default=\"0\" value=\"64\"><PhaseSourceStatic /></ParamRange><ParamRange name=\"Position Y\" T=\"DOUBLE\" default=\"0\" value=\"10\"><PhaseSourceStatic /></ParamRange></Params></RenderPass></RenderPass><ChoosableMixer name=\"Blend\"><RenderPass type=\"Alpha\" baseType=\"Mixer\" /></ChoosableMixer></VideoTrack></Layer>\n"
                "<Deck><Params><Param name=\"Name\" value=\"Opener\" /></Params>\n"
                "<Clip layerIndex=\"0\" columnIndex=\"0\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\Elsewhere\\Red Square.png\" /></PrimarySource></VideoTrack></Clip>\n"
                "<Clip layerIndex=\"1\" columnIndex=\"1\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\Elsewhere\\gone.mp4\" /></PrimarySource></VideoTrack></Clip>\n"
@@ -2517,6 +2517,8 @@ void App::buildInterfaceTest() {
         record("importing a Resolume composition builds the composition", comp.name == "Demo Import" && placed && comp.deckNames[0] == "Opener", comp.name + ", clip " + std::to_string(clip));
         record("a clip whose file was not found stays in its cell as a missing clip with the recorded name", keptMissing, "cell " + std::to_string(goneIndex));
         record("a successful import says so and lists no problems", resoPort_.messageGood && resoPort_.failures.empty() && resoPort_.hasImported, resoPort_.message);
+        const resoport::FieldCounts& fieldCounts = resoPort_.preview.fieldCounts;
+        record("with approximate values off no Resolume transform value reaches the composition and the dialog counts what was left out", transformIsDefault(comp.layers[0].transform) && transformIsDefault(comp.layers[1].transform) && fieldCounts.applied == 0 && fieldCounts.switchedOff == 2 && fieldCounts.unsupportedTransform == 1, "applied " + std::to_string(fieldCounts.applied) + ", switched off " + std::to_string(fieldCounts.switchedOff) + ", unsupported " + std::to_string(fieldCounts.unsupportedTransform));
         record("the Resolume layer blend modes and opacity are taken over", comp.layers[0].blend == BlendAdd && std::fabs(comp.layers[0].opacity - 0.5f) < 0.001f && comp.layers[1].blend == BlendNormal && comp.resolution == resolutionIndexFor(1280, 720), "blend " + std::to_string(comp.layers[0].blend) + ", opacity " + std::to_string(comp.layers[0].opacity));
         std::error_code ec;
         record("the media file was copied into the library", fs::exists(pathFromUtf8(mediaDirectory()) / "Red Square.png", ec), mediaDirectory());
@@ -2555,6 +2557,43 @@ void App::buildInterfaceTest() {
         const Composition& comp = engine_.comp;
         const int clip = clipIndexByName(imageClipName("Red Square"));
         record("redo brings the imported Resolume composition back", clip >= 0 && comp.layers[0].cells[0] == clip && comp.layers[0].blend == BlendAdd && comp.deckNames[0] == "Opener", "cell " + std::to_string(comp.layers[0].cells[0]));
+    });
+    add([this]() {
+        engine_.comp.name = "Before the second import";
+        engine_.setResolutionIndex(resolutionIndexFor(1920, 1080));
+        resoPort_.approximate = true;
+        resoPort_.mode = static_cast<int>(ResoPortMode::Replace);
+        rebuildResoPortPreview();
+        resoPort_.message.clear();
+        resoPort_.hasImported = false;
+        startResoPortImport();
+    }, 600, [this]() { return !resoPort_.importJob.valid() && resoPort_.hasImported; }, [this, record]() {
+        const Composition& comp = engine_.comp;
+        const resoport::FieldCounts& fieldCounts = resoPort_.preview.fieldCounts;
+        saveShot("resoport-approximate");
+        record("with approximate values on the Position X of a Resolume layer reaches the composition as a share of the picture width", std::fabs(comp.layers[0].transform.x - 0.1f) < 0.0001f && fieldCounts.applied == 1, "x " + std::to_string(comp.layers[0].transform.x) + ", applied " + std::to_string(fieldCounts.applied));
+        record("a transform that also sets Position Y is held back and reported", transformIsDefault(comp.layers[1].transform) && fieldCounts.heldBack == 1 && fieldCounts.unsupportedTransform == 1, "held back " + std::to_string(fieldCounts.heldBack));
+        record("the import changed the name and the picture size, and keeps a restore point", comp.name == "Demo Import" && comp.resolution == resolutionIndexFor(1280, 720) && resoPort_.restorePoint != nullptr, comp.name + ", size " + std::to_string(comp.resolution));
+    });
+    add([this]() {
+        restoreResoPort();
+    }, 6, nullptr, [this, record]() {
+        const Composition& comp = engine_.comp;
+        record("restoring the composition from before the import brings back its name, its picture size and its transform", comp.name == "Before the second import" && comp.resolution == resolutionIndexFor(1920, 1080) && transformIsDefault(comp.layers[0].transform) && resoPort_.restorePoint == nullptr && resoPort_.messageGood, comp.name + ", size " + std::to_string(comp.resolution) + ", " + resoPort_.message);
+    });
+    add([this]() {
+        undoEdit();
+    }, 6, nullptr, [this, record]() {
+        const Composition& comp = engine_.comp;
+        record("undoing the restore brings the import back with its name and picture size", comp.name == "Demo Import" && comp.resolution == resolutionIndexFor(1280, 720) && std::fabs(comp.layers[0].transform.x - 0.1f) < 0.0001f, comp.name + ", size " + std::to_string(comp.resolution));
+    });
+    add([this]() {
+        undoEdit();
+    }, 6, nullptr, [this, record]() {
+        const Composition& comp = engine_.comp;
+        record("a second undo brings back the name and the picture size that were open before the import, not only the clips", comp.name == "Before the second import" && comp.resolution == resolutionIndexFor(1920, 1080) && transformIsDefault(comp.layers[0].transform) && comp.deckNames[0] == "Opener", comp.name + ", size " + std::to_string(comp.resolution));
+        resoPort_.approximate = false;
+        resoPort_.hasImported = false;
     });
     add([this]() {
         const std::string folderBefore = resoPort_.folder;

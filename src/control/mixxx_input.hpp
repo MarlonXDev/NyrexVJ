@@ -27,6 +27,9 @@ public:
     const std::vector<std::string>& devices() const { return devices_; }
     unsigned long long attempts() const { return attempts_; }
     unsigned long long opened() const { return opened_; }
+    unsigned long long received() const { return received_; }
+    unsigned long long foreign() const { return foreign_; }
+    MixxxDiagnostics diagnose(const MixxxTracker& tracker, double now) const;
 
 private:
     void stop();
@@ -44,6 +47,10 @@ private:
     double nextReopen_ = 0.0;
     unsigned long long attempts_ = 0;
     unsigned long long opened_ = 0;
+    unsigned long long received_ = 0;
+    unsigned long long foreign_ = 0;
+    double lastMessageTime_ = -1.0;
+    double openedAt_ = -1.0;
 };
 
 }

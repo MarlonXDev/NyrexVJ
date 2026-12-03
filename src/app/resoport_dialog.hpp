@@ -57,6 +57,7 @@ struct ResoPortDialog {
     std::string checkedFile;
     std::string checkedFolder;
     bool backup = true;
+    bool approximate = false;
     int mode = static_cast<int>(ResoPortMode::Replace);
     bool allowExternal = false;
     char presetName[64] = {};
@@ -68,10 +69,12 @@ struct ResoPortDialog {
     bool messageGood = false;
     ResoPortCheck check;
     resoport::Report preview;
+    std::vector<std::string> automationLines;
     std::shared_ptr<resoport::Progress> progress = std::make_shared<resoport::Progress>();
     std::future<ResoPortCheck> checkJob;
     std::future<ResoPortImport> importJob;
     std::future<ResoPortReportJob> reportJob;
+    std::shared_ptr<Composition> restorePoint;
     ResoPortImport imported;
     bool hasImported = false;
     std::vector<resoport::Failure> failures;

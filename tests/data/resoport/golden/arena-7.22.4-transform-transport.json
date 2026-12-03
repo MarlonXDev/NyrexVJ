@@ -1,0 +1,1189 @@
+{
+ "approximateRequested": true,
+ "counts": {
+  "animated": 0,
+  "applied": 0,
+  "clamped": 0,
+  "discarded": 14,
+  "heldBack": 10,
+  "invalid": 0,
+  "neutral": 7,
+  "notApplied": 10,
+  "passesBuiltin": 13,
+  "passesEmpty": 2,
+  "passesInserted": 4,
+  "passesUnattached": 0,
+  "scopesDropped": 0,
+  "switchedOff": 0,
+  "unsupportedTransform": 22,
+  "unsupportedTransport": 4
+ },
+ "entries": [
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.inserted",
+   "layer": -1,
+   "name": "Transform inserted as an effect",
+   "outcome": "not supported",
+   "reason": "a transform that was inserted into the effect list is an effect, not the transform of the clip or layer; it is counted and listed and never added to the built-in one",
+   "scope": "composition",
+   "value": "1 pass"
+  },
+  {
+   "accuracy": "approximate",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": -1,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "composition",
+   "value": "96.0078125 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": -1,
+   "name": "Position Y",
+   "outcome": "not supported",
+   "reason": "the direction is not verified (NyrexVJ moves up for a positive value), and a wrong sign looks right in a short test",
+   "scope": "composition",
+   "value": "101.921875 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": -1,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "composition",
+   "value": "-36.75390625 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": -1,
+   "name": "Anchor Y",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "composition",
+   "value": "-62.01171875 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.anchor_z",
+   "layer": -1,
+   "name": "Anchor Z",
+   "outcome": "not supported",
+   "reason": "NyrexVJ draws in two dimensions, there is nothing to put it into",
+   "scope": "composition",
+   "value": "-22.0078125 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "id": "transform.inserted",
+   "layer": -1,
+   "name": "Transform inserted as an effect",
+   "outcome": "not supported",
+   "reason": "a transform that was inserted into the effect list is an effect, not the transform of the clip or layer; it is counted and listed and never added to the built-in one",
+   "scope": "layer group",
+   "value": "1 pass"
+  },
+  {
+   "accuracy": "approximate",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "id": "transform.position_x",
+   "layer": -1,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "layer group",
+   "value": "100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "id": "transform.position_y",
+   "layer": -1,
+   "name": "Position Y",
+   "outcome": "not supported",
+   "reason": "the direction is not verified (NyrexVJ moves up for a positive value), and a wrong sign looks right in a short test",
+   "scope": "layer group",
+   "value": "100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "id": "transform.anchor_x",
+   "layer": -1,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "layer group",
+   "value": "-100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "id": "transform.anchor_y",
+   "layer": -1,
+   "name": "Anchor Y",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "layer group",
+   "value": "-100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.inserted",
+   "layer": 1,
+   "name": "Transform inserted as an effect",
+   "outcome": "not supported",
+   "reason": "a transform that was inserted into the effect list is an effect, not the transform of the clip or layer; it is counted and listed and never added to the built-in one",
+   "scope": "layer",
+   "value": "1 pass"
+  },
+  {
+   "accuracy": "approximate",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 1,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "layer",
+   "value": "-98.296875 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 1,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "layer",
+   "value": "-100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 1,
+   "name": "Anchor Y",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "layer",
+   "value": "-100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "id": "transform.anchor_z",
+   "layer": 1,
+   "name": "Anchor Z",
+   "outcome": "not supported",
+   "reason": "NyrexVJ draws in two dimensions, there is nothing to put it into",
+   "scope": "layer",
+   "value": "-100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.inserted",
+   "layer": 1,
+   "name": "Transform inserted as an effect",
+   "outcome": "not supported",
+   "reason": "a transform that was inserted into the effect list is an effect, not the transform of the clip or layer; it is counted and listed and never added to the built-in one",
+   "scope": "clip",
+   "value": "1 pass"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 1,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "600 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.scale",
+   "layer": 1,
+   "name": "Scale",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "50 percent"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 1,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "-600 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 1,
+   "name": "Anchor Y",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "-600 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transport.type",
+   "layer": 1,
+   "name": "TransportType",
+   "outcome": "not supported",
+   "reason": "the values 0 and 1 occur and the choices are not stored (storeChoices=0), so what they mean is not known; the transport mode of NyrexVJ is a different thing",
+   "scope": "clip",
+   "value": "1"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transport.tempo_synced",
+   "layer": 1,
+   "name": "TempoSynced",
+   "outcome": "not supported",
+   "reason": "one clip in the files has it and the number of beats that goes with it is not verified",
+   "scope": "clip",
+   "value": "1"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transport.duration_scalable",
+   "layer": 1,
+   "name": "DurationIsScalable",
+   "outcome": "not supported",
+   "reason": "NyrexVJ has no setting that ties the duration to the in and out points",
+   "scope": "clip",
+   "value": "0"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 1,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "-1000 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": 1,
+   "name": "Position Y",
+   "outcome": "not supported",
+   "reason": "the direction is not verified (NyrexVJ moves up for a positive value), and a wrong sign looks right in a short test",
+   "scope": "clip",
+   "value": "300 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.scale",
+   "layer": 1,
+   "name": "Scale",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "75 percent"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 1,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "1000 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 1,
+   "name": "Anchor Y",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "-300 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transport.start_stop",
+   "layer": 1,
+   "name": "startStop",
+   "outcome": "not supported",
+   "reason": "the axis is not in seconds, converting it needs the length of the medium, which the import does not read, and only one clip in the files has it",
+   "scope": "clip",
+   "value": "start 2022.09596, stop 4000, range 0 to 4000"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 1,
+   "name": "Position X",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "200 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": 1,
+   "name": "Position Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "200 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 1,
+   "name": "Anchor X",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "-200 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 1,
+   "name": "Anchor Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "-200 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 1,
+   "name": "Position X",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "-400 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": 1,
+   "name": "Position Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "400 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 1,
+   "name": "Anchor X",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "400 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 1,
+   "name": "Anchor Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "-400 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 2,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "197.5390625 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": 2,
+   "name": "Position Y",
+   "outcome": "not supported",
+   "reason": "the direction is not verified (NyrexVJ moves up for a positive value), and a wrong sign looks right in a short test",
+   "scope": "clip",
+   "value": "293.859375 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.rotation_z",
+   "layer": 2,
+   "name": "Rotation Z",
+   "outcome": "not supported",
+   "reason": "the unit and the direction of the turn are not verified",
+   "scope": "clip",
+   "value": "50.83806818"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 2,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "-132.4329004 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 2,
+   "name": "Anchor Y",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "-70.37229437 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_z",
+   "layer": 2,
+   "name": "Anchor Z",
+   "outcome": "not supported",
+   "reason": "NyrexVJ draws in two dimensions, there is nothing to put it into",
+   "scope": "clip",
+   "value": "-137.4199134 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 2,
+   "name": "Position X",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "100 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": 2,
+   "name": "Position Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "50 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 2,
+   "name": "Anchor X",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "200 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_y",
+   "layer": 2,
+   "name": "Anchor Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "100 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_x",
+   "layer": 2,
+   "name": "Position X",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "249.8007812 px"
+  },
+  {
+   "accuracy": "approximate",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.scale",
+   "layer": 2,
+   "name": "Scale",
+   "outcome": "not taken over",
+   "reason": "Position Y, rotation or an anchor of the same transform is set and their meaning is not verified, so the result would not match",
+   "scope": "clip",
+   "value": "16.04775433 percent"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_x",
+   "layer": 2,
+   "name": "Anchor X",
+   "outcome": "not supported",
+   "reason": "the anchor model is not verified; in the files the anchor often equals minus the position",
+   "scope": "clip",
+   "value": "935.3419913 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.anchor_z",
+   "layer": 2,
+   "name": "Anchor Z",
+   "outcome": "not supported",
+   "reason": "NyrexVJ draws in two dimensions, there is nothing to put it into",
+   "scope": "clip",
+   "value": "-978.5627706 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.position_y",
+   "layer": 2,
+   "name": "Position Y",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "-379.234375 px"
+  },
+  {
+   "accuracy": "not supported",
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "id": "transform.rotation_z",
+   "layer": 2,
+   "name": "Rotation Z",
+   "outcome": "left out with its owner",
+   "reason": "the clip is not in the composition, so its values have nothing to act on",
+   "scope": "clip",
+   "value": "-97.72524351"
+  }
+ ],
+ "listed": 54,
+ "mappingVersion": 1,
+ "notInFiles": [
+  {
+   "id": "transform.fit",
+   "reason": "the transform in the files holds no fit setting",
+   "target": "Transform::fit"
+  },
+  {
+   "id": "transport.loop",
+   "reason": "the transport of a clip holds no loop mode; a PlayMode in the files belongs to the animation of a parameter",
+   "target": "ClipPlayback::loop"
+  },
+  {
+   "id": "transport.speed",
+   "reason": "the transport of a clip holds no speed; the only Speed in the files is a parameter of the composition",
+   "target": "ClipPlayback::speed"
+  },
+  {
+   "id": "transport.reverse",
+   "reason": "the transport of a clip holds no direction; a Reverse in the files belongs to the animation of a parameter",
+   "target": "a negative ClipPlayback::speed"
+  },
+  {
+   "id": "transport.quantize",
+   "reason": "the clip in the files holds no launch quantize setting",
+   "target": "ClipTransport::quantize"
+  },
+  {
+   "id": "transport.trigger",
+   "reason": "the clip holds no trigger setting; a Trigger in the files belongs to the animation settings of a source",
+   "target": "ClipTransport::mode"
+  },
+  {
+   "id": "clip.opacity",
+   "reason": "the clip holds no opacity value, only the flags RScale, GScale, BScale and AScale of type BOOL, and NyrexVJ has no opacity per clip",
+   "target": "-"
+  },
+  {
+   "id": "clip.blend",
+   "reason": "the blend mixer of a clip holds only an id and no mode, and NyrexVJ has no blend mode per clip",
+   "target": "-"
+  }
+ ],
+ "scopes": [
+  {
+   "builtinPasses": 1,
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "insertedPasses": 1,
+   "layer": -1,
+   "scope": "composition",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": -36.75390625
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -62.01171875
+    },
+    "Anchor Z": {
+     "default": 0.0,
+     "value": -22.0078125
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 96.0078125
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 101.921875
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "insertedPasses": 1,
+   "layer": -1,
+   "scope": "layer group",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": -100.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -100.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 100.0
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 100.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "insertedPasses": 1,
+   "layer": 1,
+   "scope": "layer",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": -100.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -100.0
+    },
+    "Anchor Z": {
+     "default": 0.0,
+     "value": -100.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": -98.296875
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 2,
+   "scope": "layer",
+   "transform": {}
+  },
+  {
+   "builtinPasses": 1,
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 3,
+   "scope": "layer",
+   "transform": {}
+  },
+  {
+   "builtinPasses": 1,
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 1,
+   "layer": 1,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": -600.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -600.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 600.0
+    },
+    "Scale": {
+     "default": 100.0,
+     "value": 50.0
+    }
+   },
+   "transport": {
+    "DurationIsScalable": {
+     "default": 1.0,
+     "value": 0.0
+    },
+    "TempoSynced": {
+     "default": 0.0,
+     "value": 1.0
+    },
+    "TransportType": {
+     "default": 0.0,
+     "value": 1.0
+    },
+    "minMax": {
+     "max": 4000.0,
+     "min": 0.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 1,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": 1000.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -300.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": -1000.0
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 300.0
+    },
+    "Scale": {
+     "default": 100.0,
+     "value": 75.0
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 4000.0000000000005,
+     "min": 0.0
+    },
+    "startStop": {
+     "max": 4000.0000000000005,
+     "min": 2022.09595959596
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 1,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": -200.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -200.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 200.0
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 200.0
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 5000.0,
+     "min": 0.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 1,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": 400.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -400.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": -400.0
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 400.0
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 5000.0,
+     "min": 0.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 2,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": -132.43290043290108
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": -70.37229437229507
+    },
+    "Anchor Z": {
+     "default": 0.0,
+     "value": -137.41991341991343
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 197.5390625
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 293.859375
+    },
+    "Rotation Z": {
+     "default": 0.0,
+     "value": 50.83806818181819
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 1000.0,
+     "min": 0.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 2,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 2,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": 200.0
+    },
+    "Anchor Y": {
+     "default": 0.0,
+     "value": 100.0
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 100.0
+    },
+    "Position Y": {
+     "default": 0.0,
+     "value": 50.0
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 5000.0,
+     "min": 0.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 3,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 2,
+   "scope": "clip",
+   "transform": {
+    "Anchor X": {
+     "default": 0.0,
+     "value": 935.341991341993
+    },
+    "Anchor Z": {
+     "default": 0.0,
+     "value": -978.5627705627703
+    },
+    "Position X": {
+     "default": 0.0,
+     "value": 249.80078125
+    },
+    "Scale": {
+     "default": 100.0,
+     "value": 16.047754329004327
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 1000.0,
+     "min": 0.0
+    }
+   }
+  },
+  {
+   "builtinPasses": 1,
+   "column": 4,
+   "deck": 1,
+   "group": -1,
+   "insertedPasses": 0,
+   "layer": 2,
+   "scope": "clip",
+   "transform": {
+    "Position Y": {
+     "default": 0.0,
+     "value": -379.234375
+    },
+    "Rotation Z": {
+     "default": 0.0,
+     "value": -97.72524350649351
+    }
+   },
+   "transport": {
+    "TransportType": {
+     "default": 0.0,
+     "value": 0.0
+    },
+    "minMax": {
+     "max": 5000.0,
+     "min": 0.0
+    }
+   }
+  }
+ ],
+ "total": 54
+}

@@ -30,6 +30,7 @@ struct FakePort {
     int port;
     const char* name;
     unsigned caps;
+    bool present;
 };
 
 struct FakeClient {
@@ -38,12 +39,12 @@ struct FakeClient {
 };
 
 const FakeClient kClients[] = {{0, "System"}, {14, "Midi Through"}, {20, "Test Controller"}, {21, "Test Controller"}};
-const FakePort kPorts[] = {
-    {0, 0, "Timer", 0x21},
-    {14, 0, "Midi Through Port-0", 0x63},
-    {20, 0, "Test Controller MIDI 1", 0x21},
-    {20, 1, "Test Controller DIN", 0x42},
-    {21, 0, "Test Controller MIDI 1", 0x21},
+FakePort kPorts[] = {
+    {0, 0, "Timer", 0x21, true},
+    {14, 0, "Midi Through Port-0", 0x63, true},
+    {20, 0, "Test Controller MIDI 1", 0x21, true},
+    {20, 1, "Test Controller DIN", 0x42, true},
+    {21, 0, "Test Controller MIDI 1", 0x21, true},
 };
 
 struct ClientInfo {
@@ -71,6 +72,7 @@ std::string lastName;
 bool failOpen = false;
 int portsCreated = 0;
 int portsDeleted = 0;
+bool subscriptionGone = false;
 Seq* active = nullptr;
 
 void wake(Seq* seq) {
@@ -100,6 +102,23 @@ FAKE_EXPORT void fake_alsa_reset() {
     failOpen = false;
     portsCreated = 0;
     portsDeleted = 0;
+    subscriptionGone = false;
+    for (FakePort& port : kPorts) {
+        port.present = true;
+    }
+}
+
+FAKE_EXPORT void fake_alsa_set_present(int client, int port, int present) {
+    std::lock_guard<std::mutex> lock(lockState);
+    for (FakePort& candidate : kPorts) {
+        if (candidate.client == client && candidate.port == port) {
+            candidate.present = present != 0;
+        }
+    }
+    if (!present && client == lastClient && port == lastPort) {
+        subscriptionGone = true;
+        pending.clear();
+    }
 }
 
 FAKE_EXPORT void fake_alsa_fail_open(int value) {
@@ -109,6 +128,12 @@ FAKE_EXPORT void fake_alsa_fail_open(int value) {
 
 FAKE_EXPORT void fake_alsa_push(int type, int channel, int a, int b, int value) {
     SeqEvent event{};
+    {
+        std::lock_guard<std::mutex> lock(lockState);
+        if (subscriptionGone) {
+            return;
+        }
+    }
     event.type = static_cast<uint8_t>(type);
     event.data[0] = static_cast<uint8_t>(channel);
     event.data[1] = static_cast<uint8_t>(a);
@@ -215,9 +240,15 @@ FAKE_EXPORT int snd_seq_delete_simple_port(void*, int) {
 FAKE_EXPORT int snd_seq_connect_from(void* handle, int, int client, int port) {
     Seq* seq = static_cast<Seq*>(handle);
     std::lock_guard<std::mutex> lock(lockState);
+    for (const FakePort& candidate : kPorts) {
+        if (candidate.client == client && candidate.port == port && !candidate.present) {
+            return -19;
+        }
+    }
     lastClient = client;
     lastPort = port;
     active = seq;
+    subscriptionGone = false;
     return 0;
 }
 
@@ -308,7 +339,7 @@ FAKE_EXPORT void snd_seq_port_info_set_port(void* info, int port) {
 FAKE_EXPORT int snd_seq_query_next_port(void*, void* info) {
     PortInfo* port = static_cast<PortInfo*>(info);
     for (const FakePort& candidate : kPorts) {
-        if (candidate.client == port->client && candidate.port > port->port) {
+        if (candidate.client == port->client && candidate.port > port->port && candidate.present) {
             port->port = candidate.port;
             return 0;
         }

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.105.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.106.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -216,6 +216,12 @@ set(NYREXVJ_CORE_SOURCES
     src/core/show_workflow.cpp
     src/core/media_manager.cpp
     src/core/resoport.cpp
+    src/core/resoport_apply.cpp
+    src/core/resoport_mapping.cpp
+    src/core/resoport_fields.cpp
+    src/core/resoport_effect_map.cpp
+    src/core/resoport_effects.cpp
+    src/core/resoport_automation.cpp
     src/core/pack_workflow.cpp
     src/scene3d/builtin_docs.cpp
     src/scene3d/doc_build.cpp
@@ -369,6 +375,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/transform.cpp
     src/core/clip_autopilot.cpp
     src/core/archive.cpp
+    src/core/resoport_pack.cpp
     src/control/control_system.cpp
     src/control/djlink_input.cpp
     src/control/stagelinq_input.cpp
@@ -863,7 +870,18 @@ if(NYREXVJ_BUILD_TESTS)
     find_program(NYREXVJ_NODE node)
     if(NYREXVJ_NODE)
         add_test(NAME nvj_mixxx_bridge_script COMMAND "${NYREXVJ_NODE}" "${CMAKE_SOURCE_DIR}/tests/mixxx/mixxx_sim.js" "${CMAKE_SOURCE_DIR}/integrations/mixxx/NyrexVJ-Bridge-scripts.js" --check "${CMAKE_SOURCE_DIR}/tests/data/mixxx/bridge_session.json")
+        add_test(NAME nvj_mixxx_scenarios COMMAND "${NYREXVJ_NODE}" "${CMAKE_SOURCE_DIR}/tests/mixxx/check_scenarios.js" "${CMAKE_SOURCE_DIR}/integrations/mixxx/NyrexVJ-Bridge-scripts.js" "${CMAKE_SOURCE_DIR}/tests/mixxx/scenarios" "${CMAKE_SOURCE_DIR}/tests/data/mixxx")
+        add_test(NAME nvj_mixxx_sim_selftest COMMAND "${NYREXVJ_NODE}" "${CMAKE_SOURCE_DIR}/tests/mixxx/sim_selftest.js" "${CMAKE_SOURCE_DIR}/tests/mixxx/mixxx_sim.js" "${CMAKE_SOURCE_DIR}/integrations/mixxx/NyrexVJ-Bridge-scripts.js" "${CMAKE_SOURCE_DIR}/tests/mixxx")
     endif()
+    add_executable(nvj_mixxx_e2e_tests tests/test_mixxx_e2e.cpp)
+    target_link_libraries(nvj_mixxx_e2e_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mixxx_e2e_tests PRIVATE tests)
+    target_compile_definitions(nvj_mixxx_e2e_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME nvj_mixxx_e2e_tests COMMAND nvj_mixxx_e2e_tests)
+    add_executable(nvj_mixxx_diag_tests tests/test_mixxx_diag.cpp)
+    target_link_libraries(nvj_mixxx_diag_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mixxx_diag_tests PRIVATE tests)
+    add_test(NAME nvj_mixxx_diag_tests COMMAND nvj_mixxx_diag_tests)
     add_executable(nvj_midi_clock_tests tests/test_midi_clock.cpp)
     target_link_libraries(nvj_midi_clock_tests PRIVATE nvj_core)
     target_include_directories(nvj_midi_clock_tests PRIVATE tests)
@@ -939,6 +957,35 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_resoport_tests PRIVATE tests)
     target_compile_definitions(nvj_resoport_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_resoport_tests COMMAND nvj_resoport_tests)
+
+    add_executable(nvj_resoport_pack_tests tests/test_resoport_pack.cpp)
+    target_link_libraries(nvj_resoport_pack_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_pack_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_pack_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_resoport_pack_tests COMMAND nvj_resoport_pack_tests)
+
+    add_executable(nvj_resoport_rollback_tests tests/test_resoport_rollback.cpp)
+    target_link_libraries(nvj_resoport_rollback_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_rollback_tests PRIVATE tests)
+    add_test(NAME nvj_resoport_rollback_tests COMMAND nvj_resoport_rollback_tests)
+
+    add_executable(nvj_resoport_fields_tests tests/test_resoport_fields.cpp)
+    target_link_libraries(nvj_resoport_fields_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_fields_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_fields_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_DOCS_DIR="${CMAKE_SOURCE_DIR}/docs")
+    add_test(NAME nvj_resoport_fields_tests COMMAND nvj_resoport_fields_tests)
+
+    add_executable(nvj_resoport_effects_tests tests/test_resoport_effects.cpp)
+    target_link_libraries(nvj_resoport_effects_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_effects_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_effects_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_DOCS_DIR="${CMAKE_SOURCE_DIR}/docs")
+    add_test(NAME nvj_resoport_effects_tests COMMAND nvj_resoport_effects_tests)
+
+    add_executable(nvj_resoport_automation_tests tests/test_resoport_automation.cpp)
+    target_link_libraries(nvj_resoport_automation_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_automation_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_automation_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_DOCS_DIR="${CMAKE_SOURCE_DIR}/docs")
+    add_test(NAME nvj_resoport_automation_tests COMMAND nvj_resoport_automation_tests)
 
     add_executable(nvj_pack_tests tests/test_pack.cpp)
     target_link_libraries(nvj_pack_tests PRIVATE nvj_core)
@@ -1060,7 +1107,7 @@ if(NYREXVJ_BUILD_TESTS)
         add_executable(nvj_linux_midi_tests tests/test_linux_midi.cpp)
         target_link_libraries(nvj_linux_midi_tests PRIVATE nvj_core fake_alsa)
         target_include_directories(nvj_linux_midi_tests PRIVATE tests)
-        target_compile_definitions(nvj_linux_midi_tests PRIVATE NYREXVJ_FAKE_ALSA_PATH="$<TARGET_FILE:fake_alsa>")
+        target_compile_definitions(nvj_linux_midi_tests PRIVATE NYREXVJ_FAKE_ALSA_PATH="$<TARGET_FILE:fake_alsa>" NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
         add_test(NAME nvj_linux_midi_tests COMMAND nvj_linux_midi_tests)
         add_executable(nvj_linux_update_tests tests/test_linux_update.cpp)
         target_link_libraries(nvj_linux_update_tests PRIVATE nvj_core)

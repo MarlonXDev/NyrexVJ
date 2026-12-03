@@ -1,0 +1,441 @@
+{
+ "approximateRequested": true,
+ "beyondLimit": 0,
+ "counts": {
+  "applied": 0,
+  "appliedApproximate": 0,
+  "discarded": 0,
+  "mixersNotPlain": 0,
+  "noSlot": 0,
+  "notApplied": 0,
+  "parametersAnimated": 0,
+  "parametersClamped": 0,
+  "parametersInvalid": 0,
+  "parametersLeft": 0,
+  "parametersTaken": 0,
+  "pluginMissing": 0,
+  "transformsInserted": 4,
+  "unsupported": 2
+ },
+ "entries": [
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "layer": -1,
+   "mixer": {
+    "parameters": 0,
+    "type": "Alpha"
+   },
+   "name": "Transform",
+   "outcome": "not supported",
+   "parameters": [
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-200.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position Y",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-220.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Rotation Z",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "100"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "200.0"
+    }
+   ],
+   "parametersListed": 4,
+   "parametersTotal": 4,
+   "position": 2,
+   "reason": "a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain",
+   "row": "effect.transform_inserted",
+   "scope": "composition",
+   "type": "TransformEffect",
+   "uniqueTypeId": "17122039101699797593",
+   "wrapped": true
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "layer": -1,
+   "mixer": {
+    "parameters": 0,
+    "type": "Alpha"
+   },
+   "name": "TextEffect",
+   "outcome": "not supported",
+   "parameters": [
+    {
+     "animated": false,
+     "default": "Resolume",
+     "kind": "ParamText",
+     "name": "Text",
+     "nested": 1,
+     "type": "STRING",
+     "value": "Resolume"
+    },
+    {
+     "animated": false,
+     "default": "4294967295",
+     "kind": "ParamColor",
+     "name": "Color",
+     "nested": 0,
+     "type": "COLOR",
+     "value": "4294967295"
+    },
+    {
+     "animated": false,
+     "default": "1",
+     "kind": "ParamRange",
+     "name": "Size",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "4.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "100"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position Y",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-100"
+    },
+    {
+     "animated": false,
+     "default": "4278190335",
+     "kind": "ParamColor",
+     "name": "Outline Color",
+     "nested": 0,
+     "type": "COLOR",
+     "value": "4278190335"
+    }
+   ],
+   "parametersListed": 6,
+   "parametersTotal": 7,
+   "position": 3,
+   "reason": "NyrexVJ has text as a clip source and has no text effect, and the units of the size and the position of Resolume text are not verified",
+   "row": "effect.text",
+   "scope": "composition",
+   "type": "TextEffect",
+   "uniqueTypeId": "742517306102898930",
+   "wrapped": true
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "layer": -1,
+   "mixer": {
+    "parameters": 0,
+    "type": "Alpha"
+   },
+   "name": "Transform",
+   "outcome": "not supported",
+   "parameters": [
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-16384.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor Y",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "16384.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor Z",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "16384.0"
+    }
+   ],
+   "parametersListed": 3,
+   "parametersTotal": 3,
+   "position": 2,
+   "reason": "a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain",
+   "row": "effect.transform_inserted",
+   "scope": "layer group",
+   "type": "TransformEffect",
+   "uniqueTypeId": "17122039101699797593",
+   "wrapped": true
+  },
+  {
+   "accuracy": "not supported",
+   "column": -1,
+   "deck": -1,
+   "group": 1,
+   "layer": -1,
+   "mixer": {
+    "parameters": 0,
+    "type": "Alpha"
+   },
+   "name": "TextBlock",
+   "outcome": "not supported",
+   "parameters": [
+    {
+     "animated": false,
+     "default": "Resolume",
+     "kind": "ParamText",
+     "name": "Text",
+     "nested": 1,
+     "type": "STRING",
+     "value": "Resolume"
+    },
+    {
+     "animated": false,
+     "default": "4294967295",
+     "kind": "ParamColor",
+     "name": "Color",
+     "nested": 0,
+     "type": "COLOR",
+     "value": "4294967295"
+    },
+    {
+     "animated": false,
+     "default": "1",
+     "kind": "ParamRange",
+     "name": "Size",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "1.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-200"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position Y",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-50"
+    },
+    {
+     "animated": false,
+     "default": "4278190335",
+     "kind": "ParamColor",
+     "name": "Outline Color",
+     "nested": 0,
+     "type": "COLOR",
+     "value": "4278190335"
+    }
+   ],
+   "parametersListed": 6,
+   "parametersTotal": 7,
+   "position": 3,
+   "reason": "NyrexVJ has text as a clip source and has no text block effect, and the units of the size and the position of Resolume text are not verified",
+   "row": "effect.text_block",
+   "scope": "layer group",
+   "type": "TextBlock",
+   "uniqueTypeId": "920556808353999712",
+   "wrapped": true
+  },
+  {
+   "accuracy": "not supported",
+   "animationSettings": [
+    "Position Y (flags 8)"
+   ],
+   "column": -1,
+   "deck": -1,
+   "group": -1,
+   "layer": 1,
+   "mixer": {
+    "parameters": 0,
+    "type": "Alpha"
+   },
+   "name": "Transform",
+   "outcome": "not supported",
+   "parameters": [
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "101.75390625"
+    },
+    {
+     "animated": false,
+     "default": "100",
+     "kind": "ParamRange",
+     "name": "Scale",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "30.28739381067961034"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "100.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor Y",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "100.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor Z",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "100.0"
+    }
+   ],
+   "parametersListed": 5,
+   "parametersTotal": 5,
+   "position": 2,
+   "reason": "a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain",
+   "row": "effect.transform_inserted",
+   "scope": "layer",
+   "type": "TransformEffect",
+   "uniqueTypeId": "17122039101699797593",
+   "wrapped": true
+  },
+  {
+   "accuracy": "not supported",
+   "column": 1,
+   "deck": 1,
+   "group": -1,
+   "layer": 1,
+   "mixer": {
+    "parameters": 0,
+    "type": "Alpha"
+   },
+   "name": "Transform",
+   "outcome": "not supported",
+   "parameters": [
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Position X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "600.0"
+    },
+    {
+     "animated": false,
+     "default": "100",
+     "kind": "ParamRange",
+     "name": "Scale",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "50"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor X",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-600.0"
+    },
+    {
+     "animated": false,
+     "default": "0",
+     "kind": "ParamRange",
+     "name": "Anchor Y",
+     "nested": 0,
+     "type": "DOUBLE",
+     "value": "-600.0"
+    }
+   ],
+   "parametersListed": 4,
+   "parametersTotal": 4,
+   "position": 2,
+   "reason": "a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain",
+   "row": "effect.transform_inserted",
+   "scope": "clip",
+   "type": "TransformEffect",
+   "uniqueTypeId": "17122039101699797593",
+   "wrapped": true
+  }
+ ],
+ "listed": 6,
+ "mappingVersion": 1,
+ "notInFiles": [
+  {
+   "id": "effect.mixer_params",
+   "reason": "the mixer of an effect holds no parameters in any file, so an opacity or a blend inside it is not read and an effect whose mixer has parameters is not taken over",
+   "target": "opacity and blend of an effect slot"
+  },
+  {
+   "id": "effect.bypass",
+   "reason": "no effect in the files has a bypass or enabled field; the only field about switching off is View bCanBeDisabled, which is 0 on all 31 views of both files and so does not tell an effect that is on from one that is off; every taken effect is on",
+   "target": "EffectSlot::enabled"
+  },
+  {
+   "id": "effect.builtin_other",
+   "reason": "no real file holds a built-in Resolume effect such as Blur, Vignette or Hue Rotate, so the type strings, the parameter names, the value ranges and the defaults are not known; no effect is matched by its name",
+   "target": "-"
+  }
+ ],
+ "total": 6
+}

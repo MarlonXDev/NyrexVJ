@@ -1,0 +1,96 @@
+{
+  "name": "controller_reload",
+  "description": "The controller script is switched off and on again, once quickly and once for four seconds. Later the number of decks is raised in Mixxx, which the script reads only when it starts, and the controller is reloaded.",
+  "seed": 1,
+  "durationMs": 16000,
+  "numDecks": 2,
+  "crossfader": -1,
+  "decks": [
+    {
+      "bpm": 124.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 128.0,
+      "orientation": 2
+    },
+    {
+      "bpm": 126.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 130.0,
+      "orientation": 2
+    }
+  ],
+  "events": [
+    {
+      "at": 0.0,
+      "op": "start"
+    },
+    {
+      "at": 1.0,
+      "op": "beat",
+      "deck": 1,
+      "value": 0.1
+    },
+    {
+      "at": 1.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 3.0,
+      "op": "stop"
+    },
+    {
+      "at": 3.8,
+      "op": "start"
+    },
+    {
+      "at": 5.0,
+      "op": "stop"
+    },
+    {
+      "at": 9.0,
+      "op": "start"
+    },
+    {
+      "at": 10.0,
+      "op": "set",
+      "group": "[App]",
+      "key": "num_decks",
+      "value": 4
+    },
+    {
+      "at": 10.5,
+      "op": "beat",
+      "deck": 3,
+      "value": 0.4
+    },
+    {
+      "at": 10.5,
+      "op": "set",
+      "group": "[Channel3]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 11.0,
+      "op": "stop"
+    },
+    {
+      "at": 11.5,
+      "op": "start"
+    },
+    {
+      "at": 13.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 0
+    }
+  ]
+}

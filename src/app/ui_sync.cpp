@@ -139,6 +139,65 @@ std::string fixed(double value, int digits) {
     return buffer;
 }
 
+const char* mixxxHintText(MixxxHint hint) {
+    switch (hint) {
+    case MixxxHint::OpenFailed:
+        return tr("NyrexVJ could not open this MIDI port. Check that the port still exists and that no other program has it open exclusively, or choose another port.");
+    case MixxxHint::NoMessages:
+        return tr("The port is open, but nothing arrives. In Mixxx, open Preferences, Controllers, and check that NyrexVJ Bridge is enabled on this port and that its script loaded without an error.");
+    case MixxxHint::NoHeartbeat:
+        return tr("MIDI messages arrive, but none from the bridge script. Another device probably uses this port. Choose the port that the NyrexVJ Bridge mapping in Mixxx sends to.");
+    case MixxxHint::WrongVersion:
+        return tr("The script in Mixxx has a different protocol version than this NyrexVJ. Install the two mapping files that come with this NyrexVJ again, as the manual describes, and reload the controller in Mixxx.");
+    case MixxxHint::Lost:
+        return tr("The heartbeat of the script stopped. Mixxx was closed, the controller was switched off or reloaded, or the port was lost. NyrexVJ keeps trying.");
+    case MixxxHint::DeckNotReported:
+        return tr("This deck is not reported. The script reads the number of decks only when it starts, so reload the controller in Mixxx after you change the number of decks.");
+    case MixxxHint::NoDeckLoaded:
+        return tr("Connected. Load a track into a deck in Mixxx.");
+    case MixxxHint::NoDeckPlaying:
+        return tr("Connected. Start a track in Mixxx.");
+    case MixxxHint::NoTempo:
+        return tr("A deck is playing but reports no usable tempo. This happens with a track that has no beat grid, so analyze it in Mixxx first.");
+    default:
+        return nullptr;
+    }
+}
+
+const char* mixxxStatusLabel(MixxxStatus status) {
+    switch (status) {
+    case MixxxStatus::Following:
+        return tr("Following");
+    case MixxxStatus::Idle:
+        return tr("Connected, no deck playing");
+    case MixxxStatus::Lost:
+        return tr("Lost, trying again");
+    case MixxxStatus::Incompatible:
+        return tr("Wrong script version");
+    case MixxxStatus::Waiting:
+        return tr("Waiting for Mixxx");
+    default:
+        return tr("Off");
+    }
+}
+
+std::string intervalSummary(const MixxxInterval& interval) {
+    if (interval.count == 0) {
+        return "-";
+    }
+    return fixed(interval.mean * 1000.0, 1) + " / " + fixed(interval.p95 * 1000.0, 1) + " / " + fixed(interval.max * 1000.0, 1) + " ms";
+}
+
+const char* platformLabel() {
+#if defined(_WIN32)
+    return "windows";
+#elif defined(__linux__)
+    return "linux";
+#else
+    return "other";
+#endif
+}
+
 }
 
 void App::drawSyncPage() {
@@ -729,6 +788,10 @@ void App::drawSyncMixxxSection() {
     } else if (!input.running() && !input.error().empty()) {
         ImGui::TextColored(kBad, "%s", trMessage(input.error()).c_str());
     }
+    const MixxxDiagnostics diagnostics = input.diagnose(mixxx, sync_.midiNowSeconds());
+    if (const char* hint = mixxxHintText(mixxxSetupHint(diagnostics))) {
+        warnText(hint);
+    }
     if (mixxx.selected() >= 1) {
         const MixxxDeck& deck = mixxx.deck(mixxx.selected() - 1);
         valueRow(tr("Deck"), (std::string("Deck ") + std::to_string(mixxx.selected())).c_str());
@@ -750,6 +813,25 @@ void App::drawSyncMixxxSection() {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrapped("%s", tr("All values come from Mixxx. NyrexVJ sends nothing to Mixxx. Mixxx does not report bars, so only the beat is aligned. Mixxx gives no track name or ID to scripts."));
     ImGui::PopStyleColor();
+    if (ui::collapsingHeader(tr("Mixxx diagnostics"))) {
+        valueRow(tr("Messages on the port"), number(diagnostics.portMessages).c_str());
+        valueRow(tr("Other MIDI messages"), number(diagnostics.portOtherMessages).c_str());
+        valueRow(tr("Since the last message"), diagnostics.sinceLastMessage >= 0.0 ? (fixed(diagnostics.sinceLastMessage, 1) + " s").c_str() : "-");
+        valueRow(tr("Heartbeat interval (mean / p95 / max)"), intervalSummary(diagnostics.heartbeatInterval).c_str());
+        valueRow(tr("Phase interval (mean / p95 / max)"), intervalSummary(diagnostics.phaseInterval).c_str());
+        valueRow(tr("Decks reported (loaded / playing)"),
+            (std::to_string(diagnostics.decksReported) + " (" + std::to_string(diagnostics.decksLoaded) + " / " + std::to_string(diagnostics.decksPlaying) + ")").c_str());
+        for (size_t i = diagnostics.history.size(); i-- > 0;) {
+            const MixxxStatusChange& change = diagnostics.history[i];
+            const std::string line = fixed(std::max(diagnostics.now - change.time, 0.0), 1) + " s  " + mixxxStatusLabel(change.status);
+            valueRow(i + 1 == diagnostics.history.size() ? tr("Status history (age)") : "", line.c_str());
+        }
+    }
+    if (ImGui::Button(trId("Copy diagnostics", "mixxxCopyDiagnostics"))) {
+        ImGui::SetClipboardText(mixxxDiagnosticsText(diagnostics, NYREXVJ_VERSION, platformLabel()).c_str());
+        toast(tr("Copied"));
+    }
+    ImGui::SetItemTooltip("%s", tr("Copies the port, the counters, the intervals and the status history as text for a bug report. It contains the name of the MIDI port."));
 }
 
 void App::drawSyncNetworkSection() {

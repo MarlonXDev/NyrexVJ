@@ -1384,11 +1384,17 @@ void App::reportHistory(bool done, const char* doneText, const char* emptyText) 
 
 void App::undoEdit() {
     const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
+    if (history_.lastResult().size >= 0) {
+        engine_.setResolutionIndex(history_.lastResult().size);
+    }
     reportHistory(done, tr("Undone"), tr("Nothing to undo"));
 }
 
 void App::redoEdit() {
     const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()));
+    if (history_.lastResult().size >= 0) {
+        engine_.setResolutionIndex(history_.lastResult().size);
+    }
     reportHistory(done, tr("Redone"), tr("Nothing to redo"));
 }
 

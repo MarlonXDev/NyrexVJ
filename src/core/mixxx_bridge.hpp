@@ -3,6 +3,8 @@
 #include "core/beat_clock.hpp"
 
 #include <array>
+#include <string>
+#include <vector>
 
 namespace nvj {
 
@@ -46,6 +48,75 @@ struct MixxxDeck {
     MixxxOrientation orientation = MixxxOrientation::Center;
 };
 
+constexpr int kMixxxIntervalSamples = 128;
+constexpr int kMixxxHistory = 16;
+
+struct MixxxInterval {
+    unsigned long long count = 0;
+    double min = 0.0;
+    double mean = 0.0;
+    double p95 = 0.0;
+    double max = 0.0;
+};
+
+struct MixxxStatusChange {
+    double time = 0.0;
+    MixxxStatus status = MixxxStatus::Off;
+};
+
+enum class MixxxHint {
+    None,
+    Off,
+    ChoosePort,
+    OpenFailed,
+    NoMessages,
+    NoHeartbeat,
+    WrongVersion,
+    Lost,
+    DeckNotReported,
+    NoDeckLoaded,
+    NoDeckPlaying,
+    NoTempo
+};
+
+struct MixxxDiagnostics {
+    bool enabled = false;
+    bool portChosen = false;
+    bool portOpen = false;
+    std::string port;
+    std::string openError;
+    unsigned long long openAttempts = 0;
+    unsigned long long portOpened = 0;
+    unsigned long long portMessages = 0;
+    unsigned long long portOtherMessages = 0;
+    double now = 0.0;
+    double sinceLastMessage = -1.0;
+    double sincePortOpened = -1.0;
+    double sinceConnected = -1.0;
+    MixxxStatus status = MixxxStatus::Off;
+    bool heartbeatSeen = false;
+    int heartbeatValue = -1;
+    double sinceHeartbeat = -1.0;
+    unsigned long long accepted = 0;
+    unsigned long long ignored = 0;
+    unsigned long long incompatible = 0;
+    unsigned long long reconnects = 0;
+    unsigned long long switches = 0;
+    unsigned long long jumps = 0;
+    int deckSetting = 0;
+    int selected = 0;
+    int decksReported = 0;
+    int decksLoaded = 0;
+    int decksPlaying = 0;
+    int scopeReported = 0;
+    int scopeLoaded = 0;
+    int scopePlaying = 0;
+    int scopeTempo = 0;
+    MixxxInterval heartbeatInterval;
+    MixxxInterval phaseInterval;
+    std::vector<MixxxStatusChange> history;
+};
+
 struct MixxxSignals {
     bool valid = false;
     float crossfader = 0.0f;
@@ -74,6 +145,18 @@ public:
     double crossfader() const { return crossfader_; }
     MixxxSignals signals() const;
     double secondsSinceHeartbeat(double now) const;
+    int heartbeatValue() const { return heartbeatValue_; }
+    bool heartbeatSeen() const { return heartbeatSeen_; }
+    int decksReported() const;
+    int decksLoaded() const;
+    int decksPlaying() const;
+    int scopeReported() const;
+    int scopeLoaded() const;
+    int scopePlaying() const;
+    int scopeTempo() const;
+    MixxxInterval heartbeatInterval() const;
+    MixxxInterval phaseInterval() const;
+    std::vector<MixxxStatusChange> history() const;
 
     unsigned long long messages() const { return messages_; }
     unsigned long long ignored() const { return ignored_; }
@@ -94,6 +177,9 @@ private:
     bool usable(int index) const;
     double audibility(int index) const;
     int chooseDeck();
+    void setStatus(MixxxStatus status, double now);
+    void noteInterval(std::array<float, kMixxxIntervalSamples>& ring, unsigned long long& count, double gap);
+    bool inScope(int index) const;
 
     bool enabled_ = false;
     int deckSetting_ = 0;
@@ -117,6 +203,14 @@ private:
     int autoDeck_ = 0;
     bool jumpNext_ = true;
 
+    int heartbeatValue_ = -1;
+    std::array<float, kMixxxIntervalSamples> heartbeatGaps_{};
+    std::array<float, kMixxxIntervalSamples> phaseGaps_{};
+    unsigned long long heartbeatGapCount_ = 0;
+    unsigned long long phaseGapCount_ = 0;
+    std::array<MixxxStatusChange, kMixxxHistory> history_{};
+    unsigned long long historyCount_ = 0;
+
     unsigned long long messages_ = 0;
     unsigned long long ignored_ = 0;
     unsigned long long observations_ = 0;
@@ -127,5 +221,8 @@ private:
 };
 
 const char* mixxxStatusName(MixxxStatus status);
+const char* mixxxHintName(MixxxHint hint);
+MixxxHint mixxxSetupHint(const MixxxDiagnostics& diagnostics);
+std::string mixxxDiagnosticsText(const MixxxDiagnostics& diagnostics, const std::string& version, const std::string& platform);
 
 }

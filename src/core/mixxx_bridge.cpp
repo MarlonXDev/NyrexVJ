@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace nvj {
 
@@ -12,6 +13,10 @@ constexpr double kPhaseTimeout = 0.5;
 constexpr double kJumpBeats = 0.25;
 constexpr double kLeaderBonus = 0.02;
 constexpr double kStayFraction = 0.75;
+constexpr double kLongestGap = 10.0;
+constexpr double kLongestPhaseGap = 2.0;
+constexpr double kPortGrace = 3.0;
+constexpr double kDeckGrace = 2.5;
 
 const MixxxDeck kEmptyDeck{};
 
@@ -27,6 +32,38 @@ double wrapHalf(double value) {
 
 bool tempoOk(double bpm) {
     return std::isfinite(bpm) && bpm >= kMinBpm && bpm <= kMaxBpm;
+}
+
+MixxxInterval summarize(const std::array<float, kMixxxIntervalSamples>& ring, unsigned long long count) {
+    MixxxInterval result;
+    result.count = count;
+    const size_t used = static_cast<size_t>(std::min<unsigned long long>(count, kMixxxIntervalSamples));
+    if (used == 0) {
+        return result;
+    }
+    std::vector<double> values(ring.begin(), ring.begin() + static_cast<std::ptrdiff_t>(used));
+    std::sort(values.begin(), values.end());
+    double sum = 0.0;
+    for (double value : values) {
+        sum += value;
+    }
+    result.min = values.front();
+    result.max = values.back();
+    result.mean = sum / static_cast<double>(used);
+    const size_t rank = static_cast<size_t>(std::ceil(0.95 * static_cast<double>(used)));
+    result.p95 = values[std::min(rank == 0 ? size_t(0) : rank - 1, used - 1)];
+    return result;
+}
+
+std::string intervalText(const MixxxInterval& interval) {
+    if (interval.count == 0) {
+        return "none yet";
+    }
+    char buffer[160];
+    std::snprintf(buffer, sizeof(buffer), "%llu seen, last %d: min %.1f ms, mean %.1f ms, p95 %.1f ms, max %.1f ms", interval.count,
+        static_cast<int>(std::min<unsigned long long>(interval.count, kMixxxIntervalSamples)), interval.min * 1000.0, interval.mean * 1000.0,
+        interval.p95 * 1000.0, interval.max * 1000.0);
+    return buffer;
 }
 
 MixxxOrientation decodeOrientation(int value) {
@@ -94,6 +131,13 @@ void MixxxTracker::reset() {
     selected_ = 0;
     autoDeck_ = 0;
     jumpNext_ = true;
+    heartbeatValue_ = -1;
+    heartbeatGaps_ = {};
+    phaseGaps_ = {};
+    heartbeatGapCount_ = 0;
+    phaseGapCount_ = 0;
+    history_ = {};
+    historyCount_ = 0;
     messages_ = 0;
     ignored_ = 0;
     observations_ = 0;
@@ -101,6 +145,101 @@ void MixxxTracker::reset() {
     reconnects_ = 0;
     jumps_ = 0;
     incompatible_ = 0;
+}
+
+void MixxxTracker::setStatus(MixxxStatus status, double now) {
+    status_ = status;
+    const size_t size = static_cast<size_t>(kMixxxHistory);
+    if (historyCount_ > 0 && history_[static_cast<size_t>((historyCount_ - 1) % size)].status == status) {
+        return;
+    }
+    history_[static_cast<size_t>(historyCount_ % size)] = {now, status};
+    ++historyCount_;
+}
+
+void MixxxTracker::noteInterval(std::array<float, kMixxxIntervalSamples>& ring, unsigned long long& count, double gap) {
+    ring[static_cast<size_t>(count % kMixxxIntervalSamples)] = static_cast<float>(gap);
+    ++count;
+}
+
+bool MixxxTracker::inScope(int index) const {
+    return deckSetting_ == 0 || index == deckSetting_ - 1;
+}
+
+int MixxxTracker::decksReported() const {
+    int count = 0;
+    for (const MixxxDeck& d : decks_) {
+        count += d.seen ? 1 : 0;
+    }
+    return count;
+}
+
+int MixxxTracker::decksLoaded() const {
+    int count = 0;
+    for (const MixxxDeck& d : decks_) {
+        count += d.seen && d.loaded ? 1 : 0;
+    }
+    return count;
+}
+
+int MixxxTracker::decksPlaying() const {
+    int count = 0;
+    for (const MixxxDeck& d : decks_) {
+        count += d.seen && d.loaded && d.playing ? 1 : 0;
+    }
+    return count;
+}
+
+int MixxxTracker::scopeReported() const {
+    int count = 0;
+    for (int i = 0; i < kMixxxDecks; ++i) {
+        count += inScope(i) && decks_[static_cast<size_t>(i)].seen ? 1 : 0;
+    }
+    return count;
+}
+
+int MixxxTracker::scopeLoaded() const {
+    int count = 0;
+    for (int i = 0; i < kMixxxDecks; ++i) {
+        const MixxxDeck& d = decks_[static_cast<size_t>(i)];
+        count += inScope(i) && d.seen && d.loaded ? 1 : 0;
+    }
+    return count;
+}
+
+int MixxxTracker::scopePlaying() const {
+    int count = 0;
+    for (int i = 0; i < kMixxxDecks; ++i) {
+        const MixxxDeck& d = decks_[static_cast<size_t>(i)];
+        count += inScope(i) && d.seen && d.loaded && d.playing ? 1 : 0;
+    }
+    return count;
+}
+
+int MixxxTracker::scopeTempo() const {
+    int count = 0;
+    for (int i = 0; i < kMixxxDecks; ++i) {
+        count += inScope(i) && usable(i) ? 1 : 0;
+    }
+    return count;
+}
+
+MixxxInterval MixxxTracker::heartbeatInterval() const {
+    return summarize(heartbeatGaps_, heartbeatGapCount_);
+}
+
+MixxxInterval MixxxTracker::phaseInterval() const {
+    return summarize(phaseGaps_, phaseGapCount_);
+}
+
+std::vector<MixxxStatusChange> MixxxTracker::history() const {
+    std::vector<MixxxStatusChange> result;
+    const size_t size = static_cast<size_t>(kMixxxHistory);
+    const unsigned long long first = historyCount_ > size ? historyCount_ - size : 0;
+    for (unsigned long long i = first; i < historyCount_; ++i) {
+        result.push_back(history_[static_cast<size_t>(i % size)]);
+    }
+    return result;
 }
 
 const MixxxDeck& MixxxTracker::deck(int index) const {
@@ -140,7 +279,12 @@ void MixxxTracker::onControlChange(int channel, int controller, int value, doubl
     value &= 0x7F;
     if (channel == kMixxxGlobalChannel) {
         if (controller == kMixxxCcHeartbeat) {
+            heartbeatValue_ = value;
             if (value == kMixxxHeartbeatValue) {
+                const double gap = now - heartbeatTime_;
+                if (heartbeatSeen_ && gap >= 0.0 && gap <= kLongestGap) {
+                    noteInterval(heartbeatGaps_, heartbeatGapCount_, gap);
+                }
                 heartbeatSeen_ = true;
                 heartbeatTime_ = now;
                 ++messages_;
@@ -193,6 +337,9 @@ void MixxxTracker::onControlChange(int channel, int controller, int value, doubl
     case kMixxxCcPhaseLow: {
         const double phase = static_cast<double>((p.phaseHigh << 7) | value) / 16384.0;
         const double gap = now - d.phaseTime;
+        if (gap >= 0.0 && gap <= kLongestPhaseGap) {
+            noteInterval(phaseGaps_, phaseGapCount_, gap);
+        }
         bool jump = gap > kPhaseTimeout || !tempoOk(d.bpm);
         if (!jump && std::fabs(wrapHalf(phase - (d.phase + gap * d.bpm / 60.0))) > kJumpBeats) {
             jump = true;
@@ -290,11 +437,11 @@ int MixxxTracker::chooseDeck() {
 void MixxxTracker::update(double now) {
     now_ = now;
     if (!enabled_) {
-        status_ = MixxxStatus::Off;
+        setStatus(MixxxStatus::Off, now);
         return;
     }
     if (!heartbeatSeen_) {
-        status_ = wrongVersionSeen_ && now - wrongVersionTime_ <= kHeartbeatTimeout ? MixxxStatus::Incompatible : MixxxStatus::Waiting;
+        setStatus(wrongVersionSeen_ && now - wrongVersionTime_ <= kHeartbeatTimeout ? MixxxStatus::Incompatible : MixxxStatus::Waiting, now);
         return;
     }
     if (now - heartbeatTime_ > kHeartbeatTimeout) {
@@ -302,7 +449,7 @@ void MixxxTracker::update(double now) {
             lostSince_ = now;
             pending_ = {};
         }
-        status_ = MixxxStatus::Lost;
+        setStatus(MixxxStatus::Lost, now);
         return;
     }
     if (status_ == MixxxStatus::Lost) {
@@ -316,7 +463,7 @@ void MixxxTracker::update(double now) {
         ++switches_;
         jumpNext_ = true;
     }
-    status_ = selected_ >= 1 && usable(selected_ - 1) ? MixxxStatus::Following : MixxxStatus::Idle;
+    setStatus(selected_ >= 1 && usable(selected_ - 1) ? MixxxStatus::Following : MixxxStatus::Idle, now);
 }
 
 bool MixxxTracker::takeObservation(SyncObservation& out, double now) {
@@ -347,6 +494,121 @@ bool MixxxTracker::takeObservation(SyncObservation& out, double now) {
     ++observations_;
     out = observation;
     return true;
+}
+
+const char* mixxxHintName(MixxxHint hint) {
+    switch (hint) {
+    case MixxxHint::None:
+        return "none";
+    case MixxxHint::Off:
+        return "off";
+    case MixxxHint::ChoosePort:
+        return "choose-port";
+    case MixxxHint::OpenFailed:
+        return "open-failed";
+    case MixxxHint::NoMessages:
+        return "no-messages";
+    case MixxxHint::NoHeartbeat:
+        return "no-heartbeat";
+    case MixxxHint::WrongVersion:
+        return "wrong-version";
+    case MixxxHint::Lost:
+        return "lost";
+    case MixxxHint::DeckNotReported:
+        return "deck-not-reported";
+    case MixxxHint::NoDeckLoaded:
+        return "no-deck-loaded";
+    case MixxxHint::NoDeckPlaying:
+        return "no-deck-playing";
+    case MixxxHint::NoTempo:
+        return "no-tempo";
+    }
+    return "none";
+}
+
+MixxxHint mixxxSetupHint(const MixxxDiagnostics& d) {
+    if (!d.enabled) {
+        return MixxxHint::Off;
+    }
+    if (!d.portChosen) {
+        return MixxxHint::ChoosePort;
+    }
+    if (!d.portOpen) {
+        return d.openAttempts > 0 ? MixxxHint::OpenFailed : MixxxHint::None;
+    }
+    switch (d.status) {
+    case MixxxStatus::Off:
+        return MixxxHint::Off;
+    case MixxxStatus::Incompatible:
+        return MixxxHint::WrongVersion;
+    case MixxxStatus::Lost:
+        return MixxxHint::Lost;
+    case MixxxStatus::Following:
+        return MixxxHint::None;
+    case MixxxStatus::Waiting:
+        if (d.sincePortOpened < kPortGrace) {
+            return MixxxHint::None;
+        }
+        return d.portMessages == 0 ? MixxxHint::NoMessages : MixxxHint::NoHeartbeat;
+    case MixxxStatus::Idle:
+        break;
+    }
+    if (d.scopeReported == 0) {
+        return d.deckSetting >= 1 && d.sinceConnected >= kDeckGrace ? MixxxHint::DeckNotReported : MixxxHint::None;
+    }
+    if (d.scopeLoaded == 0) {
+        return MixxxHint::NoDeckLoaded;
+    }
+    if (d.scopePlaying == 0) {
+        return MixxxHint::NoDeckPlaying;
+    }
+    if (d.scopeTempo == 0) {
+        return MixxxHint::NoTempo;
+    }
+    return MixxxHint::None;
+}
+
+std::string mixxxDiagnosticsText(const MixxxDiagnostics& d, const std::string& version, const std::string& platform) {
+    auto line = [](const char* format, auto... args) {
+        char buffer[512];
+        std::snprintf(buffer, sizeof(buffer), format, args...);
+        return std::string(buffer) + "\n";
+    };
+    std::string text = "NyrexVJ Mixxx bridge diagnostics\n";
+    text += "NyrexVJ: " + version + " (" + platform + ")\n";
+    text += line("Protocol expected: %d (heartbeat value %d)", kMixxxProtocol, kMixxxHeartbeatValue);
+    text += std::string("Follow Mixxx: ") + (d.enabled ? "on" : "off") + "\n";
+    text += "MIDI port: " + (d.portChosen ? d.port : std::string("none chosen")) + (d.portChosen ? (d.portOpen ? " (open)" : " (not open)") : "") + "\n";
+    text += line("Port opened %llu times in %llu attempts", d.portOpened, d.openAttempts);
+    if (!d.openError.empty()) {
+        text += "Open error: " + d.openError + "\n";
+    }
+    text += line("Messages read from the port: %llu, other than control changes: %llu", d.portMessages, d.portOtherMessages);
+    if (d.sinceLastMessage >= 0.0) {
+        text += line("Last message on the port: %.1f s ago", d.sinceLastMessage);
+    } else {
+        text += "Last message on the port: none\n";
+    }
+    if (d.heartbeatSeen) {
+        text += line("Heartbeat: seen, last %.1f s ago, value %d", d.sinceHeartbeat, d.heartbeatValue);
+    } else if (d.heartbeatValue >= 0) {
+        text += line("Heartbeat: not accepted, value %d (expected %d)", d.heartbeatValue, kMixxxHeartbeatValue);
+    } else {
+        text += "Heartbeat: never seen\n";
+    }
+    text += std::string("Status: ") + mixxxStatusName(d.status) + "\n";
+    text += std::string("Hint: ") + mixxxHintName(mixxxSetupHint(d)) + "\n";
+    text += line("Accepted %llu, ignored %llu, wrong version %llu", d.accepted, d.ignored, d.incompatible);
+    text += line("Deck setting: %s, followed deck: %d", d.deckSetting >= 1 ? ("deck " + std::to_string(d.deckSetting)).c_str() : "automatic", d.selected);
+    text += line("Decks reported %d, loaded %d, playing %d", d.decksReported, d.decksLoaded, d.decksPlaying);
+    text += "Heartbeat interval: " + intervalText(d.heartbeatInterval) + "\n";
+    text += "Phase interval: " + intervalText(d.phaseInterval) + "\n";
+    text += line("Reconnects %llu, deck changes %llu, phase jumps %llu", d.reconnects, d.switches, d.jumps);
+    text += "Status history:\n";
+    for (const MixxxStatusChange& change : d.history) {
+        text += line("  %.1f s ago: %s", std::max(d.now - change.time, 0.0), mixxxStatusName(change.status));
+    }
+    return text;
 }
 
 }

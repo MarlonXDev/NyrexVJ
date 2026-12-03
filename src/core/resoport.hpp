@@ -1,6 +1,9 @@
 #pragma once
 
 #include "core/composition.hpp"
+#include "core/resoport_automation.hpp"
+#include "core/resoport_effects.hpp"
+#include "core/resoport_fields.hpp"
 
 #include <atomic>
 #include <functional>
@@ -24,7 +27,7 @@ constexpr size_t kMaxCandidates = 16;
 constexpr size_t kMaxExternalFolders = 256;
 constexpr size_t kMaxRecordedPath = 4096;
 constexpr size_t kMaxTrackedPaths = 4096;
-constexpr size_t kMaxInventoryPaths = 64;
+constexpr size_t kMaxInventoryPaths = kMaxTrackedPaths;
 constexpr size_t kMaxPathAttributes = 12;
 constexpr size_t kMaxPathSamples = 3;
 constexpr size_t kMaxSampleLength = 160;
@@ -59,6 +62,7 @@ struct ClipInfo {
     std::string name;
     std::string path;
     SourceKind source = SourceKind::Other;
+    int xmlNode = -1;
 };
 
 struct LayerInfo {
@@ -66,11 +70,13 @@ struct LayerInfo {
     std::string blend;
     float opacity = 1.0f;
     int group = -1;
+    int xmlNode = -1;
 };
 
 struct GroupInfo {
     std::string blend;
     float opacity = 1.0f;
+    int xmlNode = -1;
 };
 
 struct DeckInfo {
@@ -136,6 +142,13 @@ struct Document {
     std::vector<GroupInfo> groups;
     std::vector<ClipInfo> clips;
     Inventory inventory;
+    std::vector<ScopeFields> fields;
+    size_t fieldScopesDropped = 0;
+    int fieldPassesUnattached = 0;
+    std::vector<ChainEffect> chain;
+    size_t chainTotal = 0;
+    size_t chainDropped = 0;
+    AutomationInventory automation;
 };
 
 bool parseDocument(const std::string& text, Document& out, std::string& error);
@@ -265,6 +278,12 @@ struct Report {
     std::vector<std::string> unknownBlends;
     std::vector<CellResult> cells;
     size_t cellsTotal = 0;
+    bool approximateRequested = false;
+    FieldCounts fieldCounts;
+    std::vector<FieldResult> fields;
+    size_t fieldsTotal = 0;
+    ChainCounts chainCounts;
+    std::vector<EffectResult> chainResults;
 };
 
 struct ResolvedClip {
@@ -294,6 +313,8 @@ struct BuildOptions {
     bool allowExternal = true;
     std::function<int(const std::string& mediaFileName)> placeholderFor;
     std::function<std::string(int clipIndex)> clipNameAt;
+    bool applyApproximate = false;
+    const std::vector<EffectRow>* effectRows = nullptr;
 };
 
 nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report);

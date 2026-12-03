@@ -3831,12 +3831,34 @@
         "docs/RESOPORT.md",
         "docs/adr/0093-resoport-inventory-report-backup-and-safe-media.md",
         "docs/adr/0094-resoport-layer-groups-and-the-first-real-files.md",
-        "docs/adr/0099-resoport-transactional-import-and-complete-migration-model.md"
+        "docs/adr/0099-resoport-transactional-import-and-complete-migration-model.md",
+        "docs/RESOPORT_MAPPING.md",
+        "docs/adr/0107-resoport-transform-and-transport-mapping-and-a-complete-undo.md",
+        "docs/RESOPORT_EFFECTS.md",
+        "docs/adr/0109-resoport-effect-lists-are-read-and-reported-and-no-effect-is-taken-over-without-evidence.md",
+        "docs/RESOPORT_AUTOMATION.md",
+        "docs/adr/0110-resoport-automation-is-read-and-reported-and-nothing-is-converted-without-evidence.md"
       ],
       "sources": [
         "src/core/resoport.cpp",
+        "src/core/resoport_mapping.cpp",
+        "src/core/resoport_fields.cpp",
+        "src/core/resoport_apply.cpp",
+        "src/core/resoport_effect_map.cpp",
+        "src/core/resoport_effects.cpp",
+        "src/core/resoport_automation.cpp",
+        "src/core/edit_history.cpp",
         "src/app/ui_resoport.cpp",
         "tests/test_resoport.cpp",
+        "tests/test_resoport_fields.cpp",
+        "tests/test_resoport_effects.cpp",
+        "tests/test_resoport_automation.cpp",
+        "tests/test_resoport_rollback.cpp",
+        "tests/data/resoport/golden/arena-7.22.4-transform-transport.json",
+        "tests/data/resoport/golden/arena-7.22.4-effects.json",
+        "tests/data/resoport/golden/arena-7.29.0-effects.json",
+        "tests/data/resoport/golden/arena-7.22.4-automation.json",
+        "tests/data/resoport/golden/arena-7.29.0-automation.json",
         "src/app/shader_selftest.cpp",
         "src/app/scene_selftest.cpp",
         "src/app/interface_uitest.cpp",
@@ -3871,7 +3893,7 @@
           "id": "A-RP-4",
           "kind": "cli",
           "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
-          "note": "the whole ResoPort import in the real window (open, check a file, report, import, the composition and the library afterwards) and that the engine keeps counting frames while the interface is not drawn; on a virtual screen with software OpenGL, so it proves the logic and not how a real minimized window behaves. Since 0.78.1 it also opens the effect list with a real click and samples it for every visible frame at the normal and at double size: the right edge stays put, also while typing in the search, the list is never a window of its own and stays inside the main window. Since 0.99.0 it also checks that an import saves the open composition as a backup preset, that the report file names the missing and the generator cells, and that undo and redo after an import bring back the clips, layers and deck names"
+          "note": "the whole ResoPort import in the real window (open, check a file, report, import, the composition and the library afterwards) and that the engine keeps counting frames while the interface is not drawn; on a virtual screen with software OpenGL, so it proves the logic and not how a real minimized window behaves. Since 0.78.1 it also opens the effect list with a real click and samples it for every visible frame at the normal and at double size: the right edge stays put, also while typing in the search, the list is never a window of its own and stays inside the main window. Since 0.99.0 it also checks that an import saves the open composition as a backup preset, that the report file names the missing and the generator cells, and that undo and redo after an import bring back the clips, layers and deck names. Since the transform and transport mapping it also imports with the option for approximate values off and on, checks Position X at a tenth of the picture width on a layer and the held back transform with a Position Y, restores the composition from before the import, and undoes twice to find the name and the picture size that were open before"
         },
         {
           "id": "A-RP-5",
@@ -3890,6 +3912,30 @@
           "kind": "cli",
           "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --modal-selftest --bench-out result.json",
           "note": "the real program runs the frame step that Windows calls in its move and menu loop after every normal frame: the frames are counted, the show clock does not run ahead of real time and OpenGL reports no error; on a virtual screen with software OpenGL, so it proves that the step is safe to call from outside the loop and says nothing about the Windows loop itself"
+        },
+        {
+          "id": "A-RP-8",
+          "kind": "ctest",
+          "name": "nvj_resoport_rollback_tests",
+          "note": "the undo of an import in parts with the name, the tempo and the picture size (recorded only on request, no step from a tempo change alone, restored by undo and redo, later edits kept), the comparison of the composition that was built with the one that was applied, the backup that cannot be saved (a regular file where the presets folder should be), the order copy then backup, the backup that holds the state at the click, and that a failed or cancelled import leaves no backup and the older five stay"
+        },
+        {
+          "id": "A-RP-9",
+          "kind": "ctest",
+          "name": "nvj_resoport_fields_tests",
+          "note": "the mapping table against its page and against the lines of the two real files that it cites, the fields that are claimed absent against every clip of both files, the typed transform and transport values of both real files (counts, values, scopes, the inserted passes), the option for approximate values (off changes nothing, on writes Position X and Scale for composition, group, layer and clip, clamping, held back, animated, invalid, outside the composition) on files made for the test and not on real ones, invented field names that are not read, the caps, the roundtrip over 16 decks through the preset JSON, the merge, and the golden file of the 7.22.4 file"
+        },
+        {
+          "id": "A-RP-10",
+          "kind": "ctest",
+          "name": "nvj_resoport_effects_tests",
+          "note": "the two tables of effect types and effect settings against their page and against the lines of the two real files that they cite, every effect type of both files covered by a row, the rows that claim no field (bypass, mixer parameters) not contradicted by any effect or view in either file, the typed effect lists of both real files (6 effects in the list of the 7.22.4 file with their owner, position, mixer and parameters, 2 FFGL plugins in the 7.29.0 file, none taken over, the inserted transforms equal to the count of the transform mapping, all effect slots untouched, the 704 unread elements unchanged), the code that writes effects into slots only with a table that is made for the test (order, the four slots, no slot for a clip, owners outside the composition, a mixer that is not plain, the option for approximate values, clamping, numbers that are not numbers, animated values, all decks, the roundtrip through the preset JSON, the merge), the caps (5,000 effects, 200 parameters, a cut file), old projects and an empty table, determinism of the report, and the two golden files"
+        },
+        {
+          "id": "A-RP-11",
+          "kind": "ctest",
+          "name": "nvj_resoport_automation_tests",
+          "note": "the table of 29 rows (envelopes, generators, composition settings, ten areas without evidence) against its page and against the lines of the two real files that it cites, the rows without evidence searched in both files by element, attribute and parameter names and not found (and found in made-up files, with the skips for shortcut presets, fold states and PhaseSource elements), the two real envelopes (8 and 15 points, curve codes 1, 4, 8, 9, 12 and 33, owner, parameter, length fields), the 3 generators of the 7.22.4 file with the Wire generator and the 13 FFGL generators of the 7.29.0 file, the settings of the composition, the classification lines, the JSON key automation and the text section, the complete list of unread kinds (171 of 171 and 48 of 48, 704 of 786 and 82 read, the cap at 4,096 kinds summed up as other paths), made-up envelopes (non-numbers, 1,100 points, 300 envelopes, 600 generators, 40 notes, an envelope without a parameter or points, nested), a cut file, the build unchanged by the automation, determinism, the documents that must no longer say that no file holds envelopes, and the two golden files"
         }
       ],
       "manual": [
@@ -4001,6 +4047,45 @@
           ],
           "measure": "the number of files in each list against what Resolume shows, whether a wrong file was ever chosen without a question, the time of the check and of the copy, and the files left in the library after the cancel",
           "criteria": "Proposed: no file is picked between same-named candidates without a question, a cancel leaves no file that was not there before, and the cells agree with Resolume."
+        },
+        {
+          "id": "M-RP-8",
+          "title": "Transform and transport values against a picture from Resolume",
+          "needs": "Resolume Arena with a composition of a known size (for example 1920 x 1080 and 3840 x 2160), a screenshot or an exported frame of what Resolume shows, and this build",
+          "steps": [
+            "In Resolume put one clip on a layer and set only Position X (for example 480 px) and Scale (for example 50 percent) on the clip, save, and export a frame. Do the same for the layer, a layer group and the composition.",
+            "Set Position Y alone, then the rotation alone, then an anchor alone, each on its own clip, save and export a frame each. Note which way the picture moves and turns.",
+            "Import the file with the option for approximate values off, check the report lists every value, then import again with it on and compare the picture of NyrexVJ with the exported frame.",
+            "Repeat on a composition of another size and with a clip that has a start and stop point and tempo sync."
+          ],
+          "measure": "the distance and the size of the picture in NyrexVJ against Resolume, the direction of Position Y and of the rotation, what the anchor does to a position and a scale, and the length the position and the scale are measured against (composition, layer, clip or picture)",
+          "criteria": "Proposed: the rows of docs/RESOPORT_MAPPING.md move from not supported or approximate to exact only for the fields where the pictures agree within one pixel, and the facts are written into the table with the file and the line."
+        },
+        {
+          "id": "M-RP-9",
+          "title": "Built-in Resolume effects, their parameters and the order of an effect list against a picture from Resolume",
+          "needs": "Resolume Arena with a composition that has a clip on a layer and built-in effects (for example Blur, Hue Rotate and Vignette) on a clip, a layer, a layer group and the composition, a screenshot or an exported frame of each, and this build",
+          "steps": [
+            "In Resolume put one built-in effect on the layer, set one parameter to its smallest value, then to its largest, save and export a frame each. Note the range the Resolume window shows for the parameter.",
+            "Put two effects on the layer and swap their order, save and export a frame each. Put an effect on the layer with another mixer than Alpha and export a frame. Bypass an effect and export a frame.",
+            "Import each file and read the lines of the effect lists in the report: the type, the unique type id, the parameter names, the value and the default.",
+            "Compare the files of the two orders and the bypass for a field that changes."
+          ],
+          "measure": "the type string and the unique type id of each built-in effect, the parameter names, the smallest and largest value of each parameter, whether the order of the list in the file is the order of the picture, what another mixer does to an effect, and whether a bypassed effect differs in the file",
+          "criteria": "Proposed: a row of docs/RESOPORT_EFFECTS.md maps a built-in effect only for the type, parameters and ranges that the file and the pictures agree on, with the file and the line written into the table; the rows for the order and the mixer move from approximate to exact only where the pictures agree."
+        },
+        {
+          "id": "M-RP-10",
+          "title": "Envelopes, Wire generators, outputs, slices, MIDI, OSC, DMX and a show timeline in real Resolume files",
+          "needs": "Resolume Arena with a composition that has an envelope on a layer parameter, on a clip parameter and on an effect parameter, one Wire generator with a patch, a dashboard with a link, MIDI, OSC and DMX shortcuts, a show timeline with cues and an output setup with slices, a mask and a warp, saved as .avc and, where Resolume keeps them elsewhere, as the output and shortcut files, a recording of the animation with a known tempo, and this build",
+          "steps": [
+            "Save the composition and read the section Automation, generators and settings of the report: which envelopes, generators and areas it names, and which areas it says were looked for and not found although the composition has them.",
+            "Change the tempo and the length of one envelope, save again and compare the two files for the field that changes (the length, the tempo controller, the points).",
+            "Record the animation of one envelope for a known tempo and note the time of each point against the picture.",
+            "For each area that the report calls not found, note which file or element of Resolume holds it."
+          ],
+          "measure": "the element names and attributes of an envelope on a layer, a clip and an effect parameter, the unit of the length fields (beats or seconds, and whether the tempo controller then holds a number), what each curve code does to the line between two points, whether the control id of the parameter is in the file, whether a Wire patch is in the composition file, and the file and element names of outputs, slices, masks, warps, dashboard links, MIDI, OSC and DMX bindings and the show timeline",
+          "criteria": "Proposed: a row of docs/RESOPORT_AUTOMATION.md moves from not supported to a conversion only for what the file and the recording agree on, with the file and the line written into the table; a row without evidence gets an XML name and evidence only for what a real file holds."
         }
       ]
     },
@@ -5380,7 +5465,7 @@
     },
     {
       "id": "mixxx",
-      "title": "Mixxx as an optional beat source through a controller script and a MIDI port: the mapping and script for Mixxx, a source between Pro DJ Link and timecode with a heartbeat, the deck choice, three modulation sources, nothing sent to Mixxx",
+      "title": "Mixxx as an optional beat source through a controller script and a MIDI port: the mapping and script for Mixxx, a source between Pro DJ Link and timecode with a heartbeat, the deck choice, three modulation sources, nothing sent to Mixxx, an emulator with scenarios, a setup hint and a diagnostics export",
       "platforms": {
         "windows": true,
         "linux": true
@@ -5391,7 +5476,8 @@
         "docs/INTERFACES.md",
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
-        "docs/adr/0075-mixxx-bridge-over-a-midi-port-as-a-beat-source.md"
+        "docs/adr/0075-mixxx-bridge-over-a-midi-port-as-a-beat-source.md",
+        "docs/templates/mixxx-test-log.md"
       ],
       "sources": [
         "src/core/mixxx_bridge.hpp",
@@ -5405,7 +5491,14 @@
         "integrations/mixxx/NyrexVJ-Bridge.midi.xml",
         "integrations/mixxx/NyrexVJ-Bridge-scripts.js",
         "tests/mixxx/mixxx_sim.js",
-        "tests/test_mixxx.cpp"
+        "tests/test_mixxx.cpp",
+        "tests/mixxx/check_scenarios.js",
+        "tests/mixxx/sim_selftest.js",
+        "tests/mixxx/fake_port.hpp",
+        "tests/test_mixxx_e2e.cpp",
+        "tests/test_mixxx_diag.cpp",
+        "tests/test_linux_midi.cpp",
+        "tests/fake_alsa.cpp"
       ],
       "automated": [
         {
@@ -5418,7 +5511,7 @@
           "id": "A-MIX-2",
           "kind": "ctest",
           "name": "nvj_mixxx_bridge_script",
-          "note": "runs the real script of the bridge with a simulation of the script interface of Mixxx (Node.js) through 18 seconds of a session and compares the 1,041 MIDI messages with the recorded file; registered only when Node.js is found"
+          "note": "runs the real script of the bridge with an emulator of the script interface of Mixxx (Node.js) through 18 seconds of a session and compares the 1,041 MIDI messages with the recorded file; registered only when Node.js is found"
         },
         {
           "id": "A-MIX-3",
@@ -5430,32 +5523,110 @@
           "id": "A-MIX-4",
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
-          "note": "the 23 new texts of the Mixxx block and the modulation sources and the extended tooltip of the clock source have a translation in all seven tables"
+          "note": "the 23 texts of the Mixxx block and the modulation sources and the extended tooltip of the clock source, and the 19 texts of the setup hint and the diagnostics block, have a translation in all seven tables"
         },
         {
           "id": "A-MIX-5",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
           "note": "Mixxx is off after opening the Sync page and no port was tried, and turning Follow Mixxx on shows Waiting for Mixxx, tries no port while none is chosen and changes no clock source"
+        },
+        {
+          "id": "A-MIX-6",
+          "kind": "ctest",
+          "name": "nvj_mixxx_scenarios",
+          "note": "runs the real script through the eight scenarios of tests/mixxx/scenarios (four decks, tempo ramp, empty track, cue preview, controller reload, steady, jitter, loss) with fixed seeds and compares the messages with the recordings in tests/data/mixxx; emulated, not a Mixxx measurement; registered only when Node.js is found"
+        },
+        {
+          "id": "A-MIX-7",
+          "kind": "ctest",
+          "name": "nvj_mixxx_sim_selftest",
+          "note": "the allow-list of the emulator: eight probe scripts that read, connect to or set a control that is not allowed, use a deck that does not exist, send a system exclusive message or a byte out of range end with exit code 3 and write no session, also when the script catches the error; a timer under 20 ms is raised and counted; the same seed gives the same messages; registered only when Node.js is found"
+        },
+        {
+          "id": "A-MIX-8",
+          "kind": "ctest",
+          "name": "nvj_mixxx_e2e_tests",
+          "note": "plays the recorded scenarios through the tracker, the MIDI input and the sync system with a fake port and compares the beat clock with the truth of the emulator (four decks, tempo ramp, empty track, cue preview deck, controller reload, a lost middle byte of the tempo, jitter, loss and a blackout); prints the phase error as p50, p95 and p99 labeled emulated and sets no limit on it"
+        },
+        {
+          "id": "A-MIX-9",
+          "kind": "ctest",
+          "name": "nvj_mixxx_diag_tests",
+          "note": "the setup hint for every case, the counters of the port, the intervals with the ring buffer wrapped, the status history, the text for Copy diagnostics and the cost of the counters"
+        },
+        {
+          "id": "A-MIX-10",
+          "kind": "ctest",
+          "name": "nvj_linux_midi_tests",
+          "note": "the ALSA backend with a fake libasound (built on Linux only): the 1,041 messages of the recorded Mixxx session decode the same as a direct feed, messages that are not control changes are counted, a port that vanishes and comes back, and the time spent inside poll when a lost port is reopened; a real sequencer is not used"
         }
       ],
       "manual": [
         {
           "id": "M-MIX-1",
-          "title": "Mixxx with the bridge on Windows and on Linux: install, connect, follow a deck, switch decks, lose and regain the script, and what is sent",
-          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, Mixxx 2.4 or newer with two tracks that have a clear beat, a virtual MIDI port (loopMIDI on Windows, Midi Through or snd-virmidi on Linux), the two files in integrations/mixxx, a MIDI monitor on the port, and a way to record the screen of NyrexVJ and the sound",
+          "title": "Mixxx with the bridge on Windows with loopMIDI: install, connect, follow a deck, switch decks, lose and regain the script, and what is sent",
+          "needs": "A computer with Windows 10 or 11, loopMIDI with a port named NyrexVJ Bridge, NyrexVJ, Mixxx 2.4 or newer with two tracks that have a clear beat and a track without a beat grid, the two files in integrations/mixxx, a MIDI monitor on the port, a way to record the screen of NyrexVJ and the sound, and a copy of docs/templates/mixxx-test-log.md to fill in on the machine",
           "steps": [
-            "Copy the two files to the controllers folder of Mixxx, make the virtual port, enable the mapping NyrexVJ Bridge in Mixxx under Preferences, Controllers. Note whether the mapping is listed, whether the script loads without an error in the Mixxx log and what the MIDI monitor shows (only control changes, a heartbeat every second).",
-            "Tick Follow Mixxx in Settings, Sync and choose the port. Note how long it takes until the page says Connected, no deck playing and check that Ignored stays 0 and Wrong script version does not appear.",
+            "Copy the two files to %LOCALAPPDATA%\\Mixxx\\controllers, make the loopMIDI port, enable the mapping NyrexVJ Bridge in Mixxx under Preferences, Controllers. Note whether the mapping is listed, whether the script loads without an error in the Mixxx log and what the MIDI monitor shows (only control changes, a heartbeat every second).",
+            "Before the mapping is enabled, tick Follow Mixxx in Settings, Sync and choose the port. Note the line of advice that the page shows (the expected one says that the port is open and nothing arrives) and that it goes away after the mapping is enabled. Note how long it takes until the page says Connected, no deck playing and check that Ignored stays 0 and Wrong script version does not appear.",
             "Load a track in deck 1 and play it. Note the time until the page says Following, compare the tempo with the BPM display of Mixxx, record the picture and the sound and set Latency until the picture sits on the beat. Note the value.",
             "Load a track in deck 2 and play both. Move the crossfader slowly from one side to the other and note when Automatic changes the deck and whether it flickers. Fix deck 1 and then deck 2 and check that each is followed whether or not it is audible.",
             "Change the tempo with the pitch fader and with sync, jump with a hot cue, a loop and a seek, and note what the picture does (a jump, a slide) and how long it takes to follow.",
             "Use the modulation sources Mixxx crossfader, Mixxx playing and Mixxx cue on a control each and check that they move with Mixxx.",
-            "Switch the controller off in Mixxx (or quit Mixxx) and note when the page shows Lost, trying again and which source takes over. Switch it on again and note how long the return takes. Close and open the virtual port while NyrexVJ runs and repeat.",
-            "Watch the MIDI monitor on the port during all of this and check that nothing comes from NyrexVJ."
+            "Switch the controller off in Mixxx (or quit Mixxx) and note when the page shows Lost, trying again, which line of advice it shows and which source takes over. Switch it on again and note how long the return takes. Close and open the loopMIDI port while NyrexVJ runs and repeat.",
+            "Watch the MIDI monitor on the port during all of this and check that nothing comes from NyrexVJ. At the end press Copy diagnostics and paste the text into the log sheet."
           ],
-          "measure": "The time to connect, the time to follow a deck, the tempo difference to the BPM display of Mixxx, the Latency value that puts the picture on the sound, the time and the behaviour of the deck switch, the time until a lost script is noticed and until it returns, the load of Mixxx with the script on and off, and whether any message came from NyrexVJ",
-          "criteria": "Proposed: the mapping loads on both systems without an error; the page is connected within about two seconds; a deck is followed within half a second of its start and the tempo differs by less than 0.1 BPM from the display of Mixxx; Automatic does not flicker with the crossfader in the middle; a lost script is noticed within about four seconds and the return is followed without a restart; nothing is sent to Mixxx; and the maintainer sets the real thresholds for the delay and the load after the first runs."
+          "measure": "The time to connect, the time to follow a deck, the tempo difference to the BPM display of Mixxx, the Latency value that puts the picture on the sound, the time and the behaviour of the deck switch, the time until a lost script is noticed and until it returns, the lines of advice that were shown and whether they were right, the diagnostics text, and whether any message came from NyrexVJ",
+          "criteria": "Proposed: the mapping loads without an error; the page is connected within about two seconds; a deck is followed within half a second of its start and the tempo differs by less than 0.1 BPM from the display of Mixxx; Automatic does not flicker with the crossfader in the middle; a lost script is noticed within about four seconds and the return is followed without a restart; the line of advice names what was missing; nothing is sent to Mixxx; and the maintainer sets the real thresholds for the delay after the first runs. This is the first run of the Windows backend (WinMM, KI-4) with the bridge at all, so a failure to open the port is a finding and not a surprise."
+        },
+        {
+          "id": "M-MIX-2",
+          "title": "Mixxx with the bridge on Linux with Midi Through or snd-virmidi: install, connect, follow a deck, switch decks, lose and regain the script and the port, and what is sent",
+          "needs": "A Linux computer with ALSA (Midi Through, or the module snd-virmidi loaded for four virtual ports), NyrexVJ, Mixxx 2.4 or newer with two tracks that have a clear beat and a track without a beat grid, the two files in integrations/mixxx, a MIDI monitor on the port, a way to record the screen of NyrexVJ and the sound, and a copy of docs/templates/mixxx-test-log.md to fill in on the machine, and a way to read the frame time of NyrexVJ while the port is lost",
+          "steps": [
+            "Copy the two files to ~/.mixxx/controllers, find the port with aconnect -l (Midi Through, or a Virtual Raw MIDI port after modprobe snd-virmidi), enable the mapping NyrexVJ Bridge in Mixxx under Preferences, Controllers on that port. Note whether the mapping is listed, whether the script loads without an error in the Mixxx log and what the MIDI monitor shows (only control changes, a heartbeat every second).",
+            "Before the mapping is enabled, tick Follow Mixxx in Settings, Sync and choose the port (Refresh devices if it is not in the list). Note the line of advice that the page shows and that it goes away after the mapping is enabled. Note how long it takes until the page says Connected, no deck playing and check that Ignored stays 0 and Wrong script version does not appear.",
+            "Load a track in deck 1 and play it. Note the time until the page says Following, compare the tempo with the BPM display of Mixxx, record the picture and the sound and set Latency until the picture sits on the beat. Note the value.",
+            "Load a track in deck 2 and play both. Move the crossfader slowly from one side to the other and note when Automatic changes the deck and whether it flickers. Fix deck 1 and then deck 2 and check that each is followed whether or not it is audible.",
+            "Change the tempo with the pitch fader and with sync, jump with a hot cue, a loop and a seek, and note what the picture does (a jump, a slide) and how long it takes to follow.",
+            "Use the modulation sources Mixxx crossfader, Mixxx playing and Mixxx cue on a control each and check that they move with Mixxx.",
+            "Switch the controller off in Mixxx (or quit Mixxx) and note when the page shows Lost, trying again, which line of advice it shows and which source takes over. Switch it on again and note how long the return takes.",
+            "While NyrexVJ follows Mixxx, remove the port (rmmod snd-virmidi, or for Midi Through stop the sequencer client if the system allows it). Note when the page shows Lost, that the port is opened again every 5 seconds, whether the frame time of NyrexVJ shows a step of more than a few milliseconds at each attempt, and that following resumes after the port is back and Mixxx has been told to use it again.",
+            "Watch the MIDI monitor on the port during all of this and check that nothing comes from NyrexVJ. At the end press Copy diagnostics and paste the text into the log sheet."
+          ],
+          "measure": "The same as M-MIX-1, and in addition the time until a vanished port is shown as lost, the frame time at each reopen attempt, and whether the port came back without a restart of NyrexVJ",
+          "criteria": "Proposed: the same as M-MIX-1, and a vanished port shows as lost within about four seconds and is taken again without a restart. The emulated numbers for the reopen (p50 9 ms, p95 15 ms with a fake library, see MIXXX.md) are not a reference; the maintainer decides whether a step in the frame time at each attempt is acceptable."
+        },
+        {
+          "id": "M-MIX-3",
+          "title": "Mixxx with four decks, a deck in cue preview, an empty track and a tempo ramp, on Windows or on Linux",
+          "needs": "The setup of M-MIX-1 or M-MIX-2 working, Mixxx set to four decks (Preferences, Interface), four tracks with a clear beat and one track without a beat grid",
+          "steps": [
+            "Set Mixxx to four decks, reload the controller (or restart Mixxx) and check on the page that Decks reported shows 4 in the block Mixxx diagnostics. Fix deck 3 and then deck 4 in NyrexVJ, play each and check that the page follows it with the right tempo.",
+            "Play all four decks with different tempos and move the channel faders and the crossfader. Note which deck Automatic follows and whether it flickers. Switch the sides (orientation) of two decks if the mapping of Mixxx allows it.",
+            "Change the number of decks in Mixxx to two without reloading the controller, fix deck 4 in NyrexVJ and note what the page says. Reload the controller and note the line of advice that mentions the number of decks before and the result after.",
+            "Play deck 1, then put a loaded track of deck 2 in cue preview (hold the cue button) while the crossfader cuts deck 2 and again while both are equally loud. Note whether NyrexVJ follows deck 2 in either case. Stop deck 1 and preview deck 2 alone and note whether it takes the clock.",
+            "Eject the track of the followed deck while it plays and load a track without a beat grid. Note the status, the line of advice and the tempo shown, and what the picture does.",
+            "Move the pitch fader of the followed deck slowly over its range in about six seconds and back. Watch the tempo and the picture for jumps and note the largest difference between the tempo shown by NyrexVJ and by Mixxx.",
+            "At the end press Copy diagnostics and paste the text into the log sheet."
+          ],
+          "measure": "The decks reported, which deck was followed and when it changed, whether a deck in cue preview took the clock, the status and the advice with an empty track and with a track without a beat grid, the largest tempo difference during the ramp, and the diagnostics text",
+          "criteria": "Proposed: decks 3 and 4 are followed like decks 1 and 2; the advice about the number of decks appears when a fixed deck is not reported; the behaviour of the cue preview deck is written down so that the maintainer can decide whether it should lead the clock (open question 8 of ADR 0075); the tempo during the ramp stays within about 0.1 BPM of Mixxx after the first half second."
+        },
+        {
+          "id": "M-MIX-4",
+          "title": "Mixxx delay between sound and picture, jitter under load and the diagnostics export, on Windows or on Linux",
+          "needs": "The setup of M-MIX-1 or M-MIX-2 working, a way to record the screen of NyrexVJ together with the sound of Mixxx (a camera and a microphone are enough), a tool that shows the load of Mixxx, and the sound card settings of Mixxx (audio buffer)",
+          "steps": [
+            "Set the audio buffer of Mixxx to about 5 ms, 10 ms and 20 ms in turn. For each, record a clear beat, find the Latency value of NyrexVJ that puts the picture on the beat and note it with the buffer size.",
+            "Play four decks with effects, keylock and a large waveform in Mixxx so that the load of Mixxx is high. Open the block Mixxx diagnostics after one minute and note the mean, the 95th percentile and the maximum of the heartbeat interval and of the phase interval, and whether the page ever shows Lost.",
+            "Press Copy diagnostics at the start, after one minute under load and after ten minutes, and paste each text into the log sheet.",
+            "Note the load of Mixxx with the mapping enabled and with the mapping disabled for one minute each at the same settings.",
+            "Run a set of about one hour with tempo changes, loops and hot cues and note every time the page leaves Following without a reason, and the status history at the end."
+          ],
+          "measure": "The Latency value per audio buffer, the heartbeat and phase intervals at idle and under load, the number of times the page left Following, the load of Mixxx with the script on and off, and the diagnostics texts",
+          "criteria": "Proposed: no limit. The emulated intervals in MIXXX.md (phase messages every 33 ms, heartbeat every 1000 ms) are what the script asks for, not what Mixxx delivers under load; the maintainer sets the limits for the delay and the load after the first runs."
         }
       ]
     },
@@ -7087,6 +7258,84 @@
           ],
           "measure": "The time to find the peer over a cable and over Wi-Fi, the time to follow a tempo change, the phase error against the other device over ten minutes, the time until a lost network is noticed and until it returns, what a blocking firewall looks like, the processor use over two hours and the number of reconnects",
           "criteria": "Proposed: the peer is found within a few seconds, a tempo change is followed within half a second, the phase error stays small enough that the picture looks on the beat, a lost network falls back to the next source within about six seconds and the return is followed without a restart, a blocking firewall shows no peers and no error, the adapter does not reconnect during a stable session, and the maintainer sets the real thresholds after the first runs."
+        }
+      ]
+    },
+    {
+      "id": "resoport-pack-unpacking",
+      "title": "ResoPort archive unpacking: the staging folder, the path, link, duplicate, size and ratio rules, cancel and clean-up, and the refusal of .pack and .avc2 (not connected to the dialog)",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/RESOPORT_PACK.md",
+        "docs/RESOPORT.md",
+        "docs/adr/0108-resoport-safe-archive-unpacking-without-a-pack-format.md"
+      ],
+      "sources": [
+        "src/core/resoport_pack.cpp",
+        "src/core/archive.cpp",
+        "tests/test_resoport_pack.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-RPK-1",
+          "kind": "ctest",
+          "name": "nvj_resoport_pack_tests",
+          "note": "made-up zip, tar and hand-made tar.xz archives: the names and paths that are refused (traversal, absolute, drive, backslash, device names, trailing dot, hidden and look-alike Unicode, bad UTF-8, depth and length), duplicates by name, case and file against folder, zip and tar links, reparse points and special files, limits for size, entries, ratio and free space, damaged and lying archives (sizes, checksums, overlap, local header, ambiguous end), cancel in every stage, the staging folder and its clean-up, the refusal of .pack and .avc2, the finder and the merge of equal media on an unpacked folder, and fuzz with the fixed seed 20261203; Linux only, and nothing Resolume wrote"
+        },
+        {
+          "id": "A-RPK-2",
+          "kind": "ctest",
+          "name": "nvj_convert_tests",
+          "note": "the archive unit that the unpacking unit builds on (inflate, CRC, safe paths, zip and tar readers); it does not know the rules of the unpacking unit"
+        },
+        {
+          "id": "A-RPK-3",
+          "kind": "ctest",
+          "name": "nvj_resoport_tests",
+          "note": "the .avc reader, the media finder, the merge of equal media and the import transaction that run on the unpacked folder once the unit is connected"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-RPK-1",
+          "title": "A real Resolume .pack file: is it a zip, what lies inside, how are media paths written",
+          "needs": "A .pack (and an .avc2 if there is one) made by a real Resolume version, with the permission to commit a trimmed copy as test data, and this build",
+          "steps": [
+            "Copy the file to a name that ends in .zip (the extension .pack is refused on purpose) and call inspect on it from a test program; note the container the unit finds, the entries and whether it is refused and why.",
+            "If it unpacks, list the .avc files and the media, open the .avc and compare the recorded media paths with the folders in the archive, and run the check of ResoPort on the unpacked .avc.",
+            "Write down what the file is, what the versions of Resolume are, and what is encrypted, compressed in another way or not a zip at all."
+          ],
+          "measure": "the container, the number of entries, the unpacked size, the ratio, the place of the .avc, how media paths are written (absolute, relative, with which separators), and every refusal with its reason key",
+          "criteria": "Proposed: the facts are written into RESOPORT_PACK.md and the file is added to the test data with its licence before any .pack extension is declared supported. Until then both extensions stay refused."
+        },
+        {
+          "id": "M-RPK-2",
+          "title": "Archives made on Windows: accented names, long paths, junctions, device names and the staging folder",
+          "needs": "A Windows PC with Explorer's Send to compressed folder and 7-Zip, a folder with media whose names have accents and Japanese characters, a path of more than 200 characters, a junction and a file named CON.txt made with a special tool, and this build",
+          "steps": [
+            "Make a zip of the folder with Explorer and another with 7-Zip, and unpack both from a test program into the data folder on drive C and into a folder on another drive.",
+            "Compare every unpacked file name with the name in the archive, byte by byte, and note any name that came out with another spelling.",
+            "Unpack an archive that holds a path of 250 characters and one that holds a junction, and note the message.",
+            "Cancel an unpack of a large archive and look in the staging folder; start the program again after ending it in the task manager during an unpack and run the clean-up."
+          ],
+          "measure": "names that changed, the refusals with their reason keys, whether any file or folder was left after a refusal, a cancel or a crash, and the time of the clean-up",
+          "criteria": "Proposed: no name changes its spelling, a path that Windows cannot hold is refused before anything is written, nothing is left after a refusal or a cancel, and the clean-up removes what a crash left and nothing else."
+        },
+        {
+          "id": "M-RPK-3",
+          "title": "An archive of several gigabytes on a slow disk: time, free space and cancel",
+          "needs": "A zip of 3 GB or more with a few hundred media files, a disk with the usual reading speed and little free space, and this build",
+          "steps": [
+            "Call inspect and note the time, then unpack with the limits raised and note the time until the staging folder is ready.",
+            "Repeat with the free space just below the unpacked size and note the message and whether anything was written.",
+            "Cancel the unpack at about half and note how long the cancel takes and what is left.",
+            "Run with the default limits and note which one refuses the archive."
+          ],
+          "measure": "seconds for the scan and the unpack, the free space the unit asked for against the space really used, the time between the cancel and the return, and the limit that refused the archive",
+          "criteria": "Proposed: the scan needs a few seconds, a lack of space is reported before the first byte is written, a cancel returns within a second and leaves nothing, and the maintainer decides the default total after the first runs."
         }
       ]
     }

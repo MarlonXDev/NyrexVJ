@@ -22,7 +22,17 @@ public:
         bool done = false;
         size_t changed = 0;
         size_t skipped = 0;
+        int size = -1;
     };
+
+    struct Project {
+        std::string name;
+        float tempo = 128.0f;
+        int size = kDefaultResolution;
+        bool operator==(const Project&) const = default;
+    };
+
+    static Project projectOf(const Composition& comp);
 
     class Transaction {
     public:
@@ -40,6 +50,7 @@ public:
     void observe(const Composition& comp, double dt, bool interacting);
     void checkpoint(const Composition& comp);
     void adopt(const Composition& comp);
+    void checkpointProject(const Composition& comp, const Project& before);
     void beginTransaction(const Composition& comp);
     void endTransaction(const Composition& comp);
     bool inTransaction() const { return depth_ > 0; }
@@ -60,7 +71,10 @@ private:
         std::array<bool, kDeckCount> deckUsed{};
         std::array<std::string, kDeckCount> deckNames;
         std::array<DeckData, kDeckCount> decks;
-        bool operator==(const State&) const = default;
+        Project project;
+        bool operator==(const State& other) const {
+            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks;
+        }
     };
 
     enum class PartKind {
@@ -71,7 +85,10 @@ private:
         Settings,
         Name,
         Used,
-        Bars
+        Bars,
+        ProjectName,
+        ProjectTempo,
+        ProjectSize
     };
 
     struct PartId {
@@ -80,7 +97,7 @@ private:
         int index = 0;
     };
 
-    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, std::string, bool, int>;
+    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, std::string, bool, int, float>;
 
     struct Change {
         PartId id;
@@ -101,7 +118,7 @@ private:
     static size_t stepBytes(const Step& step);
 
     void ensure();
-    void commit(const State& current);
+    void commit(const State& current, std::vector<Change> extra = {});
     bool step(Composition& comp, int clipCount, bool undoing);
     void trim();
 

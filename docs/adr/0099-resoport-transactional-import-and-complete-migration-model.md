@@ -75,3 +75,8 @@ Linux, two cores. `nvj_resoport_tests` ran 647 checks, 0 failed, with `ulimit -s
 6. **Same name, different content, no scoring winner.** The user chooses per clip. A "use this folder for all" choice would save clicks.
 7. **Accent folding** covers the accents the code lists. A complete Unicode normalisation would add a table.
 8. **Placeholder limit** of 256; a show with more missing files keeps the rest empty and says so.
+
+## Addendum (ADR 0107)
+- Decision 7 (the transform is listed, not hidden) is extended: Position X and Scale can be taken over as approximations when the user ticks an option, Position Y, rotation, anchors and the transport values stay listed and not supported, and a transform inserted into an effect list is never added to the built-in one. See [RESOPORT_MAPPING.md](../RESOPORT_MAPPING.md).
+- Decision 9 (c) and (e) name the backup before the copy. The order in the code is: free space, copy, backup, build, apply, report. A backup that cannot be saved rolls the copy back before the composition is touched. The documents are corrected, not the code.
+- Decision 10 says Replace is one undo step. It now also restores the name, the tempo and the picture size, and the dialog keeps a restore point in memory until the next import. A picture size that the engine refuses is listed as a problem.

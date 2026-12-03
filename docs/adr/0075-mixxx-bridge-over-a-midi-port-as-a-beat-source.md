@@ -88,3 +88,23 @@ A real Mixxx on Windows and on Linux (the script and the mapping file are writte
 
 ## Addendum at 0.103.0
 Since 0.103.0 a Mixxx source could also be written as a sync plugin ([ADR 0097](0097-plugin-api-1-2-sync-providers-and-typed-parameters.md)). It would carry only what the MIDI channel of this ADR carries (tempo, position inside the beat, play state) and could set nothing back. No such plugin is built; the bridge of this ADR stays the way Mixxx is read.
+
+## Addendum: checks without a real Mixxx, a setup hint and diagnostics
+The decision of this ADR is unchanged. This addendum records what was added after it and what is still not known, because the bridge has still never run with a real Mixxx ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md), KI-46).
+
+- **The emulator has an allow-list.** `tests/mixxx/mixxx_sim.js` used to answer every control with 0. A script that read a control that does not exist would have looked fine. Now the emulator accepts a read, a connection or a write only for the controls the bridge uses (`bpm`, `beat_distance`, `play`, `track_loaded`, `sync_leader`, `cue_indicator`, `volume`, `orientation` of the decks that exist, `[Master],crossfader`, `[App],num_decks`) and ends the run with exit code 3 for anything else, also when the script catches the error. A short timer is raised to 20 ms and counted. Ten probe scripts and a self test keep this honest.
+- **Scenarios with fixed seeds.** Eight scenarios (four decks, a tempo ramp, an empty track, a deck in cue preview, a controller reload, steady, jitter and loss) run the real script through a transport model with delay, jitter, random loss and blackouts. Their recordings are test data. They are played into the real tracker, the MIDI input and the sync system, and once through the ALSA backend with a fake library. The phase error is printed as p50, p95 and p99 and always labeled emulated. No limit was derived from it, because it describes the emulator and NyrexVJ together and not Mixxx.
+- **The setup hint is a pure function of counters.** `mixxxSetupHint` reads only counters that NyrexVJ keeps (messages on the port, messages that are not control changes, the heartbeat, the status, the decks reported, loaded and playing). It asks nothing from Mixxx, so the bridge stays one way. The Sync page shows one line of advice and a closed block with the counters, the intervals and the last 16 status changes. A button copies them as text for a bug report; the text contains the name of the MIDI port.
+- **The hardware test is split.** `M-MIX-1` is now the test for Windows with loopMIDI, `M-MIX-2` the one for Linux with Midi Through or `snd-virmidi`, `M-MIX-3` covers four decks, the cue preview deck, an empty track and a tempo ramp, `M-MIX-4` the delay, the jitter under load and the diagnostics export, and a log sheet ([../templates/mixxx-test-log.md](../templates/mixxx-test-log.md)) lists the steps, including deck 3 and 4, the cue preview deck, a tempo ramp, the diagnostics export under jitter, the delay and the load. Nothing on it is marked as run.
+- **Mixxx was not installed.** The system offers only 2.4.0 as a package. There is no sound device and no MIDI port of its own in the build environment, and whether Mixxx can run controller scripts without a sound device was not tried. The package was unpacked for reading only: the control names are in it and its shipped scripts read `[App],num_decks`. That is static evidence for the names and nothing about the behavior.
+
+### What the emulation showed
+- A tempo update is three control changes. When only CC 21 is lost the tempo decodes to 123.904 BPM instead of 128.000 until the next complete update or the full state every 2 seconds.
+- The deck count is read once, at the start of the script.
+- A deck in cue preview takes the clock when it is the only deck that runs.
+- With the ALSA backend a vanished port is noticed only through the missing heartbeat, and reopening the port on the frame thread waits for the input thread (p50 9.2 ms, p95 15.1 ms with a fake library).
+
+### Open questions
+8. **The cue preview deck.** Should a deck in cue preview (play and cue indicator on) never lead the clock, even when it is the only deck that runs?
+9. **Tempo in one message.** Should protocol version 2 carry the tempo so that a lost control change cannot decode to a wrong value?
+10. **Closing the port.** `MixxxInput::poll` closes and opens the port on the frame thread. Should the closing move off that thread, or is up to 20 ms once every 5 seconds of loss acceptable?

@@ -1,0 +1,160 @@
+{
+  "name": "cue_preview",
+  "description": "Cue preview on a second deck. The preview sets play and the cue indicator while the deck is cut by the crossfader, while it is as loud as the playing deck, and while it is the only deck that runs.",
+  "seed": 1,
+  "durationMs": 12000,
+  "numDecks": 2,
+  "crossfader": -1,
+  "decks": [
+    {
+      "bpm": 124.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 128.0,
+      "orientation": 2
+    }
+  ],
+  "events": [
+    {
+      "at": 0.0,
+      "op": "start"
+    },
+    {
+      "at": 1.0,
+      "op": "beat",
+      "deck": 1,
+      "value": 0.3
+    },
+    {
+      "at": 1.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 3.0,
+      "op": "beat",
+      "deck": 2,
+      "value": 0.0
+    },
+    {
+      "at": 3.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 3.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "cue_indicator",
+      "value": 1
+    },
+    {
+      "at": 4.5,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 0
+    },
+    {
+      "at": 4.5,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "cue_indicator",
+      "value": 0
+    },
+    {
+      "at": 5.0,
+      "op": "set",
+      "group": "[Master]",
+      "key": "crossfader",
+      "value": 0.0
+    },
+    {
+      "at": 6.0,
+      "op": "beat",
+      "deck": 2,
+      "value": 0.0
+    },
+    {
+      "at": 6.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 6.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "cue_indicator",
+      "value": 1
+    },
+    {
+      "at": 7.5,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 0
+    },
+    {
+      "at": 7.5,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "cue_indicator",
+      "value": 0
+    },
+    {
+      "at": 8.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 0
+    },
+    {
+      "at": 8.0,
+      "op": "set",
+      "group": "[Master]",
+      "key": "crossfader",
+      "value": 1.0
+    },
+    {
+      "at": 9.0,
+      "op": "beat",
+      "deck": 2,
+      "value": 0.0
+    },
+    {
+      "at": 9.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 9.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "cue_indicator",
+      "value": 1
+    },
+    {
+      "at": 10.5,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 0
+    },
+    {
+      "at": 10.5,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "cue_indicator",
+      "value": 0
+    }
+  ]
+}

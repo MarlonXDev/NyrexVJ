@@ -1,0 +1,450 @@
+{
+ "areas": [
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "output.advanced",
+   "reason": "no element for an advanced output (screens, devices) is in either real file; where Resolume keeps its output setup is not verified (ADR 0093, open question 4); nothing can be converted",
+   "state": "not found in the file",
+   "target": "OutputSpec"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "output.slices",
+   "reason": "no slice element is in either real file; the word occurs only inside the values of a clip name and a recorded file path, and values are not searched",
+   "state": "not found in the file",
+   "target": "OutputSlice"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "output.mapping",
+   "reason": "no mapping element is in either real file",
+   "state": "not found in the file",
+   "target": "OutputMapping"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "output.masks",
+   "reason": "no mask element is in either real file",
+   "state": "not found in the file",
+   "target": "SliceMask"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "output.warping",
+   "reason": "no warp, bezier or mesh element is in either real file",
+   "state": "not found in the file",
+   "target": "the warp of an output slice"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "dashboard.content",
+   "reason": "no dashboard element other than the fold state is in either real file",
+   "state": "not found in the file",
+   "target": "Knob and KnobBinding"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "midi.mapping",
+   "reason": "no MIDI element other than the name of the shortcut preset is in either real file",
+   "state": "not found in the file",
+   "target": "MidiBinding"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "osc.mapping",
+   "reason": "no OSC element other than the name of the shortcut preset is in either real file",
+   "state": "not found in the file",
+   "target": "the OSC addresses /nyrex/<control id>"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "dmx.mapping",
+   "reason": "no DMX element other than the name of the shortcut preset is in either real file",
+   "state": "not found in the file",
+   "target": "DmxBinding"
+  },
+  {
+   "count": 0,
+   "examples": [],
+   "found": false,
+   "id": "timeline.show",
+   "reason": "no cue or timeline element of the composition is in either real file; PhaseSourceTimeline and PhaseSourceTransportTimeline belong to the animation of a parameter and of a clip",
+   "state": "not found in the file",
+   "target": "ShowTimeline and its cues"
+  }
+ ],
+ "composition": {
+  "audioTracks": {
+   "total": 6,
+   "withEffects": 0
+  },
+  "columnsWithGroup": 9,
+  "crossfaderMixer": "Alpha",
+  "foldStates": {
+   "dashboard": 1,
+   "total": 15
+  },
+  "notes": {
+   "texts": [
+    ""
+   ],
+   "total": 1,
+   "withText": 0
+  },
+  "relative": "0",
+  "settingsFound": 8,
+  "shortcutPresets": [
+   {
+    "default": "",
+    "name": "KeyboardShortcutPreset",
+    "value": "Default"
+   },
+   {
+    "default": "",
+    "name": "MidiShortcutPreset",
+    "value": "Default"
+   },
+   {
+    "default": "",
+    "name": "OscShortcutPreset",
+    "value": "OutputAllMessages"
+   },
+   {
+    "default": "",
+    "name": "DmxShortcutPreset",
+    "value": "Default"
+   }
+  ],
+  "speed": {
+   "default": "1",
+   "value": "0.9999999999999741318"
+  },
+  "tempoController": {
+   "children": 0,
+   "empty": true,
+   "present": true
+  }
+ },
+ "envelopes": {
+  "beyondLimit": 0,
+  "entries": [
+   {
+    "altName": "Envelope",
+    "beatsDuration": "8",
+    "column": 3,
+    "curves": [
+     "33",
+     "1"
+    ],
+    "deck": 1,
+    "default": "1",
+    "detectedBeats": "-1",
+    "duration": {
+     "default": "4b",
+     "user": "8"
+    },
+    "effect": -1,
+    "group": -1,
+    "key": "40",
+    "layer": 1,
+    "manualBeats": "8",
+    "outcome": "not supported",
+    "ownerBase": "Generator",
+    "ownerName": "NeonLinesbytijn",
+    "ownerTag": "RenderPass",
+    "ownerType": "WireGenerator",
+    "ownerTypeId": "5550bdb1-7645-4cc8-b1a2-62bce6516c24",
+    "parameter": "Phase",
+    "parameterKind": "ParamRange",
+    "phase": "0",
+    "playMode": "",
+    "pointList": [
+     {
+      "curve": "33",
+      "valid": true,
+      "x": "0",
+      "y": "1"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.24999999999999997224",
+      "y": "0"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.24999999999999997224",
+      "y": "1"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.50000000000000033307",
+      "y": "0"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.50000000000000033307",
+      "y": "1"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.75",
+      "y": "0"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.75000000000000066613",
+      "y": "1"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "1",
+      "y": "0"
+     }
+    ],
+    "pointsInvalid": 0,
+    "pointsListed": 8,
+    "pointsTotal": 8,
+    "reason": "the parameter belongs to the generator WireGenerator (NeonLinesbytijn), which has no control id, and the lanes of the show timeline address control ids only; the length is written as defaultDuration \"4b\", userDuration \"8\", defaultBeatsDuration \"8\", numManualBeats \"8\", and the unit of defaultDuration and userDuration is not documented; the tempo controller of the file is empty, so no length in seconds can be made; the curve codes 33, 1 are not documented",
+    "scope": "clip",
+    "uniqueId": "1634992711885",
+    "value": "1"
+   },
+   {
+    "altName": "Envelope",
+    "beatsDuration": "",
+    "column": 4,
+    "curves": [
+     "33",
+     "4",
+     "12",
+     "1",
+     "9",
+     "8"
+    ],
+    "deck": 1,
+    "default": "1",
+    "detectedBeats": "-1",
+    "duration": {
+     "default": "4b",
+     "user": ""
+    },
+    "effect": -1,
+    "group": -1,
+    "key": "",
+    "layer": 2,
+    "manualBeats": "4",
+    "outcome": "not supported",
+    "ownerBase": "Generator",
+    "ownerName": "TextGenerator",
+    "ownerTag": "RenderPass",
+    "ownerType": "TextGenerator",
+    "ownerTypeId": "11421072728336491440",
+    "parameter": "Opacity",
+    "parameterKind": "ParamRange",
+    "phase": "0",
+    "playMode": "2",
+    "pointList": [
+     {
+      "curve": "33",
+      "valid": true,
+      "x": "0",
+      "y": "0"
+     },
+     {
+      "curve": "4",
+      "valid": true,
+      "x": "0",
+      "y": "0"
+     },
+     {
+      "curve": "12",
+      "valid": true,
+      "x": "0",
+      "y": "0"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0",
+      "y": "0"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0",
+      "y": "0"
+     },
+     {
+      "curve": "9",
+      "valid": true,
+      "x": "0.12499999999999998612",
+      "y": "1"
+     },
+     {
+      "curve": "8",
+      "valid": true,
+      "x": "0.25",
+      "y": "0"
+     },
+     {
+      "curve": "1",
+      "valid": true,
+      "x": "0.25",
+      "y": "0"
+     },
+     {
+      "curve": "9",
+      "valid": true,
+      "x": "0.375",
+      "y": "1"
+     },
+     {
+      "curve": "8",
+      "valid": true,
+      "x": "0.5",
+      "y": "0"
+     },
+     {
+      "curve": "9",
+      "valid": true,
+      "x": "0.625",
+      "y": "1"
+     },
+     {
+      "curve": "8",
+      "valid": true,
+      "x": "0.75",
+      "y": "0"
+     },
+     {
+      "curve": "9",
+      "valid": true,
+      "x": "0.875",
+      "y": "1"
+     },
+     {
+      "curve": "8",
+      "valid": true,
+      "x": "1",
+      "y": "0"
+     },
+     {
+      "curve": "8",
+      "valid": true,
+      "x": "1",
+      "y": "0"
+     }
+    ],
+    "pointsInvalid": 0,
+    "pointsListed": 15,
+    "pointsTotal": 15,
+    "reason": "the parameter belongs to the generator TextGenerator (TextGenerator), which has no control id, and the lanes of the show timeline address control ids only; the length is written as defaultDuration \"4b\", numManualBeats \"4\", and the unit of defaultDuration and userDuration is not documented; the tempo controller of the file is empty, so no length in seconds can be made; the curve codes 33, 4, 12, 1, 9, 8 are not documented",
+    "scope": "clip",
+    "uniqueId": "1634992711885",
+    "value": "0.63532303002460210894"
+   }
+  ],
+  "listed": 2,
+  "points": 23,
+  "total": 2
+ },
+ "generators": {
+  "beyondLimit": 0,
+  "entries": [
+   {
+    "column": 2,
+    "deck": 1,
+    "envelopes": 0,
+    "group": -1,
+    "kind": "generator of another kind",
+    "layer": 2,
+    "line": "clip deck 1, layer 2, column 2: BlockTextGenerator \"BlockTextGenerator\", id 3600113141201236715, 8 parameters: generator of another kind, not converted (no verified counterpart)",
+    "name": "BlockTextGenerator",
+    "otherChildren": [],
+    "outcome": "not converted",
+    "parametersTotal": 8,
+    "plugin": "",
+    "scope": "clip",
+    "type": "BlockTextGenerator",
+    "uniqueTypeId": "3600113141201236715"
+   },
+   {
+    "column": 3,
+    "deck": 1,
+    "envelopes": 1,
+    "group": -1,
+    "kind": "Wire patch",
+    "layer": 1,
+    "line": "clip deck 1, layer 1, column 3: WireGenerator \"NeonLinesbytijn\", id 5550bdb1-7645-4cc8-b1a2-62bce6516c24, 6 parameters, 1 envelope: Wire patch, not converted (the file holds the parameters and no patch, and the format of a patch is not documented)",
+    "name": "NeonLinesbytijn",
+    "otherChildren": [],
+    "outcome": "not converted",
+    "parametersTotal": 6,
+    "plugin": "",
+    "scope": "clip",
+    "type": "WireGenerator",
+    "uniqueTypeId": "5550bdb1-7645-4cc8-b1a2-62bce6516c24"
+   },
+   {
+    "column": 4,
+    "deck": 1,
+    "envelopes": 1,
+    "group": -1,
+    "kind": "generator of another kind",
+    "layer": 2,
+    "line": "clip deck 1, layer 2, column 4: TextGenerator \"TextGenerator\", id 11421072728336491440, 20 parameters, 1 envelope: generator of another kind, not converted (no verified counterpart)",
+    "name": "TextGenerator",
+    "otherChildren": [],
+    "outcome": "not converted",
+    "parametersTotal": 20,
+    "plugin": "",
+    "scope": "clip",
+    "type": "TextGenerator",
+    "uniqueTypeId": "11421072728336491440"
+   }
+  ],
+  "ffgl": 0,
+  "listed": 3,
+  "other": 2,
+  "total": 3,
+  "wire": 1
+ },
+ "mappingVersion": 1,
+ "notInFile": [
+  "output.advanced",
+  "output.slices",
+  "output.mapping",
+  "output.masks",
+  "output.warping",
+  "dashboard.content",
+  "midi.mapping",
+  "osc.mapping",
+  "dmx.mapping",
+  "timeline.show"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "probe",
+  "seed": 1,
+  "durationMs": 100,
+  "numDecks": 2,
+  "decks": [{}, {}],
+  "events": [{"at": 0.0, "op": "start"}]
+}

@@ -5,6 +5,14 @@
 
 namespace nvj {
 
+EditHistory::Project EditHistory::projectOf(const Composition& comp) {
+    Project project;
+    project.name = comp.name;
+    project.tempo = comp.bpm;
+    project.size = comp.resolution;
+    return project;
+}
+
 void EditHistory::capture(const Composition& comp, State& state) {
     state.deckSettings = comp.deckSettings;
     state.lfos = comp.modulators.lfos;
@@ -12,6 +20,7 @@ void EditHistory::capture(const Composition& comp, State& state) {
     state.deckUsed = comp.deckUsed;
     state.deckNames = comp.deckNames;
     state.decks = comp.decks;
+    state.project = projectOf(comp);
     const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
     state.decks[active] = captureDeck(comp);
     for (DeckData& deck : state.decks) {
@@ -84,6 +93,12 @@ EditHistory::PartValue EditHistory::read(const State& state, const PartId& id) {
         return static_cast<bool>(state.deckUsed[deck]);
     case PartKind::Bars:
         return state.beatsPerBar;
+    case PartKind::ProjectName:
+        return state.project.name;
+    case PartKind::ProjectTempo:
+        return state.project.tempo;
+    case PartKind::ProjectSize:
+        return state.project.size;
     }
     return 0;
 }
@@ -146,6 +161,18 @@ void EditHistory::write(Composition& comp, const PartId& id, const PartValue& va
         if (const int* bars = std::get_if<int>(&value)) {
             comp.beatsPerBar = *bars;
         }
+        break;
+    case PartKind::ProjectName:
+        if (const std::string* name = std::get_if<std::string>(&value)) {
+            comp.name = *name;
+        }
+        break;
+    case PartKind::ProjectTempo:
+        if (const float* tempo = std::get_if<float>(&value)) {
+            comp.bpm = *tempo;
+        }
+        break;
+    case PartKind::ProjectSize:
         break;
     }
 }
@@ -225,8 +252,11 @@ void EditHistory::reset(const Composition& comp) {
     last_result_ = Result{};
 }
 
-void EditHistory::commit(const State& current) {
+void EditHistory::commit(const State& current, std::vector<Change> extra) {
     std::vector<Change> changes = difference(*baseline_, current);
+    for (Change& change : extra) {
+        changes.push_back(std::move(change));
+    }
     if (!changes.empty()) {
         Step step;
         step.changes = std::move(changes);
@@ -268,6 +298,26 @@ void EditHistory::checkpoint(const Composition& comp) {
     }
     capture(comp, *scratch_);
     commit(*scratch_);
+}
+
+void EditHistory::checkpointProject(const Composition& comp, const Project& before) {
+    if (!ready_) {
+        reset(comp);
+        return;
+    }
+    capture(comp, *scratch_);
+    const Project& after = scratch_->project;
+    std::vector<Change> extra;
+    if (before.name != after.name) {
+        extra.push_back(Change{PartId{PartKind::ProjectName, 0, 0}, before.name, after.name});
+    }
+    if (before.tempo != after.tempo) {
+        extra.push_back(Change{PartId{PartKind::ProjectTempo, 0, 0}, before.tempo, after.tempo});
+    }
+    if (before.size != after.size) {
+        extra.push_back(Change{PartId{PartKind::ProjectSize, 0, 0}, before.size, after.size});
+    }
+    commit(*scratch_, std::move(extra));
 }
 
 void EditHistory::adopt(const Composition& comp) {
@@ -322,6 +372,11 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
         const PartValue current = read(*scratch_, change.id);
         if (current == expected) {
             write(comp, change.id, target);
+            if (change.id.kind == PartKind::ProjectSize) {
+                if (const int* size = std::get_if<int>(&target)) {
+                    last_result_.size = *size;
+                }
+            }
             applied.changes.push_back(change);
             ++last_result_.changed;
         } else if (current == target) {

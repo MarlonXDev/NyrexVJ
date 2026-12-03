@@ -1,0 +1,118 @@
+{
+  "name": "four_decks",
+  "description": "Four decks with num_decks 4. Deck 3 and 4 are followed on their own, a fader and a crossfader sweep move the followed deck between all four.",
+  "seed": 1,
+  "durationMs": 15000,
+  "numDecks": 4,
+  "crossfader": -1,
+  "decks": [
+    {
+      "bpm": 124.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 128.0,
+      "orientation": 2
+    },
+    {
+      "bpm": 126.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 132.0,
+      "orientation": 2
+    }
+  ],
+  "events": [
+    {
+      "at": 0.0,
+      "op": "start"
+    },
+    {
+      "at": 1.0,
+      "op": "beat",
+      "deck": 3,
+      "value": 0.2
+    },
+    {
+      "at": 1.0,
+      "op": "set",
+      "group": "[Channel3]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 3.0,
+      "op": "beat",
+      "deck": 1,
+      "value": 0.7
+    },
+    {
+      "at": 3.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 4.0,
+      "op": "ramp",
+      "group": "[Channel3]",
+      "key": "volume",
+      "from": 1.0,
+      "to": 0.0,
+      "duration": 2.0,
+      "stepMs": 100
+    },
+    {
+      "at": 7.0,
+      "op": "beat",
+      "deck": 4,
+      "value": 0.5
+    },
+    {
+      "at": 7.0,
+      "op": "set",
+      "group": "[Channel4]",
+      "key": "sync_leader",
+      "value": 1
+    },
+    {
+      "at": 7.0,
+      "op": "set",
+      "group": "[Channel4]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 8.0,
+      "op": "ramp",
+      "group": "[Master]",
+      "key": "crossfader",
+      "from": -1.0,
+      "to": 1.0,
+      "duration": 3.0,
+      "stepMs": 100
+    },
+    {
+      "at": 11.0,
+      "op": "beat",
+      "deck": 2,
+      "value": 0.1
+    },
+    {
+      "at": 11.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 13.0,
+      "op": "set",
+      "group": "[Channel4]",
+      "key": "play",
+      "value": 0
+    }
+  ]
+}

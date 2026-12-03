@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
+#include "core/resoport_apply.hpp"
 #include "core/sha256.hpp"
 #include "media/media_image.hpp"
 #include "render/asset_import.hpp"
@@ -83,6 +84,21 @@ const char* modeName(int mode) {
     return "replace";
 }
 
+template <typename LineAt>
+void drawLines(const char* id, size_t count, LineAt lineAt) {
+    ImGui::PushID(id);
+    ImGui::BeginChild("##lines", ImVec2(0.0f, std::min(240.0f, ImGui::GetTextLineHeightWithSpacing() * static_cast<float>(count) + 24.0f)), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGuiListClipper clipper;
+    clipper.Begin(static_cast<int>(count));
+    while (clipper.Step()) {
+        for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+            ImGui::TextDisabled("%s", lineAt(static_cast<size_t>(i)).c_str());
+        }
+    }
+    ImGui::EndChild();
+    ImGui::PopID();
+}
+
 void drawNames(const char* id, const std::vector<std::string>& names) {
     if (names.empty()) {
         return;
@@ -150,6 +166,30 @@ void App::cancelResoPort() {
     resoPort_.progress->cancel.store(true);
 }
 
+void App::restoreResoPort() {
+    ResoPortDialog& d = resoPort_;
+    if (!d.restorePoint || d.importJob.valid()) {
+        return;
+    }
+    const std::shared_ptr<Composition> restore = d.restorePoint;
+    const EditHistory::Project before = EditHistory::projectOf(engine_.comp);
+    history_.checkpoint(engine_.comp);
+    loadComposition(*restore, tr("The composition from before the import was restored. Undo brings the import back."));
+    history_.checkpointProject(engine_.comp, before);
+    const std::vector<std::string> shortfalls = resoport::applyShortfalls(*restore, engine_.comp);
+    for (const std::string& line : shortfalls) {
+        logLine("ResoPort restore: " + line);
+    }
+    d.restorePoint.reset();
+    d.hasImported = false;
+    d.message = tr("The composition from before the import was restored. Undo brings the import back.");
+    if (!shortfalls.empty()) {
+        d.message += "\n" + shortfalls.front();
+    }
+    d.messageGood = shortfalls.empty();
+    d.outcome = shortfalls.empty() ? "restored" : "restored with problems";
+}
+
 std::vector<bool> App::resoPortSelection(int& noRoom) const {
     const ResoPortDialog& d = resoPort_;
     noRoom = 0;
@@ -190,6 +230,7 @@ void App::rebuildResoPortPreview() {
     resoport::BuildOptions options;
     options.deckSelected = resoPortSelection(d.decksNoRoom);
     options.allowExternal = d.allowExternal;
+    options.applyApproximate = d.approximate;
     d.placeholderRoom = std::max(0, static_cast<int>(kMaxMissingClips) - static_cast<int>(missingClipCount()));
     std::set<std::string> kept;
     const int room = d.placeholderRoom;
@@ -207,6 +248,7 @@ void App::rebuildResoPortPreview() {
     options.clipNameAt = [](int) { return std::string("x"); };
     resoport::buildComposition(d.check.document, d.check.resolved, [](const std::string&) { return 0; }, d.preview, options);
     d.preview.merged = d.mode == static_cast<int>(ResoPortMode::Merge);
+    d.automationLines = resoport::automationLines(d.check.document, d.preview);
 }
 
 void App::startResoPortCheck() {
@@ -216,6 +258,7 @@ void App::startResoPortCheck() {
     }
     d.checked = false;
     d.hasImported = false;
+    d.restorePoint.reset();
     d.reportMessage.clear();
     d.message.clear();
     d.failures.clear();
@@ -312,6 +355,7 @@ void App::startResoPortImport() {
     d.failures.clear();
     d.outcome.clear();
     d.hasImported = false;
+    d.restorePoint.reset();
     resoport::StageRequest request;
     request.files = d.preview.neededFiles;
     if (d.backup && mode != ResoPortMode::NewPreset) {
@@ -483,6 +527,7 @@ void App::serviceResoPort() {
     int noRoom = 0;
     options.deckSelected = resoPortSelection(noRoom);
     options.allowExternal = d.allowExternal;
+    options.applyApproximate = d.approximate;
     options.placeholderFor = placeholderClip;
     options.clipNameAt = libraryNameAt;
     resoport::Report report;
@@ -493,11 +538,22 @@ void App::serviceResoPort() {
     report.merged = mode == ResoPortMode::Merge;
     d.appliedMode = modeName(d.mode);
     d.preview = report;
+    d.automationLines = resoport::automationLines(d.check.document, d.preview);
     bool applied = true;
     if (mode == ResoPortMode::Replace) {
+        d.restorePoint = std::make_shared<Composition>(engine_.comp);
+        const EditHistory::Project before = EditHistory::projectOf(engine_.comp);
+        history_.checkpoint(engine_.comp);
         loadComposition(*comp, formatted(tr("Imported Resolume composition: %s"), comp->name.c_str()));
+        history_.checkpointProject(engine_.comp, before);
+        for (const std::string& line : resoport::applyShortfalls(*comp, engine_.comp)) {
+            d.failures.push_back({resoport::FailureKind::Load, std::string(), line});
+        }
     } else if (mode == ResoPortMode::Merge) {
+        d.restorePoint = std::make_shared<Composition>(engine_.comp);
+        history_.checkpoint(engine_.comp);
         const resoport::MergeResult merged = resoport::mergeDecks(engine_.comp, *comp, resoport::usedDecks(*comp));
+        history_.checkpoint(engine_.comp);
         if (merged.decksNoRoom > 0) {
             d.failures.push_back({resoport::FailureKind::Load, std::string(), std::to_string(merged.decksNoRoom) + " decks found no free slot"});
         }
@@ -610,6 +666,11 @@ void App::drawResoPort() {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextColored(d.messageGood ? kGood : kBad, "%s", d.message.c_str());
         ImGui::PopTextWrapPos();
+    }
+    if (d.restorePoint && d.hasImported && !busy) {
+        if (ImGui::Button(tr("Restore the composition from before the import"))) {
+            restoreResoPort();
+        }
     }
     if (stale) {
         ImGui::PushTextWrapPos(0.0f);
@@ -738,11 +799,87 @@ void App::drawResoPort() {
         if (r.decksSkipped > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d decks beyond the sixteenth are ignored"), r.decksSkipped).c_str());
         }
-        if (r.effectPasses > 0) {
-            ImGui::TextColored(kWarn, "%s", formatted(tr("%d effects are not imported"), r.effectPasses).c_str());
+        const resoport::ChainCounts& chain = r.chainCounts;
+        if (r.effectPasses - chain.applied > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d effects are not imported"), r.effectPasses - chain.applied).c_str());
         }
-        if (r.transformPasses > 0) {
-            ImGui::TextColored(kWarn, "%s", formatted(tr("%d transform settings are not applied, their values are in the report"), r.transformPasses).c_str());
+        if (chain.applied > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d effects were taken over into effect slots"), chain.applied).c_str());
+        }
+        if (chain.pluginMissing > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d effects need an FFGL plugin that NyrexVJ does not have, they are named in the report"), chain.pluginMissing).c_str());
+        }
+        if (chain.notApplied + chain.noSlot > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d effects could not be taken over, the reasons are in the report"), chain.notApplied + chain.noSlot).c_str());
+        }
+        if (!doc.chain.empty() && ImGui::TreeNode(tr("Effects in the effect lists of the file"))) {
+            drawLines("effects", doc.chain.size(), [&doc, &r](size_t at) {
+                return resoport::chainEffectLine(doc.chain[at], at < r.chainResults.size() ? &r.chainResults[at] : nullptr);
+            });
+            ImGui::TreePop();
+        }
+        const resoport::AutomationInventory& automation = doc.automation;
+        if (automation.envelopesTotal > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d parameter envelopes are not imported, their points are in the report"), static_cast<int>(std::min<size_t>(automation.envelopesTotal, 2000000000u))).c_str());
+        }
+        if (automation.wireGenerators > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d Wire generators were not converted: the file holds their parameters but no patch"), automation.wireGenerators).c_str());
+        }
+        if (automation.ffglGenerators > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d FFGL generators need a plugin that NyrexVJ does not have"), automation.ffglGenerators).c_str());
+        }
+        if (resoport::settingsFound(doc) > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d settings of the composition were read and are not taken over, see the report"), resoport::settingsFound(doc)).c_str());
+        }
+        if (resoport::areasFound(doc) > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d kinds of elements from outputs, slices, mapping, masks, warping, dashboard, MIDI, OSC, DMX or a show timeline were found and are not converted, see the report"), resoport::areasFound(doc)).c_str());
+        }
+        if (resoport::areasNotFound(doc) > 0) {
+            ImGui::TextDisabled("%s", formatted(tr("%d of the 10 areas looked for (outputs, slices, mapping, masks, warping, dashboard, MIDI, OSC, DMX, show timeline) are not in the file"), resoport::areasNotFound(doc)).c_str());
+        }
+        if (!d.automationLines.empty() && ImGui::TreeNode(tr("Automation, generators and settings in the file"))) {
+            drawLines("automation", d.automationLines.size(), [&d](size_t at) { return d.automationLines[at]; });
+            ImGui::TreePop();
+        }
+        const resoport::FieldCounts& fields = r.fieldCounts;
+        if (fields.applied > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d position and scale values were taken over as approximations"), fields.applied).c_str());
+        }
+        if (fields.switchedOff > 0) {
+            ImGui::TextDisabled("%s", formatted(tr("%d position and scale values are not taken over because approximate values are off"), fields.switchedOff).c_str());
+        }
+        if (fields.heldBack > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d position and scale values are held back because Position Y, rotation or an anchor of the same transform is set"), fields.heldBack).c_str());
+        }
+        if (fields.unsupportedTransform > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d transform values (Position Y, rotation, anchor) are not supported, their values are in the report"), fields.unsupportedTransform).c_str());
+        }
+        if (fields.passesInserted > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d transforms inserted into the effect list are not imported"), fields.passesInserted).c_str());
+        }
+        if (fields.unsupportedTransport > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d clip transport values are not supported, their values are in the report"), fields.unsupportedTransport).c_str());
+        }
+        if (fields.discarded > 0) {
+            ImGui::TextDisabled("%s", formatted(tr("%d transform and transport values belong to cells or layers that are not imported"), fields.discarded).c_str());
+        }
+        if (r.fieldsTotal > 0 && ImGui::TreeNode(tr("Transform and transport values in the file"))) {
+            ImGuiListClipper clipper;
+            clipper.Begin(static_cast<int>(r.fields.size()));
+            while (clipper.Step()) {
+                for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+                    ImGui::TextDisabled("%s", resoport::fieldLine(r.fields[static_cast<size_t>(i)]).c_str());
+                }
+            }
+            ImGui::TreePop();
+        }
+        if (fields.switchedOff + fields.heldBack + fields.applied > 0) {
+            ImGui::BeginDisabled(busy);
+            if (ImGui::Checkbox(tr("Also take over position and scale values that are only approximate"), &d.approximate)) {
+                d.previewDirty = true;
+            }
+            ImGui::EndDisabled();
+            ImGui::TextDisabled("%s", tr("Off by default. Only Position X and Scale are taken over, and only where Position Y, rotation and anchors of the same transform are not set. What these values are measured against in Resolume is not verified, so the picture may not match."));
         }
         for (const std::string& name : r.unknownBlends) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("Blend mode %s is unknown, Normal is used"), name.c_str()).c_str());
@@ -777,9 +914,13 @@ void App::drawResoPort() {
                     }
                     ImGui::TextDisabled("%s", line.c_str());
                 }
-                for (const resoport::PathSummary& path : doc.inventory.unread) {
-                    ImGui::TextDisabled("%s", (path.path + "  x" + std::to_string(path.count)).c_str());
+                if (doc.inventory.pathsCapped) {
+                    ImGui::TextColored(kWarn, "%s", tr("The file has more kinds of elements than can be listed, the rest is summed up as other paths"));
                 }
+                drawLines("unread", doc.inventory.unread.size(), [&doc](size_t at) {
+                    const resoport::PathSummary& path = doc.inventory.unread[at];
+                    return path.path + "  x" + std::to_string(path.count);
+                });
                 ImGui::TreePop();
             }
         }
@@ -801,7 +942,7 @@ void App::drawResoPort() {
             ImGui::SetNextItemWidth(-FLT_MIN);
             ImGui::InputTextWithHint("##resoPortPreset", tr("Name of the new preset"), d.presetName, sizeof(d.presetName));
         } else {
-            ImGui::Checkbox(tr("Keep a backup of the open composition as a preset first"), &d.backup);
+            ImGui::Checkbox(tr("Save a backup of the open composition as a preset"), &d.backup);
         }
         ImGui::EndDisabled();
         ImGui::PushTextWrapPos(0.0f);

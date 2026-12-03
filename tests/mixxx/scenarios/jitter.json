@@ -1,0 +1,89 @@
+{
+  "name": "jitter",
+  "description": "The events of steady with timers that fire up to 10 ms late and a port that delays every message by 1 to 13 ms and never reorders. Fixed seed.",
+  "seed": 7,
+  "durationMs": 16000,
+  "numDecks": 2,
+  "crossfader": -1,
+  "timerJitterMs": 10,
+  "transport": {
+    "delayMs": 1,
+    "jitterMs": 12
+  },
+  "decks": [
+    {
+      "bpm": 124.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 128.0,
+      "orientation": 2
+    }
+  ],
+  "events": [
+    {
+      "at": 0.0,
+      "op": "start"
+    },
+    {
+      "at": 1.0,
+      "op": "beat",
+      "deck": 1,
+      "value": 0.2
+    },
+    {
+      "at": 1.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 5.0,
+      "op": "ramp",
+      "group": "[Channel1]",
+      "key": "bpm",
+      "from": 124.0,
+      "to": 126.0,
+      "duration": 2.0,
+      "stepMs": 100
+    },
+    {
+      "at": 8.0,
+      "op": "beat",
+      "deck": 2,
+      "value": 0.5
+    },
+    {
+      "at": 8.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "sync_leader",
+      "value": 1
+    },
+    {
+      "at": 8.0,
+      "op": "set",
+      "group": "[Channel2]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 8.0,
+      "op": "ramp",
+      "group": "[Master]",
+      "key": "crossfader",
+      "from": -1.0,
+      "to": 1.0,
+      "duration": 2.0,
+      "stepMs": 100
+    },
+    {
+      "at": 12.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 0
+    }
+  ]
+}

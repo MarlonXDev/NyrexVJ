@@ -57,3 +57,10 @@ Not measured: a real show composition, the time of the hash of large media (the 
 6. **Undo scope.** Should the edit history record the name, tempo and picture size so that undo of an import is complete?
 7. **Visual comparison.** A comparison of pictures against Resolume needs Resolume and the same media; it was not done.
 8. **Backup defaults.** Keep five, on by default? Should the backup also be made for a composition that was never changed?
+
+## Addendum (ADR 0107)
+- Decision 7 says the backup is saved before anything else. The code saves it **after** the media are copied, and a backup that cannot be saved rolls the copy back; the documents were wrong, not the code. The reason is given in [ADR 0107](0107-resoport-transform-and-transport-mapping-and-a-complete-undo.md): a failed or cancelled import leaves no backup. The backup holds the composition as it was at the click.
+- Decision 8 says Undo does not bring back the name, the tempo and the picture size. For a Replace import it now does (ADR 0107), and the dialog offers a restore point. Loading a backup preset gives the composition the name of the preset, so it did not bring back "everything" either.
+
+## Addendum (ADR 0110)
+- Decision 1 says the inventory keeps at most 4,096 paths and lists the 64 most frequent. The list is now as long as the number that is kept (4,096), so every kind of unread element is named: for the real 7.22.4 file all 171 kinds, where the list of 64 had left 107 unnamed. More kinds than that are still counted in a last group, and the report and the dialog say so. The count of unread elements and the marking of what was read are unchanged ([ADR 0110](0110-resoport-automation-is-read-and-reported-and-nothing-is-converted-without-evidence.md)).

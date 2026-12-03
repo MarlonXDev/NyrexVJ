@@ -446,6 +446,7 @@ private:
     void rebuildResoPortPreview();
     std::vector<bool> resoPortSelection(int& noRoom) const;
     void cancelResoPort();
+    void restoreResoPort();
     void drawShowExport();
     void drawShowImport();
     void drawShowProgress();

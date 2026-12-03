@@ -1,0 +1,57 @@
+{
+  "name": "pitch_ramp",
+  "description": "One deck plays while its tempo is moved continuously, first slowly over six seconds in 0.05 BPM steps and then fast over half a second.",
+  "seed": 1,
+  "durationMs": 14000,
+  "numDecks": 2,
+  "crossfader": -1,
+  "decks": [
+    {
+      "bpm": 124.0,
+      "orientation": 0
+    },
+    {
+      "bpm": 128.0,
+      "orientation": 2
+    }
+  ],
+  "events": [
+    {
+      "at": 0.0,
+      "op": "start"
+    },
+    {
+      "at": 1.0,
+      "op": "beat",
+      "deck": 1,
+      "value": 0.25
+    },
+    {
+      "at": 1.0,
+      "op": "set",
+      "group": "[Channel1]",
+      "key": "play",
+      "value": 1
+    },
+    {
+      "at": 3.0,
+      "op": "ramp",
+      "group": "[Channel1]",
+      "key": "bpm",
+      "from": 124.0,
+      "to": 130.0,
+      "duration": 6.0,
+      "stepMs": 50
+    },
+    {
+      "at": 10.0,
+      "op": "ramp",
+      "group": "[Channel1]",
+      "key": "bpm",
+      "from": 130.0,
+      "to": 126.0,
+      "duration": 0.5,
+      "stepMs": 20
+    }
+  ]
+}

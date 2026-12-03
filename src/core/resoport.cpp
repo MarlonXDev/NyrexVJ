@@ -786,10 +786,12 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
             ++layerCount;
             markNode(xml, used, child);
             toInt(attr(xml, child, "layerGroup"), layer.group);
+            layer.xmlNode = child;
             readBlend(childWithTag(xml, child, "VideoTrack"), layer.blend, layer.opacity);
             out.layers.push_back(std::move(layer));
         } else if (tag == "Group") {
             GroupInfo group;
+            group.xmlNode = child;
             markNode(xml, used, child);
             readBlend(childWithTag(xml, child, "VideoTrack"), group.blend, group.opacity);
             out.groups.push_back(std::move(group));
@@ -812,6 +814,7 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
                 if (!toInt(attr(xml, item, "layerIndex"), clip.layer) || !toInt(attr(xml, item, "columnIndex"), clip.column)) {
                     continue;
                 }
+                clip.xmlNode = item;
                 clip.id = "d" + std::to_string(index + 1) + "-l" + std::to_string(clip.layer + 1) + "-c" + std::to_string(clip.column + 1);
                 const int source = firstDescendant(xml, item, "VideoSource");
                 if (source < 0) {
@@ -876,6 +879,9 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
         }
     }
     buildInventory(xml, used, deckOf, out.inventory);
+    readFields(xml, out);
+    readEffects(xml, out);
+    readAutomation(xml, out);
     return true;
 }
 
@@ -1565,6 +1571,10 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         return options.deckSelected.empty() || deck >= static_cast<int>(options.deckSelected.size()) || options.deckSelected[static_cast<size_t>(deck)];
     };
     std::vector<DeckData> decks(static_cast<size_t>(kDeckCount));
+    FieldBuild fieldBuild;
+    fieldBuild.applyApproximate = options.applyApproximate;
+    fieldBuild.clipPlaced.assign(doc.clips.size(), 0);
+    fieldBuild.groupTaken = groupUsed;
     std::array<bool, kDeckCount> used{};
     std::array<int, kDeckCount> deckCells{};
     for (int d = 0; d < deckLimit; ++d) {
@@ -1642,6 +1652,7 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         layer.setCell(column, index);
         label(layer, column, clip, index);
         ++report.placeholders;
+        fieldBuild.clipPlaced[static_cast<size_t>(&clip - doc.clips.data())] = 1;
         return true;
     };
 
@@ -1746,7 +1757,10 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         }
         addCell(clip, CellState::Imported, item.file, &item, false);
         ++report.clipsImported;
+        fieldBuild.clipPlaced[i] = 1;
     }
+    applyFields(doc, fieldBuild, decks, report);
+    applyEffects(doc, fieldBuild, options.effectRows != nullptr ? *options.effectRows : effectRows(), decks, report);
 
     bool anyDeck = false;
     for (int d = 0; d < kDeckCount; ++d) {
@@ -1865,7 +1879,7 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("tempo", report.merged ? Fidelity::NotSupported : Fidelity::Exact, report.tempoTaken ? 1 : 0, report.merged ? "merging keeps the tempo of the open composition" : "");
     add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f ? 1 : 0, doc.tempoControllerEmpty ? "the file stores no tempo, its tempo controller is empty, so the tempo of the open composition stays" : "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
     if (doc.width > 0 && doc.height > 0) {
-        add("picture size", report.merged ? Fidelity::NotSupported : (report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate), 1, report.merged ? "merging keeps the picture size of the open composition" : (report.resolutionMatched ? "" : "the size is not offered, the nearest one is used"));
+        add("picture size", report.merged ? Fidelity::NotSupported : (report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate), 1, report.merged ? "merging keeps the picture size of the open composition" : (report.resolutionMatched ? "" : "the size is not offered, 1920 x 1080 is used"));
     }
     add("decks", Fidelity::Exact, report.decksImported, "");
     add("empty decks kept with their name", Fidelity::Exact, report.decksEmpty, "");
@@ -1897,9 +1911,10 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("generator clips", Fidelity::NotSupported, report.clipsGenerator, "no verified counterpart, the parameters of a Resolume generator are not known");
     add("router clips", Fidelity::NotSupported, report.clipsRouter, "a composition router has no counterpart in a file import");
     add("other clip sources", Fidelity::NotSupported, report.clipsOther, "the kind of source is not known");
-    add("effects", Fidelity::NotSupported, static_cast<int>(doc.inventory.effectsTotal), "the parameter layout of Resolume effects is not verified with real files, so no effect is mapped; names and values are in the report");
-    add("transform of layers and clips", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.transformsTotal, 2000000000u)), "the values are in the report, they are not applied; the direction of Position Y and of the rotation cannot be told from the real files");
-    add("other content of the file", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u)), "not read; grouped by element in the report. Clip transport, triggers, autopilot, envelopes, dashboard, audio, MIDI, OSC, DMX, outputs, slices and fixtures are not verified with real files");
+    appendEffectClasses(doc, report, out);
+    appendAutomationClasses(doc, report, out);
+    appendFieldClasses(doc, report, out);
+    add("other content of the file", Fidelity::NotSupported, static_cast<int>(std::min<size_t>(doc.inventory.unreadNodes, 2000000000u)), "not read; grouped by element in the report. The parameter envelopes, generators and composition settings that the files hold are read and listed in the section on automation and are not taken over; outputs, slices, mapping, masks, warping, the dashboard, MIDI, OSC, DMX and a show timeline are looked for by name and reported as found or not found, and nothing of them is converted");
     return out;
 }
 
@@ -2098,6 +2113,9 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     root["effects"] = std::move(effects);
     root["effectsTotal"] = doc.inventory.effectsTotal;
     root["transformsTotal"] = doc.inventory.transformsTotal;
+    root["fields"] = fieldsJson(doc, report);
+    root["effectMapping"] = effectsJson(doc, report);
+    root["automation"] = automationJson(doc, report);
 
     nlohmann::json sources = nlohmann::json::array();
     for (const auto& item : doc.inventory.sourceTypes) {
@@ -2111,6 +2129,7 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     unread["totalNodes"] = doc.inventory.nodes;
     unread["paths"] = doc.inventory.unreadPaths;
     unread["pathsCapped"] = doc.inventory.pathsCapped;
+    unread["pathsListed"] = doc.inventory.unread.size();
     nlohmann::json listed = nlohmann::json::array();
     for (const PathSummary& path : doc.inventory.unread) {
         nlohmann::json entry;
@@ -2219,7 +2238,10 @@ std::string reportText(const Document& doc, const Report& report, const ReportCo
         }
         out += "\n";
     }
-    out += "\nContent that was not read (" + std::to_string(doc.inventory.unreadNodes) + " of " + std::to_string(doc.inventory.nodes) + " elements, " + std::to_string(doc.inventory.unreadPaths) + " kinds)\n";
+    out += fieldsText(doc, report);
+    out += effectsText(doc, report);
+    out += automationText(doc, report);
+    out += "\nContent that was not read (" + std::to_string(doc.inventory.unreadNodes) + " of " + std::to_string(doc.inventory.nodes) + " elements, " + std::to_string(doc.inventory.unreadPaths) + " kinds, " + std::to_string(doc.inventory.unread.size()) + " listed" + (doc.inventory.pathsCapped ? ", the kinds beyond the limit are summed up as other paths" : "") + ")\n";
     for (const PathSummary& path : doc.inventory.unread) {
         out += "- " + path.path + " x" + std::to_string(path.count) + "\n";
         for (const std::string& sample : path.samples) {

@@ -1,0 +1,14 @@
+{
+  "format": "nyrexvj-plugin",
+  "version": 1,
+  "id": "nyrexvj-link-bridge",
+  "name": "Ableton Link bridge",
+  "pluginVersion": "1.0.0",
+  "api": { "major": 1, "minor": 3 },
+  "category": "sync.provider",
+  "requires": ["source.sync", "parameters.typed", "host.log"],
+  "library": {
+    "linux-x64": "nyrexvj_link_bridge.so",
+    "windows-x64": "nyrexvj_link_bridge.dll"
+  }
+}

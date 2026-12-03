@@ -2,7 +2,9 @@
 #include "abi_entry.h"
 
 static const AbiEntry kTable[] = {ABI_COMMON_TABLE, ABI_SIZE(NvjHost), ABI_FIELD(NvjHost, has_capability), ABI_FIELD(NvjHost, get_limits), ABI_FIELD(NvjHost, set_error), ABI_SIZE(NvjLimits),
-    ABI_FIELD(NvjPlugin, get_parameter_info), ABI_FIELD(NvjPlugin, set_parameter), ABI_FIELD(NvjPlugin, sync_update),
+    ABI_FIELD(NvjPlugin, get_parameter_info), ABI_FIELD(NvjPlugin, set_parameter), ABI_FIELD(NvjPlugin, sync_update), ABI_FIELD(NvjPlugin, process_frame),
+    ABI_SIZE(NvjEffectFrame), ABI_FIELD(NvjEffectFrame, size), ABI_FIELD(NvjEffectFrame, width), ABI_FIELD(NvjEffectFrame, height), ABI_FIELD(NvjEffectFrame, stride), ABI_FIELD(NvjEffectFrame, pixel_format), ABI_FIELD(NvjEffectFrame, flags), ABI_FIELD(NvjEffectFrame, time), ABI_FIELD(NvjEffectFrame, delta), ABI_FIELD(NvjEffectFrame, input), ABI_FIELD(NvjEffectFrame, output),
+    ABI_CONST(NVJ_SOURCE_EFFECT_VIDEO), ABI_CONST(NVJ_PIXEL_RGBA8_STRAIGHT),
     ABI_SIZE(NvjParameterInfo), ABI_FIELD(NvjParameterInfo, size), ABI_FIELD(NvjParameterInfo, id), ABI_FIELD(NvjParameterInfo, name), ABI_FIELD(NvjParameterInfo, type), ABI_FIELD(NvjParameterInfo, minimum), ABI_FIELD(NvjParameterInfo, maximum), ABI_FIELD(NvjParameterInfo, default_number), ABI_FIELD(NvjParameterInfo, default_text), ABI_FIELD(NvjParameterInfo, enum_count), ABI_FIELD(NvjParameterInfo, enum_names), ABI_FIELD(NvjParameterInfo, unit), ABI_FIELD(NvjParameterInfo, description),
     ABI_SIZE(NvjValue), ABI_FIELD(NvjValue, size), ABI_FIELD(NvjValue, type), ABI_FIELD(NvjValue, number), ABI_FIELD(NvjValue, text),
     ABI_SIZE(NvjSyncRequest), ABI_FIELD(NvjSyncRequest, size), ABI_FIELD(NvjSyncRequest, flags), ABI_FIELD(NvjSyncRequest, time), ABI_FIELD(NvjSyncRequest, delta), ABI_FIELD(NvjSyncRequest, host_bpm), ABI_FIELD(NvjSyncRequest, quantum), ABI_FIELD(NvjSyncRequest, set_bpm), ABI_FIELD(NvjSyncRequest, set_playing),

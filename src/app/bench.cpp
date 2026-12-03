@@ -12,6 +12,7 @@
 #include "core/recovery.hpp"
 #include "core/stream_url.hpp"
 #include "media/camera_capture.hpp"
+#include "media/copy_ledger.hpp"
 #include "media/stream_capture.hpp"
 #include "platform/platform.hpp"
 #include "render/asset_import.hpp"
@@ -221,6 +222,7 @@ int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string
         }
         clips.push_back(clip);
     }
+    const gpudiag::DriverMemory memoryBefore = engine.measureDriverMemory();
     for (size_t l = 0; l < clips.size(); ++l) {
         engine.comp.layers[l].cells[0] = clips[l];
         engine.trigger(static_cast<int>(l), 0);
@@ -262,6 +264,7 @@ int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string
             std::this_thread::sleep_until(next);
         }
     }
+    const gpudiag::DriverMemory memoryAfter = engine.measureDriverMemory();
 
     engine.setGpuTiming(false);
     GLuint query = 0;
@@ -352,12 +355,29 @@ int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string
             item["downloadMs"] = status.downloadMs;
             item["downloadBytes"] = status.downloadBytes;
             item["cpuConversions"] = status.cpuConversions;
+            item["copyRoute"] = copyRouteName(status.copyRoute);
+            item["copiesCounted"] = copiesCounted(status);
+            item["copiesPerPicture"] = status.copiesPerPicture;
+            item["presented"] = status.presented;
+            item["stagingCopies"] = status.stagingCopies;
+            item["stagingMs"] = status.stagingMs;
+            item["textureUploads"] = status.textureUploads;
+            item["conversionPasses"] = status.conversionPasses;
+            item["uploadBytes"] = status.uploadBytes;
+            if (status.vramMeasured) {
+                item["vramOpenDeltaBytes"] = status.vramOpenDeltaBytes;
+                item["vramSource"] = status.vramSource;
+            } else {
+                item["vramOpenDeltaBytes"] = nullptr;
+                item["vramNote"] = "not measured";
+            }
             item["transfer"] = status.transfer;
             item["decoded"] = status.decoded;
             item["dropped"] = status.dropped;
             item["underruns"] = status.underruns;
             item["uploadRoute"] = uploadRouteName(player->uploadRoute());
             item["uploadMs"] = upload.averageMs;
+            item["uploadP50Ms"] = upload.p50Ms;
             item["uploadP95Ms"] = upload.p95Ms;
             item["uploadP99Ms"] = upload.p99Ms;
             item["uploadMaxMs"] = upload.maxMs;
@@ -367,6 +387,12 @@ int runVideoBenchmark(Engine& engine, const std::string& spec, const std::string
         videos.push_back(std::move(item));
     }
     report["videos"] = std::move(videos);
+    const OpenMemory opened = openMemoryDelta(memoryBefore, memoryAfter);
+    if (opened.measured) {
+        report["videoMemoryDelta"] = {{"measured", true}, {"source", opened.source}, {"freeBytesBefore", memoryBefore.freeBytes}, {"freeBytesAfter", memoryAfter.freeBytes}, {"usedDeltaBytes", opened.deltaBytes}};
+    } else {
+        report["videoMemoryDelta"] = {{"measured", false}, {"note", "not measured, the graphics driver gives no video memory values"}};
+    }
     const GpuMemory memory = engine.gpuMemory();
     report["memory"] = {{"estimatedGpuBytes", memory.total()}, {"mediaBytes", memory.media}, {"shaderBufferBytes", memory.shaderBuffers}, {"processResidentBytes", platform::processMemoryBytes()}};
     report["videoSettings"] = {{"decoder", videoDecodeModeName(engine.videoDecodeMode())}, {"hapDirect", engine.hapDirect()}, {"gpuConversion", engine.gpuConversion()}, {"compressedTextures", engine.videoCaps().compressedTextures}, {"pixelBuffers", engine.videoCaps().pixelBuffers}};
@@ -398,6 +424,13 @@ struct SelfShot {
     std::string path;
     std::string decoder;
     std::string error;
+    std::string copyRoute;
+    unsigned long long presented = 0;
+    unsigned long long downloads = 0;
+    unsigned long long stagingCopies = 0;
+    unsigned long long textureUploads = 0;
+    unsigned long long conversionPasses = 0;
+    double copiesPerPicture = 0.0;
 };
 
 SelfShot captureClip(Engine& engine, int clip, const SelfVariant& variant) {
@@ -437,6 +470,14 @@ SelfShot captureClip(Engine& engine, int clip, const SelfVariant& variant) {
     shot.route = uploadRouteName(player->uploadRoute());
     shot.path = decodePathName(player->status().path);
     shot.decoder = player->status().decoder;
+    const VideoStatus counted = player->status();
+    shot.copyRoute = copyRouteName(counted.copyRoute);
+    shot.presented = counted.presented;
+    shot.downloads = counted.hardwareDownloads;
+    shot.stagingCopies = counted.stagingCopies;
+    shot.textureUploads = counted.textureUploads;
+    shot.conversionPasses = counted.conversionPasses;
+    shot.copiesPerPicture = counted.copiesPerPicture;
     shot.ok = true;
     return shot;
 }
@@ -633,7 +674,17 @@ int runVideoSelfTest(Engine& engine, const std::string& directory, const std::st
             const bool routeOk = (compressed && !caps.compressedTextures) || (!compressed && !caps.conversion) || fast.route == expected || processorRgba;
             const bool lit = light > 0.0;
             item["expectedRoute"] = expected;
-            itemPassed = mean < 4.0 && routeOk && lit && reference.route == "cpu rgba";
+            const auto countsOk = [](const SelfShot& shot) {
+                const bool hardware = shot.path == "hardware";
+                const unsigned long long converting = shot.route == "gpu convert" ? shot.presented : 0;
+                return shot.presented > 0 && shot.stagingCopies == shot.presented && shot.textureUploads == shot.presented && shot.conversionPasses == converting && shot.copyRoute == (hardware ? "cpu-download" : "cpu-decode") && (hardware ? shot.downloads > 0 : shot.downloads == 0) && shot.copiesPerPicture >= 2.0;
+            };
+            const bool countersOk = countsOk(reference) && countsOk(fast);
+            item["copyRoute"] = fast.copyRoute;
+            item["copiesPerPicture"] = fast.copiesPerPicture;
+            item["presented"] = fast.presented;
+            item["copyCountersOk"] = countersOk;
+            itemPassed = mean < 4.0 && routeOk && lit && reference.route == "cpu rgba" && countersOk;
         }
         item["passed"] = itemPassed;
         passed = passed && itemPassed;
@@ -2214,6 +2265,7 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
         std::string modulationKey;
         std::string frameKey;
         std::string syncKey;
+        std::string effectKey;
         if (loaded) {
             for (const PluginSourceDesc& source : info->sources) {
                 if (source.kind == kPluginSourceKindModulation && modulationKey.empty()) {
@@ -2222,6 +2274,8 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                     frameKey = source.key;
                 } else if (source.kind == kPluginSourceKindSync && syncKey.empty()) {
                     syncKey = source.key;
+                } else if (source.kind == kPluginSourceKindEffect && effectKey.empty()) {
+                    effectKey = source.key;
                 }
             }
             report["sources"] = info->sources.size();
@@ -2347,6 +2401,134 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
             const bool frameOk = clip >= 0 && live.uploaded >= 5 && live.status.state == LiveState::Live && live.status.width == kPluginFrameWidth && live.status.height == kPluginFrameHeight && lit > 0.5;
             report["frame"] = {{"source", frameKey}, {"uploaded", live.uploaded}, {"state", liveStateName(live.status.state)}, {"size", std::to_string(live.status.width) + "x" + std::to_string(live.status.height)}, {"fps", live.status.fps}, {"litFraction", lit}, {"startError", live.startError}, {"passed", frameOk}};
             passed = passed && frameOk;
+            engine.clearLayer(0);
+        }
+
+        if (!effectKey.empty()) {
+            refreshPluginEffects(&host);
+            engine.syncEffects();
+            const int effectIndex = effectIndexByName(pluginEffectName(effectKey));
+            const int clip = clipIndexByName("Plasma");
+            engine.clearLayer(0);
+            json item;
+            item["source"] = effectKey;
+            bool effectOk = false;
+            if (effectIndex >= 0 && clip >= 0) {
+                engine.comp.layers[0].cells[0] = clip;
+                engine.trigger(0, 0);
+                for (int i = 0; i < 40; ++i) {
+                    step();
+                    glFinish();
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+                engine.setAudio(AudioFeatures{});
+                const auto frozen = [&]() {
+                    host.update();
+                    engine.update(1.0e-6);
+                    engine.render();
+                    glFinish();
+                };
+                const auto grab = [&](std::vector<unsigned char>& pixels) {
+                    int width = 0;
+                    int height = 0;
+                    return engine.readOutput(pixels, width, height) && width > 0 && height > 0;
+                };
+                const auto difference = [](const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
+                    if (a.size() != b.size() || a.empty()) {
+                        return 255.0;
+                    }
+                    double sum = 0.0;
+                    size_t count = 0;
+                    for (size_t i = 0; i + 3 < a.size(); i += 4) {
+                        for (size_t c = 0; c < 3; ++c) {
+                            sum += std::abs(static_cast<int>(a[i + c]) - static_cast<int>(b[i + c]));
+                            ++count;
+                        }
+                    }
+                    return sum / static_cast<double>(count);
+                };
+                EffectSlot& slot = engine.comp.layers[0].fx[0];
+                slot = EffectSlot{};
+                for (int i = 0; i < 3; ++i) {
+                    frozen();
+                }
+                std::vector<unsigned char> baseline;
+                std::vector<unsigned char> repeat;
+                const bool haveBaseline = grab(baseline);
+                frozen();
+                const bool haveRepeat = grab(repeat);
+                const double baselineSpread = haveBaseline && haveRepeat ? difference(baseline, repeat) : 255.0;
+                setEffect(slot, effectIndex);
+                slot.params = {1.0f, 1.0f, 1.0f, 1.0f};
+                frozen();
+                std::vector<unsigned char> first;
+                const bool haveFirst = grab(first);
+                const double firstDifference = haveFirst ? difference(baseline, first) : 255.0;
+                PluginEffectUse use;
+                const auto waitStart = std::chrono::steady_clock::now();
+                while (std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(10)) {
+                    frozen();
+                    use = engine.pluginEffectUse(effectKey);
+                    if (use.frames >= 6) {
+                        break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+                for (int i = 0; i < 6; ++i) {
+                    frozen();
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+                use = engine.pluginEffectUse(effectKey);
+                std::vector<unsigned char> processed;
+                const bool haveProcessed = grab(processed);
+                const double processedDifference = haveProcessed ? difference(baseline, processed) : 0.0;
+                bool restartOk = true;
+                unsigned restartsAfter = 0;
+                int workersStopped = 0;
+                if (isolated) {
+                    const unsigned restartsBefore = use.restarts;
+                    const unsigned long long framesBefore = use.frames;
+                    workersStopped = stopPluginWorkers();
+                    bool recovered = false;
+                    const auto killed = std::chrono::steady_clock::now();
+                    while (workersStopped > 0 && std::chrono::steady_clock::now() - killed < std::chrono::seconds(10)) {
+                        frozen();
+                        const PluginEffectUse after = engine.pluginEffectUse(effectKey);
+                        restartsAfter = after.restarts;
+                        if (after.restarts > restartsBefore && after.frames > framesBefore + 5 && after.error.empty()) {
+                            recovered = true;
+                            break;
+                        }
+                        std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                    }
+                    restartOk = workersStopped < 0 || (workersStopped > 0 && recovered);
+                }
+                slot.enabled = false;
+                for (int i = 0; i < 3; ++i) {
+                    frozen();
+                }
+                std::vector<unsigned char> bypassed;
+                const bool haveBypassed = grab(bypassed);
+                const double bypassDifference = haveBypassed ? difference(baseline, bypassed) : 255.0;
+                const double bypassTolerance = 1.5;
+                effectOk = haveBaseline && haveRepeat && baselineSpread < bypassTolerance && firstDifference < bypassTolerance && use.frames >= 6 && use.error.empty() && use.instances == 1 && haveProcessed && processedDifference > 12.0 && bypassDifference < bypassTolerance && restartOk && use.isolated == isolated;
+                item["baselineSpread"] = baselineSpread;
+                item["firstFrameDifference"] = firstDifference;
+                item["processedDifference"] = processedDifference;
+                item["bypassDifference"] = bypassDifference;
+                item["frames"] = use.frames;
+                item["instances"] = use.instances;
+                item["delayMs"] = use.latencyMs;
+                item["error"] = use.error;
+                if (isolated) {
+                    item["processStopped"] = {{"workersStopped", workersStopped}, {"restarts", restartsAfter}, {"passed", restartOk}};
+                }
+            } else {
+                item["error"] = effectIndex < 0 ? "the effect is not in the effect list" : "the clip Plasma was not found";
+            }
+            item["passed"] = effectOk;
+            report["effect"] = item;
+            passed = passed && effectOk;
             engine.clearLayer(0);
         }
 

@@ -15,6 +15,8 @@ struct LinkSample {
     double bpm = 0.0;
     double phase = 0.0;
     bool playing = false;
+    double age = 0.0;
+    bool transportUnknown = false;
 };
 
 enum class LinkStatus { Off, Unavailable, Alone, Connected };
@@ -31,6 +33,8 @@ public:
     SyncSource source() const { return source_; }
     void setTempoOnly(bool enabled) { tempoOnly_ = enabled; }
     bool tempoOnly() const { return tempoOnly_; }
+    void setAcknowledgedTransport(bool enabled);
+    bool acknowledgedTransport() const { return acknowledgedTransport_; }
 
     void update(const LinkSample& sample);
     void reset();
@@ -61,6 +65,11 @@ public:
 private:
     SyncSource source_ = SyncSource::Link;
     bool tempoOnly_ = false;
+    bool acknowledgedTransport_ = false;
+    bool commandOutstanding_ = false;
+    bool commandValue_ = false;
+    double commandAt_ = 0.0;
+    double sampleAge_ = 0.0;
     bool phasePending_ = false;
     int quantum_ = kLinkQuantumDefault;
     bool sendTempo_ = false;

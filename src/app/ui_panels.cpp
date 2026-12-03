@@ -389,6 +389,19 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                     }
                 }
             }
+            if (def.isPlugin) {
+                std::string problem = def.error;
+                if (problem.empty()) {
+                    problem = engine_.pluginEffectUse(def.pluginKey).error;
+                }
+                ImGui::PushTextWrapPos(0.0f);
+                if (!problem.empty()) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", trMessage(problem).c_str());
+                } else {
+                    ImGui::TextDisabled("%s", tr("Plugin effect: the result is shown one to three frames late. The first four number parameters are the sliders."));
+                }
+                ImGui::PopTextWrapPos();
+            }
             if (def.isGraph) {
                 if (!def.error.empty()) {
                     ImGui::PushTextWrapPos(0.0f);

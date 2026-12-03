@@ -2,6 +2,7 @@
 
 #include "core/color_model.hpp"
 #include "core/frame_stats.hpp"
+#include "media/copy_ledger.hpp"
 #include "media/video_types.hpp"
 #include "render/color_gpu.hpp"
 #include "render/gl_util.hpp"
@@ -36,16 +37,6 @@ enum class UploadRoute { None, CpuRgba, GpuConvert, CompressedDirect };
 unsigned long long streamedUploadBytes();
 
 const char* uploadRouteName(UploadRoute route);
-
-struct UploadStats {
-    double lastMs = 0.0;
-    double averageMs = 0.0;
-    double p95Ms = 0.0;
-    double p99Ms = 0.0;
-    double maxMs = 0.0;
-    unsigned long long lastBytes = 0;
-    unsigned long long frames = 0;
-};
 
 class VideoGpu {
 public:
@@ -114,7 +105,8 @@ public:
     bool ycocg() const { return ycocg_; }
     bool hasPicture() const { return output_.id != 0 && width_ > 0; }
     VideoMemory memory() const;
-    const UploadStats& stats() const { return stats_; }
+    const UploadStats& stats() const { return ledger_.stats(); }
+    void resetStats() { ledger_.reset(); }
     UploadRoute route() const { return route_; }
 
 private:
@@ -153,8 +145,8 @@ private:
     float scaleX_ = 1.0f;
     float scaleY_ = 1.0f;
     bool ycocg_ = false;
-    UploadStats stats_;
-    FrameStats samples_{120};
+    UploadLedger ledger_;
+    UploadWork work_;
     UploadRoute route_ = UploadRoute::None;
     std::vector<unsigned char> scratch_;
 };

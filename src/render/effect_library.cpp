@@ -12,6 +12,10 @@
 
 #include "core/node_compile.hpp"
 #include "core/node_files.hpp"
+#include "core/plugin_config.hpp"
+#include "core/plugin_host.hpp"
+#include "core/plugin_manifest.hpp"
+#include "core/plugin_params.hpp"
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "render/effect_library_extra.hpp"
@@ -154,6 +158,14 @@ void main() {
         o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
     }
     fragColor = uMix >= 0.999 ? o : mix(s, o, clamp(uMix, 0.0, 1.0));
+}
+)glsl";
+
+const char* kPluginEffectBody = R"glsl(
+uniform sampler2D uPlugin;
+uniform float uPluginReady;
+vec4 effect(vec2 uv, vec4 p) {
+    return uPluginReady > 0.5 ? texture(uPlugin, uv) : texture(uTex, uv);
 }
 )glsl";
 
@@ -564,6 +576,71 @@ void applyIsfControls(EffectDef& def, const ShaderPlan* plan) {
     }
 }
 
+void applyPluginControls(EffectDef& def, const std::vector<PluginParamDesc>* params) {
+    std::array<std::string, kParamCount>& names = graphNames()[static_cast<size_t>(def.graphSlot)];
+    const std::vector<int> map = params ? effectSlotParams(*params) : std::vector<int>();
+    for (int i = 0; i < kParamCount; ++i) {
+        const size_t slot = static_cast<size_t>(i);
+        if (slot < map.size() && map[slot] >= 0) {
+            const PluginParamDesc& desc = (*params)[static_cast<size_t>(map[slot])];
+            names[slot] = desc.name;
+            def.paramNames[slot] = names[slot].c_str();
+            def.defaults[slot] = effectSlotFromValue(desc, desc.defaultNumber);
+        } else {
+            names[slot].clear();
+            def.paramNames[slot] = nullptr;
+            def.defaults[slot] = 0.5f;
+        }
+    }
+}
+
+std::string pluginEffectProblem(const PluginHost* host, const std::string& key) {
+    if (host == nullptr) {
+        return "The plugin for this effect is not loaded";
+    }
+    std::string pluginId;
+    std::string sourceId;
+    if (!splitPluginSourceKey(key, pluginId, sourceId)) {
+        return "The plugin for this effect is not loaded";
+    }
+    const PluginInfo* info = host->find(pluginId);
+    if (info == nullptr) {
+        return "The plugin for this effect is not installed";
+    }
+    if (info->state == PluginState::Failed || info->state == PluginState::SafeMode || info->state == PluginState::Incompatible) {
+        return "The plugin for this effect is switched off";
+    }
+    if (info->state != PluginState::Loaded) {
+        return "The plugin for this effect is not loaded";
+    }
+    const PluginSourceDesc* source = host->findSource(key);
+    if (source == nullptr || source->kind != kPluginSourceKindEffect) {
+        return "The plugin has no video effect with this name";
+    }
+    return std::string();
+}
+
+EffectDef makePluginDef(const std::string& key) {
+    EffectDef def;
+    def.name = pluginEffectName(key);
+    def.paramNames = {nullptr, nullptr, nullptr, nullptr};
+    def.defaults = {0.5f, 0.5f, 0.5f, 0.5f};
+    def.body = kPluginEffectBody;
+    def.isPlugin = true;
+    def.pluginKey = key;
+    graphNames().emplace_back();
+    def.graphSlot = static_cast<int>(graphNames().size()) - 1;
+    return def;
+}
+
+size_t countPluginEffects(const std::vector<EffectDef>& library) {
+    size_t count = 0;
+    for (const EffectDef& def : library) {
+        count += def.isPlugin ? 1 : 0;
+    }
+    return count;
+}
+
 enum class IsfRead { Filter, Other, Failed };
 
 IsfRead readIsfFile(const std::filesystem::path& file, std::shared_ptr<const ShaderPlan>& plan, std::string& error) {
@@ -692,6 +769,116 @@ NodeScan refreshNodeEffects(const std::string& forceName) {
     return scan;
 }
 
+
+std::string pluginEffectName(const std::string& key) {
+    return "plugin:" + key;
+}
+
+bool pluginEffectKey(const std::string& name, std::string& key) {
+    static const std::string prefix = "plugin:";
+    if (name.size() <= prefix.size() || name.compare(0, prefix.size(), prefix) != 0) {
+        return false;
+    }
+    const std::string candidate = name.substr(prefix.size());
+    std::string pluginId;
+    std::string sourceId;
+    if (!splitPluginSourceKey(candidate, pluginId, sourceId) || !validPluginId(pluginId) || !validPluginId(sourceId)) {
+        return false;
+    }
+    key = candidate;
+    return true;
+}
+
+PluginEffectScan refreshPluginEffects(const PluginHost* host) {
+    PluginEffectScan scan;
+    std::vector<EffectDef>& library = mutableLibrary();
+    std::vector<const PluginSourceDesc*> sources;
+    if (host != nullptr) {
+        for (const PluginInfo& info : host->plugins()) {
+            if (info.state != PluginState::Loaded) {
+                continue;
+            }
+            for (const PluginSourceDesc& source : info.sources) {
+                if (source.kind == kPluginSourceKindEffect && source.typed) {
+                    sources.push_back(&source);
+                }
+            }
+        }
+    }
+    for (size_t i = 0; i < library.size(); ++i) {
+        EffectDef& def = library[i];
+        if (!def.isPlugin) {
+            continue;
+        }
+        const PluginSourceDesc* match = nullptr;
+        for (const PluginSourceDesc* source : sources) {
+            if (source->key == def.pluginKey) {
+                match = source;
+                break;
+            }
+        }
+        if (match == nullptr) {
+            const std::string problem = pluginEffectProblem(host, def.pluginKey);
+            const std::string error = problem.empty() ? std::string("The plugin has no video effect with this name") : problem;
+            if (def.error != error) {
+                def.error = error;
+                scan.changed.push_back(i);
+            }
+            continue;
+        }
+        bool changed = !def.error.empty();
+        def.error.clear();
+        const std::array<float, kParamCount> oldDefaults = def.defaults;
+        const std::array<std::string, kParamCount> before = graphNames()[static_cast<size_t>(def.graphSlot)];
+        applyPluginControls(def, &match->params);
+        if (before != graphNames()[static_cast<size_t>(def.graphSlot)] || oldDefaults != def.defaults) {
+            changed = true;
+        }
+        if (changed) {
+            scan.changed.push_back(i);
+        }
+    }
+    size_t count = countPluginEffects(library);
+    for (const PluginSourceDesc* source : sources) {
+        bool known = false;
+        for (const EffectDef& def : library) {
+            if (def.isPlugin && def.pluginKey == source->key) {
+                known = true;
+                break;
+            }
+        }
+        if (known || count >= kMaxPluginEffects) {
+            continue;
+        }
+        EffectDef def = makePluginDef(source->key);
+        applyPluginControls(def, &source->params);
+        library.push_back(std::move(def));
+        ++count;
+        ++scan.added;
+    }
+    return scan;
+}
+
+int registerPluginEffectPlaceholder(const std::string& name) {
+    std::string key;
+    if (!pluginEffectKey(name, key)) {
+        return -1;
+    }
+    std::vector<EffectDef>& library = mutableLibrary();
+    for (size_t i = 0; i < library.size(); ++i) {
+        if (library[i].isPlugin && library[i].pluginKey == key) {
+            return static_cast<int>(i);
+        }
+    }
+    if (countPluginEffects(library) >= kMaxPluginEffects) {
+        return -1;
+    }
+    EffectDef def = makePluginDef(key);
+    def.error = "The plugin for this effect is not loaded";
+    applyPluginControls(def, nullptr);
+    library.push_back(std::move(def));
+    return static_cast<int>(library.size()) - 1;
+}
 
 std::string isfEffectName(const std::string& stem) {
     return "ISF: " + stem;

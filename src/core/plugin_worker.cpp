@@ -136,6 +136,8 @@ private:
             return callModulation(message);
         case MessageType::CallFrame:
             return callFrame(message);
+        case MessageType::CallEffect:
+            return callEffect(message);
         case MessageType::DescribeSource:
             return describeSource(message);
         case MessageType::CallSync:
@@ -164,7 +166,11 @@ private:
         const bool run = hello_.mode == Mode::Run;
         const size_t frameBytes = static_cast<size_t>(hello_.width) * static_cast<size_t>(hello_.height) * 4u;
         const bool wantsImage = hello_.width > 0 || hello_.height > 0;
-        if (run && wantsImage && (hello_.width == 0 || hello_.height == 0 || hello_.width > static_cast<uint32_t>(kPluginFrameWidth) || hello_.height > static_cast<uint32_t>(kPluginFrameHeight) || endpoint_.sharedBytes() < frameBytes + plugintable::kGuardBytes)) {
+        const bool withInput = hello_.inputImage != 0;
+        const uint32_t widthLimit = static_cast<uint32_t>(withInput ? kPluginEffectMaxWidth : kPluginFrameWidth);
+        const uint32_t heightLimit = static_cast<uint32_t>(withInput ? kPluginEffectMaxHeight : kPluginFrameHeight);
+        const size_t sharedNeeded = withInput ? 2 * (frameBytes + plugintable::kGuardBytes) : frameBytes + plugintable::kGuardBytes;
+        if (run && (wantsImage || withInput) && (hello_.width == 0 || hello_.height == 0 || hello_.width > widthLimit || hello_.height > heightLimit || endpoint_.sharedBytes() < sharedNeeded)) {
             error = "the shared memory for the image is too small";
             kind = PluginErrorKind::Limit;
         } else if (hello_.maxInstances == 0 || hello_.maxInstances > 64) {
@@ -369,6 +375,66 @@ private:
             }
         }
         return reply(message, status, 0.0f, micros);
+    }
+
+    bool callEffect(const Message& message) {
+        EffectCall call;
+        if (!created_ || !decode(message.payload, call)) {
+            return false;
+        }
+        if (sourceKind_ != static_cast<uint32_t>(kPluginSourceKindEffect) || api_.process_frame == nullptr || hello_.inputImage == 0) {
+            return effectReply(message, CallStatus::Failed, 0);
+        }
+        if (!plugintable::effectPictureSizeValid(static_cast<int>(call.width), static_cast<int>(call.height))) {
+            return false;
+        }
+        const size_t bytes = plugintable::effectPictureBytes(static_cast<int>(call.width), static_cast<int>(call.height));
+        if (endpoint_.sharedBytes() < 2 * (bytes + plugintable::kGuardBytes)) {
+            return false;
+        }
+        applyInputs(call.call);
+        uint8_t* memory = endpoint_.shared();
+        const uint8_t* input = memory;
+        uint8_t* output = memory + bytes + plugintable::kGuardBytes;
+        std::memset(output, 0, bytes);
+        std::memset(output + bytes, plugintable::kGuardByte, plugintable::kGuardBytes);
+        NvjEffectFrame frame{};
+        frame.size = sizeof(NvjEffectFrame);
+        frame.width = call.width;
+        frame.height = call.height;
+        frame.stride = call.width * 4u;
+        frame.pixel_format = NVJ_PIXEL_RGBA8_STRAIGHT;
+        frame.flags = 0;
+        frame.time = call.call.time;
+        frame.delta = call.call.delta;
+        frame.input = input;
+        frame.output = output;
+        uint32_t micros = 0;
+        CallStatus status = guarded([&]() { return api_.process_frame(instance_, &frame) == NVJ_OK; }, micros);
+        if (status == CallStatus::Ok) {
+            const bool same = frame.size == sizeof(NvjEffectFrame) && frame.width == call.width && frame.height == call.height && frame.stride == call.width * 4u && frame.pixel_format == NVJ_PIXEL_RGBA8_STRAIGHT && frame.flags == 0u && frame.input == input && frame.output == output;
+            if (!same) {
+                status = CallStatus::BadImage;
+            } else {
+                for (size_t i = 0; i < plugintable::kGuardBytes; ++i) {
+                    if (output[bytes + i] != plugintable::kGuardByte) {
+                        status = CallStatus::Guard;
+                        break;
+                    }
+                }
+            }
+        }
+        return effectReply(message, status, micros);
+    }
+
+    bool effectReply(const Message& message, CallStatus status, uint32_t micros) {
+        CallReply out;
+        out.status = status;
+        out.callMicros = micros;
+        if (status != CallStatus::Ok) {
+            out.pluginError = context_.takeError().substr(0, kMaxText);
+        }
+        return send(MessageType::EffectReply, message.sequence, encode(out));
     }
 
     bool destroy(const Message& message, int& code) {

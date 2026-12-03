@@ -1,6 +1,8 @@
 #include "core/frame_stats.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace nvj {
 
@@ -70,6 +72,84 @@ std::vector<float> FrameStats::ordered() const {
         out.push_back(static_cast<float>(values_[(next_ + values_.size() - filled_ + i) % values_.size()]));
     }
     return out;
+}
+
+namespace {
+
+double bucketLogRatio() {
+    return std::log(LogHistogram::kBucketRatio);
+}
+
+size_t bucketTotal() {
+    return static_cast<size_t>(std::ceil(std::log(LogHistogram::kMaxMs / LogHistogram::kMinMs) / bucketLogRatio()));
+}
+
+}
+
+LogHistogram::LogHistogram() : buckets_(bucketTotal(), 0ull) {}
+
+void LogHistogram::add(double milliseconds) {
+    if (std::isnan(milliseconds)) {
+        return;
+    }
+    const double value = std::clamp(milliseconds, 0.0, kMaxMs);
+    if (value > kMinMs) {
+        ++buckets_[std::min(static_cast<size_t>(std::log(value / kMinMs) / bucketLogRatio()), buckets_.size() - 1)];
+    } else {
+        ++low_;
+    }
+    if (count_ == 0) {
+        min_ = value;
+        max_ = value;
+    } else {
+        min_ = std::min(min_, value);
+        max_ = std::max(max_, value);
+    }
+    sum_ += value;
+    ++count_;
+}
+
+void LogHistogram::clear() {
+    std::fill(buckets_.begin(), buckets_.end(), 0ull);
+    low_ = 0;
+    count_ = 0;
+    sum_ = 0.0;
+    min_ = 0.0;
+    max_ = 0.0;
+}
+
+double LogHistogram::relativeError() {
+    return std::sqrt(kBucketRatio) - 1.0;
+}
+
+FrameSummary LogHistogram::summary() const {
+    FrameSummary result;
+    if (count_ == 0) {
+        return result;
+    }
+    const auto pick = [&](double fraction) {
+        const unsigned long long rank = static_cast<unsigned long long>(fraction * static_cast<double>(count_ - 1));
+        if (rank < low_) {
+            return min_;
+        }
+        unsigned long long seen = low_;
+        for (size_t i = 0; i < buckets_.size(); ++i) {
+            seen += buckets_[i];
+            if (seen > rank) {
+                const double middle = kMinMs * std::exp((static_cast<double>(i) + 0.5) * bucketLogRatio());
+                return std::clamp(middle, min_, max_);
+            }
+        }
+        return max_;
+    };
+    result.count = static_cast<int>(std::min<long long>(count_, std::numeric_limits<int>::max()));
+    result.avg = sum_ / static_cast<double>(count_);
+    result.min = min_;
+    result.p50 = pick(0.5);
+    result.p95 = pick(0.95);
+    result.p99 = pick(0.99);
+    result.max = max_;
+    return result;
 }
 
 int clampBudgetFps(int fps) {

@@ -424,6 +424,10 @@ namespace {
 
 std::atomic<unsigned long long> g_streamedBytes{0};
 
+double millisecondsSince(std::chrono::steady_clock::time_point begin) {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
+}
+
 }
 
 unsigned long long streamedUploadBytes() {
@@ -432,6 +436,7 @@ unsigned long long streamedUploadBytes() {
 
 bool VideoUploader::present(const VideoFrame& frame) {
     const auto begin = std::chrono::steady_clock::now();
+    work_ = UploadWork{};
     bool ok = false;
     unsigned long long bytes = 0;
     for (int i = 0; i < frame.planeCount; ++i) {
@@ -454,16 +459,7 @@ bool VideoUploader::present(const VideoFrame& frame) {
         staged_ = false;
     }
     if (ok) {
-        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
-        stats_.lastMs = ms;
-        stats_.averageMs = stats_.frames == 0 ? ms : stats_.averageMs * 0.9 + ms * 0.1;
-        samples_.add(ms);
-        const FrameSummary spread = samples_.summary();
-        stats_.p95Ms = spread.p95;
-        stats_.p99Ms = spread.p99;
-        stats_.maxMs = spread.max;
-        stats_.lastBytes = bytes;
-        ++stats_.frames;
+        ledger_.record(work_, millisecondsSince(begin), bytes);
         g_streamedBytes.fetch_add(bytes, std::memory_order_relaxed);
     }
     return ok;
@@ -480,13 +476,17 @@ bool VideoUploader::presentRgba(const VideoFrame& frame) {
     }
     ensureTexture(output_, GL_RGBA8, plane.width, plane.height, GL_RGBA, GL_UNSIGNED_BYTE, 4);
     unsigned char* memory = stage(tightBytes(plane));
+    const auto copyBegin = std::chrono::steady_clock::now();
     copyTight(plane, memory);
+    work_.stagingCopies = 1;
+    work_.stagingMs = millisecondsSince(copyBegin);
     if (staged_) {
         glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
     }
     glBindTexture(GL_TEXTURE_2D, output_.id);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, plane.width, plane.height, GL_RGBA, GL_UNSIGNED_BYTE, source(0));
+    work_.textureUploads = 1;
     glBindTexture(GL_TEXTURE_2D, 0);
     width_ = plane.width;
     height_ = plane.height;
@@ -508,7 +508,10 @@ bool VideoUploader::presentCompressed(const VideoFrame& frame) {
     const GLenum format = frame.compressed == CompressedFormat::Dxt1 ? GL_COMPRESSED_RGB_S3TC_DXT1_EXT : GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
     const size_t size = compressedBytes(plane);
     unsigned char* memory = stage(size);
+    const auto copyBegin = std::chrono::steady_clock::now();
     std::memcpy(memory, plane.data, size);
+    work_.stagingCopies = 1;
+    work_.stagingMs = millisecondsSince(copyBegin);
     if (staged_) {
         glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
     }
@@ -532,6 +535,7 @@ bool VideoUploader::presentCompressed(const VideoFrame& frame) {
         glBindTexture(GL_TEXTURE_2D, output_.id);
         glCompressedTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, plane.width, plane.height, format, static_cast<GLsizei>(size), source(0));
     }
+    work_.textureUploads = 1;
     glBindTexture(GL_TEXTURE_2D, 0);
     for (Texture& unused : planes_) {
         destroyTexture(unused);
@@ -589,9 +593,12 @@ bool VideoUploader::presentYuv(const VideoFrame& frame) {
     }
     ensureTexture(output_, GL_RGBA8, frame.outWidth, frame.outHeight, GL_RGBA, GL_UNSIGNED_BYTE, 4);
     unsigned char* memory = stage(total);
+    const auto copyBegin = std::chrono::steady_clock::now();
     for (int i = 0; i < frame.planeCount; ++i) {
         copyTight(frame.planes[static_cast<size_t>(i)], memory + offsets[i]);
     }
+    work_.stagingCopies = 1;
+    work_.stagingMs = millisecondsSince(copyBegin);
     if (staged_) {
         glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
     }
@@ -601,6 +608,7 @@ bool VideoUploader::presentYuv(const VideoFrame& frame) {
         glBindTexture(GL_TEXTURE_2D, planes_[static_cast<size_t>(i)].id);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, plane.width, plane.height, formats[i].format, formats[i].type, source(offsets[i]));
     }
+    work_.textureUploads = 1;
     glBindTexture(GL_TEXTURE_2D, 0);
     if (staged_) {
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
@@ -632,6 +640,7 @@ void VideoUploader::convert(const VideoFrame& frame) {
     }
     glBindVertexArray(gpu_.vao_);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    ++work_.conversionPasses;
     for (int unit = 3; unit >= 0; --unit) {
         glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
         glBindTexture(GL_TEXTURE_2D, 0);

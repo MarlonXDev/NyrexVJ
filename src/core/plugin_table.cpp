@@ -124,6 +124,23 @@ PluginSyncRequest SyncChannel::buildRequest(double time, double delta, double ho
     return request;
 }
 
+void SyncChannel::restoreRequest(const PluginSyncRequest& request) {
+    if ((request.flags & NVJ_SYNC_REQUEST_TEMPO) != 0u) {
+        bool expected = false;
+        if (tempoPending.compare_exchange_strong(expected, true)) {
+            tempoValue.store(request.setBpm);
+        }
+        --tempoSent;
+    }
+    if ((request.flags & NVJ_SYNC_REQUEST_TRANSPORT) != 0u) {
+        bool expected = false;
+        if (transportPending.compare_exchange_strong(expected, true)) {
+            transportValue.store(request.setPlaying != 0u);
+        }
+        --transportSent;
+    }
+}
+
 void SyncChannel::publish(const PluginSyncState& value, double now) {
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -335,6 +352,64 @@ void hostSetError(void* context, const char* message) {
 
 }
 
+size_t effectPictureBytes(int width, int height) {
+    return static_cast<size_t>(std::max(width, 0)) * static_cast<size_t>(std::max(height, 0)) * 4u;
+}
+
+bool effectPictureSizeValid(int width, int height) {
+    return width >= 1 && height >= 1 && width <= kPluginEffectMaxWidth && height <= kPluginEffectMaxHeight;
+}
+
+void pictureToPlugin(const uint8_t* source, int width, int height, uint8_t* destination) {
+    const size_t row = static_cast<size_t>(width) * 4u;
+    for (int y = 0; y < height; ++y) {
+        const uint8_t* in = source + static_cast<size_t>(height - 1 - y) * row;
+        uint8_t* out = destination + static_cast<size_t>(y) * row;
+        for (size_t x = 0; x < row; x += 4) {
+            const uint32_t alpha = in[x + 3];
+            if (alpha == 255u) {
+                out[x] = in[x];
+                out[x + 1] = in[x + 1];
+                out[x + 2] = in[x + 2];
+                out[x + 3] = 255;
+            } else if (alpha == 0u) {
+                out[x] = 0;
+                out[x + 1] = 0;
+                out[x + 2] = 0;
+                out[x + 3] = 0;
+            } else {
+                for (size_t c = 0; c < 3; ++c) {
+                    const uint32_t value = (static_cast<uint32_t>(in[x + c]) * 255u + alpha / 2u) / alpha;
+                    out[x + c] = static_cast<uint8_t>(value > 255u ? 255u : value);
+                }
+                out[x + 3] = static_cast<uint8_t>(alpha);
+            }
+        }
+    }
+}
+
+void pictureFromPlugin(const uint8_t* source, int width, int height, uint8_t* destination) {
+    const size_t row = static_cast<size_t>(width) * 4u;
+    for (int y = 0; y < height; ++y) {
+        const uint8_t* in = source + static_cast<size_t>(y) * row;
+        uint8_t* out = destination + static_cast<size_t>(height - 1 - y) * row;
+        for (size_t x = 0; x < row; x += 4) {
+            const uint32_t alpha = in[x + 3];
+            if (alpha == 255u) {
+                out[x] = in[x];
+                out[x + 1] = in[x + 1];
+                out[x + 2] = in[x + 2];
+                out[x + 3] = 255;
+            } else {
+                for (size_t c = 0; c < 3; ++c) {
+                    out[x + c] = static_cast<uint8_t>((static_cast<uint32_t>(in[x + c]) * alpha + 127u) / 255u);
+                }
+                out[x + 3] = static_cast<uint8_t>(alpha);
+            }
+        }
+    }
+}
+
 NvjHost makeHostTable(HostContext* context) {
     NvjHost table{};
     table.size = sizeof(NvjHost);
@@ -475,6 +550,7 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
         return false;
     }
     const bool extended = api.api_minor >= 2;
+    const bool effectKinds = api.api_minor >= 3;
     const uint32_t sourceLimit = extended ? NYREXVJ_PLUGIN_MAX_SOURCES_V12 : NYREXVJ_PLUGIN_MAX_SOURCES;
     if (api.source_count == 0 || api.source_count > sourceLimit) {
         error = "the plugin reports " + std::to_string(api.source_count) + " sources (1 to " + std::to_string(sourceLimit) + " are allowed)";
@@ -483,6 +559,7 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
     const bool hasInfo = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, get_parameter_info) && api.get_parameter_info != nullptr;
     const bool hasSetter = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, set_parameter) && api.set_parameter != nullptr;
     const bool hasSync = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, sync_update) && api.sync_update != nullptr;
+    const bool hasProcess = effectKinds && NYREXVJ_HAS_FIELD(&api, NvjPlugin, process_frame) && api.process_frame != nullptr;
     for (uint32_t i = 0; i < api.source_count; ++i) {
         Guarded<NvjSourceInfo> infoBox;
         NvjSourceInfo& info = infoBox.value;
@@ -520,11 +597,20 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
                 error = "source " + source.id + " is a sync source but the plugin has no sync_update function";
                 return false;
             }
+        } else if (source.kind == kPluginSourceKindEffect && effectKinds) {
+            if (!hasProcess) {
+                error = "source " + source.id + " is a video effect but the plugin has no process_frame function";
+                return false;
+            }
         } else {
             error = "source " + source.id + " has an unknown kind";
             return false;
         }
         const bool typed = hasInfo && source.parameterCount > 0;
+        if (source.kind == kPluginSourceKindEffect && source.parameterCount > 0 && !typed) {
+            error = "the video effect " + source.id + " has parameters, so the plugin must describe them with get_parameter_info";
+            return false;
+        }
         const uint32_t parameterLimit = typed ? NYREXVJ_PLUGIN_MAX_PARAMETERS_V12 : NYREXVJ_PLUGIN_MAX_PARAMETERS;
         if (info.parameter_count > parameterLimit) {
             error = "source " + source.id + " has more than " + std::to_string(parameterLimit) + " parameters";
@@ -581,7 +667,7 @@ bool checkDescription(const RawDescription& description, const PluginManifest& m
             error = "source " + std::to_string(i) + " has an invalid id or name";
             return false;
         }
-        if (desc.kind != kPluginSourceKindModulation && desc.kind != kPluginSourceKindFrame && !(desc.kind == kPluginSourceKindSync && extended)) {
+        if (desc.kind != kPluginSourceKindModulation && desc.kind != kPluginSourceKindFrame && !(desc.kind == kPluginSourceKindSync && extended) && !(desc.kind == kPluginSourceKindEffect && description.apiMinor >= 3)) {
             error = "source " + desc.id + " has an unknown kind";
             return false;
         }
@@ -592,6 +678,11 @@ bool checkDescription(const RawDescription& description, const PluginManifest& m
         }
         if (category == nullptr && desc.kind == kPluginSourceKindSync) {
             error = "source " + desc.id + " is a sync source, plugin.json must say \"category\": \"sync.provider\"";
+            kind = PluginErrorKind::Incompatible;
+            return false;
+        }
+        if (category == nullptr && desc.kind == kPluginSourceKindEffect) {
+            error = "source " + desc.id + " is a video effect, plugin.json must say \"category\": \"effect.video\"";
             kind = PluginErrorKind::Incompatible;
             return false;
         }

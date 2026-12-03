@@ -59,6 +59,8 @@ Frame time limits for `hardware-release` (proposals, with the frame period of th
 
 A value that is missing counts as a failure, not as a pass.
 
+The percentiles of `workMs` and `intervalMs` in a soak report cover every frame of the run. They come from a logarithmic histogram with a fixed size, so the 50th, 95th and 99th percentile are within 0.5 percent of the exact value (`relativeError` and `method` say so in the report), while count, minimum, maximum and average are exact. Older programs took the percentiles from the last 400,000 frames only, which is about 46 minutes at 144 frames per second: the report of a longer run from such a program describes the end of the run, not all of it.
+
 ### Running a gate
 
 ```
@@ -70,16 +72,34 @@ Use the real exit code of the program for `--exit-code`. `--live device.json` ad
 
 `--soak-media FOLDER` imports the files in FOLDER (images, videos and 3D models, at most what the media limits allow), launches a clip on a layer every second second and clears a layer every ninth, and counts a clip that fails while it is supposed to play. It replaces the look changes of an ordinary soak. At least two usable files are needed.
 
+### The smoke run
+
+`scripts/smoke_run.py` starts the program the way a person does and judges what comes back, so that a build that compiles but does not come up is caught. It needs only Python 3 and runs on Linux and Windows. Each stage runs in its own scratch data folder, with a hard time limit, and the whole process tree is killed when the limit is reached:
+
+1. `--check-shaders`: exit code 0 and the log line "All shaders compiled".
+2. `--soak 10 --bench-out`: exit code 0, and the report judged by the `smoke` profile of the gate.
+3. `--frames 30 --screenshot`: exit code 0, and the PNG is read back. A picture with a mean brightness below 2 of 255 and fewer than 0.1 percent lit pixels is black and fails, unless `--allow-black` is given.
+
+Every stage also fails on a crash report in `recovery/crash-report.txt`, an exit by signal or exception, a missing `nyrexvj.log`, a time out, and the log lines "Could not create a window" and "Shader failures". With `--crash-control` the script adds a negative control: `--crash-test` has to end the program abnormally and leave a crash report, and the start after it has to work and draw.
+
+```
+python3 scripts/smoke_run.py --binary build/NyrexVJ --work smoke --out smoke/artifacts/smoke-report.json --crash-control
+```
+
+The result is `nyrexvj-smoke-report` (schema version 1): `status` (`passed`, `failed` or `no-context`), the exit code of each stage in `exit_codes`, `timed_out`, `crash_report`, `black_frame`, the renderer and its class, the gate results of the soak stage, the numbers of the screenshot, every stage with its problems, and the run time. The exit code of the script is 0 for passed, 1 for failed, 2 for a wrong call and 3 for `no-context`: no OpenGL 3.3 core context could be created, so nothing could be judged. The release program has no console on Windows, so the script reads `nyrexvj.log` from the data folder.
+
+The class of the renderer comes from the soak report. A smoke run on a hosted runner is `software-gl` at best and never hardware evidence; on a real PC the same script gives `gpu-reported`, and the hardware result still needs a person and an entry in `tests/hardware/results.json`. The soak run reads no pixel of the output and the smoke run looks at one picture only, so a soak that turns black half way still passes the gates (see KI-44).
+
 ## What the continuous build proves and what it does not
 
 | Job | Runs | Proves | Does not prove |
 | --- | --- | --- | --- |
-| windows | Build, `ctest` (unit tests, including the file format tests), the consistency checks | The program compiles and the unit tests pass on Windows | Nothing about the program running on Windows: no window, no soak, no OpenGL |
-| linux | Build, `ctest`, the self tests, a 6 s soak and a 20 s media soak through the `smoke` gate, restart test | The program runs on Linux with Mesa llvmpipe on a virtual display, starts, changes clips, ends without a crash or an OpenGL error | A real graphics card, a driver, a projector, audio devices, MIDI, NDI or Spout, VRChat |
+| windows | Build, `ctest` (unit tests, including the file format tests), the consistency checks, and an informational smoke run of `NyrexVJ.exe` (`continue-on-error`) | The program compiles and the unit tests pass on Windows. Whether the smoke run proves more depends on its first runs: a hosted Windows runner has no graphics card and may end with `no-context` | No run of `NyrexVJ.exe` is recorded yet. Until one shows an OpenGL context and passed stages, nothing is known about the program running on Windows |
+| linux | Build, `ctest`, the self tests, the smoke run (shaders, a 10 s soak through the `smoke` gate, a screenshot that must not be black, a crash and the start after it), a 6 s soak and a 20 s media soak through the `smoke` gate, restart test | The program runs on Linux with Mesa llvmpipe on a virtual display, starts, draws, changes clips, ends without a crash or an OpenGL error, and starts again after a crash | A real graphics card, a driver, a projector, audio devices, MIDI, NDI or Spout, VRChat |
 | linux scene variants | The 3D loader and renderer with and without Meshopt and Draco | The loader builds in both configurations | Real graphics cards |
 | soak (manual only) | `workflow_dispatch` with a length in seconds, up to 7200 | A long software run with changing media: crash freedom and growth | The same as above, and no video (the workflow builds without FFmpeg) |
 
-The `windows` job is the only evidence for Windows. Anything that depends on Windows at run time (Spout, the Windows system information in the report, the driver, hot plugging) is manual.
+The `windows` job is the only evidence for Windows, and today it is evidence for the build only. Its smoke step is informational on purpose: it stays `continue-on-error` until a run shows that an OpenGL 3.3 context can be created on a hosted runner. Mesa llvmpipe as `opengl32.dll` is one way to get one; it was not set up, because nobody has run it there, and a pinned source and its licence have to be checked first. Anything that depends on Windows at run time (Spout, the Windows system information in the report, the driver, hot plugging) is manual.
 
 ## The checklist
 
@@ -89,12 +109,12 @@ Work through this from top to bottom. Record the answers in the release issue or
 
 1. The work has an issue and its own branch, and a pull request that says what was tested and what was not.
 2. `python3 scripts/check_release.py` passes: the version in `CMakeLists.txt` is the newest entry of `CHANGELOG.md` and `CHANGELOG.de.md`, both READMEs name it, every decision file has its row in `docs/DECISIONS.md`, every command line option of `src/main.cpp` is named in a document, every script a workflow names exists, the release documents exist.
-3. `python3 scripts/check_i18n.py`, `python3 scripts/check_test_matrix.py`, `python3 scripts/build_manual_site.py --check`, `python3 scripts/test_release_gate.py`, `python3 scripts/test_check_release.py` and `python3 scripts/test_measure_live.py` pass.
+3. `python3 scripts/check_i18n.py`, `python3 scripts/check_test_matrix.py`, `python3 scripts/build_manual_site.py --check`, `python3 scripts/test_release_gate.py`, `python3 scripts/test_check_release.py`, `python3 scripts/test_smoke_run.py` and `python3 scripts/test_measure_live.py` pass.
 
 ### 2. The continuous build
 
 4. The `windows`, `linux` and both `linux scene variant` jobs are green on the commit that will be tagged. (`publish` is skipped on a pull request.)
-5. The summary of the `linux` job shows the two smoke gates passing and says "Software OpenGL only". The artifact `soak-software-gl` holds both reports.
+5. The summary of the `linux` job shows the smoke run and the two smoke gates passing and says "Software OpenGL only". The artifacts `smoke-linux` and `soak-software-gl` hold the reports, logs and the screenshot. The artifact `smoke-windows` is informational: read its `status` and write it into the release issue, but do not treat it as a pass until a run shows an OpenGL context.
 6. For a release, run the workflow `soak` once with 1800 seconds or more and keep the artifact. It judges growth on software OpenGL; it does not replace step 8.
 
 ### 3. File formats
@@ -106,7 +126,7 @@ Work through this from top to bottom. Record the answers in the release issue or
 8. On a PC with a real graphics card, run test `M-RQ-1` (the soak with changing media and the `hardware-release` gate) and record it in `tests/hardware/results.json` with the `conditions` block (system, driver, resolution, clips, effects, duration). Use `docs/templates/measurement-report.json` for the numbers and `docs/templates/test-log.md` for the log.
 9. Repeat the compatibility pass `M-RQ-2` for every combination the release notes call supported (graphics card vendor and operating system). A combination without a recorded pass is "untested" in [COMPATIBILITY.md](COMPATIBILITY.md); do not call it supported.
 10. Run the manual tests of the areas the release changed. The table in [TESTING.md](TESTING.md) lists which are open.
-11. For a show release: run `M-VRC-1` (next to VRChat), `M-DISP-1` (displays and projectors) and `M-SOAK-1` (three hours). They are the tests that decide whether the program survives an evening.
+11. For a show release: run `M-VRC-1` (next to VRChat), `M-DISP-1` (displays and projectors) and `M-SOAK-1` (three hours). They are the tests that decide whether the program survives an evening. The live gates `M-LIVE-1` to `M-LIVE-9` add the smoke run on a real Windows PC, the two hour and the eight hour soak, the RTX 4080 runs at 1920 x 1080 with 144 frames per second and at 3840 x 2160 with 60 frames per second next to VRChat and OBS, and the display, driver reset, audio and network faults. Use [templates/live-hardware-protocol.md](templates/live-hardware-protocol.md). Every one of them is open until a person has run it; a block that was not run says "not run".
 
 ### 5. Known problems
 
@@ -129,6 +149,7 @@ Copy this table into the release issue. Every row needs a name or a link; "n/a" 
 | `hardware-release` gate on a real card (graphics card and driver named) | | |
 | Compatibility pass per supported combination | | |
 | Manual tests of the changed areas | | |
+| Live gates `M-LIVE-1` to `M-LIVE-9` (run, or "not run" with a reason) | | |
 | Known issues walked through | | |
 | Tag, release files and checksums | | |
 

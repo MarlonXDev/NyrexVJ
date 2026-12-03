@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/gpu_diag.hpp"
 #include "core/optical_flow.hpp"
 #include "core/playhead.hpp"
 #include "media/playback_driver.hpp"
@@ -12,6 +13,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <future>
 #include <memory>
 #include <string>
@@ -66,6 +68,7 @@ public:
     UploadRoute uploadRoute() const;
     bool safeUpload() const { return safeUpload_; }
     void setVideoOptions(const VideoOptions& options);
+    void setMemoryProbe(std::function<gpudiag::DriverMemory()> probe) { memoryProbe_ = std::move(probe); }
     const VideoOptions& videoOptions() const { return options_; }
     void setFlowSettings(const flow::Settings& settings);
     flow::Settings flowSettings() const { return flowSettings_; }
@@ -92,6 +95,8 @@ private:
 
     bool hasPicture() const;
     bool present(double seconds);
+    bool noteShown(bool shown);
+    void installDecoder(std::unique_ptr<VideoDecoder> decoder);
     void start();
     VideoOptions effectiveOptions() const;
     void serviceUpgrade();
@@ -116,6 +121,10 @@ private:
     bool hardwareRetired_ = false;
     std::string hardwareFailure_;
     VideoGpu* gpu_ = nullptr;
+    std::function<gpudiag::DriverMemory()> memoryProbe_;
+    gpudiag::DriverMemory openBefore_;
+    bool openPending_ = false;
+    OpenMemory openMemory_;
     VideoOptions options_;
     std::unique_ptr<VideoUploader> uploader_;
     std::unique_ptr<FlowSession> flow_;

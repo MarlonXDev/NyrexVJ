@@ -13,7 +13,7 @@
 namespace nvj::worker {
 
 constexpr uint32_t kMagic = 0x4A57564Eu;
-constexpr uint16_t kProtocolVersion = 2;
+constexpr uint16_t kProtocolVersion = 3;
 constexpr size_t kHeaderBytes = 16;
 constexpr size_t kMaxPayload = 8192;
 constexpr size_t kMaxText = 200;
@@ -36,7 +36,9 @@ enum class MessageType : uint16_t {
     DescribeSourceReply = 13,
     CallSync = 14,
     SyncReply = 15,
-    SetParameter = 16
+    SetParameter = 16,
+    CallEffect = 17,
+    EffectReply = 18
 };
 
 std::string pathToText(const std::filesystem::path& path);
@@ -84,6 +86,7 @@ struct HelloRequest {
     uint32_t width = 0;
     uint32_t height = 0;
     uint32_t maxInstances = 0;
+    uint32_t inputImage = 0;
     std::string pluginId;
     std::string library;
 };
@@ -147,6 +150,12 @@ struct SyncReply {
     PluginSyncState state;
 };
 
+struct EffectCall {
+    CallRequest call;
+    uint32_t width = 0;
+    uint32_t height = 0;
+};
+
 struct SetParameterRequest {
     uint32_t parameterIndex = 0;
     uint32_t type = 0;
@@ -166,6 +175,7 @@ std::vector<uint8_t> encode(const DescribeSourceReply& message);
 std::vector<uint8_t> encode(const SyncCall& message);
 std::vector<uint8_t> encode(const SyncReply& message);
 std::vector<uint8_t> encode(const SetParameterRequest& message);
+std::vector<uint8_t> encode(const EffectCall& message);
 
 bool decode(const std::vector<uint8_t>& payload, HelloRequest& out);
 bool decode(const std::vector<uint8_t>& payload, HelloReply& out);
@@ -179,5 +189,6 @@ bool decode(const std::vector<uint8_t>& payload, DescribeSourceReply& out);
 bool decode(const std::vector<uint8_t>& payload, SyncCall& out);
 bool decode(const std::vector<uint8_t>& payload, SyncReply& out);
 bool decode(const std::vector<uint8_t>& payload, SetParameterRequest& out);
+bool decode(const std::vector<uint8_t>& payload, EffectCall& out);
 
 }

@@ -1,6 +1,7 @@
 #include "media/video_decoder.hpp"
 
 #include "core/log.hpp"
+#include "media/copy_ledger.hpp"
 #include "media/ffmpeg_api.hpp"
 
 #include <filesystem>
@@ -1213,6 +1214,7 @@ VideoStatus VideoDecoder::status() const {
     result.downloadMs = d.downloadMs.load();
     result.downloadBytes = d.downloadBytes.load();
     result.cpuConversions = d.cpuConversions.load();
+    result.copyRoute = copyRouteFor(result.path);
     result.firstPictureMs = d.firstPictureMs.load();
     result.transfer = videoTransferName(d.transferCode.load());
     result.decoded = d.decoded.load();

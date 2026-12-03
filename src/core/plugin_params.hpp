@@ -49,4 +49,11 @@ PluginValue normalizeParamValue(const PluginParamDesc& desc, const PluginValue& 
 std::string formatParamValue(const PluginParamDesc& desc, const PluginValue& value);
 PluginParamDesc legacyParamDesc(int index, const std::string& name);
 
+constexpr size_t kPluginEffectSlotParams = 4;
+
+bool paramFitsEffectSlot(const PluginParamDesc& desc);
+std::vector<int> effectSlotParams(const std::vector<PluginParamDesc>& params);
+PluginValue valueFromEffectSlot(const PluginParamDesc& desc, float slot);
+float effectSlotFromValue(const PluginParamDesc& desc, double number);
+
 }

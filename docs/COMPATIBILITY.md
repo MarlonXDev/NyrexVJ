@@ -23,16 +23,16 @@ The table is generated from the results file by `python3 scripts/check_test_matr
 | NVIDIA | no hardware run recorded | no hardware run recorded |
 | AMD | no hardware run recorded | no hardware run recorded |
 | Intel | no hardware run recorded | no hardware run recorded |
-| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 314 checks, not hardware | software OpenGL, automated 231 of 311 checks, not hardware |
+| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 331 checks, not hardware | software OpenGL, automated 232 of 328 checks, not hardware |
 <!-- vendors:end -->
 
-Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows and Linux for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL only. No test starts it on Windows.
+Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows and Linux for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL only. A step of the Windows job now tries to start `NyrexVJ.exe` through `scripts/smoke_run.py` (informational, see [RELEASE.md](RELEASE.md)); no result of that step is recorded here yet, so nothing is known about the program running on Windows.
 
 Operating systems and builds:
 
 | System | Built in the continuous build | Run by a test | Notes |
 | --- | --- | --- | --- |
-| Windows 10 and 11, 64 bit | Yes, `windows-latest`, 64 bit, with FFmpeg when it can be downloaded | The unit tests (`ctest`) and the Python checks | The workflow never starts `NyrexVJ.exe` itself: no self test, no soak, no screenshot. Spout, the Windows system information of the reports, the driver counters of `scripts/measure_live.py` and hot plugging are manual. |
+| Windows 10 and 11, 64 bit | Yes, `windows-latest`, 64 bit, with FFmpeg when it can be downloaded | The unit tests (`ctest`) and the Python checks. An informational step starts `NyrexVJ.exe` with `scripts/smoke_run.py` (shader check, short soak, screenshot, crash control); no run of it is recorded | A hosted Windows runner has no graphics card, so the step may end with `no-context` (no OpenGL 3.3 core context), and it cannot show anything about a real driver. No self test and no long soak run on Windows. Spout, the Windows system information of the reports, the driver counters of `scripts/measure_live.py` and hot plugging are manual. |
 | Linux, 64 bit, glibc 2.35 or newer | Yes, Ubuntu 22.04 | Unit tests, self tests, soak smoke tests, on Mesa llvmpipe | `scripts/check_linux_deps.sh` checks that the file needs no newer glibc symbols than 2.35. No Wayland-only run: the build uses X11. |
 | macOS | No | No | No build exists and nothing is claimed. |
 
@@ -85,6 +85,22 @@ Containers and codecs other than these are decoded if the FFmpeg build can decod
 | Recording | `nvj_record_tests`, `--record-selftest` | Hardware encoders | `M-RECORD-1` to `M-RECORD-5` |
 
 The manual tests are written out in `tests/hardware/matrix.json` and listed with their status in [TESTING.md](TESTING.md).
+
+## Live runs and faults
+
+What a show on a real PC has to survive, what runs automatically for it today, and what only a person with the hardware can do. Every manual line below is **not run**: nothing was run on a graphics card, on Windows, with VRChat or OBS, or with a real display, driver, audio device or network fault. The protocol sheet for the manual tests is [templates/live-hardware-protocol.md](templates/live-hardware-protocol.md).
+
+| Scenario | Automated evidence | Not tested | Manual test |
+| --- | --- | --- | --- |
+| The program starts and draws (Linux) | `scripts/smoke_run.py` in the Linux job on software OpenGL: shader check, a 10 s soak through the `smoke` gate, a screenshot read back (black fails), `--crash-test` and the start after it; `scripts/test_smoke_run.py` against stand-in programs | A real graphics card | `M-LIVE-1` (on Windows) |
+| The program starts and draws (Windows) | The informational Windows step of the same script; no result recorded | Any Windows run | `M-LIVE-1`, check `A-LIVE-3` |
+| Runs of 2 and 8 hours | Soak up to 7200 s on software OpenGL (the manual workflow `soak`); the percentiles of a simulated 8 hour run at 144 frames per second in `nvj_soak_tests` | Any run of 2 or 8 hours on a graphics card, 8 hours anywhere | `M-LIVE-2`, `M-LIVE-3` |
+| NVIDIA RTX 4080 at 1920 x 1080 and 144 frames per second, and at 3840 x 2160 and 60, next to VRChat and OBS | `scripts/measure_live.py` can sample several processes | Any run on that card, with VRChat or with OBS | `M-LIVE-4`, `M-LIVE-5` |
+| A display or projector unplugged | None: a virtual display cannot be unplugged and the program registers no monitor callback, see KI-2 | Any unplugging | `M-LIVE-6`, `M-DISP-1` |
+| A driver reset | None, see KI-3 | Any reset | `M-LIVE-7` |
+| The audio device lost | `nvj_audio_hub_tests` with fake devices that go away and return | A real device | `M-LIVE-8`, `M-AIN-1` |
+| The network lost | `nvj_netsync_tests`, `nvj_ndi_receive_tests` and the stream tests on the loopback interface | A real cable, switch or Wi-Fi | `M-LIVE-9`, `M-MS-1` to `M-MS-5`, `M-STREAM-1` to `M-STREAM-5` |
+| A black or frozen picture during a long run | One screenshot in the smoke run | Anything during a soak, see KI-44 | `M-LIVE-2` to `M-LIVE-5` (look at the output) |
 
 ## File formats: older and newer files
 

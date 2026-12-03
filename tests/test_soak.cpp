@@ -1,8 +1,10 @@
 #include "check.hpp"
 #include "core/composition.hpp"
+#include "core/frame_stats.hpp"
 #include "core/growth_check.hpp"
 #include "core/soak_plan.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -229,6 +231,184 @@ void testFourKResolution() {
     }
 }
 
+
+double gaussian(Lcg& random) {
+    const double u = std::max(random.next(), 1e-12);
+    return std::sqrt(-2.0 * std::log(u)) * std::cos(6.283185307179586 * random.next());
+}
+
+double exactPick(const std::vector<double>& sorted, double fraction) {
+    return sorted[static_cast<size_t>(fraction * static_cast<double>(sorted.size() - 1))];
+}
+
+bool withinHistogramError(double estimate, double exact) {
+    return std::fabs(estimate - exact) <= exact * (nvj::LogHistogram::relativeError() * 1.001) + 1e-12;
+}
+
+void checkAgainstExact(const std::vector<double>& values) {
+    nvj::LogHistogram histogram;
+    for (const double value : values) {
+        histogram.add(value);
+    }
+    std::vector<double> sorted = values;
+    std::sort(sorted.begin(), sorted.end());
+    double sum = 0.0;
+    for (const double value : values) {
+        sum += value;
+    }
+    const nvj::FrameSummary summary = histogram.summary();
+    CHECK(histogram.count() == static_cast<long long>(values.size()));
+    CHECK(summary.count == static_cast<int>(values.size()));
+    CHECK(summary.min == sorted.front());
+    CHECK(summary.max == sorted.back());
+    CHECK(std::fabs(summary.avg - sum / static_cast<double>(values.size())) <= 1e-9 * summary.avg);
+    CHECK(withinHistogramError(summary.p50, exactPick(sorted, 0.5)));
+    CHECK(withinHistogramError(summary.p95, exactPick(sorted, 0.95)));
+    CHECK(withinHistogramError(summary.p99, exactPick(sorted, 0.99)));
+    CHECK(summary.min <= summary.p50 && summary.p50 <= summary.p95 && summary.p95 <= summary.p99 && summary.p99 <= summary.max);
+}
+
+void testHistogramEightHoursAt144() {
+    const size_t frames = 8ull * 3600ull * 144ull;
+    CHECK(frames > 10 * 400000);
+    nvj::LogHistogram histogram;
+    std::vector<double> values;
+    values.reserve(frames);
+    Lcg random;
+    random.state = 77;
+    for (size_t i = 0; i < frames; ++i) {
+        double ms = 5.0 * std::exp(0.25 * gaussian(random));
+        if (random.next() < 0.004) {
+            ms = 9.0 + random.next() * 30.0;
+        }
+        if (i == 1000) {
+            ms = 412.0;
+        }
+        if (i == 700000) {
+            ms = 233.0;
+        }
+        values.push_back(ms);
+        histogram.add(ms);
+    }
+    std::vector<double> sorted = values;
+    std::sort(sorted.begin(), sorted.end());
+    const nvj::FrameSummary summary = histogram.summary();
+    CHECK(summary.count == static_cast<int>(frames));
+    CHECK(summary.max == 412.0);
+    CHECK(summary.min == sorted.front());
+    CHECK(withinHistogramError(summary.p50, exactPick(sorted, 0.5)));
+    CHECK(withinHistogramError(summary.p95, exactPick(sorted, 0.95)));
+    CHECK(withinHistogramError(summary.p99, exactPick(sorted, 0.99)));
+
+    nvj::FrameStats ring(400000);
+    for (const double value : values) {
+        ring.add(value);
+    }
+    CHECK(ring.summary().count == 400000);
+    CHECK(ring.summary().max < 100.0);
+    CHECK(summary.max > 400.0);
+}
+
+void testHistogramShapes() {
+    Lcg random;
+    random.state = 4242;
+    std::vector<double> uniform;
+    std::vector<double> bimodal;
+    std::vector<double> heavy;
+    std::vector<double> tiny;
+    for (int i = 0; i < 600000; ++i) {
+        uniform.push_back(1.0 + random.next() * 29.0);
+        bimodal.push_back(random.next() < 0.7 ? 4.0 + gaussian(random) * 0.3 : 16.0 + gaussian(random) * 2.0);
+        heavy.push_back(std::min(2.0 / std::pow(std::max(random.next(), 1e-9), 1.0 / 2.5), 5000.0));
+        tiny.push_back(0.01 + random.next() * 0.02);
+    }
+    checkAgainstExact(uniform);
+    checkAgainstExact(bimodal);
+    checkAgainstExact(heavy);
+    checkAgainstExact(tiny);
+}
+
+void testHistogramErrorBound() {
+    CHECK(nvj::LogHistogram::relativeError() > 0.004 && nvj::LogHistogram::relativeError() < 0.006);
+    for (double value = 0.002; value < 9.0e7; value *= 1.37) {
+        nvj::LogHistogram histogram;
+        for (int i = 0; i < 5; ++i) {
+            histogram.add(value);
+        }
+        histogram.add(value * 1.0004);
+        const nvj::FrameSummary summary = histogram.summary();
+        CHECK(withinHistogramError(summary.p50, value));
+        CHECK(summary.max == value * 1.0004);
+    }
+}
+
+void testHistogramSmallAndOddInput() {
+    nvj::LogHistogram empty;
+    CHECK(empty.count() == 0);
+    CHECK(empty.summary().count == 0);
+    CHECK(empty.summary().max == 0.0 && empty.summary().p99 == 0.0);
+
+    nvj::LogHistogram constant;
+    for (int i = 0; i < 1000; ++i) {
+        constant.add(6.944444);
+    }
+    const nvj::FrameSummary flat = constant.summary();
+    CHECK(flat.p50 == 6.944444 && flat.p95 == 6.944444 && flat.p99 == 6.944444 && flat.max == 6.944444 && flat.min == 6.944444);
+    CHECK(std::fabs(flat.avg - 6.944444) < 1e-9);
+
+    nvj::LogHistogram odd;
+    odd.add(std::nan(""));
+    CHECK(odd.count() == 0);
+    odd.add(-3.0);
+    odd.add(0.0);
+    odd.add(HUGE_VAL);
+    CHECK(odd.count() == 3);
+    const nvj::FrameSummary clamped = odd.summary();
+    CHECK(clamped.min == 0.0);
+    CHECK(clamped.max == nvj::LogHistogram::kMaxMs);
+    CHECK(clamped.p50 == 0.0);
+
+    nvj::LogHistogram single;
+    single.add(12.5);
+    CHECK(single.summary().p99 == 12.5 && single.summary().p50 == 12.5 && single.summary().count == 1);
+
+    single.clear();
+    CHECK(single.count() == 0 && single.summary().count == 0);
+    single.add(3.0);
+    CHECK(single.summary().max == 3.0 && single.summary().min == 3.0);
+}
+
+void testHistogramMemoryIsBounded() {
+    nvj::LogHistogram histogram;
+    const size_t buckets = histogram.bucketCount();
+    CHECK(buckets > 1000 && buckets < 4000);
+    Lcg random;
+    random.state = 9;
+    for (int i = 0; i < 2000000; ++i) {
+        histogram.add(0.5 + random.next() * 20.0);
+    }
+    CHECK(histogram.bucketCount() == buckets);
+    CHECK(histogram.count() == 2000000);
+}
+
+void testHistogramMatchesTheRingBelowItsCapacity() {
+    Lcg random;
+    random.state = 31;
+    nvj::FrameStats ring(400000);
+    nvj::LogHistogram histogram;
+    for (int i = 0; i < 100000; ++i) {
+        const double ms = 3.0 + random.next() * 12.0;
+        ring.add(ms);
+        histogram.add(ms);
+    }
+    const nvj::FrameSummary exact = ring.summary();
+    const nvj::FrameSummary estimate = histogram.summary();
+    CHECK(estimate.count == exact.count);
+    CHECK(estimate.min == exact.min && estimate.max == exact.max);
+    CHECK(withinHistogramError(estimate.p50, exact.p50));
+    CHECK(withinHistogramError(estimate.p95, exact.p95));
+    CHECK(withinHistogramError(estimate.p99, exact.p99));
+}
 }
 
 int main() {
@@ -247,5 +427,11 @@ int main() {
     testBadWarmupValues();
     testScheduleDrift();
     testFourKResolution();
+    testHistogramEightHoursAt144();
+    testHistogramShapes();
+    testHistogramErrorBound();
+    testHistogramSmallAndOddInput();
+    testHistogramMemoryIsBounded();
+    testHistogramMatchesTheRingBelowItsCapacity();
     return testing::finish();
 }

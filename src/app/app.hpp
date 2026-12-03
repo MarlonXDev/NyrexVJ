@@ -337,6 +337,7 @@ private:
     void drawDiagnosticsBadge();
     void drawPluginsPage();
     void drawPluginFrameSlot(int slot);
+    void drawPluginEffectRow(const PluginSourceDesc& source);
     void updatePlugins();
     void drawFrameRateLimit();
     void drawVideoSettings();
@@ -999,6 +1000,8 @@ private:
     std::string toastText_;
     double toastUntil_ = 0.0;
     double autosaveTimer_ = 0.0;
+    double pluginEffectsAt_ = 0.0;
+    std::string pluginEffectsSignature_;
     double rotatingTimer_ = 0.0;
     std::string lastSessionText_;
     std::string lastRotatingText_;

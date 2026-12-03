@@ -16,6 +16,8 @@ enum class VideoDecodeMode { Auto, PreferHardware, ForceSoftware };
 
 enum class DecodePath { None, Software, Hardware, HapGpu, HapCpu };
 
+enum class CopyRoute { None, CpuDownload, CpuDecode };
+
 struct VideoPlane {
     const uint8_t* data = nullptr;
     int width = 0;
@@ -79,6 +81,17 @@ struct VideoStatus {
     unsigned long long hardwareDownloads = 0;
     unsigned long long downloadBytes = 0;
     unsigned long long cpuConversions = 0;
+    CopyRoute copyRoute = CopyRoute::None;
+    unsigned long long presented = 0;
+    unsigned long long stagingCopies = 0;
+    unsigned long long textureUploads = 0;
+    unsigned long long conversionPasses = 0;
+    unsigned long long uploadBytes = 0;
+    double stagingMs = 0.0;
+    double copiesPerPicture = 0.0;
+    bool vramMeasured = false;
+    long long vramOpenDeltaBytes = 0;
+    std::string vramSource;
     unsigned long long decoded = 0;
     unsigned long long dropped = 0;
     unsigned long long underruns = 0;
@@ -90,6 +103,7 @@ struct VideoStatus {
 };
 
 const char* decodePathName(DecodePath path);
+const char* copyRouteName(CopyRoute route);
 const char* videoTransferName(int code);
 const char* videoDecodeModeName(VideoDecodeMode mode);
 VideoDecodeMode videoDecodeModeFromName(const std::string& name);

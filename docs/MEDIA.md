@@ -122,13 +122,62 @@ What a person with a real graphics card should run and send back (nothing here w
 
 
 
+### Zero copy: status
+
+**Zero copy hardware video is not built.** A hardware decoded picture still takes the same way as before: the decoder works on the graphics card, the picture is copied to memory, copied into the upload buffer, uploaded to the graphics card again and converted there by a shader. No number in the interface, in the tooltip or in the benchmark file is called zero copy. The reasons are in [ADR 0076](adr/0076-gpu-zero-copy-audit-and-transfer-counters.md) and [ADR 0102](adr/0102-copy-bookkeeping-upload-percentiles-and-video-memory-delta.md); the entry in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) is KI-43.
+
+What exists is the bookkeeping that a later zero copy route has to improve on. Every picture is counted at each step it takes:
+
+| Route (`copyRoute`) | When | Copies of one picture | Passes |
+| --- | --- | --- | --- |
+| `cpu-download` | A hardware decoder works (Direct3D 11, DXVA2, NVDEC, VA-API, QSV, VDPAU) | 3: graphics card to memory, memory into the upload buffer, upload buffer to the graphics card | 1 conversion pass on the graphics card |
+| `cpu-decode` | The processor decodes, colours are converted on the graphics card | 2: memory into the upload buffer, upload buffer to the graphics card | 1 conversion pass on the graphics card |
+| `cpu-decode` | The processor decodes and converts (safe path, DXV, formats the shader does not take) | 2 | 1 conversion on the processor, counted as `cpuConversions` and not as a copy |
+| `cpu-decode` | HAP, compressed upload | 2 (compressed data) | none |
+
+The numbers, in the tooltip of a video in Settings, Performance, Videos and in the file of `--bench-video`:
+
+- `copyRoute`: `cpu-download`, `cpu-decode` or `none` while nothing is open. The names say where the decoded picture goes, not how good the route is.
+- `hardwareDownloads`, `downloadMs`, `downloadBytes`: the copy from the graphics card to memory (since 0.82.0). `cpuConversions`: pictures the processor converted.
+- `stagingCopies` and `stagingMs`: pictures copied into the upload buffer and the smoothed time of that copy. It is the processor time of the memory copy only. The time the graphics card needs to take the data is not measured, because the upload is asynchronous.
+- `textureUploads`: pictures uploaded to the graphics card. `uploadBytes`: the bytes of those uploads (each of the two upload side copies moves this many).
+- `conversionPasses`: conversion passes that ran as a shader on the graphics card. Their time is not measured; the GPU time of the whole frame is in the performance window.
+- `presented`: pictures that reached the graphics card.
+- `copiesCounted`: `hardwareDownloads + stagingCopies + textureUploads`.
+- `copiesPerPicture`: the upload side copies per presented picture plus the downloads per decoded picture. A route with a hardware decoder shows 3.0 or a little more, a processor route 2.0. Pictures that were copied and never shown (dropped, seek, reverse buffer) push it above the fixed value; that is intended, they cost bandwidth too. **0 means that no picture was presented yet, never that nothing was copied.**
+- `uploadP50Ms`, `uploadP95Ms`, `uploadP99Ms`, `uploadMaxMs`: the time of `present` for the last 120 uploads. The decode time and the download time are still smoothed means only, there is no percentile for them.
+- `vramOpenDeltaBytes`, `vramSource`: the free video memory the driver reported before the video was opened minus the value when its first picture was shown (positive: more memory in use). It exists for NVIDIA (`GL_NVX_gpu_memory_info`) and AMD (`GL_ATI_meminfo`). Everywhere else the field is `null` and `vramNote` says `not measured`; the interface says "not measured" too. The value is an indication, not a measurement of the video alone: anything else that allocates in that time (other clips opening, render targets, memory the driver commits late) is in it. A value is also only as good as the driver behind it: Mesa's software renderer offers the same extension, and its readings alternate between nothing and meaningless values. `videoMemoryDelta` at the top of the benchmark file does the same for the whole run, taken before the clips were triggered and after 60 frames.
+
+The counters belong to the opened decoder. A new decoder (another clip, the fallback to the processor, a converted HAP copy that takes over, a video that was released and loaded again) starts them at zero. A seek or a loop does not reset them, they only add; pictures that are decoded and never shown are counted in the downloads and not in the uploads.
+
+**What is checked and what is not.** `nvj_zero_copy_tests` checks the bookkeeping without a graphics card: the percentiles of the upload times, the reset, the route names, the copy numbers of each route, the video memory difference with values that are made up, and the counters of the real software decoder over seeks, loops, clip changes and a reopened decoder. The step that copies into the upload buffer and uploads to the graphics card is mirrored there by a small stand-in with the same rules as `VideoUploader`; the real uploader needs OpenGL. Its counting is checked by `--video-selftest`, which compares the staging copies, the uploads and the conversion passes with the number of pictures on software OpenGL. The hardware download is counted inside the decoder and has no stand-in: it was not run with a hardware decoder. The video memory values were never read from a real driver.
+
+**Why it is not built.** A route from the decoder to OpenGL without the copy through memory differs by vendor, operating system and driver, and none of them can be tried without the card. The Khronos specification of `WGL_NV_DX_interop2` does not name `NV12` or `P010`, so whether the picture of a hardware decoder can be registered as it is, is not specified; the texture has to be created with default usage, the Direct3D device has to be multithreaded, lock and unlock are the synchronisation points and OpenGL and Direct3D must not touch the resource at the same time. Reports quoted in ADR 0076 say that Intel and AMD behave differently from NVIDIA. A route written without a card can show a wrong picture in a live show.
+
+**Prerequisites of the first route.** This is what has to be true before a first route is worth building, not a promise:
+
+1. Windows, the Direct3D 11 decoder (the first in the Windows order), an NVIDIA card, and an OpenGL context on the same adapter. The adapter list has no LUID today, so the match between the decoding card and the drawing card does not exist yet (ADR 0096, open question 3).
+2. A hardware frame pool made by NyrexVJ with the bind flags the interop needs and `extra_hw_frames` larger than the picture queue (5), the reverse window (up to 16) and the pictures held for the next frame, because the pool has a fixed size.
+3. The conversion from `NV12` or `P010` to RGBA on the graphics card with `ID3D11VideoProcessor`, then the registration of the RGBA texture with `WGL_NV_DX_interop2` and one copy into the OpenGL texture. That route is **interop-copy**: one copy stays, inside the graphics card. It must never be called zero copy.
+4. Lock and unlock around every use, a surface that stays alive until OpenGL is done, a fallback to `cpu-download` for a failed registration, a failed lock, a lost device or an empty pool, and a vendor list that is NVIDIA only at the start.
+5. Clips with an alpha channel and clips that feed optical flow stay on the processor routes: the hardware formats have no alpha plane and the flow needs the pictures in memory.
+6. FFmpeg headers for `hwcontext_d3d11va.h` in the Windows SDK of the build (the CI loads the SDK, its content was not checked here) and the answers to the open questions of ADR 0076.
+
+**How to measure on a card.** The numbers decide whether a route is worth its cost. Close other programs that use the graphics card, then:
+
+1. `NyrexVJ --bench-video 20:h264_1080 --video-mode hardware --bench-out hw-1080.json` and the same with `--video-mode software --bench-out sw-1080.json`. Do this once per clip (also `h264_4k`, `hevc_1080`, `hevc_4k`): the clips of one run open together, so the memory difference of one clip is only clean in a run with one clip.
+2. In the file read for every video `decoder`, `copyRoute`, `copiesPerPicture`, `hardwareDownloads`, `downloadMs`, `downloadBytes`, `stagingMs`, `uploadP50Ms`, `uploadP95Ms`, `uploadP99Ms`, `dropped`, `underruns`, `vramOpenDeltaBytes` and `videoMemoryDelta`.
+3. Check the video memory against the driver's own tool (for NVIDIA `nvidia-smi --query-gpu=memory.used --format=csv -l 1` or the Task Manager) before and after the video opens.
+4. Send the files, the card, the driver version and the operating system. The tests are `M-FF-8` (an RTX card on Windows) and `M-FF-9` (AMD and Intel cards).
+
 ### Monitoring
 
 Settings, Performance, Videos lists every playing video with:
 
 - the codec, size and picture format, the decoder in use (processor or the hardware interface, with the graphics card that decodes) and the number of decoder threads,
 - the route to the graphics card (compressed HAP upload, colour planes converted on the graphics card, or plain RGBA) and, when a faster route was not possible, the reason, for example "no hardware decoder worked on this computer" or "this graphics card cannot take compressed textures",
-- the decode time per picture, the upload time per picture (hover for the 95th percentile and the largest of the last 120), the time from opening the video to its first picture, dropped pictures (skipped to keep up) and late pictures (not ready in time),
+- the decode time per picture, the upload time per picture (hover for the median, the 95th and 99th percentile and the largest of the last 120), the time from opening the video to its first picture, dropped pictures (skipped to keep up) and late pictures (not ready in time),
+- on hover over the name, the copy route, the copies per picture, the copies into the upload buffer, the uploads and the conversion passes, and the change of the video memory while the video opened or "not measured" (see Zero copy: status),
 - a note `HDR video (PQ)` or `HDR video (HLG)` when the file is HDR (it is shown without tone mapping unless **Tone map HDR videos to SDR** is on),
 - the video memory, split into pictures, colour planes, compressed HAP textures and upload buffers.
 

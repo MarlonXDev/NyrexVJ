@@ -595,13 +595,16 @@
       "docs": [
         "docs/MEDIA.md",
         "docs/FFMPEG.md",
-        "docs/adr/0096-decoder-graphics-card-choice-and-failure-reasons.md"
+        "docs/adr/0096-decoder-graphics-card-choice-and-failure-reasons.md",
+        "docs/adr/0102-copy-bookkeeping-upload-percentiles-and-video-memory-delta.md"
       ],
       "sources": [
         "src/media/video_decoder.cpp",
         "src/media/ffmpeg_setup.cpp",
         "src/media/video_hardware.cpp",
-        "src/media/gpu_adapters.cpp"
+        "src/media/gpu_adapters.cpp",
+        "src/media/copy_ledger.cpp",
+        "src/render/video_gpu.cpp"
       ],
       "automated": [
         {
@@ -618,7 +621,7 @@
           "id": "A-FF-3",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --video-selftest tests/data",
-          "note": "decodes the test clips with and without graphics card conversion"
+          "note": "decodes the test clips with and without graphics card conversion and checks that the copy counters of the uploader agree with the number of pictures"
         },
         {
           "id": "A-FF-4",
@@ -636,6 +639,11 @@
           "kind": "cli",
           "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
           "note": "opens the Performance page with a saved graphics card that is not in the computer and checks the decoder plan"
+        },
+        {
+          "id": "A-FF-7",
+          "kind": "ctest",
+          "name": "nvj_zero_copy_tests"
         }
       ],
       "manual": [
@@ -730,6 +738,35 @@
           ],
           "measure": "the Decoding line, interface and card of the clip panel, the video decode load of the card in the Task Manager, the failure lines of any fallback, ffprobe profile and pixel format, card and driver version",
           "criteria": "Proposed: the 8 bit 4:2:0 H.264 clip is decoded by the graphics card (interface and card named, decode load visible), a clip the card cannot decode falls back with a reason that names why, and the reason is no longer the same line for every clip."
+        },
+        {
+          "id": "M-FF-8",
+          "title": "Copies per picture, upload percentiles and the change of the video memory of a hardware decoded video on an RTX card (Windows), the baseline for any zero copy route",
+          "needs": "A Windows PC with an NVIDIA RTX card whose driver offers NVDEC and Direct3D 11 decoding, H.264 and HEVC test clips at 1080p and 4K in the media folder, and nvidia-smi or the Task Manager to read the video memory in use",
+          "steps": [
+            "Run NyrexVJ --bench-video 20:h264_1080 --video-mode hardware --bench-out hw-h264_1080.json, then the same for h264_4k, hevc_1080 and hevc_4k, one clip per run so that the video memory difference belongs to that clip, and the same runs with --video-mode software.",
+            "In every file read decoder, copyRoute, copiesPerPicture, hardwareDownloads, downloadMs, downloadBytes, stagingMs, uploadP50Ms, uploadP95Ms, uploadP99Ms, dropped and underruns for the video.",
+            "Read vramOpenDeltaBytes and videoMemoryDelta and compare them with the video memory in use before and after the video opens in nvidia-smi (nvidia-smi --query-gpu=memory.used --format=csv -l 1) or the Task Manager.",
+            "Play the 4K clip in a show and open Settings, Performance, Videos: note the tooltip of the video (route, copies per picture, video memory change) and check that nothing in it or in the files is called zero copy.",
+            "Note the card, the driver version and the operating system."
+          ],
+          "measure": "copyRoute, copiesPerPicture, hardwareDownloads, downloadMs, downloadBytes, stagingMs, uploadP50Ms, uploadP95Ms, uploadP99Ms, dropped, underruns, vramOpenDeltaBytes and videoMemoryDelta per clip for the hardware and the software run, the video memory in use from nvidia-smi before and after, card, driver version",
+          "criteria": "Proposed: copyRoute is cpu-download and copiesPerPicture is about 3.0 on the hardware run and cpu-decode and 2.0 on the software run; vramOpenDeltaBytes is a number (not null) with the same sign and order of magnitude as the nvidia-smi difference; the upload p99 stays below the frame time; nothing is labelled zero copy. The numbers are recorded either way and decide whether a first route is built."
+        },
+        {
+          "id": "M-FF-9",
+          "title": "AMD and Intel cards: the route stays cpu-download, the video memory change is a value or says not measured, and a zero copy route has to fall back",
+          "needs": "A PC with an AMD card and a PC with an Intel card (Windows, or Linux with a working VA-API driver), the same H.264 and HEVC test clips at 1080p and 4K as in M-FF-8",
+          "steps": [
+            "Run NyrexVJ --bench-video 20:h264_1080 --video-mode hardware --bench-out hw-h264_1080.json and the same for h264_4k, hevc_1080 and hevc_4k on each PC, and the same runs with --video-mode software.",
+            "In every file read decoder, copyRoute, copiesPerPicture, downloadMs, uploadP95Ms, uploadP99Ms, dropped, underruns, vramOpenDeltaBytes and vramNote.",
+            "On the AMD PC check whether the driver reports video memory (a number in vramOpenDeltaBytes) and compare it with the memory shown by the driver's own tool; on the Intel PC check that the field is null and vramNote says not measured.",
+            "Play a clip for ten minutes in a show and check that the picture is right and that the video monitor names the route and the card.",
+            "If a zero copy route has been added since, check that these cards are refused and that the video plays on cpu-download with the reason in the clip panel.",
+            "Note the cards, the driver versions and the operating systems."
+          ],
+          "measure": "decoder and copyRoute per clip, copiesPerPicture, downloadMs, uploadP95Ms, uploadP99Ms, dropped, underruns, vramOpenDeltaBytes or vramNote, the memory shown by the driver tool, cards and driver versions",
+          "criteria": "Proposed: the video plays on cpu-download (hardware decoder) or cpu-decode with 3.0 or 2.0 copies per picture, vramOpenDeltaBytes is a number where the driver reports video memory and null with not measured where it does not, no crash and no wrong picture; a zero copy route, once it exists, must not be used on these vendors until it was run on them."
         }
       ]
     },
@@ -743,15 +780,23 @@
       "docs": [
         "docs/PLUGINS.md",
         "docs/SYNC.md",
-        "docs/adr/0097-plugin-api-1-2-sync-providers-and-typed-parameters.md"
+        "docs/adr/0097-plugin-api-1-2-sync-providers-and-typed-parameters.md",
+        "docs/adr/0103-plugin-sync-timing-transport-answers-and-process-peer-tests.md",
+        "docs/adr/0105-plugin-api-1-3-video-effects.md"
       ],
       "sources": [
         "src/core/plugin_host.cpp",
         "plugins/include/nyrexvj_plugin.h",
         "src/control/plugin_sync_session.cpp",
+        "src/core/link_tracker.cpp",
+        "src/core/plugin_table.cpp",
         "src/core/plugin_params.cpp",
         "src/app/ui_plugins.cpp",
-        "plugins/example-sync/example_sync_plugin.c"
+        "plugins/example-sync/example_sync_plugin.c",
+        "tests/plugins/peer_sim.c",
+        "tests/plugins/net_sync_plugin.c",
+        "plugins/example-effect/example_effect_plugin.c",
+        "tests/plugins/effect_plugin.c"
       ],
       "automated": [
         {
@@ -775,13 +820,67 @@
           "id": "A-PLUG-4",
           "kind": "ctest",
           "name": "nvj_plugin_sync_tests",
-          "note": "the sync provider model without a plugin: a state is turned into a Link sample (tempo, beat and phase, quantum, transport, participants, the age of the data), no signal and stale data fall back, outage and return, the priority order, one master, a replaced session, and tempo and play state sent back only when switched on and with the rate limits"
+          "note": "the sync provider model without a plugin, against a simulated peer with its own clock and a seeded generator: a state is turned into a Link sample (tempo, beat and phase, quantum, transport, participants), the age of the data and the receive time move the phase, jitter against the frame rate, a peer that runs a little fast or slow, frozen data, the fallback time for three causes, outage and return, a pause and a play before the answer, a transport flag that drops for a moment, requests restored after a failed call, the priority order, one master, a replaced session, and tempo and play state sent back only when switched on and with the rate limits"
         },
         {
           "id": "A-PLUG-5",
           "kind": "cli",
           "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example-sync",
           "note": "the simulated sync plugin opened through the host: it reports its status, tempo and participants, the updates keep arriving within the call budget, and in a process of its own the worker can be stopped and the source recovers; no real peer is involved and the clock is not followed here"
+        },
+        {
+          "id": "A-PLUG-6",
+          "kind": "ctest",
+          "name": "nvj_plugin_peer_tests",
+          "note": "Linux only: a peer program with its own clock sends versioned datagrams over loopback to a sync plugin, in the program and in a process of its own; phase error as the 95th percentile against the peer's timeline, tempo steps both ways, play and pause both ways, loss, delay and duplicates with a seed (no rate drift of the peer in this test), the peer stopped, continued, killed and replaced, the plugin process killed, and a tempo request that survives a crashed call; the run is skipped when the scheduler is too late; this is a process peer over loopback and no real peer"
+        },
+        {
+          "id": "A-PLUG-7",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat11",
+          "note": "a plugin built with the interface 1.1 header still loads and runs on the current host"
+        },
+        {
+          "id": "A-PLUG-8",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat11 --plugin-isolated",
+          "note": "the same plugin of interface 1.1 in a process of its own"
+        },
+        {
+          "id": "A-PLUG-9",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example-effect",
+          "note": "the example video effect of interface 1.3 through the whole chain on a software renderer: a layer is drawn through the effect, the picture passes through until the first result is there, the result differs from the bypassed picture, a bypassed slot gives the original picture again; no graphics card is involved"
+        },
+        {
+          "id": "A-PLUG-10",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example-effect --plugin-isolated",
+          "note": "the same video effect in a process of its own, with the plugin process stopped from outside while the effect runs: the process comes back and the effect goes on"
+        },
+        {
+          "id": "A-PLUG-11",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat12",
+          "note": "a plugin built with the frozen interface 1.2 header (modulation and image source) still loads and runs on the 1.3 host"
+        },
+        {
+          "id": "A-PLUG-12",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat12 --plugin-isolated",
+          "note": "the same plugin of interface 1.2 in a process of its own"
+        },
+        {
+          "id": "A-PLUG-13",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat12-sync",
+          "note": "the sync example built with the frozen interface 1.2 header on the 1.3 host"
+        },
+        {
+          "id": "A-PLUG-14",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat12-sync --plugin-isolated",
+          "note": "the same sync plugin of interface 1.2 in a process of its own"
         }
       ],
       "manual": [
@@ -797,6 +896,19 @@
           ],
           "measure": "the tempo shown against the peer, the phase error in beats over five minutes, the time the clock needs to follow a tempo change, what the clock does while the peer is away and when it returns, and whether the peer takes the tempo and the play state back",
           "criteria": "Proposed: the clock follows within one beat, falls back to the internal clock within two seconds of silence, returns without a jump, and no tempo or play state goes back to the peer while the options are off."
+        },
+        {
+          "id": "M-PLG-2",
+          "title": "A video effect plugin on a real graphics card",
+          "needs": "A computer with a graphics card (and, for the second run, Windows), this build, the example video effect plugin or a plugin from outside that really works on the picture, and a full composition at 1920 x 1080 with the output shown on a display",
+          "steps": [
+            "Install and switch on the plugin, open Settings, Plugins and check that it shows the category Video effect and the effect name plugin:<id>/<source>.",
+            "Add the effect to a layer with a moving clip, move the four sliders and switch the effect on and off with the bypass button, then add it to the master as well.",
+            "Run the same composition for five minutes with the effect on a layer, first in the program and then with Run in its own process, and read the delay, the frame times and the memory.",
+            "Stop the plugin process from the task manager or with kill while the effect runs, then save the project, restart NyrexVJ and open it before the plugin is switched on."
+          ],
+          "measure": "the delay of the result in frames against a moving picture (filmed or counted), the frame time with and without the effect at 1920 x 1080 and 60 frames a second, the time of the read back and the upload, the memory use, how many pictures the plugin drops, and what the effect list and the slot show while the plugin is off, failed or restarting",
+          "criteria": "Proposed: the result is one to three frames late, the frame time grows by less than one millisecond on the render thread, the picture passes through without a flash while the plugin is off or restarting, a stopped plugin process comes back within about two seconds, and the project keeps the slot and its values."
         }
       ]
     },
@@ -923,6 +1035,167 @@
           ],
           "measure": "workMs p95 and p99, over budget frames, missedFrames and estimatedDroppedFrames, achievedFps, scheduleDriftSeconds and scheduleDriftSecondsPerHour, the growth block (RSS, GPU estimate, threads, handles), glErrors, VRAM and decoder load from device.json, driver and card name from the conditions block",
           "criteria": "Proposed: no leak verdict, glErrors 0, achievedFps within 1 percent of 144, the schedule drift below 0.5 seconds per hour, the p99 of the work time below the frame time of 6.9 ms; if the card cannot hold the rate, the numbers go into the result and the limit is noted for the maintainer."
+        }
+      ]
+    },
+    {
+      "id": "live-hardware",
+      "title": "Live hardware stability: the program started on a real machine, long runs, a real card next to VRChat and OBS, hot plugging, a driver reset and lost audio or network",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/TESTING.md",
+        "docs/RELEASE.md",
+        "docs/COMPATIBILITY.md"
+      ],
+      "sources": [
+        "scripts/smoke_run.py",
+        "scripts/release_gate.py",
+        "scripts/measure_live.py",
+        "src/app/soak.cpp",
+        "src/core/frame_stats.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LIVE-1",
+          "kind": "script",
+          "command": "python3 scripts/test_smoke_run.py",
+          "note": "the smoke run script against stand-in programs: a clean run, a crash with its crash report, a hang that is killed together with its child process, a black screenshot, no OpenGL context, a cut-off report file, shader failures, a start after a crash, and the PNG reader with all five filter types"
+        },
+        {
+          "id": "A-LIVE-2",
+          "kind": "script",
+          "command": "python3 scripts/smoke_run.py --binary build/NyrexVJ --work smoke --out smoke/artifacts/smoke-report.json --crash-control",
+          "note": "the Linux job starts the real program: the shader check, a 10 second soak judged by the smoke gate, 30 frames with a screenshot that is read back and must not be black, then --crash-test and a second start. It runs on software OpenGL and a virtual display, so it shows that the program starts and draws, not that a graphics card does"
+        },
+        {
+          "id": "A-LIVE-3",
+          "kind": "script",
+          "command": "python scripts/smoke_run.py --binary build/Release/NyrexVJ.exe --work smoke --out smoke/artifacts/smoke-report.json --crash-control",
+          "note": "the Windows job starts NyrexVJ.exe with the same script. The step is informational (continue-on-error) because a hosted Windows runner has no graphics card and may end with the result no-context. No Windows run is recorded yet; the test counts as passed only after a build log shows an OpenGL context and passed stages"
+        },
+        {
+          "id": "A-LIVE-4",
+          "kind": "ctest",
+          "name": "nvj_soak_tests",
+          "note": "the run summary of the soak: p50, p95 and p99 over 4.1 million frames (8 hours at 144 frames per second) stay within 0.5 percent of the exact values, minimum, maximum, count and average are exact, memory does not grow with the length, and an early stall still shows as the maximum (the old ring of 400000 frames forgot it after about 46 minutes at 144 frames per second)"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LIVE-1",
+          "title": "Smoke run on a Windows PC with a real graphics card",
+          "needs": "A Windows 10 or 11 PC with a real graphics card and its normal driver, Python 3, the release NyrexVJ.exe and the scripts folder of the repository",
+          "steps": [
+            "In a command prompt run python scripts/smoke_run.py --binary NyrexVJ.exe --work smoke --out smoke-report.json --crash-control.",
+            "Open smoke-report.json and smoke/artifacts/screenshot.png and compare the picture with what the program shows when it is started by hand."
+          ],
+          "measure": "status, renderer and renderer_class, the exit code of each stage, black_frame and the mean brightness of the screenshot, whether --crash-test wrote a crash report on Windows and whether the second start worked, and the system, processor and memory lines of conditions.system in smoke/artifacts/soak.json (KI-4)",
+          "criteria": "Proposed: status passed, renderer_class gpu-reported, no black picture, the crash control passed, and the system information names the real Windows version, processor and memory."
+        },
+        {
+          "id": "M-LIVE-2",
+          "title": "Two hour soak on a real graphics card",
+          "needs": "A PC with a real graphics card, a screen or a dummy plug, an idle desktop with sleep switched off, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 2 --soak-media FOLDER --soak 7200,60 --bench-out soak.json.",
+            "In a second window run python scripts/measure_live.py --seconds 7200 --system SYSTEM --driver DRIVER --resolution 1920x1080 --out device.json.",
+            "Run python scripts/release_gate.py soak.json --profile hardware-release --live device.json --exit-code 0 and keep the output.",
+            "Do not touch the PC while it runs."
+          ],
+          "measure": "the growth block (RSS, GPU estimate, threads, handles), workMs and intervalMs over the whole run (the summary covers every frame, not only the last 400000), worstIntervalMs, missedFrames, scheduleDriftSecondsPerHour, glErrors, and the VRAM curve of device.json",
+          "criteria": "Proposed: the hardware-release gate passes, there is no leak verdict, glErrors is 0, the VRAM of the whole card stays flat after the first 25 percent, and the schedule drift stays below 0.5 seconds per hour."
+        },
+        {
+          "id": "M-LIVE-3",
+          "title": "Eight hour soak on a real graphics card",
+          "needs": "A PC with a real graphics card, a screen or a dummy plug, an idle desktop with sleep, screen saver and updates switched off, power that stays on for eight hours, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 2 --soak-media FOLDER --soak 28800,60 --bench-out soak.json.",
+            "In a second window run python scripts/measure_live.py --seconds 28800 --interval 5 --system SYSTEM --driver DRIVER --resolution 1920x1080 --out device.json.",
+            "Run python scripts/release_gate.py soak.json --profile hardware-release --live device.json --exit-code 0 and keep the output.",
+            "Do not touch the PC while it runs."
+          ],
+          "measure": "the growth block, workMs p99 and max over the whole run, intervalMs and worstIntervalMs, scheduleDriftSecondsPerHour, glErrors, the VRAM curve of device.json, and the size of nyrexvj.log",
+          "criteria": "Proposed: the hardware-release gate passes with no leak verdict, the p99 of the work time over all eight hours stays within 1.5 frame times, and no stall above the limit of the gate shows up in the run."
+        },
+        {
+          "id": "M-LIVE-4",
+          "title": "NVIDIA RTX 4080 at 1920 x 1080 and 144 frames per second next to VRChat and OBS",
+          "needs": "A Windows PC with an NVIDIA GeForce RTX 4080 and a screen or a dummy plug that runs at the frame rate, VRChat in a world that shows the NyrexVJ picture through Spout or NDI, OBS Studio recording or streaming that picture with its usual encoder, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)",
+          "steps": [
+            "Start VRChat in the world, start OBS with the capture of the NyrexVJ output and start its recording or stream.",
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 2 --soak-media FOLDER --soak 1800,144 --bench-out soak.json.",
+            "In a second window run python scripts/measure_live.py --seconds 1800 --process NyrexVJ --process VRChat --process obs64 --system SYSTEM --driver DRIVER --resolution 1920x1080 --out parallel.json (SYSTEM and DRIVER are the Windows version and the NVIDIA driver version as text).",
+            "Run python scripts/release_gate.py soak.json --profile hardware-release --live parallel.json --exit-code 0 and keep the output.",
+            "Repeat the three steps above with VRChat and OBS closed to get the baseline, and note the frame rate of VRChat with and without NyrexVJ."
+          ],
+          "measure": "workMs p95 and p99, missedFrames and estimatedDroppedFrames, achievedFps, the VRAM of the whole card, CPU and memory of NyrexVJ, VRChat and OBS from parallel.json, the frame rate of VRChat, the dropped frames of OBS, each with and without the other programs, glErrors and the growth block",
+          "criteria": "Proposed: the hardware-release gate passes in both runs and NyrexVJ keeps 97 percent of 144 frames per second while VRChat and OBS run. The VRChat frame rate and the OBS dropped frames go into the result whatever they are; the limit for them is the maintainer's."
+        },
+        {
+          "id": "M-LIVE-5",
+          "title": "NVIDIA RTX 4080 at 3840 x 2160 and 60 frames per second next to VRChat and OBS",
+          "needs": "A Windows PC with an NVIDIA GeForce RTX 4080 and a screen or a dummy plug that runs at the frame rate, VRChat in a world that shows the NyrexVJ picture through Spout or NDI, OBS Studio recording or streaming that picture with its usual encoder, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)",
+          "steps": [
+            "Start VRChat in the world, start OBS with the capture of the NyrexVJ output and start its recording or stream.",
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 4 --soak-media FOLDER --soak 1800,60 --bench-out soak.json.",
+            "In a second window run python scripts/measure_live.py --seconds 1800 --process NyrexVJ --process VRChat --process obs64 --system SYSTEM --driver DRIVER --resolution 3840x2160 --out parallel.json (SYSTEM and DRIVER are the Windows version and the NVIDIA driver version as text).",
+            "Run python scripts/release_gate.py soak.json --profile hardware-release --live parallel.json --exit-code 0 and keep the output.",
+            "Repeat the three steps above with VRChat and OBS closed to get the baseline, and note the frame rate of VRChat with and without NyrexVJ."
+          ],
+          "measure": "workMs p95 and p99, missedFrames and estimatedDroppedFrames, achievedFps, the VRAM of the whole card, CPU and memory of NyrexVJ, VRChat and OBS from parallel.json, the frame rate of VRChat, the dropped frames of OBS, each with and without the other programs, glErrors and the growth block",
+          "criteria": "Proposed: the hardware-release gate passes in both runs and NyrexVJ keeps 97 percent of 60 frames per second while VRChat and OBS run. The VRChat frame rate and the OBS dropped frames go into the result whatever they are; the limit for them is the maintainer's."
+        },
+        {
+          "id": "M-LIVE-6",
+          "title": "Unplug and plug a display or projector while the program runs",
+          "needs": "A PC with a real graphics card and two displays or projectors, and a show with an output window on the second one (see KI-2)",
+          "steps": [
+            "Start NyrexVJ with the output window open on the second display and run python scripts/measure_live.py --seconds 600 --out device.json in a second window.",
+            "After one minute unplug the cable of the second display, wait 30 seconds, plug it in again and wait 60 seconds.",
+            "Repeat once with the output window in fullscreen and once with the displays duplicated instead of extended."
+          ],
+          "measure": "what the output window does when the display goes and when it returns (stays, moves, closes, shows black), the last lines of nyrexvj.log, whether recovery/crash-report.txt exists, the frame time of the main window during the gap, and whether the output has to be set up again",
+          "criteria": "Proposed: no crash and no freeze of the main window, and the result says in words what the output window did. The program does not handle a monitor being unplugged yet (KI-2), so the reaction is recorded, not judged."
+        },
+        {
+          "id": "M-LIVE-7",
+          "title": "Reset the graphics driver during a show",
+          "needs": "A Windows PC with a real graphics card, a show with an output window, and NyrexVJ with its log open",
+          "steps": [
+            "Start NyrexVJ with the show and run python scripts/measure_live.py --seconds 900 --out device.json in a second window.",
+            "Press Win+Ctrl+Shift+B once, which makes Windows restart the graphics driver, and watch the main window and the output window for 60 seconds.",
+            "Repeat twice with two minutes between the resets."
+          ],
+          "measure": "whether the picture comes back and how long it was black or frozen, the exit code of the program if it ended, recovery/crash-report.txt, the log lines after the reset, whether the program has to be restarted, and the VRAM in device.json before and after",
+          "criteria": "Proposed: the result says what happened. The program does not handle a driver reset (KI-3), so no behaviour is promised; a crash or a black picture that stays is a finding for KI-3, not a failure of the test."
+        },
+        {
+          "id": "M-LIVE-8",
+          "title": "Lose the audio device during a show",
+          "needs": "A PC with a USB audio interface or a sound card that can be unplugged, and a show in which an audio input drives a layer",
+          "steps": [
+            "Start NyrexVJ with the audio input selected and let it run for a minute.",
+            "Unplug the audio interface, wait 30 seconds, plug it in again and wait 30 seconds.",
+            "Repeat with the input switched off in the operating system sound settings instead of unplugging it."
+          ],
+          "measure": "the audio status of the program, how long the input needs to return, whether the picture kept running, the frame time during the gap, and the log lines",
+          "criteria": "Proposed: no crash and no freeze, the picture keeps running while the input is gone, and the input returns without a restart; the times go into the result."
+        },
+        {
+          "id": "M-LIVE-9",
+          "title": "Lose the network during a show",
+          "needs": "Two PCs on a network with a cable that can be pulled, NyrexVJ with a network input (an NDI source or an SRT or RTSP stream) or as a follower in network sync, and a program on the second PC that shows the NDI output",
+          "steps": [
+            "Start the show and let the network input or the sync run for a minute.",
+            "Pull the network cable of the PC for 30 seconds and plug it in again.",
+            "Repeat once for 5 minutes and watch the memory of NyrexVJ in the task manager or in device.json."
+          ],
+          "measure": "the state shown for the input or the sync (lost, reconnecting, running), the time until the picture or the sync is back, the frame time of the main window during the loss, whether the program froze, the memory before and after the long loss, and the log lines",
+          "criteria": "Proposed: no freeze and no crash, the input or the sync shows that it was lost and returns without a restart, and memory returns to its earlier level after the long loss."
         }
       ]
     },
@@ -6734,6 +7007,86 @@
           ],
           "measure": "whether labels and faders fit at each size, the frame time with no transition and with four layers in a transition, the memory shown for the two pictures, and whether the picture shows a jump or a wrong frame during the deck switch",
           "criteria": "Proposed: nothing is cut off or overlaps at any size, the fader and button moves arrive without a jump, the frame time with four layers in a transition stays within 10 percent of the frame time without, and the deck switch shows no wrong frame."
+        }
+      ]
+    },
+    {
+      "id": "link-bridge",
+      "title": "Ableton Link through a separate bridge program: a GPL bridge outside the main build, an MIT adapter plugin that reports offline and connecting by itself and never extrapolates, a versioned loopback protocol, nothing sent by default, and the built-in Link source and a sync plugin never sending together",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/LINK_BRIDGE.md",
+        "docs/PLUGINS.md",
+        "docs/SYNC.md",
+        "docs/DEPENDENCIES.md",
+        "docs/TESTING.md",
+        "docs/adr/0104-ableton-link-through-a-separate-bridge-program.md"
+      ],
+      "sources": [
+        "plugins/link-bridge-adapter/link_bridge_adapter.c",
+        "plugins/link-bridge-adapter/nyrexvj_link_ipc.h",
+        "plugins/link-bridge-adapter/plugin.json",
+        "integrations/link-bridge/CMakeLists.txt",
+        "integrations/link-bridge/src/bridge_server.cpp",
+        "integrations/link-bridge/src/ableton_backend.cpp",
+        "integrations/link-bridge/src/main.cpp",
+        "src/control/sync_system.cpp",
+        "src/app/ui_sync.cpp",
+        "tests/test_link_bridge.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LB-1",
+          "kind": "ctest",
+          "name": "nvj_link_bridge_tests",
+          "note": "the protocol codec (round trip, byte by byte, bad marker, version and length, 20,000 random buffers), the shipped manifest, the exclusion of the built-in Link source and a sync plugin, and the adapter in the program against a scripted fake bridge: the normal stream, the capability masks, the clock end to end, defaults that send nothing, packet loss and jitter, a stalled stream, an abort and reconnect, a wrong protocol version and other protocol faults, a flood, a shutdown and no bridge at all. The bridge program and its tests with the real Link SDK are a separate CMake project (integrations/link-bridge) and are not run by this ctest"
+        },
+        {
+          "id": "A-LB-2",
+          "kind": "ctest",
+          "name": "nvj_link_bridge_isolated_tests",
+          "note": "the same adapter scenarios with the plugin in a process of its own (--plugin-isolated), so the sockets, the reader thread and the reconnects also run inside the worker process"
+        },
+        {
+          "id": "A-LB-3",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the warning that Ableton Link and a sync plugin are both on, so neither sends, has a translation in all seven tables"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LB-1",
+          "title": "Ableton Live on one Windows computer through the Link bridge: building the bridge, following tempo and phase, start and stop, nothing sent by default, and a bridge that is stopped and started again",
+          "needs": "A Windows PC with a NyrexVJ build with the tests switched on (for the adapter), your own clone of the Ableton Link SDK to build the bridge from integrations/link-bridge (the bridge has never been compiled on Windows), Ableton Live with Link switched on, music with a clear beat, and a way to see both beat counters or to record both screens",
+          "steps": [
+            "Build the bridge on Windows and run ctest in its build folder. Note every compile error and which tests pass, fail or skip (the test with two Link instances skips with exit code 77 when they do not find each other).",
+            "Start nyrexvj-link-bridge without options and note whether Windows asks for network access. Copy the adapter plugin folder into the plugins folder, tick Enable for Ableton Link bridge, choose it in Settings, Sync, Plugin sync and set the clock source to Automatic. Switch Link on in Live. Note the time until the page says Connected with one other participant.",
+            "Change the tempo in Live from 90 to 150 BPM in steps and by a jump. Note how long NyrexVJ needs to show the new tempo and how the picture behaves.",
+            "Record both beat counters side by side for ten minutes and read the phase error. Change the Latency offset until the pictures sit on the beat of the sound. Set Beats per bar to 3 in NyrexVJ and 4 in Live and note what happens to the bar start.",
+            "With the bridge started without options, switch on Send my tempo to the plugin and Share play and pause in NyrexVJ, set the clock source to Manual, change the BPM and press Pause and Play, and note whether anything arrives in Live. Then restart the bridge with --allow-tempo --start-stop, repeat, stop and start Live, and note whether each side follows the other and whether they ever answer each other in a loop.",
+            "Close the bridge while the show runs. Note when the page says Offline, which source takes over and what the picture does. Start the bridge again without restarting NyrexVJ and note how long the return takes. Then close Live and note what the page shows.",
+            "Start a second copy of the bridge on the same port while the first one runs and note that the second one stops with an error about the port and that the first one keeps running."
+          ],
+          "measure": "Build errors on Windows, the time to connect, the time to follow a tempo change, the phase error against Live over ten minutes, the time until a stopped bridge is noticed and until it returns, and whether any message reached Live that the options above do not allow",
+          "criteria": "Proposed: the bridge builds on Windows, the plugin is connected within a few seconds, a tempo change is followed within half a second without a visible jump, the phase error is small enough that the picture sits on the beat after the Latency offset is set, nothing reaches Live with the options off, the two sides never answer each other in a loop, a stopped bridge falls back to the next source within about one second and the return needs no restart, and the maintainer sets the real thresholds after the first runs."
+        },
+        {
+          "id": "M-LB-2",
+          "title": "The Link bridge with a second computer or a phone app over a real network: finding the peer, phase over time, a lost network, a firewall and a long session",
+          "needs": "Two computers on one network (cable and Wi-Fi if possible) or a computer and a phone with a Link application, NyrexVJ with the adapter and the bridge on one of them, music with a clear beat, and a way to see both beat counters or to record both screens",
+          "steps": [
+            "Start the bridge and choose the adapter as the sync source. Switch the second device to Link. Note how long it takes until the Plugin sync page shows one other participant, once over a cable and once over Wi-Fi.",
+            "Change the tempo on the second device and note how long NyrexVJ needs to follow. Record both screens for ten minutes and read the phase error.",
+            "Pull the network cable of the second device for one minute and plug it in again. Note when the page drops to no peers (the Link SDK has its own timeout for a peer that left without a goodbye), what the picture does, which source takes over, and how long the return takes. Repeat with the Wi-Fi switched off.",
+            "Block multicast or UDP in the firewall of the computer that runs the bridge and note what the page and the bridge window say. Allow it again and note the return.",
+            "Leave the bridge and NyrexVJ running for two hours while the second device changes the tempo every few minutes. Note the processor use of both programs, every reconnect in the plugin log and any drift against the second device."
+          ],
+          "measure": "The time to find the peer over a cable and over Wi-Fi, the time to follow a tempo change, the phase error against the other device over ten minutes, the time until a lost network is noticed and until it returns, what a blocking firewall looks like, the processor use over two hours and the number of reconnects",
+          "criteria": "Proposed: the peer is found within a few seconds, a tempo change is followed within half a second, the phase error stays small enough that the picture looks on the beat, a lost network falls back to the next source within about six seconds and the return is followed without a restart, a blocking firewall shows no peers and no error, the adapter does not reconnect during a stable session, and the maintainer sets the real thresholds after the first runs."
         }
       ]
     }

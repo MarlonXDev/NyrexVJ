@@ -23,6 +23,12 @@ std::string megabytes(unsigned long long bytes) {
     return text;
 }
 
+std::string signedMegabytes(long long bytes) {
+    char text[40];
+    std::snprintf(text, sizeof(text), "%+.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+    return text;
+}
+
 const char* decodePathLabel(DecodePath path) {
     switch (path) {
     case DecodePath::Software:
@@ -278,6 +284,21 @@ void App::drawVideoMonitor() {
                 if (status.cpuConversions > 0) {
                     ImGui::Text("%s: %llu", tr("Processor conversions"), status.cpuConversions);
                 }
+                if (status.copyRoute != CopyRoute::None && status.presented > 0) {
+                    ImGui::Text("%s: %s", tr("Copy route"), copyRouteName(status.copyRoute));
+                    ImGui::Text("%s: %.1f", tr("Copies per picture"), status.copiesPerPicture);
+                    ImGui::Text("%s: %llu, %.2f ms", tr("Copies into the upload buffer"), status.stagingCopies, status.stagingMs);
+                    ImGui::Text("%s: %llu", tr("Uploads to the graphics card"), status.textureUploads);
+                    if (status.conversionPasses > 0) {
+                        ImGui::Text("%s: %llu", tr("Conversion passes on the graphics card"), status.conversionPasses);
+                    }
+                    ImGui::TextDisabled("%s", tr("Every picture is copied through memory, there is no zero copy path."));
+                }
+                if (status.vramMeasured) {
+                    ImGui::Text("%s: %s", tr("Video memory change while opening"), signedMegabytes(status.vramOpenDeltaBytes).c_str());
+                } else {
+                    ImGui::Text("%s: %s", tr("Video memory change while opening"), tr("not measured"));
+                }
                 if (status.reverse) {
                     ImGui::Text(tr("Playing backwards, buffer of %d pictures"), status.reverseFrames);
                 }
@@ -324,6 +345,7 @@ void App::drawVideoMonitor() {
             ImGui::Text("%.2f ms", upload.averageMs);
             if (ImGui::IsItemHovered() && upload.frames > 0) {
                 ImGui::BeginTooltip();
+                ImGui::Text("%s: %.2f ms", tr("Upload, median"), upload.p50Ms);
                 ImGui::Text("%s: %.2f ms", tr("Upload, 95th percentile"), upload.p95Ms);
                 ImGui::Text("%s: %.2f ms", tr("Upload, 99th percentile"), upload.p99Ms);
                 ImGui::Text("%s: %.2f ms", tr("Upload, worst of the last 120"), upload.maxMs);

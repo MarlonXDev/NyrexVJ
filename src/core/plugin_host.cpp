@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstring>
 #include <deque>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <set>
@@ -54,6 +55,22 @@ void threadFinished() {
     }
     threadEnded().notify_all();
 }
+
+struct EffectBox {
+    std::mutex mutex;
+    std::condition_variable arrived;
+    std::vector<uint8_t> input;
+    int inputWidth = 0;
+    int inputHeight = 0;
+    double inputAt = 0.0;
+    unsigned long long inputSequence = 0;
+    bool inputFresh = false;
+    std::vector<uint8_t> output;
+    int outputWidth = 0;
+    int outputHeight = 0;
+    unsigned long long outputSequence = 0;
+    bool outputFresh = false;
+};
 
 struct Runner {
     NvjPlugin api{};
@@ -106,11 +123,20 @@ struct Runner {
     std::atomic<double> maxRoundTripMs{0.0};
     std::shared_ptr<TypedParams> typed;
     std::shared_ptr<SyncChannel> sync;
+    EffectBox effect;
+    std::array<std::atomic<float>, kPluginEffectSlotParams> slotValues;
+    std::atomic<bool> slotsSet{false};
+    std::vector<int> slotMap;
+    std::atomic<double> lastLatencyMs{0.0};
+    std::atomic<double> maxLatencyMs{0.0};
 
     void requestStop() {
         stop.store(true);
-        std::lock_guard<std::mutex> lock(mutex);
-        wake.notify_all();
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            wake.notify_all();
+        }
+        effect.arrived.notify_all();
     }
 
     std::string errorText() {
@@ -136,6 +162,7 @@ void failRunner(Runner& runner, PluginErrorKind kind, const std::string& reason)
         }
         runner.wake.notify_all();
     }
+    runner.effect.arrived.notify_all();
     if (first) {
         logLine("plugin " + runner.pluginId + " disabled for this session [" + pluginErrorKindName(kind) + "]: " + text);
     }
@@ -275,6 +302,195 @@ private:
     double fpsAverage_ = 0.0;
     double lastFrameAt_ = 0.0;
 };
+
+struct EffectPace {
+    double fpsAverage = 0.0;
+    double lastAt = 0.0;
+};
+
+bool waitEffectInput(Runner& r, std::vector<uint8_t>& staged, int& width, int& height, unsigned long long& sequence, double& submittedAt) {
+    std::unique_lock<std::mutex> lock(r.effect.mutex);
+    while (!r.stop.load() && !r.failed.load() && !r.effect.inputFresh) {
+        r.effect.arrived.wait_for(lock, std::chrono::milliseconds(25));
+    }
+    if (r.stop.load() || r.failed.load()) {
+        return false;
+    }
+    staged.swap(r.effect.input);
+    width = r.effect.inputWidth;
+    height = r.effect.inputHeight;
+    sequence = r.effect.inputSequence;
+    submittedAt = r.effect.inputAt;
+    r.effect.inputFresh = false;
+    return true;
+}
+
+void publishEffect(Runner& r, EffectPace& pace, std::vector<uint8_t>& result, int width, int height, unsigned long long sequence, double submittedAt) {
+    {
+        std::lock_guard<std::mutex> lock(r.effect.mutex);
+        r.effect.output.swap(result);
+        r.effect.outputWidth = width;
+        r.effect.outputHeight = height;
+        r.effect.outputSequence = sequence;
+        r.effect.outputFresh = true;
+    }
+    ++r.frames;
+    const double now = steadySeconds();
+    const double latency = std::max(0.0, now - submittedAt) * 1000.0;
+    r.lastLatencyMs.store(latency);
+    if (latency > r.maxLatencyMs.load()) {
+        r.maxLatencyMs.store(latency);
+    }
+    if (pace.lastAt > 0.0) {
+        const double instant = 1.0 / std::max(1.0e-3, now - pace.lastAt);
+        pace.fpsAverage = pace.fpsAverage <= 0.0 ? instant : pace.fpsAverage * 0.9 + instant * 0.1;
+        r.fps.store(pace.fpsAverage);
+    }
+    pace.lastAt = now;
+}
+
+void throttleEffect(Runner& r) {
+    const double busy = r.lastCallMs.load() / 1000.0;
+    const double gap = busy * (1.0 / r.maxDuty - 1.0);
+    if (gap <= 0.0005) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(r.effect.mutex);
+        if (!r.effect.inputFresh) {
+            return;
+        }
+    }
+    r.throttledAt.store(steadySeconds());
+    if (!r.throttleLogged.exchange(true)) {
+        logLine("plugin " + r.pluginId + " is slowed down: its calls use more than " + std::to_string(static_cast<int>(r.maxDuty * 100.0)) + " percent of the time of one thread");
+    }
+    std::unique_lock<std::mutex> lock(r.mutex);
+    r.wake.wait_for(lock, std::chrono::duration<double>(gap), [&]() { return r.stop.load() || r.failed.load(); });
+}
+
+template <typename Setter>
+bool applyEffectParameters(Runner& r, std::vector<uint64_t>& applied, std::vector<TypedParams::Change>& changes, std::array<double, kPluginEffectSlotParams>& sent, Setter&& set) {
+    if (!r.typed) {
+        return true;
+    }
+    r.typed->collect(applied, changes);
+    for (const TypedParams::Change& change : changes) {
+        if (std::find(r.slotMap.begin(), r.slotMap.end(), static_cast<int>(change.index)) != r.slotMap.end()) {
+            continue;
+        }
+        if (!set(change.index, r.typed->descs[change.index], change.value)) {
+            return false;
+        }
+    }
+    const bool haveSlots = r.slotsSet.load();
+    for (size_t i = 0; i < r.slotMap.size() && i < sent.size(); ++i) {
+        const int index = r.slotMap[i];
+        if (index < 0) {
+            continue;
+        }
+        const PluginParamDesc& desc = r.typed->descs[static_cast<size_t>(index)];
+        const PluginValue value = haveSlots ? valueFromEffectSlot(desc, r.slotValues[i].load()) : defaultParamValue(desc);
+        if (std::isnan(sent[i]) || value.number != sent[i]) {
+            if (!set(static_cast<size_t>(index), desc, value)) {
+                return false;
+            }
+            sent[i] = value.number;
+        }
+    }
+    return true;
+}
+
+bool effectFrameIntact(const NvjEffectFrame& frame, int width, int height, const uint8_t* input, const uint8_t* output) {
+    return frame.size == sizeof(NvjEffectFrame) && frame.width == static_cast<uint32_t>(width) && frame.height == static_cast<uint32_t>(height) && frame.stride == static_cast<uint32_t>(width) * 4u && frame.pixel_format == NVJ_PIXEL_RGBA8_STRAIGHT && frame.flags == 0u && frame.input == input && frame.output == output;
+}
+
+void runnerMainEffect(std::shared_ptr<Runner> runner) {
+    Runner& r = *runner;
+    void* instance = nullptr;
+    const bool created = guardedCall(r, kPluginCreateBudget, "create", [&]() {
+        instance = r.api.create(r.sourceIndex, &r.table);
+        return instance != nullptr;
+    });
+    if (created) {
+        r.started.store(true);
+        std::vector<uint64_t> applied;
+        std::vector<TypedParams::Change> changes;
+        std::array<double, kPluginEffectSlotParams> sent;
+        sent.fill(std::numeric_limits<double>::quiet_NaN());
+        std::vector<uint8_t> staged;
+        std::vector<uint8_t> picture;
+        std::vector<uint8_t> produced;
+        std::vector<uint8_t> result;
+        EffectPace pace;
+        const double start = steadySeconds();
+        double previous = start;
+        int width = 0;
+        int height = 0;
+        unsigned long long sequence = 0;
+        double submittedAt = 0.0;
+        while (waitEffectInput(r, staged, width, height, sequence, submittedAt)) {
+            const bool parametersOk = applyEffectParameters(r, applied, changes, sent, [&](size_t index, const PluginParamDesc& desc, const PluginValue& value) {
+                NvjValue raw;
+                fillValue(desc, value, raw);
+                const uint32_t position = static_cast<uint32_t>(index);
+                return guardedCall(r, kPluginModulationBudget, "set_parameter", [&]() { return r.api.set_parameter(instance, position, &raw) == NVJ_OK; });
+            });
+            if (!parametersOk) {
+                break;
+            }
+            const size_t bytes = effectPictureBytes(width, height);
+            picture.resize(bytes);
+            pictureToPlugin(staged.data(), width, height, picture.data());
+            produced.assign(bytes + kGuardBytes, 0);
+            std::fill(produced.begin() + static_cast<std::ptrdiff_t>(bytes), produced.end(), kGuardByte);
+            NvjEffectFrame frame{};
+            frame.size = sizeof(NvjEffectFrame);
+            frame.width = static_cast<uint32_t>(width);
+            frame.height = static_cast<uint32_t>(height);
+            frame.stride = static_cast<uint32_t>(width) * 4u;
+            frame.pixel_format = NVJ_PIXEL_RGBA8_STRAIGHT;
+            frame.flags = 0;
+            const double now = steadySeconds();
+            frame.time = now - start;
+            frame.delta = std::max(0.0, now - previous);
+            previous = now;
+            frame.input = picture.data();
+            frame.output = produced.data();
+            if (!guardedCall(r, kPluginEffectBudget, "process_frame", [&]() { return r.api.process_frame(instance, &frame) == NVJ_OK; })) {
+                break;
+            }
+            if (!effectFrameIntact(frame, width, height, picture.data(), produced.data())) {
+                failRunner(r, PluginErrorKind::BadOutput, "process_frame changed the frame description");
+                break;
+            }
+            bool intact = true;
+            for (size_t i = 0; i < kGuardBytes; ++i) {
+                if (produced[bytes + i] != kGuardByte) {
+                    intact = false;
+                    break;
+                }
+            }
+            if (!intact) {
+                failRunner(r, PluginErrorKind::Guard, "process_frame wrote outside of the output picture");
+                break;
+            }
+            result.resize(bytes);
+            pictureFromPlugin(produced.data(), width, height, result.data());
+            publishEffect(r, pace, result, width, height, sequence, submittedAt);
+            throttleEffect(r);
+        }
+        if (!r.failed.load() && r.api.destroy != nullptr) {
+            guardedCall(r, kPluginCreateBudget, "destroy", [&]() {
+                r.api.destroy(instance);
+                return true;
+            });
+        }
+    }
+    crashMarkerRelease(r.markerSlot);
+    r.finished.store(true);
+    threadFinished();
+}
 
 void runnerMain(std::shared_ptr<Runner> runner) {
     Runner& r = *runner;
@@ -515,10 +731,12 @@ bool startSession(Runner& r, Session& s, Failure& failure) {
     s.process.reset();
     s.sequence = 0;
     const bool frameKind = r.kind == kPluginSourceKindFrame;
+    const bool effectKind = r.kind == kPluginSourceKindEffect;
     const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
+    const size_t effectBytes = effectPictureBytes(kPluginEffectMaxWidth, kPluginEffectMaxHeight);
     worker::SpawnOptions options;
     options.executable = r.workerExecutable;
-    options.sharedBytes = std::max<size_t>(4096, frameKind ? frameBytes + kGuardBytes : 0);
+    options.sharedBytes = std::max<size_t>(4096, frameKind ? frameBytes + kGuardBytes : (effectKind ? 2 * (effectBytes + kGuardBytes) : 0));
     options.memoryMiB = r.workerMemoryMiB;
     std::string error;
     s.process = worker::Process::start(options, error);
@@ -532,8 +750,9 @@ bool startSession(Runner& r, Session& s, Failure& failure) {
     hello.apiMajor = r.apiMajor;
     hello.apiMinor = r.apiMinor;
     hello.mode = worker::Mode::Run;
-    hello.width = frameKind ? static_cast<uint32_t>(r.width) : 0u;
-    hello.height = frameKind ? static_cast<uint32_t>(r.height) : 0u;
+    hello.width = frameKind ? static_cast<uint32_t>(r.width) : (effectKind ? static_cast<uint32_t>(kPluginEffectMaxWidth) : 0u);
+    hello.height = frameKind ? static_cast<uint32_t>(r.height) : (effectKind ? static_cast<uint32_t>(kPluginEffectMaxHeight) : 0u);
+    hello.inputImage = effectKind ? 1u : 0u;
     hello.maxInstances = static_cast<uint32_t>(r.context.maxInstances);
     hello.pluginId = r.pluginId;
     hello.library = worker::pathToText(r.libraryPath);
@@ -683,6 +902,23 @@ bool isolatedSyncCall(Runner& r, Session& s, const worker::SyncCall& call, worke
     return applyCallStatus(out.status, static_cast<double>(out.callMicros) / 1000.0, kPluginSyncBudget, "sync_update", failure);
 }
 
+bool isolatedEffectCall(Runner& r, Session& s, const worker::EffectCall& call, worker::CallReply& out, Failure& failure) {
+    const double begin = steadySeconds();
+    worker::Message message;
+    if (!exchange(r, s, worker::MessageType::CallEffect, worker::encode(call), worker::MessageType::EffectReply, kPluginEffectBudget + r.slack, "process_frame", message, failure)) {
+        return false;
+    }
+    if (!worker::decode(message.payload, out)) {
+        s.process->kill();
+        failure.kind = PluginErrorKind::Crash;
+        failure.crashed = true;
+        failure.text = "the plugin process answered with data that cannot be read";
+        return false;
+    }
+    noteTrip(r, begin, out.callMicros, out.pluginError);
+    return applyCallStatus(out.status, static_cast<double>(out.callMicros) / 1000.0, kPluginEffectBudget, "process_frame", failure);
+}
+
 bool isolatedSetParameter(Runner& r, Session& s, uint32_t index, const PluginParamDesc& desc, const PluginValue& value, Failure& failure) {
     const double begin = steadySeconds();
     worker::SetParameterRequest request;
@@ -710,6 +946,7 @@ void runnerMainIsolated(std::shared_ptr<Runner> runner) {
     Runner& r = *runner;
     const bool frameKind = r.kind == kPluginSourceKindFrame;
     const bool syncKind = r.kind == kPluginSourceKindSync;
+    const bool effectKind = r.kind == kPluginSourceKindEffect;
     const size_t frameBytes = static_cast<size_t>(r.width) * static_cast<size_t>(r.height) * 4u;
     Session session;
     std::vector<uint64_t> applied;
@@ -717,14 +954,34 @@ void runnerMainIsolated(std::shared_ptr<Runner> runner) {
     Cadence cadence(r, r.kind);
     FramePublisher publisher(r);
     std::deque<double> crashes;
+    std::vector<uint8_t> staged;
+    std::vector<uint8_t> result;
+    EffectPace pace;
+    std::array<double, kPluginEffectSlotParams> sent;
+    sent.fill(std::numeric_limits<double>::quiet_NaN());
+    int effectWidth = 0;
+    int effectHeight = 0;
+    unsigned long long effectSequence = 0;
+    double effectSubmittedAt = 0.0;
+    const double effectStart = steadySeconds();
+    double effectPrevious = effectStart;
     while (!r.stop.load() && !r.failed.load()) {
         Failure failure;
         bool alive = startSession(r, session, failure);
         if (alive) {
             r.started.store(true);
             applied.clear();
-            while (cadence.wait()) {
-                if (r.typed) {
+            sent.fill(std::numeric_limits<double>::quiet_NaN());
+            while (effectKind ? waitEffectInput(r, staged, effectWidth, effectHeight, effectSequence, effectSubmittedAt) : cadence.wait()) {
+                if (effectKind) {
+                    const bool parametersOk = applyEffectParameters(r, applied, changes, sent, [&](size_t index, const PluginParamDesc& desc, const PluginValue& value) {
+                        return isolatedSetParameter(r, session, static_cast<uint32_t>(index), desc, value, failure);
+                    });
+                    if (!parametersOk) {
+                        alive = false;
+                        break;
+                    }
+                } else if (r.typed) {
                     r.typed->collect(applied, changes);
                     bool applyOk = true;
                     for (const TypedParams::Change& change : changes) {
@@ -748,12 +1005,36 @@ void runnerMainIsolated(std::shared_ptr<Runner> runner) {
                 }
                 request.time = cadence.time();
                 request.delta = cadence.delta();
+                if (effectKind) {
+                    const double now = steadySeconds();
+                    request.time = now - effectStart;
+                    request.delta = std::max(0.0, now - effectPrevious);
+                    effectPrevious = now;
+                    worker::EffectCall call;
+                    call.call = request;
+                    call.width = static_cast<uint32_t>(effectWidth);
+                    call.height = static_cast<uint32_t>(effectHeight);
+                    const size_t bytes = effectPictureBytes(effectWidth, effectHeight);
+                    uint8_t* memory = session.process->shared();
+                    pictureToPlugin(staged.data(), effectWidth, effectHeight, memory);
+                    worker::CallReply effectReply;
+                    if (!isolatedEffectCall(r, session, call, effectReply, failure)) {
+                        alive = false;
+                        break;
+                    }
+                    result.resize(bytes);
+                    pictureFromPlugin(memory + bytes + kGuardBytes, effectWidth, effectHeight, result.data());
+                    publishEffect(r, pace, result, effectWidth, effectHeight, effectSequence, effectSubmittedAt);
+                    throttleEffect(r);
+                    continue;
+                }
                 if (syncKind) {
                     worker::SyncCall call;
                     call.call = request;
                     call.request = r.sync->buildRequest(cadence.time(), cadence.delta(), request.snapshot.bpm);
                     worker::SyncReply syncReply;
                     if (!isolatedSyncCall(r, session, call, syncReply, failure)) {
+                        r.sync->restoreRequest(call.request);
                         alive = false;
                         break;
                     }
@@ -903,6 +1184,72 @@ public:
     unsigned restarts() const override { return runner_->restarts.load(); }
     bool isolated() const override { return runner_->isolated; }
     double lastCallMs() const override { return runner_->lastCallMs.load(); }
+
+private:
+    std::shared_ptr<Runner> runner_;
+};
+
+PluginRunStats statsOf(const Runner& runner, Runner& mutableRunner);
+
+class PluginEffectInstance : public PluginEffect {
+public:
+    explicit PluginEffectInstance(std::shared_ptr<Runner> runner) : runner_(std::move(runner)) {}
+    ~PluginEffectInstance() override { stop(); }
+
+    void stop() override { runner_->requestStop(); }
+    bool running() const override { return !runner_->stop.load() && !runner_->failed.load() && !runner_->finished.load(); }
+    bool failed() const override { return runner_->failed.load(); }
+    std::string error() const override { return runner_->errorText(); }
+    PluginErrorKind errorKind() const override { return static_cast<PluginErrorKind>(runner_->errorKind.load()); }
+
+    bool wantsInput() const override {
+        if (!running()) {
+            return false;
+        }
+        std::lock_guard<std::mutex> lock(runner_->effect.mutex);
+        return !runner_->effect.inputFresh;
+    }
+
+    bool submit(const uint8_t* pixels, int width, int height) override {
+        if (pixels == nullptr || !effectPictureSizeValid(width, height) || !running()) {
+            return false;
+        }
+        const size_t bytes = effectPictureBytes(width, height);
+        {
+            std::lock_guard<std::mutex> lock(runner_->effect.mutex);
+            runner_->effect.input.resize(bytes);
+            std::memcpy(runner_->effect.input.data(), pixels, bytes);
+            runner_->effect.inputWidth = width;
+            runner_->effect.inputHeight = height;
+            runner_->effect.inputAt = steadySeconds();
+            ++runner_->effect.inputSequence;
+            runner_->effect.inputFresh = true;
+        }
+        runner_->effect.arrived.notify_one();
+        return true;
+    }
+
+    bool take(PluginEffectResult& out) override {
+        std::lock_guard<std::mutex> lock(runner_->effect.mutex);
+        if (!runner_->effect.outputFresh) {
+            return false;
+        }
+        out.pixels.swap(runner_->effect.output);
+        out.width = runner_->effect.outputWidth;
+        out.height = runner_->effect.outputHeight;
+        out.sequence = runner_->effect.outputSequence;
+        runner_->effect.outputFresh = false;
+        return true;
+    }
+
+    void setParameters(const std::array<float, kPluginParameters>& values) override {
+        for (size_t i = 0; i < values.size() && i < runner_->slotValues.size(); ++i) {
+            runner_->slotValues[i].store(std::isfinite(values[i]) ? std::clamp(values[i], 0.0f, 1.0f) : 0.5f);
+        }
+        runner_->slotsSet.store(true);
+    }
+
+    PluginRunStats stats() const override { return statsOf(*runner_, *runner_); }
 
 private:
     std::shared_ptr<Runner> runner_;
@@ -1393,8 +1740,15 @@ struct PluginHost::Impl {
                 break;
             }
         }
-        if (desc == nullptr || desc->kind != kind) {
-            error = "the source does not exist or has another kind";
+        if (desc == nullptr) {
+            error = "the plugin has no source called " + sourceId;
+            return nullptr;
+        }
+        if (desc->kind != kind) {
+            const auto kindLabel = [](int value) {
+                return value == kPluginSourceKindSync ? "a sync source" : (value == kPluginSourceKindEffect ? "a video effect" : (value == kPluginSourceKindFrame ? "an image source" : "a modulation source"));
+            };
+            error = "the source " + sourceId + " is " + kindLabel(desc->kind) + ", but " + kindLabel(kind) + " is needed here";
             return nullptr;
         }
         if (abandoned >= limits.abandoned) {
@@ -1438,6 +1792,12 @@ struct PluginHost::Impl {
         if (kind == kPluginSourceKindSync) {
             runner->sync = std::make_shared<SyncChannel>();
         }
+        if (kind == kPluginSourceKindEffect) {
+            runner->slotMap = effectSlotParams(desc->params);
+            for (std::atomic<float>& value : runner->slotValues) {
+                value.store(0.5f);
+            }
+        }
         runner->table = makeHostTable(&runner->context);
         runner->maxDuty = std::clamp(limits.maxDuty, 0.05, 1.0);
         runner->context.maxInstances = limits.instancesPerPlugin;
@@ -1450,7 +1810,7 @@ struct PluginHost::Impl {
         Tracked tracked;
         tracked.runner = runner;
         runners.push_back(tracked);
-        const bool started = runner->isolated ? launchThread(runnerMainIsolated, runner) : launchThread(runnerMain, runner);
+        const bool started = runner->isolated ? launchThread(runnerMainIsolated, runner) : (kind == kPluginSourceKindEffect ? launchThread(runnerMainEffect, runner) : launchThread(runnerMain, runner));
         if (!started) {
             runners.pop_back();
             crashMarkerRelease(runner->markerSlot);
@@ -1865,6 +2225,8 @@ PluginRunStats statsOf(const Runner& runner, Runner& mutableRunner) {
     stats.maxCallMs = runner.maxCallMs.load();
     stats.fps = runner.fps.load();
     stats.value = runner.value.load();
+    stats.lastLatencyMs = runner.lastLatencyMs.load();
+    stats.maxLatencyMs = runner.maxLatencyMs.load();
     stats.duty = runner.duty.load();
     const double slowedAt = runner.throttledAt.load();
     stats.throttled = slowedAt > 0.0 && steadySeconds() - slowedAt < 2.0;
@@ -1901,6 +2263,14 @@ PluginRunStats PluginHost::runnerStats(const std::string& key) const {
 
 int PluginHost::liveInstancesOf(const std::string& id) const {
     return impl_->liveRunnersOf(id);
+}
+
+std::unique_ptr<PluginEffect> PluginHost::openEffect(const std::string& key, std::string& error) {
+    std::shared_ptr<Runner> runner = impl_->startRunner(key, kPluginSourceKindEffect, error);
+    if (!runner) {
+        return nullptr;
+    }
+    return std::make_unique<PluginEffectInstance>(runner);
 }
 
 std::unique_ptr<LiveSource> PluginHost::openFrameSource(const std::string& key, std::string& error) {
@@ -1973,9 +2343,14 @@ std::string pluginEffectiveCategory(const PluginInfo& info) {
     }
     bool frame = false;
     bool modulation = false;
+    bool effect = false;
     for (const PluginSourceDesc& source : info.sources) {
         frame = frame || source.kind == kPluginSourceKindFrame;
         modulation = modulation || source.kind == kPluginSourceKindModulation;
+        effect = effect || source.kind == kPluginSourceKindEffect;
+    }
+    if (effect) {
+        return "effect.video";
     }
     if (frame && modulation) {
         return "source.video, control.input";

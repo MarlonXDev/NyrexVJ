@@ -82,6 +82,7 @@ public:
     const LinkTracker& pluginTracker() const { return plugin_; }
     LinkStatus pluginStatus() const;
     bool pluginSessionPresent() const { return pluginSession_ != nullptr; }
+    bool sendingLocked() const { return sendingLocked_; }
     void setPluginSession(std::unique_ptr<LinkSession> session);
     const MixxxTracker& mixxx() const { return mixxx_; }
     MixxxInput& mixxxInput() { return mixxxInput_; }
@@ -111,6 +112,7 @@ private:
 
     SyncConfig config_;
     bool configured_ = false;
+    bool sendingLocked_ = false;
     MidiClockTracker midiClock_;
     MtcDecoder mtc_;
     TimecodeTracker mtcTracker_;

@@ -200,4 +200,41 @@ PluginParamDesc legacyParamDesc(int index, const std::string& name) {
     return desc;
 }
 
+bool paramFitsEffectSlot(const PluginParamDesc& desc) {
+    return desc.type == PluginParamType::Float || desc.type == PluginParamType::Integer || desc.type == PluginParamType::Boolean;
+}
+
+std::vector<int> effectSlotParams(const std::vector<PluginParamDesc>& params) {
+    std::vector<int> map(kPluginEffectSlotParams, -1);
+    size_t next = 0;
+    for (size_t i = 0; i < params.size() && next < kPluginEffectSlotParams; ++i) {
+        if (paramFitsEffectSlot(params[i])) {
+            map[next++] = static_cast<int>(i);
+        }
+    }
+    return map;
+}
+
+PluginValue valueFromEffectSlot(const PluginParamDesc& desc, float slot) {
+    const double position = std::isfinite(slot) ? std::clamp(static_cast<double>(slot), 0.0, 1.0) : 0.0;
+    PluginValue value;
+    if (desc.type == PluginParamType::Boolean) {
+        value.number = position >= 0.5 ? 1.0 : 0.0;
+        return value;
+    }
+    value.number = desc.minimum + position * (desc.maximum - desc.minimum);
+    return normalizeParamValue(desc, value);
+}
+
+float effectSlotFromValue(const PluginParamDesc& desc, double number) {
+    if (desc.type == PluginParamType::Boolean) {
+        return number >= 0.5 ? 1.0f : 0.0f;
+    }
+    const double span = desc.maximum - desc.minimum;
+    if (!std::isfinite(number) || !(span > 0.0)) {
+        return 0.5f;
+    }
+    return static_cast<float>(std::clamp((number - desc.minimum) / span, 0.0, 1.0));
+}
+
 }

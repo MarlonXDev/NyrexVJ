@@ -33,7 +33,6 @@ using json = nlohmann::json;
 using Clock = std::chrono::steady_clock;
 
 constexpr double kMegabyte = 1024.0 * 1024.0;
-constexpr size_t kRunFrameCapacity = 400000;
 
 struct Series {
     std::vector<double> rss;
@@ -51,6 +50,13 @@ json summaryJson(const FrameSummary& summary) {
     item["p95"] = summary.p95;
     item["p99"] = summary.p99;
     item["max"] = summary.max;
+    return item;
+}
+
+json runSummaryJson(const LogHistogram& histogram) {
+    json item = summaryJson(histogram.summary());
+    item["method"] = "log-histogram";
+    item["relativeError"] = LogHistogram::relativeError();
     return item;
 }
 
@@ -228,7 +234,7 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     engine.setQuality(0, periodMs);
 
     FrameStats windowStats(static_cast<size_t>(plan.fps * plan.sampleSeconds) + 64u);
-    FrameStats runStats(kRunFrameCapacity);
+    LogHistogram runStats;
     Series series;
     long long frames = 0;
     long long windowFrames = 0;
@@ -238,7 +244,7 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     long long missedFrames = 0;
     long long droppedFrames = 0;
     double worstIntervalMs = 0.0;
-    FrameStats intervalStats(kRunFrameCapacity);
+    LogHistogram intervalStats;
     bool haveLastStart = false;
     Clock::time_point lastFrameStart;
     int lastSecond = 0;
@@ -378,11 +384,11 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     const double drift = soakScheduleDrift(wall, frames, period);
     report["scheduleDriftSeconds"] = drift;
     report["scheduleDriftSecondsPerHour"] = soakDriftPerHour(drift, wall);
-    report["workMs"] = summaryJson(runStats.summary());
+    report["workMs"] = runSummaryJson(runStats);
     report["overBudgetFrames"] = overBudget;
     report["overBudgetFraction"] = frames > 0 ? static_cast<double>(overBudget) / static_cast<double>(frames) : 0.0;
     report["longFrames"] = longFrames;
-    report["intervalMs"] = summaryJson(intervalStats.summary());
+    report["intervalMs"] = runSummaryJson(intervalStats);
     report["missedFrames"] = missedFrames;
     report["estimatedDroppedFrames"] = droppedFrames;
     report["worstIntervalMs"] = worstIntervalMs;

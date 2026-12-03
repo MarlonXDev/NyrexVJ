@@ -32,6 +32,10 @@ constexpr size_t kPluginMaxErrorText = 200;
 constexpr int kPluginSourceKindModulation = 1;
 constexpr int kPluginSourceKindFrame = 2;
 constexpr int kPluginSourceKindSync = 3;
+constexpr int kPluginSourceKindEffect = 4;
+constexpr int kPluginEffectMaxWidth = 1920;
+constexpr int kPluginEffectMaxHeight = 1080;
+constexpr double kPluginEffectBudget = 0.100;
 constexpr double kPluginIsolatedLoadBudget = 3.0;
 constexpr double kPluginIsolatedSlack = 0.25;
 constexpr unsigned kPluginWorkerMemoryMiB = 2048;
@@ -95,6 +99,8 @@ struct PluginRunStats {
     double maxCallMs = 0.0;
     double fps = 0.0;
     float value = 0.0f;
+    double lastLatencyMs = 0.0;
+    double maxLatencyMs = 0.0;
 };
 
 struct PluginSyncRequest {
@@ -135,6 +141,28 @@ public:
     virtual unsigned restarts() const = 0;
     virtual bool isolated() const = 0;
     virtual double lastCallMs() const = 0;
+};
+
+struct PluginEffectResult {
+    int width = 0;
+    int height = 0;
+    unsigned long long sequence = 0;
+    std::vector<uint8_t> pixels;
+};
+
+class PluginEffect {
+public:
+    virtual ~PluginEffect() = default;
+    virtual void stop() = 0;
+    virtual bool running() const = 0;
+    virtual bool failed() const = 0;
+    virtual std::string error() const = 0;
+    virtual PluginErrorKind errorKind() const = 0;
+    virtual bool wantsInput() const = 0;
+    virtual bool submit(const uint8_t* pixels, int width, int height) = 0;
+    virtual bool take(PluginEffectResult& out) = 0;
+    virtual void setParameters(const std::array<float, kPluginParameters>& values) = 0;
+    virtual PluginRunStats stats() const = 0;
 };
 
 struct PluginHostSnapshot {
@@ -188,6 +216,7 @@ public:
     PluginRunStats runnerStats(const std::string& key) const;
     int liveInstancesOf(const std::string& id) const;
     std::unique_ptr<LiveSource> openFrameSource(const std::string& key, std::string& error);
+    std::unique_ptr<PluginEffect> openEffect(const std::string& key, std::string& error);
 
     int runningInstances() const;
     int abandonedInstances() const;

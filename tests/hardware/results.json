@@ -3185,6 +3185,58 @@
       "test": "A-FF-1",
       "command": "ctest -R nvj_media_tests (nvj_media_tests), and the same test built with -fsanitize=address,undefined with the FFmpeg libraries loaded",
       "notes": "1,435 checks, 0 failed, also under AddressSanitizer and UndefinedBehaviorSanitizer with no finding. New: the check of a hardware decoder is called with a decoded stream and a software picture format: the right format passes, another format gives the reason that the graphics card did not take over, no format is refused, the read back of a software picture is refused and a limit of zero packets gives no picture. The full ctest run passed 102 of 102 with a stack of 1 MB. No hardware decoder was opened, so the call from the open loop with a real card was not run."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-03",
+      "build": "0.103.0 (main 2e4e876 plus the working tree with the copy bookkeeping, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 7 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-7",
+      "command": "ctest -R nvj_zero_copy_tests (nvj_zero_copy_tests), and the same test built with -fsanitize=address,undefined",
+      "notes": "912 checks, 0 failed with NYREXVJ_REQUIRE_VIDEO=1 and the FFmpeg 8.1 LGPL libraries, six runs in a row with the same result, also under AddressSanitizer and UndefinedBehaviorSanitizer for the test and the new code with no finding. New: percentiles of known series and the window of 120, reset, route names, copy numbers per route from made-up statuses, the video memory difference from made-up readings, and the counters of the software decoder over forward play, seeks, a loop, a clip change and a reopened decoder with a stand-in for the uploader. No hardware decoder, no real driver memory value."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-03",
+      "build": "0.103.0 (main 2e4e876 plus the working tree with the copy bookkeeping, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 7 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-1",
+      "command": "ctest -R nvj_media_tests (nvj_media_tests)",
+      "notes": "1,435 checks, 0 failed with NYREXVJ_REQUIRE_VIDEO=1, unchanged by the copy bookkeeping. No hardware decoder was opened."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-03",
+      "build": "0.103.0 (main 2e4e876 plus the working tree with the copy bookkeeping, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 7 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-5",
+      "command": "ctest -R nvj_compat_tests (nvj_compat_tests)",
+      "notes": "219 checks, 0 failed. No setting, preset or file format changed in this step, so the frozen fixtures are untouched."
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-03",
+      "build": "0.103.0 (main 2e4e876 plus the working tree with the copy bookkeeping, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, 7 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, no render node, no hardware decoder",
+      "area": "ffmpeg-decode",
+      "test": "A-FF-3",
+      "command": "NYREXVJ_DATA_DIR=dir build/NyrexVJ --fresh --no-update-check --no-welcome --video-selftest tests/data",
+      "notes": "24 of 24 clips passed. New: on every clip the counters of the real uploader agree (staging copies, uploads and presented pictures equal, conversion passes equal to the pictures on the gpu convert route and 0 on cpu rgba and compressed direct, route cpu-decode, 2.0 copies per picture). The engine is paused in this test, so each clip presented one picture. Software OpenGL, so nothing here says anything about a graphics card."
     }
   ]
 }

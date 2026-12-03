@@ -11,6 +11,7 @@ constexpr double kJumpBeats = 0.25;
 constexpr double kTempoEpsilon = 0.001;
 constexpr double kSendDelta = 0.1;
 constexpr double kSendInterval = 0.5;
+constexpr double kCommandTimeout = 2.0;
 
 double wrapTo(double value, double modulus) {
     double r = std::fmod(value, modulus);
@@ -44,7 +45,13 @@ void LinkTracker::setStartStop(bool enabled) {
         startStop_ = enabled;
         transportPending_ = false;
         localKnown_ = false;
+        commandOutstanding_ = false;
     }
+}
+
+void LinkTracker::setAcknowledgedTransport(bool enabled) {
+    acknowledgedTransport_ = enabled;
+    commandOutstanding_ = false;
 }
 
 void LinkTracker::reset() {
@@ -59,6 +66,8 @@ void LinkTracker::reset() {
     pendingJump_ = false;
     jumpNext_ = true;
     transportPending_ = false;
+    commandOutstanding_ = false;
+    sampleAge_ = 0.0;
     localKnown_ = false;
     localBpmKnown_ = false;
     tempoInitial_ = sendTempo_;
@@ -89,6 +98,11 @@ void LinkTracker::update(const LinkSample& sample) {
     }
     enabled_ = true;
     now_ = sample.time;
+    sampleAge_ = std::isfinite(sample.age) ? std::max(sample.age, 0.0) : 0.0;
+    if (commandOutstanding_ && now_ - commandAt_ > kCommandTimeout) {
+        commandOutstanding_ = false;
+    }
+    const bool samplePlaying = sample.transportUnknown ? playing_ : sample.playing;
     const int peers = std::max(sample.peers, 0);
     const bool wasConnected = peers_ > 0;
     if (peers > peers_) {
@@ -112,10 +126,16 @@ void LinkTracker::update(const LinkSample& sample) {
     if (connected && !wasConnected) {
         transportPending_ = false;
         jumpNext_ = true;
-    } else if (connected && startStop_ && hasSample_ && sample.playing != playing_) {
-        transportPending_ = true;
-        transportValue_ = sample.playing;
-        if (sample.playing) {
+    } else if (connected && startStop_ && hasSample_ && samplePlaying != playing_) {
+        if (acknowledgedTransport_ && commandOutstanding_) {
+            if (samplePlaying == commandValue_) {
+                commandOutstanding_ = false;
+            }
+        } else {
+            transportPending_ = true;
+            transportValue_ = samplePlaying;
+        }
+        if (samplePlaying) {
             ++starts_;
         } else {
             ++stops_;
@@ -147,7 +167,7 @@ void LinkTracker::update(const LinkSample& sample) {
     }
 
     bpm_ = bpm;
-    playing_ = sample.playing;
+    playing_ = samplePlaying;
     hasSample_ = true;
 }
 
@@ -164,7 +184,7 @@ bool LinkTracker::takeObservation(SyncObservation& out, bool barAlign) {
     phasePending_ = false;
     observation.modulus = barAlign ? quantum_ : 1;
     observation.beat = barAlign ? phase_ : std::fmod(phase_, 1.0);
-    observation.age = 0.0;
+    observation.age = sampleAge_;
     observation.jump = pendingJump_;
     pendingJump_ = false;
     ++observations_;
@@ -199,8 +219,14 @@ bool LinkTracker::takeLocalPlaying(bool local, bool& out) {
         return false;
     }
     localPlaying_ = local;
-    if (local == playing_) {
+    const bool unanswered = acknowledgedTransport_ && commandOutstanding_;
+    if (local == playing_ && !unanswered) {
         return false;
+    }
+    if (acknowledgedTransport_) {
+        commandOutstanding_ = true;
+        commandValue_ = local;
+        commandAt_ = now_;
     }
     out = local;
     ++transportSent_;

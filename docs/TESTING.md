@@ -84,9 +84,10 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | MIDI controllers and MIDI clock | implemented | automated 2/3 | 3 | M-MIDI-1 open |
 | Art-Net / DMX output | implemented | automated 2/2 | 2 | M-ART-1 open |
 | DJ sync: Pro DJ Link, MIDI clock, timecode | implemented | automated 4/4 | 4 | M-SYNC-1 open |
-| FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 6/6 | 6 | M-FF-1 open; M-FF-2 open; M-FF-3 open; M-FF-4 open; M-FF-5 open; M-FF-6 open; M-FF-7 open |
-| Plugin errors, limits and recovery | implemented | automated 3/5 | 5 | M-PLG-1 open |
+| FFmpeg, hardware decoders and the fallback to the processor | implemented | automated 7/7 | 7 | M-FF-1 open; M-FF-2 open; M-FF-3 open; M-FF-4 open; M-FF-5 open; M-FF-6 open; M-FF-7 open; M-FF-8 open; M-FF-9 open |
+| Plugin errors, limits and recovery | implemented | automated 3/14 | 14 | M-PLG-1 open; M-PLG-2 open |
 | Long shows: frame times, memory growth, threads and handles over time | implemented | automated 6/7 | 7 | M-SOAK-1 open; M-SOAK-2 open; M-SOAK-3 open; M-SOAK-4 open; M-SOAK-5 open |
+| Live hardware stability: the program started on a real machine, long runs, a real card next to VRChat and OBS, hot plugging, a driver reset and lost audio or network | implemented | implemented | 4 | M-LIVE-1 open; M-LIVE-2 open; M-LIVE-3 open; M-LIVE-4 open; M-LIVE-5 open; M-LIVE-6 open; M-LIVE-7 open; M-LIVE-8 open; M-LIVE-9 open |
 | Restart and recovery after a crash | implemented | automated 2/3 | 3 | M-REC-1 open |
 | Running next to VRChat (CPU, GPU and VRAM shared) | implemented | n/a | 0 | M-VRC-1 open |
 | Media outages: file removed or truncated while it plays | implemented | automated 1/1 | 1 | M-OUT-1 open |
@@ -150,6 +151,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | Opacity and blend mode per effect: all 14 modes on a real graphics card, the cost of the blend on a real card, feedback effects, user ISF filters and node graphs with a blend, a long show with blended chains, and Windows | implemented | automated 6/6 | 6 | M-FX-1 open; M-FX-2 open; M-FX-3 open; M-FX-4 open |
 | StageLinq discovery listener: an optional listener on UDP 51337 that lists the Denon DJ devices that announce themselves (off by default, no send call, no beats, not a sync source), never run against a real device | implemented | automated 3/3 | 3 | M-STAGELINQ-1 open; M-STAGELINQ-2 open |
 | Layer strip and composition controls: M, A and V faders, previous and next clip, Auto Pilot, a transition per layer and the strip itself, on a real display, a real graphics card and a real controller | implemented | implemented | 3 | M-LS-1 open |
+| Ableton Link through a separate bridge program: a GPL bridge outside the main build, an MIT adapter plugin that reports offline and connecting by itself and never extrapolates, a versioned loopback protocol, nothing sent by default, and the built-in Link source and a sync plugin never sending together | implemented | implemented | 3 | M-LB-1 open; M-LB-2 open |
 <!-- matrix:end -->
 
 Each area in `matrix.json` lists its automatic tests (`A-...`) and its manual tests (`M-...`) with the steps, what to measure and a proposed pass criterion. The pass criteria are proposals: the maintainer decides the real limits.

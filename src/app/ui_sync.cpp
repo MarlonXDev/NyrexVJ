@@ -465,6 +465,9 @@ void App::drawSyncLinkSection() {
     }
     ImGui::SetItemTooltip("%s", tr("Off by default. Play and pause of NyrexVJ follow start and stop in the Link session and the other way round. Only peers that also have start/stop sync on take part."));
     ImGui::EndDisabled();
+    if (sync_.sendingLocked()) {
+        warnText(tr("Ableton Link and a sync plugin are both on, so neither of them sends tempo or play and pause. Turn one of them off to send again."));
+    }
 
     if (!settings_.linkEnabled) {
         ImGui::TextDisabled("%s", tr("Off. NyrexVJ does not announce itself to Link peers."));
@@ -576,6 +579,9 @@ void App::drawSyncPluginSection() {
         changed = true;
     }
     ImGui::SetItemTooltip("%s", tr("Off by default. Play and pause of NyrexVJ follow the transport of the plugin and the other way round, as far as the plugin supports it."));
+    if (sync_.sendingLocked()) {
+        warnText(tr("Ableton Link and a sync plugin are both on, so neither of them sends tempo or play and pause. Turn one of them off to send again."));
+    }
     if (changed) {
         host.setSyncChoice(choice);
         host.saveConfig();

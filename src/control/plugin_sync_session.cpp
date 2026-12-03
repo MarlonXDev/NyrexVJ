@@ -56,10 +56,15 @@ LinkSample PluginSyncSession::sample(double quantum) {
     }
     out.valid = true;
     out.peers = state.status == NVJ_SYNC_ACTIVE ? static_cast<int>(std::max<uint32_t>(state.participants, 2u)) - 1 : 0;
-    out.time = now - std::clamp(state.age, 0.0, 1.0);
+    const bool receiveTimeKnown = receivedAt > 0.0 && receivedAt <= now && now - receivedAt <= 2.0 * plugintable::kPluginSyncStale;
+    const double sinceReceived = std::max(now - (receiveTimeKnown ? receivedAt : changedAt_), 0.0);
+    const double age = std::clamp(state.age, 0.0, 1.0) + sinceReceived;
+    out.age = age;
+    out.time = now - age;
     out.bpm = state.bpm;
     out.phase = (state.flags & NVJ_SYNC_HAS_BEAT) != 0u ? state.beat : std::nan("");
-    out.playing = (state.flags & NVJ_SYNC_HAS_TRANSPORT) != 0u && state.playing != 0u;
+    out.transportUnknown = (state.flags & NVJ_SYNC_HAS_TRANSPORT) == 0u;
+    out.playing = !out.transportUnknown && state.playing != 0u;
     return out;
 }
 

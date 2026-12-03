@@ -1,0 +1,14 @@
+{
+  "format": "nyrexvj-plugin",
+  "version": 1,
+  "id": "test-net-sync",
+  "name": "Loopback Peer Sync",
+  "pluginVersion": "1.0.0",
+  "api": { "major": 1, "minor": 3 },
+  "category": "sync.provider",
+  "requires": ["source.sync", "parameters.typed"],
+  "library": {
+    "linux-x64": "nyrexvj_net_sync.so",
+    "windows-x64": "nyrexvj_net_sync.dll"
+  }
+}

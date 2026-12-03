@@ -83,6 +83,16 @@ constexpr unsigned long long kDefaultFeedbackBudgetBytes = 256ull * 1024ull * 10
 constexpr size_t kFeedbackPoolMax = 8;
 constexpr unsigned long long kFeedbackPoolIdleFrames = 300;
 
+struct PluginEffectUse {
+    int instances = 0;
+    int failed = 0;
+    unsigned long long frames = 0;
+    unsigned restarts = 0;
+    double latencyMs = 0.0;
+    bool isolated = false;
+    std::string error;
+};
+
 struct FeedbackStats {
     size_t liveBytes = 0;
     size_t pooledBytes = 0;
@@ -191,7 +201,7 @@ public:
     void nudgeBeat(float amount);
     void shiftBeat(double beats);
     float sourceValue(int source) const;
-    void setPluginHost(PluginHost* host) { plugins_ = host; }
+    void setPluginHost(PluginHost* host);
     PluginHost* pluginHost() const { return plugins_; }
     void setAudio(const AudioFeatures& features);
     void setAudioInputs(const AudioInputBands& bands) { audioInputs_ = bands; }
@@ -253,6 +263,7 @@ public:
     void reloadNodeEffects(const std::vector<size_t>& indices);
     int checkNodeCatalogue(std::string& report);
     std::string effectError(int effect) const;
+    PluginEffectUse pluginEffectUse(const std::string& key) const;
     std::string clipError(int clip) const;
     int playingFaults(std::vector<std::string>* names = nullptr);
 
@@ -279,6 +290,7 @@ public:
     void setMemoryPolicy(const MemoryPolicy& policy);
     const MemoryPolicy& memoryPolicy() const { return memoryPolicy_; }
     const Diagnostics& diagnostics() const { return diagnostics_; }
+    gpudiag::DriverMemory measureDriverMemory();
     const HardwareSyncStatus& hardwareSync() const { return hardwareSync_; }
     bool memoryTrimming() const { return memoryPolicy_.budgetBytes > 0 && memoryPolicy_.trim; }
     void refreshDiagnostics();
@@ -476,6 +488,8 @@ private:
         GLint person = -1;
         GLint personOn = -1;
         GLint personFit = -1;
+        GLint pluginTex = -1;
+        GLint pluginReady = -1;
         bool usesPrevious = false;
         std::vector<PassProgram> passes;
         std::shared_ptr<const ShaderPlan> plan;
@@ -620,6 +634,8 @@ private:
     bool acquireFeedback(FeedbackTarget& slot, int width, int height);
     void releaseFeedback(FeedbackTarget& slot);
     void trimFeedbackPool(bool everything);
+    bool stepPluginEffect(size_t effectIndex, const void* slotKey, const RenderTarget& in, const std::array<float, kParamCount>& params, GLuint& texture);
+    void releasePluginEffects(bool everything);
     void renderClipThumbnails(int maxCount);
     bool ensureClip(size_t index);
     bool ensureScene(size_t index);
@@ -864,6 +880,8 @@ private:
     stream::Profile liveStreamProfile_ = stream::Profile::Balanced;
     std::string liveExcluded_;
     PluginHost* plugins_ = nullptr;
+    struct PluginFx;
+    std::map<const void*, std::shared_ptr<PluginFx>> pluginFx_;
     CameraMode liveMode_;
     unsigned long long frameId_ = 0;
     double clock_ = 0.0;

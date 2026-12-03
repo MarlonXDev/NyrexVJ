@@ -90,6 +90,9 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
         }
         int index = effectIndexByName(name);
         if (index < 0) {
+            index = registerPluginEffectPlaceholder(name);
+        }
+        if (index < 0) {
             if (warnings) {
                 warnings->push_back("Unknown effect '" + name + "'");
             }

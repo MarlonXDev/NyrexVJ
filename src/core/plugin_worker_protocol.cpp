@@ -148,7 +148,7 @@ std::filesystem::path pathFromText(const std::string& text) {
 }
 
 bool validMessageType(uint16_t value) {
-    return value >= static_cast<uint16_t>(MessageType::Hello) && value <= static_cast<uint16_t>(MessageType::SetParameter);
+    return value >= static_cast<uint16_t>(MessageType::Hello) && value <= static_cast<uint16_t>(MessageType::EffectReply);
 }
 
 const char* messageTypeName(MessageType type) {
@@ -185,6 +185,10 @@ const char* messageTypeName(MessageType type) {
         return "sync reply";
     case MessageType::SetParameter:
         return "set parameter";
+    case MessageType::CallEffect:
+        return "effect call";
+    case MessageType::EffectReply:
+        return "effect reply";
     }
     return "unknown";
 }
@@ -269,6 +273,7 @@ std::vector<uint8_t> encode(const HelloRequest& message) {
     w.u32(message.width);
     w.u32(message.height);
     w.u32(message.maxInstances);
+    w.u32(message.inputImage);
     w.text(message.pluginId, kMaxPluginIdLength);
     w.text(message.library, kMaxPath);
     return w.take();
@@ -283,9 +288,10 @@ bool decode(const std::vector<uint8_t>& payload, HelloRequest& out) {
     value.width = r.u32();
     value.height = r.u32();
     value.maxInstances = r.u32();
+    value.inputImage = r.u32();
     value.pluginId = r.text(kMaxPluginIdLength);
     value.library = r.text(kMaxPath);
-    if (!r.finished() || mode > static_cast<uint32_t>(Mode::Run)) {
+    if (!r.finished() || mode > static_cast<uint32_t>(Mode::Run) || value.inputImage > 1u) {
         return false;
     }
     value.mode = static_cast<Mode>(mode);
@@ -675,6 +681,38 @@ bool decode(const std::vector<uint8_t>& payload, SetParameterRequest& out) {
     value.number = r.f64();
     value.text = r.text(kPluginMaxStringValue);
     if (!r.finished()) {
+        return false;
+    }
+    out = std::move(value);
+    return true;
+}
+
+std::vector<uint8_t> encode(const EffectCall& message) {
+    Writer w;
+    const std::vector<uint8_t> call = encode(message.call);
+    w.u16(static_cast<uint16_t>(call.size()));
+    w.u32(message.width);
+    w.u32(message.height);
+    std::vector<uint8_t> out = w.take();
+    out.insert(out.end(), call.begin(), call.end());
+    return out;
+}
+
+bool decode(const std::vector<uint8_t>& payload, EffectCall& out) {
+    if (payload.size() < 10) {
+        return false;
+    }
+    const size_t callBytes = static_cast<size_t>(payload[0]) | (static_cast<size_t>(payload[1]) << 8);
+    const std::vector<uint8_t> head(payload.begin() + 2, payload.begin() + 10);
+    Reader r(head);
+    EffectCall value;
+    value.width = r.u32();
+    value.height = r.u32();
+    if (!r.finished() || 10 + callBytes != payload.size()) {
+        return false;
+    }
+    const std::vector<uint8_t> call(payload.begin() + 10, payload.end());
+    if (!decode(call, value.call)) {
         return false;
     }
     out = std::move(value);

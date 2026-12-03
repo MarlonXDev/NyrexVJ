@@ -4,10 +4,12 @@
 #include "core/log.hpp"
 #include "core/plugin_params.hpp"
 #include "platform/platform.hpp"
+#include "render/effect_library.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -87,11 +89,18 @@ std::string percentSafe(const std::string& text) {
     return out;
 }
 
-void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source) {
+void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source, bool withoutSliders = false) {
     ImGui::PushID(source.key.c_str());
     ImGui::Indent();
     bool anyChange = false;
+    const std::vector<int> sliderParams = withoutSliders ? effectSlotParams(source.params) : std::vector<int>();
+    const auto onSlider = [&](const PluginParamDesc& param) {
+        return std::find(sliderParams.begin(), sliderParams.end(), static_cast<int>(&param - source.params.data())) != sliderParams.end();
+    };
     for (const PluginParamDesc& param : source.params) {
+        if (withoutSliders && onSlider(param)) {
+            continue;
+        }
         PluginValue current;
         host.typedParameter(source.key, param.id, current);
         PluginValue next = current;
@@ -166,6 +175,9 @@ void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source) {
     }
     if (!source.params.empty() && ImGui::SmallButton(tr("Reset to defaults"))) {
         for (const PluginParamDesc& param : source.params) {
+            if (withoutSliders && onSlider(param)) {
+                continue;
+            }
             host.setTypedParameter(source.key, param.id, defaultParamValue(param));
         }
         anyChange = true;
@@ -220,6 +232,9 @@ const char* sourceKindLabel(int kind) {
     }
     if (kind == kPluginSourceKindSync) {
         return tr("Sync source");
+    }
+    if (kind == kPluginSourceKindEffect) {
+        return tr("Video effect");
     }
     return tr("Modulation source");
 }
@@ -307,7 +322,7 @@ ImVec4 stateColor(PluginState state) {
     }
 }
 
-void drawPluginEntry(PluginHost& host, const PluginInfo& info) {
+void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::function<void(const PluginSourceDesc&)>& effectRow) {
     const std::string id = info.entry.manifest.id;
     const std::string folder = info.entry.directory.filename().string();
     ImGui::PushID(folder.c_str());
@@ -362,6 +377,10 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info) {
         const bool usedForSync = !host.config().sync.source.empty();
         for (const PluginSourceDesc& source : info.sources) {
             ImGui::BulletText("%s  (%s)", source.name.c_str(), sourceKindLabel(source.kind));
+            if (source.kind == kPluginSourceKindEffect) {
+                effectRow(source);
+                continue;
+            }
             if (source.kind != kPluginSourceKindSync) {
                 continue;
             }
@@ -386,6 +405,54 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info) {
     ImGui::PopID();
 }
 
+}
+
+void App::drawPluginEffectRow(const PluginSourceDesc& source) {
+    if (!plugins_) {
+        return;
+    }
+    ImGui::PushID(source.key.c_str());
+    ImGui::Indent();
+    const std::string name = pluginEffectName(source.key);
+    const int index = effectIndexByName(name);
+    const PluginEffectUse use = engine_.pluginEffectUse(source.key);
+    ImGui::TextDisabled("%s: %s", tr("Effect name"), name.c_str());
+    ImGui::SetItemTooltip("%s", tr("This name is saved in projects. Find the effect in the effect list."));
+    if (use.instances > 0) {
+        ImGui::TextDisabled("%s: %d", tr("Instances in use"), use.instances);
+        if (use.frames > 0) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s %.1f ms", tr("Delay"), use.latencyMs);
+            ImGui::SetItemTooltip("%s", tr("Time from the picture to the answer of the plugin. The effect shows its result one to three frames late."));
+        }
+        if (use.isolated) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", tr("Own process"));
+        }
+    }
+    if (!use.error.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
+        ImGui::TextWrapped("%s", trMessage(use.error).c_str());
+        ImGui::PopStyleColor();
+    }
+    ImGui::BeginDisabled(index < 0);
+    if (ImGui::SmallButton(tr("Add to the selected layer"))) {
+        addEffectToLayer(index, selectedLayer_);
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("Add to master"))) {
+        addEffectToMaster(index);
+    }
+    ImGui::EndDisabled();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("The first four number parameters are the sliders of the effect. All other parameters are set here."));
+    ImGui::PopTextWrapPos();
+    PluginHost& host = *plugins_;
+    if (source.typed && !source.params.empty()) {
+        drawTypedParameters(host, source, true);
+    }
+    ImGui::Unindent();
+    ImGui::PopID();
 }
 
 void App::drawPluginFrameSlot(int slot) {
@@ -436,7 +503,7 @@ void App::drawPluginsPage() {
         ImGui::PopTextWrapPos();
     }
     for (const PluginInfo& info : host.plugins()) {
-        drawPluginEntry(host, info);
+        drawPluginEntry(host, info, [&](const PluginSourceDesc& source) { drawPluginEffectRow(source); });
     }
 
     ui::sectionHeader(tr("Modulation sources"));

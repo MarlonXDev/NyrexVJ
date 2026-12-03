@@ -725,6 +725,7 @@ std::unique_ptr<MediaPlayer> Engine::makeMedia(const ClipDef& def) {
         std::unique_ptr<MediaPlayer> player = std::make_unique<MediaPlayer>(def.name, def.path, video, video ? &videoGpu_ : nullptr, videoOptions());
         if (video) {
             player->setFlowSettings(flowSettings_);
+            player->setMemoryProbe([this]() { return measureDriverMemory(); });
         }
         return player;
     }
@@ -1844,6 +1845,11 @@ void Engine::sampleDriverMemory() {
     driverMemory_ = reading;
 }
 
+gpudiag::DriverMemory Engine::measureDriverMemory() {
+    sampleDriverMemory();
+    return driverMemory_;
+}
+
 void Engine::refreshDiagnostics() {
     const GpuMemory memory = gpuMemory();
     const std::vector<char> activeMedia = activeAndNextCells(media_.size(), false);
@@ -2194,6 +2200,10 @@ bool Engine::ensureEffect(size_t index) {
         logLine("Node effect '" + def.name + "' has an error: " + def.error);
         return false;
     }
+    if (def.isPlugin && !def.error.empty()) {
+        effect.error = def.error;
+        return false;
+    }
     if (def.isIsf) {
         if (!def.error.empty() || !def.plan || def.plan->passes.empty()) {
             effect.error = def.error;
@@ -2233,6 +2243,8 @@ bool Engine::ensureEffect(size_t index) {
     effect.person = glGetUniformLocation(program, "uPerson");
     effect.personOn = glGetUniformLocation(program, "uPersonOn");
     effect.personFit = glGetUniformLocation(program, "uPersonFit");
+    effect.pluginTex = def.isPlugin ? glGetUniformLocation(program, "uPlugin") : -1;
+    effect.pluginReady = def.isPlugin ? glGetUniformLocation(program, "uPluginReady") : -1;
     effect.usesPrevious = def.usesPrevious;
     return true;
 }
@@ -2272,7 +2284,7 @@ int Engine::prepareAll(std::string& report) {
         }
     }
     for (size_t i = 0; i < effects_.size(); ++i) {
-        if (effectLibrary()[i].isGraph || effectLibrary()[i].isIsf) {
+        if (effectLibrary()[i].isGraph || effectLibrary()[i].isIsf || effectLibrary()[i].isPlugin) {
             continue;
         }
         if (!ensureEffect(i)) {
@@ -2326,6 +2338,7 @@ void Engine::shutdown() {
         entry.second.destroy();
     }
     shaderStates_.clear();
+    releasePluginEffects(true);
     if (blackTexture_) {
         glDeleteTextures(1, &blackTexture_);
         blackTexture_ = 0;
@@ -2651,6 +2664,288 @@ void Engine::trimFeedbackPool(bool everything) {
             ++it;
         }
     }
+}
+
+
+struct Engine::PluginFx {
+    static constexpr size_t kRing = 3;
+    std::unique_ptr<PluginEffect> effect;
+    std::string key;
+    std::array<GLuint, kRing> buffers{};
+    std::array<GLsync, kRing> fences{};
+    std::array<int, kRing> widths{};
+    std::array<int, kRing> heights{};
+    size_t next = 0;
+    size_t oldest = 0;
+    size_t busy = 0;
+    size_t bufferBytes = 0;
+    GLuint upload = 0;
+    GLuint texture = 0;
+    int textureWidth = 0;
+    int textureHeight = 0;
+    bool valid = false;
+    unsigned long long lastUsed = 0;
+    unsigned long long delivered = 0;
+    double retryAt = 0.0;
+    std::string error;
+    std::string loggedError;
+    PluginEffectResult result;
+
+    void dropReadbacks() {
+        for (size_t i = 0; i < kRing; ++i) {
+            if (fences[i]) {
+                glDeleteSync(fences[i]);
+                fences[i] = nullptr;
+            }
+        }
+        next = 0;
+        oldest = 0;
+        busy = 0;
+    }
+
+    void destroyGl() {
+        dropReadbacks();
+        for (GLuint& buffer : buffers) {
+            if (buffer) {
+                glDeleteBuffers(1, &buffer);
+                buffer = 0;
+            }
+        }
+        bufferBytes = 0;
+        if (upload) {
+            glDeleteBuffers(1, &upload);
+            upload = 0;
+        }
+        if (texture) {
+            glDeleteTextures(1, &texture);
+            texture = 0;
+        }
+        textureWidth = 0;
+        textureHeight = 0;
+        valid = false;
+    }
+
+    void reset() {
+        if (effect) {
+            effect->stop();
+            effect.reset();
+        }
+        destroyGl();
+    }
+};
+
+namespace {
+
+constexpr unsigned long long kPluginEffectIdleFrames = 240;
+constexpr double kPluginEffectRetrySeconds = 2.0;
+
+double pluginEffectClock() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+}
+
+void Engine::setPluginHost(PluginHost* host) {
+    if (host != plugins_) {
+        releasePluginEffects(true);
+    }
+    plugins_ = host;
+}
+
+void Engine::releasePluginEffects(bool everything) {
+    for (auto it = pluginFx_.begin(); it != pluginFx_.end();) {
+        PluginFx& fx = *it->second;
+        const bool idle = frameId_ > fx.lastUsed && frameId_ - fx.lastUsed > kPluginEffectIdleFrames;
+        if (everything || idle) {
+            fx.reset();
+            it = pluginFx_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+PluginEffectUse Engine::pluginEffectUse(const std::string& key) const {
+    PluginEffectUse use;
+    for (const auto& entry : pluginFx_) {
+        const PluginFx& fx = *entry.second;
+        if (fx.key != key) {
+            continue;
+        }
+        ++use.instances;
+        use.frames += fx.delivered;
+        if (fx.effect) {
+            const PluginRunStats stats = fx.effect->stats();
+            use.latencyMs = std::max(use.latencyMs, stats.lastLatencyMs);
+            use.isolated = use.isolated || stats.isolated;
+            use.restarts += stats.restarts;
+        }
+        if (!fx.error.empty()) {
+            ++use.failed;
+            if (use.error.empty()) {
+                use.error = fx.error;
+            }
+        }
+    }
+    return use;
+}
+
+bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const RenderTarget& in, const std::array<float, kParamCount>& params, GLuint& texture) {
+    texture = 0;
+    if (plugins_ == nullptr || offline_ || in.width <= 0 || in.height <= 0 || effectIndex >= effectLibrary().size()) {
+        return false;
+    }
+    const std::string& key = effectLibrary()[effectIndex].pluginKey;
+    std::shared_ptr<PluginFx>& entry = pluginFx_[slotKey];
+    if (!entry) {
+        entry = std::make_shared<PluginFx>();
+    }
+    PluginFx& fx = *entry;
+    fx.lastUsed = frameId_;
+    if (fx.key != key) {
+        fx.reset();
+        fx.key = key;
+        fx.error.clear();
+        fx.retryAt = 0.0;
+    }
+    if (in.width > kPluginEffectMaxWidth || in.height > kPluginEffectMaxHeight) {
+        fx.error = "The picture is larger than 1920 x 1080. The effect is skipped";
+        if (fx.effect) {
+            fx.reset();
+        }
+        return false;
+    }
+    if (fx.effect && fx.effect->failed()) {
+        fx.error = fx.effect->error();
+        if (fx.loggedError != fx.error) {
+            fx.loggedError = fx.error;
+            logLine("Plugin effect " + key + " stopped: " + fx.error);
+        }
+        fx.reset();
+        fx.retryAt = pluginEffectClock() + kPluginEffectRetrySeconds;
+    }
+    if (!fx.effect) {
+        const double now = pluginEffectClock();
+        if (now < fx.retryAt) {
+            return false;
+        }
+        fx.retryAt = now + kPluginEffectRetrySeconds;
+        std::string error;
+        fx.effect = plugins_->openEffect(key, error);
+        if (!fx.effect) {
+            fx.error = error;
+            if (fx.loggedError != error) {
+                fx.loggedError = error;
+                logLine("Plugin effect " + key + " cannot start: " + error);
+            }
+            return false;
+        }
+        fx.error.clear();
+        fx.loggedError.clear();
+    }
+    fx.error.clear();
+
+    GLint previousPack = 0;
+    GLint previousUnpack = 0;
+    GLint previousRead = 0;
+    GLint previousTexture = 0;
+    GLint previousPackAlignment = 4;
+    GLint previousUnpackAlignment = 4;
+    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
+    glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &previousUnpack);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &previousPackAlignment);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousUnpackAlignment);
+
+    fx.effect->setParameters(params);
+
+    while (fx.busy > 0) {
+        const size_t slot = fx.oldest;
+        const GLenum waited = glClientWaitSync(fx.fences[slot], 0, 0);
+        if (waited == GL_TIMEOUT_EXPIRED) {
+            break;
+        }
+        glDeleteSync(fx.fences[slot]);
+        fx.fences[slot] = nullptr;
+        if (waited != GL_WAIT_FAILED && fx.effect->wantsInput()) {
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, fx.buffers[slot]);
+            const size_t bytes = static_cast<size_t>(fx.widths[slot]) * static_cast<size_t>(fx.heights[slot]) * 4u;
+            const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
+            if (mapped != nullptr) {
+                fx.effect->submit(static_cast<const std::uint8_t*>(mapped), fx.widths[slot], fx.heights[slot]);
+                glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+            }
+        }
+        fx.oldest = (fx.oldest + 1) % PluginFx::kRing;
+        --fx.busy;
+    }
+
+    if (fx.effect->take(fx.result) && fx.result.width > 0 && fx.result.height > 0 && fx.result.pixels.size() == static_cast<size_t>(fx.result.width) * static_cast<size_t>(fx.result.height) * 4u) {
+        if (fx.texture == 0 || fx.textureWidth != fx.result.width || fx.textureHeight != fx.result.height) {
+            if (fx.texture == 0) {
+                glGenTextures(1, &fx.texture);
+            }
+            glBindTexture(GL_TEXTURE_2D, fx.texture);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, fx.result.width, fx.result.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            fx.textureWidth = fx.result.width;
+            fx.textureHeight = fx.result.height;
+        }
+        if (fx.upload == 0) {
+            glGenBuffers(1, &fx.upload);
+        }
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, fx.upload);
+        glBufferData(GL_PIXEL_UNPACK_BUFFER, static_cast<GLsizeiptr>(fx.result.pixels.size()), fx.result.pixels.data(), GL_STREAM_DRAW);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glBindTexture(GL_TEXTURE_2D, fx.texture);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, fx.result.width, fx.result.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        fx.valid = true;
+        ++fx.delivered;
+    }
+
+    const size_t bytes = static_cast<size_t>(in.width) * static_cast<size_t>(in.height) * 4u;
+    if (fx.busy + 1 < PluginFx::kRing) {
+        if (fx.bufferBytes != bytes) {
+            fx.dropReadbacks();
+            for (GLuint& buffer : fx.buffers) {
+                if (buffer == 0) {
+                    glGenBuffers(1, &buffer);
+                }
+                glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
+                glBufferData(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_READ);
+            }
+            fx.bufferBytes = bytes;
+        }
+        const size_t slot = fx.next;
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, in.fbo);
+        glReadBuffer(GL_COLOR_ATTACHMENT0);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, fx.buffers[slot]);
+        glReadPixels(0, 0, in.width, in.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        fx.fences[slot] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        fx.widths[slot] = in.width;
+        fx.heights[slot] = in.height;
+        fx.next = (fx.next + 1) % PluginFx::kRing;
+        ++fx.busy;
+    }
+
+    glPixelStorei(GL_PACK_ALIGNMENT, previousPackAlignment);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previousUnpackAlignment);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(previousUnpack));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
+
+    if (fx.valid && fx.textureWidth == in.width && fx.textureHeight == in.height) {
+        texture = fx.texture;
+        return true;
+    }
+    return false;
 }
 
 bool Engine::acquireFeedback(FeedbackTarget& slot, int width, int height) {
@@ -4196,6 +4491,9 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             }
             continue;
         }
+        if (effectLibrary()[static_cast<size_t>(slot.effect)].isPlugin && !effectLibrary()[static_cast<size_t>(slot.effect)].error.empty()) {
+            continue;
+        }
         if (!ensureEffect(static_cast<size_t>(slot.effect))) {
             continue;
         }
@@ -4247,6 +4545,12 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             acquireFeedback(feedback[s], source->width, source->height);
         }
 
+        GLuint pluginTexture = 0;
+        bool pluginReady = false;
+        if (effect.pluginTex >= 0) {
+            pluginReady = stepPluginEffect(static_cast<size_t>(slot.effect), &feedback[s], *in, params, pluginTexture);
+        }
+
         out->bind();
         glDisable(GL_BLEND);
         glUseProgram(effect.id);
@@ -4275,6 +4579,13 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         glUniform1f(effect.beat, static_cast<float>(beat_));
         glUniform1f(effect.aspect, width / height);
         glUniform2f(effect.res, width, height);
+        if (effect.pluginTex >= 0) {
+            glActiveTexture(GL_TEXTURE4);
+            glBindTexture(GL_TEXTURE_2D, pluginReady ? pluginTexture : blackTexture_);
+            glUniform1i(effect.pluginTex, 4);
+            glUniform1f(effect.pluginReady, pluginReady ? 1.0f : 0.0f);
+            glActiveTexture(GL_TEXTURE0);
+        }
         const bool personBound = effect.personOn >= 0 && person_ && person_->maskReady();
         if (effect.personOn >= 0) {
             glUniform1f(effect.personOn, personBound ? 1.0f : 0.0f);
@@ -4291,6 +4602,11 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         triangle_.draw();
         if (personBound) {
             glActiveTexture(GL_TEXTURE3);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glActiveTexture(GL_TEXTURE0);
+        }
+        if (effect.pluginTex >= 0) {
+            glActiveTexture(GL_TEXTURE4);
             glBindTexture(GL_TEXTURE_2D, 0);
             glActiveTexture(GL_TEXTURE0);
         }
@@ -5081,7 +5397,9 @@ void Engine::render() {
     serviceSpout();
     servicePerson();
     serviceLive();
+    syncEffects();
     releaseIdleShaderStates();
+    releasePluginEffects(false);
 
     feedbackUsed_.fill(false);
     uploadAudio();

@@ -422,6 +422,34 @@ void App::updatePlugins() {
     snapshot.beatsPerBar = static_cast<unsigned>(clampBeatsPerBar(engine_.comp.beatsPerBar));
     plugins_->publish(snapshot);
     plugins_->update();
+    const double clock = steadyNowSeconds();
+    if (clock - pluginEffectsAt_ >= 0.25) {
+        pluginEffectsAt_ = clock;
+        std::string signature;
+        for (const PluginInfo& info : plugins_->plugins()) {
+            signature += info.entry.manifest.id;
+            signature += static_cast<char>('0' + static_cast<int>(info.state));
+            for (const PluginSourceDesc& source : info.sources) {
+                if (source.kind == kPluginSourceKindEffect) {
+                    signature += source.key;
+                    signature += ';';
+                }
+            }
+            signature += '|';
+        }
+        if (signature != pluginEffectsSignature_) {
+            pluginEffectsSignature_ = signature;
+            const PluginEffectScan scan = refreshPluginEffects(plugins_.get());
+            if (scan.added > 0) {
+                engine_.syncEffects();
+                assetsDirty_ = true;
+            }
+            if (!scan.changed.empty()) {
+                engine_.reloadNodeEffects(scan.changed);
+                assetsDirty_ = true;
+            }
+        }
+    }
 }
 
 void App::shutdown() {

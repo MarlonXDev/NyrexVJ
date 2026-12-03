@@ -1,0 +1,196 @@
+# Ableton Link bridge
+
+NyrexVJ can follow an Ableton Link session through a small separate program, the **Link bridge**, and a plugin, the **Link bridge adapter**. This is the way to use Link without the Link SDK inside the NyrexVJ program: the SDK is GPL v2 or later, NyrexVJ is MIT, and the official release files never contain Link. The decision and the alternatives are in [ADR 0104](adr/0104-ableton-link-through-a-separate-bridge-program.md). The sync plugin interface it builds on is in [PLUGINS.md](PLUGINS.md), the beat clock in [SYNC.md](SYNC.md).
+
+The built-in Link source (a build with `-DNYREXVJ_ABLETON_LINK=ON`, [ADR 0074](adr/0074-optional-ableton-link-beat-source.md)) is not replaced and works as before. The bridge is the alternative for people who want the official, MIT-only NyrexVJ build.
+
+## What was checked, and what was not
+
+Checked on Linux in a container with two processor cores, with the Link SDK 4.1.1 (tag `Link-4.1.1`, commit `5ba907a`) cloned with its submodules:
+
+- The bridge built with the real SDK and ran as a separate process, next to a real Link peer in another process (`link_peer_probe`, built on the same SDK), and the adapter ran in NyrexVJ's plugin host (inside a test program, not the full application) against it. The bridge and the peer were already running when the test program started. The adapter locked the beat clock 0.06 s after the test program started, followed a tempo change of the peer from 120 to 98 BPM within about 0.1 s and a stop of the peer within about 0.1 s (both read from logs with a half-second raster, so they are upper bounds), and a tempo request of NyrexVJ (110 BPM) reached the peer. Comparing the phase that NyrexVJ reported with the phase that the peer printed, interpolated to the same time, the largest difference over 39 samples was 0.0017 beats. The clocks of the two processes are the same clock, because both ran on one computer. A second run with the adapter in a plugin process of its own (`isolated`) also ended with `live result ok` (locked after 0.07 s, the tempo change followed, the request of 110 BPM reached the peer); its phase was not compared.
+- The bridge project's own tests (`ctest` in the bridge build folder, 6 tests) passed with the SDK 4.1.1 and also with the SDK 5.0 beta 3 (commit `8f92524`), and the server test passed in a build without any SDK (`-DLINK_BRIDGE_NO_SDK=ON`). All of these were built with GCC on Linux.
+- Two instances of the SDK in one program found each other on the loopback interface of this container, so Link discovery works here. That is a statement about this container, not about every computer.
+- The protocol, the bridge server and the adapter have automated tests that need no SDK: a fake bridge with injected packet loss, jitter, a cut connection, a bridge that is gone and comes back, a wrong protocol version, a flood, truncated frames, garbage, duplicates and replayed frames, with the adapter in the program and in a process of its own. See [Tests](#tests).
+
+**Not checked, and not claimed:**
+
+- Ableton Live, a phone app or any other real Link application as the peer. Only the SDK itself was the peer. The manual checklist entries `M-LB-1` and `M-LB-2` in `tests/hardware/matrix.json` are **not run**.
+- Two computers, a real network, Wi-Fi or a switch that blocks multicast, a peer that disappears without saying goodbye (the SDK has its own timeout for that, which was not measured here), a long session with a tempo ramp.
+- Windows. The adapter and the bridge contain Windows code (Winsock, `WSAPoll`, `CreateThread`). It was **never compiled or run**; no Windows compiler was available here. The adapter and its test program are part of the normal test build, so a Windows CI run that builds the tests would compile them, but that has not happened yet. The bridge is not built by any CI job.
+- The whole NyrexVJ program with its window. The run above used the plugin host, the sync system and the beat clock of the program in a test program, not the user interface.
+
+## The parts
+
+| Part | Where | License | Contains |
+| --- | --- | --- | --- |
+| Bridge program `nyrexvj-link-bridge` | `integrations/link-bridge` | GPL v2 or later | Link SDK, a small TCP server, the protocol header |
+| Adapter plugin `nyrexvj-link-bridge` | `plugins/link-bridge-adapter` | MIT | no Link code, the protocol header |
+| Protocol header `nyrexvj_link_ipc.h` | `plugins/link-bridge-adapter` | MIT | the frame format, the encoders and decoders, the limits |
+
+The bridge has its own `CMakeLists.txt` with its own `project()`. It is **not** part of the NyrexVJ build, not built by CI, not in the release files and not started by NyrexVJ. The adapter is built like the example plugins: it is part of the test build of the program (`nyrexvj_link_bridge_adapter`), not of the release files. Whoever passes a bridge binary on has to follow the GPL (source offer, license text); `integrations/link-bridge/README.md` and `integrations/link-bridge/LICENSE` are written for that.
+
+```
+Link peers (Live, apps, other computers)
+        |  Link (UDP, multicast discovery)
+  nyrexvj-link-bridge          GPL v2 or later, contains the Link SDK
+        |  TCP, 127.0.0.1 only, protocol version 1
+  adapter plugin               MIT, in NyrexVJ or in its plugin process
+        |  NvjSyncState (plugin API 1.2)
+  NyrexVJ beat clock           the one place that decides
+```
+
+## Set it up
+
+1. Build the bridge with your own copy of the SDK (Linux and Windows, CMake 3.16, a C++17 compiler):
+
+   ```
+   git clone --branch Link-4.1.1 --recurse-submodules https://github.com/Ableton/link /path/to/link
+   cmake -S integrations/link-bridge -B build-bridge -G Ninja -DCMAKE_BUILD_TYPE=Release -DLINK_SDK_DIR=/path/to/link
+   cmake --build build-bridge
+   ctest --test-dir build-bridge --output-on-failure
+   ```
+
+   `-DLINK_BRIDGE_NO_SDK=ON` builds only the bridge server and its tests, without the SDK and without the program.
+2. Build the adapter. It is not part of the release files, so it needs a NyrexVJ build with the tests switched on: `cmake --build build --target nyrexvj_link_bridge_adapter`. The folder `build/plugins/nyrexvj-link-bridge` then holds `plugin.json` and the library. Copy that folder into the `plugins` folder of NyrexVJ (Settings, Plugins, **Open plugins folder**) and press **Rescan**.
+3. Start the bridge: `nyrexvj-link-bridge` (options below). It prints that it listens on `127.0.0.1:20812`.
+4. In NyrexVJ: Settings, Plugins, tick **Enable** for **Ableton Link bridge**. In Settings, Sync, Plugin sync, choose the source of that plugin, and set the clock source to Automatic or Plugin sync.
+
+Start the bridge before or after NyrexVJ, it makes no difference: the adapter tries again, first after 0.2 s, then 0.4, 0.8, 1.6 and every 2 s. The port can be changed in the plugin manager (parameter **Bridge port**, 1024 to 65535, default 20812) and takes effect at once.
+
+### Options of the bridge
+
+| Option | Meaning |
+| --- | --- |
+| `--port N` | TCP port on `127.0.0.1`, 1024 to 65535, default 20812 |
+| `--quantum N` | Beats per bar until NyrexVJ says otherwise, 1 to 16, default 4 |
+| `--tempo BPM` | Tempo if this program starts a new Link session, 20 to 999, default 120. When it joins a session, the tempo of the session counts |
+| `--allow-tempo` | Let NyrexVJ change the tempo of the Link session. Off by default |
+| `--start-stop` | Take part in Link start and stop sync, report the transport, and let NyrexVJ start and stop the session. Off by default |
+| `--quiet` | Print only errors |
+| `--version`, `--license`, `--help` | Information and exit |
+
+Without `--allow-tempo` and `--start-stop` the bridge only listens: it joins the session, which other Link programs can see, and sends nothing to it. Exit codes: 0 normal, 2 wrong options, 3 the port could not be opened.
+
+## What is reported
+
+| Link | NyrexVJ (`NvjSyncState`) |
+| --- | --- |
+| Number of other peers | `participants` is that number plus one (NyrexVJ itself). Status ACTIVE with at least one other peer, ALONE with none |
+| Tempo | `bpm`, flag HAS_TEMPO |
+| Beat of the session at the quantum (`beatAtTime`) | `beat`, flag HAS_BEAT. The bridge and the adapter pass the number on unchanged; what NyrexVJ makes of it is the job of the plugin sync session ([PLUGINS.md](PLUGINS.md)) |
+| Quantum | the bar length of NyrexVJ (Settings, Sync, Plugin sync, Beats per bar), sent to the bridge at every change |
+| Start and stop | `playing`, flag HAS_TRANSPORT, **only** when the bridge runs with `--start-stop` |
+| Tempo and transport back | flags CAN_SET_TEMPO with `--allow-tempo`, CAN_SET_TRANSPORT with `--start-stop` |
+| Age of the data | `age`: the time the bridge needed from taking the sample to sending it, plus the time the data waited in the adapter. NyrexVJ moves the time stamp back by it |
+
+Two switches have to agree for anything to go back to Link, and both are off by default: the bridge option (`--allow-tempo`, `--start-stop`) says that the bridge is allowed to change the session, and **Send my tempo to the plugin** and **Share play and pause** on the Plugin sync page say that NyrexVJ wants to. The adapter also checks the capabilities that the bridge announced in its hello, so a bridge without `--allow-tempo` never receives a tempo request from the adapter.
+
+## One Link peer only
+
+A NyrexVJ build that contains the Link SDK (`NYREXVJ_ABLETON_LINK=ON`) and the bridge would be two Link peers of the same computer. Both can still be switched on and read, and the clock follows only one of them (the plugin source comes first, see [SYNC.md](SYNC.md)). But while both are on, **neither of them sends** the tempo or the play state: the four options (**Send my tempo to Link**, **Share play and pause** in the Link block, and the same two in the Plugin sync block) are held off, and both pages say so. Without a Link SDK in the build, or with no plugin source open, nothing is held off. Tests: `testLinkAndPluginExclusion` in `tests/test_link_bridge.cpp`.
+
+## The protocol
+
+Version 1, in the header `plugins/link-bridge-adapter/nyrexvj_link_ipc.h`. All numbers are little endian, doubles are IEEE 754.
+
+**Transport.** TCP to `127.0.0.1`. The bridge listens on the loopback interface only and accepts one client at a time. A second client gets a goodbye (busy) and is closed; an existing client that has been silent for 5 s is replaced. There is no authentication: every program on the same computer can connect, change the quantum, and, when the bridge was started with the options, change the tempo and the transport of the Link session. The protection is "loopback only", nothing else.
+
+**Frame.** A 16 byte header and a payload of at most 128 bytes:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 4 | marker `NVLB` |
+| 4 | 2 | protocol version, 1 |
+| 6 | 2 | type |
+| 8 | 4 | payload length, at most 128 |
+| 12 | 4 | sequence number, counted per direction and connection, over all frame types |
+
+A wrong marker, a wrong version or a longer payload ends the connection. A hello with another protocol version or an unreadable hello ends it too (goodbye reason 2). Any other payload that is too short for its type or has an impossible value is dropped as one frame, and the connection stays. Frames with an unknown type are ignored, so a later version can add frames without breaking this one.
+
+**Frames.** Offsets are inside the payload.
+
+| Type | Direction | Payload |
+| --- | --- | --- |
+| 1 HELLO | both | 48 bytes: protocol u16 at 0, capabilities u32 at 4 (1 tempo, 2 transport; set by the bridge, 0 from the adapter), quantum f64 at 8, name at 16 (32 bytes, zero ended). The bridge sends its hello first, the adapter answers, then the bridge starts to send states |
+| 2 STATE | bridge to adapter | 40 bytes, about 100 a second: status u8 at 0 (0 offline, 1 connecting, 2 alone, 3 active), playing u8 at 1, flags u16 at 2 (1 tempo, 2 beat, 4 transport, 8 can set tempo, 16 can set transport), other peers u32 at 4, tempo f64 at 8, beat f64 at 16, quantum f64 at 24, age f64 at 32 |
+| 3 SET_QUANTUM | adapter to bridge | quantum f64, 1 to 16 |
+| 4 REQUEST_TEMPO | adapter to bridge | tempo f64, 20 to 999, honoured only with `--allow-tempo` |
+| 5 REQUEST_PLAYING | adapter to bridge | one byte, 0 or 1, honoured only with `--start-stop` |
+| 6 HEARTBEAT | both | none, the adapter sends one a second |
+| 7 GOODBYE | both | reason u16: 1 busy, 2 protocol, 3 shutdown, 4 timeout |
+
+**Timing and limits.**
+
+| Rule | Value |
+| --- | --- |
+| Hello of the bridge, expected by the adapter within | 1 s after the connection |
+| Hello of the adapter, expected by the bridge within | 2 s after the connection |
+| No frame at all from the other side | the connection is dropped after 3 s (adapter) or 5 s (bridge) |
+| Adapter, no state for | more than 0.5 s: status CONNECTING, no flags, no beat. The adapter never extrapolates: it reports the last state it got, with a growing `age`, and nothing after 0.5 s |
+| Adapter, protocol version wrong | the connection is closed and tried again after 3 s |
+| Adapter, more than 500 frames in 0.25 s | the connection is closed (flood), tried again after 2 s |
+| Bridge, more than 500 frames in 0.25 s from the client | the client is dropped |
+| Bridge, requests | at most 20 tempo and 20 transport requests a second per client |
+| Bridge, a client that does not read | states are skipped while 1 KiB is waiting, the client is dropped after 2 s without progress |
+| Frames that go missing | a gap in the sequence is counted, the next state replaces the last. A frame with an older or the same sequence number is ignored, so a duplicate or a replayed state never moves the beat back |
+
+## What the adapter does when things go wrong
+
+| Case | Reported state | Then |
+| --- | --- | --- |
+| The bridge is not running | OFFLINE | tries again every 2 s at most, no error, the plugin does not fail |
+| The bridge is cut or ends | OFFLINE at once | reconnects |
+| Frames stop but the connection stays | CONNECTING after 0.5 s | after 3 s the connection is closed and opened again |
+| The bridge speaks another protocol version | OFFLINE | tries again every 3 s, a message in the plugin log |
+| Garbage, an oversize frame, a flood | OFFLINE | reconnects after 0.2 s to 2 s |
+| Another program holds the bridge | OFFLINE | tries again every 2 s |
+| NaN or 0 as tempo | the state is ACTIVE, HAS_TEMPO is cleared | NyrexVJ does not use the source |
+| The plugin is stopped | | stopping ends the reader thread. The test with a bridge that has stopped answering must finish within 2 s and measured 0.000 s in the program and in the plugin process |
+
+Because the adapter reports OFFLINE or CONNECTING by itself, NyrexVJ's beat clock falls back to the next source at once; it does not depend on the host's check for an update counter that stands still. When the bridge is gone the clock keeps its last tempo and the internal sources take over, as with every sync plugin.
+
+## Threads and time
+
+The adapter has one reader thread per instance, which owns the socket, reads, reassembles frames and sends the requests. `sync_update` (about 100 calls a second, 20 ms allowed) only copies the last state and the pending requests under a lock and never touches the network. In the last run of the tests the slowest `sync_update` seen by the host while a flood was running was 0.03 ms in the program and 0.02 ms in the plugin process; those numbers differ from run to run and say nothing about a slower computer. The reader thread never calls the host, it leaves its messages for `sync_update`, so nothing is logged from a foreign thread.
+
+## Tests
+
+| Test | What it covers | Needs |
+| --- | --- | --- |
+| `nvj_link_bridge_tests` (ctest) | the codec (round trip, byte by byte, bad marker, version, length, 20,000 random buffers), the shipped manifest, the exclusion of Link SDK and plugin sending, and then the adapter in the program against a fake bridge | nothing |
+| `nvj_link_bridge_isolated_tests` (ctest) | the same adapter scenarios in a plugin process of its own (`--plugin-isolated`) | nothing |
+| `link_bridge_server_test` (bridge project) | the bridge server with a fake Link: handshake, the 100 Hz stream, flags, the two gates, request limits, a busy second client, bad data, truncated and split frames, timeouts, a client flood, stop and restart, loopback only, option parsing | nothing (also with `LINK_BRIDGE_NO_SDK=ON`) |
+| `link_bridge_peer_test` (bridge project) | the bridge with the real SDK and a second real instance: tempo both ways, start and stop both ways, the quantum, a peer that leaves and comes back, phase against the peer | the SDK. Exit code 77 is a skip (ctest `SKIP_RETURN_CODE`) when the two instances do not find each other in 12 s; `NYREXVJ_LINK_REQUIRE_DISCOVERY=1` turns the skip into a failure |
+| `link_bridge_cli_*` (bridge project) | `--version`, `--license`, a port out of range and an unknown option | the SDK |
+
+The fake bridge in `tests/test_link_bridge.cpp` is scripted: loss rate, jitter, blackout (the connection stays, the frames stop), silent hello, busy, wrong header version, wrong hello protocol, NaN tempo, a status byte that does not exist, fragmentation to single bytes, duplicates and replays with a marker beat, a flood, garbage, an oversize length, a truncated frame, a cut connection, a closed listener and a port change at run time. It checks, among others, that every beat the adapter reports is a beat the bridge really sent (nothing is extrapolated), that nothing goes back in time, that the state leaves ACTIVE after 0.5 s without frames, that the adapter is never marked as failed by any of this, and that the default configuration sends nothing at all.
+
+Run them:
+
+```
+cmake --build build --target nvj_link_bridge_tests
+ctest --test-dir build -R link_bridge --output-on-failure
+```
+
+For a run against the real bridge and a real peer in other processes (needs the bridge build; not part of ctest):
+
+```
+nyrexvj-link-bridge --port 20899 --allow-tempo --start-stop &
+link_peer_probe --tempo 133 --seconds 38 --start-stop --play --change-tempo 98 --change-after 14 --stop-after 22 &
+nvj_link_bridge_tests --live 20899 20 98 110 plain
+```
+
+The last command locks the clock to the bridge, waits for the tempo 98 of the peer, then requests 110 BPM from the bridge and ends with `live result ok` when the clock was locked and followed the change. What the peer saw is in its own output.
+
+## Licenses and what this page does not say
+
+- The bridge contains the Link SDK, which is GPL v2 or later (or a separate license from Ableton, link-devs@ableton.com). The bridge is therefore published as GPL v2 or later with its source. Its standalone asio library comes with the SDK under the Boost Software License 1.0.
+- The adapter and the protocol header are MIT, like the rest of NyrexVJ, and contain no Link code. The bridge includes the MIT header; MIT code can be part of a GPL program.
+- NyrexVJ and the bridge are separate programs that talk over a local socket, and NyrexVJ neither starts nor ships the bridge. That arrangement is meant to keep the two licenses apart. **This is not legal advice, and this repository makes no claim that the arrangement is compatible with the GPL or that a distribution is safe.** Ask a lawyer if it matters to you. Whoever distributes the bridge is responsible for the license text and the source offer.
+- "Ableton Link" is named as in the Ableton Link Integration Guidelines. The Link badge is not used. NyrexVJ is not affiliated with Ableton.
+- The bridge source files carry no per-file license header, because the repository keeps its code free of comments. The license is stated in `integrations/link-bridge/LICENSE`, in the README, and by `nyrexvj-link-bridge --license`; the maintainer may want per-file notices before a binary is distributed.
+
+## Files
+
+`integrations/link-bridge` (bridge: `src/bridge_server.*`, `src/bridge_options.*`, `src/ableton_backend.*`, `src/main.cpp`, `test/`), `plugins/link-bridge-adapter` (`link_bridge_adapter.c`, `nyrexvj_link_ipc.h`, `plugin.json`), `tests/test_link_bridge.cpp`, `src/control/sync_system.*` (the exclusion).

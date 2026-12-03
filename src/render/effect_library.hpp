@@ -10,6 +10,8 @@
 
 namespace nvj {
 
+class PluginHost;
+
 constexpr int kTransformEffect = 1;
 constexpr int kSliceTransformEffect = 2;
 
@@ -32,6 +34,8 @@ struct EffectDef {
     long long stamp = 0;
     unsigned long long bytes = 0;
     unsigned long long hash = 0;
+    bool isPlugin = false;
+    std::string pluginKey{};
 
     int paramCount() const;
 };
@@ -48,6 +52,17 @@ struct IsfScan {
     int added = 0;
 };
 
+struct PluginEffectScan {
+    std::vector<size_t> changed;
+    int added = 0;
+};
+
+constexpr size_t kMaxPluginEffects = 64;
+
+std::string pluginEffectName(const std::string& key);
+bool pluginEffectKey(const std::string& name, std::string& key);
+PluginEffectScan refreshPluginEffects(const PluginHost* host);
+int registerPluginEffectPlaceholder(const std::string& name);
 NodeScan refreshNodeEffects(const std::string& forceName = std::string());
 IsfScan refreshIsfEffects();
 std::string isfEffectName(const std::string& stem);

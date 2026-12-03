@@ -36,6 +36,31 @@ private:
     size_t filled_ = 0;
 };
 
+class LogHistogram {
+public:
+    static constexpr double kMinMs = 0.001;
+    static constexpr double kMaxMs = 1.0e8;
+    static constexpr double kBucketRatio = 1.01;
+
+    LogHistogram();
+
+    void add(double milliseconds);
+    void clear();
+    long long count() const { return count_; }
+    size_t bucketCount() const { return buckets_.size(); }
+    FrameSummary summary() const;
+
+    static double relativeError();
+
+private:
+    std::vector<unsigned long long> buckets_;
+    unsigned long long low_ = 0;
+    long long count_ = 0;
+    double sum_ = 0.0;
+    double min_ = 0.0;
+    double max_ = 0.0;
+};
+
 constexpr int kMinBudgetFps = 24;
 constexpr int kMaxBudgetFps = 360;
 constexpr int kDefaultBudgetFps = 60;

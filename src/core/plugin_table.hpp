@@ -77,6 +77,7 @@ struct SyncChannel {
     std::atomic<unsigned long long> transportSent{0};
 
     PluginSyncRequest buildRequest(double time, double delta, double hostBpm);
+    void restoreRequest(const PluginSyncRequest& request);
     void publish(const PluginSyncState& value, double now);
     bool latest(PluginSyncState& out, double& at, unsigned long long& number);
 };
@@ -119,6 +120,11 @@ struct Guarded {
 };
 
 NvjHost makeHostTable(HostContext* context);
+
+size_t effectPictureBytes(int width, int height);
+bool effectPictureSizeValid(int width, int height);
+void pictureToPlugin(const uint8_t* premultipliedBottomFirst, int width, int height, uint8_t* straightTopFirst);
+void pictureFromPlugin(const uint8_t* straightTopFirst, int width, int height, uint8_t* premultipliedBottomFirst);
 
 struct RawSource {
     std::string id;

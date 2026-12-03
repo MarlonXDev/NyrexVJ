@@ -15,6 +15,7 @@
 #include "core/plugin_worker_process.hpp"
 #include "core/plugin_worker_protocol.hpp"
 #include "core/recovery.hpp"
+#include "render/effect_library.hpp"
 
 #include "nyrexvj_plugin.h"
 
@@ -24,6 +25,8 @@ size_t abi_v1_0_count(void);
 const AbiEntry* abi_v1_0_entry(size_t index);
 size_t abi_v1_1_count(void);
 const AbiEntry* abi_v1_1_entry(size_t index);
+size_t abi_v1_2_count(void);
+const AbiEntry* abi_v1_2_entry(size_t index);
 size_t abi_current_count(void);
 const AbiEntry* abi_current_entry(size_t index);
 }
@@ -254,7 +257,7 @@ void testManifest() {
     CHECK(find("notjson") != nullptr && find("notjson")->problem == PluginProblem::NotJson);
     CHECK(find("empty") == nullptr);
 
-    const std::vector<PluginEntry> newerHost = scanPlugins(base, 1, 3);
+    const std::vector<PluginEntry> newerHost = scanPlugins(base, 1, kPluginApiMinor + 1);
     for (const PluginEntry& entry : newerHost) {
         if (entry.directory.filename() == "newerminor") {
             CHECK(entry.usable());
@@ -663,6 +666,34 @@ void testAbiLayout() {
         CHECK(found->second.offset == item.second.offset);
         CHECK(found->second.size == item.second.size);
     }
+    std::map<std::string, AbiEntry> frozen;
+    for (size_t i = 0; i < abi_v1_2_count(); ++i) {
+        const AbiEntry* entry = abi_v1_2_entry(i);
+        frozen[entry->name] = *entry;
+    }
+    CHECK(frozen.size() > middle.size());
+    for (const auto& item : frozen) {
+        const auto found = after.find(item.first);
+        CHECK(found != after.end());
+        if (found == after.end()) {
+            continue;
+        }
+        if (item.first == "NvjPlugin sizeof") {
+            CHECK(found->second.offset >= item.second.offset);
+            continue;
+        }
+        CHECK(found->second.offset == item.second.offset);
+        CHECK(found->second.size == item.second.size);
+    }
+    if (sizeof(void*) == 8) {
+        CHECK(frozen["NvjPlugin sizeof"].offset == 112);
+        CHECK(frozen["NvjPlugin.sync_update"].offset == 104);
+        CHECK(frozen["NvjHost sizeof"].offset == 80);
+        CHECK(frozen["NvjSyncState sizeof"].offset == 56);
+        CHECK(frozen["NvjSyncRequest sizeof"].offset == 56);
+        CHECK(frozen["NvjParameterInfo sizeof"].offset == 152);
+        CHECK(frozen["NvjValue sizeof"].offset == 80);
+    }
     for (const auto& item : before) {
         const auto found = after.find(item.first);
         CHECK(found != after.end());
@@ -683,8 +714,17 @@ void testAbiLayout() {
         CHECK(after["NvjHost.has_capability"].offset == 56);
         CHECK(after["NvjHost.get_limits"].offset == 64);
         CHECK(after["NvjHost.set_error"].offset == 72);
-        CHECK(after["NvjPlugin sizeof"].offset == 112);
+        CHECK(after["NvjPlugin sizeof"].offset == 120);
         CHECK(before["NvjPlugin sizeof"].offset == 88);
+        CHECK(after["NvjPlugin.process_frame"].offset == 112);
+        CHECK(after["NvjEffectFrame sizeof"].offset == 56);
+        CHECK(after["NvjEffectFrame.width"].offset == 4);
+        CHECK(after["NvjEffectFrame.pixel_format"].offset == 16);
+        CHECK(after["NvjEffectFrame.time"].offset == 24);
+        CHECK(after["NvjEffectFrame.input"].offset == 40);
+        CHECK(after["NvjEffectFrame.output"].offset == 48);
+        CHECK(after["const NVJ_SOURCE_EFFECT_VIDEO"].offset == 4);
+        CHECK(after["const NVJ_PIXEL_RGBA8_STRAIGHT"].offset == 1);
         CHECK(after["NvjPlugin.get_parameter_info"].offset == 88);
         CHECK(after["NvjPlugin.set_parameter"].offset == 96);
         CHECK(after["NvjPlugin.sync_update"].offset == 104);
@@ -711,7 +751,9 @@ void testAbiLayout() {
 
 void testCapabilityList() {
     const std::vector<std::string>& list = pluginHostCapabilities();
-    CHECK(list.size() == 12);
+    CHECK(list.size() == 14);
+    CHECK(pluginHostHasCapability("effect.video") && pluginHostHasCapability("frame.process"));
+    CHECK(std::string(NYREXVJ_CAP_EFFECT_VIDEO) == "effect.video" && std::string(NYREXVJ_CAP_FRAME_PROCESS) == "frame.process");
     for (const std::string& name : list) {
         CHECK(validCapabilityName(name));
         CHECK(pluginHostHasCapability(name));
@@ -1995,7 +2037,7 @@ void testWorkerProtocol() {
     hello.library = "/tmp/pl\xC3\xBCgin dir/plugin.so";
     HelloRequest helloBack;
     CHECK(decode(encode(hello), helloBack));
-    CHECK(helloBack.apiMajor == 1 && helloBack.apiMinor == 1 && helloBack.mode == Mode::Run && helloBack.width == 1280 && helloBack.height == 720 && helloBack.maxInstances == 12);
+    CHECK(helloBack.apiMajor == 1 && helloBack.apiMinor == 1 && helloBack.mode == Mode::Run && helloBack.width == 1280 && helloBack.height == 720 && helloBack.maxInstances == 12 && helloBack.inputImage == 0);
     CHECK(helloBack.pluginId == "probe" && helloBack.library == hello.library);
 
     HelloReply reply;
@@ -2116,7 +2158,46 @@ void testWorkerProtocol() {
         CHECK(decode(encode(set), setBack));
         CHECK(setBack.parameterIndex == 4 && setBack.type == set.type && setBack.number == 2.5 && setBack.text.size() <= kMaxText);
         CHECK(validMessageType(static_cast<uint16_t>(MessageType::SetParameter)));
-        CHECK(!validMessageType(static_cast<uint16_t>(MessageType::SetParameter) + 1));
+        CHECK(validMessageType(static_cast<uint16_t>(MessageType::CallEffect)) && validMessageType(static_cast<uint16_t>(MessageType::EffectReply)));
+        CHECK(!validMessageType(static_cast<uint16_t>(MessageType::EffectReply) + 1) && !validMessageType(0));
+        CHECK(kProtocolVersion == 3);
+        CHECK(std::string(messageTypeName(MessageType::CallEffect)) == "effect call" && std::string(messageTypeName(MessageType::EffectReply)) == "effect reply");
+
+        EffectCall effect;
+        effect.call.time = 3.5;
+        effect.call.delta = 0.0166;
+        effect.call.snapshot.kick = 0.75f;
+        effect.call.parameters = {0.1f, 0.2f, 0.3f, 0.4f};
+        effect.width = 1920;
+        effect.height = 1080;
+        EffectCall effectBack;
+        CHECK(decode(encode(effect), effectBack));
+        CHECK(effectBack.width == 1920 && effectBack.height == 1080 && effectBack.call.time == 3.5 && effectBack.call.snapshot.kick == 0.75f && effectBack.call.parameters[3] == 0.4f);
+        const std::vector<uint8_t> effectBytes = encode(effect);
+        for (size_t cut = 0; cut < effectBytes.size(); ++cut) {
+            EffectCall scratch;
+            CHECK(!decode(std::vector<uint8_t>(effectBytes.begin(), effectBytes.begin() + static_cast<std::ptrdiff_t>(cut)), scratch));
+        }
+        std::vector<uint8_t> effectLong = effectBytes;
+        effectLong.push_back(0);
+        EffectCall effectScratch;
+        CHECK(!decode(effectLong, effectScratch));
+        std::vector<uint8_t> effectWrongLength = effectBytes;
+        effectWrongLength[0] = static_cast<uint8_t>(effectWrongLength[0] + 1);
+        CHECK(!decode(effectWrongLength, effectScratch));
+
+        HelloRequest inputHello;
+        inputHello.mode = Mode::Run;
+        inputHello.width = 1920;
+        inputHello.height = 1080;
+        inputHello.maxInstances = 12;
+        inputHello.inputImage = 1;
+        inputHello.pluginId = "effect";
+        inputHello.library = "/x";
+        HelloRequest inputBack;
+        CHECK(decode(encode(inputHello), inputBack) && inputBack.inputImage == 1 && inputBack.width == 1920);
+        inputHello.inputImage = 2;
+        CHECK(!decode(encode(inputHello), inputBack));
     }
 
     HelloReply failure;
@@ -2300,6 +2381,8 @@ void testWorkerProtocol() {
                 CallReply e;
                 LogMessage f;
                 HelloRequest g;
+                EffectCall h;
+                decode(item.payload, h);
                 decode(item.payload, a);
                 decode(item.payload, b);
                 decode(item.payload, c);
@@ -3313,7 +3396,9 @@ void testCategories() {
     put("syncok", "\"category\":\"sync.provider\",", 2);
     put("unknown", "\"category\":\"nonsense\",", 2);
     put("tooold", "\"category\":\"sync.provider\",", 1);
-    put("reserved", "\"category\":\"effect.video\",", 2);
+    put("reserved", "\"category\":\"service.background\",", 2);
+    put("effectok", "\"category\":\"effect.video\",", 3);
+    put("effectold", "\"category\":\"effect.video\",", 2);
     put("notext", "\"category\":5,", 2);
     put("plain", "", 2);
     put("control", "\"category\":\"control.input\",", 2);
@@ -3326,7 +3411,7 @@ void testCategories() {
         }
         return nullptr;
     };
-    CHECK(entries.size() == 7);
+    CHECK(entries.size() == 9);
     CHECK(find("syncok") != nullptr && find("syncok")->usable() && find("syncok")->manifest.category == "sync.provider");
     CHECK(find("plain") != nullptr && find("plain")->usable() && find("plain")->manifest.category.empty());
     CHECK(find("control") != nullptr && find("control")->usable());
@@ -3335,14 +3420,31 @@ void testCategories() {
     CHECK(find("notext") != nullptr && find("notext")->problem == PluginProblem::BadCategory);
     CHECK(find("reserved") != nullptr && find("reserved")->problem == PluginProblem::CategoryUnavailable);
     CHECK(find("reserved") != nullptr && contains(pluginProblemName(find("reserved")->problem), "category"));
+    CHECK(find("effectok") != nullptr && find("effectok")->usable() && find("effectok")->manifest.category == "effect.video");
+    CHECK(find("effectold") != nullptr && find("effectold")->problem == PluginProblem::BadCategory && contains(find("effectold")->detail, "1.3"));
     CHECK(pluginCategories().size() == 8);
     size_t implemented = 0;
     for (const PluginCategory& category : pluginCategories()) {
         implemented += category.implemented ? 1u : 0u;
         CHECK(findPluginCategory(category.name) == &category);
     }
-    CHECK(implemented == 3);
+    CHECK(implemented == 4);
     CHECK(findPluginCategory("sync.provider") != nullptr && findPluginCategory("sync.provider")->sourceKind == kPluginSourceKindSync);
+    CHECK(findPluginCategory("effect.video") != nullptr && findPluginCategory("effect.video")->sourceKind == kPluginSourceKindEffect && findPluginCategory("effect.video")->minMinor == 3 && findPluginCategory("effect.video")->implemented);
+    for (const char* name : {"source.audio", "control.output", "effect.audio", "service.background"}) {
+        CHECK(findPluginCategory(name) != nullptr && !findPluginCategory(name)->implemented && findPluginCategory(name)->sourceKind == kSourceKindNone);
+    }
+    const std::vector<PluginEntry> oldHost = scanPlugins(base, 1, 2);
+    const auto findOld = [&](const std::string& folder) -> const PluginEntry* {
+        for (const PluginEntry& entry : oldHost) {
+            if (entry.directory.filename().string() == folder) {
+                return &entry;
+            }
+        }
+        return nullptr;
+    };
+    CHECK(findOld("effectok") != nullptr && findOld("effectok")->problem == PluginProblem::NewerMinor);
+    CHECK(findOld("syncok") != nullptr && findOld("syncok")->usable());
     CHECK(findPluginCategory("nonsense") == nullptr && findPluginCategory("") == nullptr);
 }
 
@@ -3881,20 +3983,23 @@ void syncPluginEndToEnd(bool boxed) {
     CHECK(rig.until([&]() { return rig.clock.active() == nvj::SyncSource::Plugin && rig.clock.locked(); }, 8.0));
     CHECK(std::fabs(rig.clock.bpm() - 120.0) < 0.3);
     CHECK(rig.system.pluginStatus() == nvj::LinkStatus::Connected);
-    double best = 99.0;
-    for (int i = 0; i < 60; ++i) {
+    std::vector<double> phaseErrors;
+    for (int i = 0; i < 120; ++i) {
         rig.step();
         PluginSyncState state;
         double receivedAt = 0.0;
         unsigned long long sequence = 0;
         if (provider->latest(state, receivedAt, sequence)) {
-            const double elapsed = std::max(0.0, nvj::pluginSyncClockSeconds() - receivedAt);
+            const double elapsed = std::max(0.0, nvj::pluginSyncClockSeconds() - receivedAt) + state.age;
             const double predicted = state.beat + elapsed * state.bpm / 60.0;
-            best = std::min(best, beatDistance(rig.clock.beat(), predicted, 4.0));
+            phaseErrors.push_back(beatDistance(rig.clock.beat(), predicted, 4.0));
         }
     }
-    std::printf("sync plugin %s: clock %.2f BPM, best phase error %.3f beats\n", boxed ? "isolated" : "in process", rig.clock.bpm(), best);
-    CHECK(best < 0.25);
+    std::sort(phaseErrors.begin(), phaseErrors.end());
+    const double p95 = phaseErrors.empty() ? 99.0 : phaseErrors[std::min(phaseErrors.size() - 1, phaseErrors.size() * 95 / 100)];
+    std::printf("sync plugin %s: clock %.2f BPM, phase error p95 %.4f beats, best %.4f over %zu frames\n", boxed ? "isolated" : "in process", rig.clock.bpm(), p95, phaseErrors.empty() ? 99.0 : phaseErrors.front(), phaseErrors.size());
+    CHECK(phaseErrors.size() > 100);
+    CHECK(p95 < 0.02);
 
     CHECK(setClock(host, "tempo", 150.0));
     CHECK(rig.until([&]() { return std::fabs(rig.clock.bpm() - 150.0) < 0.5; }, 8.0));
@@ -4050,6 +4155,1036 @@ void testCompat11Plugin() {
     host.stopAll();
 }
 
+const char* kCompat11Extra = "\"requires\":[\"source.modulation\",\"source.frame\",\"host.audio\",\"host.parameters\"],";
+
+void installOldPlugins(const fs::path& dir) {
+    installPlugin(dir, "old11", NVJ_PLUGIN_COMPAT11, "nyrexvj-example", 1, 1, kCompat11Extra);
+    installPlugin(dir, "old10", NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 1, 0);
+}
+
+bool takeOneFrame(PluginHost& host, const std::string& key, double seconds) {
+    std::string error;
+    std::unique_ptr<LiveSource> source = host.openFrameSource(key, error);
+    if (source == nullptr) {
+        return false;
+    }
+    LiveFrame frame;
+    bool got = false;
+    const double end = now() + seconds;
+    while (now() < end && !got) {
+        host.update();
+        got = source->take(frame);
+        pause(5);
+    }
+    const bool shaped = got && frame.width == kPluginFrameWidth && frame.height == kPluginFrameHeight;
+    source->stop();
+    return shaped;
+}
+
+void oldPluginsNextToASyncSource(bool boxed) {
+    const fs::path dir = syncDir(boxed ? "old_next_to_sync_boxed" : "old_next_to_sync_plain", boxed);
+    installOldPlugins(dir);
+    enablePlugins(dir, {"nyrexvj-example", "nyrexvj-legacy"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example", "nyrexvj-legacy"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-sync") == PluginState::Loaded && stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-legacy") == PluginState::Loaded; }, 8.0));
+    std::string error;
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("test-sync/clock", error);
+    CHECK(provider != nullptr);
+    if (!provider) {
+        return;
+    }
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    host.assignModulation(1, "nyrexvj-legacy/level");
+    LiveRig rig(host);
+    rig.system.setPluginSession(std::make_unique<nvj::PluginSyncSession>(provider));
+    rig.config.mode = nvj::SyncMode::Auto;
+    rig.config.plugin = true;
+    CHECK(rig.until([&]() { return rig.clock.active() == nvj::SyncSource::Plugin && rig.clock.locked(); }, 8.0));
+    float lowest = 2.0f;
+    float highest = -1.0f;
+    const double end = now() + 1.5;
+    while (now() < end) {
+        rig.step();
+        const float value = host.modulation(0);
+        lowest = std::min(lowest, value);
+        highest = std::max(highest, value);
+        const float legacy = host.modulation(1);
+        CHECK(legacy >= 0.0f && legacy <= 1.0f);
+    }
+    CHECK(highest - lowest > 0.01f);
+    CHECK(!host.modulationStats(0).failed && !host.modulationStats(1).failed);
+    CHECK(takeOneFrame(host, "nyrexvj-example/plasma", 4.0));
+    CHECK(takeOneFrame(host, "nyrexvj-legacy/tone", 4.0));
+    CHECK(rig.clock.active() == nvj::SyncSource::Plugin);
+    CHECK(provider->running() && !provider->failed());
+    CHECK(stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-legacy") == PluginState::Loaded && stateOf(host, "test-sync") == PluginState::Loaded);
+    CHECK(rig.system.pluginStatus() == nvj::LinkStatus::Connected);
+    rig.system.setPluginSession(nullptr);
+    host.stopAll();
+}
+
+void oldPluginAsSyncSource(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "old_as_sync_boxed" : "old_as_sync_plain");
+    installOldPlugins(dir);
+    enablePlugins(dir, {"nyrexvj-example", "nyrexvj-legacy"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example", "nyrexvj-legacy"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-legacy") == PluginState::Loaded; }, 8.0));
+    std::string error;
+    CHECK(host.openSyncProvider("nyrexvj-example/pulse", error) == nullptr);
+    CHECK(contains(error, "pulse") && contains(error, "modulation source") && contains(error, "sync source"));
+    error.clear();
+    CHECK(host.openSyncProvider("nyrexvj-example/plasma", error) == nullptr);
+    CHECK(contains(error, "image source") && contains(error, "sync source"));
+    error.clear();
+    CHECK(host.openSyncProvider("nyrexvj-legacy/level", error) == nullptr);
+    CHECK(contains(error, "modulation source") && contains(error, "sync source"));
+    error.clear();
+    CHECK(host.openSyncProvider("nyrexvj-legacy/nothing", error) == nullptr);
+    CHECK(contains(error, "no source called nothing"));
+    error.clear();
+    CHECK(host.openSyncProvider("not-installed/x", error) == nullptr);
+    CHECK(!error.empty());
+    CHECK(stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-legacy") == PluginState::Loaded);
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    host.setParameter("nyrexvj-example/pulse", 1, 0.0f);
+    float lowest = 2.0f;
+    float highest = -1.0f;
+    const double end = now() + 0.8;
+    while (now() < end) {
+        host.update();
+        const float value = host.modulation(0);
+        lowest = std::min(lowest, value);
+        highest = std::max(highest, value);
+        pause(5);
+    }
+    CHECK(highest - lowest > 0.01f);
+    CHECK(!host.modulationStats(0).failed);
+    host.stopAll();
+}
+
+void oldPluginRound(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "compat11_boxed" : "compat11_plain");
+    installPlugin(dir, "old11", NVJ_PLUGIN_COMPAT11, "nyrexvj-example", 1, 1, kCompat11Extra);
+    enablePlugins(dir, {"nyrexvj-example"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example") == PluginState::Loaded; }, 8.0));
+    const PluginInfo* info = host.find("nyrexvj-example");
+    CHECK(info != nullptr && info->entry.manifest.apiMinor == 1 && info->sources.size() == 2);
+    if (info != nullptr) {
+        for (const PluginSourceDesc& source : info->sources) {
+            CHECK(!source.typed && source.parameterCount <= kPluginParameters && source.kind != kPluginSourceKindSync);
+        }
+    }
+    CHECK(host.isolated("nyrexvj-example") == boxed);
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    host.setParameter("nyrexvj-example/pulse", 0, 1.0f);
+    float lowest = 2.0f;
+    float highest = -1.0f;
+    const double end = now() + 1.0;
+    while (now() < end) {
+        host.update();
+        const float value = host.modulation(0);
+        lowest = std::min(lowest, value);
+        highest = std::max(highest, value);
+        pause(5);
+    }
+    CHECK(highest - lowest > 0.01f);
+    CHECK(takeOneFrame(host, "nyrexvj-example/plasma", 4.0));
+    CHECK(!host.modulationStats(0).failed);
+    host.stopAll();
+    CHECK(host.waitForThreads(3.0) == 0);
+}
+
+void testOldPluginsInBothModes() {
+    oldPluginRound(false);
+    oldPluginRound(true);
+    oldPluginsNextToASyncSource(false);
+    oldPluginsNextToASyncSource(true);
+    oldPluginAsSyncSource(false);
+    oldPluginAsSyncSource(true);
+}
+
+const char* kEffectExtra = "\"category\":\"effect.video\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],";
+
+std::vector<uint8_t> testPicture(int width, int height, unsigned seed, bool translucent) {
+    std::vector<uint8_t> pixels(plugintable::effectPictureBytes(width, height));
+    unsigned state = seed * 2654435761u + 12345u;
+    for (size_t i = 0; i + 3 < pixels.size(); i += 4) {
+        state = state * 1664525u + 1013904223u;
+        const unsigned alpha = translucent ? 128u + ((state >> 24) % 128u) : 255u;
+        pixels[i + 3] = static_cast<uint8_t>(alpha);
+        for (size_t c = 0; c < 3; ++c) {
+            state = state * 1664525u + 1013904223u;
+            pixels[i + c] = static_cast<uint8_t>(((state >> 16) & 255u) * alpha / 255u);
+        }
+    }
+    return pixels;
+}
+
+bool pictureWithin(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b, int tolerance) {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i])) > tolerance) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool pumpEffect(PluginHost& host, PluginEffect& effect, const std::vector<uint8_t>& input, int width, int height, const std::function<bool(const PluginEffectResult&)>& done, double seconds, PluginEffectResult* last = nullptr) {
+    const double end = now() + seconds;
+    PluginEffectResult result;
+    while (now() < end) {
+        host.update();
+        if (effect.failed()) {
+            return false;
+        }
+        if (effect.wantsInput()) {
+            effect.submit(input.data(), width, height);
+        }
+        if (effect.take(result)) {
+            if (last != nullptr) {
+                *last = result;
+            }
+            if (done(result)) {
+                return true;
+            }
+        }
+        pause(1);
+    }
+    return false;
+}
+
+bool effectResult(PluginHost& host, PluginEffect& effect, unsigned long long& submitted, const std::vector<uint8_t>& input, int width, int height, PluginEffectResult& out, double seconds) {
+    const double end = now() + seconds;
+    while (now() < end && !effect.wantsInput() && effect.running()) {
+        host.update();
+        pause(1);
+    }
+    if (!effect.submit(input.data(), width, height)) {
+        return false;
+    }
+    ++submitted;
+    while (now() < end) {
+        host.update();
+        if (effect.take(out) && out.sequence >= submitted) {
+            return true;
+        }
+        if (effect.failed()) {
+            return false;
+        }
+        pause(1);
+    }
+    return false;
+}
+
+std::array<float, kPluginParameters> effectSlots(float a, float b, float c, float d) {
+    std::array<float, kPluginParameters> values{};
+    values[0] = a;
+    values[1] = b;
+    values[2] = c;
+    values[3] = d;
+    return values;
+}
+
+void testEffectPictureConversion() {
+    CHECK(plugintable::effectPictureSizeValid(1, 1));
+    CHECK(plugintable::effectPictureSizeValid(kPluginEffectMaxWidth, kPluginEffectMaxHeight));
+    CHECK(!plugintable::effectPictureSizeValid(0, 1));
+    CHECK(!plugintable::effectPictureSizeValid(1, 0));
+    CHECK(!plugintable::effectPictureSizeValid(-1, 4));
+    CHECK(!plugintable::effectPictureSizeValid(4, -1));
+    CHECK(!plugintable::effectPictureSizeValid(kPluginEffectMaxWidth + 1, 10));
+    CHECK(!plugintable::effectPictureSizeValid(10, kPluginEffectMaxHeight + 1));
+    CHECK(plugintable::effectPictureBytes(3, 2) == 24);
+    CHECK(plugintable::effectPictureBytes(kPluginEffectMaxWidth, kPluginEffectMaxHeight) == static_cast<size_t>(1920) * 1080 * 4);
+    std::vector<uint8_t> engine(24, 0);
+    for (int x = 0; x < 3; ++x) {
+        engine[static_cast<size_t>(x) * 4] = static_cast<uint8_t>(10 + x);
+        engine[static_cast<size_t>(x) * 4 + 3] = 255;
+        engine[12 + static_cast<size_t>(x) * 4] = static_cast<uint8_t>(40 + x);
+        engine[12 + static_cast<size_t>(x) * 4 + 3] = 255;
+    }
+    std::vector<uint8_t> plugin(24, 0xEE);
+    plugintable::pictureToPlugin(engine.data(), 3, 2, plugin.data());
+    CHECK(plugin[0] == 40 && plugin[4] == 41 && plugin[8] == 42);
+    CHECK(plugin[12] == 10 && plugin[16] == 11 && plugin[20] == 12);
+    CHECK(plugin[3] == 255 && plugin[15] == 255);
+    std::vector<uint8_t> back(24, 0xEE);
+    plugintable::pictureFromPlugin(plugin.data(), 3, 2, back.data());
+    CHECK(back == engine);
+    const uint8_t soft[8] = {64, 32, 0, 128, 9, 9, 9, 0};
+    uint8_t straight[8] = {};
+    plugintable::pictureToPlugin(soft, 2, 1, straight);
+    CHECK(std::abs(static_cast<int>(straight[0]) - 128) <= 1 && std::abs(static_cast<int>(straight[1]) - 64) <= 1 && straight[2] == 0 && straight[3] == 128);
+    CHECK(straight[4] == 0 && straight[5] == 0 && straight[6] == 0 && straight[7] == 0);
+    uint8_t again[8] = {};
+    plugintable::pictureFromPlugin(straight, 2, 1, again);
+    CHECK(std::abs(static_cast<int>(again[0]) - 64) <= 1 && std::abs(static_cast<int>(again[1]) - 32) <= 1 && again[3] == 128);
+    CHECK(again[4] == 0 && again[5] == 0 && again[6] == 0 && again[7] == 0);
+    unsigned state = 7;
+    int bad = 0;
+    for (int round = 0; round < 300; ++round) {
+        state = state * 1664525u + 1013904223u;
+        const int width = 1 + static_cast<int>((state >> 8) % 40u);
+        state = state * 1664525u + 1013904223u;
+        const int height = 1 + static_cast<int>((state >> 8) % 40u);
+        const bool translucent = (round % 2) == 1;
+        const std::vector<uint8_t> input = testPicture(width, height, static_cast<unsigned>(round), translucent);
+        std::vector<uint8_t> middle(input.size());
+        std::vector<uint8_t> output(input.size());
+        plugintable::pictureToPlugin(input.data(), width, height, middle.data());
+        plugintable::pictureFromPlugin(middle.data(), width, height, output.data());
+        if (!pictureWithin(input, output, translucent ? 2 : 0)) {
+            ++bad;
+        }
+    }
+    CHECK(bad == 0);
+}
+
+void effectLoadChecks() {
+    const fs::path dir = freshDir("effect_load");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 5.0));
+    const PluginInfo* info = host.find("test-effect");
+    CHECK(info != nullptr && info->sources.size() == 1);
+    if (info != nullptr && info->sources.size() == 1) {
+        const PluginSourceDesc& source = info->sources[0];
+        CHECK(source.kind == kPluginSourceKindEffect && source.typed && source.params.size() == 5 && source.key == "test-effect/mix");
+        CHECK(pluginEffectiveCategory(*info) == "effect.video");
+        CHECK(info->entry.manifest.category == "effect.video" && info->entry.manifest.apiMinor == 3);
+    }
+    std::string error;
+    CHECK(host.openFrameSource("test-effect/mix", error) == nullptr);
+    CHECK(contains(error, "video effect") && contains(error, "image source"));
+    error.clear();
+    CHECK(host.openSyncProvider("test-effect/mix", error) == nullptr);
+    CHECK(contains(error, "video effect") && contains(error, "sync source"));
+    error.clear();
+    CHECK(host.openEffect("test-effect/nothing", error) == nullptr);
+    CHECK(contains(error, "no source called nothing"));
+    error.clear();
+    CHECK(host.openEffect("not-installed/x", error) == nullptr);
+    CHECK(!error.empty());
+    host.assignModulation(0, "test-effect/mix");
+    CHECK(host.modulation(0) == 0.0f);
+    host.stopAll();
+}
+
+void effectManifestChecks() {
+    struct Case {
+        const char* name;
+        const char* extra;
+        unsigned minor;
+        const char* message;
+    };
+    const Case cases[] = {
+        {"nocategory", "\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", 3, "effect.video"},
+        {"wrongcategory", "\"category\":\"control.input\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", 3, "control.input"},
+        {"oldminor", "\"category\":\"effect.video\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", 2, "1.3"},
+    };
+    for (const Case& item : cases) {
+        const fs::path dir = freshDir(std::string("effect_manifest_") + item.name);
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, item.minor, item.extra);
+        enablePlugins(dir, {"test-effect"});
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return settled(host, "test-effect"); }, 5.0));
+        CHECK(stateOf(host, "test-effect") != PluginState::Loaded);
+        CHECK(contains(messageOf(host, "test-effect"), item.message));
+        std::string error;
+        CHECK(host.openEffect("test-effect/mix", error) == nullptr);
+        CHECK(!error.empty());
+        host.stopAll();
+    }
+    const char* tableFaults[] = {"noprocess", "entryfail"};
+    for (const char* fault : tableFaults) {
+        for (const bool boxed : {false, true}) {
+            const fs::path dir = freshDir(std::string("effect_table_") + fault + (boxed ? "_boxed" : "_plain"));
+            installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+            enablePlugins(dir, {"test-effect"});
+            if (boxed) {
+                isolate(dir, {"test-effect"});
+            }
+            EnvGuard guard("NVJ_EFFECT_FAULT", fault);
+            PluginHost host(dir, true, workerLimits());
+            CHECK(waitFor(host, [&]() { return settled(host, "test-effect"); }, 5.0));
+            CHECK(stateOf(host, "test-effect") == PluginState::Failed);
+            CHECK(!messageOf(host, "test-effect").empty());
+            std::string error;
+            CHECK(host.openEffect("test-effect/mix", error) == nullptr);
+            host.stopAll();
+        }
+    }
+}
+
+void effectRoundTrip(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "effect_round_boxed" : "effect_round_plain");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    if (boxed) {
+        isolate(dir, {"test-effect"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+    CHECK(host.isolated("test-effect") == boxed);
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    CHECK(effect->running() && !effect->failed());
+    const int width = 64;
+    const int height = 36;
+    const std::vector<uint8_t> input = testPicture(width, height, 3, false);
+    unsigned long long submitted = 0;
+    PluginEffectResult result;
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    CHECK(result.width == width && result.height == height && result.pixels == input);
+    effect->setParameters(effectSlots(0.5f, 0.0f, 0.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    std::vector<uint8_t> half = input;
+    for (size_t i = 0; i < half.size(); i += 4) {
+        for (size_t c = 0; c < 3; ++c) {
+            half[i + c] = static_cast<uint8_t>(static_cast<double>(input[i + c]) * 0.5 + 0.5);
+        }
+    }
+    CHECK(pictureWithin(result.pixels, half, 1));
+    effect->setParameters(effectSlots(1.0f, 1.0f, 0.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    bool lastRowMarked = true;
+    bool restKept = true;
+    const size_t rowBytes = static_cast<size_t>(width) * 4u;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const size_t at = static_cast<size_t>(y) * rowBytes + static_cast<size_t>(x) * 4u;
+            if (y == height - 1) {
+                lastRowMarked = lastRowMarked && result.pixels[at] == 255 && result.pixels[at + 1] == 0 && result.pixels[at + 2] == 255 && result.pixels[at + 3] == 255;
+            } else {
+                restKept = restKept && std::equal(result.pixels.begin() + static_cast<std::ptrdiff_t>(at), result.pixels.begin() + static_cast<std::ptrdiff_t>(at) + 4, input.begin() + static_cast<std::ptrdiff_t>(at));
+            }
+        }
+    }
+    CHECK(lastRowMarked);
+    CHECK(restKept);
+    effect->setParameters(effectSlots(1.0f, 0.0f, 0.3f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    bool blueRaised = true;
+    for (size_t i = 0; i < input.size(); i += 4) {
+        const int expected = std::min(255, static_cast<int>(input[i + 2]) + 3);
+        blueRaised = blueRaised && result.pixels[i + 2] == expected && result.pixels[i] == input[i] && result.pixels[i + 1] == input[i + 1];
+    }
+    CHECK(blueRaised);
+    PluginValue mode;
+    mode.number = 1.0;
+    CHECK(host.setTypedParameter("test-effect/mix", "mode", mode));
+    effect->setParameters(effectSlots(1.0f, 0.0f, 0.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    bool swapped = true;
+    for (size_t i = 0; i < input.size(); i += 4) {
+        swapped = swapped && result.pixels[i] == input[i + 2] && result.pixels[i + 2] == input[i] && result.pixels[i + 1] == input[i + 1];
+    }
+    CHECK(swapped);
+    const PluginRunStats stats = effect->stats();
+    CHECK(stats.frames >= 5 && !stats.failed && stats.restarts == 0 && stats.isolated == boxed);
+    CHECK(stats.lastLatencyMs > 0.0 && stats.maxLatencyMs >= stats.lastLatencyMs);
+    CHECK(effect->wantsInput());
+    CHECK(effect->submit(input.data(), width, height));
+    CHECK(!effect->wantsInput());
+    effect->stop();
+    CHECK(!effect->running() && !effect->submit(input.data(), width, height) && !effect->wantsInput());
+    host.stopAll();
+    CHECK(host.waitForThreads(3.0) == 0);
+}
+
+void testEffectRoundTrip() {
+    effectRoundTrip(false);
+    effectRoundTrip(true);
+}
+
+void effectLatestWins(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "effect_latest_boxed" : "effect_latest_plain");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    if (boxed) {
+        isolate(dir, {"test-effect"});
+    }
+    EnvGuard guard("NVJ_EFFECT_FAULT", "delay");
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    const std::vector<uint8_t> first = testPicture(16, 8, 1, false);
+    const std::vector<uint8_t> second = testPicture(16, 8, 2, false);
+    const std::vector<uint8_t> third = testPicture(16, 8, 3, false);
+    CHECK(effect->submit(first.data(), 16, 8));
+    CHECK(waitFor(host, [&]() { return effect->wantsInput(); }, 5.0));
+    CHECK(effect->submit(second.data(), 16, 8));
+    CHECK(effect->submit(third.data(), 16, 8));
+    CHECK(!effect->wantsInput());
+    bool sawSecond = false;
+    bool sawThird = false;
+    PluginEffectResult result;
+    const double end = now() + 6.0;
+    while (now() < end && !sawThird) {
+        host.update();
+        if (effect->take(result)) {
+            sawSecond = sawSecond || result.sequence == 2;
+            if (result.sequence == 3) {
+                sawThird = true;
+                CHECK(result.pixels == third);
+            }
+        }
+        pause(1);
+    }
+    CHECK(sawThird);
+    CHECK(!sawSecond);
+    CHECK(effect->stats().frames == 2);
+    effect->stop();
+    host.stopAll();
+    CHECK(host.waitForThreads(3.0) == 0);
+}
+
+void testEffectLatestWins() {
+    effectLatestWins(false);
+    effectLatestWins(true);
+}
+
+void effectFaultRound(bool boxed) {
+    struct Fault {
+        const char* mode;
+        PluginErrorKind kind;
+        const char* text;
+        bool both;
+    };
+    const Fault faults[] = {
+        {"fail", PluginErrorKind::CallFailed, "process_frame returned an error", true},
+        {"slow", PluginErrorKind::Timeout, "", true},
+        {"framechange", PluginErrorKind::BadOutput, "frame", true},
+        {"pixelformat", PluginErrorKind::BadOutput, "frame", true},
+        {"guard", PluginErrorKind::Guard, "outside", true},
+        {"crash", PluginErrorKind::Crash, "", false},
+        {"createfail", PluginErrorKind::CallFailed, "create", true},
+    };
+    for (const Fault& fault : faults) {
+        if (!fault.both && !boxed) {
+            continue;
+        }
+        const fs::path dir = freshDir(std::string("effect_fault_") + fault.mode + (boxed ? "_boxed" : "_plain"));
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+        installPlugin(dir, "good", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example");
+        enablePlugins(dir, {"test-effect", "nyrexvj-example"});
+        if (boxed) {
+            isolate(dir, {"test-effect"});
+        }
+        PluginLimits limits = workerLimits();
+        limits.workerRestarts = 2;
+        PluginHost host(dir, true, limits);
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded && stateOf(host, "nyrexvj-example") == PluginState::Loaded; }, 8.0));
+        EnvGuard guard("NVJ_EFFECT_FAULT", fault.mode);
+        std::string error;
+        std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+        CHECK(effect != nullptr);
+        if (!effect) {
+            continue;
+        }
+        const std::vector<uint8_t> input = testPicture(16, 8, 5, false);
+        const bool produced = pumpEffect(host, *effect, input, 16, 8, [](const PluginEffectResult&) { return true; }, 3.0);
+        CHECK(!produced);
+        CHECK(waitFor(host, [&]() { return effect->failed(); }, 8.0));
+        CHECK(effect->errorKind() == fault.kind);
+        CHECK(contains(effect->error(), fault.text));
+        CHECK(!effect->running() && !effect->wantsInput() && !effect->submit(input.data(), 16, 8));
+        CHECK(effect->stats().failed);
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Failed; }, 5.0));
+        CHECK(stateOf(host, "nyrexvj-example") == PluginState::Loaded);
+        error.clear();
+        CHECK(host.openEffect("test-effect/mix", error) == nullptr);
+        CHECK(!error.empty());
+        effect->stop();
+        host.stopAll();
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+}
+
+void testEffectFaults() {
+    effectFaultRound(false);
+    effectFaultRound(true);
+}
+
+void testEffectFaultsDoNotStick() {
+    const fs::path dir = freshDir("effect_fault_restart");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    const std::vector<uint8_t> input = testPicture(16, 8, 9, false);
+    {
+        EnvGuard guard("NVJ_EFFECT_FAULT", "fail");
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 5.0));
+        std::string error;
+        std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+        CHECK(effect != nullptr);
+        if (effect) {
+            CHECK(!pumpEffect(host, *effect, input, 16, 8, [](const PluginEffectResult&) { return true; }, 3.0));
+            CHECK(effect->failed());
+        }
+        host.stopAll();
+    }
+    PluginHost again(dir, true, workerLimits());
+    CHECK(waitFor(again, [&]() { return stateOf(again, "test-effect") == PluginState::Loaded; }, 5.0));
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = again.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    if (effect) {
+        CHECK(pumpEffect(again, *effect, input, 16, 8, [&](const PluginEffectResult& r) { return r.pixels == input; }, 4.0));
+        effect->stop();
+    }
+    again.stopAll();
+}
+
+void testEffectParameterFault() {
+    for (const bool boxed : {false, true}) {
+        const fs::path dir = freshDir(boxed ? "effect_setfail_boxed" : "effect_setfail_plain");
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+        enablePlugins(dir, {"test-effect"});
+        if (boxed) {
+            isolate(dir, {"test-effect"});
+        }
+        EnvGuard guard("NVJ_EFFECT_FAULT", "setfail");
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+        std::string error;
+        std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+        CHECK(effect != nullptr);
+        if (!effect) {
+            continue;
+        }
+        const std::vector<uint8_t> input = testPicture(16, 8, 4, false);
+        effect->setParameters(effectSlots(1.0f, 0.0f, 0.2f, 0.0f));
+        CHECK(pumpEffect(host, *effect, input, 16, 8, [](const PluginEffectResult&) { return true; }, 4.0));
+        effect->setParameters(effectSlots(1.0f, 0.0f, 0.9f, 0.0f));
+        pumpEffect(host, *effect, input, 16, 8, [](const PluginEffectResult&) { return false; }, 1.5);
+        CHECK(waitFor(host, [&]() { return effect->failed(); }, 5.0));
+        CHECK(contains(effect->error(), "set_parameter"));
+        effect->stop();
+        host.stopAll();
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+}
+
+void testEffectUntouchedOutputIsZero() {
+    for (const bool boxed : {false, true}) {
+        const fs::path dir = freshDir(boxed ? "effect_zero_boxed" : "effect_zero_plain");
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+        enablePlugins(dir, {"test-effect"});
+        if (boxed) {
+            isolate(dir, {"test-effect"});
+        }
+        EnvGuard guard("NVJ_EFFECT_FAULT", "untouched");
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+        std::string error;
+        std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+        CHECK(effect != nullptr);
+        if (!effect) {
+            continue;
+        }
+        const std::vector<uint8_t> input = testPicture(16, 8, 6, false);
+        unsigned long long submitted = 0;
+        PluginEffectResult result;
+        CHECK(effectResult(host, *effect, submitted, input, 16, 8, result, 6.0));
+        CHECK(result.pixels.size() == input.size() && std::all_of(result.pixels.begin(), result.pixels.end(), [](uint8_t v) { return v == 0; }));
+        effect->stop();
+        host.stopAll();
+    }
+}
+
+void testEffectCrashRecovers() {
+    const fs::path dir = freshDir("effect_crashonce");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    isolate(dir, {"test-effect"});
+    const std::string marker = (dir / "marker.txt").string();
+    EnvGuard mode("NVJ_EFFECT_FAULT", "crashonce");
+    EnvGuard guard("NVJ_EFFECT_MARKER", marker.c_str());
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    const std::vector<uint8_t> input = testPicture(16, 8, 8, false);
+    CHECK(pumpEffect(host, *effect, input, 16, 8, [&](const PluginEffectResult& r) { return r.pixels == input; }, 8.0));
+    CHECK(effect->stats().restarts == 1);
+    CHECK(!effect->failed());
+    CHECK(fs::exists(marker));
+    CHECK(stateOf(host, "test-effect") == PluginState::Loaded);
+    effect->stop();
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+}
+
+void testEffectLimits() {
+    for (const bool boxed : {false, true}) {
+        const fs::path dir = freshDir(boxed ? "effect_limits_boxed" : "effect_limits_plain");
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+        enablePlugins(dir, {"test-effect"});
+        if (boxed) {
+            isolate(dir, {"test-effect"});
+        }
+        PluginLimits limits = workerLimits();
+        limits.instancesPerPlugin = 2;
+        PluginHost host(dir, true, limits);
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+        std::string error;
+        std::unique_ptr<PluginEffect> one = host.openEffect("test-effect/mix", error);
+        std::unique_ptr<PluginEffect> two = host.openEffect("test-effect/mix", error);
+        CHECK(one != nullptr && two != nullptr);
+        error.clear();
+        std::unique_ptr<PluginEffect> three = host.openEffect("test-effect/mix", error);
+        CHECK(three == nullptr && contains(error, "limit") && contains(error, "2"));
+        if (!one) {
+            continue;
+        }
+        const uint8_t pixel[4] = {1, 2, 3, 255};
+        CHECK(!one->submit(nullptr, 1, 1));
+        CHECK(!one->submit(pixel, 0, 1));
+        CHECK(!one->submit(pixel, 1, 0));
+        CHECK(!one->submit(pixel, -4, 1));
+        CHECK(!one->submit(pixel, kPluginEffectMaxWidth + 1, 1));
+        CHECK(!one->submit(pixel, 1, kPluginEffectMaxHeight + 1));
+        CHECK(one->wantsInput());
+        unsigned long long submitted = 0;
+        PluginEffectResult result;
+        const std::vector<uint8_t> tiny = testPicture(1, 1, 2, false);
+        CHECK(effectResult(host, *one, submitted, tiny, 1, 1, result, 5.0));
+        CHECK(result.width == 1 && result.height == 1 && result.pixels == tiny);
+        const std::vector<uint8_t> odd = testPicture(7, 5, 2, true);
+        CHECK(effectResult(host, *one, submitted, odd, 7, 5, result, 5.0));
+        CHECK(result.width == 7 && result.height == 5 && pictureWithin(result.pixels, odd, 2));
+        const std::vector<uint8_t> wide = testPicture(kPluginEffectMaxWidth, kPluginEffectMaxHeight, 4, false);
+        const double begin = now();
+        CHECK(effectResult(host, *one, submitted, wide, kPluginEffectMaxWidth, kPluginEffectMaxHeight, result, 10.0));
+        const double took = now() - begin;
+        CHECK(result.width == kPluginEffectMaxWidth && result.height == kPluginEffectMaxHeight && result.pixels == wide);
+        std::fprintf(stderr, "  [info] effect 1920x1080 round trip %s: %.1f ms, last latency %.1f ms\n", boxed ? "isolated" : "in-process", took * 1000.0, one->stats().lastLatencyMs);
+        const std::vector<uint8_t> small = testPicture(32, 18, 4, false);
+        CHECK(effectResult(host, *one, submitted, small, 32, 18, result, 5.0));
+        CHECK(result.width == 32 && result.height == 18 && result.pixels == small);
+        one->stop();
+        two->stop();
+        host.stopAll();
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+}
+
+void testEffectRandomPictures() {
+    const fs::path dir = freshDir("effect_random");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    unsigned state = 99;
+    unsigned long long submitted = 0;
+    int bad = 0;
+    for (int round = 0; round < 120; ++round) {
+        state = state * 1664525u + 1013904223u;
+        const int width = 1 + static_cast<int>((state >> 8) % 70u);
+        state = state * 1664525u + 1013904223u;
+        const int height = 1 + static_cast<int>((state >> 8) % 70u);
+        const bool translucent = (round % 3) == 1;
+        const std::vector<uint8_t> input = testPicture(width, height, static_cast<unsigned>(round) + 40u, translucent);
+        PluginEffectResult result;
+        if (!effectResult(host, *effect, submitted, input, width, height, result, 5.0) || result.width != width || result.height != height || !pictureWithin(result.pixels, input, translucent ? 2 : 0)) {
+            ++bad;
+        }
+    }
+    CHECK(bad == 0);
+    CHECK(!effect->failed());
+    effect->stop();
+    host.stopAll();
+    CHECK(host.waitForThreads(3.0) == 0);
+}
+
+void exampleEffectRound(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "example_effect_boxed" : "example_effect_plain");
+    const fs::path folder = pluginsFolder(dir) / "example-effect";
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    fs::copy_file(NVJ_PLUGIN_EXAMPLE_EFFECT, folder / fs::path(NVJ_PLUGIN_EXAMPLE_EFFECT).filename(), fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(NVJ_PLUGIN_EXAMPLE_EFFECT_MANIFEST, folder / "plugin.json", fs::copy_options::overwrite_existing, ec);
+    enablePlugins(dir, {"nyrexvj-example-effect"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example-effect"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example-effect") == PluginState::Loaded; }, 8.0));
+    const PluginInfo* info = host.find("nyrexvj-example-effect");
+    CHECK(info != nullptr && info->sources.size() == 1);
+    if (info == nullptr || info->sources.size() != 1) {
+        return;
+    }
+    CHECK(info->sources[0].kind == kPluginSourceKindEffect && info->sources[0].params.size() == 4);
+    CHECK(pluginEffectiveCategory(*info) == "effect.video");
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("nyrexvj-example-effect/tone", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    const int width = 24;
+    const int height = 10;
+    const std::vector<uint8_t> input = testPicture(width, height, 11, false);
+    unsigned long long submitted = 0;
+    PluginEffectResult result;
+    effect->setParameters(effectSlots(0.5f, 0.0f, 0.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    CHECK(result.pixels == input);
+    effect->setParameters(effectSlots(0.5f, 1.0f, 0.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    bool inverted = true;
+    for (size_t i = 0; i < input.size(); i += 4) {
+        for (size_t c = 0; c < 3; ++c) {
+            inverted = inverted && std::abs(static_cast<int>(result.pixels[i + c]) - (255 - static_cast<int>(input[i + c]))) <= 1;
+        }
+    }
+    CHECK(inverted);
+    effect->setParameters(effectSlots(0.5f, 0.0f, 1.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    bool flipped = true;
+    const size_t rowBytes = static_cast<size_t>(width) * 4u;
+    for (int y = 0; y < height; ++y) {
+        flipped = flipped && std::equal(result.pixels.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(y) * rowBytes), result.pixels.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(y + 1) * rowBytes), input.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(height - 1 - y) * rowBytes));
+    }
+    CHECK(flipped);
+    PluginValue channel;
+    channel.number = 1.0;
+    CHECK(host.setTypedParameter("nyrexvj-example-effect/tone", "channels", channel));
+    effect->setParameters(effectSlots(0.5f, 0.0f, 0.0f, 0.0f));
+    CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+    bool onlyRed = true;
+    for (size_t i = 0; i < input.size(); i += 4) {
+        onlyRed = onlyRed && result.pixels[i] == input[i] && result.pixels[i + 1] == 0 && result.pixels[i + 2] == 0 && result.pixels[i + 3] == input[i + 3];
+    }
+    CHECK(onlyRed);
+    effect->stop();
+    host.stopAll();
+    CHECK(host.waitForThreads(3.0) == 0);
+}
+
+void testExampleEffectPlugin() {
+    std::string text;
+    CHECK(readWholeFile(NVJ_PLUGIN_EXAMPLE_EFFECT_MANIFEST, text));
+    const PluginEntry shipped = parseManifest(text, fs::path(NVJ_PLUGIN_EXAMPLE_EFFECT_MANIFEST).parent_path(), 1, kPluginApiMinor, "linux-x64");
+    CHECK(shipped.manifest.id == "nyrexvj-example-effect" && shipped.manifest.category == "effect.video");
+    CHECK(shipped.manifest.apiMajor == 1 && shipped.manifest.apiMinor == 3 && shipped.manifest.apiMinor == kPluginApiMinor);
+    CHECK(shipped.manifest.library == "nyrexvj_example_effect.so");
+    CHECK(shipped.problem == PluginProblem::MissingLibrary || shipped.usable());
+    exampleEffectRound(false);
+    exampleEffectRound(true);
+}
+
+const char* kCompat12Extra = "\"requires\":[\"source.modulation\",\"source.frame\",\"host.audio\",\"host.parameters\"],";
+
+void compat12Round(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "compat12_boxed" : "compat12_plain");
+    installPlugin(dir, "old12", NVJ_PLUGIN_COMPAT12, "nyrexvj-example", 1, 2, kCompat12Extra);
+    installPlugin(dir, "old12sync", NVJ_PLUGIN_COMPAT12_SYNC, "nyrexvj-example-sync", 1, 2, kSyncExtra);
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"nyrexvj-example", "nyrexvj-example-sync", "test-effect"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example", "nyrexvj-example-sync", "test-effect"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-example-sync") == PluginState::Loaded && stateOf(host, "test-effect") == PluginState::Loaded; }, 10.0));
+    const PluginInfo* old = host.find("nyrexvj-example");
+    const PluginInfo* sync = host.find("nyrexvj-example-sync");
+    CHECK(old != nullptr && old->entry.manifest.apiMinor == 2 && pluginEffectiveCategory(*old) != "effect.video");
+    CHECK(sync != nullptr && sync->entry.manifest.apiMinor == 2 && pluginEffectiveCategory(*sync) == "sync.provider");
+    CHECK(host.isolated("nyrexvj-example") == boxed && host.isolated("test-effect") == boxed);
+    std::string error;
+    CHECK(host.openEffect("nyrexvj-example/pulse", error) == nullptr);
+    CHECK(contains(error, "modulation source") && contains(error, "video effect"));
+    error.clear();
+    CHECK(host.openEffect("nyrexvj-example/plasma", error) == nullptr);
+    CHECK(contains(error, "image source") && contains(error, "video effect"));
+    error.clear();
+    CHECK(host.openEffect("nyrexvj-example-sync/session", error) == nullptr);
+    CHECK(contains(error, "sync source") && contains(error, "video effect"));
+    error.clear();
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("nyrexvj-example-sync/session", error);
+    CHECK(provider != nullptr);
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    host.setParameter("nyrexvj-example/pulse", 0, 1.0f);
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    const std::vector<uint8_t> input = testPicture(32, 16, 12, false);
+    if (effect) {
+        CHECK(pumpEffect(host, *effect, input, 32, 16, [&](const PluginEffectResult& r) { return r.pixels == input; }, 6.0));
+    }
+    if (provider) {
+        CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE && s.participants == 2; }, 4.0));
+    }
+    float lowest = 2.0f;
+    float highest = -1.0f;
+    const double end = now() + 1.0;
+    while (now() < end) {
+        host.update();
+        const float value = host.modulation(0);
+        lowest = std::min(lowest, value);
+        highest = std::max(highest, value);
+        pause(5);
+    }
+    CHECK(highest - lowest > 0.01f);
+    CHECK(takeOneFrame(host, "nyrexvj-example/plasma", 4.0));
+    CHECK(!host.modulationStats(0).failed);
+    CHECK(stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-example-sync") == PluginState::Loaded && stateOf(host, "test-effect") == PluginState::Loaded);
+    if (effect) {
+        effect->stop();
+    }
+    if (provider) {
+        provider->stop();
+    }
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+}
+
+void testCompat12Plugins() {
+    compat12Round(false);
+    compat12Round(true);
+}
+
+void testEffectsAlongsideOldSources() {
+    for (const bool boxed : {false, true}) {
+        const fs::path dir = freshDir(boxed ? "effect_old_boxed" : "effect_old_plain");
+        installOldPlugins(dir);
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+        enablePlugins(dir, {"nyrexvj-example", "nyrexvj-legacy", "test-effect"});
+        if (boxed) {
+            isolate(dir, {"nyrexvj-example", "nyrexvj-legacy", "test-effect"});
+        }
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-legacy") == PluginState::Loaded && stateOf(host, "test-effect") == PluginState::Loaded; }, 10.0));
+        std::string error;
+        std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+        CHECK(effect != nullptr);
+        host.assignModulation(0, "nyrexvj-example/pulse");
+        host.assignModulation(1, "nyrexvj-legacy/level");
+        const std::vector<uint8_t> input = testPicture(48, 27, 13, false);
+        if (effect) {
+            CHECK(pumpEffect(host, *effect, input, 48, 27, [&](const PluginEffectResult& r) { return r.pixels == input; }, 6.0));
+        }
+        CHECK(takeOneFrame(host, "nyrexvj-example/plasma", 4.0));
+        CHECK(takeOneFrame(host, "nyrexvj-legacy/tone", 4.0));
+        CHECK(!host.modulationStats(0).failed && !host.modulationStats(1).failed);
+        CHECK(waitFor(host, [&]() { host.modulation(0); host.modulation(1); return host.runningInstances() >= 3; }, 4.0));
+        if (effect) {
+            effect->stop();
+        }
+        host.stopAll();
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+}
+
+bool changedContains(const PluginEffectScan& scan, int slot) {
+    return std::find(scan.changed.begin(), scan.changed.end(), static_cast<size_t>(slot)) != scan.changed.end();
+}
+
+void testEffectLibraryEntries() {
+    std::string key;
+    CHECK(pluginEffectKey("plugin:test-effect/mix", key) && key == "test-effect/mix");
+    CHECK(pluginEffectName("test-effect/mix") == "plugin:test-effect/mix");
+    CHECK(!pluginEffectKey("Blur", key));
+    CHECK(!pluginEffectKey("plugin:", key));
+    CHECK(!pluginEffectKey("plugin:nosource", key));
+    CHECK(registerPluginEffectPlaceholder("Blur") == -1);
+    const size_t before = effectLibrary().size();
+    const int slot = registerPluginEffectPlaceholder("plugin:test-effect/mix");
+    CHECK(slot >= 0 && static_cast<size_t>(slot) == before);
+    CHECK(registerPluginEffectPlaceholder("plugin:test-effect/mix") == slot);
+    CHECK(effectLibrary().size() == before + 1);
+    if (slot < 0) {
+        return;
+    }
+    {
+        const EffectDef& def = effectLibrary()[static_cast<size_t>(slot)];
+        CHECK(def.isPlugin && def.pluginKey == "test-effect/mix" && def.name == "plugin:test-effect/mix");
+        CHECK(def.error == "The plugin for this effect is not loaded");
+        CHECK(def.paramNames[0] == nullptr && def.defaults[0] == 0.5f);
+    }
+    const fs::path emptyDir = freshDir("effect_library_empty");
+    {
+        PluginHost host(emptyDir, true, workerLimits());
+        const PluginEffectScan scan = refreshPluginEffects(&host);
+        CHECK(scan.added == 0 && changedContains(scan, slot));
+        CHECK(effectLibrary()[static_cast<size_t>(slot)].error == "The plugin for this effect is not installed");
+        CHECK(refreshPluginEffects(&host).changed.empty());
+        host.stopAll();
+    }
+    const fs::path dir = freshDir("effect_library_plugin");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    {
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+        const PluginEffectScan scan = refreshPluginEffects(&host);
+        CHECK(scan.added == 0 && changedContains(scan, slot));
+        const EffectDef& def = effectLibrary()[static_cast<size_t>(slot)];
+        CHECK(def.error.empty());
+        CHECK(def.paramNames[0] != nullptr && std::string(def.paramNames[0]).size() > 0);
+        CHECK(def.paramNames[1] != nullptr && def.paramNames[2] != nullptr && def.paramNames[3] == nullptr);
+        CHECK(refreshPluginEffects(&host).changed.empty());
+        CHECK(effectLibrary().size() == before + 1);
+        host.stopAll();
+        CHECK(host.waitForThreads(3.0) == 0);
+    }
+    {
+        PluginHost host(emptyDir, true, workerLimits());
+        const PluginEffectScan scan = refreshPluginEffects(&host);
+        CHECK(changedContains(scan, slot));
+        CHECK(effectLibrary()[static_cast<size_t>(slot)].error == "The plugin for this effect is not installed");
+        CHECK(effectLibrary().size() == before + 1);
+        host.stopAll();
+    }
+    int accepted = 1;
+    int refused = 0;
+    for (int i = 0; i < 80; ++i) {
+        const int index = registerPluginEffectPlaceholder("plugin:filler" + std::to_string(i) + "/mix");
+        if (index >= 0) {
+            ++accepted;
+        } else {
+            ++refused;
+        }
+    }
+    CHECK(accepted == static_cast<int>(kMaxPluginEffects));
+    CHECK(refused == 81 - static_cast<int>(kMaxPluginEffects));
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetErrorMode(SEM_NOGPFAULTERRORBOX | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
@@ -4113,6 +5248,22 @@ int main(int argc, char** argv) {
     testSyncPluginEndToEnd();
     testExampleSyncPlugin();
     testCompat11Plugin();
+    testOldPluginsInBothModes();
+    testEffectPictureConversion();
+    effectLoadChecks();
+    effectManifestChecks();
+    testEffectRoundTrip();
+    testEffectLatestWins();
+    testEffectParameterFault();
+    testEffectUntouchedOutputIsZero();
+    testEffectLimits();
+    testEffectRandomPictures();
+    testExampleEffectPlugin();
+    testCompat12Plugins();
+    testEffectsAlongsideOldSources();
+    testEffectLibraryEntries();
+    testEffectFaults();
+    testEffectFaultsDoNotStick();
     testWorkerProtocol();
     testIsolationSettingsFile();
     testWorkerProcessEdges();
@@ -4120,6 +5271,7 @@ int main(int argc, char** argv) {
     testIsolatedCrash();
     testIsolatedCrashAtCreateAndLoad();
     testIsolatedRestartRecovers();
+    testEffectCrashRecovers();
     testIsolatedHangIsStopped();
     testIsolatedSlowAndLoadHang();
     testIsolatedBrokenOutput();

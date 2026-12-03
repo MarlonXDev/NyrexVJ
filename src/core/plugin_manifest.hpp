@@ -8,7 +8,7 @@
 namespace nvj {
 
 constexpr unsigned kPluginApiMajor = 1;
-constexpr unsigned kPluginApiMinor = 2;
+constexpr unsigned kPluginApiMinor = 3;
 constexpr size_t kMaxPluginFolders = 16;
 constexpr size_t kMaxManifestBytes = 16 * 1024;
 constexpr size_t kMaxPluginIdLength = 32;
@@ -50,6 +50,7 @@ struct PluginCategory {
     const char* name;
     bool implemented;
     int sourceKind;
+    unsigned minMinor;
 };
 
 const std::vector<PluginCategory>& pluginCategories();

@@ -259,6 +259,21 @@ class LiveReport(unittest.TestCase):
         self.assertEqual(g.evaluate_live({"schema": "x"}, GATES, "smoke")[0].status, "fail")
 
 
+class RunSummary(unittest.TestCase):
+    def test_the_additive_fields_of_the_percentile_summary_change_no_verdict(self):
+        for profile, cls in (("hardware-release", "gpu-reported"), ("smoke", "software-gl")):
+            item = report(cls, seconds=1800.0 if profile == "hardware-release" else 10.0)
+            before = [(r.gate, r.status, r.text) for r in run(item, profile)]
+            item["workMs"].update({"count": 4147200, "min": 3.1, "method": "log-histogram", "relativeError": 0.00498756})
+            item["intervalMs"] = {"count": 4147199, "avg": 6.94, "min": 6.0, "p50": 6.9, "p95": 7.2, "p99": 8.1, "max": 45.0, "method": "log-histogram", "relativeError": 0.00498756}
+            self.assertEqual([(r.gate, r.status, r.text) for r in run(item, profile)], before)
+
+    def test_a_report_of_an_older_program_without_those_fields_still_passes(self):
+        item = report("software-gl", seconds=10.0)
+        self.assertNotIn("method", item["workMs"])
+        self.assertEqual([r.gate for r in run(item, "smoke") if r.status == "fail"], [])
+
+
 class Gates(unittest.TestCase):
     def test_the_limit_file_is_complete(self):
         for name in ("smoke", "soak", "hardware-release"):

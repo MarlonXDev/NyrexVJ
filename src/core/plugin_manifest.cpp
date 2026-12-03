@@ -151,14 +151,14 @@ bool validCapabilityName(const std::string& name) {
 
 const std::vector<PluginCategory>& pluginCategories() {
     static const std::vector<PluginCategory> list = {
-        {"sync.provider", true, 3},
-        {"source.audio", false, kSourceKindNone},
-        {"source.video", true, 2},
-        {"control.input", true, 1},
-        {"control.output", false, kSourceKindNone},
-        {"effect.video", false, kSourceKindNone},
-        {"effect.audio", false, kSourceKindNone},
-        {"service.background", false, kSourceKindNone}};
+        {"sync.provider", true, 3, 2},
+        {"source.audio", false, kSourceKindNone, 2},
+        {"source.video", true, 2, 2},
+        {"control.input", true, 1, 2},
+        {"control.output", false, kSourceKindNone, 2},
+        {"effect.video", true, 4, 3},
+        {"effect.audio", false, kSourceKindNone, 2},
+        {"service.background", false, kSourceKindNone, 2}};
     return list;
 }
 
@@ -184,7 +184,9 @@ const std::vector<std::string>& pluginHostCapabilities() {
         NYREXVJ_CAP_HOST_SET_ERROR,
         NYREXVJ_CAP_SOURCE_SYNC,
         NYREXVJ_CAP_PARAMETERS_TYPED,
-        NYREXVJ_CAP_SOURCES_DYNAMIC};
+        NYREXVJ_CAP_SOURCES_DYNAMIC,
+        NYREXVJ_CAP_EFFECT_VIDEO,
+        NYREXVJ_CAP_FRAME_PROCESS};
     return list;
 }
 
@@ -277,8 +279,8 @@ PluginEntry parseManifest(const std::string& text, const fs::path& directory, un
         if (known == nullptr) {
             return fail(entry, PluginProblem::BadCategory, category.substr(0, 40));
         }
-        if (manifest.apiMajor == hostMajor && manifest.apiMinor < 2) {
-            return fail(entry, PluginProblem::BadCategory, "a category needs API 1.2");
+        if (manifest.apiMajor == hostMajor && manifest.apiMinor < known->minMinor) {
+            return fail(entry, PluginProblem::BadCategory, "the category " + category + " needs API 1." + std::to_string(known->minMinor));
         }
         entry.manifest.category = category;
         if (!known->implemented && manifest.apiMajor == hostMajor && manifest.apiMinor <= hostMinor) {

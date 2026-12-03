@@ -25,6 +25,7 @@ std::filesystem::path cuesPath() {
 SyncSystem::SyncSystem() {
     plugin_.setSource(SyncSource::Plugin);
     plugin_.setTempoOnly(true);
+    plugin_.setAcknowledgedTransport(true);
 }
 
 SyncSystem::~SyncSystem() {
@@ -38,7 +39,15 @@ void SyncSystem::refreshLtcDevices() {
     ltcDevices_ = probe ? probe->listDevices() : std::vector<AudioDevice>();
 }
 
-void SyncSystem::configure(const SyncConfig& config) {
+void SyncSystem::configure(const SyncConfig& requested) {
+    SyncConfig config = requested;
+    sendingLocked_ = config.link && config.plugin && linkBuilt() && pluginSession_ != nullptr;
+    if (sendingLocked_) {
+        config.linkSendTempo = false;
+        config.linkStartStop = false;
+        config.pluginSendTempo = false;
+        config.pluginStartStop = false;
+    }
     if (!configured_ || config.ltcDevice != ltcDeviceApplied_) {
         if (ltcInput_) {
             ltcInput_->stop();

@@ -160,9 +160,32 @@ void MediaPlayer::retireConverted(const std::string& reason) {
     redirect::markBad(path_, reason);
 }
 
+void MediaPlayer::installDecoder(std::unique_ptr<VideoDecoder> decoder) {
+    decoder_ = std::move(decoder);
+    if (uploader_) {
+        uploader_->resetStats();
+    }
+}
+
+bool MediaPlayer::noteShown(bool shown) {
+    if (shown && openPending_) {
+        openPending_ = false;
+        if (memoryProbe_) {
+            openMemory_ = openMemoryDelta(openBefore_, memoryProbe_());
+        }
+    }
+    return shown;
+}
+
 void MediaPlayer::start() {
     state_ = MediaState::Loading;
     error_.clear();
+    openPending_ = false;
+    openMemory_ = OpenMemory{};
+    if (video_ && memoryProbe_) {
+        openBefore_ = memoryProbe_();
+        openPending_ = openBefore_.measured();
+    }
     std::string path = path_;
     openPath_ = path_;
     convertedActive_ = false;
@@ -220,7 +243,7 @@ MediaState MediaPlayer::poll() {
             logLine("Video clip '" + label_ + "' failed: " + error_);
             return state_;
         }
-        decoder_ = std::move(load.decoder);
+        installDecoder(std::move(load.decoder));
         info_ = decoder_->info();
         forgetFrames();
         driver_.reset();
@@ -272,7 +295,7 @@ bool MediaPlayer::present(double seconds) {
     flowTexture_ = 0;
     if (flowSettings_.mode != flow::Mode::Off && gpu_ != nullptr && !safeUpload_) {
         if (presentFlow(frame, seconds)) {
-            return true;
+            return noteShown(true);
         }
     }
     if (frame && frame->id != lastFrame_) {
@@ -294,7 +317,7 @@ bool MediaPlayer::present(double seconds) {
             return false;
         }
     }
-    return uploader_->hasPicture();
+    return noteShown(uploader_->hasPicture());
 }
 
 bool MediaPlayer::prepare(const ClipPlayback& playback) {
@@ -371,7 +394,7 @@ void MediaPlayer::serviceUpgrade() {
             retireConverted("its size or length differs from the original");
             return;
         }
-        decoder_ = std::move(load.decoder);
+        installDecoder(std::move(load.decoder));
         info_ = next;
         forgetFrames();
         openPath_ = path;
@@ -450,6 +473,10 @@ VideoStatus MediaPlayer::status() const {
     if (decoder_) {
         status = decoder_->status();
     }
+    if (uploader_) {
+        applyUploadStats(status, uploader_->stats());
+    }
+    applyOpenMemory(status, openMemory_);
     if (safeUpload_ && status.fallbackReason.empty()) {
         status.fallbackReason = "GPU upload failed, using the CPU path";
     }

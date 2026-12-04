@@ -20,5 +20,6 @@ struct HdrNoteInput {
 HdrNoteInput makeHdrNote(const VideoStatus& status, UploadRoute route, const std::optional<HdrToSdr>& applied, int settingPeakNits);
 std::string hdrHeadline(const VideoStatus& status);
 void drawHdrNote(const HdrNoteInput& input, float wrapPos);
+void drawVideoColorNotes(const VideoStatus& status, const std::optional<HdrToSdr>& applied, float wrapPos);
 
 }

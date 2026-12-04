@@ -1,6 +1,7 @@
 #include "media/video_decoder.hpp"
 
 #include "core/log.hpp"
+#include "core/video_color.hpp"
 #include "media/copy_ledger.hpp"
 #include "media/ffmpeg_api.hpp"
 
@@ -71,6 +72,7 @@ extern "C" {
 #include "media/hap.hpp"
 #include "media/video_hardware.hpp"
 #include "media/video_hardware_internal.hpp"
+#include "media/video_path.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -132,11 +134,6 @@ int decoderThreadCount(AVCodecID codec, int width, int height) {
     return std::min(threads, cores);
 }
 
-bool worthHardware(AVCodecID codec, int width, int height) {
-    const bool heavyCodec = codec == AV_CODEC_ID_H264 || codec == AV_CODEC_ID_HEVC || codec == AV_CODEC_ID_AV1 || codec == AV_CODEC_ID_VP9;
-    return heavyCodec && static_cast<long long>(width) * static_cast<long long>(height) >= 1280ll * 720ll;
-}
-
 HdrRational toRational(const AVRational& value) {
     return {value.num, value.den};
 }
@@ -174,19 +171,7 @@ HdrStreamInfo readHdrSideData(const FfmpegApi& api, const AVFrame& frame) {
 }
 
 int colorMatrix(const AVFrame& frame) {
-    if (frame.colorspace == AVCOL_SPC_YCGCO) {
-        return 3;
-    }
-    if (frame.colorspace == AVCOL_SPC_BT2020_NCL || frame.colorspace == AVCOL_SPC_BT2020_CL) {
-        return 2;
-    }
-    if (frame.colorspace == AVCOL_SPC_BT709) {
-        return 1;
-    }
-    if (frame.colorspace == AVCOL_SPC_SMPTE170M || frame.colorspace == AVCOL_SPC_BT470BG) {
-        return 0;
-    }
-    return frame.height >= 720 ? 1 : 0;
+    return resolveMatrixClass(static_cast<int>(frame.colorspace), frame.height);
 }
 
 bool describeFrame(const FfmpegApi& api, const AVFrame& frame, VideoFrame& out) {
@@ -264,7 +249,7 @@ bool describeFrame(const FfmpegApi& api, const AVFrame& frame, VideoFrame& out) 
     out.matrix = colorMatrix(frame);
     out.transfer = static_cast<int>(frame.color_trc);
     out.primaries = static_cast<int>(frame.color_primaries);
-    out.fullRange = out.matrix == 3 || frame.color_range == AVCOL_RANGE_JPEG || (name != nullptr && std::strncmp(name, "yuvj", 4) == 0);
+    out.fullRange = resolveFullRange(out.matrix, static_cast<int>(frame.color_range), name != nullptr && std::strncmp(name, "yuvj", 4) == 0);
     out.hasAlpha = alpha;
     return true;
 }
@@ -312,6 +297,10 @@ struct VideoDecoder::Impl {
     std::atomic<double> firstPictureMs{0.0};
     std::atomic<int> transferCode{2};
     std::atomic<int> primariesCode{0};
+    std::atomic<int> matrixCode{2};
+    std::atomic<bool> colorSeen{false};
+    std::atomic<bool> dolbyVisionSeen{false};
+    std::atomic<bool> hdr10PlusSeen{false};
     HdrStreamInfo hdrLatest;
     HdrStreamInfo hdrShared;
     std::atomic<double> downloadMs{0.0};
@@ -374,7 +363,12 @@ struct VideoDecoder::Impl {
     std::string lastReadProblem;
     std::atomic<unsigned long long> readErrors{0};
 
-    ~Impl() { shutdown(); }
+    Impl() { noteHeld(Held::Decoder, true); }
+
+    ~Impl() {
+        shutdown();
+        noteHeld(Held::Decoder, false);
+    }
 
     int failureLimit() const {
         return hardwareActive ? kMaxHardwareFailures : kMaxFailures;
@@ -429,7 +423,11 @@ struct VideoDecoder::Impl {
         if (pool.size() >= poolLimit) {
             return nullptr;
         }
-        std::shared_ptr<Buffer> created = std::make_shared<Buffer>(size, 0);
+        noteHeld(Held::PoolBuffer, true);
+        std::shared_ptr<Buffer> created(new Buffer(size, 0), [](Buffer* released) {
+            noteHeld(Held::PoolBuffer, false);
+            delete released;
+        });
         pool.push_back(created);
         return created;
     }
@@ -620,6 +618,14 @@ struct VideoDecoder::Impl {
         }
         transferCode.store(static_cast<int>(source->color_trc));
         primariesCode.store(static_cast<int>(source->color_primaries));
+        matrixCode.store(static_cast<int>(source->colorspace));
+        if (api->av_frame_get_side_data(source, AV_FRAME_DATA_DYNAMIC_HDR_PLUS) != nullptr) {
+            hdr10PlusSeen.store(true);
+        }
+        if (api->av_frame_get_side_data(source, AV_FRAME_DATA_DOVI_RPU_BUFFER) != nullptr || api->av_frame_get_side_data(source, AV_FRAME_DATA_DOVI_METADATA) != nullptr) {
+            dolbyVisionSeen.store(true);
+        }
+        colorSeen.store(true);
         if (*videoTransferName(static_cast<int>(source->color_trc)) != '\0') {
             const HdrStreamInfo fresh = readHdrSideData(*api, *source);
             if (fresh.known() && !(fresh == hdrLatest)) {
@@ -642,9 +648,11 @@ struct VideoDecoder::Impl {
             if (keep != nullptr) {
                 std::shared_ptr<VideoFrame> out = std::make_shared<VideoFrame>(description);
                 const FfmpegApi* shared = api;
+                noteHeld(Held::PictureOwner, true);
                 out->owner = std::shared_ptr<void>(keep, [shared](void* raw) {
                     AVFrame* released = static_cast<AVFrame*>(raw);
                     shared->av_frame_free(&released);
+                    noteHeld(Held::PictureOwner, false);
                 });
                 const char* name = api->av_get_pix_fmt_name(static_cast<AVPixelFormat>(keep->format));
                 announce(name != nullptr ? name : "unknown");
@@ -1174,17 +1182,26 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
         return false;
     }
 
+    VideoPathQuery query;
+    query.platform = currentPathPlatform();
+    query.codec = d.info.codec;
+    query.width = width;
+    query.height = height;
+    const char* pixelName = api.av_get_pix_fmt_name(static_cast<AVPixelFormat>(stream->codecpar->format));
+    query.pixelFormat = pixelName != nullptr ? pixelName : "";
+    query.streamHasAlpha = d.info.hasAlpha;
+    query.mode = options.mode;
+    query.gpu = options.gpu;
+    CompressedFormat tagged = CompressedFormat::None;
     if (d.info.codec == "hap") {
-        CompressedFormat tagged = CompressedFormat::None;
-        std::string hapReason;
-        bool direct = false;
-        if (!options.hapDirect) {
-            hapReason = "HAP direct upload is turned off";
-        } else if (!options.compressedTextures) {
-            hapReason = "this graphics driver cannot show compressed textures";
-        } else if (!hapFormatFromFourcc(stream->codecpar->codec_tag, tagged)) {
-            hapReason = "this HAP variant is not handled by the direct path";
-        } else {
+        query.hap.optionOn = options.hapDirect;
+        query.hap.compressedTextures = options.compressedTextures;
+        query.hap.variantKnown = false;
+        query.hap.framesDirect = false;
+        if (query.hap.optionOn && query.hap.compressedTextures) {
+            query.hap.variantKnown = hapFormatFromFourcc(stream->codecpar->codec_tag, tagged);
+        }
+        if (query.hap.variantKnown) {
             HapFrameInfo inspected;
             HapResult inspectResult = HapResult::Corrupt;
             for (int i = 0; i < kProbePackets; ++i) {
@@ -1199,13 +1216,15 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
                 api.av_packet_unref(d.packet);
             }
             d.rewind();
-            if (inspectResult == HapResult::Ok && inspected.format == tagged) {
-                direct = true;
-            } else {
-                hapReason = "the frames of this HAP file need the processor path";
-            }
+            query.hap.framesDirect = inspectResult == HapResult::Ok && inspected.format == tagged;
         }
-        if (direct) {
+    }
+    const VideoPathChoice choice = chooseVideoPath(query);
+    d.status.pathCode = choice.code;
+    d.status.pathReason = choice.reason;
+
+    if (d.info.codec == "hap") {
+        if (choice.kind == PathKind::HapCompressed) {
             d.hapDirect = true;
             d.hapFormat = tagged;
             d.hapBytes = hapTextureBytes(tagged, width, height);
@@ -1216,7 +1235,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
             d.status.variant = hapVariantName(tagged);
             d.status.threads = 1;
         } else {
-            d.status.fallbackReason = hapReason;
+            d.status.fallbackReason = choice.reason;
             d.status.variant = "HAP";
         }
     }
@@ -1224,7 +1243,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     if (!d.hapDirect) {
         const bool hapSoftware = d.info.codec == "hap";
         const bool softwareOnly = !softwareOnlyCodecLabel(d.info.codec).empty();
-        const bool wantHardware = !hapSoftware && !softwareOnly && options.mode != VideoDecodeMode::ForceSoftware && (options.mode == VideoDecodeMode::PreferHardware || worthHardware(codecId, width, height));
+        const bool wantHardware = choice.tryHardware;
         d.status.hardwareWanted = wantHardware;
         std::string failures;
         if (wantHardware) {
@@ -1293,9 +1312,15 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
             } else if (!options.hardwareFailure.empty()) {
                 d.status.fallbackReason = "the hardware decoder stopped working during playback";
                 d.status.fallbackDetail = options.hardwareFailure;
+                d.status.pathCode = "hardware-stopped";
+                d.status.pathReason = d.status.fallbackReason;
             } else if (!failures.empty()) {
                 d.status.fallbackReason = "no hardware decoder worked on this computer";
                 d.status.fallbackDetail = streamSummary(api, stream->codecpar, d.info.codec, width, height) + "; " + failures;
+                d.status.pathCode = "hardware-failed";
+                d.status.pathReason = d.status.fallbackReason;
+            } else if (options.mode == VideoDecodeMode::PreferHardware && choice.code == "alpha-plane") {
+                d.status.fallbackReason = choice.reason;
             }
         }
     }
@@ -1358,6 +1383,11 @@ VideoStatus VideoDecoder::status() const {
     result.firstPictureMs = d.firstPictureMs.load();
     result.transfer = videoTransferName(d.transferCode.load());
     result.primariesCode = d.primariesCode.load();
+    result.transferCode = d.transferCode.load();
+    result.matrixCode = d.matrixCode.load();
+    result.colorSeen = d.colorSeen.load();
+    result.dolbyVision = d.dolbyVisionSeen.load();
+    result.hdr10Plus = d.hdr10PlusSeen.load();
     result.decoded = d.decoded.load();
     result.dropped = d.dropped.load();
     result.underruns = d.underruns.load();

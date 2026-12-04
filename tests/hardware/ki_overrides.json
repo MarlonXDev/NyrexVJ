@@ -1,0 +1,13 @@
+{
+  "schema": "nyrexvj-ki-overrides",
+  "schemaVersion": 1,
+  "note": "Hand inputs for scripts/ki_matrix.py. Nothing in this file is derived and nothing was measured. An entry names a known issue by number and may set an owner, a status with its reason, extra tests, a list of hardware, a reason why no test can exist, blocksRelease, and evidence (version, date and a link or the path of a file in the repository) that a fix was confirmed. A status of confirmed needs that evidence. The list is empty until a maintainer fills it.",
+  "issues": [],
+  "releaseRules": {
+    "note": "A proposal. The maintainer decides. check_release.py only warns unless it is started with --ki-blockers fail. R1 blockingStatuses: entries with one of these statuses. R2 requireConfirmed: entry numbers that must be confirmed. R3 blockOnFailedHardware: an entry linked to a manual test whose newest hardware result failed. R4: an entry with blocksRelease that is not confirmed. R5 blockOnUnrunHardwareGate: an entry linked to a hardware gate of gates.json without a passed hardware result.",
+    "blockingStatuses": ["unclear"],
+    "requireConfirmed": [],
+    "blockOnFailedHardware": true,
+    "blockOnUnrunHardwareGate": false
+  }
+}

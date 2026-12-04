@@ -4,6 +4,7 @@
 #include "core/gpu_diag.hpp"
 #include "media/video_types.hpp"
 
+#include <cstddef>
 #include <string>
 
 namespace nvj {
@@ -43,6 +44,21 @@ private:
     UploadStats stats_;
     FrameStats samples_{kWindow};
 };
+
+enum class Held { PictureOwner, PoolBuffer, Decoder, HardwareDevice };
+
+constexpr size_t kHeldKinds = 4;
+
+struct HeldCount {
+    unsigned long long created = 0;
+    unsigned long long released = 0;
+
+    long long live() const { return static_cast<long long>(created) - static_cast<long long>(released); }
+};
+
+void noteHeld(Held what, bool created);
+HeldCount heldCount(Held what);
+const char* heldName(Held what);
 
 struct OpenMemory {
     bool measured = false;

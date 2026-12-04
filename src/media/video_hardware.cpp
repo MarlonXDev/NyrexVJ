@@ -2,7 +2,9 @@
 
 #include "media/ffmpeg_api.hpp"
 #include "media/video_decoder.hpp"
+#include "media/copy_ledger.hpp"
 #include "media/video_hardware_internal.hpp"
+#include "media/video_path.hpp"
 #include "media/video_probe_data.hpp"
 
 #include <algorithm>
@@ -19,11 +21,7 @@ const char* probeCodecLabel(size_t index) {
 }
 
 std::vector<std::string> hardwareBackendOrder() {
-#ifdef _WIN32
-    return {"d3d11va", "dxva2", "cuda", "qsv"};
-#else
-    return {"cuda", "vaapi", "qsv", "vdpau"};
-#endif
+    return hardwareBackendOrderFor(currentPathPlatform());
 }
 
 std::vector<std::string> hardwareBackendLibraries(const std::string& backend) {
@@ -350,6 +348,7 @@ bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const HardwareAttemp
         reason = hardwareBackendLabel(backend) + " is not available on this computer (" + ffmpegError(api, created) + ")";
         return false;
     }
+    noteHeld(Held::HardwareDevice, true);
     setup.decoder = decoder;
     setup.type = type;
     setup.format = format;
@@ -360,6 +359,7 @@ bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const HardwareAttemp
 void releaseHardware(const FfmpegApi& api, HardwareSetup& setup) {
     if (setup.device != nullptr) {
         api.av_buffer_unref(&setup.device);
+        noteHeld(Held::HardwareDevice, false);
     }
     setup.device = nullptr;
 }
@@ -578,7 +578,9 @@ HardwareProbeReport probeHardwareDecoding(const std::string& selectedGpu) {
                 const int created = api->av_hwdevice_ctx_create(&device, type, attempt.device.empty() ? nullptr : attempt.device.c_str(), nullptr, 0);
                 if (created >= 0 && device != nullptr) {
                     row.deviceFound = true;
+                    noteHeld(Held::HardwareDevice, true);
                     api->av_buffer_unref(&device);
+                    noteHeld(Held::HardwareDevice, false);
                 } else {
                     row.detail = "no device (" + ffmpegError(*api, created) + ")";
                 }

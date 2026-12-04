@@ -1,6 +1,7 @@
 #include "app/api_selftest.hpp"
 #include "app/app.hpp"
 #include "app/bench.hpp"
+#include "app/soak_watch.hpp"
 #include "app/bench_convert.hpp"
 #include "app/generator_selftest.hpp"
 #include "app/gpu_diag_selftest.hpp"
@@ -158,6 +159,8 @@ struct Options {
     bool benchMemory = false;
     std::string soak;
     std::string soakMedia;
+    std::string soakWatch;
+    std::string soakFault;
     int benchShaders = 0;
     int benchNodes = 0;
     std::string benchOut;
@@ -341,6 +344,10 @@ Options parseOptions(int argc, char** argv) {
             options.soak = argv[++i];
         } else if (arg == "--soak-media" && hasValue) {
             options.soakMedia = argv[++i];
+        } else if (arg == "--soak-watch" && hasValue) {
+            options.soakWatch = argv[++i];
+        } else if (arg == "--soak-fault" && hasValue) {
+            options.soakFault = argv[++i];
         } else if (arg == "--quality" && hasValue) {
             options.start.quality = std::atoi(argv[++i]);
         } else if (arg == "--profile") {
@@ -836,6 +843,7 @@ int main(int argc, char** argv) {
         } else if (!options.sceneSelfTest.empty()) {
             benchExit = nvj::runSceneSelfTest(app.engine(), options.sceneSelfTest, options.benchOut);
         } else if (!options.soak.empty()) {
+            nvj::setSoakWatchOptions(options.soakWatch, options.soakFault);
             benchExit = nvj::runSoakTest(app.engine(), options.soak, options.benchOut, options.soakMedia);
         } else if (options.benchMemory) {
             benchExit = nvj::runMemoryBenchmark(app.engine(), options.benchOut);

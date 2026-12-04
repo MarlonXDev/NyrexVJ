@@ -1,6 +1,42 @@
 #include "media/copy_ledger.hpp"
 
+#include <array>
+#include <atomic>
+
 namespace nvj {
+
+namespace {
+
+std::array<std::atomic<unsigned long long>, kHeldKinds> gHeldCreated{};
+std::array<std::atomic<unsigned long long>, kHeldKinds> gHeldReleased{};
+
+}
+
+void noteHeld(Held what, bool created) {
+    const size_t index = static_cast<size_t>(what);
+    (created ? gHeldCreated : gHeldReleased)[index].fetch_add(1, std::memory_order_relaxed);
+}
+
+HeldCount heldCount(Held what) {
+    const size_t index = static_cast<size_t>(what);
+    HeldCount count;
+    count.released = gHeldReleased[index].load(std::memory_order_relaxed);
+    count.created = gHeldCreated[index].load(std::memory_order_relaxed);
+    return count;
+}
+
+const char* heldName(Held what) {
+    switch (what) {
+    case Held::PictureOwner:
+        return "picture-owner";
+    case Held::PoolBuffer:
+        return "pool-buffer";
+    case Held::Decoder:
+        return "decoder";
+    default:
+        return "hardware-device";
+    }
+}
 
 const char* copyRouteName(CopyRoute route) {
     switch (route) {

@@ -135,6 +135,25 @@ def percentiles(block):
     return {key: number(block.get(key)) for key in ("p50", "p95", "p99", "max")}
 
 
+def picture_of(data):
+    block = data.get("picture")
+    if not isinstance(block, dict):
+        return None
+    probe = block.get("probe") if isinstance(block.get("probe"), dict) else {}
+    cost = probe.get("costMs") if isinstance(probe.get("costMs"), dict) else {}
+    return {
+        "enabled": block.get("enabled"),
+        "collected": number(probe.get("collected")),
+        "blackAlarms": number(block.get("blackAlarms")),
+        "freezeAlarms": number(block.get("freezeAlarms")),
+        "watchdogAlarms": number(block.get("watchdogAlarms")),
+        "longestBlackSeconds": number(block.get("longestBlackSeconds")),
+        "longestFreezeSeconds": number(block.get("longestFreezeSeconds")),
+        "costP99Ms": number(cost.get("p99")),
+        "ok": data.get("pictureOk") if isinstance(data.get("pictureOk"), bool) else None,
+    }
+
+
 def describe_cell(data):
     if data.get("broken"):
         return {"file": data["file"], "usable": False, "reason": "the file is not valid JSON"}
@@ -170,6 +189,7 @@ def describe_cell(data):
         "gpuOutsideTransition": percentiles(cell.get("gpuMsOutsideTransition")) if "gpuMsOutsideTransition" in cell else None,
         "graphics": graphics,
         "passed": data.get("passed"),
+        "picture": picture_of(data),
     }
 
 
@@ -271,6 +291,26 @@ def markdown(report):
                 lines.append("| %s | %s / %s / %s | %s / %s / %s | %s / %s | %s / %s |" % (
                     row["fps"], fmt(inside["p50"]), fmt(inside["p95"]), fmt(inside["p99"]), fmt(outside.get("p50")), fmt(outside.get("p95")), fmt(outside.get("p99")),
                     fmt(gpu_in.get("p50")), fmt(gpu_in.get("p95")), fmt(gpu_out.get("p50")), fmt(gpu_out.get("p95"))))
+            lines.append("")
+    watched = [row for row in usable if row.get("picture")]
+    if watched:
+        lines.append("## Picture watch")
+        lines.append("")
+        lines.append("Alarms for a black or frozen picture, per cell. A cell with an alarm is not a clean run, whatever its frame times say.")
+        lines.append("")
+        lines.append("| Scenario | Target fps | Resolution | Probes | Black alarms | Freeze alarms | Watchdog alarms | Longest black s | Longest freeze s | Watch cost p99 ms | Program verdict |")
+        lines.append("| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+        for row in sorted(watched, key=lambda item: (str(item["resolution"]), item["fps"] or 0, SCENARIOS.index(item["scenario"]) if item["scenario"] in SCENARIOS else 99)):
+            block = row["picture"]
+            verdict = "not reported" if block["ok"] is None else ("ok" if block["ok"] else "picture problem")
+            if block["enabled"] is False:
+                verdict = "watch was off"
+            lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+                row["scenario"], row["fps"], row["resolution"], fmt(block["collected"], 0), fmt(block["blackAlarms"], 0), fmt(block["freezeAlarms"], 0), fmt(block["watchdogAlarms"], 0),
+                fmt(block["longestBlackSeconds"]), fmt(block["longestFreezeSeconds"]), fmt(block["costP99Ms"], 3), verdict))
+        lines.append("")
+        if len(watched) < len(usable):
+            lines.append("%d usable cell%s carried no picture watch data (a program before the watch) and %s not listed." % (len(usable) - len(watched), "" if len(usable) - len(watched) == 1 else "s", "is" if len(usable) - len(watched) == 1 else "are"))
             lines.append("")
     unusable = [row for row in report["rows"] if not row.get("usable")]
     if unusable:

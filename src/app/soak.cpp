@@ -1,5 +1,8 @@
 #include "app/bench.hpp"
 
+#include "app/frame_guard.hpp"
+#include "app/soak_watch.hpp"
+
 #include "audio/audio_features.hpp"
 #include "core/frame_pacer.hpp"
 #include "core/frame_stats.hpp"
@@ -157,6 +160,25 @@ bool buildScenario(SoakScenario scenario, int resolution, Composition& comp, std
     return true;
 }
 
+std::string gSoakWatchSpec;
+std::string gSoakFaultSpec;
+
+void blackenTexture(GLuint texture, GLuint& framebuffer) {
+    if (texture == 0) {
+        return;
+    }
+    GLint previous = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previous);
+    if (framebuffer == 0) {
+        glGenFramebuffers(1, &framebuffer);
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+    glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previous));
+}
+
 void writeReport(const json& report, const std::string& outputPath) {
     if (outputPath.empty()) {
         return;
@@ -167,11 +189,32 @@ void writeReport(const json& report, const std::string& outputPath) {
 
 }
 
+void setSoakWatchOptions(const std::string& watchSpec, const std::string& faultSpec) {
+    gSoakWatchSpec = watchSpec;
+    gSoakFaultSpec = faultSpec;
+}
+
+const std::string& soakWatchSpec() {
+    return gSoakWatchSpec;
+}
+
+const std::string& soakFaultSpec() {
+    return gSoakFaultSpec;
+}
+
 int runSoakTest(Engine& engine, const std::string& spec, const std::string& outputPath, const std::string& mediaDirectory) {
     SoakPlan plan;
     std::string error;
     if (!parseSoakSpec(spec, plan, error)) {
         logLine("Soak test: " + error + " (use SECONDS or SECONDS,FPS)");
+        return 1;
+    }
+    FrameWatchParams watchParams;
+    bool watchEnabled = true;
+    bool watchStrict = false;
+    std::vector<SoakFault> faults;
+    if (!parseFrameWatchSpec(gSoakWatchSpec, watchParams, watchEnabled, watchStrict, error) || !parseSoakFaults(gSoakFaultSpec, faults, error)) {
+        logLine("Soak test: " + error);
         return 1;
     }
     const std::vector<Composition>& looks = factoryPresets();
@@ -330,6 +373,21 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     }
     engine.setQuality(0, periodMs);
 
+    FrameGuard guard;
+    bool guardStarted = false;
+    if (watchEnabled) {
+        guardStarted = guard.start(watchParams, true, [](double silent) { logLine("Soak test: the render loop has not finished a frame for " + std::to_string(silent) + " s"); });
+        if (!guardStarted) {
+            logLine("Soak test: the picture watch could not start: " + guard.error());
+        }
+    }
+    std::vector<int> faultState(faults.size(), 0);
+    std::vector<double> faultStarted(faults.size(), -1.0);
+    float faultSavedLevel = 1.0f;
+    bool faultSavedBlackout = false;
+    bool faultSavedPaused = false;
+    GLuint blackenFramebuffer = 0;
+
     FrameStats windowStats(static_cast<size_t>(plan.fps * plan.sampleSeconds) + 64u);
     LogHistogram runStats;
     Series series;
@@ -425,6 +483,48 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
             ++transitionLaunches;
         }
 
+        bool skipRender = false;
+        bool darken = false;
+        for (size_t f = 0; f < faults.size(); ++f) {
+            const SoakFault& fault = faults[f];
+            const bool active = soakFaultActive(fault, elapsed);
+            if (faultState[f] == 0 && active) {
+                faultState[f] = 1;
+                faultStarted[f] = elapsed;
+                logLine(std::string("Soak test: injected fault '") + soakFaultName(fault.kind) + "' starts at " + std::to_string(elapsed) + " s for " + std::to_string(fault.seconds) + " s");
+                if (fault.kind == SoakFaultKind::Fade) {
+                    faultSavedLevel = engine.comp.master.level;
+                } else if (fault.kind == SoakFaultKind::Blackout) {
+                    faultSavedBlackout = engine.blackout;
+                } else if (fault.kind == SoakFaultKind::Still) {
+                    faultSavedPaused = engine.paused;
+                } else if (fault.kind == SoakFaultKind::Stall) {
+                    platform::sleepPrecise(fault.seconds);
+                    faultState[f] = 2;
+                }
+            }
+            if (faultState[f] == 1 && !active) {
+                faultState[f] = 2;
+                if (fault.kind == SoakFaultKind::Fade) {
+                    engine.comp.master.level = faultSavedLevel;
+                } else if (fault.kind == SoakFaultKind::Blackout) {
+                    engine.blackout = faultSavedBlackout;
+                } else if (fault.kind == SoakFaultKind::Still) {
+                    engine.paused = faultSavedPaused;
+                }
+            }
+            if (faultState[f] == 1) {
+                switch (fault.kind) {
+                case SoakFaultKind::Black: darken = true; break;
+                case SoakFaultKind::Freeze: skipRender = true; break;
+                case SoakFaultKind::Blackout: engine.blackout = true; break;
+                case SoakFaultKind::Fade: engine.comp.master.level = static_cast<float>(soakFaultFadeLevel(fault, elapsed)); break;
+                case SoakFaultKind::Still: engine.paused = true; break;
+                case SoakFaultKind::Stall: break;
+                }
+            }
+        }
+
         const auto frameStart = Clock::now();
         if (haveLastStart) {
             const double intervalMs = std::chrono::duration<double, std::milli>(frameStart - lastFrameStart).count();
@@ -442,7 +542,9 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         if (gpuQuery != 0) {
             glBeginQuery(GL_TIME_ELAPSED, gpuQuery);
         }
-        engine.render();
+        if (!skipRender) {
+            engine.render();
+        }
         if (gpuQuery != 0) {
             glEndQuery(GL_TIME_ELAPSED);
         }
@@ -475,6 +577,12 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         }
         if (workMs > periodMs * 2.0) {
             ++longFrames;
+        }
+        if (guardStarted) {
+            if (darken) {
+                blackenTexture(engine.outputTexture(), blackenFramebuffer);
+            }
+            guard.afterRender(engine);
         }
 
         const double now = seconds(frameEnd);
@@ -519,6 +627,9 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
             windowStart = seconds(Clock::now());
             windowCpuStart = cpu;
             json partial = report;
+            if (guardStarted) {
+                partial["picture"] = guard.json();
+            }
             partial["samples"] = samples;
             partial["frames"] = frames;
             writeReport(partial, outputPath);
@@ -604,9 +715,43 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         report["lastGlError"] = static_cast<int>(glError);
     }
 
+    json picture;
+    picture["enabled"] = watchEnabled;
+    picture["strict"] = watchStrict;
+    bool pictureOk = true;
+    if (watchEnabled) {
+        picture["available"] = guardStarted;
+        picture["method"] = "32x18 luma probe of the output texture (8x8 taps per cell), read back through 3 pixel buffers with fences, one capture per interval, collect never waits";
+        if (guardStarted) {
+            guard.finish();
+            const json watched = guard.json();
+            for (auto it = watched.begin(); it != watched.end(); ++it) {
+                picture[it.key()] = it.value();
+            }
+            pictureOk = guard.watch().report().ok();
+            picture["watchdogAlarms"] = guard.watchdog().alarms();
+        } else {
+            picture["error"] = guard.error();
+        }
+    }
+    json injected = json::array();
+    for (size_t f = 0; f < faults.size(); ++f) {
+        injected.push_back({{"kind", soakFaultName(faults[f].kind)}, {"atSeconds", faults[f].at}, {"seconds", faults[f].seconds}, {"applied", faultState[f] != 0}, {"startedSeconds", faultStarted[f]}});
+    }
+    picture["injected"] = injected;
+    picture["ok"] = pictureOk;
+    report["picture"] = std::move(picture);
+    report["pictureOk"] = pictureOk;
+    if (guardStarted) {
+        guard.stop();
+    }
+    if (blackenFramebuffer != 0) {
+        glDeleteFramebuffers(1, &blackenFramebuffer);
+    }
+
     const bool leak = judge && (rss.leak || gpu.leak || threads.leak || handles.leak);
     report["leak"] = leak;
-    report["passed"] = !leak && glErrors == 0 && frames > 0 && (!plan.media || faultsMax == 0);
+    report["passed"] = !leak && glErrors == 0 && frames > 0 && (!plan.media || faultsMax == 0) && (!watchStrict || pictureOk);
     report["finished"] = true;
     logLine("Soak test: " + std::to_string(frames) + " frames in " + std::to_string(wall) + " s, " + std::to_string(overBudget) + " over budget, " + (judge ? (leak ? "growth detected" : "no growth detected") : "too short to judge growth"));
     writeReport(report, outputPath);

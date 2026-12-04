@@ -30,7 +30,10 @@ void onMonitorEvent(GLFWmonitor* monitor, int action) {
     }
 }
 
-void adoptDisplay(int output, OutputSpec& spec, const MonitorResolution& resolution, const std::vector<MonitorInfo>& monitors) {
+void adoptDisplay(int output, OutputSpec& spec, const MonitorResolution& resolution, const std::vector<MonitorInfo>& monitors, bool shared = false) {
+    if (shared) {
+        return;
+    }
     if (spec.monitor != resolution.index) {
         logLine("Output " + std::to_string(output + 1) + " follows its display from position " + std::to_string(spec.monitor + 1) + " to " + std::to_string(resolution.index + 1));
         spec.monitor = resolution.index;
@@ -67,6 +70,20 @@ void OutputManager::stopWatchingDisplays() {
 
 static_assert(kTimingOutputs >= kMaxOutputs);
 
+DisplayClaims OutputManager::claimsNow(const std::vector<MonitorInfo>& monitors) const {
+    std::vector<DisplayWish> wishes(static_cast<size_t>(kMaxOutputs));
+    if (specs_ != nullptr) {
+        for (int i = 0; i < kMaxOutputs; ++i) {
+            const OutputSpec& spec = (*specs_)[static_cast<size_t>(i)];
+            DisplayWish& wish = wishes[static_cast<size_t>(i)];
+            wish.active = spec.enabled || i == 0;
+            wish.index = spec.monitor;
+            wish.id = spec.monitorId;
+        }
+    }
+    return resolveDisplayClaims(wishes, monitors);
+}
+
 bool OutputManager::open(int index, GLFWwindow* share) {
     if (!valid(index) || specs_ == nullptr) {
         return false;
@@ -76,12 +93,16 @@ bool OutputManager::open(int index, GLFWwindow* share) {
         return true;
     }
     const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
-    const MonitorResolution resolution = resolveMonitor(spec.monitor, spec.monitorId, monitors);
+    const DisplayClaims claims = claimsNow(monitors);
+    const MonitorResolution resolution = claims.resolved[static_cast<size_t>(index)];
     if (!windows_[static_cast<size_t>(index)].open(share, index, resolution.index, spec.fullscreen)) {
         return false;
     }
     if (resolution.found()) {
-        adoptDisplay(index, spec, resolution, monitors);
+        adoptDisplay(index, spec, resolution, monitors, claims.shared[static_cast<size_t>(index)]);
+    }
+    if (spec.fullscreen && windows_[static_cast<size_t>(index)].displayLost()) {
+        ++pendingChanges_.lost;
     }
     return true;
 }
@@ -192,12 +213,13 @@ void OutputManager::setFullscreen(int index, bool fullscreen) {
         return;
     }
     const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
-    const MonitorResolution resolution = resolveMonitor(spec.monitor, spec.monitorId, monitors);
+    const DisplayClaims claims = claimsNow(monitors);
+    const MonitorResolution resolution = claims.resolved[static_cast<size_t>(index)];
     if (!resolution.found()) {
         window.waitForDisplay();
         return;
     }
-    adoptDisplay(index, spec, resolution, monitors);
+    adoptDisplay(index, spec, resolution, monitors, claims.shared[static_cast<size_t>(index)]);
     window.setFullscreen(true, resolution.index);
 }
 
@@ -213,6 +235,13 @@ void OutputManager::chooseMonitor(int index, int monitorIndex) {
     if (window.isOpen() && spec.fullscreen) {
         window.setFullscreen(true, spec.monitor);
     }
+}
+
+MonitorResolution OutputManager::displayOf(int index, const std::vector<MonitorInfo>& monitors) const {
+    if (!valid(index) || specs_ == nullptr) {
+        return MonitorResolution{};
+    }
+    return claimsNow(monitors).resolved[static_cast<size_t>(index)];
 }
 
 bool OutputManager::displayLost(int index) const {
@@ -246,6 +275,12 @@ void OutputManager::reconcileDisplays() {
         return;
     }
     const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
+    const DisplayClaims claims = claimsNow(monitors);
+    if (claims.sharedPairs > sharedReported_) {
+        pendingChanges_.shared += claims.sharedPairs - sharedReported_;
+        logLine("Two outputs resolve to the same display although they remember different displays; both keep what they remember and nothing was moved");
+    }
+    sharedReported_ = claims.sharedPairs;
     for (int i = 0; i < kMaxOutputs; ++i) {
         OutputWindow& window = windows_[static_cast<size_t>(i)];
         if (!window.isOpen()) {
@@ -256,10 +291,10 @@ void OutputManager::reconcileDisplays() {
             spec.fullscreen = window.isFullscreen();
         }
         const bool wasLost = window.displayLost();
-        const MonitorResolution resolution = resolveMonitor(spec.monitor, spec.monitorId, monitors);
+        const MonitorResolution resolution = claims.resolved[static_cast<size_t>(i)];
         window.reconcileDisplay(spec.fullscreen, resolution.index);
         if (resolution.found()) {
-            adoptDisplay(i, spec, resolution, monitors);
+            adoptDisplay(i, spec, resolution, monitors, claims.shared[static_cast<size_t>(i)]);
         }
         if (!wasLost && window.displayLost()) {
             ++pendingChanges_.lost;

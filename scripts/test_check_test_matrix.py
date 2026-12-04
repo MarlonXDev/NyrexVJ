@@ -199,6 +199,71 @@ class Tables(unittest.TestCase):
         self.assertEqual(m.manual_column(self.results(hardware()), area), "M-DEMO-1 done on nvidia")
 
 
+class FakeKnownIssues:
+    def __init__(self, matrix, errors):
+        self.matrix = matrix
+        self.errors = errors
+        self.calls = []
+
+    def run(self, root, write=False, check=True):
+        self.calls.append((root, write, check))
+        return self.matrix, list(self.errors)
+
+    def summary_line(self, matrix):
+        return "summary line"
+
+    def warning_lines(self, matrix):
+        return [("KI-9", "no-test", "no test is assigned")]
+
+    def annotations(self, matrix):
+        return ["::warning title=KI-9 no-test::no test is assigned"]
+
+
+class KnownIssuePart(unittest.TestCase):
+    def part(self, fake, write=False, github=False):
+        saved = sys.modules.get("ki_matrix")
+        saved_env = os.environ.get("GITHUB_ACTIONS")
+        sys.modules["ki_matrix"] = fake
+        if github:
+            os.environ["GITHUB_ACTIONS"] = "true"
+        else:
+            os.environ.pop("GITHUB_ACTIONS", None)
+        try:
+            return m.known_issue_part(write)
+        finally:
+            if saved is None:
+                del sys.modules["ki_matrix"]
+            else:
+                sys.modules["ki_matrix"] = saved
+            if saved_env is None:
+                os.environ.pop("GITHUB_ACTIONS", None)
+            else:
+                os.environ["GITHUB_ACTIONS"] = saved_env
+
+    def test_errors_are_problems_and_warnings_are_only_notes(self):
+        fake = FakeKnownIssues({"x": 1}, ["KI-4 appears twice"])
+        problems, notes = self.part(fake)
+        self.assertEqual(problems, ["known issues: KI-4 appears twice"])
+        self.assertEqual(notes, ["summary line", "warning: KI-9: no test is assigned"])
+        self.assertEqual(fake.calls, [(m.ROOT, False, True)])
+
+    def test_a_clean_list_has_no_problem_and_write_is_passed_on(self):
+        fake = FakeKnownIssues({"x": 1}, [])
+        problems, _ = self.part(fake, write=True)
+        self.assertEqual(problems, [])
+        self.assertEqual(fake.calls, [(m.ROOT, True, True)])
+
+    def test_annotations_only_appear_in_github_actions(self):
+        fake = FakeKnownIssues({"x": 1}, [])
+        self.assertFalse(any(note.startswith("::") for note in self.part(fake)[1]))
+        self.assertTrue(any(note.startswith("::warning") for note in self.part(fake, github=True)[1]))
+
+    def test_a_list_that_cannot_be_read_gives_the_error_and_no_notes(self):
+        problems, notes = self.part(FakeKnownIssues(None, ["docs/KNOWN_ISSUES.md does not exist"]))
+        self.assertEqual(problems, ["known issues: docs/KNOWN_ISSUES.md does not exist"])
+        self.assertEqual(notes, [])
+
+
 class Repository(unittest.TestCase):
     def test_the_real_matrix_and_results_are_consistent(self):
         matrix = m.load(m.MATRIX)

@@ -1,13 +1,18 @@
 #include "app/scene_selftest.hpp"
 
 #include "audio/audio_features.hpp"
+#include "core/composition.hpp"
 #include "core/log.hpp"
+#include "core/particles.hpp"
+#include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 #include "render/scene_player.hpp"
 #include "scene3d/doc_build.hpp"
 #include "scene3d/geometry_graph.hpp"
 #include "scene3d/gltf.hpp"
 #include "scene3d/procedural.hpp"
 #include "scene3d/scene_doc.hpp"
+#include "scene3d/scene_pack.hpp"
 
 #include <glad/gl.h>
 
@@ -16,6 +21,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -1006,6 +1012,987 @@ void runGeometryChecks(Engine& engine, RenderTarget& target, Checker& check, jso
     report["geometry"]["cache"] = {{"entries", stats.entries}, {"vertices", stats.vertices}, {"hits", stats.hits}, {"misses", stats.misses}};
 }
 
+namespace {
+
+struct Pixel4 {
+    int r = 0;
+    int g = 0;
+    int b = 0;
+    int a = 0;
+};
+
+Pixel4 pixelOf(const Shot& shot, int x, int y) {
+    const uint8_t* p = shot.at(x, y);
+    return {p[0], p[1], p[2], p[3]};
+}
+
+std::string describeResult(const Pixel4& p) {
+    return "(" + std::to_string(p.r) + "," + std::to_string(p.g) + "," + std::to_string(p.b) + "," + std::to_string(p.a) + ")";
+}
+
+struct QuadSpec {
+    Vec3 at{0.0f, 0.0f, 0.0f};
+    std::array<float, 3> color{0.9f, 0.2f, 0.1f};
+    float opacity = 1.0f;
+    float yaw = 0.0f;
+    float tilt = 90.0f;
+    bool doubleSided = true;
+    std::string texture;
+};
+
+QuadSpec makeQuad(Vec3 at, std::array<float, 3> color, float opacity = 1.0f, float yaw = 0.0f) {
+    QuadSpec spec;
+    spec.at = at;
+    spec.color = color;
+    spec.opacity = opacity;
+    spec.yaw = yaw;
+    return spec;
+}
+
+DocAssets alphaAssets() {
+    DocAssets assets = bindingAssets();
+    assets.loadImage = [](const std::string& name, std::string& error) -> std::shared_ptr<const SceneImage> {
+        if (name != "checker.png" && name != "fade.png") {
+            error = "not here";
+            return nullptr;
+        }
+        auto image = std::make_shared<SceneImage>();
+        image->width = 64;
+        image->height = 64;
+        image->rgba.resize(64u * 64u * 4u);
+        for (int y = 0; y < 64; ++y) {
+            for (int x = 0; x < 64; ++x) {
+                uint8_t* p = &image->rgba[(static_cast<size_t>(y) * 64u + static_cast<size_t>(x)) * 4u];
+                if (name == "checker.png") {
+                    const uint8_t solid = ((x / 8) + (y / 8)) % 2 == 0 ? 255 : 0;
+                    p[0] = solid;
+                    p[1] = solid;
+                    p[2] = solid;
+                    p[3] = solid;
+                } else {
+                    p[0] = 255;
+                    p[1] = 255;
+                    p[2] = 255;
+                    p[3] = static_cast<uint8_t>(x * 255 / 63);
+                }
+            }
+        }
+        return image;
+    };
+    return assets;
+}
+
+SceneDoc quadDoc(const std::vector<QuadSpec>& quads, bool transparent = true, std::array<float, 3> background = {0.0f, 0.0f, 0.0f}, float sceneOpacity = 1.0f) {
+    SceneDoc doc = makeDefaultDoc();
+    doc.objects.clear();
+    int index = 0;
+    for (const QuadSpec& q : quads) {
+        DocObject object = makeDefaultObject(PrimitiveKind::Plane);
+        object.name = "Quad " + std::to_string(++index);
+        object.position = q.at;
+        object.rotation = {q.tilt, q.yaw, 0.0f};
+        object.scale = {2.0f, 1.0f, 1.4f};
+        object.material.color = q.color;
+        object.material.metallic = 0.0f;
+        object.material.roughness = 0.5f;
+        object.material.emissiveStrength = 0.0f;
+        object.material.opacity = q.opacity;
+        object.material.doubleSided = q.doubleSided;
+        object.material.texture = q.texture;
+        object.framing = true;
+        object.animations[0].enabled = false;
+        object.animations[1].enabled = false;
+        doc.objects.push_back(object);
+    }
+    doc.camera.yawDegrees = 0.0f;
+    doc.camera.pitchDegrees = 0.0f;
+    doc.camera.orbitSpeed = 0.0f;
+    doc.camera.pitchSway = 0.0f;
+    doc.camera.distance = 1.0f;
+    doc.background.transparent = transparent;
+    doc.background.color = background;
+    doc.background.opacity = sceneOpacity;
+    sanitizeDoc(doc);
+    return doc;
+}
+
+std::unique_ptr<ScenePlayer> alphaPlayer(const SceneDoc& doc, const char* name, std::function<void(Scene&)> tweak = nullptr) {
+    const DocAssets assets = alphaAssets();
+    return std::make_unique<ScenePlayer>(name, [doc, assets, tweak](const GltfLimits& limits) {
+        GltfResult result = buildSceneFromDoc(doc, assets, limits);
+        if (result.ok && tweak) {
+            tweak(result.scene);
+        }
+        return result;
+    });
+}
+
+Shot shoot(Engine& engine, const SceneDoc& doc, RenderTarget& target, bool solid = false, std::function<void(Scene&)> tweak = nullptr) {
+    auto player = alphaPlayer(doc, "alpha scene", std::move(tweak));
+    SceneFrame frame;
+    frame.time = 0.0f;
+    frame.beat = 0.0;
+    frame.editDistance = 1.0f;
+    frame.solidBackground = solid;
+    return captureFrame(engine, *player, frame, target);
+}
+
+std::vector<QuadSpec> isolating(std::vector<QuadSpec> quads, size_t keep) {
+    for (size_t i = 0; i < quads.size(); ++i) {
+        quads[i].opacity = i == keep ? 1.0f : 0.0f;
+    }
+    return quads;
+}
+
+using ReferenceImage = std::vector<float>;
+
+ReferenceImage overReference(const std::vector<const Shot*>& layers, const std::vector<float>& opacity, const std::array<float, 3>* background) {
+    const size_t count = static_cast<size_t>(kSize) * static_cast<size_t>(kSize);
+    ReferenceImage out(count * 4u, 0.0f);
+    for (size_t i = 0; i < count; ++i) {
+        float value[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        if (background) {
+            for (size_t c = 0; c < 3; ++c) {
+                value[c] = std::round(std::clamp((*background)[c], 0.0f, 1.0f) * 255.0f);
+            }
+            value[3] = 255.0f;
+        }
+        for (size_t l = 0; l < layers.size(); ++l) {
+            const uint8_t* p = &layers[l]->pixels[i * 4u];
+            if (p[3] < 128) {
+                continue;
+            }
+            const float o = opacity[l];
+            for (size_t c = 0; c < 3; ++c) {
+                value[c] = static_cast<float>(p[c]) * o + value[c] * (1.0f - o);
+            }
+            value[3] = 255.0f * o + value[3] * (1.0f - o);
+        }
+        for (size_t c = 0; c < 4; ++c) {
+            out[i * 4u + c] = value[c];
+        }
+    }
+    return out;
+}
+
+struct PixelDeviation {
+    double worst = 0.0;
+    double mean = 0.0;
+    int x = -1;
+    int y = -1;
+    size_t pixels = 0;
+};
+
+PixelDeviation deviation(const Shot& shot, const ReferenceImage& reference, bool withAlpha, const std::function<bool(int, int)>& include = nullptr) {
+    PixelDeviation d;
+    double sum = 0.0;
+    size_t samples = 0;
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+            if (include && !include(x, y)) {
+                continue;
+            }
+            const uint8_t* p = shot.at(x, y);
+            const float* r = &reference[(static_cast<size_t>(y) * kSize + static_cast<size_t>(x)) * 4u];
+            for (size_t c = 0; c < (withAlpha ? 4u : 3u); ++c) {
+                const double diff = std::fabs(static_cast<double>(p[c]) - static_cast<double>(r[c]));
+                sum += diff;
+                ++samples;
+                if (diff > d.worst) {
+                    d.worst = diff;
+                    d.x = x;
+                    d.y = y;
+                }
+            }
+            ++d.pixels;
+        }
+    }
+    d.mean = samples > 0 ? sum / static_cast<double>(samples) : 0.0;
+    return d;
+}
+
+std::string describeResult(const PixelDeviation& d) {
+    return "worst " + number(d.worst) + " at " + std::to_string(d.x) + "," + std::to_string(d.y) + ", mean " + number(d.mean) + " over " + std::to_string(d.pixels) + " pixels";
+}
+
+int largestDifference(const Shot& a, const Shot& b, bool withAlpha) {
+    if (a.pixels.size() != b.pixels.size()) {
+        return 255;
+    }
+    int worst = 0;
+    for (size_t i = 0; i < a.pixels.size(); ++i) {
+        if (!withAlpha && i % 4u == 3u) {
+            continue;
+        }
+        worst = std::max(worst, std::abs(static_cast<int>(a.pixels[i]) - static_cast<int>(b.pixels[i])));
+    }
+    return worst;
+}
+
+size_t countWhere(const Shot& shot, const std::function<bool(const uint8_t*)>& test) {
+    size_t count = 0;
+    for (size_t i = 0; i + 3 < shot.pixels.size(); i += 4) {
+        if (test(&shot.pixels[i])) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+Shot withoutWhere(const Shot& shot, const Shot& hider) {
+    Shot out = shot;
+    for (size_t i = 0; i + 3 < out.pixels.size(); i += 4) {
+        if (hider.pixels[i + 3] >= 128) {
+            out.pixels[i + 3] = 0;
+        }
+    }
+    return out;
+}
+
+constexpr const char* kBaselineRenderer = "llvmpipe (LLVM 20.1.2, 256 bits)";
+
+struct DefaultBaseline {
+    const char* name;
+    const char* editor;
+    const char* camera;
+};
+
+const DefaultBaseline kDefaultBaselines[] = {
+    {"Chrome Orbs Mesh", "b8c74fb9a26a00cc", "5b2862ef3bf16283"},
+    {"Crystal Cluster Mesh", "22ad173f8da5e9ce", "785362acfbd2fe0f"},
+    {"Gold Knot Mesh", "e87ba13a1c6b7d37", "ecad183e1f2a7213"},
+    {"Neon Cubes Mesh", "d5fadb3d5fa8f167", "0e60720fc919a943"},
+    {"Orbit Rings Mesh", "caec8bfb8a71db0d", "0dd35e4ec756792c"},
+    {"Pulse Columns Mesh", "52b25a14f7b5a1fb", "d78934683ac195ba"},
+    {"Torus Knot Mesh", "b66c20b16a8b1ce2", "94c4815d8cae1a93"},
+};
+
+void runDefaultChecks(Engine& engine, RenderTarget& target, Checker& check, json& out) {
+    const std::string renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    const bool comparable = renderer == kBaselineRenderer;
+    size_t compared = 0;
+    size_t same = 0;
+    for (const BuiltinSceneInfo& info : builtinScenes()) {
+        const auto build = info.build;
+        ScenePlayer player(info.name, [build](const GltfLimits&) {
+            GltfResult result;
+            result.ok = true;
+            result.scene = build();
+            return result;
+        });
+        const std::string editorHash = pixelHash(capture(engine, player, 0.7f, target).pixels);
+        SceneFrame frame;
+        const float time = 0.7f;
+        frame.time = time;
+        frame.beat = static_cast<double>(time) * 2.0;
+        const std::string cameraHash = pixelHash(captureFrame(engine, player, frame, target, true).pixels);
+        out["defaultHashes"][info.name] = {{"editor", editorHash}, {"camera", cameraHash}};
+        for (const DefaultBaseline& baseline : kDefaultBaselines) {
+            if (std::string(baseline.name) != info.name || !comparable) {
+                continue;
+            }
+            ++compared;
+            const bool equal = editorHash == baseline.editor && cameraHash == baseline.camera;
+            same += equal ? 1 : 0;
+            check.expect(std::string("alpha: scene ") + info.name + " with the default settings is the same picture as in 0.109.0", equal, editorHash + "/" + cameraHash + " against " + baseline.editor + "/" + baseline.camera);
+        }
+    }
+    out["defaultCompared"] = comparable;
+    out["defaultScenesSame"] = same;
+    out["defaultScenesTotal"] = compared;
+    if (!comparable) {
+        logLine("Scene self test: the pictures of 0.109.0 were recorded on " + std::string(kBaselineRenderer) + " and are not compared on " + renderer);
+    }
+}
+
+void runAlphaChecks(Engine& engine, const fs::path&, RenderTarget& target, Checker& check, json& report) {
+    json& out = report["alpha"];
+    const std::array<float, 3> red{0.9f, 0.15f, 0.1f};
+    const std::array<float, 3> green{0.1f, 0.8f, 0.2f};
+    const std::array<float, 3> blue{0.15f, 0.25f, 0.9f};
+    const std::array<float, 3> white{1.0f, 1.0f, 1.0f};
+    const Vec3 farAt{0.25f, 0.0f, -0.4f};
+    const Vec3 nearAt{-0.25f, 0.0f, 0.4f};
+    const Vec3 frontAt{0.0f, 0.0f, 0.9f};
+
+    runDefaultChecks(engine, target, check, out);
+
+    {
+        const std::vector<QuadSpec> opaquePair = {makeQuad(farAt, red), makeQuad(nearAt, green)};
+        const Shot clear = shoot(engine, quadDoc(opaquePair, true), target);
+        const Shot black = shoot(engine, quadDoc(opaquePair, false), target);
+        const Pixel4 corner = pixelOf(clear, 2, 2);
+        const size_t strayColour = countWhere(clear, [](const uint8_t* p) { return p[3] == 0 && (p[0] != 0 || p[1] != 0 || p[2] != 0); });
+        const size_t partial = countWhere(clear, [](const uint8_t* p) { return p[3] > 0 && p[3] < 255; });
+        const size_t covered = countWhere(clear, [](const uint8_t* p) { return p[3] == 255; });
+        check.expect("alpha: a transparent background clears the target to 0,0,0,0", clear.ok && corner.r == 0 && corner.g == 0 && corner.b == 0 && corner.a == 0 && strayColour == 0, "corner " + describeResult(corner) + ", pixels with colour but no alpha " + std::to_string(strayColour));
+        check.expect("alpha: opaque objects over a transparent background have alpha 255 and no soft edge", covered > 2000 && partial == 0, "covered " + std::to_string(covered) + ", partial " + std::to_string(partial));
+        const size_t notOpaque = countWhere(black, [](const uint8_t* p) { return p[3] != 255; });
+        check.expect("alpha: the solid background keeps alpha 255 everywhere", black.ok && notOpaque == 0, "pixels without alpha 255: " + std::to_string(notOpaque));
+        const int overBlack = largestDifference(clear, black, false);
+        check.expect("alpha: depth and colour do not depend on the background mode (colour of the transparent picture is the solid picture over black)", overBlack == 0, "largest colour difference " + std::to_string(overBlack));
+        out["transparentCovered"] = covered;
+        out["transparentOverBlackDifference"] = overBlack;
+
+        const std::array<float, 3> key{0.2f, 0.4f, 0.6f};
+        const Shot keyed = shoot(engine, quadDoc(opaquePair, false, key), target);
+        const Pixel4 keyCorner = pixelOf(keyed, 2, 2);
+        const bool cornerRight = std::abs(keyCorner.r - 51) <= 1 && std::abs(keyCorner.g - 102) <= 1 && std::abs(keyCorner.b - 153) <= 1 && keyCorner.a == 255;
+        const PixelDeviation onObjects = deviation(keyed, overReference({&clear}, {1.0f}, &key), false);
+        check.expect("alpha: the background colour fills the empty part of the picture and leaves the objects alone", cornerRight && onObjects.worst <= 1.0, "corner " + describeResult(keyCorner) + ", " + describeResult(onObjects));
+    }
+
+    {
+        std::vector<QuadSpec> specs = {makeQuad(farAt, red, 0.4f), makeQuad(nearAt, green, 0.5f), makeQuad(frontAt, blue, 0.0f)};
+        const Shot isoFar = shoot(engine, quadDoc(isolating(specs, 0), true), target);
+        const Shot isoNear = shoot(engine, quadDoc(isolating(specs, 1), true), target);
+        const Shot mixed = shoot(engine, quadDoc(specs, true), target);
+        const ReferenceImage right = overReference({&isoFar, &isoNear}, {0.4f, 0.5f}, nullptr);
+        const ReferenceImage wrong = overReference({&isoNear, &isoFar}, {0.5f, 0.4f}, nullptr);
+        const PixelDeviation toRight = deviation(mixed, right, true);
+        const PixelDeviation toWrong = deviation(mixed, wrong, true);
+        check.expect("alpha: two translucent planes over a transparent background match the over operator of the CPU (colour and alpha), a third plane at opacity 0 in front draws nothing", isoFar.ok && isoNear.ok && mixed.ok && toRight.worst <= 3.0, describeResult(toRight));
+        check.expect("alpha: the oracle can tell the right depth order from the wrong one", toWrong.worst > 8.0, describeResult(toWrong));
+        out["blendOracle"] = {{"worst", toRight.worst}, {"mean", toRight.mean}, {"wrongOrderWorst", toWrong.worst}};
+
+        std::vector<QuadSpec> reversed = {specs[2], specs[1], specs[0]};
+        const Shot swapped = shoot(engine, quadDoc(reversed, true), target);
+        const int orderDifference = largestDifference(mixed, swapped, true);
+        check.expect("alpha: the list order of translucent objects does not change the picture", orderDifference == 0, "largest difference " + std::to_string(orderDifference));
+
+        const std::array<float, 3> key{0.3f, 0.5f, 0.2f};
+        const Shot keyed = shoot(engine, quadDoc(specs, false, key), target);
+        const PixelDeviation overKey = deviation(keyed, overReference({&isoFar, &isoNear}, {0.4f, 0.5f}, &key), false);
+        check.expect("alpha: the same planes over a background colour match the CPU", keyed.ok && overKey.worst <= 3.0, describeResult(overKey));
+        out["blendOverColour"] = {{"worst", overKey.worst}};
+
+        const Shot black = shoot(engine, quadDoc(specs, false), target);
+        const PixelDeviation premult = deviation(mixed, overReference({&black}, {1.0f}, nullptr), false);
+        check.expect("alpha: transparent colour is premultiplied, so it equals the solid picture over black", premult.worst <= 2.0, describeResult(premult));
+        out["premultipliedOverBlack"] = {{"worst", premult.worst}};
+    }
+
+    {
+        const std::vector<QuadSpec> specs = {makeQuad({0.0f, 0.0f, 0.0f}, green), makeQuad({0.5f, 0.1f, 0.5f}, blue, 0.5f), makeQuad({-0.5f, -0.1f, -0.5f}, red, 0.5f)};
+        const Shot isoOpaque = shoot(engine, quadDoc(isolating(specs, 0), true), target);
+        const Shot isoFront = shoot(engine, quadDoc(isolating(specs, 1), true), target);
+        const Shot isoBehind = shoot(engine, quadDoc(isolating(specs, 2), true), target);
+        const Shot mixed = shoot(engine, quadDoc(specs, true), target);
+        const Shot behindVisible = withoutWhere(isoBehind, isoOpaque);
+        const ReferenceImage right = overReference({&isoOpaque, &behindVisible, &isoFront}, {1.0f, 0.5f, 0.5f}, nullptr);
+        const ReferenceImage ignoresDepth = overReference({&isoOpaque, &isoBehind, &isoFront}, {1.0f, 0.5f, 0.5f}, nullptr);
+        const PixelDeviation toRight = deviation(mixed, right, true);
+        const PixelDeviation toIgnoring = deviation(mixed, ignoresDepth, true);
+        check.expect("alpha: an opaque object hides a translucent one behind it and shows through a translucent one in front", isoOpaque.ok && mixed.ok && toRight.worst <= 3.0, describeResult(toRight));
+        check.expect("alpha: the depth test against opaque objects is what this oracle measures", toIgnoring.worst > 8.0, describeResult(toIgnoring));
+        out["depthOracle"] = {{"worst", toRight.worst}, {"ignoringDepthWorst", toIgnoring.worst}};
+    }
+
+    {
+        const std::vector<QuadSpec> specs = {makeQuad(farAt, red, 0.4f), makeQuad(nearAt, green)};
+        const Shot base = shoot(engine, quadDoc(specs, true), target);
+        const Shot half = shoot(engine, quadDoc(specs, true, {0.0f, 0.0f, 0.0f}, 0.5f), target);
+        const Shot none = shoot(engine, quadDoc(specs, true, {0.0f, 0.0f, 0.0f}, 0.0f), target);
+        ReferenceImage halved(base.pixels.size());
+        for (size_t i = 0; i < base.pixels.size(); ++i) {
+            halved[i] = static_cast<float>(base.pixels[i]) * 0.5f;
+        }
+        const PixelDeviation toHalf = deviation(half, halved, true);
+        check.expect("alpha: scene opacity 0.5 halves colour and alpha of the premultiplied picture", base.ok && half.ok && toHalf.worst <= 1.0, describeResult(toHalf));
+        const size_t leftOver = countWhere(none, [](const uint8_t* p) { return p[0] != 0 || p[1] != 0 || p[2] != 0 || p[3] != 0; });
+        check.expect("alpha: scene opacity 0 leaves nothing", none.ok && leftOver == 0, "pixels left " + std::to_string(leftOver));
+
+        const std::array<float, 3> key{0.2f, 0.4f, 0.6f};
+        const Shot keyedHalf = shoot(engine, quadDoc(specs, false, key, 0.5f), target);
+        const Pixel4 corner = pixelOf(keyedHalf, 2, 2);
+        const bool cornerRight = std::abs(corner.r - 26) <= 1 && std::abs(corner.g - 51) <= 1 && std::abs(corner.b - 77) <= 1 && std::abs(corner.a - 128) <= 1;
+        check.expect("alpha: scene opacity on a solid background scales the background too", keyedHalf.ok && cornerRight, "corner " + describeResult(corner));
+
+        const Shot preview = shoot(engine, quadDoc(specs, true, key, 0.5f), target, true);
+        const Shot plain = shoot(engine, quadDoc(specs, false, key, 1.0f), target);
+        check.expect("alpha: pictures that are always solid (thumbnails) ignore transparency and opacity", preview.ok && largestDifference(preview, plain, true) == 0, "largest difference " + std::to_string(largestDifference(preview, plain, true)));
+        out["sceneOpacity"] = {{"worstAtHalf", toHalf.worst}, {"leftAtZero", leftOver}};
+    }
+
+    {
+        SceneDoc single = ballDoc(red);
+        single.camera.orbitSpeed = 0.0f;
+        single.camera.pitchSway = 0.0f;
+        single.camera.pitchDegrees = 0.0f;
+        single.background.transparent = true;
+        single.objects[0].material.opacity = 0.5f;
+        single.objects[0].animations[0].enabled = false;
+        single.objects[0].animations[1].enabled = false;
+        single.objects[0].material.doubleSided = false;
+        const Shot oneSided = shoot(engine, single, target);
+        single.objects[0].material.doubleSided = true;
+        const Shot twoSided = shoot(engine, single, target);
+        const Pixel4 a = pixelOf(oneSided, kSize / 2, kSize / 2);
+        const Pixel4 b = pixelOf(twoSided, kSize / 2, kSize / 2);
+        check.expect("alpha: a single sided translucent sphere shows its front only, alpha 0.5", oneSided.ok && std::abs(a.a - 128) <= 2, "centre " + describeResult(a));
+        check.expect("alpha: a double sided translucent sphere shows back and front, alpha 0.75", twoSided.ok && std::abs(b.a - 191) <= 2, "centre " + describeResult(b));
+        out["doubleSided"] = {{"oneSidedAlpha", a.a}, {"twoSidedAlpha", b.a}};
+    }
+
+    {
+        const Shot plain = shoot(engine, quadDoc({makeQuad({0.0f, 0.0f, 0.0f}, white)}, true), target);
+        const int row = kSize / 2;
+        int first = kSize;
+        int last = -1;
+        for (int x = 0; x < kSize; ++x) {
+            if (pixelOf(plain, x, row).a == 255) {
+                first = std::min(first, x);
+                last = std::max(last, x);
+            }
+        }
+        const double width = last >= first ? static_cast<double>(last - first + 1) : 0.0;
+        QuadSpec fade = makeQuad({0.0f, 0.0f, 0.0f}, white);
+        fade.texture = "fade.png";
+        for (const float cutoff : {0.25f, 0.5f, 0.75f}) {
+            const Shot masked = shoot(engine, quadDoc({fade}, true), target, false, [cutoff](Scene& scene) {
+                for (SceneMaterial& material : scene.materials) {
+                    material.alphaMode = AlphaMode::Mask;
+                    material.alphaCutoff = cutoff;
+                }
+            });
+            int visible = 0;
+            for (int x = 0; x < kSize; ++x) {
+                visible += pixelOf(masked, x, row).a == 255 ? 1 : 0;
+            }
+            const double share = width > 0.0 ? static_cast<double>(visible) / width : 0.0;
+            const size_t soft = countWhere(masked, [](const uint8_t* p) { return p[3] > 0 && p[3] < 255; });
+            check.expect("alpha: a masked material with cutoff " + number(cutoff) + " shows " + number((1.0 - cutoff) * 100.0) + " percent of the width and has no soft edge", masked.ok && std::fabs(share - (1.0 - cutoff)) < 0.05 && soft == 0, "share " + number(share) + ", soft pixels " + std::to_string(soft));
+            out["mask"][number(cutoff)] = {{"share", share}, {"softPixels", soft}};
+            if (cutoff == 0.5f) {
+                const PixelDeviation colour = deviation(masked, overReference({&plain}, {1.0f}, nullptr), false, [&](int x, int y) { return pixelOf(masked, x, y).a == 255; });
+                check.expect("alpha: the colour of a masked texture is not darkened by its own alpha", colour.worst <= 3.0, describeResult(colour));
+                out["mask"]["colourWorst"] = colour.worst;
+            }
+        }
+    }
+
+    {
+        QuadSpec checker = makeQuad({0.0f, 0.0f, 0.0f}, white);
+        checker.texture = "checker.png";
+        const auto edgeRatio = [&](const Shot& shot, size_t& edgePixels) {
+            double sum = 0.0;
+            size_t count = 0;
+            for (int y = 0; y < kSize; ++y) {
+                for (int x = 0; x < kSize; ++x) {
+                    const Pixel4 p = pixelOf(shot, x, y);
+                    if (p.a == 255) {
+                        sum += p.g;
+                        ++count;
+                    }
+                }
+            }
+            const double interior = count > 0 ? sum / static_cast<double>(count) : 0.0;
+            double lowest = 10.0;
+            edgePixels = 0;
+            for (int y = 0; y < kSize; ++y) {
+                for (int x = 0; x < kSize; ++x) {
+                    const Pixel4 p = pixelOf(shot, x, y);
+                    if (p.a >= 64 && p.a <= 224 && interior > 0.0) {
+                        ++edgePixels;
+                        lowest = std::min(lowest, static_cast<double>(p.g) * 255.0 / static_cast<double>(p.a) / interior);
+                    }
+                }
+            }
+            return lowest;
+        };
+        const Shot fixedEdges = shoot(engine, quadDoc({checker}, true), target, false, [](Scene& scene) {
+            for (SceneMaterial& material : scene.materials) {
+                material.alphaMode = AlphaMode::Blend;
+            }
+        });
+        const Shot control = shoot(engine, quadDoc({checker}, true), target, false, [](Scene& scene) {
+            for (SceneMaterial& material : scene.materials) {
+                material.alphaMode = AlphaMode::Blend;
+                material.emissiveTexture = material.baseTexture;
+                material.emissiveStrength = 0.0f;
+            }
+        });
+        size_t fixedPixels = 0;
+        size_t controlPixels = 0;
+        const double fixedLowest = edgeRatio(fixedEdges, fixedPixels);
+        const double controlLowest = edgeRatio(control, controlPixels);
+        check.expect("alpha: the edges of a translucent texture keep the colour of the texture (no dark halo)", fixedEdges.ok && fixedPixels > 100 && fixedLowest >= 0.88, "darkest edge " + number(fixedLowest * 100.0) + " percent of the inside, " + std::to_string(fixedPixels) + " edge pixels");
+        check.expect("alpha: the same texture drawn the old way (straight upload) shows the halo, so the test can see it", control.ok && controlPixels > 100 && controlLowest < 0.8, "darkest edge " + number(controlLowest * 100.0) + " percent of the inside, " + std::to_string(controlPixels) + " edge pixels");
+        out["halo"] = {{"darkestEdgeFixed", fixedLowest}, {"darkestEdgeStraight", controlLowest}, {"edgePixels", fixedPixels}};
+    }
+
+    {
+        const std::vector<QuadSpec> specs = {makeQuad({0.0f, 0.0f, 0.0f}, red, 0.5f, 35.0f), makeQuad({0.0f, 0.0f, 0.0f}, green, 0.5f, -35.0f)};
+        const Shot isoFirst = shoot(engine, quadDoc(isolating(specs, 0), true), target);
+        const Shot isoSecond = shoot(engine, quadDoc(isolating(specs, 1), true), target);
+        const Shot crossed = shoot(engine, quadDoc(specs, true), target);
+        int minX = kSize;
+        int maxX = -1;
+        for (int y = 0; y < kSize; ++y) {
+            for (int x = 0; x < kSize; ++x) {
+                if (pixelOf(isoFirst, x, y).a == 255 && pixelOf(isoSecond, x, y).a == 255) {
+                    minX = std::min(minX, x);
+                    maxX = std::max(maxX, x);
+                }
+            }
+        }
+        const double middle = (minX + maxX) * 0.5;
+        const auto overlap = [&](bool leftHalf) {
+            return [&, leftHalf](int x, int y) {
+                if (pixelOf(isoFirst, x, y).a != 255 || pixelOf(isoSecond, x, y).a != 255) {
+                    return false;
+                }
+                return leftHalf ? x < middle - 6.0 : x > middle + 6.0;
+            };
+        };
+        const ReferenceImage secondOnTop = overReference({&isoFirst, &isoSecond}, {0.5f, 0.5f}, nullptr);
+        const ReferenceImage firstOnTop = overReference({&isoSecond, &isoFirst}, {0.5f, 0.5f}, nullptr);
+        const PixelDeviation leftSecond = deviation(crossed, secondOnTop, false, overlap(true));
+        const PixelDeviation rightSecond = deviation(crossed, secondOnTop, false, overlap(false));
+        const PixelDeviation leftFirst = deviation(crossed, firstOnTop, false, overlap(true));
+        const PixelDeviation rightFirst = deviation(crossed, firstOnTop, false, overlap(false));
+        check.expect("alpha: two crossing translucent planes are drawn in a fixed order per object (the known limit at intersections)", crossed.ok && leftSecond.pixels > 200 && rightSecond.pixels > 200 && leftSecond.worst <= 3.0 && rightSecond.worst <= 3.0, "left " + describeResult(leftSecond) + "; right " + describeResult(rightSecond));
+        check.expect("alpha: at that crossing one half differs from the true depth order by a clear amount", leftFirst.mean > 8.0 && rightFirst.mean > 8.0, "against the other order: left mean " + number(leftFirst.mean) + ", right mean " + number(rightFirst.mean));
+        out["crossing"] = {{"fixedOrderWorstLeft", leftSecond.worst}, {"fixedOrderWorstRight", rightSecond.worst}, {"otherOrderMeanLeft", leftFirst.mean}, {"otherOrderMeanRight", rightFirst.mean}, {"overlapPixelsLeft", leftSecond.pixels}, {"overlapPixelsRight", rightSecond.pixels}};
+    }
+
+    {
+        SceneRenderer& renderer = engine.sceneRenderer();
+        SceneDoc ownerDoc = ballDoc(red);
+        auto owner = docScene(ownerDoc, "alpha world owner");
+        auto member = alphaPlayer(quadDoc({makeQuad({0.0f, 0.0f, 0.0f}, green, 0.5f)}, true), "alpha world member");
+        owner->wait();
+        member->wait();
+        WorldPlacement place;
+        place.x = 0.9f;
+        place.z = 0.9f;
+        renderer.resetWorlds();
+        captureFrame(engine, *owner, worldFrame(1, true), target, true);
+        const Shot above = captureFrame(engine, *member, worldFrame(1, false, place), target, true);
+        const bool shared = renderer.lastDrawShared();
+        const size_t soft = countWhere(above, [](const uint8_t* p) { return p[3] >= 120 && p[3] <= 136; });
+        check.expect("alpha: a translucent object of a shared 3D world over empty space has alpha, not an invisible one", above.ok && shared && soft > 300, "pixels at alpha 0.5: " + std::to_string(soft));
+        out["worldMemberHalfAlphaPixels"] = soft;
+        renderer.resetWorlds();
+    }
+
+    {
+        SceneRenderer& renderer = engine.sceneRenderer();
+        Scene (*build)() = nullptr;
+        for (const BuiltinSceneInfo& info : builtinScenes()) {
+            if (std::string(info.name) == "Chrome Orbs Mesh") {
+                build = info.build;
+            }
+        }
+        if (build) {
+            const auto timed = [&](bool transparent, float opacity) {
+                ScenePlayer player("alpha timing", [transparent, opacity, build](const GltfLimits&) {
+                    GltfResult result;
+                    result.ok = true;
+                    result.scene = build();
+                    result.scene.background.transparent = transparent;
+                    result.scene.background.opacity = opacity;
+                    return result;
+                });
+                player.wait();
+                return graphFrameMs(renderer, player, target, false);
+            };
+            const double solidMs = timed(false, 1.0f);
+            const double transparentMs = timed(true, 1.0f);
+            const double halfMs = timed(true, 0.5f);
+            out["frameMs"] = {{"solid", solidMs}, {"transparent", transparentMs}, {"transparentWithSceneOpacity", halfMs}};
+            check.expect("alpha: a transparent background and the scene opacity pass cost about the same as a solid one", transparentMs < solidMs * 1.5 + 1.0 && halfMs < transparentMs * 1.5 + 1.0, "solid " + number(solidMs) + " ms, transparent " + number(transparentMs) + " ms, with scene opacity " + number(halfMs) + " ms");
+        }
+    }
+}
+
+}
+
+namespace {
+
+const char* const kMovingVideo = "void mainImage(out vec4 c, in vec2 p) { vec2 uv = p / iResolution.xy; c = vec4(0.5 + 0.5 * sin(6.0 * uv.x + iTime * 3.0), 0.1 + 0.8 * uv.y, 0.5 + 0.5 * cos(5.0 * uv.y - iTime * 2.0), 1.0); }\n";
+
+void setDataEnvironment(const std::string& path) {
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", path.c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", path.c_str(), 1);
+#endif
+}
+
+void clearDataEnvironment() {
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", "");
+#else
+    unsetenv("NYREXVJ_DATA_DIR");
+#endif
+}
+
+class TempData {
+public:
+    explicit TempData(const char* name) {
+        const char* current = std::getenv("NYREXVJ_DATA_DIR");
+        had_ = current != nullptr;
+        if (had_) {
+            previous_ = current;
+        }
+        root_ = fs::temp_directory_path() / name;
+        std::error_code ec;
+        fs::remove_all(root_, ec);
+        fs::create_directories(root_ / "clips", ec);
+        fs::create_directories(root_ / "shaders", ec);
+        setDataEnvironment(root_.string());
+    }
+    ~TempData() {
+        if (had_) {
+            setDataEnvironment(previous_);
+        } else {
+            clearDataEnvironment();
+        }
+        std::error_code ec;
+        fs::remove_all(root_, ec);
+    }
+    TempData(const TempData&) = delete;
+    TempData& operator=(const TempData&) = delete;
+    const fs::path& root() const { return root_; }
+
+private:
+    fs::path root_;
+    std::string previous_;
+    bool had_ = false;
+};
+
+struct OutputFrame {
+    std::vector<unsigned char> pixels;
+    int width = 0;
+    int height = 0;
+    bool ok = false;
+
+    const unsigned char* at(int x, int y) const { return &pixels[(static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4u]; }
+    size_t count() const { return static_cast<size_t>(width) * static_cast<size_t>(height); }
+};
+
+constexpr int kEngineWidth = 320;
+constexpr int kEngineHeight = 180;
+
+OutputFrame renderShow(Engine& engine, const Composition& show, bool alpha, int frames) {
+    OutputFrame frame;
+    Engine::OfflineOptions options;
+    options.width = kEngineWidth;
+    options.height = kEngineHeight;
+    options.alpha = alpha;
+    options.startSeconds = 0.0;
+    std::string error;
+    if (!engine.beginOffline(show, options, error)) {
+        logLine("Scene self test: the offline start failed: " + error);
+        return frame;
+    }
+    engine.settleOffline(4);
+    for (int i = 0; i < frames; ++i) {
+        engine.setAudio(AudioFeatures{});
+        engine.update(i == 0 ? 0.0 : 1.0 / 30.0);
+        engine.render();
+    }
+    glFinish();
+    frame.ok = engine.readOutput(frame.pixels, frame.width, frame.height) && frame.width == kEngineWidth && frame.height == kEngineHeight;
+    engine.endOffline();
+    return frame;
+}
+
+Composition makeShow(int video, int scene, float sceneOpacity) {
+    Composition show;
+    if (video >= 0) {
+        show.layers[0].setCell(0, video);
+        show.layers[0].activeColumn = 0;
+    }
+    if (scene >= 0) {
+        show.layers[1].setCell(0, scene);
+        show.layers[1].activeColumn = 0;
+        show.layers[1].opacity = sceneOpacity;
+    }
+    return show;
+}
+
+struct EngineDeviation {
+    double worst = 0.0;
+    double mean = 0.0;
+    int x = -1;
+    int y = -1;
+};
+
+EngineDeviation compareFrames(const OutputFrame& frame, const std::vector<float>& reference, bool withAlpha) {
+    EngineDeviation d;
+    double sum = 0.0;
+    size_t samples = 0;
+    for (int y = 0; y < frame.height; ++y) {
+        for (int x = 0; x < frame.width; ++x) {
+            const unsigned char* p = frame.at(x, y);
+            const float* r = &reference[(static_cast<size_t>(y) * static_cast<size_t>(frame.width) + static_cast<size_t>(x)) * 4u];
+            for (size_t c = 0; c < (withAlpha ? 4u : 3u); ++c) {
+                const double diff = std::fabs(static_cast<double>(p[c]) - static_cast<double>(r[c]));
+                sum += diff;
+                ++samples;
+                if (diff > d.worst) {
+                    d.worst = diff;
+                    d.x = x;
+                    d.y = y;
+                }
+            }
+        }
+    }
+    d.mean = samples > 0 ? sum / static_cast<double>(samples) : 0.0;
+    return d;
+}
+
+std::string describeResult(const EngineDeviation& d) {
+    return "worst " + number(d.worst) + " at " + std::to_string(d.x) + "," + std::to_string(d.y) + ", mean " + number(d.mean);
+}
+
+std::vector<float> premultipliedFrame(const OutputFrame& frame) {
+    std::vector<float> out(frame.count() * 4u);
+    for (size_t i = 0; i < frame.count(); ++i) {
+        const float alpha = static_cast<float>(frame.pixels[i * 4u + 3u]) / 255.0f;
+        for (size_t c = 0; c < 3; ++c) {
+            out[i * 4u + c] = static_cast<float>(frame.pixels[i * 4u + c]) * alpha;
+        }
+        out[i * 4u + 3u] = static_cast<float>(frame.pixels[i * 4u + 3u]);
+    }
+    return out;
+}
+
+std::vector<float> overVideo(const OutputFrame& foreground, const OutputFrame& background, float opacity) {
+    std::vector<float> out(foreground.count() * 4u);
+    for (size_t i = 0; i < foreground.count(); ++i) {
+        const float alpha = static_cast<float>(foreground.pixels[i * 4u + 3u]) / 255.0f;
+        const float weight = alpha * opacity;
+        for (size_t c = 0; c < 3; ++c) {
+            out[i * 4u + c] = static_cast<float>(foreground.pixels[i * 4u + c]) * weight + static_cast<float>(background.pixels[i * 4u + c]) * (1.0f - weight);
+        }
+        out[i * 4u + 3u] = 255.0f * weight + static_cast<float>(background.pixels[i * 4u + 3u]) * (1.0f - weight);
+    }
+    return out;
+}
+
+double meanFrameDifference(const OutputFrame& a, const OutputFrame& b) {
+    if (a.pixels.size() != b.pixels.size() || a.pixels.empty()) {
+        return 255.0;
+    }
+    double sum = 0.0;
+    for (size_t i = 0; i < a.pixels.size(); ++i) {
+        sum += std::abs(static_cast<int>(a.pixels[i]) - static_cast<int>(b.pixels[i]));
+    }
+    return sum / static_cast<double>(a.pixels.size());
+}
+
+void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
+    json& out = report["alphaEngine"];
+    const Composition saved = engine.comp;
+    int sceneClip = -1;
+    int videoClip = -1;
+    {
+        TempData data("nyrexvj_alpha3d_selftest");
+        ScenePack pack;
+        pack.doc = quadDoc({makeQuad({-0.3f, 0.0f, 0.0f}, {0.1f, 0.8f, 0.2f}), makeQuad({0.3f, 0.1f, 0.4f}, {0.9f, 0.15f, 0.1f}, 0.5f)}, true);
+        std::string error;
+        bool wrote = writeScenePackFile(data.root() / "clips" / "alpha_fg.nyxclip", pack, error);
+        ScenePack halfPack = pack;
+        halfPack.doc.background.opacity = 0.5f;
+        wrote = wrote && writeScenePackFile(data.root() / "clips" / "alpha_fg_half.nyxclip", halfPack, error);
+        {
+            std::ofstream shader(data.root() / "shaders" / "alpha_bg.glsl", std::ios::binary | std::ios::trunc);
+            shader << kMovingVideo;
+        }
+        rescanLibrary();
+        engine.syncLibrary();
+        sceneClip = clipIndexByName(packClipName("alpha_fg"));
+        const int halfClip = clipIndexByName(packClipName("alpha_fg_half"));
+        videoClip = clipIndexByName(shaderClipName("alpha_bg"));
+        check.expect("alpha engine: the scene packs with a transparent background and the moving video clip are in the library", wrote && sceneClip >= 0 && halfClip >= 0 && videoClip >= 0, "packs " + std::string(wrote ? "written" : error) + ", scene clips " + std::to_string(sceneClip) + "/" + std::to_string(halfClip) + ", video clip " + std::to_string(videoClip));
+        if (wrote && sceneClip >= 0 && videoClip >= 0) {
+            const OutputFrame fg = renderShow(engine, makeShow(-1, sceneClip, 1.0f), true, 3);
+            const OutputFrame fgLive = renderShow(engine, makeShow(-1, sceneClip, 1.0f), false, 3);
+            if (fg.ok) {
+                const unsigned char* corner = fg.at(2, 2);
+                size_t empty = 0;
+                size_t solid = 0;
+                size_t half = 0;
+                size_t stray = 0;
+                for (size_t i = 0; i < fg.count(); ++i) {
+                    const unsigned char* p = &fg.pixels[i * 4u];
+                    empty += p[3] == 0 ? 1 : 0;
+                    solid += p[3] >= 253 ? 1 : 0;
+                    half += p[3] >= 120 && p[3] <= 136 ? 1 : 0;
+                    stray += p[3] == 0 && (p[0] != 0 || p[1] != 0 || p[2] != 0) ? 1 : 0;
+                }
+                check.expect("alpha engine: the export of a 3D layer with a transparent background has alpha 0 outside, 255 on the opaque object and about 128 on the translucent one", corner[3] == 0 && stray == 0 && empty * 5 > fg.count() && solid > 500 && half > 300, "corner alpha " + std::to_string(corner[3]) + ", empty " + std::to_string(empty) + ", opaque " + std::to_string(solid) + ", half " + std::to_string(half) + ", colour without alpha " + std::to_string(stray));
+                out["export"] = {{"empty", empty}, {"opaque", solid}, {"half", half}, {"colourWithoutAlpha", stray}, {"pixels", fg.count()}};
+
+                const auto straightAgainst = [&](const OutputFrame& scaled, float factor, size_t& compared) {
+                    double worstColour = 0.0;
+                    double worstAlpha = 0.0;
+                    compared = 0;
+                    for (size_t i = 0; i < fg.count(); ++i) {
+                        const unsigned char* base = &fg.pixels[i * 4u];
+                        const unsigned char* other = &scaled.pixels[i * 4u];
+                        if (base[3] < 120) {
+                            continue;
+                        }
+                        ++compared;
+                        worstAlpha = std::max(worstAlpha, std::fabs(static_cast<double>(other[3]) - static_cast<double>(base[3]) * static_cast<double>(factor)));
+                        for (size_t c = 0; c < 3; ++c) {
+                            worstColour = std::max(worstColour, std::fabs(static_cast<double>(other[c]) - static_cast<double>(base[c])));
+                        }
+                    }
+                    return std::array<double, 2>{worstColour, worstAlpha};
+                };
+                const OutputFrame layerHalf = renderShow(engine, makeShow(-1, sceneClip, 0.5f), true, 3);
+                const OutputFrame sceneHalf = renderShow(engine, makeShow(-1, halfClip, 1.0f), true, 3);
+                size_t comparedLayer = 0;
+                size_t comparedScene = 0;
+                const std::array<double, 2> layerDrift = layerHalf.ok ? straightAgainst(layerHalf, 0.5f, comparedLayer) : std::array<double, 2>{255.0, 255.0};
+                const std::array<double, 2> sceneDrift = sceneHalf.ok ? straightAgainst(sceneHalf, 0.5f, comparedScene) : std::array<double, 2>{255.0, 255.0};
+                check.expect("alpha engine: a layer at opacity 0.5 exports half the alpha and the same straight colour (no dark edge from the compositor)", layerHalf.ok && comparedLayer > 5000 && layerDrift[0] <= 6.0 && layerDrift[1] <= 1.5, "colour drift " + number(layerDrift[0]) + ", alpha drift " + number(layerDrift[1]) + " over " + std::to_string(comparedLayer) + " pixels");
+                check.expect("alpha engine: a scene pack with scene opacity 0.5 exports half the alpha and the same straight colour", halfClip >= 0 && sceneHalf.ok && comparedScene > 5000 && sceneDrift[0] <= 6.0 && sceneDrift[1] <= 1.5, "colour drift " + number(sceneDrift[0]) + ", alpha drift " + number(sceneDrift[1]) + " over " + std::to_string(comparedScene) + " pixels");
+                out["opacityExport"] = {{"layerColourDrift", layerDrift[0]}, {"layerAlphaDrift", layerDrift[1]}, {"sceneColourDrift", sceneDrift[0]}, {"sceneAlphaDrift", sceneDrift[1]}};
+            } else {
+                check.expect("alpha engine: the export of a 3D layer renders", false, "no picture");
+            }
+            if (fg.ok && fgLive.ok) {
+                const EngineDeviation live = compareFrames(fgLive, premultipliedFrame(fg), false);
+                size_t notOpaque = 0;
+                for (size_t i = 0; i < fgLive.count(); ++i) {
+                    notOpaque += fgLive.pixels[i * 4u + 3u] != 255 ? 1 : 0;
+                }
+                check.expect("alpha engine: the live output shows the scene over black without a halo (the premultiplied picture of the export) and stays opaque", live.worst <= 2.0 && notOpaque == 0, describeResult(live) + ", pixels not opaque " + std::to_string(notOpaque));
+                out["liveOverBlack"] = {{"worst", live.worst}, {"notOpaque", notOpaque}};
+            }
+
+            if (fg.ok) {
+                std::vector<OutputFrame> backgrounds;
+                for (const int frames : {2, 30}) {
+                    const OutputFrame bg = renderShow(engine, makeShow(videoClip, -1, 1.0f), true, frames);
+                    backgrounds.push_back(bg);
+                    for (const float opacity : {0.0f, 0.5f, 1.0f}) {
+                        const OutputFrame comp = renderShow(engine, makeShow(videoClip, sceneClip, opacity), true, frames);
+                        if (!bg.ok || !comp.ok) {
+                            check.expect("alpha engine: 3D over the moving video at opacity " + number(opacity) + " after " + std::to_string(frames) + " frames renders", false, "no picture");
+                            continue;
+                        }
+                        const EngineDeviation d = compareFrames(comp, overVideo(fg, bg, opacity), false);
+                        size_t notOpaque = 0;
+                        for (size_t i = 0; i < comp.count(); ++i) {
+                            notOpaque += comp.pixels[i * 4u + 3u] < 253 ? 1 : 0;
+                        }
+                        check.expect("alpha engine: 3D over the moving video at opacity " + number(opacity) + " after " + std::to_string(frames) + " frames equals foreground times alpha plus video times the rest", d.worst <= 3.0 && notOpaque == 0, describeResult(d) + ", pixels below alpha 253 " + std::to_string(notOpaque));
+                        out["overVideo"][std::to_string(frames)][number(opacity)] = {{"worst", d.worst}, {"mean", d.mean}};
+                        if (frames == 30 && opacity == 0.5f) {
+                            const OutputFrame normal = renderShow(engine, makeShow(videoClip, sceneClip, opacity), false, frames);
+                            const double differs = meanFrameDifference(normal, comp);
+                            check.expect("alpha engine: the live output and the export agree on a picture that is opaque anyway", normal.ok && differs < 0.01, "mean difference " + number(differs));
+                        }
+                    }
+                }
+                const double moved = backgrounds.size() == 2 ? meanFrameDifference(backgrounds[0], backgrounds[1]) : 0.0;
+                check.expect("alpha engine: the video layer moves between the two test frames", moved > 5.0, "mean difference " + number(moved));
+                out["videoMovement"] = moved;
+            }
+
+            if (fg.ok) {
+                const auto effects = [&]() {
+                    std::vector<int> list;
+                    for (size_t i = 0; i < effectLibrary().size(); ++i) {
+                        const EffectDef& def = effectLibrary()[i];
+                        if (!def.name.empty() && def.error.empty() && !def.isPlugin) {
+                            list.push_back(static_cast<int>(i));
+                        }
+                    }
+                    return list;
+                }();
+                size_t baseEmpty = 0;
+                size_t baseSolid = 0;
+                for (size_t i = 0; i < fg.count(); ++i) {
+                    baseEmpty += fg.pixels[i * 4u + 3u] == 0 ? 1 : 0;
+                    baseSolid += fg.pixels[i * 4u + 3u] == 255 ? 1 : 0;
+                }
+                json audit = json::object();
+                std::vector<std::string> keeps;
+                std::vector<std::string> fills;
+                std::vector<std::string> eats;
+                std::vector<std::string> both;
+                for (const int index : effects) {
+                    Composition show = makeShow(-1, sceneClip, 1.0f);
+                    setEffect(show.layers[1].fx[0], index);
+                    const OutputFrame result = renderShow(engine, show, true, 6);
+                    if (!result.ok) {
+                        continue;
+                    }
+                    size_t filled = 0;
+                    size_t eaten = 0;
+                    for (size_t i = 0; i < fg.count(); ++i) {
+                        const unsigned char was = fg.pixels[i * 4u + 3u];
+                        const unsigned char now = result.pixels[i * 4u + 3u];
+                        filled += was == 0 && now > 8 ? 1 : 0;
+                        eaten += was == 255 && now < 247 ? 1 : 0;
+                    }
+                    const double filledShare = baseEmpty > 0 ? static_cast<double>(filled) / static_cast<double>(baseEmpty) : 0.0;
+                    const double eatenShare = baseSolid > 0 ? static_cast<double>(eaten) / static_cast<double>(baseSolid) : 0.0;
+                    const std::string& name = effectLibrary()[static_cast<size_t>(index)].name;
+                    audit[name] = {{"filled", filledShare}, {"eaten", eatenShare}};
+                    const bool fillsAlpha = filledShare >= 0.02;
+                    const bool eatsAlpha = eatenShare >= 0.02;
+                    (fillsAlpha && eatsAlpha ? both : (fillsAlpha ? fills : (eatsAlpha ? eats : keeps))).push_back(name);
+                }
+                const size_t measured = keeps.size() + fills.size() + eats.size() + both.size();
+                const auto listed = [](const std::vector<std::string>& names, const char* name) { return std::find(names.begin(), names.end(), name) != names.end(); };
+                check.expect("alpha engine: the effect audit measured every effect on a 3D layer with a transparent background and tells effects that keep alpha from effects that fill it", measured > 20 && measured == effects.size() && baseEmpty > 1000 && baseSolid > 500 && listed(keeps, "Posterize") && listed(fills, "Invert"), "measured " + std::to_string(measured) + " of " + std::to_string(effects.size()) + ", picture without effect: empty " + std::to_string(baseEmpty) + ", opaque " + std::to_string(baseSolid));
+                out["effectAudit"]["measured"] = measured;
+                out["effectAudit"]["keepAlpha"] = keeps;
+                out["effectAudit"]["fillTransparentArea"] = fills;
+                out["effectAudit"]["makeObjectTransparent"] = eats;
+                out["effectAudit"]["both"] = both;
+                out["effectAudit"]["values"] = audit;
+            }
+
+            {
+                json particleOut = json::array();
+                size_t drawn = 0;
+                size_t expected = 0;
+                for (const std::vector<particles::Preset>* list : {&particles::builtinPresets(), &particles::gpuPresets()}) {
+                    for (const particles::Preset& preset : *list) {
+                        const int clip = clipIndexByName(particleClipName(preset.name));
+                        if (clip < 0) {
+                            continue;
+                        }
+                        ++expected;
+                        const OutputFrame frame = renderShow(engine, makeShow(-1, clip, 1.0f), true, 30);
+                        if (!frame.ok) {
+                            continue;
+                        }
+                        ++drawn;
+                        size_t empty = 0;
+                        size_t solid = 0;
+                        size_t partial = 0;
+                        for (size_t i = 0; i < frame.count(); ++i) {
+                            const unsigned char a = frame.pixels[i * 4u + 3u];
+                            empty += a == 0 ? 1 : 0;
+                            solid += a == 255 ? 1 : 0;
+                            partial += a > 0 && a < 255 ? 1 : 0;
+                        }
+                        particleOut.push_back({{"name", preset.name}, {"transparent", empty}, {"opaque", solid}, {"partial", partial}});
+                    }
+                }
+                check.expect("alpha engine: every particle clip renders in the export so its alpha could be measured", expected > 0 && drawn == expected, "drawn " + std::to_string(drawn) + " of " + std::to_string(expected));
+                out["particles"] = particleOut;
+            }
+        }
+    }
+    engine.comp = saved;
+    rescanLibrary();
+    engine.syncLibrary();
+}
+
+}
+
 int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const std::string& outputPath) {
     Checker check;
     json report;
@@ -1614,6 +2601,8 @@ int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const st
     }
     runWorldChecks(engine, models, target, check, report);
     runGeometryChecks(engine, target, check, report);
+    runAlphaChecks(engine, models, target, check, report);
+    runAlphaEngineChecks(engine, check, report);
     target.destroy();
 
     report["checks"] = std::move(check.items);

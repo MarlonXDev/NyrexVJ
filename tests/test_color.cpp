@@ -932,10 +932,11 @@ void testSettingsJson() {
         plainText << plainFile.rdbuf();
     }
     const nlohmann::json plain = nlohmann::json::parse(plainText.str());
-    for (const char* key : {"colorStage", "colorLut", "colorLutStrength", "hdrToSdr", "hdrWhiteNits", "hdrPeakNits", "hdrPeakAuto", "hdrTone"}) {
+    for (const char* key : {"colorStage", "colorLut", "colorLutStrength", "colorDither", "hdrToSdr", "hdrWhiteNits", "hdrPeakNits", "hdrPeakAuto", "hdrTone"}) {
         CHECK(!plain.contains(key));
     }
     CHECK(!defaults.hdrPeakAuto);
+    CHECK(!defaults.colorDither);
 
     Settings changed;
     changed.colorStage = true;
@@ -946,9 +947,11 @@ void testSettingsJson() {
     changed.hdrPeakNits = 1500;
     changed.hdrPeakAuto = true;
     changed.hdrTone = "filmic";
+    changed.colorDither = true;
     CHECK(saveSettings(changed));
     Settings loaded;
     CHECK(loadSettings(loaded));
+    CHECK(loaded.colorDither);
     CHECK(loaded.colorStage && loaded.colorLut == "warm.cube");
     CHECK(near(loaded.colorLutStrength, 0.4, 1e-6));
     CHECK(loaded.hdrToSdr && loaded.hdrWhiteNits == 150 && loaded.hdrPeakNits == 1500 && loaded.hdrTone == "filmic");
@@ -959,14 +962,18 @@ void testSettingsJson() {
         savedText << savedFile.rdbuf();
         const nlohmann::json saved = nlohmann::json::parse(savedText.str());
         CHECK(saved.contains("hdrPeakAuto") && saved["hdrPeakAuto"] == true);
+        CHECK(saved.contains("colorDither") && saved["colorDither"] == true);
     }
     changed.hdrPeakAuto = false;
+    changed.colorDither = false;
     CHECK(saveSettings(changed));
     {
         std::ifstream savedFile(dir / "settings.json", std::ios::binary);
         std::stringstream savedText;
         savedText << savedFile.rdbuf();
-        CHECK(!nlohmann::json::parse(savedText.str()).contains("hdrPeakAuto"));
+        const nlohmann::json again = nlohmann::json::parse(savedText.str());
+        CHECK(!again.contains("hdrPeakAuto"));
+        CHECK(!again.contains("colorDither"));
     }
     Settings reloaded;
     CHECK(loadSettings(reloaded) && !reloaded.hdrPeakAuto && reloaded.hdrToSdr && reloaded.hdrPeakNits == 1500);
@@ -981,7 +988,19 @@ void testSettingsJson() {
         out << R"({"hdrToSdr":true,"hdrWhiteNits":150,"hdrPeakNits":1500,"hdrTone":"filmic"})";
     }
     Settings oldFile;
-    CHECK(loadSettings(oldFile) && oldFile.hdrToSdr && !oldFile.hdrPeakAuto && oldFile.hdrPeakNits == 1500 && oldFile.hdrWhiteNits == 150);
+    CHECK(loadSettings(oldFile) && oldFile.hdrToSdr && !oldFile.hdrPeakAuto && oldFile.hdrPeakNits == 1500 && oldFile.hdrWhiteNits == 150 && !oldFile.colorDither);
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"colorDither":"yes"})";
+    }
+    Settings stringDither;
+    CHECK(loadSettings(stringDither) && !stringDither.colorDither);
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"colorDither":1})";
+    }
+    Settings numberDither;
+    CHECK(loadSettings(numberDither) && !numberDither.colorDither);
     {
         std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
         out << R"({"hdrToSdr":true,"hdrPeakAuto":1})";

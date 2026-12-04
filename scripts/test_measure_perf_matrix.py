@@ -205,6 +205,38 @@ class Summary(unittest.TestCase):
             text = m.markdown(m.summarize(directory))
             self.assertIn("work time while a transition runs", text)
 
+    def test_a_cell_without_picture_watch_data_adds_no_section(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.write(directory, m.cell_name("layer-transition", 60, 1080), cell_json())
+            report = m.summarize(directory)
+            self.assertIsNone(report["rows"][0]["picture"])
+            self.assertNotIn("Picture watch", m.markdown(report))
+
+    def test_picture_watch_numbers_are_listed_and_a_missing_one_stays_n_a(self):
+        with tempfile.TemporaryDirectory() as directory:
+            watched = cell_json()
+            watched["picture"] = {"enabled": True, "probe": {"collected": 120, "costMs": {"p99": 0.125}}, "blackAlarms": 1, "freezeAlarms": 0, "watchdogAlarms": 0, "longestBlackSeconds": 2.5, "longestFreezeSeconds": 0.0}
+            watched["pictureOk"] = False
+            self.write(directory, m.cell_name("layer-transition", 60, 1080), watched)
+            self.write(directory, m.cell_name("baseline", 60, 1080), cell_json(scenario="baseline", transitions=False))
+            report = m.summarize(directory)
+            row = next(item for item in report["rows"] if item["scenario"] == "layer-transition")
+            self.assertEqual(row["picture"]["blackAlarms"], 1)
+            self.assertEqual(row["picture"]["ok"], False)
+            text = m.markdown(report)
+            self.assertIn("## Picture watch", text)
+            self.assertIn("| layer-transition | 60 | 1920x1080 | 120 | 1 | 0 | 0 | 2.50 | 0.00 | 0.125 | picture problem |", text)
+            self.assertIn("1 usable cell carried no picture watch data", text)
+
+    def test_a_watch_that_was_off_is_said_so(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = cell_json()
+            data["picture"] = {"enabled": False}
+            self.write(directory, m.cell_name("layer-transition", 60, 1080), data)
+            text = m.markdown(m.summarize(directory))
+            self.assertIn("watch was off", text)
+            self.assertIn("| layer-transition | 60 | 1920x1080 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | watch was off |", text)
+
     def test_json_output_roundtrips(self):
         with tempfile.TemporaryDirectory() as directory:
             self.write(directory, m.cell_name("layer-transition", 60, 1080), cell_json())

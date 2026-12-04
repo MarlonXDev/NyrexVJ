@@ -20,8 +20,39 @@ def growth(leak=False):
     }
 
 
+def picture(**changes):
+    block = {
+        "enabled": True,
+        "strict": False,
+        "method": "32 x 18 probe of the output",
+        "probe": {"columns": 32, "rows": 18, "captures": 3600, "collected": 3590, "skipped": 10, "costMs": {"count": 3600, "avg": 0.02, "min": 0.01, "p50": 0.02, "p95": 0.03, "p99": 0.05, "max": 0.2}},
+        "samples": 3590,
+        "meanLuma": {"min": 20.0, "avg": 80.0, "max": 150.0},
+        "blackAlarms": 0,
+        "blackSeconds": 0.0,
+        "longestBlackSeconds": 0.0,
+        "intendedBlackSeconds": 4.0,
+        "freezeAlarms": 0,
+        "frozenSeconds": 0.0,
+        "longestFreezeSeconds": 0.0,
+        "stalls": 0,
+        "longestStallSeconds": 0.0,
+        "watchdogAlarms": 0,
+        "recoveries": 0,
+        "recoverySecondsMax": 0.0,
+        "recoverySecondsAvg": 0.0,
+        "events": [],
+        "injected": [],
+        "ok": True,
+    }
+    block.update(changes)
+    return block
+
+
 def report(cls="gpu-reported", seconds=1800.0, fps=60):
     return {
+        "picture": picture(),
+        "pictureOk": True,
         "schema": "nyrexvj-run-report",
         "schemaVersion": 1,
         "kind": "soak",
@@ -405,13 +436,14 @@ class Baseline(unittest.TestCase):
         _, results = compare(slower(before, 3.0), before, gates)
         self.assertEqual([item.gate for item in results if item.status == "fail"], [])
 
-    def test_a_different_machine_is_listed_and_does_not_block_the_comparison(self):
+    def test_a_different_driver_system_or_build_is_listed_and_does_not_block_the_comparison(self):
         item = report()
-        item["conditions"]["graphics"]["renderer"] = "Other GPU"
+        item["conditions"]["graphics"]["driver"] = "4.6.0 Example 556.00"
         item["conditions"]["build"]["version"] = "0.51.0"
+        item["conditions"]["system"]["os"] = "Linux"
         comparison, _ = compare(item, report())
         self.assertTrue(comparison["comparable"])
-        self.assertEqual(sorted(entry["key"] for entry in comparison["machine"]), ["build", "renderer"])
+        self.assertEqual(sorted(entry["key"] for entry in comparison["machine"]), ["build", "driver", "os"])
         self.assertIn("not checked for comparability", "\n".join(g.comparison_lines(comparison)))
 
     def test_the_comparison_does_not_modify_its_inputs(self):
@@ -457,6 +489,322 @@ class Baseline(unittest.TestCase):
         text = g.render(run(report()), report(), "hardware-release", GATES)
         self.assertNotIn("Baseline", text)
         self.assertNotIn("baseline", g.markdown(run(report()), report(), "hardware-release", GATES))
+
+
+def with_picture_config(**changes):
+    gates = copy.deepcopy(GATES)
+    gates["picture"].update(changes)
+    return gates
+
+
+class PictureWatch(unittest.TestCase):
+    def results(self, item, profile="hardware-release", gates=None):
+        return g.evaluate(item, gates or GATES, profile, 0)
+
+    def gate(self, item, profile="hardware-release", gates=None):
+        return next(entry for entry in self.results(item, profile, gates) if entry.gate == "G-PICTURE")
+
+    def test_a_clean_watch_passes_the_hardware_profile_and_says_what_it_saw(self):
+        found = self.gate(report())
+        self.assertEqual(found.status, "pass")
+        self.assertIn("black alarms 0", found.text)
+        self.assertIn("watch cost P99 0.05 ms", found.text)
+
+    def test_a_report_without_the_watch_fails_where_it_is_required_and_is_skipped_elsewhere(self):
+        item = report()
+        del item["picture"]
+        del item["pictureOk"]
+        self.assertEqual(self.gate(item).status, "fail")
+        self.assertIn("would not have been noticed", self.gate(item).text)
+        for profile in ("smoke", "soak"):
+            self.assertEqual(self.gate(item, profile).status, "skipped", profile)
+
+    def test_a_watch_that_was_switched_off_is_never_a_pass(self):
+        item = report()
+        item["picture"] = {"enabled": False, "strict": False}
+        self.assertEqual(self.gate(item).status, "fail")
+        self.assertIn("switched off", self.gate(item).text)
+        self.assertEqual(self.gate(item, "smoke").status, "skipped")
+
+    def test_a_watch_without_samples_cannot_judge(self):
+        for collected in (0, None):
+            item = report()
+            item["picture"]["probe"]["collected"] = collected
+            self.assertEqual(self.gate(item).status, "fail", collected)
+            self.assertEqual(self.gate(item, "smoke").status, "skipped", collected)
+        item = report()
+        del item["picture"]["probe"]
+        self.assertEqual(self.gate(item).status, "fail")
+
+    def test_every_kind_of_alarm_fails_the_hardware_profile(self):
+        for key, value in (("blackAlarms", 1), ("freezeAlarms", 2), ("watchdogAlarms", 1)):
+            item = report()
+            item["picture"][key] = value
+            found = self.gate(item)
+            self.assertEqual(found.status, "fail", key)
+            self.assertIn("above 0", found.text, key)
+
+    def test_the_same_alarms_are_shown_but_not_judged_in_smoke_and_soak(self):
+        item = report()
+        item["picture"]["blackAlarms"] = 3
+        for profile in ("smoke", "soak"):
+            found = self.gate(item, profile)
+            self.assertEqual(found.status, "skipped", profile)
+            self.assertIn("not judged", found.text)
+            self.assertIn("would fail", found.text)
+            self.assertEqual([r.gate for r in self.results(item, profile) if r.status == "fail" and r.gate == "G-PICTURE"], [])
+
+    def test_a_profile_can_be_switched_to_judging_in_the_limit_file(self):
+        item = report("software-gl", seconds=600.0, fps=5)
+        item["picture"]["freezeAlarms"] = 1
+        self.assertEqual(self.gate(item, "soak").status, "skipped")
+        self.assertEqual(self.gate(item, "soak", with_picture_config(judgeIn=["soak", "hardware-release"])).status, "fail")
+
+    def test_faults_that_were_injected_make_the_report_useless_as_evidence(self):
+        item = report()
+        item["picture"]["injected"] = [{"kind": "black", "atSeconds": 30.0, "seconds": 5.0, "applied": True}]
+        found = self.gate(item)
+        self.assertEqual(found.status, "fail")
+        self.assertIn("injected", found.text)
+
+    def test_a_phase_that_never_ended_fails(self):
+        item = report()
+        item["picture"]["events"] = [{"kind": "freeze", "startSeconds": 1700.0, "durationSeconds": 100.0, "ended": "open", "cause": "stall"}]
+        found = self.gate(item)
+        self.assertEqual(found.status, "fail")
+        self.assertIn("did not come back", found.text)
+        item["picture"]["events"] = [{"kind": "freeze", "startSeconds": 10.0, "durationSeconds": 1.0, "ended": "recovered", "cause": "stall"}]
+        self.assertEqual(self.gate(item).status, "pass")
+
+    def test_the_flag_of_the_program_is_trusted_when_nothing_else_explains_it(self):
+        item = report()
+        item["pictureOk"] = False
+        found = self.gate(item)
+        self.assertEqual(found.status, "fail")
+        self.assertIn("pictureOk false", found.text)
+
+    def test_limits_for_seconds_are_judged_only_when_set(self):
+        item = report()
+        item["picture"]["longestFreezeSeconds"] = 3.5
+        item["picture"]["recoverySecondsMax"] = 0.5
+        self.assertEqual(self.gate(item).status, "pass")
+        gates = with_picture_config(maxLongestFreezeSeconds=2.0)
+        found = self.gate(item, gates=gates)
+        self.assertEqual(found.status, "fail")
+        self.assertIn("longest frozen phase 3.5 above 2", found.text)
+        del item["picture"]["longestFreezeSeconds"]
+        self.assertIn("is missing", self.gate(item, gates=gates).text)
+        gates = with_picture_config(maxProbeCostP99Ms=0.01)
+        self.assertEqual(self.gate(report(), gates=gates).status, "fail")
+
+    def test_a_limit_file_without_a_picture_section_changes_nothing(self):
+        gates = copy.deepcopy(GATES)
+        del gates["picture"]
+        item = report()
+        del item["picture"]
+        self.assertEqual(self.gate(item, gates=gates).status, "skipped")
+        self.assertEqual([r.gate for r in self.results(item, gates=gates) if r.status == "fail"], [])
+
+    def test_the_limits_in_the_real_file_are_known_and_not_negative(self):
+        config = GATES["picture"]
+        known = {entry[1] for entry in g.PICTURE_LIMITS} | {"judgeIn", "requireIn", "minCollectedProbes"}
+        self.assertEqual(set(config), known)
+        for name in config["judgeIn"] + config["requireIn"]:
+            self.assertIn(name, GATES["profiles"])
+        self.assertEqual(config["requireIn"], ["hardware-release"])
+        for key, value in config.items():
+            if key not in ("judgeIn", "requireIn"):
+                self.assertTrue(value is None or (isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0), key)
+
+    def test_the_report_of_an_older_program_still_passes_the_old_gates(self):
+        item = report("software-gl", seconds=10.0)
+        del item["picture"]
+        del item["pictureOk"]
+        self.assertEqual([r.gate for r in self.results(item, "smoke") if r.status == "fail"], [])
+
+    def test_the_gate_does_not_modify_its_input(self):
+        item = report()
+        item["picture"]["blackAlarms"] = 1
+        before = copy.deepcopy(item)
+        self.results(item)
+        self.assertEqual(item, before)
+
+    def test_the_watch_is_part_of_the_baseline_table_without_a_limit(self):
+        before = report()
+        item = report()
+        item["picture"]["longestFreezeSeconds"] = 2.0
+        item["picture"]["freezeAlarms"] = 1
+        comparison, results = compare(item, before)
+        entry = next(entry for entry in comparison["metrics"] if entry["key"] == "longestFreeze")
+        self.assertEqual((entry["baseline"], entry["current"], entry["direction"]), (0.0, 2.0, "worse"))
+        self.assertEqual(next(entry for entry in comparison["metrics"] if entry["key"] == "freezeAlarms")["direction"], "worse")
+        self.assertEqual([r.gate for r in results if r.status == "fail"], [])
+        text = "\n".join(g.comparison_lines(comparison))
+        self.assertIn("longest frozen phase", text)
+
+    def test_a_baseline_from_a_program_without_the_watch_shows_unknown(self):
+        before = report()
+        del before["picture"]
+        comparison, results = compare(report(), before)
+        self.assertTrue(comparison["comparable"])
+        entry = next(entry for entry in comparison["metrics"] if entry["key"] == "freezeAlarms")
+        self.assertEqual((entry["baseline"], entry["direction"]), (None, "unknown"))
+        self.assertIn("unknown", "\n".join(g.comparison_lines(comparison)))
+
+
+class SameHardware(unittest.TestCase):
+    def test_another_graphics_card_is_not_comparable_and_says_so(self):
+        item = report()
+        item["conditions"]["graphics"]["renderer"] = "Other GPU"
+        comparison, results = compare(item, report())
+        self.assertFalse(comparison["comparable"])
+        self.assertIn("the renderer (graphics card name) differs: baseline Example GPU, this run Other GPU", comparison["reasons"][0])
+        self.assertEqual([(r.gate, r.status) for r in results], [("B-COMPARE", "skipped")])
+        self.assertEqual(comparison["metrics"], [])
+
+    def test_another_driver_with_the_same_card_is_compared_and_listed(self):
+        item = report()
+        item["conditions"]["graphics"]["driver"] = "4.6.0 Example 600.00"
+        comparison, _ = compare(item, report())
+        self.assertTrue(comparison["comparable"])
+        self.assertEqual([entry["key"] for entry in comparison["machine"]], ["driver"])
+
+    def test_a_missing_or_blank_card_name_is_not_comparable(self):
+        for value in (None, "", "   "):
+            item = report()
+            item["conditions"]["graphics"]["renderer"] = value
+            comparison, _ = compare(item, report())
+            self.assertFalse(comparison["comparable"], repr(value))
+            self.assertIn("missing in this run", comparison["reasons"][0])
+            comparison, _ = compare(report(), item)
+            self.assertIn("missing in the baseline", comparison["reasons"][0])
+
+    def test_blanks_around_the_card_name_do_not_matter(self):
+        item = report()
+        item["conditions"]["graphics"]["renderer"] = "  Example GPU "
+        self.assertTrue(compare(item, report())[0]["comparable"])
+
+    def test_any_renderer_gives_back_the_old_behaviour_and_lists_the_card(self):
+        item = report()
+        item["conditions"]["graphics"]["renderer"] = "Other GPU"
+        comparison, results = g.compare_baseline(item, report(), GATES, "hardware-release", any_renderer=True)
+        self.assertTrue(comparison["comparable"])
+        self.assertEqual([entry["key"] for entry in comparison["machine"]], ["renderer"])
+        self.assertEqual(status(results, "B-COMPARE"), "pass")
+
+    def test_the_renderer_class_still_has_to_match_with_any_renderer(self):
+        item = report("software-gl")
+        comparison, _ = g.compare_baseline(item, report(), GATES, "hardware-release", any_renderer=True)
+        self.assertFalse(comparison["comparable"])
+
+    def test_a_judged_limit_is_never_applied_across_cards(self):
+        item = slower(report(), 3.0)
+        item["conditions"]["graphics"]["renderer"] = "Other GPU"
+        _, results = compare(item, report(), with_limits(workP95IncreaseFraction=0.1))
+        self.assertEqual([item.gate for item in results if item.status == "fail"], [])
+
+
+class BaselineFolder(unittest.TestCase):
+    def write(self, folder, name, value):
+        path = os.path.join(folder, name)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(value, handle)
+        return path
+
+    def with_build(self, version, **graphics):
+        item = report()
+        item["conditions"]["build"]["version"] = version
+        item["conditions"]["graphics"].update(graphics)
+        return item
+
+    def test_the_newest_build_of_the_same_card_is_chosen(self):
+        with tempfile.TemporaryDirectory() as folder:
+            old = self.write(folder, "a.json", self.with_build("0.9.0"))
+            new = self.write(folder, "b.json", self.with_build("0.10.0"))
+            self.write(folder, "c.json", self.with_build("0.99.0", renderer="Other GPU"))
+            self.write(folder, "notes.txt", "x")
+            with open(os.path.join(folder, "broken.json"), "w", encoding="utf-8") as handle:
+                handle.write("{")
+            found, notes = g.find_baseline(folder, report())
+            self.assertEqual(found, new)
+            self.assertNotEqual(found, old)
+            self.assertTrue(any("c.json" in note for note in notes))
+            self.assertTrue(any("broken.json" in note for note in notes))
+
+    def test_a_folder_without_a_match_gives_none_and_the_reasons(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(g.find_baseline(folder, report()), (None, []))
+            self.write(folder, "other.json", self.with_build("0.1.0", renderer="Other GPU"))
+            found, notes = g.find_baseline(folder, report())
+            self.assertIsNone(found)
+            self.assertIn("renderer", notes[0])
+            self.assertEqual(g.find_baseline(folder, report(), any_renderer=True)[0], os.path.join(folder, "other.json"))
+
+    def test_a_build_string_without_numbers_sorts_last(self):
+        self.assertEqual(g.build_key(self.with_build("nightly")), (0,))
+        self.assertGreater(g.build_key(self.with_build("0.10.0")), g.build_key(self.with_build("0.9.9")))
+
+    def test_the_command_line_with_a_folder_and_without_a_baseline_says_it_was_not_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            now = self.write(folder, "now.json", report())
+            empty = os.path.join(folder, "baselines")
+            os.makedirs(empty)
+            out = os.path.join(folder, "out.json")
+            summary = os.path.join(folder, "summary.md")
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", empty, "--json", out, "--summary", summary]), 0)
+            document = g.load_json(out)
+            self.assertTrue(document["baseline"]["notRun"])
+            self.assertEqual(next(item for item in document["results"] if item["gate"] == "B-COMPARE")["status"], "skipped")
+            with open(summary, encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertIn("The comparison was not run", text)
+            self.assertNotIn("| Measure |", text)
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", os.path.join(folder, "missing")]), 2)
+
+    def test_the_command_line_with_a_matching_baseline_compares_and_judges_only_a_set_limit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            baselines = os.path.join(folder, "baselines")
+            os.makedirs(baselines)
+            self.write(baselines, "card.json", report())
+            slow = slower(report(), 1.5)
+            slow["achievedFps"] = report()["achievedFps"]
+            now = self.write(folder, "now.json", slow)
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", baselines]), 0)
+            limits = copy.deepcopy(GATES)
+            limits["regression"]["workP95IncreaseFraction"] = 0.1
+            gates_file = self.write(folder, "gates.json", limits)
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", baselines, "--gates", gates_file]), 1)
+            other = report()
+            other["conditions"]["graphics"]["renderer"] = "Other GPU"
+            other_slow = slower(other, 1.5)
+            other_slow["achievedFps"] = report()["achievedFps"]
+            other_path = self.write(folder, "other.json", other_slow)
+            self.assertEqual(g.main([other_path, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", baselines, "--gates", gates_file]), 0)
+            self.assertEqual(g.main([other_path, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", baselines, "--gates", gates_file, "--any-renderer"]), 1)
+
+    def test_an_explicit_baseline_wins_over_the_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            baselines = os.path.join(folder, "baselines")
+            os.makedirs(baselines)
+            self.write(baselines, "card.json", report())
+            explicit = self.write(folder, "explicit.json", self.with_build("0.77.0"))
+            now = self.write(folder, "now.json", report())
+            out = os.path.join(folder, "out.json")
+            g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline-dir", baselines, "--baseline", explicit, "--json", out])
+            self.assertIn("build 0.77.0", g.load_json(out)["baseline"]["baseline"])
+
+    def test_only_a_finished_run_on_a_real_card_is_a_stored_baseline(self):
+        self.assertIsNone(g.baseline_problem(report()))
+        self.assertIn("software OpenGL is not a baseline", g.baseline_problem(report("software-gl")))
+        self.assertIn("software OpenGL is not a baseline", g.baseline_problem(report("virtual-gpu")))
+        cut = report()
+        cut["finished"] = False
+        self.assertIn("cut off", g.baseline_problem(cut))
+        self.assertIn("not a run report", g.baseline_problem({"schema": "other"}))
+        self.assertIn("not a run report", g.baseline_problem([]))
+        nameless = report()
+        nameless["conditions"]["graphics"]["renderer"] = " "
+        self.assertIn("renderer is missing", g.baseline_problem(nameless))
 
 
 class LimitsAreProposals(unittest.TestCase):

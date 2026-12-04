@@ -230,6 +230,8 @@ public:
     };
     void setColorStage(bool enabled, const CubeLut* lut, float strength);
     void setColorStrength(float strength);
+    void setColorDither(bool enabled);
+    bool colorDither() const { return colorStage_.dither(); }
     bool colorStageActive() const { return colorActive_; }
     FramebufferDepth outputDepth() const;
     const ColorStageStatus& colorStageStatus() const { return colorStatus_; }

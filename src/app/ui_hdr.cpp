@@ -2,6 +2,7 @@
 
 #include "core/hdr_metadata.hpp"
 #include "core/i18n.hpp"
+#include "core/video_color.hpp"
 
 #include <imgui.h>
 
@@ -58,6 +59,56 @@ void drawHdrNote(const HdrNoteInput& input, float wrapPos) {
         break;
     default:
         break;
+    }
+    ImGui::PopTextWrapPos();
+}
+
+void drawVideoColorNotes(const VideoStatus& status, const std::optional<HdrToSdr>& applied, float wrapPos) {
+    if (!status.colorSeen) {
+        return;
+    }
+    VideoColorInput input;
+    input.transfer = status.transferCode;
+    input.primaries = status.primariesCode;
+    input.matrix = status.matrixCode;
+    input.toneMapOn = applied.has_value();
+    input.followMetadata = applied.has_value() && applied->followMetadata;
+    input.dolbyVision = status.dolbyVision;
+    input.hdr10Plus = status.hdr10Plus;
+    const std::vector<VideoColorNote> notes = videoColorNotes(input);
+    if (notes.empty()) {
+        return;
+    }
+    const ImVec4 warn(1.0f, 0.65f, 0.2f, 1.0f);
+    ImGui::PushTextWrapPos(wrapPos);
+    for (const VideoColorNote& note : notes) {
+        const char* name = tr(note.name.c_str());
+        switch (note.finding) {
+        case VideoColorFinding::TransferSdrBt2020:
+            ImGui::TextDisabled(tr("SDR video with the BT.2020 curve (code %d). It is shown as SDR, the curve is the same as BT.709."), note.code);
+            break;
+        case VideoColorFinding::TransferOff:
+            ImGui::TextColored(warn, tr("Transfer curve %s (code %d) is not handled, the video is shown as SDR and its tones may be off."), name, note.code);
+            break;
+        case VideoColorFinding::PrimariesWide:
+            ImGui::TextColored(warn, tr("SDR video with %s colours: shown without gamut conversion, the colours look less saturated."), name);
+            break;
+        case VideoColorFinding::PrimariesOffSdr:
+            ImGui::TextColored(warn, tr("Colour primaries %s (code %d) are not handled, the video is shown as Rec. 709."), name, note.code);
+            break;
+        case VideoColorFinding::PrimariesAssumedHdr:
+            ImGui::TextColored(warn, tr("Colour primaries %s (code %d) are not used for this HDR video, Rec. 2020 is assumed."), name, note.code);
+            break;
+        case VideoColorFinding::MatrixOff:
+            ImGui::TextColored(warn, tr("Colour matrix %s (code %d) is not handled exactly, the colours of this video may be off."), name, note.code);
+            break;
+        case VideoColorFinding::DolbyVision:
+            ImGui::TextColored(warn, "%s", tr("Dolby Vision data found. It is not played back as Dolby Vision, the video is shown as its base layer."));
+            break;
+        case VideoColorFinding::Hdr10Plus:
+            ImGui::TextDisabled("%s", tr("HDR10+ dynamic data found. It is ignored, only the static HDR data counts."));
+            break;
+        }
     }
     ImGui::PopTextWrapPos();
 }

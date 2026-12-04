@@ -308,6 +308,146 @@ double hlgSystemGamma(double peakNits) {
     return 1.2 + 0.42 * std::log10(std::clamp(peakNits, 400.0, 2000.0) / 1000.0);
 }
 
+namespace {
+
+constexpr double kBt709Alpha = 1.099;
+constexpr double kBt709Beta = 0.018;
+constexpr double kBt2020Alpha12 = 1.09929682680944;
+constexpr double kBt2020Beta12 = 0.018053968510807;
+
+void bt2020Constants(int bits, double& alpha, double& beta) {
+    if (bits >= 12) {
+        alpha = kBt2020Alpha12;
+        beta = kBt2020Beta12;
+    } else {
+        alpha = kBt709Alpha;
+        beta = kBt709Beta;
+    }
+}
+
+double rampOetf(double sceneLinear, double alpha, double beta) {
+    const double l = clamp01(sceneLinear);
+    return l < beta ? 4.5 * l : alpha * std::pow(l, 0.45) - (alpha - 1.0);
+}
+
+double rampInverseOetf(double signal, double alpha, double beta) {
+    const double v = clamp01(signal);
+    return v < 4.5 * beta ? v / 4.5 : std::pow((v + (alpha - 1.0)) / alpha, 1.0 / 0.45);
+}
+
+double g1886Parameters(double whiteNits, double blackNits, double& gainA, double& liftB) {
+    constexpr double gamma = 2.4;
+    const double white = std::isfinite(whiteNits) && whiteNits > 0.0 ? whiteNits : 100.0;
+    const double black = std::isfinite(blackNits) && blackNits >= 0.0 && blackNits < white ? blackNits : 0.0;
+    const double root = std::pow(white, 1.0 / gamma) - std::pow(black, 1.0 / gamma);
+    gainA = std::pow(root, gamma);
+    liftB = std::pow(black, 1.0 / gamma) / root;
+    return gamma;
+}
+
+double g709ForPq(double sceneLinear) {
+    return sceneLinear <= 0.0003024 ? 267.84 * sceneLinear : 1.099 * std::pow(59.5208 * sceneLinear, 0.45) - 0.099;
+}
+
+}
+
+double bt709Oetf(double sceneLinear) {
+    return rampOetf(sceneLinear, kBt709Alpha, kBt709Beta);
+}
+
+double bt709InverseOetf(double signal) {
+    return rampInverseOetf(signal, kBt709Alpha, kBt709Beta);
+}
+
+double bt2020Oetf(double sceneLinear, int bits) {
+    double alpha = 0.0;
+    double beta = 0.0;
+    bt2020Constants(bits, alpha, beta);
+    return rampOetf(sceneLinear, alpha, beta);
+}
+
+double bt2020InverseOetf(double signal, int bits) {
+    double alpha = 0.0;
+    double beta = 0.0;
+    bt2020Constants(bits, alpha, beta);
+    return rampInverseOetf(signal, alpha, beta);
+}
+
+double bt1886Eotf(double signal, double whiteNits, double blackNits) {
+    double gainA = 0.0;
+    double liftB = 0.0;
+    const double gamma = g1886Parameters(whiteNits, blackNits, gainA, liftB);
+    return gainA * std::pow(std::max(clamp01(signal) + liftB, 0.0), gamma);
+}
+
+double bt1886InverseEotf(double nits, double whiteNits, double blackNits) {
+    double gainA = 0.0;
+    double liftB = 0.0;
+    const double gamma = g1886Parameters(whiteNits, blackNits, gainA, liftB);
+    if (!(nits > 0.0)) {
+        return 0.0;
+    }
+    return clamp01(std::pow(nits / gainA, 1.0 / gamma) - liftB);
+}
+
+double pqOotf(double sceneLinear) {
+    const double e = clamp01(sceneLinear);
+    if (e <= 0.0) {
+        return 0.0;
+    }
+    return 100.0 * std::pow(g709ForPq(e), 2.4);
+}
+
+double pqOetf(double sceneLinear) {
+    return nitsToPq(pqOotf(sceneLinear));
+}
+
+Color3 hlgOotf(const Color3& sceneLinear, double peakNits) {
+    const Color3 w = lumaCoefficients(Primaries::Rec2020);
+    const Color3 e{std::max(sceneLinear[0], 0.0), std::max(sceneLinear[1], 0.0), std::max(sceneLinear[2], 0.0)};
+    const double ys = w[0] * e[0] + w[1] * e[1] + w[2] * e[2];
+    if (!(ys > 0.0)) {
+        return {0.0, 0.0, 0.0};
+    }
+    const double peak = std::isfinite(peakNits) && peakNits > 0.0 ? peakNits : kDefaultPeakNits;
+    const double gain = peak * std::pow(ys, hlgSystemGamma(peak) - 1.0);
+    return {gain * e[0], gain * e[1], gain * e[2]};
+}
+
+Color3 hlgEotf(const Color3& signal, double peakNits) {
+    return hlgOotf({hlgInverseOetf(signal[0]), hlgInverseOetf(signal[1]), hlgInverseOetf(signal[2])}, peakNits);
+}
+
+Color3 hlgInverseEotf(const Color3& displayNits, double peakNits) {
+    const Color3 w = lumaCoefficients(Primaries::Rec2020);
+    const Color3 d{std::max(displayNits[0], 0.0), std::max(displayNits[1], 0.0), std::max(displayNits[2], 0.0)};
+    const double yd = w[0] * d[0] + w[1] * d[1] + w[2] * d[2];
+    if (!(yd > 0.0)) {
+        return {0.0, 0.0, 0.0};
+    }
+    const double peak = std::isfinite(peakNits) && peakNits > 0.0 ? peakNits : kDefaultPeakNits;
+    const double gamma = hlgSystemGamma(peak);
+    const double ys = std::pow(yd / peak, 1.0 / gamma);
+    const double scale = 1.0 / (peak * std::pow(ys, gamma - 1.0));
+    return {hlgOetf(d[0] * scale), hlgOetf(d[1] * scale), hlgOetf(d[2] * scale)};
+}
+
+int ditherPattern(int x, int y) {
+    const int xi = x & 7;
+    const int yi = y & 7;
+    const int xy = xi ^ yi;
+    return ((xy & 1) << 5) | ((yi & 1) << 4) | ((xy & 2) << 2) | ((yi & 2) << 1) | ((xy & 4) >> 1) | ((yi & 4) >> 2);
+}
+
+double ditherThreshold(int x, int y) {
+    return (static_cast<double>(ditherPattern(x, y)) + 0.5) / 64.0;
+}
+
+int ditherQuantize8(double value, int x, int y) {
+    const double scaled = clamp01(value) * 255.0;
+    return std::clamp(static_cast<int>(std::floor(scaled + ditherThreshold(x, y))), 0, 255);
+}
+
 HdrToSdr sanitized(HdrToSdr params) {
     if (params.source != Transfer::Hlg) {
         params.source = Transfer::Pq;

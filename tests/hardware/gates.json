@@ -38,6 +38,18 @@
     "maxWorkMs": 100.0,
     "minFpsFactor": 0.97
   },
+  "picture": {
+    "judgeIn": ["hardware-release"],
+    "requireIn": ["hardware-release"],
+    "minCollectedProbes": 1,
+    "maxBlackAlarms": 0,
+    "maxFreezeAlarms": 0,
+    "maxWatchdogAlarms": 0,
+    "maxLongestBlackSeconds": null,
+    "maxLongestFreezeSeconds": null,
+    "maxRecoverySeconds": null,
+    "maxProbeCostP99Ms": null
+  },
   "live": {
     "requiredConditions": ["build", "resolution", "clips", "effects"],
     "maxLiveRssGrowthJudged": true

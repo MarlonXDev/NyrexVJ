@@ -282,10 +282,19 @@ struct SceneFileCamera {
     Mat4 world;
 };
 
+struct SceneBackground {
+    bool transparent = false;
+    std::array<float, 3> color{0.0f, 0.0f, 0.0f};
+    float opacity = 1.0f;
+
+    bool isDefault() const { return !transparent && color[0] == 0.0f && color[1] == 0.0f && color[2] == 0.0f && opacity == 1.0f; }
+};
+
 struct Scene {
     std::string name;
     bool paletteTint = false;
     Shading shading = Shading::Classic;
+    SceneBackground background;
     std::vector<SceneLight> lights;
     SceneSky sky;
     SceneCamera camera;
@@ -338,5 +347,8 @@ CameraPose cameraPoseAt(const Scene& scene, double beat, float time, const Scene
 CameraView cameraView(const CameraPose& pose, Vec3 center, float radius, float zoom);
 SceneCamera sceneCameraFromFile(const SceneFileCamera& file, Vec3 center, float radius);
 float sceneDuration(const Scene& scene, int animation);
+bool imageHasPartialAlpha(const SceneImage& image);
+std::vector<bool> premultipliedImages(const Scene& scene);
+std::vector<uint8_t> premultiplyRgba(const std::vector<uint8_t>& rgba);
 
 }

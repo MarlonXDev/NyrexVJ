@@ -6,6 +6,7 @@
 #include <csignal>
 #include <fstream>
 #include <filesystem>
+#include <sstream>
 #include <thread>
 #include <sys/resource.h>
 #include <sys/utsname.h>
@@ -88,6 +89,22 @@ size_t processMemoryBytes() {
         return 0;
     }
     return static_cast<size_t>(resident) * static_cast<size_t>(sysconf(_SC_PAGESIZE));
+}
+
+unsigned long long availableMemoryBytes() {
+    std::ifstream in("/proc/meminfo");
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.rfind("MemAvailable:", 0) == 0) {
+            unsigned long long kilobytes = 0;
+            std::istringstream fields(line.substr(13));
+            if (fields >> kilobytes) {
+                return kilobytes * 1024ull;
+            }
+            return 0;
+        }
+    }
+    return 0;
 }
 
 double processCpuSeconds() {

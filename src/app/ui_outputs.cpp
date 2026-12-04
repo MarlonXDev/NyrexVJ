@@ -1215,6 +1215,8 @@ void App::serviceDisplayChanges() {
     const DisplayChanges changes = outputs_.takeDisplayChanges();
     if (changes.lost > 0) {
         toast(tr("An output display was disconnected. The window waits for it."));
+    } else if (changes.shared > 0) {
+        toast(tr("Two outputs are on the same display. Check the display of each output."));
     } else if (changes.returned > 0) {
         toast(tr("An output display is connected again"));
     }
@@ -1306,7 +1308,7 @@ void App::drawOutputControls() {
     if (displays.empty()) {
         ImGui::TextDisabled("%s", tr("No display found"));
     } else {
-        const MonitorResolution shown = resolveMonitor(spec.monitor, spec.monitorId, displays);
+        const MonitorResolution shown = outputs_.displayOf(index, displays);
         const std::string missingName = spec.monitorId.known() ? describeMonitorId(spec.monitorId) : std::string(tr("Display")) + " " + std::to_string(spec.monitor + 1);
         const std::string preview = shown.found() ? monitorLabel(shown.index, displays[static_cast<size_t>(shown.index)]) : missingName + " (" + tr("not connected") + ")";
         ImGui::SetNextItemWidth(-FLT_MIN);
@@ -1325,7 +1327,7 @@ void App::drawOutputControls() {
         }
         for (int other = 0; other < kMaxOutputs; ++other) {
             const OutputSpec& o = specs[static_cast<size_t>(other)];
-            const MonitorResolution otherShown = resolveMonitor(o.monitor, o.monitorId, displays);
+            const MonitorResolution otherShown = outputs_.displayOf(other, displays);
             if (other != index && (o.enabled || other == 0) && shown.found() && otherShown.index == shown.index) {
                 ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s %s", tr("Same display as"), outputLabel(other).c_str());
                 break;

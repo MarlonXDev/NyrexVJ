@@ -475,6 +475,7 @@ void App::shutdown() {
     }
     shutDown_ = true;
     bindShortcutTable(nullptr, nullptr);
+    frameGuard_.stop();
     offline_.shutdown();
     collab_.shutdown(steadyNowSeconds());
     failover_.shutdown();
@@ -962,6 +963,7 @@ void App::frame(double dt, bool drawUi) {
         offline_.service();
         outputs_.setFrameLock(settings_.outputFrameLock);
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
+        serviceFrameWatch(dt, false);
     } else {
         updateSync(dt);
         updateTimeline(dt);
@@ -1073,6 +1075,7 @@ void App::frame(double dt, bool drawUi) {
         serviceStreamOut();
         outputs_.setFrameLock(settings_.outputFrameLock);
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
+        serviceFrameWatch(dt, true);
     }
     if (!offlineBusy) {
         offline_.service();
@@ -1858,6 +1861,7 @@ void App::drawMenuBar() {
     if (engine_.blackout) {
         ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "%s", tr("BLACKOUT"));
     }
+    drawWatchStatus();
     ImGui::EndMainMenuBar();
 }
 

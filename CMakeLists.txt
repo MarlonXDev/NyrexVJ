@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.109.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.110.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -255,6 +255,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/spatial_depth.cpp
     src/core/color_model.cpp
     src/core/hdr_metadata.cpp
+    src/core/video_color.cpp
     src/core/display_path.cpp
     src/core/linear_compose.cpp
     src/core/optical_flow.cpp
@@ -337,6 +338,10 @@ set(NYREXVJ_CORE_SOURCES
     src/core/frame_stats.cpp
     src/core/growth_check.cpp
     src/core/soak_plan.cpp
+    src/core/frame_watch.cpp
+    src/core/stall_watchdog.cpp
+    src/core/memory_watch.cpp
+    src/core/display_claim.cpp
     src/core/feedback_fade.cpp
     src/core/record_plan.cpp
     src/media/ffmpeg_dyn.cpp
@@ -361,6 +366,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/sdi_probe.cpp
     src/media/video_hardware.cpp
     src/media/copy_ledger.cpp
+    src/media/video_path.cpp
     src/media/gpu_adapters.cpp
     src/media/video_probe_data.cpp
     src/core/recovery.cpp
@@ -507,6 +513,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/fonts.cpp
     src/app/bench.cpp
     src/app/soak.cpp
+    src/app/frame_guard.cpp
     src/app/bench_convert.cpp
     src/app/output_selftest.cpp
     src/app/color_selftest.cpp
@@ -593,7 +600,9 @@ set(NYREXVJ_APP_SOURCES
     src/render/hardware_sync_probe.cpp
     src/render/display_probe.cpp
     src/render/gpu_health.cpp
+    src/render/frame_probe.cpp
     src/app/app_gpu_health.cpp
+    src/app/app_frame_watch.cpp
     src/render/output_manager.cpp
     src/render/ndi_output.cpp
     src/render/pixel_sampler.cpp
@@ -692,6 +701,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_creator_tests PRIVATE tests)
     target_compile_definitions(nvj_creator_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_creator_tests COMMAND nvj_creator_tests)
+    add_executable(nvj_alpha3d_tests tests/test_alpha3d.cpp)
+    target_link_libraries(nvj_alpha3d_tests PRIVATE nvj_core)
+    target_include_directories(nvj_alpha3d_tests PRIVATE tests)
+    target_compile_definitions(nvj_alpha3d_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME nvj_alpha3d_tests COMMAND nvj_alpha3d_tests)
     add_executable(nvj_matbind_tests tests/test_matbind.cpp)
     target_link_libraries(nvj_matbind_tests PRIVATE nvj_core)
     target_include_directories(nvj_matbind_tests PRIVATE tests)
@@ -792,6 +806,15 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_zero_copy_tests PRIVATE tests)
     target_compile_definitions(nvj_zero_copy_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_zero_copy_tests COMMAND nvj_zero_copy_tests)
+    add_executable(nvj_media_path_tests tests/test_media_path.cpp)
+    target_link_libraries(nvj_media_path_tests PRIVATE nvj_core)
+    target_include_directories(nvj_media_path_tests PRIVATE tests)
+    target_compile_definitions(nvj_media_path_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    if(NYREXVJ_HAVE_FFMPEG)
+        target_compile_definitions(nvj_media_path_tests PRIVATE NYREXVJ_HAVE_FFMPEG=1)
+        target_include_directories(nvj_media_path_tests SYSTEM PRIVATE "${NYREXVJ_FFMPEG_INCLUDE}")
+    endif()
+    add_test(NAME nvj_media_path_tests COMMAND nvj_media_path_tests)
     add_executable(nvj_convert_tests tests/test_convert.cpp)
     target_link_libraries(nvj_convert_tests PRIVATE nvj_core)
     target_include_directories(nvj_convert_tests PRIVATE tests)
@@ -885,6 +908,14 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_soak_tests PRIVATE nvj_core)
     target_include_directories(nvj_soak_tests PRIVATE tests)
     add_test(NAME nvj_soak_tests COMMAND nvj_soak_tests)
+    add_executable(nvj_frame_watch_tests tests/test_frame_watch.cpp)
+    target_link_libraries(nvj_frame_watch_tests PRIVATE nvj_core)
+    target_include_directories(nvj_frame_watch_tests PRIVATE tests)
+    add_test(NAME nvj_frame_watch_tests COMMAND nvj_frame_watch_tests)
+    add_executable(nvj_live_failure_tests tests/test_live_failures.cpp)
+    target_link_libraries(nvj_live_failure_tests PRIVATE nvj_core)
+    target_include_directories(nvj_live_failure_tests PRIVATE tests)
+    add_test(NAME nvj_live_failure_tests COMMAND nvj_live_failure_tests)
     add_executable(nvj_fade_independence_tests tests/test_fade_independence.cpp)
     target_link_libraries(nvj_fade_independence_tests PRIVATE nvj_core glad)
     target_include_directories(nvj_fade_independence_tests PRIVATE tests)
@@ -985,6 +1016,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_color_tests PRIVATE nvj_core)
     target_include_directories(nvj_color_tests PRIVATE tests)
     add_test(NAME nvj_color_tests COMMAND nvj_color_tests)
+    add_executable(nvj_color_reference_tests tests/test_color_reference.cpp)
+    target_link_libraries(nvj_color_reference_tests PRIVATE nvj_core)
+    target_include_directories(nvj_color_reference_tests PRIVATE tests)
+    add_test(NAME nvj_color_reference_tests COMMAND nvj_color_reference_tests)
     add_executable(nvj_person_tests tests/test_person.cpp)
     target_link_libraries(nvj_person_tests PRIVATE nvj_core)
     target_include_directories(nvj_person_tests PRIVATE tests)

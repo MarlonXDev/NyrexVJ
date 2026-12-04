@@ -27,6 +27,24 @@ constexpr size_t kUndoLimit = 64;
 constexpr int kPreviewWidth = 960;
 constexpr int kPreviewHeight = 540;
 
+void premultipliedPreview(const ImDrawList*, const ImDrawCmd*) {
+    glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void drawPreviewChecker(ImDrawList* list, ImVec2 low, ImVec2 high) {
+    constexpr float kCell = 16.0f;
+    list->AddRectFilled(low, high, IM_COL32(58, 58, 62, 255));
+    int row = 0;
+    for (float y = low.y; y < high.y; y += kCell, ++row) {
+        int column = row;
+        for (float x = low.x; x < high.x; x += kCell, ++column) {
+            if ((column & 1) != 0) {
+                list->AddRectFilled(ImVec2(x, y), ImVec2(std::min(x + kCell, high.x), std::min(y + kCell, high.y)), IM_COL32(92, 92, 98, 255));
+            }
+        }
+    }
+}
+
 bool inputString(const char* label, std::string& value, size_t capacity) {
     char buffer[160];
     std::strncpy(buffer, value.c_str(), sizeof(buffer) - 1);
@@ -1029,7 +1047,8 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
     if (o.kind != PrimitiveKind::Model && ui::collapsingHeader(tr("Material"), ImGuiTreeNodeFlags_DefaultOpen)) {
         DocMaterial& m = o.material;
         const int graphIndex = o.kind == PrimitiveKind::Graph ? docGraphIndex(cs.doc, o.graph) : -1;
-        if (graphIndex >= 0 && evaluateGeometryGraphCached(cs.doc.graphs[static_cast<size_t>(graphIndex)])->hasMaterial) {
+        const bool graphMaterial = graphIndex >= 0 && evaluateGeometryGraphCached(cs.doc.graphs[static_cast<size_t>(graphIndex)])->hasMaterial;
+        if (graphMaterial) {
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextDisabled("%s", tr("The Material node of the graph replaces these values."));
             ImGui::PopTextWrapPos();
@@ -1045,6 +1064,10 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
         changed |= ImGui::Checkbox(tr("Follow the layer colors"), &m.followPalette);
         ImGui::SetItemTooltip("%s", tr("The object takes the colors of the layer it plays on"));
         changed |= ImGui::Checkbox(tr("Double sided"), &m.doubleSided);
+        if (!graphMaterial) {
+            changed |= ui::sliderFloat(tr("Opacity"), &m.opacity, 0.0f, 1.0f, "%.2f");
+            ImGui::SetItemTooltip("%s", tr("Below 1 the object is drawn translucent, after the solid objects and sorted by distance. Two translucent objects that cut through each other can show in the wrong order."));
+        }
     }
     if (ui::collapsingHeader(tr("Animation"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= animationEditor(o.animations);
@@ -1191,8 +1214,17 @@ bool sceneInspector(SceneDoc& doc, int& cameraSelect, const ScenePlayer* shown) 
         changed |= ui::sliderFloat(tr("Sky brightness"), &doc.sky.intensity, 0.0f, 3.0f, "%.2f");
         changed |= ui::sliderFloat(tr("Exposure"), &doc.exposure, 0.2f, 3.0f, "%.2f");
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("The sky lights the scene and is reflected by shiny objects. The background stays black."));
+        ImGui::TextDisabled("%s", tr("The sky lights the scene and is reflected by shiny objects. It is not drawn as the background."));
         ImGui::PopTextWrapPos();
+    }
+    if (ui::collapsingHeader(tr("Background"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        changed |= ImGui::Checkbox(tr("Transparent background"), &doc.background.transparent);
+        ImGui::SetItemTooltip("%s", tr("Switch on to draw the scene without a background, so the layers below show through. Off fills the background with the color below."));
+        ImGui::BeginDisabled(doc.background.transparent);
+        changed |= colorEdit(tr("Background color"), doc.background.color);
+        ImGui::EndDisabled();
+        changed |= ui::sliderFloat(tr("Scene opacity"), &doc.background.opacity, 0.0f, 1.0f, "%.2f");
+        ImGui::SetItemTooltip("%s", tr("Fades the whole scene, background included, like the opacity of a layer, but stored in the clip."));
     }
     return changed;
 }
@@ -1650,9 +1682,21 @@ void App::drawCreator() {
         }
         const ImVec2 imagePos = ImGui::GetCursorScreenPos();
         ImGui::InvisibleButton("creatorPreview", imageSize);
-        ImGui::GetWindowDrawList()->AddRectFilled(imagePos, ImVec2(imagePos.x + imageSize.x, imagePos.y + imageSize.y), IM_COL32(0, 0, 0, 255));
+        const bool previewHasAlpha = shown != nullptr && shown->state() == SceneState::Ready && (shown->scene().background.transparent || shown->scene().background.opacity < 0.999f);
+        const ImVec2 imageEnd(imagePos.x + imageSize.x, imagePos.y + imageSize.y);
+        if (previewHasAlpha) {
+            drawPreviewChecker(ImGui::GetWindowDrawList(), imagePos, imageEnd);
+        } else {
+            ImGui::GetWindowDrawList()->AddRectFilled(imagePos, imageEnd, IM_COL32(0, 0, 0, 255));
+        }
         if (shown != nullptr && shown->state() == SceneState::Ready) {
-            ImGui::GetWindowDrawList()->AddImage(ui::texId(cs.target.texture), imagePos, ImVec2(imagePos.x + imageSize.x, imagePos.y + imageSize.y), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
+            if (previewHasAlpha) {
+                ImGui::GetWindowDrawList()->AddCallback(premultipliedPreview, nullptr);
+            }
+            ImGui::GetWindowDrawList()->AddImage(ui::texId(cs.target.texture), imagePos, imageEnd, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
+            if (previewHasAlpha) {
+                ImGui::GetWindowDrawList()->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
+            }
         }
         if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f) && cs.freeCamera) {
             const ImVec2 delta = ImGui::GetIO().MouseDelta;

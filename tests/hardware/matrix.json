@@ -611,7 +611,8 @@
         "docs/MEDIA.md",
         "docs/FFMPEG.md",
         "docs/adr/0096-decoder-graphics-card-choice-and-failure-reasons.md",
-        "docs/adr/0102-copy-bookkeeping-upload-percentiles-and-video-memory-delta.md"
+        "docs/adr/0102-copy-bookkeeping-upload-percentiles-and-video-memory-delta.md",
+        "docs/adr/0132-video-path-diagnosis-adapter-match-lifetime-counters-and-a-measurement-protocol.md"
       ],
       "sources": [
         "src/media/video_decoder.cpp",
@@ -619,6 +620,7 @@
         "src/media/video_hardware.cpp",
         "src/media/gpu_adapters.cpp",
         "src/media/copy_ledger.cpp",
+        "src/media/video_path.cpp",
         "src/render/video_gpu.cpp"
       ],
       "automated": [
@@ -659,6 +661,18 @@
           "id": "A-FF-7",
           "kind": "ctest",
           "name": "nvj_zero_copy_tests"
+        },
+        {
+          "id": "A-FF-8",
+          "kind": "ctest",
+          "name": "nvj_media_path_tests",
+          "note": "the choice of the video path with its reason (table of cases, made up card lists, the alpha stream, HAP reasons), the match of the decoding card and the drawing card, the path report as text and JSON, the fallback to the processor when no hardware device exists, and the release of pictures, buffers and decoders after decoder switches and resets; no hardware decoder is opened"
+        },
+        {
+          "id": "A-FF-9",
+          "kind": "script",
+          "command": "python3 scripts/test_video_path_protocol.py",
+          "note": "the measurement protocol script: 36 cells per card, commands, a result file in which every cell is not run, and the check that refuses a zero copy claim on a path that copies, a measured cell without its numbers and a hardware run that ended on the processor without a reason"
         }
       ],
       "manual": [
@@ -782,6 +796,37 @@
           ],
           "measure": "decoder and copyRoute per clip, copiesPerPicture, downloadMs, uploadP95Ms, uploadP99Ms, dropped, underruns, vramOpenDeltaBytes or vramNote, the memory shown by the driver tool, cards and driver versions",
           "criteria": "Proposed: the video plays on cpu-download (hardware decoder) or cpu-decode with 3.0 or 2.0 copies per picture, vramOpenDeltaBytes is a number where the driver reports video memory and null with not measured where it does not, no crash and no wrong picture; a zero copy route, once it exists, must not be used on these vendors until it was run on them."
+        },
+        {
+          "id": "M-FF-10",
+          "title": "Video path of an RTX 4080 on Windows: H.264, HEVC and AV1 at 1080p and 4K, 60, 120 and 144 frames per second, hardware against software, with the path report",
+          "needs": "A Windows PC with an NVIDIA GeForce RTX 4080 and a current driver, a full FFmpeg with libx264, libx265 and libsvtav1 to make the 18 clips, a 144 Hz display for the 144 frames per second cells, and a way to record processor, graphics card and video memory use",
+          "steps": [
+            "Run python3 scripts/video_path_protocol.py plan --card rtx4080, make the 18 clips with the printed FFmpeg commands and copy them into the media folder of the data directory.",
+            "Run python3 scripts/video_path_protocol.py template --card rtx4080 --out rtx4080.json.",
+            "Run the 36 program commands of the plan one at a time (20 seconds each, nothing else using the card) and keep the --bench-out files.",
+            "Play each hardware clip for about a minute in the running program, hover over its name in Settings, Performance, Videos, note Path, Why, Latency along the path and Decoding card and drawing card, click Copy video path report and paste the text into the cell.",
+            "Fill result and environment in the file. Set the state of every cell that was run to run, give not supported or failed a reason, and leave the rest at not run.",
+            "Run python3 scripts/video_path_protocol.py check rtx4080.json --markdown rtx4080.md and send both files with the driver version.",
+            "While a clip plays, switch Settings, Performance, Decoder between Automatic, Prefer hardware and Force software and back, then play two clips on two layers, and note that the picture stays right and the path lines follow."
+          ],
+          "measure": "pathKind, decoder, backend, copyRoute, copiesPerPicture, decodeMs, uploadMs, latencyMs, dropped, late, fallbackReason and the match of decoding card and drawing card per cell; processor, graphics card and video memory use; the driver version",
+          "criteria": "Proposed, not limits: a hardware run names the path hardware-readback with 3 copies per picture and a reason, or ends on the processor with a fallback reason; the same cells with --video-mode software say software with 2 copies; no cell says gpu-frame or zero copy; a cell the card cannot do says not supported with its reason; every cell that was not run stays not run."
+        },
+        {
+          "id": "M-FF-11",
+          "title": "Video path of an AMD card and an Intel card, and the match of two cards in a laptop",
+          "needs": "A PC with an AMD card and a PC with an Intel card (Windows, or Linux with a working VA-API driver), a laptop with an integrated and a separate card for the last step, the clips and the script of M-FF-10",
+          "steps": [
+            "On each PC run python3 scripts/video_path_protocol.py plan --card amd (or intel), make the clips and run template with --out amd.json (or intel.json).",
+            "Run the 36 program commands of the plan one at a time and keep the --bench-out files.",
+            "For each hardware clip play it for about a minute, read Path, Why and Decoding card and drawing card, click Copy video path report and paste the text into the cell.",
+            "Fill result and environment, mark every cell that was run as run, give not supported or failed a reason, leave the rest at not run, and run video_path_protocol.py check with --markdown.",
+            "On the laptop choose the integrated card in Settings, Performance, Graphics card for decoding while the separate card draws, and the other way round, and note what Decoding card and drawing card says and that the clip still plays.",
+            "Note the cards, the driver versions and the operating systems."
+          ],
+          "measure": "pathKind, decoder, backend, copyRoute, copiesPerPicture, decodeMs, uploadMs, latencyMs, dropped, late, fallbackReason and the match of decoding card and drawing card per cell; cards, driver versions and operating systems",
+          "criteria": "Proposed, not limits: the video plays on hardware-readback or on the processor with a reason; with two cards of one vendor the match may say cannot be told but must not say the same card for two different cards; no cell says gpu-frame or zero copy; every cell that was not run stays not run."
         }
       ]
     },
@@ -3328,6 +3373,8 @@
         "docs/adr/0046-color-management.md",
         "docs/adr/0111-hdr-metadata-from-the-video-file.md",
         "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md",
+        "docs/adr/0133-colour-reference-source-colour-tags-and-lut-dither-without-an-hdr-output.md",
+        "docs/HDR_DISPLAY_MEASUREMENT.md",
         "docs/MEDIA.md",
         "docs/OUTPUTS.md",
         "docs/INTERFACES.md",
@@ -3352,20 +3399,23 @@
         "src/core/hdr_metadata.cpp",
         "src/media/video_decoder.cpp",
         "src/app/ui_hdr.cpp",
-        "tests/test_hdr_meta.cpp"
+        "tests/test_hdr_meta.cpp",
+        "src/core/video_color.cpp",
+        "tests/test_color_reference.cpp",
+        "scripts/make_color_test_clips.py"
       ],
       "automated": [
         {
           "id": "A-COLOR-1",
           "kind": "ctest",
           "name": "nvj_color_tests",
-          "note": "the primaries and matrices, the sRGB, gamma, PQ and HLG curves with round trips and published reference points, the two tone mappers, gamut mapping, the HDR to SDR conversion, the display conversion, the judging of HDR metadata (MaxCLL, MaxFALL and mastering display with normal, missing, zero, negative, not-a-number, huge and inconsistent values and a fuzz), the primaries of a file, the decision what happens to an HDR video, and the HLG reference point (signal 0.75 at 1000 nits is 203 nits), the .cube parser with damaged and extreme files and the file size limit, trilinear sampling, the sizes of the table in graphics memory, safe file names, and the JSON of settings and output mappings with damaged input and the default staying out of the file, and the default of hdrToSdr in a new installation (no settings.json gives on, a file without the key gives off); no OpenGL"
+          "note": "the primaries and matrices, the sRGB, gamma, PQ and HLG curves with round trips and published reference points, the two tone mappers, gamut mapping, the HDR to SDR conversion, the display conversion, the judging of HDR metadata (MaxCLL, MaxFALL and mastering display with normal, missing, zero, negative, not-a-number, huge and inconsistent values and a fuzz), the primaries of a file, the decision what happens to an HDR video, and the HLG reference point (signal 0.75 at 1000 nits is 203 nits), the .cube parser with damaged and extreme files and the file size limit, trilinear sampling, the sizes of the table in graphics memory, safe file names, and the JSON of settings and output mappings with damaged input and the default staying out of the file, and the default of hdrToSdr in a new installation (no settings.json gives on, a file without the key gives off); no OpenGL; since 0.110.0 also the setting colorDither (default off, damaged input, written only when on)"
         },
         {
           "id": "A-COLOR-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --color-selftest tests/data --bench-out color.json",
-          "note": "the real frame buffer, master and float target depth; the picture bit identical with the stage off, switched on and off, without a LUT and at strength 0; identity, inverting, crossing channel and small domain LUTs against the processor model; alpha; memory of the stage planned against measured and freed again; the stage after a deck transition; the HDR shader against the core model for six parameter sets; the two HDR test clips and an SDR clip through the real player on the graphics card and the processor path; the three metadata clips: the light level the decoder reads, the picture with the peak from the file off and on against the processor model, the BT.709 primaries with the PQ curve, and the processor path unchanged; and the frame time with and without the stage; the video checks are skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); on a virtual screen with software OpenGL"
+          "note": "the real frame buffer, master and float target depth; the picture bit identical with the stage off, switched on and off, without a LUT and at strength 0; identity, inverting, crossing channel and small domain LUTs against the processor model; alpha; memory of the stage planned against measured and freed again; the stage after a deck transition; the HDR shader against the core model for six parameter sets; the two HDR test clips and an SDR clip through the real player on the graphics card and the processor path; the three metadata clips: the light level the decoder reads, the picture with the peak from the file off and on against the processor model, the BT.709 primaries with the PQ curve, and the processor path unchanged; and the frame time with and without the stage; the video checks are skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); on a virtual screen with software OpenGL; since 0.110.0 also the nine transfer and tone functions of the shaders against the processor functions on a 32 bit float target, and the dither of the colour stage against its processor model (exact 8 bit levels stay, the mean of a gradient is kept, bit identical in the engine when off)"
         },
         {
           "id": "A-COLOR-3",
@@ -3377,7 +3427,13 @@
           "id": "A-COLOR-4",
           "kind": "ctest",
           "name": "nvj_hdr_meta_tests",
-          "note": "the real decoder with three small clips made with x265 (PQ with MaxCLL 900 and a mastering display, HLG with MaxCLL 500, PQ with BT.709 primaries and no metadata): the light level and the mastering display are read with the options of the graphics card path and of the processor path, the primaries code is reported, an SDR clip reports nothing, the data is forgotten when the next file is opened; skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); no OpenGL"
+          "note": "the real decoder with three small clips made with x265 (PQ with MaxCLL 900 and a mastering display, HLG with MaxCLL 500, PQ with BT.709 primaries and no metadata): the light level and the mastering display are read with the options of the graphics card path and of the processor path, the primaries code is reported, an SDR clip reports nothing, the data is forgotten when the next file is opened; skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); no OpenGL; since 0.110.0 also three clips for the colour tags (SDR with the BT.2020 10 bit transfer, codes the program does not handle, HDR10+ side data inserted by hand): the transfer, primaries and matrix codes, the notes made from them, the HDR10+ flag, and no Dolby Vision flag"
+        },
+        {
+          "id": "A-COLOR-5",
+          "kind": "ctest",
+          "name": "nvj_color_reference_tests",
+          "note": "the BT.709, BT.2020, BT.1886, PQ (with the BT.2100 system transfer), HLG, sRGB and gamma curves against 60 digit reference values and published numbers, round trips, the primaries and matrices (published values, white point probes, conversions between the three sets), the ordered dither pattern and quantiser, the matrix and range rules of the decoder against the old code for every code and height, the classification of the transfer, primaries and matrix codes, and the notes about the colour tags of a video; no OpenGL, no FFmpeg"
         }
       ],
       "manual": [
@@ -3444,6 +3500,19 @@
           ],
           "measure": "for each file: the numbers of ffprobe against the numbers on screen, whether the file is marked as HDR at all, the picture with the option off and on (screenshots), and which files are not recognised",
           "criteria": "Proposed: the numbers on screen equal those of ffprobe; for files with right metadata the picture with the option on is not worse than with it off; Dolby Vision and HDR10+ files are either marked and shown plainly or listed as not handled (KI-49). The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-COLOR-6",
+          "title": "Measure the SDR picture and the tone mapped HDR clips on a real HDR display, with the operating system in SDR mode and in HDR mode",
+          "needs": "A PC with a real graphics card on Windows and, if possible, on Linux, a display that can switch to HDR with a known peak, a colorimeter or spectroradiometer that reads up to that peak, a reference player that tone maps (for example mpv), and the clips of tests/data",
+          "steps": [
+            "Run NyrexVJ --color-selftest tests/data and read the depth of the window with the driver setting for 10 bit off and on; write the record table of docs/HDR_DISPLAY_MEASUREMENT.md (system, card, driver, display, modes).",
+            "With the display in SDR mode measure the grey patches and the three primaries of an output that shows the test pattern with the default display setting, then switch the operating system to HDR mode and measure the same patches at the lowest, a middle and the highest SDR content brightness.",
+            "Show a long grey ramp with the colour stage off, with an identity LUT and with a LUT that bends the ramp, with Dither the LUT output off and on, and note the banding.",
+            "Play test_hdr_pq.mp4 and test_hdr_hlg.mp4 with Tone map HDR videos to SDR on and in the reference player on the same display, and compare the grey patches; compare the notes of the Video monitor for every clip of tests/data with ffprobe."
+          ],
+          "measure": "the filled tables of docs/HDR_DISPLAY_MEASUREMENT.md: luminance and chromaticity of each patch in SDR mode and in HDR mode, the white level against the SDR content brightness setting, the tone curve and the gamut the system applies to an 8 bit window, the banding observed in each state, the tone mapped clips against the reference player, and the notes against ffprobe",
+          "criteria": "Proposed: every table is filled with measured numbers and the device and settings are written down; the white level, the curve and the gamut that the operating system gives an 8 bit window in HDR mode are stated, not guessed; the tone mapped clips are close to the reference player; the steps for a PQ patch series and for metadata passthrough stay blocked until an HDR output exists. The maintainer sets the real limits after the first runs."
         }
       ]
     },
@@ -8097,6 +8166,336 @@
           ],
           "measure": "the duration of the transition in seconds at each frame limit and the shape of the change (no jump, no stop)",
           "criteria": "Proposed: the duration is 2 seconds within one frame period at every limit and also with the processor loaded."
+        }
+      ]
+    },
+    {
+      "id": "known-issue-matrix",
+      "title": "Matrix of the known issues, the proposed release blocker rules, the picture watch gate and baselines of the same graphics card",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/KI_MATRIX.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/RELEASE.md",
+        "docs/adr/0131-known-issues-matrix-picture-gate-and-same-renderer-baselines.md",
+        "docs/adr/0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md"
+      ],
+      "sources": [
+        "scripts/ki_matrix.py",
+        "scripts/test_ki_matrix.py",
+        "scripts/release_gate.py",
+        "scripts/test_release_gate.py",
+        "scripts/check_release.py",
+        "scripts/test_check_release.py",
+        "scripts/check_test_matrix.py",
+        "scripts/measure_perf_matrix.py",
+        "scripts/test_measure_perf_matrix.py",
+        "tests/hardware/ki_overrides.json",
+        "tests/hardware/ki_matrix.json",
+        "tests/hardware/gates.json"
+      ],
+      "automated": [
+        {
+          "id": "A-KIM-1",
+          "kind": "script",
+          "command": "python3 scripts/ki_matrix.py --check",
+          "note": "reads every KI heading of docs/KNOWN_ISSUES.md, fails on a heading without a number or a title, a repeated number, a ctest name, test id, script or self test option that does not exist and a malformed hand input, fails when tests/hardware/ki_matrix.json or the table in docs/KI_MATRIX.md is out of date, and prints the entries without a test as warnings; it also runs as the last part of check_test_matrix.py"
+        },
+        {
+          "id": "A-KIM-2",
+          "kind": "script",
+          "command": "python3 scripts/test_ki_matrix.py",
+          "note": "the reader of the list with gaps, no upper limit, code fences and bad headings, the history sentences of the page header, every rule of the status (title markers, still open, change fields, section, passed and failed hardware results, software and automated results never confirm), test references and ranges, the errors and warnings, the hand inputs and their validation, the release blocker rules R1 to R5, identical bytes on every run, Windows line endings, the stale check and the real list of this repository"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-KIM-1",
+          "title": "Record a baseline run on a real graphics card and compare a second run with it",
+          "needs": "A PC with a real graphics card and a built NyrexVJ, the same clips and effects for both runs, no other heavy program running",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --soak 1800 --soak-media FOLDER --bench-out baseline.json and keep the exit code. Check that conditions.graphics.validationClass in baseline.json is gpu-reported and that the renderer names the card.",
+            "Copy baseline.json to tests/hardware/baselines/ under a name that says the card and the version, then run python3 scripts/check_release.py and confirm that it accepts the file.",
+            "Run the same command again into second.json, then run python3 scripts/release_gate.py second.json --profile hardware-release --baseline-dir tests/hardware/baselines --exit-code CODE and keep the output.",
+            "Read the table: the work time, frame rate and picture watch rows must show numbers with a direction, and the gate B-COMPARE must say comparable."
+          ],
+          "measure": "the verdict of B-COMPARE, the differences of work time P50, P95, P99 and achieved frame rate between the two runs, the picture watch rows, and whether check_release.py accepted the stored file",
+          "criteria": "Proposed: B-COMPARE is comparable, no picture watch alarm in either run, and the two runs differ by less than the run to run noise the maintainer accepts (nobody has measured that noise yet)."
+        },
+        {
+          "id": "M-KIM-2",
+          "title": "A baseline from another graphics card is not compared",
+          "needs": "Two PCs with different graphics cards (or one PC with two cards), and the baseline of M-KIM-1 from the first card",
+          "steps": [
+            "Copy the baseline of the first card to the second PC and run the same soak command there into other.json.",
+            "Run python3 scripts/release_gate.py other.json --profile hardware-release --baseline-dir tests/hardware/baselines --exit-code CODE and read the line for B-COMPARE.",
+            "Run it again with --any-renderer and compare what changes in the output."
+          ],
+          "measure": "the text of B-COMPARE without and with --any-renderer, and whether any difference of numbers is shown without it",
+          "criteria": "Proposed: without --any-renderer the gate says not run (no run in the folder has this renderer) or not comparable and shows no numbers; with it the table shows numbers and the card names are different."
+        }
+      ]
+    },
+    {
+      "id": "scene-alpha",
+      "title": "Transparent 3D scene background, background colour, scene opacity and object opacity, premultiplied alpha from the scene renderer to the offline export, premultiplied textures for Mask and Blend materials, optional scene keys without a version change, and the audit of the effects on a transparent 3D layer",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/SCENE3D.md",
+        "docs/OFFLINE.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/adr/0129-transparent-3d-scene-background-scene-and-object-opacity-and-the-alpha-convention.md"
+      ],
+      "sources": [
+        "src/scene3d/scene_model.hpp",
+        "src/scene3d/scene_model.cpp",
+        "src/scene3d/scene_doc.hpp",
+        "src/scene3d/scene_doc.cpp",
+        "src/scene3d/doc_build.cpp",
+        "src/render/scene_player.hpp",
+        "src/render/scene_player.cpp",
+        "src/render/engine.cpp",
+        "src/app/ui_creator.cpp",
+        "src/app/scene_selftest.cpp",
+        "src/app/interface_uitest.cpp",
+        "tests/test_alpha3d.cpp",
+        "tests/data/compat/scene_doc_v0.109.0.json"
+      ],
+      "automated": [
+        {
+          "id": "A-ALPHA-1",
+          "kind": "ctest",
+          "name": "nvj_alpha3d_tests",
+          "note": "the optional keys of the scene document (background transparent, colour and opacity, material opacity) written only when they are not the default, a document without them as the byte for byte file of 0.109.0 (a fixture written by the 0.109.0 library), keys removed or unknown keys added as an older or newer program would see them, damaged and non-finite values, the build of a scene (background, opacity to a Blend material and base colour alpha), the glb writer round trip of alphaMode, cutoff, doubleSided and base colour alpha, the premultiply functions and the choice of images that are uploaded premultiplied, and a clip pack round trip; no OpenGL"
+        },
+        {
+          "id": "A-ALPHA-2",
+          "kind": "cli",
+          "command": "NyrexVJ --scene-selftest tests/data/models",
+          "note": "in the real renderer: the seven built-in scenes with the default settings are the same picture as in 0.109.0 (hashes, compared only on the renderer they were recorded on), a transparent background clears to 0,0,0,0 and equals the solid picture over black with the same depth order, the background colour, two translucent planes against the CPU over operator, the depth order against opaque objects, the scene opacity, double sided and Mask materials, the halo of a translucent texture against a straight upload, the known limit of crossing translucent planes, a translucent member of a shared world over empty space, and the cost of a transparent frame; then in the engine: the export of a 3D layer with a transparent background, layer and scene opacity in the export, the live output over black, a 3D foreground over a moving video layer at opacity 0, 0.5 and 1 after 2 and 30 frames against foreground times alpha plus video times the rest, the audit of all 90 effects on a transparent 3D layer and the alpha of the nine particle clips; on a virtual screen with software OpenGL"
+        },
+        {
+          "id": "A-ALPHA-3",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=alpha-creator NyrexVJ --interface-uitest",
+          "note": "the section alpha-creator of the interface test: the Clip Creator draws the Background box with the chequerboard preview of a transparent scene, a scene with a solid background colour and a translucent object, and takes three screenshots; software OpenGL on a virtual screen, the full interface test is not part of this entry"
+        },
+        {
+          "id": "A-ALPHA-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the seven new texts of the Background box and the Opacity slider have a translation in all seven tables, with the same printf specifiers"
+        },
+        {
+          "id": "A-ALPHA-5",
+          "kind": "cli",
+          "command": "NyrexVJ --scene-selftest tests/data/models --bench-out OUT.json",
+          "note": "writes the numbers behind the checks: alpha.blendOracle, depthOracle, halo, crossing, mask and frameMs, and alphaEngine.overVideo, export, opacityExport, liveOverBlack, particles and effectAudit with the three lists of effects (keepAlpha, fillTransparentArea, makeObjectTransparent) and the share of each effect; software OpenGL only"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-ALPHA-1",
+          "title": "The scene self test and the default pictures on a real graphics card",
+          "needs": "A PC with a real graphics card, a release build of this version, a release build of 0.109.0 (or any version before this change) on the same card and driver, and an idle desktop",
+          "steps": [
+            "Run NyrexVJ --scene-selftest tests/data/models --bench-out new.json with the build of this version and keep the report and the log.",
+            "Run the same command with the 0.109.0 build into old.json.",
+            "Compare the hashes in builtinHashes and builtinCameraHashes of the two reports; on a card they are not compared against the stored values (that comparison says not compared), so this step is the one that checks the default pictures.",
+            "Read every check whose name begins with alpha: or alpha engine: in new.json and note the ones that fail."
+          ],
+          "measure": "whether the hashes of the seven built-in scenes are equal between the two builds, and the list of failed alpha checks with their detail text",
+          "criteria": "Proposed: all hashes equal and no alpha check fails; a hash that differs is examined by looking at the two pictures before it is accepted as a rounding difference of the card. The maintainer sets the real rule after the first run."
+        },
+        {
+          "id": "M-ALPHA-2",
+          "title": "The worst values of the alpha oracles on a real graphics card",
+          "needs": "The report new.json of M-ALPHA-1",
+          "steps": [
+            "Read alpha.blendOracle.worst, alpha.depthOracle.worst, alpha.premultipliedOverBlack.worst, alpha.sceneOpacity.worstAtHalf, alpha.halo.darkestEdgeFixed and alphaEngine.overVideo for the opacities 0.00, 0.50 and 1.00 after 2 and 30 frames.",
+            "Put the numbers next to the values from software OpenGL in docs/adr/0129-transparent-3d-scene-background-scene-and-object-opacity-and-the-alpha-convention.md."
+          ],
+          "measure": "each worst value in levels of 255 and the share of the darkest edge, per graphics card",
+          "criteria": "Proposed: no worst value above 3 of 255 and the darkest edge above 0.88 of the inside; the software values are 0.70, 0.5, 0.0, 0.5, 0.99 and at most 2.0. The maintainer sets the real limits after the first runs."
+        },
+        {
+          "id": "M-ALPHA-3",
+          "title": "Cost of a transparent scene clip at 4K on a real graphics card",
+          "needs": "A PC with a real graphics card, a 4K output or a 3840 x 2160 render size, one video file, and a scene clip that has Transparent background on (made in the Clip Creator) and the same clip with it off",
+          "steps": [
+            "Build a show with the video on the lower layer and the scene clip on the layer above it, at 3840 x 2160, and let it run for 10 minutes; read the work time P50, P95 and P99 and the GPU time in Settings, Performance (or sample the program with scripts/measure_live.py).",
+            "Switch Transparent background off in the clip (or load the solid copy) and repeat with the same video and the same length of run.",
+            "Set Scene opacity of the transparent clip to 0.5 and repeat once more."
+          ],
+          "measure": "work time P50, P95 and P99 and GPU time for the transparent clip, the solid clip and the transparent clip at scene opacity 0.5, and the graphics memory",
+          "criteria": "Proposed: the transparent clip costs less than 0.3 ms more than the solid one at P95, and the opacity pass less than 0.3 ms more again. Nobody measured it; the maintainer sets the real limit."
+        },
+        {
+          "id": "M-ALPHA-4",
+          "title": "The alpha of a transparent scene in a file, in Spout and in NDI, seen in another program",
+          "needs": "A PC with a real graphics card, a player or an editor that shows alpha (for example over a light and a dark checkerboard), and for the second part a Spout or NDI receiver that reads alpha and one that does not",
+          "steps": [
+            "Make a scene clip with Transparent background on that has an opaque object and a translucent one (Opacity 0.5) with a texture that has soft edges; put it on a layer.",
+            "Run an offline render of the show with Transparent background on to PNG files or a video with alpha, open the result in the other program over a light and a dark background and look at the edge of the opaque object, of the translucent object and of the textured edge for a dark ring or a light halo.",
+            "Send the same layer through Spout and through NDI to both receivers and note what each shows; the live path writes alpha 1, so a transparent scene is expected over black.",
+            "Repeat the render with Scene opacity 0.5 and with the layer opacity at 0.5 and compare the two."
+          ],
+          "measure": "whether a dark ring, a light halo or a banded edge shows in the file over a light and a dark background, the colour of the empty part in each receiver, and whether the two ways of fading look the same",
+          "criteria": "Proposed: no ring and no halo in the file, the empty part black in the live receivers (the known limit KI-67), and the two ways of fading the same within what the eye sees. Windows: repeat the steps there, nothing was run."
+        }
+      ]
+    },
+    {
+      "id": "live-failure-detection",
+      "title": "Failures during a show: a watch on the output picture (black, frozen), a watchdog for a stuck render thread, a warning for low memory and a claim rule for twin displays, all of which only report and are off by default in the program, and the soak with injected faults",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/LIVE_RELIABILITY.md",
+        "docs/KNOWN_ISSUES.md"
+      ],
+      "sources": [
+        "src/core/frame_watch.cpp",
+        "src/core/stall_watchdog.cpp",
+        "src/core/memory_watch.cpp",
+        "src/core/display_claim.cpp",
+        "src/render/frame_probe.cpp",
+        "src/app/frame_guard.cpp",
+        "src/app/app_frame_watch.cpp",
+        "src/app/soak.cpp",
+        "src/render/output_manager.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LIVEFAIL-1",
+          "kind": "ctest",
+          "name": "nvj_frame_watch_tests",
+          "note": "the rules of the picture watch without OpenGL (probe arithmetic, the option text, black and frozen pictures, a normal scene, a fade to black, the blackout key, a paused or still picture, the show clock rule for slow renderers, a single long gap, the event lists), the memory warning with made-up values and the watchdog thread with real short sleeps"
+        },
+        {
+          "id": "A-LIVEFAIL-2",
+          "kind": "ctest",
+          "name": "nvj_live_failure_tests",
+          "note": "which output keeps a display when only one of two twin displays is connected (swapped order, three twins, different models, old files without a display identity, a deliberate shared display)"
+        },
+        {
+          "id": "A-LIVEFAIL-3",
+          "kind": "script",
+          "command": "xvfb-run -a python3 scripts/test_soak_watch.py build/NyrexVJ",
+          "note": "the real program runs eleven short soaks on a virtual display with injected faults: a normal run, a black picture, a frozen picture, a stuck render thread, the blackout key, a fade to black, a still picture, the strict mode with its exit code 2, the watch switched off and two refused options; it checks the picture block of every report; exits with 77 (not run) without the program or without xvfb-run; software OpenGL, not a graphics card"
+        },
+        {
+          "id": "A-LIVEFAIL-4",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --soak 300,60,baseline --soak-fault black@30:6,freeze@80:8,stall@130:7,blackout@180:5,fade@220:10,still@270:6 --bench-out OUT.json",
+          "note": "five minute run with all six faults and the default thresholds; the black picture, the frozen picture and the stuck thread raise alarms and recover, the blackout, the fade and the still picture raise none; software OpenGL only"
+        },
+        {
+          "id": "A-LIVEFAIL-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --soak 300,60 --bench-out OUT.json",
+          "note": "five minute run of the factory looks with the default thresholds and no fault: the picture watch reports no black and no freeze alarm; on software OpenGL the run is slow (between 1.6 and 2.7 frames a second at 1920 x 1080 in the two runs made), which is why the freeze rule asks for the show clock"
+        },
+        {
+          "id": "A-LIVEFAIL-6",
+          "kind": "ctest",
+          "name": "nvj_output_tests",
+          "note": "the settings round trip of the two watch switches (written only when on, old files and wrong types read as off) next to the display lookup tests"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LIVEFAIL-1",
+          "title": "Prove the picture watch on a real graphics card with injected faults",
+          "needs": "A PC with a real graphics card and its normal driver, a scratch data folder (NYREXVJ_DATA_DIR) and the output resolution of the show",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --resolution 2 --soak 300,60,baseline --soak-fault black@30:6,freeze@80:8,stall@130:7,blackout@180:5,fade@220:10,still@270:6 --bench-out fault-proof.json.",
+            "Open fault-proof.json and read pictureOk, picture.events, picture.injected, picture.recoveries and picture.probe.costMs.",
+            "Run the same command with --soak-watch off and compare workMs p50 and p99 of the two reports."
+          ],
+          "measure": "pictureOk, blackAlarms, freezeAlarms, watchdogAlarms, recoveries, the start and length of every event against the injected fault, probe.skipped and probe.costMs p50 and p99, workMs p50 and p99 with and without the watch",
+          "criteria": "Proposed: pictureOk false, one black alarm and two freeze alarms (the freeze and the stall), three recoveries, every injected fault applied, no alarm for the blackout, the fade and the still picture, probe.skipped 0 and a probe cost that does not move workMs p99 by more than 0.5 ms. The thresholds are proposals; where the card behaves differently the numbers go into the result."
+        },
+        {
+          "id": "M-LIVEFAIL-2",
+          "title": "Unplug one of two displays of the same model",
+          "needs": "Two displays or projectors of the same model and the same resolution, one output window on each, a scratch settings folder",
+          "steps": [
+            "Open two output windows, one on each display, go fullscreen on both and note the monitorId of both outputs in settings.json after closing and starting the program again.",
+            "Unplug the cable of the first display for 30 seconds, watch the toasts, the log, the output list and the status bar, then plug it in and wait 60 seconds.",
+            "Repeat with the second display, then start the program with only one of the two connected."
+          ],
+          "measure": "which display each output uses at every step, the toasts and log lines, whether an output ever used the display of the other one, the monitorId of each output in settings.json before and after",
+          "criteria": "Proposed: the output of the missing display waits in a window and says Display missing, the other output keeps its display, no output moves to the display of the other, and when the program cannot tell the twins apart it says so in a toast and does not overwrite what the outputs remember. The rule is a proposal and has not run on real displays."
+        },
+        {
+          "id": "M-LIVEFAIL-3",
+          "title": "Reset the graphics driver with the picture watch on",
+          "needs": "A Windows PC with a real graphics card, a show with an output window, a scratch data folder",
+          "steps": [
+            "Switch on Detect graphics driver resets and Watch the output picture in Settings, Performance, and start the show.",
+            "Press Win+Ctrl+Shift+B once, wait 60 seconds and read the log and the menu bar.",
+            "Repeat with Detect graphics driver resets off and Watch the output picture on."
+          ],
+          "measure": "the log lines (the reset, the saved session, the restart, Output watch), whether OUTPUT BLACK or OUTPUT FROZEN showed and after how many seconds, whether the program restarted, what the autosave held, whether the picture came back",
+          "criteria": "Proposed: with the reset detection on the program saves and restarts as in ADR 0117; with it off the picture watch reports a picture that stays black or still within about 5 seconds and the program does nothing else. Not run on real hardware."
+        },
+        {
+          "id": "M-LIVEFAIL-4",
+          "title": "Run the computer short of memory with the memory warning on",
+          "needs": "A PC with a real graphics card, a tool that fills memory (for example stress-ng on Linux), a show that runs, a scratch data folder",
+          "steps": [
+            "Switch on Warn when memory runs low in Settings, Performance and start the show.",
+            "Fill memory until less than 5 percent of it is free and keep it for one minute, then release it.",
+            "Note the free memory at the first toast and at the toast that says it is back to normal."
+          ],
+          "measure": "free memory at the first warning and at the return to normal, the menu bar text LOW MEMORY, the log lines, whether the picture and the frame rate changed because of the warning itself",
+          "criteria": "Proposed: the warning comes when free memory falls below the limit (5 percent of the memory, at least 512 MiB and at most 4 GiB), goes at 1.5 times the limit, and the program does nothing else. Not run."
+        },
+        {
+          "id": "M-LIVEFAIL-5",
+          "title": "Lose the only moving source of the picture",
+          "needs": "A camera, a capture card or an NDI sender, a show with that source alone on a layer",
+          "steps": [
+            "Switch on Watch the output picture in Settings, Performance, put the live clip alone on a layer and let it run for a minute.",
+            "Pull the cable (or stop the sender) and wait 10 seconds, then connect it again.",
+            "Repeat with a second layer that shows a moving shader."
+          ],
+          "measure": "the state of the clip, the time to OUTPUT FROZEN, the time until the picture came back and the message that said so, and whether the second layer kept the alarm away",
+          "criteria": "Proposed: the clip shows Signal lost after 1.5 seconds, OUTPUT FROZEN shows after about 5 seconds when nothing else moves and not when another layer moves, and the picture comes back by itself. Not run on a real source."
+        },
+        {
+          "id": "M-LIVEFAIL-6",
+          "title": "Stop a plugin in its own process from outside, and crash a plugin in the program",
+          "needs": "A plugin with Run in its own process switched on and a plugin that can be made to crash, a scratch data folder",
+          "steps": [
+            "Start the program, find the worker process of the plugin and end it from outside three times within a minute, then a fourth time.",
+            "Watch the plugin state, the log and the picture each time.",
+            "With the plugin not isolated make it crash once and start the program again."
+          ],
+          "measure": "the plugin state after each stop, the restarts, the message after the third restart within 60 seconds, whether the picture and the program went on, and for the crash the crash report line plugin, the safe mode at the next start and the offered autosave",
+          "criteria": "Proposed: the program never ends because of an isolated plugin; after three restarts in 60 seconds the plugin shows Process stopped; an in-process crash ends the program, names the plugin in the crash report and puts it into safe mode at the next start (ADR 0085). Not run with a real plugin."
+        },
+        {
+          "id": "M-LIVEFAIL-7",
+          "title": "Compare the Windows reading of free memory with the Task Manager",
+          "needs": "A Windows 10 or 11 PC",
+          "steps": [
+            "Switch on Warn when memory runs low and read the free memory at the first toast after filling memory with a tool that allocates and touches it.",
+            "Compare the number in the log line (Memory watch) with the available physical memory in the Task Manager at the same moment."
+          ],
+          "measure": "free memory in the log against the Task Manager, in MiB, and the total memory the limit was taken from",
+          "criteria": "Proposed: the two numbers agree within a few percent and the limit is 5 percent of the installed memory within 512 MiB and 4 GiB. The Windows code was written but never compiled or run."
         }
       ]
     }

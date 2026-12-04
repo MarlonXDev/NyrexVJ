@@ -131,6 +131,9 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
     scene.sky.horizon = {linear(doc.sky.horizon[0]), linear(doc.sky.horizon[1]), linear(doc.sky.horizon[2])};
     scene.sky.ground = {linear(doc.sky.ground[0]), linear(doc.sky.ground[1]), linear(doc.sky.ground[2])};
     scene.sky.intensity = doc.sky.intensity;
+    scene.background.transparent = doc.background.transparent;
+    scene.background.color = doc.background.color;
+    scene.background.opacity = doc.background.opacity;
     scene.camera = convertCamera(docCameraAt(doc, doc.activeCamera));
     if (doc.cutBeats > 0.0f && docCameraCount(doc) > 1) {
         scene.cameraCutBeats = doc.cutBeats;
@@ -337,7 +340,8 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                     material.emissiveStrength = gm.emissiveStrength;
                     material.followPalette = gm.followPalette;
                 } else {
-                    material.baseColor = {linear(object.material.color[0]), linear(object.material.color[1]), linear(object.material.color[2]), 1.0f};
+                    material.baseColor = {linear(object.material.color[0]), linear(object.material.color[1]), linear(object.material.color[2]), object.material.opacity};
+                    material.alphaMode = object.material.opacity < 1.0f ? AlphaMode::Blend : AlphaMode::Opaque;
                     material.metallic = object.material.metallic;
                     material.roughness = object.material.roughness;
                     material.emissive = {linear(object.material.emissive[0]), linear(object.material.emissive[1]), linear(object.material.emissive[2])};
@@ -387,7 +391,8 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
             return result;
         }
         SceneMaterial material;
-        material.baseColor = {linear(object.material.color[0]), linear(object.material.color[1]), linear(object.material.color[2]), 1.0f};
+        material.baseColor = {linear(object.material.color[0]), linear(object.material.color[1]), linear(object.material.color[2]), object.material.opacity};
+        material.alphaMode = object.material.opacity < 1.0f ? AlphaMode::Blend : AlphaMode::Opaque;
         material.metallic = object.material.metallic;
         material.roughness = object.material.roughness;
         material.emissive = {linear(object.material.emissive[0]), linear(object.material.emissive[1]), linear(object.material.emissive[2])};

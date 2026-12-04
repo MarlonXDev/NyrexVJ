@@ -34,6 +34,7 @@ struct SceneFrame {
     float cameraTilt = 0.0f;
     float cameraFov = 0.0f;
     bool editor = false;
+    bool solidBackground = false;
     bool editorCamera = false;
     float editYaw = 0.0f;
     float editPitch = 0.3f;
@@ -111,6 +112,7 @@ private:
     SceneStats stats_;
     std::vector<GpuMesh> meshes_;
     std::vector<GLuint> textures_;
+    std::vector<char> premultiplied_;
     Vec3 center_;
     float radius_ = 1.0f;
     int animation_ = -1;
@@ -135,6 +137,7 @@ public:
     size_t drawnInstances() const { return drawnInstances_; }
     size_t culledInstances() const { return culledInstances_; }
     bool lastDrawShared() const { return lastShared_; }
+    bool lastDrawAlpha() const { return lastAlpha_; }
     size_t worldDepthBytes() const;
 
 private:
@@ -224,12 +227,15 @@ private:
     };
 
     bool prepare(Surface& surface, const RenderTarget& target);
+    void scaleOutput(float factor);
     void destroy(Surface& surface);
     void locate(Program& program);
     static LightSetup makeLights(const Scene& scene, const SceneAudio& audio);
 
     Program classic_;
     Program pbr_;
+    GLuint scaleProgram_ = 0;
+    GLuint scaleVao_ = 0;
     GLuint jointTexture_ = 0;
     size_t skippedSkinned_ = 0;
     size_t blendedDraws_ = 0;
@@ -237,6 +243,7 @@ private:
     size_t drawnInstances_ = 0;
     size_t culledInstances_ = 0;
     bool lastShared_ = false;
+    bool lastAlpha_ = false;
     bool culling_ = true;
     uint64_t frame_ = 0;
     Surface main_;

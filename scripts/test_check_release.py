@@ -1,4 +1,7 @@
+import contextlib
 import hashlib
+import io
+import json
 import os
 import sys
 import tempfile
@@ -206,6 +209,114 @@ class ReleaseMode(unittest.TestCase):
         text = "## 1.2.3 - 2999-01-01\n"
         found = release_problems(**{"CHANGELOG.md": text, "CHANGELOG.de.md": text})
         self.assertTrue(any("future" in item for item in found))
+
+
+KI_MATRIX_FILES = {
+    "tests/hardware/matrix.json": '{"areas": [{"id": "demo", "title": "Demo", "automated": [], "manual": []}]}\n',
+    "tests/hardware/results.json": '{"results": []}\n',
+    "docs/KNOWN_ISSUES.md": "Checked at version: 1.2.3\n\n## Open\n\n### KI-1 Something\n\n- **Area:** demo\n\n### KI-2 Another\n\n- **Area:** demo\n- **What changed:** code\n",
+}
+
+
+def ki_run(mode, **changes):
+    files = dict(KI_MATRIX_FILES)
+    files.update(changes)
+    notes = []
+    with tempfile.TemporaryDirectory() as folder:
+        build(folder, **files)
+        return c.run(folder, ki_blockers=mode, notes=notes)[0], notes
+
+
+def run_main(*argv, **changes):
+    files = dict(KI_MATRIX_FILES)
+    files.update(changes)
+    with tempfile.TemporaryDirectory() as folder:
+        build(folder, **files)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = c.main(["--root", folder] + list(argv))
+        return code, out.getvalue()
+
+
+class KnownIssueBlockers(unittest.TestCase):
+    def test_the_old_behaviour_is_the_default_of_run_and_checks_nothing(self):
+        found, notes = ki_run("off")
+        self.assertEqual((found, notes), ([], []))
+        self.assertEqual(problems(**KI_MATRIX_FILES), [])
+
+    def test_warn_mode_names_the_blocker_and_blocks_nothing(self):
+        found, notes = ki_run("warn")
+        self.assertEqual(found, [])
+        self.assertTrue(any("not enforced" in item and "KI-2" in item and "release blocker R1" in item for item in notes), notes)
+
+    def test_fail_mode_turns_the_same_blocker_into_a_problem(self):
+        found, notes = ki_run("fail")
+        self.assertTrue(any("release blocker R1" in item and "KI-2" in item for item in found), found)
+        self.assertEqual(notes, [])
+
+    def test_a_tree_without_blockers_passes_in_every_mode(self):
+        clean = {"docs/KNOWN_ISSUES.md": "Checked at version: 1.2.3\n\n## Open\n\n### KI-1 Something\n\n- **Area:** demo\n"}
+        for mode in c.KI_MODES:
+            found, notes = ki_run(mode, **clean)
+            self.assertEqual(found, [], mode)
+            self.assertFalse(any("blocker" in item for item in notes), mode)
+
+    def test_a_tree_that_cannot_be_read_is_a_note_in_warn_mode_and_a_problem_in_fail_mode(self):
+        gone = {"tests/hardware/matrix.json": None}
+        found, notes = ki_run("warn", **gone)
+        self.assertEqual(found, [])
+        self.assertTrue(any("matrix.json does not exist" in item for item in notes), notes)
+        found, _ = ki_run("fail", **gone)
+        self.assertTrue(any("matrix.json does not exist" in item for item in found), found)
+
+    def test_the_command_line_switch_defaults_to_warn_and_rejects_unknown_values(self):
+        code, out = run_main()
+        self.assertEqual(code, 0)
+        self.assertIn("release blocker R1", out)
+        self.assertIn("release consistency ok", out)
+        code, out = run_main("--ki-blockers", "fail")
+        self.assertEqual(code, 1)
+        self.assertNotIn("release consistency ok", out)
+        code, out = run_main("--ki-blockers", "off")
+        self.assertEqual(code, 0)
+        self.assertNotIn("blocker", out)
+        for argv in (("--ki-blockers", "loud"), ("--ki-blockers",)):
+            code, out = run_main(*argv)
+            self.assertEqual(code, 2)
+            self.assertIn("must be one of", out)
+
+
+def stored_baseline(**graphics):
+    graphics = dict({"validationClass": "gpu-reported", "renderer": "NVIDIA GeForce RTX 4080"}, **graphics)
+    return json.dumps({"schema": "nyrexvj-run-report", "schemaVersion": 1, "finished": True, "conditions": {"graphics": graphics}}) + "\n"
+
+
+class StoredBaselines(unittest.TestCase):
+    def folder_problems(self, **files):
+        return problems(**{"tests/hardware/baselines/" + name: text for name, text in files.items()})
+
+    def test_no_folder_and_a_folder_without_json_are_fine(self):
+        self.assertEqual(problems(), [])
+        self.assertEqual(self.folder_problems(**{"README.md": "x\n"}), [])
+
+    def test_a_baseline_from_a_real_card_passes(self):
+        self.assertEqual(self.folder_problems(**{"rtx4080.json": stored_baseline()}), [])
+
+    def test_a_software_baseline_is_a_problem_and_names_the_file(self):
+        found = self.folder_problems(**{"soft.json": stored_baseline(validationClass="software-gl", renderer="llvmpipe")})
+        self.assertEqual(len(found), 1)
+        self.assertIn("soft.json", found[0])
+        self.assertIn("gpu-reported", found[0])
+
+    def test_a_baseline_without_a_card_name_and_one_that_is_not_json_are_problems(self):
+        found = self.folder_problems(**{"nameless.json": stored_baseline(renderer="  "), "broken.json": "{"})
+        self.assertEqual(len(found), 2)
+        self.assertTrue(any("nameless.json" in item and "renderer" in item for item in found), found)
+        self.assertTrue(any("broken.json" in item and "not a readable JSON" in item for item in found), found)
+
+    def test_an_unfinished_run_is_not_a_baseline(self):
+        text = json.dumps({"schema": "nyrexvj-run-report", "finished": False, "conditions": {"graphics": {"validationClass": "gpu-reported", "renderer": "x"}}}) + "\n"
+        self.assertTrue(any("cut off" in item for item in self.folder_problems(**{"cut.json": text})))
 
 
 if __name__ == "__main__":

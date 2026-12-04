@@ -953,7 +953,7 @@ The Clip Creator builds your own 3D scenes from shapes, models and lights. You l
 
 ## Objects, materials and animation {#creator-objects}
 
-A material has a colour, Metallic, Roughness, a glow colour and strength, and optional texture, normal map and glow map. Tick Follow the layer colors to let the object take the colours of the layer it plays on, so one scene can be recoloured with one click. Animation offers movements such as Spin, Bob, Orbit, Pulse and Sway, each with its own settings like speed, height or radius.
+A material has a colour, Metallic, Roughness, a glow colour and strength, and optional texture, normal map and glow map. Opacity below 1 makes the object translucent: it is drawn after the solid objects and sorted by its distance, so the objects behind it show through. Double sided also draws the inside of the shape. Tick Follow the layer colors to let the object take the colours of the layer it plays on, so one scene can be recoloured with one click. Animation offers movements such as Spin, Bob, Orbit, Pulse and Sway, each with its own settings like speed, height or radius.
 
 Under Audio reactions each object has four rows. A row has a tick box, a source and a target. The source is Bass, Mid, High, Level, Kick, Beat (a pulse that follows the beat clock, so it also works with tap tempo and without sound) or one of eight Bands that split the spectrum from deep to high. The target is Size, Glow, Twist or Lift, or one that changes the material: Colour shift turns the hue (1.00 is one whole turn, so 0.33 turns red into green), Roughness makes the surface duller or shinier, Texture shift X and Y slide the texture, Inflate pushes the surface out along its normal and Ripple sends a wave over it. Rows on the same target add up, and a child object takes what its parent got. The music can also move the light intensity and the camera: zoom, orbit, tilt, roll, field of view and the point it looks at.
 
@@ -963,7 +963,9 @@ Colour shift, Roughness and Texture shift change what the shader draws; Inflate 
 
 ## Cameras and sky {#creator-cameras}
 
-A scene can hold up to eight cameras. Pick the one that plays, or let the clip cut between all of them every few beats with Cut (beats). A camera has a distance, a height angle, a start angle, a field of view, an orbit speed and a height sway. Roll turns the picture around the line of sight. Move X, Y and Z move the point the camera looks at, in scene radii, and the camera goes with it. Shot length (beats) keeps this camera for its own number of beats; 0 uses Cut (beats). Sky and exposure set the colours of the sky, the horizon and the ground, the sky brightness and the exposure.
+A scene can hold up to eight cameras. Pick the one that plays, or let the clip cut between all of them every few beats with Cut (beats). A camera has a distance, a height angle, a start angle, a field of view, an orbit speed and a height sway. Roll turns the picture around the line of sight. Move X, Y and Z move the point the camera looks at, in scene radii, and the camera goes with it. Shot length (beats) keeps this camera for its own number of beats; 0 uses Cut (beats). Sky and exposure set the colours of the sky, the horizon and the ground, the sky brightness and the exposure. The sky lights the scene and shows in shiny objects; it is not drawn as the background.
+
+**Background and transparency.** In the Background box of the scene, Transparent background draws the scene without a background, so the layers below show through (the preview shows a chequerboard behind it). With it off, Background color fills the background, black as before. Scene opacity fades the whole scene, background included, like the opacity of a layer, but it is saved in the clip. A scene from an older version stays solid black and draws the same picture. Where a translucent object lies in front of another one, the order is by the centre of each object, so two translucent objects that cut through each other can show in the wrong order in part of the overlap. The live outputs (the output window, Spout, NDI, a live recording) stay opaque: a transparent scene is seen over black there. Only an offline render with Transparent background keeps the transparency, in a format that has it. Most layer effects do not know about transparency; the list is in the document docs/SCENE3D.md of the project.
 
 **Glide.** With Glide into the next camera above 0, the camera does not jump at a cut. Over the last part of each shot, 1.00 being the whole shot, it moves to the pose of the next camera, with the Smooth or the Linear curve (the same curves as the keys of the Show timeline). 0 is the old hard cut. A glide follows the beat clock like the cuts do, so it also works with tap tempo and MIDI clock.
 
@@ -1424,6 +1426,8 @@ The look is applied once to the finished main picture, after the deck transition
 
 Only 3D tables with 2 to 65 points per side and up to 64 MB are read. A 1D table, a damaged file or a file with a strange name is refused with a message and, if possible, the line number; the picture is not changed. Tables with few points give a coarser result than tables with 33 points.
 
+Dither the LUT output adds a fixed fine pattern when the result is reduced to 8 bit, so smooth gradients show less banding. A value that is already an exact 8 bit level is not changed, and the option is off by default.
+
 ## HDR videos {#color-hdr}
 
 Some videos are made for HDR screens (the transfer curves PQ and HLG). On an ordinary screen they look flat and grey, and the video monitor says that the file is HDR. Switch on Tone map HDR videos to SDR in Settings, Performance, Colour and NyrexVJ turns them into a normal picture while the graphics card converts the colours of the video.
@@ -1433,6 +1437,8 @@ Some videos are made for HDR screens (the transfer curves PQ and HLG). On an ord
 - Tone mapping chooses Soft shoulder, which leaves normal brightness alone and only rolls off the brightest parts, or Filmic, which has more contrast.
 
 Colours that an ordinary screen cannot show are moved inwards, not simply cut off. Tone mapping works only while Convert video colours on the graphics card is on. Videos that the processor converts and HAP videos are not changed, and an ordinary SDR video looks the same with the option on. It is a sensible conversion, not a calibrated one: compare a file you know with a reference player and set the two values by eye.
+
+The video monitor and the tooltip of a clip also say what NyrexVJ does with the colour tags of a file. An SDR video with the BT.2020 curve (transfer code 14 or 15) is shown as SDR, and an SDR video with Display P3 or Rec. 2020 colours is shown without a gamut conversion, so its colours look less saturated. A transfer curve, colour primaries or colour matrix that NyrexVJ does not handle, or a code that does not exist, is named with its number and the video is shown as SDR instead of being guessed. If a file carries Dolby Vision data or HDR10+ dynamic data, the monitor says so; neither is played back, and the video is shown as its HDR10 or base picture.
 
 ## The display of an output {#color-display}
 

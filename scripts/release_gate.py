@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,9 +10,34 @@ SCHEMA = "nyrexvj-run-report"
 SCHEMA_VERSION = 1
 CLASSES = {"software-gl": "software", "virtual-gpu": "software", "gpu-reported": "gpu"}
 GROWTH_KEYS = ["rss", "gpuEstimate", "threads", "handles"]
+PICTURE = {
+    "enabled": "picture.enabled",
+    "collected": "picture.probe.collected",
+    "samples": "picture.samples",
+    "blackAlarms": "picture.blackAlarms",
+    "freezeAlarms": "picture.freezeAlarms",
+    "watchdogAlarms": "picture.watchdogAlarms",
+    "longestBlack": "picture.longestBlackSeconds",
+    "longestFreeze": "picture.longestFreezeSeconds",
+    "recoveryMax": "picture.recoverySecondsMax",
+    "costP99": "picture.probe.costMs.p99",
+    "injected": "picture.injected",
+    "events": "picture.events",
+    "ok": "pictureOk",
+}
+PICTURE_LIMITS = [
+    ("blackAlarms", "maxBlackAlarms", "alarms for an unexplained black picture"),
+    ("freezeAlarms", "maxFreezeAlarms", "alarms for a frozen picture"),
+    ("watchdogAlarms", "maxWatchdogAlarms", "alarms of the watchdog during a stall"),
+    ("longestBlack", "maxLongestBlackSeconds", "longest unexplained black phase"),
+    ("longestFreeze", "maxLongestFreezeSeconds", "longest frozen phase"),
+    ("recoveryMax", "maxRecoverySeconds", "longest time until the picture came back"),
+    ("costP99", "maxProbeCostP99Ms", "cost of the picture watch, P99"),
+]
 LIMITS_UNSTATED = "The gates file does not say whether its limits are proposals or decided."
 COMPARE_KEYS = [
     ("class", "the renderer class", lambda r: dig(r, "conditions.graphics.validationClass")),
+    ("renderer", "the renderer (graphics card name)", lambda r: renderer_name(r)),
     ("resolution", "the resolution", lambda r: (dig(r, "conditions.resolution.width"), dig(r, "conditions.resolution.height"))),
     ("targetFps", "the target frame rate", lambda r: first_number(dig(r, "conditions.targetFps"), r.get("targetFps"))),
     ("scenario", "the scenario", lambda r: dig(r, "conditions.scenario")),
@@ -34,6 +60,12 @@ BASELINE_METRICS = [
     ("overBudgetFraction", "share of frames over one period", "", lambda r: r.get("overBudgetFraction"), "lower", "overBudgetFractionIncrease", "absolute"),
     ("missedFraction", "share of missed frames", "", lambda r: missed_fraction(r), "lower", "missedFractionIncrease", "absolute"),
     ("worstIntervalMs", "longest gap between frames", "ms", lambda r: r.get("worstIntervalMs"), "lower", None, None),
+    ("blackAlarms", "alarms for an unexplained black picture", "", lambda r: dig(r, PICTURE["blackAlarms"]), "lower", None, None),
+    ("freezeAlarms", "alarms for a frozen picture", "", lambda r: dig(r, PICTURE["freezeAlarms"]), "lower", None, None),
+    ("longestBlack", "longest unexplained black phase", "s", lambda r: dig(r, PICTURE["longestBlack"]), "lower", None, None),
+    ("longestFreeze", "longest frozen phase", "s", lambda r: dig(r, PICTURE["longestFreeze"]), "lower", None, None),
+    ("recoveryMax", "longest time until the picture came back", "s", lambda r: dig(r, PICTURE["recoveryMax"]), "lower", None, None),
+    ("probeCostP99", "cost of the picture watch on the render thread, P99", "ms", lambda r: dig(r, PICTURE["costP99"]), "lower", None, None),
 ]
 REQUIRED = [
     ("conditions.system.os", str),
@@ -84,6 +116,11 @@ def missed_fraction(report):
     if is_number(frames) and frames > 0 and is_number(missed):
         return missed / frames
     return None
+
+
+def renderer_name(report):
+    name = dig(report, "conditions.graphics.renderer")
+    return name.strip() if isinstance(name, str) and name.strip() else None
 
 
 def limits_text(gates):
@@ -232,7 +269,71 @@ def evaluate(report, gates, profile_name, exit_code=None):
                     bad.append("%s %.2f below %.2f" % (name, value, limit))
             results.append(failed("G-FRAMETIME", "frame times miss the limits: " + "; ".join(bad)) if bad else passed("G-FRAMETIME", "P95, P99, longest frame, frames over a period, missed frames and frame rate are inside the limits"))
         results.append(skipped("G-STALL", "covered by the performance limits"))
+    results.append(evaluate_picture(report, gates, profile_name))
     return results
+
+
+def picture_config(gates):
+    config = gates.get("picture") if isinstance(gates, dict) else None
+    return config if isinstance(config, dict) else {}
+
+
+def picture_facts(report):
+    parts = []
+    for key, label, unit in (("blackAlarms", "black alarms", ""), ("freezeAlarms", "freeze alarms", ""), ("longestBlack", "longest black phase", " s"), ("longestFreeze", "longest freeze", " s"), ("recoveryMax", "longest recovery", " s"), ("costP99", "watch cost P99", " ms")):
+        value = dig(report, PICTURE[key])
+        parts.append("%s %s" % (label, ("%g%s" % (value, unit)) if is_number(value) else "unknown"))
+    return ", ".join(parts)
+
+
+def picture_problems(report, block, config):
+    problems = []
+    injected = dig(report, PICTURE["injected"])
+    if isinstance(injected, list) and injected:
+        problems.append("faults were injected into the run (%d), so it tests the watch and says nothing about the program" % len(injected))
+    for key, limit_key, label in PICTURE_LIMITS:
+        value = dig(report, PICTURE[key])
+        limit = config.get(limit_key, 0 if key in ("blackAlarms", "freezeAlarms", "watchdogAlarms") else None)
+        if not is_number(limit):
+            continue
+        if not is_number(value):
+            problems.append("%s is missing" % label)
+        elif value > limit:
+            problems.append("%s %g above %g" % (label, value, limit))
+    events = dig(report, PICTURE["events"])
+    if isinstance(events, list):
+        still_open = [item for item in events if isinstance(item, dict) and item.get("ended") == "open"]
+        if still_open:
+            problems.append("%d phase%s still open at the end of the run: the picture did not come back" % (len(still_open), "" if len(still_open) == 1 else "s"))
+    if report.get("pictureOk") is False and not problems:
+        problems.append("the program reports pictureOk false")
+    return problems
+
+
+def evaluate_picture(report, gates, profile_name):
+    config = picture_config(gates)
+    judge = profile_name in (config.get("judgeIn") or [])
+    require = profile_name in (config.get("requireIn") or [])
+    block = report.get("picture")
+    if not isinstance(block, dict):
+        text = "the report has no picture watch data (a program before the watch): a black or frozen picture would not have been noticed"
+        return failed("G-PICTURE", text) if require else skipped("G-PICTURE", text)
+    if block.get("enabled") is False:
+        text = "the picture watch was switched off for this run (--soak-watch off): a black or frozen picture would not have been noticed"
+        return failed("G-PICTURE", text) if require else skipped("G-PICTURE", text)
+    minimum = config.get("minCollectedProbes", 1)
+    collected = dig(report, PICTURE["collected"])
+    if is_number(minimum) and (not is_number(collected) or collected < minimum):
+        text = "the picture watch took %s samples, at least %g are needed for a judgement" % (("%g" % collected) if is_number(collected) else "no", minimum)
+        return failed("G-PICTURE", text, collected, minimum) if (require or judge) else skipped("G-PICTURE", text)
+    problems = picture_problems(report, block, config)
+    facts = picture_facts(report)
+    if not judge:
+        suffix = "; it would fail: " + "; ".join(problems) if problems else ""
+        return skipped("G-PICTURE", "shown, not judged in the profile %s: %s%s" % (profile_name, facts, suffix))
+    if problems:
+        return failed("G-PICTURE", "the picture was not as expected: " + "; ".join(problems) + " (" + facts + ")")
+    return passed("G-PICTURE", "no unexplained black picture and no freeze: " + facts)
 
 
 def evaluate_live(report, gates, profile_name):
@@ -280,7 +381,7 @@ def baseline_label(report):
     return "build %s, class %s, %sx%s, %s fps, scenario %s" % (dig(report, "conditions.build.version") or "unknown", cls, width, height, ("%g" % target) if target is not None else "unknown", dig(report, "conditions.scenario") or "unknown")
 
 
-def compare_baseline(report, baseline, gates, profile_name):
+def comparability_reasons(report, baseline, any_renderer=False):
     reasons = []
     if not isinstance(baseline, dict) or baseline.get("schema") != SCHEMA:
         reasons.append("the baseline is not a run report (schema is not %s)" % SCHEMA)
@@ -288,12 +389,60 @@ def compare_baseline(report, baseline, gates, profile_name):
         reasons.append("the baseline run was cut off (the report is not final)")
     else:
         for key, label, getter in COMPARE_KEYS:
+            if any_renderer and key == "renderer":
+                continue
             mine = getter(report)
             theirs = getter(baseline)
             if mine is None or theirs is None or mine == (None, None) or theirs == (None, None):
                 reasons.append("%s is missing in %s" % (label, "this run" if mine is None or mine == (None, None) else "the baseline"))
             elif mine != theirs:
                 reasons.append("%s differs: baseline %s, this run %s" % (label, theirs, mine))
+    return reasons
+
+
+def build_key(report):
+    version = dig(report, "conditions.build.version")
+    parts = re.findall(r"\d+", version) if isinstance(version, str) else []
+    return tuple(int(part) for part in parts) or (0,)
+
+
+def baseline_problem(report):
+    if not isinstance(report, dict) or report.get("schema") != SCHEMA:
+        return "it is not a run report (schema is not %s)" % SCHEMA
+    if report.get("finished") is not True:
+        return "the run was cut off (the report is not final)"
+    if dig(report, "conditions.graphics.validationClass") != "gpu-reported":
+        return "the renderer class is not gpu-reported: a stored baseline must come from a real graphics card, software OpenGL is not a baseline (KI-61)"
+    if renderer_name(report) is None:
+        return "conditions.graphics.renderer is missing, so the card cannot be matched"
+    return None
+
+
+def find_baseline(directory, report, any_renderer=False):
+    candidates = []
+    notes = []
+    for name in sorted(os.listdir(directory)):
+        if not name.lower().endswith(".json"):
+            continue
+        path = os.path.join(directory, name)
+        try:
+            baseline = load_json(path)
+        except (OSError, ValueError):
+            notes.append("%s: not valid JSON" % name)
+            continue
+        reasons = comparability_reasons(report, baseline, any_renderer)
+        if reasons:
+            notes.append("%s: %s" % (name, reasons[0]))
+            continue
+        candidates.append((build_key(baseline), name, path))
+    if not candidates:
+        return None, notes
+    candidates.sort()
+    return candidates[-1][2], notes
+
+
+def compare_baseline(report, baseline, gates, profile_name, any_renderer=False):
+    reasons = comparability_reasons(report, baseline, any_renderer)
     comparison = {"comparable": not reasons, "reasons": reasons, "baseline": baseline_label(baseline) if isinstance(baseline, dict) else "unknown", "metrics": [], "machine": [], "judged": False, "limitsSet": False}
     if reasons:
         return comparison, [Result("B-COMPARE", "skipped", "not comparable: " + "; ".join(reasons))]
@@ -355,6 +504,8 @@ def format_value(value, unit):
 
 
 def comparison_lines(comparison):
+    if comparison.get("notRun"):
+        return ["Baseline: none found. The comparison was not run: %s" % "; ".join(comparison["reasons"])]
     lines = ["Baseline: %s" % comparison["baseline"]]
     if not comparison["comparable"]:
         lines.append("  NOT COMPARABLE: " + "; ".join(comparison["reasons"]))
@@ -395,7 +546,9 @@ def markdown(results, report, profile_name, gates=None, comparison=None):
     version = dig(report, "conditions.build.version") or "unknown"
     banner = {"software": "Software OpenGL only. Automated evidence, **not** a validation on a real graphics card or projector.", "gpu": "A real renderer was reported. Hardware evidence still needs a recorded manual test."}.get(CLASSES.get(cls), "Unknown renderer.")
     lines = ["### Run gates: %s" % profile_name, "", "> %s" % banner, "", "Build `%s`, renderer `%s`, class `%s`" % (version, renderer, cls), "", "Limits: %s" % limits_text(gates), ""]
-    if comparison is not None:
+    if comparison is not None and comparison.get("notRun"):
+        lines += ["Baseline: none found. The comparison was not run: %s" % "; ".join(comparison["reasons"]).replace("|", "/"), ""]
+    elif comparison is not None:
         lines += ["Baseline: %s" % comparison["baseline"], ""]
         if not comparison["comparable"]:
             lines += ["Not comparable: %s" % "; ".join(comparison["reasons"]).replace("|", "/"), ""]
@@ -425,6 +578,8 @@ def main(argv=None):
     parser.add_argument("--exit-code", type=int, default=None)
     parser.add_argument("--live", default="")
     parser.add_argument("--baseline", default="")
+    parser.add_argument("--baseline-dir", default="")
+    parser.add_argument("--any-renderer", action="store_true")
     parser.add_argument("--json", default="")
     parser.add_argument("--summary", default="")
     args = parser.parse_args(argv)
@@ -442,13 +597,24 @@ def main(argv=None):
             print("cannot read the live report: %s" % error)
             return 2
     comparison = None
-    if args.baseline:
+    baseline_path = args.baseline
+    if args.baseline_dir and not baseline_path:
+        if not os.path.isdir(args.baseline_dir):
+            print("cannot read the baseline folder: %s is not a folder" % args.baseline_dir)
+            return 2
+        baseline_path, notes = find_baseline(args.baseline_dir, report, args.any_renderer)
+        if baseline_path is None:
+            name = renderer_name(report) or "unknown"
+            reasons = ["no run in %s has the renderer %s, the resolution, the target frame rate, the scenario and the clips of this run" % (args.baseline_dir, name)] + notes
+            comparison = {"comparable": False, "notRun": True, "reasons": reasons, "baseline": "none", "metrics": [], "machine": [], "judged": False, "limitsSet": False}
+            results.append(Result("B-COMPARE", "skipped", "not run: " + reasons[0]))
+    if baseline_path:
         try:
-            baseline = load_json(args.baseline)
+            baseline = load_json(baseline_path)
         except (OSError, ValueError) as error:
             print("cannot read the baseline: %s" % error)
             return 2
-        comparison, extra = compare_baseline(report, baseline, gates, args.profile)
+        comparison, extra = compare_baseline(report, baseline, gates, args.profile, args.any_renderer)
         results += extra
     print(render(results, report, args.profile, gates, comparison))
     if args.json:

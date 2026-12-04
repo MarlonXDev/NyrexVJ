@@ -625,6 +625,16 @@ void App::drawPerformancePage() {
         ImGui::TextDisabled("%s", tr("Detection is not active in this run. Restart NyrexVJ, and read the log if it stays off."));
     }
 
+    ui::sectionHeader(tr("Output and memory watch"));
+    if (ImGui::Checkbox(trId("Watch the output picture", "optOutputWatch"), &settings_.outputWatch)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Looks at a small copy of the output picture ten times a second and tells you when it stays black without a blackout, the master fader or an empty deck, or when it stops changing while moving clips play. It only reports and never changes the show. A black video, a shader that stands still or a video that ended on its last frame can raise a false alarm. Off by default."));
+    if (ImGui::Checkbox(trId("Warn when memory runs low", "optMemoryWatch"), &settings_.memoryWatch)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Checks the free memory of the computer every two seconds and reports when it runs low. It only reports and never closes anything. Off by default."));
+
     ui::sectionHeader(tr("Frame budget"));
     static const int kBudgets[] = {30, 45, 60, 90, 120, 144};
     char current[48];

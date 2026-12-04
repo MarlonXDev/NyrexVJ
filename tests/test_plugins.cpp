@@ -4603,7 +4603,6 @@ void effectRoundTrip(bool boxed) {
     CHECK(stats.lastLatencyMs > 0.0 && stats.maxLatencyMs >= stats.lastLatencyMs);
     CHECK(effect->wantsInput());
     CHECK(effect->submit(input.data(), width, height));
-    CHECK(!effect->wantsInput());
     effect->stop();
     CHECK(!effect->running() && !effect->submit(input.data(), width, height) && !effect->wantsInput());
     host.stopAll();

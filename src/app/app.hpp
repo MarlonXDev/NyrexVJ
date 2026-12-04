@@ -24,6 +24,8 @@
 #include "audio/audio_system.hpp"
 #include "app/api_system.hpp"
 #include "app/failover_system.hpp"
+#include "app/frame_guard.hpp"
+#include "core/memory_watch.hpp"
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
 #include "control/event_system.hpp"
@@ -507,6 +509,10 @@ private:
     void syncSlices();
     void drawOutputControls();
     void serviceDisplayChanges();
+    void serviceFrameWatch(double dt, bool rendered);
+    void startFrameWatch();
+    void stopFrameWatch();
+    void drawWatchStatus();
     void handleGpuReset(const GpuResetReport& report);
     void drawOutputMapping(int index);
     void drawMappingCanvas(OutputSpec& spec, int index);
@@ -792,6 +798,12 @@ private:
     Updater updater_;
     OutputManager outputs_;
     GpuHealth gpuHealth_;
+    FrameGuard frameGuard_;
+    MemoryWatch memoryWatch_;
+    unsigned long long memoryTotalBytes_ = 0;
+    double memoryTimer_ = 0.0;
+    double stallNoticeAt_ = -100.0;
+    bool frameWatchFailed_ = false;
     ApiSystem api_{engine_, control_, outputs_, [this](const Composition& comp, const std::string& name) { loadFromApi(comp, name); }};
     AudioHub audioHub_;
     AudioSystem& audio_ = audioHub_.input(0);

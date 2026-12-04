@@ -1,0 +1,3858 @@
+{
+  "schema": "nyrexvj-ki-matrix",
+  "schemaVersion": 1,
+  "source": "docs/KNOWN_ISSUES.md",
+  "pageCheckedAtVersion": "0.50.0",
+  "counts": {
+    "total": 55,
+    "byStatus": {
+      "open": 39,
+      "partly-fixed": 11,
+      "fixed-unconfirmed": 5,
+      "confirmed": 0,
+      "unclear": 0
+    },
+    "withoutTest": 5,
+    "withoutOwner": 55,
+    "needHardware": 47,
+    "warnings": 5
+  },
+  "numbersNotInUse": [
+    "42",
+    "47",
+    "50-52",
+    "54-56",
+    "59",
+    "62",
+    "64-65"
+  ],
+  "releaseRules": {
+    "proposal": true,
+    "rules": {
+      "blockingStatuses": [
+        "unclear"
+      ],
+      "requireConfirmed": [],
+      "blockOnFailedHardware": true,
+      "blockOnUnrunHardwareGate": false
+    },
+    "blockers": []
+  },
+  "issues": [
+    {
+      "number": 1,
+      "id": "KI-1",
+      "title": "A video cut short stayed silent without a message (fixed at 0.108.0 for cut test files, damaged files from real sources not tried)",
+      "section": "Open",
+      "area": "video clips",
+      "status": "fixed-unconfirmed",
+      "statusSource": "text",
+      "statusBasis": "the title says fixed and the entry says what was not confirmed",
+      "statusReason": null,
+      "fixedAt": "0.108.0",
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_media_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--video-selftest"
+        ],
+        "automated": [
+          "A-FF-1",
+          "A-OUT-1"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0118",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 02 of block 6, ADR 0132, release build)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 2,
+      "id": "KI-2",
+      "title": "No reaction to a monitor being unplugged (two outputs on twin displays no longer both go to the one that is connected since 0.110.0)",
+      "section": "Open",
+      "area": "outputs and projectors",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_live_failure_tests",
+          "nvj_output_tests"
+        ],
+        "scripts": [
+          "scripts/test_display_hotplug.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-DISP-1",
+          "A-DISP-4",
+          "A-LIVEFAIL-2",
+          "A-LIVEFAIL-6",
+          "A-SPOUT-1"
+        ],
+        "manual": [
+          "M-DISP-1"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "display",
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A second display or a projector"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0117",
+          "ADR 0130",
+          "docs/SYNC.md"
+        ],
+        "automatedResults": {
+          "tests": 5,
+          "withPassed": 4,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the display hot plug and graphics driver reset work, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 3,
+      "id": "KI-3",
+      "title": "A reset of the graphics driver is not handled (a picture that stays black or still is reported when the output watch is on, since 0.110.0)",
+      "section": "Open",
+      "area": "rendering",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_gpu_health_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-RENDER-6"
+        ],
+        "manual": [
+          "M-LIVE-7",
+          "M-RQ-3"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "display",
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Windows PC with a real graphics card, a show running with a Spout or NDI output and a recording",
+          "A Windows PC with a real graphics card, a show with an output window, and NyrexVJ with its log open"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0117",
+          "docs/LIVE_RELIABILITY.md",
+          "docs/SHADERS.md",
+          "docs/SYNC.md"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the display hot plug and graphics driver reset work, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 4,
+      "id": "KI-4",
+      "title": "The program has never been run on Windows by a test",
+      "section": "Open",
+      "area": "everything that is Windows only",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.105.0",
+        "0.108.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [
+          "scripts/smoke_run.py",
+          "scripts/test_smoke_run.py"
+        ],
+        "options": [
+          "--check-shaders"
+        ],
+        "automated": [
+          "A-LIVE-1",
+          "A-LIVE-2",
+          "A-LIVE-3"
+        ],
+        "manual": [
+          "M-LIVE-1"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Windows 10 or 11 PC with a real graphics card and its normal driver, Python 3, the release NyrexVJ.exe and the scripts folder of the repository"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0123",
+          "docs/templates/measurement-report.json"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the release regression gates, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 5,
+      "id": "KI-5",
+      "title": "`--soak-media` copies files into the data folder",
+      "section": "Open",
+      "area": "test tooling",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.50.0",
+        "versionSource": "page",
+        "date": "2026-11-25",
+        "references": [],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": [
+        {
+          "level": "warning",
+          "code": "no-test",
+          "text": "no test is assigned: the entry names no ctest test, no test script, no self test option and no id of the test matrix"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "id": "KI-6",
+      "title": "Presets and settings are only partly checked for a newer version",
+      "section": "Open",
+      "area": "file formats",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the entry has a list of what is still open",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_atomic_write_tests",
+          "nvj_compat_formats_tests",
+          "nvj_compat_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-AIN-2",
+          "A-CA-3",
+          "A-DB-2",
+          "A-FBK-5",
+          "A-FF-5",
+          "A-LNK-2",
+          "A-MIX-3",
+          "A-MM-2",
+          "A-MX-3",
+          "A-NWF-3",
+          "A-PIS-3",
+          "A-RQ-13",
+          "A-RQ-14",
+          "A-RQ-2",
+          "A-TR-3",
+          "A-TRN-5",
+          "A-TS-3"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0116",
+          "ADR 0126",
+          "docs/FORMATS.md",
+          "docs/INTERFACES.md",
+          "docs/RELEASE.md"
+        ],
+        "automatedResults": {
+          "tests": 17,
+          "withPassed": 16,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 7,
+      "id": "KI-7",
+      "title": "`--library-kind 11` selected Favorites instead of Routing, and a wrong value was taken without a message (fixed at 0.108.0)",
+      "section": "Open",
+      "area": "a test option",
+      "status": "fixed-unconfirmed",
+      "statusSource": "text",
+      "statusBasis": "the title says fixed and the entry says what was not confirmed",
+      "statusReason": null,
+      "fixedAt": "0.108.0",
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [
+          "scripts/test_library_kind.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-UISCALE-3"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0121"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the window size memory, scale limit, ID audit and library kind work, ADR 0121, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 8,
+      "id": "KI-8",
+      "title": "HDR video is shown without tone mapping unless you switch it on",
+      "section": "Open",
+      "area": "video clips, colour",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.53.0",
+        "0.107.0",
+        "0.108.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_color_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--color-selftest"
+        ],
+        "automated": [
+          "A-COLOR-1",
+          "A-LINEAR-1"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "camera",
+          "display"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0118",
+          "ADR 0133",
+          "docs/COLOR.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the media failures, time based Trails and effect bound feedback work, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 9,
+      "id": "KI-9",
+      "title": "Screen readers do not work with the interface",
+      "section": "Open",
+      "area": "accessibility",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.51.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "screen-reader"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.51.0",
+        "versionSource": "history",
+        "date": "2026-11-25",
+        "references": [],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": [
+        {
+          "level": "warning",
+          "code": "no-test",
+          "text": "no test is assigned: the entry names no ctest test, no test script, no self test option and no id of the test matrix"
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "id": "KI-10",
+      "title": "About 80 sizes stay fixed in pixels, none of them in the five most used dialogs (changed at 0.108.0)",
+      "section": "Open",
+      "area": "interface scaling",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.51.0",
+      "changedAt": [
+        "0.108.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0121"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": [
+        {
+          "level": "warning",
+          "code": "no-test",
+          "text": "no test is assigned: the entry names no ctest test, no test script, no self test option and no id of the test matrix"
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "id": "KI-11",
+      "title": "A few keys still cannot be changed, and the editors' keys were never tried on a real keyboard",
+      "section": "Open",
+      "area": "shortcuts",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.51.0",
+      "changedAt": [
+        "0.108.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_interface_tests",
+          "nvj_shortcut_key_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--interface-uitest"
+        ],
+        "automated": [
+          "A-EDIT-3",
+          "A-UI-1",
+          "A-UI-5"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "keyboard"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0122"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-01",
+          "latestBuild": "0.96.0 (branch feature/project-undo-editing, build of the working tree)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 12,
+      "id": "KI-12",
+      "title": "Two Fullscreen buttons on the output page shared one ID (fixed at 0.108.0, and six more pairs of controls that shared an ID found and fixed with it)",
+      "section": "Open",
+      "area": "interface, outputs",
+      "status": "fixed-unconfirmed",
+      "statusSource": "text",
+      "statusBasis": "the title says fixed and the entry says what was not confirmed",
+      "statusReason": null,
+      "fixedAt": "0.108.0",
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_id_audit_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--id-audit",
+          "--interface-uitest"
+        ],
+        "automated": [
+          "A-UISCALE-2"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0121"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the window size memory, scale limit, ID audit and library kind work, ADR 0121, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 13,
+      "id": "KI-13",
+      "title": "3D mapping has only been tested against a computer model",
+      "section": "Open",
+      "area": "3D mapping",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_spatial_depth_tests",
+          "nvj_spatial_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--output-selftest"
+        ],
+        "automated": [
+          "A-SIM-5",
+          "A-SPATIAL-1",
+          "A-SPATIAL-4"
+        ],
+        "manual": [
+          "M-SPATIAL-1",
+          "M-SPATIAL-2",
+          "M-SPATIAL-5"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "display"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A projector, a PC with a graphics card and an output to it, a wall and a box or pillar with at least nine marks each (tape or crosses, measured with a tape or a laser distance meter from one origin), a camera on a tripod with fixed focus and exposure, and the calibration of M-SPATIAL-1",
+          "A projector, a PC with an output to it, a room with a wall and a box or pillar, and a tape measure or a laser distance meter",
+          "Two projectors, a wall, a PC with two outputs, a camera or a phone with a fixed exposure"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0045",
+          "ADR 0124",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of the depth order work, ADR 0124, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 3,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 14,
+      "id": "KI-14",
+      "title": "Without a depth buffer surfaces do not hide each other",
+      "section": "Open",
+      "area": "3D mapping, outputs",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0124"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": [
+        {
+          "level": "warning",
+          "code": "no-test",
+          "text": "no test is assigned: the entry names no ctest test, no test script, no self test option and no id of the test matrix"
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "id": "KI-15",
+      "title": "There is no 10 bit or HDR output",
+      "section": "Open",
+      "area": "colour, outputs, recording",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.53.0",
+      "changedAt": [
+        "0.94.0",
+        "0.107.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--color-selftest"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0111",
+          "ADR 0133",
+          "docs/COLOR.md",
+          "docs/HDR_DISPLAY_MEASUREMENT.md"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 16,
+      "id": "KI-16",
+      "title": "Tone mapping and display conversion were compared with a computer model only",
+      "section": "Open",
+      "area": "colour",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.53.0",
+      "changedAt": [
+        "0.107.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_color_reference_tests",
+          "nvj_color_tests",
+          "nvj_hdr_meta_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--color-selftest",
+          "--output-selftest"
+        ],
+        "automated": [
+          "A-COLOR-1",
+          "A-COLOR-4",
+          "A-COLOR-5",
+          "A-LINEAR-1"
+        ],
+        "manual": [
+          "M-COLOR-1",
+          "M-COLOR-2",
+          "M-COLOR-3",
+          "M-COLOR-4",
+          "M-COLOR-6"
+        ]
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card on Windows and, if possible, on Linux, a 10 bit capable screen and cable, and the driver setting for 10 bit output or 30 bit colour switched on and off",
+          "A PC with a real graphics card on Windows and, if possible, on Linux, a display that can switch to HDR with a known peak, a colorimeter or spectroradiometer that reads up to that peak, a reference player that tone maps (for example mpv), and the clips of tests/data",
+          "A PC with a real graphics card, a .cube file from DaVinci Resolve or similar with a known look, a short clip or a still, and the same picture graded in the program that made the file",
+          "A PC with a real graphics card, an SDR screen that has been checked or calibrated, one or two real PQ files and one real HLG file from a camera or a streaming source, and a reference player that tone maps (for example mpv or a mastering tool)",
+          "A projector or screen that can be set to Display P3, Rec. 2020 or a gamma of 2.4, a colorimeter or at least a reference picture on a trusted screen, a PC with an output to it"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/HDR_DISPLAY_MEASUREMENT.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 4,
+          "withPassed": 4,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the media failures, time based Trails and effect bound feedback work, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 5,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 17,
+      "id": "KI-17",
+      "title": "Optical flow was tested on generated clips and software OpenGL only",
+      "section": "Open",
+      "area": "video, optical flow",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.54.0",
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_flow_quality_tests",
+          "nvj_flow_tests"
+        ],
+        "scripts": [
+          "scripts/measure_video_quality.py"
+        ],
+        "options": [
+          "--flow-selftest"
+        ],
+        "automated": [
+          "A-FLOW-1",
+          "A-FLOW-3",
+          "A-FLOW-6"
+        ],
+        "manual": [
+          "M-FLOW-1",
+          "M-FLOW-2",
+          "M-FLOW-3",
+          "M-FLOW-4"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "external-software",
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC that runs VRChat and NyrexVJ together, a normal VRChat world with the headset or desktop mode, one clip for the output",
+          "A PC with a real graphics card, a 1080p output or projector, and real clips: a 24, 25 or 30 frames per second shot with people, one with water or smoke, one with fine particles or a repeating pattern, and one with quick camera movement",
+          "A PC with a real graphics card, a phone video with a variable frame rate, a clip that loops, an edited clip with hard cuts and dissolves, and 1080p and 4K versions of one clip",
+          "A Windows PC with the release build and FFmpeg"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/FLOW.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of prompt 24, ADR 0127, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 4,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 18,
+      "id": "KI-18",
+      "title": "A fast fade to black can be read as a scene cut, and borders can show a halo (the fade is kept as motion since 0.109.0 when a switch is on, off by default)",
+      "section": "Open",
+      "area": "video, optical flow",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.54.0",
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_flow_quality_tests",
+          "nvj_flow_tests"
+        ],
+        "scripts": [
+          "scripts/measure_video_quality.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-FLOW-1",
+          "A-FLOW-3",
+          "A-FLOW-6"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of prompt 24, ADR 0127, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 19,
+      "id": "KI-19",
+      "title": "Network streams were tested with generated senders on one machine only",
+      "section": "Open",
+      "area": "live inputs, network streams",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.55.0",
+      "changedAt": [
+        "0.107.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_stream_tests"
+        ],
+        "scripts": [
+          "scripts/test_stream_input.py"
+        ],
+        "options": [
+          "--stream-selftest"
+        ],
+        "automated": [
+          "A-STREAM-1",
+          "A-STREAM-3",
+          "A-STREAM-5",
+          "A-STREAM-7"
+        ],
+        "manual": [
+          "M-STREAM-1",
+          "M-STREAM-2",
+          "M-STREAM-3",
+          "M-STREAM-4",
+          "M-STREAM-5"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "camera",
+          "external-software",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with the NDI Tools or the NDI Runtime installed, a second NDI source and a second NDI receiver (OBS with the NDI plugin, NDI Studio Monitor or another PC)",
+          "A Windows PC with the release build and the Windows FFmpeg libraries, and a sender",
+          "A capture card with an SDI input that shows up as a camera, an SDI source, a PC that runs VRChat and NyrexVJ together",
+          "An IP camera or an RTSP server that sends H.264, ideally also H.265, on the same network as the PC, and the release build with FFmpeg",
+          "Two PCs on a network (a wired and a Wi-Fi link if possible), an SRT sender such as OBS or ffmpeg, and a way to add loss or delay (a router setting or a tool)"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.107.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/STREAMS.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 4,
+          "withPassed": 4,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 5,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": [
+        {
+          "level": "info",
+          "code": "not-in-matrix",
+          "text": "named in the entry but not in tests/hardware/matrix.json: option --stream-selftest"
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "id": "KI-20",
+      "title": "Passwords and passphrases of stream addresses are kept in a separate file in plain text",
+      "section": "Open",
+      "area": "live inputs, network streams, settings",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the entry has a list of what is still open",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.55.0",
+      "changedAt": [
+        "0.107.0",
+        "0.108.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_redact_tests",
+          "nvj_stream_output_tests",
+          "nvj_stream_tests"
+        ],
+        "scripts": [
+          "scripts/test_collab_ws.py",
+          "scripts/test_stream_input.py",
+          "scripts/test_stream_output.py"
+        ],
+        "options": [
+          "--collab-selftest"
+        ],
+        "automated": [
+          "A-COL-7",
+          "A-STREAM-1",
+          "A-STREAM-3",
+          "A-STREAM-5",
+          "A-STREAM-7",
+          "A-STREAMOUT-1",
+          "A-STREAMOUT-2",
+          "A-STREAMOUT-4",
+          "A-WS-5"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0116",
+          "ADR 0125"
+        ],
+        "automatedResults": {
+          "tests": 9,
+          "withPassed": 9,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 21,
+      "id": "KI-21",
+      "title": "A listener opens a port on all network addresses",
+      "section": "Open",
+      "area": "live inputs, network streams, security",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the entry has a list of what is still open",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.55.0",
+      "changedAt": [
+        "0.108.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_stream_tests"
+        ],
+        "scripts": [
+          "scripts/test_collab_wire.py",
+          "scripts/test_collab_ws.py",
+          "scripts/test_stream_input.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-COL-8",
+          "A-STREAM-1",
+          "A-STREAM-3",
+          "A-STREAM-5",
+          "A-STREAM-7",
+          "A-WS-5"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "second-computer",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0116",
+          "docs/API.md",
+          "docs/COLLAB.md"
+        ],
+        "automatedResults": {
+          "tests": 6,
+          "withPassed": 6,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 22,
+      "id": "KI-22",
+      "title": "The real NDI runtime was never loaded, and NDI 6 is not proven",
+      "section": "Open",
+      "area": "live inputs, NDI",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.55.0",
+      "changedAt": [
+        "0.107.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_ndi_receive_tests",
+          "nvj_ndi_v3_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--output-selftest"
+        ],
+        "automated": [
+          "A-NDIIN-1",
+          "A-STREAM-2"
+        ],
+        "manual": [
+          "M-STREAM-4",
+          "M-STREAM-5"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "external-software"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with the NDI Tools or the NDI Runtime installed, a second NDI source and a second NDI receiver (OBS with the NDI plugin, NDI Studio Monitor or another PC)",
+          "A capture card with an SDI input that shows up as a camera, an SDI source, a PC that runs VRChat and NyrexVJ together"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.107.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/STREAMS.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-11-26",
+          "latestBuild": "0.55.0 (branch feature/network-streams, release build)"
+        },
+        "hardwareResults": {
+          "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 23,
+      "id": "KI-23",
+      "title": "The picture conversion wrote up to 28 bytes past the end of its buffer (found and fixed at 0.55.0)",
+      "section": "Open",
+      "area": "live inputs (network streams and cameras), continuous build",
+      "status": "fixed-unconfirmed",
+      "statusSource": "text",
+      "statusBasis": "the title says fixed; no hardware result and no entry of the maintainer confirms it",
+      "statusReason": null,
+      "fixedAt": "0.55.0",
+      "addedAt": "0.55.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_picture_convert_tests",
+          "nvj_plugin_tests"
+        ],
+        "scripts": [
+          "scripts/test_stream_input.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-PIS-1",
+          "A-PLUG-1",
+          "A-STREAM-3",
+          "A-STREAM-4",
+          "A-STREAM-5",
+          "A-STREAM-7"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "camera"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.55.0",
+        "versionSource": "history",
+        "date": "2026-11-26",
+        "references": [
+          "docs/STREAMS.md"
+        ],
+        "automatedResults": {
+          "tests": 6,
+          "withPassed": 5,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 24,
+      "id": "KI-24",
+      "title": "A person who is in the picture while the background is learned, or who stands still for minutes, becomes part of the background",
+      "section": "Open",
+      "area": "person detection",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.56.0",
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_person_tests"
+        ],
+        "scripts": [
+          "scripts/measure_video_quality.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-FLOW-6",
+          "A-PERSON-1"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "camera"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of prompt 24, ADR 0127, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 25,
+      "id": "KI-25",
+      "title": "The method finds everything that differs from the background, not people, and a camera that sees changing light is a problem",
+      "section": "Open",
+      "area": "person detection",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.56.0",
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_person_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-PERSON-1"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "camera"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of prompt 24, ADR 0127, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 26,
+      "id": "KI-26",
+      "title": "The mask follows the camera picture, not the layer (real transparency since 0.109.0 with Person Cutout)",
+      "section": "Open",
+      "area": "person detection, effects",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.56.0",
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--person-selftest"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "camera"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 27,
+      "id": "KI-27",
+      "title": "Person detection was only run with computer-made pictures",
+      "section": "Open",
+      "area": "person detection",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.56.0",
+      "changedAt": [
+        "0.92.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_person_tests"
+        ],
+        "scripts": [
+          "scripts/measure_video_quality.py"
+        ],
+        "options": [
+          "--person-selftest"
+        ],
+        "automated": [
+          "A-FLOW-6",
+          "A-PERSON-1"
+        ],
+        "manual": [
+          "M-PERSON-1",
+          "M-PERSON-2",
+          "M-PERSON-3",
+          "M-PERSON-4"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "camera",
+          "external-software",
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC that runs VRChat and NyrexVJ together, a real graphics card, a camera",
+          "A PC with a camera, stage lights or a projector that can change, a fixed camera",
+          "A PC with a webcam or capture card and a fixed camera position, a room or stage that can be emptied, two people, a chair and a door or curtain",
+          "A Windows PC with the release build, a camera, an NDI source and a stream (or NDI and stream sources from another program)"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of prompt 24, ADR 0127, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 4,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 28,
+      "id": "KI-28",
+      "title": "Hardware frame lock and genlock are only detected, never used, and the detection was only run on a software renderer",
+      "section": "Open",
+      "area": "outputs, frame lock",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.57.0",
+      "changedAt": [
+        "0.107.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_frame_lock_tests",
+          "nvj_hardware_sync_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--gpu-diag-selftest",
+          "--output-selftest"
+        ],
+        "automated": [
+          "A-DISP-2",
+          "A-GENLOCK-1",
+          "A-GENLOCK-5"
+        ],
+        "manual": [
+          "M-GENLOCK-1",
+          "M-GENLOCK-2",
+          "M-GENLOCK-3",
+          "M-GENLOCK-4",
+          "M-GENLOCK-5"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with two graphics cards of different vendors or an integrated chip next to a card, and a Linux system that can run Wayland",
+          "A Windows PC and a Linux PC (X11), each with two outputs on screens or projectors, once with the same refresh rate on both (for example 60 and 60) and once with different rates (for example 60 and 144, or 60 and 50), a camera that can film both screens",
+          "A Windows PC and a Linux PC, and as many of these as can be had: an NVIDIA GeForce, an NVIDIA RTX or Quadro professional card, an AMD Radeon, an AMD Radeon Pro or FirePro, an Intel integrated chip",
+          "A Windows PC with a professional card, the release build, two displays or projectors",
+          "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables and the driver's tool for frame lock and genlock, optionally a house sync signal"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.107.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0051",
+          "docs/GENLOCK.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-03",
+          "latestBuild": "0.106.0 (main 6ed5e47 plus the working tree with the swap timing statistics, release build)"
+        },
+        "hardwareResults": {
+          "tests": 5,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 29,
+      "id": "KI-29",
+      "title": "The Unreal plugin has never been compiled, and the round trip was only measured on loopback",
+      "section": "Open",
+      "area": "Unreal integration",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.58.0",
+      "changedAt": [
+        "0.107.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_control_tests",
+          "nvj_unreal_core_tests",
+          "nvj_unreal_link_tests",
+          "nvj_unreal_session_tests"
+        ],
+        "scripts": [
+          "scripts/check_unreal_plugin.py",
+          "scripts/test_unreal_link.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-ART-2",
+          "A-CA-2",
+          "A-FX-2",
+          "A-HS-5",
+          "A-MIDI-2",
+          "A-UNREAL-1",
+          "A-UNREAL-2",
+          "A-UNREAL-3",
+          "A-UNREAL-4",
+          "A-UNREAL-5",
+          "A-UNREAL-6"
+        ],
+        "manual": [
+          "M-UNREAL-1",
+          "M-UNREAL-2",
+          "M-UNREAL-3",
+          "M-UNREAL-4",
+          "M-UNREAL-5"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "external-software",
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Windows PC with Unreal Engine and the project from M-UNREAL-2",
+          "A Windows PC with Unreal Engine installed (each version to be named as supported, the newest stable release and the one before it are proposed), Visual Studio with the C++ workload for Unreal, and this repository",
+          "A Windows PC with a graphics card, Unreal Engine, NyrexVJ at its normal frame rate, and for the second part a second computer on the same network",
+          "A Windows PC with the project from M-UNREAL-2, a second program that can hold a UDP port, and a firewall that can be switched on",
+          "A Windows PC, a project with the plugin from M-UNREAL-1, NyrexVJ with Send OSC data and Receive OSC messages on"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.107.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/TESTING.md",
+          "docs/UNREAL.md"
+        ],
+        "automatedResults": {
+          "tests": 11,
+          "withPassed": 11,
+          "withFailed": 0,
+          "latestDate": "2026-12-03",
+          "latestBuild": "0.106.0-dev (working tree of main, release build)"
+        },
+        "hardwareResults": {
+          "tests": 5,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 30,
+      "id": "KI-30",
+      "title": "The AI model finds the most prominent object, not people, and it was only run on one Linux machine with computer-made pictures",
+      "section": "Open",
+      "area": "person detection, AI model",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.92.0",
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_person_model_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-PERSON-3"
+        ],
+        "manual": [
+          "M-PERSON-5",
+          "M-PERSON-6",
+          "M-PERSON-7"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "camera",
+          "external-software",
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC that runs VRChat and NyrexVJ together; if possible a second, older PC whose processor has no AVX2 or no FMA; a camera; the downloaded model",
+          "A PC with a webcam or capture card, the downloaded u2netp.onnx (or the download button), a stage or room with a busy background, two people, a chair, a plant or a prop",
+          "A Windows PC with the release build and a Linux PC with the release build, both with internet access; a second run without internet access"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0086",
+          "docs/PERSON.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of prompt 24, ADR 0127, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 3,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 31,
+      "id": "KI-31",
+      "title": "The network output was only run against FFmpeg and a test server on one computer, SDI has no output and NDI was never run with the real runtime",
+      "section": "Open",
+      "area": "network output, NDI, SDI",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.93.0",
+      "changedAt": [
+        "0.107.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_stream_output_tests"
+        ],
+        "scripts": [
+          "scripts/test_stream_output.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-STREAMOUT-1",
+          "A-STREAMOUT-2",
+          "A-STREAMOUT-4"
+        ],
+        "manual": [
+          "M-STREAMOUT-1",
+          "M-STREAMOUT-2",
+          "M-STREAMOUT-3",
+          "M-STREAMOUT-4"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card (NVIDIA, AMD or Intel), VRChat, a receiver on a second PC, and a way to read frame times, processor and graphics use",
+          "A Windows PC with the release build and the Windows FFmpeg libraries, and a receiver",
+          "A second PC or a server on the same network with a streaming server such as MediaMTX (RTSP publish) and a player such as OBS, VLC or ffplay for SRT, the release build with FFmpeg, and optionally a way to add loss and delay to the link",
+          "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support (this version has no SDI output)"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.107.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0087",
+          "docs/STREAM_OUTPUT.md",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 4,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 32,
+      "id": "KI-32",
+      "title": "Linear light composition changes the look, covers only the layers of a deck, and was measured on a software renderer only",
+      "section": "Open",
+      "area": "colour, composition",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.94.0",
+      "changedAt": [
+        "0.107.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--color-selftest"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "display",
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0088",
+          "ADR 0111",
+          "ADR 0133",
+          "docs/COLOR.md"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 33,
+      "id": "KI-33",
+      "title": "Trails and Hue Feedback fade by a number per frame unless a switch is on, so their trails are four times shorter at 144 than at 60 frames per second",
+      "section": "Open",
+      "area": "effects, feedback",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--shader-selftest"
+        ],
+        "automated": [],
+        "manual": [
+          "M-FBK-2"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card and a screen that can run 60 and 144 Hz (or a frame rate limit setting for both), one layer with a bright clip and a cut to black"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0060",
+          "ADR 0089",
+          "ADR 0118",
+          "ADR 0128",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 34,
+      "id": "KI-34",
+      "title": "Undo covers the composition only and is forgotten when the program closes (a moved feedback effect starts empty since 0.108.0)",
+      "section": "Open",
+      "area": "editing, undo and redo",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.108.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_edit_history_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--output-selftest",
+          "--shader-selftest"
+        ],
+        "automated": [
+          "A-EDIT-1"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0090",
+          "ADR 0118",
+          "ADR 0126",
+          "docs/FORMATS.md"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of the format table, atomic write, undo table and rollback work, ADR 0126, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 35,
+      "id": "KI-35",
+      "title": "The WebSocket stream is not encrypted, a web page of another address cannot use it, and it was only run against its own test client",
+      "section": "Open",
+      "area": "web interface, REST API and WebSocket stream",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_ws_tests"
+        ],
+        "scripts": [
+          "scripts/test_collab_ws.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-WS-1",
+          "A-WS-5"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "second-computer"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0091",
+          "ADR 0125",
+          "docs/API.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of the collaboration and WebSocket security work, ADR 0125, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 36,
+      "id": "KI-36",
+      "title": "The blend of an effect was only checked with a software renderer, the opacity of a transform effect does nothing, and two computers need the same version",
+      "section": "Open",
+      "area": "effects, controls and network sync",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_effect_catalog_tests",
+          "nvj_netsync_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--shader-selftest"
+        ],
+        "automated": [
+          "A-FX-4",
+          "A-GAP-1",
+          "A-HS-2",
+          "A-MS-1"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0092",
+          "ADR 0128",
+          "docs/EFFECT_CATALOG.md"
+        ],
+        "automatedResults": {
+          "tests": 4,
+          "withPassed": 4,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the effect gaps work, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 37,
+      "id": "KI-37",
+      "title": "ResoPort lists what it does not understand, but it was read from two real Resolume files only and never run on a real show composition",
+      "section": "Open",
+      "area": "ResoPort (Resolume import)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.99.0",
+      "changedAt": [
+        "0.100.0",
+        "0.106.0",
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_resoport_automation_tests",
+          "nvj_resoport_effects_tests",
+          "nvj_resoport_fields_tests",
+          "nvj_resoport_rollback_tests",
+          "nvj_resoport_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--interface-uitest"
+        ],
+        "automated": [
+          "A-RP-1",
+          "A-RP-10",
+          "A-RP-11",
+          "A-RP-8",
+          "A-RP-9",
+          "A-RPK-3"
+        ],
+        "manual": [
+          "M-RP-1",
+          "M-RP-2",
+          "M-RP-3",
+          "M-RP-4",
+          "M-RP-5",
+          "M-RP-6",
+          "M-RP-8"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "external-software",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Resolume composition whose clips are DXV movies, FFmpeg for the conversion, this build",
+          "A Windows PC (symbolic links, a junction and a shortcut to a media file or a folder) and a Linux computer (symbolic links to files and folders), and this build",
+          "A composition saved by Resolume Arena or Avenue (a show you really use) with its media, and this build",
+          "A real Resolume show composition with at least 100 media files (some of them copies of each other under different names) on a disk with the usual reading speed, and this build",
+          "Compositions saved by at least two Resolume versions (for example 6 and 7.x) that use effects with parameters, layer groups, clip transport settings, triggers, autopilot, envelopes, dashboard links and audio, MIDI, OSC or DMX settings, with the permission to commit a trimmed copy of each as a test file, and this build",
+          "Resolume Arena with a composition of a known size (for example 1920 x 1080 and 3840 x 2160), a screenshot or an exported frame of what Resolume shows, and this build",
+          "Resolume with a composition of four layers, each with another blend mode (Add, Multiply, Screen, Overlay, Soft Light, Difference and others in turn), a tempo of 133 BPM, saved as .avc"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0093",
+          "ADR 0094",
+          "ADR 0099",
+          "ADR 0107",
+          "ADR 0109",
+          "ADR 0110",
+          "ADR 0126",
+          "docs/RESOPORT.md",
+          "docs/RESOPORT_AUTOMATION.md",
+          "docs/RESOPORT_EFFECTS.md",
+          "docs/RESOPORT_MAPPING.md"
+        ],
+        "automatedResults": {
+          "tests": 6,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of the format table, atomic write, undo table and rollback work, ADR 0126, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 7,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 38,
+      "id": "KI-38",
+      "title": "The StageLinq listener was never run against a real Denon device",
+      "section": "Open",
+      "area": "StageLinq discovery listener (Settings, Sync, StageLinq)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.101.0",
+      "changedAt": [
+        "0.107.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_stagelinq_tests"
+        ],
+        "scripts": [
+          "scripts/test_stagelinq_anonymise.py"
+        ],
+        "options": [
+          "--interface-uitest"
+        ],
+        "automated": [
+          "A-SL-1",
+          "A-SL-4"
+        ],
+        "manual": [
+          "M-STAGELINQ-1",
+          "M-STAGELINQ-2",
+          "M-STAGELINQ-5"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "external-software",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Denon DJ player or mixer (for example a Prime Go, Prime 4, SC6000 or X1850), a switch, a PC with Wireshark, and the permission to keep the frames as a test file",
+          "A Denon DJ player or mixer on the same network segment as the PC, NyrexVJ, Wireshark, optionally another program that listens on UDP port 51337",
+          "The captured announcements of M-STAGELINQ-1 from the maintainer's own Denon DJ device (the permission to keep them is the maintainer's), Wireshark, Python 3 and scripts/stagelinq_anonymise.py"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.107.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0095",
+          "ADR 0112",
+          "docs/STAGELINQ.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-03",
+          "latestBuild": "0.106.0 (main 6ed5e47 with the uncommitted stage 0 StageLinq change, release build of the working tree)"
+        },
+        "hardwareResults": {
+          "tests": 3,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 39,
+      "id": "KI-39",
+      "title": "A video decoded in software on a computer whose test table shows hardware decoding (fixed at 0.102.1, not confirmed on a graphics card)",
+      "section": "Open",
+      "area": "hardware video decoding (Settings, Performance, Video playback; the clip panel)",
+      "status": "fixed-unconfirmed",
+      "statusSource": "text",
+      "statusBasis": "the title says fixed and the entry says what was not confirmed",
+      "statusReason": null,
+      "fixedAt": "0.102.1",
+      "addedAt": "0.102.0",
+      "changedAt": [
+        "0.102.1",
+        "0.108.0",
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_media_path_tests",
+          "nvj_media_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-FF-1",
+          "A-FF-8",
+          "A-OUT-1"
+        ],
+        "manual": [
+          "M-FF-10",
+          "M-FF-7"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Windows PC with an NVIDIA GeForce RTX 4080 and a current driver, a full FFmpeg with libx264, libx265 and libsvtav1 to make the 18 clips, a 144 Hz display for the 144 frames per second cells, and a way to record processor, graphics card and video memory use",
+          "A Windows PC with an NVIDIA, AMD or Intel card where the test table shows D3D11VA or NVDEC working for H.264, an 8 bit 4:2:0 H.264 clip at 1080p, and FFprobe or MediaInfo for the clip"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0096",
+          "ADR 0132"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 02 of block 6, ADR 0132, release build)"
+        },
+        "hardwareResults": {
+          "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 40,
+      "id": "KI-40",
+      "title": "The layer strip and the layer transition were only seen with software OpenGL",
+      "section": "Open",
+      "area": "layer strip next to the clip grid, transition per layer, the M fader",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.109.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_layer_controls_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--interface-uitest",
+          "--mix-selftest"
+        ],
+        "automated": [
+          "A-LS-1"
+        ],
+        "manual": [
+          "M-LS-1"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "display",
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Windows PC and a Linux computer with a real graphics card and display (also a display with 150 percent scaling), a MIDI controller with faders and buttons, and this build"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0098",
+          "ADR 0128",
+          "docs/MIXER.md"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 41,
+      "id": "KI-41",
+      "title": "The sync plugin interface was never run against a real peer",
+      "section": "Open",
+      "area": "plugins (API 1.2), Settings, Sync, Plugin sync, the Link bridge (`integrations/link-bridge`, `plugins/link-bridge-adapter`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [
+        "0.105.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_link_bridge_isolated_tests",
+          "nvj_link_bridge_tests",
+          "nvj_plugin_peer_tests",
+          "nvj_plugin_sync_tests",
+          "nvj_plugin_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--plugin-selftest"
+        ],
+        "automated": [
+          "A-LB-1",
+          "A-LB-2",
+          "A-PIS-1",
+          "A-PLUG-1",
+          "A-PLUG-4",
+          "A-PLUG-6"
+        ],
+        "manual": [
+          "M-LB-1",
+          "M-LB-2",
+          "M-PLG-1"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "second-computer",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Windows PC with a NyrexVJ build with the tests switched on (for the adapter), your own clone of the Ableton Link SDK to build the bridge from integrations/link-bridge (the bridge has never been compiled on Windows), Ableton Live with Link switched on, music with a clear beat, and a way to see both beat counters or to record both screens",
+          "A sync plugin built for a real peer (Ableton Link through an adapter and a separate bridge, Mixxx, a DAW or a hardware source), the peer running on a computer in the same network, and this build",
+          "Two computers on one network (cable and Wi-Fi if possible) or a computer and a phone with a Link application, NyrexVJ with the adapter and the bridge on one of them, music with a clear beat, and a way to see both beat counters or to record both screens"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.105.0",
+        "versionSource": "history",
+        "date": "2026-12-03",
+        "references": [
+          "ADR 0097",
+          "ADR 0103",
+          "ADR 0104",
+          "docs/LINK_BRIDGE.md",
+          "docs/PLUGINS.md"
+        ],
+        "automatedResults": {
+          "tests": 6,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-11-30",
+          "latestBuild": "0.91.0 (branch feature/plugin-worker, release build)"
+        },
+        "hardwareResults": {
+          "tests": 3,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 43,
+      "id": "KI-43",
+      "title": "Zero-copy hardware video is not built, and the new copy counters never ran on a graphics card",
+      "section": "Open",
+      "area": "hardware video decoding and upload (Settings, Performance, Video playback and Videos; `--bench-video`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.105.0",
+      "changedAt": [
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_media_path_tests",
+          "nvj_media_tests",
+          "nvj_zero_copy_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--video-selftest"
+        ],
+        "automated": [
+          "A-FF-1",
+          "A-FF-7",
+          "A-FF-8",
+          "A-OUT-1"
+        ],
+        "manual": [
+          "M-FF-10",
+          "M-FF-11",
+          "M-FF-2",
+          "M-FF-8",
+          "M-FF-9"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with an AMD card and a PC with an Intel card (Windows, or Linux with a working VA-API driver), a laptop with an integrated and a separate card for the last step, the clips and the script of M-FF-10",
+          "A PC with an AMD card and a PC with an Intel card (Windows, or Linux with a working VA-API driver), the same H.264 and HEVC test clips at 1080p and 4K as in M-FF-8",
+          "A Windows PC with an NVIDIA GeForce RTX 4080 and a current driver, a full FFmpeg with libx264, libx265 and libsvtav1 to make the 18 clips, a 144 Hz display for the 144 frames per second cells, and a way to record processor, graphics card and video memory use",
+          "A Windows PC with an NVIDIA RTX card whose driver offers NVDEC and Direct3D 11 decoding, H.264 and HEVC test clips at 1080p and 4K in the media folder, and nvidia-smi or the Task Manager to read the video memory in use",
+          "A graphics card with a hardware decoder, H.264 and HEVC test clips at 1080p and 4K in the media folder, a way to record processor, graphics card and video memory use (for example the performance monitor of the operating system), VRChat for the last run"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0076",
+          "ADR 0102",
+          "ADR 0132",
+          "docs/MEDIA.md"
+        ],
+        "automatedResults": {
+          "tests": 4,
+          "withPassed": 4,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 02 of block 6, ADR 0132, release build)"
+        },
+        "hardwareResults": {
+          "tests": 5,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 44,
+      "id": "KI-44",
+      "title": "A soak run cannot tell a black or frozen picture from a good one (it can on software OpenGL since 0.110.0, never tried on a graphics card)",
+      "section": "Open",
+      "area": "soak runs, the release gates, long shows",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.105.0",
+      "changedAt": [
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_frame_watch_tests"
+        ],
+        "scripts": [
+          "scripts/release_gate.py",
+          "scripts/smoke_run.py",
+          "scripts/test_release_gate.py",
+          "scripts/test_soak_watch.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-LIVE-2",
+          "A-LIVE-3",
+          "A-LIVEFAIL-1",
+          "A-LIVEFAIL-3",
+          "A-RQ-4",
+          "A-RQ-5"
+        ],
+        "manual": [
+          "M-LIVE-2",
+          "M-LIVE-3",
+          "M-LIVE-4",
+          "M-LIVE-5",
+          "M-LIVEFAIL-1"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "display",
+          "graphics-card",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card and its normal driver, a scratch data folder (NYREXVJ_DATA_DIR) and the output resolution of the show",
+          "A PC with a real graphics card, a screen or a dummy plug, an idle desktop with sleep switched off, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)",
+          "A PC with a real graphics card, a screen or a dummy plug, an idle desktop with sleep, screen saver and updates switched off, power that stays on for eight hours, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)",
+          "A Windows PC with an NVIDIA GeForce RTX 4080 and a screen or a dummy plug that runs at the frame rate, VRChat in a world that shows the NyrexVJ picture through Spout or NDI, OBS Studio recording or streaming that picture with its usual encoder, and NyrexVJ with the media of the show in a scratch media folder (NYREXVJ_DATA_DIR must point at a scratch folder)"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0130",
+          "ADR 0131",
+          "docs/LIVE_RELIABILITY.md"
+        ],
+        "automatedResults": {
+          "tests": 6,
+          "withPassed": 4,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the release regression gates, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 5,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 45,
+      "id": "KI-45",
+      "title": "Video effects from plugins never ran on a graphics card, and the delay is a design value",
+      "section": "Open",
+      "area": "plugins (API 1.3), Settings, Plugins, the effect list, the render thread (`effect.video`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.105.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_plugin_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--plugin-selftest"
+        ],
+        "automated": [
+          "A-PIS-1",
+          "A-PLUG-1"
+        ],
+        "manual": [
+          "M-PLG-2"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A computer with a graphics card (and, for the second run, Windows), this build, the example video effect plugin or a plugin from outside that really works on the picture, and a full composition at 1920 x 1080 with the output shown on a display"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.105.0",
+        "versionSource": "history",
+        "date": "2026-12-03",
+        "references": [
+          "ADR 0105",
+          "docs/PLUGINS.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-11-30",
+          "latestBuild": "0.91.0 (branch feature/plugin-worker, release build)"
+        },
+        "hardwareResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 46,
+      "id": "KI-46",
+      "title": "The Mixxx bridge never ran with a real Mixxx",
+      "section": "Open",
+      "area": "Mixxx bridge (`integrations/mixxx`, `src/core/mixxx_bridge.*`, `src/control/mixxx_input.*`), Settings, Sync, Mixxx",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.106.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_linux_midi_tests",
+          "nvj_mixxx_bridge_script",
+          "nvj_mixxx_diag_tests",
+          "nvj_mixxx_e2e_tests",
+          "nvj_mixxx_scenarios",
+          "nvj_mixxx_sim_selftest",
+          "nvj_mixxx_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-MIX-1",
+          "A-MIX-10",
+          "A-MIX-2",
+          "A-MIX-6",
+          "A-MIX-7",
+          "A-MIX-8",
+          "A-MIX-9"
+        ],
+        "manual": [
+          "M-MIX-1",
+          "M-MIX-2",
+          "M-MIX-3",
+          "M-MIX-4"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "external-software",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A Linux computer with ALSA (Midi Through, or the module snd-virmidi loaded for four virtual ports), NyrexVJ, Mixxx 2.4 or newer with two tracks that have a clear beat and a track without a beat grid, the two files in integrations/mixxx, a MIDI monitor on the port, a way to record the screen of NyrexVJ and the sound, and a copy of docs/templates/mixxx-test-log.md to fill in on the machine, and a way to read the frame time of NyrexVJ while the port is lost",
+          "A computer with Windows 10 or 11, loopMIDI with a port named NyrexVJ Bridge, NyrexVJ, Mixxx 2.4 or newer with two tracks that have a clear beat and a track without a beat grid, the two files in integrations/mixxx, a MIDI monitor on the port, a way to record the screen of NyrexVJ and the sound, and a copy of docs/templates/mixxx-test-log.md to fill in on the machine",
+          "The setup of M-MIX-1 or M-MIX-2 working, Mixxx set to four decks (Preferences, Interface), four tracks with a clear beat and one track without a beat grid",
+          "The setup of M-MIX-1 or M-MIX-2 working, a way to record the screen of NyrexVJ together with the sound of Mixxx (a camera and a microphone are enough), a tool that shows the load of Mixxx, and the sound card settings of Mixxx (audio buffer)"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.106.0",
+        "versionSource": "history",
+        "date": "2026-12-03",
+        "references": [
+          "ADR 0075",
+          "docs/MIXXX.md",
+          "docs/templates/mixxx-test-log.md"
+        ],
+        "automatedResults": {
+          "tests": 7,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-11-29",
+          "latestBuild": "0.81.0 (branch feature/mixxx-integration, release build)"
+        },
+        "hardwareResults": {
+          "tests": 4,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 48,
+      "id": "KI-48",
+      "title": "ResoPort has a safe unpacking unit for plain archives, but it is not connected, no .pack or .avc2 format is known, and it never ran on Windows",
+      "section": "Open",
+      "area": "ResoPort (Resolume import), `src/core/resoport_pack.*`",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.106.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_resoport_pack_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-RPK-1"
+        ],
+        "manual": [
+          "M-RPK-1",
+          "M-RPK-2",
+          "M-RPK-3"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A .pack (and an .avc2 if there is one) made by a real Resolume version, with the permission to commit a trimmed copy as test data, and this build",
+          "A Windows PC with Explorer's Send to compressed folder and 7-Zip, a folder with media whose names have accents and Japanese characters, a path of more than 200 characters, a junction and a file named CON.txt made with a special tool, and this build",
+          "A zip of 3 GB or more with a few hundred media files, a disk with the usual reading speed and little free space, and this build"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.106.0",
+        "versionSource": "history",
+        "date": "2026-12-03",
+        "references": [
+          "ADR 0108",
+          "docs/RESOPORT_PACK.md"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 3,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 49,
+      "id": "KI-49",
+      "title": "Dolby Vision and HDR10+ are only detected and reported, not played back, and the colour tags were checked with synthetic clips only (detection and notes since 0.110.0)",
+      "section": "Open",
+      "area": "video clips, colour",
+      "status": "partly-fixed",
+      "statusSource": "text",
+      "statusBasis": "the title names a change or a date since which it is better",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.107.0",
+      "changedAt": [
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [
+          "nvj_color_reference_tests",
+          "nvj_hdr_meta_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--color-selftest"
+        ],
+        "automated": [
+          "A-COLOR-4",
+          "A-COLOR-5"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "camera",
+          "external-software"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/COLOR.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 04 of block 6, ADR 0133, release build)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 53,
+      "id": "KI-53",
+      "title": "SRT encryption: a wrong passphrase shows only \"Input/output error\", and a sending listener was rejected by another SRT library build",
+      "section": "Open",
+      "area": "live inputs, network output, SRT",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.107.0",
+      "changedAt": [
+        "0.108.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [
+          "scripts/test_stream_input.py",
+          "scripts/test_stream_output.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-STREAM-3",
+          "A-STREAM-5",
+          "A-STREAM-7",
+          "A-STREAMOUT-2",
+          "A-STREAMOUT-4"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "docs/STREAMS.md",
+          "docs/STREAM_OUTPUT.md"
+        ],
+        "automatedResults": {
+          "tests": 5,
+          "withPassed": 5,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 57,
+      "id": "KI-57",
+      "title": "Slit Scan is only sharp with a feedback picture of the full size",
+      "section": "Open",
+      "area": "effects",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.108.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--shader-selftest"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 58,
+      "id": "KI-58",
+      "title": "The audio effects were never heard on a sound device, nothing yet sends changes at a sample, and an older program drops them",
+      "section": "Open",
+      "area": "clip sound effects (`src/audio/clip_audio_fx.*`, `src/audio/clip_audio_mixer.*`, `src/app/ui_clip_audio.cpp`, `audio.fx` in `src/core/preset.cpp`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.108.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_clip_audio_fx_tests",
+          "nvj_clip_audio_tests"
+        ],
+        "scripts": [],
+        "options": [],
+        "automated": [
+          "A-CA-1",
+          "A-CA-6"
+        ],
+        "manual": [
+          "M-CA-3"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "audio-device",
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a sound card with speakers or headphones, a test video with a flash and a click at the same moment every second, a music file with drums and a voice, and a second audio channel or a microphone to record the speakers together with the screen"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0092",
+          "ADR 0120",
+          "docs/CLIP_AUDIO.md",
+          "docs/RELEASE.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the audio effects work, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 60,
+      "id": "KI-60",
+      "title": "In the Events window the global Undo, Redo, Copy and Paste keys also fire",
+      "section": "Open",
+      "area": "shortcuts, Events window (`src/app/ui_events.cpp`, `src/app/graph_canvas.cpp`, `shortcuts::available`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.108.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.108.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0122"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": [
+        {
+          "level": "warning",
+          "code": "no-test",
+          "text": "no test is assigned: the entry names no ctest test, no test script, no self test option and no id of the test matrix"
+        }
+      ]
+    },
+    {
+      "number": 61,
+      "id": "KI-61",
+      "title": "No baseline run and no regression limit: a release that got slower is not stopped by the gates",
+      "section": "Open",
+      "area": "release gates, frame times",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.108.0",
+      "changedAt": [
+        "0.110.0"
+      ],
+      "tests": {
+        "ctest": [],
+        "scripts": [
+          "scripts/check_release.py",
+          "scripts/release_gate.py",
+          "scripts/test_release_gate.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-RQ-4",
+          "A-RQ-5",
+          "A-RQ-6"
+        ],
+        "manual": [
+          "M-KIM-1",
+          "M-KIM-2"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card and a built NyrexVJ, the same clips and effects for both runs, no other heavy program running",
+          "Two PCs with different graphics cards (or one PC with two cards), and the baseline of M-KIM-1 from the first card"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0123",
+          "ADR 0131"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the release regression gates, no release build)"
+        },
+        "hardwareResults": {
+          "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 63,
+      "id": "KI-63",
+      "title": "Collaboration is not encrypted, its limits are per address, and it was only run between programs on one computer",
+      "section": "Open",
+      "area": "collaboration, security",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.109.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_collab_net_tests",
+          "nvj_collab_tests"
+        ],
+        "scripts": [
+          "scripts/test_collab_wire.py"
+        ],
+        "options": [
+          "--collab-selftest"
+        ],
+        "automated": [
+          "A-COL-1",
+          "A-COL-3",
+          "A-COL-8"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "second-computer",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0125",
+          "docs/COLLAB.md"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of the collaboration and WebSocket security work, ADR 0125, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 66,
+      "id": "KI-66",
+      "title": "The fade by time stops at a grey that depends on the frame rate, a frame longer than 0.1 seconds counts as 0.1 seconds, and nothing was measured on a graphics card at 4K or 144 Hz",
+      "section": "Open",
+      "area": "effects, feedback, frame time measurement",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.109.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_fade_independence_tests"
+        ],
+        "scripts": [
+          "scripts/measure_perf_matrix.py"
+        ],
+        "options": [
+          "--perf-selftest"
+        ],
+        "automated": [
+          "A-PERF-1",
+          "A-PERF-5"
+        ],
+        "manual": [
+          "M-PERF-1",
+          "M-PERF-2"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a graphics card and a screen that can run 60 and 144 Hz, a bright clip and a black clip",
+          "A Windows or Linux computer with the graphics card and the screen of the show, a build of the program, Python 3, and about an hour (36 cells of 30 seconds with start and close)"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.109.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0128",
+          "docs/TESTING.md"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 2,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.108.0 (working tree of the frame rate independence and performance matrix work, ADR 0128, release build, no release)"
+        },
+        "hardwareResults": {
+          "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 67,
+      "id": "KI-67",
+      "title": "Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 90 effects fill the transparent area, translucent objects that cut through each other are ordered per object, and the live outputs show a transparent scene over black",
+      "section": "Open",
+      "area": "3D scenes, effects, alpha, outputs",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.110.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_alpha3d_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--scene-selftest"
+        ],
+        "automated": [
+          "A-ALPHA-1"
+        ],
+        "manual": [
+          "M-ALPHA-1",
+          "M-ALPHA-2",
+          "M-ALPHA-3",
+          "M-ALPHA-4"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card, a 4K output or a 3840 x 2160 render size, one video file, and a scene clip that has Transparent background on (made in the Clip Creator) and the same clip with it off",
+          "A PC with a real graphics card, a player or an editor that shows alpha (for example over a light and a dark checkerboard), and for the second part a Spout or NDI receiver that reads alpha and one that does not",
+          "A PC with a real graphics card, a release build of this version, a release build of 0.109.0 (or any version before this change) on the same card and driver, and an idle desktop",
+          "The report new.json of M-ALPHA-1"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.110.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0129",
+          "docs/SCENE3D.md"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 1,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 01 of block 6, ADR 0129, release build)"
+        },
+        "hardwareResults": {
+          "tests": 4,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    }
+  ]
+}

@@ -199,4 +199,88 @@ SoakEvents soakEventsAt(const SoakPlan& plan, int second) {
     return events;
 }
 
+const char* soakFaultName(SoakFaultKind kind) {
+    switch (kind) {
+    case SoakFaultKind::Stall: return "stall";
+    case SoakFaultKind::Black: return "black";
+    case SoakFaultKind::Freeze: return "freeze";
+    case SoakFaultKind::Blackout: return "blackout";
+    case SoakFaultKind::Fade: return "fade";
+    case SoakFaultKind::Still: return "still";
+    }
+    return "stall";
+}
+
+double soakFaultDefaultSeconds(SoakFaultKind kind) {
+    switch (kind) {
+    case SoakFaultKind::Stall: return 3.0;
+    case SoakFaultKind::Black: return 5.0;
+    case SoakFaultKind::Freeze: return 5.0;
+    case SoakFaultKind::Blackout: return 4.0;
+    case SoakFaultKind::Fade: return 6.0;
+    case SoakFaultKind::Still: return 5.0;
+    }
+    return 3.0;
+}
+
+bool parseSoakFaults(const std::string& text, std::vector<SoakFault>& faults, std::string& error) {
+    std::vector<SoakFault> parsed;
+    if (!text.empty()) {
+        for (const std::string& token : splitFields(text)) {
+            const size_t at = token.find('@');
+            if (at == std::string::npos) {
+                error = "the fault '" + token + "' is not KIND@START or KIND@START:SECONDS";
+                return false;
+            }
+            SoakFault fault;
+            const std::string name = token.substr(0, at);
+            bool known = false;
+            for (int i = 0; i < kSoakFaultKindCount; ++i) {
+                if (name == soakFaultName(static_cast<SoakFaultKind>(i))) {
+                    fault.kind = static_cast<SoakFaultKind>(i);
+                    known = true;
+                }
+            }
+            if (!known) {
+                error = "the fault kind '" + name + "' must be stall, black, freeze, blackout, fade or still";
+                return false;
+            }
+            const std::string rest = token.substr(at + 1);
+            const size_t colon = rest.find(':');
+            double start = 0.0;
+            double length = soakFaultDefaultSeconds(fault.kind);
+            if (!parseNumber(rest.substr(0, colon), start) || (colon != std::string::npos && !parseNumber(rest.substr(colon + 1), length))) {
+                error = "the fault '" + token + "' has a start or length that is not a number";
+                return false;
+            }
+            if (start < 0.0 || start > kMaxSoakSeconds || length <= 0.0 || length > 600.0) {
+                error = "the fault '" + token + "' needs a start of 0 or more seconds and a length of more than 0 and at most 600 seconds";
+                return false;
+            }
+            fault.at = start;
+            fault.seconds = length;
+            parsed.push_back(fault);
+            if (parsed.size() > kMaxSoakFaults) {
+                error = "at most 32 faults can be given";
+                return false;
+            }
+        }
+    }
+    faults = parsed;
+    return true;
+}
+
+bool soakFaultActive(const SoakFault& fault, double seconds) {
+    return std::isfinite(seconds) && seconds >= fault.at && seconds < fault.at + fault.seconds;
+}
+
+double soakFaultFadeLevel(const SoakFault& fault, double seconds) {
+    if (!soakFaultActive(fault, seconds)) {
+        return 1.0;
+    }
+    const double down = fault.seconds * 0.5;
+    const double progress = down > 0.0 ? (seconds - fault.at) / down : 1.0;
+    return std::clamp(1.0 - progress, 0.0, 1.0);
+}
+
 }

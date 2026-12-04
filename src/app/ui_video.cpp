@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_hdr.hpp"
+#include "app/ui_video_path.hpp"
 #include "media/video_hardware.hpp"
 
 #include <imgui.h>
@@ -274,6 +275,19 @@ void App::drawVideoMonitor() {
                 if (!status.pixelFormat.empty()) {
                     ImGui::Text("%s: %s", tr("Picture format"), status.pixelFormat.c_str());
                 }
+                const VideoPathReport pathReport = videoPathReportOf(*player);
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
+                ImGui::Text("%s: %s", tr("Path"), pathKindLabel(pathReport.kind));
+                if (!pathReport.reason.empty()) {
+                    ImGui::TextDisabled("%s: %s", tr("Why"), trMessage(pathReport.reason).c_str());
+                }
+                ImGui::PopTextWrapPos();
+                if (pathReport.latencyKnown) {
+                    ImGui::Text("%s: %.2f ms", tr("Latency along the path"), pathReport.latencyMs);
+                }
+                if (pathReport.kind == PathKind::HardwareReadback) {
+                    ImGui::Text("%s: %s", tr("Decoding card and drawing card"), adapterMatchLabel(pathReport.adapter));
+                }
                 ImGui::Text("%s: %d", tr("Decoder threads"), status.threads);
                 ImGui::Text("%s: %llu", tr("Seeks"), status.seeks);
                 if (status.firstPictureMs > 0.0) {
@@ -328,6 +342,7 @@ void App::drawVideoMonitor() {
                 ImGui::TextColored(kWarn, "%s (%s)", tr("HDR video"), hdrHeadline(status).c_str());
                 drawHdrNote(makeHdrNote(status, player->uploadRoute(), engine_.hdrToSdr(), settings_.hdrPeakNits), ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);
             }
+            drawVideoColorNotes(status, engine_.hdrToSdr(), ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);
             if (explained) {
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);
                 ImGui::TextDisabled("%s: %s", tr("Why"), trMessage(status.fallbackReason).c_str());
@@ -376,6 +391,10 @@ void App::drawVideoMonitor() {
         }
         ImGui::EndTable();
     }
+    if (ImGui::Button(trId("Copy video path report", "videoPathCopy"))) {
+        ImGui::SetClipboardText(videoPathClipboardText(videos, NYREXVJ_VERSION).c_str());
+    }
+    ImGui::SetItemTooltip("%s", tr("Copies the path, the copy counters, the latency and the reason of every playing video as text for a bug report."));
     ImGui::TextDisabled("%s", tr("Decode is the processor time per picture. Dropped pictures were skipped to keep up. Late means a picture was not ready in time."));
 }
 

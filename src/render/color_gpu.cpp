@@ -36,6 +36,22 @@ vec3 cmLinearToDisplay(vec3 l, int mode) {
 )glsl";
 }
 
+std::string colorGlslDither() {
+    return R"glsl(
+int cmDitherPattern(ivec2 p) {
+    int xi = p.x & 7;
+    int yi = p.y & 7;
+    int xy = xi ^ yi;
+    return ((xy & 1) << 5) | ((yi & 1) << 4) | ((xy & 2) << 2) | ((yi & 2) << 1) | ((xy & 4) >> 1) | ((yi & 4) >> 2);
+}
+
+vec3 cmDither8(vec3 v, ivec2 p) {
+    float t = (float(cmDitherPattern(p)) + 0.5) / 64.0;
+    return floor(clamp(v, 0.0, 1.0) * 255.0 + t) / 255.0;
+}
+)glsl";
+}
+
 std::string colorGlslHdr() {
     return R"glsl(
 uniform int uHdrMode;

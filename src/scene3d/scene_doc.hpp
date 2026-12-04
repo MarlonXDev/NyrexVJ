@@ -56,6 +56,7 @@ struct DocMaterial {
     std::string emissiveTexture;
     bool followPalette = false;
     bool doubleSided = false;
+    float opacity = 1.0f;
 };
 
 struct DocObject {
@@ -106,6 +107,12 @@ struct DocSky {
     float intensity = 1.0f;
 };
 
+struct DocBackground {
+    bool transparent = false;
+    std::array<float, 3> color{0.0f, 0.0f, 0.0f};
+    float opacity = 1.0f;
+};
+
 struct SceneDoc {
     std::string name = "Untitled";
     std::vector<DocObject> objects;
@@ -117,6 +124,7 @@ struct SceneDoc {
     float glide = 0.0f;
     CameraGlide glideShape = CameraGlide::Smooth;
     DocSky sky;
+    DocBackground background;
     float exposure = 1.0f;
     std::vector<GeometryGraph> graphs;
     std::vector<std::string> notes;
@@ -138,6 +146,7 @@ int docRequiredVersion(const SceneDoc& doc);
 bool docUsesCameraMoves(const SceneDoc& doc);
 bool docUsesHierarchy(const SceneDoc& doc);
 bool docUsesGraphs(const SceneDoc& doc);
+bool docUsesTransparency(const SceneDoc& doc);
 int docGraphIndex(const SceneDoc& doc, const std::string& name);
 std::string docNewGraphName(const SceneDoc& doc);
 int docAddGraph(SceneDoc& doc, GeometryGraph graph);

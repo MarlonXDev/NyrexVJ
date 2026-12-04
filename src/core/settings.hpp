@@ -95,6 +95,7 @@ struct Settings {
     bool colorStage = false;
     std::string colorLut;
     float colorLutStrength = 1.0f;
+    bool colorDither = false;
     bool hdrToSdr = false;
     int hdrWhiteNits = 203;
     int hdrPeakNits = 1000;
@@ -104,6 +105,8 @@ struct Settings {
     std::string linearTone = "clip";
     float linearPeak = 4.0f;
     bool gpuResetDetection = false;
+    bool outputWatch = false;
+    bool memoryWatch = false;
     UpdateChannel channel = UpdateChannel::Nightly;
     std::array<OutputSpec, kMaxOutputs> outputs = defaultOutputs();
     std::string language = "en";

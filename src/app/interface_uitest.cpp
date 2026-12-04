@@ -779,6 +779,42 @@ void App::buildInterfaceTest() {
         creatorOpen_ = false;
     }, 8);
 
+    const size_t alphaCreatorStart = t.steps.size();
+    add([this]() {
+        openCreator();
+        creator_->doc = makeDefaultDoc();
+        creator_->doc.background.transparent = true;
+        creator_->doc.background.opacity = 0.6f;
+        creator_->selectKind = CreatorSelect::Scene;
+        creator_->rebuild = true;
+    }, 30, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###creator");
+        const bool shown = window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f);
+        record("the Clip Creator draws the background controls and the checker preview of a transparent scene", shown && creator_->doc.background.transparent && creator_->doc.background.opacity == 0.6f, window ? describe(window) : "missing");
+    });
+    shot("creator-transparent");
+    add([this]() {
+        creator_->doc.background.transparent = false;
+        creator_->doc.background.color = {0.2f, 0.4f, 0.6f};
+        creator_->doc.background.opacity = 1.0f;
+        creator_->rebuild = true;
+    }, 20, nullptr, [this, record]() {
+        record("the Clip Creator draws a scene with a solid background colour", !creator_->doc.background.transparent && creator_->doc.background.color[2] == 0.6f, "");
+    });
+    shot("creator-solid");
+    add([this]() {
+        creator_->doc.background.transparent = true;
+        creator_->doc.objects[0].material.opacity = 0.5f;
+        creator_->selectKind = CreatorSelect::Object;
+        creator_->selectIndex = 0;
+        creator_->rebuild = true;
+    }, 24, nullptr, [this, record]() {
+        record("the Clip Creator draws a translucent object", creator_->doc.objects[0].material.opacity == 0.5f && creator_->selectKind == CreatorSelect::Object, "");
+    });
+    shot("creator-object-opacity");
+    add([this]() { creatorOpen_ = false; }, 4);
+    const size_t alphaCreatorEnd = t.steps.size();
+
     const auto savedComp = std::make_shared<std::unique_ptr<Composition>>();
     const auto savedBlackout = std::make_shared<bool>(false);
     add([this, savedComp, savedBlackout]() {
@@ -3059,6 +3095,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "scale-audit") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scaleAuditStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "alpha-creator") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

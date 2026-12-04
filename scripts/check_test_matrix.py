@@ -290,19 +290,40 @@ def write_doc(matrix, results):
             handle.write(head + start + "\n" + content + "\n" + end + tail)
 
 
+def known_issue_part(write):
+    try:
+        import ki_matrix
+    except ImportError:
+        return [], []
+    found, errors = ki_matrix.run(ROOT, write=write, check=True)
+    notes = []
+    if found is not None:
+        notes.append(ki_matrix.summary_line(found))
+        notes += ["warning: %s: %s" % (ident, text) for ident, _, text in ki_matrix.warning_lines(found)]
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            notes += ki_matrix.annotations(found)
+    return ["known issues: " + error for error in errors], notes
+
+
 def main():
     matrix = load(MATRIX)
     results = load(RESULTS)
     problems = check_matrix(matrix) + check_results(matrix, results)
-    if "--write" in sys.argv and not problems:
+    write = "--write" in sys.argv and not problems
+    if write:
         write_doc(matrix, results)
+    notes = []
     if not problems:
         problems += check_doc(matrix, results)
+        found, notes = known_issue_part(write)
+        problems += found
     for problem in problems:
         print(problem)
     if problems:
         return 1
     print("test matrix ok: %d areas, %d automated, %d manual, %d results" % (len(matrix["areas"]), sum(len(a["automated"]) for a in matrix["areas"]), sum(len(a["manual"]) for a in matrix["areas"]), len(results["results"])))
+    for note in notes:
+        print(note)
     return 0
 
 

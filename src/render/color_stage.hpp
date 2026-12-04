@@ -21,6 +21,9 @@ public:
     int lutSize() const { return size_; }
     std::uint64_t lutBytes() const { return hasLut() ? cubeGpuBytes(size_) : 0; }
 
+    void setDither(bool enabled) { dither_ = enabled; }
+    bool dither() const { return dither_; }
+
     void apply(const RenderTarget& source, const RenderTarget& destination, float strength, const FullscreenTriangle& triangle) const;
 
 private:
@@ -33,6 +36,8 @@ private:
     GLint locDomainMin_ = -1;
     GLint locDomainScale_ = -1;
     GLint locStrength_ = -1;
+    GLint locDither_ = -1;
+    bool dither_ = false;
     std::array<float, 3> domainMin_{0.0f, 0.0f, 0.0f};
     std::array<float, 3> domainScale_{1.0f, 1.0f, 1.0f};
 };

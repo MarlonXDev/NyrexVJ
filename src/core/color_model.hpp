@@ -52,6 +52,22 @@ double hlgOetf(double sceneLinear);
 double hlgInverseOetf(double signal);
 double hlgSystemGamma(double peakNits);
 
+double bt709Oetf(double sceneLinear);
+double bt709InverseOetf(double signal);
+double bt2020Oetf(double sceneLinear, int bits);
+double bt2020InverseOetf(double signal, int bits);
+double bt1886Eotf(double signal, double whiteNits, double blackNits);
+double bt1886InverseEotf(double nits, double whiteNits, double blackNits);
+double pqOotf(double sceneLinear);
+double pqOetf(double sceneLinear);
+Color3 hlgOotf(const Color3& sceneLinear, double peakNits);
+Color3 hlgEotf(const Color3& signal, double peakNits);
+Color3 hlgInverseEotf(const Color3& displayNits, double peakNits);
+
+int ditherPattern(int x, int y);
+double ditherThreshold(int x, int y);
+int ditherQuantize8(double value, int x, int y);
+
 struct HdrToSdr {
     Transfer source = Transfer::Pq;
     double referenceWhite = kDefaultReferenceWhiteNits;

@@ -1,0 +1,146 @@
+{
+  "camera": {
+    "bindings": [],
+    "distance": 1.0,
+    "fov": 46.0,
+    "name": "Camera 1",
+    "orbitSpeed": 0.4000000059604645,
+    "pitch": 18.0,
+    "pitchSway": 0.0,
+    "yaw": 0.0
+  },
+  "exposure": 1.2000000476837158,
+  "format": "nyxscene",
+  "lights": [
+    {
+      "bindings": [],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "intensity": 3.0,
+      "name": "Directional light",
+      "position": [
+        0.5,
+        0.800000011920929,
+        0.6000000238418579
+      ],
+      "type": "directional"
+    }
+  ],
+  "name": "Compat Scene",
+  "objects": [
+    {
+      "animations": [],
+      "bindings": [],
+      "framing": true,
+      "kind": "sphere",
+      "material": {
+        "color": [
+          0.8999999761581421,
+          0.20000000298023224,
+          0.10000000149011612
+        ],
+        "doubleSided": false,
+        "emissive": [
+          0.10000000149011612,
+          0.4000000059604645,
+          0.8999999761581421
+        ],
+        "emissiveStrength": 1.5,
+        "followPalette": false,
+        "metallic": 0.25,
+        "roughness": 0.4000000059604645
+      },
+      "name": "Ball",
+      "position": [
+        -0.5,
+        0.0,
+        0.0
+      ],
+      "repeat": {
+        "count": 1,
+        "kind": "none",
+        "radius": 2.0,
+        "spacing": 1.5
+      },
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true
+    },
+    {
+      "animations": [],
+      "bindings": [],
+      "framing": false,
+      "kind": "plane",
+      "material": {
+        "color": [
+          0.20000000298023224,
+          0.699999988079071,
+          0.30000001192092896
+        ],
+        "doubleSided": true,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "emissiveStrength": 0.0,
+        "followPalette": false,
+        "metallic": 0.0,
+        "roughness": 0.44999998807907104
+      },
+      "name": "Wall",
+      "position": [
+        0.5,
+        0.0,
+        -0.4000000059604645
+      ],
+      "repeat": {
+        "count": 1,
+        "kind": "none",
+        "radius": 2.0,
+        "spacing": 1.5
+      },
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.0
+      ],
+      "visible": true
+    }
+  ],
+  "sky": {
+    "ground": [
+      0.10000000149011612,
+      0.09000000357627869,
+      0.10999999940395355
+    ],
+    "horizon": [
+      0.7799999713897705,
+      0.800000011920929,
+      0.8600000143051147
+    ],
+    "intensity": 1.0,
+    "top": [
+      0.20000000298023224,
+      0.30000001192092896,
+      0.6000000238418579
+    ]
+  },
+  "version": 1
+}

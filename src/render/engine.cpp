@@ -1139,6 +1139,10 @@ void Engine::setColorStrength(float strength) {
     colorStatus_.active = colorActive_;
 }
 
+void Engine::setColorDither(bool enabled) {
+    colorStage_.setDither(enabled);
+}
+
 FramebufferDepth Engine::outputDepth() const {
     return out_.fbo != 0 ? measureFramebuffer(out_.fbo) : FramebufferDepth{};
 }
@@ -1727,6 +1731,7 @@ void Engine::renderSceneThumbnail(size_t index) {
     frame.cameraMoves = sceneCameraMoves_;
     frame.colorA = defaults.colorA;
     frame.colorB = defaults.colorB;
+    frame.solidBackground = true;
     sceneRenderer_.draw(player, frame, clipThumbs_[index]);
 }
 

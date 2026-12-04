@@ -22,6 +22,8 @@ ABI_HASHES = ABI_FOLDER + "/FROZEN.sha256"
 ABI_HEADER_NAME = "nyrexvj_plugin.h"
 ABI_LIVE_HEADER = "plugins/include/nyrexvj_plugin.h"
 ABI_LAYOUT_TEST = "tests/plugins/abi_layout_v%d_%d.c"
+KI_MODES = ["off", "warn", "fail"]
+BASELINE_FOLDER = "tests/hardware/baselines"
 
 
 def read(root, path):
@@ -235,13 +237,57 @@ def check_release_mode(root, version):
     return problems
 
 
-def run(root, release=False):
+def check_known_issue_matrix(root, mode, notes):
+    if mode == "off":
+        return []
+    try:
+        import ki_matrix
+    except ImportError:
+        notes.append("known issue matrix: scripts/ki_matrix.py cannot be loaded, not checked")
+        return []
+    matrix, errors = ki_matrix.analyze(root)
+    findings = list(errors)
+    if matrix is not None:
+        findings += ["release blocker %s (proposal): %s" % (item["rule"], item["text"]) for item in matrix["releaseRules"]["blockers"]]
+    if mode == "fail":
+        return ["known issue matrix: " + finding for finding in findings]
+    notes += ["known issue matrix (not enforced): " + finding for finding in findings]
+    return []
+
+
+def check_baselines(root):
+    folder = os.path.join(root, BASELINE_FOLDER)
+    if not os.path.isdir(folder):
+        return []
+    try:
+        import release_gate
+    except ImportError:
+        return []
+    problems = []
+    for name in sorted(os.listdir(folder)):
+        if not name.lower().endswith(".json"):
+            continue
+        try:
+            report = release_gate.load_json(os.path.join(folder, name))
+        except (OSError, ValueError) as error:
+            problems.append("%s/%s: not a readable JSON file: %s" % (BASELINE_FOLDER, name, error))
+            continue
+        reason = release_gate.baseline_problem(report)
+        if reason:
+            problems.append("%s/%s: %s" % (BASELINE_FOLDER, name, reason))
+    return problems
+
+
+def run(root, release=False, ki_blockers="off", notes=None):
+    notes = [] if notes is None else notes
     problems, version = check_versions(root)
     problems += check_decisions(root)
     problems += check_options(root)
     problems += check_workflows(root)
     problems += check_documents(root)
     problems += check_abi(root)
+    problems += check_baselines(root)
+    problems += check_known_issue_matrix(root, ki_blockers, notes)
     if version:
         problems += check_known_issues(root, version)
         if release:
@@ -255,7 +301,17 @@ def main(argv=None):
     release = "--release" in argv
     if "--root" in argv:
         root = argv[argv.index("--root") + 1]
-    problems, version = run(root, release)
+    mode = "warn"
+    if "--ki-blockers" in argv:
+        index = argv.index("--ki-blockers") + 1
+        mode = argv[index] if index < len(argv) else ""
+        if mode not in KI_MODES:
+            print("--ki-blockers must be one of: " + ", ".join(KI_MODES))
+            return 2
+    notes = []
+    problems, version = run(root, release, mode, notes)
+    for note in notes:
+        print(note)
     for problem in problems:
         print(problem)
     if problems:

@@ -9,6 +9,7 @@ namespace nvj {
 
 std::string colorGlslCommon();
 std::string colorGlslHdr();
+std::string colorGlslDither();
 
 struct HdrUniforms {
     GLint mode = -1;

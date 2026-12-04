@@ -73,9 +73,16 @@ struct VideoStatus {
     std::string variant;
     std::string transfer;
     int primariesCode = 0;
+    int transferCode = 2;
+    int matrixCode = 2;
+    bool colorSeen = false;
+    bool dolbyVision = false;
+    bool hdr10Plus = false;
     HdrStreamInfo hdr;
     std::string fallbackReason;
     std::string fallbackDetail;
+    std::string pathCode;
+    std::string pathReason;
     bool hardwareWanted = false;
     bool softwareOnly = false;
     bool convertedCopy = false;

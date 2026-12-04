@@ -611,6 +611,15 @@ bool openFolder(const std::string& path) {
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
 }
 
+unsigned long long availableMemoryBytes() {
+    MEMORYSTATUSEX memory{};
+    memory.dwLength = sizeof(memory);
+    if (GlobalMemoryStatusEx(&memory)) {
+        return memory.ullAvailPhys;
+    }
+    return 0;
+}
+
 size_t processMemoryBytes() {
     PROCESS_MEMORY_COUNTERS counters{};
     counters.cb = sizeof(counters);

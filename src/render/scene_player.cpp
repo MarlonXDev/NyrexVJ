@@ -235,6 +235,9 @@ void main() {
     vec4 albedo = uBase * vColor;
     if ((uFlags & 1) != 0) {
         vec4 t = texture(uTex, uv);
+        if ((uFlags & 64) != 0) {
+            t.rgb = t.a > 0.0 ? min(t.rgb / t.a, vec3(1.0)) : vec3(0.0);
+        }
         albedo.rgb *= toLinear(t.rgb);
         albedo.a *= t.a;
     }
@@ -327,6 +330,20 @@ void main() {
     color = aces(color);
     color = pow(color, vec3(1.0 / 2.2));
     fragColor = vec4(color, (uFlags & 32) != 0 ? albedo.a : 1.0);
+}
+)glsl";
+
+const char* kScaleVertex = R"glsl(#version 330 core
+void main() {
+    vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+)glsl";
+
+const char* kScaleFragment = R"glsl(#version 330 core
+out vec4 fragColor;
+void main() {
+    fragColor = vec4(0.0);
 }
 )glsl";
 
@@ -483,6 +500,7 @@ void ScenePlayer::freeGpu() {
     if (!textures_.empty()) {
         glDeleteTextures(static_cast<GLsizei>(textures_.size()), textures_.data());
         textures_.clear();
+        premultiplied_.clear();
     }
 }
 
@@ -554,12 +572,23 @@ bool ScenePlayer::upload() {
 
     while (glGetError() != GL_NO_ERROR) {
     }
+    const std::vector<bool> premultipliedImage = premultipliedImages(scene_);
+    premultiplied_.assign(scene_.images.size(), 0);
+    size_t imageIndex = 0;
     for (const SceneImage& image : scene_.images) {
         GLuint id = 0;
         glGenTextures(1, &id);
         glBindTexture(GL_TEXTURE_2D, id);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width, image.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, image.rgba.data());
+        const bool premultiply = premultipliedImage[imageIndex];
+        premultiplied_[imageIndex] = premultiply ? 1 : 0;
+        ++imageIndex;
+        if (premultiply) {
+            const std::vector<uint8_t> converted = premultiplyRgba(image.rgba);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width, image.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, converted.data());
+        } else {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width, image.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, image.rgba.data());
+        }
         glGenerateMipmap(GL_TEXTURE_2D);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -725,6 +754,12 @@ bool SceneRenderer::init() {
     } else {
         locate(pbr_);
     }
+    scaleProgram_ = buildProgram(kScaleVertex, kScaleFragment, &error);
+    if (!scaleProgram_) {
+        logLine("3D scene opacity shader failed: " + error);
+    } else {
+        glGenVertexArrays(1, &scaleVao_);
+    }
     glGenTextures(1, &jointTexture_);
     glBindTexture(GL_TEXTURE_2D, jointTexture_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 4, static_cast<GLsizei>(kSceneMaxJointsPerFrame), 0, GL_RGBA, GL_FLOAT, nullptr);
@@ -746,7 +781,31 @@ void SceneRenderer::destroy(Surface& surface) {
     surface = Surface{};
 }
 
+void SceneRenderer::scaleOutput(float factor) {
+    if (!scaleProgram_ || !scaleVao_) {
+        return;
+    }
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendColor(factor, factor, factor, factor);
+    glBlendFunc(GL_ZERO, GL_CONSTANT_COLOR);
+    glUseProgram(scaleProgram_);
+    glBindVertexArray(scaleVao_);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+    glDisable(GL_BLEND);
+}
+
 void SceneRenderer::shutdown() {
+    if (scaleProgram_) {
+        glDeleteProgram(scaleProgram_);
+        scaleProgram_ = 0;
+    }
+    if (scaleVao_) {
+        glDeleteVertexArrays(1, &scaleVao_);
+        scaleVao_ = 0;
+    }
     if (jointTexture_) {
         glDeleteTextures(1, &jointTexture_);
         jointTexture_ = 0;
@@ -899,12 +958,20 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         worldUsed_[static_cast<size_t>(worldIndex)] = frame_;
     }
     lastShared_ = shared;
+    const SceneBackground& background = scene.background;
+    const bool transparentBackground = background.transparent && !frame.solidBackground;
+    const bool alphaOutput = transparentBackground || member;
+    lastAlpha_ = alphaOutput;
     glViewport(0, 0, target.width, target.height);
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
-    glClearColor(0.0f, 0.0f, 0.0f, member ? 0.0f : 1.0f);
+    if (alphaOutput) {
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    } else {
+        glClearColor(background.color[0], background.color[1], background.color[2], 1.0f);
+    }
     glClearDepth(1.0);
     glClear(member ? GL_COLOR_BUFFER_BIT : (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT));
 
@@ -1080,6 +1147,7 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
             const GLuint emissiveTexture = textureOf(material.emissiveTexture);
             int flags = 0;
             flags |= baseTexture ? 1 : 0;
+            flags |= baseTexture && material.baseTexture < static_cast<int>(player.premultiplied_.size()) && player.premultiplied_[static_cast<size_t>(material.baseTexture)] ? 64 : 0;
             flags |= mrTexture ? 2 : 0;
             flags |= normalTexture ? 4 : 0;
             flags |= emissiveTexture ? 8 : 0;
@@ -1210,13 +1278,21 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
     if (!blendList.empty()) {
         std::stable_sort(blendList.begin(), blendList.end(), [](const Pending& a, const Pending& b) { return a.depth > b.depth; });
         glEnable(GL_BLEND);
-        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+        if (alphaOutput) {
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        } else {
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+        }
         glDepthMask(GL_FALSE);
         for (const Pending& entry : blendList) {
             drawInstance(eval.instances[entry.index], 1);
         }
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
+    }
+    const float sceneOpacity = frame.solidBackground ? 1.0f : std::clamp(background.opacity, 0.0f, 1.0f);
+    if (sceneOpacity < 0.999f) {
+        scaleOutput(sceneOpacity);
     }
 
     glBindVertexArray(0);

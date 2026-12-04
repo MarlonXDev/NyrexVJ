@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_hdr.hpp"
+#include "app/ui_video_path.hpp"
 
 #include "core/node_graph.hpp"
 #include "core/library_kind.hpp"
@@ -282,6 +283,7 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
                     ImGui::PopTextWrapPos();
                     drawHdrNote(makeHdrNote(status, player.uploadRoute(), engine_.hdrToSdr(), settings_.hdrPeakNits), wrap);
                 }
+                drawVideoColorNotes(status, engine_.hdrToSdr(), tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);
                 if (!status.fallbackReason.empty()) {
                     ImGui::PushTextWrapPos(tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);
                     ImGui::TextDisabled("%s: %s", tr("Why"), trMessage(status.fallbackReason).c_str());
@@ -299,6 +301,15 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
                             start = end + 2;
                         }
                     }
+                }
+                if (!tooltip) {
+                    const VideoPathReport pathReport = videoPathReportOf(player);
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::Text("%s: %s", tr("Path"), pathKindLabel(pathReport.kind));
+                    if (status.fallbackReason.empty() && !pathReport.reason.empty()) {
+                        ImGui::TextDisabled("%s: %s", tr("Why"), trMessage(pathReport.reason).c_str());
+                    }
+                    ImGui::PopTextWrapPos();
                 }
             }
         }

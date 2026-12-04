@@ -1,6 +1,7 @@
 #include "render/color_stage.hpp"
 
 #include "core/log.hpp"
+#include "render/color_gpu.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -18,7 +19,7 @@ void main() {
 }
 )glsl";
 
-const char* kStageFragment = R"glsl(#version 330 core
+const char* kStageHead = R"glsl(#version 330 core
 in vec2 vUv;
 out vec4 fragColor;
 uniform sampler2D uTex;
@@ -27,13 +28,20 @@ uniform float uLutSize;
 uniform vec3 uDomainMin;
 uniform vec3 uDomainScale;
 uniform float uStrength;
+uniform int uDither;
+)glsl";
 
+const char* kStageBody = R"glsl(
 void main() {
     vec4 source = texture(uTex, vUv);
     vec3 t = clamp((source.rgb - uDomainMin) * uDomainScale, 0.0, 1.0);
     vec3 coordinate = (t * (uLutSize - 1.0) + 0.5) / uLutSize;
     vec3 graded = texture(uLut, coordinate).rgb;
-    fragColor = vec4(mix(source.rgb, graded, uStrength), source.a);
+    vec3 result = mix(source.rgb, graded, uStrength);
+    if (uDither != 0) {
+        result = cmDither8(result, ivec2(gl_FragCoord.xy));
+    }
+    fragColor = vec4(result, source.a);
 }
 )glsl";
 
@@ -42,7 +50,7 @@ void main() {
 bool ColorStage::create(std::string* error) {
     destroy();
     std::string log;
-    program_ = buildProgram(kStageVertex, kStageFragment, &log);
+    program_ = buildProgram(kStageVertex, std::string(kStageHead) + colorGlslDither() + kStageBody, &log);
     if (program_ == 0) {
         if (error != nullptr) {
             *error = log;
@@ -56,6 +64,7 @@ bool ColorStage::create(std::string* error) {
     locDomainMin_ = glGetUniformLocation(program_, "uDomainMin");
     locDomainScale_ = glGetUniformLocation(program_, "uDomainScale");
     locStrength_ = glGetUniformLocation(program_, "uStrength");
+    locDither_ = glGetUniformLocation(program_, "uDither");
     return true;
 }
 
@@ -125,6 +134,7 @@ void ColorStage::apply(const RenderTarget& source, const RenderTarget& destinati
     glUniform3f(locDomainMin_, domainMin_[0], domainMin_[1], domainMin_[2]);
     glUniform3f(locDomainScale_, domainScale_[0], domainScale_[1], domainScale_[2]);
     glUniform1f(locStrength_, std::clamp(strength, 0.0f, 1.0f));
+    glUniform1i(locDither_, dither_ ? 1 : 0);
     triangle.draw();
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_3D, 0);

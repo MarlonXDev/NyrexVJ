@@ -1073,4 +1073,56 @@ SceneCamera sceneCameraFromFile(const SceneFileCamera& file, Vec3 center, float 
     return camera;
 }
 
+bool imageHasPartialAlpha(const SceneImage& image) {
+    const size_t pixels = static_cast<size_t>(std::max(image.width, 0)) * static_cast<size_t>(std::max(image.height, 0));
+    if (image.rgba.size() < pixels * 4) {
+        return false;
+    }
+    for (size_t i = 0; i < pixels; ++i) {
+        if (image.rgba[i * 4 + 3] != 255) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<bool> premultipliedImages(const Scene& scene) {
+    const size_t count = scene.images.size();
+    std::vector<bool> asBase(count, false);
+    std::vector<bool> blocked(count, false);
+    const auto index = [&](int texture) { return texture >= 0 && static_cast<size_t>(texture) < count ? static_cast<size_t>(texture) : count; };
+    for (const SceneMaterial& material : scene.materials) {
+        const size_t base = index(material.baseTexture);
+        if (base < count) {
+            if (material.alphaMode == AlphaMode::Opaque) {
+                blocked[base] = true;
+            } else {
+                asBase[base] = true;
+            }
+        }
+        for (const int other : {material.metallicRoughnessTexture, material.normalTexture, material.emissiveTexture}) {
+            const size_t at = index(other);
+            if (at < count) {
+                blocked[at] = true;
+            }
+        }
+    }
+    std::vector<bool> result(count, false);
+    for (size_t i = 0; i < count; ++i) {
+        result[i] = asBase[i] && !blocked[i] && imageHasPartialAlpha(scene.images[i]);
+    }
+    return result;
+}
+
+std::vector<uint8_t> premultiplyRgba(const std::vector<uint8_t>& rgba) {
+    std::vector<uint8_t> out(rgba);
+    for (size_t i = 0; i + 3 < out.size(); i += 4) {
+        const unsigned alpha = out[i + 3];
+        for (size_t c = 0; c < 3; ++c) {
+            out[i + c] = static_cast<uint8_t>((static_cast<unsigned>(out[i + c]) * alpha + 127u) / 255u);
+        }
+    }
+    return out;
+}
+
 }

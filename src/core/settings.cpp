@@ -327,6 +327,7 @@ bool loadSettings(Settings& settings) {
         result.colorLut = colorLut->get<std::string>();
     }
     result.colorLutStrength = number("colorLutStrength", 1.0f, 0.0f, 1.0f);
+    result.colorDither = boolean("colorDither", false);
     result.hdrToSdr = boolean("hdrToSdr", false);
     auto hdrWhite = doc.find("hdrWhiteNits");
     if (hdrWhite != doc.end() && hdrWhite->is_number_integer()) {
@@ -348,6 +349,8 @@ bool loadSettings(Settings& settings) {
     }
     result.linearPeak = number("linearPeak", static_cast<float>(kLinearPeakDefault), static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
     result.gpuResetDetection = boolean("gpuResetDetection", false);
+    result.outputWatch = boolean("outputWatch", false);
+    result.memoryWatch = boolean("memoryWatch", false);
     result.audioGain = number("audioGain", 1.0f, 0.1f, 8.0f);
     result.audioSmoothing = number("audioSmoothing", 0.5f, 0.0f, 1.0f);
     result.audioBeatSensitivity = number("audioBeatSensitivity", 0.5f, 0.0f, 1.0f);
@@ -907,6 +910,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     if (settings.colorLutStrength < 0.9999f) {
         doc["colorLutStrength"] = std::clamp(settings.colorLutStrength, 0.0f, 1.0f);
     }
+    if (settings.colorDither) {
+        doc["colorDither"] = true;
+    }
     if (settings.hdrToSdr) {
         doc["hdrToSdr"] = true;
     }
@@ -933,6 +939,12 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (settings.gpuResetDetection) {
         doc["gpuResetDetection"] = true;
+    }
+    if (settings.outputWatch) {
+        doc["outputWatch"] = true;
+    }
+    if (settings.memoryWatch) {
+        doc["memoryWatch"] = true;
     }
     doc["theme"] = settings.theme;
     doc["design"] = settings.design;

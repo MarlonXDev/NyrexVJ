@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/frame_lock.hpp"
+#include "core/display_claim.hpp"
 #include "core/output_map.hpp"
 #include "render/output_window.hpp"
 #include "render/texture_history.hpp"
@@ -15,6 +16,7 @@ namespace nvj {
 struct DisplayChanges {
     int lost = 0;
     int returned = 0;
+    int shared = 0;
 };
 
 class OutputManager {
@@ -38,6 +40,7 @@ public:
     void setFullscreen(int index, bool fullscreen);
     void chooseMonitor(int index, int monitorIndex);
     bool displayLost(int index) const;
+    MonitorResolution displayOf(int index, const std::vector<MonitorInfo>& monitors) const;
     bool anyDisplayLost() const;
     DisplayChanges takeDisplayChanges();
     void toggleFullscreen(GLFWwindow* share);
@@ -70,6 +73,7 @@ public:
 private:
     static bool valid(int index) { return index >= 0 && index < kMaxOutputs; }
     void reconcileDisplays();
+    DisplayClaims claimsNow(const std::vector<MonitorInfo>& monitors) const;
     GLuint sourceFor(int index, GLuint texture) const;
     int syncValueFor(int index) const;
 
@@ -87,6 +91,7 @@ private:
     unsigned seenDisplayEvents_ = 0;
     long long lastDisplayCheck_ = 0;
     DisplayChanges pendingChanges_;
+    int sharedReported_ = 0;
     bool frameLock_ = true;
     bool syncBars_ = false;
 };

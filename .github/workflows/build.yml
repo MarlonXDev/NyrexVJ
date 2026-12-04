@@ -194,6 +194,8 @@ jobs:
           python3 scripts/test_stagelinq_anonymise.py
           python3 scripts/test_measure_perf_matrix.py
           python3 scripts/test_measure_video_quality.py
+          python3 scripts/test_ki_matrix.py
+          python3 scripts/test_video_path_protocol.py
 
       - name: Install build and test packages
         run: |

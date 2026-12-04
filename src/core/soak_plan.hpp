@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace nvj {
 
@@ -28,6 +29,17 @@ struct SoakPlan {
     int clearEvery = 9;
 };
 
+enum class SoakFaultKind { Stall, Black, Freeze, Blackout, Fade, Still };
+
+constexpr int kSoakFaultKindCount = 6;
+constexpr size_t kMaxSoakFaults = 32;
+
+struct SoakFault {
+    SoakFaultKind kind = SoakFaultKind::Stall;
+    double at = 0.0;
+    double seconds = 0.0;
+};
+
 struct SoakEvents {
     bool look = false;
     bool deck = false;
@@ -46,5 +58,10 @@ double soakSampleSeconds(double seconds);
 double soakScheduleDrift(double wallSeconds, long long frames, double periodSeconds);
 double soakDriftPerHour(double driftSeconds, double wallSeconds);
 SoakEvents soakEventsAt(const SoakPlan& plan, int second);
+const char* soakFaultName(SoakFaultKind kind);
+double soakFaultDefaultSeconds(SoakFaultKind kind);
+bool parseSoakFaults(const std::string& text, std::vector<SoakFault>& faults, std::string& error);
+bool soakFaultActive(const SoakFault& fault, double seconds);
+double soakFaultFadeLevel(const SoakFault& fault, double seconds);
 
 }

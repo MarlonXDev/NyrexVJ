@@ -40,6 +40,7 @@ void App::applyColorSettings() {
     linear.tone = linearToneFromName(settings_.linearTone, LinearTone::Clip);
     linear.peak = settings_.linearPeak;
     engine_.setLinearCompose(linear);
+    engine_.setColorDither(settings_.colorDither);
 
     const std::string key = std::string(settings_.colorStage ? "1" : "0") + "|" + settings_.colorLut;
     if (key != colorApplied_) {
@@ -121,6 +122,10 @@ void App::drawColorSettings() {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("0 leaves the picture as it is, 1 applies the LUT completely."));
+        if (ImGui::Checkbox(trId("Dither the LUT output", "optColorDither"), &settings_.colorDither)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Adds a fixed fine pattern when the LUT result is reduced to 8 bit, so smooth gradients show less banding. Values that are already exact 8 bit levels stay as they are. Off by default."));
 
         const Engine::ColorStageStatus& status = engine_.colorStageStatus();
         if (!colorLutError_.empty()) {

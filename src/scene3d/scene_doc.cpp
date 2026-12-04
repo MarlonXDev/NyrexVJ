@@ -793,6 +793,20 @@ bool docUsesGraphs(const SceneDoc& doc) {
     return false;
 }
 
+bool docUsesTransparency(const SceneDoc& source) {
+    SceneDoc doc = source;
+    sanitizeDoc(doc);
+    if (doc.background.transparent || doc.background.opacity < 1.0f) {
+        return true;
+    }
+    for (const DocObject& o : doc.objects) {
+        if (o.material.opacity < 1.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int docGraphIndex(const SceneDoc& doc, const std::string& name) {
     for (size_t i = 0; i < doc.graphs.size(); ++i) {
         if (doc.graphs[i].name == name) {
@@ -885,6 +899,10 @@ void sanitizeDoc(SceneDoc& doc) {
     sanitizeColor(doc.sky.horizon);
     sanitizeColor(doc.sky.ground);
     doc.sky.intensity = clampFinite(doc.sky.intensity, 0.0f, 4.0f, 1.0f);
+    for (float& c : doc.background.color) {
+        c = clampFinite(c, 0.0f, 1.0f, 0.0f);
+    }
+    doc.background.opacity = clampFinite(doc.background.opacity, 0.0f, 1.0f, 1.0f);
     sanitizeCamera(doc.camera, "Camera 1");
     if (doc.extraCameras.size() + 1 > kDocMaxCameras) {
         doc.extraCameras.resize(kDocMaxCameras - 1);
@@ -913,6 +931,7 @@ void sanitizeDoc(SceneDoc& doc) {
         m.metallic = clampFinite(m.metallic, 0.0f, 1.0f, 0.0f);
         m.roughness = clampFinite(m.roughness, 0.04f, 1.0f, 0.5f);
         m.emissiveStrength = clampFinite(m.emissiveStrength, 0.0f, 20.0f, 0.0f);
+        m.opacity = clampFinite(m.opacity, 0.0f, 1.0f, 1.0f);
         if (!isTextureAssetName(m.texture)) {
             m.texture.clear();
         }
@@ -1051,6 +1070,16 @@ std::string docToJson(const SceneDoc& source) {
     root["name"] = doc.name;
     root["exposure"] = doc.exposure;
     root["sky"] = {{"top", arrayOf3(doc.sky.top)}, {"horizon", arrayOf3(doc.sky.horizon)}, {"ground", arrayOf3(doc.sky.ground)}, {"intensity", doc.sky.intensity}};
+    const bool solidBlack = doc.background.color[0] == 0.0f && doc.background.color[1] == 0.0f && doc.background.color[2] == 0.0f;
+    if (doc.background.transparent || !solidBlack || doc.background.opacity < 1.0f) {
+        json background;
+        background["transparent"] = doc.background.transparent;
+        background["color"] = arrayOf3(doc.background.color);
+        if (doc.background.opacity < 1.0f) {
+            background["opacity"] = doc.background.opacity;
+        }
+        root["background"] = std::move(background);
+    }
     root["camera"] = cameraToJson(doc.camera);
     if (!doc.extraCameras.empty()) {
         json cameras = json::array();
@@ -1099,6 +1128,9 @@ std::string docToJson(const SceneDoc& source) {
         material["emissiveStrength"] = o.material.emissiveStrength;
         material["followPalette"] = o.material.followPalette;
         material["doubleSided"] = o.material.doubleSided;
+        if (o.material.opacity < 1.0f) {
+            material["opacity"] = o.material.opacity;
+        }
         if (!o.material.texture.empty()) {
             material["texture"] = o.material.texture;
         }
@@ -1170,6 +1202,12 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
         readColor(*sky, "horizon", out.sky.horizon);
         readColor(*sky, "ground", out.sky.ground);
         readFloat(*sky, "intensity", out.sky.intensity);
+    }
+    const auto background = root.find("background");
+    if (background != root.end() && background->is_object()) {
+        readBool(*background, "transparent", out.background.transparent);
+        readColor(*background, "color", out.background.color);
+        readFloat(*background, "opacity", out.background.opacity);
     }
     const auto camera = root.find("camera");
     if (camera != root.end() && camera->is_object()) {
@@ -1243,6 +1281,7 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
                 readFloat(*material, "emissiveStrength", o.material.emissiveStrength);
                 readBool(*material, "followPalette", o.material.followPalette);
                 readBool(*material, "doubleSided", o.material.doubleSided);
+                readFloat(*material, "opacity", o.material.opacity);
                 readString(*material, "texture", o.material.texture);
                 readString(*material, "normalTexture", o.material.normalTexture);
                 readString(*material, "emissiveTexture", o.material.emissiveTexture);

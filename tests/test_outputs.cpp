@@ -1231,6 +1231,76 @@ void testMonitorSettingsAndReset() {
     CHECK(!wrong.gpuResetDetection);
 }
 
+void testWatchSettings() {
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "nyrexvj_outputs_watch_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    std::filesystem::create_directories(scratch, ec);
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", scratch.string().c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", scratch.string().c_str(), 1);
+#endif
+    const std::filesystem::path file = scratch / "settings.json";
+    const auto readDoc = [&file]() {
+        std::ifstream in(file);
+        return nlohmann::json::parse(in);
+    };
+    const auto writeDoc = [&file](const nlohmann::json& doc) {
+        std::ofstream out(file, std::ios::trunc);
+        out << doc.dump();
+    };
+
+    nvj::Settings settings;
+    CHECK(!settings.outputWatch);
+    CHECK(!settings.memoryWatch);
+    CHECK(nvj::saveSettings(settings));
+    nlohmann::json doc = readDoc();
+    CHECK(!doc.contains("outputWatch"));
+    CHECK(!doc.contains("memoryWatch"));
+
+    settings.outputWatch = true;
+    CHECK(nvj::saveSettings(settings));
+    doc = readDoc();
+    CHECK(doc.contains("outputWatch") && doc["outputWatch"] == true);
+    CHECK(!doc.contains("memoryWatch"));
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.outputWatch);
+    CHECK(!loaded.memoryWatch);
+
+    settings.outputWatch = false;
+    settings.memoryWatch = true;
+    CHECK(nvj::saveSettings(settings));
+    doc = readDoc();
+    CHECK(!doc.contains("outputWatch"));
+    CHECK(doc.contains("memoryWatch") && doc["memoryWatch"] == true);
+    nvj::Settings second;
+    CHECK(nvj::loadSettings(second));
+    CHECK(!second.outputWatch);
+    CHECK(second.memoryWatch);
+
+    doc.erase("memoryWatch");
+    writeDoc(doc);
+    nvj::Settings old;
+    old.outputWatch = true;
+    old.memoryWatch = true;
+    CHECK(nvj::loadSettings(old));
+    CHECK(!old.outputWatch);
+    CHECK(!old.memoryWatch);
+
+    doc["outputWatch"] = "yes";
+    doc["memoryWatch"] = 1;
+    writeDoc(doc);
+    nvj::Settings wrong;
+    wrong.outputWatch = true;
+    wrong.memoryWatch = true;
+    CHECK(nvj::loadSettings(wrong));
+    CHECK(!wrong.outputWatch);
+    CHECK(!wrong.memoryWatch);
+    std::filesystem::remove_all(scratch, ec);
+}
+
 void testVenueDropsMonitorId() {
     nvj::OutputSet set = nvj::defaultOutputs();
     set[1].enabled = true;
@@ -1283,6 +1353,7 @@ int main() {
     testMonitorText();
     testMonitorJson();
     testMonitorSettingsAndReset();
+    testWatchSettings();
     testVenueDropsMonitorId();
     return testing::finish();
 }

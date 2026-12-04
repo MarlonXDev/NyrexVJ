@@ -13,6 +13,7 @@
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
 #include "render/color_gpu.hpp"
+#include "render/color_stage.hpp"
 #include "render/display_probe.hpp"
 #include "render/engine.hpp"
 #include "render/media_player.hpp"
@@ -1193,6 +1194,272 @@ void testDisplayPath(Probe& p) {
     p.record("the main context is current again after the request", current != nullptr, "context restored");
 }
 
+bool makeFloat32Target(RenderTarget& target, int width, int height) {
+    if (!target.createFloat(width, height)) {
+        return false;
+    }
+    glBindTexture(GL_TEXTURE_2D, target.texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, height, 0, GL_RGBA, GL_FLOAT, nullptr);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    target.bytesPerPixel = 16;
+    glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+    const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return complete;
+}
+
+const char* kFullscreenVertex = R"glsl(#version 330 core
+void main() {
+    vec2 q = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0);
+}
+)glsl";
+
+struct RampResult {
+    bool ok = false;
+    std::string problem;
+    std::vector<float> values;
+};
+
+RampResult renderRamp(const std::string& functionBody, int width) {
+    RampResult result;
+    const std::string fragment = std::string("#version 330 core\n") + colorGlslCommon() + colorGlslHdr() + "out vec4 fragColor;\n" + functionBody + "\nvoid main() {\n    float x = float(int(gl_FragCoord.x)) / " + std::to_string(width - 1) + ".0;\n    fragColor = rampFunction(x);\n}\n";
+    std::string log;
+    const GLuint program = buildProgram(kFullscreenVertex, fragment, &log);
+    if (program == 0) {
+        result.problem = log;
+        return result;
+    }
+    RenderTarget target;
+    FullscreenTriangle triangle;
+    if (!makeFloat32Target(target, width, 1)) {
+        target.destroy();
+        glDeleteProgram(program);
+        result.problem = "no 32 bit float target";
+        return result;
+    }
+    triangle.create();
+    target.bind();
+    glDisable(GL_BLEND);
+    glUseProgram(program);
+    triangle.draw();
+    result.values.assign(static_cast<size_t>(width) * 4, 0.0f);
+    glReadPixels(0, 0, width, 1, GL_RGBA, GL_FLOAT, result.values.data());
+    glUseProgram(0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    triangle.destroy();
+    target.destroy();
+    glDeleteProgram(program);
+    result.ok = true;
+    return result;
+}
+
+double rampInput(int index, int width) {
+    return static_cast<double>(static_cast<float>(index) / static_cast<float>(width - 1));
+}
+
+struct RampError {
+    double worst = 0.0;
+    int where = 0;
+};
+
+template <class F>
+RampError compareChannel(const RampResult& result, int channel, int width, F&& reference, double floor) {
+    RampError error;
+    for (int i = 0; i < width; ++i) {
+        const double expected = reference(rampInput(i, width));
+        const double got = static_cast<double>(result.values[static_cast<size_t>(i) * 4 + static_cast<size_t>(channel)]);
+        const double difference = std::fabs(got - expected) / std::max(std::fabs(expected), floor);
+        if (difference > error.worst) {
+            error.worst = difference;
+            error.where = i;
+        }
+    }
+    return error;
+}
+
+void testTransferShaders(Probe& p) {
+    constexpr int kWidth = 1024;
+    const RampResult first = renderRamp("vec4 rampFunction(float x) { return vec4(cmSrgbToLinear(x), cmLinearToDisplay(x, 0), cmLinearToDisplay(x, 1), cmLinearToDisplay(x, 2)); }", kWidth);
+    const RampResult second = renderRamp("vec4 rampFunction(float x) { return vec4(cmLinearToDisplay(x, 3), cmPqToNits(x), cmHlgInverse(x), cmToneShoulder(x * 3.0, 3.0)); }", kWidth);
+    const RampResult third = renderRamp("vec4 rampFunction(float x) { return vec4(cmToneFilmic(x * 3.0, 3.0), 0.0, 0.0, 1.0); }", kWidth);
+    p.record("the transfer function shaders were built and ran on a 32 bit float target", first.ok && second.ok && third.ok, first.ok && second.ok && third.ok ? std::to_string(kWidth) + " samples per function" : first.problem + second.problem + third.problem);
+    if (!first.ok || !second.ok || !third.ok) {
+        return;
+    }
+    struct Row {
+        const char* name;
+        const RampResult* result;
+        int channel;
+        RampError error;
+        double limit;
+    };
+    std::vector<Row> rows;
+    rows.push_back({"sRGB decode", &first, 0, compareChannel(first, 0, kWidth, [](double v) { return sdrToLinear(Transfer::Srgb, v); }, 1e-3), 3e-5});
+    rows.push_back({"sRGB encode", &first, 1, compareChannel(first, 1, kWidth, [](double v) { return linearToSdr(Transfer::Srgb, v); }, 1e-3), 3e-5});
+    rows.push_back({"gamma 2.2 encode", &first, 2, compareChannel(first, 2, kWidth, [](double v) { return linearToSdr(Transfer::Gamma22, v); }, 1e-3), 3e-5});
+    rows.push_back({"gamma 2.4 encode", &first, 3, compareChannel(first, 3, kWidth, [](double v) { return linearToSdr(Transfer::Gamma24, v); }, 1e-3), 3e-5});
+    rows.push_back({"gamma 2.6 encode", &second, 0, compareChannel(second, 0, kWidth, [](double v) { return linearToSdr(Transfer::Gamma26, v); }, 1e-3), 3e-5});
+    rows.push_back({"PQ to nits", &second, 1, compareChannel(second, 1, kWidth, [](double v) { return pqToNits(v); }, 1e-2), 4e-4});
+    rows.push_back({"HLG inverse OETF", &second, 2, compareChannel(second, 2, kWidth, [](double v) { return hlgInverseOetf(v); }, 1e-3), 3e-5});
+    rows.push_back({"soft shoulder tone map", &second, 3, compareChannel(second, 3, kWidth, [](double v) { return toneMapShoulder(v * 3.0, 3.0); }, 1e-3), 3e-5});
+    rows.push_back({"filmic tone map", &third, 0, compareChannel(third, 0, kWidth, [](double v) { return toneMapFilmic(v * 3.0, 3.0); }, 1e-3), 3e-5});
+    json report = json::object();
+    for (const Row& row : rows) {
+        report[row.name] = row.error.worst;
+        p.record(std::string("the shader matches the processor reference: ") + row.name, row.error.worst <= row.limit, "largest relative difference " + number(row.error.worst * 1e6, 2) + " per million at sample " + std::to_string(row.error.where) + " (limit " + number(row.limit * 1e6, 0) + " per million)");
+    }
+    p.summary()["transferShaderMaxRelativeError"] = report;
+}
+
+Color3 identityColor(const Color3& c) {
+    return c;
+}
+
+struct DitherShot {
+    bool ok = false;
+    int width = 0;
+    int height = 0;
+    std::vector<float> source;
+    std::vector<unsigned char> plain;
+    std::vector<unsigned char> dithered;
+};
+
+DitherShot runDitherStage(int width, int height) {
+    DitherShot shot;
+    shot.width = width;
+    shot.height = height;
+    const std::string fragment = std::string("#version 330 core\nout vec4 fragColor;\nvoid main() {\n    int x = int(gl_FragCoord.x);\n    int y = int(gl_FragCoord.y);\n    float level = y < ") + std::to_string(height / 2) + " ? 100.3 + 3.0 * float(x) / " + std::to_string(width - 1) + ".0 : float(x / 2);\n    fragColor = vec4(vec3(level / 255.0), 1.0);\n}\n";
+    std::string log;
+    const GLuint program = buildProgram(kFullscreenVertex, fragment, &log);
+    RenderTarget source;
+    RenderTarget destination;
+    FullscreenTriangle triangle;
+    ColorStage stage;
+    const CubeLut lut = makeLut(2, "identity", identityColor);
+    if (program == 0 || !makeFloat32Target(source, width, height) || !destination.create(width, height) || !stage.create() || !stage.setLut(lut)) {
+        if (program != 0) {
+            glDeleteProgram(program);
+        }
+        source.destroy();
+        destination.destroy();
+        stage.destroy();
+        return shot;
+    }
+    triangle.create();
+    source.bind();
+    glDisable(GL_BLEND);
+    glUseProgram(program);
+    triangle.draw();
+    glUseProgram(0);
+    shot.source.assign(static_cast<size_t>(width) * static_cast<size_t>(height) * 4, 0.0f);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_FLOAT, shot.source.data());
+    for (bool dither : {false, true}) {
+        stage.setDither(dither);
+        stage.apply(source, destination, 0.0f, triangle);
+        std::vector<unsigned char>& out = dither ? shot.dithered : shot.plain;
+        out.assign(static_cast<size_t>(width) * static_cast<size_t>(height) * 4, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, destination.fbo);
+        glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, out.data());
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glUseProgram(0);
+    triangle.destroy();
+    stage.destroy();
+    source.destroy();
+    destination.destroy();
+    glDeleteProgram(program);
+    shot.ok = true;
+    return shot;
+}
+
+void testColorDither(Probe& p) {
+    constexpr int kWidth = 512;
+    constexpr int kHeight = 64;
+    const DitherShot shot = runDitherStage(kWidth, kHeight);
+    p.record("the dither pass ran on a 32 bit float source", shot.ok, shot.ok ? std::to_string(kWidth) + "x" + std::to_string(kHeight) + " pixels, identity LUT at strength 0" : "a shader, target or LUT could not be made");
+    if (!shot.ok) {
+        return;
+    }
+    long long plainWrong = 0;
+    long long plainOff = 0;
+    long long ditherWrong = 0;
+    int ditherWorst = 0;
+    long long exactWrong = 0;
+    long long exactTotal = 0;
+    long long total = 0;
+    for (int y = 0; y < kHeight; ++y) {
+        for (int x = 0; x < kWidth; ++x) {
+            for (int c = 0; c < 3; ++c) {
+                const size_t index = (static_cast<size_t>(y) * kWidth + static_cast<size_t>(x)) * 4 + static_cast<size_t>(c);
+                const double value = static_cast<double>(shot.source[index]);
+                const int rounded = std::clamp(static_cast<int>(std::lround(value * 255.0)), 0, 255);
+                const int expectedDither = ditherQuantize8(value, x, y);
+                const int plain = shot.plain[index];
+                const int dithered = shot.dithered[index];
+                ++total;
+                plainOff += std::abs(plain - rounded) > 1 ? 1 : 0;
+                plainWrong += plain != rounded ? 1 : 0;
+                ditherWrong += dithered != expectedDither ? 1 : 0;
+                ditherWorst = std::max(ditherWorst, std::abs(dithered - expectedDither));
+                if (y >= kHeight / 2) {
+                    ++exactTotal;
+                    exactWrong += dithered != x / 2 ? 1 : 0;
+                }
+            }
+        }
+    }
+    p.record("with the dither off the pass rounds to the nearest 8 bit level", plainOff == 0 && plainWrong * 1000 <= total, std::to_string(plainWrong) + " of " + std::to_string(total) + " values differ from plain rounding, none by more than one level");
+    p.record("with the dither on the pass equals the processor model of the same pattern", ditherWorst <= 1 && ditherWrong * 1000 <= total, std::to_string(ditherWrong) + " of " + std::to_string(total) + " values differ from the model, largest difference " + std::to_string(ditherWorst) + " level");
+    p.record("exact 8 bit levels pass the dither unchanged", exactWrong == 0, std::to_string(exactWrong) + " of " + std::to_string(exactTotal) + " values of the 256 level ramp changed");
+    double plainTile = 0.0;
+    double ditherTile = 0.0;
+    int tiles = 0;
+    for (int ty = 0; ty < kHeight / 2; ty += 8) {
+        for (int tx = 0; tx + 8 <= kWidth; tx += 8) {
+            double wanted = 0.0;
+            double plainSum = 0.0;
+            double ditherSum = 0.0;
+            for (int y = ty; y < ty + 8; ++y) {
+                for (int x = tx; x < tx + 8; ++x) {
+                    const size_t index = (static_cast<size_t>(y) * kWidth + static_cast<size_t>(x)) * 4 + 1;
+                    wanted += static_cast<double>(shot.source[index]) * 255.0;
+                    plainSum += shot.plain[index];
+                    ditherSum += shot.dithered[index];
+                }
+            }
+            plainTile = std::max(plainTile, std::fabs(plainSum - wanted) / 64.0);
+            ditherTile = std::max(ditherTile, std::fabs(ditherSum - wanted) / 64.0);
+            ++tiles;
+        }
+    }
+    json report;
+    report["tiles"] = tiles;
+    report["worstTileMeanErrorPlain"] = plainTile;
+    report["worstTileMeanErrorDither"] = ditherTile;
+    report["note"] = "the source is a smooth ramp from 100.3 to 103.3 levels; the error is the mean of an 8 by 8 tile of the 8 bit result against the mean of the float source, in levels";
+    p.summary()["ditherTiles"] = report;
+    p.record("the dither keeps the mean of a smooth gradient where plain rounding loses it", ditherTile < 0.05 && plainTile > 0.2, "worst tile mean error " + number(ditherTile, 4) + " levels with the dither, " + number(plainTile, 4) + " without, " + std::to_string(tiles) + " tiles");
+}
+
+void testColorDitherInEngine(Probe& p, const Shot& baseline) {
+    Engine& e = p.engine();
+    const CubeLut lut = makeLut(33, "identity", identityColor);
+    e.setColorStage(true, &lut, 1.0f);
+    e.setColorDither(false);
+    const Shot plain = p.show(p.ramp());
+    e.setColorDither(true);
+    const Shot dithered = p.show(p.ramp());
+    const bool flag = e.colorDither();
+    e.setColorDither(false);
+    e.setColorStage(false, nullptr, 1.0f);
+    const Shot after = p.show(p.ramp());
+    p.record("the dither switch is on in the engine when asked for", flag, flag ? "colorDither() is true" : "colorDither() is false");
+    p.record("with the dither off an identity LUT leaves the master picture within one level", plain.ok && baseline.ok && maxDifference(plain, baseline) <= 1, plain.ok && baseline.ok ? "largest difference " + std::to_string(maxDifference(plain, baseline)) + " levels" : "no picture");
+    p.record("with the dither on an identity LUT changes the master picture by at most one level", dithered.ok && plain.ok && maxDifference(dithered, plain) <= 1, dithered.ok && plain.ok ? "largest difference " + std::to_string(maxDifference(dithered, plain)) + " levels" : "no picture");
+    p.record("after switching the stage and the dither off the master picture is bit identical to the picture before", after.ok && identical(after, baseline), after.ok ? std::to_string(maxDifference(after, baseline)) + " levels difference" : "no picture");
+}
+
 void benchmark(Probe& p, int frames) {
     Engine& e = p.engine();
     p.reset();
@@ -1245,6 +1512,9 @@ int runColorSelfTest(Engine& engine, const std::string& clipDirectory, const std
         testLinearFallback(probe);
         testLinearResize(probe);
         testDisplayPath(probe);
+        testTransferShaders(probe);
+        testColorDither(probe);
+        testColorDitherInEngine(probe, baseline);
         const RecordCapabilities video = probeRecordCapabilities();
         const char* required = std::getenv("NYREXVJ_REQUIRE_VIDEO");
         if (video.ffmpegLoaded) {

@@ -9,3 +9,4 @@ tests/data/manual_fixture.* text eol=lf
 docs/manual/*.md text eol=lf
 site/ export-ignore
 tests/data/resoport/*.avc text eol=lf
+tests/data/compat/*.json text eol=lf

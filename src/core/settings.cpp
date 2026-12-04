@@ -1125,7 +1125,18 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["outputs"] = outputs;
     doc["dmx"] = dmxToJson(settings.dmx);
     doc["vrchat"] = vrchatToJson(settings.vrchat);
-    const bool written = writeFileAtomic(settingsPath(), doc.dump(2));
+    const std::string settingsText = doc.dump(2);
+    bool written = writeFileAtomic(settingsPath(), settingsText);
+    if (!written) {
+        std::ofstream inPlace(settingsPath(), std::ios::binary | std::ios::trunc);
+        if (inPlace) {
+            inPlace << settingsText;
+            written = static_cast<bool>(inPlace);
+        }
+        if (written) {
+            logLine("settings.json could not be replaced through a temporary file and was written in place");
+        }
+    }
     if (!secretResult.ok) {
         if (problem != nullptr) {
             *problem = secretResult.error;

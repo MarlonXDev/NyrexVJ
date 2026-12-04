@@ -1639,6 +1639,11 @@ std::string readFile(const std::filesystem::path& path) {
     return text.str();
 }
 
+std::string withoutCarriageReturns(std::string text) {
+    text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+    return text;
+}
+
 std::filesystem::path compatFile(const char* name) {
     return std::filesystem::path(NYREXVJ_TEST_DATA) / "compat" / name;
 }
@@ -1759,7 +1764,7 @@ void testPreset() {
     CHECK(older->audioMix.isDefault() && older->audioMix.fx.isDefault());
     CHECK(warnings.empty());
 
-    const std::string frozen = readFile(compatFile("composition_audio_fx_v1.json"));
+    const std::string frozen = withoutCarriageReturns(readFile(compatFile("composition_audio_fx_v1.json")));
     CHECK(!frozen.empty());
     std::unique_ptr<Composition> fromFrozen = std::make_unique<Composition>();
     CHECK(loads(frozen, *fromFrozen, warnings));
@@ -1767,7 +1772,7 @@ void testPreset() {
     CHECK(fromFrozen->audioMix.fx == fixtureComposition()->audioMix.fx);
     CHECK(compositionToJson(*fixtureComposition()) == frozen);
 
-    const std::string newer = readFile(compatFile("composition_audio_fx_newer.json"));
+    const std::string newer = withoutCarriageReturns(readFile(compatFile("composition_audio_fx_newer.json")));
     CHECK(!newer.empty());
     CHECK(newer == std::string(kNewerFx) + "\n" || newer == kNewerFx);
     std::unique_ptr<Composition> fromNewer = std::make_unique<Composition>();

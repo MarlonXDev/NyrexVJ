@@ -926,9 +926,11 @@ void testSettingsJson() {
 
     Settings defaults;
     CHECK(saveSettings(defaults));
-    std::ifstream plainFile(dir / "settings.json", std::ios::binary);
     std::stringstream plainText;
-    plainText << plainFile.rdbuf();
+    {
+        std::ifstream plainFile(dir / "settings.json", std::ios::binary);
+        plainText << plainFile.rdbuf();
+    }
     const nlohmann::json plain = nlohmann::json::parse(plainText.str());
     for (const char* key : {"colorStage", "colorLut", "colorLutStrength", "hdrToSdr", "hdrWhiteNits", "hdrPeakNits", "hdrPeakAuto", "hdrTone"}) {
         CHECK(!plain.contains(key));

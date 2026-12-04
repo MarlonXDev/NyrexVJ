@@ -93,6 +93,28 @@ struct PluginEffectUse {
     double latencyMs = 0.0;
     bool isolated = false;
     std::string error;
+    unsigned long long reads = 0;
+    unsigned long long readsSkipped = 0;
+    unsigned long long handed = 0;
+    unsigned long long refused = 0;
+    unsigned long long shown = 0;
+    unsigned long long repeated = 0;
+    unsigned long long measured = 0;
+    unsigned delayFrames = 0;
+    unsigned delayFramesMax = 0;
+    double delayFramesMean = 0.0;
+    double delayMs = 0.0;
+    double delayMsMax = 0.0;
+};
+
+struct PluginGlObjects {
+    long long buffers = 0;
+    long long textures = 0;
+    long long fences = 0;
+    unsigned long long created = 0;
+    unsigned long long deleted = 0;
+
+    long long live() const { return buffers + textures + fences; }
 };
 
 struct FeedbackStats {
@@ -268,6 +290,7 @@ public:
     int checkNodeCatalogue(std::string& report);
     std::string effectError(int effect) const;
     PluginEffectUse pluginEffectUse(const std::string& key) const;
+    static PluginGlObjects pluginGlObjects();
     std::string clipError(int clip) const;
     int playingFaults(std::vector<std::string>* names = nullptr);
 

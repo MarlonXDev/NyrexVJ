@@ -1,9 +1,25 @@
 #include "core/plugin_worker_process.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 
 namespace nvj::worker {
+
+namespace {
+
+std::atomic<int> gProcessesAlive{0};
+std::atomic<int> gReadersAlive{0};
+
+}
+
+int processesAlive() {
+    return gProcessesAlive.load();
+}
+
+int readerThreadsAlive() {
+    return gReadersAlive.load();
+}
 
 std::unique_ptr<Process> Process::start(const SpawnOptions& options, std::string& error) {
     std::unique_ptr<NativeProcess> native = spawnNative(options, error);
@@ -13,6 +29,8 @@ std::unique_ptr<Process> Process::start(const SpawnOptions& options, std::string
     std::unique_ptr<Process> process(new Process());
     process->native_ = std::move(native);
     process->protocol_ = options.protocol;
+    ++gProcessesAlive;
+    ++gReadersAlive;
     process->reader_ = std::thread([raw = process.get()]() { raw->readerMain(); });
     return process;
 }
@@ -22,9 +40,16 @@ Process::~Process() {
     if (reader_.joinable()) {
         reader_.join();
     }
+    if (native_) {
+        native_.reset();
+        --gProcessesAlive;
+    }
 }
 
 void Process::readerMain() {
+    struct ReaderCount {
+        ~ReaderCount() { --gReadersAlive; }
+    } readerCount;
     StreamDecoder decoder(protocol_);
     std::vector<uint8_t> chunk(16384);
     while (true) {

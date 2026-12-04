@@ -26,6 +26,7 @@
 #include "app/netsync_selftest.hpp"
 #include "app/output_selftest.hpp"
 #include "app/pack_cli.hpp"
+#include "app/resoport_cli.hpp"
 #include "app/record_selftest.hpp"
 #include "app/stream_out_selftest.hpp"
 #include "app/scene_selftest.hpp"
@@ -36,10 +37,12 @@
 #include "core/library_kind.hpp"
 #include "core/log.hpp"
 #include "core/plugin_worker.hpp"
+#include "core/resoport_pack.hpp"
 #include "platform/platform.hpp"
 #include "core/settings.hpp"
 #include "render/gpu_health.hpp"
 #include "render/spout_input.hpp"
+#include "scene3d/scene_pack.hpp"
 #include "app/theme.hpp"
 
 #include <glad/gl.h>
@@ -88,6 +91,10 @@ struct Options {
     std::string packBuildFile;
     std::string packInfoFile;
     std::string packRemoveId;
+    std::string resoportInspectFile;
+    std::string resoportCheckFile;
+    std::vector<std::string> resoportMedia;
+    std::string resoportOut;
     nvj::PackInstallArgs packInstall;
     bool packOverwrite = false;
     std::string convertFormat;
@@ -516,6 +523,14 @@ Options parseOptions(int argc, char** argv) {
             options.packInstall.file = argv[++i];
         } else if (arg == "--pack-remove" && hasValue) {
             options.packRemoveId = argv[++i];
+        } else if (arg == "--resoport-inspect" && hasValue) {
+            options.resoportInspectFile = argv[++i];
+        } else if (arg == "--resoport-check" && hasValue) {
+            options.resoportCheckFile = argv[++i];
+        } else if (arg == "--resoport-media" && hasValue) {
+            options.resoportMedia.push_back(argv[++i]);
+        } else if (arg == "--resoport-out" && hasValue) {
+            options.resoportOut = argv[++i];
         } else if (arg == "--pack-accept-plugin") {
             options.packInstall.acceptPlugin = true;
         } else if (arg == "--pack-allow-downgrade") {
@@ -532,6 +547,11 @@ Options parseOptions(int argc, char** argv) {
             options.start.forceWelcome = true;
         } else if (arg == "--no-welcome") {
             options.start.skipWelcome = true;
+        } else if (!arg.empty() && arg[0] != '-' && options.start.resoPortFile.empty()) {
+            const nvj::resoport_pack::Extension kind = nvj::resoport_pack::classifyExtension(std::filesystem::path(arg));
+            if (kind == nvj::resoport_pack::Extension::Archive || kind == nvj::resoport_pack::Extension::Unverified) {
+                options.start.resoPortFile = nvj::pathToUtf8(std::filesystem::path(arg));
+            }
         }
     }
     if (options.frames > 0) {
@@ -655,6 +675,12 @@ int main(int argc, char** argv) {
     }
     if (!options.packRemoveId.empty()) {
         return nvj::runPackRemove(options.packRemoveId);
+    }
+    if (!options.resoportInspectFile.empty()) {
+        return nvj::resoport_pack::inspectCommand(std::filesystem::path(options.resoportInspectFile), std::filesystem::path(nvj::userDataDir()) / "resoport-staging", stdout);
+    }
+    if (!options.resoportCheckFile.empty()) {
+        return nvj::runResoPortCheck(options.resoportCheckFile, options.resoportMedia, options.resoportOut);
     }
 
     if (!options.benchConvert.empty()) {

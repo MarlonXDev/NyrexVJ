@@ -13,10 +13,12 @@ Checked on Linux in a container with two processor cores, with the Link SDK 4.1.
 - Two instances of the SDK in one program found each other on the loopback interface of this container, so Link discovery works here. That is a statement about this container, not about every computer.
 - The protocol, the bridge server and the adapter have automated tests that need no SDK: a fake bridge with injected packet loss, jitter, a cut connection, a bridge that is gone and comes back, a wrong protocol version, a flood, truncated frames, garbage, duplicates and replayed frames, with the adapter in the program and in a process of its own. See [Tests](#tests).
 
+Checked again at 0.111.0 with real peers from the same SDK, by a script that can be repeated ([ADR 0138](adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md), [With real Link peers](#with-real-link-peers)): lock, tempo jumps, 30 BPM, a peer that is killed without a goodbye, a bridge that is killed and started again, tempo and transport in both directions and a peer that fights back. 46 checks, 0 failed, 187 s, on one computer over the loopback interface.
+
 **Not checked, and not claimed:**
 
 - Ableton Live, a phone app or any other real Link application as the peer. Only the SDK itself was the peer. The manual checklist entries `M-LB-1` and `M-LB-2` in `tests/hardware/matrix.json` are **not run**.
-- Two computers, a real network, Wi-Fi or a switch that blocks multicast, a peer that disappears without saying goodbye (the SDK has its own timeout for that, which was not measured here), a long session with a tempo ramp.
+- Two computers, a real network, Wi-Fi or a switch that blocks multicast, a long session with a tempo ramp. A peer that disappears without saying goodbye was measured on one computer (below).
 - Windows. The adapter and the bridge contain Windows code (Winsock, `WSAPoll`, `CreateThread`). It was **never compiled or run**; no Windows compiler was available here. The adapter and its test program are part of the normal test build, so a Windows CI run that builds the tests would compile them, but that has not happened yet. The bridge is not built by any CI job.
 - The whole NyrexVJ program with its window. The run above used the plugin host, the sync system and the beat clock of the program in a test program, not the user interface.
 
@@ -161,6 +163,7 @@ The adapter has one reader thread per instance, which owns the socket, reads, re
 | `nvj_link_bridge_tests` (ctest) | the codec (round trip, byte by byte, bad marker, version, length, 20,000 random buffers), the shipped manifest, the exclusion of Link SDK and plugin sending, and then the adapter in the program against a fake bridge | nothing |
 | `nvj_link_bridge_isolated_tests` (ctest) | the same adapter scenarios in a plugin process of its own (`--plugin-isolated`) | nothing |
 | `link_bridge_server_test` (bridge project) | the bridge server with a fake Link: handshake, the 100 Hz stream, flags, the two gates, request limits, a busy second client, bad data, truncated and split frames, timeouts, a client flood, stop and restart, loopback only, option parsing | nothing (also with `LINK_BRIDGE_NO_SDK=ON`) |
+| `nvj_dj_sync_tests` (ctest) | the Link and plugin paths with a model peer: 40 to 240 BPM, tempo jumps, 30 and 300 BPM, outages with jitter, loops with a peer that fights back, inverts or does not answer, two programs on one session | nothing |
 | `link_bridge_peer_test` (bridge project) | the bridge with the real SDK and a second real instance: tempo both ways, start and stop both ways, the quantum, a peer that leaves and comes back, phase against the peer | the SDK. Exit code 77 is a skip (ctest `SKIP_RETURN_CODE`) when the two instances do not find each other in 12 s; `NYREXVJ_LINK_REQUIRE_DISCOVERY=1` turns the skip into a failure |
 | `link_bridge_cli_*` (bridge project) | `--version`, `--license`, a port out of range and an unknown option | the SDK |
 
@@ -173,7 +176,7 @@ cmake --build build --target nvj_link_bridge_tests
 ctest --test-dir build -R link_bridge --output-on-failure
 ```
 
-For a run against the real bridge and a real peer in other processes (needs the bridge build; not part of ctest):
+For the repeatable run against real peers, see [With real Link peers](#with-real-link-peers). By hand, against the real bridge and a real peer in other processes (needs the bridge build; not part of ctest):
 
 ```
 nyrexvj-link-bridge --port 20899 --allow-tempo --start-stop &
@@ -182,6 +185,40 @@ nvj_link_bridge_tests --live 20899 20 98 110 plain
 ```
 
 The last command locks the clock to the bridge, waits for the tempo 98 of the peer, then requests 110 BPM from the bridge and ends with `live result ok` when the clock was locked and followed the change. What the peer saw is in its own output.
+
+## With real Link peers
+
+`scripts/link_real_peer.py` runs the real bridge, a real Link peer and the adapter in NyrexVJ's plugin host, all as separate processes on one computer. It needs a clone of the SDK in a folder **outside** this repository (it is GPL code: `git clone --branch Link-4.1.1 --recurse-submodules https://github.com/Ableton/link /path/to/link`), a C++ compiler, CMake, Ninja and the test program `nvj_link_bridge_tests` of a NyrexVJ test build. It builds the bridge and the two peer programs in a temporary folder and removes it afterwards.
+
+```
+python3 scripts/link_real_peer.py --sdk /path/to/link --tests build/nvj_link_bridge_tests --report-out link_report.json
+```
+
+`--bridge-build` reuses a build folder of `integrations/link-bridge`, `--only quick` stops after the tempo steps, `--keep` keeps the logs. When the SDK, a tool or the test program is missing, or when two Link instances on this computer do not find each other within 15 s, it prints "not run" with the reason and ends with exit code 77. Nothing is reported as run then.
+
+The peer program is `link_peer_script` (`integrations/link-bridge/test/peer_script.cpp`, in the GPL bridge project): it joins a session, takes commands on standard input (`tempo BPM`, `play 1` or `play 0`, `quit`), has an option that makes it set the tempo one step higher each time somebody else changes it, and prints what it sees. The test program in `--real` mode takes commands on standard input too and prints a sample every 20 ms (time, source, status, tempo, beat, locked, play state).
+
+The run of 0.111.0 (Link SDK 4.1.1, 46 checks, 0 failed, 187 s, Linux container with two cores, loopback, one computer):
+
+| What | Measured |
+| --- | --- |
+| Lock after the test program started, bridge and peer already running | 0.60 s, two participants, tempo and transport can be set |
+| Phase against the peer at 120 BPM, 244 samples | 0.0001 beats at the median, 0.0012 at p95, 0.0021 at most |
+| Follow a tempo jump of the peer to 60, 120 and 90 BPM | 0.08, 0.05 and 0.08 s; phase p95 0.0003, 0.0008 and 0.0010 beats |
+| Sixteen jumps between 60 and 120 BPM, one every 0.6 s | on the peer tempo again, phase p95 0.0012, at most 0.0032 beats |
+| Peer at 30 BPM | the plugin source is left, the clock keeps 90 BPM in Manual (below) |
+| Peer program killed without a goodbye | the SDK noticed after 5.87 s, the clock left the plugin source after 7.37 s, kept its tempo while no source was present, and was locked 0.62 s after the peer program was started again |
+| Bridge program killed, then started again | the adapter said OFFLINE after 0.013 s, the clock left the plugin source after 1.50 s, locked again 0.81 s after the new bridge started |
+| NyrexVJ sends a tempo (Manual, sending on) | exactly one tempo event on the peer (100 BPM) and none in the next 8 s; back in Automatic nothing is sent |
+| The peer changes the tempo to 130 BPM | NyrexVJ follows and sends nothing back |
+| The peer starts and stops | NyrexVJ plays after 0.02 s and pauses after 0.06 s, one event each, no flapping |
+| NyrexVJ starts and stops | the peer gets exactly one start and one stop |
+| Both sides change the transport ten times at the same moment | ten events during the contest, none in the following 6 s, both sides agree |
+| A second peer sets the tempo back each time somebody else changes it | NyrexVJ sends once, the peer answers once (tempos 110, 111), then quiet; when NyrexVJ only follows and the peer changes the tempo 12 times, there are 12 events and none in the last 5 s |
+
+What these numbers are: the SDK as the peer, on loopback, on one computer. The 5.87 s is the time the SDK of this version takes to drop a peer; another Link application or another SDK version may differ.
+
+**A peer outside 40 to 240 BPM is not followed.** Link allows 20 to 999 BPM, the beat clock 40 to 240. The adapter passes the tempo of the session on. The plugin host clears HAS_TEMPO for a tempo outside the range, so the source cannot be used: the clock leaves the plugin source and is in Manual with its last tempo (measured at 30 BPM). The built-in Link source (a build with the SDK) keeps the last accepted tempo, goes on following the phase and can say locked while the beat is up to half a beat from the peer. The tests without a peer program show the same ([SYNC.md](SYNC.md), KI-72). Nothing was changed; the decision is open in ADR 0138.
 
 ## Licenses and what this page does not say
 

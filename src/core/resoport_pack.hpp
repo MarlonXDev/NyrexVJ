@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -16,6 +17,10 @@ enum class Container { Unknown, Zip, Tar, TarXz, Xml };
 enum class Extension { Archive, Composition, Unverified, Unknown };
 
 enum class Stage { Scanning, Unpacking, Verifying };
+
+enum class Signature { Unknown, Empty, Zip, Tar, Xz, Xml, Gzip, Bzip2, SevenZip, Rar, Zstd, Sqlite };
+
+enum class NoticeKind { None, UnverifiedName, Archive };
 
 enum class ErrorKind {
     None,
@@ -110,8 +115,44 @@ struct Result {
     std::filesystem::path root() const { return staging ? staging->root() : std::filesystem::path(); }
 };
 
+struct FileExam {
+    bool readable = false;
+    std::string fileName;
+    unsigned long long bytes = 0;
+    Extension extension = Extension::Unknown;
+    Signature signature = Signature::Unknown;
+    NoticeKind notice = NoticeKind::None;
+    std::string firstBytes;
+    std::string firstElement;
+};
+
+struct EntryInfo {
+    std::string path;
+    unsigned long long size = 0;
+    bool directory = false;
+};
+
+struct Investigation {
+    FileExam exam;
+    bool listed = false;
+    bool ok = false;
+    bool cancelled = false;
+    ErrorKind error = ErrorKind::None;
+    std::string message;
+    std::vector<Finding> findings;
+    std::vector<EntryInfo> entries;
+    std::vector<std::string> compositions;
+    size_t entryCount = 0;
+    unsigned long long archiveBytes = 0;
+    unsigned long long unpackedBytes = 0;
+    double ratio = 0.0;
+    bool viaStaging = false;
+};
+
 Extension classifyExtension(const std::filesystem::path& file);
 Container detectContainer(const std::filesystem::path& file);
+Signature sniffSignature(const std::filesystem::path& file);
+FileExam examineFile(const std::filesystem::path& file);
 
 bool checkEntryName(const std::string& name, const Limits& limits, std::string& reason);
 std::string foldName(const std::string& name);
@@ -120,10 +161,15 @@ std::vector<std::string> findCompositions(const std::filesystem::path& root);
 Result inspect(const std::filesystem::path& archive, const std::filesystem::path& stagingParent, const Options& options);
 Result unpack(const std::filesystem::path& archive, const std::filesystem::path& stagingParent, const Options& options);
 
+Investigation investigate(const std::filesystem::path& file, const std::filesystem::path& stagingParent, const Options& options);
+std::string formatInvestigation(const Investigation& investigation, size_t maxEntries = 400);
+int inspectCommand(const std::filesystem::path& file, const std::filesystem::path& stagingParent, std::FILE* out);
+
 size_t cleanupStaging(const std::filesystem::path& stagingParent, std::chrono::seconds olderThan);
 
 const char* errorKey(ErrorKind kind);
 const char* containerKey(Container container);
+const char* signatureKey(Signature signature);
 std::string describe(ErrorKind kind);
 
 }

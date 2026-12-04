@@ -114,6 +114,13 @@ std::vector<ControlTarget> buildTargets() {
     }
     list.push_back(make("master/mix", ControlKind::Continuous, ControlItem::MasterMix));
     list.push_back(make("master/stop", ControlKind::Trigger, ControlItem::StopAll));
+    for (int bus = 0; bus < kAudioFxBuses; ++bus) {
+        for (int p = 0; p < kAudioFxParamCount; ++p) {
+            const AudioFxParam param = static_cast<AudioFxParam>(p);
+            const ControlKind kind = audioFxParamInfo(param).toggle ? ControlKind::Toggle : ControlKind::Continuous;
+            list.push_back(make(audioFxTargetId(bus, param), kind, ControlItem::AudioFx, -1, bus, 0, p));
+        }
+    }
     return list;
 }
 
@@ -133,6 +140,11 @@ float unlog(float low, float high, float value) {
     return std::clamp(std::log(std::max(value, low) / low) / std::log(high / low), 0.0f, 1.0f);
 }
 
+}
+
+std::string audioFxTargetId(int bus, AudioFxParam param) {
+    const std::string strip = bus >= kAudioFxMasterBus ? std::string("sound/master/") : "sound/group/" + number(std::max(bus, 0) + 1) + "/";
+    return strip + "fx/" + audioFxParamInfo(param).control;
 }
 
 const std::vector<ControlTarget>& controlTargets() {
@@ -175,6 +187,14 @@ const AudioStrip& ControlRouter::stripFor(const ControlTarget& target) const {
         return comp_.audioMix.groups[static_cast<size_t>(strip - kClipAudioLayers)];
     }
     return comp_.audioMix.master;
+}
+
+AudioFxChainSettings& ControlRouter::fxChainFor(const ControlTarget& target) {
+    return comp_.audioMix.fx.bus(std::clamp(target.index, 0, kAudioFxBuses - 1));
+}
+
+const AudioFxChainSettings& ControlRouter::fxChainFor(const ControlTarget& target) const {
+    return comp_.audioMix.fx.bus(std::clamp(target.index, 0, kAudioFxBuses - 1));
 }
 
 ColorGrade& ControlRouter::gradeFor(const ControlTarget& target) {
@@ -261,6 +281,8 @@ bool ControlRouter::state(int index) const {
         return stripFor(target).mute;
     case ControlItem::SoundSolo:
         return stripFor(target).solo;
+    case ControlItem::AudioFx:
+        return audioFxParamValue(fxChainFor(target), static_cast<AudioFxParam>(target.param)) >= 0.5f;
     default:
         return false;
     }
@@ -354,6 +376,8 @@ float ControlRouter::value(int index) const {
         return std::clamp(slotFor(target).params[static_cast<size_t>(target.param)], 0.0f, 1.0f);
     case ControlItem::SoundLevel:
         return unlerp(kMinStripDb, kMaxStripDb, stripFor(target).gainDb);
+    case ControlItem::AudioFx:
+        return audioFxParamToUnit(static_cast<AudioFxParam>(target.param), audioFxParamValue(fxChainFor(target), static_cast<AudioFxParam>(target.param)));
     case ControlItem::Macro:
         return std::clamp(comp_.modulators.macros[static_cast<size_t>(std::clamp(target.index, 0, kMacroCount - 1))], 0.0f, 1.0f);
     default:
@@ -419,6 +443,9 @@ void ControlRouter::setToggle(const ControlTarget& target, bool on) {
         break;
     case ControlItem::SoundSolo:
         stripFor(target).solo = on;
+        break;
+    case ControlItem::AudioFx:
+        setAudioFxParam(fxChainFor(target), static_cast<AudioFxParam>(target.param), on ? 1.0f : 0.0f);
         break;
     default:
         break;
@@ -495,6 +522,9 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         break;
     case ControlItem::SoundLevel:
         stripFor(target).gainDb = value <= 0.0f ? kMinStripDb : lerp(kMinStripDb, kMaxStripDb, value);
+        break;
+    case ControlItem::AudioFx:
+        setAudioFxParam(fxChainFor(target), static_cast<AudioFxParam>(target.param), audioFxParamFromUnit(static_cast<AudioFxParam>(target.param), value));
         break;
     case ControlItem::Macro:
         comp_.modulators.macros[static_cast<size_t>(std::clamp(target.index, 0, kMacroCount - 1))] = std::clamp(value, 0.0f, 1.0f);

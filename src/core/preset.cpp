@@ -1158,20 +1158,20 @@ bool readUserPresetText(const std::string& name, std::string& text, std::string&
     return true;
 }
 
-bool parseUserPreset(const std::string& name, const std::string& text, Composition& comp, std::string& error) {
-    if (!compositionFromJson(text, comp, error)) {
+bool parseUserPreset(const std::string& name, const std::string& text, Composition& comp, std::string& error, std::vector<std::string>* warnings) {
+    if (!compositionFromJson(text, comp, error, warnings)) {
         return false;
     }
     comp.name = sanitizePresetName(name);
     return true;
 }
 
-bool loadUserPreset(const std::string& name, Composition& comp, std::string& error) {
+bool loadUserPreset(const std::string& name, Composition& comp, std::string& error, std::vector<std::string>* warnings) {
     std::string text;
     if (!readUserPresetText(name, text, error)) {
         return false;
     }
-    return parseUserPreset(name, text, comp, error);
+    return parseUserPreset(name, text, comp, error, warnings);
 }
 
 bool deleteUserPreset(const std::string& name) {
@@ -1197,7 +1197,12 @@ bool loadSession(Composition& comp) {
         return false;
     }
     std::string error;
-    return compositionFromJson(text, comp, error);
+    std::vector<std::string> warnings;
+    const bool loaded = compositionFromJson(text, comp, error, &warnings);
+    for (size_t i = 0; i < warnings.size() && i < 8; ++i) {
+        logLine("autosave.json: " + warnings[i]);
+    }
+    return loaded;
 }
 
 

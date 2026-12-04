@@ -35,6 +35,8 @@ This project has its own `CMakeLists.txt` and is not part of the NyrexVJ build.
 
 The test `link_bridge_peer_test` starts two real Link instances in one process. If they do not find each other within 12 seconds (for example in a container without multicast), the test ends with exit code 77, which CTest reports as skipped. Set `NYREXVJ_LINK_REQUIRE_DISCOVERY=1` to make that a failure.
 
+The programs `link_peer_probe` and `link_peer_script` (built next to the bridge with the SDK, not run by ctest) are real Link peers in a process of their own. `link_peer_script` takes its commands from standard input and is what `scripts/link_real_peer.py` of the NyrexVJ repository drives; see [docs/LINK_BRIDGE.md](../../docs/LINK_BRIDGE.md).
+
 ## Run
 
 ```

@@ -2358,6 +2358,45 @@ std::string pluginEffectiveCategory(const PluginInfo& info) {
     return frame ? "source.video" : (modulation ? "control.input" : std::string());
 }
 
+std::vector<std::string> pluginUsedCapabilities(const PluginInfo& info) {
+    bool modulation = false;
+    bool frame = false;
+    bool sync = false;
+    bool effect = false;
+    bool typed = false;
+    bool large = info.sources.size() > static_cast<size_t>(NYREXVJ_PLUGIN_MAX_SOURCES);
+    for (const PluginSourceDesc& source : info.sources) {
+        modulation = modulation || source.kind == kPluginSourceKindModulation;
+        frame = frame || source.kind == kPluginSourceKindFrame;
+        sync = sync || source.kind == kPluginSourceKindSync;
+        effect = effect || source.kind == kPluginSourceKindEffect;
+        typed = typed || source.typed;
+        large = large || (source.typed && source.params.size() > static_cast<size_t>(NYREXVJ_PLUGIN_MAX_PARAMETERS));
+    }
+    std::vector<std::string> used;
+    if (modulation) {
+        used.push_back(NYREXVJ_CAP_SOURCE_MODULATION);
+    }
+    if (frame) {
+        used.push_back(NYREXVJ_CAP_SOURCE_FRAME);
+        used.push_back(NYREXVJ_CAP_FRAME_RGBA8);
+    }
+    if (sync) {
+        used.push_back(NYREXVJ_CAP_SOURCE_SYNC);
+    }
+    if (typed) {
+        used.push_back(NYREXVJ_CAP_PARAMETERS_TYPED);
+    }
+    if (large) {
+        used.push_back(NYREXVJ_CAP_SOURCES_DYNAMIC);
+    }
+    if (effect) {
+        used.push_back(NYREXVJ_CAP_EFFECT_VIDEO);
+        used.push_back(NYREXVJ_CAP_FRAME_PROCESS);
+    }
+    return used;
+}
+
 const char* pluginSyncStatusName(uint32_t status) {
     switch (status) {
     case NVJ_SYNC_OFFLINE:
@@ -2374,6 +2413,14 @@ const char* pluginSyncStatusName(uint32_t status) {
 
 int pluginThreadsAlive() {
     return gThreads.load();
+}
+
+PluginLeakCounts pluginLeakCounts() {
+    PluginLeakCounts counts;
+    counts.runnerThreads = gThreads.load();
+    counts.workerProcesses = worker::processesAlive();
+    counts.workerReaders = worker::readerThreadsAlive();
+    return counts;
 }
 
 std::vector<std::string> recordPluginCrashes(const fs::path& dataDir, const std::string& report, long long time) {

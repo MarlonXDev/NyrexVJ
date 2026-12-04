@@ -247,11 +247,11 @@ void testMappingRules() {
         approximate += row.accuracy == MapAccuracy::Approximate ? 1 : 0;
         exact += row.accuracy == MapAccuracy::Exact ? 1 : 0;
     }
-    CHECK(approximate == 2 && exact == 2 && absent == 8);
+    CHECK(approximate == 3 && exact == 1 && absent == 8);
     CHECK(mappingRow("transform.position_x").accuracy == MapAccuracy::Approximate);
     CHECK(mappingRow("transform.scale").accuracy == MapAccuracy::Approximate);
     CHECK(mappingRow("mixer.opacity").accuracy == MapAccuracy::Exact);
-    CHECK(mappingRow("mixer.blend").accuracy == MapAccuracy::Exact);
+    CHECK(mappingRow("mixer.blend").accuracy == MapAccuracy::Approximate);
 
     const char* unverified[] = {"transform.position_y", "transform.rotation_z", "transform.anchor_x", "transform.anchor_y", "transform.anchor_z", "transform.inserted", "transform.fit",
                                 "transport.type", "transport.start_stop", "transport.range", "transport.tempo_synced", "transport.duration_scalable", "transport.loop", "transport.speed",

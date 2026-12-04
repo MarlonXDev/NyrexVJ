@@ -133,6 +133,8 @@ struct Document {
     int height = 0;
     float bpm = 0.0f;
     bool tempoControllerEmpty = false;
+    bool tempoOutOfRange = false;
+    float tempoRejected = 0.0f;
     int declaredDecks = 0;
     int declaredLayers = 0;
     int declaredColumns = 0;
@@ -267,6 +269,8 @@ struct Report {
     std::vector<std::string> neededFiles;
     int effectPasses = 0;
     int layerBlendsMapped = 0;
+    int layerBlendsNameOnly = 0;
+    int deckNamesCut = 0;
     int groupsTaken = 0;
     int groupsSkipped = 0;
     int layersGrouped = 0;
@@ -276,6 +280,7 @@ struct Report {
     std::vector<std::string> missing;
     std::vector<std::string> unsupported;
     std::vector<std::string> unknownBlends;
+    std::vector<std::string> blendsNameOnly;
     std::vector<CellResult> cells;
     size_t cellsTotal = 0;
     bool approximateRequested = false;

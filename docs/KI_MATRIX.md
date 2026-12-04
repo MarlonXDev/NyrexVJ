@@ -18,19 +18,19 @@ python3 scripts/check_test_matrix.py --write  rewrites TESTING.md, COMPATIBILITY
 ## The table
 
 <!-- ki-matrix:start -->
-55 known issues, the numbers are read from `docs/KNOWN_ISSUES.md` when this table is made.
+56 known issues, the numbers are read from `docs/KNOWN_ISSUES.md` when this table is made.
 
 | Status | Entries |
 | --- | ---: |
-| open | 39 |
+| open | 40 |
 | partly fixed | 11 |
 | fixed, unconfirmed | 5 |
 | confirmed | 0 |
 | unclear | 0 |
 
-Without any test: 5. Without an owner: 55. With a hardware or software environment named as never tried: 47. Warnings: 5.
+Without any test: 5. Without an owner: 56. With a hardware or software environment named as never tried: 47. Warnings: 5.
 
-Numbers not in use: 42, 47, 50-52, 54-56, 59, 62, 64-65.
+Numbers not in use: 42, 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 
 | KI | Title | Status | Tests | Hardware | Owner | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -70,25 +70,26 @@ Numbers not in use: 42, 47, 50-52, 54-56, 59, 62, 64-65.
 | KI-34 | Undo covers the composition only and is forgotten when the program closes (a moved feedback effect starts ... | partly fixed | ctest nvj_edit_history_tests; option --output-selftest, --shader-selftest | none found |  | 0.109.0, 2026-12-04; ADR 0090, ADR 0118, ADR 0126 (+1); automated 1 of 1 tests have a result |
 | KI-35 | The WebSocket stream is not encrypted, a web page of another address cannot use it, and it was only run ... | open | ctest nvj_ws_tests; script test_collab_ws.py | second-computer |  | 0.109.0, 2026-12-04; ADR 0091, ADR 0125, docs/API.md; automated 2 of 2 tests have a result |
 | KI-36 | The blend of an effect was only checked with a software renderer, the opacity of a transform effect does ... | open | ctest nvj_effect_catalog_tests, nvj_netsync_tests; option --shader-selftest | graphics-card |  | 0.109.0, 2026-12-04; ADR 0092, ADR 0128, docs/EFFECT_CATALOG.md; automated 4 of 4 tests have a result |
-| KI-37 | ResoPort lists what it does not understand, but it was read from two real Resolume files only and never run ... | open | ctest nvj_resoport_automation_tests, nvj_resoport_effects_tests, nvj_resoport_fields_tests, nvj_resoport_rollback_tests (+1); option --interface-uitest; manual M-RP-1, M-RP-2, M-RP-3, M-RP-4, M-RP-5, M-RP-6 (+1) | external-software, windows |  | 0.109.0, 2026-12-04; ADR 0093, ADR 0094, ADR 0099 (+8); automated 2 of 6 tests have a result |
-| KI-38 | The StageLinq listener was never run against a real Denon device | open | ctest nvj_stagelinq_tests; script test_stagelinq_anonymise.py; option --interface-uitest; manual M-STAGELINQ-1, M-STAGELINQ-2, M-STAGELINQ-5 | external-software, windows |  | 0.107.0, 2026-12-04; ADR 0095, ADR 0112, docs/STAGELINQ.md; automated 2 of 2 tests have a result |
+| KI-37 | ResoPort lists what it does not understand, but it was read from two real Resolume files only and never run ... | open | ctest nvj_resoport_automation_tests, nvj_resoport_check_cli, nvj_resoport_check_cli_refused, nvj_resoport_check_tests (+5); option --interface-uitest; manual M-RP-1, M-RP-10, M-RP-11, M-RP-2, M-RP-3, M-RP-4 (+5) | external-software, windows |  | 0.111.0, 2026-12-04; ADR 0093, ADR 0094, ADR 0099 (+11); automated 10 of 10 tests have a result |
+| KI-38 | The StageLinq listener was never run against a real Denon device | open | ctest nvj_dj_sync_tests, nvj_stagelinq_tests; script test_stagelinq_anonymise.py; option --interface-uitest; manual M-STAGELINQ-1, M-STAGELINQ-2, M-STAGELINQ-5 | external-software, windows |  | 0.111.0, 2026-12-04; ADR 0095, ADR 0112, ADR 0138 (+2); automated 4 of 4 tests have a result |
 | KI-39 | A video decoded in software on a computer whose test table shows hardware decoding (fixed at 0.102.1, not ... | fixed, unconfirmed | ctest nvj_media_path_tests, nvj_media_tests; manual M-FF-10, M-FF-7 | graphics-card, windows |  | 0.110.0, 2026-12-04; ADR 0096, ADR 0132; automated 3 of 3 tests have a result |
 | KI-40 | The layer strip and the layer transition were only seen with software OpenGL | open | ctest nvj_layer_controls_tests; option --interface-uitest, --mix-selftest; manual M-LS-1 | display, graphics-card |  | 0.109.0, 2026-12-04; ADR 0098, ADR 0128, docs/MIXER.md; automated 0 of 1 tests have a result |
-| KI-41 | The sync plugin interface was never run against a real peer | open | ctest nvj_link_bridge_isolated_tests, nvj_link_bridge_tests, nvj_plugin_peer_tests, nvj_plugin_sync_tests (+1); option --plugin-selftest; manual M-LB-1, M-LB-2, M-PLG-1 | second-computer, windows |  | 0.105.0, 2026-12-03; ADR 0097, ADR 0103, ADR 0104 (+2); automated 2 of 6 tests have a result |
+| KI-41 | The sync plugin interface and the Link bridge ran only against the Link SDK and process peers on one ... | open | ctest nvj_dj_sync_tests, nvj_link_bridge_isolated_tests, nvj_link_bridge_tests, nvj_plugin_peer_tests (+2); script link_real_peer.py; option --plugin-selftest; manual M-LB-1, M-LB-2, M-PLG-1 | second-computer, windows |  | 0.111.0, 2026-12-04; ADR 0097, ADR 0103, ADR 0104 (+4); automated 5 of 9 tests have a result |
 | KI-43 | Zero-copy hardware video is not built, and the new copy counters never ran on a graphics card | open | ctest nvj_media_path_tests, nvj_media_tests, nvj_zero_copy_tests; option --video-selftest; manual M-FF-10, M-FF-11, M-FF-2, M-FF-8, M-FF-9 | graphics-card |  | 0.110.0, 2026-12-04; ADR 0076, ADR 0102, ADR 0132 (+1); automated 4 of 4 tests have a result |
 | KI-44 | A soak run cannot tell a black or frozen picture from a good one (it can on software OpenGL since 0.110.0, ... | partly fixed | ctest nvj_frame_watch_tests; script release_gate.py, smoke_run.py, test_release_gate.py, test_soak_watch.py; manual M-LIVE-2, M-LIVE-3, M-LIVE-4, M-LIVE-5, M-LIVEFAIL-1 | display, graphics-card, windows |  | 0.110.0, 2026-12-04; ADR 0130, ADR 0131, docs/LIVE_RELIABILITY.md; automated 4 of 6 tests have a result |
-| KI-45 | Video effects from plugins never ran on a graphics card, and the delay is a design value | open | ctest nvj_plugin_tests; option --plugin-selftest; manual M-PLG-2 | graphics-card |  | 0.105.0, 2026-12-03; ADR 0105, docs/PLUGINS.md; automated 2 of 2 tests have a result |
-| KI-46 | The Mixxx bridge never ran with a real Mixxx | open | ctest nvj_linux_midi_tests, nvj_mixxx_bridge_script, nvj_mixxx_diag_tests, nvj_mixxx_e2e_tests (+3); manual M-MIX-1, M-MIX-2, M-MIX-3, M-MIX-4 | external-software, windows |  | 0.106.0, 2026-12-03; ADR 0075, docs/MIXXX.md, docs/templates/mixxx-test-log.md; automated 2 of 7 tests have a result |
-| KI-48 | ResoPort has a safe unpacking unit for plain archives, but it is not connected, no .pack or .avc2 format is ... | open | ctest nvj_resoport_pack_tests; manual M-RPK-1, M-RPK-2, M-RPK-3 | windows |  | 0.106.0, 2026-12-03; ADR 0108, docs/RESOPORT_PACK.md; automated 0 of 1 tests have a result |
+| KI-45 | Video effects from plugins never ran on a graphics card, so the delay and the cost there are not known | open | ctest nvj_plugin_tests; option --plugin-selftest; manual M-PLG-2, M-PLG-3 | graphics-card, windows |  | 0.111.0, 2026-12-04; ADR 0105, ADR 0136, docs/PLUGINS.md; automated 2 of 2 tests have a result |
+| KI-46 | The Mixxx bridge ran with a real Mixxx 2.4.0 only headless on Linux, with a stand-in for the MIDI port and no ... | open | ctest nvj_linux_midi_tests, nvj_mixxx_bridge_script, nvj_mixxx_diag_tests, nvj_mixxx_e2e_tests (+4); script mixxx_real_session.py; manual M-MIX-1, M-MIX-2, M-MIX-3, M-MIX-4 | audio-device, external-software, windows |  | 0.111.0, 2026-12-04; ADR 0075, ADR 0138, docs/MIXXX.md (+1); automated 4 of 9 tests have a result |
+| KI-48 | ResoPort says that a .pack or .avc2 file is not supported and can list what is inside a plain archive, but it ... | open | ctest nvj_resoport_inspect_cli, nvj_resoport_inspect_cli_refused, nvj_resoport_pack_tests; script check_i18n.py; manual M-RPK-1, M-RPK-2, M-RPK-3, M-RPK-4, M-RPK-5, M-RPK-6 | graphics-card, windows |  | 0.111.0, 2026-12-04; ADR 0108, ADR 0135, docs/RESOPORT_PACK.md; automated 31 of 44 tests have a result |
 | KI-49 | Dolby Vision and HDR10+ are only detected and reported, not played back, and the colour tags were checked ... | partly fixed | ctest nvj_color_reference_tests, nvj_hdr_meta_tests; option --color-selftest | camera, external-software |  | 0.110.0, 2026-12-04; docs/COLOR.md; automated 2 of 2 tests have a result |
 | KI-53 | SRT encryption: a wrong passphrase shows only "Input/output error", and a sending listener was rejected by ... | open | script test_stream_input.py, test_stream_output.py | none found |  | 0.108.0, 2026-12-04; docs/STREAMS.md, docs/STREAM_OUTPUT.md; automated 5 of 5 tests have a result |
 | KI-57 | Slit Scan is only sharp with a feedback picture of the full size | open | option --shader-selftest | graphics-card |  | 0.108.0, 2026-12-04 |
-| KI-58 | The audio effects were never heard on a sound device, nothing yet sends changes at a sample, and an older ... | open | ctest nvj_clip_audio_fx_tests, nvj_clip_audio_tests; manual M-CA-3 | audio-device, graphics-card |  | 0.108.0, 2026-12-04; ADR 0092, ADR 0120, docs/CLIP_AUDIO.md (+1); automated 2 of 2 tests have a result |
+| KI-58 | The audio effects were never heard on a sound device, a change by automation is heard about one output delay ... | open | ctest nvj_clip_audio_control_tests, nvj_clip_audio_fx_tests, nvj_clip_audio_tests; manual M-CA-3, M-CA-4 | audio-device, graphics-card |  | 0.111.0, 2026-12-04; ADR 0092, ADR 0120, ADR 0137 (+2); automated 3 of 3 tests have a result |
 | KI-60 | In the Events window the global Undo, Redo, Copy and Paste keys also fire | open | none | none found |  | 0.108.0, 2026-12-04; ADR 0122 |
 | KI-61 | No baseline run and no regression limit: a release that got slower is not stopped by the gates | open | script check_release.py, release_gate.py, test_release_gate.py; manual M-KIM-1, M-KIM-2 | graphics-card |  | 0.110.0, 2026-12-04; ADR 0123, ADR 0131; automated 3 of 3 tests have a result |
 | KI-63 | Collaboration is not encrypted, its limits are per address, and it was only run between programs on one ... | open | ctest nvj_collab_net_tests, nvj_collab_tests; script test_collab_wire.py; option --collab-selftest | second-computer, windows |  | 0.109.0, 2026-12-04; ADR 0125, docs/COLLAB.md; automated 2 of 3 tests have a result |
 | KI-66 | The fade by time stops at a grey that depends on the frame rate, a frame longer than 0.1 seconds counts as ... | open | ctest nvj_fade_independence_tests; script measure_perf_matrix.py; option --perf-selftest; manual M-PERF-1, M-PERF-2 | graphics-card |  | 0.109.0, 2026-12-04; ADR 0128, docs/TESTING.md; automated 2 of 2 tests have a result |
 | KI-67 | Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 90 effects fill the ... | open | ctest nvj_alpha3d_tests; option --scene-selftest; manual M-ALPHA-1, M-ALPHA-2, M-ALPHA-3, M-ALPHA-4 | graphics-card |  | 0.110.0, 2026-12-04; ADR 0129, docs/SCENE3D.md; automated 1 of 1 tests have a result |
+| KI-72 | A Link or plugin sync peer outside 40 to 240 BPM is not followed, and the built-in Link source can say locked ... | open | ctest nvj_dj_sync_tests; script link_real_peer.py | none found |  | 0.111.0, 2026-12-04; ADR 0138, docs/LINK_BRIDGE.md, docs/SYNC.md; automated 3 of 3 tests have a result |
 
 ### Warnings
 

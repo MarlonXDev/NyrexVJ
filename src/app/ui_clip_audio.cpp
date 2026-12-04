@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -72,50 +73,72 @@ void drawStrip(AudioStrip& strip, bool withSolo, float peak) {
     strip = sanitisedStrip(strip);
 }
 
-void drawFxChain(AudioFxChainSettings& chain, float reductionDb) {
+using LearnFunction = std::function<void(const std::string&)>;
+
+void fxLearnMenu(int bus, AudioFxParam param, const LearnFunction& learn) {
+    if (ImGui::BeginPopupContextItem()) {
+        if (ImGui::MenuItem(tr("MIDI learn"))) {
+            learn(audioFxTargetId(bus, param));
+        }
+        ImGui::TextDisabled("/nyrex/%s", audioFxTargetId(bus, param).c_str());
+        ImGui::EndPopup();
+    }
+}
+
+void fxSlider(const char* label, float* value, float low, float high, const char* format, ImGuiSliderFlags flags, int bus, AudioFxParam param, const LearnFunction& learn) {
+    ui::sliderFloat(label, value, low, high, format, flags);
+    fxLearnMenu(bus, param, learn);
+}
+
+void fxCheckbox(const char* label, bool* value, int bus, AudioFxParam param, const LearnFunction& learn) {
+    ImGui::Checkbox(label, value);
+    fxLearnMenu(bus, param, learn);
+}
+
+void drawFxChain(AudioFxChainSettings& chain, float reductionDb, int bus, const LearnFunction& learn) {
     const bool open = ui::collapsingHeader((std::string(tr("Effects")) + "###soundFx").c_str());
     ImGui::SetItemTooltip("%s", tr("The effects run in this order: compressor, delay, reverb. Dry/Wet 0 leaves the sound as it is, 1 plays only the effect. The effects add no delay."));
     if (!open) {
         return;
     }
-    ImGui::Checkbox(tr("Bypass"), &chain.bypass);
+    fxCheckbox(tr("Bypass"), &chain.bypass, bus, AudioFxParam::Bypass, learn);
     ImGui::SetItemTooltip("%s", tr("Plays the sound without the effects. The switch fades over 15 ms, so it does not click."));
 
     ImGui::PushID(0);
     CompressorSettings& compressor = chain.compressor;
-    ImGui::Checkbox(tr("Compressor"), &compressor.enabled);
+    fxCheckbox(tr("Compressor"), &compressor.enabled, bus, AudioFxParam::CompressorEnabled, learn);
     if (compressor.enabled) {
-        ui::sliderFloat(tr("Threshold"), &compressor.thresholdDb, kFxThresholdMinDb, kFxThresholdMaxDb, "%.1f dB");
-        ui::sliderFloat(tr("Ratio"), &compressor.ratio, kFxRatioMin, kFxRatioMax, "%.1f : 1", ImGuiSliderFlags_Logarithmic);
-        ui::sliderFloat(tr("Attack time"), &compressor.attackMs, kFxAttackMinMs, kFxAttackMaxMs, "%.1f ms", ImGuiSliderFlags_Logarithmic);
-        ui::sliderFloat(tr("Release time"), &compressor.releaseMs, kFxReleaseMinMs, kFxReleaseMaxMs, "%.0f ms", ImGuiSliderFlags_Logarithmic);
-        ui::sliderFloat(tr("Knee"), &compressor.kneeDb, 0.0f, kFxKneeMaxDb, "%.1f dB");
-        ui::sliderFloat(tr("Makeup"), &compressor.makeupDb, 0.0f, kFxMakeupMaxDb, "%.1f dB");
-        ui::sliderFloat(tr("Dry/Wet"), &compressor.mix, 0.0f, 1.0f, "%.2f");
+        fxSlider(tr("Threshold"), &compressor.thresholdDb, kFxThresholdMinDb, kFxThresholdMaxDb, "%.1f dB", 0, bus, AudioFxParam::CompressorThreshold, learn);
+        fxSlider(tr("Ratio"), &compressor.ratio, kFxRatioMin, kFxRatioMax, "%.1f : 1", ImGuiSliderFlags_Logarithmic, bus, AudioFxParam::CompressorRatio, learn);
+        fxSlider(tr("Attack time"), &compressor.attackMs, kFxAttackMinMs, kFxAttackMaxMs, "%.1f ms", ImGuiSliderFlags_Logarithmic, bus, AudioFxParam::CompressorAttack, learn);
+        fxSlider(tr("Release time"), &compressor.releaseMs, kFxReleaseMinMs, kFxReleaseMaxMs, "%.0f ms", ImGuiSliderFlags_Logarithmic, bus, AudioFxParam::CompressorRelease, learn);
+        fxSlider(tr("Knee"), &compressor.kneeDb, 0.0f, kFxKneeMaxDb, "%.1f dB", 0, bus, AudioFxParam::CompressorKnee, learn);
+        fxSlider(tr("Makeup"), &compressor.makeupDb, 0.0f, kFxMakeupMaxDb, "%.1f dB", 0, bus, AudioFxParam::CompressorMakeup, learn);
+        fxSlider(tr("Dry/Wet"), &compressor.mix, 0.0f, 1.0f, "%.2f", 0, bus, AudioFxParam::CompressorMix, learn);
         ImGui::TextDisabled("%s: %.1f dB", tr("Reduction"), reductionDb);
     }
     ImGui::PopID();
 
     ImGui::PushID(1);
     DelaySettings& delay = chain.delay;
-    ImGui::Checkbox(tr("Delay"), &delay.enabled);
+    fxCheckbox(tr("Delay"), &delay.enabled, bus, AudioFxParam::DelayEnabled, learn);
     if (delay.enabled) {
-        ui::sliderFloat(tr("Time"), &delay.timeMs, kFxDelayMinMs, kFxDelayMaxMs, "%.0f ms", ImGuiSliderFlags_Logarithmic);
-        ui::sliderFloat(tr("Feedback"), &delay.feedback, 0.0f, kFxFeedbackMax, "%.2f");
-        ui::sliderFloat(tr("Tone"), &delay.toneHz, kFxToneMinHz, kFxToneMaxHz, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
-        ImGui::Checkbox(tr("Ping-pong"), &delay.pingPong);
-        ui::sliderFloat(tr("Dry/Wet"), &delay.mix, 0.0f, 1.0f, "%.2f");
+        fxSlider(tr("Time"), &delay.timeMs, kFxDelayMinMs, kFxDelayMaxMs, "%.0f ms", ImGuiSliderFlags_Logarithmic, bus, AudioFxParam::DelayTime, learn);
+        fxSlider(tr("Feedback"), &delay.feedback, 0.0f, kFxFeedbackMax, "%.2f", 0, bus, AudioFxParam::DelayFeedback, learn);
+        fxSlider(tr("Tone"), &delay.toneHz, kFxToneMinHz, kFxToneMaxHz, "%.0f Hz", ImGuiSliderFlags_Logarithmic, bus, AudioFxParam::DelayTone, learn);
+        fxCheckbox(tr("Ping-pong"), &delay.pingPong, bus, AudioFxParam::DelayPingPong, learn);
+        fxSlider(tr("Dry/Wet"), &delay.mix, 0.0f, 1.0f, "%.2f", 0, bus, AudioFxParam::DelayMix, learn);
     }
     ImGui::PopID();
 
     ImGui::PushID(2);
     ReverbSettings& reverb = chain.reverb;
-    ImGui::Checkbox(tr("Reverb"), &reverb.enabled);
+    fxCheckbox(tr("Reverb"), &reverb.enabled, bus, AudioFxParam::ReverbEnabled, learn);
     if (reverb.enabled) {
-        ui::sliderFloat(tr("Size"), &reverb.size, 0.0f, 1.0f, "%.2f");
-        ui::sliderFloat(tr("Damping"), &reverb.damping, 0.0f, 1.0f, "%.2f");
-        ui::sliderFloat(tr("Pre-delay"), &reverb.preDelayMs, 0.0f, kFxPreDelayMaxMs, "%.0f ms");
-        ui::sliderFloat(tr("Dry/Wet"), &reverb.mix, 0.0f, 1.0f, "%.2f");
+        fxSlider(tr("Size"), &reverb.size, 0.0f, 1.0f, "%.2f", 0, bus, AudioFxParam::ReverbSize, learn);
+        fxSlider(tr("Damping"), &reverb.damping, 0.0f, 1.0f, "%.2f", 0, bus, AudioFxParam::ReverbDamping, learn);
+        fxSlider(tr("Pre-delay"), &reverb.preDelayMs, 0.0f, kFxPreDelayMaxMs, "%.0f ms", 0, bus, AudioFxParam::ReverbPreDelay, learn);
+        fxSlider(tr("Dry/Wet"), &reverb.mix, 0.0f, 1.0f, "%.2f", 0, bus, AudioFxParam::ReverbMix, learn);
     }
     ImGui::PopID();
     chain = sanitisedFxChain(chain);
@@ -219,6 +242,7 @@ void App::drawClipAudioWindow() {
 
     ClipAudioMix& mix = engine_.comp.audioMix;
     const MixerStats stats = driver.mixerStats();
+    const LearnFunction learnEffect = [this](const std::string& id) { learnTarget(id); };
     for (int i = 0; i < kClipAudioLayers; ++i) {
         const LayerAudioStatus status = driver.status(i);
         const ClipAudioLayerInfo& info = clipAudio_.layerInfo(i);
@@ -243,7 +267,7 @@ void App::drawClipAudioWindow() {
         const std::string header = std::string(tr("Group")) + " " + std::to_string(g + 1) + "###soundGroup" + std::to_string(g);
         if (ui::collapsingHeader(header.c_str())) {
             drawStrip(mix.groups[static_cast<size_t>(g)], true, 0.0f);
-            drawFxChain(mix.fx.groups[static_cast<size_t>(g)], stats.fxReductionDb[static_cast<size_t>(g)]);
+            drawFxChain(mix.fx.groups[static_cast<size_t>(g)], stats.fxReductionDb[static_cast<size_t>(g)], g, learnEffect);
         }
         ImGui::PopID();
     }
@@ -256,7 +280,7 @@ void App::drawClipAudioWindow() {
             ui::sliderFloat(tr("Ceiling"), &mix.ceilingDb, kMinCeilingDb, kMaxCeilingDb, "%.1f dB");
             ImGui::TextDisabled("%s: %.1f dB", tr("Reduction"), stats.limiterReductionDb);
         }
-        drawFxChain(mix.fx.master, stats.fxReductionDb[static_cast<size_t>(kAudioFxMasterBus)]);
+        drawFxChain(mix.fx.master, stats.fxReductionDb[static_cast<size_t>(kAudioFxMasterBus)], kAudioFxMasterBus, learnEffect);
         mix = sanitisedMix(mix);
     }
     ImGui::PopID();

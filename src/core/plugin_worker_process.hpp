@@ -16,6 +16,8 @@ namespace nvj::worker {
 
 bool workerSupported();
 std::filesystem::path currentExecutablePath();
+int processesAlive();
+int readerThreadsAlive();
 
 struct SpawnOptions {
     std::filesystem::path executable;

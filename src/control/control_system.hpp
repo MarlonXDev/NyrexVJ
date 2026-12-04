@@ -17,6 +17,8 @@
 
 namespace nvj {
 
+class EditHistory;
+
 struct ControlConfig {
     bool oscEnabled = false;
     int oscPort = 9010;
@@ -49,6 +51,7 @@ public:
     ~ControlSystem();
 
     void setWriteListener(ControlWriteListener* listener) { listener_ = listener; }
+    void setHistory(EditHistory* history) { history_ = history; }
     void setTap(ControlTap* tap) { tap_ = tap; }
     void setExactLaunch(bool on) { host_.setExactLaunch(on); }
     WriteSource writeSource() const { return source_; }
@@ -137,6 +140,8 @@ private:
 
     ControlHost& host_;
     ControlRouter router_;
+    const Composition* comp_ = nullptr;
+    EditHistory* history_ = nullptr;
     ControlWriteListener* listener_ = nullptr;
     ControlTap* tap_ = nullptr;
     WriteSource source_ = WriteSource::Hand;

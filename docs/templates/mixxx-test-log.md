@@ -6,6 +6,8 @@ Every step starts as `nicht ausgeführt` (not run). Change it to `bestanden` (pa
 
 The steps are the ones of the manual tests `M-MIX-1` to `M-MIX-4` in `tests/hardware/matrix.json`. Use the sheet of the test you ran and leave the others as they are.
 
+A headless run of a real Mixxx 2.4.0 on Linux exists (`scripts/mixxx_real_session.py`, [MIXXX.md](../MIXXX.md#against-a-real-mixxx-240-headless-since-01110)). It used a stand-in for the MIDI library instead of an operating system port, no sound device and no Windows, so its numbers do not belong on this sheet and none of the steps below is `bestanden` because of it.
+
 ## The machine
 
 | Item | Value |

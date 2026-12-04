@@ -80,6 +80,7 @@ The button Copy diagnostics puts the same facts on the clipboard as text for a b
 - The phase message is sent about every 33 ms, so a report can be that old when it is sent; a MIDI loopback port adds well under a millisecond on Linux and a few milliseconds at most on Windows (not measured).
 - `beat_distance` is the position of the audio engine of Mixxx. The sound leaves the sound card a little later (the Mixxx audio buffer, as set in its preferences). Use Settings, Sync, Latency to move the picture onto the sound. The right value was not measured with a real Mixxx.
 - In the tests with a simulation of the Mixxx script interface the clock followed a new deck after 0.03 s, was locked after 0.13 s and followed a tempo change of 2 BPM within 0.05 BPM after 0.09 s ([PERFORMANCE.md](PERFORMANCE.md)).
+- With a real Mixxx 2.4.0 and no sound device the phase moved in steps of about 21.3 ms (above). The delay between the sound card and the picture is still not measured.
 - Emulated, not measured with Mixxx: against the truth of the emulator the beat clock was 0.0105 beats off at the median and 0.0110 at the 95th and 99th percentile in the four deck scenario (about 5 ms at 128 BPM). With timer jitter and a jittery transport (`jitter`) it was 0.0099, 0.0145 and 0.0157 beats; with 5 percent of the messages lost and a 4 second blackout (`message_loss`) 0.0083, 0.0198 and 0.0198. These numbers describe NyrexVJ and the emulator together. They say nothing about the delay of a real Mixxx, a real port or the sound card, and no limit was derived from them.
 
 ## Fallback
@@ -119,10 +120,34 @@ A change of the layout means a new version number. NyrexVJ and the script check 
 - `nvj_mixxx_diag_tests` (177 checks): the hint for every case of the table above, the counters, the intervals with the ring buffer wrapped, the status history, the diagnostics text, and the cost of the counters.
 - `nvj_linux_midi_tests` (153 checks): the Mixxx session through the ALSA backend with a fake `libasound` (the 1041 messages decode the same as when fed directly), messages that are not control changes, a port that vanishes and comes back, and the time `poll` spends on reopening a lost port.
 - `nvj_compat_tests`: the new settings keys (`settings_v0.81.0.json`) and the files of earlier releases.
+- `nvj_mixxx_real_tests` (3,141 checks): the recording of a real Mixxx 2.4.0 (`real_session_mixxx_2_4_0.json`) through the tracker, the input, the sync system and the beat clock with a fake port: the file says what it is, every message is inside the protocol, tempo and transport against the stimuli, the crossfader and volume, the report rates, the staircase of the phase, the phase against a fitted line, loss and return, the diagnostics. It prints the numbers above.
+- `nvj_dj_sync_tests` (698 checks): tempo jumps, 40 to 240 BPM, outages with jitter, the whole source ladder, loops with four kinds of peer and StageLinq, in [SYNC.md](SYNC.md). Its Mixxx part is the source ladder.
+- `scripts/mixxx_real_session.py`: the run of a real Mixxx above. It is not part of ctest.
+
+## Against a real Mixxx (2.4.0, headless, since 0.111.0)
+
+`scripts/mixxx_real_session.py` runs a real Mixxx with the two files of `integrations/mixxx` and records what it sends, as decided in [ADR 0138](adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md). It needs Linux, a Mixxx 2.4 binary with its libraries (an unpacked package is enough: `--mixxx` or `NVJ_MIXXX_BIN`, and `NVJ_MIXXX_LIBS`, `NVJ_MIXXX_QT_PLUGINS`, `NVJ_MIXXX_RESOURCES` for a private unpack), a C compiler, FFmpeg, `xdotool` and Xvfb. When one of them is missing it prints "not run" with the reason and ends with exit code 77.
+
+```
+python3 scripts/mixxx_real_session.py --session-out session.json --report-out report.json
+```
+
+What it does: it builds a small library that stands in for PortMidi (the messages of Mixxx go to a text file, and hex lines from another file come in as MIDI input), makes two click tracks of 120 and 128 BPM, starts Xvfb and Mixxx with its own settings folder, the mapping and the script of the bridge enabled for the first port and a test-only mapping (`tests/mixxx/real/NyrexVJ-TestDriver.midi.xml`) on a second port that lets the script press play, move the rate, move the crossfader and the volume, make a deck the sync leader and seek. It plays deck 1 and deck 2, moves the rate to both ends and the middle, jumps the rate, sweeps the crossfader in nine steps, closes Mixxx with a signal, waits, starts it again and plays once more, and checks every step against what arrived. The recording of one run is `tests/data/mixxx/real_session_mixxx_2_4_0.json`; `nvj_mixxx_real_tests` plays it through the tracker, the input, the sync system and the beat clock.
+
+What the run of this change showed (Mixxx 2.4.0 of the Ubuntu package, 24 checks, 0 failed, 3,031 messages, 38.6 s of recording):
+
+- The mapping file and the script load and run in Mixxx 2.4.0 when they are enabled in its settings file for the port. Preferences, Controllers was not looked at.
+- Every message is a control change inside the protocol above: 31 different (status, controller) pairs, none outside it, nothing ignored and nothing incompatible in the tracker. Decks 3 and 4 send only the first state (flags 0) and never a phase.
+- The heartbeat came every 1000.1 ms at the median (p95 1050.9, maximum 1055.8, 33 intervals). The phase of a playing deck came every 31.9 ms (p95 32.8, maximum 36.8, 843 intervals).
+- The tempo of the deck follows the rate: with a rate of -1.0 the 120 BPM track reports 129.6 BPM, with -0.5 it reports 124.8 and with +1.0 it reports 110.4 (a negative value of the rate control makes the deck faster; the run learns that gain at the end of the range before it checks the other steps). A jump from 124.8 to 110.4 BPM was followed by the beat clock within 0.2 BPM after 0.08 s.
+- Without a sound device Mixxx reports `beat_distance` in steps of its audio cycle (about 21.3 ms). Two reports in a row therefore differ from the ideal advance at 120 BPM by 0.0216 beats at the median, 0.0228 at the 95th percentile and 0.0247 at most. A straight line through the phase of one deck gave 119.999 BPM against 120.000 reported, and the beat clock stayed within 0.0101 (median), 0.0131 (95th percentile) and 0.0133 (maximum) beats of that line. These numbers describe Mixxx without a sound card and NyrexVJ together; they are not the delay of a sound card.
+- After Mixxx was closed the beat clock left Mixxx 0.9 s after the last message and the page showed Lost 2.1 s after it; after the new start the first message came 0.51 s after the process was started, and the clock followed Mixxx again 1.5 s after the deck played.
+
+What it does **not** show: no operating system MIDI port was involved (the stand-in library replaces PortMidi), Mixxx had no sound device, only decks 1 and 2 played, a deck in cue preview, an empty track, a track without a beat grid, a changed number of decks and a lost middle byte of a tempo update were not tried, one Mixxx version was run, and nothing ran on Windows. The test mapping drives Mixxx through its own MIDI input, so a person at the controls was not involved.
 
 ## What the emulation showed
 
-All of this is emulated or read from the source. None of it was seen with a real Mixxx ([KNOWN_ISSUES.md](KNOWN_ISSUES.md), KI-46).
+All of this is emulated or read from the source. The run against a real Mixxx above did not exercise any of these points ([KNOWN_ISSUES.md](KNOWN_ISSUES.md), KI-46).
 
 - A tempo update is three control changes. When only the middle one (CC 21) is lost, NyrexVJ decodes 123.904 BPM instead of 128.000 until the next complete update or the full state that the script sends every 2 seconds. A lost last one (CC 22) keeps the old tempo.
 - The script reads `[App],num_decks` once, when it starts. A change in Mixxx needs a reload of the controller. The setup hint says so.
@@ -132,12 +157,12 @@ All of this is emulated or read from the source. None of it was seen with a real
 
 ## What was not tested
 
-- A real Mixxx, on Windows or on Linux. No Mixxx could be run where this was built: there is no sound device, and the only package the system offers is 2.4.0 (not installed). The package was downloaded and unpacked for reading only. In it the names `sync_leader`, `beat_distance`, `cue_indicator`, `track_loaded`, `orientation`, `crossfader` and `num_decks` are present in the program, and its shipped controller scripts read `[App],num_decks` and use `engine.makeConnection`, `engine.beginTimer` and `midi.sendShortMsg`. That shows the names exist in 2.4.0. It does not show that the controls behave as the script assumes.
-- The emulator was written from the same documentation as the script, so a shared misunderstanding (how often a connection fires, what a missing control returns, the format of the mapping file for a given Mixxx version, the timer resolution) would not be found. The first thing to check with a real Mixxx is that the mapping shows up in Preferences, Controllers and that the page of NyrexVJ goes to Connected (`M-MIX-1`). The log sheet for it is [templates/mixxx-test-log.md](templates/mixxx-test-log.md); everything that was not run is "nicht ausgeführt" there.
+- A real Mixxx on Windows, with an operating system MIDI port, with a sound device, in a version other than 2.4.0, and with four decks. A real Mixxx 2.4.0 was run on Linux without a sound device and with a stand-in for the MIDI library (see above). The names `sync_leader`, `beat_distance`, `cue_indicator`, `track_loaded`, `orientation`, `crossfader` and `num_decks` and the behaviour of the controls that the script reads were seen in that run for decks 1 and 2.
+- The emulator was written from the same documentation as the script, so a shared misunderstanding would not be found by it. The real run above did not find one for decks 1 and 2 (the mapping loaded, the connections fired, the messages decoded). What stays for a person is that the mapping shows up in Preferences, Controllers and that the page of NyrexVJ goes to Connected through a real port (`M-MIX-1`). The log sheet for it is [templates/mixxx-test-log.md](templates/mixxx-test-log.md); everything that was not run is "nicht ausgeführt" there.
 - The loopback ports themselves (loopMIDI on Windows, Midi Through and `snd-virmidi` on Linux) with a real Mixxx on the other end, and the WinMM backend at all ([KNOWN_ISSUES.md](KNOWN_ISSUES.md), KI-4).
 - The real delay from the sound card to the picture, a long set, and the load that Mixxx and NyrexVJ put on one computer together.
 - Any Mixxx version at all (see above); 2.4 is the oldest the script needs, and a newer version could rename or change a control.
-- Four decks and a deck in cue preview with a real Mixxx; the emulator has them, Mixxx was not asked.
+- Four decks, a deck in cue preview, an empty track and a changed number of decks with a real Mixxx; the emulator has them, the real run played decks 1 and 2 only.
 
 ## Through the plugin API
 

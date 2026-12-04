@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/resoport.hpp"
+#include "core/resoport_pack.hpp"
 #include "render/resoport_import.hpp"
 
 #include <array>
@@ -35,6 +36,8 @@ struct ResoPortCheck {
     std::array<int, kDeckCount> deckClips{};
     std::vector<ResoPortAmbiguity> ambiguities;
     std::vector<std::string> externalFolders;
+    resoport_pack::FileExam exam;
+    bool refusedFormat = false;
 };
 
 struct ResoPortImport {
@@ -70,10 +73,17 @@ struct ResoPortDialog {
     ResoPortCheck check;
     resoport::Report preview;
     std::vector<std::string> automationLines;
+    std::vector<std::string> conflictLines;
     std::shared_ptr<resoport::Progress> progress = std::make_shared<resoport::Progress>();
     std::future<ResoPortCheck> checkJob;
     std::future<ResoPortImport> importJob;
     std::future<ResoPortReportJob> reportJob;
+    resoport_pack::FileExam notice;
+    bool noticeShown = false;
+    std::future<resoport_pack::Investigation> listJob;
+    std::string listText;
+    float listButton[4] = {};
+    std::vector<std::string> listLines;
     std::shared_ptr<Composition> restorePoint;
     ResoPortImport imported;
     bool hasImported = false;

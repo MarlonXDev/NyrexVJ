@@ -8,6 +8,7 @@
 #include <cstring>
 #include <exception>
 #include <fstream>
+#include <map>
 #include <random>
 #include <set>
 #include <unordered_map>
@@ -676,6 +677,142 @@ bool tarHeaderLooksValid(const unsigned char* header) {
     return digits > 0 && (stored == unsignedSum || static_cast<long long>(stored) == signedSum);
 }
 
+Signature signatureOfHead(const unsigned char* head, size_t got) {
+    if (got == 0) {
+        return Signature::Empty;
+    }
+    const auto starts = [head, got](const unsigned char* magic, size_t size) { return got >= size && std::memcmp(head, magic, size) == 0; };
+    if (got >= 4 && head[0] == 0x50 && head[1] == 0x4B && ((head[2] == 3 && head[3] == 4) || (head[2] == 5 && head[3] == 6))) {
+        return Signature::Zip;
+    }
+    static const unsigned char kXz[6] = {0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00};
+    static const unsigned char kSevenZip[6] = {0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C};
+    static const unsigned char kRar[6] = {0x52, 0x61, 0x72, 0x21, 0x1A, 0x07};
+    static const unsigned char kZstd[4] = {0x28, 0xB5, 0x2F, 0xFD};
+    static const unsigned char kSqlite[16] = {'S', 'Q', 'L', 'i', 't', 'e', ' ', 'f', 'o', 'r', 'm', 'a', 't', ' ', '3', 0};
+    if (starts(kXz, sizeof(kXz))) {
+        return Signature::Xz;
+    }
+    if (starts(kSevenZip, sizeof(kSevenZip))) {
+        return Signature::SevenZip;
+    }
+    if (starts(kRar, sizeof(kRar))) {
+        return Signature::Rar;
+    }
+    if (starts(kZstd, sizeof(kZstd))) {
+        return Signature::Zstd;
+    }
+    if (starts(kSqlite, sizeof(kSqlite))) {
+        return Signature::Sqlite;
+    }
+    if (got == 512 && tarHeaderLooksValid(head)) {
+        return Signature::Tar;
+    }
+    if (got >= 3 && head[0] == 0x1F && head[1] == 0x8B && head[2] == 0x08) {
+        return Signature::Gzip;
+    }
+    if (got >= 4 && head[0] == 'B' && head[1] == 'Z' && head[2] == 'h' && head[3] >= '1' && head[3] <= '9') {
+        return Signature::Bzip2;
+    }
+    size_t i = 0;
+    if (got >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) {
+        i = 3;
+    }
+    while (i < got && (head[i] == ' ' || head[i] == '\t' || head[i] == '\r' || head[i] == '\n')) {
+        ++i;
+    }
+    if (i < got && head[i] == '<') {
+        return Signature::Xml;
+    }
+    return Signature::Unknown;
+}
+
+std::string hexOf(const unsigned char* data, size_t count) {
+    static const char kDigits[] = "0123456789ABCDEF";
+    std::string out;
+    for (size_t i = 0; i < count; ++i) {
+        if (i > 0) {
+            out.push_back(' ');
+        }
+        out.push_back(kDigits[data[i] >> 4]);
+        out.push_back(kDigits[data[i] & 0x0F]);
+    }
+    return out;
+}
+
+std::string firstXmlElement(const unsigned char* head, size_t got) {
+    for (size_t i = 0; i + 1 < got; ++i) {
+        if (head[i] != '<') {
+            continue;
+        }
+        const unsigned char first = head[i + 1];
+        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z') || first == '_')) {
+            continue;
+        }
+        std::string name;
+        for (size_t j = i + 1; j < got && name.size() < 64; ++j) {
+            const unsigned char c = head[j];
+            const bool part = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == ':';
+            if (!part) {
+                break;
+            }
+            name.push_back(static_cast<char>(c));
+        }
+        return name;
+    }
+    return std::string();
+}
+
+bool archiveSignature(Signature signature) {
+    switch (signature) {
+    case Signature::Zip:
+    case Signature::Tar:
+    case Signature::Xz:
+    case Signature::Gzip:
+    case Signature::Bzip2:
+    case Signature::SevenZip:
+    case Signature::Rar:
+    case Signature::Zstd:
+        return true;
+    case Signature::Unknown:
+    case Signature::Empty:
+    case Signature::Xml:
+    case Signature::Sqlite:
+        break;
+    }
+    return false;
+}
+
+NoticeKind noticeFor(Extension extension, Signature signature) {
+    if (extension == Extension::Unverified) {
+        return NoticeKind::UnverifiedName;
+    }
+    if (archiveSignature(signature) || extension == Extension::Archive) {
+        return NoticeKind::Archive;
+    }
+    return NoticeKind::None;
+}
+
+bool compositionEntry(const std::string& path) {
+    if (!endsWith(lowerAscii(path), ".avc")) {
+        return false;
+    }
+    size_t start = 0;
+    while (start <= path.size()) {
+        const size_t slash = path.find('/', start);
+        const size_t stop = slash == std::string::npos ? path.size() : slash;
+        const std::string part = path.substr(start, stop - start);
+        if (part == "__MACOSX") {
+            return false;
+        }
+        if (slash == std::string::npos) {
+            return part.compare(0, 2, "._") != 0;
+        }
+        start = slash + 1;
+    }
+    return true;
+}
+
 ErrorKind classifyExtractorError(const std::string& message) {
     const std::string text = lowerAscii(message);
     const auto has = [&text](const char* part) { return text.find(part) != std::string::npos; };
@@ -735,19 +872,21 @@ void failFromFindings(Result& result, const std::vector<Finding>& findings, Erro
     fail(result, kind, findings.empty() ? message : findingMessage(findings.front()));
 }
 
-bool prepare(const fs::path& archive, Result& result) {
+bool prepare(const fs::path& archive, Result& result, bool byContent = false) {
     const Extension extension = classifyExtension(archive);
-    if (extension == Extension::Unverified) {
-        fail(result, ErrorKind::UnverifiedFormat, "Not supported: the format of this file type is not documented and was never checked against a real file");
-        return false;
-    }
-    if (extension == Extension::Composition) {
-        fail(result, ErrorKind::NotAnArchive, "This is a composition file, not an archive");
-        return false;
-    }
-    if (extension == Extension::Unknown) {
-        fail(result, ErrorKind::NotAnArchive, "Only .zip, .tar and .tar.xz archives can be unpacked");
-        return false;
+    if (!byContent) {
+        if (extension == Extension::Unverified) {
+            fail(result, ErrorKind::UnverifiedFormat, "Not supported: the format of this file type is not documented and was never checked against a real file");
+            return false;
+        }
+        if (extension == Extension::Composition) {
+            fail(result, ErrorKind::NotAnArchive, "This is a composition file, not an archive");
+            return false;
+        }
+        if (extension == Extension::Unknown) {
+            fail(result, ErrorKind::NotAnArchive, "Only .zip, .tar and .tar.xz archives can be unpacked");
+            return false;
+        }
     }
     std::error_code ec;
     if (!fs::is_regular_file(archive, ec)) {
@@ -933,13 +1072,13 @@ unsigned long long saturatingAdd(unsigned long long a, unsigned long long b) {
     return a > ~0ull - b ? ~0ull : a + b;
 }
 
-void runUnpack(const fs::path& archivePath, const fs::path& stagingParent, const Options& options, Result& result) {
+void runUnpack(const fs::path& archivePath, const fs::path& stagingParent, const Options& options, Result& result, bool byContent = false) {
     const Limits& limits = options.limits;
     if (cancelRequested(options)) {
         fail(result, ErrorKind::Cancelled, "Cancelled");
         return;
     }
-    if (!prepare(archivePath, result)) {
+    if (!prepare(archivePath, result, byContent)) {
         return;
     }
 
@@ -1157,35 +1296,73 @@ Extension classifyExtension(const fs::path& file) {
     return Extension::Unknown;
 }
 
-Container detectContainer(const fs::path& file) {
+Signature sniffSignature(const fs::path& file) {
     std::ifstream in(file, std::ios::binary);
     if (!in) {
-        return Container::Unknown;
+        return Signature::Unknown;
+    }
+    unsigned char head[512] = {};
+    in.read(reinterpret_cast<char*>(head), sizeof(head));
+    if (in.bad()) {
+        return Signature::Unknown;
+    }
+    return signatureOfHead(head, static_cast<size_t>(in.gcount()));
+}
+
+Container detectContainer(const fs::path& file) {
+    switch (sniffSignature(file)) {
+    case Signature::Zip:
+        return Container::Zip;
+    case Signature::Xz:
+        return Container::TarXz;
+    case Signature::Tar:
+        return Container::Tar;
+    case Signature::Xml:
+        return Container::Xml;
+    case Signature::Unknown:
+    case Signature::Empty:
+    case Signature::Gzip:
+    case Signature::Bzip2:
+    case Signature::SevenZip:
+    case Signature::Rar:
+    case Signature::Zstd:
+    case Signature::Sqlite:
+        break;
+    }
+    return Container::Unknown;
+}
+
+FileExam examineFile(const fs::path& file) {
+    FileExam exam;
+    exam.fileName = displayName(utf8Of(file.filename()));
+    exam.extension = classifyExtension(file);
+    std::error_code ec;
+    if (!fs::is_regular_file(file, ec)) {
+        exam.notice = noticeFor(exam.extension, Signature::Unknown);
+        return exam;
+    }
+    const auto size = fs::file_size(file, ec);
+    if (ec) {
+        exam.notice = noticeFor(exam.extension, Signature::Unknown);
+        return exam;
+    }
+    std::ifstream in(file, std::ios::binary);
+    if (!in) {
+        exam.notice = noticeFor(exam.extension, Signature::Unknown);
+        return exam;
     }
     unsigned char head[512] = {};
     in.read(reinterpret_cast<char*>(head), sizeof(head));
     const size_t got = static_cast<size_t>(in.gcount());
-    if (got >= 4 && head[0] == 0x50 && head[1] == 0x4B && ((head[2] == 3 && head[3] == 4) || (head[2] == 5 && head[3] == 6))) {
-        return Container::Zip;
+    exam.readable = true;
+    exam.bytes = static_cast<unsigned long long>(size);
+    exam.signature = signatureOfHead(head, got);
+    exam.firstBytes = hexOf(head, std::min<size_t>(got, 16));
+    if (exam.signature == Signature::Xml) {
+        exam.firstElement = firstXmlElement(head, got);
     }
-    static const unsigned char kXz[6] = {0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00};
-    if (got >= 6 && std::memcmp(head, kXz, 6) == 0) {
-        return Container::TarXz;
-    }
-    if (got == 512 && tarHeaderLooksValid(head)) {
-        return Container::Tar;
-    }
-    size_t i = 0;
-    if (got >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) {
-        i = 3;
-    }
-    while (i < got && (head[i] == ' ' || head[i] == '\t' || head[i] == '\r' || head[i] == '\n')) {
-        ++i;
-    }
-    if (i < got && head[i] == '<') {
-        return Container::Xml;
-    }
-    return Container::Unknown;
+    exam.notice = noticeFor(exam.extension, exam.signature);
+    return exam;
 }
 
 bool checkEntryName(const std::string& name, const Limits& limits, std::string& reason) {
@@ -1334,6 +1511,225 @@ Result unpack(const fs::path& archivePath, const fs::path& stagingParent, const 
     return result;
 }
 
+namespace {
+
+void listZipEntries(const fs::path& file, const fs::path& stagingParent, const Options& options, Investigation& out) {
+    ZipScan scan;
+    scanZip(file, options, stagingParent.native().size() + kStagingPathOverhead, scan);
+    out.findings = scan.findings;
+    for (const ZipItem& item : scan.items) {
+        out.entries.push_back({displayName(item.path), item.size, item.directory});
+        if (!item.directory && compositionEntry(item.path)) {
+            out.compositions.push_back(displayName(item.path));
+        }
+    }
+    std::sort(out.compositions.begin(), out.compositions.end());
+    out.entryCount = scan.items.size();
+    out.unpackedBytes = scan.unpacked;
+    out.archiveBytes = scan.archiveBytes != 0 ? scan.archiveBytes : out.archiveBytes;
+    out.ratio = out.archiveBytes > 0 ? static_cast<double>(scan.unpacked) / static_cast<double>(out.archiveBytes) : 0.0;
+    out.listed = scan.error == ErrorKind::None || !scan.findings.empty() || !scan.items.empty();
+    if (scan.cancelled) {
+        out.cancelled = true;
+        out.error = ErrorKind::Cancelled;
+        out.message = "Cancelled";
+        return;
+    }
+    if (scan.error != ErrorKind::None) {
+        out.error = scan.error;
+        out.message = scan.findings.empty() ? scan.message : findingMessage(scan.findings.front());
+        return;
+    }
+    out.ok = true;
+}
+
+void listThroughStaging(const fs::path& file, const fs::path& stagingParent, const Options& options, Investigation& out) {
+    Result unpacked;
+    runUnpack(file, stagingParent, options, unpacked, true);
+    out.viaStaging = true;
+    out.archiveBytes = unpacked.archiveBytes != 0 ? unpacked.archiveBytes : out.archiveBytes;
+    if (!unpacked.ok) {
+        out.cancelled = unpacked.cancelled;
+        out.error = unpacked.error;
+        out.message = unpacked.message;
+        out.findings = unpacked.findings;
+        out.listed = !unpacked.findings.empty();
+        unpacked.staging.reset();
+        return;
+    }
+    std::map<std::string, unsigned long long> sizes;
+    std::error_code ec;
+    const fs::path root = unpacked.root();
+    fs::recursive_directory_iterator it(root, fs::directory_options::none, ec);
+    const fs::recursive_directory_iterator end;
+    for (; !ec && it != end; it.increment(ec)) {
+        std::error_code statusEc;
+        const fs::file_status status = it->symlink_status(statusEc);
+        if (statusEc || !fs::is_regular_file(status)) {
+            continue;
+        }
+        std::error_code sizeEc;
+        const auto size = it->file_size(sizeEc);
+        sizes[genericUtf8Of(it->path().lexically_relative(root))] = sizeEc ? 0ull : static_cast<unsigned long long>(size);
+    }
+    for (const auto& item : sizes) {
+        out.entries.push_back({displayName(item.first), item.second, false});
+    }
+    for (const std::string& name : unpacked.compositions) {
+        out.compositions.push_back(displayName(name));
+    }
+    out.entryCount = out.entries.size();
+    out.unpackedBytes = unpacked.unpackedBytes;
+    out.ratio = unpacked.ratio;
+    out.listed = true;
+    out.ok = true;
+    unpacked.staging.reset();
+}
+
+}
+
+Investigation investigate(const fs::path& file, const fs::path& stagingParent, const Options& userOptions) {
+    Investigation out;
+    Options options = userOptions;
+    options.requireComposition = false;
+    try {
+        out.exam = examineFile(file);
+        out.archiveBytes = out.exam.bytes;
+        if (cancelRequested(options)) {
+            out.cancelled = true;
+            out.error = ErrorKind::Cancelled;
+            out.message = "Cancelled";
+            return out;
+        }
+        if (!out.exam.readable) {
+            out.error = ErrorKind::Unreadable;
+            out.message = "The file cannot be opened";
+            return out;
+        }
+        switch (out.exam.signature) {
+        case Signature::Zip:
+            listZipEntries(file, stagingParent, options, out);
+            break;
+        case Signature::Tar:
+        case Signature::Xz:
+            listThroughStaging(file, stagingParent, options, out);
+            break;
+        case Signature::Gzip:
+        case Signature::Bzip2:
+        case Signature::SevenZip:
+        case Signature::Rar:
+        case Signature::Zstd:
+            out.error = ErrorKind::Unsupported;
+            out.message = "The container is recognised by its first bytes, but NyrexVJ cannot list or unpack it";
+            break;
+        case Signature::Unknown:
+        case Signature::Empty:
+        case Signature::Xml:
+        case Signature::Sqlite:
+            out.error = ErrorKind::NotAnArchive;
+            out.message = "The first bytes do not match a zip, tar or tar.xz archive";
+            break;
+        }
+    } catch (const std::exception& e) {
+        out.ok = false;
+        out.error = ErrorKind::Internal;
+        out.message = std::string(describe(ErrorKind::Internal)) + ": " + e.what();
+    } catch (...) {
+        out.ok = false;
+        out.error = ErrorKind::Internal;
+        out.message = describe(ErrorKind::Internal);
+    }
+    return out;
+}
+
+std::string formatInvestigation(const Investigation& investigation, size_t maxEntries) {
+    const FileExam& exam = investigation.exam;
+    std::string text = "NyrexVJ file inspection. Nothing was imported and nothing was changed.\n";
+    text += "File: " + exam.fileName + "\n";
+    if (!exam.readable) {
+        text += "The file cannot be read.\n";
+        return text;
+    }
+    char buffer[160];
+    text += "Size: " + std::to_string(exam.bytes) + " bytes\n";
+    text += "First bytes (hex): " + exam.firstBytes + "\n";
+    text += std::string("Container, from the first bytes only: ") + signatureKey(exam.signature) + "\n";
+    if (!exam.firstElement.empty()) {
+        text += "First XML element in the first 512 bytes: " + exam.firstElement + "\n";
+    }
+    switch (exam.notice) {
+    case NoticeKind::UnverifiedName:
+        text += "Import: not supported. The format of .pack and .avc2 files is not documented and was never checked against a real file.\n";
+        break;
+    case NoticeKind::Archive:
+        text += "Import: archives are not imported. Unpack the archive with another program and import the .avc file inside it.\n";
+        break;
+    case NoticeKind::None:
+        text += "Import: nothing is imported by this inspection.\n";
+        break;
+    }
+    if (investigation.cancelled) {
+        text += "Listing: cancelled.\n";
+        return text;
+    }
+    if (investigation.ok) {
+        text += investigation.viaStaging ? "Listing: complete. A tar archive is checked by unpacking it into a temporary folder that is removed again.\n" : "Listing: complete. The entries were read from the directory of the zip archive; nothing was unpacked.\n";
+    } else if (investigation.listed) {
+        text += "Listing: refused. " + investigation.message + "\n";
+    } else {
+        text += "Listing: not possible. " + investigation.message + "\n";
+    }
+    if (investigation.listed || investigation.ok) {
+        const double ratio = investigation.ratio;
+        std::snprintf(buffer, sizeof(buffer), "Entries: %zu, unpacked size: %llu bytes, size of the archive: %llu bytes, ratio %.1f to 1\n", investigation.entryCount, investigation.unpackedBytes, investigation.archiveBytes, ratio);
+        text += buffer;
+        std::snprintf(buffer, sizeof(buffer), "Composition files (.avc): %zu\n", investigation.compositions.size());
+        text += buffer;
+        for (const std::string& name : investigation.compositions) {
+            text += "  " + name + "\n";
+        }
+    }
+    if (!investigation.findings.empty()) {
+        text += "Refused entries:\n";
+        for (const Finding& finding : investigation.findings) {
+            text += "  " + findingMessage(finding) + "\n";
+        }
+    }
+    if (!investigation.entries.empty()) {
+        text += "Entries:\n";
+        size_t shown = 0;
+        for (const EntryInfo& entry : investigation.entries) {
+            if (shown >= maxEntries) {
+                break;
+            }
+            ++shown;
+            if (entry.directory) {
+                text += "  " + entry.path + "/  (folder)\n";
+            } else {
+                text += "  " + entry.path + "  " + std::to_string(entry.size) + " bytes\n";
+            }
+        }
+        if (investigation.entries.size() > shown) {
+            std::snprintf(buffer, sizeof(buffer), "  ... and %zu more entries\n", investigation.entries.size() - shown);
+            text += buffer;
+        }
+    }
+    text += "This list holds names and sizes only, no media. Read it before you send it to anyone.\n";
+    return text;
+}
+
+int inspectCommand(const fs::path& file, const fs::path& stagingParent, std::FILE* out) {
+    cleanupStaging(stagingParent, std::chrono::hours(1));
+    const Investigation investigation = investigate(file, stagingParent, Options());
+    const std::string text = formatInvestigation(investigation, 100000);
+    std::fwrite(text.data(), 1, text.size(), out);
+    std::fflush(out);
+    if (!investigation.exam.readable) {
+        return 1;
+    }
+    return investigation.ok ? 0 : 2;
+}
+
 size_t cleanupStaging(const fs::path& stagingParent, std::chrono::seconds olderThan) {
     std::error_code ec;
     fs::directory_iterator it(stagingParent, ec);
@@ -1430,6 +1826,36 @@ const char* errorKey(ErrorKind kind) {
         return "internal";
     }
     return "internal";
+}
+
+const char* signatureKey(Signature signature) {
+    switch (signature) {
+    case Signature::Empty:
+        return "empty";
+    case Signature::Zip:
+        return "zip";
+    case Signature::Tar:
+        return "tar";
+    case Signature::Xz:
+        return "xz";
+    case Signature::Xml:
+        return "xml";
+    case Signature::Gzip:
+        return "gzip";
+    case Signature::Bzip2:
+        return "bzip2";
+    case Signature::SevenZip:
+        return "7z";
+    case Signature::Rar:
+        return "rar";
+    case Signature::Zstd:
+        return "zstd";
+    case Signature::Sqlite:
+        return "sqlite";
+    case Signature::Unknown:
+        break;
+    }
+    return "unknown";
 }
 
 const char* containerKey(Container container) {

@@ -4,16 +4,16 @@
   "source": "docs/KNOWN_ISSUES.md",
   "pageCheckedAtVersion": "0.50.0",
   "counts": {
-    "total": 55,
+    "total": 56,
     "byStatus": {
-      "open": 39,
+      "open": 40,
       "partly-fixed": 11,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
     },
     "withoutTest": 5,
-    "withoutOwner": 55,
+    "withoutOwner": 56,
     "needHardware": 47,
     "warnings": 5
   },
@@ -24,7 +24,8 @@
     "54-56",
     "59",
     "62",
-    "64-65"
+    "64-65",
+    "68-71"
   ],
   "releaseRules": {
     "proposal": true,
@@ -1598,7 +1599,7 @@
           "withPassed": 5,
           "withFailed": 0,
           "latestDate": "2026-12-04",
-          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+          "latestBuild": "0.110.0 (main 42cf08d plus the working tree of prompt 07 of block 7, ADR 0136, release build)"
         },
         "hardwareResults": {
           "tests": 0,
@@ -2514,12 +2515,17 @@
       "changedAt": [
         "0.100.0",
         "0.106.0",
-        "0.109.0"
+        "0.109.0",
+        "0.111.0"
       ],
       "tests": {
         "ctest": [
           "nvj_resoport_automation_tests",
+          "nvj_resoport_check_cli",
+          "nvj_resoport_check_cli_refused",
+          "nvj_resoport_check_tests",
           "nvj_resoport_effects_tests",
+          "nvj_resoport_evidence_tests",
           "nvj_resoport_fields_tests",
           "nvj_resoport_rollback_tests",
           "nvj_resoport_tests"
@@ -2532,18 +2538,26 @@
           "A-RP-1",
           "A-RP-10",
           "A-RP-11",
+          "A-RP-12",
+          "A-RP-13",
+          "A-RP-14",
+          "A-RP-15",
           "A-RP-8",
           "A-RP-9",
           "A-RPK-3"
         ],
         "manual": [
           "M-RP-1",
+          "M-RP-10",
+          "M-RP-11",
           "M-RP-2",
           "M-RP-3",
           "M-RP-4",
           "M-RP-5",
           "M-RP-6",
-          "M-RP-8"
+          "M-RP-7",
+          "M-RP-8",
+          "M-RP-9"
         ]
       },
       "hardware": {
@@ -2553,19 +2567,23 @@
         ],
         "tagsSource": "text",
         "needs": [
+          "A Resolume composition saved by a version other than 7.22.4 and 7.29.0 whose media lie on two drives and a network share, some under the same file name in different folders, and this build",
           "A Resolume composition whose clips are DXV movies, FFmpeg for the conversion, this build",
           "A Windows PC (symbolic links, a junction and a shortcut to a media file or a folder) and a Linux computer (symbolic links to files and folders), and this build",
           "A composition saved by Resolume Arena or Avenue (a show you really use) with its media, and this build",
+          "A composition saved by Resolume Arena or Avenue (a show you really use, any version) with its media, optionally Resolume itself for the picture comparison, a scratch data folder in NYREXVJ_DATA_DIR, and this build",
           "A real Resolume show composition with at least 100 media files (some of them copies of each other under different names) on a disk with the usual reading speed, and this build",
           "Compositions saved by at least two Resolume versions (for example 6 and 7.x) that use effects with parameters, layer groups, clip transport settings, triggers, autopilot, envelopes, dashboard links and audio, MIDI, OSC or DMX settings, with the permission to commit a trimmed copy of each as a test file, and this build",
           "Resolume Arena with a composition of a known size (for example 1920 x 1080 and 3840 x 2160), a screenshot or an exported frame of what Resolume shows, and this build",
+          "Resolume Arena with a composition that has a clip on a layer and built-in effects (for example Blur, Hue Rotate and Vignette) on a clip, a layer, a layer group and the composition, a screenshot or an exported frame of each, and this build",
+          "Resolume Arena with a composition that has an envelope on a layer parameter, on a clip parameter and on an effect parameter, one Wire generator with a patch, a dashboard with a link, MIDI, OSC and DMX shortcuts, a show timeline with cues and an output setup with slices, a mask and a warp, saved as .avc and, where Resolume keeps them elsewhere, as the output and shortcut files, a recording of the animation with a known tempo, and this build",
           "Resolume with a composition of four layers, each with another blend mode (Add, Multiply, Screen, Overlay, Soft Light, Difference and others in turn), a tempo of 133 BPM, saved as .avc"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.111.0",
         "versionSource": "history",
         "date": "2026-12-04",
         "references": [
@@ -2576,20 +2594,23 @@
           "ADR 0109",
           "ADR 0110",
           "ADR 0126",
+          "ADR 0134",
           "docs/RESOPORT.md",
           "docs/RESOPORT_AUTOMATION.md",
           "docs/RESOPORT_EFFECTS.md",
-          "docs/RESOPORT_MAPPING.md"
+          "docs/RESOPORT_EVIDENCE.md",
+          "docs/RESOPORT_MAPPING.md",
+          "docs/RESOPORT_MEASUREMENT.md"
         ],
         "automatedResults": {
-          "tests": 6,
-          "withPassed": 2,
+          "tests": 10,
+          "withPassed": 10,
           "withFailed": 0,
           "latestDate": "2026-12-04",
-          "latestBuild": "0.108.0 (working tree of the format table, atomic write, undo table and rollback work, ADR 0126, release build, no release)"
+          "latestBuild": "0.110.0 (main 42cf08d plus the working tree of prompt 05 of block 7, ADR 0134, release build)"
         },
         "hardwareResults": {
-          "tests": 7,
+          "tests": 11,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -2611,10 +2632,12 @@
       "fixedAt": null,
       "addedAt": "0.101.0",
       "changedAt": [
-        "0.107.0"
+        "0.107.0",
+        "0.111.0"
       ],
       "tests": {
         "ctest": [
+          "nvj_dj_sync_tests",
           "nvj_stagelinq_tests"
         ],
         "scripts": [
@@ -2625,7 +2648,9 @@
         ],
         "automated": [
           "A-SL-1",
-          "A-SL-4"
+          "A-SL-4",
+          "A-SL-5",
+          "A-SYNC-5"
         ],
         "manual": [
           "M-STAGELINQ-1",
@@ -2648,20 +2673,22 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.107.0",
+        "version": "0.111.0",
         "versionSource": "history",
         "date": "2026-12-04",
         "references": [
           "ADR 0095",
           "ADR 0112",
-          "docs/STAGELINQ.md"
+          "ADR 0138",
+          "docs/STAGELINQ.md",
+          "docs/templates/denon-stagelinq-test-log.md"
         ],
         "automatedResults": {
-          "tests": 2,
-          "withPassed": 2,
+          "tests": 4,
+          "withPassed": 4,
           "withFailed": 0,
-          "latestDate": "2026-12-03",
-          "latestBuild": "0.106.0 (main 6ed5e47 with the uncommitted stage 0 StageLinq change, release build of the working tree)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.110.0-dev (working tree of prompt 09 of block 7, ADR 0138, release build)"
         },
         "hardwareResults": {
           "tests": 3,
@@ -2817,7 +2844,7 @@
     {
       "number": 41,
       "id": "KI-41",
-      "title": "The sync plugin interface was never run against a real peer",
+      "title": "The sync plugin interface and the Link bridge ran only against the Link SDK and process peers on one computer, never against a real application, a real network or Windows",
       "section": "Open",
       "area": "plugins (API 1.2), Settings, Sync, Plugin sync, the Link bridge (`integrations/link-bridge`, `plugins/link-bridge-adapter`)",
       "status": "open",
@@ -2827,27 +2854,34 @@
       "fixedAt": null,
       "addedAt": null,
       "changedAt": [
-        "0.105.0"
+        "0.105.0",
+        "0.111.0"
       ],
       "tests": {
         "ctest": [
+          "nvj_dj_sync_tests",
           "nvj_link_bridge_isolated_tests",
           "nvj_link_bridge_tests",
           "nvj_plugin_peer_tests",
           "nvj_plugin_sync_tests",
           "nvj_plugin_tests"
         ],
-        "scripts": [],
+        "scripts": [
+          "scripts/link_real_peer.py"
+        ],
         "options": [
           "--plugin-selftest"
         ],
         "automated": [
           "A-LB-1",
           "A-LB-2",
+          "A-LB-4",
           "A-PIS-1",
           "A-PLUG-1",
           "A-PLUG-4",
-          "A-PLUG-6"
+          "A-PLUG-6",
+          "A-SL-5",
+          "A-SYNC-5"
         ],
         "manual": [
           "M-LB-1",
@@ -2870,22 +2904,24 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.105.0",
+        "version": "0.111.0",
         "versionSource": "history",
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "references": [
           "ADR 0097",
           "ADR 0103",
           "ADR 0104",
+          "ADR 0138",
           "docs/LINK_BRIDGE.md",
-          "docs/PLUGINS.md"
+          "docs/PLUGINS.md",
+          "docs/templates/link-test-log.md"
         ],
         "automatedResults": {
-          "tests": 6,
-          "withPassed": 2,
+          "tests": 9,
+          "withPassed": 5,
           "withFailed": 0,
-          "latestDate": "2026-11-30",
-          "latestBuild": "0.91.0 (branch feature/plugin-worker, release build)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.110.0 (main 42cf08d plus the working tree of prompt 07 of block 7, ADR 0136, release build)"
         },
         "hardwareResults": {
           "tests": 3,
@@ -3065,7 +3101,7 @@
     {
       "number": 45,
       "id": "KI-45",
-      "title": "Video effects from plugins never ran on a graphics card, and the delay is a design value",
+      "title": "Video effects from plugins never ran on a graphics card, so the delay and the cost there are not known",
       "section": "Open",
       "area": "plugins (API 1.3), Settings, Plugins, the effect list, the render thread (`effect.video`)",
       "status": "open",
@@ -3074,7 +3110,9 @@
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.105.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.111.0"
+      ],
       "tests": {
         "ctest": [
           "nvj_plugin_tests"
@@ -3088,37 +3126,41 @@
           "A-PLUG-1"
         ],
         "manual": [
-          "M-PLG-2"
+          "M-PLG-2",
+          "M-PLG-3"
         ]
       },
       "hardware": {
         "tags": [
-          "graphics-card"
+          "graphics-card",
+          "windows"
         ],
         "tagsSource": "text",
         "needs": [
-          "A computer with a graphics card (and, for the second run, Windows), this build, the example video effect plugin or a plugin from outside that really works on the picture, and a full composition at 1920 x 1080 with the output shown on a display"
+          "A computer with a graphics card (and, for the second run, Windows), this build, the example video effect plugin or a plugin from outside that really works on the picture, and a full composition at 1920 x 1080 with the output shown on a display",
+          "A computer with a real graphics card (not a software renderer), this build, the example video effect plugin or a plugin from outside that really works on the picture, a display, and for the last run a second computer or card of another vendor"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.105.0",
+        "version": "0.111.0",
         "versionSource": "history",
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "references": [
           "ADR 0105",
+          "ADR 0136",
           "docs/PLUGINS.md"
         ],
         "automatedResults": {
           "tests": 2,
           "withPassed": 2,
           "withFailed": 0,
-          "latestDate": "2026-11-30",
-          "latestBuild": "0.91.0 (branch feature/plugin-worker, release build)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.110.0 (main 42cf08d plus the working tree of prompt 07 of block 7, ADR 0136, release build)"
         },
         "hardwareResults": {
-          "tests": 1,
+          "tests": 2,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -3130,7 +3172,7 @@
     {
       "number": 46,
       "id": "KI-46",
-      "title": "The Mixxx bridge never ran with a real Mixxx",
+      "title": "The Mixxx bridge ran with a real Mixxx 2.4.0 only headless on Linux, with a stand-in for the MIDI port and no sound device",
       "section": "Open",
       "area": "Mixxx bridge (`integrations/mixxx`, `src/core/mixxx_bridge.*`, `src/control/mixxx_input.*`), Settings, Sync, Mixxx",
       "status": "open",
@@ -3139,22 +3181,29 @@
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.106.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.111.0"
+      ],
       "tests": {
         "ctest": [
           "nvj_linux_midi_tests",
           "nvj_mixxx_bridge_script",
           "nvj_mixxx_diag_tests",
           "nvj_mixxx_e2e_tests",
+          "nvj_mixxx_real_tests",
           "nvj_mixxx_scenarios",
           "nvj_mixxx_sim_selftest",
           "nvj_mixxx_tests"
         ],
-        "scripts": [],
+        "scripts": [
+          "scripts/mixxx_real_session.py"
+        ],
         "options": [],
         "automated": [
           "A-MIX-1",
           "A-MIX-10",
+          "A-MIX-11",
+          "A-MIX-12",
           "A-MIX-2",
           "A-MIX-6",
           "A-MIX-7",
@@ -3170,6 +3219,7 @@
       },
       "hardware": {
         "tags": [
+          "audio-device",
           "external-software",
           "windows"
         ],
@@ -3184,20 +3234,21 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.106.0",
+        "version": "0.111.0",
         "versionSource": "history",
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "references": [
           "ADR 0075",
+          "ADR 0138",
           "docs/MIXXX.md",
           "docs/templates/mixxx-test-log.md"
         ],
         "automatedResults": {
-          "tests": 7,
-          "withPassed": 2,
+          "tests": 9,
+          "withPassed": 4,
           "withFailed": 0,
-          "latestDate": "2026-11-29",
-          "latestBuild": "0.81.0 (branch feature/mixxx-integration, release build)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.110.0-dev (working tree of prompt 09 of block 7, ADR 0138, release build)"
         },
         "hardwareResults": {
           "tests": 4,
@@ -3212,61 +3263,118 @@
     {
       "number": 48,
       "id": "KI-48",
-      "title": "ResoPort has a safe unpacking unit for plain archives, but it is not connected, no .pack or .avc2 format is known, and it never ran on Windows",
+      "title": "ResoPort says that a .pack or .avc2 file is not supported and can list what is inside a plain archive, but it reads no pack, imports from no archive, and nothing ran on Windows or on a real pack",
       "section": "Open",
-      "area": "ResoPort (Resolume import), `src/core/resoport_pack.*`",
+      "area": "ResoPort (Resolume import), `src/core/resoport_pack.*`, the ResoPort window, the file drop, the command line",
       "status": "open",
       "statusSource": "text",
       "statusBasis": "no marker of a fix or a change in the title",
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.106.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.111.0"
+      ],
       "tests": {
         "ctest": [
+          "nvj_resoport_inspect_cli",
+          "nvj_resoport_inspect_cli_refused",
           "nvj_resoport_pack_tests"
         ],
-        "scripts": [],
+        "scripts": [
+          "scripts/check_i18n.py"
+        ],
         "options": [],
         "automated": [
-          "A-RPK-1"
+          "A-AIN-4",
+          "A-ALPHA-4",
+          "A-CA-4",
+          "A-COL-6",
+          "A-CP-3",
+          "A-DB-3",
+          "A-DIN-2",
+          "A-DJS-4",
+          "A-EVT-3",
+          "A-FBK-6",
+          "A-FXT-4",
+          "A-GD-3",
+          "A-GENLOCK-4",
+          "A-GEO-3",
+          "A-GN-4",
+          "A-GP-3",
+          "A-GRF-5",
+          "A-HS-6",
+          "A-LB-3",
+          "A-LNK-4",
+          "A-LW-2",
+          "A-MBD-4",
+          "A-MIX-4",
+          "A-MM-4",
+          "A-MS-6",
+          "A-MX-5",
+          "A-NWF-6",
+          "A-OFF-4",
+          "A-PIS-4",
+          "A-PIX-5",
+          "A-RPK-1",
+          "A-RPK-4",
+          "A-RPK-5",
+          "A-SE-4",
+          "A-SIM-4",
+          "A-SL-3",
+          "A-SLY-3",
+          "A-SP-3",
+          "A-TR-4",
+          "A-TS-4",
+          "A-VCM-4",
+          "A-VR-3",
+          "A-VST-4",
+          "A-WLD-5"
         ],
         "manual": [
           "M-RPK-1",
           "M-RPK-2",
-          "M-RPK-3"
+          "M-RPK-3",
+          "M-RPK-4",
+          "M-RPK-5",
+          "M-RPK-6"
         ]
       },
       "hardware": {
         "tags": [
+          "graphics-card",
           "windows"
         ],
         "tagsSource": "text",
         "needs": [
           "A .pack (and an .avc2 if there is one) made by a real Resolume version, with the permission to commit a trimmed copy as test data, and this build",
           "A Windows PC with Explorer's Send to compressed folder and 7-Zip, a folder with media whose names have accents and Japanese characters, a path of more than 200 characters, a junction and a file named CON.txt made with a special tool, and this build",
+          "A Windows PC with Explorer's compressed folder, 7-Zip and the tar of the system, folders with accented and Japanese names, a path of more than 200 characters, a junction and a file named CON.txt made with a special tool, and this build",
+          "A Windows PC, a command prompt and PowerShell, this build, a zip with ASCII and one with accented and Japanese characters in the file name",
+          "A Windows PC, this build, a file that ends in .pack, one that ends in .avc2, a zip, a zip renamed to .avc, a text file renamed to .pack and a file with accents and Japanese characters in its name (all made-up, not from Resolume), and a normal .avc file",
           "A zip of 3 GB or more with a few hundred media files, a disk with the usual reading speed and little free space, and this build"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.106.0",
+        "version": "0.111.0",
         "versionSource": "history",
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "references": [
           "ADR 0108",
+          "ADR 0135",
           "docs/RESOPORT_PACK.md"
         ],
         "automatedResults": {
-          "tests": 1,
-          "withPassed": 0,
+          "tests": 44,
+          "withPassed": 31,
           "withFailed": 0,
-          "latestDate": null,
-          "latestBuild": null
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.107.0 (working tree of the media failures, time based Trails and effect bound feedback work, no release build)"
         },
         "hardwareResults": {
-          "tests": 3,
+          "tests": 6,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -3458,18 +3566,21 @@
     {
       "number": 58,
       "id": "KI-58",
-      "title": "The audio effects were never heard on a sound device, nothing yet sends changes at a sample, and an older program drops them",
+      "title": "The audio effects were never heard on a sound device, a change by automation is heard about one output delay after the picture, and an older program drops them",
       "section": "Open",
-      "area": "clip sound effects (`src/audio/clip_audio_fx.*`, `src/audio/clip_audio_mixer.*`, `src/app/ui_clip_audio.cpp`, `audio.fx` in `src/core/preset.cpp`)",
+      "area": "clip sound effects (`src/audio/clip_audio_fx.*`, `src/audio/clip_audio_mixer.*`, `src/audio/clip_audio_driver.*`, `src/control/control_targets.*`, `src/core/edit_history.*`, `src/app/ui_clip_audio.cpp`, `audio.fx` in `src/core/preset.cpp`)",
       "status": "open",
       "statusSource": "text",
       "statusBasis": "no marker of a fix or a change in the title",
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.108.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.111.0"
+      ],
       "tests": {
         "ctest": [
+          "nvj_clip_audio_control_tests",
           "nvj_clip_audio_fx_tests",
           "nvj_clip_audio_tests"
         ],
@@ -3477,10 +3588,12 @@
         "options": [],
         "automated": [
           "A-CA-1",
-          "A-CA-6"
+          "A-CA-6",
+          "A-CA-7"
         ],
         "manual": [
-          "M-CA-3"
+          "M-CA-3",
+          "M-CA-4"
         ]
       },
       "hardware": {
@@ -3490,30 +3603,32 @@
         ],
         "tagsSource": "text",
         "needs": [
+          "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a sound card with speakers or headphones, a MIDI controller with knobs and a button, a sender of OSC (a phone app or a second program), a test video with a flash and a click at the same moment every second, a music file with drums and a voice, and a second audio channel or a microphone to record the speakers together with the screen (a phone camera at 120 frames per second also works)",
           "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a sound card with speakers or headphones, a test video with a flash and a click at the same moment every second, a music file with drums and a voice, and a second audio channel or a microphone to record the speakers together with the screen"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.108.0",
+        "version": "0.111.0",
         "versionSource": "history",
         "date": "2026-12-04",
         "references": [
           "ADR 0092",
           "ADR 0120",
+          "ADR 0137",
           "docs/CLIP_AUDIO.md",
           "docs/RELEASE.md"
         ],
         "automatedResults": {
-          "tests": 2,
-          "withPassed": 2,
+          "tests": 3,
+          "withPassed": 3,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the audio effects work, no release build)"
         },
         "hardwareResults": {
-          "tests": 1,
+          "tests": 2,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -3846,6 +3961,67 @@
         },
         "hardwareResults": {
           "tests": 4,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 72,
+      "id": "KI-72",
+      "title": "A Link or plugin sync peer outside 40 to 240 BPM is not followed, and the built-in Link source can say locked while the beat is up to half a beat off",
+      "section": "Open",
+      "area": "the beat clock (`src/core/beat_clock.cpp`), the built-in Link source (`src/core/link_tracker.cpp`), the sync plugin host (`src/core/plugin_table.cpp`), the Link bridge",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.111.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_dj_sync_tests"
+        ],
+        "scripts": [
+          "scripts/link_real_peer.py"
+        ],
+        "options": [],
+        "automated": [
+          "A-LB-4",
+          "A-SL-5",
+          "A-SYNC-5"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.111.0",
+        "versionSource": "history",
+        "date": "2026-12-04",
+        "references": [
+          "ADR 0138",
+          "docs/LINK_BRIDGE.md",
+          "docs/SYNC.md"
+        ],
+        "automatedResults": {
+          "tests": 3,
+          "withPassed": 3,
+          "withFailed": 0,
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.110.0-dev (working tree of prompt 09 of block 7, ADR 0138, release build)"
+        },
+        "hardwareResults": {
+          "tests": 0,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null

@@ -544,6 +544,10 @@ std::vector<ActionCase> actionCases() {
     add("macro value", false, [](Composition& c) { c.modulators.macros[2] = 0.7f; });
     add("macro knob setup", false, [](Composition& c) { c.modulators.knobs[0].name = "Sweep"; });
     add("clip sound mix", false, [](Composition& c) { c.audioMix.master.gainDb = -9.0f; });
+    add("clip sound effect value", true, [](Composition& c) { c.audioMix.fx.groups[0].compressor.thresholdDb = -33.0f; });
+    add("clip sound effect switch", true, [](Composition& c) { c.audioMix.fx.master.delay.enabled = true; });
+    add("clip sound effect bypass", true, [](Composition& c) { c.audioMix.fx.groups[1].bypass = true; });
+    add("clip sound effect several values", true, [](Composition& c) { c.audioMix.fx.master.reverb.enabled = true; c.audioMix.fx.master.reverb.size = 0.9f; c.audioMix.fx.master.reverb.mix = 0.6f; });
     add("tempo", false, [](Composition& c) { c.bpm = 140.0f; });
     add("project name", false, [](Composition& c) { c.name = "Renamed"; });
     add("picture size", false, [](Composition& c) { c.resolution = 3; });
@@ -553,7 +557,7 @@ std::vector<ActionCase> actionCases() {
 
 void testEveryActionIsEitherAStepOrNot() {
     const std::vector<ActionCase> cases = actionCases();
-    CHECK(cases.size() >= 70);
+    CHECK(cases.size() >= 76);
     size_t steps = 0;
     size_t notSteps = 0;
     for (const ActionCase& item : cases) {

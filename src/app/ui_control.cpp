@@ -28,6 +28,94 @@ bool isGlobalItem(ControlItem item) {
     return item == ControlItem::DeckSelect || item == ControlItem::DeckNext || item == ControlItem::DeckPrevious || item == ControlItem::ColumnTrigger || item == ControlItem::Macro || item == ControlItem::Crossfader || item == ControlItem::CrossfaderToA || item == ControlItem::CrossfaderToB;
 }
 
+const char* audioFxParamName(AudioFxParam param) {
+    switch (param) {
+    case AudioFxParam::Bypass:
+        return tr("Bypass");
+    case AudioFxParam::CompressorEnabled:
+        return tr("Compressor");
+    case AudioFxParam::CompressorThreshold:
+        return tr("Threshold");
+    case AudioFxParam::CompressorRatio:
+        return tr("Ratio");
+    case AudioFxParam::CompressorAttack:
+        return tr("Attack time");
+    case AudioFxParam::CompressorRelease:
+        return tr("Release time");
+    case AudioFxParam::CompressorKnee:
+        return tr("Knee");
+    case AudioFxParam::CompressorMakeup:
+        return tr("Makeup");
+    case AudioFxParam::CompressorMix:
+        return tr("Dry/Wet");
+    case AudioFxParam::DelayEnabled:
+        return tr("Delay");
+    case AudioFxParam::DelayTime:
+        return tr("Time");
+    case AudioFxParam::DelayFeedback:
+        return tr("Feedback");
+    case AudioFxParam::DelayTone:
+        return tr("Tone");
+    case AudioFxParam::DelayPingPong:
+        return tr("Ping-pong");
+    case AudioFxParam::DelayMix:
+        return tr("Dry/Wet");
+    case AudioFxParam::ReverbEnabled:
+        return tr("Reverb");
+    case AudioFxParam::ReverbSize:
+        return tr("Size");
+    case AudioFxParam::ReverbDamping:
+        return tr("Damping");
+    case AudioFxParam::ReverbPreDelay:
+        return tr("Pre-delay");
+    case AudioFxParam::ReverbMix:
+        return tr("Dry/Wet");
+    default:
+        return "";
+    }
+}
+
+const char* audioFxEffectName(AudioFxParam param) {
+    switch (param) {
+    case AudioFxParam::CompressorEnabled:
+    case AudioFxParam::CompressorThreshold:
+    case AudioFxParam::CompressorRatio:
+    case AudioFxParam::CompressorAttack:
+    case AudioFxParam::CompressorRelease:
+    case AudioFxParam::CompressorKnee:
+    case AudioFxParam::CompressorMakeup:
+    case AudioFxParam::CompressorMix:
+        return tr("Compressor");
+    case AudioFxParam::DelayEnabled:
+    case AudioFxParam::DelayTime:
+    case AudioFxParam::DelayFeedback:
+    case AudioFxParam::DelayTone:
+    case AudioFxParam::DelayPingPong:
+    case AudioFxParam::DelayMix:
+        return tr("Delay");
+    case AudioFxParam::ReverbEnabled:
+    case AudioFxParam::ReverbSize:
+    case AudioFxParam::ReverbDamping:
+    case AudioFxParam::ReverbPreDelay:
+    case AudioFxParam::ReverbMix:
+        return tr("Reverb");
+    default:
+        return "";
+    }
+}
+
+std::string audioFxItemName(const ControlTarget& target) {
+    const AudioFxParam param = static_cast<AudioFxParam>(target.param);
+    std::string text = tr("Effects");
+    const char* effect = audioFxEffectName(param);
+    if (effect[0] != '\0') {
+        text += std::string(" / ") + effect;
+    }
+    const bool isSwitch = param == AudioFxParam::CompressorEnabled || param == AudioFxParam::DelayEnabled || param == AudioFxParam::ReverbEnabled;
+    text += isSwitch ? std::string(" / ") + tr("Enable") : std::string(" / ") + audioFxParamName(param);
+    return text;
+}
+
 std::string itemName(const ControlTarget& target) {
     switch (target.item) {
     case ControlItem::Level:
@@ -129,6 +217,8 @@ std::string itemName(const ControlTarget& target) {
         return tr("Transition time");
     case ControlItem::StopAll:
         return tr("Stop all clips");
+    case ControlItem::AudioFx:
+        return audioFxItemName(target);
     }
     return "";
 }
@@ -136,6 +226,13 @@ std::string itemName(const ControlTarget& target) {
 }
 
 std::string targetLabel(const ControlTarget& target) {
+    if (target.item == ControlItem::AudioFx) {
+        std::string strip = tr("Master");
+        if (target.index < kAudioFxMasterBus) {
+            strip = std::string(tr("Group")) + " " + std::to_string(target.index + 1);
+        }
+        return strip + " / " + itemName(target);
+    }
     if (target.item == ControlItem::SoundLevel || target.item == ControlItem::SoundMute || target.item == ControlItem::SoundSolo) {
         std::string strip = tr("Master");
         if (target.index < kClipAudioLayers) {

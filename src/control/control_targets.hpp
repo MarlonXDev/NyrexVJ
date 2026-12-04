@@ -60,11 +60,14 @@ enum class ControlItem {
     AutopilotPrevious,
     AutopilotRandom,
     LayerTransitionTime,
-    StopAll
+    StopAll,
+    AudioFx
 };
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
 constexpr int kSoundMasterStrip = kSoundStrips - 1;
+
+std::string audioFxTargetId(int bus, AudioFxParam param);
 
 struct ControlTarget {
     std::string id;
@@ -126,6 +129,8 @@ private:
     EffectSlot& slotFor(const ControlTarget& target);
     AudioStrip& stripFor(const ControlTarget& target);
     const AudioStrip& stripFor(const ControlTarget& target) const;
+    AudioFxChainSettings& fxChainFor(const ControlTarget& target);
+    const AudioFxChainSettings& fxChainFor(const ControlTarget& target) const;
     const EffectSlot& slotFor(const ControlTarget& target) const;
 
     Composition& comp_;

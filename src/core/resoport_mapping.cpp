@@ -55,8 +55,8 @@ const std::vector<MappingRow>& table() {
          "the blend mixer of a clip holds only an id and no mode, and NyrexVJ has no blend mode per clip"},
         {"mixer.opacity", kScopeLayer | kScopeGroup, "Opacity", "VideoTrack/ChoosableMixer[Blend]/RenderPass/Params/ParamRange", "0 to 1", "Layer::opacity, LayerGroup::opacity", MapAccuracy::Exact, "7.22.4:301",
          "read before this table existed and kept as it is"},
-        {"mixer.blend", kScopeLayer | kScopeGroup, "Blend", "VideoTrack/ChoosableMixer/RenderPass@type", "name", "Layer::blend, LayerGroup::blend", MapAccuracy::Exact, "7.22.4:265",
-         "exact for the 14 names NyrexVJ knows; only Alpha and Add occur in the files; any other name is listed and uses Normal"},
+        {"mixer.blend", kScopeLayer | kScopeGroup, "Blend", "VideoTrack/ChoosableMixer/RenderPass@type", "name", "Layer::blend, LayerGroup::blend", MapAccuracy::Approximate, "7.22.4:265",
+         "Alpha and Add are the only two blend mixers in the real files and are exact; the 14 spellings NyrexVJ knows besides them (and the names Normal and Over) are taken over by their name only and are approximate, see the table of blend modes in RESOPORT_EVIDENCE.md; any other name is listed and uses Normal"},
     };
     return rows;
 }

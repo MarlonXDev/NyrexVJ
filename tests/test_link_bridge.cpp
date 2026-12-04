@@ -1509,6 +1509,95 @@ int runLive(int port, double followSeconds, double changedTempo, double sendTemp
     return ok ? 0 : 1;
 }
 
+long long epochMicroseconds() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+struct ScriptedInput {
+    std::mutex mutex;
+    std::vector<std::string> lines;
+    std::atomic<bool> closed{false};
+
+    bool pop(std::string& line) {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (lines.empty()) {
+            return false;
+        }
+        line = lines.front();
+        lines.erase(lines.begin());
+        return true;
+    }
+};
+
+int runScripted(int port, bool boxed) {
+    Rig rig("scripted", boxed, port);
+    if (rig.provider == nullptr) {
+        return 1;
+    }
+    LiveRig live(rig);
+    ScriptedInput input;
+    std::thread reader([&]() {
+        char buffer[256];
+        while (std::fgets(buffer, sizeof(buffer), stdin) != nullptr) {
+            std::lock_guard<std::mutex> lock(input.mutex);
+            input.lines.push_back(buffer);
+        }
+        input.closed = true;
+    });
+    reader.detach();
+    bool quit = false;
+    long long nextPrint = 0;
+    while (!quit) {
+        live.step();
+        std::string line;
+        while (input.pop(line)) {
+            char verb[32] = {0};
+            char word[32] = {0};
+            double value = 0.0;
+            const int parts = std::sscanf(line.c_str(), "%31s %31s", verb, word);
+            std::sscanf(line.c_str(), "%*s %lf", &value);
+            const std::string command = verb;
+            const std::string argument = parts >= 2 ? word : "";
+            if (command == "mode") {
+                live.config.mode = argument == "manual" ? SyncMode::Manual : argument == "plugin" ? SyncMode::Plugin : SyncMode::Auto;
+            } else if (command == "sendtempo") {
+                live.config.pluginSendTempo = value != 0.0;
+            } else if (command == "startstop") {
+                live.config.pluginStartStop = value != 0.0;
+            } else if (command == "tempo") {
+                live.clock.setTempo(value);
+            } else if (command == "play") {
+                live.paused = value == 0.0;
+            } else if (command == "quantum") {
+                live.config.pluginQuantum = static_cast<int>(value);
+            } else if (command == "quit") {
+                quit = true;
+            }
+            std::printf("nvj-cmd t_us=%lld %s", epochMicroseconds(), line.c_str());
+            if (line.empty() || line.back() != '\n') {
+                std::printf("\n");
+            }
+            std::fflush(stdout);
+        }
+        if (input.closed.load()) {
+            quit = true;
+        }
+        const long long t = epochMicroseconds();
+        if (t >= nextPrint) {
+            nextPrint = t + 20000;
+            PluginSyncState s;
+            const bool have = rig.state(s);
+            std::printf("nvj t_us=%lld phase=%.4f bpm=%.3f src=%d locked=%d status=%u have=%d flags=%u participants=%u pluginBpm=%.3f pluginBeat=%.4f age=%.4f playing=%d paused=%d\n", t,
+                std::fmod(std::max(0.0, live.clock.beat()), 4.0), live.clock.bpm(), static_cast<int>(live.clock.active()), live.clock.locked() ? 1 : 0, have ? s.status : 99u, have ? 1 : 0, have ? s.flags : 0u,
+                have ? s.participants : 0u, have ? s.bpm : 0.0, have ? s.beat : 0.0, have ? s.age : 0.0, have && s.playing != 0u ? 1 : 0, live.paused ? 1 : 0);
+            std::fflush(stdout);
+        }
+    }
+    live.system.setPluginSession(nullptr);
+    std::printf("nvj-end\n");
+    return 0;
+}
+
 void runMode(bool boxed) {
     testNormalStream(boxed);
     testCapabilityMasks(boxed);
@@ -1534,6 +1623,10 @@ int main(int argc, char** argv) {
         const bool boxed = argc >= 7 && std::string(argv[6]) == "isolated";
         return runLive(std::atoi(argv[2]), std::atof(argv[3]), std::atof(argv[4]), argc >= 6 ? std::atof(argv[5]) : 0.0, boxed);
     }
+    if (mode == "--real" && argc >= 3) {
+        const bool boxed = argc >= 4 && std::string(argv[3]) == "isolated";
+        return runScripted(std::atoi(argv[2]), boxed);
+    }
     if (mode == "--plain") {
         testCodec();
         testManifestFile();
@@ -1546,7 +1639,7 @@ int main(int argc, char** argv) {
         testManifestFile();
         testLinkAndPluginExclusion();
     } else {
-        std::fprintf(stderr, "usage: nvj_link_bridge_tests [--plain|--isolated|--fast|--live PORT FOLLOW_SECONDS CHANGED_TEMPO [SEND_TEMPO [plain|isolated]]]\n");
+        std::fprintf(stderr, "usage: nvj_link_bridge_tests [--plain|--isolated|--fast|--live PORT FOLLOW_SECONDS CHANGED_TEMPO [SEND_TEMPO [plain|isolated]]|--real PORT [plain|isolated]]\n");
         return 2;
     }
     return testing::finish();

@@ -83,9 +83,19 @@ void App::drawPresetsTab() {
         if (ImGui::Selectable(name.c_str(), selectedUserPreset_ == name)) {
             Composition loaded;
             std::string error;
-            if (loadUserPreset(name, loaded, error)) {
+            std::vector<std::string> warnings;
+            if (loadUserPreset(name, loaded, error, &warnings)) {
                 selectedUserPreset_ = name;
-                loadComposition(loaded, std::string(tr("Loaded ")) + name);
+                for (size_t i = 0; i < warnings.size() && i < 8; ++i) {
+                    logLine("Preset " + name + ": " + warnings[i]);
+                }
+                std::string message = std::string(tr("Loaded ")) + name;
+                if (!warnings.empty()) {
+                    char counted[200];
+                    std::snprintf(counted, sizeof(counted), tr("%zu things in it could not be loaded, the log says which"), warnings.size());
+                    message += ": " + std::string(counted);
+                }
+                loadComposition(loaded, message);
             } else {
                 toast(trMessage(error));
             }

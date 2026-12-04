@@ -60,6 +60,9 @@ if(NOT LINK_BRIDGE_NO_SDK)
     add_executable(link_peer_probe test/peer_probe.cpp)
     target_link_libraries(link_peer_probe PRIVATE Ableton::Link)
 
+    add_executable(link_peer_script test/peer_script.cpp)
+    target_link_libraries(link_peer_script PRIVATE Ableton::Link)
+
     add_test(NAME link_bridge_cli_version COMMAND nyrexvj-link-bridge --version)
     set_tests_properties(link_bridge_cli_version PROPERTIES PASS_REGULAR_EXPRESSION "protocol 1")
     add_test(NAME link_bridge_cli_license COMMAND nyrexvj-link-bridge --license)

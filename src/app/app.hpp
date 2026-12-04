@@ -128,6 +128,7 @@ struct StartOptions {
     int chainTarget = -1;
     std::string chainSelect;
     std::string packageFile;
+    std::string resoPortFile;
     std::string manualChapter;
     float transitionSeconds = -1.0f;
     int column = -1;

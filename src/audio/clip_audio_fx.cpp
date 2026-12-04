@@ -19,26 +19,26 @@ constexpr int kCombs = 8;
 constexpr int kAllpasses = 4;
 
 constexpr AudioFxParamInfo kParams[] = {
-    {AudioFxParam::Bypass, "", "bypass", 0.0f, 1.0f, 0.0f, true},
-    {AudioFxParam::CompressorEnabled, "compressor", "enabled", 0.0f, 1.0f, 0.0f, true},
-    {AudioFxParam::CompressorThreshold, "compressor", "thresholdDb", kFxThresholdMinDb, kFxThresholdMaxDb, -18.0f, false},
-    {AudioFxParam::CompressorRatio, "compressor", "ratio", kFxRatioMin, kFxRatioMax, 4.0f, false},
-    {AudioFxParam::CompressorAttack, "compressor", "attackMs", kFxAttackMinMs, kFxAttackMaxMs, 10.0f, false},
-    {AudioFxParam::CompressorRelease, "compressor", "releaseMs", kFxReleaseMinMs, kFxReleaseMaxMs, 120.0f, false},
-    {AudioFxParam::CompressorKnee, "compressor", "kneeDb", 0.0f, kFxKneeMaxDb, 6.0f, false},
-    {AudioFxParam::CompressorMakeup, "compressor", "makeupDb", 0.0f, kFxMakeupMaxDb, 0.0f, false},
-    {AudioFxParam::CompressorMix, "compressor", "mix", 0.0f, 1.0f, 1.0f, false},
-    {AudioFxParam::DelayEnabled, "delay", "enabled", 0.0f, 1.0f, 0.0f, true},
-    {AudioFxParam::DelayTime, "delay", "timeMs", kFxDelayMinMs, kFxDelayMaxMs, 375.0f, false},
-    {AudioFxParam::DelayFeedback, "delay", "feedback", 0.0f, kFxFeedbackMax, 0.35f, false},
-    {AudioFxParam::DelayTone, "delay", "toneHz", kFxToneMinHz, kFxToneMaxHz, 8000.0f, false},
-    {AudioFxParam::DelayPingPong, "delay", "pingPong", 0.0f, 1.0f, 0.0f, true},
-    {AudioFxParam::DelayMix, "delay", "mix", 0.0f, 1.0f, 0.3f, false},
-    {AudioFxParam::ReverbEnabled, "reverb", "enabled", 0.0f, 1.0f, 0.0f, true},
-    {AudioFxParam::ReverbSize, "reverb", "size", 0.0f, 1.0f, 0.5f, false},
-    {AudioFxParam::ReverbDamping, "reverb", "damping", 0.0f, 1.0f, 0.5f, false},
-    {AudioFxParam::ReverbPreDelay, "reverb", "preDelayMs", 0.0f, kFxPreDelayMaxMs, 0.0f, false},
-    {AudioFxParam::ReverbMix, "reverb", "mix", 0.0f, 1.0f, 0.25f, false},
+    {AudioFxParam::Bypass, "", "bypass", 0.0f, 1.0f, 0.0f, true, "bypass", false},
+    {AudioFxParam::CompressorEnabled, "compressor", "enabled", 0.0f, 1.0f, 0.0f, true, "compressor/enable", false},
+    {AudioFxParam::CompressorThreshold, "compressor", "thresholdDb", kFxThresholdMinDb, kFxThresholdMaxDb, -18.0f, false, "compressor/threshold", false},
+    {AudioFxParam::CompressorRatio, "compressor", "ratio", kFxRatioMin, kFxRatioMax, 4.0f, false, "compressor/ratio", true},
+    {AudioFxParam::CompressorAttack, "compressor", "attackMs", kFxAttackMinMs, kFxAttackMaxMs, 10.0f, false, "compressor/attack", true},
+    {AudioFxParam::CompressorRelease, "compressor", "releaseMs", kFxReleaseMinMs, kFxReleaseMaxMs, 120.0f, false, "compressor/release", true},
+    {AudioFxParam::CompressorKnee, "compressor", "kneeDb", 0.0f, kFxKneeMaxDb, 6.0f, false, "compressor/knee", false},
+    {AudioFxParam::CompressorMakeup, "compressor", "makeupDb", 0.0f, kFxMakeupMaxDb, 0.0f, false, "compressor/makeup", false},
+    {AudioFxParam::CompressorMix, "compressor", "mix", 0.0f, 1.0f, 1.0f, false, "compressor/mix", false},
+    {AudioFxParam::DelayEnabled, "delay", "enabled", 0.0f, 1.0f, 0.0f, true, "delay/enable", false},
+    {AudioFxParam::DelayTime, "delay", "timeMs", kFxDelayMinMs, kFxDelayMaxMs, 375.0f, false, "delay/time", true},
+    {AudioFxParam::DelayFeedback, "delay", "feedback", 0.0f, kFxFeedbackMax, 0.35f, false, "delay/feedback", false},
+    {AudioFxParam::DelayTone, "delay", "toneHz", kFxToneMinHz, kFxToneMaxHz, 8000.0f, false, "delay/tone", true},
+    {AudioFxParam::DelayPingPong, "delay", "pingPong", 0.0f, 1.0f, 0.0f, true, "delay/ping-pong", false},
+    {AudioFxParam::DelayMix, "delay", "mix", 0.0f, 1.0f, 0.3f, false, "delay/mix", false},
+    {AudioFxParam::ReverbEnabled, "reverb", "enabled", 0.0f, 1.0f, 0.0f, true, "reverb/enable", false},
+    {AudioFxParam::ReverbSize, "reverb", "size", 0.0f, 1.0f, 0.5f, false, "reverb/size", false},
+    {AudioFxParam::ReverbDamping, "reverb", "damping", 0.0f, 1.0f, 0.5f, false, "reverb/damping", false},
+    {AudioFxParam::ReverbPreDelay, "reverb", "preDelayMs", 0.0f, kFxPreDelayMaxMs, 0.0f, false, "reverb/pre-delay", false},
+    {AudioFxParam::ReverbMix, "reverb", "mix", 0.0f, 1.0f, 0.25f, false, "reverb/mix", false},
 };
 
 static_assert(sizeof(kParams) / sizeof(kParams[0]) == static_cast<size_t>(kAudioFxParamCount));
@@ -558,6 +558,36 @@ const AudioFxParamInfo& audioFxParamInfo(AudioFxParam param) {
     return kParams[index < static_cast<size_t>(kAudioFxParamCount) ? index : 0];
 }
 
+float audioFxParamFromUnit(AudioFxParam param, float unit) {
+    const AudioFxParamInfo& info = audioFxParamInfo(param);
+    const float t = std::clamp(std::isfinite(unit) ? unit : 0.0f, 0.0f, 1.0f);
+    if (info.toggle) {
+        return t >= 0.5f ? 1.0f : 0.0f;
+    }
+    if (t <= 0.0f) {
+        return info.low;
+    }
+    if (t >= 1.0f) {
+        return info.high;
+    }
+    if (info.logarithmic) {
+        return std::clamp(static_cast<float>(static_cast<double>(info.low) * std::pow(static_cast<double>(info.high) / static_cast<double>(info.low), static_cast<double>(t))), info.low, info.high);
+    }
+    return std::clamp(info.low + (info.high - info.low) * t, info.low, info.high);
+}
+
+float audioFxParamToUnit(AudioFxParam param, float value) {
+    const AudioFxParamInfo& info = audioFxParamInfo(param);
+    if (info.toggle) {
+        return value >= 0.5f ? 1.0f : 0.0f;
+    }
+    const float clean = std::clamp(std::isfinite(value) ? value : info.fallback, info.low, info.high);
+    if (info.logarithmic) {
+        return std::clamp(static_cast<float>(std::log(static_cast<double>(clean) / static_cast<double>(info.low)) / std::log(static_cast<double>(info.high) / static_cast<double>(info.low))), 0.0f, 1.0f);
+    }
+    return std::clamp((clean - info.low) / (info.high - info.low), 0.0f, 1.0f);
+}
+
 float audioFxParamValue(const AudioFxChainSettings& chain, AudioFxParam param) {
     switch (param) {
     case AudioFxParam::Bypass: return chain.bypass ? 1.0f : 0.0f;
@@ -644,6 +674,17 @@ float reverbDecaySeconds(float size) {
 
 bool isValidAudioFxEvent(const AudioFxEvent& event) {
     return event.bus < kAudioFxBuses && static_cast<int>(event.param) < kAudioFxParamCount && std::isfinite(event.value);
+}
+
+bool audioFxEventFromUnit(int bus, AudioFxParam param, float unit, std::uint64_t frame, AudioFxEvent& out) {
+    if (bus < 0 || bus >= kAudioFxBuses || static_cast<int>(param) < 0 || static_cast<int>(param) >= kAudioFxParamCount || !std::isfinite(unit)) {
+        return false;
+    }
+    out.frame = frame;
+    out.bus = static_cast<std::uint8_t>(bus);
+    out.param = param;
+    out.value = audioFxParamFromUnit(param, unit);
+    return true;
 }
 
 bool AudioFxEventRing::push(const AudioFxEvent& event) {

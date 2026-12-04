@@ -14,6 +14,7 @@
 #include "scene3d/scene_pack.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <thread>
 #include <cmath>
@@ -2701,14 +2702,67 @@ void Engine::trimFeedbackPool(bool everything) {
 }
 
 
+namespace {
+
+struct PluginGlLedger {
+    std::atomic<long long> buffers{0};
+    std::atomic<long long> textures{0};
+    std::atomic<long long> fences{0};
+    std::atomic<unsigned long long> created{0};
+    std::atomic<unsigned long long> deleted{0};
+};
+
+PluginGlLedger& pluginGlLedger() {
+    static PluginGlLedger ledger;
+    return ledger;
+}
+
+void ledgerCreated(std::atomic<long long>& live) {
+    ++live;
+    ++pluginGlLedger().created;
+}
+
+void ledgerDeleted(std::atomic<long long>& live) {
+    --live;
+    ++pluginGlLedger().deleted;
+}
+
+double pluginEffectClock() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+}
+
 struct Engine::PluginFx {
     static constexpr size_t kRing = 3;
+    static constexpr size_t kHanded = 8;
+    struct Handed {
+        unsigned long long sequence = 0;
+        unsigned long long frame = 0;
+        double at = 0.0;
+    };
     std::unique_ptr<PluginEffect> effect;
     std::string key;
     std::array<GLuint, kRing> buffers{};
     std::array<GLsync, kRing> fences{};
     std::array<int, kRing> widths{};
     std::array<int, kRing> heights{};
+    std::array<unsigned long long, kRing> readFrames{};
+    std::array<double, kRing> readTimes{};
+    std::array<Handed, kHanded> handed{};
+    unsigned long long submitted = 0;
+    unsigned long long reads = 0;
+    unsigned long long readsSkipped = 0;
+    unsigned long long handedCount = 0;
+    unsigned long long refused = 0;
+    unsigned long long shown = 0;
+    unsigned long long repeated = 0;
+    unsigned long long measured = 0;
+    unsigned long long delaySum = 0;
+    unsigned delayFrames = 0;
+    unsigned delayFramesMax = 0;
+    double delayMs = 0.0;
+    double delayMsMax = 0.0;
     size_t next = 0;
     size_t oldest = 0;
     size_t busy = 0;
@@ -2730,6 +2784,7 @@ struct Engine::PluginFx {
             if (fences[i]) {
                 glDeleteSync(fences[i]);
                 fences[i] = nullptr;
+                ledgerDeleted(pluginGlLedger().fences);
             }
         }
         next = 0;
@@ -2743,16 +2798,19 @@ struct Engine::PluginFx {
             if (buffer) {
                 glDeleteBuffers(1, &buffer);
                 buffer = 0;
+                ledgerDeleted(pluginGlLedger().buffers);
             }
         }
         bufferBytes = 0;
         if (upload) {
             glDeleteBuffers(1, &upload);
             upload = 0;
+            ledgerDeleted(pluginGlLedger().buffers);
         }
         if (texture) {
             glDeleteTextures(1, &texture);
             texture = 0;
+            ledgerDeleted(pluginGlLedger().textures);
         }
         textureWidth = 0;
         textureHeight = 0;
@@ -2765,6 +2823,8 @@ struct Engine::PluginFx {
             effect.reset();
         }
         destroyGl();
+        submitted = 0;
+        handed.fill(Handed{});
     }
 };
 
@@ -2773,10 +2833,17 @@ namespace {
 constexpr unsigned long long kPluginEffectIdleFrames = 240;
 constexpr double kPluginEffectRetrySeconds = 2.0;
 
-double pluginEffectClock() {
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+PluginGlObjects Engine::pluginGlObjects() {
+    const PluginGlLedger& ledger = pluginGlLedger();
+    PluginGlObjects objects;
+    objects.buffers = ledger.buffers.load();
+    objects.textures = ledger.textures.load();
+    objects.fences = ledger.fences.load();
+    objects.created = ledger.created.load();
+    objects.deleted = ledger.deleted.load();
+    return objects;
 }
 
 void Engine::setPluginHost(PluginHost* host) {
@@ -2801,6 +2868,7 @@ void Engine::releasePluginEffects(bool everything) {
 
 PluginEffectUse Engine::pluginEffectUse(const std::string& key) const {
     PluginEffectUse use;
+    unsigned long long delaySum = 0;
     for (const auto& entry : pluginFx_) {
         const PluginFx& fx = *entry.second;
         if (fx.key != key) {
@@ -2808,6 +2876,18 @@ PluginEffectUse Engine::pluginEffectUse(const std::string& key) const {
         }
         ++use.instances;
         use.frames += fx.delivered;
+        use.reads += fx.reads;
+        use.readsSkipped += fx.readsSkipped;
+        use.handed += fx.handedCount;
+        use.refused += fx.refused;
+        use.shown += fx.shown;
+        use.repeated += fx.repeated;
+        use.measured += fx.measured;
+        use.delayFrames = std::max(use.delayFrames, fx.delayFrames);
+        use.delayFramesMax = std::max(use.delayFramesMax, fx.delayFramesMax);
+        use.delayMs = std::max(use.delayMs, fx.delayMs);
+        use.delayMsMax = std::max(use.delayMsMax, fx.delayMsMax);
+        delaySum += fx.delaySum;
         if (fx.effect) {
             const PluginRunStats stats = fx.effect->stats();
             use.latencyMs = std::max(use.latencyMs, stats.lastLatencyMs);
@@ -2821,6 +2901,7 @@ PluginEffectUse Engine::pluginEffectUse(const std::string& key) const {
             }
         }
     }
+    use.delayFramesMean = use.measured > 0 ? static_cast<double>(delaySum) / static_cast<double>(use.measured) : 0.0;
     return use;
 }
 
@@ -2902,12 +2983,24 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
         }
         glDeleteSync(fx.fences[slot]);
         fx.fences[slot] = nullptr;
-        if (waited != GL_WAIT_FAILED && fx.effect->wantsInput()) {
+        ledgerDeleted(pluginGlLedger().fences);
+        const bool pluginReady = waited != GL_WAIT_FAILED && fx.effect->wantsInput();
+        if (waited != GL_WAIT_FAILED && !pluginReady) {
+            ++fx.refused;
+        }
+        if (pluginReady) {
             glBindBuffer(GL_PIXEL_PACK_BUFFER, fx.buffers[slot]);
             const size_t bytes = static_cast<size_t>(fx.widths[slot]) * static_cast<size_t>(fx.heights[slot]) * 4u;
             const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
             if (mapped != nullptr) {
-                fx.effect->submit(static_cast<const std::uint8_t*>(mapped), fx.widths[slot], fx.heights[slot]);
+                if (fx.effect->submit(static_cast<const std::uint8_t*>(mapped), fx.widths[slot], fx.heights[slot])) {
+                    ++fx.submitted;
+                    ++fx.handedCount;
+                    PluginFx::Handed& entry = fx.handed[fx.submitted % PluginFx::kHanded];
+                    entry.sequence = fx.submitted;
+                    entry.frame = fx.readFrames[slot];
+                    entry.at = fx.readTimes[slot];
+                }
                 glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
             }
         }
@@ -2915,10 +3008,12 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
         --fx.busy;
     }
 
+    bool freshResult = false;
     if (fx.effect->take(fx.result) && fx.result.width > 0 && fx.result.height > 0 && fx.result.pixels.size() == static_cast<size_t>(fx.result.width) * static_cast<size_t>(fx.result.height) * 4u) {
         if (fx.texture == 0 || fx.textureWidth != fx.result.width || fx.textureHeight != fx.result.height) {
             if (fx.texture == 0) {
                 glGenTextures(1, &fx.texture);
+                ledgerCreated(pluginGlLedger().textures);
             }
             glBindTexture(GL_TEXTURE_2D, fx.texture);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, fx.result.width, fx.result.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
@@ -2931,6 +3026,7 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
         }
         if (fx.upload == 0) {
             glGenBuffers(1, &fx.upload);
+            ledgerCreated(pluginGlLedger().buffers);
         }
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, fx.upload);
         glBufferData(GL_PIXEL_UNPACK_BUFFER, static_cast<GLsizeiptr>(fx.result.pixels.size()), fx.result.pixels.data(), GL_STREAM_DRAW);
@@ -2940,6 +3036,17 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
         fx.valid = true;
         ++fx.delivered;
+        freshResult = true;
+        const PluginFx::Handed& origin = fx.handed[fx.result.sequence % PluginFx::kHanded];
+        if (origin.sequence != 0 && origin.sequence == fx.result.sequence && frameId_ >= origin.frame) {
+            const unsigned long long frames = frameId_ - origin.frame;
+            fx.delayFrames = static_cast<unsigned>(std::min<unsigned long long>(frames, 1000000ull));
+            fx.delayFramesMax = std::max(fx.delayFramesMax, fx.delayFrames);
+            fx.delayMs = std::max(0.0, pluginEffectClock() - origin.at) * 1000.0;
+            fx.delayMsMax = std::max(fx.delayMsMax, fx.delayMs);
+            fx.delaySum += frames;
+            ++fx.measured;
+        }
     }
 
     const size_t bytes = static_cast<size_t>(in.width) * static_cast<size_t>(in.height) * 4u;
@@ -2949,6 +3056,7 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
             for (GLuint& buffer : fx.buffers) {
                 if (buffer == 0) {
                     glGenBuffers(1, &buffer);
+                    ledgerCreated(pluginGlLedger().buffers);
                 }
                 glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
                 glBufferData(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_READ);
@@ -2962,10 +3070,18 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
         glBindBuffer(GL_PIXEL_PACK_BUFFER, fx.buffers[slot]);
         glReadPixels(0, 0, in.width, in.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         fx.fences[slot] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (fx.fences[slot]) {
+            ledgerCreated(pluginGlLedger().fences);
+        }
         fx.widths[slot] = in.width;
         fx.heights[slot] = in.height;
+        fx.readFrames[slot] = frameId_;
+        fx.readTimes[slot] = pluginEffectClock();
         fx.next = (fx.next + 1) % PluginFx::kRing;
         ++fx.busy;
+        ++fx.reads;
+    } else {
+        ++fx.readsSkipped;
     }
 
     glPixelStorei(GL_PACK_ALIGNMENT, previousPackAlignment);
@@ -2976,6 +3092,10 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
     glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
 
     if (fx.valid && fx.textureWidth == in.width && fx.textureHeight == in.height) {
+        ++fx.shown;
+        if (!freshResult) {
+            ++fx.repeated;
+        }
         texture = fx.texture;
         return true;
     }

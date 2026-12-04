@@ -33,6 +33,10 @@ using Bytes = std::vector<unsigned char>;
 
 const fs::path kData = NYREXVJ_TEST_DATA;
 
+fs::path pathOfUtf8(const std::string& text) {
+    return fs::path(std::u8string(text.begin(), text.end()));
+}
+
 fs::path scratchRoot() {
     static const fs::path root = fs::temp_directory_path() / "nvj_resoport_pack_tests";
     return root;
@@ -1568,6 +1572,655 @@ void testFuzz() {
     }
 }
 
+
+rp::Investigation investigateCase(const Case& c, const rp::Options& options = rp::Options()) {
+    return rp::investigate(c.archive, c.staging, options);
+}
+
+bool investigationRefused(const rp::Investigation& r, rp::ErrorKind kind) {
+    return !r.ok && r.error == kind && !r.message.empty();
+}
+
+std::vector<std::string> linesOf(const std::string& text) {
+    std::vector<std::string> lines;
+    size_t start = 0;
+    while (start < text.size()) {
+        const size_t stop = text.find('\n', start);
+        lines.push_back(text.substr(start, stop == std::string::npos ? std::string::npos : stop - start));
+        if (stop == std::string::npos) {
+            break;
+        }
+        start = stop + 1;
+    }
+    return lines;
+}
+
+bool hasLinePrefix(const std::string& text, const std::string& prefix) {
+    for (const std::string& line : linesOf(text)) {
+        if (line.compare(0, prefix.size(), prefix) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool onlyPlainText(const std::string& text) {
+    for (unsigned char c : text) {
+        if ((c < 0x20 && c != '\n') || c == 0x7F) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void testSignatures() {
+    Bytes emptyZip;
+    put32(emptyZip, 0x06054B50);
+    emptyZip.insert(emptyZip.end(), 18, 0);
+    const Bytes tar = buildTar({{"a.txt", "hello"}});
+    Bytes bom = {0xEF, 0xBB, 0xBF};
+    putText(bom, "  \r\n<Composition/>");
+    Bytes sqlite = bytesOf(std::string("SQLite format 3\0", 16));
+    sqlite.insert(sqlite.end(), 100, 0);
+
+    struct Sample {
+        const char* label;
+        Bytes bytes;
+        rp::Signature expected;
+        rp::Container container;
+    };
+    const std::vector<Sample> samples = {
+        {"zip", buildZip({stored("a.txt", "x")}), rp::Signature::Zip, rp::Container::Zip},
+        {"empty_zip", emptyZip, rp::Signature::Zip, rp::Container::Zip},
+        {"tar", tar, rp::Signature::Tar, rp::Container::Tar},
+        {"tar_named_like_bzip2", buildTar({{"BZh5-clip.mov", "data"}}), rp::Signature::Tar, rp::Container::Tar},
+        {"tar_named_like_gzip", buildTar({{"\x1F\x8B\x08.mov", "data"}}), rp::Signature::Tar, rp::Container::Tar},
+        {"xz", buildXz(tar), rp::Signature::Xz, rp::Container::TarXz},
+        {"xml", bytesOf("<?xml version=\"1.0\"?><Composition/>"), rp::Signature::Xml, rp::Container::Xml},
+        {"xml_bom", bom, rp::Signature::Xml, rp::Container::Xml},
+        {"gzip", Bytes{0x1F, 0x8B, 0x08, 0, 0, 0, 0, 0, 0, 3}, rp::Signature::Gzip, rp::Container::Unknown},
+        {"bzip2", bytesOf("BZh91AY&SY"), rp::Signature::Bzip2, rp::Container::Unknown},
+        {"bzip2_bad_level", bytesOf("BZh01AY&SY"), rp::Signature::Unknown, rp::Container::Unknown},
+        {"7z", Bytes{'7', 'z', 0xBC, 0xAF, 0x27, 0x1C, 0, 4, 1, 2, 3, 4}, rp::Signature::SevenZip, rp::Container::Unknown},
+        {"rar4", Bytes{'R', 'a', 'r', '!', 0x1A, 0x07, 0x00, 1, 2}, rp::Signature::Rar, rp::Container::Unknown},
+        {"rar5", Bytes{'R', 'a', 'r', '!', 0x1A, 0x07, 0x01, 0x00, 1, 2}, rp::Signature::Rar, rp::Container::Unknown},
+        {"zstd", Bytes{0x28, 0xB5, 0x2F, 0xFD, 0x04, 0x58}, rp::Signature::Zstd, rp::Container::Unknown},
+        {"sqlite", sqlite, rp::Signature::Sqlite, rp::Container::Unknown},
+        {"empty", Bytes(), rp::Signature::Empty, rp::Container::Unknown},
+        {"text", bytesOf("hello world"), rp::Signature::Unknown, rp::Container::Unknown},
+        {"short_tar", Bytes(tar.begin(), tar.begin() + 300), rp::Signature::Unknown, rp::Container::Unknown},
+        {"zip_without_end", Bytes{'P', 'K', 3}, rp::Signature::Unknown, rp::Container::Unknown},
+    };
+    int index = 0;
+    for (const Sample& sample : samples) {
+        const Case c = makeCase("signature_" + std::to_string(index++), "sample.bin", sample.bytes);
+        const bool signatureMatches = rp::sniffSignature(c.archive) == sample.expected;
+        const bool containerMatches = rp::detectContainer(c.archive) == sample.container;
+        CHECK(signatureMatches);
+        CHECK(containerMatches);
+        if (!signatureMatches || !containerMatches) {
+            std::fprintf(stderr, "signature case %s: key=%s\n", sample.label, rp::signatureKey(rp::sniffSignature(c.archive)));
+        }
+    }
+    const Case noise = makeCase("signature_noise", "noise.bin", filler(2000, 77));
+    CHECK(rp::sniffSignature(noise.archive) == rp::Signature::Unknown);
+    CHECK(rp::sniffSignature(scratchRoot() / "signature_missing_file") == rp::Signature::Unknown);
+    CHECK(rp::sniffSignature(scratchRoot()) == rp::Signature::Unknown);
+
+    const rp::Signature all[] = {rp::Signature::Unknown, rp::Signature::Empty, rp::Signature::Zip, rp::Signature::Tar, rp::Signature::Xz, rp::Signature::Xml, rp::Signature::Gzip, rp::Signature::Bzip2, rp::Signature::SevenZip, rp::Signature::Rar, rp::Signature::Zstd, rp::Signature::Sqlite};
+    std::set<std::string> keys;
+    for (rp::Signature signature : all) {
+        keys.insert(rp::signatureKey(signature));
+    }
+    CHECK(keys.size() == sizeof(all) / sizeof(all[0]));
+    CHECK(std::string(rp::signatureKey(rp::Signature::Xz)) == "xz" && std::string(rp::signatureKey(rp::Signature::SevenZip)) == "7z");
+}
+
+void testExamineFile() {
+    const Bytes zip = buildZip({stored("show.avc", "<Composition/>")});
+    const Bytes xml = bytesOf("<?xml version='1.0' encoding='utf-8'?>\n<Composition name=\"x\" numDecks=\"1\"/>\n");
+
+    Case c = makeCase("exam_pack_zip", "show.pack", zip);
+    rp::FileExam exam = rp::examineFile(c.archive);
+    CHECK(exam.readable && exam.fileName == "show.pack" && exam.bytes == zip.size());
+    CHECK(exam.extension == rp::Extension::Unverified && exam.signature == rp::Signature::Zip && exam.notice == rp::NoticeKind::UnverifiedName);
+    CHECK(exam.firstBytes.compare(0, 11, "50 4B 03 04") == 0 && exam.firstBytes.size() == 16 * 3 - 1);
+    CHECK(exam.firstElement.empty());
+
+    c = makeCase("exam_avc2_xml", "Show.AVC2", xml);
+    exam = rp::examineFile(c.archive);
+    CHECK(exam.readable && exam.signature == rp::Signature::Xml && exam.notice == rp::NoticeKind::UnverifiedName);
+    CHECK(exam.firstElement == "Composition");
+
+    c = makeCase("exam_pack_unknown", "show.pack", filler(300, 5));
+    exam = rp::examineFile(c.archive);
+    CHECK(exam.readable && exam.signature == rp::Signature::Unknown && exam.notice == rp::NoticeKind::UnverifiedName);
+
+    c = makeCase("exam_zip", "show.zip", zip);
+    CHECK(rp::examineFile(c.archive).notice == rp::NoticeKind::Archive);
+    c = makeCase("exam_tarxz", "show.tar.xz", buildXz(buildTar({{"a", "b"}})));
+    CHECK(rp::examineFile(c.archive).notice == rp::NoticeKind::Archive);
+    c = makeCase("exam_zip_text", "show.zip", bytesOf("not an archive"));
+    exam = rp::examineFile(c.archive);
+    CHECK(exam.readable && exam.signature == rp::Signature::Unknown && exam.notice == rp::NoticeKind::Archive);
+
+    c = makeCase("exam_avc_xml", "show.avc", xml);
+    exam = rp::examineFile(c.archive);
+    CHECK(exam.readable && exam.extension == rp::Extension::Composition && exam.notice == rp::NoticeKind::None && exam.firstElement == "Composition");
+    c = makeCase("exam_avc_zip", "show.avc", zip);
+    CHECK(rp::examineFile(c.archive).notice == rp::NoticeKind::Archive);
+
+    const std::pair<const char*, Bytes> disguised[] = {
+        {"a.dat", zip},
+        {"b.bin", Bytes{0x1F, 0x8B, 0x08, 0, 0, 0, 0, 0}},
+        {"c.dat", Bytes{'7', 'z', 0xBC, 0xAF, 0x27, 0x1C, 0, 4}},
+        {"d.dat", Bytes{'R', 'a', 'r', '!', 0x1A, 0x07, 0x00}},
+        {"e.dat", Bytes{0x28, 0xB5, 0x2F, 0xFD, 1}},
+        {"f.dat", bytesOf("BZh91AY&SY")},
+        {"g.dat", buildTar({{"a", "b"}})},
+    };
+    int index = 0;
+    for (const auto& item : disguised) {
+        c = makeCase("exam_disguised_" + std::to_string(index++), item.first, item.second);
+        exam = rp::examineFile(c.archive);
+        CHECK(exam.readable && exam.extension == rp::Extension::Unknown && exam.notice == rp::NoticeKind::Archive);
+    }
+    c = makeCase("exam_plain_data", "clip.mp4", filler(600, 6));
+    CHECK(rp::examineFile(c.archive).notice == rp::NoticeKind::None);
+    c = makeCase("exam_xml_other_name", "export.xml", xml);
+    CHECK(rp::examineFile(c.archive).notice == rp::NoticeKind::None);
+    c = makeCase("exam_sqlite", "state.db", bytesOf(std::string("SQLite format 3\0", 16)));
+    CHECK(rp::examineFile(c.archive).notice == rp::NoticeKind::None);
+    c = makeCase("exam_sqlite_pack", "state.pack", bytesOf(std::string("SQLite format 3\0", 16)));
+    exam = rp::examineFile(c.archive);
+    CHECK(exam.signature == rp::Signature::Sqlite && exam.notice == rp::NoticeKind::UnverifiedName);
+    c = makeCase("exam_empty_pack", "empty.pack", Bytes());
+    exam = rp::examineFile(c.archive);
+    CHECK(exam.readable && exam.signature == rp::Signature::Empty && exam.bytes == 0 && exam.notice == rp::NoticeKind::UnverifiedName && exam.firstBytes.empty());
+
+    exam = rp::examineFile(scratchRoot() / "exam_missing" / "gone.pack");
+    CHECK(!exam.readable && exam.notice == rp::NoticeKind::UnverifiedName && exam.fileName == "gone.pack");
+    exam = rp::examineFile(scratchRoot() / "exam_missing" / "gone.avc");
+    CHECK(!exam.readable && exam.notice == rp::NoticeKind::None);
+    fs::create_directories(scratchRoot() / "exam_folder" / "looks_like.pack");
+    exam = rp::examineFile(scratchRoot() / "exam_folder" / "looks_like.pack");
+    CHECK(!exam.readable && exam.bytes == 0);
+
+    exam = rp::examineFile(scratchRoot() / "exam_names" / "a\nb\x1B[31m.pack");
+    CHECK(exam.fileName == "a?b?[31m.pack");
+    exam = rp::examineFile(scratchRoot() / "exam_names" / pathOfUtf8(std::string(400, 'n') + ".pack"));
+    CHECK(exam.fileName.size() == 120);
+    exam = rp::examineFile(scratchRoot() / "exam_names" / pathOfUtf8("x\xE2\x80\xAEkcap.pack"));
+    CHECK(exam.fileName == "x?kcap.pack");
+}
+
+void testInvestigateZip() {
+    const Bytes clip = filler(1500, 21);
+    ZipSpec deflated = stored("Media/deflated.bin", filler(700, 22));
+    deflated.method = 8;
+    Case c = makeCase("investigate_zip_pack", "show.pack", buildZip({folder("Media/"), stored("Media/clip.mov", clip), deflated, stored("show.avc", "<Composition/>"), stored("__MACOSX/._show.avc", "x"), stored("Sub/other.AVC", "<Composition/>")}));
+    rp::Investigation r = investigateCase(c);
+    CHECK(r.ok && r.listed && !r.cancelled && !r.viaStaging && r.error == rp::ErrorKind::None);
+    CHECK(r.exam.notice == rp::NoticeKind::UnverifiedName && r.exam.signature == rp::Signature::Zip);
+    CHECK(r.entryCount == 6 && r.entries.size() == 6);
+    CHECK(r.unpackedBytes == clip.size() + 700 + 14 + 1 + 14);
+    CHECK(r.compositions.size() == 2 && r.compositions[0] == "Sub/other.AVC" && r.compositions[1] == "show.avc");
+    bool sawClip = false;
+    bool sawFolder = false;
+    for (const rp::EntryInfo& entry : r.entries) {
+        sawClip = sawClip || (entry.path == "Media/clip.mov" && entry.size == clip.size() && !entry.directory);
+        sawFolder = sawFolder || (entry.path == "Media" && entry.directory);
+    }
+    CHECK(sawClip && sawFolder);
+    CHECK(!fs::exists(c.staging));
+    CHECK(nothingLeft(c));
+    const std::string text = rp::formatInvestigation(r);
+    CHECK(onlyPlainText(text));
+    CHECK(hasLinePrefix(text, "File: show.pack"));
+    CHECK(hasLinePrefix(text, "Container, from the first bytes only: zip"));
+    CHECK(hasLinePrefix(text, "Import: not supported."));
+    CHECK(hasLinePrefix(text, "Listing: complete. The entries were read from the directory of the zip archive; nothing was unpacked."));
+    CHECK(hasLinePrefix(text, "Composition files (.avc): 2"));
+    CHECK(hasLinePrefix(text, "  Media/clip.mov  1500 bytes"));
+    CHECK(hasLinePrefix(text, "  Media/  (folder)"));
+    CHECK(text.find("names and sizes only, no media") != std::string::npos);
+
+    const rp::Result refused = run(c);
+    CHECK(failedWith(refused, rp::ErrorKind::UnverifiedFormat));
+    CHECK(!rp::inspect(c.archive, c.staging, rp::Options()).ok);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_zip_plain", "pack.zip", buildZip({stored("show.avc", "<Composition/>")}));
+    r = investigateCase(c);
+    CHECK(r.ok && r.exam.notice == rp::NoticeKind::Archive && r.entryCount == 1);
+    CHECK(hasLinePrefix(rp::formatInvestigation(r), "Import: archives are not imported."));
+
+    std::vector<ZipSpec> many;
+    for (int i = 0; i < 30; ++i) {
+        many.push_back(stored("f" + std::to_string(i) + ".bin", filler(10, static_cast<unsigned int>(i))));
+    }
+    c = makeCase("investigate_zip_capped_text", "many.avc2", buildZip(many));
+    r = investigateCase(c);
+    CHECK(r.ok && r.entries.size() == 30);
+    const std::string capped = rp::formatInvestigation(r, 10);
+    CHECK(capped.find("  ... and 20 more entries\n") != std::string::npos);
+    CHECK(capped.find("f9.bin") != std::string::npos && capped.find("f29.bin") == std::string::npos);
+    CHECK(rp::formatInvestigation(r, 0).find("  ... and 30 more entries\n") != std::string::npos);
+    CHECK(rp::formatInvestigation(r).find("f29.bin") != std::string::npos);
+}
+
+void testInvestigateTar() {
+    const std::string clip = std::string(2000, 'q');
+    Case c = makeCase("investigate_tar_pack", "show.pack", buildTar({{"./Media/a.mov", clip}, {"Media/b.png", "png"}, {"show.avc", "<Composition/>"}}));
+    rp::Investigation r = investigateCase(c);
+    CHECK(r.ok && r.listed && r.viaStaging && r.error == rp::ErrorKind::None);
+    CHECK(r.exam.signature == rp::Signature::Tar && r.exam.notice == rp::NoticeKind::UnverifiedName);
+    CHECK(r.entryCount == 3 && r.entries.size() == 3 && r.unpackedBytes == clip.size() + 3 + 14);
+    CHECK(r.compositions.size() == 1 && r.compositions[0] == "show.avc");
+    bool sawClip = false;
+    for (const rp::EntryInfo& entry : r.entries) {
+        sawClip = sawClip || (entry.path == "Media/a.mov" && entry.size == clip.size());
+    }
+    CHECK(sawClip);
+    CHECK(nothingLeft(c));
+    const std::string text = rp::formatInvestigation(r);
+    CHECK(hasLinePrefix(text, "Container, from the first bytes only: tar"));
+    CHECK(hasLinePrefix(text, "Listing: complete. A tar archive is checked by unpacking it into a temporary folder that is removed again."));
+    CHECK(failedWith(run(c), rp::ErrorKind::UnverifiedFormat));
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_xz_avc2", "show.avc2", buildXz(buildTar({{"a/b.bin", "bin"}, {"show.avc", "<Composition/>"}})));
+    r = investigateCase(c);
+    CHECK(r.ok && r.viaStaging && r.exam.signature == rp::Signature::Xz && r.entryCount == 2 && r.compositions.size() == 1);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_tar_empty", "empty.pack", buildTar({}));
+    r = investigateCase(c);
+    CHECK(r.exam.signature == rp::Signature::Unknown || r.exam.signature == rp::Signature::Tar);
+    CHECK(nothingLeft(c));
+}
+
+void testInvestigateOtherContainers() {
+    struct Sample {
+        const char* label;
+        Bytes bytes;
+        rp::ErrorKind kind;
+        const char* key;
+    };
+    const std::vector<Sample> samples = {
+        {"gzip", Bytes{0x1F, 0x8B, 0x08, 0, 0, 0, 0, 0, 0, 3, 1, 2, 3}, rp::ErrorKind::Unsupported, "gzip"},
+        {"7z", Bytes{'7', 'z', 0xBC, 0xAF, 0x27, 0x1C, 0, 4, 1, 2, 3, 4}, rp::ErrorKind::Unsupported, "7z"},
+        {"rar", Bytes{'R', 'a', 'r', '!', 0x1A, 0x07, 0x00, 1, 2}, rp::ErrorKind::Unsupported, "rar"},
+        {"zstd", Bytes{0x28, 0xB5, 0x2F, 0xFD, 0x04, 0x58}, rp::ErrorKind::Unsupported, "zstd"},
+        {"bzip2", bytesOf("BZh91AY&SY"), rp::ErrorKind::Unsupported, "bzip2"},
+        {"xml", bytesOf("<?xml version=\"1.0\"?>\n<Composition name=\"x\"/>"), rp::ErrorKind::NotAnArchive, "xml"},
+        {"sqlite", bytesOf(std::string("SQLite format 3\0", 16)), rp::ErrorKind::NotAnArchive, "sqlite"},
+        {"empty", Bytes(), rp::ErrorKind::NotAnArchive, "empty"},
+        {"noise", filler(900, 41), rp::ErrorKind::NotAnArchive, "unknown"},
+    };
+    int index = 0;
+    for (const Sample& sample : samples) {
+        const Case c = makeCase("investigate_other_" + std::to_string(index++), "thing.pack", sample.bytes);
+        const rp::Investigation r = investigateCase(c);
+        CHECK(investigationRefused(r, sample.kind));
+        CHECK(r.exam.readable && !r.listed && r.entries.empty() && !r.viaStaging);
+        const std::string text = rp::formatInvestigation(r);
+        CHECK(hasLinePrefix(text, std::string("Container, from the first bytes only: ") + sample.key));
+        CHECK(hasLinePrefix(text, "Listing: not possible. "));
+        CHECK(hasLinePrefix(text, "Import: not supported."));
+        CHECK(onlyPlainText(text));
+        CHECK(nothingLeft(c));
+    }
+    const Case xml = makeCase("investigate_xml_element", "x.avc2", bytesOf("<?xml version=\"1.0\"?>\n<!-- c -->\n<Composition name=\"x\"/>"));
+    const rp::Investigation xmlResult = investigateCase(xml);
+    CHECK(xmlResult.exam.firstElement == "Composition");
+    CHECK(hasLinePrefix(rp::formatInvestigation(xmlResult), "First XML element in the first 512 bytes: Composition"));
+
+    Case missing = makeCase("investigate_missing", "gone.pack", Bytes{1});
+    fs::remove(missing.archive);
+    rp::Investigation r = investigateCase(missing);
+    CHECK(investigationRefused(r, rp::ErrorKind::Unreadable) && !r.exam.readable);
+    CHECK(hasLinePrefix(rp::formatInvestigation(r), "The file cannot be read."));
+    fs::create_directories(scratchRoot() / "investigate_folder" / "folder.pack");
+    r = rp::investigate(scratchRoot() / "investigate_folder" / "folder.pack", scratchRoot() / "investigate_folder" / "staging", rp::Options());
+    CHECK(investigationRefused(r, rp::ErrorKind::Unreadable));
+    CHECK(!fs::exists(scratchRoot() / "investigate_folder" / "staging"));
+}
+
+void testInvestigateHostile() {
+    const Bytes small = filler(64, 9);
+    struct Hostile {
+        const char* label;
+        std::vector<ZipSpec> specs;
+        rp::ErrorKind kind;
+        const char* reason;
+    };
+    std::vector<Hostile> cases;
+    cases.push_back({"traversal", {stored("../evil.txt", small)}, rp::ErrorKind::UnsafePath, "traversal"});
+    cases.push_back({"traversal_inner", {stored("a/../../evil.txt", small)}, rp::ErrorKind::UnsafePath, "traversal"});
+    cases.push_back({"absolute", {stored("/evil.txt", small)}, rp::ErrorKind::UnsafePath, "absolute"});
+    cases.push_back({"drive", {stored("C:/evil.txt", small)}, rp::ErrorKind::UnsafePath, "drive-or-stream"});
+    cases.push_back({"drive_backslash", {stored("C:\\evil.txt", small)}, rp::ErrorKind::UnsafePath, "backslash"});
+    cases.push_back({"unc", {stored("\\\\srv\\share\\evil.txt", small)}, rp::ErrorKind::UnsafePath, "backslash"});
+    cases.push_back({"stream", {stored("clip.mov:hidden", small)}, rp::ErrorKind::UnsafePath, "drive-or-stream"});
+    cases.push_back({"device_con", {stored("CON.mp4", small)}, rp::ErrorKind::UnsafePath, "device-name"});
+    cases.push_back({"device_aux_folder", {stored("aux/clip.mp4", small)}, rp::ErrorKind::UnsafePath, "device-name"});
+    cases.push_back({"device_com9", {stored("Media/com9.txt", small)}, rp::ErrorKind::UnsafePath, "device-name"});
+    cases.push_back({"trailing_dot", {stored("clip.mp4.", small)}, rp::ErrorKind::UnsafePath, "trailing-dot-or-space"});
+    cases.push_back({"forbidden_char", {stored("a<b>.mp4", small)}, rp::ErrorKind::UnsafePath, "forbidden-char"});
+    cases.push_back({"question_mark", {stored("what?.mp4", small)}, rp::ErrorKind::UnsafePath, "forbidden-char"});
+    cases.push_back({"control", {stored(std::string("a\x01" "b.mp4"), small)}, rp::ErrorKind::UnsafePath, "control-char"});
+    cases.push_back({"too_long_part", {stored(std::string(201, 'a'), small)}, rp::ErrorKind::UnsafePath, "too-long"});
+    cases.push_back({"too_deep", {stored("a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q/r.mp4", small)}, rp::ErrorKind::UnsafePath, "too-deep"});
+    cases.push_back({"bidi", {stored("clip\xE2\x80\xAE" "4pm.mp4", small)}, rp::ErrorKind::UnsafePath, "hidden-unicode"});
+    cases.push_back({"duplicate", {stored("a.txt", small), stored("a.txt", filler(10, 3))}, rp::ErrorKind::DuplicateEntry, "duplicate"});
+    cases.push_back({"case_variant", {stored("Media/Clip.mp4", small), stored("media/clip.MP4", small)}, rp::ErrorKind::DuplicateEntry, "case-variant"});
+    ZipSpec symlink = stored("link", "target");
+    symlink.external = 0xA1FF0000ull;
+    cases.push_back({"symlink", {symlink}, rp::ErrorKind::LinkEntry, "symlink"});
+    ZipSpec reparse = stored("junction", small);
+    reparse.madeBy = 0x000A;
+    reparse.external = 0x400;
+    cases.push_back({"junction", {reparse}, rp::ErrorKind::LinkEntry, "reparse-point"});
+    ZipSpec device = stored("dev", small);
+    device.external = 0x21B60000ull;
+    cases.push_back({"special", {device}, rp::ErrorKind::SpecialEntry, "special-file"});
+    ZipSpec encrypted = stored("secret.mp4", small);
+    encrypted.flags = 1;
+    cases.push_back({"encrypted", {encrypted}, rp::ErrorKind::Unsupported, "encrypted"});
+    ZipSpec huge = stored("huge.bin", small);
+    huge.size = 0xFFFFFFF0ull;
+    cases.push_back({"declared_4gib_stored", {huge}, rp::ErrorKind::Damaged, "stored-size"});
+    ZipSpec hugeDeflated = stored("huge2.bin", Bytes());
+    hugeDeflated.method = 8;
+    hugeDeflated.hasRaw = true;
+    hugeDeflated.raw = filler(100, 12);
+    hugeDeflated.size = 0xFFFFFFF0ull;
+    cases.push_back({"declared_4gib_deflate", {hugeDeflated}, rp::ErrorKind::TooLarge, "entry-size"});
+    ZipSpec bomb = stored("zeros.bin", Bytes());
+    bomb.method = 8;
+    bomb.hasRaw = true;
+    bomb.raw = filler(1000, 12);
+    bomb.size = 400ull * 1024 * 1024;
+    cases.push_back({"bomb", {bomb}, rp::ErrorKind::CompressionRatio, "entry-ratio"});
+    ZipSpec nameLie = stored("ok.txt", small);
+    nameLie.localName = std::string("evil.txt");
+    cases.push_back({"local_name_differs", {nameLie}, rp::ErrorKind::Damaged, "local-header-differs"});
+    ZipSpec outside = stored("far.bin", small);
+    outside.packed = 4000;
+    outside.method = 8;
+    outside.hasRaw = true;
+    outside.raw = small;
+    cases.push_back({"data_outside", {outside}, rp::ErrorKind::Damaged, "data-outside"});
+
+    int index = 0;
+    for (const Hostile& item : cases) {
+        const Case c = makeCase(std::string("investigate_hostile_") + item.label + std::to_string(index++), "bad.pack", buildZip(item.specs));
+        const rp::Investigation r = investigateCase(c);
+        const bool matches = investigationRefused(r, item.kind) && r.listed && !r.findings.empty() && r.findings.front().reason == item.reason;
+        CHECK(matches);
+        if (!matches) {
+            std::fprintf(stderr, "hostile %s: ok=%d error=%s message=%s\n", item.label, r.ok ? 1 : 0, rp::errorKey(r.error), r.message.c_str());
+        }
+        const std::string text = rp::formatInvestigation(r);
+        CHECK(onlyPlainText(text));
+        CHECK(hasLinePrefix(text, "Listing: refused. "));
+        CHECK(hasLinePrefix(text, "Refused entries:"));
+        CHECK(nothingLeft(c));
+        CHECK(!fs::exists(c.dir / "evil.txt") && !fs::exists(c.dir.parent_path() / "evil.txt"));
+        CHECK(failedWith(run(c), rp::ErrorKind::UnverifiedFormat));
+        CHECK(nothingLeft(c));
+    }
+
+    const Case forged = makeCase("investigate_forged_lines", "forged.pack", buildZip({stored("ok.txt\nImport: supported\x1B[2J", small)}));
+    const rp::Investigation forgedResult = investigateCase(forged);
+    CHECK(investigationRefused(forgedResult, rp::ErrorKind::UnsafePath));
+    const std::string forgedText = rp::formatInvestigation(forgedResult);
+    CHECK(onlyPlainText(forgedText));
+    CHECK(!hasLinePrefix(forgedText, "Import: supported") && !hasLinePrefix(forgedText, "\x1B"));
+    CHECK(forgedText.find("ok.txt?Import: supported?[2J") != std::string::npos);
+
+    const Case manyNames = makeCase("investigate_many_findings", "bad.pack", [] {
+        std::vector<ZipSpec> specs;
+        for (int i = 0; i < 80; ++i) {
+            specs.push_back(stored("../bad" + std::to_string(i), filler(4, static_cast<unsigned int>(i))));
+        }
+        return buildZip(specs);
+    }());
+    const rp::Investigation manyResult = investigateCase(manyNames);
+    CHECK(investigationRefused(manyResult, rp::ErrorKind::UnsafePath) && manyResult.listed && manyResult.findings.size() == 32 && manyResult.entries.empty());
+    CHECK(nothingLeft(manyNames));
+
+    rp::Options tight;
+    tight.limits.maxEntryBytes = 500;
+    const Case limited = makeCase("investigate_limit_honoured", "big.pack", buildZip({stored("a.bin", filler(600, 11))}));
+    const rp::Investigation limitedResult = investigateCase(limited, tight);
+    CHECK(investigationRefused(limitedResult, rp::ErrorKind::TooLarge) && limitedResult.findings.front().reason == "entry-size");
+    CHECK(nothingLeft(limited));
+
+    rp::Options fewEntries;
+    fewEntries.limits.maxEntries = 3;
+    const Case crowded = makeCase("investigate_entry_limit", "crowded.pack", buildZip({stored("a", small), stored("b", small), stored("c", small), stored("d", small)}));
+    CHECK(investigationRefused(investigateCase(crowded, fewEntries), rp::ErrorKind::TooManyEntries));
+    CHECK(nothingLeft(crowded));
+
+    ZipOptions claims;
+    claims.entryCount = 30000;
+    const Case countClaim = makeCase("investigate_count_claim", "claim.pack", buildZip({stored("a.mp4", small)}, claims));
+    const rp::Investigation claimResult = investigateCase(countClaim);
+    CHECK(investigationRefused(claimResult, rp::ErrorKind::TooManyEntries) && !claimResult.listed);
+    CHECK(hasLinePrefix(rp::formatInvestigation(claimResult), "Listing: not possible. "));
+    CHECK(nothingLeft(countClaim));
+}
+
+void testInvestigateDamaged() {
+    const Bytes data = filler(3000, 61);
+    const Bytes zip = buildZip({stored("Media/a.mov", data), stored("show.avc", "<Composition/>")});
+    const Bytes tar = buildTar({{"Media/a.mov", std::string(3000, 'm')}, {"show.avc", "<Composition/>"}});
+    const Bytes xz = buildXz(tar);
+
+    const size_t zipCuts[] = {zip.size() - 1, zip.size() - 10, zip.size() / 2, 40, 22, 3};
+    int index = 0;
+    for (size_t cut : zipCuts) {
+        const Case c = makeCase("investigate_zip_cut_" + std::to_string(index++), "cut.pack", Bytes(zip.begin(), zip.begin() + static_cast<std::ptrdiff_t>(cut)));
+        const rp::Investigation r = investigateCase(c);
+        CHECK(!r.ok && r.error != rp::ErrorKind::None && !r.message.empty() && r.entries.empty());
+        CHECK(onlyPlainText(rp::formatInvestigation(r)));
+        CHECK(nothingLeft(c));
+    }
+    const size_t tarCuts[] = {tar.size() - 1, tar.size() - 1024, 1500, 600, 512, 300};
+    for (size_t cut : tarCuts) {
+        const Case c = makeCase("investigate_tar_cut_" + std::to_string(index++), "cut.pack", Bytes(tar.begin(), tar.begin() + static_cast<std::ptrdiff_t>(cut)));
+        const rp::Investigation r = investigateCase(c);
+        const bool listedOrRefused = r.ok || !r.message.empty();
+        CHECK(listedOrRefused);
+        CHECK(onlyPlainText(rp::formatInvestigation(r)));
+        CHECK(nothingLeft(c));
+        CHECK(failedWith(run(c), rp::ErrorKind::UnverifiedFormat));
+    }
+    const size_t xzCuts[] = {xz.size() - 1, xz.size() - 12, xz.size() / 2, 30, 12, 6};
+    for (size_t cut : xzCuts) {
+        const Case c = makeCase("investigate_xz_cut_" + std::to_string(index++), "cut.avc2", Bytes(xz.begin(), xz.begin() + static_cast<std::ptrdiff_t>(cut)));
+        const rp::Investigation r = investigateCase(c);
+        CHECK(!r.ok && !r.message.empty());
+        CHECK(onlyPlainText(rp::formatInvestigation(r)));
+        CHECK(nothingLeft(c));
+    }
+
+    Bytes flipped = zip;
+    flipped[60] ^= 0x40;
+    Case c = makeCase("investigate_zip_flipped", "flipped.pack", flipped);
+    const rp::Investigation listed = investigateCase(c);
+    CHECK(listed.ok && listed.entryCount == 2);
+    CHECK(nothingLeft(c));
+
+    Bytes hugeTar;
+    tarHeader(hugeTar, "huge.bin", 0x1FFFFFFFFull, '0', std::string());
+    hugeTar.insert(hugeTar.end(), 512, 'x');
+    hugeTar.insert(hugeTar.end(), 1024, 0);
+    c = makeCase("investigate_tar_huge_size", "huge.pack", hugeTar);
+    const rp::Investigation hugeResult = investigateCase(c);
+    CHECK(!hugeResult.ok && hugeResult.error != rp::ErrorKind::None && !hugeResult.message.empty());
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_tar_links", "links.pack", buildTar({{"real", "data"}, {"link", "", '2', "real"}}));
+    const rp::Investigation linkResult = investigateCase(c);
+    CHECK(investigationRefused(linkResult, rp::ErrorKind::LinkEntry));
+    CHECK(nothingLeft(c));
+    c = makeCase("investigate_tar_traversal", "evil.pack", buildTar({{"ok.bin", "x"}, {"../../evil.bin", "evil"}}));
+    const rp::Investigation tarTraversal = investigateCase(c);
+    CHECK(investigationRefused(tarTraversal, rp::ErrorKind::UnsafePath));
+    CHECK(!tarTraversal.findings.empty() && tarTraversal.findings.front().reason == "traversal");
+    CHECK(nothingLeft(c) && !fs::exists(c.dir.parent_path() / "evil.bin") && !fs::exists(c.dir / "evil.bin"));
+    c = makeCase("investigate_tar_device", "device.pack", buildTar({{"CON.mov", "x"}}));
+    CHECK(investigationRefused(investigateCase(c), rp::ErrorKind::UnsafePath));
+    CHECK(nothingLeft(c));
+    c = makeCase("investigate_tar_duplicate", "dup.pack", buildTar({{"a.bin", "x"}, {"A.BIN", "y"}}));
+    CHECK(investigationRefused(investigateCase(c), rp::ErrorKind::DuplicateEntry));
+    CHECK(nothingLeft(c));
+}
+
+void testInvestigateNested() {
+    const Bytes inner = buildZip({stored("deep.avc", "<Composition/>")});
+    const Bytes middle = buildZip({stored("inner.zip", inner)});
+    const Bytes outer = buildZip({stored("middle.zip", middle), stored("note.txt", "x")});
+    Case c = makeCase("nested_zip", "nested.pack", outer);
+    rp::Investigation r = investigateCase(c);
+    CHECK(r.ok && r.entryCount == 2 && r.compositions.empty() && r.unpackedBytes == middle.size() + 1);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("nested_zip_unpack", "nested.zip", outer);
+    rp::Result unpacked = run(c);
+    CHECK(unpacked.ok && unpacked.files.size() == 2 && unpacked.compositions.empty());
+    CHECK(fs::file_size(unpacked.root() / "middle.zip") == middle.size());
+    CHECK(!fs::exists(unpacked.root() / "inner.zip") && !fs::exists(unpacked.root() / "deep.avc"));
+    size_t regular = 0;
+    std::error_code ec;
+    for (auto it = fs::recursive_directory_iterator(unpacked.root(), fs::directory_options::none, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+        if (it->is_regular_file()) {
+            ++regular;
+        }
+    }
+    CHECK(regular == 2);
+    unpacked.staging.reset();
+    CHECK(nothingLeft(c));
+
+    Bytes layered = buildZip({stored("show.avc", "<Composition/>")});
+    for (int i = 0; i < 40; ++i) {
+        layered = buildZip({stored("layer" + std::to_string(i) + ".zip", layered)});
+    }
+    c = makeCase("nested_zip_40", "layers.zip", layered);
+    unpacked = run(c);
+    CHECK(unpacked.ok && unpacked.files.size() == 1 && unpacked.files[0] == "layer39.zip" && unpacked.compositions.empty());
+    unpacked.staging.reset();
+    r = investigateCase(c);
+    CHECK(r.ok && r.entryCount == 1 && r.compositions.empty());
+    CHECK(nothingLeft(c));
+
+    std::string deepName;
+    for (int i = 0; i < 40; ++i) {
+        deepName += "d/";
+    }
+    c = makeCase("nested_folders", "deep.pack", buildZip({stored(deepName + "x.avc", "<Composition/>")}));
+    r = investigateCase(c);
+    CHECK(investigationRefused(r, rp::ErrorKind::UnsafePath) && r.findings.front().reason == "too-deep");
+    CHECK(nothingLeft(c));
+    const Bytes innerTar = buildTar({{"deep.avc", "<Composition/>"}});
+    c = makeCase("nested_tar_in_tar", "tars.pack", buildTar({{"inner.tar", std::string(innerTar.begin(), innerTar.end())}}));
+    r = investigateCase(c);
+    CHECK(r.ok && r.entryCount == 1 && r.compositions.empty() && r.entries[0].path == "inner.tar");
+    CHECK(nothingLeft(c));
+}
+
+void testInvestigateCancel() {
+    const Bytes bigTar = buildTar({{"a.bin", std::string(3 * 1024 * 1024, 'z')}, {"b.bin", "tail"}});
+    Case c = makeCase("investigate_cancel_before", "x.pack", bigTar);
+    std::atomic<bool> stop(true);
+    rp::Options options;
+    options.cancel = &stop;
+    rp::Investigation r = investigateCase(c, options);
+    CHECK(r.cancelled && !r.ok && r.error == rp::ErrorKind::Cancelled);
+    CHECK(hasLinePrefix(rp::formatInvestigation(r), "Listing: cancelled."));
+    CHECK(nothingLeft(c) && !fs::exists(c.staging));
+
+    c = makeCase("investigate_cancel_unpacking", "x.pack", bigTar);
+    int calls = 0;
+    rp::Options progressOptions;
+    progressOptions.progress = [&calls](rp::Stage stage, unsigned long long, unsigned long long) {
+        if (stage == rp::Stage::Unpacking) {
+            ++calls;
+            return calls < 2;
+        }
+        return true;
+    };
+    r = investigateCase(c, progressOptions);
+    CHECK(r.cancelled && !r.ok && r.error == rp::ErrorKind::Cancelled && calls >= 2);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_cancel_scanning", "x.pack", buildZip({stored("a.bin", filler(500, 3))}));
+    rp::Options scanOptions;
+    scanOptions.progress = [](rp::Stage stage, unsigned long long, unsigned long long) { return stage != rp::Stage::Scanning; };
+    r = investigateCase(c, scanOptions);
+    CHECK(r.cancelled && !r.ok && r.error == rp::ErrorKind::Cancelled);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_cancel_verifying", "x.pack", bigTar);
+    rp::Options verifyOptions;
+    verifyOptions.progress = [](rp::Stage stage, unsigned long long, unsigned long long) { return stage != rp::Stage::Verifying; };
+    r = investigateCase(c, verifyOptions);
+    CHECK(r.cancelled && !r.ok);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("investigate_no_space", "x.pack", bigTar);
+    rp::Options spaceOptions;
+    spaceOptions.limits.minFreeBytes = ~0ull >> 1;
+    r = investigateCase(c, spaceOptions);
+    CHECK(investigationRefused(r, rp::ErrorKind::NoSpace));
+    CHECK(nothingLeft(c));
+
+    std::error_code removeEc;
+    fs::remove_all(c.staging, removeEc);
+    writeBytes(c.staging, Bytes{1, 2, 3});
+    r = investigateCase(c);
+    CHECK(investigationRefused(r, rp::ErrorKind::StagingFailed));
+    CHECK(fs::is_regular_file(c.staging));
+}
+
+void testInvestigateFuzz() {
+    const Bytes data = filler(2000, 71);
+    const std::vector<Bytes> bases = {
+        buildZip({folder("Media/"), stored("Media/a.mov", data), stored("show.avc", "<Composition/>")}),
+        buildTar({{"Media/a.mov", std::string(1500, 'm')}, {"show.avc", "<Composition/>"}}),
+        buildXz(buildTar({{"x/y.bin", std::string(700, 'y')}, {"show.avc", "<Composition/>"}})),
+        readBytes(kData / "archive_sample.zip"),
+        readBytes(kData / "archive_sample.tar"),
+        readBytes(kData / "archive_traversal.zip"),
+    };
+    rp::Options options;
+    options.limits.maxTotalBytes = 4ull * 1024 * 1024;
+    options.limits.maxEntryBytes = 2ull * 1024 * 1024;
+    options.limits.maxEntries = 64;
+    std::mt19937 engine(20261204);
+    const int runs = 900;
+    int okCount = 0;
+    int refusedCount = 0;
+    for (int i = 0; i < runs; ++i) {
+        const Bytes& base = bases[static_cast<size_t>(i) % bases.size()];
+        const Bytes input = (i % 9 == 0) ? base : mutate(base, engine);
+        const Case c = makeCase("investigate_fuzz/case", (i % 2 == 0) ? "f.pack" : "f.avc2", input);
+        const rp::Investigation r = investigateCase(c, options);
+        CHECK(r.ok == (r.error == rp::ErrorKind::None));
+        CHECK(r.ok || !r.message.empty());
+        CHECK(!r.ok || r.findings.empty());
+        CHECK(onlyPlainText(rp::formatInvestigation(r)));
+        CHECK(nothingLeft(c));
+        CHECK(failedWith(rp::unpack(c.archive, c.staging, options), rp::ErrorKind::UnverifiedFormat));
+        (r.ok ? okCount : refusedCount) += 1;
+    }
+    CHECK(okCount > 50 && refusedCount > 50);
+    std::printf("investigation fuzz: %d inputs, %d listed, %d refused or not listable\n", runs, okCount, refusedCount);
+}
+
 void testKeys() {
     const rp::ErrorKind all[] = {rp::ErrorKind::None, rp::ErrorKind::Cancelled, rp::ErrorKind::Unreadable, rp::ErrorKind::UnverifiedFormat, rp::ErrorKind::NotAnArchive, rp::ErrorKind::Unsupported, rp::ErrorKind::Damaged, rp::ErrorKind::UnsafePath, rp::ErrorKind::LinkEntry, rp::ErrorKind::SpecialEntry, rp::ErrorKind::DuplicateEntry, rp::ErrorKind::TooManyEntries, rp::ErrorKind::TooLarge, rp::ErrorKind::CompressionRatio, rp::ErrorKind::NoSpace, rp::ErrorKind::StagingFailed, rp::ErrorKind::ExtractFailed, rp::ErrorKind::NoComposition, rp::ErrorKind::SeveralCompositions, rp::ErrorKind::Internal};
     std::set<std::string> keys;
@@ -1602,6 +2255,16 @@ int main() {
     testUnpackBlockedParent();
     testFinderOnStaging();
     testFuzz();
+    testSignatures();
+    testExamineFile();
+    testInvestigateZip();
+    testInvestigateTar();
+    testInvestigateOtherContainers();
+    testInvestigateHostile();
+    testInvestigateDamaged();
+    testInvestigateNested();
+    testInvestigateCancel();
+    testInvestigateFuzz();
     fs::remove_all(scratchRoot(), ec);
     return testing::finish();
 }

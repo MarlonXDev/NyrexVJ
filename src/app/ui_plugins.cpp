@@ -342,6 +342,17 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
         }
         ImGui::TextDisabled("%s: %s", tr("Needs"), needs.c_str());
     }
+    if (info.state == PluginState::Loaded) {
+        std::string uses;
+        for (const std::string& capability : pluginUsedCapabilities(info)) {
+            uses += uses.empty() ? std::string() : std::string(", ");
+            uses += capability;
+        }
+        if (!uses.empty()) {
+            ImGui::TextDisabled("%s: %s", tr("Uses"), uses.c_str());
+            ImGui::SetItemTooltip("%s", tr("The functions of NyrexVJ that the sources of this plugin rely on. A function that a plugin does not have is not called, and the plugin runs as before."));
+        }
+    }
     const bool blocked = info.state == PluginState::SafeMode || info.state == PluginState::Incompatible;
     ImGui::BeginDisabled(blocked);
     bool on = host.config().isEnabled(id) && !blocked;
@@ -422,12 +433,20 @@ void App::drawPluginEffectRow(const PluginSourceDesc& source) {
         ImGui::TextDisabled("%s: %d", tr("Instances in use"), use.instances);
         if (use.frames > 0) {
             ImGui::SameLine();
-            ImGui::TextDisabled("%s %.1f ms", tr("Delay"), use.latencyMs);
-            ImGui::SetItemTooltip("%s", tr("Time from the picture to the answer of the plugin. The effect shows its result one to three frames late."));
+            ImGui::TextDisabled("%s %.1f ms", tr("Plugin time"), use.latencyMs);
+            ImGui::SetItemTooltip("%s", tr("Time from the picture handed to the plugin to its answer."));
         }
         if (use.isolated) {
             ImGui::SameLine();
             ImGui::TextDisabled("%s", tr("Own process"));
+        }
+        if (use.measured > 0) {
+            ImGui::TextDisabled(tr("Delay on screen: %d frames (%.0f ms), at most %d frames"), static_cast<int>(use.delayFrames), use.delayMs, static_cast<int>(use.delayFramesMax));
+            ImGui::SetItemTooltip("%s", tr("Measured while the effect runs: the frames from the read back of the picture to the frame that shows the result of the plugin. It includes the read back, the plugin and the upload, and not the display."));
+        }
+        if (use.reads > 0) {
+            ImGui::TextDisabled(tr("Pictures read back %d, handed to the plugin %d, answered %d, frames that repeated an older result %d"), static_cast<int>(use.reads), static_cast<int>(use.handed), static_cast<int>(use.frames), static_cast<int>(use.repeated));
+            ImGui::SetItemTooltip("%s", tr("A picture is dropped while the plugin is still busy with the one before, and the effect then repeats its last result."));
         }
     }
     if (!use.error.empty()) {

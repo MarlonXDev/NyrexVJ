@@ -70,6 +70,9 @@ public:
     void update(double wall, const std::array<LayerAudioRequest, kClipAudioLayers>& layers);
     LayerAudioStatus status(int layer) const;
     MixerStats mixerStats() const { return mixer_.stats(); }
+    std::uint64_t audioClockFrames() const { return mixer_.audioClockFrames(); }
+    bool scheduleFx(int bus, AudioFxParam param, float unit, std::uint64_t frame);
+    bool scheduleFxAfter(int bus, AudioFxParam param, float unit, double seconds);
     ClipAudioMixer& mixer() { return mixer_; }
     ClipAudioFeeder& feeder() { return feeder_; }
     double feederBusySeconds() const { return feeder_.busySeconds(); }

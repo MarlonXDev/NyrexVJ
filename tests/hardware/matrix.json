@@ -556,12 +556,14 @@
         "linux": true
       },
       "docs": [
-        "docs/SYNC.md"
+        "docs/SYNC.md",
+        "docs/adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md"
       ],
       "sources": [
         "src/core/djlink.cpp",
         "src/core/beat_clock.cpp",
-        "src/core/midi_clock.cpp"
+        "src/core/midi_clock.cpp",
+        "tests/test_dj_sync.cpp"
       ],
       "automated": [
         {
@@ -583,6 +585,12 @@
           "id": "A-SYNC-4",
           "kind": "ctest",
           "name": "nvj_sync_system_tests"
+        },
+        {
+          "id": "A-SYNC-5",
+          "kind": "ctest",
+          "name": "nvj_dj_sync_tests",
+          "note": "the real sync system and beat clock with a model peer on two paths, the built-in Link session and the plugin sync session with the host's own state check: 40, 60, 120 and 240 BPM, 30 and 300 BPM (not followed, KI-72), nine tempo jumps in a row and forty jumps every 0.5 s, phase shifts, the whole source ladder with its time limits (Network, Pro DJ Link, Mixxx, Timecode, Plugin, Link, MIDI clock, Audio, Manual), 64 runs of 58 s with a peer that obeys, fights back, inverts the transport or does not answer, two programs on one session, twenty outages of 0.2 to 5 s with frames of 8 to 30 ms, and StageLinq announcements on the real port that must not move the clock; the peer is a model and not a Link program, and the test runs by itself because it opens UDP port 51337"
         }
       ],
       "manual": [
@@ -842,7 +850,8 @@
         "docs/SYNC.md",
         "docs/adr/0097-plugin-api-1-2-sync-providers-and-typed-parameters.md",
         "docs/adr/0103-plugin-sync-timing-transport-answers-and-process-peer-tests.md",
-        "docs/adr/0105-plugin-api-1-3-video-effects.md"
+        "docs/adr/0105-plugin-api-1-3-video-effects.md",
+        "docs/adr/0136-plugin-gpu-effect-pipeline-design-used-capabilities-measured-delay-and-leak-counters.md"
       ],
       "sources": [
         "src/core/plugin_host.cpp",
@@ -856,14 +865,18 @@
         "tests/plugins/peer_sim.c",
         "tests/plugins/net_sync_plugin.c",
         "plugins/example-effect/example_effect_plugin.c",
-        "tests/plugins/effect_plugin.c"
+        "tests/plugins/effect_plugin.c",
+        "tests/plugins/compat13_effect_plugin.json",
+        "tests/plugins/abi/v1_3/nyrexvj_plugin.h",
+        "src/render/engine.cpp",
+        "src/app/bench.cpp"
       ],
       "automated": [
         {
           "id": "A-PLUG-1",
           "kind": "ctest",
           "name": "nvj_plugin_tests",
-          "note": "among others the size and field offsets of every frozen plugin header (1.0, 1.1, 1.2) and of the current one; that the frozen headers themselves stay unchanged is checked by scripts/check_release.py (A-RQ-6)"
+          "note": "among others the size and field offsets of every frozen plugin header (1.0, 1.1, 1.2, 1.3) and of the current one; that the frozen headers themselves stay unchanged is checked by scripts/check_release.py (A-RQ-6). Also the version matrix of the current host (plugins 1.0 to 1.3, 1.4 and 2.0), twelve capability names that no host offers, the capabilities a plugin uses (plugins 1.0 to 1.3, in the program and in a process of its own), a 1.3 video effect built with the frozen header next to 1.2 plugins, the sequence numbers of an effect across a crash and a restart, and cycles of start, crash and stop for an effect that compare the counters of threads, processes and reader threads and, on Linux, the threads, open files and child processes of the test program before and after"
         },
         {
           "id": "A-PLUG-2",
@@ -911,13 +924,13 @@
           "id": "A-PLUG-9",
           "kind": "cli",
           "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example-effect",
-          "note": "the example video effect of interface 1.3 through the whole chain on a software renderer: a layer is drawn through the effect, the picture passes through until the first result is there, the result differs from the bypassed picture, a bypassed slot gives the original picture again; no graphics card is involved"
+          "note": "the example video effect of interface 1.3 through the whole chain on a software renderer: a layer is drawn through the effect, the picture passes through until the first result is there, the result differs from the bypassed picture, a bypassed slot gives the original picture again; no graphics card is involved. The report also has the measured delay in frames and milliseconds (effect.delay), the check that the buffers, textures and fences of the effect were deleted after the slot was released (effect.release), three restarts of the plugin host (hostRestart) and the counters of threads, processes and reader threads at the end (leaks)"
         },
         {
           "id": "A-PLUG-10",
           "kind": "cli",
           "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-example-effect --plugin-isolated",
-          "note": "the same video effect in a process of its own, with the plugin process stopped from outside while the effect runs: the process comes back and the effect goes on"
+          "note": "the same video effect in a process of its own, with the plugin process stopped from outside while the effect runs: the process comes back and the effect goes on; the same delay, release, hostRestart and leaks blocks"
         },
         {
           "id": "A-PLUG-11",
@@ -942,6 +955,18 @@
           "kind": "cli",
           "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat12-sync --plugin-isolated",
           "note": "the same sync plugin of interface 1.2 in a process of its own"
+        },
+        {
+          "id": "A-PLUG-15",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat13-effect",
+          "note": "the example video effect built with the frozen interface 1.3 header through the whole chain on a software renderer, with the same delay, release, hostRestart and leaks blocks as A-PLUG-9; no graphics card is involved"
+        },
+        {
+          "id": "A-PLUG-16",
+          "kind": "cli",
+          "command": "NyrexVJ --plugin-selftest build/plugins/nyrexvj-compat13-effect --plugin-isolated",
+          "note": "the same effect of interface 1.3 in a process of its own, with the plugin process stopped from outside while the effect runs"
         }
       ],
       "manual": [
@@ -969,7 +994,19 @@
             "Stop the plugin process from the task manager or with kill while the effect runs, then save the project, restart NyrexVJ and open it before the plugin is switched on."
           ],
           "measure": "the delay of the result in frames against a moving picture (filmed or counted), the frame time with and without the effect at 1920 x 1080 and 60 frames a second, the time of the read back and the upload, the memory use, how many pictures the plugin drops, and what the effect list and the slot show while the plugin is off, failed or restarting",
-          "criteria": "Proposed: the result is one to three frames late, the frame time grows by less than one millisecond on the render thread, the picture passes through without a flash while the plugin is off or restarting, a stopped plugin process comes back within about two seconds, and the project keeps the slot and its values."
+          "criteria": "Proposed: the result is one to three frames late, the frame time grows by less than one millisecond on the render thread, the picture passes through without a flash while the plugin is off or restarting, a stopped plugin process comes back within about two seconds, and the project keeps the slot and its values."        },
+        {
+          "id": "M-PLG-3",
+          "title": "Delay and cost of a plugin video effect, measured with the report of the program",
+          "needs": "A computer with a real graphics card (not a software renderer), this build, the example video effect plugin or a plugin from outside that really works on the picture, a display, and for the last run a second computer or card of another vendor",
+          "steps": [
+            "Run NyrexVJ --fresh --no-update-check --no-welcome --plugin-selftest build/plugins/nyrexvj-example-effect --bench-out plg-plain.json with NYREXVJ_DATA_DIR set to an empty folder, then the same with --plugin-isolated and plg-isolated.json, and check that effect.delay says softwareRenderer false.",
+            "Open Settings, Plugins, add the effect to a layer with a moving clip at 1920 x 1080 and 60 frames a second, run five minutes with the effect off and five with it on, and read Delay on screen, Plugin time and the line with the pictures read back, handed over and repeated, and the frame time in the performance window.",
+            "Repeat at 1920 x 1080 and 144 Hz, at 1280 x 720 and at 960 x 540 (does a smaller picture shorten the delay), with the plugin in a process of its own, and with the effect on the master as well.",
+            "Repeat with a plugin that needs more than a frame for a picture and read how many pictures are repeated, then write every cell of the table in docs/PLUGINS.md and keep the report files as evidence."
+          ],
+          "measure": "the delay in frames and milliseconds (mean and maximum), the plugin time, the frame time P50 and P95 with and without the effect, the pictures read back, skipped, handed over, refused and repeated, the size of the picture, the renderer name, and whether the buffers, textures, fences, threads and processes are gone after the slot is released and after a restart of the host",
+          "criteria": "Proposed: the delay is stated as measured and not as a design value, the frame time grows by less than one millisecond on the render thread at 1920 x 1080, nothing is left behind after a release or a restart, and a smaller picture is called shorter only when the numbers of three runs say so. Every result stays nicht durchgef\u00fchrt until it was run on a real card."
         }
       ]
     },
@@ -4375,7 +4412,7 @@
           "id": "A-RP-8",
           "kind": "ctest",
           "name": "nvj_resoport_rollback_tests",
-          "note": "the undo of an import in parts with the name, the tempo and the picture size (recorded only on request, no step from a tempo change alone, restored by undo and redo, later edits kept), the comparison of the composition that was built with the one that was applied, the backup that cannot be saved (a regular file where the presets folder should be), the order copy then backup, the backup that holds the state at the click, and that a failed or cancelled import leaves no backup and the older five stay; since 0.109.0 over the two real Resolume files of tests/data/resoport (copied next to stand-in media files): a stopped, a cancelled and a throwing importer at the first, the middle and the last of the 3 files, each leaving the SHA-256 and the fields of the composition, the media folder, the preset folder and the history as before, a second run without the fault that applies and gives the same composition every time and whose undo and redo bring the old and the new composition back exactly, too little space, a backup that cannot be saved with 3 copied files rolled back, a file that cannot be removed again (counted, the composition untouched), and a merge into a composition with no free deck or with one free deck; no real Resolume show composition"
+          "note": "the undo of an import in parts with the name, the tempo and the picture size (recorded only on request, no step from a tempo change alone, restored by undo and redo, later edits kept), the comparison of the composition that was built with the one that was applied, the backup that cannot be saved (a regular file where the presets folder should be), the order copy then backup, the backup that holds the state at the click, and that a failed or cancelled import leaves no backup and the older five stay; since 0.109.0 over the two real Resolume files of tests/data/resoport (copied next to stand-in media files): a stopped, a cancelled and a throwing importer at the first, the middle and the last of the 3 files, each leaving the SHA-256 and the fields of the composition, the media folder, the preset folder and the history as before, a second run without the fault that applies and gives the same composition every time and whose undo and redo bring the old and the new composition back exactly, too little space, a backup that cannot be saved with 3 copied files rolled back, a file that cannot be removed again (counted, the composition untouched), and a merge into a composition with no free deck or with one free deck; since 0.111.0 two imports of each real file in a row (Replace) give the same composition, the same report and no new media file, the second adds no history step and one undo leads back to the show that was open before, and two merges of the same file put two equal sets of decks into free slots, each one undo step; no real Resolume show composition"
         },
         {
           "id": "A-RP-9",
@@ -4394,6 +4431,36 @@
           "kind": "ctest",
           "name": "nvj_resoport_automation_tests",
           "note": "the table of 29 rows (envelopes, generators, composition settings, ten areas without evidence) against its page and against the lines of the two real files that it cites, the rows without evidence searched in both files by element, attribute and parameter names and not found (and found in made-up files, with the skips for shortcut presets, fold states and PhaseSource elements), the two real envelopes (8 and 15 points, curve codes 1, 4, 8, 9, 12 and 33, owner, parameter, length fields), the 3 generators of the 7.22.4 file with the Wire generator and the 13 FFGL generators of the 7.29.0 file, the settings of the composition, the classification lines, the JSON key automation and the text section, the complete list of unread kinds (171 of 171 and 48 of 48, 704 of 786 and 82 read, the cap at 4,096 kinds summed up as other paths), made-up envelopes (non-numbers, 1,100 points, 300 envelopes, 600 generators, 40 notes, an envelope without a parameter or points, nested), a cut file, the build unchanged by the automation, determinism, the documents that must no longer say that no file holds envelopes, and the two golden files"
+        },
+        {
+          "id": "A-RP-12",
+          "kind": "ctest",
+          "name": "nvj_resoport_evidence_tests",
+          "note": "the 81 entries of the evidence index (mapping, effect type, effect setting, automation and blend mode rows) against docs/RESOPORT_EVIDENCE.md and against the two real files: the SHA-256 of both files against the page and the README, the licence files, every cited line read from the real file and checked for its tag, name and unique type id, an entry that cites none never exact, the blend names that no file shows (14) the only approximate entries without a line, every blend mixer name of both files (Alpha, Add) covered by a row, the table of blend modes against blendModeFor, and the report of made-up compositions that count blend modes taken over by name only; no real show composition and no picture from Resolume"
+        },
+        {
+          "id": "A-RP-13",
+          "kind": "ctest",
+          "name": "nvj_resoport_check_tests",
+          "note": "the list of conflicts (blend modes by name only or without a counterpart, cells that are not placed with the cap of 64 lines, a tempo out of range kept by the reader and left out of a merge, deck names cut to 40 bytes, a clip in a 17th deck) on made-up compositions and none on the two real files, and the check function behind --resoport-check on both real files: the counts, the report files written to the folder that was given, a second run with the same lines and the same report content, nothing imported and no file of the library or the presets changed, and no file given, a missing file, a file that is not XML, one with a document type that defines an entity, a folder and a report folder that is a regular file refused with exit code 1 and no report written; the dialog itself is in A-RP-16"
+        },
+        {
+          "id": "A-RP-14",
+          "kind": "ctest",
+          "name": "nvj_resoport_check_cli",
+          "note": "starts the program with --resoport-check on the real 7.22.4 file and reads the printed text: the SHA-256, the composition (111, 3840 x 2160, 3 decks, 3 layers, 8 clips), the automation counts, no conflicts and the line that nothing was imported; Linux only, because the Windows release program is a GUI program and nobody ran the command on Windows"
+        },
+        {
+          "id": "A-RP-15",
+          "kind": "ctest",
+          "name": "nvj_resoport_check_cli_refused",
+          "note": "the same start on a file that does not exist: the line says that the composition could not be checked and why; Linux only"
+        },
+        {
+          "id": "A-RP-16",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NYREXVJ_UITEST_SECTION=resoport NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "only the ResoPort part of the interface test in the real window (24 checks): a made-up file with a blend mode that no real file shows, a clip in a cell that is taken, a clip outside the four layers, a tempo of 300 BPM and a long deck name dropped on the window lists each of them in the conflict block of the dialog before anything is imported, the open composition is untouched, no two items in one window share an ID while the list is drawn, and the whole import with Replace, Undo, Redo, the restore point, Add and a new preset still passes; the screenshot of the English window was looked at; on a virtual screen with software OpenGL, so it shows the logic and not how a real desktop, another language or another scale looks"
         }
       ],
       "manual": [
@@ -4544,6 +4611,19 @@
           ],
           "measure": "the element names and attributes of an envelope on a layer, a clip and an effect parameter, the unit of the length fields (beats or seconds, and whether the tempo controller then holds a number), what each curve code does to the line between two points, whether the control id of the parameter is in the file, whether a Wire patch is in the composition file, and the file and element names of outputs, slices, masks, warps, dashboard links, MIDI, OSC and DMX bindings and the show timeline",
           "criteria": "Proposed: a row of docs/RESOPORT_AUTOMATION.md moves from not supported to a conversion only for what the file and the recording agree on, with the file and the line written into the table; a row without evidence gets an XML name and evidence only for what a real file holds."
+        },
+        {
+          "id": "M-RP-11",
+          "title": "Your own Resolume show through the check command, the conflict list, the import and the undo",
+          "needs": "A composition saved by Resolume Arena or Avenue (a show you really use, any version) with its media, optionally Resolume itself for the picture comparison, a scratch data folder in NYREXVJ_DATA_DIR, and this build",
+          "steps": [
+            "Run NyrexVJ --no-update-check --resoport-check with the .avc file (and --resoport-media with the media folder) twice, the second time with another --resoport-out folder, and note the printed lines and the exit code.",
+            "Read the two text reports against the composition in Resolume and note every effect, envelope, output, blend mode or setting that Resolume has and the report does not name.",
+            "Import the file in the window with Replace and the backup on after reading the list of conflicts, press Undo once, redo, and import the same file again; note the clips that landed in the wrong cell, the media that was copied twice and whether the first composition came back.",
+            "Put one clip with only Position X and Scale in Resolume and in NyrexVJ with the option for approximate values off and on, take a screenshot of each at the same size, and note the layer blend modes that the report lists as taken over by name only against what the layers show."
+          ],
+          "measure": "the exit code, the seconds and the counts that the command prints, whether two runs give the same lines and the same report content, the elements and settings of the composition that the report does not name, the lines of the list of conflicts against the cells and blend modes that are really wrong, the media files in the library after two imports, whether one undo brings the old composition back, and the offset of the picture against Resolume in pixels",
+          "criteria": "Proposed: the check reads the file and writes the same report twice, every cell that is not placed and every blend mode taken over by name only is in the list of conflicts, the second import copies no media, one undo brings the old composition back, and what the report does not name is written into docs/RESOPORT_EVIDENCE.md as a row only if a file that holds it is committed. The sheet is in docs/RESOPORT_MEASUREMENT.md; every line of it starts as not run."
         }
       ]
     },
@@ -5920,7 +6000,8 @@
         "docs/DEPENDENCIES.md",
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
-        "docs/adr/0074-optional-ableton-link-beat-source.md"
+        "docs/adr/0074-optional-ableton-link-beat-source.md",
+        "docs/templates/link-test-log.md"
       ],
       "sources": [
         "src/core/link_tracker.hpp",
@@ -5999,7 +6080,8 @@
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
         "docs/adr/0075-mixxx-bridge-over-a-midi-port-as-a-beat-source.md",
-        "docs/templates/mixxx-test-log.md"
+        "docs/templates/mixxx-test-log.md",
+        "docs/adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md"
       ],
       "sources": [
         "src/core/mixxx_bridge.hpp",
@@ -6020,7 +6102,12 @@
         "tests/test_mixxx_e2e.cpp",
         "tests/test_mixxx_diag.cpp",
         "tests/test_linux_midi.cpp",
-        "tests/fake_alsa.cpp"
+        "tests/fake_alsa.cpp",
+        "tests/test_mixxx_real.cpp",
+        "tests/data/mixxx/real_session_mixxx_2_4_0.json",
+        "scripts/mixxx_real_session.py",
+        "tests/mixxx/real/portmidi_shim.c",
+        "tests/mixxx/real/NyrexVJ-TestDriver.midi.xml"
       ],
       "automated": [
         {
@@ -6082,6 +6169,18 @@
           "kind": "ctest",
           "name": "nvj_linux_midi_tests",
           "note": "the ALSA backend with a fake libasound (built on Linux only): the 1,041 messages of the recorded Mixxx session decode the same as a direct feed, messages that are not control changes are counted, a port that vanishes and comes back, and the time spent inside poll when a lost port is reopened; a real sequencer is not used"
+        },
+        {
+          "id": "A-MIX-11",
+          "kind": "ctest",
+          "name": "nvj_mixxx_real_tests",
+          "note": "plays the recording of a real Mixxx 2.4.0 (tests/data/mixxx/real_session_mixxx_2_4_0.json, made by scripts/mixxx_real_session.py) through the tracker, the MIDI input, the sync system and the beat clock with a fake port: what the file says it is, every message inside the protocol, tempo and transport against the stimuli, the crossfader and the volume, the report rates, the steps of the phase, the phase against a fitted line, loss and return after Mixxx was closed and started again, and the diagnostics; it prints the numbers. The recording comes from a Mixxx without a sound device and with a stand-in for the MIDI library, so it says nothing about a MIDI port or a sound card"
+        },
+        {
+          "id": "A-MIX-12",
+          "kind": "script",
+          "command": "python3 scripts/mixxx_real_session.py --session-out session.json --report-out report.json",
+          "note": "runs a real Mixxx (2.4.0 in the run of 0.111.0, from an unpacked package) under Xvfb with the mapping and the script of the bridge, a stand-in for the MIDI library (files instead of an operating system port) and a test-only mapping that plays two generated click tracks, moves the rate, the crossfader and the volume, sets the sync leader and seeks; it closes Mixxx, starts it again and checks 24 steps against what arrived. Exit code 77 and the reason when Mixxx, a C compiler, FFmpeg, xdotool or Xvfb is missing or the system is not Linux. Not part of ctest. No operating system MIDI port, no sound device, decks 1 and 2 only"
         }
       ],
       "manual": [
@@ -6472,7 +6571,8 @@
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
         "docs/adr/0081-clip-audio-playback-and-mixing.md",
-        "docs/adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md"
+        "docs/adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md",
+        "docs/adr/0137-effect-settings-of-the-clip-sound-as-controls-undo-for-hand-changes-and-a-message-for-newer-data.md"
       ],
       "sources": [
         "src/audio/clip_audio_types.cpp",
@@ -6492,8 +6592,11 @@
         "src/control/control_targets.cpp",
         "src/core/preset.cpp",
         "src/render/clip_library.cpp",
+        "src/core/edit_history.cpp",
+        "src/control/control_system.cpp",
         "tests/test_clip_audio.cpp",
-        "tests/test_clip_audio_fx.cpp"
+        "tests/test_clip_audio_fx.cpp",
+        "tests/test_clip_audio_control.cpp"
       ],
       "automated": [
         {
@@ -6531,6 +6634,12 @@
           "kind": "ctest",
           "name": "nvj_clip_audio_fx_tests",
           "note": "the effect chain of the clip sound on group 1, group 2 and the master: the delay repeat at exactly the set time at 44.1, 48 and 96 kHz, the compressor curve against its formula with attack and release, the reverb decay time, Dry/Wet 0 as the unchanged input bit for bit, a click measurement for Bypass and for switching one effect, NaN, infinity and out of range values, blocks above 2048 frames, reset, silence and subnormal numbers over 90 seconds, the same hash for seven block sizes, the queue of changes at a frame of the audio clock (the first changed sample is the asked one for five block sizes, late and refused events counted), the saved key audio.fx (default not written, a frozen version 1 file, a version 99 file, damaged entries), and the delay of the limiter counted by the follower through the real driver (start error -0.0002 ms against -1.9999 ms before). Nothing was heard on a sound device"
+        },
+        {
+          "id": "A-CA-7",
+          "kind": "ctest",
+          "name": "nvj_clip_audio_control_tests",
+          "note": "the 60 effect controls sound/group/N/fx/... and sound/master/fx/...: the list of targets (386, 60 for the effects, none in the netsync show state), the mapping from 0..1 to each value (straight or logarithmic, exact at both ends, monotone), OSC, MIDI learn, the API entry and a timeline lane moving the same fields, a hand change as one undo step and no step for a timeline or script write, a jump of every one of the 60 values through the router while a 440 Hz sine plays (largest step at most 1.34 times the steady step), a delay time jump against a slow ramp, Dry/Wet 0 and Bypass bit for bit, a change published between two blocks reaching the first sample of the next block, an event for sample N changing the output first at sample N for 8 frames and 7 block sizes, zero calls of operator new inside the render call while another thread sends changes (the counter is checked against a std::vector), and the versions: a frozen audio.fx version 1 file, the file of 0.108.0, a version 99 file with its warning from loadUserPreset and an id that this program does not know in a mapping and on a timeline. Nothing was heard on a sound device"
         }
       ],
       "manual": [
@@ -6579,6 +6688,21 @@
           ],
           "measure": "Every click by effect and by switch, the sound of the three effects with the defaults and with the extremes of every setting, the offset between picture and sound with the limiter on, off and switched while playing, the mixer load with three chains, the number of gaps under load, and what the older build does with the saved effects",
           "criteria": "Proposed: no audible click when Bypass or an effect switch moves or a slider moves; the defaults are usable on music; the delay repeat is within a few milliseconds of the set time; the offset between flash and click within 40 milliseconds with the limiter on and off and not more than 5 milliseconds different between the two; no gap in ten minutes on a quiet computer; the mixer load with three chains not above 10 percent"
+        },
+        {
+          "id": "M-CA-4",
+          "title": "Clip sound effect controls on a real sound device: MIDI, OSC and the Show timeline moving the effects, clicks, undo, the delay of a lane against the picture and the notice for a newer preset",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a sound card with speakers or headphones, a MIDI controller with knobs and a button, a sender of OSC (a phone app or a second program), a test video with a flash and a click at the same moment every second, a music file with drums and a voice, and a second audio channel or a microphone to record the speakers together with the screen (a phone camera at 120 frames per second also works)",
+          "steps": [
+            "Play the music file on a layer in group 1, open Effects of Group 1 and switch Delay and Reverb on. Right click Dry/Wet of the delay, choose MIDI learn and move a knob. Learn Time, Feedback, the Compressor Threshold and Bypass (a button) the same way. Turn each knob slowly and quickly through its whole range and note every click, step or dropout, and whether the curve feels right (Time, Ratio, Attack time, Release time and Tone are logarithmic).",
+            "Send the same ids by OSC (/nyrex/sound/group/1/fx/delay/mix and the others in the list under Settings, Control) with values from 0 to 1 in jumps and in a ramp at 60 and at 200 messages per second, and a switch id without a value. Note clicks and whether the switch toggles.",
+            "Draw lanes on the Show timeline for sound/group/1/fx/delay/mix, sound/master/fx/compressor/threshold and sound/group/1/fx/bypass, one with a ramp and one with a hold key. Play the test video with a flash and a click, put the hold key of bypass at a flash, record the screen and the speakers together and note the delay between the flash of the key and the change in the sound. Repeat with a different Output delay to make up and note whether the delay follows.",
+            "Change effect values by hand with Undo and Redo in between and note that each hand change is a step. Let a lane run for a minute and note that it added no step. Move a value by hand while a lane writes the same value and note what Undo does.",
+            "Jump the delay time of a playing delay from 200 ms to 440 ms by a lane and by a MIDI knob and listen to the swoop of the repeats. Note whether it is acceptable or disturbing.",
+            "Save the project with effect values, load it again, load a project from before the effects, and copy tests/data/compat/composition_audio_fx_newer.json into the presets folder and open it from the Presets list. Note what the program shows (the notice and the log)."
+          ],
+          "measure": "Every click or step by control and by source (MIDI, OSC, timeline), the curve of each logarithmic control on a knob, the delay between a key of a lane and its sound against the flash on the same recording and how it changes with Output delay to make up, the sound of a large jump of the delay time, the steps in the undo history after a lane has run, and the notice for the newer file",
+          "criteria": "Proposed: no audible click when any of the 60 controls moves by hand, by MIDI, by OSC or by a lane; the delay of a lane against the picture not more than the output latency shown in Details plus 25 milliseconds, and not more than 5 milliseconds different between two runs; a lane adds no step to the undo history; the swoop of a large jump of the delay time is recorded as acceptable or disturbing (a matter of taste); the notice for the newer file appears"
         }
       ]
     },
@@ -7638,7 +7762,9 @@
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
         "docs/adr/0095-stagelinq-passive-discovery-listener.md",
-        "docs/adr/0112-stagelinq-stage-0-replay-fixtures-characterised-assumptions-and-an-anonymiser.md"
+        "docs/adr/0112-stagelinq-stage-0-replay-fixtures-characterised-assumptions-and-an-anonymiser.md",
+        "docs/adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md",
+        "docs/templates/denon-stagelinq-test-log.md"
       ],
       "sources": [
         "src/core/stagelinq.hpp",
@@ -7678,6 +7804,12 @@
           "kind": "script",
           "command": "python3 scripts/test_stagelinq_anonymise.py",
           "note": "the anonymiser for StageLinq captures on made-up and synthetic data only: token, device name, MAC and IP addresses are replaced and every length stays, the top bit of a token stays, the same token or name gets the same placeholder in every file, a datagram with an Ethernet, IP and UDP header gets valid checksums and zeroed padding, frames the parser would refuse and data of other protocols are refused with nothing written, expectation lines and comments cannot carry the original name or token, an input is never overwritten, and a second run changes nothing. No real capture was used"
+        },
+        {
+          "id": "A-SL-5",
+          "kind": "ctest",
+          "name": "nvj_dj_sync_tests",
+          "note": "the part that opens the listener through the real sync system on UDP port 51337: the announcements of one made-up device are listed with its name, and the beat clock stays on Manual at its tempo with no source present for 3 seconds of frames. The announcement is built from the public description and no Denon device was used"
         }
       ],
       "manual": [
@@ -7793,7 +7925,9 @@
         "docs/SYNC.md",
         "docs/DEPENDENCIES.md",
         "docs/TESTING.md",
-        "docs/adr/0104-ableton-link-through-a-separate-bridge-program.md"
+        "docs/adr/0104-ableton-link-through-a-separate-bridge-program.md",
+        "docs/adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md",
+        "docs/templates/link-test-log.md"
       ],
       "sources": [
         "plugins/link-bridge-adapter/link_bridge_adapter.c",
@@ -7805,7 +7939,9 @@
         "integrations/link-bridge/src/main.cpp",
         "src/control/sync_system.cpp",
         "src/app/ui_sync.cpp",
-        "tests/test_link_bridge.cpp"
+        "tests/test_link_bridge.cpp",
+        "scripts/link_real_peer.py",
+        "integrations/link-bridge/test/peer_script.cpp"
       ],
       "automated": [
         {
@@ -7825,6 +7961,12 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "the warning that Ableton Link and a sync plugin are both on, so neither sends, has a translation in all seven tables"
+        },
+        {
+          "id": "A-LB-4",
+          "kind": "script",
+          "command": "python3 scripts/link_real_peer.py --sdk /path/to/link --tests build/nvj_link_bridge_tests --report-out link_report.json",
+          "note": "builds the real bridge and two real Link peers from a clone of the Link SDK in a work folder outside the repository and runs, with the adapter in the plugin host and the real beat clock: lock, tempo steps and sixteen tempo jumps, a peer at 30 BPM, a peer killed without a goodbye and started again, the bridge killed and started again, tempo and transport in both directions with a check for loops, ten simultaneous transport changes of both sides, and a second peer that sets the tempo back each time. Exit code 77 and the reason when the SDK, a compiler, CMake, Ninja or the test program is missing, or when two Link instances do not find each other. Not part of ctest. The SDK is the only peer, on one computer over the loopback interface"
         }
       ],
       "manual": [
@@ -7862,7 +8004,7 @@
     },
     {
       "id": "resoport-pack-unpacking",
-      "title": "ResoPort archive unpacking: the staging folder, the path, link, duplicate, size and ratio rules, cancel and clean-up, and the refusal of .pack and .avc2 (not connected to the dialog)",
+      "title": "ResoPort archives, .pack and .avc2: the safe unpacking unit, the notice for a .pack, .avc2 or archive in the dialog, on the file drop and on the command line, and the listing without an import (no .pack or .avc2 is read)",
       "platforms": {
         "windows": true,
         "linux": true
@@ -7870,11 +8012,14 @@
       "docs": [
         "docs/RESOPORT_PACK.md",
         "docs/RESOPORT.md",
-        "docs/adr/0108-resoport-safe-archive-unpacking-without-a-pack-format.md"
+        "docs/adr/0108-resoport-safe-archive-unpacking-without-a-pack-format.md",
+        "docs/adr/0135-resoport-notice-and-listing-for-pack-avc2-and-archives-without-import.md"
       ],
       "sources": [
         "src/core/resoport_pack.cpp",
         "src/core/archive.cpp",
+        "src/app/ui_resoport.cpp",
+        "src/main.cpp",
         "tests/test_resoport_pack.cpp"
       ],
       "automated": [
@@ -7882,7 +8027,7 @@
           "id": "A-RPK-1",
           "kind": "ctest",
           "name": "nvj_resoport_pack_tests",
-          "note": "made-up zip, tar and hand-made tar.xz archives: the names and paths that are refused (traversal, absolute, drive, backslash, device names, trailing dot, hidden and look-alike Unicode, bad UTF-8, depth and length), duplicates by name, case and file against folder, zip and tar links, reparse points and special files, limits for size, entries, ratio and free space, damaged and lying archives (sizes, checksums, overlap, local header, ambiguous end), cancel in every stage, the staging folder and its clean-up, the refusal of .pack and .avc2, the finder and the merge of equal media on an unpacked folder, and fuzz with the fixed seed 20261203; Linux only, and nothing Resolume wrote"
+          "note": "made-up zip, tar and hand-made tar.xz archives: the names and paths that are refused (traversal, absolute, drive, backslash, device names, trailing dot, hidden and look-alike Unicode, bad UTF-8, depth and length), duplicates by name, case and file against folder, zip and tar links, reparse points and special files, limits for size, entries, ratio and free space, damaged and lying archives (sizes, checksums, overlap, local header, ambiguous end), cancel in every stage, the staging folder and its clean-up, the refusal of .pack and .avc2, the finder and the merge of equal media on an unpacked folder, and fuzz with the fixed seed 20261203; since 0.111.0 also the container from the first bytes (12 kinds), the decision of the notice for a file name and for its content, and the listing without an import (zip from its directory, tar and tar.xz through a staging folder that is removed again) on hostile, damaged, truncated, nested, cancelled and hugely declared archives with names that Windows cannot hold, and fuzz with the fixed seed 20261204; Linux only, and nothing Resolume wrote"
         },
         {
           "id": "A-RPK-2",
@@ -7895,6 +8040,24 @@
           "kind": "ctest",
           "name": "nvj_resoport_tests",
           "note": "the .avc reader, the media finder, the merge of equal media and the import transaction that run on the unpacked folder once the unit is connected"
+        },
+        {
+          "id": "A-RPK-4",
+          "kind": "ctest",
+          "name": "nvj_resoport_inspect_cli",
+          "note": "starts the program with --resoport-inspect on the zip of the test data and reads the printed text: the container from the first bytes, the complete listing, the entry count and the size of one entry; Linux only, because the Windows release program is a GUI program"
+        },
+        {
+          "id": "A-RPK-5",
+          "kind": "ctest",
+          "name": "nvj_resoport_inspect_cli_refused",
+          "note": "the same start on the zip with a path that leaves the folder and an absolute path: the listing says refused and names both reasons; Linux only"
+        },
+        {
+          "id": "A-RPK-6",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NYREXVJ_UITEST_SECTION=resoport-notice NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "only the ResoPort notice part of the interface test in the real window: a made-up Show.pack, Other.avc2, a plain zip and a zip named .avc dropped on the window open the ResoPort window with the notice, the button for the listing is pressed with the mouse and the entry list appears and a missing .pack is reported as missing without a format notice; on a virtual screen with software OpenGL, so it shows the logic and not how a real desktop behaves"
         }
       ],
       "manual": [
@@ -7935,6 +8098,45 @@
           ],
           "measure": "seconds for the scan and the unpack, the free space the unit asked for against the space really used, the time between the cancel and the return, and the limit that refused the archive",
           "criteria": "Proposed: the scan needs a few seconds, a lack of space is reported before the first byte is written, a cancel returns within a second and leaves nothing, and the maintainer decides the default total after the first runs."
+        },
+        {
+          "id": "M-RPK-4",
+          "title": "The notice for a .pack, .avc2 or archive on a real Windows desktop: typed, dropped from Explorer, and dragged onto the program",
+          "needs": "A Windows PC, this build, a file that ends in .pack, one that ends in .avc2, a zip, a zip renamed to .avc, a text file renamed to .pack and a file with accents and Japanese characters in its name (all made-up, not from Resolume), and a normal .avc file",
+          "steps": [
+            "Open File, Import a Resolume composition (ResoPort)..., type the path of each file in turn, press Check file and read the notice: the file name, the container line, the reason and what to do.",
+            "Drag each file from Explorer onto the NyrexVJ window and note whether the ResoPort window opens with the same notice and whether the media import still runs for a normal video.",
+            "Drag each file onto NyrexVJ.exe in Explorer, and start the program from a command prompt with the file name as the only argument; note which files open the ResoPort window.",
+            "List the contents of the zip and of the zip named .avc with the button and note the names, especially the one with accents and Japanese characters.",
+            "Switch the interface language to German, French and Japanese and the scale to 150 percent, open the notice again and note whether every text is complete, readable and not cut off."
+          ],
+          "measure": "for every file: whether the notice appeared, the text of the container line, whether the file name is spelled as in Explorer, and whether anything was imported or changed",
+          "criteria": "Proposed: the same notice as on Linux in all three ways, no file imported, a name outside the ANSI code page shown correctly in the window, and a .avc file still going the old way."
+        },
+        {
+          "id": "M-RPK-5",
+          "title": "The listing of archives made on Windows: accented names, long paths, a junction, device names and a tar from the system",
+          "needs": "A Windows PC with Explorer's compressed folder, 7-Zip and the tar of the system, folders with accented and Japanese names, a path of more than 200 characters, a junction and a file named CON.txt made with a special tool, and this build",
+          "steps": [
+            "Make a zip with Explorer and another with 7-Zip, a tar and a tar.xz with the tar of the system, and list each with the button in the notice.",
+            "Compare every listed name with the name in the archive and note any name that is shown with another spelling or that is refused.",
+            "List an archive with a path of 250 characters, one with a junction and one with the device name, and note the message and the reason key.",
+            "Cancel the listing of a tar of several gigabytes and look in the staging folder (resoport-staging in the data folder); end the program during a listing in the task manager, start it again and look again."
+          ],
+          "measure": "names that changed, the refusals with their reason keys, whether any file or folder was left after a refusal, a cancel or a crash, and the time of the listing",
+          "criteria": "Proposed: no name changes its spelling, a path that Windows cannot hold is refused before anything is written for a zip, nothing is left in the staging folder after a refusal or a cancel, and what a crash left is gone after the next start."
+        },
+        {
+          "id": "M-RPK-6",
+          "title": "--resoport-inspect on Windows: where the text goes, the exit code and a name outside the ANSI code page",
+          "needs": "A Windows PC, a command prompt and PowerShell, this build, a zip with ASCII and one with accented and Japanese characters in the file name",
+          "steps": [
+            "Run NyrexVJ.exe --no-update-check --resoport-inspect FILE.zip in a command prompt and note whether the text appears in the window, then run it again with > out.txt and read the file.",
+            "Run it with the file with accents and Japanese characters in its name, from a command prompt and from PowerShell, and note the name that the text shows and the exit code (echo %errorlevel%).",
+            "Run it with a file that does not exist and with an empty file and note the exit codes."
+          ],
+          "measure": "whether the text reaches a console or only a redirected file, the spelling of the file name in the text, and the exit codes for a listed, a refused and a missing file",
+          "criteria": "Proposed: the text is readable at least through a redirect, the exit codes are 0, 2 and 1 as on Linux, and a name outside the code page either works or fails with a clear message; if the text never reaches a console, the manual says so."
         }
       ]
     },

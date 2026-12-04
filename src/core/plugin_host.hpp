@@ -229,8 +229,18 @@ private:
 };
 
 std::string pluginEffectiveCategory(const PluginInfo& info);
+std::vector<std::string> pluginUsedCapabilities(const PluginInfo& info);
 const char* pluginSyncStatusName(uint32_t status);
 
+struct PluginLeakCounts {
+    int runnerThreads = 0;
+    int workerProcesses = 0;
+    int workerReaders = 0;
+
+    int total() const { return runnerThreads + workerProcesses + workerReaders; }
+};
+
+PluginLeakCounts pluginLeakCounts();
 int pluginThreadsAlive();
 std::vector<std::string> recordPluginCrashes(const std::filesystem::path& dataDir, const std::string& report, long long time);
 

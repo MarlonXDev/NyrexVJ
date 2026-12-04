@@ -158,6 +158,20 @@ void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kC
     mixer_.publish(control);
 }
 
+bool ClipAudioDriver::scheduleFx(int bus, AudioFxParam param, float unit, std::uint64_t frame) {
+    AudioFxEvent event;
+    if (!audioFxEventFromUnit(bus, param, unit, frame, event)) {
+        return false;
+    }
+    return mixer_.scheduleFx(event);
+}
+
+bool ClipAudioDriver::scheduleFxAfter(int bus, AudioFxParam param, float unit, double seconds) {
+    const double ahead = std::isfinite(seconds) ? std::max(0.0, seconds) : 0.0;
+    const std::uint64_t frames = static_cast<std::uint64_t>(std::llround(ahead * static_cast<double>(mixer_.rate())));
+    return scheduleFx(bus, param, unit, mixer_.audioClockFrames() + frames);
+}
+
 LayerAudioStatus ClipAudioDriver::status(int layer) const {
     LayerAudioStatus s;
     if (layer < 0 || layer >= kClipAudioLayers) {

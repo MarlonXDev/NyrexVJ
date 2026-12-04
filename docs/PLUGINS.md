@@ -144,6 +144,10 @@ A capability is a name for something the program offers. A plugin asks at run ti
 
 The name `isolation.process` is answered by the program, not offered as a feature a plugin can demand. `has_capability("isolation.process")` is 1 while the plugin runs in a process of its own (see "Process isolation") and 0 in the program itself. It tells a plugin where it runs, it is not a promise of a sandbox. A `requires` entry with this name is not supported, because the user decides where a plugin runs.
 
+A name the program does not know is answered with 0 by `has_capability`, and a manifest that lists it under `requires` is *Not compatible* (the problem `MissingCapability`, the name is in the message) and no code of the plugin runs. The tests check this with twelve names that no version offers (`effect.gpu`, `texture.host`, `gl.context` and others, among them the names of the reserved categories), so a later version can add a name without breaking a plugin that was built before it, and a plugin that needs a name of a later version is refused instead of failing in a call.
+
+**What a plugin uses.** Settings, Plugins shows under *Needs* a second line, *Uses*, for a plugin that is loaded. The program derives it from the sources the plugin declared: `source.modulation` for a modulation source, `source.frame` and `frame.rgba8` for an image source, `source.sync` for a sync source, `parameters.typed` when a source describes its parameters, `sources.dynamic` when a plugin lists more than 8 sources or a typed source has more than 4 parameters, and `effect.video` with `frame.process` for a video effect. The list is read from the declaration, **not traced from the calls** a plugin made at run time: a plugin that asks `has_capability` for a name without using it does not show up, and a plugin that never reaches a function it declared still shows it. Every name in it is one the program answers with 1. The plugin tests check it for plugins built with the 1.0, 1.1, 1.2 and 1.3 headers, in the program and in a process of its own.
+
 ### Categories (API 1.2)
 
 A category says what a plugin is for, so the plugin manager and the lists can group it. It is optional in `plugin.json` (`category`). A plugin that does not write one gets it from its sources: a plugin with a sync source is a `sync.provider`, one with an image source `source.video`, one with only modulation sources `control.input`. A plugin that mixes kinds is shown with every category that fits.
@@ -155,6 +159,18 @@ A category says what a plugin is for, so the plugin manager and the lists can gr
 | `control.input` | Yes. Modulation sources. |
 | `effect.video` | Yes, since API 1.3. Video effects, see [Video effects](#video-effects-api-13). A manifest that says API 1.2 or lower and declares it is refused. |
 | `source.audio`, `control.output`, `effect.audio`, `service.background` | No. The names are reserved so a plugin can already say what it is. A plugin that declares one is listed as *Not compatible*. |
+
+What the categories cover, so that nothing is added twice ([ADR 0136](adr/0136-plugin-gpu-effect-pipeline-design-used-capabilities-measured-delay-and-leak-counters.md)):
+
+| A plugin that should ... | Category | State |
+| --- | --- | --- |
+| deliver a controller value (a sensor, a fader, a tracker) | `control.input` | Runs: modulation sources, one number from 0 to 1 at about 60 Hz; the slots Plugin 1 to Plugin 8 take one source each. |
+| receive something from the program (to drive a device) | `control.output` | Reserved. The only ways from the program to a plugin are `set_parameter` and the sync request; no channel for state or events exists. |
+| change the picture of an effect slot on the processor | `effect.video` | Runs since API 1.3, with the delay described below. |
+| change the picture on the graphics card | `effect.video` (a later API) | **Designed, not built.** See ADR 0136: the plugin would describe passes and the program would draw them. ISF files, node graphs and user shaders already give a graphics card effect without a plugin. |
+| change sound | `effect.audio` | Reserved. The program has its own chain in the clip sound (ADR 0120, KI-58), and the interface has no audio buffer (`get_audio` returns five numbers). |
+| deliver sound | `source.audio` | Reserved, same reason. |
+| run in the background | `service.background` | Reserved. |
 
 ### Typed parameters (API 1.2)
 
@@ -250,7 +266,7 @@ int32_t (*process_frame)(void* instance, NvjEffectFrame* frame);
 | Input and output | `input` is read only and valid during the call. `output` is zeroed before the call and has 64 guard bytes behind it. A plugin that writes behind the output, changes `size`, `width`, `height`, `stride`, `pixel_format`, `flags`, `input` or `output`, returns an error or takes longer than 100 ms is **Failed** for the session, as for an image source. |
 | Time | `time` is the seconds since the instance was created, `delta` the seconds since the last call. There is no fixed rate: `process_frame` is called once for every picture that arrives, never faster than the plugin can answer, and at most 80 % of the time of its thread. |
 | Parameters | The **first four** parameters of the type float, integer or boolean are the four sliders of the effect slot (0 to 1 on the slot, mapped to the range of the parameter). They are sent with `set_parameter` when they change, before the call. Every other parameter (lists, texts and number parameters from the fifth on) is set on the plugin page in Settings, Plugins and stored there. Automation and modulation of the slot reach the first four only. |
-| Result | The effect shows the result of an **earlier** picture, usually **one to three frames late**: the picture is read back from the graphics card without waiting, the plugin works on it on its own thread, and the result is uploaded when it is there. If the plugin is slower than the frame rate, pictures are dropped (the newest one wins) and the effect repeats its last result. Until the first result is there, and whenever the plugin is stopped or failed, the effect passes the picture through. |
+| Result | The effect shows the result of an **earlier** picture, **a few frames late** (the design value was one to three; the program now measures it, see "The delay report": two frames in every run on a software renderer when the plugin answered within a frame, nothing measured on a graphics card): the picture is read back from the graphics card without waiting, the plugin works on it on its own thread, and the result is uploaded when it is there. If the plugin is slower than the frame rate, pictures are dropped (the newest one wins) and the effect repeats its last result. Until the first result is there, and whenever the plugin is stopped or failed, the effect passes the picture through. |
 | Alpha | The colour of the result is used. The alpha rule of every effect applies: an opaque picture stays opaque, and the alpha channel the plugin writes is not copied one to one. |
 | Settings of the slot | Opacity, blend mode, bypass, reaction to audio and automation work as for every effect, because the plugin result is mixed by the same stage. |
 | Name | `plugin:<plugin id>/<source id>`, saved in the project. A project that uses the effect keeps the slot with its values when the plugin is not loaded yet or not installed; the effect then passes the picture through and the effect list shows it as broken with the reason. |
@@ -260,6 +276,50 @@ int32_t (*process_frame)(void* instance, NvjEffectFrame* frame);
 In a process of its own the picture goes through shared memory (input and output, each `width * height * 4` bytes, plus 64 guard bytes behind the output), and a call that does not answer within 100 ms (plus 250 ms) stops the process. The worker protocol is version 3 (the messages `CallEffect` and `EffectReply` and an input picture in the hello message); the program and the worker are always the same file.
 
 The example is [`plugins/example-effect`](../plugins/example-effect): the source **Tone** with the parameters *Gain*, *Invert* and *Flip upside down* (the three sliders) and *Channels* (a list, set on the plugin page).
+
+#### The delay report
+
+Under every plugin effect in Settings, Plugins the page shows what the program measured for it:
+
+| Line | Meaning |
+| --- | --- |
+| **Plugin time** | The time the plugin needed for the last picture (until 0.110.0 this line was called *Delay*; the number is the same). |
+| **Delay on screen** | How late the last result was against the picture it was made from, in frames and in milliseconds, and the largest number of frames so far. The program notes the frame number and the time when it reads a picture back and again when it puts the result of that picture into the texture of the slot; the mapping between the two is the sequence number the plugin runner already returns. It ends at the texture of the slot: the time a display needs to show the frame is not part of it. |
+| **Pictures read back ...** | How many pictures were read back, how many were handed to the plugin, how many results came back, and how many frames showed an older result again because no new one was there. The self test also writes the pictures that were skipped because all three buffers were busy (`readsSkipped`) and the pictures the plugin refused because it was still busy (`refused`). |
+
+A picture that was dropped (the newest one wins) never gets a result, so it has no delay and is not counted in it. The counters belong to the engine state of the slot: they start again when the slot is released (240 frames without use) or when the plugin host is replaced, and they go on counting when the plugin process restarts, because the sequence numbers the runner returns go on too (`testEffectSequenceAcrossRestart` checks that after a crash the sequences only grow and never exceed the pictures handed over). The self test (`--plugin-selftest` on an effect plugin) writes the same numbers into `effect.delay` of its report together with the size of the picture and the name of the renderer; on a software renderer the report says so. The lines were **not seen on a screen**.
+
+#### Measuring a video effect on a graphics card (not run)
+
+**Status: nicht durchgeführt.** Nobody had a graphics card or Windows when this was written. Every number the self test printed came from Mesa llvmpipe over a virtual display, in which the two frames of delay took 345 to 383 ms for the last result in nine runs, with 629 ms as the largest single value (so a frame took roughly 170 to 190 ms); those numbers show that the measurement works, and nothing about a card. The protocol is the manual test `M-PLG-3` in `tests/hardware/matrix.json`.
+
+It answers three questions: how late is the result of a plugin video effect on a real card (frames and milliseconds), what does the effect cost on the render thread, and does a smaller picture or another read back strategy shorten the delay (open decision 3 of ADR 0136). It does not say how a plugin that does real work behaves; for that, run it with such a plugin.
+
+Write down first: the card and the driver version, the operating system, the display and its refresh rate, the resolution of the composition, the build (version and commit), the plugin and how it was built, whether it ran in the program or in a process of its own, and which other programs ran (VRChat or not). A run on a software renderer is not a result of this protocol.
+
+Commands, from the folder of the build (an own data folder keeps the settings of the user out):
+
+```
+NYREXVJ_DATA_DIR=scratch/plg NyrexVJ --fresh --no-update-check --no-welcome --plugin-selftest build/plugins/nyrexvj-example-effect --bench-out plg-plain.json
+NYREXVJ_DATA_DIR=scratch/plg NyrexVJ --fresh --no-update-check --no-welcome --plugin-selftest build/plugins/nyrexvj-example-effect --plugin-isolated --bench-out plg-isolated.json
+```
+
+In each file read `passed`, `effect.delay` (`softwareRenderer` must be false; then `renderer`, `width`, `height`, `framesMean`, `framesMax`, `msLast`, `msMax`, `reads`, `readsSkipped`, `handed`, `refused`, `repeated`), `effect.release`, `hostRestart` and `leaks`. The self test steps the frames with a pause of 8 ms and does not run at a frame rate, so the milliseconds in it belong to that run; the frames are what is comparable.
+
+Then run the scenarios on the running program with the output on a display, read the *Delay on screen* line and the frame time in the performance window, five minutes each, with the effect on a layer that shows a moving clip, once with the effect off and once on. Each cell is one run, not a statistic; repeat a cell three times before comparing two cells.
+
+| Cell | Scenario | Delay in frames (mean, max) | Delay in ms | Frame time off / on (P50, P95) | Pictures read, handed, repeated | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1 | 1920 x 1080, 60 frames a second, plugin in the program | | | | | nicht durchgeführt |
+| P2 | the same, plugin in a process of its own | | | | | nicht durchgeführt |
+| P3 | 1920 x 1080 at 144 Hz, plugin in the program | | | | | nicht durchgeführt |
+| P4 | 1280 x 720 at 60 frames a second (does a smaller picture shorten the delay?) | | | | | nicht durchgeführt |
+| P5 | 960 x 540 at 60 frames a second | | | | | nicht durchgeführt |
+| P6 | the effect on the master as well as on a layer | | | | | nicht durchgeführt |
+| P7 | a plugin from outside that needs more than a frame (what is dropped and repeated) | | | | | nicht durchgeführt |
+| P8 | the same on a card of each vendor (NVIDIA, AMD, Intel), one run each | | | | | nicht durchgeführt |
+
+Do not turn a cell into a statement about the card of another person, and do not enter a result that came from a software renderer. A result goes into `tests/hardware/results.json` with the tester, the evidence and the conditions as for every manual test (see TESTING.md).
 
 ### Threads and time
 
@@ -326,7 +386,7 @@ A plugin can improve the text of a failure: it calls `set_error(context, "why")`
 
 ### Compatibility rules
 
-The API version has two numbers. Everything below holds for every 1.x version and is covered by the plugin tests: the headers of 1.0, 1.1 and 1.2 are kept unchanged in `tests/plugins/abi`, and a plugin built with each of them runs in the tests. Their SHA-256 sums are in `tests/plugins/abi/FROZEN.sha256`, and `python3 scripts/check_release.py` fails when one of those headers changes or when the current header changes after its own version was frozen. The 1.3 header is not frozen yet, so a change to it is not caught; when 1.3 is released it is copied to `tests/plugins/abi/v1_3` with its hash and a layout test.
+The API version has two numbers. Everything below holds for every 1.x version and is covered by the plugin tests: the headers of 1.0, 1.1, 1.2 and 1.3 are kept unchanged in `tests/plugins/abi`, and a plugin built with each of them runs in the tests. Their SHA-256 sums are in `tests/plugins/abi/FROZEN.sha256`, and `python3 scripts/check_release.py` fails when one of those headers changes or when the current header changes after its own version was frozen. The 1.3 header was frozen with ADR 0136, before a release carried it (the plugin `nyrexvj-compat13-effect` is built against the copy, and `tests/plugins/abi_layout_v1_3.c` checks the sizes and offsets); an edit of `plugins/include/nyrexvj_plugin.h` now fails the release check until the version is raised and the new header gets its own folder. The freeze can be taken back by removing the `v1_3` folder, its line in `FROZEN.sha256` and its layout test (ADR 0136, open decision 5).
 
 | Case | Result |
 | --- | --- |
@@ -334,6 +394,7 @@ The API version has two numbers. Everything below holds for every 1.x version an
 | The plugin needs a higher minor version than the program | **Not compatible**, no code is run. |
 | Different major version | **Not compatible**, no code is run. |
 | A 1.0, 1.1 or 1.2 plugin on a 1.3 program | Loads and behaves exactly as before. A table that is smaller than the 1.3 one (no `process_frame`) is read as far as its `size` says, and a missing function is a function that is not there. The plugin tests run a plugin built with the frozen 1.2 header (`tests/plugins/abi/v1_2`) against the 1.3 program, in the program and in a process of its own, next to a video effect plugin. |
+| A 1.3 plugin on a 1.3 program | Loads. The plugin tests run a video effect built with the frozen 1.3 header (`tests/plugins/abi/v1_3`) next to a plugin built with the frozen 1.2 header and a sync plugin of 1.2, in the program and in a process of its own. The version matrix of the tests covers a host of 1.3: plugins of 1.0 to 1.3 are usable, 1.4 and 1.65535 are *Newer minor*, major 2 is *Wrong major*, and `effect.video` with an API below 1.3 is refused with the text "API 1.3". |
 | A 1.3 plugin on a 1.2 program | **Not compatible**, no code is run. |
 | A 1.0 or 1.1 plugin on a 1.2 program | Loads and behaves exactly as before: the same limits (8 sources, 4 parameters), the same four sliders, no sync source. A table that is smaller than the 1.2 one is read as far as its `size` says. The plugin tests run a plugin built with the 1.1 header against the 1.2 program. |
 | A 1.2 plugin on a 1.1 program | **Not compatible**, no code is run, because the plugin needs a minor version that the program does not have. |
@@ -430,6 +491,8 @@ For a sync plugin the check also opens the source as a sync provider, waits for 
 
 The self test copies the plugin folder into a temporary data folder, enables it, assigns its first modulation source and its first image source, and checks that the modulation stays in range and changes, that the image has the right size and is not empty, that the call times stay inside the budget and that no thread is left behind. It exits with 1 on an error. `--bench-out FILE` writes the result as JSON. CI runs it on Linux with the example plugin.
 
+For a video effect plugin (`nyrexvj-example-effect`, and `nyrexvj-compat13-effect`, the same effect built with the frozen 1.3 header) the check also renders a layer through the effect and writes four more blocks into the report. `effect.delay`: the delay in frames and milliseconds and the counters of the pictures (see "The delay report"); it fails when fewer than three pictures were measured, when the mean delay is outside 1 to 60 frames or when the counters contradict each other (more pictures handed than read, more results than pictures handed, more frames repeated than shown). `effect.release`: after the slot is dropped the instance, the process and every buffer, texture and fence the effect created are gone, and as many were deleted as were created. `hostRestart`: the plugin host is created, used until three results arrived, stopped and created again, three times, and the counters of threads, processes, reader threads and graphics objects are back to where they were. `leaks`: the same counters at the end of the whole check, all 0. On a software renderer these are function checks and say nothing about a graphics card.
+
 ## Command line
 
 | Option | Effect |
@@ -456,6 +519,6 @@ The self test copies the plugin folder into a temporary data folder, enables it,
 - The peer tests measure timing, so a busy machine can make them wrong. They look at the lateness of the scheduler first and report *skipped* (exit code 77) instead of a failure when it is too high.
 - A call budget of 20 ms at 100 calls a second means a sync plugin may use up to the whole budget of its thread; the 80 % share rule slows the source down instead of failing it, as for the other sources.
 - Plugin memory is limited only in a process of its own, and a plugin process is **not a sandbox** (see "Process isolation"). The process isolation was tried on Linux with test plugins that crash, hang, return wrong results, ask for too much memory and break the protocol. On Windows it is built the same way (pipes, a job object, shared memory) and runs the same tests in CI, but nobody has measured it or used it by hand on Windows.
-- **Video effects ran on a software renderer only.** The engine test (`NyrexVJ --plugin-selftest <folder> [--plugin-isolated]`) renders a layer through the example effect on Linux with Xvfb and Mesa llvmpipe, in the program and in a process of its own, including a killed plugin process. It checks that the effect passes the picture through until the first result, that the result differs from the bypassed picture, that a bypassed slot gives the original picture again and that the plugin process comes back. It was **not** run on a real graphics card, on Windows or with a plugin from outside. The delay of one to three frames is a design value from the number of buffers, not a measurement; the times the tests print are those of a software renderer and say nothing about a real card, a driver or a plugin that does real work. The memory bandwidth and the time of the read back at 1920 x 1080 and 60 frames a second on a real card are not measured (`M-PLG-2` stays open).
-- **Not built, and not planned in this version:** effects for audio (`effect.audio`), a control output (`control.output`), an audio source (`source.audio`), a background service (`service.background`), plugin presets (the settings of a plugin are stored per plugin, not per effect slot or project), automation of more than the first four parameters of an effect, a video effect on the graphics card (the effect works on the processor, one picture at a time), and pictures larger than 1920 x 1080. These names stay reserved or absent; `control.input` is the existing example `pulse`, nothing new.
+- **Video effects ran on a software renderer only.** The engine test (`NyrexVJ --plugin-selftest <folder> [--plugin-isolated]`) renders a layer through the example effect on Linux with Xvfb and Mesa llvmpipe, in the program and in a process of its own, including a killed plugin process. It checks that the effect passes the picture through until the first result, that the result differs from the bypassed picture, that a bypassed slot gives the original picture again and that the plugin process comes back. It was **not** run on a real graphics card, on Windows or with a plugin from outside. The delay is measured now (ADR 0136): the self test reported two frames in every run at 1920 x 1080 on llvmpipe, and the last result took 345 to 383 ms for its two frames in nine runs (a frame roughly 170 to 190 ms), so the milliseconds belong to the software renderer and say nothing about a real card, a driver or a plugin that does real work. The memory bandwidth and the time of the read back at 1920 x 1080 and 60 frames a second on a real card, and whether a smaller picture or another read back strategy would shorten the delay, are not measured (`M-PLG-2` and `M-PLG-3` stay open). What the program creates for an effect (buffers, textures, fences) and what a plugin leaves behind (threads, processes, reader threads, open files) is counted and tested after a stop, a host restart and a crash; the tests of the operating system (threads, open files, child processes) read `/proc` and run on Linux only. The lines of the plugin page that show the delay, the counters and *Uses* were not seen on a screen.
+- **Not built, and not planned in this version:** effects for audio (`effect.audio`), a control output (`control.output`), an audio source (`source.audio`), a background service (`service.background`), plugin presets (the settings of a plugin are stored per plugin, not per effect slot or project), automation of more than the first four parameters of an effect, a video effect on the graphics card (the effect works on the processor, one picture at a time; a design with its risks is in ADR 0136, and it recommends not building it yet), and pictures larger than 1920 x 1080. These names stay reserved or absent; `control.input` is the existing example `pulse`, nothing new.
 - The plugin tests (including the broken, hanging and fuzzed plugins) ran on Linux with the memory checker (AddressSanitizer and UndefinedBehaviorSanitizer) and on Windows in CI. They did not run on real hardware with a real graphics card.

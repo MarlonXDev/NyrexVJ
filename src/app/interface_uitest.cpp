@@ -5,6 +5,7 @@
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
 #include "control/udp_socket.hpp"
+#include "core/archive.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/graph_workspace.hpp"
 #include "core/library_kind.hpp"
@@ -2514,6 +2515,198 @@ void App::buildInterfaceTest() {
         record("removing the shader of a transition graph deletes the file and the transition falls back instead of running", fileGone && !usable, std::string(fileGone ? "file gone" : "file still there") + ", " + (known ? (usable ? "still usable" : "marked gone") : "not listed"));
     });
 
+    const auto noticeDir = std::make_shared<fs::path>(fs::path(userDataDir()) / "resoport_notice_uitest");
+    const auto noticeCompName = std::make_shared<std::string>();
+    const size_t resoNoticeStart = t.steps.size();
+    add([this, noticeDir, noticeCompName]() {
+        std::error_code ec;
+        fs::remove_all(*noticeDir, ec);
+        fs::create_directories(*noticeDir, ec);
+        const auto le16 = [](std::string& text, unsigned int value) {
+            text.push_back(static_cast<char>(value & 0xFF));
+            text.push_back(static_cast<char>((value >> 8) & 0xFF));
+        };
+        const auto le32 = [](std::string& text, unsigned long long value) {
+            for (int i = 0; i < 4; ++i) {
+                text.push_back(static_cast<char>((value >> (8 * i)) & 0xFF));
+            }
+        };
+        const auto tinyZip = [&](const std::vector<std::pair<std::string, std::string>>& files) {
+            std::string out;
+            std::string central;
+            for (const auto& file : files) {
+                const unsigned long long size = file.second.size();
+                const unsigned int crc = archive::crc32Update(0, reinterpret_cast<const unsigned char*>(file.second.data()), file.second.size());
+                const size_t offset = out.size();
+                le32(out, 0x04034B50);
+                le16(out, 20);
+                le16(out, 0);
+                le16(out, 0);
+                le16(out, 0);
+                le16(out, 0x21);
+                le32(out, crc);
+                le32(out, size);
+                le32(out, size);
+                le16(out, static_cast<unsigned int>(file.first.size()));
+                le16(out, 0);
+                out += file.first;
+                out += file.second;
+                le32(central, 0x02014B50);
+                le16(central, 0x031E);
+                le16(central, 20);
+                le16(central, 0);
+                le16(central, 0);
+                le16(central, 0);
+                le16(central, 0x21);
+                le32(central, crc);
+                le32(central, size);
+                le32(central, size);
+                le16(central, static_cast<unsigned int>(file.first.size()));
+                le16(central, 0);
+                le16(central, 0);
+                le16(central, 0);
+                le16(central, 0);
+                le32(central, 0x81A40000ull);
+                le32(central, offset);
+                central += file.first;
+            }
+            const size_t directoryStart = out.size();
+            out += central;
+            le32(out, 0x06054B50);
+            le16(out, 0);
+            le16(out, 0);
+            le16(out, static_cast<unsigned int>(files.size()));
+            le16(out, static_cast<unsigned int>(files.size()));
+            le32(out, central.size());
+            le32(out, directoryStart);
+            le16(out, 0);
+            return out;
+        };
+        const std::string composition = "<Composition name=\"x\"/>";
+        std::ofstream(*noticeDir / "Show.pack", std::ios::binary) << tinyZip({{"Media/clip.txt", "not a video"}, {"show.avc", composition}});
+        std::ofstream(*noticeDir / "Other.avc2", std::ios::binary) << "<?xml version=\"1.0\"?>\n<Composition name=\"x\"/>\n";
+        std::ofstream(*noticeDir / "plain.zip", std::ios::binary) << tinyZip({{"show.avc", composition}});
+        std::ofstream(*noticeDir / "disguised.avc", std::ios::binary) << tinyZip({{"show.avc", composition}});
+        *noticeCompName = engine_.comp.name;
+        queueDroppedFiles({pathToUtf8(*noticeDir / "Show.pack")});
+    }, 300, [this]() { return resoPort_.noticeShown; }, [this, record, noticeCompName]() {
+        const bool shown = resoPort_.open && resoPort_.noticeShown && !resoPort_.checked && resoPort_.message.empty();
+        record("dropping a .pack file opens ResoPort and shows a notice that names the file and the container instead of reading it", shown && resoPort_.notice.fileName == "Show.pack" && resoPort_.notice.notice == resoport_pack::NoticeKind::UnverifiedName && resoPort_.notice.signature == resoport_pack::Signature::Zip, resoPort_.notice.fileName + ", " + resoport_pack::signatureKey(resoPort_.notice.signature));
+        record("the notice changed nothing in the open composition", engine_.comp.name == *noticeCompName && !resoPort_.hasImported && !resoPort_.restorePoint, engine_.comp.name);
+    });
+    add([]() {}, 4);
+    shot("resoport-notice-pack");
+    add([this]() {
+        const float* button = resoPort_.listButton;
+        ImGui::GetIO().AddMousePosEvent(button[0] + button[2] * 0.5f, button[1] + button[3] * 0.5f);
+    }, 4);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 3);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 300, [this]() { return !resoPort_.listJob.valid() && !resoPort_.listLines.empty(); }, [this, record]() {
+        std::string joined;
+        for (const std::string& line : resoPort_.listLines) {
+            joined += line + "\n";
+        }
+        record("pressing the list button lists the container and the entries of the file without importing it", joined.find("Container, from the first bytes only: zip") != std::string::npos && joined.find("Media/clip.txt  11 bytes") != std::string::npos && joined.find("Composition files (.avc): 1") != std::string::npos && !resoPort_.checked && !resoPort_.hasImported, std::to_string(resoPort_.listLines.size()) + " lines");
+    });
+    add([]() {}, 4);
+    shot("resoport-notice-list");
+    add([this, noticeDir]() {
+        queueDroppedFiles({pathToUtf8(*noticeDir / "Other.avc2")});
+    }, 300, [this]() { return resoPort_.noticeShown && resoPort_.notice.fileName == "Other.avc2"; }, [this, record]() {
+        record("a new check clears the old list and names the next file", resoPort_.noticeShown && resoPort_.listLines.empty() && resoPort_.notice.signature == resoport_pack::Signature::Xml && resoPort_.notice.notice == resoport_pack::NoticeKind::UnverifiedName && resoPort_.notice.firstElement == "Composition", resoPort_.notice.fileName + ", " + resoport_pack::signatureKey(resoPort_.notice.signature));
+    });
+    add([this, noticeDir]() {
+        queueDroppedFiles({pathToUtf8(*noticeDir / "plain.zip")});
+    }, 300, [this]() { return resoPort_.noticeShown && resoPort_.notice.fileName == "plain.zip"; }, [this, record]() {
+        record("dropping a plain archive on the window gives the archive notice and no import", resoPort_.noticeShown && resoPort_.notice.notice == resoport_pack::NoticeKind::Archive && !resoPort_.checked && resoPort_.message.empty(), resoPort_.notice.fileName);
+    });
+    add([this, noticeDir]() {
+        queueDroppedFiles({pathToUtf8(*noticeDir / "disguised.avc")});
+    }, 300, [this]() { return resoPort_.noticeShown && resoPort_.notice.fileName == "disguised.avc"; }, [this, record]() {
+        record("a file named .avc whose first bytes are an archive gets the archive notice instead of a parse error", resoPort_.noticeShown && resoPort_.notice.notice == resoport_pack::NoticeKind::Archive && resoPort_.notice.signature == resoport_pack::Signature::Zip && resoPort_.message.empty(), resoPort_.notice.fileName);
+    });
+    add([this, noticeDir]() {
+        queueDroppedFiles({pathToUtf8(*noticeDir / "gone.pack")});
+    }, 300, [this]() { return !resoPort_.checkJob.valid() && !resoPort_.noticeShown && !resoPort_.message.empty(); }, [this, record]() {
+        record("a .pack path that does not exist says so and shows no format notice", !resoPort_.noticeShown && resoPort_.message == tr("The file does not exist"), resoPort_.message);
+    });
+    add([this, noticeDir]() {
+        resoPort_.open = false;
+        resoPort_.noticeShown = false;
+        resoPort_.message.clear();
+        resoPort_.file[0] = '\0';
+        resoPort_.listLines.clear();
+        resoPort_.listText.clear();
+        std::error_code ec;
+        fs::remove_all(*noticeDir, ec);
+    }, 4);
+    const size_t resoNoticeEnd = t.steps.size();
+
+    const auto conflictDir = std::make_shared<fs::path>(fs::path(userDataDir()) / "resoport_conflicts_uitest");
+    const size_t resoConflictStart = t.steps.size();
+    add([this, conflictDir]() {
+        std::error_code ec;
+        fs::remove_all(*conflictDir, ec);
+        fs::create_directories(*conflictDir, ec);
+        std::ofstream avc(*conflictDir / "conflicts.avc", std::ios::binary);
+        avc << R"avc(<?xml version='1.0' encoding='utf-8'?>
+<Composition name="Conflicts" numDecks="2" numLayers="6" numColumns="10">
+<versionInfo name="Resolume Arena" majorVersion="7" minorVersion="22" microVersion="4" />
+<CompositionInfo name="Conflicts" width="1920" height="1080" />
+<TempoController name="TempoController"><ParamRange name="Tempo" T="DOUBLE" default="120" value="300"><PhaseSourceStatic /></ParamRange></TempoController>
+<Group name="Group"><VideoTrack><ChoosableMixer name="Blend"><RenderPass name="Screen" type="Screen" baseType="Mixer" /></ChoosableMixer></VideoTrack></Group>
+<Layer layerIndex="0" layerGroup="0"><VideoTrack><ChoosableMixer name="Blend"><RenderPass name="Overlay" type="Overlay" baseType="Mixer" /></ChoosableMixer></VideoTrack></Layer>
+<Deck><Params name="Params"><Param name="Name" value="First" /></Params>
+<Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="One" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\one.mp4" /></PrimarySource></VideoTrack></Clip>
+<Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="Twin" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\twin.mp4" /></PrimarySource></VideoTrack></Clip>
+<Clip name="Clip" layerIndex="5" columnIndex="0"><Params name="Params"><Param name="Name" value="Low" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\low.mp4" /></PrimarySource></VideoTrack></Clip>
+</Deck><Deck><Params name="Params"><Param name="Name" value="A deck name that is much longer than forty bytes" /></Params></Deck></Composition>
+)avc";
+        avc.close();
+        queueDroppedFiles({pathToUtf8(*conflictDir / "conflicts.avc")});
+    }, 400, [this]() { return resoPort_.checked; }, [this, record]() {
+        const auto has = [this](const std::string& part) {
+            for (const std::string& line : resoPort_.conflictLines) {
+                if (line.find(part) != std::string::npos) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        std::string joined;
+        for (const std::string& line : resoPort_.conflictLines) {
+            joined += line + " | ";
+        }
+        record("dropping a file with blend modes that no real Resolume file shows, cells that are not placed, a tempo out of range and a long deck name lists each of them in the dialog before anything is imported",
+               resoPort_.open && resoPort_.checked && !resoPort_.hasImported && has("Layer 1: the blend mode Overlay") && has("Layer group 1: the blend mode Screen") && has("the clip 'Twin' shares its cell") && has("the clip 'Low' lies outside") && has("300.00 BPM") && has("1 deck names are longer than 40 bytes"), joined);
+        record("the open composition is untouched while the conflicts are shown", resoPort_.mode == static_cast<int>(ResoPortMode::Replace) && !resoPort_.restorePoint && !resoPort_.hasImported, engine_.comp.name);
+    });
+    add([]() {}, 6);
+    shot("resoport-conflicts");
+    if (idaudit::compiledIn()) {
+        add(nullptr, 1, nullptr, [record]() {
+            record("no two items in one window shared an ID while the ResoPort conflict list was drawn", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
+        });
+    }
+    add([this, conflictDir]() {
+        resoPort_.open = false;
+        resoPort_.checked = false;
+        resoPort_.file[0] = '\0';
+        resoPort_.folder[0] = '\0';
+        resoPort_.checkedFile.clear();
+        resoPort_.checkedFolder.clear();
+        resoPort_.message.clear();
+        resoPort_.messageGood = false;
+        resoPort_.previewDirty = false;
+        resoPort_.conflictLines.clear();
+        resoPort_.automationLines.clear();
+        resoPort_.check = ResoPortCheck();
+        resoPort_.preview = resoport::Report();
+        std::error_code ec;
+        fs::remove_all(*conflictDir, ec);
+    }, 4);
+    const size_t resoConflictEnd = t.steps.size();
+
     const auto resoDir = std::make_shared<fs::path>(fs::path(userDataDir()) / "resoport_uitest");
     add([this, resoDir]() {
         std::error_code ec;
@@ -2684,6 +2877,7 @@ void App::buildInterfaceTest() {
         fs::remove_all(*resoDir, ec);
         fs::remove(pathFromUtf8(mediaDirectory()) / "Red Square.png", ec);
     }, 6);
+    const size_t resoportEnd = t.steps.size();
 
     const auto hidden = std::make_shared<std::array<double, 2>>();
     add([this, hidden]() {
@@ -3095,6 +3289,18 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "scale-audit") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scaleAuditStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "resoport-notice") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoNoticeEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(resoNoticeStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "resoport") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoportEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(resoConflictStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "resoport-conflicts") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoConflictEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(resoConflictStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "alpha-creator") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorEnd), t.steps.end());

@@ -53,7 +53,8 @@ Edit, Undo and Redo work on the composition, in parts (a master, a layer, a grou
 | The live trigger of a column | no |
 | Crossfader position, curve, "neutral below" | no |
 | Macro values and the set-up of a macro knob | no |
-| Clip sound mix and its effects | no |
+| Clip sound effects: every effect value, switch and Bypass of group 1, group 2 and the master, set by hand, MIDI, OSC, the Dashboard or the web interface (one step per value; at 0.111.0) | yes, but not when the Show timeline, a cue, the DJ show or the event graph writes it (see [CLIP_AUDIO.md](CLIP_AUDIO.md)) |
+| Clip sound strips (level, mute, solo, EQ, filter), the limiter and the ceiling | no |
 | Tempo (tap, nudge, typed), the project name, the picture size | no |
 | Autopilot seed | no |
 | Changes of settings, mappings, presets, the media library | no (KI-34) |

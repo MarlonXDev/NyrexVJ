@@ -50,6 +50,7 @@ public:
     void observe(const Composition& comp, double dt, bool interacting);
     void checkpoint(const Composition& comp);
     void adopt(const Composition& comp);
+    void followAudioFx(const Composition& comp, int bus, AudioFxParam param);
     void checkpointProject(const Composition& comp, const Project& before);
     void beginTransaction(const Composition& comp);
     void endTransaction(const Composition& comp);
@@ -72,8 +73,9 @@ private:
         std::array<std::string, kDeckCount> deckNames;
         std::array<DeckData, kDeckCount> decks;
         Project project;
+        AudioFxSettings audioFx;
         bool operator==(const State& other) const {
-            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks;
+            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx;
         }
     };
 
@@ -88,7 +90,8 @@ private:
         Bars,
         ProjectName,
         ProjectTempo,
-        ProjectSize
+        ProjectSize,
+        AudioFx
     };
 
     struct PartId {

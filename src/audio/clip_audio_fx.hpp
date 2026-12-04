@@ -125,9 +125,13 @@ struct AudioFxParamInfo {
     float high;
     float fallback;
     bool toggle;
+    const char* control;
+    bool logarithmic;
 };
 
 const AudioFxParamInfo& audioFxParamInfo(AudioFxParam param);
+float audioFxParamFromUnit(AudioFxParam param, float unit);
+float audioFxParamToUnit(AudioFxParam param, float value);
 float audioFxParamValue(const AudioFxChainSettings& chain, AudioFxParam param);
 bool setAudioFxParam(AudioFxChainSettings& chain, AudioFxParam param, float value);
 
@@ -144,6 +148,7 @@ struct AudioFxEvent {
 };
 
 bool isValidAudioFxEvent(const AudioFxEvent& event);
+bool audioFxEventFromUnit(int bus, AudioFxParam param, float unit, std::uint64_t frame, AudioFxEvent& out);
 
 class AudioFxEventRing {
 public:

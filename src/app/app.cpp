@@ -111,6 +111,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     uiScaleEdit_ = settings_.uiScale;
     appliedVsync_ = settings_.vsync ? 1 : 0;
     oscOverridePort_ = options.oscPort;
+    control_.setHistory(&history_);
     control_.loadBindings();
     control_.loadDmxBindings();
     loadLibraryMeta();
@@ -397,6 +398,9 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
             importCommunityPackage(options.packageFile);
         }
     }
+    if (!options.resoPortFile.empty()) {
+        openResoPort(options.resoPortFile);
+    }
     if (options.openCreator) {
         if (options.creator.empty()) {
             openCreator();
@@ -592,6 +596,8 @@ void App::queueDroppedFiles(const std::vector<std::string>& paths) {
         } else if (extension == ".nyxfx" || extension == ".nyxtr") {
             importNodeGraph(path);
         } else if (extension == ".avc") {
+            openResoPort(path);
+        } else if (const resoport_pack::Extension kind = resoport_pack::classifyExtension(pathFromUtf8(path)); kind == resoport_pack::Extension::Archive || kind == resoport_pack::Extension::Unverified) {
             openResoPort(path);
         } else if (extension == ".nyxlayout") {
             importWorkspaceFile(path);

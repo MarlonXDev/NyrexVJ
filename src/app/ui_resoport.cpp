@@ -4,6 +4,7 @@
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/resoport_apply.hpp"
+#include "core/resoport_conflicts.hpp"
 #include "core/sha256.hpp"
 #include "media/media_image.hpp"
 #include "render/asset_import.hpp"
@@ -150,6 +151,77 @@ std::string stageText(const resoport::Progress& progress) {
     return tr("Importing media...");
 }
 
+const char* signatureText(resoport_pack::Signature signature) {
+    return signature == resoport_pack::Signature::Unknown ? tr("not recognised") : resoport_pack::signatureKey(signature);
+}
+
+std::vector<std::string> splitLines(const std::string& text) {
+    std::vector<std::string> lines;
+    size_t start = 0;
+    while (start < text.size()) {
+        const size_t stop = text.find('\n', start);
+        lines.push_back(text.substr(start, stop == std::string::npos ? std::string::npos : stop - start));
+        if (stop == std::string::npos) {
+            break;
+        }
+        start = stop + 1;
+    }
+    return lines;
+}
+
+void startFileListing(ResoPortDialog& d) {
+    const std::string file = d.check.file;
+    const std::shared_ptr<resoport::Progress> progress = d.progress;
+    progress->reset();
+    progress->stage.store(static_cast<int>(resoport::Stage::Reading));
+    d.listLines.clear();
+    d.listText.clear();
+    const std::filesystem::path staging = pathFromUtf8(userDataDir()) / "resoport-staging";
+    d.listJob = std::async(std::launch::async, [file, staging, progress]() {
+        resoport_pack::cleanupStaging(staging, std::chrono::hours(1));
+        resoport_pack::Options options;
+        options.cancel = &progress->cancel;
+        return resoport_pack::investigate(pathFromUtf8(file), staging, options);
+    });
+}
+
+void drawFormatNotice(ResoPortDialog& d, bool busy) {
+    if (!d.noticeShown) {
+        return;
+    }
+    const resoport_pack::FileExam& exam = d.notice;
+    ImGui::Spacing();
+    ui::sectionHeader(tr("This file cannot be imported"));
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextColored(kWarn, "%s", formatted(tr("File: %s"), exam.fileName.c_str()).c_str());
+    ImGui::TextDisabled("%s", formatted(tr("Container, from the first bytes only: %s"), signatureText(exam.signature)).c_str());
+    if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
+        ImGui::TextUnformatted(tr(".pack and .avc2 files are not supported. Their format is not documented and has never been checked against a real file, so NyrexVJ does not guess what is inside."));
+    } else {
+        ImGui::TextUnformatted(tr("Archives are not imported. NyrexVJ can check a plain archive, but the import does not read one yet."));
+    }
+    ImGui::TextUnformatted(tr("To use the content now, open the composition in Resolume and save it as an .avc file, or unpack the archive with another program, and import the .avc file. Nothing was imported or changed."));
+    if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
+        ImGui::TextDisabled("%s", tr("To ask for support of this file type, list the contents and send the list to the maintainers. It holds names and sizes only, no media. Read it before you send it."));
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::BeginDisabled(busy);
+    if (ImGui::Button(tr("List the contents (nothing is imported)"))) {
+        startFileListing(d);
+    }
+    d.listButton[0] = ImGui::GetItemRectMin().x;
+    d.listButton[1] = ImGui::GetItemRectMin().y;
+    d.listButton[2] = ImGui::GetItemRectMax().x - ImGui::GetItemRectMin().x;
+    d.listButton[3] = ImGui::GetItemRectMax().y - ImGui::GetItemRectMin().y;
+    ImGui::EndDisabled();
+    if (!d.listLines.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Copy the list"))) {
+            ImGui::SetClipboardText(d.listText.c_str());
+        }
+        drawLines("resoPortFileList", d.listLines.size(), [&d](size_t index) { return d.listLines[index]; });
+    }
+}
 }
 
 void App::openResoPort(const std::string& path) {
@@ -249,13 +321,17 @@ void App::rebuildResoPortPreview() {
     resoport::buildComposition(d.check.document, d.check.resolved, [](const std::string&) { return 0; }, d.preview, options);
     d.preview.merged = d.mode == static_cast<int>(ResoPortMode::Merge);
     d.automationLines = resoport::automationLines(d.check.document, d.preview);
+    d.conflictLines = resoport::conflictLines(d.check.document, d.preview);
 }
 
 void App::startResoPortCheck() {
     ResoPortDialog& d = resoPort_;
-    if (d.checkJob.valid() || d.importJob.valid()) {
+    if (d.checkJob.valid() || d.importJob.valid() || d.listJob.valid()) {
         return;
     }
+    d.noticeShown = false;
+    d.listLines.clear();
+    d.listText.clear();
     d.checked = false;
     d.hasImported = false;
     d.restorePoint.reset();
@@ -279,6 +355,14 @@ void App::startResoPortCheck() {
         result.file = file;
         result.folder = folderText;
         try {
+            const resoport_pack::FileExam exam = resoport_pack::examineFile(pathFromUtf8(file));
+            if (exam.readable && exam.notice != resoport_pack::NoticeKind::None) {
+                result.exam = exam;
+                result.refusedFormat = true;
+                result.error = "Not a composition file";
+                progress->stage.store(static_cast<int>(resoport::Stage::Done));
+                return result;
+            }
             result.ok = resoport::loadDocument(file, result.document, result.error);
             if (result.ok && progress->cancel.load()) {
                 result.ok = false;
@@ -444,6 +528,11 @@ void App::serviceResoPort() {
             }
             rebuildResoPortPreview();
             d.message.clear();
+        } else if (d.check.refusedFormat) {
+            d.notice = d.check.exam;
+            d.noticeShown = true;
+            d.message.clear();
+            logLine(std::string("ResoPort refused a file that is not a composition: container ") + resoport_pack::signatureKey(d.notice.signature) + ", " + (d.notice.notice == resoport_pack::NoticeKind::UnverifiedName ? "name .pack or .avc2" : "archive"));
         } else if (d.check.cancelled) {
             d.message = tr("Cancelled. Nothing was changed.");
             d.messageGood = false;
@@ -452,6 +541,21 @@ void App::serviceResoPort() {
             d.messageGood = false;
             logLine("ResoPort check failed: " + d.check.error);
         }
+    }
+    if (d.listJob.valid() && d.listJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        resoport_pack::Investigation listed;
+        try {
+            listed = d.listJob.get();
+        } catch (const std::exception& error) {
+            listed.error = resoport_pack::ErrorKind::Internal;
+            listed.message = error.what();
+        } catch (...) {
+            listed.error = resoport_pack::ErrorKind::Internal;
+            listed.message = "unknown error";
+        }
+        d.listText = resoport_pack::formatInvestigation(listed);
+        d.listLines = splitLines(d.listText);
+        logLine(std::string("ResoPort listed the contents of a file: container ") + resoport_pack::signatureKey(listed.exam.signature) + ", " + std::to_string(listed.entryCount) + " entries, " + (listed.ok ? "listed" : listed.cancelled ? "cancelled" : "not listed"));
     }
     if (d.reportJob.valid() && d.reportJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         ResoPortReportJob done;
@@ -539,6 +643,7 @@ void App::serviceResoPort() {
     d.appliedMode = modeName(d.mode);
     d.preview = report;
     d.automationLines = resoport::automationLines(d.check.document, d.preview);
+    d.conflictLines = resoport::conflictLines(d.check.document, d.preview);
     bool applied = true;
     if (mode == ResoPortMode::Replace) {
         d.restorePoint = std::make_shared<Composition>(engine_.comp);
@@ -621,7 +726,8 @@ void App::drawResoPort() {
     }
     const bool checking = d.checkJob.valid();
     const bool importing = d.importJob.valid();
-    const bool busy = checking || importing;
+    const bool listing = d.listJob.valid();
+    const bool busy = checking || importing || listing;
     const bool reporting = d.reportJob.valid();
     const bool stale = d.checked && (std::strcmp(d.file, d.checkedFile.c_str()) != 0 || std::strcmp(d.folder, d.checkedFolder.c_str()) != 0);
     ImGui::PushTextWrapPos(0.0f);
@@ -645,7 +751,7 @@ void App::drawResoPort() {
 
     if (busy) {
         const resoport::Progress& progress = *d.progress;
-        ImGui::TextDisabled("%s", stageText(progress).c_str());
+        ImGui::TextDisabled("%s", listing ? tr("Listing the contents of the file...") : stageText(progress).c_str());
         if (importing && progress.stage.load() == static_cast<int>(resoport::Stage::Copying) && progress.bytesTotal.load() > 0) {
             const float fraction = static_cast<float>(static_cast<double>(progress.bytesDone.load()) / static_cast<double>(progress.bytesTotal.load()));
             const std::string text = formatted(tr("%d of %d files"), progress.filesDone.load(), progress.filesTotal.load());
@@ -667,6 +773,7 @@ void App::drawResoPort() {
         ImGui::TextColored(d.messageGood ? kGood : kBad, "%s", d.message.c_str());
         ImGui::PopTextWrapPos();
     }
+    drawFormatNotice(d, busy);
     if (d.restorePoint && d.hasImported && !busy) {
         if (ImGui::Button(tr("Restore the composition from before the import"))) {
             restoreResoPort();
@@ -738,6 +845,13 @@ void App::drawResoPort() {
             }
             ImGui::EndDisabled();
             drawNames("externalFolders", d.check.externalFolders);
+        }
+        if (!d.conflictLines.empty()) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d conflicts between the file and NyrexVJ, nothing is approximated without being listed"), static_cast<int>(d.conflictLines.size())).c_str());
+            if (ImGui::TreeNodeEx(tr("Conflicts, cells that are not placed and values taken over by name only"), ImGuiTreeNodeFlags_DefaultOpen)) {
+                drawLines("conflicts", d.conflictLines.size(), [&d](size_t at) { return d.conflictLines[at]; });
+                ImGui::TreePop();
+            }
         }
         ImGui::TextColored(r.clipsImported > 0 ? kGood : kWarn, "%s", formatted(tr("%d clips will be imported"), r.clipsImported).c_str());
         if (r.labelsKept > 0) {
@@ -945,6 +1059,15 @@ void App::drawResoPort() {
             ImGui::Checkbox(tr("Save a backup of the open composition as a preset"), &d.backup);
         }
         ImGui::EndDisabled();
+        if (d.mode == static_cast<int>(ResoPortMode::Replace) && !d.hasImported) {
+            int decksInUse = 0;
+            for (const bool used : engine_.comp.deckUsed) {
+                decksInUse += used ? 1 : 0;
+            }
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", formatted(tr("The open composition \"%s\" with %d decks in use is replaced. Undo and the restore point bring it back."), engine_.comp.name.c_str(), decksInUse).c_str());
+            ImGui::PopTextWrapPos();
+        }
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("The media files are copied into the library. If something fails or you cancel, the files copied so far are removed again and nothing is changed."));
         ImGui::PopTextWrapPos();

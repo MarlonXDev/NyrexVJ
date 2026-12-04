@@ -131,6 +131,10 @@ Step A was built at 0.101.0 on the basis described in [ADR 0095](adr/0095-stagel
 - **What the device list does with the open cases** (tests that describe and do not change the behaviour): one token that sends two kinds of frame in turn is one row whose text follows the last frame; two tokens with one name are two rows; datagrams of other protocols and cut frames share one counter, `malformed`; the list is first come, first served, so 32 forged tokens that keep announcing, or one flood, keep a real device out of the list or out for a second; a known token from another sender renames the row, and a forged exit frame removes it. Whether any of this is a defect depends on the real frames of a device (the first two) or on a decision (the other three); see the open decisions of ADR 0112.
 - **Anonymiser.** `python3 scripts/stagelinq_anonymise.py capture.hex --out-dir tests/data/stagelinq/captured` replaces token, device name, MAC and IP addresses by placeholders and keeps every length, and refuses what it cannot judge. Real captures only from the maintainer's own equipment (question 5 of the approval gate).
 
+## What the sync system test adds (0.111.0)
+
+`nvj_dj_sync_tests` ([SYNC.md](SYNC.md#sync-cases-tested-without-third-party-software), [ADR 0138](adr/0138-dj-sync-against-real-mixxx-and-link-peers-and-the-sync-cases-that-need-no-third-party-program.md)) opens the listener through the real `SyncSystem` on UDP port 51337, sends announcements to it over loopback (13 datagrams of one made-up device in the run of this change) and checks that the device is listed with its name and that the beat clock does not move: it stays on Manual at its tempo and no sync source is present, for 3 s of frames. That closes the gap between "the list works" and "the listener never drives the clock". It is still a made-up device built from the public description: nothing was read from a Denon device, and a real device is `M-STAGELINQ-1` and `M-STAGELINQ-2`, whose sheet is [templates/denon-stagelinq-test-log.md](templates/denon-stagelinq-test-log.md) (every step `nicht ausgeführt`).
+
 ## Tests
 
 ### What simulated tests can prove (and what they cannot)

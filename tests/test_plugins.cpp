@@ -27,6 +27,8 @@ size_t abi_v1_1_count(void);
 const AbiEntry* abi_v1_1_entry(size_t index);
 size_t abi_v1_2_count(void);
 const AbiEntry* abi_v1_2_entry(size_t index);
+size_t abi_v1_3_count(void);
+const AbiEntry* abi_v1_3_entry(size_t index);
 size_t abi_current_count(void);
 const AbiEntry* abi_current_entry(size_t index);
 }
@@ -685,7 +687,48 @@ void testAbiLayout() {
         CHECK(found->second.offset == item.second.offset);
         CHECK(found->second.size == item.second.size);
     }
+    std::map<std::string, AbiEntry> released;
+    for (size_t i = 0; i < abi_v1_3_count(); ++i) {
+        const AbiEntry* entry = abi_v1_3_entry(i);
+        released[entry->name] = *entry;
+    }
+    CHECK(released.size() > frozen.size());
+    for (const auto& item : frozen) {
+        const auto found = released.find(item.first);
+        CHECK(found != released.end());
+        if (found == released.end()) {
+            continue;
+        }
+        if (item.first == "NvjPlugin sizeof") {
+            CHECK(found->second.offset > item.second.offset);
+            continue;
+        }
+        CHECK(found->second.offset == item.second.offset);
+        CHECK(found->second.size == item.second.size);
+    }
+    for (const auto& item : released) {
+        const auto found = after.find(item.first);
+        CHECK(found != after.end());
+        if (found == after.end()) {
+            continue;
+        }
+        if (item.first.size() > 7 && item.first.compare(item.first.size() - 7, 7, " sizeof") == 0) {
+            CHECK(found->second.offset >= item.second.offset);
+        } else {
+            CHECK(found->second.offset == item.second.offset);
+            CHECK(found->second.size == item.second.size);
+        }
+    }
+    if (kPluginApiMinor == 3) {
+        CHECK(released.size() == after.size());
+    } else {
+        CHECK(released.size() <= after.size());
+    }
     if (sizeof(void*) == 8) {
+        CHECK(released["NvjPlugin sizeof"].offset == 120);
+        CHECK(released["NvjPlugin.process_frame"].offset == 112);
+        CHECK(released["NvjEffectFrame sizeof"].offset == 56);
+        CHECK(released["NvjHost sizeof"].offset == 80);
         CHECK(frozen["NvjPlugin sizeof"].offset == 112);
         CHECK(frozen["NvjPlugin.sync_update"].offset == 104);
         CHECK(frozen["NvjHost sizeof"].offset == 80);
@@ -5184,6 +5227,366 @@ void testEffectLibraryEntries() {
     CHECK(refused == 81 - static_cast<int>(kMaxPluginEffects));
 }
 
+
+void testVersionMatrixCurrentHost() {
+    const fs::path dir = dummyPluginFolder("matrix_current");
+    CHECK(kPluginApiMajor == 1 && kPluginApiMinor == 3);
+    struct Row {
+        unsigned minor;
+        PluginProblem expected;
+    };
+    const Row rows[] = {{0, PluginProblem::None}, {1, PluginProblem::None}, {2, PluginProblem::None}, {3, PluginProblem::None}, {4, PluginProblem::NewerMinor}, {65535, PluginProblem::NewerMinor}};
+    for (const Row& row : rows) {
+        const PluginEntry entry = parseManifest(manifestWith("matrix", 1, row.minor, ""), dir, kPluginApiMajor, kPluginApiMinor, "linux-x64");
+        CHECK(entry.problem == row.expected);
+    }
+    CHECK(parseManifest(manifestWith("matrix", 2, 0, ""), dir, kPluginApiMajor, kPluginApiMinor, "linux-x64").problem == PluginProblem::WrongMajor);
+    for (unsigned minor = 0; minor < 3; ++minor) {
+        const std::string extra = "\"category\":\"effect.video\",";
+        const std::string text = std::string("{\"format\":\"nyrexvj-plugin\",\"version\":1,\"id\":\"matrix\",\"name\":\"M\",\"api\":{\"major\":1,\"minor\":") + std::to_string(minor) + "}," + extra + "\"library\":{\"linux-x64\":\"plugin.so\",\"windows-x64\":\"plugin.dll\"}}";
+        const PluginEntry refused = parseManifest(text, dir, kPluginApiMajor, kPluginApiMinor, "linux-x64");
+        CHECK(refused.problem == PluginProblem::BadCategory && contains(refused.detail, "API 1.3"));
+    }
+    const std::string current = std::string("{\"format\":\"nyrexvj-plugin\",\"version\":1,\"id\":\"matrix\",\"name\":\"M\",\"api\":{\"major\":1,\"minor\":3},\"category\":\"effect.video\",\"library\":{\"linux-x64\":\"plugin.so\",\"windows-x64\":\"plugin.dll\"}}");
+    CHECK(parseManifest(current, dir, kPluginApiMajor, kPluginApiMinor, "linux-x64").usable());
+}
+
+std::vector<std::string> usedCapabilitiesOf(const std::string& library, const std::string& id, unsigned minor, const std::string& extra, bool boxed) {
+    const fs::path dir = freshDir(std::string("used_") + id + (boxed ? "_boxed" : "_plain") + "_" + std::to_string(minor));
+    installPlugin(dir, "plugin", library, id, 1, minor, extra);
+    enablePlugins(dir, {id});
+    if (boxed) {
+        isolate(dir, {id});
+    }
+    std::vector<std::string> used;
+    {
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, id) == PluginState::Loaded; }, 10.0));
+        const PluginInfo* info = host.find(id);
+        CHECK(info != nullptr && info->entry.manifest.apiMinor == minor);
+        if (info != nullptr) {
+            used = pluginUsedCapabilities(*info);
+        }
+        host.stopAll();
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+    std::sort(used.begin(), used.end());
+    for (const std::string& name : used) {
+        CHECK(pluginHostHasCapability(name));
+    }
+    return used;
+}
+
+void testUsedCapabilities() {
+    const std::vector<std::string> plain = {"frame.rgba8", "source.frame", "source.modulation"};
+    const std::vector<std::string> sync = {"parameters.typed", "source.sync"};
+    const std::vector<std::string> effect = {"effect.video", "frame.process", "parameters.typed"};
+    const std::vector<std::string> effectFive = {"effect.video", "frame.process", "parameters.typed", "sources.dynamic"};
+    const std::vector<std::string> typed = {"parameters.typed", "source.modulation", "sources.dynamic"};
+    for (const bool boxed : {false, true}) {
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_LEGACY, "nyrexvj-legacy", 0, "", boxed) == plain);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_COMPAT11, "nyrexvj-example", 1, kCompat11Extra, boxed) == plain);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_COMPAT12, "nyrexvj-example", 2, kCompat12Extra, boxed) == plain);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_EXAMPLE, "nyrexvj-example", kPluginApiMinor, kCompat12Extra, boxed) == plain);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_COMPAT12_SYNC, "nyrexvj-example-sync", 2, kSyncExtra, boxed) == sync);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_EXAMPLE_SYNC, "nyrexvj-example-sync", kPluginApiMinor, kSyncExtra, boxed) == sync);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_EFFECT, "test-effect", kPluginApiMinor, kEffectExtra, boxed) == effectFive);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_COMPAT13_EFFECT, "nyrexvj-example-effect", 3, kEffectExtra, boxed) == effect);
+        CHECK(usedCapabilitiesOf(NVJ_PLUGIN_TYPED, "test-typed", kPluginApiMinor, kTypedExtra, boxed) == typed);
+    }
+    PluginInfo empty;
+    CHECK(pluginUsedCapabilities(empty).empty());
+    PluginInfo many;
+    many.sources.resize(NYREXVJ_PLUGIN_MAX_SOURCES + 1);
+    for (PluginSourceDesc& source : many.sources) {
+        source.kind = kPluginSourceKindModulation;
+    }
+    const std::vector<std::string> manyUsed = pluginUsedCapabilities(many);
+    CHECK(std::find(manyUsed.begin(), manyUsed.end(), "sources.dynamic") != manyUsed.end());
+    CHECK(std::find(manyUsed.begin(), manyUsed.end(), "parameters.typed") == manyUsed.end());
+    PluginInfo few;
+    few.sources.resize(NYREXVJ_PLUGIN_MAX_SOURCES);
+    for (PluginSourceDesc& source : few.sources) {
+        source.kind = kPluginSourceKindModulation;
+    }
+    const std::vector<std::string> fewUsed = pluginUsedCapabilities(few);
+    CHECK(fewUsed.size() == 1 && fewUsed[0] == "source.modulation");
+}
+
+void testFutureCapabilityNames() {
+    const char* const future[] = {"effect.gpu", "effect.gpu.pass", "texture.host", "texture.shared", "gl.context", "effect.audio", "audio.process", "control.output", "source.audio", "service.background", "frame.process.gpu", "effect.video.gpu"};
+    const fs::path dir = dummyPluginFolder("future_names");
+    plugintable::HostContext context;
+    context.pluginId = "future";
+    NvjHost table = plugintable::makeHostTable(&context);
+    CHECK(table.has_capability != nullptr);
+    for (const char* name : future) {
+        CHECK(!pluginHostHasCapability(name));
+        CHECK(table.has_capability(table.context, name) == 0);
+        const PluginEntry entry = parseManifest(manifestWith("future", 1, kPluginApiMinor, std::string("[\"") + name + "\"]"), dir, kPluginApiMajor, kPluginApiMinor, "linux-x64");
+        CHECK(entry.problem == PluginProblem::MissingCapability);
+        CHECK(contains(entry.detail, name));
+    }
+    for (const std::string& name : pluginHostCapabilities()) {
+        CHECK(table.has_capability(table.context, name.c_str()) == 1);
+    }
+    CHECK(table.has_capability(table.context, nullptr) == 0);
+    CHECK(table.has_capability(table.context, "") == 0);
+    CHECK(table.has_capability(nullptr, "host.log") == 0);
+    CHECK(table.has_capability(table.context, std::string(300, 'a').c_str()) == 0);
+    CHECK(table.has_capability(table.context, "isolation.process") == 0);
+    context.isolated = true;
+    CHECK(table.has_capability(table.context, "isolation.process") == 1);
+    CHECK(table.has_capability(table.context, "effect.gpu") == 0);
+    const std::vector<std::string>& list = pluginHostCapabilities();
+    CHECK(list.size() == 14);
+    for (const char* name : future) {
+        CHECK(std::find(list.begin(), list.end(), name) == list.end());
+    }
+    for (const PluginCategory& category : pluginCategories()) {
+        const std::string name = category.name;
+        if (!category.implemented) {
+            CHECK(name == "source.audio" || name == "control.output" || name == "effect.audio" || name == "service.background");
+        }
+    }
+}
+
+void compat13Round(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "compat13_boxed" : "compat13_plain");
+    installPlugin(dir, "effect13", NVJ_PLUGIN_COMPAT13_EFFECT, "nyrexvj-example-effect", 1, 3, "\"category\":\"effect.video\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],");
+    installPlugin(dir, "old12", NVJ_PLUGIN_COMPAT12, "nyrexvj-example", 1, 2, kCompat12Extra);
+    installPlugin(dir, "old11sync", NVJ_PLUGIN_COMPAT12_SYNC, "nyrexvj-example-sync", 1, 2, kSyncExtra);
+    enablePlugins(dir, {"nyrexvj-example-effect", "nyrexvj-example", "nyrexvj-example-sync"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example-effect", "nyrexvj-example", "nyrexvj-example-sync"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example-effect") == PluginState::Loaded && stateOf(host, "nyrexvj-example") == PluginState::Loaded && stateOf(host, "nyrexvj-example-sync") == PluginState::Loaded; }, 12.0));
+    const PluginInfo* info = host.find("nyrexvj-example-effect");
+    CHECK(info != nullptr && info->entry.manifest.apiMinor == 3 && pluginEffectiveCategory(*info) == "effect.video");
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("nyrexvj-example-effect/tone", error);
+    CHECK(effect != nullptr);
+    const int width = 24;
+    const int height = 10;
+    const std::vector<uint8_t> input = testPicture(width, height, 21, false);
+    if (effect) {
+        unsigned long long submitted = 0;
+        PluginEffectResult result;
+        effect->setParameters(effectSlots(0.5f, 0.0f, 0.0f, 0.0f));
+        CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+        CHECK(result.pixels == input);
+        effect->setParameters(effectSlots(0.5f, 1.0f, 0.0f, 0.0f));
+        CHECK(effectResult(host, *effect, submitted, input, width, height, result, 6.0));
+        bool inverted = true;
+        for (size_t i = 0; i < input.size(); i += 4) {
+            for (size_t c = 0; c < 3; ++c) {
+                inverted = inverted && std::abs(static_cast<int>(result.pixels[i + c]) - (255 - static_cast<int>(input[i + c]))) <= 1;
+            }
+        }
+        CHECK(inverted);
+        CHECK(effect->stats().isolated == boxed);
+    }
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    CHECK(takeOneFrame(host, "nyrexvj-example/plasma", 5.0));
+    std::shared_ptr<SyncProvider> provider = host.openSyncProvider("nyrexvj-example-sync/session", error);
+    CHECK(provider != nullptr);
+    if (provider) {
+        CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return s.status == NVJ_SYNC_ACTIVE; }, 5.0));
+        provider->stop();
+    }
+    if (effect) {
+        effect->stop();
+    }
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+}
+
+void testCompat13EffectPlugin() {
+    compat13Round(false);
+    compat13Round(true);
+}
+
+struct OsCounts {
+    int threads = -1;
+    int descriptors = -1;
+    int children = -1;
+};
+
+OsCounts osCounts() {
+    OsCounts counts;
+#ifdef __linux__
+    std::error_code ec;
+    int threads = 0;
+    for (const fs::directory_entry& entry : fs::directory_iterator("/proc/self/task", ec)) {
+        (void)entry;
+        ++threads;
+    }
+    int descriptors = 0;
+    for (const fs::directory_entry& entry : fs::directory_iterator("/proc/self/fd", ec)) {
+        (void)entry;
+        ++descriptors;
+    }
+    counts.threads = threads;
+    counts.descriptors = descriptors;
+    counts.children = childProcessCount();
+#endif
+    return counts;
+}
+
+bool settleTo(const std::function<bool()>& reached, double seconds) {
+    const double end = now() + seconds;
+    while (now() < end) {
+        if (reached()) {
+            return true;
+        }
+        pause(20);
+    }
+    return reached();
+}
+
+void effectResourceCycle(const fs::path& dir, bool boxed, const std::string& marker) {
+    PluginLimits limits = workerLimits();
+    limits.workerRestarts = 2;
+    PluginHost host(dir, true, limits);
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded && stateOf(host, "nyrexvj-example") == PluginState::Loaded; }, 10.0));
+    std::error_code ec;
+    fs::remove(marker, ec);
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    host.assignModulation(0, "nyrexvj-example/pulse");
+    if (effect) {
+        const std::vector<uint8_t> input = testPicture(64, 36, 3, false);
+        pumpEffect(host, *effect, input, 64, 36, [](const PluginEffectResult&) { return true; }, 3.0);
+        CHECK(!boxed || effect->stats().isolated || effect->failed());
+        effect->stop();
+    }
+    takeOneFrame(host, "nyrexvj-example/plasma", 3.0);
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+}
+
+void testEffectResourceCycles() {
+    struct Case {
+        const char* name;
+        bool boxed;
+        const char* fault;
+    };
+    const Case cases[] = {{"plain", false, ""}, {"plain_fail", false, "fail"}, {"boxed", true, ""}, {"boxed_crashonce", true, "crashonce"}, {"boxed_crash", true, "crash"}};
+    for (const Case& item : cases) {
+        const fs::path dir = freshDir(std::string("effect_cycles_") + item.name);
+        installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+        installPlugin(dir, "example", NVJ_PLUGIN_EXAMPLE, "nyrexvj-example", 1, kPluginApiMinor, kCompat12Extra);
+        enablePlugins(dir, {"test-effect", "nyrexvj-example"});
+        if (item.boxed) {
+            isolate(dir, {"test-effect", "nyrexvj-example"});
+        }
+        const std::string marker = (dir / "marker.txt").string();
+        EnvGuard mode("NVJ_EFFECT_FAULT", item.fault);
+        EnvGuard markerGuard("NVJ_EFFECT_MARKER", marker.c_str());
+        effectResourceCycle(dir, item.boxed, marker);
+        const PluginLeakCounts before = pluginLeakCounts();
+        const OsCounts osBefore = osCounts();
+        constexpr int kCycles = 4;
+        for (int round = 0; round < kCycles; ++round) {
+            effectResourceCycle(dir, item.boxed, marker);
+            CHECK(pluginThreadsAlive() == before.runnerThreads);
+        }
+        CHECK(settleTo([&]() { const OsCounts now = osCounts(); return osBefore.threads < 0 || now.threads <= osBefore.threads; }, 5.0));
+        const PluginLeakCounts after = pluginLeakCounts();
+        const OsCounts osAfter = osCounts();
+        CHECK(after.runnerThreads == before.runnerThreads);
+        CHECK(after.workerProcesses == before.workerProcesses);
+        CHECK(after.workerReaders == before.workerReaders);
+        if (osBefore.threads >= 0) {
+            CHECK(osBefore.threads >= 1 && osBefore.descriptors >= 3);
+            CHECK(osAfter.threads <= osBefore.threads);
+            CHECK(osAfter.descriptors <= osBefore.descriptors);
+            CHECK(osAfter.children == osBefore.children);
+        }
+    }
+}
+
+void testEffectResourcesWhileRunning() {
+    const fs::path dir = freshDir("effect_resources_running");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    isolate(dir, {"test-effect"});
+    const PluginLeakCounts before = pluginLeakCounts();
+    {
+        PluginHost host(dir, true, workerLimits());
+        CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+        std::string error;
+        std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+        CHECK(effect != nullptr);
+        if (effect) {
+            const std::vector<uint8_t> input = testPicture(32, 18, 4, false);
+            CHECK(pumpEffect(host, *effect, input, 32, 18, [](const PluginEffectResult&) { return true; }, 6.0));
+            const PluginLeakCounts running = pluginLeakCounts();
+            CHECK(running.workerProcesses == before.workerProcesses + 1);
+            CHECK(running.workerReaders == before.workerReaders + 1);
+            CHECK(running.runnerThreads > before.runnerThreads);
+            effect->stop();
+        }
+        host.stopAll();
+        CHECK(host.waitForThreads(5.0) == 0);
+    }
+    CHECK(pluginLeakCounts().workerProcesses == before.workerProcesses);
+    CHECK(pluginLeakCounts().workerReaders == before.workerReaders);
+    CHECK(pluginLeakCounts().runnerThreads == before.runnerThreads);
+    CHECK(childProcessCount() <= 0);
+}
+
+void testEffectSequenceAcrossRestart() {
+    const fs::path dir = freshDir("effect_sequence_restart");
+    installPlugin(dir, "effect", NVJ_PLUGIN_EFFECT, "test-effect", 1, kPluginApiMinor, kEffectExtra);
+    enablePlugins(dir, {"test-effect"});
+    isolate(dir, {"test-effect"});
+    const std::string marker = (dir / "marker.txt").string();
+    EnvGuard mode("NVJ_EFFECT_FAULT", "crashonce");
+    EnvGuard markerGuard("NVJ_EFFECT_MARKER", marker.c_str());
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "test-effect") == PluginState::Loaded; }, 8.0));
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("test-effect/mix", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    const std::vector<uint8_t> input = testPicture(16, 8, 9, false);
+    unsigned long long submitted = 0;
+    unsigned long long lastSequence = 0;
+    bool increasing = true;
+    bool withinSubmitted = true;
+    unsigned long long results = 0;
+    const double end = now() + 10.0;
+    while (now() < end && (results < 6 || effect->stats().restarts == 0)) {
+        host.update();
+        if (effect->failed()) {
+            break;
+        }
+        if (effect->wantsInput() && effect->submit(input.data(), 16, 8)) {
+            ++submitted;
+        }
+        PluginEffectResult result;
+        if (effect->take(result)) {
+            increasing = increasing && result.sequence > lastSequence;
+            withinSubmitted = withinSubmitted && result.sequence >= 1 && result.sequence <= submitted;
+            lastSequence = result.sequence;
+            ++results;
+        }
+        pause(1);
+    }
+    CHECK(!effect->failed());
+    CHECK(effect->stats().restarts == 1);
+    CHECK(results >= 6);
+    CHECK(increasing && withinSubmitted);
+    effect->stop();
+    host.stopAll();
+    CHECK(host.waitForThreads(5.0) == 0);
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetErrorMode(SEM_NOGPFAULTERRORBOX | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
@@ -5211,6 +5614,8 @@ int main(int argc, char** argv) {
     testCapabilityList();
     testRequires();
     testVersionMatrix();
+    testVersionMatrixCurrentHost();
+    testFutureCapabilityNames();
     testCompatibilityBeforeCode();
     testLibraryAndManifestMustAgree();
     testBrokenLoads();
@@ -5259,6 +5664,8 @@ int main(int argc, char** argv) {
     testEffectRandomPictures();
     testExampleEffectPlugin();
     testCompat12Plugins();
+    testCompat13EffectPlugin();
+    testUsedCapabilities();
     testEffectsAlongsideOldSources();
     testEffectLibraryEntries();
     testEffectFaults();
@@ -5283,6 +5690,9 @@ int main(int argc, char** argv) {
 #if defined(__GLIBC__) && !defined(__SANITIZE_ADDRESS__)
     testCrashInsideTheMemoryManager();
 #endif
+    testEffectResourcesWhileRunning();
+    testEffectSequenceAcrossRestart();
+    testEffectResourceCycles();
     testSlowLoadStaysResponsive();
     testHangStaysResponsive();
     testAbandonedLimit();

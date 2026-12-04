@@ -1,5 +1,6 @@
 #include "control/control_system.hpp"
 
+#include "core/edit_history.hpp"
 #include "core/log.hpp"
 #include "core/recovery.hpp"
 
@@ -32,10 +33,17 @@ std::filesystem::path dmxPath() {
 }
 
 ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : host_(host), router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {
+    comp_ = &comp;
     router_.setObserver(this);
 }
 
 void ControlSystem::controlWritten(int target, float value) {
+    if (history_ != nullptr && comp_ != nullptr && source_ != WriteSource::Hand) {
+        const ControlTarget& written = controlTargets()[static_cast<size_t>(target)];
+        if (written.item == ControlItem::AudioFx) {
+            history_->followAudioFx(*comp_, written.index, static_cast<AudioFxParam>(written.param));
+        }
+    }
     if (listener_ != nullptr) {
         listener_->controlWritten(target, value, source_);
     }

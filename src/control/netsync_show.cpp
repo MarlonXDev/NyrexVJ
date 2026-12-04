@@ -14,7 +14,7 @@ ShowLayout buildLayout() {
     result.ids.push_back("nyrexvj-show-state/1");
     for (size_t i = 0; i < targets.size(); ++i) {
         const ControlTarget& target = targets[i];
-        if (target.kind == ControlKind::Trigger || target.item == ControlItem::Bpm) {
+        if (target.kind == ControlKind::Trigger || target.item == ControlItem::Bpm || target.item == ControlItem::AudioFx) {
             continue;
         }
         result.indexOfTarget[i] = static_cast<int>(result.targets.size());

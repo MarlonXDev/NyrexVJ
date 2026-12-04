@@ -2,6 +2,7 @@
 
 #include "audio/audio_features.hpp"
 #include "core/frame_stats.hpp"
+#include "core/hardware_sync.hpp"
 #include "core/live_source.hpp"
 #include "core/log.hpp"
 #include "core/node_compile.hpp"
@@ -2190,6 +2191,82 @@ int finishPluginSelfTest(json& report, bool passed, const std::string& outputPat
     return passed ? 0 : 1;
 }
 
+bool pluginEffectRestartCheck(Engine& engine, const std::filesystem::path& dataDir, const std::string& id, const std::string& effectKey, int rounds, json& item) {
+    const int effectIndex = effectIndexByName(pluginEffectName(effectKey));
+    const int clip = clipIndexByName("Plasma");
+    if (effectIndex < 0 || clip < 0) {
+        item["error"] = effectIndex < 0 ? "the effect is not in the effect list" : "the clip Plasma was not found";
+        return false;
+    }
+    const PluginLeakCounts countsBefore = pluginLeakCounts();
+    const PluginGlObjects glBefore = Engine::pluginGlObjects();
+    bool allOk = countsBefore.total() == 0;
+    json roundList = json::array();
+    for (int round = 0; round < rounds; ++round) {
+        json entry;
+        PluginHost* previous = engine.pluginHost();
+        unsigned long long results = 0;
+        int threadsLeft = -1;
+        std::string loadError;
+        {
+            PluginHost host(dataDir, true);
+            const auto loadStart = std::chrono::steady_clock::now();
+            while (std::chrono::steady_clock::now() - loadStart < std::chrono::seconds(8)) {
+                host.update();
+                const PluginInfo* info = host.find(id);
+                if (info != nullptr && info->state != PluginState::Loading) {
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            const PluginInfo* info = host.find(id);
+            if (info == nullptr || info->state != PluginState::Loaded) {
+                loadError = info != nullptr ? info->message : "the plugin is not listed";
+            } else {
+                engine.setPluginHost(&host);
+                refreshPluginEffects(&host);
+                engine.syncEffects();
+                engine.clearLayer(0);
+                engine.comp.layers[0].cells[0] = clip;
+                engine.trigger(0, 0);
+                EffectSlot& slot = engine.comp.layers[0].fx[0];
+                slot = EffectSlot{};
+                setEffect(slot, effectIndex);
+                slot.params = {1.0f, 1.0f, 1.0f, 1.0f};
+                const auto begin = std::chrono::steady_clock::now();
+                while (std::chrono::steady_clock::now() - begin < std::chrono::seconds(12)) {
+                    host.update();
+                    engine.update(1.0e-6);
+                    engine.render();
+                    glFinish();
+                    results = engine.pluginEffectUse(effectKey).frames;
+                    if (results >= 3) {
+                        break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                }
+                slot = EffectSlot{};
+                engine.clearLayer(0);
+                engine.setPluginHost(previous);
+            }
+            host.stopAll();
+            threadsLeft = host.waitForThreads(3.0);
+        }
+        const PluginLeakCounts counts = pluginLeakCounts();
+        const PluginGlObjects gl = Engine::pluginGlObjects();
+        const bool ok = loadError.empty() && results >= 3 && threadsLeft == 0 && counts.total() == countsBefore.total() && gl.live() == glBefore.live();
+        entry = {{"results", results}, {"threadsLeft", threadsLeft}, {"runnerThreads", counts.runnerThreads}, {"workerProcesses", counts.workerProcesses}, {"workerReaders", counts.workerReaders}, {"glBuffers", gl.buffers}, {"glTextures", gl.textures}, {"glFences", gl.fences}, {"loadError", loadError}, {"passed", ok}};
+        roundList.push_back(entry);
+        allOk = allOk && ok;
+    }
+    const PluginGlObjects glAfter = Engine::pluginGlObjects();
+    item["rounds"] = roundList;
+    item["glCreated"] = glAfter.created - glBefore.created;
+    item["glDeleted"] = glAfter.deleted - glBefore.deleted;
+    allOk = allOk && glAfter.created > glBefore.created && glAfter.created - glBefore.created == glAfter.deleted - glBefore.deleted;
+    return allOk;
+}
+
 }
 
 int runPluginSelfTest(Engine& engine, const std::string& folder, const std::string& outputPath, bool isolated) {
@@ -2227,6 +2304,7 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
     bool passed = true;
     int threadsLeft = 0;
     int abandoned = 0;
+    std::string restartKey;
     {
         PluginHost host(temp, true);
         PluginHost* previous = engine.pluginHost();
@@ -2517,6 +2595,28 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                 const double bypassDifference = haveBypassed ? difference(baseline, bypassed) : 255.0;
                 const double bypassTolerance = 1.5;
                 effectOk = haveBaseline && haveRepeat && baselineSpread < bypassTolerance && firstDifference < bypassTolerance && use.frames >= 6 && use.error.empty() && use.instances == 1 && haveProcessed && processedDifference > 12.0 && bypassDifference < bypassTolerance && restartOk && use.isolated == isolated;
+                const bool delayOk = use.measured >= 3 && use.delayFramesMean >= 1.0 && use.delayFramesMean <= 60.0 && use.handed <= use.reads && use.frames <= use.handed && use.measured <= use.frames && use.repeated <= use.shown;
+                const char* const delayVendorText = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
+                const char* const delayRendererText = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+                const std::string delayRenderer = delayRendererText != nullptr ? delayRendererText : "";
+                const bool delaySoftware = isSoftwareRenderer(delayVendorText != nullptr ? delayVendorText : "", delayRenderer);
+                item["delay"] = {{"framesLast", use.delayFrames}, {"framesMax", use.delayFramesMax}, {"framesMean", use.delayFramesMean}, {"msLast", use.delayMs}, {"msMax", use.delayMsMax}, {"measured", use.measured}, {"reads", use.reads}, {"readsSkipped", use.readsSkipped}, {"handed", use.handed}, {"refused", use.refused}, {"results", use.frames}, {"shown", use.shown}, {"repeated", use.repeated}, {"width", engine.width()}, {"height", engine.height()}, {"renderer", delayRenderer}, {"softwareRenderer", delaySoftware}, {"note", delaySoftware ? "software OpenGL: a function check and no statement about a graphics card" : "measured on the renderer named here"}, {"passed", delayOk}};
+                unsigned releaseFrames = 0;
+                PluginEffectUse resting = engine.pluginEffectUse(effectKey);
+                while (resting.instances > 0 && releaseFrames < 400) {
+                    frozen();
+                    ++releaseFrames;
+                    resting = engine.pluginEffectUse(effectKey);
+                }
+                const auto settleStart = std::chrono::steady_clock::now();
+                while (host.runningInstances() > 0 && std::chrono::steady_clock::now() - settleStart < std::chrono::seconds(4)) {
+                    host.update();
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                }
+                const PluginGlObjects glAfter = Engine::pluginGlObjects();
+                const bool releaseOk = resting.instances == 0 && releaseFrames > 0 && releaseFrames < 400 && host.runningInstances() == 0 && glAfter.live() == 0 && glAfter.created > 0 && glAfter.created == glAfter.deleted;
+                item["release"] = {{"framesUntilReleased", releaseFrames}, {"instancesLeft", resting.instances}, {"runningInstances", host.runningInstances()}, {"glBuffers", glAfter.buffers}, {"glTextures", glAfter.textures}, {"glFences", glAfter.fences}, {"glCreated", glAfter.created}, {"glDeleted", glAfter.deleted}, {"passed", releaseOk}};
+                effectOk = effectOk && delayOk && releaseOk;
                 item["baselineSpread"] = baselineSpread;
                 item["firstFrameDifference"] = firstDifference;
                 item["processedDifference"] = processedDifference;
@@ -2537,6 +2637,7 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
             engine.clearLayer(0);
         }
 
+        restartKey = effectKey;
         engine.setPluginHost(previous);
         host.stopAll();
         threadsLeft = host.waitForThreads(3.0);
@@ -2545,6 +2646,16 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
     report["threadsLeft"] = threadsLeft;
     report["abandoned"] = abandoned;
     passed = passed && threadsLeft == 0 && abandoned == 0;
+    if (!restartKey.empty()) {
+        json restart;
+        const bool restartPassed = pluginEffectRestartCheck(engine, temp, id, restartKey, 3, restart);
+        restart["passed"] = restartPassed;
+        report["hostRestart"] = restart;
+        passed = passed && restartPassed;
+    }
+    const PluginLeakCounts leaks = pluginLeakCounts();
+    report["leaks"] = {{"runnerThreads", leaks.runnerThreads}, {"workerProcesses", leaks.workerProcesses}, {"workerReaders", leaks.workerReaders}};
+    passed = passed && leaks.total() == 0;
     fs::remove_all(temp, ec);
     return finishPluginSelfTest(report, passed, outputPath);
 }

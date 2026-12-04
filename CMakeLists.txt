@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.110.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.111.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -230,6 +230,10 @@ set(NYREXVJ_CORE_SOURCES
     src/core/resoport_effect_map.cpp
     src/core/resoport_effects.cpp
     src/core/resoport_automation.cpp
+    src/core/resoport_blend.cpp
+    src/core/resoport_conflicts.cpp
+    src/core/resoport_check.cpp
+    src/core/resoport_evidence.cpp
     src/core/pack_workflow.cpp
     src/scene3d/builtin_docs.cpp
     src/scene3d/doc_build.cpp
@@ -582,6 +586,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
     src/app/pack_cli.cpp
+    src/app/resoport_cli.cpp
     src/render/engine.cpp
     src/render/engine_offline.cpp
     src/render/routing_engine.cpp
@@ -982,6 +987,16 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_mixxx_diag_tests PRIVATE nvj_core)
     target_include_directories(nvj_mixxx_diag_tests PRIVATE tests)
     add_test(NAME nvj_mixxx_diag_tests COMMAND nvj_mixxx_diag_tests)
+    add_executable(nvj_mixxx_real_tests tests/test_mixxx_real.cpp)
+    target_link_libraries(nvj_mixxx_real_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mixxx_real_tests PRIVATE tests)
+    target_compile_definitions(nvj_mixxx_real_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_mixxx_real_tests COMMAND nvj_mixxx_real_tests)
+    add_executable(nvj_dj_sync_tests tests/test_dj_sync.cpp)
+    target_link_libraries(nvj_dj_sync_tests PRIVATE nvj_core)
+    target_include_directories(nvj_dj_sync_tests PRIVATE tests)
+    add_test(NAME nvj_dj_sync_tests COMMAND nvj_dj_sync_tests)
+    set_tests_properties(nvj_dj_sync_tests PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
     add_executable(nvj_midi_clock_tests tests/test_midi_clock.cpp)
     target_link_libraries(nvj_midi_clock_tests PRIVATE nvj_core)
     target_include_directories(nvj_midi_clock_tests PRIVATE tests)
@@ -1079,6 +1094,13 @@ if(NYREXVJ_BUILD_TESTS)
     target_compile_definitions(nvj_resoport_pack_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_resoport_pack_tests COMMAND nvj_resoport_pack_tests)
 
+    if(NOT WIN32)
+        add_test(NAME nvj_resoport_inspect_cli COMMAND NyrexVJ --no-update-check --resoport-inspect ${CMAKE_SOURCE_DIR}/tests/data/archive_sample.zip)
+        set_tests_properties(nvj_resoport_inspect_cli PROPERTIES ENVIRONMENT "NYREXVJ_DATA_DIR=${CMAKE_BINARY_DIR}/resoport_inspect_cli_data" PASS_REGULAR_EXPRESSION "Container, from the first bytes only: zip.*Listing: complete.*Entries: 4,.*pkg/bin/a.dll  66287 bytes")
+        add_test(NAME nvj_resoport_inspect_cli_refused COMMAND NyrexVJ --no-update-check --resoport-inspect ${CMAKE_SOURCE_DIR}/tests/data/archive_traversal.zip)
+        set_tests_properties(nvj_resoport_inspect_cli_refused PROPERTIES ENVIRONMENT "NYREXVJ_DATA_DIR=${CMAKE_BINARY_DIR}/resoport_inspect_cli_data" PASS_REGULAR_EXPRESSION "Listing: refused.*traversal.*absolute")
+    endif()
+
     add_executable(nvj_resoport_rollback_tests tests/test_resoport_rollback.cpp)
     target_link_libraries(nvj_resoport_rollback_tests PRIVATE nvj_core)
     target_include_directories(nvj_resoport_rollback_tests PRIVATE tests)
@@ -1102,6 +1124,25 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_resoport_automation_tests PRIVATE tests)
     target_compile_definitions(nvj_resoport_automation_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_DOCS_DIR="${CMAKE_SOURCE_DIR}/docs")
     add_test(NAME nvj_resoport_automation_tests COMMAND nvj_resoport_automation_tests)
+
+    add_executable(nvj_resoport_evidence_tests tests/test_resoport_evidence.cpp)
+    target_link_libraries(nvj_resoport_evidence_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_evidence_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_evidence_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_DOCS_DIR="${CMAKE_SOURCE_DIR}/docs")
+    add_test(NAME nvj_resoport_evidence_tests COMMAND nvj_resoport_evidence_tests)
+
+    add_executable(nvj_resoport_check_tests tests/test_resoport_check.cpp)
+    target_link_libraries(nvj_resoport_check_tests PRIVATE nvj_core)
+    target_include_directories(nvj_resoport_check_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_check_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_DOCS_DIR="${CMAKE_SOURCE_DIR}/docs")
+    add_test(NAME nvj_resoport_check_tests COMMAND nvj_resoport_check_tests)
+
+    if(NOT WIN32)
+        add_test(NAME nvj_resoport_check_cli COMMAND NyrexVJ --no-update-check --resoport-check ${CMAKE_SOURCE_DIR}/tests/data/resoport/arena-7.22.4-groups-transform-text.avc --resoport-out ${CMAKE_BINARY_DIR}/resoport_check_cli_out)
+        set_tests_properties(nvj_resoport_check_cli PROPERTIES ENVIRONMENT "NYREXVJ_DATA_DIR=${CMAKE_BINARY_DIR}/resoport_check_cli_data" PASS_REGULAR_EXPRESSION "SHA-256: 02fcb23b6a8f13ec[0-9a-f]*.*Composition: 111, 3840 x 2160, 3 decks, 3 layers, 8 clips.*Automation: 2 envelopes, 3 generators.*Conflicts: 0.*Nothing was imported")
+        add_test(NAME nvj_resoport_check_cli_refused COMMAND NyrexVJ --no-update-check --resoport-check ${CMAKE_BINARY_DIR}/resoport_check_cli_missing.avc --resoport-out ${CMAKE_BINARY_DIR}/resoport_check_cli_out)
+        set_tests_properties(nvj_resoport_check_cli_refused PROPERTIES ENVIRONMENT "NYREXVJ_DATA_DIR=${CMAKE_BINARY_DIR}/resoport_check_cli_data" PASS_REGULAR_EXPRESSION "could not be checked: The file does not exist")
+    endif()
 
     add_executable(nvj_pack_tests tests/test_pack.cpp)
     target_link_libraries(nvj_pack_tests PRIVATE nvj_core)
@@ -1167,6 +1208,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_clip_audio_fx_tests PRIVATE tests)
     target_compile_definitions(nvj_clip_audio_fx_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_clip_audio_fx_tests COMMAND nvj_clip_audio_fx_tests)
+    add_executable(nvj_clip_audio_control_tests tests/test_clip_audio_control.cpp)
+    target_link_libraries(nvj_clip_audio_control_tests PRIVATE nvj_core)
+    target_include_directories(nvj_clip_audio_control_tests PRIVATE tests)
+    target_compile_definitions(nvj_clip_audio_control_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_clip_audio_control_tests COMMAND nvj_clip_audio_control_tests)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)
@@ -1288,12 +1334,14 @@ if(NYREXVJ_BUILD_TESTS)
     add_custom_command(TARGET nyrexvj_compat12_plugin POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/tests/plugins/compat12_plugin.json $<TARGET_FILE_DIR:nyrexvj_compat12_plugin>/plugin.json)
     nyrexvj_plugin_module(nyrexvj_compat12_sync_plugin plugins/example-sync/example_sync_plugin.c nyrexvj_example_sync12 ${CMAKE_BINARY_DIR}/plugins/nyrexvj-compat12-sync ${CMAKE_SOURCE_DIR}/tests/plugins/abi/v1_2)
     add_custom_command(TARGET nyrexvj_compat12_sync_plugin POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/tests/plugins/compat12_sync_plugin.json $<TARGET_FILE_DIR:nyrexvj_compat12_sync_plugin>/plugin.json)
+    nyrexvj_plugin_module(nyrexvj_compat13_effect_plugin plugins/example-effect/example_effect_plugin.c nyrexvj_example_effect13 ${CMAKE_BINARY_DIR}/plugins/nyrexvj-compat13-effect ${CMAKE_SOURCE_DIR}/tests/plugins/abi/v1_3)
+    add_custom_command(TARGET nyrexvj_compat13_effect_plugin POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/tests/plugins/compat13_effect_plugin.json $<TARGET_FILE_DIR:nyrexvj_compat13_effect_plugin>/plugin.json)
     nyrexvj_plugin_module(nyrexvj_example_effect_plugin plugins/example-effect/example_effect_plugin.c nyrexvj_example_effect ${CMAKE_BINARY_DIR}/plugins/nyrexvj-example-effect)
     add_custom_command(TARGET nyrexvj_example_effect_plugin POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/plugins/example-effect/plugin.json $<TARGET_FILE_DIR:nyrexvj_example_effect_plugin>/plugin.json)
     nyrexvj_plugin_module(nvj_effect_plugin tests/plugins/effect_plugin.c test_effect ${CMAKE_BINARY_DIR}/test_plugins)
     nyrexvj_plugin_module(nvj_sync_plugin tests/plugins/sync_plugin.c test_sync ${CMAKE_BINARY_DIR}/test_plugins)
     nyrexvj_plugin_module(nvj_typed_plugin tests/plugins/typed_plugin.c test_typed ${CMAKE_BINARY_DIR}/test_plugins)
-    add_executable(nvj_plugin_tests tests/test_plugins.cpp tests/plugins/abi_layout_v1_0.c tests/plugins/abi_layout_v1_1.c tests/plugins/abi_layout_v1_2.c tests/plugins/abi_layout_current.c)
+    add_executable(nvj_plugin_tests tests/test_plugins.cpp tests/plugins/abi_layout_v1_0.c tests/plugins/abi_layout_v1_1.c tests/plugins/abi_layout_v1_2.c tests/plugins/abi_layout_v1_3.c tests/plugins/abi_layout_current.c)
     target_link_libraries(nvj_plugin_tests PRIVATE nvj_core)
     target_include_directories(nvj_plugin_tests PRIVATE tests)
     foreach(entry ${NYREXVJ_BROKEN_PLUGINS})
@@ -1310,8 +1358,8 @@ if(NYREXVJ_BUILD_TESTS)
         target_compile_definitions(nvj_plugin_tests PRIVATE "NVJ_PLUGIN_${broken_upper}=\"$<TARGET_FILE:nvj_broken_${broken_name}>\"")
         add_dependencies(nvj_plugin_tests nvj_broken_${broken_name})
     endforeach()
-    target_compile_definitions(nvj_plugin_tests PRIVATE "NVJ_PLUGIN_PROBE=\"$<TARGET_FILE:nvj_probe_plugin>\"" "NVJ_PLUGIN_FUZZ=\"$<TARGET_FILE:nvj_fuzz_plugin>\"" "NVJ_PLUGIN_LEGACY=\"$<TARGET_FILE:nyrexvj_legacy_plugin>\"" "NVJ_PLUGIN_COMPAT11=\"$<TARGET_FILE:nyrexvj_compat11_plugin>\"" "NVJ_PLUGIN_COMPAT12=\"$<TARGET_FILE:nyrexvj_compat12_plugin>\"" "NVJ_PLUGIN_COMPAT12_SYNC=\"$<TARGET_FILE:nyrexvj_compat12_sync_plugin>\"" "NVJ_PLUGIN_EFFECT=\"$<TARGET_FILE:nvj_effect_plugin>\"" "NVJ_PLUGIN_SYNC=\"$<TARGET_FILE:nvj_sync_plugin>\"" "NVJ_PLUGIN_TYPED=\"$<TARGET_FILE:nvj_typed_plugin>\"")
-    add_dependencies(nvj_plugin_tests nvj_probe_plugin nvj_fuzz_plugin nyrexvj_legacy_plugin nyrexvj_compat11_plugin nyrexvj_compat12_plugin nyrexvj_compat12_sync_plugin nvj_effect_plugin nvj_sync_plugin nvj_typed_plugin)
+    target_compile_definitions(nvj_plugin_tests PRIVATE "NVJ_PLUGIN_PROBE=\"$<TARGET_FILE:nvj_probe_plugin>\"" "NVJ_PLUGIN_FUZZ=\"$<TARGET_FILE:nvj_fuzz_plugin>\"" "NVJ_PLUGIN_LEGACY=\"$<TARGET_FILE:nyrexvj_legacy_plugin>\"" "NVJ_PLUGIN_COMPAT11=\"$<TARGET_FILE:nyrexvj_compat11_plugin>\"" "NVJ_PLUGIN_COMPAT12=\"$<TARGET_FILE:nyrexvj_compat12_plugin>\"" "NVJ_PLUGIN_COMPAT12_SYNC=\"$<TARGET_FILE:nyrexvj_compat12_sync_plugin>\"" "NVJ_PLUGIN_COMPAT13_EFFECT=\"$<TARGET_FILE:nyrexvj_compat13_effect_plugin>\"" "NVJ_PLUGIN_EFFECT=\"$<TARGET_FILE:nvj_effect_plugin>\"" "NVJ_PLUGIN_SYNC=\"$<TARGET_FILE:nvj_sync_plugin>\"" "NVJ_PLUGIN_TYPED=\"$<TARGET_FILE:nvj_typed_plugin>\"")
+    add_dependencies(nvj_plugin_tests nvj_probe_plugin nvj_fuzz_plugin nyrexvj_legacy_plugin nyrexvj_compat11_plugin nyrexvj_compat12_plugin nyrexvj_compat12_sync_plugin nyrexvj_compat13_effect_plugin nvj_effect_plugin nvj_sync_plugin nvj_typed_plugin)
     target_compile_definitions(nvj_plugin_tests PRIVATE "NVJ_PLUGIN_EXAMPLE=\"$<TARGET_FILE:nyrexvj_example_plugin>\"" "NVJ_PLUGIN_EXAMPLE_MANIFEST=\"${CMAKE_SOURCE_DIR}/plugins/example/plugin.json\"" "NVJ_PLUGIN_EXAMPLE_SYNC=\"$<TARGET_FILE:nyrexvj_example_sync_plugin>\"" "NVJ_PLUGIN_EXAMPLE_SYNC_MANIFEST=\"${CMAKE_SOURCE_DIR}/plugins/example-sync/plugin.json\"" "NVJ_PLUGIN_EXAMPLE_EFFECT=\"$<TARGET_FILE:nyrexvj_example_effect_plugin>\"" "NVJ_PLUGIN_EXAMPLE_EFFECT_MANIFEST=\"${CMAKE_SOURCE_DIR}/plugins/example-effect/plugin.json\"")
     add_dependencies(nvj_plugin_tests nyrexvj_example_plugin nyrexvj_example_sync_plugin nyrexvj_example_effect_plugin)
     add_test(NAME nvj_plugin_tests COMMAND nvj_plugin_tests)

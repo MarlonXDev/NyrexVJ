@@ -1,5 +1,6 @@
 #include "core/resoport.hpp"
 
+#include "core/resoport_blend.hpp"
 #include "core/sha256.hpp"
 #include "media/media_image.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -10,6 +11,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <map>
 #include <nlohmann/json.hpp>
@@ -861,10 +863,16 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
         for (const char* name : {"Tempo", "BPM"}) {
             const int param = namedParameter(xml, tempo, name);
             float value = 0.0f;
-            if (param >= 0 && toFloat(attr(xml, param, "value"), value) && value >= 40.0f && value <= 240.0f) {
-                out.bpm = value;
-                markNode(xml, used, param);
-                break;
+            if (param >= 0 && toFloat(attr(xml, param, "value"), value)) {
+                if (value >= 40.0f && value <= 240.0f) {
+                    out.bpm = value;
+                    markNode(xml, used, param);
+                    break;
+                }
+                if (!out.tempoOutOfRange) {
+                    out.tempoOutOfRange = true;
+                    out.tempoRejected = value;
+                }
             }
         }
     }
@@ -912,54 +920,13 @@ bool loadDocument(const std::string& fileUtf8, Document& out, std::string& error
 }
 
 int blendModeFor(const std::string& resolumeName, bool& known) {
-    std::string key;
-    for (unsigned char c : resolumeName) {
-        if (std::isalnum(c) != 0) {
-            key.push_back(static_cast<char>(std::tolower(c)));
-        }
-    }
     known = true;
-    if (key.empty() || key == "alpha" || key == "normal" || key == "over") {
+    if (blendKey(resolumeName).empty()) {
         return BlendNormal;
     }
-    if (key == "add") {
-        return BlendAdd;
-    }
-    if (key == "screen") {
-        return BlendScreen;
-    }
-    if (key == "multiply") {
-        return BlendMultiply;
-    }
-    if (key == "subtract") {
-        return BlendSubtract;
-    }
-    if (key == "difference") {
-        return BlendDifference;
-    }
-    if (key == "exclusion") {
-        return BlendExclusion;
-    }
-    if (key == "overlay") {
-        return BlendOverlay;
-    }
-    if (key == "softlight") {
-        return BlendSoftLight;
-    }
-    if (key == "hardlight") {
-        return BlendHardLight;
-    }
-    if (key == "lighten") {
-        return BlendLighten;
-    }
-    if (key == "darken") {
-        return BlendDarken;
-    }
-    if (key == "colordodge") {
-        return BlendColorDodge;
-    }
-    if (key == "linearburn") {
-        return BlendLinearBurn;
+    const BlendRow* row = findBlendRow(resolumeName);
+    if (row != nullptr) {
+        return row->target;
     }
     known = false;
     return BlendNormal;
@@ -1510,6 +1477,19 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             report.unknownBlends.push_back(name);
         }
     };
+    std::set<std::string> nameOnly;
+    const auto noteNameOnly = [&](const std::string& name, bool isLayer) {
+        const BlendRow* row = findBlendRow(name);
+        if (row == nullptr || blendSeenInRealFile(*row)) {
+            return;
+        }
+        if (isLayer) {
+            ++report.layerBlendsNameOnly;
+        }
+        if (nameOnly.insert(name).second && report.blendsNameOnly.size() < kMaxReportNames) {
+            report.blendsNameOnly.push_back(name);
+        }
+    };
     for (const LayerInfo& layer : doc.layers) {
         if (layer.index < 0 || layer.index >= kLayerCount) {
             continue;
@@ -1520,6 +1500,7 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         opacities[static_cast<size_t>(layer.index)] = layer.opacity;
         if (known) {
             ++report.layerBlendsMapped;
+            noteNameOnly(layer.blend, true);
         } else {
             noteUnknown(layer.blend);
         }
@@ -1563,6 +1544,8 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         ++report.groupsTaken;
         if (!known) {
             noteUnknown(source.blend);
+        } else {
+            noteNameOnly(source.blend, false);
         }
     }
     report.groupsSkipped = std::max(0, static_cast<int>(doc.groups.size()) - report.groupsTaken);
@@ -1773,6 +1756,9 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         comp.decks[di] = decks[di];
         if (d < static_cast<int>(doc.decks.size())) {
             comp.deckNames[di] = tidyName(doc.decks[di].name, 40);
+            if (comp.deckNames[di] != doc.decks[di].name) {
+                ++report.deckNamesCut;
+            }
         }
         if (deckCells[di] == 0) {
             ++report.decksEmpty;
@@ -1877,7 +1863,10 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     };
     add("composition name", Fidelity::Exact, doc.name.empty() ? 0 : 1, "");
     add("tempo", report.merged ? Fidelity::NotSupported : Fidelity::Exact, report.tempoTaken ? 1 : 0, report.merged ? "merging keeps the tempo of the open composition" : "");
-    add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f ? 1 : 0, doc.tempoControllerEmpty ? "the file stores no tempo, its tempo controller is empty, so the tempo of the open composition stays" : "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
+    add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.bpm <= 0.0f && !doc.tempoOutOfRange ? 1 : 0, doc.tempoControllerEmpty ? "the file stores no tempo, its tempo controller is empty, so the tempo of the open composition stays" : "no tempo between 40 and 240 BPM was found, the tempo of the open composition stays");
+    char tempoText[160];
+    std::snprintf(tempoText, sizeof(tempoText), "the file holds a tempo of %.2f BPM, which is outside 40 to 240 BPM, so the tempo of the open composition stays", static_cast<double>(doc.tempoRejected));
+    add("tempo", Fidelity::NotSupported, !report.tempoTaken && doc.tempoOutOfRange ? 1 : 0, tempoText);
     if (doc.width > 0 && doc.height > 0) {
         add("picture size", report.merged ? Fidelity::NotSupported : (report.resolutionMatched ? Fidelity::Exact : Fidelity::Approximate), 1, report.merged ? "merging keeps the picture size of the open composition" : (report.resolutionMatched ? "" : "the size is not offered, 1920 x 1080 is used"));
     }
@@ -1889,7 +1878,8 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     const int layersTaken = std::min(static_cast<int>(doc.layers.size()), kLayerCount);
     add("layers (blend and opacity)", Fidelity::Exact, layersTaken, "");
     add("layers", Fidelity::NotSupported, report.layersSkipped, "NyrexVJ has 4 layers");
-    add("layer blend mode", Fidelity::Exact, report.layerBlendsMapped, "");
+    add("layer blend mode", Fidelity::Exact, report.layerBlendsMapped - report.layerBlendsNameOnly, "");
+    add("layer blend mode (name only)", Fidelity::Approximate, report.layerBlendsNameOnly, "the blend mode is taken over by its name, but no real Resolume file holds a blend mixer of this name, so the spelling and the look were not seen (RESOPORT_EVIDENCE.md)");
     add("layer groups (membership, blend mode, opacity)", Fidelity::Exact, report.groupsTaken, "");
     add("layer groups", Fidelity::NotSupported, report.groupsSkipped, "NyrexVJ has 2 groups, or no layer of the group is one of the 4 layers NyrexVJ has");
     add("layers in a group", Fidelity::NotSupported, report.layersGroupLost, "the group is beyond the 2 groups NyrexVJ has, the layer stays outside a group");
@@ -2053,6 +2043,7 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     counts["clipNamesKept"] = report.labelsKept;
     counts["transforms"] = report.transformPasses;
     counts["layerBlendsMapped"] = report.layerBlendsMapped;
+    counts["layerBlendsNameOnly"] = report.layerBlendsNameOnly;
     counts["groupsTaken"] = report.groupsTaken;
     counts["groupsSkipped"] = report.groupsSkipped;
     counts["layersGrouped"] = report.layersGrouped;
@@ -2146,6 +2137,7 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     media["missing"] = report.missing;
     media["unsupported"] = report.unsupported;
     media["unknownBlends"] = report.unknownBlends;
+    media["blendsNameOnly"] = report.blendsNameOnly;
     media["ambiguous"] = report.ambiguous;
     media["external"] = report.external;
     media["indexCapped"] = context.indexCapped;
@@ -2209,6 +2201,7 @@ std::string reportText(const Document& doc, const Report& report, const ReportCo
     listNames("Files outside the allowed folders", report.external);
     listNames("File types NyrexVJ cannot play", report.unsupported);
     listNames("Blend modes without a counterpart", report.unknownBlends);
+    listNames("Blend modes taken over by their name only, no real Resolume file shows them", report.blendsNameOnly);
     out += "\nCells (" + std::to_string(report.cellsTotal) + ", " + std::to_string(report.cells.size()) + " listed)\n";
     for (const CellResult& cell : report.cells) {
         out += "- deck " + std::to_string(cell.deck + 1) + ", layer " + std::to_string(cell.layer + 1) + ", column " + std::to_string(cell.column + 1) + ": " + cellStateName(cell.state);

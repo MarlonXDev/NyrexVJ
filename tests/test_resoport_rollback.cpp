@@ -904,6 +904,134 @@ void testShortfalls() {
     CHECK(rp::applyShortfalls(wanted, applied).empty());
 }
 
+std::string reportFor(const RealShow& show, const rp::StageResult& staged, const std::string& mode) {
+    std::map<std::string, std::string> sorted(staged.libraryNames.begin(), staged.libraryNames.end());
+    std::map<std::string, int> indexes;
+    int next = 10;
+    for (const auto& item : sorted) {
+        indexes[item.first] = next++;
+    }
+    rp::BuildOptions options;
+    options.placeholderFor = [](const std::string&) { return -1; };
+    options.clipNameAt = [](int index) { return "clip " + std::to_string(index); };
+    rp::Report report;
+    rp::buildComposition(show.doc, show.resolved, [&indexes](const std::string& file) {
+        const auto found = indexes.find(file);
+        return found == indexes.end() ? -1 : found->second;
+    }, report, options);
+    rp::ReportContext context;
+    context.stamp = "2026-12-04 10-00-00";
+    context.mode = mode;
+    context.sourceFile = "show.avc";
+    context.libraryNames = &staged.libraryNames;
+    return rp::reportJson(show.doc, report, context) + rp::reportText(show.doc, report, context);
+}
+
+void testImportingTheSameFileTwiceReplaceGivesTheSameResult() {
+    for (const char* fixture : {"arena-7.22.4-groups-transform-text.avc", "arena-7.29.0-four-groups-ffgl.avc"}) {
+        RealShow show;
+        CHECK(prepareRealShow(show, fixture, "twice"));
+        const fs::path data = scratch("resoport_twice_data");
+        prepareLibrary(data);
+        auto open = richOpenShow();
+        nvj::EditHistory history;
+        history.reset(*open);
+        const Before before = capture(*open, history, data);
+
+        rp::StageRequest first;
+        first.files = show.preview.neededFiles;
+        first.backupOf = std::make_shared<nvj::Composition>(*open);
+        rp::Progress firstProgress;
+        const Applied one = importLikeTheApp(*open, history, show, first, firstProgress);
+        CHECK(one.applied && one.staged.ok && one.staged.failures.empty());
+        CHECK(one.staged.copied == static_cast<int>(show.preview.neededFiles.size()));
+        const std::string hashOne = stateHash(*open);
+        const std::string mediaOne = inventory(fs::path(nvj::mediaDirectory()));
+        const std::string reportOne = reportFor(show, one.staged, "Replace");
+        CHECK(hashOne != before.hash);
+        CHECK(history.undoCount() == before.undo + 1);
+
+        rp::StageRequest second;
+        second.files = show.preview.neededFiles;
+        second.backupOf = std::make_shared<nvj::Composition>(*open);
+        rp::Progress secondProgress;
+        const Applied two = importLikeTheApp(*open, history, show, second, secondProgress);
+        CHECK(two.applied && two.staged.ok && two.staged.failures.empty());
+        CHECK(two.staged.copied == 0 && two.staged.existing == static_cast<int>(show.preview.neededFiles.size()) && two.staged.created.empty());
+        CHECK(two.staged.libraryNames == one.staged.libraryNames);
+        CHECK(stateHash(*open) == hashOne);
+        CHECK(inventory(fs::path(nvj::mediaDirectory())) == mediaOne);
+        CHECK(reportFor(show, two.staged, "Replace") == reportOne);
+        const size_t backups = backupsNow().size();
+        CHECK(backups >= 3 && backups <= 5);
+        CHECK(history.undoCount() == before.undo + 1);
+
+        undoLikeTheApp(history, *open, true);
+        const bool back = stateHash(*open) == before.hash && sameState(*open, *before.copy);
+        CHECK(back);
+        CHECK(inventory(fs::path(nvj::mediaDirectory())) == mediaOne);
+        undoLikeTheApp(history, *open, false);
+        CHECK(stateHash(*open) == hashOne);
+        std::printf("%s: two imports in a row give the same composition, the same report and no new media file, the second adds no history step, one undo leads back to the open show\n", fixture);
+    }
+}
+
+void testImportingTheSameFileTwiceAddGivesTwoEqualSets() {
+    RealShow show;
+    CHECK(prepareRealShow(show, "arena-7.22.4-groups-transform-text.avc", "twiceadd"));
+    const fs::path data = scratch("resoport_twiceadd_data");
+    prepareLibrary(data);
+    auto open = richOpenShow();
+    nvj::EditHistory history;
+    history.reset(*open);
+    const Before before = capture(*open, history, data);
+    const auto usedNow = [&open]() {
+        std::vector<int> out;
+        for (int i = 0; i < nvj::kDeckCount; ++i) {
+            if (open->deckUsed[static_cast<size_t>(i)]) {
+                out.push_back(i);
+            }
+        }
+        return out;
+    };
+    const std::vector<int> start = usedNow();
+    const auto addOnce = [&](rp::Progress& progress) {
+        rp::StageRequest request;
+        request.files = show.preview.neededFiles;
+        request.backupOf = std::make_shared<nvj::Composition>(*open);
+        return importLikeTheApp(*open, history, show, request, progress, true);
+    };
+    rp::Progress p1;
+    const Applied one = addOnce(p1);
+    CHECK(one.applied && one.staged.ok);
+    const std::vector<int> afterOne = usedNow();
+    rp::Progress p2;
+    const Applied two = addOnce(p2);
+    CHECK(two.applied && two.staged.ok && two.staged.copied == 0);
+    const std::vector<int> afterTwo = usedNow();
+    std::vector<int> addedOne;
+    std::vector<int> addedTwo;
+    std::set_difference(afterOne.begin(), afterOne.end(), start.begin(), start.end(), std::back_inserter(addedOne));
+    std::set_difference(afterTwo.begin(), afterTwo.end(), afterOne.begin(), afterOne.end(), std::back_inserter(addedTwo));
+    CHECK(addedOne.size() == show.doc.decks.size() && addedTwo.size() == addedOne.size());
+    for (size_t i = 0; i < addedOne.size() && i < addedTwo.size(); ++i) {
+        const size_t a = static_cast<size_t>(addedOne[i]);
+        const size_t b = static_cast<size_t>(addedTwo[i]);
+        CHECK(a != b);
+        CHECK(open->deckNames[a] == open->deckNames[b]);
+        CHECK(open->decks[a] == open->decks[b]);
+    }
+    for (const int slot : start) {
+        CHECK(slot == 0 || before.copy->decks[static_cast<size_t>(slot)] == open->decks[static_cast<size_t>(slot)]);
+    }
+    undoLikeTheApp(history, *open, true);
+    CHECK(usedNow() == afterOne);
+    undoLikeTheApp(history, *open, true);
+    CHECK(usedNow() == start);
+    CHECK(sameState(*open, *before.copy));
+    std::printf("two merges of the same file put two equal sets of %zu decks into free slots, each is one undo step\n", addedOne.size());
+}
+
 }
 
 int main() {
@@ -924,5 +1052,7 @@ int main() {
     testNoSpaceAndBlockedBackupOverTheRealFile();
     testARollbackThatCannotRemoveAFileStillLeavesTheCompositionAlone();
     testMergeWithoutRoomLeavesTheOpenCompositionAlone();
+    testImportingTheSameFileTwiceReplaceGivesTheSameResult();
+    testImportingTheSameFileTwiceAddGivesTwoEqualSets();
     return testing::finish();
 }

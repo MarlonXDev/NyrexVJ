@@ -21,6 +21,7 @@ void EditHistory::capture(const Composition& comp, State& state) {
     state.deckNames = comp.deckNames;
     state.decks = comp.decks;
     state.project = projectOf(comp);
+    state.audioFx = comp.audioMix.fx;
     const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
     state.decks[active] = captureDeck(comp);
     for (DeckData& deck : state.decks) {
@@ -71,6 +72,19 @@ std::vector<EditHistory::Change> EditHistory::difference(const State& from, cons
     if (from.beatsPerBar != to.beatsPerBar) {
         add(PartKind::Bars, 0, 0, from.beatsPerBar, to.beatsPerBar);
     }
+    for (int bus = 0; bus < kAudioFxBuses; ++bus) {
+        if (from.audioFx.bus(bus) == to.audioFx.bus(bus)) {
+            continue;
+        }
+        for (int p = 0; p < kAudioFxParamCount; ++p) {
+            const AudioFxParam param = static_cast<AudioFxParam>(p);
+            const float before = audioFxParamValue(from.audioFx.bus(bus), param);
+            const float after = audioFxParamValue(to.audioFx.bus(bus), param);
+            if (before != after) {
+                add(PartKind::AudioFx, 0, bus * kAudioFxParamCount + p, before, after);
+            }
+        }
+    }
     return changes;
 }
 
@@ -99,6 +113,11 @@ EditHistory::PartValue EditHistory::read(const State& state, const PartId& id) {
         return state.project.tempo;
     case PartKind::ProjectSize:
         return state.project.size;
+    case PartKind::AudioFx: {
+        const int bus = std::clamp(id.index / kAudioFxParamCount, 0, kAudioFxBuses - 1);
+        const int param = std::clamp(id.index % kAudioFxParamCount, 0, kAudioFxParamCount - 1);
+        return audioFxParamValue(state.audioFx.bus(bus), static_cast<AudioFxParam>(param));
+    }
     }
     return 0;
 }
@@ -173,6 +192,13 @@ void EditHistory::write(Composition& comp, const PartId& id, const PartValue& va
         }
         break;
     case PartKind::ProjectSize:
+        break;
+    case PartKind::AudioFx:
+        if (const float* amount = std::get_if<float>(&value)) {
+            const int bus = std::clamp(id.index / kAudioFxParamCount, 0, kAudioFxBuses - 1);
+            const int param = std::clamp(id.index % kAudioFxParamCount, 0, kAudioFxParamCount - 1);
+            setAudioFxParam(comp.audioMix.fx.bus(bus), static_cast<AudioFxParam>(param), *amount);
+        }
         break;
     }
 }
@@ -329,6 +355,16 @@ void EditHistory::adopt(const Composition& comp) {
     *last_ = *baseline_;
     dirty_ = false;
     settle_ = 0.0;
+}
+
+void EditHistory::followAudioFx(const Composition& comp, int bus, AudioFxParam param) {
+    if (!ready_ || bus < 0 || bus >= kAudioFxBuses || static_cast<int>(param) >= kAudioFxParamCount) {
+        return;
+    }
+    const float value = audioFxParamValue(comp.audioMix.fx.bus(bus), param);
+    setAudioFxParam(baseline_->audioFx.bus(bus), param, value);
+    setAudioFxParam(last_->audioFx.bus(bus), param, value);
+    dirty_ = !(*last_ == *baseline_);
 }
 
 void EditHistory::beginTransaction(const Composition& comp) {

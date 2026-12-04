@@ -1,5 +1,7 @@
 #include "core/shortcuts.hpp"
 
+#include "core/recovery.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -720,36 +722,7 @@ LoadResult loadFile(const fs::path& path, Table& table) {
 }
 
 bool saveFile(const fs::path& path, const Table& table) {
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-    fs::path temporary = path;
-    temporary += ".tmp";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            return false;
-        }
-        file << table.toJson();
-        file.flush();
-        if (!file) {
-            file.close();
-            fs::remove(temporary, ec);
-            return false;
-        }
-    }
-    fs::rename(temporary, path, ec);
-    if (ec) {
-        std::error_code removeEc;
-        fs::remove(path, removeEc);
-        ec.clear();
-        fs::rename(temporary, path, ec);
-    }
-    if (ec) {
-        std::error_code removeEc;
-        fs::remove(temporary, removeEc);
-        return false;
-    }
-    return true;
+    return writeFileAtomic(path, table.toJson());
 }
 
 const std::vector<PresetInfo>& builtinPresets() {

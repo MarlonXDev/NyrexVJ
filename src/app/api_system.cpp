@@ -4,6 +4,7 @@
 #include "control/control_targets.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
+#include "core/redact.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 
@@ -114,6 +115,7 @@ bool ApiSystem::ensureToken() {
     }
     warning_.clear();
     if (api::loadToken(token_)) {
+        redact::registerSecret(token_);
         return true;
     }
     if (!api::generateToken(token_)) {
@@ -121,6 +123,7 @@ bool ApiSystem::ensureToken() {
         error_ = "Could not create a secure token";
         return false;
     }
+    redact::registerSecret(token_);
     if (!api::saveToken(token_)) {
         warning_ = "The token could not be saved and will change at the next start";
         logLine("API: the token file could not be written to " + api::tokenPath());
@@ -139,6 +142,7 @@ bool ApiSystem::regenerateToken() {
         warning_ = "The token could not be saved and will change at the next start";
         logLine("API: the token file could not be written to " + api::tokenPath());
     }
+    redact::registerSecret(fresh);
     token_ = fresh;
     if (server_.running()) {
         restartRequested_ = true;

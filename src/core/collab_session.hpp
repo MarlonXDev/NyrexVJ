@@ -130,6 +130,7 @@ struct HostConfig {
     std::string name = "NyrexVJ";
     size_t maxLog = kDefaultLogEntries;
     size_t maxLinks = 16;
+    size_t maxUnfinishedPerAddress = 4;
     double handshakeSeconds = 5.0;
     double idleSeconds = 15.0;
     double opsPerSecond = 400.0;
@@ -227,6 +228,7 @@ private:
     bool haveReport_ = false;
     SessionStats stats_;
     double lastRoster_ = -1.0;
+    double lastAddressLimitEvent_ = -1.0e9;
     bool rosterDirty_ = false;
     std::uint64_t nextId_ = 1;
 };

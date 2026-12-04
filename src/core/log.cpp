@@ -1,5 +1,7 @@
 #include "core/log.hpp"
 
+#include "core/redact.hpp"
+
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -62,7 +64,7 @@ void logLine(const std::string& line) {
     double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - gStart).count();
     char prefix[32];
     std::snprintf(prefix, sizeof(prefix), "[%8.3f] ", seconds);
-    std::string full = std::string(prefix) + line;
+    std::string full = std::string(prefix) + redact::redactSecrets(line);
     if (gFile.is_open()) {
         gFile << full << '\n';
         gFile.flush();

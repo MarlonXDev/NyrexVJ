@@ -82,6 +82,17 @@ const char* pictureLabel(StagePicture picture) {
     }
 }
 
+const char* depthLabel(StageDepthMode mode) {
+    switch (mode) {
+    case StageDepthMode::Improved:
+        return tr("Depth buffer, fitted planes");
+    case StageDepthMode::Sorted:
+        return tr("Sorted drawing, no depth buffer");
+    default:
+        return tr("Depth buffer");
+    }
+}
+
 const char* sizeLabel(int size) {
     switch (size) {
     case 0:
@@ -479,8 +490,9 @@ void App::drawStageSimWindow() {
     const StageViewSettings& settings = stageEdit_.settings;
     const int width = stageSizeWidth(settings.size);
     const int height = stageSizeHeight(settings.size);
-    if ((!stageView_.ready() || stageView_.width() != width) && !(stageViewFailed_ && stageFailedSize_ == settings.size)) {
-        if (stageView_.create(width, height)) {
+    const bool wantsDepth = settings.depthMode != StageDepthMode::Sorted;
+    if ((!stageView_.ready() || stageView_.width() != width || stageView_.depthRequested() != wantsDepth) && !(stageViewFailed_ && stageFailedSize_ == settings.size)) {
+        if (stageView_.create(width, height, wantsDepth)) {
             stageViewFailed_ = false;
             stageSceneValid_ = false;
             stagePatternApplied_ = StagePicture::Program;
@@ -512,6 +524,9 @@ void App::drawStageSimWindow() {
         ImGui::PushStyleColor(ImGuiCol_Text, kBad);
         ImGui::TextWrapped("%s", tr("The preview could not be created. Try a smaller size."));
         ImGui::PopStyleColor();
+    }
+    if (stageView_.depthFailed()) {
+        warnText(tr("The graphics driver gave the preview no depth buffer, so surfaces are drawn from far to near and can be wrong where they overlap."));
     }
     {
         const std::string current = stageChoices_.empty() ? std::string() : viewLabel(stageChoices_[static_cast<size_t>(std::clamp(stageChoice_, 0, static_cast<int>(stageChoices_.size()) - 1))]);
@@ -645,6 +660,20 @@ void App::drawStageSimWindow() {
         }
         ImGui::EndCombo();
     }
+    ImGui::TextDisabled("%s", tr("Depth order"));
+    ImGui::SameLine(ui::px(kLabelColumn));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ui::beginCombo("##stageDepth", depthLabel(edit.depthMode))) {
+        for (int i = 0; i < kStageDepthModeCount; ++i) {
+            const StageDepthMode choice = static_cast<StageDepthMode>(i);
+            if (ImGui::Selectable(depthLabel(choice), choice == edit.depthMode)) {
+                edit.depthMode = choice;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Depth buffer hides every surface that has another one in front of it. Fitted planes also keep the depth precise from far away and stop platforms from flickering against the floor. Sorted drawing needs no depth buffer and draws from far to near, which can be wrong where surfaces overlap."));
     int rate = edit.rate;
     if (ui::sliderInt(tr("Preview rate (per second)"), &rate, kStageMinRate, kStageMaxRate)) {
         edit.rate = rate;
@@ -659,6 +688,8 @@ void App::drawStageSimWindow() {
     changed |= ImGui::Checkbox(trId("Platforms", "stageShowPlatforms"), &edit.showPlatforms);
     ImGui::SameLine();
     changed |= ImGui::Checkbox(trId("LED walls", "stageShowWalls"), &edit.showWalls);
+    ImGui::SameLine();
+    changed |= ImGui::Checkbox(trId("Outlines", "stageShowOutlines"), &edit.showOutlines);
 
     ui::sectionHeader(tr("Status"));
     const ImVec4* flatColor = stageScene_.outputsFlat > 0 ? &kWarn : nullptr;
@@ -669,6 +700,7 @@ void App::drawStageSimWindow() {
     if (stageView_.ready()) {
         valueRow(tr("Drawing time (CPU, GPU)"), fixed(stageView_.cpuMillis(), 2) + " ms, " + fixed(stageView_.gpuMillis(), 2) + " ms");
         valueRow(tr("Video memory"), fixed(static_cast<double>(stageView_.bytes()) / (1024.0 * 1024.0), 1) + " MiB");
+        valueRow(tr("Depth order"), depthLabel(stageView_.effectiveMode()), stageView_.depthFailed() ? &kWarn : nullptr);
     }
     const PixelMode pixelMode = pixelModeFromName(settings_.pixelMapMode);
     if (stageView_.ledPixels() > 0 && pixelMode == PixelMode::Off) {

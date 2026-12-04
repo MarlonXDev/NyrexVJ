@@ -1143,6 +1143,52 @@ void testHostLimits() {
     CHECK(late.closedByHost());
 }
 
+void testUnfinishedConnectionsOfOneAddress() {
+    Rig rig;
+    std::vector<std::unique_ptr<RawPeer>> flood;
+    for (int i = 0; i < 12; ++i) {
+        flood.push_back(std::make_unique<RawPeer>(rig, 0x0a000005u));
+    }
+    int closed = 0;
+    for (const auto& peer : flood) {
+        closed += peer->closedByHost() ? 1 : 0;
+    }
+    CHECK(closed == 12 - static_cast<int>(rig.config.maxUnfinishedPerAddress));
+    CHECK(rig.host->linkCount() == rig.config.maxUnfinishedPerAddress);
+    CHECK(rig.host->stats().rejected >= 8);
+    const auto events = rig.host->takeEvents();
+    size_t limitEvents = 0;
+    for (const Event& event : events) {
+        if (event.kind == Event::Kind::Rejected && event.detail == "connections") {
+            ++limitEvents;
+        }
+    }
+    CHECK(limitEvents == 1);
+
+    RawPeer other(rig, 0x0a000006u);
+    CHECK(!other.closedByHost());
+    CHECK(other.login(rig, rig.ada));
+    CHECK(other.lastReply["t"] == "welcome");
+
+    rig.step(120);
+    CHECK(rig.host->linkCount() <= 1);
+    RawPeer again(rig, 0x0a000005u);
+    CHECK(!again.closedByHost());
+    CHECK(again.login(rig, rig.bo));
+
+    HostConfig tight;
+    tight.maxUnfinishedPerAddress = 1;
+    Rig strict(2, tight);
+    RawPeer first(strict, 0x0a000007u);
+    RawPeer second(strict, 0x0a000007u);
+    CHECK(!first.closedByHost() && second.closedByHost());
+    CHECK(first.login(strict, strict.cy));
+    RawPeer third(strict, 0x0a000007u);
+    CHECK(!third.closedByHost());
+    CHECK(third.login(strict, strict.bo));
+    CHECK(strict.host->onlineCount() == 2);
+}
+
 void testOutageAndResume() {
     Rig rig;
     Client& ada = rig.connect(rig.ada, 0x7f000001u);
@@ -1696,6 +1742,7 @@ int main() {
     testHostRejectsAbuse();
     testViewerAndLimits();
     testHostLimits();
+    testUnfinishedConnectionsOfOneAddress();
     testOutageAndResume();
     testResultLostThenResume();
     testResumeTrimmedLogAndNewSession();

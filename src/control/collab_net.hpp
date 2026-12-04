@@ -38,6 +38,7 @@ public:
     void stop();
 
     bool listening() const;
+    bool remote() const;
     int port() const;
     size_t connections() const;
     NetStats stats() const;

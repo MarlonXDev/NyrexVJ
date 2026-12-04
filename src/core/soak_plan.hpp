@@ -8,9 +8,17 @@ constexpr double kMinSoakSeconds = 5.0;
 constexpr double kMaxSoakSeconds = 86400.0;
 constexpr double kMinJudgedSoakSeconds = 60.0;
 
+enum class SoakScenario { Looks, Baseline, LayerTransition, Effects, EffectBlend, Feedback, FeedbackByTime };
+
+constexpr int kSoakScenarioCount = 7;
+constexpr double kSoakTransitionSeconds = 1.0;
+constexpr double kSoakTransitionEvery = 2.0;
+
 struct SoakPlan {
     double seconds = 60.0;
     int fps = 60;
+    SoakScenario scenario = SoakScenario::Looks;
+    int resolution = -1;
     double sampleSeconds = 2.0;
     int lookEvery = 20;
     int deckEvery = 7;
@@ -29,6 +37,11 @@ struct SoakEvents {
 };
 
 bool parseSoakSpec(const std::string& text, SoakPlan& plan, std::string& error);
+bool parseSoakScenario(const std::string& name, SoakScenario& scenario);
+bool parseSoakResolution(const std::string& text, int& index);
+const char* soakScenarioName(SoakScenario scenario);
+bool soakScenarioIsMatrixCell(SoakScenario scenario);
+bool soakTransitionActive(double seconds, double lastLaunchSeconds);
 double soakSampleSeconds(double seconds);
 double soakScheduleDrift(double wallSeconds, long long frames, double periodSeconds);
 double soakDriftPerHour(double driftSeconds, double wallSeconds);

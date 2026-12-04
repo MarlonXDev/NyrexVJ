@@ -696,6 +696,7 @@ void App::refreshUserPresets() {
 }
 
 void App::loadComposition(const Composition& comp, const std::string& message) {
+    history_.checkpoint(engine_.comp);
     engine_.applyComposition(comp);
     std::snprintf(presetName_, sizeof(presetName_), "%s", engine_.comp.name.c_str());
     toast(message);
@@ -977,6 +978,7 @@ void App::frame(double dt, bool drawUi) {
             flowSettings.tier = flow::tierFromName(settings_.flowQuality, flow::Tier::Balanced);
             flowSettings.budgetMb = settings_.flowBudgetMb;
             flowSettings.shutter = static_cast<float>(settings_.flowShutterPercent) / 100.0f;
+            flowSettings.brightnessSafeCuts = settings_.flowBrightnessSafeCuts;
             engine_.setFlowSettings(flowSettings);
         }
         {
@@ -988,6 +990,7 @@ void App::frame(double dt, bool drawUi) {
             personSettings.sensitivity = settings_.personSensitivity;
             personSettings.softness = settings_.personSoftness;
             personSettings.stability = settings_.personStability;
+            personSettings.robustBackground = settings_.personRobustBackground;
             engine_.setPersonSettings(personSettings);
         }
         engine_.prewarmNext = settings_.prewarmNext;

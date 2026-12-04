@@ -145,6 +145,12 @@ Json stageConfigToJson(const StageSimConfig& input) {
     doc["views"] = views;
     const StageViewSettings& s = config.settings;
     doc["settings"] = {{"size", s.size}, {"rate", s.rate}, {"picture", stagePictureName(s.picture)}, {"showCones", s.showCones}, {"showLabels", s.showLabels}, {"showFloor", s.showFloor}, {"showPlatforms", s.showPlatforms}, {"showWalls", s.showWalls}};
+    if (s.depthMode != StageDepthMode::Buffer) {
+        doc["settings"]["depth"] = stageDepthModeName(s.depthMode);
+    }
+    if (!s.showOutlines) {
+        doc["settings"]["showOutlines"] = false;
+    }
     return doc;
 }
 
@@ -211,8 +217,14 @@ bool stageConfigFromJson(const Json& doc, StageSimConfig& config) {
             return false;
         }
         StageViewSettings& s = parsed.settings;
-        if (!readInt(*settings, "size", 0, kStageSizeCount - 1, s.size) || !readInt(*settings, "rate", kStageMinRate, kStageMaxRate, s.rate) || !readBool(*settings, "showCones", s.showCones) || !readBool(*settings, "showLabels", s.showLabels) || !readBool(*settings, "showFloor", s.showFloor) || !readBool(*settings, "showPlatforms", s.showPlatforms) || !readBool(*settings, "showWalls", s.showWalls)) {
+        if (!readInt(*settings, "size", 0, kStageSizeCount - 1, s.size) || !readInt(*settings, "rate", kStageMinRate, kStageMaxRate, s.rate) || !readBool(*settings, "showCones", s.showCones) || !readBool(*settings, "showLabels", s.showLabels) || !readBool(*settings, "showFloor", s.showFloor) || !readBool(*settings, "showPlatforms", s.showPlatforms) || !readBool(*settings, "showWalls", s.showWalls) || !readBool(*settings, "showOutlines", s.showOutlines)) {
             return false;
+        }
+        const auto depth = settings->find("depth");
+        if (depth != settings->end()) {
+            if (!depth->is_string() || !stageDepthModeFromName(depth->get<std::string>(), s.depthMode)) {
+                return false;
+            }
         }
         const auto picture = settings->find("picture");
         if (picture != settings->end()) {

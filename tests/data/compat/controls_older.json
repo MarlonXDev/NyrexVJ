@@ -1,0 +1,6 @@
+{
+  "bindings": [
+    {"type": "cc", "channel": 3, "number": 21, "target": "layer/1/opacity"},
+    {"type": "note", "channel": 1, "number": 60, "target": "deck/next"}
+  ]
+}

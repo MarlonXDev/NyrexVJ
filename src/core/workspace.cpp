@@ -1,5 +1,7 @@
 #include "core/workspace.hpp"
 
+#include "core/recovery.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
@@ -96,36 +98,7 @@ bool readText(const fs::path& path, size_t limit, std::string& text) {
 }
 
 bool writeTextAtomic(const fs::path& path, const std::string& text) {
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-    fs::path temporary = path;
-    temporary += ".tmp";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            return false;
-        }
-        file << text;
-        file.flush();
-        if (!file) {
-            file.close();
-            fs::remove(temporary, ec);
-            return false;
-        }
-    }
-    fs::rename(temporary, path, ec);
-    if (ec) {
-        std::error_code removeEc;
-        fs::remove(path, removeEc);
-        ec.clear();
-        fs::rename(temporary, path, ec);
-    }
-    if (ec) {
-        std::error_code removeEc;
-        fs::remove(temporary, removeEc);
-        return false;
-    }
-    return true;
+    return writeFileAtomic(path, text);
 }
 
 }
@@ -410,6 +383,21 @@ Result save(const fs::path& dataDir, const std::string& name, const std::string&
         return result;
     }
     const fs::path target = existing != nullptr ? existing->path : folder(dataDir) / pathFromName(clean);
+    if (existing != nullptr && !existing->valid) {
+        std::string previous;
+        Header previousHeader;
+        if (readText(existing->path, kMaxFileBytes + 1024, previous)) {
+            inspectFile(previous, &previousHeader);
+            if (previousHeader.format > kFormat) {
+                fs::path copy = existing->path;
+                copy += ".newer";
+                std::string kept;
+                if (!readText(copy, kMaxFileBytes + 1024, kept) || kept != previous) {
+                    writeTextAtomic(copy, previous);
+                }
+            }
+        }
+    }
     if (!writeTextAtomic(target, compose(layout, width, height, app))) {
         result.error = "The workspace could not be written";
         return result;

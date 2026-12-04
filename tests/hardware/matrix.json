@@ -431,7 +431,7 @@
           "id": "A-DISP-3",
           "kind": "cli",
           "command": "NyrexVJ --output-selftest",
-          "note": "output windows, mapping and edge blending on the virtual display"
+          "note": "output windows, mapping and edge blending on the virtual display; since 0.109.0 also the delay history after a change of the delay: a longer delay, a shorter one, and the delay switched off and on again show no picture from before the change"
         },
         {
           "id": "A-DISP-4",
@@ -2703,7 +2703,9 @@
         "docs/TESTING.md",
         "docs/PERFORMANCE.md",
         "docs/adr/0043-release-quality-gates.md",
-        "docs/adr/0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md"
+        "docs/adr/0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md",
+        "docs/FORMATS.md",
+        "docs/adr/0126-format-table-atomic-writes-newer-file-copies-undo-table-and-rollback-over-real-files.md"
       ],
       "sources": [
         "src/core/run_conditions.cpp",
@@ -2717,6 +2719,9 @@
         "scripts/measure_live.py",
         "tests/test_release.cpp",
         "tests/test_compat.cpp",
+        "tests/test_compat_formats.cpp",
+        "tests/test_atomic_write.cpp",
+        "src/core/recovery.cpp",
         "tests/hardware/gates.json"
       ],
       "automated": [
@@ -2791,6 +2796,18 @@
           "kind": "script",
           "command": "python3 scripts/test_workflows.py",
           "note": "the workflow file against rules that were broken before: every job has a time limit, a tag fails without the FFmpeg libraries, the publish job waits for the scene variants, the Windows smoke status is read from the report, the artifact names are unique, and the tag checks of the version and the release state are still there; it needs PyYAML and skips itself with a warning without it, and it does not replace a real workflow run"
+        },
+        {
+          "id": "A-RQ-13",
+          "kind": "ctest",
+          "name": "nvj_compat_formats_tests",
+          "note": "the frozen files written by the code of 0.108.0 for the formats that nvj_compat_tests does not read (a composition that sets every key, shortcuts.json, a workspace .ini, controls.json, library_meta.json and a show package) load, are written again and keep every key of the fixture, the older shapes written by hand load with defaults, and a file with a higher version is not used (shortcuts, workspace, controls, library and show package); nothing from a real older release"
+        },
+        {
+          "id": "A-RQ-14",
+          "kind": "ctest",
+          "name": "nvj_atomic_write_tests",
+          "note": "the atomic replace of a file with steps that can be made to fail (a store that stops half way, a replace that fails once or always, a temporary file that cannot be created, a kill of the process in the middle of the write on Linux: 40 kills, the target was complete every time), the settings copy settings.json.bak before an in place write, the preset, session, cue, control, workspace, shortcut and venue writers, the copy with the ending .newer before a file of a newer version is replaced, and the rotating autosaves; the Windows rename and the loss of power are not covered"
         }
       ],
       "manual": [
@@ -3192,7 +3209,8 @@
         "docs/TESTING.md",
         "docs/KNOWN_ISSUES.md",
         "docs/INTERFACES.md",
-        "docs/adr/0045-spatial-mapping.md"
+        "docs/adr/0045-spatial-mapping.md",
+        "docs/adr/0124-3d-mapping-depth-cpu-reference-and-fitted-planes.md"
       ],
       "sources": [
         "src/core/spatial_map.cpp",
@@ -3203,7 +3221,9 @@
         "src/render/output_manager.cpp",
         "src/app/ui_spatial.cpp",
         "src/app/output_selftest.cpp",
-        "tests/test_spatial.cpp"
+        "src/core/spatial_depth.cpp",
+        "tests/test_spatial.cpp",
+        "tests/test_spatial_depth.cpp"
       ],
       "automated": [
         {
@@ -3223,6 +3243,12 @@
           "kind": "cli",
           "command": "NYREXVJ_NDI_LIB=build/fake_ndi.so NyrexVJ --fresh --no-update-check --no-welcome --output-selftest",
           "note": "the same run with the fake NDI library; it also checks that the calibration markers are on the window and not in the frame that NDI sends"
+        },
+        {
+          "id": "A-SPATIAL-4",
+          "kind": "ctest",
+          "name": "nvj_spatial_depth_tests",
+          "note": "the depth maths and the CPU visibility reference of the 3D mapping: the round trip world to pixel to ray to world and the depth of a pixel (1,610 points, camera parameters, behind the camera, near and far, degenerate and edge on surfaces), the fitted near and far planes (600 cameras), the depth resolution, the paint order of the sorted mode, the CPU picture of a stage against the ray cast of the projector (4,640 pixels), coincident faces marked as undecided, the new `depth` and `showOutlines` keys of `stagesim.json` (default not written, wrong type or name refused, old files unchanged); no OpenGL"
         }
       ],
       "manual": [
@@ -3274,6 +3300,19 @@
           ],
           "measure": "whether lines look straight across the surfaces from the viewer spot, and how far the person can move before it looks wrong",
           "criteria": "Proposed: lines look straight and continuous from the viewer spot. How the picture looks from other spots is only written down."
+        },
+        {
+          "id": "M-SPATIAL-5",
+          "title": "Projection error of a calibrated projector against tape measure marks, in the middle and at the edge of the picture",
+          "needs": "A projector, a PC with a graphics card and an output to it, a wall and a box or pillar with at least nine marks each (tape or crosses, measured with a tape or a laser distance meter from one origin), a camera on a tripod with fixed focus and exposure, and the calibration of M-SPATIAL-1",
+          "steps": [
+            "Calibrate the projector as in M-SPATIAL-1 with six or more points and write down the average and worst error that Solve shows, the field of view and the lens shift that were used.",
+            "Show the grid picture with the markers off. For every mark on the wall and on the box write down the world position you measured, the output pixel where NyrexVJ puts that point (the orange X of the point list) and the place where the real light lands, measured from the mark with the tape or read from a photograph with a scale.",
+            "Put marks near the middle of the picture, near its four corners, on a surface seen at a steep angle (more than 60 degrees from the normal), and on a surface behind another one, and do the same for each.",
+            "Switch the output to a second graphics card or a second driver if one is there and repeat the five marks of the corners."
+          ],
+          "measure": "for every mark the distance in millimetres between the real place of the light and the mark, and the same distance in output pixels; the average and the worst value in the middle and at the corners; whether the error grows with the angle of the surface; the Solve error and the lens data that were used",
+          "criteria": "Proposed: the worst distance at the checked marks stays within the width of a finger (about 15 mm) in the middle of the picture, and the growth towards the corners is written down. No limit is set here: the lens model is an ideal pinhole without distortion, and the maintainer sets the real limit after the first runs."
         }
       ]
     },
@@ -3418,6 +3457,7 @@
       "docs": [
         "docs/FLOW.md",
         "docs/adr/0047-optical-flow.md",
+        "docs/adr/0127-fades-quality-measure-and-ghost-removal.md",
         "docs/MEDIA.md",
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
@@ -3438,7 +3478,11 @@
         "src/app/ui_flow.cpp",
         "src/app/flow_selftest.cpp",
         "tests/test_flow.cpp",
-        "scripts/make_flow_test_clips.py"
+        "scripts/make_flow_test_clips.py",
+        "tests/test_flow_quality.cpp",
+        "tests/video_measure.cpp",
+        "scripts/measure_video_quality.py",
+        "scripts/test_measure_video_quality.py"
       ],
       "automated": [
         {
@@ -3451,7 +3495,31 @@
           "id": "A-FLOW-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --flow-selftest tests/data --bench-out flow.json",
-          "note": "the real player with four generated clips (30 and 60 frames per second, a hard cut, a variable frame rate): the feature off creates nothing; 30 to 60 and half speed compared with the real 60 frames per second clip; exact frames bit identical to normal playback; the hard cut equals normal playback; the gap of a variable frame rate and backwards playback fall back with a reason; a full memory budget switches the feature off for the clip; skipped frames; motion blur and the vector view change the picture; a clip with alpha; the cost per step and the state of OpenGL afterwards; needs FFmpeg (skipped without, a failure when NYREXVJ_REQUIRE_VIDEO is set); on a virtual screen with software OpenGL"
+          "note": "the real player with four generated clips (30 and 60 frames per second, a hard cut, a variable frame rate): the feature off creates nothing; 30 to 60 and half speed compared with the real 60 frames per second clip; exact frames bit identical to normal playback; the hard cut equals normal playback; the gap of a variable frame rate and backwards playback fall back with a reason; a full memory budget switches the feature off for the clip; skipped frames; motion blur and the vector view change the picture; a clip with alpha; the cost per step and the state of OpenGL afterwards; needs FFmpeg (skipped without, a failure when NYREXVJ_REQUIRE_VIDEO is set); on a virtual screen with software OpenGL; since 0.109.0 the cut clip is played a second time with the switch for fades on and the cut is still found and the picture at it equals normal playback"
+        },
+        {
+          "id": "A-FLOW-3",
+          "kind": "ctest",
+          "name": "nvj_flow_quality_tests",
+          "note": "since 0.109.0, no OpenGL: the scene cut rule against the rule with the switch for fades on, for 15 kinds of pair at all three tiers (hard cuts, fades out and in, flashes, exposure ramp and step, noise, a dissolve, two pictures of noise), a fade with moving objects, the black edge, the synthesis across a fade against the real middle picture, the settings key flowBrightnessSafeCuts and the worker option, motion beyond the search range with the quality verdicts, the quality measure on its edge cases, and the ring around a moving object against a plain blend and the held picture; all on generated pictures"
+        },
+        {
+          "id": "A-FLOW-4",
+          "kind": "ctest",
+          "name": "nvj_video_measure_selftest",
+          "note": "since 0.109.0: the measuring tool nvj_video_measure on a generated sequence with a hard cut and a fade to black (the cut is found by both rules, the fade only by the classic one), on an empty still scene for the person mask with and without ghost removal, and on its own helper functions; no files, no FFmpeg"
+        },
+        {
+          "id": "A-FLOW-5",
+          "kind": "script",
+          "command": "python3 scripts/test_measure_video_quality.py",
+          "note": "since 0.109.0: the parts of scripts/measure_video_quality.py that need neither FFmpeg nor the tool: frame rates, the probe output, the size from the tool, the decoding command, the notes for flow and person results, the text output and the expectations of the self test"
+        },
+        {
+          "id": "A-FLOW-6",
+          "kind": "script",
+          "command": "python3 scripts/measure_video_quality.py --selftest",
+          "note": "since 0.109.0: the tool and FFmpeg on the clips test_flow_30.mp4 and test_flow_cut.mp4 of tests/data (the steady clip has no cut and no pair rated poor, the clip with a cut shows the cut in both rules); the clips are generated and say nothing about real video; needs FFmpeg and the built nvj_video_measure"
         }
       ],
       "manual": [
@@ -3504,6 +3572,19 @@
           ],
           "measure": "the result of every selftest check, the numbers in the report (analysis time, frame time, memory) and anything in the settings page that looks wrong",
           "criteria": "Proposed: all checks pass on Windows and the settings page works as described. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-FLOW-5",
+          "title": "Real footage with fades, flashes and strobes: the switch for fades and the measuring script",
+          "needs": "A PC with FFmpeg and a build with the target nvj_video_measure, and real clips that were not made for this test: an edited clip with fades to and from black, a clip with camera flashes or a strobe, a clip with a sudden change of exposure, and a clip with hard cuts",
+          "steps": [
+            "Run python3 scripts/measure_video_quality.py --mode flow --json result.json clip.mp4 for each clip and keep result.json.",
+            "Play each clip in Interpolate mode with Do not take a fast fade or a change of exposure for a scene cut switched off and on, and watch the video list: held pictures during the fades, the hard cuts found, and the picture at the fades and the cuts.",
+            "Look for a hard cut that is softened with the switch on, and for a fade or a flash that still holds the picture.",
+            "Repeat with Fast and Fine."
+          ],
+          "measure": "for each clip: the scene cuts found with the normal rule and with the switch (the report of the script), the pairs rated poor, the analysis time per pair, and by eye whether any cut was softened or any fade, flash or exposure step still held the picture; screen recordings of both settings",
+          "criteria": "Proposed: with the switch on a real cut is never softened and a fade or a flash keeps the motion on most clips; the share of pairs rated poor is low enough that the picture looks better than the plain one. The maintainer sets the real limit and decides whether the switch should be on by default after the first runs. Not run: when this was written no real video, camera or graphics card was available, so there is no result yet."
         }
       ]
     },
@@ -3679,6 +3760,7 @@
         "docs/PERSON.md",
         "docs/adr/0049-person-segmentation.md",
         "docs/adr/0086-optional-local-ai-model-for-person-segmentation.md",
+        "docs/adr/0127-fades-quality-measure-and-ghost-removal.md",
         "docs/DEPENDENCIES.md",
         "THIRD_PARTY_LICENSES.md",
         "docs/MODULATION.md",
@@ -3705,14 +3787,17 @@
         "src/core/onnx_lite_kernels.cpp",
         "src/core/person_model.cpp",
         "src/media/person_model_setup.cpp",
-        "tests/test_person_model.cpp"
+        "tests/test_person_model.cpp",
+        "src/render/effects_gaps.cpp",
+        "tests/video_measure.cpp",
+        "scripts/measure_video_quality.py"
       ],
       "automated": [
         {
           "id": "A-PERSON-1",
           "kind": "ctest",
           "name": "nvj_person_tests",
-          "note": "the analysis picture size and the reduction of UYVY and RGBA pictures, blobs, the tracker, an empty scene, detection at all three tiers, sensitivity, alpha edges and softness, temporal stability, several people, people who cross, occlusion, light changes and a strobe, a scene that changes completely, a lost camera, the six signals, the backend interface and its provenance, the governor, wrong input, determinism, the worker thread and its stop, the cost per analysis, and the settings keys with damaged values; no OpenGL"
+          "note": "the analysis picture size and the reduction of UYVY and RGBA pictures, blobs, the tracker, an empty scene, detection at all three tiers, sensitivity, alpha edges and softness, temporal stability, several people, people who cross, occlusion, light changes and a strobe, a scene that changes completely, a lost camera, the six signals, the backend interface and its provenance, the governor, wrong input, determinism, the worker thread and its stop, the cost per analysis, and the settings keys with damaged values; no OpenGL; since 0.109.0 also the shadow over a quarter of the picture, the place where a person stood while the background was learned and a person who stands still for ten minutes with the ghost removal off and on, two moving people with both settings, and the settings key personRobustBackground"
         },
         {
           "id": "A-PERSON-3",
@@ -3724,7 +3809,7 @@
           "id": "A-PERSON-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --person-selftest --bench-out person.json",
-          "note": "the real engine with computer-made camera pictures: detection off creates nothing and the effect is a pass-through; the empty scene is learned; a person at the top left is found with the right position; the mask lies upright and not mirrored in both modes; a 4:3 camera on a 16:9 output; losing the camera, the signals falling to zero and the person found again; learning the background again; the mask counted in the graphics memory report; the cost per step and the analysis time against the budget; switching off removes everything; the state of OpenGL afterwards; needs no files and no camera; on a virtual screen with software OpenGL"
+          "note": "the real engine with computer-made camera pictures: detection off creates nothing and the effect is a pass-through; the empty scene is learned; a person at the top left is found with the right position; the mask lies upright and not mirrored in both modes; a 4:3 camera on a 16:9 output; losing the camera, the signals falling to zero and the person found again; learning the background again; the mask counted in the graphics memory report; the cost per step and the analysis time against the budget; switching off removes everything; the state of OpenGL afterwards; needs no files and no camera; on a virtual screen with software OpenGL; since 0.109.0 also five checks for the effect Person Cutout: the layer shows inside the person, the layer below shows outside, the inverted variant does the opposite, and Person Key still gives a backdrop and no transparency"
         }
       ],
       "manual": [
@@ -3821,6 +3906,33 @@
           ],
           "measure": "frame time and late frames of NyrexVJ and the frame rate of VRChat with the model off and on, the analysis time and p95, the rate the governor settles on, whether and when the program switched to background difference, and the printed test times on each PC",
           "criteria": "Proposed: with the model on neither program gets visibly worse than with it off, or the governor lowers the rate or the program switches to background difference before it does. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-PERSON-8",
+          "title": "Ghost removal and a person who stands still with a real camera",
+          "needs": "A PC with a webcam or capture card and a fixed camera position, a room that can be emptied, a person who can stand still for ten minutes, FFmpeg and the target nvj_video_measure",
+          "steps": [
+            "Open Settings, Performance, Person detection, choose Background difference and press Learn background now while a person stands in the picture, then let the person leave.",
+            "Watch the mask preview for a minute with Remove ghosts and keep a person who stands still off and on.",
+            "Press Learn background now with an empty room, let a person walk in and stand still for ten minutes, and watch the mask with the switch off and on.",
+            "Wear clothes of the colour of the wall and repeat the standing test.",
+            "Record a minute of the same situation and run python3 scripts/measure_video_quality.py --mode person recording.mp4."
+          ],
+          "measure": "how long the ghost stays with the switch off and on, whether the standing person disappears from the mask after how many minutes, whether a person with a weak edge is taken into the background, and the report of the script (share marked as person in the last quarter, flicker, analysis time)",
+          "criteria": "Proposed: with the switch on the ghost is gone within a few seconds, a standing person stays in the mask for ten minutes, and a person in clothes of the colour of the wall is not taken into the background in a normal room. The maintainer sets the real limit and decides whether the switch should be on by default after the first runs. Not run: when this was written no real video, camera or graphics card was available, so there is no result yet."
+        },
+        {
+          "id": "M-PERSON-9",
+          "title": "Person Cutout on a real graphics card with a real camera layer",
+          "needs": "A PC with a real graphics card, a camera and a second layer with a clip below the camera layer",
+          "steps": [
+            "Put the camera on layer 2, a clip on layer 1, add the effect Person Cutout to layer 2 and start Background difference.",
+            "Walk into the picture and watch the person in front of the clip, then press Invert.",
+            "Change Softness from 0 to 1 and look at the edge, and scale the camera layer to 50 percent.",
+            "Switch the output to a recording or to Spout or NDI to see whether the transparency arrives there."
+          ],
+          "measure": "whether the clip shows through everywhere except the person, the edge at three softness values, what happens when the camera layer is scaled or moved, and what the recording or the receiver shows outside the person",
+          "criteria": "Proposed: the clip shows outside the person and the person in front of it, the edge is clean at the middle softness, and a scaled layer is documented as not following the mask (KI-26). The maintainer sets the real limit after the first runs. Not run: when this was written no real video, camera or graphics card was available, so there is no result yet."
         }
       ]
     },
@@ -4194,7 +4306,7 @@
           "id": "A-RP-8",
           "kind": "ctest",
           "name": "nvj_resoport_rollback_tests",
-          "note": "the undo of an import in parts with the name, the tempo and the picture size (recorded only on request, no step from a tempo change alone, restored by undo and redo, later edits kept), the comparison of the composition that was built with the one that was applied, the backup that cannot be saved (a regular file where the presets folder should be), the order copy then backup, the backup that holds the state at the click, and that a failed or cancelled import leaves no backup and the older five stay"
+          "note": "the undo of an import in parts with the name, the tempo and the picture size (recorded only on request, no step from a tempo change alone, restored by undo and redo, later edits kept), the comparison of the composition that was built with the one that was applied, the backup that cannot be saved (a regular file where the presets folder should be), the order copy then backup, the backup that holds the state at the click, and that a failed or cancelled import leaves no backup and the older five stay; since 0.109.0 over the two real Resolume files of tests/data/resoport (copied next to stand-in media files): a stopped, a cancelled and a throwing importer at the first, the middle and the last of the 3 files, each leaving the SHA-256 and the fields of the composition, the media folder, the preset folder and the history as before, a second run without the fault that applies and gives the same composition every time and whose undo and redo bring the old and the new composition back exactly, too little space, a backup that cannot be saved with 3 copied files rolled back, a file that cannot be removed again (counted, the composition untouched), and a merge into a composition with no free deck or with one free deck; no real Resolume show composition"
         },
         {
           "id": "A-RP-9",
@@ -4572,6 +4684,12 @@
           "kind": "cli",
           "command": "NyrexVJ --shader-selftest",
           "note": "the targeted frame rate regression: Time Echo at 30, 60, 120 and 144 frames per second and Accumulate at 30, 60 and 144 keep their half-life; Trails and Hue Feedback are recorded as dependent on the frame rate while the setting feedbackRateIndependent is off (one second of black after a grey of 204 at 30, 60 and 144 frames per second, ADR 0060 open question); with the setting on both give nearly the same grey at 30, 60 and 144 frames per second, the picture at 60 frames per second is identical to the one with the setting off, a pause holds the picture, feedback 0 leaves no trail, and Trails fades to black at 144 frames per second; a change of those two effects has to update this record"
+        },
+        {
+          "id": "A-FBK-8",
+          "kind": "cli",
+          "command": "NYREXVJ_SHADER_ONLY=feedback-slots NyrexVJ --no-update-check --shader-selftest",
+          "note": "only the feedback slot checks of the shader self test (the variable is read by the self test and by nothing else): Trails moved from slot 1 to 3 and back, Trails replaced by Time Echo and put back, Trails moved to another layer and back, a deck switch away and back with a charged picture on both decks, and a reset; each starts with an empty picture (centre pixel at most 3) and shows no picture of the other place, and each is charged first to show that a picture of 204 holds at about 198 without the change; llvmpipe only"
         }
       ],
       "manual": [
@@ -5181,12 +5299,15 @@
         "docs/ARCHITECTURE.md",
         "docs/manual/manual.en.md",
         "docs/TESTING.md",
-        "docs/adr/0068-stage-simulator-on-existing-output-and-mapping-data.md"
+        "docs/adr/0068-stage-simulator-on-existing-output-and-mapping-data.md",
+        "docs/adr/0124-3d-mapping-depth-cpu-reference-and-fitted-planes.md"
       ],
       "sources": [
         "src/core/stage_sim.hpp",
         "src/core/stage_sim.cpp",
         "src/core/stage_sim_json.cpp",
+        "src/core/spatial_depth.hpp",
+        "src/core/spatial_depth.cpp",
         "src/core/spatial_mesh.hpp",
         "src/core/spatial_mesh.cpp",
         "src/core/pixel_map.hpp",
@@ -5198,7 +5319,8 @@
         "src/app/ui_stagesim.cpp",
         "src/app/stagesim_selftest.cpp",
         "src/app/interface_uitest.cpp",
-        "tests/test_stagesim.cpp"
+        "tests/test_stagesim.cpp",
+        "tests/test_spatial_depth.cpp"
       ],
       "automated": [
         {
@@ -5211,7 +5333,7 @@
           "id": "A-SIM-2",
           "kind": "cli",
           "command": "NyrexVJ --stagesim-selftest",
-          "note": "in the real engine with software OpenGL on a virtual screen: creating, releasing and recreating the view, the four pictures on a surface with the colour at every corner, flipped and cropped slices, the cone, a projector turned away or behind a one sided surface, a double sided surface, two projectors adding up, edge blending, the real output picture through a slice and a viewer camera source, an LED wall with eight colours at their places, the chain output picture to pixel mapper to wall, the restored OpenGL state and the time and video memory at three sizes written to the JSON of `--bench-out`"
+          "note": "in the real engine with software OpenGL on a virtual screen: creating, releasing and recreating the view, the four pictures on a surface with the colour at every corner, flipped and cropped slices, the cone, a projector turned away or behind a one sided surface, a double sided surface, two projectors adding up, edge blending, the real output picture through a slice and a viewer camera source, an LED wall with eight colours at their places, the chain output picture to pixel mapper to wall, the restored OpenGL state and the time and video memory at three sizes written to the JSON of `--bench-out`; since 0.109.0 also: the four pictures of the version before the depth work compared by a checksum (only on the renderer they were recorded on, `llvmpipe (LLVM 20.1.2, 256 bits)`, otherwise reported as not compared), six scenes in the three depth orders against the CPU picture of the stage (colour within 3 of 255, depth within 5 steps of the depth buffer or 4 float ulps, pixels next to an edge or on coincident faces left out), sorted drawing against the depth buffer, the fitted planes against the plain ones where a platform meets the floor and from 280 m, a view without a depth attachment, the restored OpenGL state in all three orders, and the time of the four variants (depth buffer, fitted planes, sorted with and without an attachment) at 640 x 360 and 960 x 540 with p50, p95 and p99 in the JSON of `--bench-out`"
         },
         {
           "id": "A-SIM-3",
@@ -5224,6 +5346,12 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "every text of the stage simulator window, its issues and its messages has a translation in all seven tables"
+        },
+        {
+          "id": "A-SIM-5",
+          "kind": "ctest",
+          "name": "nvj_spatial_depth_tests",
+          "note": "the CPU reference of the stage picture that the self test compares the three depth orders against, the fitted near and far planes, the paint order and the `depth` and `showOutlines` keys of `stagesim.json`; no OpenGL"
         }
       ],
       "manual": [
@@ -5240,6 +5368,20 @@
           ],
           "measure": "The distance between the simulated and the measured position of the corners of every surface (in centimetres), the difference of the unlit and overlap areas against the real surface, the frame time of NyrexVJ with the window open at each size and with the window closed, and the video memory shown in the window",
           "criteria": "Proposed: the corners land within the error of the measured pose, the real overlap and the reported overlap agree within the measuring error, the colours and places of the LED pixels match the real wall, and the frame time of NyrexVJ with the window open at the start size stays within 1 ms of the value with it closed. The maintainer sets the real thresholds after the first runs."
+        },
+        {
+          "id": "M-SIM-2",
+          "title": "The three depth orders of the stage simulator on a real graphics card",
+          "needs": "A PC with a real graphics card on Windows and one on Linux, a scene with two platforms that touch each other and the floor, a projection surface with a pillar in front of it and an LED wall, and a camera position 100 m or more from the stage",
+          "steps": [
+            "Open Output, Stage simulator... and leave Depth order on Depth buffer (the default). Look at the platforms from above and from the side and at the pillar in front of the wall; note stripes or flicker where faces touch, and whether the pillar hides the wall.",
+            "Switch to Depth buffer, fitted planes and to Sorted drawing and look at the same views; move the free camera 100 m away and zoom in on the edge of an LED wall and of a platform.",
+            "Read the line Depth order in the status rows and the memory of the view in each order.",
+            "Run NyrexVJ --stagesim-selftest on this card and keep the JSON of --bench-out; the comparison against the earlier pictures is reported as not compared on a card other than the one they were recorded on.",
+            "With a driver that gives no depth attachment (if there is one), open the window and read the warning."
+          ],
+          "measure": "for each order whether stripes, flicker or a wrong hiding can be seen in the checked views; the frame time p50, p95 and p99 of each order at 960 x 540 from the JSON of --bench-out; the memory of the view; the result of the self test on the card (checks, failed)",
+          "criteria": "Proposed: the default order looks as it did before 0.109.0, the fitted planes show no stripes where platforms touch the floor, sorted drawing hides the pillar correctly in the checked views, and no order costs more than 1 ms per picture more than the default at the start size. The maintainer sets the real limits after the first runs."
         }
       ]
     },
@@ -5502,7 +5644,8 @@
         "docs/COMPATIBILITY.md",
         "docs/manual/manual.en.md",
         "docs/TESTING.md",
-        "docs/adr/0072-optional-live-collaboration-on-a-project-document.md"
+        "docs/adr/0072-optional-live-collaboration-on-a-project-document.md",
+        "docs/adr/0125-collaboration-and-websocket-security-central-redaction-address-cap-and-independent-clients.md"
       ],
       "sources": [
         "src/core/collab_doc.hpp",
@@ -5530,7 +5673,12 @@
         "src/core/settings.cpp",
         "tests/test_collab.cpp",
         "tests/test_collab_bridge.cpp",
-        "tests/test_collab_net.cpp"
+        "tests/test_collab_net.cpp",
+        "tests/test_redact.cpp",
+        "tests/collab_serve.cpp",
+        "scripts/test_collab_wire.py",
+        "src/core/redact.hpp",
+        "src/core/redact.cpp"
       ],
       "automated": [
         {
@@ -5568,6 +5716,18 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "every text of the collaboration window, its events and messages has a translation in all seven tables"
+        },
+        {
+          "id": "A-COL-7",
+          "kind": "ctest",
+          "name": "nvj_redact_tests",
+          "note": "the one filter that hides invitations, keys, tokens, Authorization headers, addresses with a password and name=value pairs in the log, the crash report and the Details text of the recovery window, and a scan of the log and of every file of a data folder after planted secrets went through it"
+        },
+        {
+          "id": "A-COL-8",
+          "kind": "script",
+          "command": "python3 -B scripts/test_collab_wire.py build/nvj_collab_serve",
+          "note": "a client written separately in Python (own framing, HMAC proof and tags, standard library only) against the real host and network code over real TCP on loopback and on the address of a network card of the test machine: a normal session, wrong, unknown and malformed proofs and the lockout, plain HTTP and a foreign Origin sent to the port, a reconnect with the session, a second sign in, the reach of the listener with the switch off and on, damaged, replayed and reflected frames, frames cut in the middle, and floods of silent connections, half finished sign ins and changes; not a real network, not a second computer, not Windows"
         }
       ],
       "manual": [
@@ -5586,6 +5746,19 @@
           ],
           "measure": "The frame time of the host while a guest edits and while live changes are taken, the delay of a change from computer to computer on each network, the state after a network break, the lockout, the viewer and the removal, and the equality of both projects after an hour",
           "criteria": "Proposed: no dropped frame on the host while a guest edits a deck that is not live, one frame at most when live changes are taken, a change arrives in under a second on a wired network, both projects are identical after the break and after the hour, and the maintainer sets the real thresholds after the first runs."
+        },
+        {
+          "id": "M-COL-2",
+          "title": "A guest reaches the host through a VPN or an SSH tunnel, and what another computer on the network can see and do",
+          "needs": "Two computers on different networks that can reach each other through a VPN or an SSH server, a third computer on the host's network with a packet capture tool, and a firewall that asks about the port",
+          "steps": [
+            "Keep Allow other computers to join off on the host, open the SSH tunnel of docs/COLLAB.md from the guest and join through 127.0.0.1. Check that the session works and that the port is not reachable from the third computer.",
+            "Switch Allow other computers to join on, join from the third computer and read the traffic with the capture tool. Note what is readable.",
+            "From the third computer open five wrong sign ins and then open silent connections from it and from a fourth address while a guest tries to join.",
+            "Read the log file, the crash report text and the Details window on the host and the guest after the session and look for an invitation or a key."
+          ],
+          "measure": "Whether the tunnel and the VPN carry a session, what a capture shows, how the lockout and the limit on unfinished connections act on a real network, and whether any secret is in a log",
+          "criteria": "Proposed: a session works through the tunnel, the capture shows the project in clear text without the switch and nothing readable through the tunnel, the lockout and the limit act as in docs/COLLAB.md, a guest from another address joins during the silent connections of the third computer, and no invitation or key is in any text the program wrote."
         }
       ]
     },
@@ -7031,6 +7204,7 @@
       "docs": [
         "docs/adr/0090-project-undo-in-parts-clipboard-effect-order-and-shortcut-presets.md",
         "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md",
+        "docs/FORMATS.md",
         "docs/COLLAB.md",
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
@@ -7055,7 +7229,7 @@
           "id": "A-EDIT-1",
           "kind": "ctest",
           "name": "nvj_edit_history_tests",
-          "note": "the history of edits: groups are undone and redone, a batch inside a transaction is one step (cells, layers, effects, groups, LFOs and deck settings together), nested and blocked transactions, a checkpoint that keeps two edits apart, changes made after a step are kept and counted, a part that was changed again is skipped and a step with only such parts is dropped, a change that arrives from outside is not a step, the playing column of every layer is never changed, the crossfader, macros, sound mixer and tempo are not recorded, the bound of 64 steps and of the memory, no entry of the clip library is added or removed, the project written after undo and redo is the same and holds no history, decks, a new edit ends redo, loading a project is one step, and no control target of MIDI, OSC, DMX or the control interface names undo, redo, copy or paste; also run with a stack of 1 MiB like the one of Windows"
+          "note": "the history of edits: groups are undone and redone, a batch inside a transaction is one step (cells, layers, effects, groups, LFOs and deck settings together), nested and blocked transactions, a checkpoint that keeps two edits apart, changes made after a step are kept and counted, a part that was changed again is skipped and a step with only such parts is dropped, a change that arrives from outside is not a step, the playing column of every layer is never changed, the crossfader, macros, sound mixer and tempo are not recorded, the bound of 64 steps and of the memory, no entry of the clip library is added or removed, the project written after undo and redo is the same and holds no history, decks, a new edit ends redo, loading a project is one step, and no control target of MIDI, OSC, DMX or the control interface names undo, redo, copy or paste; also run with a stack of 1 MiB like the one of Windows; since 0.109.0 also one entry for each of 72 actions of the composition (61 are exactly one step that undo and redo bring back field by field and 11 are no step), a guard that fails when the composition file gets a section the table does not know, pasted layers, cells and effects and the replace of a clip everywhere as one step each, an edit that is still pending undone first, a drag and quick edits merged and slow ones apart, a load or a look kept apart from a pending edit by a checkpoint, the project name, tempo and size only through the import checkpoint, a merged import as one step, and the switch of a deck with the deck taken into use as the only step"
         },
         {
           "id": "A-EDIT-2",
@@ -7145,6 +7319,7 @@
       },
       "docs": [
         "docs/adr/0091-websocket-stream-on-the-existing-web-interface.md",
+        "docs/adr/0125-collaboration-and-websocket-security-central-redaction-address-cap-and-independent-clients.md",
         "docs/API.md",
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
@@ -7162,7 +7337,8 @@
         "src/app/api_selftest.cpp",
         "src/app/ui_control.cpp",
         "tests/test_ws.cpp",
-        "tests/test_api.cpp"
+        "tests/test_api.cpp",
+        "scripts/test_collab_ws.py"
       ],
       "automated": [
         {
@@ -7188,6 +7364,12 @@
           "kind": "cli",
           "command": "NyrexVJ --bench-api 240",
           "note": "frame time and the update on the main thread with the stream idle, with eight clients, with eight clients and web clients, and under a flood of messages; the round trip of a control change"
+        },
+        {
+          "id": "A-WS-5",
+          "kind": "script",
+          "command": "python3 -B scripts/test_collab_ws.py build/NyrexVJ",
+          "note": "a client written separately in Python (own handshake, accept key, masking and frames, standard library only) against the real program on loopback: a normal session, the Origin, Sec-Fetch-Site and Host rules, reconnecting, frames cut and damaged, floods and limits, wrong and missing tokens, the lockout with X-Forwarded-For ignored, the reach of the port on the address of a network card of the test machine with Allow other devices off and on, and the token in no log and no file but api_token; not a browser, not a second computer, not a proxy, not Windows"
         }
       ],
       "manual": [
@@ -7230,14 +7412,16 @@
         {
           "id": "M-WS-4",
           "title": "Behind a reverse proxy with TLS",
-          "needs": "A reverse proxy with TLS (for example Caddy or nginx) and a client that sends no Origin header",
+          "needs": "A reverse proxy with TLS (for example Caddy or nginx) set up as in the examples of docs/API.md, a client that sends no Origin header and a browser",
           "steps": [
-            "Let the proxy forward wss:// to 127.0.0.1 and the port, with the Host header set to the local address.",
+            "Let the proxy forward wss:// to 127.0.0.1 and the port, with the Host and Origin headers of the example, and check the syntax with nginx -t or caddy validate.",
             "Connect with the token in the handshake and send controls.",
-            "Connect from a browser page served by the proxy and see how the program answers."
+            "Connect from a browser page served by the proxy and see how the program answers.",
+            "Connect from a page of another site and check that the proxy answers 403 before the program is reached.",
+            "Make five wrong token attempts from one client and see who else is locked out, because every client behind the proxy looks like 127.0.0.1."
           ],
-          "measure": "Whether the stream works behind the proxy, how long an idle connection survives the timeouts of the proxy, and the answer to the browser page",
-          "criteria": "Proposed: a client without Origin works, the idle connection stays open through the pings, and a browser page from the proxy address is refused with 403."
+          "measure": "Whether the stream works behind the proxy, how long an idle connection survives the timeouts of the proxy, the answer to the browser page and to the page of another site, and who is locked out after wrong tokens",
+          "criteria": "Proposed: a client without Origin works, the idle connection stays open through the pings, a browser page from the proxy address works with the example, a page of another site is refused by the proxy, and the lockout is shared as docs/API.md says."
         },
         {
           "id": "M-WS-5",
@@ -7808,6 +7992,111 @@
           ],
           "measure": "The checks that fail, whether the four effects and their values come back, and the message of the older version",
           "criteria": "Proposed: no check fails, the four effects come back with their values, and an older version says Unknown effect and leaves the slot empty."
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-independence-perf-matrix",
+      "title": "Frame rate independence of the fade by time and of layer transitions, and the performance matrix (60, 120 and 144 frames per second at 1080p and 4K: layer transition, effect blend, feedback)",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/PERFORMANCE.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/adr/0128-frame-rate-independence-proof-performance-matrix-program-and-open-decisions.md",
+        "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md"
+      ],
+      "sources": [
+        "src/core/feedback_fade.cpp",
+        "src/core/soak_plan.cpp",
+        "src/app/soak.cpp",
+        "src/app/perf_selftest.cpp",
+        "src/main.cpp",
+        "scripts/measure_perf_matrix.py",
+        "scripts/test_measure_perf_matrix.py",
+        "tests/test_fade_independence.cpp",
+        "tests/test_soak.cpp",
+        "src/render/effect_library.cpp",
+        "src/core/layer_fade.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-PERF-1",
+          "kind": "ctest",
+          "name": "nvj_fade_independence_tests",
+          "note": "the reference model of the fade (frame based and by time, 8 bit rounding, the clamp of 0.1 s, the stall level) against the numbers that ADR 0118 measured, the fade by time at four rates, five pacings and five lengths within the named tolerance (0.5 percent real valued, 4 levels of 255 in 8 bit), the tail below the stall level, the clamp of a long frame, the strings of the shader that the model mirrors, Smooth Transform and the layer fade by time"
+        },
+        {
+          "id": "A-PERF-2",
+          "kind": "ctest",
+          "name": "nvj_soak_tests",
+          "note": "the soak spec with scenario and picture size (SECONDS[,FPS[,SCENARIO[,SIZE]]]), the names and sizes it accepts and refuses, and the plan of a scenario run, besides the older checks of the soak plan"
+        },
+        {
+          "id": "A-PERF-3",
+          "kind": "cli",
+          "command": "NyrexVJ --perf-selftest --bench-out report.json",
+          "note": "renders Trails and Hue Feedback through the real engine at ten frame rates and pacings against the clock and the model, the original fade against the picture of an older program (a hash bound to the renderer it was made with, not run on another one), the layer transition at eight pacings, the effect blend, the opacity of a transform effect (documented as ignored), the switch on and off at 60 and 144 frames per second, and two cells of the measurement program"
+        },
+        {
+          "id": "A-PERF-4",
+          "kind": "script",
+          "command": "python3 scripts/test_measure_perf_matrix.py",
+          "note": "the commands of the matrix program, the summary with and without a GPU timer, the label for a software renderer, broken, unfinished and empty cells, PNG reading and a compare run with two stand-in programs"
+        },
+        {
+          "id": "A-PERF-5",
+          "kind": "script",
+          "command": "python3 scripts/measure_perf_matrix.py compare --old OLD --new NEW --launcher xvfb-run -a",
+          "note": "renders Plasma with Trails, Plasma with Hue Feedback, Bars with Trails and Tunnel with Hue Feedback with an older and a newer program (120 frames of 1/60 s, resolution 0) and compares every pixel; exit code 0 only when all are identical"
+        },
+        {
+          "id": "A-PERF-6",
+          "kind": "cli",
+          "command": "NyrexVJ --soak 30,60,layer-transition,1080 --bench-out cell.json",
+          "note": "one cell of the matrix: four layers change clip every 2 seconds with a fade of 1 second at the size asked for, work time and GPU time as P50, P95 and P99 inside and outside a transition, with renderer, driver and class named in the report"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-PERF-1",
+          "title": "The performance matrix on a real graphics card: 60, 120 and 144 frames per second at 1080p and 4K",
+          "needs": "A Windows or Linux computer with the graphics card and the screen of the show, a build of the program, Python 3, and about an hour (36 cells of 30 seconds with start and close)",
+          "steps": [
+            "Close everything else, set the power plan to high performance and note the card, the driver version and the screen.",
+            "Run python3 scripts/measure_perf_matrix.py run --binary <path of NyrexVJ> --out perf with the defaults (60, 120 and 144 frames per second, 1080 and 2160, six scenarios, 30 seconds each).",
+            "Run python3 scripts/measure_perf_matrix.py summarize --in perf --out perf.md --json perf.json and check that the table names the card and the driver and does not say Software renderer.",
+            "Repeat the cells you care about with --seconds 120 and compare the P99 of two runs."
+          ],
+          "measure": "for every cell the achieved frames per second, the work time and the GPU time as P50, P95 and P99, whether P99 fits the frame period, the share of missed frames, the work time inside and outside a layer transition, and the difference of every scenario from baseline",
+          "criteria": "Proposed: for the cells the show needs, P99 of the work time fits the frame period and the cell reaches the target frame rate; a layer transition costs no more than 25 percent over the frames outside it at P99; feedback-time costs within 10 percent of feedback. The maintainer sets the real limits."
+        },
+        {
+          "id": "M-PERF-2",
+          "title": "Trails and Hue Feedback at 30, 60 and 144 frames per second on a real screen, with the fade by time off and on",
+          "needs": "A PC with a graphics card and a screen that can run 60 and 144 Hz, a bright clip and a black clip",
+          "steps": [
+            "Put Trails (Feedback at the top) on a layer, cut the bright clip to black, and note how long the trail takes to vanish with a frame limit of 30, 60 and 144 (use a stopwatch on a screen recording).",
+            "Switch Settings, Performance, Feedback, Trails and Hue Feedback fade by time on and repeat the three limits.",
+            "Repeat with Hue Feedback and with a long hitch (drag the window for a second) during the trail.",
+            "Switch it off again and check that the trail is the one you saw first."
+          ],
+          "measure": "the time until the trail is no longer visible at each limit, with the switch off and on, and the last grey that stays at 30 and 60 frames per second",
+          "criteria": "Proposed: with the switch on the three times are within 10 percent of each other; a faint trail that stays at 30 and 60 frames per second is known (KI-66) and is not a failure; with the switch off nothing differs from the version before."
+        },
+        {
+          "id": "M-PERF-3",
+          "title": "A layer transition at 60, 120 and 144 frames per second on a real screen",
+          "needs": "A PC with a graphics card and a screen that can run 60, 120 and 144 Hz, two clips of different colour on one layer",
+          "steps": [
+            "Set the transition of the layer to 2 seconds and a frame limit of 60, then trigger the other clip and record the screen.",
+            "Repeat at 120 and at 144 and while another program loads the processor.",
+            "Count the frames of the recording from the first change to the last and compare the duration."
+          ],
+          "measure": "the duration of the transition in seconds at each frame limit and the shape of the change (no jump, no stop)",
+          "criteria": "Proposed: the duration is 2 seconds within one frame period at every limit and also with the processor loaded."
         }
       ]
     }

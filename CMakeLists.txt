@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.108.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.109.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -252,6 +252,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/spatial_map.cpp
     src/core/spatial_mesh.cpp
     src/core/spatial_calibration.cpp
+    src/core/spatial_depth.cpp
     src/core/color_model.cpp
     src/core/hdr_metadata.cpp
     src/core/display_path.cpp
@@ -296,6 +297,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
+    src/core/redact.cpp
     src/core/stream_secrets.cpp
     src/core/stream_output.cpp
     src/core/stream_clock.cpp
@@ -335,6 +337,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/frame_stats.cpp
     src/core/growth_check.cpp
     src/core/soak_plan.cpp
+    src/core/feedback_fade.cpp
     src/core/record_plan.cpp
     src/media/ffmpeg_dyn.cpp
     src/media/ffmpeg_setup.cpp
@@ -524,6 +527,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/gpu_particle_selftest.cpp
     src/app/gpu_diag_selftest.cpp
     src/app/mix_selftest.cpp
+    src/app/perf_selftest.cpp
     src/app/transform_selftest.cpp
     src/app/routing_selftest.cpp
     src/app/shader_editor_selftest.cpp
@@ -742,6 +746,13 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_collab_net_tests PRIVATE nvj_core)
     target_include_directories(nvj_collab_net_tests PRIVATE tests)
     add_test(NAME nvj_collab_net_tests COMMAND nvj_collab_net_tests)
+    add_executable(nvj_redact_tests tests/test_redact.cpp)
+    target_link_libraries(nvj_redact_tests PRIVATE nvj_core)
+    target_include_directories(nvj_redact_tests PRIVATE tests)
+    add_test(NAME nvj_redact_tests COMMAND nvj_redact_tests)
+    add_executable(nvj_collab_serve tests/collab_serve.cpp)
+    target_link_libraries(nvj_collab_serve PRIVATE nvj_core)
+    target_include_directories(nvj_collab_serve PRIVATE tests)
     add_executable(nvj_i18n_tests tests/test_i18n.cpp)
     target_link_libraries(nvj_i18n_tests PRIVATE nvj_core)
     target_include_directories(nvj_i18n_tests PRIVATE tests)
@@ -812,6 +823,17 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_compat_tests PRIVATE tests)
     target_compile_definitions(nvj_compat_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_compat_tests COMMAND nvj_compat_tests)
+
+    add_executable(nvj_compat_formats_tests tests/test_compat_formats.cpp)
+    target_link_libraries(nvj_compat_formats_tests PRIVATE nvj_core)
+    target_include_directories(nvj_compat_formats_tests PRIVATE tests)
+    target_compile_definitions(nvj_compat_formats_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_compat_formats_tests COMMAND nvj_compat_formats_tests)
+
+    add_executable(nvj_atomic_write_tests tests/test_atomic_write.cpp)
+    target_link_libraries(nvj_atomic_write_tests PRIVATE nvj_core)
+    target_include_directories(nvj_atomic_write_tests PRIVATE tests)
+    add_test(NAME nvj_atomic_write_tests COMMAND nvj_atomic_write_tests)
     add_executable(nvj_interface_tests tests/test_interface.cpp)
     target_link_libraries(nvj_interface_tests PRIVATE nvj_core)
     target_include_directories(nvj_interface_tests PRIVATE tests)
@@ -863,6 +885,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_soak_tests PRIVATE nvj_core)
     target_include_directories(nvj_soak_tests PRIVATE tests)
     add_test(NAME nvj_soak_tests COMMAND nvj_soak_tests)
+    add_executable(nvj_fade_independence_tests tests/test_fade_independence.cpp)
+    target_link_libraries(nvj_fade_independence_tests PRIVATE nvj_core glad)
+    target_include_directories(nvj_fade_independence_tests PRIVATE tests)
+    add_test(NAME nvj_fade_independence_tests COMMAND nvj_fade_independence_tests)
     add_executable(nvj_edit_history_tests tests/test_edit_history.cpp)
     target_link_libraries(nvj_edit_history_tests PRIVATE nvj_core)
     target_include_directories(nvj_edit_history_tests PRIVATE tests)
@@ -950,6 +976,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_spatial_tests PRIVATE nvj_core)
     target_include_directories(nvj_spatial_tests PRIVATE tests)
     add_test(NAME nvj_spatial_tests COMMAND nvj_spatial_tests)
+    add_executable(nvj_spatial_depth_tests tests/test_spatial_depth.cpp)
+    target_link_libraries(nvj_spatial_depth_tests PRIVATE nvj_core)
+    target_include_directories(nvj_spatial_depth_tests PRIVATE tests)
+    add_test(NAME nvj_spatial_depth_tests COMMAND nvj_spatial_depth_tests)
 
     add_executable(nvj_color_tests tests/test_color.cpp)
     target_link_libraries(nvj_color_tests PRIVATE nvj_core)
@@ -967,6 +997,13 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_flow_tests PRIVATE nvj_core)
     target_include_directories(nvj_flow_tests PRIVATE tests)
     add_test(NAME nvj_flow_tests COMMAND nvj_flow_tests)
+    add_executable(nvj_flow_quality_tests tests/test_flow_quality.cpp)
+    target_link_libraries(nvj_flow_quality_tests PRIVATE nvj_core)
+    target_include_directories(nvj_flow_quality_tests PRIVATE tests)
+    add_test(NAME nvj_flow_quality_tests COMMAND nvj_flow_quality_tests)
+    add_executable(nvj_video_measure tests/video_measure.cpp)
+    target_link_libraries(nvj_video_measure PRIVATE nvj_core)
+    add_test(NAME nvj_video_measure_selftest COMMAND nvj_video_measure --selftest)
     add_executable(nvj_show_tests tests/test_show_package.cpp)
     target_link_libraries(nvj_show_tests PRIVATE nvj_core)
     target_include_directories(nvj_show_tests PRIVATE tests)
@@ -1010,6 +1047,7 @@ if(NYREXVJ_BUILD_TESTS)
     add_executable(nvj_resoport_rollback_tests tests/test_resoport_rollback.cpp)
     target_link_libraries(nvj_resoport_rollback_tests PRIVATE nvj_core)
     target_include_directories(nvj_resoport_rollback_tests PRIVATE tests)
+    target_compile_definitions(nvj_resoport_rollback_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_resoport_rollback_tests COMMAND nvj_resoport_rollback_tests)
 
     add_executable(nvj_resoport_fields_tests tests/test_resoport_fields.cpp)

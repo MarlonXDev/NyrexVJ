@@ -281,6 +281,10 @@ bool loadSettings(Settings& settings) {
     if (flowShutter != doc.end() && flowShutter->is_number_integer()) {
         result.flowShutterPercent = std::clamp(flowShutter->get<int>(), 0, 100);
     }
+    auto flowSafeCuts = doc.find("flowBrightnessSafeCuts");
+    if (flowSafeCuts != doc.end() && flowSafeCuts->is_boolean()) {
+        result.flowBrightnessSafeCuts = flowSafeCuts->get<bool>();
+    }
     auto personMode = doc.find("personMode");
     if (personMode != doc.end() && personMode->is_string()) {
         result.personMode = person::modeName(person::modeFromName(personMode->get<std::string>(), person::Mode::Off));
@@ -308,6 +312,10 @@ bool loadSettings(Settings& settings) {
     auto personSoftness = doc.find("personSoftness");
     if (personSoftness != doc.end() && personSoftness->is_number_integer()) {
         result.personSoftness = person::clampPercent(personSoftness->get<int>());
+    }
+    auto personRobust = doc.find("personRobustBackground");
+    if (personRobust != doc.end() && personRobust->is_boolean()) {
+        result.personRobustBackground = personRobust->get<bool>();
     }
     auto personStability = doc.find("personStability");
     if (personStability != doc.end() && personStability->is_number_integer()) {
@@ -859,6 +867,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     if (settings.flowShutterPercent != 50) {
         doc["flowShutterPercent"] = std::clamp(settings.flowShutterPercent, 0, 100);
     }
+    if (settings.flowBrightnessSafeCuts) {
+        doc["flowBrightnessSafeCuts"] = true;
+    }
     if (person::modeFromName(settings.personMode, person::Mode::Off) != person::Mode::Off) {
         doc["personMode"] = person::modeName(person::modeFromName(settings.personMode, person::Mode::Off));
     }
@@ -880,6 +891,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (settings.personSoftness != 50) {
         doc["personSoftness"] = person::clampPercent(settings.personSoftness);
+    }
+    if (settings.personRobustBackground) {
+        doc["personRobustBackground"] = true;
     }
     if (settings.personStability != 50) {
         doc["personStability"] = person::clampPercent(settings.personStability);
@@ -1128,13 +1142,17 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     const std::string settingsText = doc.dump(2);
     bool written = writeFileAtomic(settingsPath(), settingsText);
     if (!written) {
+        std::filesystem::path backup = settingsPath();
+        backup += ".bak";
+        std::error_code copyError;
+        std::filesystem::copy_file(settingsPath(), backup, std::filesystem::copy_options::overwrite_existing, copyError);
         std::ofstream inPlace(settingsPath(), std::ios::binary | std::ios::trunc);
         if (inPlace) {
             inPlace << settingsText;
             written = static_cast<bool>(inPlace);
         }
         if (written) {
-            logLine("settings.json could not be replaced through a temporary file and was written in place");
+            logLine(copyError ? "settings.json could not be replaced through a temporary file and was written in place" : "settings.json could not be replaced through a temporary file and was written in place. The previous file was kept as settings.json.bak");
         }
     }
     if (!secretResult.ok) {

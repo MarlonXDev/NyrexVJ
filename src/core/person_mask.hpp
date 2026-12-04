@@ -29,6 +29,9 @@ constexpr double kCpuShare = 0.25;
 constexpr double kModelCpuShare = 0.6;
 constexpr int kModelMaxRate = 5;
 constexpr double kLostAfterSeconds = 1.0;
+constexpr float kGhostEdge = 5.0f;
+constexpr float kGhostSeconds = 1.5f;
+constexpr int kGhostMinAreaDivisor = 400;
 
 const char* modeName(Mode mode);
 Mode modeFromName(const std::string& name, Mode fallback);
@@ -50,6 +53,7 @@ struct Settings {
     int sensitivity = 50;
     int softness = 50;
     int stability = 50;
+    bool robustBackground = false;
 
     bool operator==(const Settings&) const = default;
 };
@@ -83,6 +87,7 @@ struct Provenance {
 struct Params {
     float sensitivity = 0.5f;
     float dt = 1.0f / 15.0f;
+    bool robust = false;
 };
 
 class Backend {

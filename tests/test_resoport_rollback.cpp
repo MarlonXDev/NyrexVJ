@@ -4,8 +4,10 @@
 #include "core/edit_history.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
+#include "core/preset_json.hpp"
 #include "core/resoport.hpp"
 #include "core/resoport_apply.hpp"
+#include "core/sha256.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
 #include "render/resoport_import.hpp"
@@ -15,7 +17,11 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <map>
 #include <memory>
+#include <set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -64,6 +70,11 @@ std::string listing(const fs::path& folder) {
         out += name + ";";
     }
     return out;
+}
+
+void settleHistory(nvj::EditHistory& history, const nvj::Composition& comp) {
+    history.observe(comp, 0.5, false);
+    history.observe(comp, 0.5, false);
 }
 
 std::vector<std::string> backupsNow() {
@@ -367,6 +378,517 @@ void testAFailedOrCancelledImportLeavesNoBackupAndKeepsTheOldOnes() {
     CHECK(std::find(after.begin(), after.end(), kept[0]) == after.end());
 }
 
+fs::path realFile(const char* name) {
+    return fs::path(NYREXVJ_TEST_DATA) / "resoport" / name;
+}
+
+std::string stateHash(const nvj::Composition& comp) {
+    return nvj::sha256Hex(nvj::compositionToJsonValue(comp).dump());
+}
+
+std::unique_ptr<nvj::Composition> snapshot(const nvj::Composition& comp) {
+    auto copy = std::make_unique<nvj::Composition>(comp);
+    const size_t active = static_cast<size_t>(std::clamp(copy->activeDeck, 0, nvj::kDeckCount - 1));
+    copy->decks[active] = nvj::captureDeck(*copy);
+    return copy;
+}
+
+bool sameState(const nvj::Composition& a, const nvj::Composition& b) {
+    const auto left = snapshot(a);
+    const auto right = snapshot(b);
+    return left->name == right->name && left->bpm == right->bpm && left->beatsPerBar == right->beatsPerBar && left->modulators == right->modulators &&
+           left->resolution == right->resolution && left->master == right->master && left->layers == right->layers && left->groups == right->groups &&
+           left->crossfader == right->crossfader && left->audioMix == right->audioMix && left->autopilotSeed == right->autopilotSeed &&
+           left->activeDeck == right->activeDeck && left->deckUsed == right->deckUsed && left->deckNames == right->deckNames && left->decks == right->decks &&
+           left->deckSettings == right->deckSettings;
+}
+
+std::string inventory(const fs::path& folder) {
+    std::error_code ec;
+    std::vector<std::string> lines;
+    for (const auto& entry : fs::recursive_directory_iterator(folder, ec)) {
+        std::string line = fs::relative(entry.path(), folder, ec).generic_string();
+        if (entry.is_directory(ec)) {
+            line += "/";
+        } else {
+            std::ifstream in(entry.path(), std::ios::binary);
+            const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            line += ":" + nvj::sha256Hex(bytes);
+        }
+        lines.push_back(line);
+    }
+    std::sort(lines.begin(), lines.end());
+    std::string out;
+    for (const std::string& line : lines) {
+        out += line + "\n";
+    }
+    return out;
+}
+
+std::unique_ptr<nvj::Composition> richOpenShow() {
+    auto comp = openShow();
+    comp->deckUsed[1] = true;
+    comp->deckNames[1] = "Second";
+    comp->decks[1].layers[1].opacity = 0.3f;
+    comp->decks[1].layers[0].setCell(2, 6);
+    comp->deckUsed[3] = true;
+    comp->deckNames[3] = "Fourth";
+    comp->decks[3].master.level = 0.7f;
+    comp->layers[1].blend = nvj::BlendAdd;
+    comp->groups[0].opacity = 0.8f;
+    comp->modulators.lfos[2].shape = nvj::LfoSquare;
+    comp->deckSettings.seconds = 2.5f;
+    return comp;
+}
+
+struct RealShow {
+    rp::Document doc;
+    std::vector<rp::ResolvedClip> resolved;
+    rp::Report preview;
+    fs::path folder;
+    int mediaClips = 0;
+};
+
+bool prepareRealShow(RealShow& show, const char* fixture, const std::string& tag) {
+    show.folder = scratch("resoport_real_show_" + tag);
+    std::error_code ec;
+    fs::copy_file(realFile(fixture), show.folder / "show.avc", fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        return false;
+    }
+    std::string error;
+    if (!rp::loadDocument(utf8(show.folder / "show.avc"), show.doc, error)) {
+        return false;
+    }
+    for (const rp::ClipInfo& clip : show.doc.clips) {
+        if (clip.source != rp::SourceKind::Media || clip.path.empty()) {
+            continue;
+        }
+        ++show.mediaClips;
+        const std::string name = rp::parseRecordedPath(clip.path).name;
+        writeBytes(show.folder / "Media" / nvj::pathFromUtf8(name), "stub media " + name);
+    }
+    rp::MediaFinder finder(utf8(show.folder / "show.avc"), {});
+    show.resolved = rp::resolveClips(show.doc, finder);
+    rp::BuildOptions options;
+    options.placeholderFor = [](const std::string&) { return 0; };
+    options.clipNameAt = [](int) { return std::string("x"); };
+    rp::buildComposition(show.doc, show.resolved, [](const std::string&) { return 0; }, show.preview, options);
+    return true;
+}
+
+struct Applied {
+    rp::StageResult staged;
+    bool applied = false;
+};
+
+Applied importLikeTheApp(nvj::Composition& open, nvj::EditHistory& history, const RealShow& show, const rp::StageRequest& request, rp::Progress& progress, bool merge = false, const rp::FreeSpace& space = rp::FreeSpace()) {
+    Applied run;
+    run.staged = rp::stageMedia(request, progress, space);
+    if (!run.staged.ok) {
+        return run;
+    }
+    std::map<std::string, int> indexes;
+    std::map<std::string, std::string> sorted(run.staged.libraryNames.begin(), run.staged.libraryNames.end());
+    int next = 10;
+    for (const auto& item : sorted) {
+        indexes[item.first] = next++;
+    }
+    rp::BuildOptions options;
+    options.placeholderFor = [](const std::string&) { return -1; };
+    options.clipNameAt = [](int index) { return "clip " + std::to_string(index); };
+    rp::Report report;
+    const auto built = std::make_unique<nvj::Composition>(rp::buildComposition(show.doc, show.resolved, [&indexes](const std::string& file) {
+        const auto found = indexes.find(file);
+        return found == indexes.end() ? -1 : found->second;
+    }, report, options));
+    if (merge) {
+        history.checkpoint(open);
+        rp::mergeDecks(open, *built, rp::usedDecks(*built));
+        history.checkpoint(open);
+    } else {
+        const nvj::EditHistory::Project before = nvj::EditHistory::projectOf(open);
+        history.checkpoint(open);
+        open = *built;
+        nvj::normalizeDecks(open);
+        history.checkpointProject(open, before);
+    }
+    run.applied = true;
+    return run;
+}
+
+struct Before {
+    std::string hash;
+    std::unique_ptr<nvj::Composition> copy;
+    std::string media;
+    std::string presets;
+    std::vector<std::string> presetNames;
+    size_t undo = 0;
+    size_t redo = 0;
+    bool canUndo = false;
+    bool canRedo = false;
+};
+
+Before capture(const nvj::Composition& open, const nvj::EditHistory& history, const fs::path& data) {
+    Before before;
+    before.hash = stateHash(open);
+    before.copy = std::make_unique<nvj::Composition>(open);
+    before.media = inventory(fs::path(nvj::mediaDirectory()));
+    before.presets = inventory(data / "presets");
+    before.presetNames = nvj::listUserPresets();
+    before.undo = history.undoCount();
+    before.redo = history.redoCount();
+    before.canUndo = history.canUndo();
+    before.canRedo = history.canRedo();
+    return before;
+}
+
+bool unchanged(const Before& before, const nvj::Composition& open, const nvj::EditHistory& history, const fs::path& data, const std::string& label) {
+    bool good = true;
+    const auto report = [&good, &label](bool ok, const char* what) {
+        if (!ok) {
+            std::printf("not as before (%s): %s\n", label.c_str(), what);
+            good = false;
+        }
+    };
+    report(stateHash(open) == before.hash, "composition hash");
+    report(sameState(open, *before.copy), "composition fields");
+    report(inventory(fs::path(nvj::mediaDirectory())) == before.media, "media folder");
+    report(inventory(data / "presets") == before.presets, "preset folder");
+    report(nvj::listUserPresets() == before.presetNames, "preset list");
+    report(history.undoCount() == before.undo && history.redoCount() == before.redo, "history steps");
+    report(history.canUndo() == before.canUndo && history.canRedo() == before.canRedo, "history flags");
+    return good;
+}
+
+enum class Fault { Fail, Cancel, Throw };
+
+rp::Importer faulty(Fault fault, size_t at, rp::Progress& progress, size_t& calls) {
+    return [fault, at, &progress, &calls](const std::string& path, const nvj::ImportControl* control) {
+        ++calls;
+        if (calls == at) {
+            if (fault == Fault::Throw) {
+                throw std::runtime_error("the importer crashed");
+            }
+            nvj::ImportResult broken;
+            broken.name = "stopped";
+            if (fault == Fault::Cancel) {
+                progress.cancel.store(true);
+                broken.kind = nvj::ImportKind::Cancelled;
+            } else {
+                broken.kind = nvj::ImportKind::Failed;
+                broken.reason = "disk error";
+            }
+            return broken;
+        }
+        return nvj::importAsset(path, control);
+    };
+}
+
+void prepareLibrary(const fs::path& data) {
+    setDataDir(data);
+    const fs::path media = fs::path(nvj::mediaDirectory());
+    writeBytes(media / "Existing clip.mp4", "was here before the import");
+    std::string error;
+    const auto old = openShow();
+    CHECK(nvj::saveUserPreset(*old, rp::backupPresetName("2026-11-01 10-00-00"), error));
+    CHECK(nvj::saveUserPreset(*old, rp::backupPresetName("2026-11-02 10-00-00"), error));
+    CHECK(nvj::saveUserPreset(*old, "My own preset", error));
+}
+
+void undoAndRedoLikeTheApp(nvj::EditHistory& history, nvj::Composition& open, bool undo) {
+    const bool done = undo ? history.undo(open, 100000) : history.redo(open, 100000);
+    CHECK(done);
+    if (history.lastResult().size >= 0) {
+        open.resolution = history.lastResult().size;
+    }
+}
+
+void runFaultMatrix(const char* fixture, const std::string& tag, size_t expectedFiles) {
+    RealShow show;
+    CHECK(prepareRealShow(show, fixture, tag));
+    const size_t count = show.preview.neededFiles.size();
+    std::printf("%s: %d media clips, %zu files to copy, %zu clips in the file\n", fixture, show.mediaClips, count, show.doc.clips.size());
+    CHECK(count == expectedFiles);
+    std::set<size_t> positions;
+    for (const size_t at : {static_cast<size_t>(1), (count + 1) / 2, count}) {
+        if (at >= 1 && at <= count) {
+            positions.insert(at);
+        }
+    }
+    const char* names[] = {"fails", "is cancelled", "throws"};
+    std::string firstApplied;
+    int scenarios = 0;
+    for (const Fault fault : {Fault::Fail, Fault::Cancel, Fault::Throw}) {
+        for (const size_t at : positions) {
+            const std::string label = std::string(fixture) + " importer " + names[static_cast<int>(fault)] + " at file " + std::to_string(at) + " of " + std::to_string(count);
+            const fs::path data = scratch("resoport_real_data_" + tag);
+            prepareLibrary(data);
+            auto open = richOpenShow();
+            nvj::EditHistory history;
+            history.reset(*open);
+            open->layers[3].opacity = 0.45f;
+            settleHistory(history, *open);
+            CHECK(history.undoCount() == 1);
+            const Before before = capture(*open, history, data);
+
+            rp::StageRequest request;
+            request.files = show.preview.neededFiles;
+            request.backupOf = std::make_shared<nvj::Composition>(*open);
+            rp::Progress progress;
+            size_t calls = 0;
+            request.importer = faulty(fault, at, progress, calls);
+            const Applied run = importLikeTheApp(*open, history, show, request, progress);
+            ++scenarios;
+            CHECK(!run.applied && !run.staged.ok);
+            CHECK(run.staged.cancelled == (fault == Fault::Cancel));
+            CHECK(calls == at);
+            CHECK(!run.staged.failures.empty());
+            const rp::FailureKind wanted = fault == Fault::Fail ? rp::FailureKind::Copy : fault == Fault::Cancel ? rp::FailureKind::Cancelled : rp::FailureKind::Internal;
+            bool found = false;
+            for (const rp::Failure& failure : run.staged.failures) {
+                found = found || failure.kind == wanted;
+            }
+            CHECK(found);
+            CHECK(run.staged.rolledBack == static_cast<int>(at) - 1 && run.staged.rollbackFailed == 0);
+            CHECK(run.staged.created.empty() && run.staged.libraryNames.empty() && run.staged.copied == 0 && run.staged.backupName.empty());
+            CHECK(progress.stage.load() == static_cast<int>(rp::Stage::Done));
+            CHECK(unchanged(before, *open, history, data, label));
+
+            rp::StageRequest again;
+            again.files = show.preview.neededFiles;
+            again.backupOf = std::make_shared<nvj::Composition>(*open);
+            rp::Progress second;
+            const Applied retry = importLikeTheApp(*open, history, show, again, second);
+            CHECK(retry.applied && retry.staged.ok && retry.staged.failures.empty());
+            CHECK(retry.staged.copied == static_cast<int>(count) && !retry.staged.backupName.empty());
+            CHECK(backupsNow().size() == 3);
+            const std::string applied = stateHash(*open);
+            CHECK(applied != before.hash);
+            if (firstApplied.empty()) {
+                firstApplied = applied;
+            }
+            CHECK(applied == firstApplied);
+            CHECK(history.undoCount() == before.undo + 1);
+            const std::string mediaAfter = inventory(fs::path(nvj::mediaDirectory()));
+
+            undoAndRedoLikeTheApp(history, *open, true);
+            const bool back = stateHash(*open) == before.hash && sameState(*open, *before.copy);
+            if (!back) {
+                std::printf("undo of the retried import did not bring back the old composition (%s)\n", label.c_str());
+            }
+            CHECK(back);
+            CHECK(inventory(fs::path(nvj::mediaDirectory())) == mediaAfter);
+            undoAndRedoLikeTheApp(history, *open, false);
+            CHECK(stateHash(*open) == applied);
+        }
+    }
+    std::printf("%s: %d failure scenarios, every one left the composition, the media folder, the presets and the history as before\n", fixture, scenarios);
+}
+
+void testFailedImportOfTheOldRealFile() {
+    runFaultMatrix("arena-7.22.4-groups-transform-text.avc", "old", 3);
+}
+
+void testFailedImportOfTheNewRealFile() {
+    RealShow show;
+    CHECK(prepareRealShow(show, "arena-7.29.0-four-groups-ffgl.avc", "new"));
+    CHECK(show.mediaClips == 0 && show.preview.neededFiles.empty());
+    const fs::path data = scratch("resoport_real_data_new");
+    prepareLibrary(data);
+    CHECK(fs::exists(data / "presets"));
+
+    auto open = richOpenShow();
+    nvj::EditHistory history;
+    history.reset(*open);
+    const Before before = capture(*open, history, data);
+    fs::rename(data / "presets", data / "presets_aside");
+    writeBytes(data / "presets", "a file where the preset folder should be");
+
+    rp::StageRequest request;
+    request.backupOf = std::make_shared<nvj::Composition>(*open);
+    rp::Progress progress;
+    const Applied run = importLikeTheApp(*open, history, show, request, progress);
+    CHECK(!run.applied && !run.staged.ok && run.staged.failures.size() == 1 && run.staged.failures[0].kind == rp::FailureKind::Backup);
+    CHECK(stateHash(*open) == before.hash && sameState(*open, *before.copy));
+    CHECK(history.undoCount() == before.undo && !history.canUndo());
+
+    std::error_code ec;
+    fs::remove(data / "presets", ec);
+    fs::rename(data / "presets_aside", data / "presets");
+    CHECK(inventory(data / "presets") == before.presets);
+
+    rp::StageRequest good;
+    good.backupOf = std::make_shared<nvj::Composition>(*open);
+    rp::Progress fine;
+    const Applied done = importLikeTheApp(*open, history, show, good, fine);
+    CHECK(done.applied && done.staged.ok && !done.staged.backupName.empty());
+    CHECK(stateHash(*open) != before.hash);
+    CHECK(open->resolution == nvj::resolutionIndexFor(show.doc.width, show.doc.height));
+    CHECK(history.undoCount() == 1);
+    undoAndRedoLikeTheApp(history, *open, true);
+    CHECK(stateHash(*open) == before.hash && sameState(*open, *before.copy));
+}
+
+void testNoSpaceAndBlockedBackupOverTheRealFile() {
+    RealShow show;
+    CHECK(prepareRealShow(show, "arena-7.22.4-groups-transform-text.avc", "space"));
+    const fs::path data = scratch("resoport_real_data_space");
+    prepareLibrary(data);
+    auto open = richOpenShow();
+    nvj::EditHistory history;
+    history.reset(*open);
+    const Before before = capture(*open, history, data);
+
+    rp::StageRequest request;
+    request.files = show.preview.neededFiles;
+    request.backupOf = std::make_shared<nvj::Composition>(*open);
+    size_t calls = 0;
+    request.importer = [&calls](const std::string& path, const nvj::ImportControl* control) {
+        ++calls;
+        return nvj::importAsset(path, control);
+    };
+    rp::Progress progress;
+    const Applied tight = importLikeTheApp(*open, history, show, request, progress, false, [](const std::string&, unsigned long long& available) {
+        available = 4096;
+        return true;
+    });
+    CHECK(!tight.applied && !tight.staged.ok && !tight.staged.cancelled);
+    CHECK(tight.staged.failures.size() == 1 && tight.staged.failures[0].kind == rp::FailureKind::Space);
+    CHECK(calls == 0 && tight.staged.rolledBack == 0 && tight.staged.copied == 0);
+    CHECK(unchanged(before, *open, history, data, "no space"));
+
+    fs::rename(data / "presets", data / "presets_aside");
+    writeBytes(data / "presets", "a file where the preset folder should be");
+    rp::Progress blocked;
+    const Applied noBackup = importLikeTheApp(*open, history, show, request, blocked);
+    CHECK(!noBackup.applied && !noBackup.staged.ok);
+    CHECK(noBackup.staged.failures.size() == 1 && noBackup.staged.failures[0].kind == rp::FailureKind::Backup);
+    CHECK(calls == show.preview.neededFiles.size());
+    CHECK(noBackup.staged.rolledBack == static_cast<int>(show.preview.neededFiles.size()) && noBackup.staged.rollbackFailed == 0);
+    CHECK(stateHash(*open) == before.hash && sameState(*open, *before.copy));
+    CHECK(inventory(fs::path(nvj::mediaDirectory())) == before.media);
+    CHECK(history.undoCount() == before.undo && history.canUndo() == before.canUndo);
+    std::error_code ec;
+    fs::remove(data / "presets", ec);
+    fs::rename(data / "presets_aside", data / "presets");
+    CHECK(inventory(data / "presets") == before.presets);
+}
+
+void testARollbackThatCannotRemoveAFileStillLeavesTheCompositionAlone() {
+    RealShow show;
+    CHECK(prepareRealShow(show, "arena-7.22.4-groups-transform-text.avc", "sticky"));
+    const fs::path data = scratch("resoport_real_data_sticky");
+    prepareLibrary(data);
+    auto open = richOpenShow();
+    nvj::EditHistory history;
+    history.reset(*open);
+    const std::string hash = stateHash(*open);
+    const auto copy = std::make_unique<nvj::Composition>(*open);
+
+    const fs::path media = fs::path(nvj::mediaDirectory());
+    const fs::path sticky = media / "Sticky.mov";
+    rp::StageRequest request;
+    request.files = show.preview.neededFiles;
+    size_t calls = 0;
+    request.importer = [&calls, &sticky](const std::string& path, const nvj::ImportControl* control) {
+        ++calls;
+        if (calls == 1) {
+            writeBytes(sticky / "inside.txt", "a folder with content cannot be removed as a file");
+            nvj::ImportResult made;
+            made.kind = nvj::ImportKind::Media;
+            made.name = "Sticky.mov";
+            made.target = utf8(sticky);
+            made.added = true;
+            made.bytes = 1;
+            return made;
+        }
+        if (calls == 2) {
+            nvj::ImportResult broken;
+            broken.kind = nvj::ImportKind::Failed;
+            broken.name = "Second";
+            broken.reason = "disk error";
+            return broken;
+        }
+        return nvj::importAsset(path, control);
+    };
+    rp::Progress progress;
+    const Applied run = importLikeTheApp(*open, history, show, request, progress);
+    CHECK(!run.applied && !run.staged.ok);
+    CHECK(run.staged.rolledBack == 0 && run.staged.rollbackFailed == 1);
+    CHECK(stateHash(*open) == hash && sameState(*open, *copy));
+    CHECK(!history.canUndo());
+    std::error_code ec;
+    fs::remove_all(sticky, ec);
+}
+
+void testMergeWithoutRoomLeavesTheOpenCompositionAlone() {
+    RealShow show;
+    CHECK(prepareRealShow(show, "arena-7.22.4-groups-transform-text.avc", "merge"));
+    const fs::path data = scratch("resoport_real_data_merge");
+    prepareLibrary(data);
+
+    auto full = richOpenShow();
+    full->deckUsed.fill(true);
+    for (int d = 0; d < nvj::kDeckCount; ++d) {
+        full->deckNames[static_cast<size_t>(d)] = "Deck of the open show " + std::to_string(d);
+        full->decks[static_cast<size_t>(d)].layers[0].opacity = 0.1f + 0.05f * static_cast<float>(d);
+    }
+    nvj::EditHistory history;
+    history.reset(*full);
+    const std::string hash = stateHash(*full);
+    const auto copy = std::make_unique<nvj::Composition>(*full);
+
+    rp::StageRequest request;
+    request.files = show.preview.neededFiles;
+    rp::Progress progress;
+    const Applied run = importLikeTheApp(*full, history, show, request, progress, true);
+    CHECK(run.applied && run.staged.ok);
+    rp::Report report;
+    std::map<std::string, int> indexes;
+    int next = 10;
+    std::map<std::string, std::string> sorted(run.staged.libraryNames.begin(), run.staged.libraryNames.end());
+    for (const auto& item : sorted) {
+        indexes[item.first] = next++;
+    }
+    const auto built = std::make_unique<nvj::Composition>(rp::buildComposition(show.doc, show.resolved, [&indexes](const std::string& file) {
+        const auto found = indexes.find(file);
+        return found == indexes.end() ? -1 : found->second;
+    }, report));
+    const std::vector<int> wanted = rp::usedDecks(*built);
+    CHECK(wanted.size() == 3);
+    CHECK(stateHash(*full) == hash && sameState(*full, *copy));
+    CHECK(!history.canUndo());
+    nvj::Composition& target = *full;
+    const rp::MergeResult none = rp::mergeDecks(target, *built, wanted);
+    CHECK(none.decksPlaced == 0 && none.decksNoRoom == 3 && none.slots.empty());
+    CHECK(stateHash(target) == hash && sameState(target, *copy));
+
+    auto roomy = std::make_unique<nvj::Composition>(*copy);
+    roomy->deckUsed[9] = false;
+    roomy->deckNames[9].clear();
+    roomy->decks[9] = nvj::emptyDeck();
+    const auto roomyCopy = std::make_unique<nvj::Composition>(*roomy);
+    nvj::EditHistory roomyHistory;
+    roomyHistory.reset(*roomy);
+    roomyHistory.checkpoint(*roomy);
+    const rp::MergeResult one = rp::mergeDecks(*roomy, *built, wanted);
+    roomyHistory.checkpoint(*roomy);
+    CHECK(one.decksPlaced == 1 && one.decksNoRoom == 2 && one.slots.size() == 1 && one.slots[0] == 9);
+    CHECK(roomy->deckUsed[9] && roomy->decks[9] == built->decks[static_cast<size_t>(wanted[0])]);
+    const auto roomyNow = snapshot(*roomy);
+    const auto roomyThen = snapshot(*roomyCopy);
+    for (int d = 0; d < nvj::kDeckCount; ++d) {
+        if (d != 9) {
+            CHECK(roomyNow->decks[static_cast<size_t>(d)] == roomyThen->decks[static_cast<size_t>(d)]);
+            CHECK(roomyNow->deckNames[static_cast<size_t>(d)] == roomyThen->deckNames[static_cast<size_t>(d)]);
+        }
+    }
+    CHECK(roomyHistory.undoCount() == 1);
+    CHECK(roomyHistory.undo(*roomy, 100000));
+    CHECK(sameState(*roomy, *roomyCopy));
+}
+
 void testShortfalls() {
     nvj::Composition wanted;
     nvj::Composition applied;
@@ -397,5 +919,10 @@ int main() {
     testBackupComesAfterTheCopyAndHoldsTheClickState();
     testAFailedOrCancelledImportLeavesNoBackupAndKeepsTheOldOnes();
     testShortfalls();
+    testFailedImportOfTheOldRealFile();
+    testFailedImportOfTheNewRealFile();
+    testNoSpaceAndBlockedBackupOverTheRealFile();
+    testARollbackThatCannotRemoveAFileStillLeavesTheCompositionAlone();
+    testMergeWithoutRoomLeavesTheOpenCompositionAlone();
     return testing::finish();
 }

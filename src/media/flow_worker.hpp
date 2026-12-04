@@ -9,6 +9,7 @@
 namespace nvj {
 
 bool analyseFrames(const VideoFrame& a, const VideoFrame& b, flow::Tier tier, flow::Field& field, double* milliseconds, std::string* error);
+bool analyseFrames(const VideoFrame& a, const VideoFrame& b, flow::Tier tier, const flow::CutOptions& options, flow::Field& field, double* milliseconds, std::string* error);
 
 struct FlowResult {
     bool ready = false;
@@ -46,6 +47,7 @@ public:
     FlowWorker& operator=(const FlowWorker&) = delete;
 
     void setTier(flow::Tier tier);
+    void setCutOptions(const flow::CutOptions& options);
     bool submit(const std::shared_ptr<const VideoFrame>& a, const std::shared_ptr<const VideoFrame>& b);
     FlowResult lookup(unsigned long long idA, unsigned long long idB) const;
     bool disabled() const;

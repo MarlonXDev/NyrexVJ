@@ -24,6 +24,7 @@ void App::fillDeckFromLook(int index, const Composition& look) {
     }
     Composition& comp = engine_.comp;
     const size_t slot = static_cast<size_t>(index);
+    history_.checkpoint(comp);
     if (index == comp.activeDeck) {
         engine_.loadLook(look);
     } else {
@@ -52,6 +53,7 @@ void App::loadFactoryBank() {
         }
     }
     comp.name = "Factory Bank";
+    history_.checkpoint(engine_.comp);
     engine_.applyComposition(comp);
     std::snprintf(presetName_, sizeof(presetName_), "%s", engine_.comp.name.c_str());
     toast(tr("Loaded 16 factory looks into the decks"));

@@ -481,6 +481,47 @@ void caseDelay(Runner& run) {
     run.setSolid(kBlack);
 }
 
+void caseDelayRestart(Runner& run) {
+    OutputSpec spec = defaultOutputSpec(0);
+    spec.delayFrames = 2;
+    run.setSpec(spec);
+    run.setSolid(kRed);
+    run.render();
+    run.setSolid(kGreen);
+    run.render();
+    run.setSolid(kBlue);
+    run.render();
+    run.draw(spec);
+    run.expect("delay restart: the old history shows the oldest of three pictures", 0.5f, 0.5f, kRed);
+
+    spec.delayFrames = 4;
+    run.setSpec(spec);
+    run.setSolid(kYellow);
+    run.render();
+    run.condition("delay restart: a longer delay gets a new history", run.manager().historyActive() && run.manager().historyBytes() == 5u * 64u * 36u * 4u);
+    run.draw(spec);
+    run.expect("delay restart: the new history starts with the current picture only", 0.5f, 0.5f, kYellow);
+    spec.delayFrames = 2;
+    run.draw(spec);
+    run.expect("delay restart: a shorter delay shows no picture from before the change", 0.5f, 0.5f, kYellow);
+
+    spec.delayFrames = 0;
+    run.setSpec(spec);
+    run.render();
+    run.condition("delay restart: switching the delay off releases the history", !run.manager().historyActive() && run.manager().historyBytes() == 0);
+    spec.delayFrames = 2;
+    run.setSpec(spec);
+    run.setSolid(kWhiteColor);
+    run.render();
+    run.draw(spec);
+    run.expect("delay restart: switching the delay on again shows no picture from before", 0.5f, 0.5f, kWhiteColor);
+
+    spec.delayFrames = 0;
+    run.setSpec(spec);
+    run.render();
+    run.setSolid(kBlack);
+}
+
 void caseFrameLock(Runner& run) {
     run.condition("second output opens", run.openSecond());
     if (!run.manager().isOpen(1)) {
@@ -1634,6 +1675,7 @@ int runOutputSelfTest(GLFWwindow* share) {
     caseDisplay(run);
     caseSyncBars(run);
     caseDelay(run);
+    caseDelayRestart(run);
     caseFrameLock(run);
     measureHistory();
     measure(run);

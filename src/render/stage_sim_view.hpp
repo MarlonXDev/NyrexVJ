@@ -18,13 +18,14 @@ public:
     StageSimView(const StageSimView&) = delete;
     StageSimView& operator=(const StageSimView&) = delete;
 
-    bool create(int width, int height);
+    bool create(int width, int height, bool withDepth = true);
     void release();
     bool ready() const { return fbo_ != 0; }
     void setScene(const StageSimConfig& config, const StageScene& scene);
     void setPattern(StagePicture picture);
     void render(const SpatialDevice& camera, unsigned int programTexture, const std::vector<std::uint8_t>* ledRgba);
     bool readPixels(std::vector<std::uint8_t>& rgba) const;
+    bool readDepth(std::vector<float>& depth) const;
 
     unsigned int texture() const { return color_; }
     int width() const { return width_; }
@@ -35,6 +36,12 @@ public:
     double cpuMillis() const { return cpuMillis_; }
     double gpuMillis() const { return gpuMillis_; }
     const std::string& error() const { return error_; }
+    bool depthRequested() const { return depthRequested_; }
+    bool depthAvailable() const { return depth_ != 0; }
+    bool depthFailed() const { return fbo_ != 0 && depthRequested_ && depth_ == 0; }
+    int depthBits() const { return depthBits_; }
+    StageDepthMode effectiveMode() const;
+    const SpatialDevice& lastCamera() const { return lastCamera_; }
 
 private:
     struct Range {
@@ -59,14 +66,37 @@ private:
         int count = 0;
         float pitch = 0.0f;
         Vec3f centre;
+        int bodyFirst = 0;
+    };
+
+    struct PaintPart {
+        int batch = 0;
+        int firstIndex = 0;
+        int indexCount = 0;
+        Vec3f centre;
+    };
+
+    struct PaintGroup {
+        std::vector<PaintPart> members;
+        Vec3f centre;
+    };
+
+    struct PlatformFace {
+        int first = 0;
+        Vec3f centre;
     };
 
     void freeScene();
     void uploadScene();
+    void drawSorted(const SpatialMatrix& cameraMatrix, const SpatialDevice& camera, unsigned int pictureTexture, const std::vector<std::uint8_t>* ledRgba);
+    void drawProjectorLit(const ProjectorBatch& batch, int firstIndex, int indexCount);
+    void drawWallPoints(const WallBatch& wall, const SpatialDevice& camera);
 
     GLuint fbo_ = 0;
     GLuint color_ = 0;
     GLuint depth_ = 0;
+    int depthBits_ = 0;
+    bool depthRequested_ = true;
     int width_ = 0;
     int height_ = 0;
 
@@ -108,6 +138,10 @@ private:
     Range wallSolid_;
     std::vector<ProjectorBatch> projectors_;
     std::vector<WallBatch> walls_;
+    std::vector<PaintGroup> paintGroups_;
+    std::vector<PlatformFace> platformFaces_;
+    std::vector<Vec3f> fitPoints_;
+    SpatialDevice lastCamera_;
     StageViewSettings settings_;
     int ledCount_ = 0;
     int triangleCount_ = 0;

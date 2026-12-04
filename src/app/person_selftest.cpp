@@ -350,6 +350,56 @@ void testOrientation(Probe& p) {
     p.summary()["orientation"] = item;
 }
 
+void testCutoutAlpha(Probe& p) {
+    Engine& e = p.engine();
+    const Box person{0.15f, 0.08f, 0.35f, 0.28f};
+    p.reset();
+    e.paused = true;
+    e.comp.layers[0].setCell(0, clipIndexByName("Bars"));
+    e.trigger(0, 0);
+    p.step(3);
+    p.pumpUntil(320, 180, &person, 70, seen);
+    p.pump(320, 180, &person, 6);
+    const Shot belowOnly = p.capture();
+    e.comp.layers[1].setCell(0, clipIndexByName("Plasma"));
+    e.trigger(1, 0);
+    p.step(3);
+    p.pump(320, 180, &person, 4);
+    const Shot topOnly = p.capture();
+    EffectSlot& slot = e.comp.layers[1].fx[0];
+    setEffect(slot, effectIndexByName("Person Cutout"));
+    slot.enabled = true;
+    slot.params = {0.0f, 0.0f, 0.5f, 0.5f};
+    p.step(2);
+    const Shot cut = p.capture();
+    slot.params = {0.0f, 1.0f, 0.5f, 0.5f};
+    p.step(2);
+    const Shot inverted = p.capture();
+    setEffect(slot, effectIndexByName("Person Key"));
+    slot.params = {0.0f, 0.0f, 0.0f, 0.55f};
+    p.step(2);
+    const Shot keyed = p.capture();
+
+    const Region inside{0.18f, 0.32f, 0.11f, 0.25f};
+    const Region flipped{0.18f, 0.32f, 0.75f, 0.89f};
+    const Region mirrored{0.68f, 0.82f, 0.11f, 0.25f};
+    const Region far{0.55f, 0.95f, 0.40f, 0.95f};
+    const double apart = meanDifference(belowOnly, topOnly, far);
+    p.record("the two layers of the alpha test look different", belowOnly.ok && topOnly.ok && apart > 10.0, "mean difference between the layer below and the layer above " + number(apart, 2));
+    const double keptInside = meanDifference(cut, topOnly, inside);
+    const double belowFlipped = meanDifference(cut, belowOnly, flipped);
+    const double belowMirrored = meanDifference(cut, belowOnly, mirrored);
+    const double belowFar = meanDifference(cut, belowOnly, far);
+    p.record("Person Cutout keeps the layer inside the person", keptInside <= 6.0, "difference to the layer alone inside the person area " + number(keptInside, 2));
+    p.record("Person Cutout is transparent outside the person: the layer below shows through", belowFlipped <= 6.0 && belowMirrored <= 6.0 && belowFar <= 6.0, "difference to the layer below, flipped " + number(belowFlipped, 2) + ", mirrored " + number(belowMirrored, 2) + ", elsewhere " + number(belowFar, 2));
+    const double goneInside = meanDifference(inverted, belowOnly, inside);
+    const double keptFar = meanDifference(inverted, topOnly, far);
+    p.record("the inverted Person Cutout shows the layer below inside the person and the layer elsewhere", goneInside <= 6.0 && keptFar <= 6.0, "difference to the layer below inside " + number(goneInside, 2) + ", to the layer alone elsewhere " + number(keptFar, 2));
+    const double keyedFar = meanLuminance(keyed, far);
+    p.record("Person Key still gives a backdrop and no transparency", keyedFar <= 4.0 && meanDifference(keyed, belowOnly, far) > 10.0, "brightness outside the person " + number(keyedFar, 2));
+    p.showClip("Plasma");
+}
+
 void testWideSource(Probe& p) {
     Engine& e = p.engine();
     const Box person{0.10f, 0.10f, 0.30f, 0.40f};
@@ -494,6 +544,7 @@ int runPersonSelfTest(Engine& engine, const std::string& outputPath) {
 
     testDefaultsAndPassThrough(probe);
     testOrientation(probe);
+    testCutoutAlpha(probe);
     testWideSource(probe);
     testCameraLoss(probe);
     testLearnNow(probe);

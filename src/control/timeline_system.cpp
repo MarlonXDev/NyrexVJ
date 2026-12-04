@@ -1,6 +1,7 @@
 #include "control/timeline_system.hpp"
 
 #include "core/log.hpp"
+#include "core/recovery.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -135,7 +136,7 @@ bool TimelineSystem::load() {
         std::filesystem::path damaged = timelinePath();
         damaged += ".damaged";
         std::filesystem::copy_file(timelinePath(), damaged, std::filesystem::copy_options::overwrite_existing, ec);
-        logLine("The timeline file could not be read. A copy was kept as timeline.json.damaged");
+        logLine(jsonFileIsNewer(timelinePath(), "version", 1) ? "The timeline file was made with a newer version of NyrexVJ and is not used. A copy was kept as timeline.json.damaged" : "The timeline file could not be read. A copy was kept as timeline.json.damaged");
         return false;
     }
     timeline_ = std::move(parsed);

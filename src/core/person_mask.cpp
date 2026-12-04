@@ -137,11 +137,19 @@ public:
                 variance_[i] += backgroundRate * (std::min(distance * distance, 900.0f) - variance_[i]);
                 variance_[i] = std::max(variance_[i], kInitialSigma * kInitialSigma * 0.25f);
             } else if (value > 0.75f) {
-                bg[0] += foregroundRate * (r / gain[0] - bg[0]);
-                bg[1] += foregroundRate * (g / gain[1] - bg[1]);
-                bg[2] += foregroundRate * (b / gain[2] - bg[2]);
+                if (!(params.robust && i < hold_.size() && hold_[i] != 0)) {
+                    bg[0] += foregroundRate * (r / gain[0] - bg[0]);
+                    bg[1] += foregroundRate * (g / gain[1] - bg[1]);
+                    bg[2] += foregroundRate * (b / gain[2] - bg[2]);
+                }
                 ++strong;
             }
+        }
+        if (params.robust) {
+            healGhosts(picture, score, dt);
+        } else {
+            hold_.clear();
+            ghostAge_.clear();
         }
         if (static_cast<float>(strong) > kSceneChangeFraction * static_cast<float>(count)) {
             ++changedFrames_;
@@ -170,6 +178,8 @@ public:
         background_.clear();
         variance_.clear();
         previous_.clear();
+        hold_.clear();
+        ghostAge_.clear();
     }
 
     void reset() override { learn(); }
@@ -186,9 +196,110 @@ private:
         background_.assign(count * 3u, 0.0f);
         variance_.assign(count, kInitialSigma * kInitialSigma);
         previous_.assign(count, 0);
+        hold_.clear();
+        ghostAge_.clear();
         learned_ = 0;
         changedFrames_ = 0;
         accumulate(picture);
+    }
+
+    template <class Get>
+    static float edgeOf(const Get& get, int w, int h, int x, int y) {
+        const std::size_t left = (static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(std::max(x - 1, 0))) * 3u;
+        const std::size_t right = (static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(std::min(x + 1, w - 1))) * 3u;
+        const std::size_t up = (static_cast<std::size_t>(std::max(y - 1, 0)) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)) * 3u;
+        const std::size_t down = (static_cast<std::size_t>(std::min(y + 1, h - 1)) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)) * 3u;
+        float best = 0.0f;
+        for (std::size_t c = 0; c < 3; ++c) {
+            const float gx = std::abs(get(right + c) - get(left + c)) * 0.5f;
+            const float gy = std::abs(get(down + c) - get(up + c)) * 0.5f;
+            best = std::max(best, std::max(gx, gy));
+        }
+        return best;
+    }
+
+    void healGhosts(const Picture& picture, std::vector<std::uint8_t>& score, float dt) {
+        const int w = picture.width;
+        const int h = picture.height;
+        const std::size_t count = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+        hold_.assign(count, 0);
+        if (ghostAge_.size() != count) {
+            ghostAge_.assign(count, 0.0f);
+        }
+        const int minArea = std::max(8, static_cast<int>(count / static_cast<std::size_t>(kGhostMinAreaDivisor)));
+        std::vector<std::uint8_t> seen(count, 0);
+        std::vector<std::size_t> stack;
+        std::vector<std::size_t> members;
+        std::vector<std::uint8_t> weak(count, 0);
+        for (std::size_t start = 0; start < count; ++start) {
+            if (seen[start] != 0 || score[start] < 128) {
+                continue;
+            }
+            members.clear();
+            stack.clear();
+            stack.push_back(start);
+            seen[start] = 1;
+            while (!stack.empty()) {
+                const std::size_t index = stack.back();
+                stack.pop_back();
+                members.push_back(index);
+                const int x = static_cast<int>(index % static_cast<std::size_t>(w));
+                const int y = static_cast<int>(index / static_cast<std::size_t>(w));
+                const std::size_t around[4] = {index - 1, index + 1, index - static_cast<std::size_t>(w), index + static_cast<std::size_t>(w)};
+                const bool valid[4] = {x > 0, x + 1 < w, y > 0, y + 1 < h};
+                for (int k = 0; k < 4; ++k) {
+                    if (valid[k] && seen[around[k]] == 0 && score[around[k]] >= 128) {
+                        seen[around[k]] = 1;
+                        stack.push_back(around[k]);
+                    }
+                }
+            }
+            if (static_cast<int>(members.size()) < minArea) {
+                continue;
+            }
+            double currentSum = 0.0;
+            double modelSum = 0.0;
+            std::size_t edgeCount = 0;
+            const auto current = [&](std::size_t k) { return static_cast<float>(picture.rgb[k]); };
+            const auto model = [&](std::size_t k) { return background_[k]; };
+            for (const std::size_t index : members) {
+                const int x = static_cast<int>(index % static_cast<std::size_t>(w));
+                const int y = static_cast<int>(index / static_cast<std::size_t>(w));
+                if (x == 0 || y == 0 || x + 1 == w || y + 1 == h) {
+                    continue;
+                }
+                const bool border = score[index - 1] < 128 || score[index + 1] < 128 || score[index - static_cast<std::size_t>(w)] < 128 || score[index + static_cast<std::size_t>(w)] < 128;
+                if (!border) {
+                    continue;
+                }
+                currentSum += edgeOf(current, w, h, x, y);
+                modelSum += edgeOf(model, w, h, x, y);
+                ++edgeCount;
+            }
+            const double delta = edgeCount == 0 ? 0.0 : (currentSum - modelSum) / static_cast<double>(edgeCount);
+            for (const std::size_t index : members) {
+                if (delta >= kGhostEdge) {
+                    hold_[index] = 1;
+                } else if (delta <= -kGhostEdge) {
+                    weak[index] = 1;
+                }
+            }
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            if (weak[i] == 0) {
+                ghostAge_[i] = 0.0f;
+                continue;
+            }
+            ghostAge_[i] += dt;
+            if (ghostAge_[i] >= kGhostSeconds) {
+                for (std::size_t c = 0; c < 3; ++c) {
+                    background_[i * 3u + c] = picture.rgb[i * 3u + c];
+                }
+                variance_[i] = kInitialSigma * kInitialSigma;
+                score[i] = 0;
+                ghostAge_[i] = 0.0f;
+            }
+        }
     }
 
     void accumulate(const Picture& picture) {
@@ -248,6 +359,8 @@ private:
     std::vector<float> variance_;
     std::vector<std::uint8_t> previous_;
     std::vector<std::uint8_t> scratch_;
+    std::vector<std::uint8_t> hold_;
+    std::vector<float> ghostAge_;
 };
 
 struct Matrix {
@@ -968,6 +1081,7 @@ bool Analyzer::process(const Picture& picture, Result& out) {
     Params params;
     params.sensitivity = static_cast<float>(settings_.sensitivity) / 100.0f;
     params.dt = static_cast<float>(dt);
+    params.robust = settings_.robustBackground;
     std::string problem;
     if (!backend_->segment(picture, params, score_, problem)) {
         state_ = State::Failed;

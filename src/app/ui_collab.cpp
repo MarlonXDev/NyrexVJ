@@ -171,6 +171,7 @@ void App::drawCollabSession() {
     ImGui::EndDisabled();
     if (settings_.collabAllowRemote) {
         ImGui::TextColored(kWarn, "%s", tr("Other computers on the network can reach this port. Only share invitations with people you trust."));
+        ImGui::TextColored(kWarn, "%s", tr("The connection is not encrypted. Anyone who can read that network can read the project, so use a network you trust or a VPN."));
     }
     bool share = settings_.collabAutoShare;
     if (ImGui::Checkbox(tr("Share my changes automatically"), &share)) {
@@ -373,6 +374,10 @@ void App::drawCollabPeople() {
     const auto& events = collab_.events();
     int shown = 0;
     for (auto it = events.rbegin(); it != events.rend() && shown < 30; ++it, ++shown) {
+        if (it->event.kind == collab::Event::Kind::Rejected && it->event.detail == "connections") {
+            ImGui::TextWrapped("%s  %s", clockAgo(now - it->time).c_str(), tr("Connections from one address were closed because too many of them did not sign in."));
+            continue;
+        }
         const std::string who = it->event.name.empty() ? std::string("-") : it->event.name;
         ImGui::TextWrapped("%s  %s %s", clockAgo(now - it->time).c_str(), who.c_str(), eventText(it->event.kind));
     }

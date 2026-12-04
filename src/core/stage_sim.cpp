@@ -100,6 +100,27 @@ bool stagePictureFromName(const std::string& name, StagePicture& picture) {
     return false;
 }
 
+const char* stageDepthModeName(StageDepthMode mode) {
+    switch (mode) {
+    case StageDepthMode::Improved:
+        return "improved";
+    case StageDepthMode::Sorted:
+        return "sorted";
+    default:
+        return "buffer";
+    }
+}
+
+bool stageDepthModeFromName(const std::string& name, StageDepthMode& mode) {
+    for (int i = 0; i < kStageDepthModeCount; ++i) {
+        if (name == stageDepthModeName(static_cast<StageDepthMode>(i))) {
+            mode = static_cast<StageDepthMode>(i);
+            return true;
+        }
+    }
+    return false;
+}
+
 int stageSizeWidth(int size) {
     static const int widths[kStageSizeCount] = {640, 960, 1280};
     return widths[std::clamp(size, 0, kStageSizeCount - 1)];
@@ -161,6 +182,7 @@ void normalizeStage(StageSimConfig& config) {
     settings.size = std::clamp(settings.size, 0, kStageSizeCount - 1);
     settings.rate = std::clamp(settings.rate, kStageMinRate, kStageMaxRate);
     settings.picture = static_cast<StagePicture>(std::clamp(static_cast<int>(settings.picture), 0, kStagePictureCount - 1));
+    settings.depthMode = static_cast<StageDepthMode>(std::clamp(static_cast<int>(settings.depthMode), 0, kStageDepthModeCount - 1));
 }
 
 bool isDefaultStage(const StageSimConfig& config) {

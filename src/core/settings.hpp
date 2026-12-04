@@ -83,6 +83,7 @@ struct Settings {
     std::string flowQuality = "balanced";
     int flowBudgetMb = 256;
     int flowShutterPercent = 50;
+    bool flowBrightnessSafeCuts = false;
     std::string personMode = "off";
     std::string personInput = "camera1";
     std::string personQuality = "balanced";
@@ -90,6 +91,7 @@ struct Settings {
     int personSensitivity = 50;
     int personSoftness = 50;
     int personStability = 50;
+    bool personRobustBackground = false;
     bool colorStage = false;
     std::string colorLut;
     float colorLutStrength = 1.0f;

@@ -192,6 +192,8 @@ jobs:
           python3 scripts/test_workflows.py
           python3 scripts/test_smoke_run.py
           python3 scripts/test_stagelinq_anonymise.py
+          python3 scripts/test_measure_perf_matrix.py
+          python3 scripts/test_measure_video_quality.py
 
       - name: Install build and test packages
         run: |
@@ -306,6 +308,10 @@ jobs:
           test -s "$RUNNER_TEMP/djshow.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-collab" build/NyrexVJ --fresh --no-update-check --no-welcome --collab-selftest --bench-out "$RUNNER_TEMP/collab.json"
           test -s "$RUNNER_TEMP/collab.json"
+          python3 -B scripts/test_collab_wire.py build/nvj_collab_serve --output "$RUNNER_TEMP/collab-wire.json"
+          test -s "$RUNNER_TEMP/collab-wire.json"
+          python3 -B scripts/test_collab_ws.py build/NyrexVJ --output "$RUNNER_TEMP/collab-ws.json"
+          test -s "$RUNNER_TEMP/collab-ws.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-modal" build/NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --modal-selftest --bench-out "$RUNNER_TEMP/modal.json"
           test -s "$RUNNER_TEMP/modal.json"
           if [ -n "${FFMPEG_SDK:-}" ]; then

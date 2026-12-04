@@ -2,6 +2,7 @@
 
 #include "control/api_security.hpp"
 #include "core/log.hpp"
+#include "core/redact.hpp"
 #include "render/recorder.hpp"
 
 #include <algorithm>
@@ -22,6 +23,16 @@ collab::BridgeConfig bridgeConfig(const CollabSettings& settings) {
     config.protectLive = settings.protectLive;
     config.autoShare = settings.autoShare;
     return config;
+}
+
+void hideKey(const collab::Key& key) {
+    redact::registerSecret(collab::hexEncode(key.data(), key.size()));
+}
+
+void hideUsers(const collab::UserTable& users) {
+    for (const collab::UserRecord& user : users.all()) {
+        hideKey(user.key);
+    }
 }
 
 std::string ownerName(const CollabSettings& settings) {
@@ -59,6 +70,7 @@ void CollabSystem::load() {
     if (!users_.fromJson(text, error)) {
         logLine("Collaboration users file ignored: " + error);
     }
+    hideUsers(users_);
 }
 
 void CollabSystem::saveUsers() {
@@ -199,6 +211,7 @@ bool CollabSystem::join(const std::string& address, int port, const std::string&
         return false;
     }
     leave(now);
+    hideKey(key);
     collab::ClientConfig config;
     config.userId = id;
     config.key = key;
@@ -334,6 +347,7 @@ bool CollabSystem::addUser(const std::string& name, collab::Role role, collab::U
     if (!users_.add(name, role, collab::systemRandom(), made, error)) {
         return false;
     }
+    hideKey(made.key);
     saveUsers();
     return true;
 }
@@ -377,6 +391,7 @@ bool CollabSystem::importUsers(const std::string& text, std::string& error) {
         return false;
     }
     users_ = std::move(fresh);
+    hideUsers(users_);
     saveUsers();
     return true;
 }

@@ -468,18 +468,27 @@ bool ControlSystem::loadBindings() {
     }
     std::ostringstream buffer;
     buffer << file.rdbuf();
-    return bindingsFromJson(buffer.str(), bindings_);
+    file.close();
+    const std::string text = buffer.str();
+    if (bindingsFromJson(text, bindings_)) {
+        return true;
+    }
+    if (keepNewerCopy(bindingsPath(), "version", 1)) {
+        logLine("controls.json was made with a newer version of NyrexVJ and is not used. A copy was kept as controls.json.newer");
+    } else if (!text.empty()) {
+        std::filesystem::path copy = bindingsPath();
+        copy += ".damaged";
+        std::error_code ec;
+        std::filesystem::copy_file(bindingsPath(), copy, std::filesystem::copy_options::overwrite_existing, ec);
+        logLine("controls.json could not be read. A copy was kept as controls.json.damaged");
+    }
+    return false;
 }
 
 bool ControlSystem::saveBindings() {
     dirty_ = false;
     dirtyFor_ = 0.0;
-    std::ofstream file(bindingsPath(), std::ios::binary | std::ios::trunc);
-    if (!file) {
-        return false;
-    }
-    file << bindingsToJson(bindings_);
-    return static_cast<bool>(file);
+    return writeFileAtomic(bindingsPath(), bindingsToJson(bindings_));
 }
 
 std::filesystem::path ControlSystem::profileDirectory() {
@@ -513,6 +522,9 @@ bool ControlSystem::saveProfile(const std::string& name, std::string& error) {
     std::error_code ec;
     std::filesystem::create_directories(profileDirectory(), ec);
     std::filesystem::path file = profileDirectory() / (clean + ".json");
+    if (keepNewerCopy(file, "version", 1)) {
+        logLine("The profile " + clean + " was made with a newer version of NyrexVJ. A copy was kept as " + clean + ".json.newer");
+    }
     std::filesystem::path temporary = file;
     temporary += ".tmp";
     {

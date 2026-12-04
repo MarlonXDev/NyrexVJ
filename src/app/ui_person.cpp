@@ -248,6 +248,14 @@ void App::drawPersonSettings() {
 
     PersonSession* session = engine_.personSession();
     const bool learnsBackground = mode == person::Mode::Difference || (session != nullptr && session->info().worker.method == "difference-fallback");
+    if (learnsBackground) {
+        bool robust = settings_.personRobustBackground;
+        if (ImGui::Checkbox(trId("Remove ghosts and keep a person who stands still", "personRobust"), &robust)) {
+            settings_.personRobustBackground = robust;
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("A shape of the mask that has no visible edge in the picture, for example the place where a person stood while the background was learned, is taken into the background after about a second and a half. A shape with a clear edge, such as a person, is never taken into the background, however long it stands still, and a moved object stays until you press Learn background now."));
+    }
     if (learnsBackground && ImGui::Button(trId("Learn background now", "personLearn")) && session != nullptr) {
         session->learn();
     }

@@ -155,6 +155,83 @@ void testSpecParsing() {
     }
 }
 
+void testScenarioSpec() {
+    nvj::SoakPlan plan;
+    std::string error;
+    CHECK(nvj::parseSoakSpec("60,60", plan, error));
+    CHECK(plan.scenario == nvj::SoakScenario::Looks && plan.resolution == -1);
+    CHECK(plan.lookEvery == 20 && plan.deckEvery == 7 && plan.qualityEvery == 11);
+    CHECK(!nvj::soakScenarioIsMatrixCell(plan.scenario));
+
+    CHECK(nvj::parseSoakSpec("60,60,looks", plan, error));
+    CHECK(plan.scenario == nvj::SoakScenario::Looks && plan.resolution == -1 && plan.lookEvery == 20);
+
+    struct Good {
+        const char* text;
+        nvj::SoakScenario scenario;
+        int fps;
+        int resolution;
+    };
+    const Good good[] = {
+        {"30,60,baseline", nvj::SoakScenario::Baseline, 60, 2},
+        {"30,120,layer-transition,1080", nvj::SoakScenario::LayerTransition, 120, 2},
+        {"30,144,effects,1080p", nvj::SoakScenario::Effects, 144, 2},
+        {"30,60,effect-blend,4k", nvj::SoakScenario::EffectBlend, 60, 4},
+        {"30,60,feedback,2160", nvj::SoakScenario::Feedback, 60, 4},
+        {"30,144,feedback-time,3840x2160", nvj::SoakScenario::FeedbackByTime, 144, 4},
+        {"30,60,baseline,540", nvj::SoakScenario::Baseline, 60, 0},
+        {"30,60,baseline,720P", nvj::SoakScenario::Baseline, 60, 1},
+        {"30,60,baseline,1440", nvj::SoakScenario::Baseline, 60, 3},
+        {"30,60,baseline,4K", nvj::SoakScenario::Baseline, 60, 4},
+    };
+    for (const Good& item : good) {
+        error.clear();
+        CHECK(nvj::parseSoakSpec(item.text, plan, error));
+        CHECK(plan.scenario == item.scenario);
+        CHECK(plan.fps == item.fps);
+        CHECK(plan.resolution == item.resolution);
+        CHECK(nvj::soakScenarioIsMatrixCell(plan.scenario));
+        CHECK(plan.lookEvery == 0 && plan.deckEvery == 0 && plan.qualityEvery == 0);
+        const nvj::SoakEvents events = nvj::soakEventsAt(plan, 140);
+        CHECK(!events.look && !events.deck && !events.quality && !events.media && !events.clear);
+    }
+
+    for (int i = 0; i < nvj::kSoakScenarioCount; ++i) {
+        nvj::SoakScenario parsed = nvj::SoakScenario::Looks;
+        const nvj::SoakScenario scenario = static_cast<nvj::SoakScenario>(i);
+        CHECK(nvj::parseSoakScenario(nvj::soakScenarioName(scenario), parsed));
+        CHECK(parsed == scenario);
+    }
+
+    for (const char* bad : {"60,60,", "60,60,Baseline", "60,60,transition", "60,60,1", "60,60,baseline,", "60,60,baseline,1081", "60,60,baseline,0", "60,60,baseline,4k,1", "60,60,baseline,1920x1081", "60,60,baseline,4kk", "60,60,baseline,1e3", "60,60,baseline,-1080", "60,60,baseline,x", "60,60,baseline,1920x", "60,60,baseline,1920x1080p", "60,60,baseline,9999999", "60,,baseline", ",60,baseline"}) {
+        error.clear();
+        const bool refused = !nvj::parseSoakSpec(bad, plan, error);
+        if (!refused) {
+            std::fprintf(stderr, "accepted: %s\n", bad);
+        }
+        CHECK(refused);
+        CHECK(!error.empty());
+        CHECK(plan.scenario == nvj::SoakScenario::Looks && plan.seconds == 60.0 && plan.fps == 60 && plan.resolution == -1);
+    }
+
+    int index = -1;
+    CHECK(nvj::parseSoakResolution("1920x1080", index) && index == 2);
+    CHECK(nvj::parseSoakResolution("960x540", index) && index == 0);
+    CHECK(nvj::parseSoakResolution("uhd", index) && index == 4);
+    CHECK(!nvj::parseSoakResolution("1280x1080", index));
+    CHECK(!nvj::parseSoakResolution("", index));
+    CHECK(index == 4);
+
+    CHECK(!nvj::soakTransitionActive(0.5, -1.0));
+    CHECK(nvj::soakTransitionActive(1.0, 1.0));
+    CHECK(nvj::soakTransitionActive(1.99, 1.0));
+    CHECK(!nvj::soakTransitionActive(2.0, 1.0));
+    CHECK(!nvj::soakTransitionActive(0.5, 1.0));
+    CHECK(!nvj::soakTransitionActive(std::nan(""), 1.0));
+    CHECK(!nvj::soakTransitionActive(1.0, std::nan("")));
+    CHECK(nvj::kSoakTransitionEvery > nvj::kSoakTransitionSeconds);
+}
+
 void testSampleSeconds() {
     CHECK(nvj::soakSampleSeconds(5.0) == 0.5);
     CHECK(nvj::soakSampleSeconds(60.0) == 2.0);
@@ -413,6 +490,7 @@ void testHistogramMatchesTheRingBelowItsCapacity() {
 
 int main() {
     testSpecParsing();
+    testScenarioSpec();
     testSampleSeconds();
     testEvents();
     testMedian();

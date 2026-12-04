@@ -45,6 +45,10 @@ private:
     GLuint program_[ProgramCount] = {0, 0, 0, 0};
     GLint locTex_[ProgramCount][4] = {};
     GLint locT_ = -1;
+    GLint locBright_ = -1;
+    float brightGain_ = 1.0f;
+    float brightOffset_ = 0.0f;
+    float brightMode_ = 0.0f;
     GLint locShutter_ = -1;
     FullscreenTriangle triangle_;
     RenderTarget slot_[2];

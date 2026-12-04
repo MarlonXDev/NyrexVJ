@@ -110,16 +110,6 @@ std::array<float, 3> colorFromJson(const json& node, const char* key, const std:
     return color;
 }
 
-bool writeTextFile(const fs::path& path, const std::string& text) {
-    std::ofstream file(path, std::ios::binary | std::ios::trunc);
-    if (!file) {
-        return false;
-    }
-    file << text;
-    file.flush();
-    return static_cast<bool>(file);
-}
-
 bool readTextFile(const fs::path& path, std::string& text) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
@@ -1149,7 +1139,11 @@ bool saveUserPreset(const Composition& comp, const std::string& name, std::strin
     }
     Composition copy = comp;
     copy.name = clean;
-    if (!writeTextFile(presetPath(clean), compositionToJson(copy))) {
+    const fs::path file = presetPath(clean);
+    if (keepNewerCopy(file, "format", kPresetFormat)) {
+        logLine("The preset " + clean + " was made with a newer version of NyrexVJ. A copy was kept as " + clean + ".json.newer");
+    }
+    if (!writeFileAtomic(file, compositionToJson(copy))) {
         error = "Could not write the preset file";
         return false;
     }
@@ -1186,7 +1180,15 @@ bool deleteUserPreset(const std::string& name) {
 }
 
 bool saveSession(const Composition& comp) {
-    return writeFileAtomic(fs::path(userDataDir()) / "autosave.json", compositionToJson(comp));
+    const fs::path file = fs::path(userDataDir()) / "autosave.json";
+    static std::string checkedFolder;
+    if (checkedFolder != userDataDir()) {
+        checkedFolder = userDataDir();
+        if (keepNewerCopy(file, "format", kPresetFormat)) {
+            logLine("autosave.json was made with a newer version of NyrexVJ. A copy was kept as autosave.json.newer");
+        }
+    }
+    return writeFileAtomic(file, compositionToJson(comp));
 }
 
 bool loadSession(Composition& comp) {

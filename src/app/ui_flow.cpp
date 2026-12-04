@@ -112,6 +112,13 @@ void App::drawFlowSettings() {
         ImGui::SetItemTooltip("%s", tr("How long the virtual shutter stays open. 0 gives no blur, 100 smears over the whole time between two frames."));
     }
 
+    bool safeCuts = settings_.flowBrightnessSafeCuts;
+    if (ImGui::Checkbox(trId("Do not take a fast fade or a change of exposure for a scene cut", "optFlowSafeCuts"), &safeCuts)) {
+        settings_.flowBrightnessSafeCuts = safeCuts;
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("When the analysis finds a scene cut, it looks again with the brightness of the two pictures matched. A fade to or from black, a flash or a step of exposure then keeps the interpolation instead of holding the picture. A real cut to another picture is still a cut, and so is a cut to or from black out of a bright picture."));
+
     ImGui::TextDisabled("%s: %s / %s", tr("Graphics memory in use for optical flow"), megabytesText(flow::globalBudget().used()).c_str(), megabytesText(flow::globalBudget().limit()).c_str());
 
     const std::vector<const MediaPlayer*> videos = engine_.activeVideos();

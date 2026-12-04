@@ -61,6 +61,7 @@ public:
     const std::string& error() const { return error_; }
     int port() const { return net_.port(); }
     bool listening() const { return net_.listening(); }
+    bool listeningForOthers() const { return net_.remote(); }
     collab::Role role() const;
     std::string hostName() const;
     std::string sessionId() const;

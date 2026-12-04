@@ -61,6 +61,7 @@ struct Net::State {
     std::atomic<std::uint64_t> connectFailures{0};
     std::string error;
     int port = 0;
+    bool remote = false;
 };
 
 namespace {
@@ -422,6 +423,7 @@ bool Net::listen(int port, bool allowRemote, std::string& error) {
     {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->port = listener->port();
+        state_->remote = allowRemote;
         state_->listener = std::move(listener);
     }
     ensureWorker();
@@ -479,6 +481,11 @@ void Net::stop() {
 bool Net::listening() const {
     std::lock_guard<std::mutex> lock(state_->mutex);
     return state_->listener != nullptr && state_->listener->isOpen();
+}
+
+bool Net::remote() const {
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    return state_->listener != nullptr && state_->listener->isOpen() && state_->remote;
 }
 
 int Net::port() const {

@@ -7,4 +7,5 @@ dist/
 *.user
 *.log
 *.ini
+!tests/data/compat/*.ini
 CMakeUserPresets.json

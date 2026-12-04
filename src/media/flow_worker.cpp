@@ -28,6 +28,10 @@ double elapsedMs(std::chrono::steady_clock::time_point begin) {
 }
 
 bool analyseFrames(const VideoFrame& a, const VideoFrame& b, flow::Tier tier, flow::Field& field, double* milliseconds, std::string* error) {
+    return analyseFrames(a, b, tier, flow::CutOptions(), field, milliseconds, error);
+}
+
+bool analyseFrames(const VideoFrame& a, const VideoFrame& b, flow::Tier tier, const flow::CutOptions& options, flow::Field& field, double* milliseconds, std::string* error) {
     const auto begin = std::chrono::steady_clock::now();
     std::string reason;
     if (!flowCanAnalyse(a, &reason) || !flowCanAnalyse(b, &reason)) {
@@ -50,7 +54,7 @@ bool analyseFrames(const VideoFrame& a, const VideoFrame& b, flow::Tier tier, fl
         }
         return false;
     }
-    const bool ok = flow::estimate(lumaA, lumaB, tier, field, error);
+    const bool ok = flow::estimate(lumaA, lumaB, tier, options, field, error);
     if (milliseconds != nullptr) {
         *milliseconds = elapsedMs(begin);
     }
@@ -77,6 +81,7 @@ struct FlowWorker::Impl {
     std::deque<Key> order;
     std::deque<LumaEntry> lumas;
     flow::Governor governor;
+    flow::CutOptions cutOptions;
     FlowWorkerStats counters;
     bool stop = false;
     bool busy = false;
@@ -147,6 +152,7 @@ struct FlowWorker::Impl {
         for (;;) {
             Job job;
             flow::Tier tier = flow::Tier::Balanced;
+            flow::CutOptions options;
             {
                 std::unique_lock<std::mutex> lock(mutex);
                 wake.wait(lock, [this] { return stop || !queue.empty(); });
@@ -158,6 +164,7 @@ struct FlowWorker::Impl {
                 busy = true;
                 active = {job.a->id, job.b->id};
                 tier = governor.current();
+                options = cutOptions;
             }
             FlowResult result;
             result.tier = tier;
@@ -178,7 +185,7 @@ struct FlowWorker::Impl {
                     ok = false;
                     error = "the frames could not be reduced to analysis pictures";
                 } else {
-                    ok = flow::estimate(lumaA, lumaB, tier, field, &error);
+                    ok = flow::estimate(lumaA, lumaB, tier, options, field, &error);
                 }
             }
             const double ms = elapsedMs(begin);
@@ -230,6 +237,16 @@ void FlowWorker::setTier(flow::Tier tier) {
         return;
     }
     impl_->governor.setRequested(tier);
+    impl_->cache.clear();
+    impl_->order.clear();
+}
+
+void FlowWorker::setCutOptions(const flow::CutOptions& options) {
+    std::lock_guard<std::mutex> lock(impl_->mutex);
+    if (impl_->cutOptions == options) {
+        return;
+    }
+    impl_->cutOptions = options;
     impl_->cache.clear();
     impl_->order.clear();
 }

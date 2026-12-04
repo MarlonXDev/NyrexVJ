@@ -61,6 +61,7 @@ void main() {
 
 const char* kInterpolateBody = R"glsl(
 uniform float uT;
+uniform vec3 uBright;
 
 void main() {
     vec4 f = texture(uFlow, vUv);
@@ -72,9 +73,13 @@ void main() {
     vec4 fromA = pmSample(uA, vUv - uT * d);
     vec4 fromB = pmSample(uB, vUv + (1.0 - uT) * d);
     vec4 blended = mix(fromA, fromB, uT);
-    vec4 diff = abs(fromA - fromB);
+    vec4 reference = fromA;
+    if (uBright.z > 0.5 && uBright.z < 1.5) {
+        reference = vec4(fromA.rgb * uBright.x + vec3(uBright.y * fromA.a), fromA.a);
+    }
+    vec4 diff = abs(reference - fromB);
     float worst = max(max(diff.r, diff.g), max(diff.b, diff.a));
-    float consistency = 1.0 - smoothstep(0.06, 0.25, worst);
+    float consistency = uBright.z > 1.5 ? 1.0 : 1.0 - smoothstep(0.06, 0.25, worst);
     fragColor = straight(mix(nearest, blended, confidence * consistency));
 }
 )glsl";
@@ -146,6 +151,7 @@ bool FlowRenderer::create(const VideoGpu& gpu, std::string* error) {
         locTex_[i][2] = glGetUniformLocation(program_[i], "uFlow");
     }
     locT_ = glGetUniformLocation(program_[Interpolate], "uT");
+    locBright_ = glGetUniformLocation(program_[Interpolate], "uBright");
     locShutter_ = glGetUniformLocation(program_[Blur], "uShutter");
     triangle_.create();
     flowTexture_ = makeFlowTexture();
@@ -249,6 +255,9 @@ bool FlowRenderer::setField(const flow::Field& field) {
         return false;
     }
     const std::vector<float> packed = flow::packField(field);
+    brightGain_ = field.brightnessGain;
+    brightOffset_ = field.brightnessOffset;
+    brightMode_ = static_cast<float>(static_cast<int>(field.brightness));
     glBindTexture(GL_TEXTURE_2D, flowTexture_);
     if (field.cols == flowCols_ && field.rows == flowRows_) {
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, field.cols, field.rows, GL_RGBA, GL_FLOAT, packed.data());
@@ -266,6 +275,9 @@ void FlowRenderer::setNeutralField() {
         return;
     }
     const float zero[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    brightGain_ = 1.0f;
+    brightOffset_ = 0.0f;
+    brightMode_ = 0.0f;
     glBindTexture(GL_TEXTURE_2D, flowTexture_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, 1, 1, 0, GL_RGBA, GL_FLOAT, zero);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -288,6 +300,7 @@ GLuint FlowRenderer::drawInterpolated(float t) {
     glBindTexture(GL_TEXTURE_2D, flowTexture_);
     glUseProgram(program_[Interpolate]);
     glUniform1f(locT_, std::clamp(t, 0.0f, 1.0f));
+    glUniform3f(locBright_, brightGain_, brightOffset_, brightMode_);
     drawInto(Interpolate, out_);
     for (int unit = 2; unit >= 0; --unit) {
         glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));

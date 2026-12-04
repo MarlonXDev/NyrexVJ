@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 89);
+    CHECK(effects.size() == 90);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("89 effects") != std::string::npos);
+    CHECK(text.find("90 effects") != std::string::npos);
     CHECK(text.find("92 built-in source entries") != std::string::npos);
 }
 
@@ -285,6 +285,7 @@ void testNewEffectsAreAppended() {
     CHECK(effectIndexByName("Channel Mask") == 86);
     CHECK(effectIndexByName("Slit Scan") == 87);
     CHECK(effectIndexByName("Smooth Transform") == 88);
+    CHECK(effectIndexByName("Person Cutout") == 89);
 
     const EffectDef& vibrance = library[85];
     CHECK(parameterNames(vibrance) == "Vibrance|Protect Skin|Mix|-|");
@@ -310,7 +311,11 @@ void testNewEffectsAreAppended() {
         alphaWriters += def.writesAlpha ? 1 : 0;
         feedback += def.usesPrevious ? 1 : 0;
     }
-    CHECK(alphaWriters == 2);
+    const EffectDef& cutout = library[89];
+    CHECK(parameterNames(cutout) == "Softness|Invert|-|-|");
+    CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
+    CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
+    CHECK(alphaWriters == 3);
     CHECK(feedback == 7);
 }
 

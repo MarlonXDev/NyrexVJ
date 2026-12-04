@@ -501,6 +501,7 @@ vec4 effect(vec2 uv, vec4 p) {
     appendExtraEffects(fx);
     appendGapEffects(fx);
     appendSmoothTransformEffect(fx);
+    appendPersonCutoutEffect(fx);
     return fx;
 }
 

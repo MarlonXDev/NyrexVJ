@@ -267,6 +267,11 @@ SpatialWorldMesh buildSpatialWorldMesh(const OutputMapping& map) {
         const size_t stride = static_cast<size_t>(n + 1);
         const Vec3f normal = surfaceNormal(surface);
         const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
+        SpatialWorldPart part;
+        part.surface = static_cast<int>(&surface - map.spatial.surfaces.data());
+        part.firstIndex = static_cast<uint32_t>(mesh.indices.size());
+        part.corners = surface.corners;
+        part.centre = surfacePoint(surface, 0.5f, 0.5f);
         for (int j = 0; j <= n; ++j) {
             for (int i = 0; i <= n; ++i) {
                 const double a = static_cast<double>(i) / static_cast<double>(n);
@@ -299,6 +304,8 @@ SpatialWorldMesh buildSpatialWorldMesh(const OutputMapping& map) {
                 mesh.indices.insert(mesh.indices.end(), {a, b, d, a, d, c});
             }
         }
+        part.indexCount = static_cast<uint32_t>(mesh.indices.size()) - part.firstIndex;
+        mesh.parts.push_back(part);
     }
     return mesh;
 }

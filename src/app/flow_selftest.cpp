@@ -438,23 +438,39 @@ void testHardCut(Probe& p, int cut) {
         p.record("the hard cut clip could be played", false, off.error + flowRun.error);
         return;
     }
-    int checked = 0;
-    int same = 0;
-    for (const Shot& shot : flowRun.shots) {
-        const double frame = shot.position * 30.0;
-        if (frame > 14.2 && frame < 14.8 && std::fabs(frame - std::round(frame)) > 0.3) {
-            const Shot* hold = byIndex(off, shot.index);
-            if (hold != nullptr) {
-                ++checked;
-                if (shot.hash == hold->hash) {
-                    ++same;
+    const auto compareAtTheCut = [&](const Run& run, int& checked, int& same) {
+        for (const Shot& shot : run.shots) {
+            const double frame = shot.position * 30.0;
+            if (frame > 14.2 && frame < 14.8 && std::fabs(frame - std::round(frame)) > 0.3) {
+                const Shot* hold = byIndex(off, shot.index);
+                if (hold != nullptr) {
+                    ++checked;
+                    if (shot.hash == hold->hash) {
+                        ++same;
+                    }
                 }
             }
         }
-    }
+    };
+    int checked = 0;
+    int same = 0;
+    compareAtTheCut(flowRun, checked, same);
     p.summary()["hardCut"] = {{"stepsAtTheCut", checked}, {"identicalToNormalPlayback", same}, {"cutsDetected", flowRun.status.cuts}};
     p.record("a hard cut is detected and never blended", flowRun.status.cuts >= 1, "cuts detected " + std::to_string(flowRun.status.cuts));
     p.record("the pictures across the hard cut equal normal playback", checked >= 1 && same == checked, std::to_string(same) + " of " + std::to_string(checked) + " steps inside the cut");
+
+    flow::Settings careful = makeSettings(flow::Mode::Interpolate);
+    careful.brightnessSafeCuts = true;
+    const Run carefulRun = p.play(cut, careful, steps, 1.0f, 0, 16);
+    if (!carefulRun.ok) {
+        p.record("the hard cut clip could be played with the brightness safe check", false, carefulRun.error);
+        return;
+    }
+    int carefulChecked = 0;
+    int carefulSame = 0;
+    compareAtTheCut(carefulRun, carefulChecked, carefulSame);
+    p.summary()["hardCutBrightnessSafe"] = {{"stepsAtTheCut", carefulChecked}, {"identicalToNormalPlayback", carefulSame}, {"cutsDetected", carefulRun.status.cuts}};
+    p.record("with the brightness safe check a real cut is still detected and never blended", carefulRun.status.cuts >= 1 && carefulChecked >= 1 && carefulSame == carefulChecked, "cuts detected " + std::to_string(carefulRun.status.cuts) + ", " + std::to_string(carefulSame) + " of " + std::to_string(carefulChecked) + " steps inside the cut equal normal playback");
 }
 
 void testVariableRate(Probe& p, int vfr) {

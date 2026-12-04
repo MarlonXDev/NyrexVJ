@@ -83,6 +83,10 @@ bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& binding
     if (doc.is_discarded() || !doc.is_object()) {
         return false;
     }
+    const auto fileVersion = doc.find("version");
+    if (fileVersion != doc.end() && fileVersion->is_number_integer() && fileVersion->get<long long>() > 1) {
+        return false;
+    }
     auto list = doc.find("bindings");
     if (list == doc.end() || !list->is_array()) {
         return false;

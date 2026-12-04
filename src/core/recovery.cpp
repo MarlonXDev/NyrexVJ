@@ -1,5 +1,9 @@
 #include "core/recovery.hpp"
 
+#include "core/redact.hpp"
+
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -103,37 +107,59 @@ fs::path previousLogPath(const fs::path& dataDir) {
     return dataDir / "nyrexvj.previous.log";
 }
 
-bool writeFileAtomic(const fs::path& path, const std::string& text) {
+AtomicWriteSteps defaultAtomicWriteSteps() {
+    AtomicWriteSteps steps;
+    steps.store = [](const fs::path& file, const std::string& text) {
+        std::ofstream stream(file, std::ios::binary | std::ios::trunc);
+        if (!stream) {
+            return false;
+        }
+        stream << text;
+        stream.flush();
+        return static_cast<bool>(stream);
+    };
+    steps.replace = [](const fs::path& from, const fs::path& to) {
+        std::error_code ec;
+        fs::rename(from, to, ec);
+        return !ec;
+    };
+    return steps;
+}
+
+bool writeFileAtomicThrough(const fs::path& path, const std::string& text, const AtomicWriteSteps& steps) {
     std::error_code ec;
     fs::create_directories(path.parent_path(), ec);
     fs::path temporary = path;
     temporary += ".tmp";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            return false;
-        }
-        file << text;
-        file.flush();
-        if (!file) {
-            file.close();
-            fs::remove(temporary, ec);
-            return false;
-        }
-    }
-    fs::rename(temporary, path, ec);
-    if (ec) {
-        std::error_code removeEc;
-        fs::remove(path, removeEc);
-        ec.clear();
-        fs::rename(temporary, path, ec);
-    }
-    if (ec) {
-        std::error_code removeEc;
-        fs::remove(temporary, removeEc);
+    if (!steps.store(temporary, text)) {
+        fs::remove(temporary, ec);
         return false;
     }
-    return true;
+    if (steps.replace(temporary, path)) {
+        return true;
+    }
+    if (!fs::exists(path, ec)) {
+        fs::remove(temporary, ec);
+        return false;
+    }
+    fs::path aside = path;
+    aside += ".old";
+    fs::remove(aside, ec);
+    if (!steps.replace(path, aside)) {
+        fs::remove(temporary, ec);
+        return false;
+    }
+    if (steps.replace(temporary, path)) {
+        fs::remove(aside, ec);
+        return true;
+    }
+    steps.replace(aside, path);
+    fs::remove(temporary, ec);
+    return false;
+}
+
+bool writeFileAtomic(const fs::path& path, const std::string& text) {
+    return writeFileAtomicThrough(path, text, defaultAtomicWriteSteps());
 }
 
 bool readWholeFile(const fs::path& path, std::string& text) {
@@ -145,6 +171,36 @@ bool readWholeFile(const fs::path& path, std::string& text) {
     buffer << file.rdbuf();
     text = buffer.str();
     return true;
+}
+
+bool jsonFileIsNewer(const fs::path& file, const char* key, long long current) {
+    std::string text;
+    if (!readWholeFile(file, text)) {
+        return false;
+    }
+    const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
+    if (!doc.is_object()) {
+        return false;
+    }
+    const auto found = doc.find(key);
+    return found != doc.end() && found->is_number_integer() && found->get<long long>() > current;
+}
+
+bool keepNewerCopy(const fs::path& file, const char* key, long long current, const char* suffix) {
+    if (!jsonFileIsNewer(file, key, current)) {
+        return false;
+    }
+    std::string text;
+    if (!readWholeFile(file, text)) {
+        return false;
+    }
+    fs::path copy = file;
+    copy += suffix;
+    std::string existing;
+    if (readWholeFile(copy, existing) && existing == text) {
+        return true;
+    }
+    return writeFileAtomic(copy, text);
 }
 
 std::string tailLines(const std::string& text, size_t lines) {
@@ -203,13 +259,13 @@ PreviousSession inspectPreviousSession(const fs::path& dataDir, unsigned long ow
         if (report.size() > kReportLimit) {
             report.resize(kReportLimit);
         }
-        result.crashReport = report;
+        result.crashReport = redact::redactSecrets(report);
     }
     std::error_code ec;
     fs::remove(crashReportPath(dataDir), ec);
     std::string log;
     if (readWholeFile(previousLogPath(dataDir), log)) {
-        result.logTail = tailLines(log, kLogTailLines);
+        result.logTail = redact::redactSecrets(tailLines(log, kLogTailLines));
     }
     return result;
 }

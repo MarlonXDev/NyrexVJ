@@ -16,6 +16,9 @@ constexpr float kTexturedBlock = 4.0f;
 constexpr float kTexturedGoodCost = 10.0f;
 constexpr float kCostLow = 6.0f;
 constexpr float kCostHigh = 30.0f;
+constexpr float kConsistentError = 1.0f;
+constexpr float kMinVariance = 1.0f;
+constexpr float kNoticeableGain = 0.03f;
 constexpr double kBudgetShare = 0.75;
 constexpr int kRecentWindow = 6;
 constexpr int kRecentOver = 4;
@@ -466,7 +469,7 @@ Luma lumaFromUyvy(const std::uint8_t* data, int width, int height, int stride, i
     });
 }
 
-bool estimate(const Luma& a, const Luma& b, Tier tier, Field& field, std::string* error) {
+static bool estimateBase(const Luma& a, const Luma& b, Tier tier, Field& field, std::string* error) {
     field = Field();
     const TierSpec& spec = tierSpec(tier);
     if (!a.valid() || !b.valid()) {
@@ -569,6 +572,8 @@ bool estimate(const Luma& a, const Luma& b, Tier tier, Field& field, std::string
     }
 
     int confident = 0;
+    int consistentTextured = 0;
+    int texturedCount = 0;
     double magnitudeSum = 0.0;
     float magnitudeMax = 0.0f;
     for (int by = 0; by < rows; ++by) {
@@ -585,6 +590,12 @@ bool estimate(const Luma& a, const Luma& b, Tier tier, Field& field, std::string
                 const float errorY = field.dy[index] + backward.fy[ti];
                 const float error = std::sqrt(errorX * errorX + errorY * errorY);
                 confidence *= 1.0f - smoothStep(1.0f, 3.5f, error);
+                if (rawTexture[index] >= kTexturedBlock) {
+                    ++texturedCount;
+                    if (error <= kConsistentError) {
+                        ++consistentTextured;
+                    }
+                }
             }
             field.confidence[index] = std::clamp(confidence, 0.0f, 1.0f);
             if (field.confidence[index] > 0.5f) {
@@ -594,6 +605,9 @@ bool estimate(const Luma& a, const Luma& b, Tier tier, Field& field, std::string
             magnitudeSum += magnitude;
             magnitudeMax = std::max(magnitudeMax, magnitude);
         }
+    }
+    if (spec.bidirectional && texturedCount > 0) {
+        field.backwardConsistent = static_cast<float>(consistentTextured) / static_cast<float>(texturedCount);
     }
     field.matchedCost = static_cast<float>(costSum / static_cast<double>(count));
     field.zeroCost = static_cast<float>(zeroSum / static_cast<double>(count));
@@ -618,6 +632,193 @@ bool estimate(const Luma& a, const Luma& b, Tier tier, Field& field, std::string
     const bool unmatched = field.texturedFraction >= kCutTextured && field.texturedMatched < kCutMatched;
     field.sceneCut = unmatched || (field.matchedCost > kCutCost && field.confidentFraction < kCutConfident);
     return true;
+}
+
+LumaRelation relateLuma(const Luma& a, const Luma& b) {
+    LumaRelation out;
+    if (!a.valid() || !b.valid() || a.width != b.width || a.height != b.height) {
+        return out;
+    }
+    const std::size_t count = a.pixels.size();
+    double sumA = 0.0;
+    double sumB = 0.0;
+    for (std::size_t i = 0; i < count; ++i) {
+        sumA += a.pixels[i];
+        sumB += b.pixels[i];
+    }
+    const double meanA = sumA / static_cast<double>(count);
+    const double meanB = sumB / static_cast<double>(count);
+    double varA = 0.0;
+    double varB = 0.0;
+    double cov = 0.0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const double da = a.pixels[i] - meanA;
+        const double db = b.pixels[i] - meanB;
+        varA += da * da;
+        varB += db * db;
+        cov += da * db;
+    }
+    varA /= static_cast<double>(count);
+    varB /= static_cast<double>(count);
+    cov /= static_cast<double>(count);
+    out.meanA = static_cast<float>(meanA);
+    out.meanB = static_cast<float>(meanB);
+    if (varA < kMinVariance || varB < kMinVariance) {
+        return out;
+    }
+    out.correlation = static_cast<float>(cov / std::sqrt(varA * varB));
+    out.gain = static_cast<float>(cov / varA);
+    out.offset = static_cast<float>(meanB - static_cast<double>(out.gain) * meanA);
+    out.usable = true;
+    return out;
+}
+
+bool estimate(const Luma& a, const Luma& b, Tier tier, Field& field, std::string* error) {
+    return estimateBase(a, b, tier, field, error);
+}
+
+bool estimate(const Luma& a, const Luma& b, Tier tier, const CutOptions& options, Field& field, std::string* error) {
+    if (!estimateBase(a, b, tier, field, error)) {
+        return false;
+    }
+    if (!options.brightnessSafe) {
+        return true;
+    }
+    const LumaRelation relation = relateLuma(a, b);
+    const bool blackA = relation.meanA <= options.blackMean;
+    const bool blackB = relation.meanB <= options.blackMean;
+    if (blackA == blackB && !field.sceneCut) {
+        return true;
+    }
+    field.meanA = relation.meanA;
+    field.meanB = relation.meanB;
+    field.correlation = relation.correlation;
+    if (blackA != blackB) {
+        const float other = std::max(relation.meanA, relation.meanB);
+        if (other <= options.fadeMaxMean) {
+            const std::size_t count = field.blocks();
+            field.dx.assign(count, 0.0f);
+            field.dy.assign(count, 0.0f);
+            field.confidence.assign(count, 1.0f);
+            field.meanMagnitude = 0.0f;
+            field.maxMagnitude = 0.0f;
+            field.sceneCut = false;
+            field.brightness = Brightness::FadeEdge;
+            field.brightnessGain = 1.0f;
+            field.brightnessOffset = 0.0f;
+        }
+        return true;
+    }
+    if (blackA || !relation.usable || relation.correlation < options.minCorrelation || relation.gain < options.minGain || relation.gain > options.maxGain) {
+        return true;
+    }
+    if (std::fabs(relation.gain - 1.0f) < kNoticeableGain && std::fabs(relation.offset) < 4.0f) {
+        return true;
+    }
+    Luma adjusted = a;
+    for (std::size_t i = 0; i < adjusted.pixels.size(); ++i) {
+        const float value = relation.gain * static_cast<float>(a.pixels[i]) + relation.offset;
+        adjusted.pixels[i] = static_cast<std::uint8_t>(std::clamp(std::lround(value), 0l, 255l));
+    }
+    Field second;
+    if (!estimateBase(adjusted, b, tier, second, error) || second.sceneCut) {
+        return true;
+    }
+    second.meanA = relation.meanA;
+    second.meanB = relation.meanB;
+    second.correlation = relation.correlation;
+    second.brightness = Brightness::Affine;
+    second.brightnessGain = relation.gain;
+    second.brightnessOffset = relation.offset / 255.0f;
+    field = std::move(second);
+    return true;
+}
+
+const char* verdictName(Verdict verdict) {
+    switch (verdict) {
+    case Verdict::Good:
+        return "good";
+    case Verdict::Degraded:
+        return "degraded";
+    default:
+        return "poor";
+    }
+}
+
+float maxSearchShift(Tier tier) {
+    const TierSpec& spec = tierSpec(tier);
+    return static_cast<float>(spec.radius * (1 << (spec.levels - 1)) + spec.refine * 2);
+}
+
+Quality measureQuality(const Luma& a, const Luma& b, Tier tier, const CutOptions& options) {
+    Quality quality;
+    Field forward;
+    Field backward;
+    if (!estimate(a, b, tier, options, forward, nullptr) || !estimate(b, a, tier, options, backward, nullptr)) {
+        return quality;
+    }
+    const TierSpec& spec = tierSpec(tier);
+    const Level base{a.width, a.height, a.pixels};
+    quality.valid = true;
+    quality.sceneCut = forward.sceneCut;
+    quality.confidentFraction = forward.confidentFraction;
+    quality.maxShift = maxSearchShift(tier);
+    int textured = 0;
+    int consistent = 0;
+    int unmatched = 0;
+    int saturated = 0;
+    double errorSum = 0.0;
+    for (int by = 0; by < forward.rows; ++by) {
+        for (int bx = 0; bx < forward.cols; ++bx) {
+            const std::size_t index = static_cast<std::size_t>(by) * static_cast<std::size_t>(forward.cols) + static_cast<std::size_t>(bx);
+            const int x0 = bx * spec.block;
+            const int y0 = by * spec.block;
+            const int bw = std::min(spec.block, a.width - x0);
+            const int bh = std::min(spec.block, a.height - y0);
+            if (blockTexture(base, x0, y0, bw, bh) < kTexturedBlock) {
+                continue;
+            }
+            ++textured;
+            const float centerX = (static_cast<float>(bx) + 0.5f) * static_cast<float>(spec.block) + forward.dx[index];
+            const float centerY = (static_cast<float>(by) + 0.5f) * static_cast<float>(spec.block) + forward.dy[index];
+            const int tx = std::clamp(static_cast<int>(std::floor(centerX / static_cast<float>(spec.block))), 0, backward.cols - 1);
+            const int ty = std::clamp(static_cast<int>(std::floor(centerY / static_cast<float>(spec.block))), 0, backward.rows - 1);
+            const std::size_t ti = static_cast<std::size_t>(ty) * static_cast<std::size_t>(backward.cols) + static_cast<std::size_t>(tx);
+            const float errorX = forward.dx[index] + backward.dx[ti];
+            const float errorY = forward.dy[index] + backward.dy[ti];
+            const float error = std::sqrt(errorX * errorX + errorY * errorY);
+            errorSum += error;
+            if (error <= kConsistentError) {
+                ++consistent;
+            }
+            if (forward.confidence[index] <= 0.5f) {
+                ++unmatched;
+            }
+            if (std::fabs(forward.dx[index]) >= quality.maxShift - 1.0f || std::fabs(forward.dy[index]) >= quality.maxShift - 1.0f) {
+                ++saturated;
+            }
+        }
+    }
+    if (textured == 0) {
+        quality.consistentFraction = 1.0f;
+        quality.score = 1.0f;
+        quality.verdict = Verdict::Good;
+        return quality;
+    }
+    const float total = static_cast<float>(textured);
+    quality.consistentFraction = static_cast<float>(consistent) / total;
+    quality.meanBackwardError = static_cast<float>(errorSum / static_cast<double>(textured));
+    quality.unmatchedFraction = static_cast<float>(unmatched) / total;
+    quality.saturatedFraction = static_cast<float>(saturated) / total;
+    quality.score = std::clamp(quality.consistentFraction * (1.0f - quality.unmatchedFraction), 0.0f, 1.0f);
+    if (quality.sceneCut || quality.score < kQualityPoor || quality.saturatedFraction > kSaturatedLimit) {
+        quality.verdict = Verdict::Poor;
+    } else if (quality.score < kQualityGood) {
+        quality.verdict = Verdict::Degraded;
+    } else {
+        quality.verdict = Verdict::Good;
+    }
+    return quality;
 }
 
 PairPlan planPair(double seconds, double timeA, double timeB, double nominalPeriod, bool reverse) {

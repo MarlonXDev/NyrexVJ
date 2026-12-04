@@ -192,6 +192,7 @@ bool saveVenue(const fs::path& directory, const std::string& name, const OutputS
     }
     std::error_code ec;
     fs::create_directories(directory, ec);
+    keepNewerCopy(venuePath(directory, clean), "version", 1);
     if (!writeFileAtomic(venuePath(directory, clean), venueToJson(clean, outputs).dump(2))) {
         error = "Could not write the venue file";
         return false;

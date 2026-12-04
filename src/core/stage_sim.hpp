@@ -76,6 +76,10 @@ enum class StagePicture { Program = 0, Grid, Bars, Corners };
 
 constexpr int kStagePictureCount = 4;
 
+enum class StageDepthMode { Buffer = 0, Improved, Sorted };
+
+constexpr int kStageDepthModeCount = 3;
+
 struct StageViewSettings {
     int size = 1;
     int rate = 15;
@@ -85,6 +89,8 @@ struct StageViewSettings {
     bool showFloor = true;
     bool showPlatforms = true;
     bool showWalls = true;
+    StageDepthMode depthMode = StageDepthMode::Buffer;
+    bool showOutlines = true;
     bool operator==(const StageViewSettings&) const = default;
 };
 
@@ -182,6 +188,8 @@ struct StageOrbit {
 
 const char* stagePictureName(StagePicture picture);
 bool stagePictureFromName(const std::string& name, StagePicture& picture);
+const char* stageDepthModeName(StageDepthMode mode);
+bool stageDepthModeFromName(const std::string& name, StageDepthMode& mode);
 int stageSizeWidth(int size);
 int stageSizeHeight(int size);
 

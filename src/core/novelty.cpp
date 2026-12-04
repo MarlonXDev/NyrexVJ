@@ -67,6 +67,7 @@ constexpr Entry kEffects[] = {
     {"Channel Mask", 0, 108},
     {"Slit Scan", 0, 108},
     {"Smooth Transform", 0, 108},
+    {"Person Cutout", 0, 109},
 };
 
 constexpr Entry kPresets[] = {

@@ -13,6 +13,8 @@
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 
+#include <glad/gl.h>
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -97,6 +99,64 @@ void noteUsage(const Composition& comp, std::set<std::string>& clips, std::set<s
     noteEffects(comp.master.fx);
 }
 
+constexpr int kScenarioWarmupFrames = 60;
+
+int findScenarioClip(const char* name) {
+    const int index = clipIndexByName(name);
+    return index >= 0 ? index : 0;
+}
+
+bool buildScenario(SoakScenario scenario, int resolution, Composition& comp, std::string& error) {
+    comp = Composition{};
+    comp.name = std::string("Performance ") + soakScenarioName(scenario);
+    comp.resolution = resolution;
+    const char* const firstClips[kLayerCount] = {"Plasma", "Noise Flow", "Tunnel", "Kaleido"};
+    const char* const secondClips[kLayerCount] = {"Bars", "Grid Pulse", "Pulse", "Synthwave"};
+    const int blendModes[kLayerCount] = {BlendSoftLight, BlendOverlay, BlendColorDodge, BlendAdd};
+    const bool transitions = scenario == SoakScenario::LayerTransition;
+    const bool effects = scenario == SoakScenario::Effects || scenario == SoakScenario::EffectBlend;
+    const bool blends = scenario == SoakScenario::EffectBlend;
+    const bool feedback = scenario == SoakScenario::Feedback || scenario == SoakScenario::FeedbackByTime;
+    const char* const feedbackEffects[kLayerCount] = {"Trails", "Hue Feedback", "Time Echo", "Trails"};
+    for (int l = 0; l < kLayerCount; ++l) {
+        Layer& layer = comp.layers[static_cast<size_t>(l)];
+        layer.setCell(0, findScenarioClip(firstClips[l]));
+        layer.setCell(1, findScenarioClip(secondClips[l]));
+        layer.activeColumn = 0;
+        layer.opacity = l == 0 ? 1.0f : 0.75f;
+        if (transitions) {
+            layer.transitionType = TransitionFade;
+            layer.transitionSeconds = static_cast<float>(kSoakTransitionSeconds);
+        }
+        if (effects) {
+            const int first = effectIndexByName("RGB Split");
+            const int second = effectIndexByName("Glow");
+            if (first < 0 || second < 0) {
+                error = "the effects RGB Split and Glow are not in the library";
+                return false;
+            }
+            setEffect(layer.fx[0], first);
+            setEffect(layer.fx[1], second);
+            if (blends) {
+                layer.fx[0].blend = blendModes[l];
+                layer.fx[0].opacity = 0.7f;
+                layer.fx[1].blend = blendModes[(l + 1) % kLayerCount];
+                layer.fx[1].opacity = 0.6f;
+            }
+        }
+        if (feedback) {
+            const int index = effectIndexByName(feedbackEffects[l]);
+            if (index < 0) {
+                error = std::string("the effect ") + feedbackEffects[l] + " is not in the library";
+                return false;
+            }
+            setEffect(layer.fx[0], index);
+            layer.fx[0].params[0] = 0.9f;
+        }
+    }
+    return true;
+}
+
 void writeReport(const json& report, const std::string& outputPath) {
     if (outputPath.empty()) {
         return;
@@ -120,6 +180,11 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         return 1;
     }
     engine.setGpuTiming(false);
+    const bool scenarioRun = soakScenarioIsMatrixCell(plan.scenario);
+    if (scenarioRun && !mediaDirectory.empty()) {
+        logLine("Soak test: the scenario '" + std::string(soakScenarioName(plan.scenario)) + "' does not combine with --soak-media");
+        return 1;
+    }
     plan.media = !mediaDirectory.empty();
     if (plan.media) {
         const char* dataOverride = std::getenv("NYREXVJ_DATA_DIR");
@@ -188,17 +253,23 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     context.graphics = GraphicsInfo{glText(GL_VENDOR), glText(GL_RENDERER), glText(GL_VERSION), glText(GL_SHADING_LANGUAGE_VERSION)};
     context.width = engine.width();
     context.height = engine.height();
-    context.quality = "cycled: automatic, high, low";
+    context.quality = scenarioRun ? "full" : "cycled: automatic, high, low";
     context.targetFps = pacer.targetFps();
-    context.scenario = plan.media ? "media churn: a clip launch every " + std::to_string(plan.mediaEvery) + " s on a rotating layer, a layer cleared every " + std::to_string(plan.clearEvery) + " s, deck switch every " + std::to_string(plan.deckEvery) + " s, quality change every " + std::to_string(plan.qualityEvery) + " s" : "factory looks: a look change every " + std::to_string(plan.lookEvery) + " s, deck switch every " + std::to_string(plan.deckEvery) + " s, quality change every " + std::to_string(plan.qualityEvery) + " s";
+    context.scenario = scenarioRun ? std::string("performance matrix cell '") + soakScenarioName(plan.scenario) + "': four layers, " + (plan.scenario == SoakScenario::LayerTransition ? "all four layers change clip every " + std::to_string(static_cast<int>(kSoakTransitionEvery)) + " s with a transition of " + std::to_string(static_cast<int>(kSoakTransitionSeconds)) + " s" : std::string("no events")) + ", the first " + std::to_string(kScenarioWarmupFrames) + " frames are not counted" : plan.media ? "media churn: a clip launch every " + std::to_string(plan.mediaEvery) + " s on a rotating layer, a layer cleared every " + std::to_string(plan.clearEvery) + " s, deck switch every " + std::to_string(plan.deckEvery) + " s, quality change every " + std::to_string(plan.qualityEvery) + " s" : "factory looks: a look change every " + std::to_string(plan.lookEvery) + " s, deck switch every " + std::to_string(plan.deckEvery) + " s, quality change every " + std::to_string(plan.qualityEvery) + " s";
     context.durationSeconds = plan.seconds;
     report["schema"] = kRunReportSchema;
     report["schemaVersion"] = kRunReportSchemaVersion;
-    report["kind"] = plan.media ? "soak-media" : "soak";
+    report["kind"] = plan.media ? "soak-media" : scenarioRun ? "perf-cell" : "soak";
+    report["scenario"] = soakScenarioName(plan.scenario);
     report["conditions"] = runConditionsJson(context);
     report["renderer"] = context.graphics.renderer;
     report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
     report["plannedSeconds"] = plan.seconds;
+    if (scenarioRun) {
+        report["requestedResolution"] = kResolutions[plan.resolution].label;
+        report["warmupFrames"] = kScenarioWarmupFrames;
+        report["feedbackRateIndependent"] = engine.feedbackRateIndependent();
+    }
     report["targetFps"] = pacer.targetFps();
     report["sampleSeconds"] = plan.sampleSeconds;
     report["finished"] = false;
@@ -218,8 +289,23 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     size_t clearCursor = 0;
     int faultsMax = 0;
 
-    const int soakResolution = engine.comp.resolution;
+    const int soakResolution = scenarioRun ? plan.resolution : engine.comp.resolution;
+    std::string scenarioError;
     const auto prepareLook = [&]() {
+        if (scenarioRun) {
+            Composition cell;
+            if (!buildScenario(plan.scenario, plan.resolution, cell, scenarioError)) {
+                return;
+            }
+            engine.applyComposition(cell);
+            engine.setResolutionIndex(soakResolution);
+            engine.setFeedbackRateIndependent(plan.scenario == SoakScenario::FeedbackByTime);
+            for (int l = 0; l < kLayerCount; ++l) {
+                engine.trigger(l, 0);
+            }
+            noteUsage(engine.comp, usedClips, usedEffects);
+            return;
+        }
         Composition emptyLook;
         emptyLook.name = "Empty";
         engine.applyComposition(plan.media ? emptyLook : looks[lookIndex % looks.size()]);
@@ -231,6 +317,17 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         ++lookIndex;
     };
     prepareLook();
+    if (!scenarioError.empty()) {
+        logLine("Soak test: " + scenarioError);
+        return 1;
+    }
+    if (scenarioRun && (engine.width() != kResolutions[plan.resolution].width || engine.height() != kResolutions[plan.resolution].height)) {
+        logLine(std::string("Soak test: the resolution ") + kResolutions[plan.resolution].label + " could not be set, the picture is " + std::to_string(engine.width()) + "x" + std::to_string(engine.height()));
+        return 1;
+    }
+    if (scenarioRun) {
+        report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
+    }
     engine.setQuality(0, periodMs);
 
     FrameStats windowStats(static_cast<size_t>(plan.fps * plan.sampleSeconds) + 64u);
@@ -245,6 +342,27 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     long long droppedFrames = 0;
     double worstIntervalMs = 0.0;
     LogHistogram intervalStats;
+    LogHistogram gpuStats;
+    LogHistogram workCounted;
+    LogHistogram workActive;
+    LogHistogram workIdle;
+    LogHistogram gpuActive;
+    LogHistogram gpuIdle;
+    GLuint gpuQuery = 0;
+    int gpuSamples = 0;
+    long long countedFrames = 0;
+    long long transitionLaunches = 0;
+    double nextLaunch = 1.0;
+    double lastLaunch = -1.0;
+    int transitionColumn = 0;
+    if (scenarioRun) {
+        while (glGetError() != GL_NO_ERROR) {
+        }
+        glGenQueries(1, &gpuQuery);
+        if (glGetError() != GL_NO_ERROR) {
+            gpuQuery = 0;
+        }
+    }
     bool haveLastStart = false;
     Clock::time_point lastFrameStart;
     int lastSecond = 0;
@@ -297,6 +415,16 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
             }
         }
 
+        if (plan.scenario == SoakScenario::LayerTransition && elapsed >= nextLaunch) {
+            transitionColumn = 1 - transitionColumn;
+            for (int l = 0; l < kLayerCount; ++l) {
+                engine.trigger(l, transitionColumn);
+            }
+            lastLaunch = elapsed;
+            nextLaunch += kSoakTransitionEvery;
+            ++transitionLaunches;
+        }
+
         const auto frameStart = Clock::now();
         if (haveLastStart) {
             const double intervalMs = std::chrono::duration<double, std::milli>(frameStart - lastFrameStart).count();
@@ -311,12 +439,34 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         haveLastStart = true;
         engine.setAudio(virtualAudio(engine.beat(), engine.time()));
         engine.update(period);
+        if (gpuQuery != 0) {
+            glBeginQuery(GL_TIME_ELAPSED, gpuQuery);
+        }
         engine.render();
+        if (gpuQuery != 0) {
+            glEndQuery(GL_TIME_ELAPSED);
+        }
         glFinish();
         const auto frameEnd = Clock::now();
         const double workMs = std::chrono::duration<double, std::milli>(frameEnd - frameStart).count();
         windowStats.add(workMs);
         runStats.add(workMs);
+        if (scenarioRun && frames >= kScenarioWarmupFrames) {
+            const bool active = plan.scenario != SoakScenario::LayerTransition || soakTransitionActive(elapsed, lastLaunch);
+            workCounted.add(workMs);
+            (active ? workActive : workIdle).add(workMs);
+            ++countedFrames;
+            if (gpuQuery != 0) {
+                GLuint64 nanoseconds = 0;
+                glGetQueryObjectui64v(gpuQuery, GL_QUERY_RESULT, &nanoseconds);
+                if (nanoseconds > 0) {
+                    const double gpuMs = static_cast<double>(nanoseconds) / 1.0e6;
+                    gpuStats.add(gpuMs);
+                    (active ? gpuActive : gpuIdle).add(gpuMs);
+                    ++gpuSamples;
+                }
+            }
+        }
         ++frames;
         ++windowFrames;
         if (workMs > periodMs) {
@@ -393,6 +543,27 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     report["estimatedDroppedFrames"] = droppedFrames;
     report["worstIntervalMs"] = worstIntervalMs;
     report["events"] = {{"lookChanges", lookChanges}, {"deckSwitches", deckSwitches}, {"qualityChanges", qualityChanges}};
+    if (scenarioRun) {
+        json cell;
+        cell["countedFrames"] = countedFrames;
+        cell["budgetMs"] = periodMs;
+        cell["workMs"] = runSummaryJson(workCounted);
+        cell["gpuTimer"] = {{"method", "GL_TIME_ELAPSED around Engine::render, read after glFinish"}, {"available", gpuSamples > 0}, {"samples", gpuSamples}};
+        if (gpuSamples > 0) {
+            cell["gpuMs"] = runSummaryJson(gpuStats);
+        }
+        if (plan.scenario == SoakScenario::LayerTransition) {
+            cell["transitions"] = {{"launches", transitionLaunches}, {"seconds", kSoakTransitionSeconds}, {"every", kSoakTransitionEvery}};
+            cell["workMsInTransition"] = runSummaryJson(workActive);
+            cell["workMsOutsideTransition"] = runSummaryJson(workIdle);
+            if (gpuSamples > 0) {
+                cell["gpuMsInTransition"] = runSummaryJson(gpuActive);
+                cell["gpuMsOutsideTransition"] = runSummaryJson(gpuIdle);
+            }
+            cell["layerFadeBytes"] = engine.layerFadeBytes();
+        }
+        report["cell"] = std::move(cell);
+    }
     report["playingFaultsMax"] = faultsMax;
     if (plan.media) {
         mediaReport["launches"] = mediaLaunches;
@@ -419,6 +590,9 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
     report["growth"] = std::move(growth);
     report["judged"] = judge && rss.enough && gpu.enough && threads.enough && handles.enough;
 
+    if (gpuQuery != 0) {
+        glDeleteQueries(1, &gpuQuery);
+    }
     GLenum glError = GL_NO_ERROR;
     int glErrors = 0;
     for (GLenum value = glGetError(); value != GL_NO_ERROR && glErrors < 16; value = glGetError()) {

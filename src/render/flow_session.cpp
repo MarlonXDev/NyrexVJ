@@ -11,6 +11,12 @@ namespace nvj {
 
 namespace {
 
+flow::CutOptions cutOptionsOf(const flow::Settings& settings) {
+    flow::CutOptions options;
+    options.brightnessSafe = settings.brightnessSafeCuts;
+    return options;
+}
+
 void targetSize(const VideoFrame& frame, int& width, int& height) {
     if (frame.layout == VideoLayout::Rgba) {
         width = frame.planes[0].width;
@@ -52,6 +58,7 @@ void FlowSession::configure(const flow::Settings& requested) {
     if (tierChanged) {
         worker_.setTier(next.tier);
     }
+    worker_.setCutOptions(cutOptionsOf(next));
     if (modeChanged) {
         outMode_ = 0;
         reservedMode_ = flow::Mode::Off;
@@ -65,6 +72,7 @@ void FlowSession::reset() {
     neutralShown_ = false;
     worker_.reset();
     worker_.setTier(settings_.tier);
+    worker_.setCutOptions(cutOptionsOf(settings_));
     slotId_[0] = 0;
     slotId_[1] = 0;
     uploaderFrame_ = 0;

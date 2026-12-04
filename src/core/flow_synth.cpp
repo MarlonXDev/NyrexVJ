@@ -152,7 +152,16 @@ void interpolateImage(const Image& a, const Image& b, const Field& field, float 
             const Pixel fromA = sampleBilinear(a, u - clamped * f.dx, v - clamped * f.dy);
             const Pixel fromB = sampleBilinear(b, u + (1.0f - clamped) * f.dx, v + (1.0f - clamped) * f.dy);
             const Pixel blended = mixPixel(fromA, fromB, clamped);
-            const float consistency = 1.0f - smoothStep(kConsistencyLow, kConsistencyHigh, maxDifference(fromA, fromB));
+            float consistency = 1.0f;
+            if (field.brightness != Brightness::FadeEdge) {
+                Pixel reference = fromA;
+                if (field.brightness == Brightness::Affine) {
+                    reference.r = fromA.r * field.brightnessGain + field.brightnessOffset * fromA.a;
+                    reference.g = fromA.g * field.brightnessGain + field.brightnessOffset * fromA.a;
+                    reference.b = fromA.b * field.brightnessGain + field.brightnessOffset * fromA.a;
+                }
+                consistency = 1.0f - smoothStep(kConsistencyLow, kConsistencyHigh, maxDifference(reference, fromB));
+            }
             const float weight = std::clamp(f.confidence, 0.0f, 1.0f) * consistency;
             store(out, x, y, mixPixel(nearest, blended, weight));
         }

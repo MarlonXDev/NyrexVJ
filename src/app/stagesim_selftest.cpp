@@ -1,8 +1,10 @@
 #include "app/stagesim_selftest.hpp"
 
 #include "control/pixel_out.hpp"
+#include "core/gpu_diag.hpp"
 #include "core/log.hpp"
 #include "core/pixel_map.hpp"
+#include "core/spatial_depth.hpp"
 #include "core/stage_sim.hpp"
 #include "render/engine.hpp"
 #include "render/pixel_sampler.hpp"
@@ -19,6 +21,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -142,6 +146,81 @@ SpatialDevice audienceCamera() {
     device.lens.nearPlane = 0.05f;
     device.lens.farPlane = 600.0f;
     return device;
+}
+
+struct RegressionScene {
+    const char* name;
+    StageSimConfig config;
+    OutputSet outputs;
+    SpatialDevice camera;
+    bool led = false;
+};
+
+std::vector<RegressionScene> regressionScenes() {
+    std::vector<RegressionScene> scenes;
+    {
+        RegressionScene s{"wall_grid", {}, withProjectors({projectorMap()}), audienceCamera()};
+        s.config.settings.picture = StagePicture::Grid;
+        scenes.push_back(s);
+    }
+    {
+        OutputMapping left = projectorMap({-2.0f, 1.5f, 6.0f});
+        OutputMapping right = projectorMap({2.0f, 1.5f, 6.0f});
+        for (const SpatialSurface& face : boxSurfaces("Pillar", {0.0f, 1.2f, 2.0f}, 1.0f, 2.4f, 1.0f)) {
+            left.spatial.surfaces.push_back(face);
+            right.spatial.surfaces.push_back(face);
+        }
+        SpatialDevice camera = audienceCamera();
+        camera.pose = poseLookAt({3.0f, 2.2f, 9.0f}, {0.0f, 1.4f, 0.0f});
+        RegressionScene s{"pillar_two_projectors", {}, withProjectors({left, right}), camera};
+        s.config.settings.picture = StagePicture::Bars;
+        scenes.push_back(s);
+    }
+    {
+        RegressionScene s{"platforms_led", {}, withProjectors({projectorMap()}), audienceCamera()};
+        s.config.settings.picture = StagePicture::Grid;
+        StagePlatform a;
+        a.center = {-1.0f, 0.25f, 2.0f};
+        StagePlatform b;
+        b.center = {0.3f, 0.25f, 2.3f};
+        addStagePlatform(s.config, a);
+        addStagePlatform(s.config, b);
+        StageWall wall;
+        wall.fixture = 0;
+        wall.center = {1.5f, 1.8f, 0.0f};
+        wall.width = 4.0f;
+        wall.height = 2.0f;
+        addStageWall(s.config, wall);
+        s.led = true;
+        scenes.push_back(s);
+    }
+    {
+        StageOrbit orbit;
+        orbit.target = {0.0f, 1.5f, 0.0f};
+        orbit.yaw = 25.0f;
+        orbit.pitch = -20.0f;
+        orbit.distance = 120.0f;
+        orbit.fovY = 20.0f;
+        RegressionScene s{"far_orbit", {}, withProjectors({projectorMap()}), stageOrbitDevice(orbit, 16.0f / 9.0f)};
+        s.config.settings.picture = StagePicture::Grid;
+        StagePlatform a;
+        a.center = {-1.0f, 0.25f, 2.0f};
+        addStagePlatform(s.config, a);
+        scenes.push_back(s);
+    }
+    return scenes;
+}
+
+bool shootRegression(StageSimView& view, const RegressionScene& scene, Frame& frame) {
+    PixelMapConfig pixels;
+    PixelFixture matrix = makePixelMatrix(4, 2);
+    matrix.serpentine = false;
+    pixels.fixtures.push_back(matrix);
+    std::vector<std::uint8_t> led;
+    for (int i = 0; i < 8; ++i) {
+        led.insert(led.end(), {static_cast<std::uint8_t>(30 * i + 20), static_cast<std::uint8_t>(255 - 30 * i), 160, 255});
+    }
+    return shoot(view, scene.config, scene.outputs, scene.led ? &pixels : nullptr, scene.camera, 0, scene.led ? &led : nullptr, frame);
 }
 
 void testCreation(CheckList& recorder, json& report) {
@@ -427,7 +506,7 @@ void testLedWall(Engine& engine, StageSimView& view, CheckList& recorder, json& 
     report["ledWallPixels"] = 8;
 }
 
-void testState(StageSimView& view, CheckList& recorder) {
+void testState(StageSimView& view, CheckList& recorder, StageDepthMode mode = StageDepthMode::Buffer) {
     GLuint own = 0;
     glGenFramebuffers(1, &own);
     glBindFramebuffer(GL_FRAMEBUFFER, own);
@@ -439,6 +518,9 @@ void testState(StageSimView& view, CheckList& recorder) {
     glUseProgram(0);
     glBindVertexArray(0);
     StageSimConfig config;
+    config.settings.depthMode = mode;
+    StagePlatform platform;
+    addStagePlatform(config, platform);
     const OutputSet outputs = withProjectors({projectorMap()});
     const StageScene scene = buildStageScene(config, outputs, nullptr);
     view.setScene(config, scene);
@@ -457,17 +539,602 @@ void testState(StageSimView& view, CheckList& recorder) {
     glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);
     glGetIntegerv(GL_BLEND_SRC_RGB, &src);
     glGetIntegerv(GL_BLEND_DST_RGB, &dst);
-    recorder.check("state: the framebuffer binding is restored", fbo == static_cast<GLint>(own));
-    recorder.check("state: the viewport is restored", viewport[0] == 3 && viewport[1] == 4 && viewport[2] == 50 && viewport[3] == 60);
-    recorder.check("state: program and vertex array are restored", program == 0 && vao == 0);
-    recorder.check("state: depth test and blend flags are restored", glIsEnabled(GL_DEPTH_TEST) == GL_FALSE && glIsEnabled(GL_BLEND) == GL_TRUE);
-    recorder.check("state: depth function and blend function are restored", depthFunc == GL_GREATER && src == GL_ONE && dst == GL_ZERO);
+    recorder.check(std::string("state: ") + stageDepthModeName(mode) + " mode: the framebuffer binding is restored", fbo == static_cast<GLint>(own));
+    recorder.check(std::string("state: ") + stageDepthModeName(mode) + " mode: the viewport is restored", viewport[0] == 3 && viewport[1] == 4 && viewport[2] == 50 && viewport[3] == 60);
+    recorder.check(std::string("state: ") + stageDepthModeName(mode) + " mode: program and vertex array are restored", program == 0 && vao == 0);
+    recorder.check(std::string("state: ") + stageDepthModeName(mode) + " mode: depth test and blend flags are restored", glIsEnabled(GL_DEPTH_TEST) == GL_FALSE && glIsEnabled(GL_BLEND) == GL_TRUE);
+    recorder.check(std::string("state: ") + stageDepthModeName(mode) + " mode: depth function and blend function are restored", depthFunc == GL_GREATER && src == GL_ONE && dst == GL_ZERO);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDeleteFramebuffers(1, &own);
     glDepthFunc(GL_LESS);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
+}
+
+
+std::uint64_t fnv1a(const std::vector<std::uint8_t>& bytes) {
+    std::uint64_t hash = 0xcbf29ce484222325ull;
+    for (std::uint8_t byte : bytes) {
+        hash ^= byte;
+        hash *= 0x100000001b3ull;
+    }
+    return hash;
+}
+
+std::string hex64(std::uint64_t value) {
+    char text[24];
+    std::snprintf(text, sizeof(text), "0x%016llx", static_cast<unsigned long long>(value));
+    return text;
+}
+
+struct BaselineImage {
+    const char* scene;
+    std::uint64_t hash;
+};
+
+const char* const kBaselineRenderer = "llvmpipe (LLVM 20.1.2, 256 bits)";
+const BaselineImage kBaselineImages[4] = {
+    {"wall_grid", 0x15e90e819a911fb5ull},
+    {"pillar_two_projectors", 0x4bd8466af80031a8ull},
+    {"platforms_led", 0xc40fa4c31be7e20full},
+    {"far_orbit", 0xc0186a3c6b1280a3ull},
+};
+
+void testRegression(StageSimView& view, CheckList& recorder, json& report) {
+    const std::string renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    const bool comparable = renderer == kBaselineRenderer;
+    json entries = json::object();
+    int same = 0;
+    int total = 0;
+    for (const RegressionScene& scene : regressionScenes()) {
+        Frame frame;
+        const bool shot = shootRegression(view, scene, frame);
+        recorder.check(std::string("regression: ") + scene.name + " renders with the default settings", shot && scene.config.settings.depthMode == StageDepthMode::Buffer && scene.config.settings.showOutlines);
+        const std::uint64_t hash = fnv1a(frame.rgba);
+        entries[scene.name] = hex64(hash);
+        for (const BaselineImage& baseline : kBaselineImages) {
+            if (std::string(baseline.scene) == scene.name && comparable) {
+                ++total;
+                same += hash == baseline.hash ? 1 : 0;
+                recorder.check(std::string("regression: ") + scene.name + " is the same picture as before this change", hash == baseline.hash, hex64(hash) + " against " + hex64(baseline.hash));
+            }
+        }
+    }
+    report["regressionHashes"] = entries;
+    report["regressionCompared"] = comparable;
+    report["regressionSame"] = same;
+    report["regressionTotal"] = total;
+    if (!comparable) {
+        logLine("Stage simulator self test: the pictures of the earlier version were recorded on " + std::string(kBaselineRenderer) + " and are not compared on " + renderer);
+    }
+}
+
+GLuint uniformTexture(std::uint8_t value) {
+    GLint previous = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+    std::vector<std::uint8_t> texels(4u * 4u * 4u, value);
+    for (size_t i = 3; i < texels.size(); i += 4) {
+        texels[i] = 255;
+    }
+    GLuint texture = 0;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 4, 4, 0, GL_RGBA, GL_UNSIGNED_BYTE, texels.data());
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previous));
+    return texture;
+}
+
+struct OracleScene {
+    const char* name;
+    StageSimConfig config;
+    OutputSet outputs;
+    SpatialDevice camera;
+};
+
+std::vector<OracleScene> oracleScenes() {
+    std::vector<OracleScene> scenes;
+    const auto plain = [](StagePicture picture = StagePicture::Program) {
+        StageSimConfig config;
+        config.settings.picture = picture;
+        config.settings.showCones = false;
+        config.settings.showOutlines = false;
+        return config;
+    };
+    scenes.push_back({"wall", plain(), withProjectors({projectorMap()}), audienceCamera()});
+    {
+        OutputMapping left = projectorMap({-2.0f, 1.5f, 6.0f});
+        OutputMapping right = projectorMap({2.0f, 1.5f, 6.0f});
+        for (const SpatialSurface& face : boxSurfaces("Pillar", {0.0f, 1.2f, 2.0f}, 1.0f, 2.4f, 1.0f)) {
+            left.spatial.surfaces.push_back(face);
+            right.spatial.surfaces.push_back(face);
+        }
+        SpatialDevice camera = audienceCamera();
+        camera.pose = poseLookAt({3.0f, 2.2f, 9.0f}, {0.0f, 1.4f, 0.0f});
+        scenes.push_back({"pillar", plain(), withProjectors({left, right}), camera});
+    }
+    {
+        StageSimConfig config = plain();
+        StagePlatform a;
+        a.center = {-1.0f, 0.25f, 2.0f};
+        StagePlatform b;
+        b.center = {0.3f, 0.25f, 2.3f};
+        addStagePlatform(config, a);
+        addStagePlatform(config, b);
+        SpatialDevice camera = audienceCamera();
+        camera.pose = poseLookAt({0.5f, 3.2f, 9.0f}, {0.0f, 0.3f, 2.5f});
+        scenes.push_back({"platforms", config, withProjectors({projectorMap()}), camera});
+    }
+    {
+        StageSimConfig config = plain();
+        StageWall wall;
+        wall.fixture = -1;
+        wall.center = {2.0f, 1.8f, -0.1f};
+        wall.width = 4.0f;
+        wall.height = 2.0f;
+        addStageWall(config, wall);
+        scenes.push_back({"led_body", config, withProjectors({projectorMap()}), audienceCamera()});
+    }
+    {
+        OutputMapping left = projectorMap({-1.5f, 1.5f, 6.0f});
+        left.blend.right = 0.25f;
+        left.blend.top = 0.2f;
+        left.brightness = 0.8f;
+        OutputMapping right = projectorMap({1.5f, 1.5f, 6.0f});
+        right.blend.left = 0.25f;
+        right.blend.bottom = 0.2f;
+        scenes.push_back({"blend", plain(), withProjectors({left, right}), audienceCamera()});
+    }
+    {
+        StageSimConfig config = plain();
+        StagePlatform a;
+        a.center = {-1.0f, 0.25f, 2.0f};
+        addStagePlatform(config, a);
+        StageOrbit orbit;
+        orbit.target = {0.0f, 1.0f, 1.0f};
+        orbit.yaw = 18.0f;
+        orbit.pitch = -22.0f;
+        orbit.distance = 250.0f;
+        orbit.fovY = 12.0f;
+        scenes.push_back({"far", config, withProjectors({projectorMap()}), stageOrbitDevice(orbit, 16.0f / 9.0f)});
+    }
+    return scenes;
+}
+
+struct OracleResult {
+    long long colourCompared = 0;
+    long long colourMismatch = 0;
+    long long excludedEdge = 0;
+    long long excludedAmbiguous = 0;
+    int worstChannel = 0;
+    long long depthCompared = 0;
+    long long depthMismatch = 0;
+    double worstDepthUnits = 0.0;
+    double worstDepthUlps = 0.0;
+    long long stepBands[5] = {0, 0, 0, 0, 0};
+    long long mismatchFloor = 0;
+    long long mismatchWall = 0;
+    long long mismatchSurface = 0;
+    long long mismatchOther = 0;
+    int firstX = -1;
+    int firstY = -1;
+    float firstExpected = 0.0f;
+    float firstGot = 0.0f;
+    int firstElement = -1;
+};
+
+const double kDepthToleranceSteps = 5.0;
+const double kDepthToleranceUlps = 4.0;
+
+int stepBand(double units) {
+    if (units <= 1.0) {
+        return 0;
+    }
+    if (units <= 2.0) {
+        return 1;
+    }
+    if (units <= 3.0) {
+        return 2;
+    }
+    if (units <= kDepthToleranceSteps) {
+        return 3;
+    }
+    return 4;
+}
+
+OracleResult compareWithReference(const Frame& frame, const std::vector<float>* depth, const SpatialDevice& usedCamera, const ReferenceImage& reference) {
+    OracleResult result;
+    for (int y = 0; y < reference.height; ++y) {
+        const int row = reference.height - 1 - y;
+        for (int x = 0; x < reference.width; ++x) {
+            const size_t ri = reference.index(x, y);
+            if (reference.edge[ri] != 0) {
+                ++result.excludedEdge;
+                continue;
+            }
+            if (reference.ambiguous[ri] != 0) {
+                ++result.excludedAmbiguous;
+                continue;
+            }
+            const size_t gi = (static_cast<size_t>(row) * static_cast<size_t>(reference.width) + static_cast<size_t>(x)) * 4u;
+            ++result.colourCompared;
+            int worst = 0;
+            for (size_t c = 0; c < 3; ++c) {
+                const int expected = static_cast<int>(std::lround(std::clamp(reference.rgb[ri * 3 + c], 0.0f, 1.0f) * 255.0f));
+                worst = std::max(worst, std::abs(expected - static_cast<int>(frame.rgba[gi + c])));
+            }
+            result.worstChannel = std::max(result.worstChannel, worst);
+            if (worst > 3) {
+                ++result.colourMismatch;
+            }
+            if (depth != nullptr) {
+                const float window = (*depth)[static_cast<size_t>(row) * static_cast<size_t>(reference.width) + static_cast<size_t>(x)];
+                ++result.depthCompared;
+                if (reference.element[ri] < 0) {
+                    if (window < 0.999999f) {
+                        ++result.depthMismatch;
+                    }
+                } else {
+                    const float eye = eyeDepthFromNdc(usedCamera.lens, window * 2.0f - 1.0f);
+                    const double resolution = depthResolution(usedCamera.lens, reference.eyeDepth[ri], kStageDepthBits);
+                    const double difference = std::fabs(static_cast<double>(eye) - static_cast<double>(reference.eyeDepth[ri]));
+                    const double units = difference / std::max(resolution, 1e-9);
+                    const float expectedDepth = reference.eyeDepth[ri];
+                    const double ulp = static_cast<double>(std::nextafter(expectedDepth, std::numeric_limits<float>::infinity()) - expectedDepth);
+                    result.worstDepthUnits = std::max(result.worstDepthUnits, units);
+                    result.worstDepthUlps = std::max(result.worstDepthUlps, difference / std::max(ulp, 1e-12));
+                    ++result.stepBands[stepBand(units)];
+                    if (units > kDepthToleranceSteps && difference / std::max(ulp, 1e-12) > kDepthToleranceUlps) {
+                        ++result.depthMismatch;
+                        const int element = reference.element[ri];
+                        if (element == kReferenceElementFloor) {
+                            ++result.mismatchFloor;
+                        } else if (element >= kReferenceElementSurfaceBase) {
+                            ++result.mismatchSurface;
+                        } else if (element >= kReferenceElementWallBase) {
+                            ++result.mismatchWall;
+                        } else {
+                            ++result.mismatchOther;
+                        }
+                        if (result.firstX < 0) {
+                            result.firstX = x;
+                            result.firstY = y;
+                            result.firstExpected = expectedDepth;
+                            result.firstGot = eye;
+                            result.firstElement = element;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+
+const char* modeLabel(StageDepthMode mode) {
+    return stageDepthModeName(mode);
+}
+
+void testOracle(CheckList& recorder, json& report) {
+    const GLuint texture = uniformTexture(51);
+    json scenesReport = json::object();
+    ReferenceOptions base;
+    base.width = 320;
+    base.height = 180;
+    base.picture = [](float, float) { return ReferenceColour{0.2f, 0.2f, 0.2f}; };
+    StageSimView view;
+    if (!view.create(base.width, base.height)) {
+        recorder.check("oracle: the view for the comparison is created", false, view.error());
+        glDeleteTextures(1, &texture);
+        return;
+    }
+    long long totalColour = 0;
+    long long totalDepth = 0;
+    long long totalMismatch = 0;
+    for (const OracleScene& scene : oracleScenes()) {
+        json sceneReport = json::object();
+        std::vector<std::uint8_t> bufferPixels;
+        std::vector<std::uint8_t> sortedPixels;
+        ReferenceImage bufferReference;
+        for (StageDepthMode mode : {StageDepthMode::Buffer, StageDepthMode::Improved, StageDepthMode::Sorted}) {
+            StageSimConfig config = scene.config;
+            config.settings.depthMode = mode;
+            Frame frame;
+            const bool shot = shoot(view, config, scene.outputs, nullptr, scene.camera, texture, nullptr, frame);
+            const SpatialDevice used = view.lastCamera();
+            std::vector<float> depth;
+            const bool haveDepth = mode != StageDepthMode::Sorted && view.readDepth(depth);
+            const StageScene built = buildStageScene(config, scene.outputs, nullptr);
+            ReferenceOptions options = base;
+            options.mode = mode;
+            const ReferenceImage reference = renderStageReference(config, built, used, options);
+            const OracleResult result = compareWithReference(frame, haveDepth ? &depth : nullptr, used, reference);
+            const std::string label = std::string("oracle: ") + scene.name + " in mode " + modeLabel(mode);
+            recorder.check(label + " renders", shot && reference.width == base.width);
+            recorder.check(label + " has enough pixels to compare", result.colourCompared > 2000, std::to_string(result.colourCompared) + " compared, " + std::to_string(result.excludedEdge) + " near an edge, " + std::to_string(result.excludedAmbiguous) + " undecided");
+            recorder.check(label + ": every compared pixel is within 3 of 255 of the CPU reference", result.colourMismatch == 0, std::to_string(result.colourMismatch) + " of " + std::to_string(result.colourCompared) + " differ, worst channel step " + std::to_string(result.worstChannel));
+            if (mode != StageDepthMode::Sorted) {
+                recorder.check(label + ": the depth buffer matches the CPU depth within 5 steps of the buffer or 4 float ulps", haveDepth && result.depthMismatch == 0, std::to_string(result.depthMismatch) + " of " + std::to_string(result.depthCompared) + " differ, worst " + number(result.worstDepthUnits, 2) + " steps (" + number(result.worstDepthUlps, 1) + " float ulps); on floor " + std::to_string(result.mismatchFloor) + ", wall body " + std::to_string(result.mismatchWall) + ", surface " + std::to_string(result.mismatchSurface) + ", other " + std::to_string(result.mismatchOther) + "; first at " + std::to_string(result.firstX) + "," + std::to_string(result.firstY) + " element " + std::to_string(result.firstElement) + " expected " + number(result.firstExpected, 5) + " m, got " + number(result.firstGot, 5) + " m");
+            }
+            recorder.check(label + ": no GL error", glGetError() == GL_NO_ERROR);
+            json item = json::object();
+            item["colourCompared"] = result.colourCompared;
+            item["colourMismatch"] = result.colourMismatch;
+            item["worstChannelStep"] = result.worstChannel;
+            item["excludedNearEdge"] = result.excludedEdge;
+            item["excludedUndecided"] = result.excludedAmbiguous;
+            if (mode != StageDepthMode::Sorted) {
+                item["depthCompared"] = result.depthCompared;
+                item["depthMismatch"] = result.depthMismatch;
+                item["worstDepthSteps"] = result.worstDepthUnits;
+                item["worstDepthFloatUlps"] = result.worstDepthUlps;
+                item["depthStepBands"] = {{"upTo1", result.stepBands[0]}, {"upTo2", result.stepBands[1]}, {"upTo3", result.stepBands[2]}, {"upTo5", result.stepBands[3]}, {"over5", result.stepBands[4]}};
+            }
+            item["nearPlane"] = used.lens.nearPlane;
+            item["farPlane"] = used.lens.farPlane;
+            sceneReport[modeLabel(mode)] = item;
+            totalColour += result.colourCompared;
+            totalDepth += result.depthCompared;
+            totalMismatch += result.colourMismatch + result.depthMismatch;
+            if (mode == StageDepthMode::Buffer) {
+                bufferPixels = frame.rgba;
+                bufferReference = reference;
+            } else if (mode == StageDepthMode::Sorted) {
+                sortedPixels = frame.rgba;
+            }
+        }
+        long long differ = 0;
+        long long considered = 0;
+        for (int y = 0; y < bufferReference.height; ++y) {
+            for (int x = 0; x < bufferReference.width; ++x) {
+                const size_t ri = bufferReference.index(x, y);
+                if (bufferReference.edge[ri] != 0 || bufferReference.ambiguous[ri] != 0) {
+                    continue;
+                }
+                const size_t gi = (static_cast<size_t>(bufferReference.height - 1 - y) * static_cast<size_t>(bufferReference.width) + static_cast<size_t>(x)) * 4u;
+                ++considered;
+                for (size_t c = 0; c < 3; ++c) {
+                    if (std::abs(static_cast<int>(bufferPixels[gi + c]) - static_cast<int>(sortedPixels[gi + c])) > 3) {
+                        ++differ;
+                        break;
+                    }
+                }
+            }
+        }
+        recorder.check(std::string("oracle: ") + scene.name + ": sorted drawing and the depth buffer give the same picture", differ == 0 && considered > 2000, std::to_string(differ) + " of " + std::to_string(considered) + " differ");
+        sceneReport["sortedAgainstBufferDiffering"] = differ;
+        scenesReport[scene.name] = sceneReport;
+    }
+    report["oracle"] = scenesReport;
+    report["oracleColourPixels"] = totalColour;
+    report["oracleDepthPixels"] = totalDepth;
+    report["oracleMismatches"] = totalMismatch;
+    recorder.check("oracle: no pixel of any scene and mode differs from the CPU reference", totalMismatch == 0, std::to_string(totalMismatch) + " differ in " + std::to_string(totalColour) + " colour and " + std::to_string(totalDepth) + " depth samples");
+    view.release();
+    glDeleteTextures(1, &texture);
+}
+
+void testImprovedGain(CheckList& recorder, json& report) {
+    const GLuint texture = uniformTexture(51);
+    StageSimView view;
+    if (!view.create(320, 180)) {
+        recorder.check("improved: the view is created", false, view.error());
+        glDeleteTextures(1, &texture);
+        return;
+    }
+    json gain = json::object();
+    for (const OracleScene& scene : oracleScenes()) {
+        const std::string name = scene.name;
+        if (name != "platforms" && name != "far") {
+            continue;
+        }
+        long long against[3] = {0, 0, 0};
+        const StageDepthMode modes[2] = {StageDepthMode::Buffer, StageDepthMode::Improved};
+        for (int m = 0; m < 2; ++m) {
+            StageSimConfig config = scene.config;
+            config.settings.depthMode = modes[m];
+            Frame frame;
+            shoot(view, config, scene.outputs, nullptr, scene.camera, texture, nullptr, frame);
+            const SpatialDevice used = view.lastCamera();
+            const StageScene built = buildStageScene(config, scene.outputs, nullptr);
+            ReferenceOptions options;
+            options.width = 320;
+            options.height = 180;
+            options.mode = StageDepthMode::Improved;
+            options.picture = [](float, float) { return ReferenceColour{0.2f, 0.2f, 0.2f}; };
+            const ReferenceImage exact = renderStageReference(config, built, used, options);
+            const OracleResult result = compareWithReference(frame, nullptr, used, exact);
+            against[m] = result.colourMismatch;
+            if (m == 0) {
+                against[2] = result.colourCompared;
+            }
+        }
+        recorder.check("improved: " + name + ": the plain depth buffer disagrees with the exact picture where a platform meets the floor, the fitted planes do not", against[1] == 0 && (name == "far" || against[0] > 0), "plain " + std::to_string(against[0]) + ", fitted " + std::to_string(against[1]) + " of " + std::to_string(against[2]));
+        json item = json::object();
+        item["plainDisagree"] = against[0];
+        item["fittedDisagree"] = against[1];
+        item["compared"] = against[2];
+        gain[name] = item;
+    }
+    report["improvedGain"] = gain;
+
+    StageSimConfig config;
+    config.settings.showOutlines = false;
+    const OutputSet outputs = withProjectors({projectorMap()});
+    SpatialDevice far = audienceCamera();
+    far.pose = poseLookAt({0.0f, 40.0f, 280.0f}, {0.0f, 1.5f, 0.0f});
+    far.lens.fovY = 12.0f;
+    Frame frame;
+    shoot(view, config, outputs, nullptr, far, texture, nullptr, frame);
+    const SpatialLens plain = view.lastCamera().lens;
+    config.settings.depthMode = StageDepthMode::Improved;
+    shoot(view, config, outputs, nullptr, far, texture, nullptr, frame);
+    const SpatialLens fitted = view.lastCamera().lens;
+    const float plainStep = depthResolution(plain, 280.0f, kStageDepthBits);
+    const float fittedStep = depthResolution(fitted, 280.0f, kStageDepthBits);
+    recorder.check("improved: from 280 m the depth step is far smaller than with the plain planes", fittedStep < plainStep * 0.01f && fitted.nearPlane > plain.nearPlane, number(plainStep * 1000.0, 3) + " mm against " + number(fittedStep * 1000.0, 5) + " mm");
+    report["farDepthStepMm"] = {{"plain", plainStep * 1000.0}, {"fitted", fittedStep * 1000.0}, {"plainNear", plain.nearPlane}, {"plainFar", plain.farPlane}, {"fittedNear", fitted.nearPlane}, {"fittedFar", fitted.farPlane}};
+    recorder.check("improved: the wall body of an LED wall (4 mm behind the picture) is far above the depth step at 280 m only with fitted planes", fittedStep < 0.004f && plainStep > 0.004f, number(plainStep * 1000.0, 3) + " mm and " + number(fittedStep * 1000.0, 5) + " mm");
+    view.release();
+    glDeleteTextures(1, &texture);
+}
+
+void testNoDepth(CheckList& recorder, json& report) {
+    const GLuint texture = uniformTexture(51);
+    StageSimView view;
+    recorder.check("no depth: the view is created without a depth buffer", view.create(320, 180, false) && view.ready());
+    recorder.check("no depth: it says so", !view.depthRequested() && !view.depthAvailable() && !view.depthFailed() && view.depthBits() == 0);
+    recorder.check("no depth: it holds 4 bytes per pixel instead of 8", view.bytes() == 320u * 180u * 4u, std::to_string(view.bytes()));
+    recorder.check("no depth: it draws sorted whatever the setting says", view.effectiveMode() == StageDepthMode::Sorted);
+    std::vector<float> depth;
+    recorder.check("no depth: there is no depth to read", !view.readDepth(depth));
+    recorder.check("no depth: no GL error after create", glGetError() == GL_NO_ERROR);
+    long long compared = 0;
+    long long mismatch = 0;
+    for (const OracleScene& scene : oracleScenes()) {
+        const std::string name = scene.name;
+        if (name == "platforms" || name == "far") {
+            continue;
+        }
+        StageSimConfig config = scene.config;
+        config.settings.depthMode = StageDepthMode::Improved;
+        Frame frame;
+        shoot(view, config, scene.outputs, nullptr, scene.camera, texture, nullptr, frame);
+        const StageScene built = buildStageScene(config, scene.outputs, nullptr);
+        ReferenceOptions options;
+        options.width = 320;
+        options.height = 180;
+        options.mode = StageDepthMode::Sorted;
+        options.picture = [](float, float) { return ReferenceColour{0.2f, 0.2f, 0.2f}; };
+        const ReferenceImage reference = renderStageReference(config, built, view.lastCamera(), options);
+        const OracleResult result = compareWithReference(frame, nullptr, view.lastCamera(), reference);
+        compared += result.colourCompared;
+        mismatch += result.colourMismatch;
+        recorder.check("no depth: " + name + " matches the CPU reference", result.colourMismatch == 0 && result.colourCompared > 2000, std::to_string(result.colourMismatch) + " of " + std::to_string(result.colourCompared) + " differ");
+    }
+    report["noDepthCompared"] = compared;
+    report["noDepthMismatch"] = mismatch;
+    view.release();
+    StageSimView withDepth;
+    recorder.check("no depth: a view that asks for depth gets it", withDepth.create(320, 180, true) && withDepth.depthRequested() && withDepth.depthAvailable() && !withDepth.depthFailed() && withDepth.depthBits() >= 16);
+    recorder.check("no depth: it holds 8 bytes per pixel again", withDepth.bytes() == 320u * 180u * 8u);
+    report["depthBitsOfTheView"] = withDepth.depthBits();
+    withDepth.release();
+    recorder.check("no depth: release frees everything", withDepth.bytes() == 0 && !withDepth.depthAvailable());
+    glDeleteTextures(1, &texture);
+}
+
+void testDepthPerformance(CheckList& recorder, json& report) {
+    struct Size {
+        int width;
+        int height;
+        const char* key;
+    };
+    const Size sizes[2] = {{640, 360, "640x360"}, {960, 540, "960x540"}};
+    StageSimConfig config;
+    for (int i = 0; i < 2; ++i) {
+        StageWall wall;
+        wall.name = "Wall " + std::to_string(i + 1);
+        wall.fixture = i;
+        wall.center = {-3.0f + 6.0f * static_cast<float>(i), 2.0f, 0.0f};
+        wall.width = 5.0f;
+        wall.height = 2.5f;
+        addStageWall(config, wall);
+    }
+    for (int i = 0; i < 6; ++i) {
+        StagePlatform platform;
+        platform.center = {-4.0f + 1.6f * static_cast<float>(i), 0.25f, 2.0f};
+        addStagePlatform(config, platform);
+    }
+    config.settings.picture = StagePicture::Grid;
+    PixelMapConfig pixels;
+    for (int i = 0; i < 2; ++i) {
+        PixelFixture matrix = makePixelMatrix(64, 64);
+        matrix.universe = i * 30;
+        pixels.fixtures.push_back(matrix);
+    }
+    OutputSet outputs = noOutputs();
+    for (size_t i = 0; i < 4; ++i) {
+        outputs[i].enabled = true;
+        outputs[i].map = projectorMap({-3.0f + 2.0f * static_cast<float>(i), 1.5f, 6.0f});
+        outputs[i].map.spatial.surfaces[0].divisions = 16;
+    }
+    const StageScene scene = buildStageScene(config, outputs, &pixels);
+    std::vector<std::uint8_t> led(8192u * 4u, 180);
+    const SpatialDevice camera = audienceCamera();
+    json perf = json::object();
+    const int warmup = 12;
+    const int blocks = 15;
+    const int blockFrames = 10;
+    const int rounds = blocks * blockFrames;
+    struct Variant {
+        const char* key;
+        StageDepthMode mode;
+        bool attachment;
+    };
+    const Variant variants[4] = {{"buffer", StageDepthMode::Buffer, true}, {"improved", StageDepthMode::Improved, true}, {"sorted", StageDepthMode::Sorted, true}, {"sorted_no_attachment", StageDepthMode::Sorted, false}};
+    for (const Size& size : sizes) {
+        json bySize = json::object();
+        std::vector<std::unique_ptr<StageSimView>> views;
+        std::vector<gpudiag::WindowStats> stats(4);
+        std::vector<double> totals(4, 0.0);
+        bool created = true;
+        for (const Variant& variant : variants) {
+            views.push_back(std::make_unique<StageSimView>());
+            StageSimView& view = *views.back();
+            if (!view.create(size.width, size.height, variant.attachment)) {
+                recorder.check(std::string("depth timing: create ") + size.key + " " + variant.key, false, view.error());
+                created = false;
+                break;
+            }
+            StageSimConfig run = config;
+            run.settings.depthMode = variant.mode;
+            view.setScene(run, scene);
+            view.setPattern(run.settings.picture);
+            for (int i = 0; i < warmup; ++i) {
+                view.render(camera, 0, &led);
+            }
+        }
+        if (!created) {
+            continue;
+        }
+        glFinish();
+        for (int block = 0; block < blocks; ++block) {
+            for (size_t v = 0; v < 4; ++v) {
+                for (int i = 0; i < blockFrames; ++i) {
+                    const auto begin = std::chrono::steady_clock::now();
+                    views[v]->render(camera, 0, &led);
+                    glFinish();
+                    const double millis = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
+                    stats[v].add(millis);
+                    totals[v] += millis;
+                }
+            }
+        }
+        for (size_t v = 0; v < 4; ++v) {
+            json entry = json::object();
+            entry["frames"] = rounds;
+            entry["p50Ms"] = stats[v].percentile(0.50);
+            entry["p95Ms"] = stats[v].percentile(0.95);
+            entry["p99Ms"] = stats[v].percentile(0.99);
+            entry["maxMs"] = stats[v].maxMs();
+            entry["averageMs"] = totals[v] / rounds;
+            entry["cpuMs"] = views[v]->cpuMillis();
+            entry["bytes"] = static_cast<double>(views[v]->bytes());
+            entry["triangles"] = views[v]->triangles();
+            bySize[variants[v].key] = entry;
+            recorder.check(std::string("depth timing: ") + size.key + " " + variants[v].key + " draws all " + std::to_string(rounds) + " pictures", stats[v].count() == static_cast<std::uint64_t>(rounds) && stats[v].percentile(0.99) < 1000.0, "p50 " + number(stats[v].percentile(0.50), 2) + " ms, p95 " + number(stats[v].percentile(0.95), 2) + " ms, p99 " + number(stats[v].percentile(0.99), 2) + " ms");
+            recorder.check(std::string("depth timing: ") + size.key + " " + variants[v].key + " has no GL error", glGetError() == GL_NO_ERROR);
+        }
+        perf[size.key] = bySize;
+    }
+    report["depthPerformance"] = perf;
+    report["depthPerformanceNote"] = "software OpenGL, a function check only; the four variants are drawn in turn in blocks of 10 pictures so that a slow machine hits all of them alike, the percentiles come from the per picture times of 150 pictures each (0.25 ms steps), they say nothing about a graphics card";
 }
 
 void testTiming(Engine& engine, CheckList& recorder, json& report) {
@@ -583,11 +1250,18 @@ int runStageSimSelfTest(Engine& engine, const std::string& outputPath) {
             testEnginePicture(engine, view, recorder);
             testLedWall(engine, view, recorder, report);
             testState(view, recorder);
+            testState(view, recorder, StageDepthMode::Improved);
+            testState(view, recorder, StageDepthMode::Sorted);
+            testRegression(view, recorder, report);
         } else {
             recorder.check("view: create for the scene tests", false, view.error());
         }
     }
+    testOracle(recorder, report);
+    testImprovedGain(recorder, report);
+    testNoDepth(recorder, report);
     testTiming(engine, recorder, report);
+    testDepthPerformance(recorder, report);
     recorder.check("no GL error is left", glGetError() == GL_NO_ERROR);
 
     report["checks"] = recorder.items();

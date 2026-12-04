@@ -3,6 +3,7 @@
 #include "core/output_map.hpp"
 #include "core/spatial_map.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -65,9 +66,18 @@ struct SpatialWorldVertex {
     float twoSided = 0.0f;
 };
 
+struct SpatialWorldPart {
+    int surface = 0;
+    uint32_t firstIndex = 0;
+    uint32_t indexCount = 0;
+    Vec3f centre;
+    std::array<Vec3f, 4> corners{};
+};
+
 struct SpatialWorldMesh {
     std::vector<SpatialWorldVertex> vertices;
     std::vector<uint32_t> indices;
+    std::vector<SpatialWorldPart> parts;
     int surfaces = 0;
     size_t bytes() const { return vertices.size() * sizeof(SpatialWorldVertex) + indices.size() * sizeof(uint32_t); }
 };

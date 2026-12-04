@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "bindings": {
+    "tap": "Ctrl+Q",
+    "blackout": "F9",
+    "fullscreen": "F11",
+    "undo": "Ctrl+Z",
+    "redo": "Ctrl+Y",
+    "copy": "Ctrl+C",
+    "paste": "Ctrl+V",
+    "settings": "Ctrl+,",
+    "record": "Ctrl+Shift+R",
+    "manual": "F1",
+    "deck.next": "PageDown",
+    "deck.previous": "PageUp",
+    "interface.larger": "Ctrl+=",
+    "interface.smaller": "Ctrl+-",
+    "interface.reset": "Ctrl+0"
+  }
+}

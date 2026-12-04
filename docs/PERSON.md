@@ -1,6 +1,6 @@
 # Person detection: background removal and 2D tracking of people in a camera picture
 
-Version 0.92.0. [ADR 0049](adr/0049-person-segmentation.md) and [ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md) have the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-24 to KI-27), [TESTING.md](TESTING.md) the tests, [MODULATION.md](MODULATION.md) the sources.
+Version 0.92.0. [ADR 0049](adr/0049-person-segmentation.md) and [ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md) have the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-24 to KI-27), [TESTING.md](TESTING.md) the tests, [MODULATION.md](MODULATION.md) the sources. Changed at 0.109.0 ([ADR 0127](adr/0127-fades-quality-measure-and-ghost-removal.md)): an optional ghost removal for Background difference, the effect **Person Cutout** with real transparency, and a tool that measures video files.
 
 ## What this version gives you
 
@@ -15,7 +15,7 @@ Nothing changes until you switch it on. With **Person detection** on **Off** (th
 | Six modulation sources | **Person present**, **Person X**, **Person Y**, **Person size**, **Person motion**, **Person count**, usable everywhere a source can be chosen (layer, master, effect reaction). They are appended to the list; old presets keep their meaning. |
 | Tracking | Up to 8 people get a number. A person who is partly covered keeps the number, one who is fully covered is held for a moment and searched at the predicted place, and two people who cross keep their numbers (tested). The sources follow the biggest tracked person. |
 
-What is **not** here: a model inside the program or an automatic download (the AI model is fetched only after you tick the box and press the button), transparency (see below), an input from Spout, recognition of faces or poses, or any promise that it works well with a real camera. See "Not built and not claimed".
+What is **not** here: a model inside the program or an automatic download (the AI model is fetched only after you tick the box and press the button), transparency through **Person Key** (since 0.109.0 the effect **Person Cutout** has it, see below), an input from Spout, recognition of faces or poses, or any promise that it works well with a real camera. See "Not built and not claimed".
 
 ## How it works
 
@@ -91,6 +91,32 @@ Windows (the program was not run there; the Windows build with the processor che
 | Frame pacing and output frame rate | `FramePacer` and the VSync setting | unchanged | the person path runs on its own thread; the render thread only takes the newest result |
 | Settings | no key | `personMode`, `personInput`, `personQuality`, `personRate`, `personSensitivity`, `personSoftness`, `personStability`, each written only when it differs from the default | `nvj_person_tests` (default left out of the file, values round trip, wrong values and wrong types read as defaults or brought into range) |
 
+## Ghosts, a person who stands still, light and shadows (since 0.109.0)
+
+**Remove ghosts and keep a person who stands still** (Settings, Performance, Person detection, under Background difference; key `personRobustBackground`, written only when on) is **off by default**, so the method and the old projects behave as before. It changes two things in `DifferenceBackend`:
+
+1. **A person is no longer faded into the background.** Without the switch a pixel that is held as foreground follows the picture with a time constant of 300 seconds, so a person who stands completely still disappears after some minutes. With the switch on, the pixels of a shape with a clear edge are not adapted at all.
+2. **A ghost is healed.** A shape of the mask (a connected area of at least 1/400 of the picture) is checked at its border: the mean strength of the edge in the current picture is compared with the edge of the same pixels in the learned background. If the shape has an edge that the learned picture does not have (at least 5 levels more), it is a real object and is held. If the learned picture has the edge and the current one does not (at least 5 levels less), the learned picture shows a person who is no longer there: after 1.5 seconds the learned picture is replaced by the current one at those pixels.
+
+Measured (`nvj_person_tests`, computer-made pictures, 160 x 90, 15 pictures per second):
+
+| What | Default | Ghost removal on |
+| --- | --- | --- |
+| Share of the place where a person stood while the background was learned, marked as person after 1, 3 and 6 s | 0.807, 0.807, 0.809 | 0.807, 0.000, 0.000 |
+| A person who stands completely still: IoU after one and after ten minutes, persons found after ten | 0.978, 0.000, 0 | 0.975, 0.977, 1 |
+| A shadow (30 percent of the light over a quarter of the picture), worst share of the shadow marked, persons, IoU | 0.0000, 1, 0.967 | 0.0000, 1, 0.967 |
+| Two people moving for ten seconds, lowest IoU, pictures without a person | 0.768, 0 | 0.768, 0 |
+
+Light and shadows were not changed. The method already estimates one gain for the whole picture (a change of the whole light is followed) and treats a darker place with the same colour as a shadow (the colour difference stays below 0.08 and the brightness ratio between 0.45 and 0.95, so the score is cut to a quarter). The tests above, the light changes, the drift and the strobe in "Quality that was measured" show what that gives for computer-made pictures. A camera with auto exposure, compression noise and flicker was not tried.
+
+**What can go wrong with the switch on:** a person whose edge is as weak as the wall behind them (clothes of the colour of the wall) can look like a ghost and be taken into the background after 1.5 seconds; an object that was moved stays foreground until you press **Learn background now**, as before. Whether the switch should be on by default is an open decision in ADR 0127.
+
+## Real transparency: Person Cutout (since 0.109.0)
+
+**Person Key** puts the person on a backdrop; the area outside is not transparent. **Person Cutout** (the last effect in the library, appended after Smooth Transform, so old presets keep their numbers) writes the mask into the **alpha** of the layer: the layer is visible only where the person is, and the layers below show through everywhere else. **Softness** widens the edge, **Invert** shows the layer everywhere except where the person is. The composite of the program honours the alpha of a layer for effects that declare that they write it (see [EFFECT_CATALOG.md](EFFECT_CATALOG.md)); the output is premultiplied.
+
+Checked with `--person-selftest` on software OpenGL (5 checks): the two test layers differ by 110 levels on average; inside the person the cutout equals the layer alone (difference 0.00), outside it equals the layer below (0.00 flipped, mirrored and elsewhere), the inverted variant shows the layer below inside the person (0.00) and the layer elsewhere (0.00), and **Person Key** still gives a black backdrop (0.00) and no transparency. A real graphics card was not tried. The mask still follows the camera picture and not a scaled, moved or rotated layer (KI-26).
+
 ## Quality, rate and cost
 
 | Tier | Analysis width | Measured analysis time (median, p95, one core, one picture, 16:9) | Share of one core at 15 analyses per second |
@@ -160,6 +186,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
 
 The tests with the real model run only when `NYREXVJ_TEST_PERSON_MODEL` points to the downloaded `u2netp.onnx` (`NYREXVJ_TEST_PERSON_MODEL=/path/u2netp.onnx ./nvj_person_model_tests`); without it they are skipped and say so. The Linux job of the CI downloads the file, checks its size and SHA-256 and runs them; when the download itself fails, the step prints a warning and skips them, and a wrong file or a failing test fails the job.
 
+Measuring a video file with the mask: `python3 scripts/measure_video_quality.py --mode person clip.mp4` (needs FFmpeg and the target `nvj_video_measure`). It runs the Background difference twice, with and without the ghost removal, and prints the share of the picture marked as person (mean and in the last quarter), the flicker of the mask, the pictures with a person and the analysis time. It has no true mask to compare with, so it shows differences and not errors. **Real videos were not measured**; `--selftest` uses the synthetic clips of `tests/data`, in which nobody is visible.
+
 `--person-selftest` needs no camera and no files. It feeds computer-made pictures into the session of the real engine (a feed switch, `Engine::setPersonFeedExternal`, replaces the live input) and reads the output of the real effect. It changes no files and restores the composition at the end.
 
 ## Not built and not claimed
@@ -167,7 +195,7 @@ The tests with the real model run only when `NYREXVJ_TEST_PERSON_MODEL` points t
 - **A person model.** The optional AI model finds the most prominent objects, it was not trained only on people, and it is rough on hair, hands and small or distant people. Background difference does not know what a person is at all. There is no pose or face model. A moving camera is not handled by either method.
 - **The model inside the program.** The file is not part of the program or its release files and is not downloaded without the check box and the button.
 - **Real cameras.** All tests use computer-made pictures. How it behaves with a real webcam, a capture card, auto exposure, compression artefacts, flicker of stage lights and projections on the wall behind the person was not tried. A camera that sees the projected show is expected to produce false foreground; that was not tested (KI-25).
-- **Transparency.** The effect draws the person's picture over a backdrop colour inside the effect chain; it does not make the area outside transparent, because the compositing in this program keeps opaque pictures opaque. Use the Add or Screen blend of the layer, or a black backdrop, to lay the person over other layers.
+- **Transparency in Person Key.** **Person Key** draws the person's picture over a backdrop colour; it does not make the area outside transparent. Since 0.109.0 **Person Cutout** does, and it was checked on software OpenGL only. A cutout of a layer that is scaled, moved or rotated is not aligned (see the next point).
 - **Graphics card, Windows, VRChat.** Not measured. The analysis runs on the processor only; the numbers above are for one 2 core machine with software OpenGL.
 - **Spout input.** Not supported; Spout pictures never reach `LiveInput::update`.
 - **Layer scale and position.** The mask is aligned to the camera picture when the clip is shown unscaled and unmoved; if a layer scales or moves the camera clip, the mask does not follow; this was read from the code and not tried (KI-26).

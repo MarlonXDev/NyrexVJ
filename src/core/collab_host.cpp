@@ -10,6 +10,7 @@ constexpr size_t kFramesPerPump = 128;
 constexpr size_t kMaxFailureEntries = 256;
 constexpr int kMaxOddFrames = 20;
 constexpr size_t kMaxWelcomeLogBytes = 1024 * 1024;
+constexpr double kAddressLimitEventSeconds = 5.0;
 
 std::string cleanFocus(const std::string& text) {
     return cleanText(text, kMaxFocusBytes, false);
@@ -121,6 +122,21 @@ void Host::addLink(std::unique_ptr<Link> link, double now) {
     }
     if (!started_ || peers_.size() >= config_.maxLinks) {
         ++stats_.rejected;
+        link->close();
+        return;
+    }
+    size_t unfinished = 0;
+    for (const auto& other : peers_) {
+        if (!other->dead && other->stage != Peer::Stage::Ready && other->address == link->address()) {
+            ++unfinished;
+        }
+    }
+    if (unfinished >= config_.maxUnfinishedPerAddress) {
+        ++stats_.rejected;
+        if (now - lastAddressLimitEvent_ >= kAddressLimitEventSeconds) {
+            lastAddressLimitEvent_ = now;
+            pushEvent(Event::Kind::Rejected, 0, std::string(), "connections", now);
+        }
         link->close();
         return;
     }

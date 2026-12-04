@@ -2,6 +2,7 @@
 
 #include "control/midi_input.hpp"
 #include "core/log.hpp"
+#include "core/recovery.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -373,7 +374,7 @@ bool SyncSystem::loadCues() {
         std::filesystem::path damaged = cuesPath();
         damaged += ".damaged";
         std::filesystem::copy_file(cuesPath(), damaged, std::filesystem::copy_options::overwrite_existing, ec);
-        logLine("The cue list could not be read. A copy was kept as cues.json.damaged");
+        logLine(jsonFileIsNewer(cuesPath(), "version", 1) ? "The cue list was made with a newer version of NyrexVJ and is not used. A copy was kept as cues.json.damaged" : "The cue list could not be read. A copy was kept as cues.json.damaged");
         return false;
     }
     return true;
@@ -382,13 +383,8 @@ bool SyncSystem::loadCues() {
 bool SyncSystem::saveCues() {
     cuesDirty_ = false;
     cuesDirtyFor_ = 0.0;
-    std::ofstream file(cuesPath(), std::ios::binary | std::ios::trunc);
-    if (!file) {
-        return false;
-    }
     sortCues(cues_);
-    file << cuesToJson(cues_);
-    return static_cast<bool>(file);
+    return writeFileAtomic(cuesPath(), cuesToJson(cues_));
 }
 
 }

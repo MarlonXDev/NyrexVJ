@@ -1439,6 +1439,152 @@ void testFeedbackSlotMove(Runner& run, const FeedbackClips& clips) {
     feedbackDefaults(run);
 }
 
+void testFeedbackSlotSwitching(Runner& run, const FeedbackClips& clips) {
+    run.clearAll();
+    feedbackDefaults(run);
+    {
+        Layer& layer = run.engine().comp.layers[0];
+        setEffect(layer.fx[0], effectIndexByName("Trails"));
+        layer.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        charge(run, clips, 60);
+        const Pixel first = run.centre();
+        run.place(0, clips.black);
+        std::rotate(layer.fx.begin(), layer.fx.begin() + 1, layer.fx.begin() + 3);
+        run.step(1);
+        const Pixel away = run.centre();
+        run.place(0, clips.grey);
+        run.step(60);
+        const Pixel there = run.centre();
+        run.place(0, clips.black);
+        std::rotate(layer.fx.begin(), layer.fx.begin() + 2, layer.fx.begin() + 3);
+        run.step(1);
+        const Pixel backFirst = run.centre();
+        run.step(2);
+        const Pixel backThird = run.centre();
+        run.record("feedback_trails_slot_1_to_3_and_back_starts_empty_both_ways", first.r >= 190 && away.r <= 3 && there.r >= 190 && backFirst.r <= 3 && backThird.r <= 3, "charged in slot 1 " + pixelText(first) + ", first picture in slot 3 " + pixelText(away) + ", charged there " + pixelText(there) + ", first picture back in slot 1 " + pixelText(backFirst) + ", third " + pixelText(backThird));
+    }
+
+    run.clearAll();
+    feedbackDefaults(run);
+    {
+        Layer& layer = run.engine().comp.layers[0];
+        setEffect(layer.fx[0], effectIndexByName("Trails"));
+        layer.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        charge(run, clips, 60);
+        const Pixel trails = run.centre();
+        run.place(0, clips.black);
+        setEffect(layer.fx[0], effectIndexByName("Time Echo"));
+        layer.fx[0].params = {1.0f, 0.0f, 0.0f, 0.0f};
+        run.step(1);
+        const Pixel echoFirst = run.centre();
+        run.place(0, clips.grey);
+        run.step(60);
+        const Pixel echo = run.centre();
+        run.place(0, clips.black);
+        setEffect(layer.fx[0], effectIndexByName("Trails"));
+        layer.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        run.step(1);
+        const Pixel trailsFirst = run.centre();
+        run.step(2);
+        const Pixel trailsThird = run.centre();
+        run.record("feedback_effect_replaced_and_put_back_starts_empty_both_ways", trails.r >= 190 && echoFirst.r <= 3 && echo.r >= 100 && trailsFirst.r <= 3 && trailsThird.r <= 3, "Trails charged " + pixelText(trails) + ", Time Echo in its place first " + pixelText(echoFirst) + ", charged " + pixelText(echo) + ", Trails put back first " + pixelText(trailsFirst) + ", third " + pixelText(trailsThird));
+    }
+
+    run.clearAll();
+    feedbackDefaults(run);
+    {
+        Layer& lower = run.engine().comp.layers[0];
+        Layer& upper = run.engine().comp.layers[1];
+        setEffect(lower.fx[0], effectIndexByName("Trails"));
+        lower.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        charge(run, clips, 60);
+        const Pixel charged = run.centre();
+        run.place(0, clips.black);
+        lower.fx[0] = EffectSlot{};
+        setEffect(upper.fx[0], effectIndexByName("Trails"));
+        upper.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        run.place(1, clips.black);
+        run.step(1);
+        const Pixel moved = run.centre();
+        run.place(1, clips.grey);
+        run.step(60);
+        const Pixel chargedUpper = run.centre();
+        run.place(1, clips.black);
+        upper.fx[0] = EffectSlot{};
+        setEffect(lower.fx[0], effectIndexByName("Trails"));
+        lower.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        run.step(1);
+        const Pixel backFirst = run.centre();
+        run.step(2);
+        const Pixel backThird = run.centre();
+        run.record("feedback_trails_moved_to_another_layer_and_back_starts_empty_both_ways", charged.r >= 190 && moved.r <= 3 && chargedUpper.r >= 190 && backFirst.r <= 3 && backThird.r <= 3, "charged on layer 1 " + pixelText(charged) + ", first picture on layer 2 " + pixelText(moved) + ", charged there " + pixelText(chargedUpper) + ", first picture back on layer 1 " + pixelText(backFirst) + ", third " + pixelText(backThird));
+    }
+
+    run.clearAll();
+    feedbackDefaults(run);
+    {
+        DeckSettings& settings = run.engine().comp.deckSettings;
+        settings.seconds = 0.0f;
+        settings.syncBeats = false;
+        const auto trails = [&run]() {
+            Layer& layer = run.engine().comp.layers[0];
+            setEffect(layer.fx[0], effectIndexByName("Trails"));
+            layer.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        };
+        trails();
+        charge(run, clips, 60);
+        const Pixel chargedA = run.centre();
+        run.place(0, clips.black);
+        run.step(2);
+        const Pixel keptA = run.centre();
+        const bool switched = run.engine().switchDeck(1);
+        trails();
+        run.place(0, clips.black);
+        run.step(1);
+        const Pixel firstB = run.centre();
+        run.place(0, clips.grey);
+        run.step(60);
+        const Pixel chargedB = run.centre();
+        run.place(0, clips.black);
+        run.step(2);
+        const Pixel keptB = run.centre();
+        run.engine().switchDeck(0);
+        run.step(1);
+        const Pixel backA = run.centre();
+        run.step(3);
+        const Pixel backAThird = run.centre();
+        run.engine().switchDeck(1);
+        run.step(1);
+        const Pixel backB = run.centre();
+        run.step(3);
+        const Pixel backBThird = run.centre();
+        run.engine().switchDeck(0);
+        run.step(2);
+        run.record("feedback_deck_switch_starts_empty_and_shows_no_picture_of_the_other_deck", switched && chargedA.r >= 190 && keptA.r >= 150 && firstB.r <= 3 && chargedB.r >= 190 && keptB.r >= 150 && backA.r <= 3 && backAThird.r <= 3 && backB.r <= 3 && backBThird.r <= 3, "deck 1 charged " + pixelText(chargedA) + " and holding " + pixelText(keptA) + ", deck 2 first picture " + pixelText(firstB) + ", charged " + pixelText(chargedB) + " and holding " + pixelText(keptB) + ", back on deck 1 " + pixelText(backA) + " then " + pixelText(backAThird) + ", back on deck 2 " + pixelText(backB) + " then " + pixelText(backBThird));
+    }
+
+    run.clearAll();
+    feedbackDefaults(run);
+    {
+        Layer& layer = run.engine().comp.layers[0];
+        setEffect(layer.fx[0], effectIndexByName("Trails"));
+        layer.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+        charge(run, clips, 60);
+        const Pixel charged = run.centre();
+        run.place(0, clips.black);
+        run.engine().resetFeedback();
+        run.step(1);
+        const Pixel cleared = run.centre();
+        run.place(0, clips.grey);
+        run.step(60);
+        const Pixel again = run.centre();
+        run.record("feedback_reset_and_charge_again_works", charged.r >= 190 && cleared.r <= 3 && again.r >= 190, "charged " + pixelText(charged) + ", after the reset " + pixelText(cleared) + ", charged again " + pixelText(again));
+    }
+
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
 void testFeedbackControls(Runner& run, const FeedbackClips& clips) {
     run.clearAll();
     feedbackDefaults(run);
@@ -1854,6 +2000,7 @@ void testFeedbackLab(Runner& run) {
     testFeedbackDecay(run, clips);
     testFeedbackRateIndependent(run, clips);
     testFeedbackSlotMove(run, clips);
+    testFeedbackSlotSwitching(run, clips);
     testFeedbackControls(run, clips);
     testFeedbackEffects(run, clips);
     testFeedbackBudget(run, clips);
@@ -3960,6 +4107,16 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     report["renderer"] = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
     Runner run(engine, report);
     run.prepare();
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "feedback-slots") {
+        const FeedbackClips clips = feedbackClips(run);
+        testFeedbackSlotSwitching(run, clips);
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
     testAlpha(run);
     testPasses(run);
     testMedia(run);

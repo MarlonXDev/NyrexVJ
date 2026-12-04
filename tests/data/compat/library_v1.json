@@ -1,0 +1,18 @@
+{
+  "clips": {
+    "Plasma": {
+      "favorite": true,
+      "tags": [
+        "warm"
+      ]
+    },
+    "Tunnel": {
+      "tags": [
+        "tunnel",
+        "fast"
+      ]
+    }
+  },
+  "format": "nyrexvj-library",
+  "version": 1
+}

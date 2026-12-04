@@ -1,11 +1,14 @@
 #include "core/soak_plan.hpp"
 
+#include "core/composition.hpp"
 #include "core/frame_pacer.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
+#include <vector>
 
 namespace nvj {
 
@@ -25,6 +28,89 @@ bool parseNumber(const std::string& text, double& value) {
     return true;
 }
 
+bool parseWholeNumber(const std::string& text, int& value) {
+    if (text.empty() || text.size() > 6 || text.find_first_not_of("0123456789") != std::string::npos) {
+        return false;
+    }
+    value = std::atoi(text.c_str());
+    return true;
+}
+
+std::vector<std::string> splitFields(const std::string& text) {
+    std::vector<std::string> fields;
+    size_t from = 0;
+    for (;;) {
+        const size_t comma = text.find(',', from);
+        fields.push_back(text.substr(from, comma == std::string::npos ? std::string::npos : comma - from));
+        if (comma == std::string::npos) {
+            break;
+        }
+        from = comma + 1;
+    }
+    return fields;
+}
+
+}
+
+const char* soakScenarioName(SoakScenario scenario) {
+    switch (scenario) {
+    case SoakScenario::Looks: return "looks";
+    case SoakScenario::Baseline: return "baseline";
+    case SoakScenario::LayerTransition: return "layer-transition";
+    case SoakScenario::Effects: return "effects";
+    case SoakScenario::EffectBlend: return "effect-blend";
+    case SoakScenario::Feedback: return "feedback";
+    case SoakScenario::FeedbackByTime: return "feedback-time";
+    }
+    return "looks";
+}
+
+bool parseSoakScenario(const std::string& name, SoakScenario& scenario) {
+    for (int i = 0; i < kSoakScenarioCount; ++i) {
+        const SoakScenario candidate = static_cast<SoakScenario>(i);
+        if (name == soakScenarioName(candidate)) {
+            scenario = candidate;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool soakScenarioIsMatrixCell(SoakScenario scenario) {
+    return scenario != SoakScenario::Looks;
+}
+
+bool soakTransitionActive(double seconds, double lastLaunchSeconds) {
+    return std::isfinite(seconds) && std::isfinite(lastLaunchSeconds) && lastLaunchSeconds >= 0.0 && seconds >= lastLaunchSeconds && seconds - lastLaunchSeconds < kSoakTransitionSeconds;
+}
+
+bool parseSoakResolution(const std::string& text, int& index) {
+    std::string lowered = text;
+    std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    int width = 0;
+    int height = 0;
+    if (lowered == "4k" || lowered == "uhd") {
+        width = 3840;
+        height = 2160;
+    } else if (const size_t cross = lowered.find('x'); cross != std::string::npos) {
+        if (!parseWholeNumber(lowered.substr(0, cross), width) || !parseWholeNumber(lowered.substr(cross + 1), height)) {
+            return false;
+        }
+    } else {
+        if (!lowered.empty() && lowered.back() == 'p') {
+            lowered.pop_back();
+        }
+        if (!parseWholeNumber(lowered, height)) {
+            return false;
+        }
+    }
+    for (int i = 0; i < kResolutionCount; ++i) {
+        if (kResolutions[i].height == height && (width == 0 || kResolutions[i].width == width)) {
+            index = i;
+            return true;
+        }
+    }
+    return false;
 }
 
 double soakSampleSeconds(double seconds) {
@@ -47,10 +133,13 @@ double soakDriftPerHour(double driftSeconds, double wallSeconds) {
 
 bool parseSoakSpec(const std::string& text, SoakPlan& plan, std::string& error) {
     plan = SoakPlan{};
-    const size_t comma = text.find(',');
-    const std::string secondsText = text.substr(0, comma);
+    const std::vector<std::string> fields = splitFields(text);
+    if (fields.size() > 4) {
+        error = "use SECONDS, SECONDS,FPS, SECONDS,FPS,SCENARIO or SECONDS,FPS,SCENARIO,RESOLUTION";
+        return false;
+    }
     double seconds = 0.0;
-    if (!parseNumber(secondsText, seconds)) {
+    if (!parseNumber(fields[0], seconds)) {
         error = "the duration is not a number";
         return false;
     }
@@ -58,10 +147,11 @@ bool parseSoakSpec(const std::string& text, SoakPlan& plan, std::string& error) 
         error = "the duration must be between 5 and 86400 seconds";
         return false;
     }
-    plan.seconds = seconds;
-    if (comma != std::string::npos) {
+    SoakPlan parsed;
+    parsed.seconds = seconds;
+    if (fields.size() > 1) {
         double fps = 0.0;
-        if (!parseNumber(text.substr(comma + 1), fps) || fps != std::floor(fps)) {
+        if (!parseNumber(fields[1], fps) || fps != std::floor(fps)) {
             error = "the frame rate is not a whole number";
             return false;
         }
@@ -69,9 +159,30 @@ bool parseSoakSpec(const std::string& text, SoakPlan& plan, std::string& error) 
             error = "the frame rate must be 30, 60, 90, 120 or 144";
             return false;
         }
-        plan.fps = static_cast<int>(fps);
+        parsed.fps = static_cast<int>(fps);
     }
-    plan.sampleSeconds = soakSampleSeconds(plan.seconds);
+    if (fields.size() > 2) {
+        if (!parseSoakScenario(fields[2], parsed.scenario)) {
+            error = "the scenario must be looks, baseline, layer-transition, effects, effect-blend, feedback or feedback-time";
+            return false;
+        }
+    }
+    if (fields.size() > 3) {
+        if (!parseSoakResolution(fields[3], parsed.resolution)) {
+            error = "the resolution must be 540, 720, 1080, 1440, 2160, 4k or WIDTHxHEIGHT of one of those";
+            return false;
+        }
+    }
+    if (parsed.scenario != SoakScenario::Looks) {
+        parsed.lookEvery = 0;
+        parsed.deckEvery = 0;
+        parsed.qualityEvery = 0;
+        if (parsed.resolution < 0) {
+            parsed.resolution = kDefaultResolution;
+        }
+    }
+    parsed.sampleSeconds = soakSampleSeconds(parsed.seconds);
+    plan = parsed;
     return true;
 }
 

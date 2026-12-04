@@ -1,5 +1,7 @@
 #include "render/stage_sim_view.hpp"
 
+#include "core/log.hpp"
+#include "core/spatial_depth.hpp"
 #include "core/spatial_math.hpp"
 #include "render/gl_util.hpp"
 
@@ -19,7 +21,7 @@ constexpr int kPatternHeight = 288;
 constexpr float kBodyBack = 0.4f;
 constexpr float kBodyHalfWidth = 0.25f;
 constexpr float kBodyHalfHeight = 0.1f;
-constexpr float kWallBodyOffset = 0.004f;
+constexpr float kSameGroupTolerance = 0.001f;
 
 const char* const kFlatVertex = R"glsl(#version 330 core
 layout(location = 0) in vec3 aPos;
@@ -148,6 +150,22 @@ void pushQuad(std::vector<float>& data, const Vec3f& a, const Vec3f& b, const Ve
     pushVertex(data, d, color);
 }
 
+bool sameCorners(const std::array<Vec3f, 4>& a, const std::array<Vec3f, 4>& b) {
+    for (size_t i = 0; i < 4; ++i) {
+        if (std::fabs(a[i].x - b[i].x) > kSameGroupTolerance || std::fabs(a[i].y - b[i].y) > kSameGroupTolerance || std::fabs(a[i].z - b[i].z) > kSameGroupTolerance) {
+            return false;
+        }
+    }
+    return true;
+}
+
+float distanceBetween(const Vec3f& a, const Vec3f& b) {
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
 Vec3f along(const Vec3f& origin, const Vec3f& axis, float amount) {
     return {origin.x + axis.x * amount, origin.y + axis.y * amount, origin.z + axis.z * amount};
 }
@@ -165,7 +183,7 @@ StageSimView::~StageSimView() {
 size_t StageSimView::bytes() const {
     size_t total = 0;
     if (fbo_ != 0) {
-        total += static_cast<size_t>(width_) * static_cast<size_t>(height_) * 8u;
+        total += static_cast<size_t>(width_) * static_cast<size_t>(height_) * (depth_ != 0 ? 8u : 4u);
     }
     total += sceneBytes_;
     if (patternTexture_ != 0) {
@@ -174,9 +192,17 @@ size_t StageSimView::bytes() const {
     return total;
 }
 
-bool StageSimView::create(int width, int height) {
+StageDepthMode StageSimView::effectiveMode() const {
+    if (settings_.depthMode == StageDepthMode::Sorted || depth_ == 0) {
+        return StageDepthMode::Sorted;
+    }
+    return settings_.depthMode;
+}
+
+bool StageSimView::create(int width, int height, bool withDepth) {
     release();
     error_.clear();
+    depthRequested_ = withDepth;
     width_ = std::clamp(width, 64, 2048);
     height_ = std::clamp(height, 36, 1152);
 
@@ -214,14 +240,36 @@ bool StageSimView::create(int width, int height) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glGenRenderbuffers(1, &depth_);
-    glBindRenderbuffer(GL_RENDERBUFFER, depth_);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width_, height_);
+    if (withDepth) {
+        while (glGetError() != GL_NO_ERROR) {
+        }
+        glGenRenderbuffers(1, &depth_);
+        glBindRenderbuffer(GL_RENDERBUFFER, depth_);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width_, height_);
+        if (glGetError() != GL_NO_ERROR) {
+            glDeleteRenderbuffers(1, &depth_);
+            depth_ = 0;
+        }
+    }
     glGenFramebuffers(1, &fbo_);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo_);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color_, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth_);
-    const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (depth_ != 0) {
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth_);
+    }
+    GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (status != GL_FRAMEBUFFER_COMPLETE && depth_ != 0) {
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0);
+        glDeleteRenderbuffers(1, &depth_);
+        depth_ = 0;
+        status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    }
+    depthBits_ = 0;
+    if (status == GL_FRAMEBUFFER_COMPLETE && depth_ != 0) {
+        GLint bits = 0;
+        glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE, &bits);
+        depthBits_ = bits > 0 ? bits : kStageDepthBits;
+    }
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFbo));
     glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
     glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(previousRenderbuffer));
@@ -229,6 +277,9 @@ bool StageSimView::create(int width, int height) {
         error_ = "The stage simulator framebuffer is not complete";
         release();
         return false;
+    }
+    if (withDepth && depth_ == 0) {
+        logLine("The stage simulator preview has no depth buffer; surfaces are drawn from far to near and can be wrong where they overlap");
     }
     glGenQueries(2, queries_);
     queryIndex_ = 0;
@@ -317,6 +368,7 @@ void StageSimView::release() {
         pointProgram_ = 0;
     }
     width_ = height_ = 0;
+    depthBits_ = 0;
     sceneBytes_ = 0;
     pattern_ = StagePicture::Program;
     queryPrimed_ = false;
@@ -333,6 +385,8 @@ void StageSimView::setScene(const StageSimConfig& input, const StageScene& scene
     pointData_.clear();
     projectors_.clear();
     walls_.clear();
+    paintGroups_.clear();
+    platformFaces_.clear();
     ledCount_ = 0;
     triangleCount_ = 0;
 
@@ -385,13 +439,20 @@ void StageSimView::setScene(const StageSimConfig& input, const StageScene& scene
                 }
             }
         }
-        const Rgba fill{0.45f, 0.47f, 0.55f, 0.55f};
-        pushQuad(solidData_, c[0], c[1], c[3], c[2], fill);
-        pushQuad(solidData_, c[4], c[5], c[7], c[6], fill);
-        pushQuad(solidData_, c[0], c[1], c[5], c[4], fill);
-        pushQuad(solidData_, c[2], c[3], c[7], c[6], fill);
-        pushQuad(solidData_, c[0], c[2], c[6], c[4], fill);
-        pushQuad(solidData_, c[1], c[3], c[7], c[5], fill);
+        const std::array<float, 4>& fillColor = stagePlatformFillColour();
+        const Rgba fill{fillColor[0], fillColor[1], fillColor[2], fillColor[3]};
+        const int faces[6][4] = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+        for (const auto& face : faces) {
+            const Vec3f& a = c[static_cast<size_t>(face[0])];
+            const Vec3f& b = c[static_cast<size_t>(face[1])];
+            const Vec3f& d = c[static_cast<size_t>(face[2])];
+            const Vec3f& e = c[static_cast<size_t>(face[3])];
+            PlatformFace record;
+            record.first = vertexCount(solidData_);
+            record.centre = {(a.x + b.x + d.x + e.x) * 0.25f, (a.y + b.y + d.y + e.y) * 0.25f, (a.z + b.z + d.z + e.z) * 0.25f};
+            platformFaces_.push_back(record);
+            pushQuad(solidData_, a, b, d, e, fill);
+        }
     }
     platformLines_.count = vertexCount(lineData_) - platformLines_.first;
     platformSolid_.count = vertexCount(solidData_) - platformSolid_.first;
@@ -406,9 +467,11 @@ void StageSimView::setScene(const StageSimConfig& input, const StageScene& scene
         SpatialSurface surface;
         surface.corners = c;
         const Vec3f normal = surfaceNormal(surface);
-        const Vec3f back[4] = {along(c[0], normal, -kWallBodyOffset), along(c[1], normal, -kWallBodyOffset), along(c[2], normal, -kWallBodyOffset), along(c[3], normal, -kWallBodyOffset)};
-        pushQuad(solidData_, back[0], back[1], back[2], back[3], {0.025f, 0.027f, 0.032f, 1.0f});
+        const Vec3f back[4] = {along(c[0], normal, -kStageWallBodyOffset), along(c[1], normal, -kStageWallBodyOffset), along(c[2], normal, -kStageWallBodyOffset), along(c[3], normal, -kStageWallBodyOffset)};
         WallBatch batch;
+        batch.bodyFirst = vertexCount(solidData_);
+        const std::array<float, 3>& bodyColor = stageWallBodyColour();
+        pushQuad(solidData_, back[0], back[1], back[2], back[3], {bodyColor[0], bodyColor[1], bodyColor[2], 1.0f});
         batch.first = ledCount_;
         batch.count = static_cast<int>(wall.pixels.size());
         batch.pitch = wall.pitch;
@@ -428,6 +491,7 @@ void StageSimView::setScene(const StageSimConfig& input, const StageScene& scene
     std::vector<float> bodyLines;
     std::vector<float> coneData;
     std::vector<float> surfaceData;
+    std::vector<std::array<Vec3f, 4>> groupCorners;
     for (const StageProjector& projector : scene.projectors) {
         const SpatialDevice& device = projector.map.spatial.projector;
         const Vec3f forward = forwardOf(device.pose);
@@ -478,8 +542,30 @@ void StageSimView::setScene(const StageSimConfig& input, const StageScene& scene
         batch.power = std::clamp(projector.map.blend.power, 1.0f, 4.0f);
         batch.gamma = std::clamp(projector.map.blend.gamma, 1.0f, 3.0f);
         batch.brightness = std::clamp(projector.map.brightness, 0.0f, 1.0f);
+        for (const SpatialWorldPart& part : projector.mesh.parts) {
+            PaintPart member;
+            member.batch = static_cast<int>(projectors_.size());
+            member.firstIndex = batch.firstIndex + static_cast<int>(part.firstIndex);
+            member.indexCount = static_cast<int>(part.indexCount);
+            member.centre = part.centre;
+            size_t group = groupCorners.size();
+            for (size_t g = 0; g < groupCorners.size(); ++g) {
+                if (sameCorners(groupCorners[g], part.corners)) {
+                    group = g;
+                    break;
+                }
+            }
+            if (group == groupCorners.size()) {
+                groupCorners.push_back(part.corners);
+                PaintGroup created;
+                created.centre = part.centre;
+                paintGroups_.push_back(created);
+            }
+            paintGroups_[group].members.push_back(member);
+        }
         projectors_.push_back(batch);
     }
+    fitPoints_ = stageDepthPoints(config, scene);
     lineData_.insert(lineData_.end(), bodyLines.begin(), bodyLines.end());
     projectorLines_.count = vertexCount(bodyLines);
     coneLines_.first = projectorLines_.first + projectorLines_.count;
@@ -586,6 +672,152 @@ void StageSimView::setPattern(StagePicture picture) {
     glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
 }
 
+void StageSimView::drawProjectorLit(const ProjectorBatch& batch, int firstIndex, int indexCount) {
+    glUniformMatrix4fv(surfaceProjector_, 1, GL_FALSE, batch.matrix.data());
+    glUniform3f(surfaceProjectorPos_, batch.position.x, batch.position.y, batch.position.z);
+    glUniform4f(surfaceBlend_, batch.blend[0], batch.blend[1], batch.blend[2], batch.blend[3]);
+    glUniform2f(surfaceShape_, batch.power, batch.gamma);
+    glUniform1f(surfaceBrightness_, batch.brightness);
+    glDrawElementsBaseVertex(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, reinterpret_cast<void*>(static_cast<std::uintptr_t>(firstIndex) * sizeof(std::uint32_t)), batch.baseVertex);
+}
+
+void StageSimView::drawWallPoints(const WallBatch& wall, const SpatialDevice& camera) {
+    const float focal = static_cast<float>(height_) * 0.5f / std::tan(std::clamp(camera.lens.fovY, 5.0f, 120.0f) * 0.5f * 3.14159265f / 180.0f);
+    const float dx = camera.pose.position.x - wall.centre.x;
+    const float dy = camera.pose.position.y - wall.centre.y;
+    const float dz = camera.pose.position.z - wall.centre.z;
+    const float distance = std::max(0.2f, std::sqrt(dx * dx + dy * dy + dz * dz));
+    const float size = std::clamp(wall.pitch * focal / distance * 0.85f, 1.5f, 40.0f);
+    glUniform1f(pointSize_, size);
+    glDrawArrays(GL_POINTS, wall.first, wall.count);
+}
+
+void StageSimView::drawSorted(const SpatialMatrix& cameraMatrix, const SpatialDevice& camera, unsigned int pictureTexture, const std::vector<std::uint8_t>* ledRgba) {
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_BLEND);
+    glUseProgram(flatProgram_);
+    glUniformMatrix4fv(flatCamera_, 1, GL_FALSE, cameraMatrix.data());
+    glBindVertexArray(solidVao_);
+    if (settings_.showFloor && floorSolid_.count > 0) {
+        glDrawArrays(GL_TRIANGLES, floorSolid_.first, floorSolid_.count);
+    }
+    if (settings_.showWalls && ledCount_ > 0 && pointVao_ != 0 && ledRgba != nullptr && ledRgba->size() >= static_cast<size_t>(ledCount_) * 4u) {
+        glBindBuffer(GL_ARRAY_BUFFER, pointColors_);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(static_cast<size_t>(ledCount_) * 4u), ledRgba->data());
+    }
+
+    struct Item {
+        int kind;
+        int index;
+    };
+    std::vector<Item> items;
+    std::vector<float> distances;
+    const Vec3f eye = camera.pose.position;
+    if (settings_.showWalls) {
+        for (size_t i = 0; i < walls_.size(); ++i) {
+            items.push_back({0, static_cast<int>(i)});
+            distances.push_back(distanceBetween(eye, walls_[i].centre));
+        }
+    }
+    for (size_t i = 0; i < paintGroups_.size(); ++i) {
+        items.push_back({1, static_cast<int>(i)});
+        distances.push_back(distanceBetween(eye, paintGroups_[i].centre));
+    }
+    if (settings_.showPlatforms) {
+        for (size_t i = 0; i < platformFaces_.size(); ++i) {
+            items.push_back({2, static_cast<int>(i)});
+            distances.push_back(distanceBetween(eye, platformFaces_[i].centre));
+        }
+    }
+    const std::vector<int> order = paintOrder(distances);
+
+    GLuint pictureBinding = pictureTexture;
+    glActiveTexture(GL_TEXTURE0);
+    for (int position : order) {
+        const Item& item = items[static_cast<size_t>(position)];
+        if (item.kind == 0) {
+            const WallBatch& wall = walls_[static_cast<size_t>(item.index)];
+            glUseProgram(flatProgram_);
+            glBindVertexArray(solidVao_);
+            glDisable(GL_BLEND);
+            glDrawArrays(GL_TRIANGLES, wall.bodyFirst, 6);
+            if (wall.count > 0 && pointVao_ != 0) {
+                glUseProgram(pointProgram_);
+                glUniformMatrix4fv(pointCamera_, 1, GL_FALSE, cameraMatrix.data());
+                glEnable(GL_PROGRAM_POINT_SIZE);
+                glBindVertexArray(pointVao_);
+                drawWallPoints(wall, camera);
+                glDisable(GL_PROGRAM_POINT_SIZE);
+            }
+        } else if (item.kind == 1) {
+            const PaintGroup& group = paintGroups_[static_cast<size_t>(item.index)];
+            if (group.members.empty()) {
+                continue;
+            }
+            glUseProgram(surfaceProgram_);
+            glUniformMatrix4fv(surfaceCamera_, 1, GL_FALSE, cameraMatrix.data());
+            glUniform1i(surfaceTexture_, 0);
+            glBindVertexArray(surfaceVao_);
+            glDisable(GL_BLEND);
+            glUniform1i(surfaceMode_, 0);
+            const PaintPart& first = group.members.front();
+            const ProjectorBatch& firstBatch = projectors_[static_cast<size_t>(first.batch)];
+            if (first.indexCount > 0) {
+                glDrawElementsBaseVertex(GL_TRIANGLES, first.indexCount, GL_UNSIGNED_INT, reinterpret_cast<void*>(static_cast<std::uintptr_t>(first.firstIndex) * sizeof(std::uint32_t)), firstBatch.baseVertex);
+            }
+            glUniform1i(surfaceMode_, 1);
+            glBindTexture(GL_TEXTURE_2D, pictureBinding);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            for (const PaintPart& member : group.members) {
+                if (member.indexCount > 0) {
+                    drawProjectorLit(projectors_[static_cast<size_t>(member.batch)], member.firstIndex, member.indexCount);
+                }
+            }
+            glDisable(GL_BLEND);
+        } else {
+            glUseProgram(flatProgram_);
+            glBindVertexArray(solidVao_);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDrawArrays(GL_TRIANGLES, platformFaces_[static_cast<size_t>(item.index)].first, 6);
+            glDisable(GL_BLEND);
+        }
+    }
+
+    glUseProgram(flatProgram_);
+    glUniformMatrix4fv(flatCamera_, 1, GL_FALSE, cameraMatrix.data());
+    glBindVertexArray(lineVao_);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (settings_.showOutlines) {
+        if (settings_.showFloor && floorLines_.count > 0) {
+            glDrawArrays(GL_LINES, floorLines_.first, floorLines_.count);
+        }
+        if (roomLines_.count > 0) {
+            glDrawArrays(GL_LINES, roomLines_.first, roomLines_.count);
+        }
+        if (settings_.showPlatforms && platformLines_.count > 0) {
+            glDrawArrays(GL_LINES, platformLines_.first, platformLines_.count);
+        }
+        if (settings_.showWalls && wallLines_.count > 0) {
+            glDrawArrays(GL_LINES, wallLines_.first, wallLines_.count);
+        }
+        if (projectorLines_.count > 0) {
+            glDrawArrays(GL_LINES, projectorLines_.first, projectorLines_.count);
+        }
+        if (surfaceLines_.count > 0) {
+            glDrawArrays(GL_LINES, surfaceLines_.first, surfaceLines_.count);
+        }
+    }
+    if (settings_.showCones && coneLines_.count > 0) {
+        glDrawArrays(GL_LINES, coneLines_.first, coneLines_.count);
+    }
+    glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
+}
+
 void StageSimView::render(const SpatialDevice& cameraInput, unsigned int programTexture, const std::vector<std::uint8_t>* ledRgba) {
     if (!ready()) {
         return;
@@ -593,8 +825,17 @@ void StageSimView::render(const SpatialDevice& cameraInput, unsigned int program
     const auto cpuStart = std::chrono::steady_clock::now();
     uploadScene();
 
+    const StageDepthMode mode = effectiveMode();
     SpatialDevice camera = cameraInput;
     camera.lens.aspect = static_cast<float>(width_) / static_cast<float>(height_);
+    if (mode == StageDepthMode::Improved) {
+        const DepthFit fit = fitDepthRange(camera, fitPoints_);
+        if (fit.valid) {
+            camera.lens.nearPlane = fit.nearPlane;
+            camera.lens.farPlane = fit.farPlane;
+        }
+    }
+    lastCamera_ = camera;
     const SpatialMatrix cameraMatrix = viewProjectionMatrix(camera);
 
     GLint previousFbo = 0;
@@ -646,114 +887,121 @@ void StageSimView::render(const SpatialDevice& cameraInput, unsigned int program
     glClearDepth(1.0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    glUseProgram(flatProgram_);
-    glUniformMatrix4fv(flatCamera_, 1, GL_FALSE, cameraMatrix.data());
-    glBindVertexArray(solidVao_);
-    if (settings_.showFloor && floorSolid_.count > 0) {
-        glDrawArrays(GL_TRIANGLES, floorSolid_.first, floorSolid_.count);
-    }
-    if (settings_.showWalls && wallSolid_.count > 0) {
-        glDrawArrays(GL_TRIANGLES, wallSolid_.first, wallSolid_.count);
-    }
-
     GLuint pictureTexture = programTexture;
     if (pattern_ != StagePicture::Program && patternTexture_ != 0) {
         pictureTexture = patternTexture_;
     }
-    glUseProgram(surfaceProgram_);
-    glUniformMatrix4fv(surfaceCamera_, 1, GL_FALSE, cameraMatrix.data());
-    glUniform1i(surfaceTexture_, 0);
-    glBindVertexArray(surfaceVao_);
-    glUniform1i(surfaceMode_, 0);
-    for (const ProjectorBatch& batch : projectors_) {
-        if (batch.indexCount > 0) {
-            glDrawElementsBaseVertex(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_INT, reinterpret_cast<void*>(static_cast<std::uintptr_t>(batch.firstIndex) * sizeof(std::uint32_t)), batch.baseVertex);
-        }
-    }
-    glUniform1i(surfaceMode_, 1);
-    glBindTexture(GL_TEXTURE_2D, pictureTexture);
-    glDepthFunc(GL_LEQUAL);
-    glDepthMask(GL_FALSE);
-    glEnable(GL_POLYGON_OFFSET_FILL);
-    glPolygonOffset(-1.0f, -1.0f);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE);
-    for (const ProjectorBatch& batch : projectors_) {
-        if (batch.indexCount <= 0) {
-            continue;
-        }
-        glUniformMatrix4fv(surfaceProjector_, 1, GL_FALSE, batch.matrix.data());
-        glUniform3f(surfaceProjectorPos_, batch.position.x, batch.position.y, batch.position.z);
-        glUniform4f(surfaceBlend_, batch.blend[0], batch.blend[1], batch.blend[2], batch.blend[3]);
-        glUniform2f(surfaceShape_, batch.power, batch.gamma);
-        glUniform1f(surfaceBrightness_, batch.brightness);
-        glDrawElementsBaseVertex(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_INT, reinterpret_cast<void*>(static_cast<std::uintptr_t>(batch.firstIndex) * sizeof(std::uint32_t)), batch.baseVertex);
-    }
-    glDisable(GL_POLYGON_OFFSET_FILL);
-    glDisable(GL_BLEND);
-    glDepthMask(GL_TRUE);
-    glDepthFunc(GL_LESS);
 
-    if (settings_.showWalls && ledCount_ > 0 && pointVao_ != 0) {
-        if (ledRgba != nullptr && ledRgba->size() >= static_cast<size_t>(ledCount_) * 4u) {
-            glBindBuffer(GL_ARRAY_BUFFER, pointColors_);
-            glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(static_cast<size_t>(ledCount_) * 4u), ledRgba->data());
-        }
-        glUseProgram(pointProgram_);
-        glUniformMatrix4fv(pointCamera_, 1, GL_FALSE, cameraMatrix.data());
-        glEnable(GL_PROGRAM_POINT_SIZE);
-        glBindVertexArray(pointVao_);
-        const float focal = static_cast<float>(height_) * 0.5f / std::tan(std::clamp(camera.lens.fovY, 5.0f, 120.0f) * 0.5f * 3.14159265f / 180.0f);
-        for (const WallBatch& wall : walls_) {
-            if (wall.count <= 0) {
-                continue;
-            }
-            const float dx = camera.pose.position.x - wall.centre.x;
-            const float dy = camera.pose.position.y - wall.centre.y;
-            const float dz = camera.pose.position.z - wall.centre.z;
-            const float distance = std::max(0.2f, std::sqrt(dx * dx + dy * dy + dz * dz));
-            const float size = std::clamp(wall.pitch * focal / distance * 0.85f, 1.5f, 40.0f);
-            glUniform1f(pointSize_, size);
-            glDrawArrays(GL_POINTS, wall.first, wall.count);
-        }
-        glDisable(GL_PROGRAM_POINT_SIZE);
-    }
-
-    glUseProgram(flatProgram_);
-    glBindVertexArray(lineVao_);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glDepthMask(GL_FALSE);
-    if (settings_.showFloor && floorLines_.count > 0) {
-        glDrawArrays(GL_LINES, floorLines_.first, floorLines_.count);
-    }
-    glDepthMask(GL_TRUE);
-    glDepthFunc(GL_LEQUAL);
-    if (roomLines_.count > 0) {
-        glDrawArrays(GL_LINES, roomLines_.first, roomLines_.count);
-    }
-    if (settings_.showPlatforms && platformLines_.count > 0) {
-        glDrawArrays(GL_LINES, platformLines_.first, platformLines_.count);
-    }
-    if (settings_.showWalls && wallLines_.count > 0) {
-        glDrawArrays(GL_LINES, wallLines_.first, wallLines_.count);
-    }
-    if (projectorLines_.count > 0) {
-        glDrawArrays(GL_LINES, projectorLines_.first, projectorLines_.count);
-    }
-    if (surfaceLines_.count > 0) {
-        glDrawArrays(GL_LINES, surfaceLines_.first, surfaceLines_.count);
-    }
-    glDepthMask(GL_FALSE);
-    if (settings_.showCones && coneLines_.count > 0) {
-        glDrawArrays(GL_LINES, coneLines_.first, coneLines_.count);
-    }
-    if (settings_.showPlatforms && platformSolid_.count > 0) {
+    if (mode == StageDepthMode::Sorted) {
+        drawSorted(cameraMatrix, camera, pictureTexture, ledRgba);
+    } else {
+        glUseProgram(flatProgram_);
+        glUniformMatrix4fv(flatCamera_, 1, GL_FALSE, cameraMatrix.data());
         glBindVertexArray(solidVao_);
-        glDrawArrays(GL_TRIANGLES, platformSolid_.first, platformSolid_.count);
+        if (settings_.showFloor && floorSolid_.count > 0) {
+            glDrawArrays(GL_TRIANGLES, floorSolid_.first, floorSolid_.count);
+        }
+        if (settings_.showWalls && wallSolid_.count > 0) {
+            glDrawArrays(GL_TRIANGLES, wallSolid_.first, wallSolid_.count);
+        }
+
+        glUseProgram(surfaceProgram_);
+        glUniformMatrix4fv(surfaceCamera_, 1, GL_FALSE, cameraMatrix.data());
+        glUniform1i(surfaceTexture_, 0);
+        glBindVertexArray(surfaceVao_);
+        glUniform1i(surfaceMode_, 0);
+        for (const ProjectorBatch& batch : projectors_) {
+            if (batch.indexCount > 0) {
+                glDrawElementsBaseVertex(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_INT, reinterpret_cast<void*>(static_cast<std::uintptr_t>(batch.firstIndex) * sizeof(std::uint32_t)), batch.baseVertex);
+            }
+        }
+        glUniform1i(surfaceMode_, 1);
+        glBindTexture(GL_TEXTURE_2D, pictureTexture);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_FALSE);
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(-1.0f, -1.0f);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE);
+        for (const ProjectorBatch& batch : projectors_) {
+            if (batch.indexCount > 0) {
+                drawProjectorLit(batch, batch.firstIndex, batch.indexCount);
+            }
+        }
+        glDisable(GL_POLYGON_OFFSET_FILL);
+        glDisable(GL_BLEND);
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
+
+        if (settings_.showWalls && ledCount_ > 0 && pointVao_ != 0) {
+            if (ledRgba != nullptr && ledRgba->size() >= static_cast<size_t>(ledCount_) * 4u) {
+                glBindBuffer(GL_ARRAY_BUFFER, pointColors_);
+                glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(static_cast<size_t>(ledCount_) * 4u), ledRgba->data());
+            }
+            glUseProgram(pointProgram_);
+            glUniformMatrix4fv(pointCamera_, 1, GL_FALSE, cameraMatrix.data());
+            glEnable(GL_PROGRAM_POINT_SIZE);
+            glBindVertexArray(pointVao_);
+            for (const WallBatch& wall : walls_) {
+                if (wall.count > 0) {
+                    drawWallPoints(wall, camera);
+                }
+            }
+            glDisable(GL_PROGRAM_POINT_SIZE);
+        }
+
+        glUseProgram(flatProgram_);
+        glBindVertexArray(lineVao_);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        if (settings_.showOutlines && settings_.showFloor && floorLines_.count > 0) {
+            glDrawArrays(GL_LINES, floorLines_.first, floorLines_.count);
+        }
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LEQUAL);
+        if (settings_.showOutlines) {
+            if (roomLines_.count > 0) {
+                glDrawArrays(GL_LINES, roomLines_.first, roomLines_.count);
+            }
+            if (settings_.showPlatforms && platformLines_.count > 0) {
+                glDrawArrays(GL_LINES, platformLines_.first, platformLines_.count);
+            }
+            if (settings_.showWalls && wallLines_.count > 0) {
+                glDrawArrays(GL_LINES, wallLines_.first, wallLines_.count);
+            }
+            if (projectorLines_.count > 0) {
+                glDrawArrays(GL_LINES, projectorLines_.first, projectorLines_.count);
+            }
+            if (surfaceLines_.count > 0) {
+                glDrawArrays(GL_LINES, surfaceLines_.first, surfaceLines_.count);
+            }
+        }
+        glDepthMask(GL_FALSE);
+        if (settings_.showCones && coneLines_.count > 0) {
+            glDrawArrays(GL_LINES, coneLines_.first, coneLines_.count);
+        }
+        if (settings_.showPlatforms && platformSolid_.count > 0) {
+            glBindVertexArray(solidVao_);
+            if (mode == StageDepthMode::Improved) {
+                std::vector<float> distances;
+                distances.reserve(platformFaces_.size());
+                for (const PlatformFace& face : platformFaces_) {
+                    distances.push_back(distanceBetween(camera.pose.position, face.centre));
+                }
+                glEnable(GL_POLYGON_OFFSET_FILL);
+                glPolygonOffset(-1.0f, -1.0f);
+                for (int index : paintOrder(distances)) {
+                    glDrawArrays(GL_TRIANGLES, platformFaces_[static_cast<size_t>(index)].first, 6);
+                }
+                glDisable(GL_POLYGON_OFFSET_FILL);
+            } else {
+                glDrawArrays(GL_TRIANGLES, platformSolid_.first, platformSolid_.count);
+            }
+        }
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
     }
-    glDepthMask(GL_TRUE);
-    glDepthFunc(GL_LESS);
 
     if (queries_[0] != 0) {
         glEndQuery(GL_TIME_ELAPSED);
@@ -806,6 +1054,23 @@ void StageSimView::render(const SpatialDevice& cameraInput, unsigned int program
     }
     const double millis = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - cpuStart).count();
     cpuMillis_ = cpuMillis_ == 0.0 ? millis : cpuMillis_ * 0.8 + millis * 0.2;
+}
+
+bool StageSimView::readDepth(std::vector<float>& depth) const {
+    if (!ready() || depth_ == 0) {
+        return false;
+    }
+    depth.assign(static_cast<size_t>(width_) * static_cast<size_t>(height_), 1.0f);
+    GLint previousRead = 0;
+    GLint previousAlignment = 4;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo_);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, width_, height_, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    return true;
 }
 
 bool StageSimView::readPixels(std::vector<std::uint8_t>& rgba) const {

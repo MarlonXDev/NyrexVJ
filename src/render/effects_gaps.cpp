@@ -73,4 +73,20 @@ vec4 effect(vec2 uv, vec4 p) {
     fx.back().writesAlpha = true;
 }
 
+void appendPersonCutoutEffect(std::vector<EffectDef>& fx) {
+    fx.push_back({"Person Cutout", {"Softness", "Invert", nullptr, nullptr}, {0.4f, 0.0f, 0.5f, 0.5f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 s = texture(uTex, uv);
+    if (uPersonOn < 0.5) {
+        return s;
+    }
+    float w = mix(0.04, 0.45, p.x);
+    float k = ss(0.5 - w, 0.5 + w, personMask(uv));
+    k = p.y > 0.5 ? 1.0 - k : k;
+    return s * k;
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+}
+
 }

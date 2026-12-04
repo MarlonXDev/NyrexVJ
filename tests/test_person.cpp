@@ -78,6 +78,8 @@ struct Scene {
     std::vector<Actor> actors;
     Rng rng;
     std::vector<Actor> occluders;
+    std::vector<Actor> shadows;
+    float shadowGain = 0.7f;
 
     Picture render(double time, std::vector<std::uint8_t>* truth) {
         Picture p;
@@ -116,6 +118,13 @@ struct Scene {
                 for (int c = 0; c < 3; ++c) {
                     float v = rgb[c] * (1.0f - coverage) + static_cast<float>(colour[c]) * coverage;
                     v *= gain[c];
+                    for (const Actor& s : shadows) {
+                        const float nx = (static_cast<float>(x) + 0.5f - s.cx) / s.rx;
+                        const float ny = (static_cast<float>(y) + 0.5f - s.cy) / s.ry;
+                        if (std::abs(nx) <= 1.0f && std::abs(ny) <= 1.0f) {
+                            v *= shadowGain;
+                        }
+                    }
                     for (const Actor& o : occluders) {
                         const float nx = (static_cast<float>(x) + 0.5f - o.cx) / o.rx;
                         const float ny = (static_cast<float>(y) + 0.5f - o.cy) / o.ry;
@@ -1513,6 +1522,211 @@ void testSettingsJson() {
 
 }
 
+double foregroundShare(const MaskBitmap& mask) {
+    std::size_t on = 0;
+    for (std::uint8_t v : mask.coverage) {
+        on += v >= 128 ? 1u : 0u;
+    }
+    return mask.coverage.empty() ? 0.0 : static_cast<double>(on) / static_cast<double>(mask.coverage.size());
+}
+
+double regionShare(const MaskBitmap& mask, float cx, float cy, float rx, float ry) {
+    std::size_t on = 0;
+    std::size_t total = 0;
+    for (int y = 0; y < mask.height; ++y) {
+        for (int x = 0; x < mask.width; ++x) {
+            if (std::abs(static_cast<float>(x) + 0.5f - cx) <= rx && std::abs(static_cast<float>(y) + 0.5f - cy) <= ry) {
+                ++total;
+                on += mask.coverage[static_cast<std::size_t>(y) * static_cast<std::size_t>(mask.width) + static_cast<std::size_t>(x)] >= 128 ? 1u : 0u;
+            }
+        }
+    }
+    return total == 0 ? 0.0 : static_cast<double>(on) / static_cast<double>(total);
+}
+
+Settings robustSettings() {
+    Settings s;
+    s.robustBackground = true;
+    return s;
+}
+
+void testGhostAfterLearningWithAPerson() {
+    const Actor stander{80.0f, 50.0f, 12.0f, 24.0f, 220, 70, 60};
+    const Actor arriving{35.0f, 55.0f, 10.0f, 22.0f, 40, 160, 220};
+    double plainAfterThree = 0.0;
+    double plainAfterSix = 0.0;
+    for (int variant = 0; variant < 2; ++variant) {
+        const bool robust = variant == 1;
+        Harness h(robust ? robustSettings() : Settings());
+        h.scene.actors = {stander};
+        h.learn();
+        h.run(30);
+        CHECK(h.result.state == State::Running);
+        CHECK(h.result.signals.count == 0);
+        CHECK(foregroundShare(h.result.mask) < 0.01);
+        h.scene.actors.clear();
+        h.run(15);
+        const double afterOne = regionShare(h.result.mask, stander.cx, stander.cy, stander.rx, stander.ry);
+        h.run(30);
+        const double afterThree = regionShare(h.result.mask, stander.cx, stander.cy, stander.rx, stander.ry);
+        h.run(45);
+        const double afterSix = regionShare(h.result.mask, stander.cx, stander.cy, stander.rx, stander.ry);
+        std::printf("ghost of a person who stood in the picture while the background was learned (%s): in the place after 1 s %.3f, after 3 s %.3f, after 6 s %.3f\n", robust ? "ghost removal on" : "default", afterOne, afterThree, afterSix);
+        if (robust) {
+            CHECK(afterThree < 0.02);
+            CHECK(afterSix < 0.02);
+            CHECK(h.result.signals.count == 0);
+            h.scene.actors = {arriving};
+            h.run(14);
+            CHECK(h.result.signals.count == 1);
+            CHECK(iou(h.result.mask, h.truth) > 0.75);
+            h.scene.actors = {arriving, stander};
+            h.run(14);
+            CHECK(h.result.signals.count == 2);
+            CHECK(iou(h.result.mask, h.truth) > 0.75);
+            CHECK(plainAfterThree > 0.3 && plainAfterSix > 0.15);
+            CHECK(afterSix < plainAfterSix * 0.2);
+        } else {
+            plainAfterThree = afterThree;
+            plainAfterSix = afterSix;
+            CHECK(afterOne > 0.5);
+            CHECK(h.result.signals.count == 1);
+        }
+    }
+}
+
+void testStillPersonForTenMinutes() {
+    const Actor stander{80.0f, 50.0f, 12.0f, 24.0f, 220, 70, 60};
+    double plainIou = 1.0;
+    for (int variant = 0; variant < 2; ++variant) {
+        const bool robust = variant == 1;
+        Settings s = robust ? robustSettings() : Settings();
+        s.rate = kMinRate;
+        Harness h(s);
+        h.learn();
+        h.scene.actors = {stander};
+        double time = h.frame / kFps;
+        const double step = 1.0 / static_cast<double>(kMinRate);
+        double afterOneMinute = 0.0;
+        for (int i = 0; i < 1200; ++i) {
+            time += step;
+            const Picture picture = h.scene.render(time, &h.truth);
+            CHECK(h.analyzer.process(picture, h.result));
+            if (i == 119) {
+                afterOneMinute = iou(h.result.mask, h.truth);
+            }
+        }
+        const double afterTen = iou(h.result.mask, h.truth);
+        std::printf("a person who stands completely still (%s): IoU %.3f after one minute, %.3f after ten minutes, persons %d\n", robust ? "ghost removal on" : "default", afterOneMinute, afterTen, h.result.signals.count);
+        CHECK(afterOneMinute > 0.8);
+        if (robust) {
+            CHECK(afterTen > 0.8);
+            CHECK(h.result.signals.count == 1);
+            CHECK(plainIou < 0.5);
+        } else {
+            plainIou = afterTen;
+            CHECK(afterTen < 0.5);
+        }
+    }
+}
+
+void testShadowAndGlobalLight() {
+    for (int variant = 0; variant < 2; ++variant) {
+        Harness h(variant == 1 ? robustSettings() : Settings());
+        h.learn();
+        h.scene.actors = {{80.0f, 50.0f, 12.0f, 24.0f, 220, 70, 60}};
+        h.run(12);
+        h.scene.shadows = {{35.0f, 45.0f, 18.0f, 28.0f}};
+        double worstShadow = 0.0;
+        double worstOutside = 0.0;
+        for (int i = 0; i < 20; ++i) {
+            h.step();
+            worstShadow = std::max(worstShadow, regionShare(h.result.mask, 35.0f, 45.0f, 18.0f, 28.0f));
+            worstOutside = std::max(worstOutside, falsePositive(h.result.mask, h.truth));
+        }
+        std::printf("shadow on 30 percent of the light over a quarter of the picture (%s): worst share of the shadow marked %.4f, persons %d, IoU %.3f\n", variant == 1 ? "ghost removal on" : "default", worstShadow, h.result.signals.count, iou(h.result.mask, h.truth));
+        CHECK(worstShadow < 0.1);
+        CHECK(h.result.signals.count == 1);
+        CHECK(iou(h.result.mask, h.truth) > 0.75);
+        h.scene.gain[0] = h.scene.gain[1] = h.scene.gain[2] = 0.6f;
+        h.run(4);
+        CHECK(falsePositive(h.result.mask, h.truth) < 0.05);
+        CHECK(h.result.signals.count == 1);
+        h.scene.shadows.clear();
+        h.scene.gain[0] = h.scene.gain[1] = h.scene.gain[2] = 1.0f;
+        h.run(40);
+        CHECK(h.result.signals.count == 1);
+        CHECK(iou(h.result.mask, h.truth) > 0.8);
+    }
+}
+
+void testRobustModeKeepsMovingPeople() {
+    double lowest[2] = {1.0, 1.0};
+    int lost[2] = {0, 0};
+    for (int variant = 0; variant < 2; ++variant) {
+        Harness h(variant == 1 ? robustSettings() : Settings());
+        h.learn();
+        h.scene.actors = {{30.0f, 55.0f, 10.0f, 22.0f, 40, 160, 220}, {130.0f, 50.0f, 12.0f, 24.0f, 220, 70, 60}};
+        h.run(10);
+        for (int i = 0; i < 150; ++i) {
+            const float phase = static_cast<float>(i) / 150.0f;
+            h.scene.actors[0].cx = 30.0f + 100.0f * phase;
+            h.scene.actors[1].cx = 130.0f - 40.0f * std::sin(6.2831853f * phase);
+            h.step();
+            lowest[variant] = std::min(lowest[variant], iou(h.result.mask, h.truth));
+            lost[variant] += h.result.signals.count >= 1 ? 0 : 1;
+        }
+        std::printf("two people moving for ten seconds (%s): lowest IoU %.3f, pictures without a person %d\n", variant == 1 ? "ghost removal on" : "default", lowest[variant], lost[variant]);
+        CHECK(lowest[variant] > 0.7);
+        CHECK(lost[variant] == 0);
+    }
+    CHECK(std::fabs(lowest[0] - lowest[1]) < 0.1);
+}
+
+void testRobustSettingsJson() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("nvj_personrobust_" + std::to_string(static_cast<long long>(std::chrono::steady_clock::now().time_since_epoch().count())));
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", dir.string().c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", dir.string().c_str(), 1);
+#endif
+    nvj::Settings plain;
+    CHECK(!plain.personRobustBackground);
+    CHECK(nvj::saveSettings(plain));
+    {
+        std::ifstream in(dir / "settings.json", std::ios::binary);
+        std::stringstream text;
+        text << in.rdbuf();
+        CHECK(text.str().find("personRobustBackground") == std::string::npos);
+    }
+    nvj::Settings changed;
+    changed.personRobustBackground = true;
+    CHECK(nvj::saveSettings(changed));
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.personRobustBackground);
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"personRobustBackground":1,"personMode":"difference"})";
+    }
+    nvj::Settings wrong;
+    CHECK(nvj::loadSettings(wrong));
+    CHECK(!wrong.personRobustBackground);
+    CHECK(wrong.personMode == "difference");
+    CHECK(Settings() == Settings());
+    CHECK(!(robustSettings() == Settings()));
+    CHECK(sanitised(robustSettings()).robustBackground);
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", "");
+#else
+    unsetenv("NYREXVJ_DATA_DIR");
+#endif
+    fs::remove_all(dir, ec);
+}
+
 int main() {
     testNamesAndLimits();
     testAnalysisSize();
@@ -1538,5 +1752,10 @@ int main() {
     testWorker();
     testPerformance();
     testSettingsJson();
+    testGhostAfterLearningWithAPerson();
+    testStillPersonForTenMinutes();
+    testShadowAndGlobalLight();
+    testRobustModeKeepsMovingPeople();
+    testRobustSettingsJson();
     return testing::finish();
 }

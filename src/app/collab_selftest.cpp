@@ -333,6 +333,7 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
     }
     const bool started = host.startHost(nowSeconds(), error);
     report.check(started && host.listening() && host.port() == kPort && host.mode() == CollabMode::Host, "hosting starts on the chosen port", error);
+    report.check(started && !host.listeningForOthers(), "hosting listens on this computer only while other computers are not allowed");
     if (!started) {
         host.shutdown(nowSeconds());
         engine.applyComposition(savedComp);
@@ -548,6 +549,26 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
     rig.guests.clear();
     host.leave(nowSeconds());
     report.check(!host.listening() && host.mode() == CollabMode::Off, "leaving closes the port again");
+
+    {
+        CollabSettings remote = on;
+        remote.allowRemote = true;
+        host.configure(remote);
+        std::string remoteError;
+        const bool again = host.startHost(nowSeconds(), remoteError);
+        report.check(again && host.listeningForOthers(), "hosting listens for other computers only after that setting is on", remoteError);
+        host.leave(nowSeconds());
+        host.configure(on);
+    }
+
+    {
+        const std::string keyText = collab::hexEncode(ben.key.data(), ben.key.size());
+        logLine("Self test line with the invitation " + benInvite + " and the key " + keyText);
+        std::ifstream logFile(fs::path(userDataDir()) / "nyrexvj.log");
+        const std::string logText((std::istreambuf_iterator<char>(logFile)), std::istreambuf_iterator<char>());
+        const bool hidden = logText.find(keyText) == std::string::npos && logText.find(benInvite) == std::string::npos;
+        report.check(logText.find("Self test line with the invitation nvjc1-" + ben.id) != std::string::npos && hidden, "an invitation and its key are hidden in the log file");
+    }
 
     host.shutdown(nowSeconds());
     engine.applyComposition(savedComp);

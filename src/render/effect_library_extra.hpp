@@ -11,5 +11,6 @@ void appendFeedbackEffects(std::vector<EffectDef>& fx);
 void appendTransformEffects(std::vector<EffectDef>& fx);
 void appendGapEffects(std::vector<EffectDef>& fx);
 void appendSmoothTransformEffect(std::vector<EffectDef>& fx);
+void appendPersonCutoutEffect(std::vector<EffectDef>& fx);
 
 }

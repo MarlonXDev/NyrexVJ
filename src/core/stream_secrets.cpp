@@ -2,6 +2,7 @@
 
 #include "control/api_security.hpp"
 #include "core/log.hpp"
+#include "core/redact.hpp"
 #include "core/stream_url.hpp"
 #include "core/workspace.hpp"
 
@@ -237,6 +238,11 @@ Store loadStore() {
         logLine("stream_secrets.json is not usable and was set aside as stream_secrets.json.bad, stream addresses are used without their passwords and passphrases");
         workspace::quarantine(path);
     }
+    for (const auto& item : store.entries) {
+        for (const std::string& value : item.second.values) {
+            redact::registerSecret(value);
+        }
+    }
     return store;
 }
 
@@ -272,6 +278,9 @@ SaveResult save(std::map<std::string, std::string>& addresses) {
             Entry entry;
             entry.address = parts.clean;
             entry.values = parts.values;
+            for (const std::string& value : parts.values) {
+                redact::registerSecret(value);
+            }
             entries[item.first] = entry;
             item.second = parts.clean;
         }

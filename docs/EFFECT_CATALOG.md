@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.108.0: **89 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.109.0: **90 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -16,14 +16,14 @@ Counts at version 0.108.0: **89 effects** and **92 built-in source entries** (43
 
 ## Limits
 
-The test enforces these for the 89 built-in effects:
+The test enforces these for the 90 built-in effects:
 
 - the name is not empty and unique,
 - at most four parameters, filled from the first slot without gaps,
 - every parameter has a non-empty name, unique within the effect, and a default between 0 and 1,
 - an effect marked as feedback holds one picture per slot, which is released when it is not needed (see [PERFORMANCE.md](PERFORMANCE.md)),
 - the three transform effects are the only ones with a transform kind,
-- Channel Mask and Slit Scan are the only ones that write their own alpha (the `alpha` flag in the effect table), and every other effect keeps the standard end of the shader unchanged.
+- Channel Mask, Slit Scan and Person Cutout (new in 0.109.0) are the only ones that write their own alpha (the `alpha` flag in the effect table), and every other effect keeps the standard end of the shader unchanged.
 
 User-made ISF filters and node graph effects follow their own limits (see [SHADERS.md](SHADERS.md) and [NODES.md](NODES.md)).
 
@@ -70,7 +70,7 @@ Sources of the right column: the public Resolume support pages for [effects](htt
 | Transform into a slice of an output | Slice Transform | Slice Transform | present |
 | Smoothed transform | Smooth Transform (Wire effect in a forum post) | Smooth Transform: the position, scale and rotation of the effect chase their values with a glide time (half life 0 to 4 seconds, independent of the frame rate), new in 0.108.0 | present |
 | Mask from an image (luminance, colour channel, alpha, invert) | Mask | Channel Mask: the picture of the chain cuts itself out by its luminance, red, green, blue or alpha, with threshold, softness and invert, new in 0.108.0; no second picture and no still image, so it is not the Mask of Resolume; masks of output slices as before | partial |
-| Cut out a person | Background Removal | Person Key | partial, options not compared |
+| Cut out a person | Background Removal | Person Key (the picture on a backdrop colour) and Person Cutout (real transparency: the area outside the person shows the layers below, new in 0.109.0) | partial, options not compared |
 | Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field | none; Image Terrain, Relief Light, Tilt Shift and Parallax Stack use the brightness of the picture as height, which is not depth | missing, reason: no depth model is part of the program, and the built-in model reader ([ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md)) runs only 12 operator types (no MatMul, Softmax or grouped convolution); which depth network it could run was not evaluated, see [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) |
 | Vignette | Vignette | Vignette | present |
 | Hue rotation | Hue Rotate | Hue Cycle (Offset and Speed) | partial |
@@ -188,6 +188,7 @@ The opacity and blend row was implemented with 0.98.0 and the rows Smoothed tran
 | Channel Mask | Channel 0.00, Threshold 0.50, Softness 0.15, Invert 0.00 | alpha |
 | Slit Scan | Slit 0.50, Speed 0.50, Direction 0.00 | feedback, alpha |
 | Smooth Transform | Glide 0.50 | smooth transform |
+| Person Cutout | Softness 0.40, Invert 0.00 | alpha |
 <!-- effects:end -->
 
 ## Sources

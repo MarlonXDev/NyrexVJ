@@ -156,7 +156,75 @@ The server closes with: 1000 when the client asked, 1001 when the server stops, 
 
 Everything under *Security model* applies. In addition: the stream is read-only until you allow changes; a failed sign in counts toward the same lockout as REST; the token is never taken from the address, so it cannot end up in a log or in the browser history; client frames must be masked, unknown opcodes, reserved bits, extensions and fragmented control frames are protocol errors; text is checked as strict UTF-8; and no part of the stream waits for a client, because every socket is non-blocking and the main thread never touches a socket.
 
-**There is no TLS.** `ws://` is not encrypted, like the rest of the interface, so on a shared network someone can read the token and the traffic. TLS needs a library and a way to keep a certificate, which is a decision for the maintainer (see [ADR 0091](adr/0091-websocket-stream-on-the-existing-web-interface.md)). If you need `wss://`, put a reverse proxy with TLS in front of the program and let it forward to `127.0.0.1`. The proxy must send the `Host` header of the local address (for example `127.0.0.1:9020`). A browser page served from the proxy's own address is refused by the `Origin` check; only clients that send no `Origin` (scripts, apps, other programs) work behind a proxy, and rewriting `Origin` in the proxy removes a protection, so it is not recommended.
+**There is no TLS.** `ws://` is not encrypted, like the rest of the interface, so on a shared network someone can read the token and the traffic. TLS needs a library and a way to keep a certificate, which is a decision for the maintainer (see [ADR 0091](adr/0091-websocket-stream-on-the-existing-web-interface.md) and [ADR 0125](adr/0125-collaboration-and-websocket-security-central-redaction-address-cap-and-independent-clients.md)). For `wss://` put a reverse proxy with TLS in front of the program, as described in the next section.
+
+### Remote access behind a TLS proxy
+
+This section is a description of how the program reacts to a proxy and of two example configurations. **Neither example was run: no nginx, no Caddy, no certificate, no browser and no second computer was involved** (see the end of this page). It is not legal advice and not a promise of security. A proxy that is set up wrongly can leave the program less safe than without one, and who may reach your show, and what the law says about that where you are, is your decision.
+
+What the program does and does not do behind a proxy, read from the code of `src/control/api_security.cpp`, `api_router.cpp` and `api_ws.cpp`:
+
+- **Keep `Allow other devices on the network` off.** The program then listens on `127.0.0.1` only and the proxy has to run on the same computer. The `Host` header must then be `localhost`, `127.x.x.x` or `[::1]` with the port of the program, so the proxy has to send `Host: 127.0.0.1:<port>`. Caddy passes the original `Host` on unless told otherwise; nginx sends the name of the upstream. Set it in both.
+- **`Origin` is compared with the program's own address.** A browser page served by the proxy sends `Origin: https://show.example.org`, which the program refuses (403). A proxy may rewrite `Origin` to `http://127.0.0.1:<port>`, but then the proxy is the one that has to refuse a page of another site, because the program can no longer see it. Both examples below compare `Origin` with the one address that the page is served from, answer 403 for anything else, and only then rewrite it. A request without `Origin` (a script, an app) is let through, as in the program. `Sec-Fetch-Site` is forwarded unchanged, so a page of another site is refused by the program as well (it must be `same-origin` or `none`).
+- **The token is not a cookie.** It travels in `Authorization: Bearer` or in the first `auth` message, never in the address. A page of another site has no way to attach it, which is why the stream has no cookie to steal; the token still has to stay out of the proxy's logs (do not log the `Authorization` header and do not put the token in a link).
+- **Every client looks like `127.0.0.1`.** The program does not read `X-Forwarded-For`. The limit of 8 connections per address, the lockout after five wrong tokens in a minute and the request limit are therefore shared by everybody behind the proxy: one person who guesses wrong tokens locks everybody out for 60 seconds. Limit the rate of requests and of connections per client in the proxy as well.
+- **Silence.** The program sends a ping after 20 seconds without a message and closes the stream if no pong comes within 10 more seconds, so an idle timeout of 60 seconds or more in the proxy does not cut a stream that is alive.
+
+nginx, in the `http` block (a certificate, a host name and the port 9020 are examples):
+
+```
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    "" close;
+}
+
+map $http_origin $nvj_origin_ok {
+    default 0;
+    "" 1;
+    "https://show.example.org" 1;
+}
+
+server {
+    listen 443 ssl;
+    server_name show.example.org;
+    ssl_certificate /etc/ssl/show.example.org/fullchain.pem;
+    ssl_certificate_key /etc/ssl/show.example.org/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    location / {
+        if ($nvj_origin_ok = 0) {
+            return 403;
+        }
+        proxy_pass http://127.0.0.1:9020;
+        proxy_http_version 1.1;
+        proxy_set_header Host 127.0.0.1:9020;
+        proxy_set_header Origin http://127.0.0.1:9020;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+Caddy:
+
+```
+show.example.org {
+    @foreign {
+        header Origin *
+        not header Origin https://show.example.org
+    }
+    respond @foreign 403
+    reverse_proxy 127.0.0.1:9020 {
+        header_up Host 127.0.0.1:9020
+        header_up Origin http://127.0.0.1:9020
+    }
+}
+```
+
+The syntax of both examples was written from the documentation of the two programs as remembered and was never given to nginx or Caddy; check it with `nginx -t` and `caddy validate` before you rely on it.
+
+The browser then connects to `wss://show.example.org/api/v1/ws`. Anything that the proxy lets through reaches the token check of the program, which is still the only login; a proxy with a password in front of it (basic authentication, a VPN or an access service) is an additional layer that this page does not describe. A header set like the one the proxy sends (`Host: 127.0.0.1:<port>`, `Origin: http://127.0.0.1:<port>`, the `Sec-Fetch-Site: same-origin` of a browser page) was sent to the program by `scripts/test_collab_ws.py` (scenario `origin`) and accepted; nothing else of the examples was checked.
 
 ## Security model
 
@@ -209,10 +277,11 @@ A round trip is the time from sending a control message to the `result` message,
 - `NyrexVJ --api-selftest` (86 checks, in the Linux CI): the interface through the real engine, now including the stream: it is off by default and answers 404 while off, starts read-only, opens with a token in the handshake or in the first message, refuses a wrong token and a page of another site, refuses a change while read-only and leaves the program alone, and after changes are allowed a control change reaches the engine and comes back as a delta; a value outside 0 to 1, an unknown control and a broken message are refused without closing the stream; a resync sends the whole state again; a binary message closes the stream with 1003; and turning the stream off tells open streams with 1001.
 - `NyrexVJ --bench-api [FRAMES]`: the measurement above (`--bench-out` writes JSON).
 - `scripts/test_web_ui.mjs`: the page in a real Chrome (46 checks: connecting, no violation of the content security policy, the token leaving the address bar, clicks reaching the program, all eight languages, a phone width, the token form, a cross-origin request being blocked). It needs Node, Chrome and `npm install puppeteer-core` in the folder you start it from, and a running NyrexVJ with the interface on; it changes the state of that program. It is not part of the CI, and it was not run for the WebSocket change (the page does not use the stream).
+- `scripts/test_collab_ws.py` (126 checks, Python standard library only, about 75 seconds, added at 0.109.0): starts the real program with the interface and the stream on, in its own data folder under a virtual screen, and talks to it over real TCP sockets on the loopback address with its own handshake, accept key, masking and frame building (no code of the program is used). Scenarios: a normal session (handshake with the token header, subprotocol, `hello`, subscribe, a control change and its delta, ping as message and as frame, 16 bit lengths, fragments, resync, closing, a message of exactly 8,192 bytes and one byte more); the `Origin`, `Sec-Fetch-Site` and `Host` rules (a foreign page, another scheme, another port, a longer name, `localhost`, `null`, an empty `Origin`, two `Origin` headers, an old version, a wrong key, another subprotocol, the header set that a proxy of this page sends, and a numeric address of the network card while other devices are not allowed); reconnecting (a full state with a sequence number that goes on, twelve quick connections, two sockets with one token); cut and damaged frames (cut in the middle, byte by byte, 13 protocol violations, each with the expected close code and reason, random bytes, a frame that never ends and the ping timeout of 30 seconds); floods (400 messages, ten invalid ones, 14 sockets from one address, idle sockets and a head that never ends, a request line of 20,000 bytes, 200 handshakes in a fraction of a second); wrong and missing tokens (401, a wrong token in the first message, a token in the address that is not read, the 5 second sign in timeout); and the lockout with a different `X-Forwarded-For` in every request (the header is ignored). It then checks that the token is in no log and in no file of the data folder except `api_token`, that the port is not reachable on the address of the network card of the test machine with *Allow other devices on the network* off and is reachable (with the numeric `Host` accepted and a foreign host name still refused) with it on, and that a start without a token file makes one with 64 hex characters and mode 0600. Usage: `python3 -B scripts/test_collab_ws.py build/NyrexVJ [--only normal,origin,reconnect,cut,flood,wrong-token,lockout,reach,own-token] [--output result.json]`. It needs a virtual screen or a display (it starts `xvfb-run` when `DISPLAY` is not set).
 - Run once for the first release of the interface: `nvj_api_tests` under AddressSanitizer and UndefinedBehaviorSanitizer and under ThreadSanitizer without a finding; the whole program with `--api-selftest` under ThreadSanitizer: 59 checks passed, and the four warnings all lie inside Mesa's software renderer (`libgallium`, at engine start and window close), none in the code of the interface. Run once for the WebSocket stream: `nvj_ws_tests` (9,091 checks) and `nvj_api_tests` (21,347 checks) under AddressSanitizer and UndefinedBehaviorSanitizer with leak detection (Debug build, `-O1`), without a finding. The self test and the benchmark were not run under a sanitizer, and ThreadSanitizer was not run for the stream.
 
 ## What was not tested
 
-**On Windows only the unit tests ran**, in the CI: `nvj_api_tests` passed there (30 of 30 tests), including the real server on loopback sockets with the Winsock code (`tcp_socket_win.cpp`), token generation with `BCryptGenRandom` and the token file. Not run on Windows: `--api-selftest`, the page in a browser, the exclusive port (`SO_EXCLUSIVEADDRUSE`) against a second program, and the rights of the token file. Nothing ran on a real graphics card, next to VRChat or on a show computer, and no phone or tablet was used: the phone layout was checked at 390 pixels wide in desktop Chrome. `Allow other devices` was tested for what is bound (`127.0.0.1` when off) but never with a second computer on a network, and no firewall was involved. Touch behaviour of the sliders is untested. The Chrome check used Chrome only; Firefox and Safari were not tried. Slow or lossy networks were not simulated. The flood measurement is explained above. The token file on Windows has the rights of the profile folder and they were not checked there. Long runs (hours) with a client polling were not done.
+**On Windows only the unit tests ran**, in the CI: `nvj_api_tests` passed there (30 of 30 tests), including the real server on loopback sockets with the Winsock code (`tcp_socket_win.cpp`), token generation with `BCryptGenRandom` and the token file. Not run on Windows: `--api-selftest`, the page in a browser, the exclusive port (`SO_EXCLUSIVEADDRUSE`) against a second program, and the rights of the token file. Nothing ran on a real graphics card, next to VRChat or on a show computer, and no phone or tablet was used: the phone layout was checked at 390 pixels wide in desktop Chrome. `Allow other devices` was tested for what is bound (`127.0.0.1` when off, and at 0.109.0 the address of the network card of the test container with the switch off and on) but never with a second computer on a network, and no firewall was involved. Touch behaviour of the sliders is untested. The Chrome check used Chrome only; Firefox and Safari were not tried. Slow or lossy networks were not simulated. The flood measurement is explained above. The token file on Windows has the rights of the profile folder and they were not checked there. Long runs (hours) with a client polling were not done.
 
-**The WebSocket stream was not tested** with the WebSocket client of a browser, with a library in another language, with a reverse proxy in front of it, or from a second computer; every client in the tests is the one in `src/control/ws_client.cpp`, which is written against the standard and was checked only against the known values of the standard (the accept key) and against the server. There is no TLS, so nothing was tested with `wss://`. The unit tests of the stream run in the Windows CI, but the self test, the benchmark and the settings page were not run on Windows. The frame times come from a software renderer on two cores that the load generators share, one run per phase, so they do not say what the stream costs on a computer with a graphics card; no CPU share of the server alone, no memory and no video memory were measured. The longest test of the stream runs 25 seconds: no run of hours, so slow growth in memory or in the connection table would not have shown. A slow or lossy network was not simulated; the slow client of the tests is a client that stops reading on a fast loopback connection. The window of the program with the new settings was not clicked through by a person. ThreadSanitizer was not run on the stream.
+**The WebSocket stream was not tested** with the WebSocket client of a browser, with a library of an app, with a reverse proxy in front of it, or from a second computer. Besides the client in `src/control/ws_client.cpp`, which is written against the standard and was checked only against the known values of the standard (the accept key) and against the server, the stream was run at 0.109.0 against one independently written client, `scripts/test_collab_ws.py`; it is the work of the same author and was written from the same reading of the standard, so it can share a misreading with the program, and it is not a browser. There is no TLS, so nothing was tested with `wss://`. The unit tests of the stream run in the Windows CI, but the self test, the benchmark and the settings page were not run on Windows. The frame times come from a software renderer on two cores that the load generators share, one run per phase, so they do not say what the stream costs on a computer with a graphics card; no CPU share of the server alone, no memory and no video memory were measured. The longest test of the stream runs 25 seconds: no run of hours, so slow growth in memory or in the connection table would not have shown. A slow or lossy network was not simulated; the slow client of the tests is a client that stops reading on a fast loopback connection. The window of the program with the new settings was not clicked through by a person. ThreadSanitizer was not run on the stream.

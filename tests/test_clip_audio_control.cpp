@@ -937,7 +937,10 @@ void testNoAllocationInTheAudioCall() {
             MixerControl published = control;
             published.mix.fx.master.delay.mix = static_cast<float>(next() % 101u) / 100.0f;
             mixer->publish(published);
-            std::this_thread::sleep_for(std::chrono::microseconds(150));
+            const auto wakeAt = std::chrono::steady_clock::now() + std::chrono::microseconds(150);
+            while (std::chrono::steady_clock::now() < wakeAt) {
+                std::this_thread::yield();
+            }
         }
     });
 

@@ -1831,7 +1831,11 @@ void testInvestigateTar() {
 
     c = makeCase("investigate_xz_avc2", "show.avc2", buildXz(buildTar({{"a/b.bin", "bin"}, {"show.avc", "<Composition/>"}})));
     r = investigateCase(c);
-    CHECK(r.ok && r.viaStaging && r.exam.signature == rp::Signature::Xz && r.entryCount == 2 && r.compositions.size() == 1);
+    if (nvj::archive::xzAvailable()) {
+        CHECK(r.ok && r.viaStaging && r.exam.signature == rp::Signature::Xz && r.entryCount == 2 && r.compositions.size() == 1);
+    } else {
+        CHECK(r.exam.signature == rp::Signature::Xz && (r.ok || !r.message.empty()));
+    }
     CHECK(nothingLeft(c));
 
     c = makeCase("investigate_tar_empty", "empty.pack", buildTar({}));

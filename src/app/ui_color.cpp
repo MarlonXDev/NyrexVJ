@@ -30,6 +30,7 @@ void App::applyColorSettings() {
         params.referenceWhite = settings_.hdrWhiteNits;
         params.peak = settings_.hdrPeakNits;
         params.mapper = toneMapperFromName(settings_.hdrTone, ToneMapper::Shoulder);
+        params.followMetadata = settings_.hdrPeakAuto;
         hdr = sanitized(params);
     }
     engine_.setHdrToSdr(hdr);
@@ -162,6 +163,10 @@ void App::drawColorSettings() {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("The brightest value the video was mastered for. This is where the tone mapping reaches white."));
+        if (ImGui::Checkbox(trId("Take peak and primaries from the video file", "optHdrPeakAuto"), &settings_.hdrPeakAuto)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Reads the brightest value (MaxCLL, or the mastering display if there is none) and the colour primaries that the video file declares, and uses them instead of Video peak for that video. A video without these values still uses the setting. A declared peak below 400 nits is raised to 400. Off keeps the picture exactly as it was."));
         const ToneMapper current = toneMapperFromName(settings_.hdrTone, ToneMapper::Shoulder);
         ImGui::SetNextItemWidth(ui::px(220.0f));
         if (ui::beginCombo(trId("Tone mapping", "optHdrTone"), tr(toneMapperLabel(current)))) {

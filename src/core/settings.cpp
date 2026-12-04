@@ -246,6 +246,7 @@ bool loadSettings(Settings& settings) {
     if (hdrPeak != doc.end() && hdrPeak->is_number_integer()) {
         result.hdrPeakNits = std::clamp(hdrPeak->get<int>(), 400, 10000);
     }
+    result.hdrPeakAuto = boolean("hdrPeakAuto", false);
     auto hdrTone = doc.find("hdrTone");
     if (hdrTone != doc.end() && hdrTone->is_string()) {
         result.hdrTone = toneMapperName(toneMapperFromName(hdrTone->get<std::string>(), ToneMapper::Shoulder));
@@ -775,6 +776,9 @@ bool saveSettings(const Settings& settings) {
     }
     if (settings.hdrPeakNits != 1000) {
         doc["hdrPeakNits"] = std::clamp(settings.hdrPeakNits, 400, 10000);
+    }
+    if (settings.hdrPeakAuto) {
+        doc["hdrPeakAuto"] = true;
     }
     if (settings.hdrTone != "shoulder") {
         doc["hdrTone"] = toneMapperName(toneMapperFromName(settings.hdrTone, ToneMapper::Shoulder));

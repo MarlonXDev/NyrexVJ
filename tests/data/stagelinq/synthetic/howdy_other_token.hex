@@ -1,0 +1,21 @@
+# synthetic, not captured: built from the public description of the announcement (PyStageLinQ, one Prime Go) by a script that does not use the parser; no device was involved
+@result Frame
+@announcement Ready
+@token 216c0f52387d14604a0329755e116837
+@deviceName Prime 4
+@connectionType DISCOVERER_HOWDY_
+@softwareName JP11
+@softwareVersion 2.0.0
+@servicePort 51112
+@tracker devices=1 frames=1 other=0 malformed=0 left=0
+61 69 72 44                                      # airD
+21 6c 0f 52 38 7d 14 60 4a 03 29 75 5e 11 68 37  # token
+00 00 00 0e                                      # device name length
+00 50 00 72 00 69 00 6d 00 65 00 20 00 34        # device name
+00 00 00 22                                      # connection type length
+00 44 00 49 00 53 00 43 00 4f 00 56 00 45 00 52 00 45 00 52 00 5f 00 48 00 4f 00 57 00 44 00 59 00 5f # connection type
+00 00 00 08                                      # software name length
+00 4a 00 50 00 31 00 31                          # software name
+00 00 00 0a                                      # software version length
+00 32 00 2e 00 30 00 2e 00 30                    # software version
+c7 a8                                            # service port

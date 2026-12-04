@@ -86,6 +86,7 @@ struct Settings {
     bool hdrToSdr = false;
     int hdrWhiteNits = 203;
     int hdrPeakNits = 1000;
+    bool hdrPeakAuto = false;
     std::string hdrTone = "shoulder";
     bool linearCompose = false;
     std::string linearTone = "clip";

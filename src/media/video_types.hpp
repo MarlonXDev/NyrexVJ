@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/hdr_metadata.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -46,6 +48,7 @@ struct VideoFrame {
     int matrix = 1;
     int transfer = 0;
     int primaries = 0;
+    HdrStreamInfo hdr;
     bool hasAlpha = false;
     std::shared_ptr<void> owner;
 };
@@ -69,6 +72,8 @@ struct VideoStatus {
     std::string pixelFormat;
     std::string variant;
     std::string transfer;
+    int primariesCode = 0;
+    HdrStreamInfo hdr;
     std::string fallbackReason;
     std::string fallbackDetail;
     bool hardwareWanted = false;

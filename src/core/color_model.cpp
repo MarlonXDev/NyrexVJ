@@ -315,7 +315,7 @@ HdrToSdr sanitized(HdrToSdr params) {
     params.referenceWhite = std::isfinite(params.referenceWhite) ? std::clamp(params.referenceWhite, 80.0, 400.0) : kDefaultReferenceWhiteNits;
     params.peak = std::isfinite(params.peak) ? std::clamp(params.peak, 400.0, kPqPeakNits) : kDefaultPeakNits;
     params.peak = std::max(params.peak, params.referenceWhite);
-    if (params.primaries != Primaries::DisplayP3) {
+    if (params.primaries != Primaries::DisplayP3 && params.primaries != Primaries::Rec709) {
         params.primaries = Primaries::Rec2020;
     }
     return params;

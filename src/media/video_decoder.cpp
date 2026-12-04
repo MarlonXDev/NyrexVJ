@@ -63,6 +63,10 @@ VideoDecodeMode videoDecodeModeFromName(const std::string& name) {
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 
+extern "C" {
+#include <libavutil/mastering_display_metadata.h>
+}
+
 #include "media/frame_convert.hpp"
 #include "media/hap.hpp"
 #include "media/video_hardware.hpp"
@@ -129,6 +133,42 @@ int decoderThreadCount(AVCodecID codec, int width, int height) {
 bool worthHardware(AVCodecID codec, int width, int height) {
     const bool heavyCodec = codec == AV_CODEC_ID_H264 || codec == AV_CODEC_ID_HEVC || codec == AV_CODEC_ID_AV1 || codec == AV_CODEC_ID_VP9;
     return heavyCodec && static_cast<long long>(width) * static_cast<long long>(height) >= 1280ll * 720ll;
+}
+
+HdrRational toRational(const AVRational& value) {
+    return {value.num, value.den};
+}
+
+HdrStreamInfo readHdrSideData(const FfmpegApi& api, const AVFrame& frame) {
+    HdrRawMastering mastering;
+    HdrRawLight light;
+    bool haveMastering = false;
+    bool haveLight = false;
+    const AVFrameSideData* masteringData = api.av_frame_get_side_data(&frame, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA);
+    if (masteringData != nullptr && masteringData->data != nullptr && masteringData->size >= sizeof(AVMasteringDisplayMetadata)) {
+        AVMasteringDisplayMetadata raw;
+        std::memcpy(&raw, masteringData->data, sizeof(raw));
+        for (size_t colour = 0; colour < 3; ++colour) {
+            for (size_t axis = 0; axis < 2; ++axis) {
+                mastering.primaries[colour][axis] = toRational(raw.display_primaries[colour][axis]);
+            }
+        }
+        mastering.whitePoint = {toRational(raw.white_point[0]), toRational(raw.white_point[1])};
+        mastering.minLuminance = toRational(raw.min_luminance);
+        mastering.maxLuminance = toRational(raw.max_luminance);
+        mastering.hasPrimaries = raw.has_primaries != 0;
+        mastering.hasLuminance = raw.has_luminance != 0;
+        haveMastering = true;
+    }
+    const AVFrameSideData* lightData = api.av_frame_get_side_data(&frame, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL);
+    if (lightData != nullptr && lightData->data != nullptr && lightData->size >= sizeof(AVContentLightMetadata)) {
+        AVContentLightMetadata raw;
+        std::memcpy(&raw, lightData->data, sizeof(raw));
+        light.maxCll = raw.MaxCLL;
+        light.maxFall = raw.MaxFALL;
+        haveLight = true;
+    }
+    return hdrStreamInfo(haveMastering ? &mastering : nullptr, haveLight ? &light : nullptr);
 }
 
 int colorMatrix(const AVFrame& frame) {
@@ -269,6 +309,9 @@ struct VideoDecoder::Impl {
     std::atomic<double> decodeMs{0.0};
     std::atomic<double> firstPictureMs{0.0};
     std::atomic<int> transferCode{2};
+    std::atomic<int> primariesCode{0};
+    HdrStreamInfo hdrLatest;
+    HdrStreamInfo hdrShared;
     std::atomic<double> downloadMs{0.0};
     std::atomic<unsigned long long> downloads{0};
     std::atomic<unsigned long long> downloadBytes{0};
@@ -563,9 +606,19 @@ struct VideoDecoder::Impl {
             noteDownload(*download, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - transferStarted).count());
         }
         transferCode.store(static_cast<int>(source->color_trc));
+        primariesCode.store(static_cast<int>(source->color_primaries));
+        if (*videoTransferName(static_cast<int>(source->color_trc)) != '\0') {
+            const HdrStreamInfo fresh = readHdrSideData(*api, *source);
+            if (fresh.known() && !(fresh == hdrLatest)) {
+                hdrLatest = fresh;
+                std::lock_guard<std::mutex> lock(mutex);
+                hdrShared = fresh;
+            }
+        }
         VideoFrame description;
         bool handled = false;
         if (options.gpuConversion && describeFrame(*api, *source, description)) {
+            description.hdr = hdrLatest;
             AVFrame* keep = download;
             if (keep == nullptr) {
                 keep = api->av_frame_alloc();
@@ -1208,6 +1261,7 @@ VideoStatus VideoDecoder::status() const {
         std::lock_guard<std::mutex> lock(d.mutex);
         result = d.status;
         result.pixelFormat = d.pixelFormat;
+        result.hdr = d.hdrShared;
     }
     result.decodeMs = d.decodeMs.load();
     result.hardwareDownloads = d.downloads.load();
@@ -1217,6 +1271,7 @@ VideoStatus VideoDecoder::status() const {
     result.copyRoute = copyRouteFor(result.path);
     result.firstPictureMs = d.firstPictureMs.load();
     result.transfer = videoTransferName(d.transferCode.load());
+    result.primariesCode = d.primariesCode.load();
     result.decoded = d.decoded.load();
     result.dropped = d.dropped.load();
     result.underruns = d.underruns.load();

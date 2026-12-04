@@ -23,7 +23,7 @@ The table is generated from the results file by `python3 scripts/check_test_matr
 | NVIDIA | no hardware run recorded | no hardware run recorded |
 | AMD | no hardware run recorded | no hardware run recorded |
 | Intel | no hardware run recorded | no hardware run recorded |
-| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 343 checks, not hardware | software OpenGL, automated 232 of 340 checks, not hardware |
+| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 351 checks, not hardware | software OpenGL, automated 240 of 348 checks, not hardware |
 <!-- vendors:end -->
 
 Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows and Linux for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL only. A step of the Windows job now tries to start `NyrexVJ.exe` through `scripts/smoke_run.py` (informational, see [RELEASE.md](RELEASE.md)); no result of that step is recorded here yet, so nothing is known about the program running on Windows.
@@ -38,7 +38,7 @@ Operating systems and builds:
 
 ## Video codecs and decode paths
 
-The self test `NyrexVJ --video-selftest tests/data` decodes each test clip on the processor and through the route the program picks, compares the pictures and fails if they differ more than a limit. Its result on the build machine (Linux, llvmpipe, FFmpeg decoders in software, no hardware decoder) was **passed for all 20 clips**:
+The self test `NyrexVJ --video-selftest tests/data` decodes each test clip on the processor and through the route the program picks, compares the pictures and fails if they differ more than a limit. Its result on the build machine (Linux, llvmpipe, FFmpeg decoders in software, no hardware decoder) was **passed for all 27 clips**:
 
 | File | Decoder | Route | Mean difference | Worst difference |
 | --- | --- | --- | --- | --- |
@@ -48,6 +48,10 @@ The self test `NyrexVJ --video-selftest tests/data` decodes each test clip on th
 | `test_cs_601_limited.mp4` | h264 | gpu convert | 2.50 | 114 |
 | `test_cs_709_full.mp4` | h264 | gpu convert | 2.40 | 106 |
 | `test_dxv_dxt1.mov` | dxv | cpu rgba | 0.00 | 0 |
+| `test_flow_30.mp4` | h264 | gpu convert | 0.87 | 18 |
+| `test_flow_60.mp4` | h264 | gpu convert | 0.86 | 17 |
+| `test_flow_cut.mp4` | h264 | gpu convert | 0.87 | 18 |
+| `test_flow_vfr.mp4` | h264 | gpu convert | 0.87 | 18 |
 | `test_h264.mp4` | h264 | gpu convert | 2.42 | 108 |
 | `test_h264_422_10.mp4` | h264 | gpu convert | 1.91 | 87 |
 | `test_h264_444.mp4` | h264 | gpu convert | 0.00 | 2 |
@@ -57,7 +61,10 @@ The self test `NyrexVJ --video-selftest tests/data` decodes each test clip on th
 | `test_hap_plain.mov` | HAP direct upload | compressed direct | 0.27 | 3 |
 | `test_hap_q.mov` | HAP direct upload | compressed direct | 0.61 | 24 |
 | `test_hdr_hlg.mp4` | hevc | gpu convert | 1.87 | 94 |
+| `test_hdr_hlg_meta.mp4` | hevc | gpu convert | 1.80 | 89 |
 | `test_hdr_pq.mp4` | hevc | gpu convert | 1.87 | 94 |
+| `test_hdr_pq_709.mp4` | hevc | gpu convert | 1.87 | 103 |
+| `test_hdr_pq_meta.mp4` | hevc | gpu convert | 1.20 | 90 |
 | `test_hevc10.mp4` | hevc | gpu convert | 1.69 | 98 |
 | `test_index_h264.mp4` | h264 | gpu convert | 1.07 | 3 |
 | `test_prores_alpha.mov` | prores | gpu convert | 0.00 | 2 |
@@ -65,7 +72,7 @@ The self test `NyrexVJ --video-selftest tests/data` decodes each test clip on th
 
 "Route" is what the program chose: `gpu convert` sends the colour planes to the graphics card and converts there, `compressed direct` uploads HAP blocks without decoding, `cpu rgba` lets FFmpeg convert on the processor (DXV). The difference columns compare the picture of that route with FFmpeg's own conversion, per colour channel out of 255, over the whole picture (mean) and for the single worst pixel. A clip passes when the mean difference is under 4, the route is the expected one and the picture is not black. The worst pixel is only reported, it has no limit. The clips are small synthetic test files, so these numbers say nothing about real footage.
 
-What this does not say: nothing here was run through NVDEC, D3D11VA, DXVA2, VAAPI or any other hardware decoder, because the machine has none. The hardware paths exist in the program and are covered by the manual test `M-FF-1`. HDR files (PQ, HLG) are detected and shown without tone mapping, see [MEDIA.md](MEDIA.md). The sound of videos plays only when Clip sound is turned on, see [CLIP_AUDIO.md](CLIP_AUDIO.md), and it was not run through a real sound device. A video that is cut off may stay silent without a message, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+What this does not say: nothing here was run through NVDEC, D3D11VA, DXVA2, VAAPI or any other hardware decoder, because the machine has none. The hardware paths exist in the program and are covered by the manual test `M-FF-1`. HDR files (PQ, HLG) are detected; they are tone mapped to SDR only when Tone map HDR videos to SDR is on and the graphics card converts them, otherwise they are shown without tone mapping. Their MaxCLL and mastering display are read and shown, see [COLOR.md](COLOR.md) and [MEDIA.md](MEDIA.md). The sound of videos plays only when Clip sound is turned on, see [CLIP_AUDIO.md](CLIP_AUDIO.md), and it was not run through a real sound device. A video that is cut off may stay silent without a message, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 Containers and codecs other than these are decoded if the FFmpeg build can decode them, and are untested.
 
@@ -74,7 +81,7 @@ Containers and codecs other than these are decoded if the FFmpeg build can decod
 | Link | Automated evidence | Not tested | Manual test |
 | --- | --- | --- | --- |
 | Spout output and input (Windows only) | Built in the Windows job, never run. `--spout-test-pattern` and `nvj_output_tests` cover the parts that do not need Spout | Any Spout receiver or sender, OBS, Unreal, Unity, VRChat capture | `M-SPOUT-1`, `M-SPOUTIN-1` |
-| NDI output and input | `nvj_ndi_tests`, `nvj_ndi_receive_tests`, `nvj_live_tests`, `--output-selftest` and `--live-selftest` against a fake NDI library | The real NDI runtime, a network, another NDI program | `M-NDIOUT-1`, `M-NDIIN-1` |
+| NDI output and input | `nvj_ndi_tests`, `nvj_ndi_receive_tests`, `nvj_ndi_v3_tests`, `nvj_live_tests`, `--output-selftest` and `--live-selftest` against a fake NDI library, and compile time layout checks against the numbers of the repository | The real NDI runtime, the official header, a network, another NDI program | `M-NDIOUT-1`, `M-NDIIN-1` |
 | MIDI input, clock and feedback | `nvj_midi_clock_tests`, `nvj_control_tests`, `nvj_linux_midi_tests` with a fake ALSA, `--midi-inject` | A real controller or interface, Windows MIDI | `M-MIDI-1` |
 | OSC input and output | `nvj_control_tests` | Unreal Engine, TouchOSC, VRChat | none yet, see the OSC rows of [INTERFACES.md](INTERFACES.md) |
 | Art-Net / DMX | `nvj_venue_tests`, `nvj_control_tests` | A real node, a lighting desk, a fixture | `M-ART-1` |

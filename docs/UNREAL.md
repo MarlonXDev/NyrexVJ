@@ -12,8 +12,8 @@ The other direction already existed: any program can control NyrexVJ through OSC
 - Exists as source code only: an experimental Unreal plugin with Blueprint nodes in `integrations/unreal/NyrexVJ` ([ADR 0009](adr/0009-unreal-plugin.md), [ADR 0052](adr/0052-unreal-link-status-and-latency.md)). It is optional, because Unreal also ships an OSC plugin, and it is **not built or released by NyrexVJ**: you copy the folder into your project. It has never been compiled with Unreal Engine, see below.
 - Not tested: the author of these features had no Unreal Engine and no Windows GPU. The Spout receiver and the OSC output are covered by unit tests, by headless runs on Linux with a test pattern and by a compile check for Windows. A real Unreal to NyrexVJ run, latency and frame pacing in a real Unreal project are still to be measured on a Windows machine. Treat this guide as a starting point and report what you find.
 
-### Inventory at 0.58.0
-State words: **existing** (in the repository and run by a test or a script), **partial** (exists, but with a gap named in the last column), **not found** (was looked for, not there), **not verified** (written, never run in the setting that matters).
+### Inventory at 0.107.0
+Rows marked new at 0.107.0 were added in that version. State words: **existing** (in the repository and run by a test or a script), **partial** (exists, but with a gap named in the last column), **not found** (was looked for, not there), **not verified** (written, never run in the setting that matters).
 
 | Part | State | Where | What is missing |
 | --- | --- | --- | --- |
@@ -23,12 +23,16 @@ State words: **existing** (in the repository and run by a test or a script), **p
 | Ping and answer (`/nyrex/ping`, `/nyrex/out/pong`) | existing since 0.58.0 | `src/control/control_system.cpp`, `src/control/osc_out.cpp` | Answers only while OSC input and OSC output are both on. |
 | Plugin protocol core: decode, encode, state | existing | `integrations/unreal/NyrexVJ/Source/NyrexVJ/Private/Core/`, `nvj_unreal_core_tests` | |
 | Plugin connection status (states, timeouts, reconnect) and round trip measurement | existing since 0.58.0 as plain C++ | `Private/Core/NyrexLink.*`, `nvj_unreal_link_tests` | Before 0.58.0 only a flag. The glue that feeds it with the real clock and sockets was not compiled. |
-| Plugin Unreal glue: subsystem, sockets, ticker, settings, Blueprint nodes, Build.cs | partial | `Source/NyrexVJ/Public`, `Source/NyrexVJ/Private` | **Never compiled** with Unreal Engine. |
+| Plugin session logic: event queue (at most 512, order Connected, Beat, Onset, Disconnected), data read as zero and events dropped while not connected, reset when the link is lost with the identity of NyrexVJ kept, ping lock | existing as plain C++, new at 0.107.0 (before that it was inside the Unreal glue and had no test) | `Private/Core/NyrexSession.*`, `nvj_unreal_session_tests` | The glue that calls it (`NyrexVJRuntime`, the tick of the subsystem) was rewritten for this and is **not compiled**. |
+| Round trip median and 99th percentile | existing as plain C++, new at 0.107.0 | `Private/Core/NyrexLink.*`, `nvj_unreal_link_tests` | The two new fields of the status struct are not compiled. The window is 64 values, so the 99th percentile is the longest round trip. |
+| Plugin Unreal glue: subsystem, sockets, ticker, settings, Blueprint nodes, Build.cs | partial | `Source/NyrexVJ/Public`, `Source/NyrexVJ/Private` | **Never compiled** with Unreal Engine. See the reading notes below. |
+| Static consistency check of the plugin folder | existing, new at 0.107.0 | `scripts/check_unreal_plugin.py`, `scripts/test_check_unreal_plugin.py` | Reads files only and compiles nothing. The table that maps Unreal headers to modules was written from public documentation and is not checked against an engine. |
 | Retry when the listen port is busy | existing since 0.58.0 in the glue | `UNyrexVJSubsystem::RetryListening` | Not compiled, not run. |
 | Build of the plugin with the engine tools | not verified | command below | Never run. |
 | Supported Unreal Engine versions | not found | | No version was ever built. A proposal is below. |
 | Packaged game with the plugin | not verified | | Never built. |
 | Example client without Unreal | existing since 0.58.0 | `integrations/unreal/examples/nyrex_monitor.py`, `scripts/test_unreal_link.py` | Python, not Blueprint. |
+| Texture transport inside the plugin | not found, not a part of it | the plugin carries no pictures, the route is Spout above | A Spout sender inside Unreal was never tried. |
 | Example Blueprints as assets | not found | | No `.uasset` can be made without the editor. Text recipes are below. |
 | Spout sender inside Unreal | not found | | Epic ships none; community plugins were not tested. |
 | Latency Unreal to NyrexVJ to Unreal in a real project | not verified | | Only the loopback round trip with a Python client was measured, see below. |
@@ -64,9 +68,10 @@ Since 0.58.0 it also reports the state of the link (`GetLinkState`, `GetLinkStat
 Install and use: copy the folder to `<YourProject>/Plugins/NyrexVJ`, rebuild the project, tick Send OSC data and Receive OSC messages in NyrexVJ and run the game. The plugin README lists every node and all rules: [integrations/unreal/NyrexVJ/README.md](../integrations/unreal/NyrexVJ/README.md).
 
 What is verified and what is not:
-- Verified on every build: the protocol part of the plugin is plain C++ and is tested against NyrexVJ's real OSC sender and parser, with damaged and cut-off packets, size limits, value clamping and the schema rules (`nvj_unreal_core_tests`, also built with MSVC in CI). The link status and the round trip statistics are plain C++ too and have their own tests (`nvj_unreal_link_tests`: states, five second timeout, `bye`, reconnect, incompatible schema, out of order and unknown pongs, lost pings, id wrap around, bad clock values).
+- Verified on every build: the protocol part of the plugin is plain C++ and is tested against NyrexVJ's real OSC sender and parser, with damaged and cut-off packets, size limits, value clamping and the schema rules (`nvj_unreal_core_tests`, also built with MSVC in CI). The link status and the round trip statistics are plain C++ too and have their own tests (`nvj_unreal_link_tests`: states, five second timeout, `bye`, reconnect, incompatible schema, out of order and unknown pongs, lost pings, id wrap around, bad clock values, median and 99th percentile). The session logic that the glue calls is plain C++ as well (`nvj_unreal_session_tests`: event order, the limit of 512, reset on loss, the ping lock, connected, lost and connected again, `bye`, a foreign schema, bad input and bad clocks, the real NyrexVJ sender).
+- Checked by reading, not by building: `scripts/check_unreal_plugin.py` runs in the Linux job and checks that the files of the plugin agree with each other: the `.uplugin`, the module name against the Build.cs class, `IMPLEMENT_MODULE` and the API macro, the `.generated.h` rules, every include against the modules in Build.cs, only standard headers in `Private/Core`, the order of the link states, the node table of the plugin README against the Blueprint functions, the settings defaults against the documents and against NyrexVJ's own defaults, and the numbers in the documents against the constants. It does not compile anything. A pass says that these files do not contradict each other, not that Unreal Engine accepts them.
 - Verified by a script on Linux: `scripts/test_unreal_link.py` starts the real NyrexVJ, runs the Python example client against it, and checks the connection, two clean restarts, one killed run and the round trip numbers.
-- Not verified: everything that uses Unreal types (subsystem, sockets, ticker, settings, Blueprint library, Build.cs, the new status struct and the retry). It was written without an Unreal Engine installation and has never been compiled. Expect compile errors to fix, especially before Unreal Engine 5.3. Nothing is known about latency or frame pacing inside a real Unreal project.
+- Not verified: everything that uses Unreal types (subsystem, sockets, ticker, settings, Blueprint library, Build.cs, the status struct with its new fields, the retry, and the calls from the glue into the session). It was written without an Unreal Engine installation and has never been compiled. Expect compile errors to fix, especially before Unreal Engine 5.3. Nothing is known about latency or frame pacing inside a real Unreal project.
 - If you have Unreal installed, your report or pull request with fixes is the missing test.
 
 ### Link status and round trip
@@ -81,7 +86,7 @@ The plugin tells you in which state the link is:
 | Ended | NyrexVJ sent `bye`. It stopped sending on purpose. |
 | Incompatible | `hello` announced a schema other than 1. The data is ignored. |
 
-The round trip: while connected, the plugin sends `/nyrex/ping` with a number once a second (setting **Ping Interval Seconds**, switch **Measure Latency**) to the Control Host and Control Port. NyrexVJ answers with `/nyrex/out/pong` and the same number. The plugin keeps the last 64 round trips and shows the last, the average, the minimum, the maximum and the 95th percentile, how many pings it sent and how many got no answer within 2 seconds. A pong with an unknown or repeated number, or one that comes later than 2 seconds, is ignored and counted.
+The round trip: while connected, the plugin sends `/nyrex/ping` with a number once a second (setting **Ping Interval Seconds**, switch **Measure Latency**) to the Control Host and Control Port. NyrexVJ answers with `/nyrex/out/pong` and the same number. The plugin keeps the last 64 round trips and shows the last, the average, the minimum, the maximum, the median and the 95th and 99th percentile (with 64 values or fewer the 99th percentile is the longest round trip, so it only becomes a separate number with a longer window), how many pings it sent and how many got no answer within 2 seconds. A pong with an unknown or repeated number, or one that comes later than 2 seconds, is ignored and counted.
 
 What the number is and is not: it is the time from sending the ping until the pong is received. It contains the network and the wait until NyrexVJ's main loop reads the ping and sends the pong. That happens once per rendered frame, so the wait is up to one frame time of NyrexVJ: about 17 ms at 60 frames per second, hundreds of milliseconds when NyrexVJ renders slowly. The pong is sent in that frame, it does not wait for the next OSC tick. It is **not** the delay from a beat in the music to a picture on a screen, and it contains no display or render time of Unreal. It is also only valid when the Control Host and Control Port point to the same NyrexVJ whose output you receive.
 
@@ -99,6 +104,17 @@ Use the built-in OSC plugin instead if you only need one or two values, or if yo
 Sending from Unreal to NyrexVJ works the other way round: in NyrexVJ tick Receive OSC messages (port 9010), in Unreal create an OSC client for `127.0.0.1:9010` and send messages to the `/nyrex/...` addresses listed in Settings, Control.
 
 Sending to another computer: type its IPv4 address into the Address field. Only IPv4 addresses and `localhost` are accepted, there is no name lookup, no discovery and no authentication. Use it in a network you trust.
+
+## Reading notes (not verified)
+These came up while reading the glue code for the review behind `scripts/check_unreal_plugin.py`. None of them was run or measured, and none is a confirmed fault. They are listed so that whoever first builds the plugin knows where to look.
+- **Several game instances.** The subsystem has no `ShouldCreateSubsystem` and `Auto Start` is on by default. A dedicated server and every Play In Editor client of a multi-client session would each try to open UDP 9011. The first one gets it, the others retry every 3 seconds and log once.
+- **Send socket.** The socket for pings and controls is created without switching it to non-blocking, and it is used on the game thread. A send to loopback normally returns at once; what it does on a full buffer or with a firewall was not tried.
+- **Ping counting.** `TryBeginPing` counts a ping as sent before the packet is handed to the socket. If the send fails, the ping stays counted and shows up as lost after 2 seconds.
+- **Spectrum band.** `GetSpectrumBand` copies all 32 bands into a new array on every call, so a Blueprint that reads every band each tick allocates once per band.
+- **Standard library in an Unreal module.** The core uses `std::vector`, `std::string` and `std::unordered_map`. Unreal modules are compiled with exceptions off by default, which these containers allow, but compiler warnings are possible. Unknown without a build.
+- **Unreal API names.** `FTSTicker`, `FUdpSocketReceiver`, `FIPv4Endpoint::ToInternetAddr`, `UDeveloperSettings`, the delegate macros and the module names in Build.cs come from the author's memory of the public documentation and were not compared with the engine headers.
+- **Public header, private module.** `Public/NyrexVJSettings.h` includes a header of the `DeveloperSettings` module, which Build.cs lists only as a private dependency. Another module that includes this header would need that module itself. (Reported as a note by the check script.)
+- **Node names.** The plugin README writes the Blueprint nodes as the function names split into words (`Get NyrexVJ Version`). The editor may split names with capital letter runs differently (for example `Nyrex VJ`). Only the editor shows it.
 
 ## Build the plugin (commands not verified)
 These commands were taken from public descriptions and were **never run**, because no Unreal Engine was available. They show the usual shape; change the paths to your installation.
@@ -119,7 +135,21 @@ These commands were taken from public descriptions and were **never run**, becau
 Options: `--listen-port` (9011), `--control-host` (127.0.0.1), `--control-port` (9010), `--interval` seconds between pings (0.5), `--duration` seconds (0 means until Ctrl+C), `--json` for one line of summary, `--require-pongs N` (exit code 1 when fewer arrived), `--stop-on ended|lost`. It is the same logic as the plugin core written a second time, and it is what `scripts/test_unreal_link.py` uses to check the real program.
 
 ### What was measured
-Two runs of `scripts/test_unreal_link.py` on 2026-11-26: NyrexVJ 0.58.0-dev with software OpenGL (Mesa llvmpipe) on a Linux container with 2 cores, no graphics card, the Python example client on the same machine over loopback, a ping every 0.25 s. In each run NyrexVJ ran three times in a row: twice for 12 seconds and ending cleanly, once killed by the script.
+Two measurements are kept. The first is the earlier one at 0.58.0-dev, the second was repeated at 0.106.0-dev on 2026-12-03 and is the current one.
+
+**Current (0.106.0-dev, 2026-12-03).** Two runs of `scripts/test_unreal_link.py` with the binary of the 0.106.0-dev build, software OpenGL (Mesa llvmpipe), a Linux container with 2 cores and no graphics card, the Python example client on the same machine over loopback, a ping every 0.25 s. The machine was not idle: other builds and tests ran on the same 2 cores at the same time (load average about 5), so the numbers are worse than the first measurement and say even less about NyrexVJ itself.
+
+| Number | Run 1 | Run 2 |
+| --- | --- | --- |
+| Connections seen by the client | 3 (1 loss: the killed run; 2 clean ends with `bye`) | 3 (same) |
+| Pings sent, pongs received | 126, 111 | 125, 111 |
+| Pings without an answer after 2 seconds, still waiting at the end | 7, 8 | 6, 8 |
+| Round trip over the last 64 answers: average, minimum, maximum, 95th percentile | 52.8, 1.3, 140.1, 102.2 ms | 73.2, 1.8, 269.6, 158.8 ms |
+| Audio and clock ticks received over the three NyrexVJ runs | 243 each | 210 each |
+
+All 15 checks of the script passed in both runs. The host tests at the same state: `nvj_unreal_core_tests` 15302 checks, `nvj_unreal_link_tests` 16779814 checks, `nvj_unreal_session_tests` 7313 checks, `nvj_control_tests` 832 checks, none failed. The core files also compile without a warning with `-Wall -Wextra -Wshadow -Wconversion -Wsign-conversion -fno-exceptions -fno-rtti` in C++17 and C++20 with GCC and Clang, also as one translation unit, and the three Unreal host tests run clean under AddressSanitizer and UndefinedBehaviorSanitizer; those two runs were made by hand, not in CI.
+
+**Earlier (0.58.0-dev, 2026-11-26).** Two runs of `scripts/test_unreal_link.py`: NyrexVJ 0.58.0-dev with software OpenGL (Mesa llvmpipe) on a Linux container with 2 cores, no graphics card, the Python example client on the same machine over loopback, a ping every 0.25 s. In each run NyrexVJ ran three times in a row: twice for 12 seconds and ending cleanly, once killed by the script.
 
 | Number | Run 1 | Run 2 |
 | --- | --- | --- |
@@ -129,7 +159,7 @@ Two runs of `scripts/test_unreal_link.py` on 2026-11-26: NyrexVJ 0.58.0-dev with
 | Round trip over the last 64 answers: average, minimum, maximum, 95th percentile | 41.7, 1.2, 96.5, 79.0 ms | 42.2, 2.0, 123.7, 83.4 ms |
 | Audio and clock ticks received over the three NyrexVJ runs | 372 each | 361 each |
 
-Read these numbers with care. They come from two runs of one machine. The round trip is the last 64 answers only. NyrexVJ sends at most one tick per rendered frame, and about 370 ticks over the three runs is far fewer than the 1440 that 60 per second would give for 24 seconds of sending, so the software renderer was the limit. Since the answer waits for NyrexVJ's next frame (see above), most of a round trip of up to 124 ms is probably NyrexVJ's slow frames and not the network; that was not measured separately. The summary does not tell which pings were lost. The client kept pinging for up to 5 seconds after the killed run (20 pings) before it called the link lost, which is consistent with the 14 to 15 pings that got no answer, but it is not proof that no ping was lost while NyrexVJ was running. Nothing here says anything about a Windows machine with a graphics card, a real Unreal project, or a network between two computers.
+Read both measurements with care. Each comes from two runs of one machine. The round trip is the last 64 answers only. NyrexVJ sends at most one tick per rendered frame, and the 361 to 372 ticks of the earlier measurement and the 210 to 243 of the current one over the three runs are far fewer than the 1440 that 60 per second would give for 24 seconds of sending, so the software renderer was the limit. Since the answer waits for NyrexVJ's next frame (see above), most of a round trip of up to 124 ms (earlier) or 270 ms (current, on a busy machine) is probably NyrexVJ's slow frames and not the network; that was not measured separately. The summary does not tell which pings were lost. The client kept pinging for up to 5 seconds after the killed run (20 pings) before it called the link lost, which is consistent with the 14 to 15 pings that got no answer, but it is not proof that no ping was lost while NyrexVJ was running. Nothing here says anything about a Windows machine with a graphics card, a real Unreal project, or a network between two computers.
 
 ## OSC output protocol, schema 1
 Transport: OSC 1.0 over UDP. Each tick is one OSC bundle (immediate time tag), split into several packets if it ever exceeds 1400 bytes. Only the argument types `i` (int32), `f` (float32) and `s` (string) are used. Every address starts with `/nyrex/out/`.
@@ -164,6 +194,6 @@ Rules a receiver can rely on:
 
 ## Open points
 - A test with a real Unreal sender on Windows, including DirectX 12 projects, and measured latency and frame pacing in a real project.
-- A first compile and run of the plugin with Unreal Engine, then the list of supported engine versions, a build of the plugin package with the engine tools and a packaged game. Packaged builds on other platforms are not considered. See [ADR 0009](adr/0009-unreal-plugin.md) and [ADR 0052](adr/0052-unreal-link-status-and-latency.md).
+- A first compile and run of the plugin with Unreal Engine, including the glue that was rewritten to call the session core, then the list of supported engine versions, a build of the plugin package with the engine tools and a packaged game. Packaged builds on other platforms are not considered. See [ADR 0009](adr/0009-unreal-plugin.md) and [ADR 0052](adr/0052-unreal-link-status-and-latency.md).
 - Discovery of NyrexVJ on the network and a live parameter list that changes while running are not part of schema 1.
 - Sender alpha, NDI as a network alternative and a choice of the graphics adapter are not part of this version.

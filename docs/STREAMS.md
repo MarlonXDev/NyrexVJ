@@ -1,6 +1,6 @@
 # Network streams: RTSP, SRT and UDP input, and the NDI runtime
 
-Version 0.55.0. [ADR 0048](adr/0048-network-stream-inputs.md) has the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-19 to KI-22), [TESTING.md](TESTING.md) the tests, [LIVE.md](LIVE.md) the other live inputs.
+Version 0.55.0. [ADR 0048](adr/0048-network-stream-inputs.md) has the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-19 to KI-22, KI-53), [TESTING.md](TESTING.md) the tests, [LIVE.md](LIVE.md) the other live inputs.
 
 ## What this version gives you
 
@@ -35,9 +35,15 @@ The prompt asked for NDI 6 and for proof. What the code does and does not prove 
 | Does the repository prove that a user has NDI 6? | No. It looks for `libndi.so.6` first and `libndi.so.5` second, and takes whichever it finds. Nothing in the repository was built against a vendor header of a given version. **NDI 6: NOT VERIFIED** | read from the code |
 | What is new in this version? | The program asks the loaded runtime for `NDIlib_version`, cleans the text (printable ASCII only, at most 160 bytes) and shows it in the NDI output settings ("NDI runtime: ...", or "version not reported") and in the log. If the runtime has no `NDIlib_recv_capture_v2` but has `NDIlib_recv_capture_v3`, the receiver uses `v3` | `src/core/ndi_runtime.cpp:122`, `:139`, `:154`, `:159`, `:170` |
 | What was tested? | A stand-in library (`tests/fake_ndi.cpp`) that answers like the runtime: with a version text, without one, and with only `v3` (`tests/fake_ndi.cpp` built a second time as `fake_ndi_v3`). Passes in `nvj_ndi_receive_tests` and `nvj_ndi_v3_tests` | `ctest`, 57 of 57 |
-| What was not tested? | The real NDI runtime, any real NDI source or receiver, any NDI 6 feature | KI-22 |
+| Is the layout of the structures handed to the runtime checked? | Only against the numbers of this repository: `static_assert`s in `src/core/ndi_runtime.hpp` fix the offsets and widths of the five structures on 64 bit, the value of the colour format `UYVY_RGBA` (3), the highest bandwidth (100), the progressive frame format, the three frame types the receiver reads and the character codes of UYVY, UYVA, RGBX, RGBA, BGRX and BGRA. The numbers were written from the header as the repository mirrors it and from the NDI documentation, **not** from the official `Processing.NDI.Lib.h`, so they catch an accidental edit and not a wrong copy. A compile error is the test; `nvj_ndi_tests` builds it | `src/core/ndi_runtime.hpp`; `tests/fake_ndi.cpp` checks its own copies the same way |
+| What was not tested? | The real NDI runtime, any real NDI source or receiver, any NDI 6 feature, the official header | KI-22 |
 
 NDI audio and NDI metadata are not read: the receiver captures video only (`recvCapture(recv, &video, nullptr, nullptr, 100)`, `src/core/ndi_receiver.cpp:294`, before and after).
+
+Two findings from reading the sender and the receiver for the real-world check, neither changed ([ADR 0115](adr/0115-ndi-srt-rtsp-peer-scenarios-and-what-the-stand-in-library-cannot-show.md), KI-22):
+
+- **Sender rate.** `NdiSender` creates the sender with `clockVideo = false` and writes the rate 60/1 into every frame (`src/core/ndi_sender.cpp:63`, `:112`); `NdiOutput::send` is called once per rendered picture without a pacing of its own. A show that renders at 30 pictures per second therefore announces 60 and delivers 30. Whether a receiver copes with that, or shows a wrong rate, was not run. The stand-in library records what it is given but cannot show how a real receiver reacts, so no change was made without evidence.
+- **Alpha.** The receiver asks the runtime for `UYVY_RGBA` (value 3). That setting is meant to give UYVY for pictures without alpha and RGBA for pictures with alpha, so alpha is expected to arrive as RGBA, which the program keeps (`video.hasAlpha = true`, `src/render/live_input.cpp:180`). The UYVA branch of the receiver drops the alpha; it would only matter if a runtime sent UYVA for this request, which the NDI documentation says it does not. No real source with alpha was ever run.
 
 ## Before and after: what really keeps what
 
@@ -66,12 +72,14 @@ NDI audio and NDI metadata are not read: the receiver captures video only (`recv
 | RTSP over UDP or multicast | input | not used (refused: only TCP is set) | - | - |
 | SRT caller | input | tested on loopback with `ffmpeg` as sender: MPEG-2 (Low latency, Balanced, Smooth) and H.264 (libopenh264, Balanced) | as above | no network loss, no real encoder |
 | SRT listener | input | tested on loopback with `ffmpeg` as caller (MPEG-2, Balanced) | as above | opens a port, see KI-21 |
-| SRT with `passphrase` | input | the option is accepted and range checked (`nvj_stream_tests`); no encrypted stream was run | - | - |
+| RTSP with a login (`rtsp://user:pass@host/path`) | input | tested on loopback against a small RTSP server written for the test that answers `401` with Basic, Digest and Digest with `qop`: the right login gives a picture; a wrong or missing login gives no picture and the message "Server returned 401 Unauthorized (authorization failed)". This tests the FFmpeg client and the way the program passes the address on, **not** a real camera or server | as above | no real camera or server; other realms, a challenge on `OPTIONS` and other digest algorithms were not run (KI-19) |
+| SRT with `passphrase` | input | encrypted SRT between `ffmpeg` (libsrt) and the program on loopback, both roles: the right passphrase gives a picture, a wrong one gives none; as caller the program shows the message "Input/output error" (the real cause, "Incorrect passphrase", appears only in the output of the SRT library of the other side), as listener it shows no message at all and keeps waiting while the sender tries again; the option is also range checked (`nvj_stream_tests`) | - | no other SRT implementation (OBS, vMix, a hardware encoder); see KI-53 |
+| Nothing listening, RTSP | input | the program tries again with the gaps 0.5, 1.0, 2.0, 4.0, 8.0 and then 10 s, shows the state "searching" and the message "Connection refused", and shows no picture | - | - |
 | UDP MPEG-TS, unicast | input | tested on loopback with `ffmpeg` (MPEG-2, Balanced); multicast was **not** tested | as above | no real network |
 | HEVC, AV1, VP8, VP9 | input | allowed by the codec list; the decoders exist in the test SDK; none of them was run through a stream | - | - |
 | Audio of a stream | input | discarded (`AVDISCARD_ALL`, `src/media/stream_capture.cpp:166`) | - | - |
 | RTSP, SRT, UDP | output | **not built** | - | - |
-| NDI input and output | both | tested only against the stand-in library | not run | real runtime never loaded (KI-22) |
+| NDI input and output | both | tested only against the stand-in library; the layout of the structures is checked at compile time against this repository's own numbers, not against the official header | not run | real runtime never loaded (KI-22) |
 | Spout | both | - | not run here | - |
 | SDI | input | no SDK, no claim | - | only through a card that shows up as a camera (DirectShow or Video4Linux2); no card was ever used |
 
@@ -95,7 +103,7 @@ A stream is untrusted data, and so is the address that someone types or pastes. 
 - **Time.** Every blocking call runs under a deadline and an interrupt callback (`src/media/stream_capture.cpp:122`, `:235`, `:265`), so a sender that never answers cannot hold the program.
 - **Secrets.** `maskUrl` (`src/core/stream_url.cpp:414`) hides the password of an RTSP address and the values of options with names like `passphrase`, `streamid`, `pass`, `key`, `token` in the interface and the log; the input field shows dots when the address has a secret.
 - **Ports.** A UDP address and an SRT `mode=listener` open a port. The page says so in orange and names the port (KI-21).
-- **Not hidden:** the address is stored in `settings.json` as typed, with its password (KI-20).
+- **Not hidden:** the address is stored in `settings.json` as typed, with its password (KI-20). A second place was found by measurement: when an SRT address with a `passphrase` cannot be reached, the SRT protocol of FFmpeg writes the whole address, with passphrase and `streamid`, to the error output of the program (`[srt @ ...] Connection to srt://...passphrase=...&streamid=... failed`). The program's own log, its log file and its data folder did not contain the secrets in the same run; the `ffmpeg` command line tool prints the same line, so the cause is in FFmpeg, not in the masking of NyrexVJ. This matters when the program is started from a terminal whose output is kept or shared. Nothing was changed (KI-20, [ADR 0115](adr/0115-ndi-srt-rtsp-peer-scenarios-and-what-the-stand-in-library-cannot-show.md)).
 
 Tested: `nvj_stream_tests` (261 checks) and the scenarios `reject-codec`, `reject-size`, `garbage` and `corruption`. The last two send random bytes and a damaged MPEG-TS over UDP to the receiver; the program is not ended by a signal, writes no crash text, shows no picture and exits with code 1 (the self test got no usable picture); on the development computer this held in every run, but in two continuous builds in a row the `corruption` scenario ended with damaged memory (`malloc(): corrupted top size`); the cause was a picture conversion that wrote up to 28 bytes past its buffer for widths that are no multiple of 16, found with `valgrind` and fixed (KI-23). This is not a fuzz test and does not prove the absence of faults in FFmpeg's demuxers and decoders.
 
@@ -105,7 +113,7 @@ Tested: `nvj_stream_tests` (261 checks) and the scenarios `reject-codec`, `rejec
 - **Jitter.** `JitterMeter` (`src/core/stream_clock.cpp:65`) averages the difference between the arrival step and the stream's own time step over 16 packets and shows it in milliseconds on the page.
 - **Clock drift.** `LagTracker` (`src/core/stream_clock.cpp:23`) compares how late the picture is against the lowest lag seen, which rises by 1 ms per second so a sender whose clock runs slow is followed. When the lag stays above the limit of the profile for 0.5 s, the decoder is flushed and the input waits for the next key frame (at most 2 s, `kKeyWaitSeconds`); the page counts these as "catch-ups". `nvj_stream_tests` shows no jump for clock errors of plus and minus 500 ppm and of plus and minus 200 ppm over one hour of simulated time, and a first jump after 4 to 6.5 s when the stream is read at 80 percent speed (wall time 1.25 times stream time). A jump in the stream time of more than 5 s starts the measurement again.
 - **Colour.** The picture is converted to 8 bit UYVY with the matrix the stream names (Rec. 709, or Rec. 601 for BT.470BG and SMPTE 170M); a stream that names none is read as Rec. 709 from 720 lines up and Rec. 601 below; full range only when the stream says so (`src/media/live_convert.cpp:43`-`:52`). HDR and 10 bit sources are converted to 8 bit without tone mapping. Whether the colours match another program's was **not checked** against a reference.
-- **Alpha.** Streams carry none; the picture is opaque. (NDI with alpha is unchanged: UYVA and RGBA are read as before.)
+- **Alpha.** Streams carry none; the picture is opaque. NDI with alpha is unchanged: the receiver asks for UYVY, or RGBA when the source has alpha, and keeps the alpha of an RGBA picture; the UYVA branch would drop it. This was never run with a real source with alpha (see "NDI: which version is it?" and KI-22).
 - **Audio.** Not read, for streams and for NDI.
 - **Signal loss and reconnect.** The same state machine as NDI and cameras: after 1.5 s without a picture the state is "signal lost", the last picture or the placeholder stays, after 3 s the input reconnects, the delay between attempts starts at 0.5 s and doubles to at most 10 s, and an attempt is given up after 6 s. RTSP over TCP notices a closed connection at once (`src/media/stream_capture.cpp:272`); SRT and UDP notice it by silence. A listener waits for a sender: an SRT listener stays inside one attempt for up to an hour (`kListenSeconds`), UDP opens at once and the probe waits up to 6 s for packets.
 
@@ -119,6 +127,7 @@ Commands:
 ctest --test-dir build
 LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --out stream.json
 python3 scripts/test_stream_input.py ... --scenario srt-h264 --scenario srt-low --scenario srt-smooth   (adds the three that are not in the default list)
+python3 scripts/test_stream_input.py ... --scenario rtsp-basic --scenario rtsp-digest --scenario rtsp-digest-qop --scenario rtsp-basic-wrong --scenario rtsp-digest-wrong --scenario rtsp-no-credentials --scenario srt-pass-caller --scenario srt-pass-caller-wrong --scenario srt-pass-listener --scenario srt-pass-listener-wrong --scenario no-server-rtsp --scenario leak-srt-input   (the twelve peer scenarios; all are in the default list)
 build/NyrexVJ --fresh --no-update-check --no-welcome --stream-selftest "balanced@udp://@:5000" --bench-out stream-self.json
 ```
 
@@ -136,6 +145,24 @@ The driver starts its own virtual display, starts `ffmpeg` as sender (or a small
 
 Profile run (the same stream over SRT, one start per profile): first picture 1.00 s, 1.19 s and 1.46 s; decode-to-upload 26.0, 20.5 and 20.7 ms; jitter 1.51, 2.17 and 1.41 ms for Low latency, Balanced and Smooth. The order of the first-picture times follows the probe sizes; the other differences are within the noise of one run each and show no profile effect.
 
+Peer scenarios (build 0.106.0-dev, same container, FFmpeg 8.1 LGPL SDK for the program and for `ffmpeg` as sender; the default list of the script has 21 scenarios and all 21 passed in one run of 286 s, one run each, **not a statistic**). Twelve are new:
+
+| Scenario | What the peer does | What the program did |
+| --- | --- | --- |
+| `rtsp-basic` | own RTSP server answers `401` with Basic, then accepts | picture after 1.36 s; the server accepted DESCRIBE, SETUP and PLAY; the password is not in the program's log, its log file or its console output |
+| `rtsp-digest` | the same with Digest | picture after 1.13 s; same result |
+| `rtsp-digest-qop` | the same with Digest and `qop=auth` | picture after 1.13 s; same result |
+| `rtsp-basic-wrong`, `rtsp-digest-wrong` | the server refuses the password | 3 failed attempts in the window, no picture, message "Server returned 401 Unauthorized (authorization failed)"; the server saw the client answer the challenge with the wrong password 3 times and accepted nothing |
+| `rtsp-no-credentials` | the server asks for a login, the address has none | 3 failed attempts, no picture, the same message; the client sent no credentials |
+| `srt-pass-caller` | `ffmpeg` listens with a passphrase, the program calls with the same | picture after 1.84 s |
+| `srt-pass-caller-wrong` | the same with a wrong passphrase | 3 failed attempts, no picture, message "Input/output error"; the sender's own output says "rsp(REJECT): 1010 - Incorrect passphrase" (KI-53) |
+| `srt-pass-listener` | the program listens with a passphrase, `ffmpeg` calls with the same | picture after 1.21 s |
+| `srt-pass-listener-wrong` | the same with a wrong passphrase | no picture, no failed attempt and no message (the program keeps waiting); the sender's `ffmpeg` failed with "Error opening output files: Input/output error" and was started again 41 times in the window (KI-53) |
+| `no-server-rtsp` | nothing listens on the RTSP port | 9 attempts in the window, the gaps between them 0.52, 1.02, 2.02, 4.01, 8.03, 10.02, 10.00 and 10.01 s, state "searching", no picture, message "Connection refused" |
+| `leak-srt-input` | a dead SRT address with passphrase and `streamid` | message "Input/output error"; 2 lines of FFmpeg's own output on the console contained the passphrase and 2 the `streamid`; the program's log, log file and data folder did not (KI-20) |
+
+The RTSP server is the small Python class of the script (the same one as in the `rtsp-tcp-mjpeg` scenario, extended so that it answers `401` and checks Basic and Digest (RFC 2617, with and without `qop`); its digest calculation is checked against the RFC example first). The scenarios therefore test the **FFmpeg RTSP client and the way NyrexVJ hands the address to it**; they say nothing about how a real camera or server behaves. The two encrypted SRT roles need an `ffmpeg` with libsrt that supports a passphrase; without one the scenarios are reported as "not run" and are not counted as passed.
+
 Other scenarios:
 
 - `reject-codec`: a stream with MPEG-4 part 2 is refused with "The video codec is not allowed for network streams: mpeg4"; no picture is shown.
@@ -150,7 +177,7 @@ Everything else: `--live-selftest`, `--flow-selftest tests/data`, `--color-selft
 
 ## Not tested (so far)
 
-A real RTSP camera or server; H.264 or H.265 over RTSP; a real network with loss, reordering or jitter; SRT encryption; multicast; Windows (built and unit tested in the continuous build only); the real NDI runtime; any SDI card; HEVC, AV1, VP8 or VP9 streams; running next to VRChat; many streams at once on one machine; the graphics memory and processor use of four 1080p or 4K streams; a hardware decoder. These are in [TESTING.md](TESTING.md) as manual tests `M-STREAM-1` to `M-STREAM-5`.
+A real RTSP camera or server (the login scenarios use a test server written for them); H.264 or H.265 over RTSP; a real network with loss, reordering or jitter; encrypted SRT with another SRT implementation than `ffmpeg` (OBS, vMix, a hardware encoder); multicast; Windows (built and unit tested in the continuous build only); the real NDI runtime and the official NDI header; the NDI send rate and NDI alpha against a real receiver; any SDI card; HEVC, AV1, VP8 or VP9 streams; running next to VRChat; many streams at once on one machine; the graphics memory and processor use of four 1080p or 4K streams; a hardware decoder. These are in [TESTING.md](TESTING.md) as manual tests `M-STREAM-1` to `M-STREAM-6`.
 
 ## Not built
 

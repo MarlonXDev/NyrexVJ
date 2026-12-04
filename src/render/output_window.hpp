@@ -49,6 +49,8 @@ public:
     bool isFullscreen() const { return fullscreen_; }
     const DisplayPath& displayPath() const { return displayPath_; }
     int monitorIndex() const { return monitorIndex_; }
+    int refreshRate() const { return refreshHz_; }
+    void updateRefreshRate();
     void setFullscreen(bool fullscreen, int monitorIndex);
     void render(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, OutputCapture* capture = nullptr);
     bool draw(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, int syncValue, OutputCapture* capture = nullptr);
@@ -147,6 +149,7 @@ private:
     bool pendingSwap_ = false;
     bool fullscreen_ = false;
     int monitorIndex_ = 0;
+    int refreshHz_ = 0;
     int windowedX_ = 100;
     int windowedY_ = 100;
     int windowedWidth_ = 1280;

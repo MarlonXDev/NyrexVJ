@@ -856,7 +856,7 @@ void walkStaging(const fs::path& root, const Limits& limits, WalkResult& walk) {
         }
         fs::path preferred = relative;
         preferred.make_preferred();
-        walk.files.insert(preferred.native());
+        walk.files.insert(utf8Of(preferred));
     }
 }
 
@@ -865,7 +865,7 @@ std::set<std::string> nativeSet(const std::vector<std::string>& names) {
     for (const std::string& name : names) {
         fs::path path(name);
         path.make_preferred();
-        out.insert(path.native());
+        out.insert(utf8Of(path));
     }
     return out;
 }

@@ -1,0 +1,4 @@
+# synthetic, not captured: built from the public description of the announcement (PyStageLinQ, one Prime Go) by a script that does not use the parser; no device was involved
+@result Malformed
+@tracker devices=0 frames=0 other=0 malformed=1 left=0
+61 69 72 44                                      # airD

@@ -1,4 +1,5 @@
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -77,6 +78,12 @@ struct RecvCreate {
     bool allowVideoFields;
     const char* receiverName;
 };
+
+static_assert(sizeof(void*) != 8 || (sizeof(SendCreate) == 24 && offsetof(SendCreate, groups) == 8 && offsetof(SendCreate, clockVideo) == 16 && offsetof(SendCreate, clockAudio) == 17), "NDI send create layout");
+static_assert(sizeof(void*) != 8 || (sizeof(VideoFrame) == 72 && offsetof(VideoFrame, fourCC) == 8 && offsetof(VideoFrame, rateN) == 12 && offsetof(VideoFrame, aspect) == 20 && offsetof(VideoFrame, formatType) == 24 && offsetof(VideoFrame, timecode) == 32 && offsetof(VideoFrame, data) == 40 && offsetof(VideoFrame, stride) == 48 && offsetof(VideoFrame, metadata) == 56 && offsetof(VideoFrame, timestamp) == 64), "NDI video frame layout");
+static_assert(sizeof(void*) != 8 || (sizeof(Source) == 16 && offsetof(Source, url) == 8), "NDI source layout");
+static_assert(sizeof(void*) != 8 || (sizeof(FindCreate) == 24 && offsetof(FindCreate, groups) == 8 && offsetof(FindCreate, extraIps) == 16), "NDI find create layout");
+static_assert(sizeof(void*) != 8 || (sizeof(RecvCreate) == 40 && offsetof(RecvCreate, colorFormat) == 16 && offsetof(RecvCreate, bandwidth) == 20 && offsetof(RecvCreate, allowVideoFields) == 24 && offsetof(RecvCreate, receiverName) == 32), "NDI receiver create layout");
 
 struct Receive {
     std::mutex mutex;

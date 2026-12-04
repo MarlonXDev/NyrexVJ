@@ -193,6 +193,7 @@ void testLatencyBasics() {
     CHECK(stats.valid && stats.samples == 1);
     CHECK(near(stats.lastMs, 12.0, 1e-6) && near(stats.averageMs, 12.0, 1e-6));
     CHECK(near(stats.minMs, 12.0, 1e-6) && near(stats.maxMs, 12.0, 1e-6) && near(stats.p95Ms, 12.0, 1e-6));
+    CHECK(near(stats.p50Ms, 12.0, 1e-6) && near(stats.p99Ms, 12.0, 1e-6));
     CHECK(stats.sent == 1 && stats.received == 1 && stats.lost == 0 && stats.ignored == 0);
 
     CHECK(!tracker.onPong(first, 10.02));
@@ -216,6 +217,50 @@ void testLatencyStatistics() {
     CHECK(near(stats.averageMs, 10.5, 1e-6));
     CHECK(near(stats.lastMs, 20.0, 1e-6));
     CHECK(near(stats.p95Ms, 19.0, 1e-6));
+    CHECK(near(stats.p50Ms, 10.0, 1e-6));
+    CHECK(near(stats.p99Ms, 20.0, 1e-6));
+}
+
+void testLatencyPercentiles() {
+    const LatencyStats empty = LatencyTracker().stats();
+    CHECK(!empty.valid && empty.p50Ms == 0.0 && empty.p95Ms == 0.0 && empty.p99Ms == 0.0);
+
+    LatencyTracker descending;
+    for (int i = 64; i >= 1; --i) {
+        const double now = (65 - i) * 1.0;
+        CHECK(descending.onPong(descending.beginPing(now), now + i * 0.001));
+    }
+    LatencyStats stats = descending.stats();
+    CHECK(stats.samples == 64);
+    CHECK(near(stats.p50Ms, 32.0, 1e-6) && near(stats.p95Ms, 61.0, 1e-6) && near(stats.p99Ms, 64.0, 1e-6));
+    CHECK(near(stats.minMs, 1.0, 1e-6) && near(stats.maxMs, 64.0, 1e-6));
+
+    LatencyTracker outlier;
+    for (int i = 1; i <= 64; ++i) {
+        const double now = i * 1.0;
+        CHECK(outlier.onPong(outlier.beginPing(now), now + (i == 40 ? 0.5 : 0.010)));
+    }
+    stats = outlier.stats();
+    CHECK(near(stats.p50Ms, 10.0, 1e-6) && near(stats.p95Ms, 10.0, 1e-6));
+    CHECK(near(stats.p99Ms, 500.0, 1e-6) && near(stats.maxMs, 500.0, 1e-6));
+
+    for (int count = 1; count <= static_cast<int>(kLatencyWindow); ++count) {
+        LatencyTracker tracker;
+        for (int i = 1; i <= count; ++i) {
+            const double now = i * 1.0;
+            CHECK(tracker.onPong(tracker.beginPing(now), now + ((i * 7) % 61 + 1) * 0.001));
+        }
+        const LatencyStats current = tracker.stats();
+        CHECK(current.samples == static_cast<std::size_t>(count));
+        CHECK(current.minMs <= current.p50Ms && current.p50Ms <= current.p95Ms && current.p95Ms <= current.p99Ms && current.p99Ms <= current.maxMs);
+        CHECK(near(current.p99Ms, current.maxMs, 1e-9));
+    }
+
+    LatencyTracker resetting;
+    CHECK(resetting.onPong(resetting.beginPing(1.0), 1.02));
+    resetting.reset();
+    const LatencyStats cleared = resetting.stats();
+    CHECK(!cleared.valid && cleared.p50Ms == 0.0 && cleared.p95Ms == 0.0 && cleared.p99Ms == 0.0);
 }
 
 void testLatencyWindowAndLoss() {
@@ -416,6 +461,7 @@ int main() {
     testBadTimes();
     testLatencyBasics();
     testLatencyStatistics();
+    testLatencyPercentiles();
     testLatencyWindowAndLoss();
     testLatencyLimitsAndIds();
     testPingWire();

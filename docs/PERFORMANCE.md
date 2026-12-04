@@ -164,7 +164,7 @@ Command line: `--shader-selftest [FRAMES]` runs the checks and the timing (`--be
 
 - **First picture.** The time from opening a decoder to its first picture (opening the file, finding the first key frame, decoding it) is shown in the video tooltips and written as `firstPictureMs` by `--bench-video`.
 - **Upload spread.** The upload time has a 95th percentile and a largest value over the last 120 uploads (tooltip and `uploadP95Ms`, `uploadMaxMs` in the JSON), because a mean of 3 ms can hide one upload of 30 ms.
-- **HDR.** PQ and HLG files are marked in the monitor and tooltips. They are not converted.
+- **HDR.** PQ and HLG files are marked in the monitor and tooltips, with the peak the file declares (MaxCLL or the mastering display) when it has one. They are not converted unless **Tone map HDR videos to SDR** is on (Settings, Performance, Colour) and the graphics card converts the video; the processor conversion and HAP videos stay as they are, and the monitor says which of the three cases a video is in. See [COLOR.md](COLOR.md).
 
 Measured with `scripts/bench_video.py --seconds 6` (Linux, 2 cores, FFmpeg 6.1, Mesa llvmpipe, 1920 x 1080 output, one run per scenario, **software renderer only, no hardware decoder**):
 

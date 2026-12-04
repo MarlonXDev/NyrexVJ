@@ -5,6 +5,7 @@
 #include "core/color_model.hpp"
 #include "core/composition.hpp"
 #include "core/display_path.hpp"
+#include "core/hdr_metadata.hpp"
 #include "core/linear_compose.hpp"
 #include "core/log.hpp"
 #include "media/video_recorder.hpp"
@@ -605,37 +606,17 @@ Shot captureVideo(Probe& p, int clip, VideoDecodeMode mode, bool gpuConvert) {
     return shot;
 }
 
-void testHdrVideo(Probe& p, const std::string& directory, const std::string& file, Transfer source) {
-    Engine& e = p.engine();
-    const fs::path path = fs::path(directory) / file;
-    std::error_code ec;
-    if (!fs::exists(path, ec)) {
-        p.record("the HDR test clip " + file + " is available", false, "not found in " + directory);
-        return;
-    }
-    importAsset(path.string());
-    rescanLibrary();
-    e.syncLibrary();
-    const std::string stem = path.stem().string();
-    const int clip = clipIndexByName(videoClipName(stem));
-    if (clip < 0) {
-        p.record("the HDR test clip " + file + " is in the library", false, "clip not found");
-        return;
-    }
-    p.record("the HDR test clip " + file + " is in the library", true, "clip " + std::to_string(clip));
+struct ModelFit {
+    double offLuma = 0.0;
+    double onLuma = 0.0;
+    int flat = 0;
+    int total = 0;
+    double fraction = 0.0;
+    double meanError = 0.0;
+    double meanChange = 0.0;
+};
 
-    e.setHdrToSdr(std::nullopt);
-    const Shot off = captureVideo(p, clip, VideoDecodeMode::Auto, true);
-    HdrToSdr params;
-    params.source = source;
-    params.primaries = Primaries::Rec2020;
-    e.setHdrToSdr(sanitized(params));
-    const Shot on = captureVideo(p, clip, VideoDecodeMode::Auto, true);
-    if (!off.ok || !on.ok || off.pixels.size() != on.pixels.size()) {
-        p.record("the HDR video " + file + " renders with and without tone mapping", false, off.ok ? on.error : off.error);
-        e.setHdrToSdr(std::nullopt);
-        return;
-    }
+ModelFit fitToModel(const Shot& off, const Shot& on, const HdrToSdr& params) {
     double offLuma = 0.0;
     double onLuma = 0.0;
     int inBand = 0;
@@ -691,8 +672,58 @@ void testHdrVideo(Probe& p, const std::string& directory, const std::string& fil
     offLuma /= std::max(total, 1);
     onLuma /= std::max(total, 1);
     const double meanError = errorSum / std::max(flat * 3, 1);
-    const bool gpuRoute = off.route.find("gpu") != std::string::npos || off.route.find("convert") != std::string::npos;
     const double meanChange = changeSum / std::max(total * 3, 1);
+    ModelFit fit;
+    fit.offLuma = offLuma;
+    fit.onLuma = onLuma;
+    fit.flat = flat;
+    fit.total = total;
+    fit.fraction = fraction;
+    fit.meanError = meanError;
+    fit.meanChange = meanChange;
+    return fit;
+}
+
+void testHdrVideo(Probe& p, const std::string& directory, const std::string& file, Transfer source) {
+    Engine& e = p.engine();
+    const fs::path path = fs::path(directory) / file;
+    std::error_code ec;
+    if (!fs::exists(path, ec)) {
+        p.record("the HDR test clip " + file + " is available", false, "not found in " + directory);
+        return;
+    }
+    importAsset(path.string());
+    rescanLibrary();
+    e.syncLibrary();
+    const std::string stem = path.stem().string();
+    const int clip = clipIndexByName(videoClipName(stem));
+    if (clip < 0) {
+        p.record("the HDR test clip " + file + " is in the library", false, "clip not found");
+        return;
+    }
+    p.record("the HDR test clip " + file + " is in the library", true, "clip " + std::to_string(clip));
+
+    e.setHdrToSdr(std::nullopt);
+    const Shot off = captureVideo(p, clip, VideoDecodeMode::Auto, true);
+    HdrToSdr params;
+    params.source = source;
+    params.primaries = Primaries::Rec2020;
+    e.setHdrToSdr(sanitized(params));
+    const Shot on = captureVideo(p, clip, VideoDecodeMode::Auto, true);
+    if (!off.ok || !on.ok || off.pixels.size() != on.pixels.size()) {
+        p.record("the HDR video " + file + " renders with and without tone mapping", false, off.ok ? on.error : off.error);
+        e.setHdrToSdr(std::nullopt);
+        return;
+    }
+    const ModelFit fit = fitToModel(off, on, params);
+    const double offLuma = fit.offLuma;
+    const double onLuma = fit.onLuma;
+    const int flat = fit.flat;
+    const int total = fit.total;
+    const double fraction = fit.fraction;
+    const double meanError = fit.meanError;
+    const double meanChange = fit.meanChange;
+    const bool gpuRoute = off.route.find("gpu") != std::string::npos || off.route.find("convert") != std::string::npos;
     p.record("tone mapping changes the picture of " + file, meanChange > 3.0, "mean change " + number(meanChange, 1) + " levels per channel, mean luma without " + number(offLuma, 1) + " and with " + number(onLuma, 1) + ", route " + off.route);
     p.record("the tone mapped picture of " + file + " matches the processor model", flat >= 300 && fraction >= 0.97 && meanError < 2.0, number(fraction * 100.0, 1) + " % of " + std::to_string(flat) + " flat samples (of " + std::to_string(total) + ") inside the quantisation band, mean error " + number(meanError, 2) + " levels");
     p.summary()["hdrClips"][file] = {{"route", off.route}, {"flatSamples", flat}, {"bandFraction", fraction}, {"meanError", meanError}, {"meanChange", meanChange}, {"lumaOff", offLuma}, {"lumaOn", onLuma}, {"gpuRoute", gpuRoute}};
@@ -703,6 +734,121 @@ void testHdrVideo(Probe& p, const std::string& directory, const std::string& fil
     const bool same = software.ok && softwareOff.ok && maxDifference(software, softwareOff) <= 1;
     p.record("on the processor conversion path the HDR option changes nothing for " + file, same, "largest difference " + std::to_string(software.ok && softwareOff.ok ? maxDifference(software, softwareOff) : -1) + ", route " + software.route);
     p.summary()["hdrClips"][file]["processorPathDifference"] = software.ok && softwareOff.ok ? maxDifference(software, softwareOff) : -1;
+
+    e.paused = false;
+    e.setVideoSettings(VideoDecodeMode::Auto, true, true);
+    e.clearLayer(0);
+}
+
+int importClip(Probe& p, const std::string& directory, const std::string& file, const std::string& what) {
+    Engine& e = p.engine();
+    const fs::path path = fs::path(directory) / file;
+    std::error_code ec;
+    if (!fs::exists(path, ec)) {
+        p.record("the " + what + " test clip " + file + " is available", false, "not found in " + directory);
+        return -1;
+    }
+    importAsset(path.string());
+    rescanLibrary();
+    e.syncLibrary();
+    const int clip = clipIndexByName(videoClipName(path.stem().string()));
+    p.record("the " + what + " test clip " + file + " is in the library", clip >= 0, clip >= 0 ? "clip " + std::to_string(clip) : "clip not found");
+    return clip;
+}
+
+json testFilePeak(Probe& p, int clip, const std::string& file, Transfer source, double filePeak, double settingPeak, int minimumChange) {
+    Engine& e = p.engine();
+    HdrToSdr setting;
+    setting.source = source;
+    setting.peak = settingPeak;
+    HdrToSdr typed;
+    typed.source = source;
+    typed.peak = filePeak;
+    HdrToSdr following;
+    following.source = source;
+    following.peak = settingPeak;
+    following.followMetadata = true;
+
+    e.setHdrToSdr(std::nullopt);
+    const Shot flat = captureVideo(p, clip, VideoDecodeMode::Auto, true);
+    e.setHdrToSdr(sanitized(setting));
+    const Shot fromSetting = captureVideo(p, clip, VideoDecodeMode::Auto, true);
+    VideoStatus status;
+    if (MediaPlayer* player = e.mediaPlayer(clip)) {
+        status = player->status();
+    }
+    e.setHdrToSdr(sanitized(typed));
+    const Shot fromTyped = captureVideo(p, clip, VideoDecodeMode::Auto, true);
+    e.setHdrToSdr(sanitized(following));
+    const Shot fromFile = captureVideo(p, clip, VideoDecodeMode::Auto, true);
+    if (!flat.ok || !fromSetting.ok || !fromTyped.ok || !fromFile.ok) {
+        p.record("the clip " + file + " renders in all four states", false, flat.error + fromSetting.error + fromTyped.error + fromFile.error);
+        e.setHdrToSdr(std::nullopt);
+        return json::object();
+    }
+    p.record("the decoder reads the light level of " + file + " and the status shows it", status.hdr.hasContentLight && static_cast<double>(status.hdr.maxCll) == filePeak && status.hdr.maxFall > 0 && hdrContentPeakNits(status.hdr) == filePeak, "MaxCLL " + std::to_string(status.hdr.maxCll) + ", MaxFALL " + std::to_string(status.hdr.maxFall) + ", mastering " + (status.hdr.hasMasteringLuminance ? formatNits(status.hdr.masteringMinNits) + " to " + formatNits(status.hdr.masteringMaxNits) + " nit" : std::string("none")) + ", summary " + hdrSummaryText(status.transfer, status.primariesCode, status.hdr));
+    const ModelFit settingFit = fitToModel(flat, fromSetting, setting);
+    p.record("with the peak from the file switched off the picture of " + file + " matches the processor model with the peak setting", settingFit.flat >= 300 && settingFit.fraction >= 0.97 && settingFit.meanError < 2.0, number(settingFit.fraction * 100.0, 1) + " % of " + std::to_string(settingFit.flat) + " flat samples inside the band, mean error " + number(settingFit.meanError, 2) + " levels, peak setting " + number(settingPeak, 0));
+    const ModelFit fileFit = fitToModel(flat, fromFile, typed);
+    p.record("with the peak from the file switched on the picture of " + file + " matches the processor model with MaxCLL as the peak", fileFit.flat >= 300 && fileFit.fraction >= 0.97 && fileFit.meanError < 2.0, number(fileFit.fraction * 100.0, 1) + " % of " + std::to_string(fileFit.flat) + " flat samples inside the band, mean error " + number(fileFit.meanError, 2) + " levels, peak " + number(filePeak, 0));
+    const int againstTyped = maxDifference(fromFile, fromTyped);
+    const int againstSetting = maxDifference(fromFile, fromSetting);
+    p.record("taking the peak from " + file + " gives the same picture as typing that peak into the setting", againstTyped == 0, "largest difference " + std::to_string(againstTyped));
+    p.record("taking the peak from " + file + " replaces the peak setting for that clip", againstSetting >= minimumChange, "largest difference " + std::to_string(againstSetting) + " levels between the file peak " + number(filePeak, 0) + " and the setting " + number(settingPeak, 0) + ", at least " + std::to_string(minimumChange) + " expected");
+    return {{"peakFromFileOffFlatSamples", settingFit.flat}, {"peakFromFileOffFraction", settingFit.fraction}, {"peakFromFileOffMeanError", settingFit.meanError}, {"peakFromFileOnFraction", fileFit.fraction}, {"peakFromFileOnMeanError", fileFit.meanError}, {"fileVersusTypedPeak", againstTyped}, {"fileVersusSetting", againstSetting}, {"summary", hdrSummaryText(status.transfer, status.primariesCode, status.hdr)}};
+}
+
+void testHdrMetadataVideo(Probe& p, const std::string& directory) {
+    Engine& e = p.engine();
+    const int tagged = importClip(p, directory, "test_hdr_pq_meta.mp4", "HDR metadata");
+    const int hlgTagged = importClip(p, directory, "test_hdr_hlg_meta.mp4", "HLG metadata");
+    const int bt709 = importClip(p, directory, "test_hdr_pq_709.mp4", "BT.709 PQ");
+    if (tagged < 0 || hlgTagged < 0 || bt709 < 0) {
+        return;
+    }
+    json report = json::object();
+    HdrToSdr fixed;
+    HdrToSdr following;
+    following.followMetadata = true;
+
+    report["metadataClip"] = testFilePeak(p, tagged, "test_hdr_pq_meta.mp4", Transfer::Pq, 900.0, 4000.0, 1);
+    report["hlgMetadataClip"] = testFilePeak(p, hlgTagged, "test_hdr_hlg_meta.mp4", Transfer::Hlg, 500.0, 1000.0, 3);
+
+    e.setHdrToSdr(std::nullopt);
+    const Shot flat709 = captureVideo(p, bt709, VideoDecodeMode::Auto, true);
+    e.setHdrToSdr(sanitized(fixed));
+    const Shot treated2020 = captureVideo(p, bt709, VideoDecodeMode::Auto, true);
+    VideoStatus status709;
+    if (MediaPlayer* player = e.mediaPlayer(bt709)) {
+        status709 = player->status();
+    }
+    e.setHdrToSdr(sanitized(following));
+    const Shot treated709 = captureVideo(p, bt709, VideoDecodeMode::Auto, true);
+    if (!flat709.ok || !treated2020.ok || !treated709.ok) {
+        p.record("the BT.709 PQ clip renders in all three states", false, flat709.error + treated2020.error + treated709.error);
+        e.setHdrToSdr(std::nullopt);
+        return;
+    }
+    p.record("a clip tagged BT.709 with PQ has no HDR metadata and reports its primaries", status709.primariesCode == 1 && !status709.hdr.known() && status709.transfer == "PQ", "primaries code " + std::to_string(status709.primariesCode) + ", metadata " + (status709.hdr.known() ? "present" : "none"));
+    HdrToSdr as2020 = fixed;
+    HdrToSdr as709 = fixed;
+    as709.primaries = Primaries::Rec709;
+    const ModelFit fit2020 = fitToModel(flat709, treated2020, as2020);
+    const ModelFit fit709 = fitToModel(flat709, treated709, as709);
+    const ModelFit crossFit = fitToModel(flat709, treated709, as2020);
+    p.record("with the file switch off a BT.709 PQ clip is still treated as BT.2020, as before", fit2020.flat >= 300 && fit2020.fraction >= 0.97 && fit2020.meanError < 2.0, number(fit2020.fraction * 100.0, 1) + " % of " + std::to_string(fit2020.flat) + " flat samples inside the band, mean error " + number(fit2020.meanError, 2) + " levels");
+    p.record("with the file switch on a BT.709 PQ clip matches the processor model with BT.709 primaries", fit709.flat >= 300 && fit709.fraction >= 0.97 && fit709.meanError < 2.0, number(fit709.fraction * 100.0, 1) + " % of " + std::to_string(fit709.flat) + " flat samples inside the band, mean error " + number(fit709.meanError, 2) + " levels");
+    const int primariesDifference = maxDifference(treated709, treated2020);
+    p.record("the BT.709 primaries change the picture of that clip and the BT.2020 model does not describe it", primariesDifference >= 3 && crossFit.meanError > fit709.meanError + 0.2, "largest difference " + std::to_string(primariesDifference) + " levels, mean error against the BT.2020 model " + number(crossFit.meanError, 2) + " against the BT.709 model " + number(fit709.meanError, 2));
+    report["bt709Clip"] = {{"treatedAs2020Fraction", fit2020.fraction}, {"treatedAs709Fraction", fit709.fraction}, {"treatedAs709MeanError", fit709.meanError}, {"treatedAs709AgainstBt2020MeanError", crossFit.meanError}, {"largestDifference", primariesDifference}};
+
+    const Shot processorOn = captureVideo(p, tagged, VideoDecodeMode::ForceSoftware, false);
+    e.setHdrToSdr(std::nullopt);
+    const Shot processorOff = captureVideo(p, tagged, VideoDecodeMode::ForceSoftware, false);
+    const int processorDifference = processorOn.ok && processorOff.ok ? maxDifference(processorOn, processorOff) : -1;
+    p.record("on the processor conversion path the peak from the file changes nothing", processorOn.ok && processorOff.ok && processorDifference <= 1, "largest difference " + std::to_string(processorDifference) + ", route " + processorOn.route);
+    report["processorPathDifference"] = processorDifference;
+    p.summary()["hdrMetadata"] = report;
 
     e.paused = false;
     e.setVideoSettings(VideoDecodeMode::Auto, true, true);
@@ -1104,6 +1250,7 @@ int runColorSelfTest(Engine& engine, const std::string& clipDirectory, const std
         if (video.ffmpegLoaded) {
             testHdrVideo(probe, clipDirectory, "test_hdr_pq.mp4", Transfer::Pq);
             testHdrVideo(probe, clipDirectory, "test_hdr_hlg.mp4", Transfer::Hlg);
+            testHdrMetadataVideo(probe, clipDirectory);
             testSdrVideoUnchanged(probe, clipDirectory, "test_h264.mp4");
         } else if (required != nullptr && *required != '\0') {
             probe.record("the FFmpeg libraries are loaded", false, video.problem);

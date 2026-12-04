@@ -51,3 +51,27 @@ The prompt asked to review what exists of the Unreal integration, to add connect
 ## Validation and open questions
 - Done: `nvj_unreal_link_tests`, `nvj_unreal_core_tests`, `nvj_control_tests` (ping, pong, bounds, a pong in the same update as the hello), `scripts/test_unreal_link.py` against the real program.
 - Not done: any compile or run with Unreal Engine, any measurement in a real project, packaged builds, a second computer, a graphics card. The loopback round trip depends on NyrexVJ's frame rate and says nothing about these.
+
+## Addendum at 0.107.0: a static check, the session logic in plain C++ and the median and 99th percentile
+The decision of this ADR is unchanged: the plugin stays optional and unreleased, no engine version is named, and nothing that needs Unreal Engine is called verified. This addendum records what was added after it and what it does and does not show. The plugin has still never been compiled with Unreal Engine ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md), KI-29).
+
+### Added
+1. **A static consistency check** (`scripts/check_unreal_plugin.py`, test `scripts/test_check_unreal_plugin.py`, a step of the Linux job next to `scripts/test_unreal_link.py`). It reads the plugin folder and fails when parts contradict each other: the `.uplugin` fields, the module name against the Build.cs class, `IMPLEMENT_MODULE` and the API macro, the `.generated.h` rules (last include, `uint8` for Blueprint enums, `GENERATED_BODY`), every include against the modules in Build.cs through a table of Unreal headers and their modules, only standard headers and no Unreal types in `Private/Core`, anonymous namespace names that would clash in a unity build, the host test library against the files in `Private/Core`, the order of `ENyrexLinkState` against `LinkState` and of the events against the documented order, the node table of the plugin README against the `UFUNCTION`s and events (including the group), the settings defaults against the README, `docs/UNREAL.md` and NyrexVJ's own defaults, and numbers in the documents (event limit, window, parameter limits, bands, timeouts) against the constants. The test runs the check on altered copies of the folder, one defect per case.
+2. **The session logic moved into the core.** What `FNyrexVJRuntime` did with no Unreal type in it (applying a packet, queuing beats and onsets with a limit of 512, handing events over only while connected, resetting the data and the round trip statistics when the link is lost while keeping the identity of NyrexVJ, the ping lock) is now `NyrexCore::Session` in `Private/Core/NyrexSession.*`, with the clock passed in. It returns the events of one tick as an ordered list (Connected, Beat, Onset, Disconnected), so the order that the README documents is decided in the tested part and not in the glue. `FNyrexVJRuntime` keeps the mutex and the conversion to Unreal types, and the tick of the subsystem broadcasts the list. Test: `nvj_unreal_session_tests`. The glue that calls the session was changed by reading and **is not compiled**; the logic it hands over to is.
+3. **Median and 99th percentile** in `LatencyStats` (`p50Ms`, `p99Ms`), and the fields `LatencyP50Ms` and `LatencyP99Ms` in `FNyrexLinkStatus` (not compiled). The old fields keep their meaning and values; the window stays 64. With 64 values or fewer the 99th percentile is the longest value, which the test states and the documents say.
+4. **Documents.** `docs/UNREAL.md` has a current inventory, a list of reading notes about the glue that were never run, and a repeated measurement of `scripts/test_unreal_link.py` (software OpenGL, a busy 2-core machine).
+
+### What this shows and what it does not
+- Shows: the session logic behaves as tested for the cases in the test, in plain C++ with GCC and Clang, C++17 and C++20, without warnings under strict flags, and clean under AddressSanitizer and UndefinedBehaviorSanitizer (the last two checked by hand, not in CI). The plugin files do not contradict each other in the ways the script knows.
+- Does not show: that the plugin compiles, links or runs with any engine version, that the Unreal signatures are right, that the include to module table matches the engine (it was written from public documentation), that the glue calls the session correctly in every detail, anything about threads, frame times or the packaged game.
+
+### Alternatives considered
+- **Compile the plugin against header stubs written for the purpose.** It would only check the author's own typing against the author's own assumptions. Not built.
+- **Leave the event order in the subsystem tick.** The order would then be tested nowhere. Rejected, see 2.
+- **A longer latency window so that the 99th percentile is its own number.** It changes what "the last 64 round trips" means in every document and test. Not done; named as an option.
+
+### Open decisions (in addition to the five above)
+6. Should the subsystem be created in every game instance? There is no `ShouldCreateSubsystem` and `Auto Start` is on, so a dedicated server and every Play In Editor client would try to open the same UDP port (see the reading notes in [UNREAL.md](../UNREAL.md)). A change needs an engine to try.
+7. Should the plugin folder carry its own `LICENSE` file, since it is copied into other projects?
+8. Should the plugin version (0.2.0) change for the two new status fields?
+9. Should the check script's table of Unreal headers and modules stay a hand-kept list, or be replaced by an engine build as soon as someone runs `M-UNREAL-1`?

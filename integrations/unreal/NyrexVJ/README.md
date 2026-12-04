@@ -3,8 +3,8 @@
 A small Unreal Engine plugin that gives Blueprints and C++ the music data of a running NyrexVJ and lets them send controls back. It talks OSC over UDP with the documented protocol, schema 1 ([ADR 0008](../../../docs/adr/0008-osc-output-protocol.md), [UNREAL.md](../../../docs/UNREAL.md)). It does not carry pictures, for pictures use Spout.
 
 ## Status: read this first
-- **This plugin has never been compiled or run with Unreal Engine.** The author had no Unreal Engine. What exists is checked in a different way: the code under `Source/NyrexVJ/Private/Core/` (OSC decoding and encoding, the state, the link monitor and the round trip statistics) is plain C++17 without Unreal types. It is covered by the NyrexVJ unit tests (`nvj_unreal_core_tests`, `nvj_unreal_link_tests`) against the real NyrexVJ sender and parser, including mutated and truncated packets, and `scripts/test_unreal_link.py` runs the real NyrexVJ against the Python example client.
-- The Unreal-facing files (`NyrexVJSubsystem`, `NyrexVJRuntime`, settings, Blueprint library, module and Build.cs) were written against the public Unreal Engine 5 API from memory of the documentation. Expect to fix compile errors and small API differences. **No engine version is stated as supported**, see [UNREAL.md](../../../docs/UNREAL.md) for the proposal.
+- **This plugin has never been compiled or run with Unreal Engine.** The author had no Unreal Engine. What exists is checked in a different way: the code under `Source/NyrexVJ/Private/Core/` (OSC decoding and encoding, the state, the link monitor, the round trip statistics and the session: the event queue with its limit, the reset when the link is lost and the ping lock) is plain C++17 without Unreal types. It is covered by the NyrexVJ unit tests (`nvj_unreal_core_tests`, `nvj_unreal_link_tests`, `nvj_unreal_session_tests`) against the real NyrexVJ sender and parser, including mutated and truncated packets, and `scripts/test_unreal_link.py` runs the real NyrexVJ against the Python example client. `scripts/check_unreal_plugin.py` reads the whole plugin folder and checks that its parts agree with each other (module names, the includes against Build.cs, the node table below against the Blueprint functions, the settings defaults, the numbers in this text). It compiles nothing and cannot tell whether the plugin builds.
+- The Unreal-facing files (`NyrexVJSubsystem`, `NyrexVJRuntime`, settings, Blueprint library, module and Build.cs) were written against the public Unreal Engine 5 API from memory of the documentation. Expect to fix compile errors and small API differences. `NyrexVJRuntime` and the tick of the subsystem were rewritten to call the session core, and the status struct got the fields `Latency P50 Ms` and `Latency P99 Ms`; none of that was compiled either. **No engine version is stated as supported**, see [UNREAL.md](../../../docs/UNREAL.md) for the proposal.
 - The plugin is marked beta and experimental in `NyrexVJ.uplugin`. Version 0.2.0.
 - Nothing is promised about latency or frame pacing inside Unreal. The round trip described below was only measured with a Python client on one Linux computer.
 
@@ -36,7 +36,7 @@ Use **Get NyrexVJ** (needs a world context object, any actor or widget works) to
 | Control | `Set Control Target`, `Send Control Value`, `Send Control Trigger`, `Set Master Level`, `Set Layer Opacity` (layer 1 to 4), `Trigger Column` (1 to 8), `Switch Deck` (1 to 16), `Tap` |
 | Events | `On Beat` (beat number, beat in bar), `On Onset` (count), `On Connected`, `On Disconnected` |
 
-`Get Link Status` returns one struct: the state (Stopped, Waiting, Connected, Lost, Ended, Incompatible), the number of connections and losses, the seconds since the last packet (-1 before the first), the packets per second, the longest gap, whether a round trip is known (`Has Latency`), the last, average, minimum, maximum and 95th percentile of the last 64 round trips in milliseconds, and the pings sent and lost. Lost means silence for five seconds without a `bye`, Ended means NyrexVJ said `bye`.
+`Get Link Status` returns one struct: the state (Stopped, Waiting, Connected, Lost, Ended, Incompatible), the number of connections and losses, the seconds since the last packet (-1 before the first), the packets per second, the longest gap, whether a round trip is known (`Has Latency`), the last, average, minimum, maximum, median (50th) and 95th and 99th percentile of the last 64 round trips in milliseconds (with 64 values or fewer the 99th percentile is the longest round trip), and the pings sent and lost. Lost means silence for five seconds without a `bye`, Ended means NyrexVJ said `bye`.
 
 The round trip is the time from sending a ping to receiving its pong. It contains the network and up to one NyrexVJ frame, it is not the delay from the music to the picture, and it is only meaningful when the Control Host and Control Port are the NyrexVJ whose output you receive. NyrexVJ answers only when both Receive OSC messages and Send OSC data are on.
 
@@ -62,7 +62,7 @@ Add `"NyrexVJ"` to the module dependencies of your own module.
 ## What is in the folder
 - `NyrexVJ.uplugin`, `Source/NyrexVJ/NyrexVJ.Build.cs`: plugin and module description.
 - `Source/NyrexVJ/Public`: the subsystem, the settings and the Blueprint library.
-- `Source/NyrexVJ/Private/Core`: OSC decoder and encoder, the state machine, the link monitor and the round trip statistics, plain C++17, the part that has tests.
+- `Source/NyrexVJ/Private/Core`: OSC decoder and encoder, the state machine, the link monitor, the round trip statistics and the session (events, limit, reset, ping lock), plain C++17, the part that has tests.
 - `Source/NyrexVJ/Private`: the Unreal glue (sockets, ticker, thread hand-over).
 
 ## Limits

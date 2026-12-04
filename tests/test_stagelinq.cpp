@@ -3,16 +3,29 @@
 #include "core/stagelinq.hpp"
 #include "stagelinq_sim.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <map>
 #include <random>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 
+#ifndef NYREXVJ_TEST_DATA
+#error NYREXVJ_TEST_DATA is not defined
+#endif
+
 namespace {
+
+namespace fs = std::filesystem;
 
 using nvj::StageLinqFrame;
 using nvj::StageLinqParse;
@@ -362,6 +375,381 @@ void testSocket() {
     CHECK(input.datagrams() == 5);
 }
 
+
+const char* parseName(StageLinqParse value) {
+    switch (value) {
+    case StageLinqParse::Frame:
+        return "Frame";
+    case StageLinqParse::NotStageLinq:
+        return "NotStageLinq";
+    case StageLinqParse::Other:
+        return "Other";
+    case StageLinqParse::Malformed:
+        return "Malformed";
+    }
+    return "?";
+}
+
+struct Fixture {
+    std::string name;
+    std::vector<unsigned char> bytes;
+    std::map<std::string, std::string> expect;
+    bool valid = false;
+};
+
+bool hexDigit(char c, int& out) {
+    if (c >= '0' && c <= '9') {
+        out = c - '0';
+    } else if (c >= 'a' && c <= 'f') {
+        out = c - 'a' + 10;
+    } else if (c >= 'A' && c <= 'F') {
+        out = c - 'A' + 10;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool appendHexGroup(const std::string& group, std::vector<unsigned char>& bytes) {
+    if (group.size() % 2 != 0) {
+        return false;
+    }
+    for (size_t i = 0; i < group.size(); i += 2) {
+        int high = 0;
+        int low = 0;
+        if (!hexDigit(group[i], high) || !hexDigit(group[i + 1], low)) {
+            return false;
+        }
+        bytes.push_back(static_cast<unsigned char>(high * 16 + low));
+    }
+    return true;
+}
+
+Fixture loadFixture(const fs::path& path) {
+    Fixture fixture;
+    fixture.name = path.filename().string();
+    std::ifstream file(path, std::ios::binary);
+    fixture.valid = file.is_open();
+    std::string line;
+    while (std::getline(file, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
+            line.pop_back();
+        }
+        if (!line.empty() && line[0] == '@') {
+            const size_t space = line.find(' ');
+            const std::string key = line.substr(1, space == std::string::npos ? std::string::npos : space - 1);
+            fixture.expect[key] = space == std::string::npos ? std::string() : line.substr(space + 1);
+            continue;
+        }
+        std::istringstream words(line.substr(0, line.find('#')));
+        std::string group;
+        while (words >> group) {
+            if (!appendHexGroup(group, fixture.bytes)) {
+                fixture.valid = false;
+            }
+        }
+    }
+    return fixture;
+}
+
+std::vector<Fixture> loadFixtures(const fs::path& folder) {
+    std::vector<fs::path> paths;
+    std::error_code error;
+    for (fs::directory_iterator it(folder, error); !error && it != fs::directory_iterator(); it.increment(error)) {
+        if (it->is_regular_file() && it->path().extension() == ".hex") {
+            paths.push_back(it->path());
+        }
+    }
+    std::sort(paths.begin(), paths.end());
+    std::vector<Fixture> fixtures;
+    for (const fs::path& path : paths) {
+        fixtures.push_back(loadFixture(path));
+    }
+    return fixtures;
+}
+
+void checkFixture(bool ok, const Fixture& fixture, const char* what) {
+    testing::check(ok, (fixture.name + ": " + what).c_str(), __LINE__);
+}
+
+std::map<std::string, unsigned long long> trackerExpectation(const Fixture& fixture) {
+    std::map<std::string, unsigned long long> values;
+    const auto found = fixture.expect.find("tracker");
+    if (found == fixture.expect.end()) {
+        return values;
+    }
+    std::istringstream words(found->second);
+    std::string pair;
+    while (words >> pair) {
+        const size_t equals = pair.find('=');
+        if (equals == std::string::npos || equals + 1 >= pair.size()) {
+            values["?"] = 0;
+            continue;
+        }
+        values[pair.substr(0, equals)] = std::strtoull(pair.c_str() + equals + 1, nullptr, 10);
+    }
+    return values;
+}
+
+std::string expectedValue(const Fixture& fixture, const char* key) {
+    const auto found = fixture.expect.find(key);
+    return found == fixture.expect.end() ? std::string("<missing>") : found->second;
+}
+
+void checkFields(const Fixture& fixture, const std::array<unsigned char, nvj::kStageLinqTokenSize>& token, const std::string& deviceName, const std::string& softwareName, const std::string& softwareVersion, int servicePort, const char* where) {
+    const std::string label = std::string(where) + " ";
+    const auto expected = [&](const char* key) {
+        return expectedValue(fixture, key);
+    };
+    checkFixture(nvj::stageLinqTokenText(token) == expected("token"), fixture, (label + "token").c_str());
+    checkFixture(deviceName == expected("deviceName"), fixture, (label + "device name").c_str());
+    checkFixture(softwareName == expected("softwareName"), fixture, (label + "software name").c_str());
+    checkFixture(softwareVersion == expected("softwareVersion"), fixture, (label + "software version").c_str());
+    checkFixture(std::to_string(servicePort) == expected("servicePort"), fixture, (label + "service port").c_str());
+}
+
+int openFree(nvj::StageLinqInput& input, int first, int last) {
+    std::string error;
+    for (int candidate = first; candidate < last; ++candidate) {
+        if (input.start(candidate, error)) {
+            return candidate;
+        }
+    }
+    return 0;
+}
+
+bool pollFor(nvj::StageLinqInput& input, nvj::StageLinqTracker& tracker, unsigned long long datagrams) {
+    for (int attempt = 0; attempt < 200 && input.datagrams() < datagrams; ++attempt) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        input.poll(tracker);
+    }
+    return input.datagrams() == datagrams;
+}
+
+void replayFixture(const Fixture& fixture, nvj::StageLinqInput& input, int port) {
+    checkFixture(fixture.valid && !fixture.bytes.empty(), fixture, "is readable hex with at least one byte");
+    const auto result = fixture.expect.find("result");
+    checkFixture(result != fixture.expect.end(), fixture, "has an @result line");
+    checkFixture(fixture.expect.count("tracker") == 1, fixture, "has a @tracker line");
+    if (!fixture.valid || fixture.bytes.empty() || result == fixture.expect.end()) {
+        return;
+    }
+    StageLinqFrame frame;
+    const StageLinqParse parsed = nvj::parseStageLinqFrame(fixture.bytes.data(), fixture.bytes.size(), frame);
+    checkFixture(result->second == parseName(parsed), fixture, "parser result");
+    if (parsed == StageLinqParse::Frame) {
+        const std::string announcement = frame.announcement == nvj::StageLinqAnnouncement::Ready ? "Ready" : "Leaving";
+        checkFixture(announcement == expectedValue(fixture, "announcement"), fixture, "announcement");
+        checkFixture(frame.connectionType == expectedValue(fixture, "connectionType"), fixture, "connection type");
+        checkFields(fixture, frame.token, frame.deviceName, frame.softwareName, frame.softwareVersion, frame.servicePort, "parser");
+    }
+
+    nvj::StageLinqTracker tracker;
+    const unsigned long long before = input.datagrams();
+    checkFixture(nvj::UdpSocket::sendLoopback(port, fixture.bytes.data(), static_cast<int>(fixture.bytes.size())), fixture, "was sent to the loopback socket");
+    checkFixture(pollFor(input, tracker, before + 1), fixture, "arrived at the listener");
+    const std::map<std::string, unsigned long long> expected = trackerExpectation(fixture);
+    const std::map<std::string, unsigned long long> counted = {
+        {"devices", tracker.deviceCount()},
+        {"frames", tracker.frames()},
+        {"other", tracker.other()},
+        {"malformed", tracker.malformed()},
+        {"left", tracker.left()},
+    };
+    for (const auto& item : expected) {
+        const auto found = counted.find(item.first);
+        checkFixture(found != counted.end() && found->second == item.second, fixture, ("tracker " + item.first).c_str());
+    }
+    checkFixture(tracker.dropped() == 0 && tracker.limited() == 0 && tracker.expired() == 0, fixture, "tracker has no dropped, limited or expired frame");
+    if (tracker.deviceCount() == 1 && parsed == StageLinqParse::Frame) {
+        const nvj::StageLinqDevice& device = tracker.devices()[0];
+        checkFields(fixture, device.token, device.deviceName, device.softwareName, device.softwareVersion, device.servicePort, "listed");
+        checkFixture(device.address == 0x7F000001u, fixture, "listed address is the loopback sender");
+    }
+}
+
+void testReplay() {
+    const fs::path root = fs::path(NYREXVJ_TEST_DATA) / "stagelinq";
+    const std::vector<Fixture> synthetic = loadFixtures(root / "synthetic");
+    const std::vector<Fixture> captured = loadFixtures(root / "captured");
+    CHECK(synthetic.size() >= 20);
+    nvj::StageLinqInput input;
+    const int port = openFree(input, 52911, 52951);
+    CHECK(port != 0);
+    if (port == 0) {
+        return;
+    }
+    for (const Fixture& fixture : synthetic) {
+        replayFixture(fixture, input, port);
+    }
+    for (const Fixture& fixture : captured) {
+        replayFixture(fixture, input, port);
+    }
+    CHECK(input.datagrams() == synthetic.size() + captured.size());
+    std::printf("StageLinq replay: %zu synthetic fixtures replayed, %zu real captures%s\n", synthetic.size(), captured.size(),
+                captured.empty() ? ", not verified against any real device" : " replayed (captures of the maintainer's own equipment, they say nothing about other devices or firmware)");
+}
+
+void announce(nvj::StageLinqTracker& tracker, unsigned char seed, const std::string& name, std::uint32_t address) {
+    StageLinqFrame frame;
+    CHECK(parse(sltest::howdy(seed, name), frame) == StageLinqParse::Frame);
+    tracker.onFrame(frame, address);
+}
+
+bool listed(const nvj::StageLinqTracker& tracker, const std::string& name) {
+    return std::any_of(tracker.devices().begin(), tracker.devices().end(), [&](const nvj::StageLinqDevice& device) {
+        return device.deviceName == name;
+    });
+}
+
+void testSameTokenAlternates() {
+    nvj::StageLinqTracker tracker;
+    StageLinqFrame frame;
+    const std::array<unsigned char, 16> token = sltest::token(7);
+    const std::vector<unsigned char> kindA = sltest::frame(token, sltest::widen("Kind A"), "DISCOVERER_HOWDY_", sltest::widen("SW-A"), sltest::widen("1.0.0"), 51111);
+    const std::vector<unsigned char> kindB = sltest::frame(token, sltest::widen("Kind B"), "DISCOVERER_HOWDY_", sltest::widen("SW-B"), sltest::widen("2.0.0"), 51222);
+    double firstSeen = -1.0;
+    for (int round = 0; round < 6; ++round) {
+        const bool first = round % 2 == 0;
+        CHECK(parse(first ? kindA : kindB, frame) == StageLinqParse::Frame);
+        tracker.onFrame(frame, 0x0A000001);
+        CHECK(tracker.deviceCount() == 1);
+        const nvj::StageLinqDevice& device = tracker.devices()[0];
+        CHECK(device.deviceName == (first ? "Kind A" : "Kind B"));
+        CHECK(device.softwareName == (first ? "SW-A" : "SW-B"));
+        CHECK(device.softwareVersion == (first ? "1.0.0" : "2.0.0"));
+        CHECK(device.servicePort == (first ? 51111 : 51222));
+        CHECK(device.frames == static_cast<unsigned long long>(round + 1));
+        if (round == 0) {
+            firstSeen = device.firstSeen;
+        }
+        CHECK(device.firstSeen == firstSeen);
+        tracker.advance(0.5);
+    }
+    CHECK(tracker.frames() == 6 && tracker.expired() == 0 && tracker.dropped() == 0 && tracker.malformed() == 0);
+}
+
+void testTwoTokensSameName() {
+    nvj::StageLinqTracker tracker;
+    announce(tracker, 1, "Prime Go", 0x0A000001);
+    announce(tracker, 2, "Prime Go", 0x0A000002);
+    CHECK(tracker.deviceCount() == 2);
+    CHECK(tracker.devices()[0].deviceName == "Prime Go" && tracker.devices()[1].deviceName == "Prime Go");
+    CHECK(tracker.devices()[0].token != tracker.devices()[1].token);
+
+    StageLinqFrame frame;
+    CHECK(parse(sltest::exitFrame(1, "Prime Go"), frame) == StageLinqParse::Frame);
+    tracker.onFrame(frame, 0x0A000001);
+    CHECK(tracker.deviceCount() == 1 && tracker.left() == 1);
+    CHECK(tracker.devices()[0].token == sltest::token(2));
+
+    announce(tracker, 1, "Prime Go", 0x0A000001);
+    CHECK(tracker.deviceCount() == 2);
+    tracker.advance(6.0);
+    announce(tracker, 2, "Prime Go", 0x0A000002);
+    tracker.advance(5.0);
+    CHECK(tracker.deviceCount() == 1 && tracker.expired() == 1);
+    CHECK(tracker.devices()[0].token == sltest::token(2));
+}
+
+void testForeignTraffic() {
+    nvj::StageLinqInput input;
+    const int port = openFree(input, 52951, 52991);
+    CHECK(port != 0);
+    if (port == 0) {
+        return;
+    }
+    std::vector<std::vector<unsigned char>> foreign;
+    foreign.push_back({'Q', 's', 'p', 't', '1', 'W', 'm', 'J', 'O', 'L', 0x28, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
+    foreign.push_back({'/', 'p', 'i', 'n', 'g', 0, 0, 0, ',', 'i', 0, 0, 0, 0, 0, 1});
+    foreign.push_back({0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 3, 'w', 'w', 'w', 0, 0, 1, 0, 1});
+    std::vector<unsigned char> noise(200);
+    for (size_t i = 0; i < noise.size(); ++i) {
+        noise[i] = static_cast<unsigned char>(i * 7 + 3);
+    }
+    foreign.push_back(noise);
+    foreign.push_back({'a', 'i', 'r', 'D', 1, 2, 3});
+
+    StageLinqFrame frame;
+    int notStageLinq = 0;
+    int malformed = 0;
+    for (const std::vector<unsigned char>& datagram : foreign) {
+        const StageLinqParse result = parse(datagram, frame);
+        notStageLinq += result == StageLinqParse::NotStageLinq ? 1 : 0;
+        malformed += result == StageLinqParse::Malformed ? 1 : 0;
+    }
+    CHECK(notStageLinq == 4 && malformed == 1);
+
+    nvj::StageLinqTracker tracker;
+    for (const std::vector<unsigned char>& datagram : foreign) {
+        CHECK(nvj::UdpSocket::sendLoopback(port, datagram.data(), static_cast<int>(datagram.size())));
+    }
+    CHECK(pollFor(input, tracker, foreign.size()));
+    CHECK(tracker.malformed() == foreign.size());
+    CHECK(tracker.other() == 0 && tracker.frames() == 0 && tracker.deviceCount() == 0);
+
+    const std::vector<unsigned char> good = sltest::howdy(4, "Prime 4");
+    CHECK(nvj::UdpSocket::sendLoopback(port, good.data(), static_cast<int>(good.size())));
+    CHECK(pollFor(input, tracker, foreign.size() + 1));
+    CHECK(tracker.malformed() == foreign.size() && tracker.frames() == 1 && tracker.deviceCount() == 1);
+}
+
+void testForgedTokens() {
+    nvj::StageLinqTracker forgedFirst;
+    for (unsigned char seed = 1; seed <= 32; ++seed) {
+        announce(forgedFirst, seed, "Fake " + std::to_string(seed), 0x0A0000FE);
+    }
+    CHECK(forgedFirst.deviceCount() == nvj::kStageLinqMaxDevices && forgedFirst.dropped() == 0);
+    announce(forgedFirst, 100, "Real Player", 0x0A000010);
+    CHECK(forgedFirst.deviceCount() == nvj::kStageLinqMaxDevices && forgedFirst.dropped() == 1);
+    CHECK(!listed(forgedFirst, "Real Player"));
+    for (int round = 0; round < 3; ++round) {
+        forgedFirst.advance(5.0);
+        for (unsigned char seed = 1; seed <= 32; ++seed) {
+            announce(forgedFirst, seed, "Fake " + std::to_string(seed), 0x0A0000FE);
+        }
+        announce(forgedFirst, 100, "Real Player", 0x0A000010);
+    }
+    CHECK(forgedFirst.deviceCount() == nvj::kStageLinqMaxDevices && forgedFirst.dropped() == 4 && forgedFirst.expired() == 0);
+    CHECK(!listed(forgedFirst, "Real Player"));
+    forgedFirst.advance(10.5);
+    CHECK(forgedFirst.deviceCount() == 0 && forgedFirst.expired() == 32);
+    announce(forgedFirst, 100, "Real Player", 0x0A000010);
+    CHECK(forgedFirst.deviceCount() == 1 && listed(forgedFirst, "Real Player"));
+
+    nvj::StageLinqTracker realFirst;
+    announce(realFirst, 100, "Real Player", 0x0A000010);
+    announce(realFirst, 101, "Real Mixer", 0x0A000011);
+    for (unsigned char seed = 1; seed <= 40; ++seed) {
+        announce(realFirst, seed, "Fake " + std::to_string(seed), 0x0A0000FE);
+    }
+    CHECK(realFirst.deviceCount() == nvj::kStageLinqMaxDevices && realFirst.dropped() == 10);
+    CHECK(listed(realFirst, "Real Player") && listed(realFirst, "Real Mixer"));
+
+    nvj::StageLinqTracker flooded;
+    for (int i = 0; i < nvj::kStageLinqMaxFramesPerSecond; ++i) {
+        announce(flooded, 1, "Fake 1", 0x0A0000FE);
+    }
+    CHECK(flooded.frames() == static_cast<unsigned long long>(nvj::kStageLinqMaxFramesPerSecond) && flooded.limited() == 0);
+    announce(flooded, 100, "Real Player", 0x0A000010);
+    CHECK(flooded.limited() == 1 && !listed(flooded, "Real Player") && flooded.deviceCount() == 1);
+    flooded.advance(1.0);
+    announce(flooded, 100, "Real Player", 0x0A000010);
+    CHECK(flooded.deviceCount() == 2 && listed(flooded, "Real Player"));
+}
+
+void testTokenTakeover() {
+    nvj::StageLinqTracker tracker;
+    announce(tracker, 100, "Real Player", 0x0A000010);
+    CHECK(tracker.deviceCount() == 1 && tracker.devices()[0].address == 0x0A000010);
+    announce(tracker, 100, "Other Name", 0x0A0000FE);
+    CHECK(tracker.deviceCount() == 1 && tracker.devices()[0].deviceName == "Other Name" && tracker.devices()[0].address == 0x0A0000FE);
+    StageLinqFrame frame;
+    CHECK(parse(sltest::exitFrame(100, "anything"), frame) == StageLinqParse::Frame);
+    tracker.onFrame(frame, 0x0A0000FD);
+    CHECK(tracker.deviceCount() == 0 && tracker.left() == 1);
+}
+
 }
 
 int main() {
@@ -371,5 +759,11 @@ int main() {
     testTracker();
     testLimits();
     testSocket();
+    testReplay();
+    testSameTokenAlternates();
+    testTwoTokensSameName();
+    testForeignTraffic();
+    testForgedTokens();
+    testTokenTakeover();
     return testing::finish();
 }

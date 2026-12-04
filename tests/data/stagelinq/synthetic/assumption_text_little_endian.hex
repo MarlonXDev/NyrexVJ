@@ -1,0 +1,15 @@
+# hypothetical, not captured: shows what the parser does if one of its assumptions is wrong; no device sends this
+@result Other
+@tracker devices=0 frames=0 other=1 malformed=0 left=0
+@note if the text were little endian with big endian lengths the connection type would not match and the device would be counted as ignored and not listed
+61 69 72 44                                      # airD
+5a 17 43 2b 6e 09 71 3c 24 58 66 0d 35 7a 12 4f  # token
+00 00 00 0e                                      # device name length
+50 00 72 00 69 00 6d 00 65 00 47 00 6f 00        # device name
+00 00 00 22                                      # connection type length
+44 00 49 00 53 00 43 00 4f 00 56 00 45 00 52 00 45 00 52 00 5f 00 48 00 4f 00 57 00 44 00 59 00 5f 00 # connection type
+00 00 00 08                                      # software name length
+4a 00 50 00 31 00 31 00                          # software name
+00 00 00 0a                                      # software version length
+32 00 2e 00 30 00 2e 00 30 00                    # software version
+c7 a7                                            # service port

@@ -1,0 +1,6 @@
+# synthetic, not captured: built from the public description of the announcement (PyStageLinQ, one Prime Go) by a script that does not use the parser; no device was involved
+@result NotStageLinq
+@tracker devices=0 frames=0 other=0 malformed=1 left=0
+2f 70 69 6e 67 00 00 00                          # OSC address
+2c 69 00 00                                      # type tags
+00 00 00 01                                      # argument

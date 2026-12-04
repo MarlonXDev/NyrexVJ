@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_hdr.hpp"
 #include "media/video_hardware.hpp"
 
 #include <imgui.h>
@@ -324,10 +325,8 @@ void App::drawVideoMonitor() {
                 ImGui::TextColored(kGood, "%s", tr("Converted HAP copy of the original video"));
             }
             if (!status.transfer.empty()) {
-                ImGui::TextColored(kWarn, "%s (%s)", tr("HDR video"), status.transfer.c_str());
-                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);
-                ImGui::TextDisabled("%s", tr("Shown without tone mapping, so colours look flat."));
-                ImGui::PopTextWrapPos();
+                ImGui::TextColored(kWarn, "%s (%s)", tr("HDR video"), hdrHeadline(status).c_str());
+                drawHdrNote(makeHdrNote(status, player->uploadRoute(), engine_.hdrToSdr(), settings_.hdrPeakNits), ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);
             }
             if (explained) {
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);

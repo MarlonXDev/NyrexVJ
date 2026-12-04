@@ -84,10 +84,10 @@ Reference for the packet layout: the public analysis of the protocol by Deep Sym
 
 ## StageLinq (evaluation)
 
-StageLinq is the network protocol of Denon DJ players and mixers (Prime series, SC5000 and SC6000, X1800 and X1850). **It is not built into NyrexVJ.** The reasons:
+StageLinq is the network protocol of Denon DJ players and mixers (Prime series, SC5000 and SC6000, X1800 and X1850). **It is not a sync source and no beats are read from it;** since 0.101.0 only a passive listener for the discovery announcements exists (see below). The reasons:
 
 - There is no published specification. Everything known comes from reverse engineering by the community, and the libraries state that they were tested only with a few devices (for example Prime 4, Prime 2, Prime Go, two SC6000 with an X1850), with differences between players and mixers. A parser written from those notes could not be checked here.
-- A device only talks to a program that announces itself. A StageLinq client has to send discovery frames to UDP port 51337 (a frame starting with the characters `airD` and a token), accept TCP connections from the devices and offer services (state map, beat info, file transfer). That is the opposite of the passive listener above: NyrexVJ would take part in the network of the show, and a mistake can be seen by the DJ's equipment.
+- A device only talks to a program that announces itself. A StageLinq client has to send discovery frames to UDP port 51337 (a frame starting with the characters `airD` and a token), and open TCP connections to the services of the devices. Whether it also has to accept connections from the devices and offer services of its own (the libraries list state map, beat info and file transfer) differs between the sources and is not verified ([STAGELINQ.md](STAGELINQ.md), "Who connects to whom"). That is the opposite of the passive listener above: NyrexVJ would take part in the network of the show, and a mistake can be seen by the DJ's equipment.
 - The beat information needs a long, stateful TCP exchange; the safe subset (listen only, no file transfer, no state writes) is not small, and a wrong implementation could confuse the players of a live set.
 - It cannot be tested without a Denon player and mixer.
 
@@ -95,7 +95,7 @@ Since 0.101.0 Settings, Sync, StageLinq can list the Denon devices that announce
 
 What works today for Denon gear: send MIDI clock from the mixer or a DAW, or use the audio analysis.
 
-**Analysis at 0.56.0.** The evaluation above was checked again and extended with sources in [STAGELINQ.md](STAGELINQ.md) (risks, what the public descriptions say and do not say, a proposal in steps, the tests and the hardware checks each step would need) and [ADR 0050](adr/0050-stagelinq-analysis-first.md). The conclusion is the same: StageLinq is still not built. Nothing is implemented until the maintainer approves it, and nothing is sent to DJ equipment before a Denon device was available to check it. If a small, safe, passive subset becomes possible (for example from a published protocol description or captured traffic from a real device), it can be added as a new source behind the existing beat clock without changing anything else: a source only has to report `SyncObservation`s.
+**Analysis at 0.56.0.** The evaluation above was checked again and extended with sources in [STAGELINQ.md](STAGELINQ.md) (risks, what the public descriptions say and do not say, a proposal in steps, the tests and the hardware checks each step would need) and [ADR 0050](adr/0050-stagelinq-analysis-first.md). The conclusion at 0.56.0 was that nothing is built. Since 0.101.0 only step A exists, the passive listener above, and it was never run against a real device (KI-38); a client that announces itself, any beat and any source are still not built, nothing is implemented without the maintainer's approval, and nothing is sent to DJ equipment before a Denon device was available to check it. If a small, safe, passive subset becomes possible (for example from a published protocol description or captured traffic from a real device), it can be added as a new source behind the existing beat clock without changing anything else: a source only has to report `SyncObservation`s.
 
 ## DJ show automation (0.76.0)
 
@@ -106,7 +106,7 @@ A show can follow a DJ set with songs and cue sets ([ADR 0070](adr/0070-dj-show-
 - **Loss and return.** The show notes that a source was locked at least once. When the lock is lost or goes searching, or the source falls back to manual, it counts the time. After the hold time (20 seconds at the start) it writes nothing and skips due cues. When the lock returns, the position is aligned again, because the absolute beat of a clock that locked again means nothing: a song that began on a bar line snaps to a bar line, and any jump within the lost time and the ten seconds after is treated as the clock changing and not as a jump of the DJ.
 - **Drift.** A phase error above 0.1 beat for two seconds shows a warning. Nothing else changes.
 - **Pro DJ Link.** The show uses the beats and the tempo it gets and nothing else. Pro DJ Link gives no title and no track, so no track is recognised. The tempo hint of a song is compared with the live tempo for display only.
-- **Not used.** StageLinq and Rekordbox are not built. A song is never chosen from a tempo.
+- **Not used.** StageLinq (which can only be listed, never followed) and Rekordbox are not used. A song is never chosen from a tempo.
 
 
 ## Output frame lock
@@ -118,6 +118,8 @@ Settings, Output, Frame lock. Several output windows are separate windows with t
 3. **Sync bars.** The Sync bars switch shows on every open output a frame counter (12 bars, binary), a flash that changes every frame, a bar that moves 60 positions and green guide marks, instead of the picture. Film several screens with one camera: equal counters mean the same frame, a different counter shows how many frames apart two outputs are, and the delay of each output is already counted in. With a delay of 2 on one output and a path that is 2 frames slower, the counters match.
 
 **Swap skew.** The program measures the time between the first and the last swap of every frame while two or more outputs are open and shows the last, average and longest value over the last 120 frames. Measured with the self test (two 1280 x 720 windows, software OpenGL, three runs): 0.34 to 0.35 ms with the frame lock, 4.5 to 5.1 ms with one by one swapping.
+
+**Refresh rate and swap timing (at 0.107.0).** Below the swap skew, the Output page lists every open output with the refresh rate the system reports for its screen, the swap rate measured over the last 240 swaps, the drift and the phase against the first output (parts per million with their uncertainty, milliseconds) and the number of outliers, and it warns when the reported rates differ or the drift is significant. All of it is computed from the times at which the swap call returned, by `SwapTimingTracker` next to `SkewTracker`; it is not the drift of the screens, and a value near zero is no proof of a lock. Details, limits and what was not tested: [GENLOCK.md](GENLOCK.md).
 
 **What this is not.** It is not a hardware genlock. The swap skew is the CPU time when the swaps are handed to the graphics driver; the driver, the graphics card, the display and the projector add their own time, and the windows are not locked to the vertical blank of each other. Windows on different graphics cards or at different refresh rates still drift. For tear free output on several cards, use a card with a frame lock option (for example NVIDIA Quadro Sync or AMD FirePro S400) and its driver tools; NyrexVJ does not control them. Use the sync bars with a camera to see what you get on your hardware.
 
@@ -254,7 +256,7 @@ Not measured: the default lost-after time of 5 s (it follows the same rule, 5 s 
 
 ## Files
 
-- `src/core/beat_clock.*` the clock, `timecode.*` frame maths, MTC decoder and tracker, `ltc.*` the LTC decoder, `midi_clock.*`, `djlink.*`, `cue_list.*`, `frame_lock.*` (delay ring logic, swap skew, sync bar numbers).
+- `src/core/beat_clock.*` the clock, `timecode.*` frame maths, MTC decoder and tracker, `ltc.*` the LTC decoder, `midi_clock.*`, `djlink.*`, `cue_list.*`, `frame_lock.*` (delay ring logic, swap skew, swap timing statistics, sync bar numbers).
 - `src/control/sync_system.*` ties the sources to the clock, `djlink_input.*` is the UDP listener, `udp_socket*` has a shared open mode.
 - Plugin sync: `src/control/plugin_sync_session.*` (the state of a plugin as a Link sample), `src/core/plugin_host.*` (`SyncProvider`, `PluginSyncProvider`), `plugins/example-sync`; the tracker is the same `link_tracker.*`.
 - Ableton Link: `src/core/link_tracker.*` (the tracker without the SDK), `src/control/link_session.*` (the small interface and, only with the SDK, the adapter), `cmake/AbletonLink/CMakeLists.txt` (the optional build).

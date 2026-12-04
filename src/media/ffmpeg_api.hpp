@@ -48,6 +48,7 @@ extern "C" {
     X(av_frame_unref) \
     X(av_frame_move_ref) \
     X(av_frame_copy_props) \
+    X(av_frame_get_side_data) \
     X(av_hwdevice_ctx_create) \
     X(av_hwdevice_find_type_by_name) \
     X(av_hwdevice_get_type_name) \

@@ -3108,6 +3108,7 @@
       "docs": [
         "docs/COLOR.md",
         "docs/adr/0046-color-management.md",
+        "docs/adr/0111-hdr-metadata-from-the-video-file.md",
         "docs/MEDIA.md",
         "docs/OUTPUTS.md",
         "docs/INTERFACES.md",
@@ -3128,26 +3129,36 @@
         "src/app/ui_color.cpp",
         "src/app/color_selftest.cpp",
         "src/app/output_selftest.cpp",
-        "tests/test_color.cpp"
+        "tests/test_color.cpp",
+        "src/core/hdr_metadata.cpp",
+        "src/media/video_decoder.cpp",
+        "src/app/ui_hdr.cpp",
+        "tests/test_hdr_meta.cpp"
       ],
       "automated": [
         {
           "id": "A-COLOR-1",
           "kind": "ctest",
           "name": "nvj_color_tests",
-          "note": "the primaries and matrices, the sRGB, gamma, PQ and HLG curves with round trips and published reference points, the two tone mappers, gamut mapping, the HDR to SDR conversion, the display conversion, the .cube parser with damaged and extreme files and the file size limit, trilinear sampling, the sizes of the table in graphics memory, safe file names, and the JSON of settings and output mappings with damaged input and the default staying out of the file; no OpenGL"
+          "note": "the primaries and matrices, the sRGB, gamma, PQ and HLG curves with round trips and published reference points, the two tone mappers, gamut mapping, the HDR to SDR conversion, the display conversion, the judging of HDR metadata (MaxCLL, MaxFALL and mastering display with normal, missing, zero, negative, not-a-number, huge and inconsistent values and a fuzz), the primaries of a file, the decision what happens to an HDR video, and the HLG reference point (signal 0.75 at 1000 nits is 203 nits), the .cube parser with damaged and extreme files and the file size limit, trilinear sampling, the sizes of the table in graphics memory, safe file names, and the JSON of settings and output mappings with damaged input and the default staying out of the file; no OpenGL"
         },
         {
           "id": "A-COLOR-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --color-selftest tests/data --bench-out color.json",
-          "note": "the real frame buffer, master and float target depth; the picture bit identical with the stage off, switched on and off, without a LUT and at strength 0; identity, inverting, crossing channel and small domain LUTs against the processor model; alpha; memory of the stage planned against measured and freed again; the stage after a deck transition; the HDR shader against the core model for six parameter sets; the two HDR test clips and an SDR clip through the real player on the graphics card and the processor path; and the frame time with and without the stage; the video checks are skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); on a virtual screen with software OpenGL"
+          "note": "the real frame buffer, master and float target depth; the picture bit identical with the stage off, switched on and off, without a LUT and at strength 0; identity, inverting, crossing channel and small domain LUTs against the processor model; alpha; memory of the stage planned against measured and freed again; the stage after a deck transition; the HDR shader against the core model for six parameter sets; the two HDR test clips and an SDR clip through the real player on the graphics card and the processor path; the three metadata clips: the light level the decoder reads, the picture with the peak from the file off and on against the processor model, the BT.709 primaries with the PQ curve, and the processor path unchanged; and the frame time with and without the stage; the video checks are skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); on a virtual screen with software OpenGL"
         },
         {
           "id": "A-COLOR-3",
           "kind": "cli",
           "command": "NYREXVJ_NDI_LIB=build/fake_ndi.so NyrexVJ --fresh --no-update-check --no-welcome --output-selftest",
           "note": "the display conversion of an output in the real output window against the processor model (gamut and curve settings on several colours), its place after the colour correction, the mask, the spatial program, and that the NDI frame of the output carries it; with the fake NDI library"
+        },
+        {
+          "id": "A-COLOR-4",
+          "kind": "ctest",
+          "name": "nvj_hdr_meta_tests",
+          "note": "the real decoder with three small clips made with x265 (PQ with MaxCLL 900 and a mastering display, HLG with MaxCLL 500, PQ with BT.709 primaries and no metadata): the light level and the mastering display are read with the options of the graphics card path and of the processor path, the primaries code is reported, an SDR clip reports nothing, the data is forgotten when the next file is opened; skipped without FFmpeg (a failure when NYREXVJ_REQUIRE_VIDEO is set); no OpenGL"
         }
       ],
       "manual": [
@@ -3202,6 +3213,18 @@
           ],
           "measure": "the reported depth of the window and the master, whether banding is visible, the format a receiver reports, and the result of the selftests on Windows",
           "criteria": "Proposed: the reported depth is stated honestly (a 10 bit window is reported as such or as 8 bit, never guessed) and the selftests pass on Windows. This only documents the real state; no 10 bit output is promised."
+        },
+        {
+          "id": "M-COLOR-5",
+          "title": "The HDR metadata of real HDR files, and Dolby Vision and HDR10+ files",
+          "needs": "A PC with a real graphics card, a few real HDR files (an HDR10 file from a camera or a phone, a streaming download, a mastered file) and, if possible, a Dolby Vision profile 5 file and an HDR10+ file, ffprobe to read the side data of a file, and an SDR screen",
+          "steps": [
+            "Run ffprobe -show_frames -show_entries frame=side_data_list on each file and note MaxCLL, MaxFALL, the mastering display, the transfer and the primaries it reports.",
+            "Play each file in NyrexVJ and read the line under HDR video in the Video monitor on the Performance page and in the tooltip of the clip in the Library; compare the headline and the numbers with the ffprobe output.",
+            "Switch on Tone map HDR videos to SDR, then Take peak and primaries from the video file, and compare the picture with the option off and on; do the same for a file with a BT.709 colour tag and the PQ curve and for a file with a wrong or missing MaxCLL, if there is one."
+          ],
+          "measure": "for each file: the numbers of ffprobe against the numbers on screen, whether the file is marked as HDR at all, the picture with the option off and on (screenshots), and which files are not recognised",
+          "criteria": "Proposed: the numbers on screen equal those of ffprobe; for files with right metadata the picture with the option on is not worse than with it off; Dolby Vision and HDR10+ files are either marked and shown plainly or listed as not handled (KI-49). The maintainer sets the real limit after the first runs."
         }
       ]
     },
@@ -3356,13 +3379,25 @@
           "id": "A-STREAM-3",
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --out stream.json",
-          "note": "nine default scenarios with real senders on the loopback address: SRT caller and listener and UDP MPEG-TS with MPEG-2, RTSP over TCP with MJPEG from a test server, each through live, signal loss and recovery with the picture checked; a refused codec and a refused picture size; random and damaged data that must not crash the program; one start per profile. Three more scenarios (H.264 over SRT, Low latency, Smooth) run with --scenario srt-h264, srt-low and srt-smooth"
+          "note": "nine of the default scenarios (the twelve of A-STREAM-5 are in the default list too) with real senders on the loopback address: SRT caller and listener and UDP MPEG-TS with MPEG-2, RTSP over TCP with MJPEG from a test server, each through live, signal loss and recovery with the picture checked; a refused codec and a refused picture size; random and damaged data that must not crash the program; one start per profile. Three more scenarios (H.264 over SRT, Low latency, Smooth) run with --scenario srt-h264, srt-low and srt-smooth"
         },
         {
           "id": "A-STREAM-4",
           "kind": "ctest",
           "name": "nvj_picture_convert_tests",
           "note": "the shared picture conversion of streams and cameras with 28 widths (also odd ones and ones that are no multiple of 16), 7 heights and 10 pixel formats against a buffer with a marker behind it: nothing may be written further past the end of a picture than half of the padding, and the first pixels must have the right colour. With the padding removed this test reported 307 pictures that wrote up to 28 bytes past the end. The Linux build runs the same test once more under valgrind"
+        },
+        {
+          "id": "A-STREAM-5",
+          "kind": "script",
+          "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario rtsp-basic --scenario rtsp-digest --scenario rtsp-digest-qop --scenario rtsp-basic-wrong --scenario rtsp-digest-wrong --scenario rtsp-no-credentials --scenario srt-pass-caller --scenario srt-pass-caller-wrong --scenario srt-pass-listener --scenario srt-pass-listener-wrong --scenario no-server-rtsp --scenario leak-srt-input --out stream-peers.json",
+          "note": "twelve scenarios with peers that say no, all in the default list of the script: an RTSP server written for the test that answers 401 with Basic, with Digest and with Digest and qop and checks what the FFmpeg client sends back (right login, wrong password, no login in the address; the digest calculation is first checked against the RFC 2617 example), SRT with the right and with a wrong passphrase with the program as caller and as listener (a scenario is reported as not run when the ffmpeg of the run cannot make an encrypted SRT connection), an RTSP address where nobody listens for 45 s (number of attempts, the growing delay, the state, release of the input), and a measurement of what an SRT address with passphrase and streamid leaves in the program's log lines, the data folder and the error output. The RTSP server is written for the test and the SRT peer is FFmpeg with the same SRT library, so these runs check the FFmpeg client and the program, not a real camera, server or second SRT implementation"
+        },
+        {
+          "id": "A-STREAM-6",
+          "kind": "ctest",
+          "name": "nvj_ndi_tests",
+          "note": "the layout of the five structures that the program hands to the NDI runtime (size and offset of every field on 64 bit) and the values of the enums and four character codes that it uses are static_asserts in src/core/ndi_runtime.hpp, repeated for its own copy in tests/fake_ndi.cpp, so every target that includes them checks them when it is compiled. The numbers come from the NDI header as read from a public mirror and from the NDI documentation, not from the official SDK header; no real NDI runtime is loaded"
         }
       ],
       "manual": [
@@ -3429,6 +3464,19 @@
           ],
           "measure": "whether the card is listed and which modes it offers, the picture and its colours, the frame time and late frames of NyrexVJ and the frame rate of VRChat with the stream input on and off",
           "criteria": "Proposed: the card works as a camera if its driver supports it, and neither program gets visibly worse with a stream running. No SDI claim is made for any card that was not run."
+        },
+        {
+          "id": "M-STREAM-6",
+          "title": "A real camera or server that asks for a login, and an encrypted SRT stream from another SRT program",
+          "needs": "An IP camera or RTSP server that asks for a user name and password (note whether it uses Basic or Digest), an SRT sender such as OBS or vMix that can set a passphrase, and the release build with FFmpeg",
+          "steps": [
+            "Type the RTSP address with the right user name and password in Stream Input 1, check that the picture appears and that the password is hidden in the window, the log and the console output.",
+            "Type a wrong password and note the message in the clip details and how often the program tries again; then remove the login from the address and note the message.",
+            "Send SRT with a passphrase from the other program to NyrexVJ as caller and as listener, with the same passphrase and with a wrong one, and note the message or the lack of one.",
+            "Start NyrexVJ from a terminal with an SRT address with a passphrase and nobody listening, and read the terminal for the passphrase."
+          ],
+          "measure": "whether the login works with the device's scheme, the message for a wrong or missing login, the delay between attempts, whether the encrypted SRT stream is received in both roles with another SRT implementation, and whether a passphrase or password appears in the console output",
+          "criteria": "Proposed: the picture appears with the right login, a wrong login gives a message that says so and no picture, a wrong SRT passphrase gives no picture, and no password or passphrase appears in the window or the log. The scenarios of A-STREAM-5 found a passphrase in the console output of the program (KI-20) and a message for a wrong passphrase that does not name the passphrase (KI-53), so those two are expected to show here too. The maintainer sets the real limits after the first runs."
         }
       ]
     },
@@ -3612,7 +3660,11 @@
         "src/app/ui_outputs.cpp",
         "src/app/gpu_diag_selftest.cpp",
         "src/app/output_selftest.cpp",
-        "tests/test_hardware_sync.cpp"
+        "src/core/frame_lock.cpp",
+        "src/render/output_manager.cpp",
+        "src/render/output_window.cpp",
+        "tests/test_hardware_sync.cpp",
+        "tests/test_frame_lock.cpp"
       ],
       "automated": [
         {
@@ -3631,13 +3683,19 @@
           "id": "A-GENLOCK-3",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --output-selftest",
-          "note": "the status is read from the driver after the frame lock checks and the software frame lock is still on afterwards; the existing frame lock, delay and sync bar checks run as before; run with a clean data directory"
+          "note": "the status is read from the driver after the frame lock checks and the software frame lock is still on afterwards; the existing frame lock, delay and sync bar checks run as before; six checks of the swap timing with two real output windows (both sampled, the first is the reference, the rate is measured, phase and drift exist for the second, one screen gives one refresh rate and no rate warning, a closed output has no numbers); run with a clean data directory"
         },
         {
           "id": "A-GENLOCK-4",
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
-          "note": "the six new texts of the hardware frame lock line have a translation in all seven tables, with the same printf specifiers"
+          "note": "the six new texts of the hardware frame lock line and the seven of the refresh rate and swap timing table have a translation in all seven tables, with the same printf specifiers"
+        },
+        {
+          "id": "A-GENLOCK-5",
+          "kind": "ctest",
+          "name": "nvj_frame_lock_tests",
+          "note": "the swap timing statistics on made-up time stamps, no OpenGL: a steady output at 60 Hz, the window of 240 samples, phase and its sign, drift of plus and minus 600 and plus 100 ppm, noise with and without drift and the significance rule, different reported refresh rates and their priority over the drift warning, outliers, bad input (equal, backwards, NaN and infinite times, wrong indexes, rate clamped), an output closed and opened again, the reference closed and handed on, a reference that misses frames, a window that slides from 30 to 60 Hz, four outputs, the same input gives the same result; the existing delay, sync bar and skew checks run as before. These are checks of the statistics only; they say nothing about real screens"
         }
       ],
       "manual": [
@@ -3691,6 +3749,21 @@
           ],
           "measure": "every check of the self test, the swap skew and frame times with the status Offered and with Not offered, and any difference in the driver's frame lock panel",
           "criteria": "Proposed: all checks pass, the frame times do not depend on the status, and the driver's panel shows no change made by NyrexVJ. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-GENLOCK-5",
+          "title": "Refresh rates and swap times on screens that really differ, next to the sync bars filmed with a camera",
+          "needs": "A Windows PC and a Linux PC (X11), each with two outputs on screens or projectors, once with the same refresh rate on both (for example 60 and 60) and once with different rates (for example 60 and 144, or 60 and 50), a camera that can film both screens",
+          "steps": [
+            "Open two output windows on the two screens, switch the Frame lock on and read the table Refresh rate and swap timing in Settings, Output after a minute.",
+            "Compare the Display column with the refresh rate that the operating system's display settings show for each screen, and note both.",
+            "Switch the Sync bars test pattern on and film both screens with one camera at a high frame rate for a minute; count how often the counters differ.",
+            "Repeat with the Frame lock off, with an output in fullscreen (F11) and with the window dragged to the other screen, and read the Display column after each change.",
+            "Change the refresh rate of one screen in the operating system while the program runs and read the Display column again after a few seconds.",
+            "Unplug one screen while two outputs are open and note what the table and the program do."
+          ],
+          "measure": "for each case: the Display and Measured values, the drift with its uncertainty, the phase, the outliers, whether the warning for different refresh rates appeared exactly when the rates differ, and the counters of the sync bars on the camera film; also the frame time of NyrexVJ with the table open and closed",
+          "criteria": "Proposed: the Display column equals the operating system's value in whole hertz on every case, the warning for different rates appears for 60 against 144 and not for 60 against 60, and the table does not make the frame times worse. How well drift and phase agree with the filmed counters is only observed; the maintainer sets the real limit after the first runs."
         }
       ]
     },
@@ -3714,6 +3787,7 @@
       "sources": [
         "integrations/unreal/NyrexVJ/Source/NyrexVJ/Private/Core/NyrexLink.cpp",
         "integrations/unreal/NyrexVJ/Source/NyrexVJ/Private/Core/NyrexState.cpp",
+        "integrations/unreal/NyrexVJ/Source/NyrexVJ/Private/Core/NyrexSession.cpp",
         "integrations/unreal/NyrexVJ/Source/NyrexVJ/Private/NyrexVJRuntime.cpp",
         "integrations/unreal/NyrexVJ/Source/NyrexVJ/Private/NyrexVJSubsystem.cpp",
         "integrations/unreal/examples/nyrex_monitor.py",
@@ -3721,8 +3795,11 @@
         "src/control/osc_out.cpp",
         "tests/test_unreal_link.cpp",
         "tests/test_unreal_core.cpp",
+        "tests/test_unreal_session.cpp",
         "tests/test_control.cpp",
-        "scripts/test_unreal_link.py"
+        "scripts/test_unreal_link.py",
+        "scripts/check_unreal_plugin.py",
+        "scripts/test_check_unreal_plugin.py"
       ],
       "automated": [
         {
@@ -3735,7 +3812,7 @@
           "id": "A-UNREAL-2",
           "kind": "ctest",
           "name": "nvj_unreal_link_tests",
-          "note": "the link monitor (waiting, connected, lost after five seconds, ended by bye, reconnect, incompatible schema, rate and longest gap, bad and backwards clock values) and the round trip statistics (minimum, average, maximum, 95th percentile, window of 64, lost, unknown, repeated and late pongs, id wrap around at 16777215), the ping and pong bytes through the real sender and parser; no Unreal Engine"
+          "note": "the link monitor (waiting, connected, lost after five seconds, ended by bye, reconnect, incompatible schema, rate and longest gap, bad and backwards clock values) and the round trip statistics (minimum, average, maximum, median, 95th and 99th percentile, window of 64, lost, unknown, repeated and late pongs, id wrap around at 16777215), the ping and pong bytes through the real sender and parser; no Unreal Engine"
         },
         {
           "id": "A-UNREAL-3",
@@ -3748,6 +3825,18 @@
           "kind": "script",
           "command": "xvfb-run -a python3 scripts/test_unreal_link.py build/NyrexVJ --output result.json",
           "note": "the real NyrexVJ with OSC input and output on loopback and the Python example client: three connections (two clean runs with bye, one killed run that is seen as lost after five seconds), hello with schema 1, version and input port, the pongs, the 95th percentile of the round trip below one second, audio and clock data arriving; software OpenGL, so the frame rate and the round trip are those of a software renderer"
+        },
+        {
+          "id": "A-UNREAL-5",
+          "kind": "script",
+          "command": "python3 scripts/check_unreal_plugin.py && python3 scripts/test_check_unreal_plugin.py",
+          "note": "a static consistency check of the plugin folder, read from the files: the .uplugin, module name = Build.cs class = IMPLEMENT_MODULE = API macro, the .generated.h rules, every include against the modules in Build.cs, only standard headers and no Unreal types in Private/Core, no name clash between the core sources in a unity build, the host test library against Private/Core, the order of the link states and of the events, the node table of the README against the UFUNCTIONs, the settings defaults against the documents and NyrexVJ's own defaults, the numbers in the documents against the constants; its test runs the check on altered copies of the folder, one defect per case. No engine build: nothing is compiled or linked against Unreal Engine headers, the include to module table is written from public documentation and not checked against an engine, so this finds contradictions inside the files and says nothing about whether the plugin compiles"
+        },
+        {
+          "id": "A-UNREAL-6",
+          "kind": "ctest",
+          "name": "nvj_unreal_session_tests",
+          "note": "the session logic that the Unreal glue calls, in plain C++ with made-up clocks: the order Connected, Beat, Onset, Disconnected, the limit of 512 pending events, events dropped and data read as zero while not connected, the reset on loss with the identity of NyrexVJ kept, bye, stopping the listener, a foreign schema, connected-lost-connected four times, the ping lock (not connected, interval, bad intervals), bad input and bad clocks, and the real NyrexVJ sender; no Unreal Engine, the glue that calls the session is not compiled"
         }
       ],
       "manual": [
@@ -6547,13 +6636,19 @@
           "id": "A-STREAMOUT-2",
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --out stream-out.json",
-          "note": "fifteen scenario results on the loopback address (the three delay runs and their summary count separately) with ffmpeg as the receiver and a small RTSP record server written for the test, each with the picture checked at the receiver by a colour that changes: six refused addresses, no receiver (tries again, nothing piles up), SRT caller, SRT listener and RTSP publisher, a receiver that is killed and started again in all three roles, a receiver that stops reading (SRT and RTSP) with the write deadline and the bounded queue, the delay per profile, and NyrexVJ sending to a second NyrexVJ; on a virtual screen with software OpenGL"
+          "note": "fifteen of the scenario results of the default list (the eleven of A-STREAMOUT-4 are in it too, 26 results in all) on the loopback address (the three delay runs and their summary count separately) with ffmpeg as the receiver and a small RTSP record server written for the test, each with the picture checked at the receiver by a colour that changes: six refused addresses, no receiver (tries again, nothing piles up), SRT caller, SRT listener and RTSP publisher, a receiver that is killed and started again in all three roles, a receiver that stops reading (SRT and RTSP) with the write deadline and the bounded queue, the delay per profile, and NyrexVJ sending to a second NyrexVJ; on a virtual screen with software OpenGL"
         },
         {
           "id": "A-STREAMOUT-3",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --stream-out-selftest srt://127.0.0.1:9000 --bench-out stream-out.json",
           "note": "the real engine and the real recorder in network mode against a receiver: the timeline of connected, lost and reconnected, the frame time and the processor use in each state against the frame time without output, the stop reason and the counters of the output; a refused address is reported with its message and the command passes only when the option reject=1 says that the refusal is expected; this command is run by A-STREAMOUT-2 for every scenario"
+        },
+        {
+          "id": "A-STREAMOUT-4",
+          "kind": "script",
+          "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario srt_pass_caller --scenario srt_pass_caller_wrong --scenario srt_pass_listener --scenario srt_pass_listener_wrong --scenario rtsp_basic --scenario rtsp_digest --scenario rtsp_digest_qop --scenario rtsp_basic_wrong --scenario rtsp_digest_wrong --scenario rtsp_no_credentials --scenario leak_srt_output --out stream-out-peers.json",
+          "note": "eleven scenarios in the default list: an encrypted SRT stream with the right and with a wrong passphrase in both roles (the receiver is ffmpeg, the wrong passphrase must give no picture and a message), RTSP publishing against a record server written for the test that answers 401 with Basic, Digest and Digest with qop (right login: the stream arrives; wrong or missing login: nothing is accepted, the message and the number of tries are read), and a measurement of whether a passphrase of a dead SRT address reaches the console output of the program; the 401 server tests the FFmpeg client and the way the program passes the login on, it is not a real streaming server; the encrypted SRT scenarios need an ffmpeg with libsrt and are reported as not run when it has none; on the system ffmpeg 6.1.1 of the test machine the listener role with a sending listener failed against another SRT library build (KI-53), so CI uses the ffmpeg 8.1 SDK for both sides"
         }
       ],
       "manual": [
@@ -6606,6 +6701,19 @@
           ],
           "measure": "the NDI version text, whether NDI output arrives and at what rate and delay, and what the SDI line shows with and without DeckLink support in FFmpeg",
           "criteria": "Proposed: the NDI and SDI lines are separate and honest: NDI is reported as run only when a real runtime was run, and SDI is reported as not built. No SDI claim is made for any card."
+        },
+        {
+          "id": "M-STREAMOUT-5",
+          "title": "An encrypted SRT output and an RTSP login against real receivers and servers",
+          "needs": "A second PC with OBS, vMix or ffplay as the SRT receiver, and a streaming server that asks for a login on publishing (MediaMTX with a user and password set, or a router or camera with an RTSP server) and says whether it uses Basic or Digest",
+          "steps": [
+            "Type srt://receiver:9000?passphrase=... in Settings, Output, Network output with the same passphrase at the receiver, start the output and check the picture; do the same with NyrexVJ as listener.",
+            "Use a wrong passphrase at one side and note what the page, the log and the receiver say.",
+            "Type rtsp://user:password@server:8554/live with the right and then a wrong password and note what the page shows and how often the output tries again.",
+            "Start NyrexVJ from a terminal with an SRT address with a passphrase and nobody listening and read the terminal for the passphrase."
+          ],
+          "measure": "whether the encrypted stream arrives in both roles with another SRT implementation, the message for a wrong passphrase or password, the delay between tries, and whether the passphrase or password appears in the window, the log or the console output",
+          "criteria": "Proposed: the picture appears with the right secret, a wrong secret gives a message that names the cause as far as the library says it, no picture arrives, and no secret appears in the window or the log. The scenarios of A-STREAMOUT-4 found the passphrase in the console output (KI-20) and a message for a wrong passphrase that does not name the passphrase (KI-53), so those two are expected to show here too. The maintainer sets the real limits after the first runs."
         }
       ]
     },
@@ -7060,7 +7168,8 @@
         "docs/INTERFACES.md",
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
-        "docs/adr/0095-stagelinq-passive-discovery-listener.md"
+        "docs/adr/0095-stagelinq-passive-discovery-listener.md",
+        "docs/adr/0112-stagelinq-stage-0-replay-fixtures-characterised-assumptions-and-an-anonymiser.md"
       ],
       "sources": [
         "src/core/stagelinq.hpp",
@@ -7071,14 +7180,17 @@
         "src/core/settings.cpp",
         "src/app/ui_sync.cpp",
         "tests/test_stagelinq.cpp",
-        "tests/stagelinq_sim.hpp"
+        "tests/stagelinq_sim.hpp",
+        "tests/data/stagelinq",
+        "scripts/stagelinq_anonymise.py",
+        "scripts/test_stagelinq_anonymise.py"
       ],
       "automated": [
         {
           "id": "A-SL-1",
           "kind": "ctest",
           "name": "nvj_stagelinq_tests",
-          "note": "the frame parser (a round trip, UTF-16 big endian with surrogate pairs, control characters, trailing zero characters, the two connection types and another one), every cut of a frame, odd, oversized and out of range lengths, unpaired surrogates, a frame at the size limit and one byte over, 6,000 changed frames and 3,000 random ones, the device list (update, rename, expiry after 10 seconds, the exit announcement, 32 devices, 200 frames a second and its recovery, not a number as a time), a real socket on loopback with a frame, a frame of another type, garbage, a cut frame and a frame of 3,000 bytes, opened shared and closed, and a compile time check that the listener has no send call"
+          "note": "the frame parser (a round trip, UTF-16 big endian with surrogate pairs, control characters, trailing zero characters, the two connection types and another one), every cut of a frame, odd, oversized and out of range lengths, unpaired surrogates, a frame at the size limit and one byte over, 6,000 changed frames and 3,000 random ones, the device list (update, rename, expiry after 10 seconds, the exit announcement, 32 devices, 200 frames a second and its recovery, not a number as a time), a real socket on loopback with a frame, a frame of another type, garbage, a cut frame and a frame of 3,000 bytes, opened shared and closed, and a compile time check that the listener has no send call. Since the replay change also: 22 synthetic hex fixtures in tests/data/stagelinq/synthetic (built from the public description by a script that does not use the parser, three of them show what the parser does if its assumptions about byte order, length unit and text order are wrong) replayed through the parser and through a loopback socket into the device list, and the line it prints about real captures (0 in tests/data/stagelinq/captured, so the parser is not verified against any real device); tests that describe, and do not change, what the list does with one token that sends two kinds of frame, two tokens with one name, traffic of other protocols on the port (counted as malformed), forged tokens that fill the 32 places or use up the 200 frames a second, and a token that is announced or left by another sender"
         },
         {
           "id": "A-SL-2",
@@ -7091,6 +7203,12 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "the five new texts of the StageLinq section have a translation in all seven tables"
+        },
+        {
+          "id": "A-SL-4",
+          "kind": "script",
+          "command": "python3 scripts/test_stagelinq_anonymise.py",
+          "note": "the anonymiser for StageLinq captures on made-up and synthetic data only: token, device name, MAC and IP addresses are replaced and every length stays, the top bit of a token stays, the same token or name gets the same placeholder in every file, a datagram with an Ethernet, IP and UDP header gets valid checksums and zeroed padding, frames the parser would refuse and data of other protocols are refused with nothing written, expectation lines and comments cannot carry the original name or token, an input is never overwritten, and a second run changes nothing. No real capture was used"
         }
       ],
       "manual": [
@@ -7117,6 +7235,18 @@
           ],
           "measure": "the fields of the list against Wireshark, the time until a device appears and until it is gone, the message when the port is held by another program, whether NyrexVJ sends any packet",
           "criteria": "Proposed: the list matches the capture, a device appears within five seconds and leaves within twelve, the message names the port, and Wireshark shows no packet from NyrexVJ."
+        },
+        {
+          "id": "M-STAGELINQ-5",
+          "title": "A real capture as a fixture, replayed by the test",
+          "needs": "The captured announcements of M-STAGELINQ-1 from the maintainer's own Denon DJ device (the permission to keep them is the maintainer's), Wireshark, Python 3 and scripts/stagelinq_anonymise.py",
+          "steps": [
+            "Export every distinct announcement as a hex stream from Wireshark, one file each, write the fields that Wireshark shows (name, software, version, connection type, port, token) as @ lines from Wireshark and not from NyrexVJ, and run python3 scripts/stagelinq_anonymise.py with --out-dir tests/data/stagelinq/captured and --label naming the device and its firmware.",
+            "Open the anonymised files and check by eye that no name, token, address or other personal text of the original is left, and look at the bytes after the port that the tool warns about.",
+            "Run ctest -R nvj_stagelinq_tests and read the line about real captures: it must name the number of files you added, and none of them may be malformed or differ from the @ lines."
+          ],
+          "measure": "how many real announcements were replayed, whether the parser reads each of them as Wireshark does (byte order, unit of the lengths, strings, port), and whether the anonymiser left anything of the original",
+          "criteria": "Proposed: every captured file is replayed with the fields Wireshark shows and none is counted as malformed or ignored; a difference is written down in KI-38 and the parser or the description is corrected before anything else is built on it. The synthetic fixtures stay as they are and are never moved into the folder of real captures."
         }
       ]
     },

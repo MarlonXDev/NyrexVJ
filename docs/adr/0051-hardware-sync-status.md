@@ -1,6 +1,6 @@
 # ADR 0051: Hardware frame lock and genlock: detect and show what the driver offers, keep the software frame lock, and do not join a swap group yet
 
-- **Status:** Accepted for the detection and the status line (requested by MarlonXDev as prompt 12). Issue [#130](https://github.com/MarlonXDev/NyrexVJ/issues/130). **The use of a swap group, a barrier or a genlock input is not built and needs the maintainer's decision and real hardware.** Nothing was run on a sync board, a professional graphics card, a second system or Windows.
+- **Status:** Accepted for the detection and the status line (requested by MarlonXDev as prompt 12). Issue [#130](https://github.com/MarlonXDev/NyrexVJ/issues/130). **The use of a swap group, a barrier or a genlock input is not built and needs the maintainer's decision and real hardware.** Nothing was run on a sync board, a professional graphics card, a second system or Windows. An addendum at 0.107.0 adds a measurement of the refresh rate and the swap return times per output; it changes nothing in this decision.
 - **Date:** 2026-11-26
 - **Owners:** Maintainers (pending assignment)
 - **Related:** [GENLOCK.md](../GENLOCK.md), [SYNC.md](../SYNC.md), [OUTPUTS.md](../OUTPUTS.md), [KNOWN_ISSUES.md](../KNOWN_ISSUES.md), [TESTING.md](../TESTING.md), [ADR 0016](0016-show-sync.md)
@@ -51,3 +51,31 @@ The prompt asked to review the software frame lock and the output delay, to look
 
 ## Validation and open questions
 - Manual tests `M-GENLOCK-1` to `M-GENLOCK-4` in [TESTING.md](../TESTING.md) are open. Until they have run on real cards, the claim of this ADR is only: the names are read, the states follow from them, and the software frame lock is unchanged.
+
+## Addendum at 0.107.0: refresh rate and swap timing per output
+
+The open item "test on supported hardware, add real synchronisation only on a confirmed API, fallback and drift measurement" was checked against the code first. Result: the detection, the status and the software fallback exist and are covered by tests; a swap group call, a feature gate, an active state and the driver's own queries do not exist; the drift measurement was only the `SkewTracker` (time between the first and the last swap of a frame); a "multi-PC frame lock" does not exist in the code ([ADR 0041](0041-multi-pc-sync.md) synchronises beat and controls and says it makes no hardware frame sync claim). A roadmap item is an idea until the maintainer decides, so only the part that needs no hardware and no decision was built.
+
+### Decision
+1. **Extend the existing measurement, do not add a second one.** `SwapTimingTracker` in `src/core/frame_lock.hpp/.cpp` sits next to `SkewTracker`. It is pure statistics on time stamps (seconds, `double`), has no clock and no OpenGL, and is unit tested on made-up time stamps. `OutputManager::render` takes the time at which each output's swap call returned (the same instants that feed the skew) and hands them over once per frame.
+2. **Per output it reports:** the refresh rate the system reports for the screen (`glfwGetVideoMode`, whole hertz, read only), the measured swap rate (a straight line through the last 240 return times, at least 30 needed), the middle spacing, the spread of the spacing, the longest spacing, the number of outliers (spacing above 1.5 or below 0.5 times the middle one), the phase against the reference output (the first output that swaps) and the drift against it in parts per million with the standard error of that estimate.
+3. **Two warnings, nothing else changes.** Reported rates that differ by more than 0.5 Hz between open outputs ("the outputs sit on screens with different refresh rates"), and a drift above 250 ppm that is also above three times its own standard error ("the swap times of the outputs drift apart"). The first wins. Neither changes how anything is drawn or swapped.
+4. **The screen of a window** for the refresh rate: the window's screen when it is fullscreen, otherwise the screen with the largest overlap of its work area with the window, otherwise the chosen screen. `OutputWindow::updateRefreshRate()` reads it when the window opens, when fullscreen is switched and every 120 frames from `OutputManager`. No call changes a window, a mode or a setting.
+5. **Honest labelling.** What is measured is when `glfwSwapBuffers` returned to NyrexVJ. Output windows use swap interval 0 and the swaps of a frame are issued one after the other on one thread, so the return times do not follow the screens unless the driver forces the vertical blank. A drift near zero is not evidence of a lock. The page in Settings, the tooltip, GENLOCK.md, SYNC.md and the manual say so, and name the sync bars filmed with a camera as the evidence.
+6. **No new setting, file format, preset key or API.** Old projects, presets and settings load as before; `outputFrameLock` keeps its default and meaning. The statistics start empty, restart when the frame lock is switched and when `resetSkew()` is called, and drop an output's numbers when its window closes.
+7. **Cost.** 37 ns per frame to take four time stamps in (scratch program, `-O2`, 2 core test machine), 13.6 us to compute the table for four outputs, only while the Output page is open, and a read of the screen mode every 120 frames per open output. No allocation per frame, no waiting, no extra swap or context switch.
+
+### Not built
+- Everything in stage 2: a setting `outputHardwareSwapGroup`, `swap_group_*` files, loading `wglJoinSwapGroupNV` and the other functions, an active or failed state, the driver's own queries. They wait for the decisions below.
+- A reaction to a screen that is plugged out or changed while the program runs (KI-2), a different swap interval, a swap thread per output.
+- Any claim about a locked state.
+
+### What was run
+Linux only, software OpenGL, no graphics card: `nvj_frame_lock_tests` (269 checks, 12 groups for the timing, plus mutation runs of the statistics on a copy outside the tree: 14 deliberate changes of thresholds, signs and conditions were each caught by the final tests; one of them, dropping the significance rule, survived the first version of the tests and led to two more cases), `--output-selftest` (611 checks, six of them new: two real windows sampled, reference, rate, phase and drift, same rate on one screen, no numbers for a closed output), and the screen read on Xvfb with a made-up 75 Hz mode (read as 75; without the mode Xvfb reports 0). Not run: a real graphics card, two screens with different rates, Windows, a plugged out screen, a camera comparison, the table on a screen shot (the settings page could not be scrolled by synthetic input in this environment, so only the drawing code ran, not its look).
+
+### Open decisions (unchanged, repeated here and in GENLOCK.md)
+The five questions above still stand and still block stage 2: 1 whether to build it at all, 2 which swap design, 3 which hardware, who tests and what counts as passed, 4 whether `WGL_I3D_genlock` is ever driven from the program, 5 whether the status line reads the driver's own queries. Four more came up while checking the code and belong to the same decision:
+6. The output windows use swap interval 0. The extension text lets a group swap only when every window issued its swap and its interval has elapsed and does not discuss interval 0. Whether a group needs interval 1 is not settled, and interval 1 would change every output.
+7. `glfwSetWindowMonitor` (fullscreen) can change the window and its drawable and may end a group membership; a join would have to be repeated after it and before a screen is removed.
+8. The GLX signatures were not read, and Wayland or EGL list none of the names.
+9. The licence of whatever reads the lock state (NVAPI, NV-CONTROL, parts of `nvidia-settings`) was not checked.

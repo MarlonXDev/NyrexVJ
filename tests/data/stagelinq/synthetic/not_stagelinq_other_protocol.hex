@@ -1,0 +1,7 @@
+# synthetic, not captured: built from the public description of the announcement (PyStageLinQ, one Prime Go) by a script that does not use the parser; no device was involved
+@result NotStageLinq
+@tracker devices=0 frames=0 other=0 malformed=1 left=0
+@note the start of a Pro DJ Link packet on the StageLinq port
+51 73 70 74 31 57 6d 4a 4f 4c                    # Pro DJ Link header
+28                                               # type
+01 02 03 04 05 06 07 08 09 0a 0b                 # rest

@@ -58,6 +58,7 @@ struct HdrToSdr {
     double peak = kDefaultPeakNits;
     ToneMapper mapper = ToneMapper::Shoulder;
     Primaries primaries = Primaries::Rec2020;
+    bool followMetadata = false;
 
     bool operator==(const HdrToSdr&) const = default;
 };

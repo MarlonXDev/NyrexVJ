@@ -512,10 +512,24 @@ void caseFrameLock(Runner& run) {
     run.condition("swap skew sampled with two outputs", lockedSamples >= 50 && sequentialSamples >= 50);
     run.condition("locked swaps are closer together than sequential ones", locked < sequential);
     logLine("Output self test swap skew: locked " + std::to_string(locked) + " ms, one by one " + std::to_string(sequential) + " ms");
+
+    run.manager().resetSkew();
+    for (int i = 0; i < 60; ++i) {
+        run.render();
+    }
+    const TimingSnapshot timing = run.manager().timing().snapshot();
+    run.condition("swap timing is sampled for both outputs", timing.outputs[0].samples >= 50 && timing.outputs[1].samples >= 50);
+    run.condition("the first output is the timing reference", timing.reference == 0 && timing.outputs[0].reference && !timing.outputs[1].reference);
+    run.condition("the swap rate of both outputs is measured", timing.outputs[0].rateKnown && timing.outputs[1].rateKnown && timing.outputs[0].measuredHz > 0.0 && timing.outputs[1].measuredHz > 0.0);
+    run.condition("the second output has a phase and a drift against the first", timing.outputs[1].phaseKnown && timing.outputs[1].driftKnown);
+    run.condition("two windows on one screen report the same refresh rate and no rate warning", timing.outputs[0].nominalHz == timing.outputs[1].nominalHz && timing.warning != TimingWarning::RefreshRatesDiffer);
+    logLine("Output self test swap timing: screen " + std::to_string(timing.outputs[0].nominalHz) + " Hz, measured " + std::to_string(timing.outputs[0].measuredHz) + " Hz and " + std::to_string(timing.outputs[1].measuredHz) + " Hz, phase " + std::to_string(timing.outputs[1].phaseMs) + " ms, drift " + std::to_string(timing.outputs[1].driftPpm) + " ppm, outliers " + std::to_string(timing.outputs[0].outliers) + " and " + std::to_string(timing.outputs[1].outliers));
+
     run.closeSecond();
     run.manager().resetSkew();
     run.render();
     run.condition("no skew with one output", run.manager().skew().count() == 0);
+    run.condition("a closed output has no swap timing and one output gives no warning", !run.manager().timing().timing(1).active && run.manager().timing().timing(0).active && run.manager().timing().snapshot().warning == TimingWarning::None);
 
     const HardwareSyncStatus hardware = assessHardwareSync(readHardwareSyncProbe());
     logLine(std::string("Output self test hardware frame lock: ") + hardwareSyncStateName(hardware.state) + ", graphics " + graphicsVendorName(hardware.vendor) + ", driver lists " + (hardware.names.empty() ? std::string("nothing") : joinExtensionNames(hardware.names)));

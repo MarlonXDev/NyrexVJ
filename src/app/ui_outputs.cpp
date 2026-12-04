@@ -41,6 +41,84 @@ std::string outputLabel(int index) {
     return std::string(tr("Output")) + " " + std::to_string(index + 1);
 }
 
+void drawSwapTiming(const OutputManager& outputs) {
+    if (outputs.openCount() < 1) {
+        return;
+    }
+    const TimingSnapshot snapshot = outputs.timing().snapshot();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", tr("Refresh rate and swap timing"));
+    ImGui::SetItemTooltip("%s", tr("Display is the refresh rate the system reports for the screen the window is on, in whole hertz. Measured is how often the swap call returned per second over the last 240 swaps, missed frames included. Drift is how fast the swap time of an output moves away from the first output, in parts per million, with the uncertainty of the estimate. Phase is the average delay after the first output. Outliers are swaps in that window that came more than half a frame early or late."));
+    if (ImGui::BeginTable("swapTiming", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings)) {
+        ImGui::TableSetupColumn(tr("Output"));
+        ImGui::TableSetupColumn(tr("Display"));
+        ImGui::TableSetupColumn(tr("Measured"));
+        ImGui::TableSetupColumn(tr("Drift"));
+        ImGui::TableSetupColumn(tr("Phase"));
+        ImGui::TableSetupColumn(tr("Outliers"));
+        ImGui::TableHeadersRow();
+        for (int i = 0; i < kTimingOutputs; ++i) {
+            const OutputTiming& timing = snapshot.outputs[static_cast<size_t>(i)];
+            if (!timing.active) {
+                continue;
+            }
+            char text[96];
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(outputLabel(i).c_str());
+            ImGui::TableNextColumn();
+            if (timing.nominalHz > 0) {
+                std::snprintf(text, sizeof(text), "%d Hz", timing.nominalHz);
+                ImGui::TextUnformatted(text);
+            } else {
+                ImGui::TextUnformatted("-");
+            }
+            ImGui::TableNextColumn();
+            if (timing.rateKnown) {
+                std::snprintf(text, sizeof(text), "%.2f Hz", timing.measuredHz);
+                ImGui::TextUnformatted(text);
+            } else {
+                ImGui::TextUnformatted("-");
+            }
+            ImGui::TableNextColumn();
+            if (timing.reference) {
+                ImGui::TextUnformatted(tr("Reference"));
+            } else if (timing.driftKnown) {
+                std::snprintf(text, sizeof(text), "%+.0f +/- %.0f ppm", timing.driftPpm, timing.driftErrorPpm);
+                ImGui::TextUnformatted(text);
+            } else {
+                ImGui::TextUnformatted("-");
+            }
+            ImGui::TableNextColumn();
+            if (timing.phaseKnown) {
+                std::snprintf(text, sizeof(text), "%+.2f ms", timing.phaseMs);
+                ImGui::TextUnformatted(text);
+            } else {
+                ImGui::TextUnformatted("-");
+            }
+            ImGui::TableNextColumn();
+            if (timing.samples >= 2) {
+                std::snprintf(text, sizeof(text), "%d", timing.outliers);
+                ImGui::TextUnformatted(text);
+            } else {
+                ImGui::TextUnformatted("-");
+            }
+        }
+        ImGui::EndTable();
+    }
+    if (snapshot.warning != TimingWarning::None) {
+        ImGui::PushTextWrapPos(0.0f);
+        const char* warning = snapshot.warning == TimingWarning::RefreshRatesDiffer
+            ? tr("The outputs sit on screens with different refresh rates. The software frame lock cannot keep them in step, so expect tearing or repeated frames on some of them.")
+            : tr("The swap times of the outputs drift apart. Film the sync bars to see how far apart the pictures really are.");
+        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", warning);
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Measured when the swap call returns to NyrexVJ, not when the screen changes its picture. Drift of the screens themselves shows only in the sync bars filmed with a camera."));
+    ImGui::PopTextWrapPos();
+}
+
 float distanceToSegmentSquared(const Vec2f& p, const Vec2f& a, const Vec2f& b) {
     const float dx = b.x - a.x;
     const float dy = b.y - a.y;
@@ -1280,6 +1358,7 @@ void App::drawOutputControls() {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Measured when the swap is handed to the graphics driver. Delay inside projectors and screens is not included."));
     ImGui::PopTextWrapPos();
+    drawSwapTiming(outputs_);
 
     const HardwareSyncStatus& hardwareSync = engine_.hardwareSync();
     ImGui::AlignTextToFramePadding();

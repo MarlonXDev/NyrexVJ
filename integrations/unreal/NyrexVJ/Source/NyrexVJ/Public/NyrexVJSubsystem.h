@@ -61,7 +61,13 @@ struct FNyrexLinkStatus
 	float LatencyMaxMs = 0.0f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
+	float LatencyP50Ms = 0.0f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
 	float LatencyP95Ms = 0.0f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
+	float LatencyP99Ms = 0.0f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
 	int32 PingsSent = 0;

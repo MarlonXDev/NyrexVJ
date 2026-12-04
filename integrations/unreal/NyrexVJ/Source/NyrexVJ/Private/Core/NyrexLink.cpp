@@ -15,6 +15,12 @@ double since(double now, double then) {
     return now > then ? now - then : 0.0;
 }
 
+double nearestRank(const std::vector<double>& sorted, double fraction) {
+    const std::size_t rank = static_cast<std::size_t>(std::ceil(fraction * static_cast<double>(sorted.size())));
+    const std::size_t index = rank > 0 ? rank - 1 : 0;
+    return sorted[std::min(index, sorted.size() - 1)];
+}
+
 }
 
 LinkMonitor::LinkMonitor(double timeoutSeconds) : timeout_(timeoutSeconds > 0.1 && usable(timeoutSeconds) ? timeoutSeconds : kConnectionTimeoutSeconds) {}
@@ -268,8 +274,9 @@ LatencyStats LatencyTracker::stats() const {
     out.averageMs = sum / static_cast<double>(window_.size());
     std::vector<double> sorted = window_;
     std::sort(sorted.begin(), sorted.end());
-    const std::size_t index = static_cast<std::size_t>(std::ceil(0.95 * static_cast<double>(sorted.size()))) - 1;
-    out.p95Ms = sorted[std::min(index, sorted.size() - 1)];
+    out.p50Ms = nearestRank(sorted, 0.5);
+    out.p95Ms = nearestRank(sorted, 0.95);
+    out.p99Ms = nearestRank(sorted, 0.99);
     return out;
 }
 

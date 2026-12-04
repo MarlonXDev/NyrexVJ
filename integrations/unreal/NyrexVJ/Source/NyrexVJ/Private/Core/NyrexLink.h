@@ -86,7 +86,9 @@ struct LatencyStats {
     double averageMs = 0.0;
     double minMs = 0.0;
     double maxMs = 0.0;
+    double p50Ms = 0.0;
     double p95Ms = 0.0;
+    double p99Ms = 0.0;
 };
 
 class LatencyTracker {

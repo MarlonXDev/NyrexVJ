@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_hdr.hpp"
 
 #include "core/node_graph.hpp"
 #include "core/log.hpp"
@@ -274,9 +275,11 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
                     ImGui::Text("%s: %s", tr("Graphics card"), status.card.c_str());
                 }
                 if (!status.transfer.empty()) {
-                    ImGui::PushTextWrapPos(tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);
-                    ImGui::TextDisabled("%s (%s): %s", tr("HDR video"), status.transfer.c_str(), tr("Shown without tone mapping, so colours look flat."));
+                    const float wrap = tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f;
+                    ImGui::PushTextWrapPos(wrap);
+                    ImGui::TextDisabled("%s (%s)", tr("HDR video"), hdrHeadline(status).c_str());
                     ImGui::PopTextWrapPos();
+                    drawHdrNote(makeHdrNote(status, player.uploadRoute(), engine_.hdrToSdr(), settings_.hdrPeakNits), wrap);
                 }
                 if (!status.fallbackReason.empty()) {
                     ImGui::PushTextWrapPos(tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);

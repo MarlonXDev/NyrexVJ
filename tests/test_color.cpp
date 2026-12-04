@@ -4,17 +4,20 @@
 #include "core/color_model.hpp"
 #include "core/composition.hpp"
 #include "core/display_path.hpp"
+#include "core/hdr_metadata.hpp"
 #include "core/linear_compose.hpp"
 #include "core/output_map_json.hpp"
 #include "core/settings.hpp"
 #include "core/venue_setup.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -187,6 +190,26 @@ void testHlg() {
     CHECK(near(hlgSystemGamma(9000.0), hlgSystemGamma(2000.0), 1e-12));
 }
 
+double hlgDisplayNits(double signal, double peakNits) {
+    const double scene = hlgInverseOetf(signal);
+    return peakNits * std::pow(scene, hlgSystemGamma(peakNits) - 1.0) * scene;
+}
+
+void testHlgReferencePoints() {
+    CHECK(near(hlgDisplayNits(0.75, 1000.0), 203.0, 0.5));
+    CHECK(near(hlgDisplayNits(0.75, 1000.0) / kDefaultReferenceWhiteNits, 1.0, 0.003));
+    CHECK(near(hlgDisplayNits(1.0, 1000.0), 1000.0, 0.01));
+    CHECK(near(hlgDisplayNits(0.0, 1000.0), 0.0, 1e-12));
+    CHECK(near(nitsToPq(hlgDisplayNits(0.75, 1000.0)), nitsToPq(203.0), 0.002));
+    CHECK(near(hlgDisplayNits(0.5, 1000.0), 1000.0 * std::pow(1.0 / 12.0, 0.2) / 12.0, 1e-9));
+    double previous = -1.0;
+    for (int i = 0; i <= 1000; ++i) {
+        const double nits = hlgDisplayNits(i / 1000.0, 1000.0);
+        CHECK(nits >= previous && std::isfinite(nits));
+        previous = nits;
+    }
+}
+
 void testToneMappers() {
     const double white = 1000.0 / 203.0;
     for (ToneMapper m : {ToneMapper::Shoulder, ToneMapper::Filmic}) {
@@ -314,8 +337,16 @@ void testHdrToSdr() {
     CHECK(p3Red[0] > 0.0 && p3Red[0] <= 1.0 && p3Red[1] >= 0.0 && p3Red[2] >= 0.0);
     CHECK(p3Red[1] + p3Red[2] <= red[1] + red[2] + 0.2);
     HdrToSdr junkPrimaries = pq;
-    junkPrimaries.primaries = Primaries::Rec709;
+    junkPrimaries.primaries = static_cast<Primaries>(7);
     CHECK(sanitized(junkPrimaries).primaries == Primaries::Rec2020);
+    junkPrimaries.primaries = Primaries::Rec709;
+    CHECK(sanitized(junkPrimaries).primaries == Primaries::Rec709);
+    junkPrimaries.primaries = Primaries::DisplayP3;
+    CHECK(sanitized(junkPrimaries).primaries == Primaries::DisplayP3);
+    CHECK(!HdrToSdr{}.followMetadata);
+    HdrToSdr following = pq;
+    following.followMetadata = true;
+    CHECK(!(following == pq) && sanitized(following).followMetadata);
     for (int i = 0; i < 3000; ++i) {
         const Color3 c{unit(state), unit(state), unit(state)};
         for (double v : hdrToSdr(c, p3)) {
@@ -679,6 +710,213 @@ void testOutputJson() {
     CHECK(loaded[0].display.isDefault());
 }
 
+HdrRawMastering mastering(long long maxTimes10000, long long minTimes10000) {
+    HdrRawMastering m;
+    m.primaries[0] = {HdrRational{34000, 50000}, HdrRational{16000, 50000}};
+    m.primaries[1] = {HdrRational{13250, 50000}, HdrRational{34500, 50000}};
+    m.primaries[2] = {HdrRational{7500, 50000}, HdrRational{3000, 50000}};
+    m.whitePoint = {HdrRational{15635, 50000}, HdrRational{16450, 50000}};
+    m.maxLuminance = {maxTimes10000, 10000};
+    m.minLuminance = {minTimes10000, 10000};
+    m.hasPrimaries = true;
+    m.hasLuminance = true;
+    return m;
+}
+
+void testHdrMetadata() {
+    const HdrRawMastering p3 = mastering(40000000, 50);
+    const HdrRawLight light{900, 300};
+    const HdrStreamInfo both = hdrStreamInfo(&p3, &light);
+    CHECK(both.known() && both.hasContentLight && both.hasMasteringLuminance && both.hasMasteringPrimaries);
+    CHECK(both.maxCll == 900 && both.maxFall == 300);
+    CHECK(near(both.masteringMaxNits, 4000.0, 1e-9) && near(both.masteringMinNits, 0.005, 1e-12));
+    CHECK(near(both.masteringChromaticity[0], 0.68, 1e-9) && near(both.masteringChromaticity[1], 0.32, 1e-9));
+    CHECK(near(both.masteringChromaticity[6], 0.3127, 1e-9) && near(both.masteringChromaticity[7], 0.329, 1e-9));
+    CHECK(near(hdrDeclaredPeakNits(both), 900.0, 1e-9) && near(hdrContentPeakNits(both), 900.0, 1e-9));
+    CHECK(hdrMasteringGamut(both) == Primaries::DisplayP3);
+
+    const HdrStreamInfo onlyMastering = hdrStreamInfo(&p3, nullptr);
+    CHECK(onlyMastering.known() && !onlyMastering.hasContentLight);
+    CHECK(near(hdrContentPeakNits(onlyMastering), 4000.0, 1e-9));
+    const HdrStreamInfo onlyLight = hdrStreamInfo(nullptr, &light);
+    CHECK(onlyLight.known() && !onlyLight.hasMasteringLuminance && !onlyLight.hasMasteringPrimaries);
+    CHECK(near(hdrContentPeakNits(onlyLight), 900.0, 1e-9));
+    CHECK(!hdrMasteringGamut(onlyLight).has_value());
+    const HdrStreamInfo nothing = hdrStreamInfo(nullptr, nullptr);
+    CHECK(!nothing.known() && hdrContentPeakNits(nothing) == 0.0 && hdrDeclaredPeakNits(nothing) == 0.0);
+    CHECK(nothing == HdrStreamInfo{});
+
+    const HdrRawLight dark{100, 50};
+    const HdrStreamInfo darkInfo = hdrStreamInfo(nullptr, &dark);
+    CHECK(near(hdrDeclaredPeakNits(darkInfo), 100.0, 1e-9) && near(hdrContentPeakNits(darkInfo), kHdrPeakMinNits, 1e-9));
+    const HdrRawLight top{10000, 10000};
+    CHECK(near(hdrContentPeakNits(hdrStreamInfo(nullptr, &top)), 10000.0, 1e-9));
+
+    for (const HdrRawLight& junk : {HdrRawLight{0, 0}, HdrRawLight{0, 500}, HdrRawLight{10001, 10}, HdrRawLight{65535, 65535}, HdrRawLight{~0ull, ~0ull}}) {
+        const HdrStreamInfo info = hdrStreamInfo(nullptr, &junk);
+        CHECK(!info.known() && hdrContentPeakNits(info) == 0.0);
+        const HdrStreamInfo fallsBack = hdrStreamInfo(&p3, &junk);
+        CHECK(!fallsBack.hasContentLight && near(hdrContentPeakNits(fallsBack), 4000.0, 1e-9));
+    }
+    const HdrRawLight inconsistent{500, 800};
+    const HdrStreamInfo inconsistentInfo = hdrStreamInfo(nullptr, &inconsistent);
+    CHECK(inconsistentInfo.hasContentLight && inconsistentInfo.maxCll == 500 && inconsistentInfo.maxFall == 0);
+    const HdrRawLight brighterThanMastering{5000, 100};
+    CHECK(near(hdrContentPeakNits(hdrStreamInfo(&p3, &brighterThanMastering)), 5000.0, 1e-9));
+
+    HdrRawMastering broken = mastering(40000000, 50);
+    broken.maxLuminance = {40000000, 0};
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance && hdrStreamInfo(&broken, nullptr).hasMasteringPrimaries);
+    broken = mastering(0, 0);
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance);
+    broken = mastering(40000000, 40000000);
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance);
+    broken = mastering(40000000, -5);
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance);
+    broken = mastering(9223372036854775807ll, 1);
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance);
+    broken = mastering(200000000, 1);
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance);
+    broken = mastering(100000, 1);
+    CHECK(hdrStreamInfo(&broken, nullptr).hasMasteringLuminance && near(hdrContentPeakNits(hdrStreamInfo(&broken, nullptr)), kHdrPeakMinNits, 1e-9));
+    broken = mastering(40000000, 50);
+    broken.hasLuminance = false;
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringLuminance && hdrStreamInfo(&broken, nullptr).hasMasteringPrimaries);
+    broken = mastering(40000000, 50);
+    broken.primaries[1][0] = {0, 50000};
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringPrimaries && hdrStreamInfo(&broken, nullptr).hasMasteringLuminance);
+    broken = mastering(40000000, 50);
+    broken.whitePoint[1] = {70000, 50000};
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringPrimaries);
+    broken = mastering(40000000, 50);
+    broken.primaries[2][1] = {3000, 0};
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringPrimaries);
+    broken = mastering(40000000, 50);
+    broken.hasPrimaries = false;
+    CHECK(!hdrStreamInfo(&broken, nullptr).hasMasteringPrimaries);
+    const HdrRawMastering empty;
+    CHECK(!hdrStreamInfo(&empty, nullptr).known());
+
+    struct Gamut {
+        std::array<double, 8> values;
+        std::optional<Primaries> expected;
+    };
+    const Gamut gamuts[] = {
+        {{0.640, 0.330, 0.300, 0.600, 0.150, 0.060, 0.3127, 0.3290}, Primaries::Rec709},
+        {{0.680, 0.320, 0.265, 0.690, 0.150, 0.060, 0.3127, 0.3290}, Primaries::DisplayP3},
+        {{0.708, 0.292, 0.170, 0.797, 0.131, 0.046, 0.3127, 0.3290}, Primaries::Rec2020},
+        {{0.700, 0.300, 0.200, 0.700, 0.100, 0.100, 0.3127, 0.3290}, std::nullopt},
+        {{0.640, 0.330, 0.300, 0.600, 0.150, 0.060, 0.3140, 0.3510}, std::nullopt},
+    };
+    for (const Gamut& g : gamuts) {
+        HdrStreamInfo info;
+        info.hasMasteringPrimaries = true;
+        info.masteringChromaticity = g.values;
+        CHECK(hdrMasteringGamut(info) == g.expected);
+    }
+    CHECK(!hdrMasteringGamut(HdrStreamInfo{}).has_value());
+
+    CHECK(hdrPrimariesFromCode(1) == Primaries::Rec709);
+    CHECK(hdrPrimariesFromCode(9) == Primaries::Rec2020);
+    CHECK(hdrPrimariesFromCode(12) == Primaries::DisplayP3);
+    for (int code : {-1, 0, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 22, 23, 255, 100000}) {
+        CHECK(!hdrPrimariesFromCode(code).has_value());
+    }
+
+    const HdrToSdr base;
+    const HdrToSdr same = applyHdrMetadata(base, 0, HdrStreamInfo{});
+    CHECK(same == base);
+    const HdrToSdr unknownCode = applyHdrMetadata(base, 2, both);
+    CHECK(unknownCode.primaries == Primaries::Rec2020 && near(unknownCode.peak, 900.0, 1e-9));
+    const HdrToSdr bt709 = applyHdrMetadata(base, 1, both);
+    CHECK(bt709.primaries == Primaries::Rec709 && near(bt709.peak, 900.0, 1e-9));
+    CHECK(bt709.referenceWhite == base.referenceWhite && bt709.mapper == base.mapper && bt709.source == base.source && bt709.followMetadata == base.followMetadata);
+    const HdrToSdr bt709NoPeak = applyHdrMetadata(base, 1, HdrStreamInfo{});
+    CHECK(bt709NoPeak.primaries == Primaries::Rec709 && bt709NoPeak.peak == base.peak);
+    HdrToSdr custom = base;
+    custom.peak = 2500.0;
+    custom.primaries = Primaries::DisplayP3;
+    const HdrToSdr keeps = applyHdrMetadata(custom, 0, nothing);
+    CHECK(keeps == custom);
+    CHECK(applyHdrMetadata(custom, 9, onlyMastering).primaries == Primaries::Rec2020);
+    CHECK(near(applyHdrMetadata(custom, 9, onlyMastering).peak, 4000.0, 1e-9));
+    CHECK(near(applyHdrMetadata(custom, 12, darkInfo).peak, kHdrPeakMinNits, 1e-9));
+    CHECK(near(sanitized(applyHdrMetadata(base, 1, hdrStreamInfo(nullptr, &dark))).peak, 400.0, 1e-9));
+    HdrToSdr highWhite = base;
+    highWhite.referenceWhite = 400.0;
+    CHECK(sanitized(applyHdrMetadata(highWhite, 9, darkInfo)).peak >= 400.0);
+
+    HdrToSdr pq709 = base;
+    pq709.primaries = Primaries::Rec709;
+    HdrToSdr pq2020 = base;
+    const double diffuse = nitsToPq(203.0);
+    const Color3 grey709 = hdrToSdr({diffuse, diffuse, diffuse}, pq709);
+    const Color3 grey2020 = hdrToSdr({diffuse, diffuse, diffuse}, pq2020);
+    CHECK(nearColor(grey709, grey2020, 1e-6));
+    const Color3 red709 = hdrToSdr({diffuse, 0.0, 0.0}, pq709);
+    const Color3 red2020 = hdrToSdr({diffuse, 0.0, 0.0}, pq2020);
+    CHECK(near(red709[0], 1.0, 1e-6) && near(red709[1], 0.0, 1e-9) && near(red709[2], 0.0, 1e-9));
+    CHECK(red2020[2] > 0.05 && red2020[0] > 0.9);
+    std::uint32_t state = 777;
+    for (int i = 0; i < 4000; ++i) {
+        const Color3 c{unit(state), unit(state), unit(state)};
+        for (double v : hdrToSdr(c, pq709)) {
+            CHECK(std::isfinite(v) && v >= 0.0 && v <= 1.0);
+        }
+    }
+
+    CHECK(hdrHandling(false, false, false) == HdrHandling::ShownFlat);
+    CHECK(hdrHandling(false, true, true) == HdrHandling::ShownFlat);
+    CHECK(hdrHandling(false, true, false) == HdrHandling::ShownFlat);
+    CHECK(hdrHandling(true, false, false) == HdrHandling::Unknown);
+    CHECK(hdrHandling(true, false, true) == HdrHandling::Unknown);
+    CHECK(hdrHandling(true, true, true) == HdrHandling::ToneMapped);
+    CHECK(hdrHandling(true, true, false) == HdrHandling::ProcessorConverted);
+
+    CHECK(formatNits(1000.0) == "1000" && formatNits(10000.0) == "10000" && formatNits(203.2) == "203");
+    CHECK(formatNits(0.005) == "0.005" && formatNits(0.0001) == "0.0001" && formatNits(1.5) == "1.5" && formatNits(99.96) == "100");
+    CHECK(formatNits(0.0) == "0" && formatNits(-5.0) == "0" && formatNits(std::nan("")) == "0" && formatNits(1e30) != "");
+    CHECK(formatNits(0.00001) == "0");
+
+    CHECK(hdrSummaryText("PQ", 9, both) == "PQ, BT.2020, 900 nit");
+    CHECK(hdrSummaryText("PQ", 12, onlyMastering) == "PQ, Display P3, 4000 nit");
+    CHECK(hdrSummaryText("HLG", 1, HdrStreamInfo{}) == "HLG, BT.709");
+    CHECK(hdrSummaryText("PQ", 2, HdrStreamInfo{}) == "PQ");
+    CHECK(hdrSummaryText("PQ", 9, HdrStreamInfo{}) == "PQ, BT.2020");
+    CHECK(hdrSummaryText("", 0, HdrStreamInfo{}).empty());
+    CHECK(hdrSummaryText("", 9, onlyLight) == "BT.2020, 900 nit");
+
+    std::uint32_t fuzz = 42;
+    for (int i = 0; i < 20000; ++i) {
+        HdrRawMastering m;
+        for (auto& colour : m.primaries) {
+            for (HdrRational& value : colour) {
+                value = {static_cast<long long>(lcg(fuzz) % 70000) - 5000, static_cast<long long>(lcg(fuzz) % 60000) - 2000};
+            }
+        }
+        for (HdrRational& value : m.whitePoint) {
+            value = {static_cast<long long>(lcg(fuzz) % 70000), static_cast<long long>(lcg(fuzz) % 60000)};
+        }
+        m.minLuminance = {static_cast<long long>(lcg(fuzz)) - 2000000000ll, static_cast<long long>(lcg(fuzz) % 20000)};
+        m.maxLuminance = {static_cast<long long>(lcg(fuzz)) * 7ll, static_cast<long long>(lcg(fuzz) % 20000) - 100};
+        m.hasPrimaries = (lcg(fuzz) & 1u) != 0;
+        m.hasLuminance = (lcg(fuzz) & 2u) != 0;
+        const HdrRawLight l{static_cast<unsigned long long>(lcg(fuzz) % 20000), static_cast<unsigned long long>(lcg(fuzz) % 20000)};
+        const HdrStreamInfo info = hdrStreamInfo((lcg(fuzz) & 4u) != 0 ? &m : nullptr, (lcg(fuzz) & 8u) != 0 ? &l : nullptr);
+        const double peak = hdrContentPeakNits(info);
+        CHECK(std::isfinite(peak) && (peak == 0.0 || (peak >= kHdrPeakMinNits && peak <= kHdrPeakMaxNits)));
+        CHECK(info.maxFall <= info.maxCll);
+        const HdrToSdr applied = sanitized(applyHdrMetadata(base, static_cast<int>(lcg(fuzz) % 30), info));
+        CHECK(applied.peak >= applied.referenceWhite && applied.peak <= kPqPeakNits);
+        CHECK(hdrSummaryText("PQ", static_cast<int>(lcg(fuzz) % 30), info).size() >= 2);
+        if (info.hasMasteringPrimaries) {
+            for (double v : info.masteringChromaticity) {
+                CHECK(v > 0.0 && v < 1.0);
+            }
+        }
+    }
+}
+
 void testSettingsJson() {
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "nyrexvj_color_settings";
     std::error_code ec;
@@ -692,9 +930,10 @@ void testSettingsJson() {
     std::stringstream plainText;
     plainText << plainFile.rdbuf();
     const nlohmann::json plain = nlohmann::json::parse(plainText.str());
-    for (const char* key : {"colorStage", "colorLut", "colorLutStrength", "hdrToSdr", "hdrWhiteNits", "hdrPeakNits", "hdrTone"}) {
+    for (const char* key : {"colorStage", "colorLut", "colorLutStrength", "hdrToSdr", "hdrWhiteNits", "hdrPeakNits", "hdrPeakAuto", "hdrTone"}) {
         CHECK(!plain.contains(key));
     }
+    CHECK(!defaults.hdrPeakAuto);
 
     Settings changed;
     changed.colorStage = true;
@@ -703,6 +942,7 @@ void testSettingsJson() {
     changed.hdrToSdr = true;
     changed.hdrWhiteNits = 150;
     changed.hdrPeakNits = 1500;
+    changed.hdrPeakAuto = true;
     changed.hdrTone = "filmic";
     CHECK(saveSettings(changed));
     Settings loaded;
@@ -710,6 +950,42 @@ void testSettingsJson() {
     CHECK(loaded.colorStage && loaded.colorLut == "warm.cube");
     CHECK(near(loaded.colorLutStrength, 0.4, 1e-6));
     CHECK(loaded.hdrToSdr && loaded.hdrWhiteNits == 150 && loaded.hdrPeakNits == 1500 && loaded.hdrTone == "filmic");
+    CHECK(loaded.hdrPeakAuto);
+    {
+        std::ifstream savedFile(dir / "settings.json", std::ios::binary);
+        std::stringstream savedText;
+        savedText << savedFile.rdbuf();
+        const nlohmann::json saved = nlohmann::json::parse(savedText.str());
+        CHECK(saved.contains("hdrPeakAuto") && saved["hdrPeakAuto"] == true);
+    }
+    changed.hdrPeakAuto = false;
+    CHECK(saveSettings(changed));
+    {
+        std::ifstream savedFile(dir / "settings.json", std::ios::binary);
+        std::stringstream savedText;
+        savedText << savedFile.rdbuf();
+        CHECK(!nlohmann::json::parse(savedText.str()).contains("hdrPeakAuto"));
+    }
+    Settings reloaded;
+    CHECK(loadSettings(reloaded) && !reloaded.hdrPeakAuto && reloaded.hdrToSdr && reloaded.hdrPeakNits == 1500);
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"hdrToSdr":true,"hdrPeakAuto":"yes"})";
+    }
+    Settings stringAuto;
+    CHECK(loadSettings(stringAuto) && stringAuto.hdrToSdr && !stringAuto.hdrPeakAuto);
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"hdrToSdr":true,"hdrWhiteNits":150,"hdrPeakNits":1500,"hdrTone":"filmic"})";
+    }
+    Settings oldFile;
+    CHECK(loadSettings(oldFile) && oldFile.hdrToSdr && !oldFile.hdrPeakAuto && oldFile.hdrPeakNits == 1500 && oldFile.hdrWhiteNits == 150);
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"hdrToSdr":true,"hdrPeakAuto":1})";
+    }
+    Settings numberAuto;
+    CHECK(loadSettings(numberAuto) && !numberAuto.hdrPeakAuto);
 
     {
         std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
@@ -986,9 +1262,11 @@ int main() {
     testSdrTransfers();
     testPq();
     testHlg();
+    testHlgReferencePoints();
     testToneMappers();
     testGamutMapping();
     testHdrToSdr();
+    testHdrMetadata();
     testDisplayColor();
     testCubeParsing();
     testCubeSampling();

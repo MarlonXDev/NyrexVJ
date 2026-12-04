@@ -9,6 +9,7 @@
 
 #include "Core/NyrexLink.h"
 #include "Core/NyrexOsc.h"
+#include "Core/NyrexSession.h"
 #include "Core/NyrexState.h"
 #include "NyrexVJLog.h"
 #include "NyrexVJRuntime.h"
@@ -196,7 +197,9 @@ FNyrexLinkStatus UNyrexVJSubsystem::GetLinkStatus() const
 	Status.LatencyAverageMs = static_cast<float>(Latency.averageMs);
 	Status.LatencyMinMs = static_cast<float>(Latency.minMs);
 	Status.LatencyMaxMs = static_cast<float>(Latency.maxMs);
+	Status.LatencyP50Ms = static_cast<float>(Latency.p50Ms);
 	Status.LatencyP95Ms = static_cast<float>(Latency.p95Ms);
+	Status.LatencyP99Ms = static_cast<float>(Latency.p99Ms);
 	Status.PingsSent = static_cast<int32>(Latency.sent);
 	Status.PingsLost = static_cast<int32>(Latency.lost);
 	return Status;
@@ -385,42 +388,39 @@ bool UNyrexVJSubsystem::TickSubsystem(float DeltaTime)
 		return true;
 	}
 
-	TArray<TPair<int32, int32>> Beats;
-	TArray<int32> Onsets;
-	bool bWasConnected = false;
-	bool bIsConnected = false;
-	int32 UnsupportedSchema = 0;
-	Runtime->Collect(Beats, Onsets, bWasConnected, bIsConnected, UnsupportedSchema);
+	const NyrexCore::SessionUpdate Update = Runtime->Collect();
 
 	const double Now = FPlatformTime::Seconds();
 	RetryListening(Now);
 	const UNyrexVJSettings* Settings = GetDefault<UNyrexVJSettings>();
 	int32 PingId = 0;
-	if (bIsConnected && Settings->bMeasureLatency && Runtime->TryBeginPing(Settings->PingIntervalSeconds, PingId))
+	if (Update.connected && Settings->bMeasureLatency && Runtime->TryBeginPing(Settings->PingIntervalSeconds, PingId))
 	{
 		SendPing(PingId);
 	}
 
-	if (UnsupportedSchema != 0)
+	if (Update.unsupportedSchema != 0)
 	{
-		UE_LOG(LogNyrexVJ, Warning, TEXT("NyrexVJ announced OSC schema %d. This plugin only understands schema %d and ignores the data."), UnsupportedSchema, NyrexCore::kSupportedSchema);
+		UE_LOG(LogNyrexVJ, Warning, TEXT("NyrexVJ announced OSC schema %d. This plugin only understands schema %d and ignores the data."), static_cast<int32>(Update.unsupportedSchema), NyrexCore::kSupportedSchema);
 	}
 
-	if (!bWasConnected && bIsConnected)
+	for (const NyrexCore::SessionEvent& Event : Update.events)
 	{
-		OnConnected.Broadcast();
-	}
-	for (const TPair<int32, int32>& Beat : Beats)
-	{
-		OnBeat.Broadcast(Beat.Key, Beat.Value);
-	}
-	for (const int32 Onset : Onsets)
-	{
-		OnOnset.Broadcast(Onset);
-	}
-	if (bWasConnected && !bIsConnected)
-	{
-		OnDisconnected.Broadcast();
+		switch (Event.kind)
+		{
+		case NyrexCore::SessionEventKind::Connected:
+			OnConnected.Broadcast();
+			break;
+		case NyrexCore::SessionEventKind::Beat:
+			OnBeat.Broadcast(static_cast<int32>(Event.first), static_cast<int32>(Event.second));
+			break;
+		case NyrexCore::SessionEventKind::Onset:
+			OnOnset.Broadcast(static_cast<int32>(Event.first));
+			break;
+		case NyrexCore::SessionEventKind::Disconnected:
+			OnDisconnected.Broadcast();
+			break;
+		}
 	}
 	return true;
 }

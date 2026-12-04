@@ -6,6 +6,7 @@
 #include "render/texture_history.hpp"
 
 #include <array>
+#include <chrono>
 
 struct GLFWwindow;
 
@@ -46,7 +47,11 @@ public:
     void setSyncBars(bool on) { syncBars_ = on; }
     bool syncBars() const { return syncBars_; }
     const SkewTracker& skew() const { return skew_; }
-    void resetSkew() { skew_.reset(); }
+    void resetSkew() {
+        skew_.reset();
+        timing_.reset();
+    }
+    const SwapTimingTracker& timing() const { return timing_; }
     long long frameCount() const { return frame_; }
     bool historyActive() const { return history_.active(); }
     size_t historyBytes() const { return history_.gpuBytes(); }
@@ -64,6 +69,8 @@ private:
     std::array<int, kMaxOutputs> markerSelected_{};
     TextureHistory history_;
     SkewTracker skew_;
+    SwapTimingTracker timing_;
+    std::chrono::steady_clock::time_point epoch_ = std::chrono::steady_clock::now();
     long long frame_ = 0;
     bool frameLock_ = true;
     bool syncBars_ = false;

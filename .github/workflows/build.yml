@@ -50,6 +50,7 @@ jobs:
           python scripts/check_release.py
           python scripts/test_release_gate.py
           python scripts/test_check_release.py
+          python scripts/test_stagelinq_anonymise.py
 
       - name: Get the FFmpeg headers and libraries
         shell: pwsh
@@ -166,6 +167,7 @@ jobs:
           python3 scripts/test_release_gate.py
           python3 scripts/test_check_release.py
           python3 scripts/test_smoke_run.py
+          python3 scripts/test_stagelinq_anonymise.py
 
       - name: Install build and test packages
         run: |
@@ -313,6 +315,8 @@ jobs:
           test -s "$RUNNER_TEMP/failover.json"
           python3 scripts/test_failover_two_instances.py build/NyrexVJ --output "$RUNNER_TEMP/failover-two.json"
           test -s "$RUNNER_TEMP/failover-two.json"
+          python3 scripts/check_unreal_plugin.py
+          python3 scripts/test_check_unreal_plugin.py
           python3 scripts/test_unreal_link.py build/NyrexVJ --output "$RUNNER_TEMP/unreal-link.json"
           test -s "$RUNNER_TEMP/unreal-link.json"
           build/NyrexVJ --scene-selftest tests/data/models

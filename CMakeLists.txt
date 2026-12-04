@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.106.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.107.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -244,6 +244,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/spatial_mesh.cpp
     src/core/spatial_calibration.cpp
     src/core/color_model.cpp
+    src/core/hdr_metadata.cpp
     src/core/display_path.cpp
     src/core/linear_compose.cpp
     src/core/optical_flow.cpp
@@ -531,6 +532,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_record.cpp
     src/app/ui_video.cpp
     src/app/ui_color.cpp
+    src/app/ui_hdr.cpp
     src/app/ui_flow.cpp
     src/app/ui_person.cpp
     src/app/ui_convert.cpp
@@ -731,7 +733,7 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_i18n_tests PRIVATE tests)
     add_test(NAME nvj_i18n_tests COMMAND nvj_i18n_tests)
     set(NYREXVJ_UNREAL_CORE_DIR ${CMAKE_SOURCE_DIR}/integrations/unreal/NyrexVJ/Source/NyrexVJ/Private)
-    add_library(nvj_unreal_core STATIC ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexOsc.cpp ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexState.cpp ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexLink.cpp)
+    add_library(nvj_unreal_core STATIC ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexOsc.cpp ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexState.cpp ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexLink.cpp ${NYREXVJ_UNREAL_CORE_DIR}/Core/NyrexSession.cpp)
     set_target_properties(nvj_unreal_core PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
     target_include_directories(nvj_unreal_core PUBLIC ${NYREXVJ_UNREAL_CORE_DIR})
     add_executable(nvj_unreal_core_tests tests/test_unreal_core.cpp)
@@ -742,6 +744,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_unreal_link_tests PRIVATE nvj_core nvj_unreal_core)
     target_include_directories(nvj_unreal_link_tests PRIVATE tests)
     add_test(NAME nvj_unreal_link_tests COMMAND nvj_unreal_link_tests)
+    add_executable(nvj_unreal_session_tests tests/test_unreal_session.cpp)
+    target_link_libraries(nvj_unreal_session_tests PRIVATE nvj_core nvj_unreal_core)
+    target_include_directories(nvj_unreal_session_tests PRIVATE tests)
+    add_test(NAME nvj_unreal_session_tests COMMAND nvj_unreal_session_tests)
     add_executable(nvj_media_tests tests/test_media.cpp)
     target_link_libraries(nvj_media_tests PRIVATE nvj_core)
     target_include_directories(nvj_media_tests PRIVATE tests)
@@ -751,6 +757,11 @@ if(NYREXVJ_BUILD_TESTS)
         target_include_directories(nvj_media_tests SYSTEM PRIVATE "${NYREXVJ_FFMPEG_INCLUDE}")
     endif()
     add_test(NAME nvj_media_tests COMMAND nvj_media_tests)
+    add_executable(nvj_hdr_meta_tests tests/test_hdr_meta.cpp)
+    target_link_libraries(nvj_hdr_meta_tests PRIVATE nvj_core)
+    target_include_directories(nvj_hdr_meta_tests PRIVATE tests)
+    target_compile_definitions(nvj_hdr_meta_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_hdr_meta_tests COMMAND nvj_hdr_meta_tests)
     add_executable(nvj_zero_copy_tests tests/test_zero_copy.cpp)
     target_link_libraries(nvj_zero_copy_tests PRIVATE nvj_core)
     target_include_directories(nvj_zero_copy_tests PRIVATE tests)
@@ -853,6 +864,7 @@ if(NYREXVJ_BUILD_TESTS)
     add_executable(nvj_stagelinq_tests tests/test_stagelinq.cpp)
     target_link_libraries(nvj_stagelinq_tests PRIVATE nvj_core)
     target_include_directories(nvj_stagelinq_tests PRIVATE tests)
+    target_compile_definitions(nvj_stagelinq_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_stagelinq_tests COMMAND nvj_stagelinq_tests)
     add_executable(nvj_link_tests tests/test_link.cpp)
     target_link_libraries(nvj_link_tests PRIVATE nvj_core)

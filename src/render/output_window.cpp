@@ -207,6 +207,36 @@ GLFWmonitor* pickMonitor(int index) {
     return monitors[std::clamp(index, 0, count - 1)];
 }
 
+GLFWmonitor* monitorOfWindow(GLFWwindow* window, int fallbackIndex) {
+    if (GLFWmonitor* fullscreenMonitor = glfwGetWindowMonitor(window)) {
+        return fullscreenMonitor;
+    }
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    glfwGetWindowPos(window, &x, &y);
+    glfwGetWindowSize(window, &width, &height);
+    int count = 0;
+    GLFWmonitor** monitors = glfwGetMonitors(&count);
+    GLFWmonitor* best = nullptr;
+    long long bestArea = 0;
+    for (int i = 0; monitors && i < count; ++i) {
+        int areaX = 0;
+        int areaY = 0;
+        int areaWidth = 0;
+        int areaHeight = 0;
+        glfwGetMonitorWorkarea(monitors[i], &areaX, &areaY, &areaWidth, &areaHeight);
+        const long long overlapX = static_cast<long long>(std::min(x + width, areaX + areaWidth)) - std::max(x, areaX);
+        const long long overlapY = static_cast<long long>(std::min(y + height, areaY + areaHeight)) - std::max(y, areaY);
+        if (overlapX > 0 && overlapY > 0 && overlapX * overlapY > bestArea) {
+            bestArea = overlapX * overlapY;
+            best = monitors[i];
+        }
+    }
+    return best ? best : pickMonitor(fallbackIndex);
+}
+
 }
 
 OutputWindow::~OutputWindow() {
@@ -268,8 +298,21 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
     if (fullscreen) {
         setFullscreen(true, monitorIndex);
     }
+    updateRefreshRate();
     logLine("Output window " + std::to_string(index + 1) + " opened");
     return true;
+}
+
+void OutputWindow::updateRefreshRate() {
+    refreshHz_ = 0;
+    if (!window_) {
+        return;
+    }
+    GLFWmonitor* monitor = monitorOfWindow(window_, monitorIndex_);
+    const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
+    if (mode && mode->refreshRate > 0) {
+        refreshHz_ = mode->refreshRate;
+    }
 }
 
 void OutputWindow::close() {
@@ -284,6 +327,7 @@ void OutputWindow::close() {
     window_ = nullptr;
     fullscreen_ = false;
     pendingSwap_ = false;
+    refreshHz_ = 0;
     logLine("Output window closed");
 }
 
@@ -668,6 +712,7 @@ void OutputWindow::setFullscreen(bool fullscreen, int monitorIndex) {
         glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
         fullscreen_ = false;
     }
+    updateRefreshRate();
 }
 
 void OutputWindow::onKey(GLFWwindow* window, int key, int, int action, int) {

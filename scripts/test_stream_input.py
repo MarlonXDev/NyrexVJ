@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 import argparse
+import base64
+import hashlib
+import hmac
 import json
 import os
 import random
@@ -25,12 +28,14 @@ def free_port(kind):
 
 
 class FfmpegSender:
-    def __init__(self, ffmpeg, source, codec_args, url, env):
-        self.command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-re", "-f", "lavfi", "-i", source] + codec_args + ["-f", "mpegts", url]
+    def __init__(self, ffmpeg, source, codec_args, url, env, log_path=None, loglevel="error"):
+        self.command = [ffmpeg, "-hide_banner", "-loglevel", loglevel, "-re", "-f", "lavfi", "-i", source] + codec_args + ["-f", "mpegts", url]
         self.env = env
+        self.log = open(log_path, "ab") if log_path else subprocess.DEVNULL
         self.wanted = False
         self.alive = True
         self.process = None
+        self.starts = 0
         self.lock = threading.Lock()
         self.thread = threading.Thread(target=self.watch, daemon=True)
         self.thread.start()
@@ -39,7 +44,8 @@ class FfmpegSender:
         while self.alive:
             with self.lock:
                 if self.wanted and (self.process is None or self.process.poll() is not None):
-                    self.process = subprocess.Popen(self.command, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    self.process = subprocess.Popen(self.command, env=self.env, stdout=subprocess.DEVNULL, stderr=self.log)
+                    self.starts += 1
             time.sleep(0.25)
 
     def start(self):
@@ -58,6 +64,66 @@ class FfmpegSender:
         self.stop()
         self.alive = False
         self.thread.join(timeout=2)
+        if self.log is not subprocess.DEVNULL:
+            self.log.close()
+
+
+def md5_hex(text):
+    return hashlib.md5(text.encode("latin-1"), usedforsecurity=False).hexdigest()
+
+
+def digest_response(user, realm, password, method, uri, nonce, qop=None, nc=None, cnonce=None):
+    ha1 = md5_hex("%s:%s:%s" % (user, realm, password))
+    ha2 = md5_hex("%s:%s" % (method, uri))
+    if qop:
+        return md5_hex("%s:%s:%s:%s:%s:%s" % (ha1, nonce, nc, cnonce, qop, ha2))
+    return md5_hex("%s:%s:%s" % (ha1, nonce, ha2))
+
+
+def digest_vector_holds():
+    return digest_response("Mufasa", "testrealm@host.com", "Circle Of Life", "GET", "/dir/index.html", "dcd98b7102dd2f0e8b11d0f600bfb0c093", "auth", "00000001", "0a4f113b") == "6629fae49393a05397450978507c4ef1"
+
+
+class RtspAuth:
+    REALM = "nyrexvj-test"
+
+    def __init__(self, scheme, user, password, qop=False):
+        self.scheme = scheme
+        self.user = user
+        self.password = password
+        self.qop = qop
+        self.nonce = os.urandom(16).hex()
+
+    def challenge(self):
+        if self.scheme == "basic":
+            return 'Basic realm="%s"' % self.REALM
+        text = 'Digest realm="%s", nonce="%s"' % (self.REALM, self.nonce)
+        if self.qop:
+            text += ', qop="auth"'
+        return text
+
+    def check(self, method, header):
+        if not header:
+            return "missing"
+        name, _, value = header.partition(" ")
+        if name.lower() != self.scheme:
+            return "wrong"
+        if self.scheme == "basic":
+            try:
+                given = base64.b64decode(value.strip(), validate=True)
+            except ValueError:
+                return "wrong"
+            wanted = ("%s:%s" % (self.user, self.password)).encode("latin-1")
+            return "ok" if hmac.compare_digest(given, wanted) else "wrong"
+        fields = {}
+        for key, quoted, bare in re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]*))', value):
+            fields[key.lower()] = quoted if quoted else bare
+        if fields.get("username") != self.user or fields.get("nonce") != self.nonce or fields.get("realm") != self.REALM:
+            return "wrong"
+        if self.qop != (fields.get("qop") == "auth"):
+            return "wrong"
+        expected = digest_response(self.user, self.REALM, self.password, method, fields.get("uri", ""), self.nonce, "auth" if self.qop else None, fields.get("nc"), fields.get("cnonce"))
+        return "ok" if hmac.compare_digest(expected, fields.get("response", "")) else "wrong"
 
 
 def read_jpeg(data):
@@ -119,15 +185,23 @@ def jpeg_packets(frame, sequence, stamp, ssrc, mtu=1400):
 
 
 class RtspServer:
-    def __init__(self, port, jpeg, fps=25):
+    AUTH_METHODS = ("DESCRIBE", "SETUP", "PLAY")
+
+    def __init__(self, port, jpeg, fps=25, auth=None):
         self.port = port
         self.frame = read_jpeg(jpeg)
         self.fps = fps
+        self.auth = auth
+        self.requests = []
         self.running = False
         self.listener = None
         self.clients = []
         self.lock = threading.Lock()
         self.thread = None
+
+    def outcomes(self):
+        with self.lock:
+            return list(self.requests)
 
     def start(self):
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -170,8 +244,8 @@ class RtspServer:
                 self.clients.append(client)
             threading.Thread(target=self.serve, args=(client,), daemon=True).start()
 
-    def reply(self, client, write_lock, cseq, headers=None, body=b""):
-        lines = ["RTSP/1.0 200 OK", "CSeq: " + cseq, "Server: nyrexvj-test"]
+    def reply(self, client, write_lock, cseq, headers=None, body=b"", status="200 OK"):
+        lines = ["RTSP/1.0 " + status, "CSeq: " + cseq, "Server: nyrexvj-test"]
         for key, value in (headers or {}).items():
             lines.append(key + ": " + value)
         if body:
@@ -216,6 +290,13 @@ class RtspServer:
                             key, value = line.split(":", 1)
                             fields[key.strip().lower()] = value.strip()
                     cseq = fields.get("cseq", "0")
+                    if self.auth is not None and method in self.AUTH_METHODS:
+                        outcome = self.auth.check(method, fields.get("authorization"))
+                        with self.lock:
+                            self.requests.append((method, outcome))
+                        if outcome != "ok":
+                            self.reply(client, write_lock, cseq, {"WWW-Authenticate": self.auth.challenge()}, status="401 Unauthorized")
+                            continue
                     if method == "OPTIONS":
                         self.reply(client, write_lock, cseq, {"Public": "OPTIONS, DESCRIBE, SETUP, PLAY, PAUSE, TEARDOWN, GET_PARAMETER"})
                     elif method == "DESCRIBE":
@@ -427,6 +508,7 @@ class Context:
             self.display = Display()
             self.env["DISPLAY"] = ":%d" % self.display.number
         self.results = []
+        self.srt_encryption = None
 
     def close(self):
         if self.display is not None:
@@ -440,6 +522,11 @@ class Context:
                 print("    %s: %s" % (key, value), flush=True)
         for problem in details.get("problems", []):
             print("    problem: %s" % problem, flush=True)
+
+    def skip(self, name, reason):
+        self.results.append({"scenario": name, "passed": False, "skipped": True, "reason": reason})
+        print("%-18s skipped (not run)" % name, flush=True)
+        print("    reason: %s" % reason, flush=True)
 
 
 def phases_scenario(ctx, name, spec_for, start_sender, stop_sender, profile="balanced", size="640x360", live_limit=120):
@@ -495,6 +582,165 @@ def phases_scenario(ctx, name, spec_for, start_sender, stop_sender, profile="bal
     ctx.record(name, not problems, details)
 
 
+FAILED_ATTEMPT = "Stream input could not connect: "
+CONNECTED_LINE = "Stream input connected: "
+LOG_STAMP = re.compile(r"^\[\s*([\d.]+)\]")
+
+
+def new_secret(prefix):
+    return "%s-%s" % (prefix, os.urandom(5).hex())
+
+
+def srt_encryption_available(ctx):
+    if ctx.srt_encryption is not None:
+        return ctx.srt_encryption
+    port = free_port("udp")
+    base = "srt://127.0.0.1:%d?latency=120000&passphrase=%s" % (port, new_secret("Probe"))
+    sender = subprocess.Popen([ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-re", "-f", "lavfi", "-i", "color=c=red:size=160x90:rate=25", "-t", "8", "-c:v", "mpeg2video", "-f", "mpegts", base + "&mode=listener"], env=ctx.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    works = False
+    try:
+        time.sleep(1.0)
+        result = subprocess.run([ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", base + "&mode=caller", "-frames:v", "3", "-f", "null", "-"], env=ctx.env, capture_output=True, timeout=25)
+        works = result.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        works = False
+    finally:
+        if sender.poll() is None:
+            sender.kill()
+        sender.wait()
+    ctx.srt_encryption = works
+    return works
+
+
+def failure_lines(run):
+    return [line for line in list(run.lines) if FAILED_ATTEMPT in line]
+
+
+def failure_message(line):
+    return line.rsplit(": ", 1)[-1].strip()
+
+
+def stamp_of(line):
+    match = LOG_STAMP.match(line)
+    return float(match.group(1)) if match else None
+
+
+def lines_with(lines, secrets):
+    return {secret: len([line for line in lines if secret in line]) for secret in secrets if any(secret in line for line in lines)}
+
+
+def files_with(directory, secrets):
+    hits = set()
+    for root, _, names in os.walk(directory):
+        for name in names:
+            full = os.path.join(root, name)
+            try:
+                if os.path.getsize(full) > 4 * 1024 * 1024:
+                    continue
+                with open(full, "rb") as handle:
+                    data = handle.read()
+            except OSError:
+                continue
+            if any(secret.encode() in data for secret in secrets):
+                hits.add(os.path.relpath(full, directory))
+    return sorted(hits)
+
+
+def own_lines(lines):
+    return [line for line in lines if LOG_STAMP.match(line)]
+
+
+def check_secrets(ctx, run, secrets, problems, details):
+    if not secrets:
+        return
+    lines = list(run.lines)
+    own = own_lines(lines)
+    other = [line for line in lines if not LOG_STAMP.match(line)]
+    own_hits = lines_with(own, secrets)
+    file_hits = files_with(ctx.env["NYREXVJ_DATA_DIR"], secrets)
+    stderr_hits = lines_with(other, secrets)
+    details["secretInProgramLog"] = bool(own_hits)
+    details["secretInLogFile"] = file_hits
+    details["secretOnErrorOutput"] = sum(stderr_hits.values())
+    if own_hits:
+        problems.append("a secret is in the program's own log lines")
+    if file_hits:
+        problems.append("a secret is in a file of the data folder: %s" % ", ".join(file_hits))
+
+
+def once_scenario(ctx, name, url, start_peer, stop_peer, size="640x360", secrets=(), peer_check=None):
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    run = Run(ctx.args.binary, "balanced,once@" + url, out_json, ctx.env, 120)
+    try:
+        start_peer()
+        code = run.finish(120)
+    finally:
+        stop_peer()
+        run.kill()
+    report = load_json(out_json)
+    if code != 0:
+        problems.append("exit code %s" % code)
+    if report is None:
+        problems.append("no result file")
+    else:
+        live = report.get("live", {})
+        if not live.get("live"):
+            problems.append("no picture arrived")
+        if not reddish(live.get("centerPixel")):
+            problems.append("the picture is not red: %s" % live.get("centerPixel"))
+        if live.get("size") != size:
+            problems.append("size %s" % live.get("size"))
+        if not report.get("releasedWhenUnused"):
+            problems.append("the input was not released")
+        details.update({"codec": live.get("codec"), "size": live.get("size"), "firstPictureSeconds": round(live.get("secondsToFirstPicture", 0.0), 2)})
+    details["connectedLines"] = len([line for line in run.lines if CONNECTED_LINE in line])
+    details["failedAttempts"] = len(failure_lines(run))
+    check_secrets(ctx, run, secrets, problems, details)
+    if peer_check is not None:
+        peer_check(run, problems, details)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def blocked_scenario(ctx, name, url, start_peer, stop_peer, attempts=3, hold=0.0, wait=90.0, expect_text=None, secrets=(), peer_check=None):
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    run = Run(ctx.args.binary, "balanced,once@" + url, out_json, ctx.env, 120)
+    began = time.time()
+    try:
+        start_peer()
+        while time.time() - began < wait and run.process.poll() is None:
+            if len(failure_lines(run)) >= attempts and time.time() - began >= hold:
+                break
+            time.sleep(0.2)
+        time.sleep(0.5)
+    finally:
+        stop_peer()
+        run.kill()
+        run.reader.join(timeout=3)
+    lines = list(run.lines)
+    failures = failure_lines(run)
+    details["failedAttempts"] = len(failures)
+    details["connectedLines"] = len([line for line in lines if CONNECTED_LINE in line])
+    details["pictureReported"] = any("STREAM-PHASE live" in line for line in lines)
+    if len(failures) < attempts:
+        problems.append("only %d failed attempts were logged, expected %d" % (len(failures), attempts))
+    if failures:
+        details["message"] = failure_message(failures[-1])
+        if expect_text is not None and not any(expect_text.lower() in failure_message(line).lower() for line in failures):
+            problems.append("the message does not mention %r" % expect_text)
+    if details["connectedLines"] or details["pictureReported"]:
+        problems.append("the input connected although it must not")
+    check_secrets(ctx, run, secrets, problems, details)
+    if peer_check is not None:
+        peer_check(run, problems, details)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
 def scenario_srt_caller(ctx, codec="mpeg2", profile="balanced"):
     port = free_port("tcp")
     url = "srt://127.0.0.1:%d?mode=listener&latency=120000" % port
@@ -539,6 +785,163 @@ def scenario_rtsp(ctx):
         phases_scenario(ctx, "rtsp-tcp-mjpeg", "rtsp://127.0.0.1:%d/live" % port, server.start, server.stop)
     finally:
         server.stop()
+
+
+def rtsp_auth_case(ctx, name, scheme, qop=False, credentials="right"):
+    if scheme == "digest" and not digest_vector_holds():
+        ctx.record(name, False, {"problems": ["the digest calculation of the test server does not match the RFC 2617 example"]})
+        return
+    port = free_port("tcp")
+    user = "operator"
+    password = new_secret("Pw")
+    server = RtspServer(port, make_jpeg(ctx), auth=RtspAuth(scheme, user, password, qop))
+    if credentials == "right":
+        given = password
+        url = "rtsp://%s:%s@127.0.0.1:%d/live" % (user, given, port)
+    elif credentials == "wrong":
+        given = new_secret("Bad")
+        url = "rtsp://%s:%s@127.0.0.1:%d/live" % (user, given, port)
+    else:
+        given = None
+        url = "rtsp://127.0.0.1:%d/live" % port
+    secrets = (given,) if given else ()
+
+    def peer_check(run, problems, details):
+        outcomes = server.outcomes()
+        challenged = len([1 for _, outcome in outcomes if outcome != "ok"])
+        accepted = sorted({method for method, outcome in outcomes if outcome == "ok"})
+        answered_wrong = len([1 for _, outcome in outcomes if outcome == "wrong"])
+        details["scheme"] = scheme + (" with qop" if qop else "")
+        details["serverChallenges"] = challenged
+        details["serverAccepted"] = accepted
+        details["clientAnsweredWithWrongCredentials"] = answered_wrong
+        if credentials == "right":
+            if challenged < 1:
+                problems.append("the server never answered 401, so the login was not exercised")
+            if accepted != ["DESCRIBE", "PLAY", "SETUP"]:
+                problems.append("the server accepted %s" % accepted)
+        else:
+            if accepted:
+                problems.append("the server accepted %s" % accepted)
+            if challenged < 2:
+                problems.append("the server answered 401 only %d times" % challenged)
+            if credentials == "wrong" and answered_wrong < 1:
+                problems.append("the client never answered the challenge with the wrong credentials")
+            if credentials == "missing" and answered_wrong != 0:
+                problems.append("the client sent credentials that were not in the address")
+
+    if credentials == "right":
+        once_scenario(ctx, name, url, server.start, server.stop, secrets=secrets, peer_check=peer_check)
+    else:
+        blocked_scenario(ctx, name, url, server.start, server.stop, attempts=3, expect_text="401" if credentials == "wrong" else None, secrets=secrets, peer_check=peer_check)
+    server.stop()
+
+
+def srt_pass_case(ctx, name, mode, passphrase_ok):
+    if not srt_encryption_available(ctx):
+        ctx.skip(name, "the ffmpeg of this run cannot make an encrypted SRT connection")
+        return
+    port = free_port("udp")
+    good = new_secret("Good")
+    given = good if passphrase_ok else new_secret("Bad")
+    log_path = os.path.join(ctx.work, name + "-peer.log")
+    open(log_path, "wb").close()
+    if mode == "caller":
+        peer_url = "srt://127.0.0.1:%d?mode=listener&latency=120000&passphrase=%s" % (port, good)
+        url = "srt://127.0.0.1:%d?mode=caller&passphrase=%s" % (port, given)
+        program_secret = given
+    else:
+        peer_url = "srt://127.0.0.1:%d?mode=caller&latency=120000&passphrase=%s" % (port, given)
+        url = "srt://:%d?mode=listener&passphrase=%s" % (port, good)
+        program_secret = good
+    sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), peer_url, ctx.env, log_path=log_path, loglevel="warning")
+
+    def peer_check(run, problems, details):
+        with open(log_path, "r", errors="replace") as handle:
+            said = [line.strip() for line in handle if line.strip()]
+        details["senderStarts"] = sender.starts
+        details["senderSaid"] = said[-1][:160] if said else ""
+        if not passphrase_ok and mode == "listener" and sender.starts < 3:
+            problems.append("the sender tried only %d times" % sender.starts)
+
+    try:
+        if passphrase_ok:
+            once_scenario(ctx, name, url, sender.start, sender.stop, secrets=(program_secret,), peer_check=peer_check)
+        elif mode == "caller":
+            blocked_scenario(ctx, name, url, sender.start, sender.stop, attempts=3, secrets=(program_secret,), peer_check=peer_check)
+        else:
+            blocked_scenario(ctx, name, url, sender.start, sender.stop, attempts=0, hold=12.0, secrets=(program_secret,), peer_check=peer_check)
+    finally:
+        sender.close()
+
+
+def scenario_no_server_rtsp(ctx):
+    name = "no-server-rtsp"
+    port = free_port("tcp")
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    run = Run(ctx.args.binary, "balanced@rtsp://127.0.0.1:%d/live" % port, out_json, ctx.env, 120)
+    try:
+        code = run.finish(150)
+    finally:
+        run.kill()
+    report = load_json(out_json)
+    failures = failure_lines(run)
+    stamps = [stamp_of(line) for line in failures]
+    gaps = [round(b - a, 2) for a, b in zip(stamps, stamps[1:]) if a is not None and b is not None]
+    details["attempts"] = len(failures)
+    details["gapsSeconds"] = gaps
+    if code != 1:
+        problems.append("exit code %s, expected 1 (no picture)" % code)
+    if report is None:
+        problems.append("no result file")
+    else:
+        live = report.get("live", {})
+        details["state"] = live.get("state")
+        details["picturesShown"] = live.get("uploaded")
+        if live.get("state") not in ("searching", "connecting"):
+            problems.append("state %s" % live.get("state"))
+        if live.get("uploaded", 1) != 0:
+            problems.append("a picture was shown")
+        if not report.get("releasedWhenUnused"):
+            problems.append("the input was not released")
+        if report.get("threadsAfter", 0) > report.get("threadsBefore", 0):
+            problems.append("threads grew from %s to %s" % (report.get("threadsBefore"), report.get("threadsAfter")))
+    if failures:
+        details["message"] = failure_message(failures[-1])
+        if "refused" not in details["message"].lower():
+            problems.append("the message does not say that the connection was refused: %s" % details["message"])
+    if len(failures) < 5:
+        problems.append("only %d attempts in the 45 s of the test" % len(failures))
+    if gaps:
+        if gaps[0] > 2.5:
+            problems.append("the first retry came after %.1f s" % gaps[0])
+        if any(later + 0.6 < earlier for earlier, later in zip(gaps, gaps[1:])):
+            problems.append("the delay between attempts shrank: %s" % gaps)
+        if max(gaps) > 12.0:
+            problems.append("an attempt waited %.1f s, the limit is 10 s" % max(gaps))
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_leak_input(ctx):
+    port = free_port("udp")
+    passphrase = new_secret("Leak")
+    streamid = new_secret("Stream")
+    url = "srt://127.0.0.1:%d?mode=caller&passphrase=%s&streamid=%s" % (port, passphrase, streamid)
+
+    def probe(run, problems, details):
+        seen = [line for line in list(run.lines) if line.startswith("[srt @")]
+        details["ffmpegConnectionLines"] = len(seen)
+        details["passphraseOnErrorOutput"] = len([line for line in seen if passphrase in line])
+        details["streamidOnErrorOutput"] = len([line for line in seen if streamid in line])
+        if not seen:
+            problems.append("FFmpeg wrote no connection line, so nothing could be measured")
+        if details["passphraseOnErrorOutput"] or details["streamidOnErrorOutput"]:
+            details["finding"] = "KI-20: FFmpeg writes the whole address, with passphrase and streamid, to the error output of the program"
+
+    blocked_scenario(ctx, "leak-srt-input", url, lambda: None, lambda: None, attempts=2, secrets=(passphrase, streamid), peer_check=probe)
 
 
 def reject_scenario(ctx, name, source, codec_args, expect_text):
@@ -703,9 +1106,21 @@ SCENARIOS = {
     "garbage": scenario_garbage,
     "corruption": scenario_corrupt,
     "profiles": scenario_profiles,
+    "rtsp-basic": lambda ctx: rtsp_auth_case(ctx, "rtsp-basic", "basic"),
+    "rtsp-digest": lambda ctx: rtsp_auth_case(ctx, "rtsp-digest", "digest"),
+    "rtsp-digest-qop": lambda ctx: rtsp_auth_case(ctx, "rtsp-digest-qop", "digest", qop=True),
+    "rtsp-basic-wrong": lambda ctx: rtsp_auth_case(ctx, "rtsp-basic-wrong", "basic", credentials="wrong"),
+    "rtsp-digest-wrong": lambda ctx: rtsp_auth_case(ctx, "rtsp-digest-wrong", "digest", credentials="wrong"),
+    "rtsp-no-credentials": lambda ctx: rtsp_auth_case(ctx, "rtsp-no-credentials", "basic", credentials="missing"),
+    "srt-pass-caller": lambda ctx: srt_pass_case(ctx, "srt-pass-caller", "caller", True),
+    "srt-pass-caller-wrong": lambda ctx: srt_pass_case(ctx, "srt-pass-caller-wrong", "caller", False),
+    "srt-pass-listener": lambda ctx: srt_pass_case(ctx, "srt-pass-listener", "listener", True),
+    "srt-pass-listener-wrong": lambda ctx: srt_pass_case(ctx, "srt-pass-listener-wrong", "listener", False),
+    "no-server-rtsp": scenario_no_server_rtsp,
+    "leak-srt-input": scenario_leak_input,
 }
 
-DEFAULT = ["srt-caller", "srt-listener", "udp", "rtsp", "reject-codec", "reject-size", "garbage", "corruption", "profiles"]
+DEFAULT = ["srt-caller", "srt-listener", "udp", "rtsp", "reject-codec", "reject-size", "garbage", "corruption", "profiles", "rtsp-basic", "rtsp-digest", "rtsp-digest-qop", "rtsp-basic-wrong", "rtsp-digest-wrong", "rtsp-no-credentials", "srt-pass-caller", "srt-pass-caller-wrong", "srt-pass-listener", "srt-pass-listener-wrong", "no-server-rtsp", "leak-srt-input"]
 
 
 def main():
@@ -740,8 +1155,13 @@ def main():
         with open(args.out, "w", encoding="utf-8") as handle:
             json.dump(ctx.results, handle, indent=2)
             handle.write("\n")
-    failed = [item["scenario"] for item in ctx.results if not item["passed"]]
-    print("%d of %d scenarios passed" % (len(ctx.results) - len(failed), len(ctx.results)), flush=True)
+    skipped = [item["scenario"] for item in ctx.results if item.get("skipped")]
+    ran = [item for item in ctx.results if not item.get("skipped")]
+    failed = [item["scenario"] for item in ran if not item["passed"]]
+    summary = "%d of %d scenarios passed" % (len(ran) - len(failed), len(ran))
+    if skipped:
+        summary += ", %d not run: %s" % (len(skipped), ", ".join(skipped))
+    print(summary, flush=True)
     return 1 if failed else 0
 
 

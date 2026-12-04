@@ -4,17 +4,16 @@
 #include "Common/UdpSocketReceiver.h"
 #include "HAL/CriticalSection.h"
 #include "Interfaces/IPv4/IPv4Endpoint.h"
-#include "Core/NyrexLink.h"
-#include "Core/NyrexState.h"
+#include "Core/NyrexSession.h"
 
 class FNyrexVJRuntime
 {
 public:
-	static constexpr int32 MaxPendingEvents = 512;
+	static constexpr int32 MaxPendingEvents = static_cast<int32>(NyrexCore::kMaxPendingEvents);
 
 	void OnReceived(const FArrayReaderPtr& Data, const FIPv4Endpoint& Sender);
 
-	void Collect(TArray<TPair<int32, int32>>& OutBeats, TArray<int32>& OutOnsets, bool& bOutWasConnected, bool& bOutIsConnected, int32& OutUnsupportedSchema);
+	NyrexCore::SessionUpdate Collect();
 
 	void SetListening(bool bListening);
 
@@ -40,17 +39,10 @@ public:
 	T Read(T NyrexCore::NyrexState::*Member) const
 	{
 		FScopeLock Lock(&Mutex);
-		return bConnected ? State.*Member : T();
+		return Session.read(Member);
 	}
 
 private:
-	void ResetDataKeepingIdentity();
-
 	mutable FCriticalSection Mutex;
-	NyrexCore::NyrexState State;
-	TArray<TPair<int32, int32>> PendingBeats;
-	TArray<int32> PendingOnsets;
-	NyrexCore::LinkMonitor Link;
-	NyrexCore::LatencyTracker Latency;
-	bool bConnected = false;
+	NyrexCore::Session Session;
 };

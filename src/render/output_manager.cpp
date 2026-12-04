@@ -7,6 +7,14 @@
 
 namespace nvj {
 
+namespace {
+
+constexpr long long kRefreshReadInterval = 120;
+
+}
+
+static_assert(kTimingOutputs >= kMaxOutputs);
+
 bool OutputManager::open(int index, GLFWwindow* share) {
     if (!valid(index) || specs_ == nullptr) {
         return false;
@@ -55,6 +63,7 @@ void OutputManager::setFrameLock(bool on) {
     if (frameLock_ != on) {
         frameLock_ = on;
         skew_.reset();
+        timing_.reset();
     }
 }
 
@@ -180,13 +189,26 @@ void OutputManager::render(GLuint texture, int width, int height) {
     GLFWwindow* previous = glfwGetCurrentContext();
     std::array<int, kMaxOutputs> drawn{};
     std::array<Clock::time_point, kMaxOutputs> stamps{};
+    std::array<double, kTimingOutputs> swapSeconds{};
+    unsigned swapMask = 0;
     int drawnCount = 0;
     int stampCount = 0;
+    const auto recordSwap = [&](int output) {
+        const Clock::time_point now = Clock::now();
+        stamps[static_cast<size_t>(stampCount++)] = now;
+        swapSeconds[static_cast<size_t>(output)] = std::chrono::duration<double>(now - epoch_).count();
+        swapMask |= 1u << output;
+    };
     for (int i = 0; i < kMaxOutputs; ++i) {
         OutputWindow& window = windows_[static_cast<size_t>(i)];
         if (!window.isOpen()) {
+            timing_.clear(i);
             continue;
         }
+        if (frame_ % kRefreshReadInterval == 0) {
+            window.updateRefreshRate();
+        }
+        timing_.setNominalHz(i, window.refreshRate());
         OutputSpec& spec = (*specs_)[static_cast<size_t>(i)];
         const size_t others = gpuBytes() - window.ndiBytes();
         window.setNdiBudget(others >= budget_ ? 0 : budget_ - others);
@@ -202,13 +224,13 @@ void OutputManager::render(GLuint texture, int width, int height) {
             drawn[static_cast<size_t>(drawnCount++)] = i;
         } else {
             window.swap(true);
-            stamps[static_cast<size_t>(stampCount++)] = Clock::now();
+            recordSwap(i);
         }
     }
     if (frameLock_) {
         for (int k = 0; k < drawnCount; ++k) {
             windows_[static_cast<size_t>(drawn[static_cast<size_t>(k)])].swap(false);
-            stamps[static_cast<size_t>(stampCount++)] = Clock::now();
+            recordSwap(drawn[static_cast<size_t>(k)]);
         }
         if (drawnCount > 0) {
             glfwMakeContextCurrent(previous);
@@ -217,6 +239,7 @@ void OutputManager::render(GLuint texture, int width, int height) {
     if (stampCount >= 2) {
         skew_.add(std::chrono::duration<double, std::milli>(stamps[static_cast<size_t>(stampCount - 1)] - stamps[0]).count());
     }
+    timing_.addFrame(swapSeconds, swapMask);
 }
 
 bool OutputManager::capture(int index, GLuint texture, int width, int height, OutputCapture& out) {

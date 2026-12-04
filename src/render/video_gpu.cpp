@@ -246,6 +246,9 @@ void VideoGpu::beginConversion(const VideoFrame& frame, int outWidth, int outHei
         HdrToSdr params = *hdr_;
         params.source = frame.transfer == 18 ? Transfer::Hlg : Transfer::Pq;
         params.primaries = frame.primaries == 12 ? Primaries::DisplayP3 : Primaries::Rec2020;
+        if (params.followMetadata) {
+            params = applyHdrMetadata(params, frame.primaries, frame.hdr);
+        }
         hdrUniforms_.upload(&params);
     } else {
         hdrUniforms_.upload(nullptr);

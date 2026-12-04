@@ -10,108 +10,53 @@ void FNyrexVJRuntime::OnReceived(const FArrayReaderPtr& Data, const FIPv4Endpoin
 		return;
 	}
 
-	NyrexCore::NyrexEvents Events;
 	FScopeLock Lock(&Mutex);
-	const double Now = FPlatformTime::Seconds();
-	NyrexCore::applyPacket(State, Data->GetData(), static_cast<std::size_t>(Data->Num()), Events);
-
-	Link.onPacket(Now);
-	if (Events.hello)
-	{
-		Link.onHello(Now, State.schemaSupported);
-	}
-	if (Events.bye)
-	{
-		Link.onBye(Now);
-	}
-	for (const std::int32_t Pong : Events.pongs)
-	{
-		Latency.onPong(Pong, Now);
-	}
-	for (const std::pair<std::int32_t, std::int32_t>& Beat : Events.beats)
-	{
-		if (PendingBeats.Num() < MaxPendingEvents)
-		{
-			PendingBeats.Emplace(static_cast<int32>(Beat.first), static_cast<int32>(Beat.second));
-		}
-	}
-	for (const std::int32_t Onset : Events.onsets)
-	{
-		if (PendingOnsets.Num() < MaxPendingEvents)
-		{
-			PendingOnsets.Add(static_cast<int32>(Onset));
-		}
-	}
+	Session.onPacket(Data->GetData(), static_cast<std::size_t>(Data->Num()), FPlatformTime::Seconds());
 }
 
-void FNyrexVJRuntime::Collect(TArray<TPair<int32, int32>>& OutBeats, TArray<int32>& OutOnsets, bool& bOutWasConnected, bool& bOutIsConnected, int32& OutUnsupportedSchema)
+NyrexCore::SessionUpdate FNyrexVJRuntime::Collect()
 {
 	FScopeLock Lock(&Mutex);
-
-	const double Now = FPlatformTime::Seconds();
-	bOutWasConnected = bConnected;
-	const NyrexCore::LinkChange Change = Link.evaluate(Now);
-	bConnected = Link.connected();
-	bOutIsConnected = bConnected;
-	OutUnsupportedSchema = Change.incompatible ? static_cast<int32>(State.schema) : 0;
-
-	if (bConnected)
-	{
-		OutBeats = MoveTemp(PendingBeats);
-		OutOnsets = MoveTemp(PendingOnsets);
-	}
-	PendingBeats.Reset();
-	PendingOnsets.Reset();
-
-	Latency.expire(Now);
-
-	if (bOutWasConnected && !bConnected)
-	{
-		ResetDataKeepingIdentity();
-		Latency.reset();
-	}
+	return Session.update(FPlatformTime::Seconds());
 }
 
 void FNyrexVJRuntime::SetListening(bool bListening)
 {
 	FScopeLock Lock(&Mutex);
-	Link.setListening(bListening, FPlatformTime::Seconds());
+	Session.setListening(bListening, FPlatformTime::Seconds());
 }
 
 bool FNyrexVJRuntime::TryBeginPing(double IntervalSeconds, int32& OutId)
 {
 	FScopeLock Lock(&Mutex);
-	const double Now = FPlatformTime::Seconds();
-	if (!bConnected || !Latency.due(Now, IntervalSeconds))
-	{
-		return false;
-	}
-	OutId = static_cast<int32>(Latency.beginPing(Now));
-	return OutId > 0;
+	std::int32_t Id = 0;
+	const bool bBegun = Session.tryBeginPing(FPlatformTime::Seconds(), IntervalSeconds, Id);
+	OutId = static_cast<int32>(Id);
+	return bBegun;
 }
 
 NyrexCore::LinkStats FNyrexVJRuntime::ReadLinkStats() const
 {
 	FScopeLock Lock(&Mutex);
-	return Link.stats(FPlatformTime::Seconds());
+	return Session.linkStats(FPlatformTime::Seconds());
 }
 
 NyrexCore::LatencyStats FNyrexVJRuntime::ReadLatencyStats() const
 {
 	FScopeLock Lock(&Mutex);
-	return Latency.stats();
+	return Session.latencyStats();
 }
 
 void FNyrexVJRuntime::ResetLatency()
 {
 	FScopeLock Lock(&Mutex);
-	Latency.reset();
+	Session.resetLatency();
 }
 
 bool FNyrexVJRuntime::IsConnected() const
 {
 	FScopeLock Lock(&Mutex);
-	return bConnected;
+	return Session.connected();
 }
 
 TArray<float> FNyrexVJRuntime::ReadSpectrum() const
@@ -119,12 +64,10 @@ TArray<float> FNyrexVJRuntime::ReadSpectrum() const
 	TArray<float> Result;
 	Result.Init(0.0f, NyrexCore::kSpectrumBands);
 	FScopeLock Lock(&Mutex);
-	if (bConnected)
+	const std::array<float, NyrexCore::kSpectrumBands> Bands = Session.spectrum();
+	for (int32 Index = 0; Index < NyrexCore::kSpectrumBands; ++Index)
 	{
-		for (int32 Index = 0; Index < NyrexCore::kSpectrumBands; ++Index)
-		{
-			Result[Index] = State.spectrum[static_cast<std::size_t>(Index)];
-		}
+		Result[Index] = Bands[static_cast<std::size_t>(Index)];
 	}
 	return Result;
 }
@@ -132,28 +75,17 @@ TArray<float> FNyrexVJRuntime::ReadSpectrum() const
 bool FNyrexVJRuntime::ReadParameter(const std::string& Name, float& OutValue) const
 {
 	FScopeLock Lock(&Mutex);
-	if (!bConnected)
-	{
-		return false;
-	}
-	const auto Found = State.parameters.find(Name);
-	if (Found == State.parameters.end())
-	{
-		return false;
-	}
-	OutValue = Found->second;
-	return true;
+	return Session.parameter(Name, OutValue);
 }
 
 TArray<FString> FNyrexVJRuntime::ReadParameterNames() const
 {
 	TArray<FString> Names;
-	FScopeLock Lock(&Mutex);
-	if (bConnected)
 	{
-		for (const auto& Entry : State.parameters)
+		FScopeLock Lock(&Mutex);
+		for (const std::string& Name : Session.parameterNames())
 		{
-			Names.Add(FString(UTF8_TO_TCHAR(Entry.first.c_str())));
+			Names.Add(FString(UTF8_TO_TCHAR(Name.c_str())));
 		}
 	}
 	Names.Sort();
@@ -163,17 +95,5 @@ TArray<FString> FNyrexVJRuntime::ReadParameterNames() const
 FString FNyrexVJRuntime::ReadVersion() const
 {
 	FScopeLock Lock(&Mutex);
-	return bConnected ? FString(UTF8_TO_TCHAR(State.appVersion.c_str())) : FString();
-}
-
-void FNyrexVJRuntime::ResetDataKeepingIdentity()
-{
-	NyrexCore::NyrexState Fresh;
-	Fresh.helloSeen = State.helloSeen;
-	Fresh.schemaSupported = State.schemaSupported;
-	Fresh.appName = State.appName;
-	Fresh.appVersion = State.appVersion;
-	Fresh.schema = State.schema;
-	Fresh.inputPort = State.inputPort;
-	State = MoveTemp(Fresh);
+	return FString(UTF8_TO_TCHAR(Session.version().c_str()));
 }

@@ -4,6 +4,7 @@
 #include "app/ui_hdr.hpp"
 
 #include "core/node_graph.hpp"
+#include "core/library_kind.hpp"
 #include "core/log.hpp"
 #include "core/novelty.hpp"
 #include "core/preset.hpp"
@@ -181,7 +182,7 @@ bool matchesKind(const ClipDef& clip, int kind) {
         return clip.isLive();
     case 9:
         return clip.isGenerator();
-    case 11:
+    case kLibraryKindRouting:
         return clip.isRoute();
     default:
         return true;
@@ -803,7 +804,7 @@ void App::drawClipTile(int index, const ImVec2& size) {
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
         ImGui::SetDragDropPayload("NVJ_CLIP", &index, sizeof(int));
-        ImGui::Image(ui::texId(engine_.clipThumbnail(index)), ImVec2(96.0f, 54.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        ImGui::Image(ui::texId(engine_.clipThumbnail(index)), ImVec2(ui::px(96.0f), ui::px(54.0f)), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
         ImGui::TextUnformatted(clip.name.c_str());
         ImGui::EndDragDropSource();
     } else if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
@@ -959,7 +960,7 @@ void App::drawLibraryPopups() {
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ImGui::InputTextWithHint("##replaceFilter", tr("Search"), replaceFilter_, sizeof(replaceFilter_));
         const LibraryQuery query = parseLibraryQuery(replaceFilter_);
-        ImGui::BeginChild("##replaceList", ImVec2(300.0f, 220.0f), ImGuiChildFlags_Borders);
+        ImGui::BeginChild("##replaceList", ImVec2(ui::px(300.0f), ui::px(220.0f)), ImGuiChildFlags_Borders);
         for (int i = 0; i < static_cast<int>(library.size()); ++i) {
             const ClipDef& candidate = library[static_cast<size_t>(i)];
             if (i == libraryPopupClip_ || candidate.isFilePlaceholder() || !libraryMeta_.matches(candidate.name, query)) {
@@ -981,12 +982,13 @@ void App::drawLibraryPopups() {
 void App::drawLibraryClips() {
     const std::vector<ClipDef>& library = clipLibrary();
     const char* kinds[] = {tr("All"), tr("2D"), tr("3D"), tr("Models"), tr("Scenes"), tr("Spout"), tr("Media"), tr("Shaders"), tr("Live"), tr("Generators"), tr("Favorites"), tr("Routing")};
+    static_assert(sizeof(kinds) / sizeof(kinds[0]) == static_cast<size_t>(kLibraryKindCount), "the library kind buttons and the kind count must agree");
     const float rightEdge = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
-    for (int k = 0; k < 12; ++k) {
+    for (int k = 0; k < kLibraryKindCount; ++k) {
         if (k > 0) {
             const float buttonWidth = ImGui::CalcTextSize(kinds[k]).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-            if (ImGui::GetItemRectMax().x + 4.0f + buttonWidth < rightEdge) {
-                ImGui::SameLine(0.0f, 4.0f);
+            if (ImGui::GetItemRectMax().x + ui::px(4.0f) + buttonWidth < rightEdge) {
+                ImGui::SameLine(0.0f, ui::px(4.0f));
             }
         }
         ImGui::PushID(k);
@@ -999,7 +1001,7 @@ void App::drawLibraryClips() {
     const ImGuiStyle& style = ImGui::GetStyle();
     const float spacing = style.ItemSpacing.x;
     const float avail = ImGui::GetContentRegionAvail().x - style.ScrollbarSize * 0.5f;
-    const int columns = std::max(1, static_cast<int>((avail + spacing) / (132.0f + spacing)));
+    const int columns = std::max(1, static_cast<int>((avail + spacing) / (ui::px(132.0f) + spacing)));
     const float tileWidth = (avail - spacing * static_cast<float>(columns - 1)) / static_cast<float>(columns);
     const ImVec2 tileSize(tileWidth, tileWidth * 9.0f / 16.0f + ImGui::GetTextLineHeight() + 6.0f);
 
@@ -1007,7 +1009,7 @@ void App::drawLibraryClips() {
     int total = 0;
     const LibraryQuery query = parseLibraryQuery(libraryFilter_);
     const auto inKind = [this](const ClipDef& clip) {
-        return !clip.isFilePlaceholder() && (libraryKind_ == 10 ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_));
+        return !clip.isFilePlaceholder() && (libraryKind_ == kLibraryKindFavorites ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_));
     };
     libraryShown_.clear();
     for (const ClipDef& clip : library) {
@@ -1253,10 +1255,10 @@ void App::drawLibraryTab() {
     const char* modes[] = {tr("Clips"), tr("Effects"), tr("Assets")};
     for (int m = 0; m < 3; ++m) {
         if (m > 0) {
-            ImGui::SameLine(0.0f, 4.0f);
+            ImGui::SameLine(0.0f, ui::px(4.0f));
         }
         ImGui::PushID(m);
-        if (ui::accentButton(modes[m], libraryMode_ == m, ImVec2(72.0f, 0.0f))) {
+        if (ui::accentButton(modes[m], libraryMode_ == m, ImVec2(ui::px(72.0f), 0.0f))) {
             libraryMode_ = m;
             assetsDirty_ = true;
         }
@@ -1506,8 +1508,8 @@ void App::drawAudioTab() {
 
     ImVec2 dot = ImGui::GetCursorScreenPos();
     const float kick = std::clamp(features.kick, 0.0f, 1.0f);
-    draw->AddCircleFilled(ImVec2(dot.x + 8.0f, dot.y + 9.0f), 7.0f, ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y + (1.0f - ui::kAccent.y) * 0.5f * kick, ui::kAccent.z + (1.0f - ui::kAccent.z) * 0.5f * kick, 0.25f + 0.75f * kick)));
-    ImGui::Dummy(ImVec2(18.0f, 18.0f));
+    draw->AddCircleFilled(ImVec2(dot.x + ui::px(8.0f), dot.y + ui::px(9.0f)), ui::px(7.0f), ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y + (1.0f - ui::kAccent.y) * 0.5f * kick, ui::kAccent.z + (1.0f - ui::kAccent.z) * 0.5f * kick, 0.25f + 0.75f * kick)));
+    ImGui::Dummy(ImVec2(ui::px(18.0f), ui::px(18.0f)));
     ImGui::SameLine();
     if (features.active && features.bpm > 0.0f) {
         ImGui::Text("%s %.1f BPM", tr("Detected tempo"), features.bpm);

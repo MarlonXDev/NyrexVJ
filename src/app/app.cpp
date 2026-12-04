@@ -1,10 +1,12 @@
 #include "app/app.hpp"
+#include "app/shortcut_keys.hpp"
 #include "control/plugin_sync_session.hpp"
 
 #include "app/fonts.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
 #include "core/crash_handler.hpp"
+#include "core/library_kind.hpp"
 #include "core/modulation.hpp"
 #include "core/log.hpp"
 #include "core/node_files.hpp"
@@ -64,14 +66,23 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     iniPath_ = (std::filesystem::path(userDataDir()) / "layout_v8.ini").string();
     io.IniFilename = iniPath_.c_str();
     registerLayerStripSettings();
+    const bool freshSettings = !settingsFileExists();
     recoverInterfaceFiles(options);
 
     loadSettings(settings_);
+    if (freshSettings) {
+        applyNewInstallDefaults(settings_);
+    }
     if (options.resetInterface) {
         settings_.uiScale = 1.0f;
         settings_.uiAutoScale = false;
         settings_.uiContrast = "standard";
         settings_.uiKeyboardNav = false;
+        settings_.uiRememberWindowPosition = false;
+        settings_.windowWidth = windowgeo::kDefaultWidth;
+        settings_.windowHeight = windowgeo::kDefaultHeight;
+        settings_.windowPlaced = false;
+        settings_.windowMaximized = false;
         saveSettings(settings_);
     }
     loadShortcuts();
@@ -91,6 +102,11 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
     applyTheme(themeIndex(settings_.theme));
     outputs_.attach(&settings_.outputs);
+    OutputManager::watchDisplays();
+    {
+        const GLubyte* renderer = glGetString(GL_RENDERER);
+        gpuHealth_.start(settings_.gpuResetDetection, renderer != nullptr ? reinterpret_cast<const char*>(renderer) : std::string());
+    }
     savedOutputs_ = settings_.outputs;
     uiScaleEdit_ = settings_.uiScale;
     appliedVsync_ = settings_.vsync ? 1 : 0;
@@ -250,7 +266,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         libraryMode_ = std::clamp(options.libraryMode, 0, 2);
     }
     if (options.libraryKind >= 0) {
-        libraryKind_ = std::clamp(options.libraryKind, 0, 10);
+        libraryKind_ = std::clamp(options.libraryKind, 0, kLibraryKindCount - 1);
+        logLine("Library starts on kind " + std::to_string(libraryKind_));
     }
 
     refreshUserPresets();
@@ -457,6 +474,7 @@ void App::shutdown() {
         return;
     }
     shutDown_ = true;
+    bindShortcutTable(nullptr, nullptr);
     offline_.shutdown();
     collab_.shutdown(steadyNowSeconds());
     failover_.shutdown();
@@ -495,6 +513,7 @@ void App::shutdown() {
         audioHub_.input(i).select("");
     }
     outputs_.closeAll();
+    OutputManager::stopWatchingDisplays();
     shutdownCreator();
     engine_.shutdown();
     shutdownConversion();
@@ -983,6 +1002,7 @@ void App::frame(double dt, bool drawUi) {
             engine_.setFeedbackBudget(feedbackBudget);
         }
         engine_.setFeedbackReuse(settings_.feedbackReuse);
+        engine_.setFeedbackRateIndependent(settings_.feedbackRateIndependent);
         engine_.setGraphOptimizer(settings_.graphOptimizer);
         engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
         engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
@@ -1002,6 +1022,7 @@ void App::frame(double dt, bool drawUi) {
         if (settings_.streamInputEnabled) {
             streams = settings_.streamInputs;
         }
+        engine_.streamListenAnyAddress = settings_.streamListenAnyAddress;
         engine_.configureLive(settings_.ndiInputs, settings_.cameraInputs, settings_.ndiEnabled ? settings_.ndiName : std::string(), cameraMode, streams, stream::profileFromInt(settings_.streamProfile));
         OscOutConfig oscOut;
         oscOut.enabled = settings_.oscOutEnabled;
@@ -1053,6 +1074,7 @@ void App::frame(double dt, bool drawUi) {
     if (!offlineBusy) {
         offline_.service();
     }
+    serviceDisplayChanges();
     updatePixelMap(dt);
     stageStore_.update(dt);
 
@@ -1565,9 +1587,11 @@ void App::drawMenuBar() {
         if (ImGui::MenuItem(tr("Undo"), shortcuts::format(shortcuts_.get(shortcuts::Action::Undo)).c_str(), false, history_.canUndo())) {
             undoEdit();
         }
+        ImGui::SetItemTooltip("%s", tr("Undo covers only the composition: the master, layers, cells, effects, groups, LFOs and decks. MIDI, OSC and DMX mappings, presets, the library and program settings are not part of it, and the history is gone when the program closes."));
         if (ImGui::MenuItem(tr("Redo"), shortcuts::format(shortcuts_.get(shortcuts::Action::Redo)).c_str(), false, history_.canRedo())) {
             redoEdit();
         }
+        ImGui::SetItemTooltip("%s", tr("Redo covers only the composition, like Undo: mappings, presets, the library and program settings are not part of it."));
         ImGui::Separator();
         const editclip::Kind clipboardItem = clipboardKind();
         if (ImGui::MenuItem(tr("Copy"), shortcuts::format(shortcuts_.get(shortcuts::Action::Copy)).c_str())) {

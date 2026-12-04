@@ -5,6 +5,7 @@
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/ui_scale.hpp"
 #include "core/workspace.hpp"
 #include "platform/platform.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -33,6 +34,7 @@ constexpr int kRecoveredShortcuts = 4;
 constexpr int kShortcutsNewer = 8;
 constexpr int kInterfaceReset = 16;
 constexpr int kLayoutReset = 32;
+constexpr int kSettingsNewer = 64;
 
 constexpr float kMinScale = 0.7f;
 constexpr float kMaxScale = 2.5f;
@@ -47,6 +49,21 @@ std::string readFile(const std::filesystem::path& path) {
 
 std::string translatedReason(const std::string& english) {
     return trMessage(english);
+}
+
+std::string fillTwo(const std::string& text, const std::string& first, const std::string& second) {
+    std::string out;
+    int seen = 0;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == '%' && i + 1 < text.size() && text[i + 1] == 's' && seen < 2) {
+            out += seen == 0 ? first : second;
+            ++seen;
+            ++i;
+        } else {
+            out += text[i];
+        }
+    }
+    return out;
 }
 
 const char* shortcutLabel(shortcuts::Action action) {
@@ -93,12 +110,21 @@ void App::recoverInterfaceFiles(const StartOptions& options) {
             logLine("settings.json is not usable and was set aside");
             workspace::quarantine(settingsFile);
             recoveryFlags_ |= kRecoveredSettings;
+        } else {
+            const SettingsFileNote note = inspectSettingsFile(settingsFile, NYREXVJ_VERSION);
+            if (note.newer) {
+                logLine("settings.json was written by NyrexVJ " + note.savedBy + ", newer than " + NYREXVJ_VERSION + (note.backedUp ? ", a copy was kept as " + note.backup : std::string(", no copy could be made")));
+                settingsNewerSaved_ = note.savedBy;
+                settingsNewerBackup_ = note.backup;
+                recoveryFlags_ |= kSettingsNewer;
+            }
         }
     }
     needsLayout_ = !std::filesystem::exists(layoutFile, ec);
 }
 
 void App::loadShortcuts() {
+    bindShortcutTable(&shortcuts_, &shortcutCapture_);
     shortcutsPath_ = (std::filesystem::path(userDataDir()) / "shortcuts.json").string();
     shortcutPresetFolder_ = (std::filesystem::path(userDataDir()) / "shortcut-presets").string();
     shortcutPresetsStale_ = true;
@@ -150,20 +176,12 @@ bool App::shortcutAvailable(shortcuts::Action action) const {
     return shortcuts::available(action, shortcutFocus());
 }
 
-bool App::shortcutPressed(shortcuts::Action action) {
+bool App::shortcutPressed(shortcuts::Action action, bool repeat) {
     const shortcuts::Binding& binding = shortcuts_.get(action);
     if (binding.empty() || shortcutBlocked()) {
         return false;
     }
-    const ImGuiKey key = imguiKeyFor(binding.key);
-    if (key == ImGuiKey_None || !ImGui::IsKeyPressed(key, false)) {
-        return false;
-    }
-    const ImGuiIO& io = ImGui::GetIO();
-    if (settings_.uiKeyboardNav && io.NavActive && io.NavVisible && binding.key == "Space" && !binding.ctrl && !binding.shift && !binding.alt) {
-        return false;
-    }
-    return shortcuts_.matches(action, binding.key, io.KeyCtrl, io.KeyShift, io.KeyAlt);
+    return bindingPressed(binding, repeat);
 }
 
 void App::updateInterfaceStyle() {
@@ -171,11 +189,19 @@ void App::updateInterfaceStyle() {
     float dpi = 1.0f;
     if (settings_.uiAutoScale) {
         dpi = dpiOverride_ > 0.0f ? dpiOverride_ : (window_ ? ImGui_ImplGlfw_GetContentScaleForWindow(window_) : 1.0f);
-        dpi = std::clamp(dpi, 0.75f, 4.0f);
     }
+    const uiscale::Applied applied = uiscale::apply(settings_.uiScale, dpi);
+    dpi = applied.display;
     dpiScale_ = dpi;
-    const float scale = std::clamp(settings_.uiScale, kMinScale, kMaxScale);
-    const float sizeScale = scale * dpi;
+    static float loggedTotal = 0.0f;
+    if (settings_.uiAutoScale && dpiOverride_ <= 0.0f && std::fabs(applied.total - loggedTotal) > 0.0001f) {
+        loggedTotal = applied.total;
+        char text[160];
+        std::snprintf(text, sizeof(text), "Display scale %.2f, interface size %.2f, together %.2f%s", applied.display, applied.user, applied.total, applied.limited ? ", limited" : "");
+        logLine(text);
+    }
+    const float scale = applied.user;
+    const float sizeScale = applied.total;
     const bool high = settings_.uiContrast == "high";
     if (std::fabs(sizeScale - appliedSizeScale_) > 0.0001f || high != appliedHighContrast_ || settings_.theme != appliedTheme_) {
         ThemeOptions options;
@@ -202,6 +228,15 @@ void App::updateInterfaceStyle() {
         appliedKeyboardNav_ = settings_.uiKeyboardNav;
         keyboardNavSeen_ = true;
     }
+}
+
+void App::rememberWindowGeometry(const windowgeo::State& state) {
+    settings_.windowWidth = state.width;
+    settings_.windowHeight = state.height;
+    settings_.windowMaximized = state.maximized;
+    settings_.windowPlaced = state.hasPosition;
+    settings_.windowX = state.x;
+    settings_.windowY = state.y;
 }
 
 void App::changeInterfaceScale(int direction) {
@@ -267,6 +302,9 @@ void App::applyPendingWorkspace() {
         }
         if (recoveryFlags_ & kRecoveredSettings) {
             add(tr("settings.json was damaged. A copy was kept as settings.json.bad and the defaults are used."));
+        }
+        if (recoveryFlags_ & kSettingsNewer) {
+            add(fillTwo(tr("settings.json was written by NyrexVJ %s, which is newer than this version. A copy was kept as %s. Settings that this version does not know are lost when it saves."), settingsNewerSaved_, settingsNewerBackup_).c_str());
         }
         if (recoveryFlags_ & kRecoveredShortcuts) {
             add(tr("shortcuts.json was damaged. A copy was kept as shortcuts.json.bad and the default shortcuts are used."));
@@ -537,6 +575,11 @@ void App::drawInterfaceOptions() {
         ImGui::SameLine();
         ImGui::TextDisabled("%s: %d%%", tr("Display scale"), static_cast<int>(std::lround(dpiScale_ * 100.0f)));
     }
+    ui::sectionHeader(tr("Window"));
+    if (ImGui::Checkbox(trId("Remember the window position", "optRememberWindowPosition"), &settings_.uiRememberWindowPosition)) {
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("The size of the window is always remembered. With this on, the position is remembered as well and the window opens where you left it. It is always moved back onto a screen that is connected."));
     ui::sectionHeader(tr("Contrast"));
     bool high = settings_.uiContrast == "high";
     if (ImGui::Checkbox(trId("High contrast", "optHighContrast"), &high)) {
@@ -674,17 +717,46 @@ void App::drawShortcutPresets() {
     }
 }
 
+namespace {
+
+std::string shortcutConflictName(int index) {
+    const shortcuts::Action other = static_cast<shortcuts::Action>(index);
+    const shortcuts::Scope scope = shortcuts::scopeOf(other);
+    if (scope == shortcuts::Scope::Global) {
+        return shortcutLabel(other);
+    }
+    return std::string(tr(shortcuts::scopeInfo(scope).label)) + ", " + shortcutLabel(other);
+}
+
+}
+
 void App::drawShortcutsPage() {
     ImGui::TextWrapped("%s", tr("Click a shortcut, then press the new key combination. Esc cancels."));
+    ImGui::TextWrapped("%s", tr("The keys of an editor work while that editor is in front. Two editors can use the same key."));
     ImGuiIO& io = ImGui::GetIO();
     const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp;
-    if (ImGui::BeginTable("shortcutTable", 3, flags)) {
+    bool captureShown = false;
+    for (int scopeIndex = 0; scopeIndex < shortcuts::kScopeCount; ++scopeIndex) {
+        const shortcuts::Scope scope = static_cast<shortcuts::Scope>(scopeIndex);
+        const shortcuts::ScopeInfo& scopeData = shortcuts::scopeInfo(scope);
+        const std::string headerText = std::string(tr(scopeData.label)) + "###shortcutScope" + scopeData.id;
+        const ImGuiTreeNodeFlags headerFlags = scope == shortcuts::Scope::Global ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+        if (shortcutCapture_ >= 0 && shortcutCapture_ < shortcuts::kActionCount && shortcuts::scopeOf(static_cast<shortcuts::Action>(shortcutCapture_)) == scope) {
+            ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+        }
+        if (!ImGui::CollapsingHeader(headerText.c_str(), headerFlags)) {
+            continue;
+        }
+        const std::string tableId = std::string("shortcutTable##") + scopeData.id;
+        if (!ImGui::BeginTable(tableId.c_str(), 3, flags)) {
+            continue;
+        }
         ImGui::TableSetupColumn(tr("Action"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableSetupColumn(tr("Shortcut"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
         ImGui::TableSetupColumn("##shortcutButtons", ImGuiTableColumnFlags_WidthStretch, 1.5f);
         ImGui::TableHeadersRow();
-        for (int i = 0; i < shortcuts::kActionCount; ++i) {
-            const shortcuts::Action action = static_cast<shortcuts::Action>(i);
+        for (const shortcuts::Action action : shortcuts::actionsIn(scope)) {
+            const int i = static_cast<int>(action);
             ImGui::PushID(i);
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
@@ -692,6 +764,7 @@ void App::drawShortcutsPage() {
             ImGui::TextUnformatted(shortcutLabel(action));
             ImGui::TableSetColumnIndex(1);
             const bool capturing = shortcutCapture_ == i;
+            captureShown = captureShown || capturing;
             const shortcuts::Binding& binding = shortcuts_.get(action);
             std::string text;
             if (capturing) {
@@ -725,7 +798,7 @@ void App::drawShortcutsPage() {
                         shortcutMessage_ = translatedReason(result.error);
                         if (result.conflict >= 0) {
                             shortcutMessage_ += ": ";
-                            shortcutMessage_ += shortcutLabel(static_cast<shortcuts::Action>(result.conflict));
+                            shortcutMessage_ += shortcutConflictName(result.conflict);
                         }
                         shortcutMessage_ += " (" + shortcuts::format(wanted) + ")";
                     }
@@ -744,9 +817,9 @@ void App::drawShortcutsPage() {
             ImGui::BeginDisabled(shortcuts_.isDefault(action));
             if (ImGui::SmallButton(tr("Default"))) {
                 const shortcuts::Binding fallback = shortcuts::defaultBinding(action);
-                const int other = shortcuts_.find(fallback);
-                if (other >= 0 && other != i) {
-                    shortcutMessage_ = std::string(tr("That shortcut is already used")) + ": " + shortcutLabel(static_cast<shortcuts::Action>(other)) + " (" + shortcuts::format(fallback) + ")";
+                const int other = shortcuts_.conflict(action, fallback);
+                if (other >= 0) {
+                    shortcutMessage_ = std::string(tr("That shortcut is already used")) + ": " + shortcutConflictName(other) + " (" + shortcuts::format(fallback) + ")";
                 } else {
                     shortcuts_.reset(action);
                     saveShortcuts();
@@ -757,6 +830,9 @@ void App::drawShortcutsPage() {
             ImGui::PopID();
         }
         ImGui::EndTable();
+    }
+    if (shortcutCapture_ >= 0 && !captureShown) {
+        shortcutCapture_ = -1;
     }
     if (!shortcutMessage_.empty()) {
         ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", shortcutMessage_.c_str());
@@ -776,6 +852,7 @@ void App::drawShortcutsPage() {
     ImGui::BulletText("%s", tr("Ctrl + Shift + 1 - 8  deck 9 - 16"));
     ImGui::BulletText("%s", tr("Ctrl + Shift + Z  redo"));
     ImGui::BulletText("%s", tr("Right click a slider  reset effect value"));
+    ImGui::BulletText("%s", tr("Shader editor  the keys that edit the text (Ctrl + A, L, C, X, V, Z, Y and /, the arrow keys, Home, End, Tab)"));
 }
 
 }

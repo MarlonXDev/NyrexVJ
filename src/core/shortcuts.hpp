@@ -23,10 +23,67 @@ enum class Action {
     InterfaceLarger,
     InterfaceSmaller,
     InterfaceReset,
+    TimelineUndo,
+    TimelineRedo,
+    TimelinePlay,
+    TimelineStop,
+    TimelineDelete,
+    TimelineDeleteAlt,
+    NodeUndo,
+    NodeRedo,
+    NodeCopy,
+    NodeCut,
+    NodePaste,
+    NodeDuplicate,
+    NodeGroup,
+    NodeSelectAll,
+    NodeDelete,
+    NodeDeleteAlt,
+    NodeZoomIn,
+    NodeZoomOut,
+    NodeZoomReset,
+    GraphUndo,
+    GraphRedo,
+    GraphCopy,
+    GraphCut,
+    GraphPaste,
+    GraphDuplicate,
+    GraphSelectAll,
+    GraphDelete,
+    GraphDeleteAlt,
+    GraphZoomIn,
+    GraphZoomOut,
+    GraphZoomReset,
+    GraphFit,
+    CreatorUndo,
+    CreatorRedo,
+    CreatorSave,
+    ShaderSave,
+    ShaderCompile,
+    ShaderCompileAlt,
+    PixelmapLeft,
+    PixelmapRight,
+    PixelmapUp,
+    PixelmapDown,
+    PixelmapDelete,
+    PixelmapSelectAll,
+    Count
+};
+
+enum class Scope {
+    Global,
+    Timeline,
+    Node,
+    Graph,
+    Creator,
+    Shader,
+    Pixelmap,
     Count
 };
 
 constexpr int kActionCount = static_cast<int>(Action::Count);
+constexpr int kScopeCount = static_cast<int>(Scope::Count);
+constexpr int kGlobalActionCount = static_cast<int>(Action::InterfaceReset) + 1;
 constexpr int kFormat = 1;
 
 struct Binding {
@@ -48,6 +105,13 @@ struct Binding {
 
 struct ActionInfo {
     Action action;
+    const char* id;
+    const char* label;
+    Scope scope;
+};
+
+struct ScopeInfo {
+    Scope scope;
     const char* id;
     const char* label;
 };
@@ -92,6 +156,10 @@ constexpr size_t kMaxPresetName = 40;
 
 const ActionInfo& info(Action action);
 int actionIndex(const std::string& id);
+const ScopeInfo& scopeInfo(Scope scope);
+Scope scopeOf(Action action);
+std::vector<Action> actionsIn(Scope scope);
+bool conflictsWith(Action first, Action second);
 
 const std::vector<std::string>& keyNames();
 bool knownKey(const std::string& name);
@@ -100,7 +168,7 @@ std::string keyLabel(const std::string& name);
 std::string format(const Binding& binding);
 bool parse(const std::string& text, Binding& out, std::string& error);
 Binding defaultBinding(Action action);
-std::string reservedReason(const Binding& binding);
+std::string reservedReason(const Binding& binding, Scope scope = Scope::Global);
 
 class Table {
 public:
@@ -112,7 +180,9 @@ public:
     void resetAll();
     bool isDefault() const;
     bool isDefault(Action action) const;
+    bool isDefault(Scope scope) const;
     int find(const Binding& binding) const;
+    int conflict(Action action, const Binding& binding) const;
     bool matches(Action action, const std::string& key, bool ctrl, bool shift, bool alt) const;
 
     std::string toJson() const;

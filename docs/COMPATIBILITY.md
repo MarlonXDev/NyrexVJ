@@ -23,7 +23,7 @@ The table is generated from the results file by `python3 scripts/check_test_matr
 | NVIDIA | no hardware run recorded | no hardware run recorded |
 | AMD | no hardware run recorded | no hardware run recorded |
 | Intel | no hardware run recorded | no hardware run recorded |
-| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 351 checks, not hardware | software OpenGL, automated 240 of 348 checks, not hardware |
+| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 374 checks, not hardware | software OpenGL, automated 267 of 371 checks, not hardware |
 <!-- vendors:end -->
 
 Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows and Linux for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL only. A step of the Windows job now tries to start `NyrexVJ.exe` through `scripts/smoke_run.py` (informational, see [RELEASE.md](RELEASE.md)); no result of that step is recorded here yet, so nothing is known about the program running on Windows.
@@ -35,6 +35,8 @@ Operating systems and builds:
 | Windows 10 and 11, 64 bit | Yes, `windows-latest`, 64 bit, with FFmpeg when it can be downloaded | The unit tests (`ctest`) and the Python checks. An informational step starts `NyrexVJ.exe` with `scripts/smoke_run.py` (shader check, short soak, screenshot, crash control); no run of it is recorded | A hosted Windows runner has no graphics card, so the step may end with `no-context` (no OpenGL 3.3 core context), and it cannot show anything about a real driver. No self test and no long soak run on Windows. Spout, the Windows system information of the reports, the driver counters of `scripts/measure_live.py` and hot plugging are manual. |
 | Linux, 64 bit, glibc 2.35 or newer | Yes, Ubuntu 22.04 | Unit tests, self tests, soak smoke tests, on Mesa llvmpipe | `scripts/check_linux_deps.sh` checks that the file needs no newer glibc symbols than 2.35. No Wayland-only run: the build uses X11. |
 | macOS | No | No | No build exists and nothing is claimed. |
+
+The display scale (the 4.00 limit of interface size times display scale) was checked only through `Xft.dpi` on a virtual X server (`scripts/test_x11_display_scale.py`), and the window size, position and maximised state only on a blank virtual X server and under openbox (`scripts/test_window_state.py`). Windows (per monitor DPI), Wayland, a real 4K or ultrawide monitor, two monitors with different scales and a window moved between them were not run (`M-UISCALE-1`, `M-UISCALE-2`).
 
 ## Video codecs and decode paths
 
@@ -85,7 +87,7 @@ Containers and codecs other than these are decoded if the FFmpeg build can decod
 | MIDI input, clock and feedback | `nvj_midi_clock_tests`, `nvj_control_tests`, `nvj_linux_midi_tests` with a fake ALSA, `--midi-inject` | A real controller or interface, Windows MIDI | `M-MIDI-1` |
 | OSC input and output | `nvj_control_tests` | Unreal Engine, TouchOSC, VRChat | none yet, see the OSC rows of [INTERFACES.md](INTERFACES.md) |
 | Art-Net / DMX | `nvj_venue_tests`, `nvj_control_tests` | A real node, a lighting desk, a fixture | `M-ART-1` |
-| Projectors, several displays, hot plugging | `nvj_output_tests`, `nvj_frame_lock_tests`, `--output-selftest` (output window logic, slices, warp, blending, frame lock) | Any real projector or display, unplugging one during a show | `M-DISP-1` |
+| Projectors, several displays, hot plugging | `nvj_output_tests`, `nvj_frame_lock_tests`, `--output-selftest` (output window logic, slices, warp, blending, frame lock), `scripts/test_display_hotplug.py` on a virtual X server | Any real projector or display, unplugging one during a show, two displays with the same name | `M-DISP-1` |
 | Cameras and capture cards | `nvj_camera_tests`, `nvj_live_tests` with fake sources | A real camera or capture card | `M-CAM-1` |
 | Several PCs: sync and hot standby | `nvj_netsync_tests`, `nvj_failover_tests`, self tests, two processes on one PC | Two real PCs, a real network, a pulled cable | `M-SYNC-1` and the areas for multi-PC sync and hot standby |
 | Running next to VRChat | `scripts/measure_live.py` can sample both | Any run next to VRChat | `M-VRC-1` |
@@ -103,8 +105,8 @@ What a show on a real PC has to survive, what runs automatically for it today, a
 | The program starts and draws (Windows) | The informational Windows step of the same script; no result recorded | Any Windows run | `M-LIVE-1`, check `A-LIVE-3` |
 | Runs of 2 and 8 hours | Soak up to 7200 s on software OpenGL (the manual workflow `soak`); the percentiles of a simulated 8 hour run at 144 frames per second in `nvj_soak_tests` | Any run of 2 or 8 hours on a graphics card, 8 hours anywhere | `M-LIVE-2`, `M-LIVE-3` |
 | NVIDIA RTX 4080 at 1920 x 1080 and 144 frames per second, and at 3840 x 2160 and 60, next to VRChat and OBS | `scripts/measure_live.py` can sample several processes | Any run on that card, with VRChat or with OBS | `M-LIVE-4`, `M-LIVE-5` |
-| A display or projector unplugged | None: a virtual display cannot be unplugged and the program registers no monitor callback, see KI-2 | Any unplugging | `M-LIVE-6`, `M-DISP-1` |
-| A driver reset | None, see KI-3 | Any reset | `M-LIVE-7` |
+| A display or projector unplugged | `scripts/test_display_hotplug.py` switches the screen of a virtual X server off and on (RandR) and checks that an output window waits in a window and goes back to full screen, and `resolveMonitor` is tested in `nvj_output_tests` (`A-DISP-4`), see KI-2 | Any real unplugging, on Windows or Linux, what a window manager does with the waiting window | `M-LIVE-6`, `M-DISP-1` |
+| A driver reset | `nvj_gpu_health_tests` test the status function and the save, auto-save and restart chain with fake actions (`A-RENDER-6`); the detection stays off on software OpenGL, see KI-3 | A real reset (Win+Ctrl+Shift+B, a timeout), whether real drivers accept the robustness hint with shared contexts | `M-LIVE-7`, `M-RQ-3` |
 | The audio device lost | `nvj_audio_hub_tests` with fake devices that go away and return | A real device | `M-LIVE-8`, `M-AIN-1` |
 | The network lost | `nvj_netsync_tests`, `nvj_ndi_receive_tests` and the stream tests on the loopback interface | A real cable, switch or Wi-Fi | `M-LIVE-9`, `M-MS-1` to `M-MS-5`, `M-STREAM-1` to `M-STREAM-5` |
 | A black or frozen picture during a long run | One screenshot in the smoke run | Anything during a soak, see KI-44 | `M-LIVE-2` to `M-LIVE-5` (look at the output) |

@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/shader_editor_dialog.hpp"
+#include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
@@ -401,6 +402,14 @@ void drawLineText(ImDrawList* list, ImVec2 position, std::string_view line, cons
     }
 }
 
+std::string shortcutFooter() {
+    const std::string save = editorShortcutText(shortcuts::Action::ShaderSave);
+    const std::string compile = editorShortcutText(shortcuts::Action::ShaderCompile);
+    char text[200];
+    std::snprintf(text, sizeof(text), tr("%s saves, %s compiles, Ctrl+/ comments, Tab indents"), save.empty() ? "-" : save.c_str(), compile.empty() ? "-" : compile.c_str());
+    return text;
+}
+
 bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
     ImGuiIO& io = ImGui::GetIO();
     const bool ctrl = io.KeyCtrl && !io.KeyAlt;
@@ -447,9 +456,9 @@ bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
         model.erase(ctrl);
     }
     if (pressed(ImGuiKey_Enter) || pressed(ImGuiKey_KeypadEnter)) {
-        if (ctrl) {
+        if (editorShortcutPressed(shortcuts::Action::ShaderCompileAlt, true)) {
             commands.compileNow = true;
-        } else {
+        } else if (!ctrl) {
             model.newline();
         }
     }
@@ -487,11 +496,11 @@ bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
         if (pressed(ImGuiKey_Slash)) {
             model.toggleComment();
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_S, false)) {
-            commands.save = true;
-        }
     }
-    if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
+    if (editorShortcutPressed(shortcuts::Action::ShaderSave)) {
+        commands.save = true;
+    }
+    if (editorShortcutPressed(shortcuts::Action::ShaderCompile)) {
         commands.compileNow = true;
     }
 
@@ -1076,7 +1085,7 @@ void App::drawShaderEditor() {
     if (!d.status.empty() && now - d.statusTime < kStatusSeconds) {
         ImGui::TextColored(d.statusBad ? kBad : kGood, "  %s", d.status.c_str());
     } else {
-        ImGui::TextDisabled("  %s", tr("Ctrl+S saves, F5 compiles, Ctrl+/ comments, Tab indents"));
+        ImGui::TextDisabled("  %s", shortcutFooter().c_str());
     }
 
     if (d.modalRequested) {

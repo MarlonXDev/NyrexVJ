@@ -14,6 +14,7 @@ class PluginHost;
 
 constexpr int kTransformEffect = 1;
 constexpr int kSliceTransformEffect = 2;
+constexpr int kSmoothTransformEffect = 3;
 
 struct EffectDef {
     std::string name;
@@ -25,6 +26,7 @@ struct EffectDef {
     bool isGraph = false;
     bool isIsf = false;
     bool usesMacros = false;
+    bool writesAlpha = false;
     int transformKind = 0;
     int graphSlot = -1;
     int textureReads = 0;
@@ -36,6 +38,7 @@ struct EffectDef {
     unsigned long long hash = 0;
     bool isPlugin = false;
     std::string pluginKey{};
+    std::string rateBody{};
 
     int paramCount() const;
 };
@@ -66,13 +69,14 @@ int registerPluginEffectPlaceholder(const std::string& name);
 NodeScan refreshNodeEffects(const std::string& forceName = std::string());
 IsfScan refreshIsfEffects();
 std::string isfEffectName(const std::string& stem);
-std::string assembleEffectSource(const std::string& body);
+std::string assembleEffectSource(const std::string& body, bool writesAlpha = false);
 int registerEffect(const std::string& name, const std::string& body, bool usesPrevious, const std::array<float, kParamCount>& defaults, bool usesMacros = false);
 
 const std::vector<EffectDef>& effectLibrary();
 int effectIndexByName(const std::string& name);
 void setEffect(EffectSlot& slot, int effectIndex);
 const std::string& effectFragmentSource(int effectIndex);
+const std::string& effectFragmentSource(int effectIndex, bool rateIndependent);
 const char* gradeGlsl();
 
 }

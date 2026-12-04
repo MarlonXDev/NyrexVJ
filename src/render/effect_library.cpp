@@ -145,6 +145,25 @@ vec3 fbRound(vec3 c) {
     vec3 n = vec3(float(h >> 8u) * (1.0 / 16777216.0));
     return floor(clamp(c, 0.0, 1.0) * 255.0 + n) / 255.0;
 }
+
+float fbRate() {
+    float r = clamp(uDelta * 60.0, 0.0, 6.0);
+    return abs(r - 1.0) < 0.002 ? 1.0 : r;
+}
+
+float fbPower(float base, float rate) {
+    if (rate <= 0.0) {
+        return 1.0;
+    }
+    if (rate == 1.0) {
+        return base;
+    }
+    return base > 0.0 ? pow(base, rate) : 0.0;
+}
+
+vec3 fbSettle(vec3 c, float rate) {
+    return (rate >= 0.999 || rate <= 0.0) ? c : fbRound(c);
+}
 )glsl";
 
 const char* kEffectFooter = R"glsl(
@@ -154,6 +173,18 @@ void main() {
     vec4 s = texture(uTex, vUv);
     float alpha = s.a >= 0.999 ? 1.0 : clamp(max(s.a, max(e.r, max(e.g, e.b))), 0.0, 1.0);
     vec4 o = vec4(e.rgb, alpha);
+    if (uFxBlend != 0) {
+        o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
+    }
+    fragColor = uMix >= 0.999 ? o : mix(s, o, clamp(uMix, 0.0, 1.0));
+}
+)glsl";
+
+const char* kEffectFooterAlpha = R"glsl(
+vec4 effect(vec2 uv, vec4 p);
+void main() {
+    vec4 o = clamp(effect(vUv, uParams), 0.0, 1.0);
+    vec4 s = texture(uTex, vUv);
     if (uFxBlend != 0) {
         o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
     }
@@ -378,6 +409,17 @@ vec4 effect(vec2 uv, vec4 p) {
     return vec4(max(cur.rgb, prev), 1.0);
 }
 )glsl", false, true});
+    fx.back().rateBody = R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float rate = fbRate();
+    vec4 cur = texture(uTex, uv);
+    vec2 c = (uv - 0.5) * vec2(uAspect, 1.0);
+    float z = fbPower(1.0 - (p.y - 0.5) * 0.12, rate);
+    c = rot((p.z - 0.5) * 0.12 * rate) * (c * z);
+    vec3 prev = texture(uPrev, c / vec2(uAspect, 1.0) + 0.5).rgb * fbPower(mix(0.0, 0.985, p.x), rate);
+    return vec4(max(cur.rgb, fbSettle(prev, rate)), 1.0);
+}
+)glsl";
 
     fx.push_back({"Strobe", {"Rate", "Duty", "Mode", nullptr}, {0.5f, 0.3f, 0.0f, 0.5f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
@@ -457,6 +499,8 @@ vec4 effect(vec2 uv, vec4 p) {
 )glsl", false, false});
 
     appendExtraEffects(fx);
+    appendGapEffects(fx);
+    appendSmoothTransformEffect(fx);
     return fx;
 }
 
@@ -1024,8 +1068,24 @@ int registerEffect(const std::string& name, const std::string& body, bool usesPr
     return static_cast<int>(library.size()) - 1;
 }
 
-std::string assembleEffectSource(const std::string& body) {
-    return std::string(kEffectHeader) + kGrade + effectBlendGlsl() + kEffectFooter + body;
+std::string assembleEffectSource(const std::string& body, bool writesAlpha) {
+    return std::string(kEffectHeader) + kGrade + effectBlendGlsl() + (writesAlpha ? kEffectFooterAlpha : kEffectFooter) + body;
+}
+
+const std::string& effectFragmentSource(int effectIndex, bool rateIndependent) {
+    const std::vector<EffectDef>& library = effectLibrary();
+    if (!rateIndependent || effectIndex < 0 || static_cast<size_t>(effectIndex) >= library.size() || library[static_cast<size_t>(effectIndex)].rateBody.empty()) {
+        return effectFragmentSource(effectIndex);
+    }
+    static std::vector<std::string> cache;
+    if (cache.size() < library.size()) {
+        cache.resize(library.size());
+    }
+    std::string& entry = cache[static_cast<size_t>(effectIndex)];
+    if (entry.empty()) {
+        entry = assembleEffectSource(library[static_cast<size_t>(effectIndex)].rateBody);
+    }
+    return entry;
 }
 
 const std::string& effectFragmentSource(int effectIndex) {
@@ -1039,7 +1099,7 @@ const std::string& effectFragmentSource(int effectIndex) {
     const size_t index = static_cast<size_t>(effectIndex);
     const unsigned long long stamp = library[index].isGraph ? library[index].hash + 2 : 1;
     if (stamps[index] != stamp) {
-        cache[index] = assembleEffectSource(library[index].body);
+        cache[index] = assembleEffectSource(library[index].body, library[index].writesAlpha);
         stamps[index] = stamp;
     }
     return cache[index];

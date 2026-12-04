@@ -41,5 +41,31 @@
   "live": {
     "requiredConditions": ["build", "resolution", "clips", "effects"],
     "maxLiveRssGrowthJudged": true
-  }
+  },
+  "regression": {
+    "workP50IncreaseFraction": null,
+    "workP95IncreaseFraction": null,
+    "workP99IncreaseFraction": null,
+    "achievedFpsDecreaseFraction": null,
+    "overBudgetFractionIncrease": null,
+    "missedFractionIncrease": null
+  },
+  "hardwareGates": [
+    "M-RQ-1",
+    "M-RQ-2",
+    "M-RQ-3",
+    "M-RQ-4",
+    "M-LIVE-1",
+    "M-LIVE-2",
+    "M-LIVE-3",
+    "M-LIVE-4",
+    "M-LIVE-5",
+    "M-LIVE-6",
+    "M-LIVE-7",
+    "M-LIVE-8",
+    "M-LIVE-9",
+    "M-SOAK-1",
+    "M-VRC-1",
+    "M-DISP-1"
+  ]
 }

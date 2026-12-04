@@ -105,6 +105,10 @@ void App::drawFeedbackSettings() {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("A released buffer of the right size is kept for a few seconds and used again instead of asking the graphics card for a new one."));
+    if (ImGui::Checkbox(trId("Trails and Hue Feedback fade by time", "optFeedbackRateIndependent"), &settings_.feedbackRateIndependent)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Off: Trails and Hue Feedback fade by a fixed amount for every frame, as in every earlier version, so their trails are shorter at a higher frame rate. On: they fade by time and look the same at 30, 60 and 144 frames per second, and the picture at 60 frames per second is the same as with this off. A show that was built at another frame rate looks different with this on."));
     if (stats.reduced > 0) {
         ImGui::TextDisabled(tr("%d buffers run smaller than the picture because of the budget."), stats.reduced);
     }

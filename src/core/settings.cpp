@@ -10,8 +10,12 @@
 #include "core/record_plan.hpp"
 #include "core/render_policy.hpp"
 #include "core/routing.hpp"
+#include "core/recovery.hpp"
 #include "core/stream_output.hpp"
+#include "core/stream_secrets.hpp"
+#include "core/stream_url.hpp"
 #include "core/stage_json.hpp"
+#include "core/window_geometry.hpp"
 #include "media/video_types.hpp"
 
 #include <nlohmann/json.hpp>
@@ -21,7 +25,13 @@
 #include <initializer_list>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
+#include <tuple>
+
+#ifndef NYREXVJ_VERSION
+#define NYREXVJ_VERSION "0.0.0-dev"
+#endif
 
 namespace nvj {
 
@@ -31,6 +41,60 @@ std::filesystem::path settingsPath() {
     return std::filesystem::path(userDataDir()) / "settings.json";
 }
 
+bool listensOnAllAddresses(const std::string& address) {
+    const stream::ParseResult parsed = stream::parseUrl(address);
+    return parsed.ok && stream::listenerScope(parsed.url) == stream::ListenScope::Wildcard;
+}
+
+std::string releaseNumbers(const Version& version) {
+    return std::to_string(version.major) + "." + std::to_string(version.minor) + "." + std::to_string(version.patch);
+}
+
+}
+
+SettingsFileNote inspectSettingsFile(const std::filesystem::path& file, const std::string& currentVersion) {
+    SettingsFileNote note;
+    std::string text;
+    if (!readWholeFile(file, text)) {
+        return note;
+    }
+    const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
+    if (doc.is_discarded() || !doc.is_object()) {
+        return note;
+    }
+    const auto saved = doc.find("savedBy");
+    if (saved == doc.end() || !saved->is_string()) {
+        return note;
+    }
+    note.savedBy = saved->get<std::string>().substr(0, 40);
+    const Version theirs = parseVersion(note.savedBy);
+    const Version ours = parseVersion(currentVersion);
+    if (!theirs.valid || !ours.valid) {
+        return note;
+    }
+    if (std::tie(theirs.major, theirs.minor, theirs.patch) <= std::tie(ours.major, ours.minor, ours.patch)) {
+        return note;
+    }
+    note.newer = true;
+    std::filesystem::path backup = file;
+    backup += ".from-" + releaseNumbers(theirs);
+    note.backup = backup.filename().string();
+    std::string existing;
+    if (readWholeFile(backup, existing) && existing == text) {
+        note.backedUp = true;
+        return note;
+    }
+    note.backedUp = writeFileAtomic(backup, text);
+    return note;
+}
+
+bool settingsFileExists() {
+    std::error_code ec;
+    return std::filesystem::exists(settingsPath(), ec);
+}
+
+void applyNewInstallDefaults(Settings& settings) {
+    settings.hdrToSdr = true;
 }
 
 bool loadSettings(Settings& settings) {
@@ -119,6 +183,7 @@ bool loadSettings(Settings& settings) {
         result.feedbackBudgetMb = value <= 0 ? 0 : std::clamp(value, 64, 8192);
     }
     result.feedbackReuse = boolean("feedbackReuse", true);
+    result.feedbackRateIndependent = boolean("feedbackRateIndependent", false);
     result.graphOptimizer = boolean("graphOptimizer", true);
     result.sceneMaterialBindings = boolean("sceneMaterialBindings", true);
     result.sceneCameraMoves = boolean("sceneCameraMoves", true);
@@ -178,6 +243,23 @@ bool loadSettings(Settings& settings) {
     result.uiScale = number("uiScale", 1.0f, 0.7f, 2.5f);
     result.uiAutoScale = boolean("uiAutoScale", false);
     result.uiKeyboardNav = boolean("uiKeyboardNav", false);
+    result.uiRememberWindowPosition = boolean("uiRememberWindowPosition", false);
+    result.windowMaximized = boolean("windowMaximized", false);
+    {
+        auto width = doc.find("windowWidth");
+        auto height = doc.find("windowHeight");
+        if (width != doc.end() && height != doc.end() && width->is_number_integer() && height->is_number_integer() && windowgeo::validSize(width->get<int>(), height->get<int>())) {
+            result.windowWidth = width->get<int>();
+            result.windowHeight = height->get<int>();
+        }
+        auto left = doc.find("windowX");
+        auto top = doc.find("windowY");
+        if (left != doc.end() && top != doc.end() && left->is_number_integer() && top->is_number_integer() && windowgeo::validPosition(left->get<int>(), top->get<int>())) {
+            result.windowPlaced = true;
+            result.windowX = left->get<int>();
+            result.windowY = top->get<int>();
+        }
+    }
     auto contrast = doc.find("uiContrast");
     if (contrast != doc.end() && contrast->is_string()) {
         const std::string value = contrast->get<std::string>();
@@ -257,6 +339,7 @@ bool loadSettings(Settings& settings) {
         result.linearTone = linearToneName(linearToneFromName(linearTone->get<std::string>(), LinearTone::Clip));
     }
     result.linearPeak = number("linearPeak", static_cast<float>(kLinearPeakDefault), static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
+    result.gpuResetDetection = boolean("gpuResetDetection", false);
     result.audioGain = number("audioGain", 1.0f, 0.1f, 8.0f);
     result.audioSmoothing = number("audioSmoothing", 0.5f, 0.0f, 1.0f);
     result.audioBeatSensitivity = number("audioBeatSensitivity", 0.5f, 0.0f, 1.0f);
@@ -350,6 +433,7 @@ bool loadSettings(Settings& settings) {
     textArray("ndiInputs", result.ndiInputs);
     textArray("cameraInputs", result.cameraInputs);
     result.streamInputEnabled = boolean("streamInputEnabled", false);
+    const streamsecrets::Store secretStore = streamsecrets::loadStore();
     {
         auto streams = doc.find("streamInputs");
         if (streams != doc.end() && streams->is_array()) {
@@ -357,9 +441,17 @@ bool loadSettings(Settings& settings) {
                 if ((*streams)[i].is_string()) {
                     const std::string text = (*streams)[i].get<std::string>();
                     if (text.size() <= 1024) {
-                        result.streamInputs[i] = text;
+                        result.streamInputs[i] = streamsecrets::restore(secretStore, streamsecrets::inputSlot(static_cast<int>(i)), text);
                     }
                 }
+            }
+        }
+        auto anyAddress = doc.find("streamListenAnyAddress");
+        if (anyAddress != doc.end() && anyAddress->is_boolean()) {
+            result.streamListenAnyAddress = anyAddress->get<bool>();
+        } else {
+            for (const std::string& address : result.streamInputs) {
+                result.streamListenAnyAddress = result.streamListenAnyAddress || listensOnAllAddresses(address);
             }
         }
         auto profile = doc.find("streamProfile");
@@ -618,7 +710,7 @@ bool loadSettings(Settings& settings) {
                 auto it = out->find(key);
                 return it != out->end() && it->is_number_integer() ? it->get<int>() : fallback;
             };
-            loaded.url = text("url", std::string());
+            loaded.url = streamsecrets::restore(secretStore, streamsecrets::outputSlot(), text("url", std::string()));
             loaded.profile = number("profile", loaded.profile);
             loaded.codec = text("codec", loaded.codec);
             loaded.width = number("width", loaded.width);
@@ -660,7 +752,23 @@ bool loadSettings(Settings& settings) {
 }
 
 bool saveSettings(const Settings& settings) {
+    return saveSettings(settings, nullptr);
+}
+
+bool saveSettings(const Settings& settings, std::string* problem) {
     nlohmann::json doc;
+    doc["savedBy"] = NYREXVJ_VERSION;
+    std::map<std::string, std::string> secretAddresses;
+    for (size_t i = 0; i < settings.streamInputs.size(); ++i) {
+        secretAddresses[streamsecrets::inputSlot(static_cast<int>(i))] = settings.streamInputs[i];
+    }
+    secretAddresses[streamsecrets::outputSlot()] = settings.streamOutUrl;
+    const streamsecrets::SaveResult secretResult = streamsecrets::save(secretAddresses);
+    std::array<std::string, kLiveInputSlots> savedStreams = settings.streamInputs;
+    for (size_t i = 0; i < savedStreams.size(); ++i) {
+        savedStreams[i] = secretAddresses[streamsecrets::inputSlot(static_cast<int>(i))];
+    }
+    const std::string savedStreamOut = secretAddresses[streamsecrets::outputSlot()];
     doc["checkUpdates"] = settings.checkUpdates;
     doc["restoreSession"] = settings.restoreSession;
     doc["autoInstall"] = settings.autoInstall;
@@ -688,6 +796,9 @@ bool saveSettings(const Settings& settings) {
     doc["gpuMemoryLowerQuality"] = settings.gpuMemoryLowerQuality;
     if (settings.feedbackBudgetMb != 256) {
         doc["feedbackBudgetMb"] = settings.feedbackBudgetMb <= 0 ? 0 : std::clamp(settings.feedbackBudgetMb, 64, 8192);
+    }
+    if (settings.feedbackRateIndependent) {
+        doc["feedbackRateIndependent"] = true;
     }
     if (!settings.feedbackReuse) {
         doc["feedbackReuse"] = false;
@@ -721,6 +832,20 @@ bool saveSettings(const Settings& settings) {
     }
     if (settings.uiKeyboardNav) {
         doc["uiKeyboardNav"] = true;
+    }
+    if (settings.uiRememberWindowPosition) {
+        doc["uiRememberWindowPosition"] = true;
+    }
+    if (windowgeo::validSize(settings.windowWidth, settings.windowHeight) && (settings.windowWidth != windowgeo::kDefaultWidth || settings.windowHeight != windowgeo::kDefaultHeight)) {
+        doc["windowWidth"] = settings.windowWidth;
+        doc["windowHeight"] = settings.windowHeight;
+    }
+    if (settings.uiRememberWindowPosition && settings.windowPlaced && windowgeo::validPosition(settings.windowX, settings.windowY)) {
+        doc["windowX"] = settings.windowX;
+        doc["windowY"] = settings.windowY;
+    }
+    if (settings.windowMaximized) {
+        doc["windowMaximized"] = true;
     }
     if (flow::modeFromName(settings.flowMode, flow::Mode::Off) != flow::Mode::Off) {
         doc["flowMode"] = flow::modeName(flow::modeFromName(settings.flowMode, flow::Mode::Off));
@@ -791,6 +916,9 @@ bool saveSettings(const Settings& settings) {
     }
     if (std::fabs(settings.linearPeak - static_cast<float>(kLinearPeakDefault)) > 1e-6f) {
         doc["linearPeak"] = std::clamp(settings.linearPeak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
+    }
+    if (settings.gpuResetDetection) {
+        doc["gpuResetDetection"] = true;
     }
     doc["theme"] = settings.theme;
     doc["design"] = settings.design;
@@ -949,8 +1077,8 @@ bool saveSettings(const Settings& settings) {
     doc["recordAudio"] = settings.recordAudio;
     doc["recordCrashSafe"] = settings.recordCrashSafe;
     doc["recordFolder"] = settings.recordFolder;
-    if (!settings.streamOutUrl.empty()) {
-        doc["streamOut"] = {{"url", settings.streamOutUrl}, {"profile", settings.streamOutProfile}, {"codec", settings.streamOutCodec}, {"width", settings.streamOutWidth}, {"height", settings.streamOutHeight}, {"fps", settings.streamOutFps}, {"quality", settings.streamOutQuality}};
+    if (!savedStreamOut.empty()) {
+        doc["streamOut"] = {{"url", savedStreamOut}, {"profile", settings.streamOutProfile}, {"codec", settings.streamOutCodec}, {"width", settings.streamOutWidth}, {"height", settings.streamOutHeight}, {"fps", settings.streamOutFps}, {"quality", settings.streamOutQuality}};
     }
     doc["oscOutEnabled"] = settings.oscOutEnabled;
     doc["oscOutHost"] = settings.oscOutHost;
@@ -969,14 +1097,23 @@ bool saveSettings(const Settings& settings) {
     if (settings.streamInputEnabled) {
         doc["streamInputEnabled"] = true;
     }
-    for (const std::string& stream : settings.streamInputs) {
+    for (const std::string& stream : savedStreams) {
         if (!stream.empty()) {
-            doc["streamInputs"] = nlohmann::json(settings.streamInputs);
+            doc["streamInputs"] = nlohmann::json(savedStreams);
             break;
         }
     }
     if (settings.streamProfile != 1) {
         doc["streamProfile"] = settings.streamProfile;
+    }
+    {
+        bool wildcardAddress = false;
+        for (const std::string& stream : settings.streamInputs) {
+            wildcardAddress = wildcardAddress || listensOnAllAddresses(stream);
+        }
+        if (settings.streamListenAnyAddress || wildcardAddress) {
+            doc["streamListenAnyAddress"] = settings.streamListenAnyAddress;
+        }
     }
     doc["cameraWidth"] = settings.cameraWidth;
     doc["cameraHeight"] = settings.cameraHeight;
@@ -988,12 +1125,14 @@ bool saveSettings(const Settings& settings) {
     doc["outputs"] = outputs;
     doc["dmx"] = dmxToJson(settings.dmx);
     doc["vrchat"] = vrchatToJson(settings.vrchat);
-    std::ofstream file(settingsPath(), std::ios::binary | std::ios::trunc);
-    if (!file) {
+    const bool written = writeFileAtomic(settingsPath(), doc.dump(2));
+    if (!secretResult.ok) {
+        if (problem != nullptr) {
+            *problem = secretResult.error;
+        }
         return false;
     }
-    file << doc.dump(2);
-    return static_cast<bool>(file);
+    return written;
 }
 
 }

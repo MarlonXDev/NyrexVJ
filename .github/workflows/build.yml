@@ -21,6 +21,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -50,6 +51,9 @@ jobs:
           python scripts/check_release.py
           python scripts/test_release_gate.py
           python scripts/test_check_release.py
+          python scripts/test_check_test_matrix.py
+          python scripts/test_release_evidence.py
+          python scripts/release_evidence.py --check
           python scripts/test_stagelinq_anonymise.py
 
       - name: Get the FFmpeg headers and libraries
@@ -66,6 +70,13 @@ jobs:
           }
           Get-ChildItem "$root/bin" -Filter *.dll | ForEach-Object { Write-Host $_.Name }
           "FFMPEG_SDK=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Require the FFmpeg libraries for a release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.FFMPEG_SDK == '' }}
+        shell: pwsh
+        run: |
+          Write-Error "The FFmpeg headers and libraries were not downloaded. A release is not built without video."
+          exit 1
 
       - name: Configure
         shell: pwsh
@@ -90,7 +101,7 @@ jobs:
           }
           ctest --test-dir build -C Release --output-on-failure
 
-      - name: Test the smoke run script (not yet run on Windows, informational)
+      - name: Test the smoke run script (informational, 4 of 32 tests failed on the first Windows run and were repaired, not run on Windows again yet)
         shell: pwsh
         continue-on-error: true
         timeout-minutes: 10
@@ -103,6 +114,14 @@ jobs:
         run: |
           $work = Join-Path $env:RUNNER_TEMP 'smoke'
           python scripts/smoke_run.py --binary build/Release/NyrexVJ.exe --work $work --out (Join-Path $work 'artifacts/smoke-report.json') --summary $env:GITHUB_STEP_SUMMARY --crash-control
+
+      - name: Read the status of the Windows smoke run from its report
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'smoke/artifacts/smoke-report.json'
+          python scripts/release_evidence.py --brief --annotate --smoke "windows=$report" --summary $env:GITHUB_STEP_SUMMARY
 
       - name: Keep the smoke run files (Windows)
         if: always()
@@ -138,6 +157,7 @@ jobs:
 
   linux:
     runs-on: ubuntu-22.04
+    timeout-minutes: 120
     permissions:
       contents: read
     env:
@@ -166,6 +186,10 @@ jobs:
           python3 scripts/check_release.py
           python3 scripts/test_release_gate.py
           python3 scripts/test_check_release.py
+          python3 scripts/test_check_test_matrix.py
+          python3 scripts/test_release_evidence.py
+          python3 scripts/release_evidence.py --check
+          python3 scripts/test_workflows.py
           python3 scripts/test_smoke_run.py
           python3 scripts/test_stagelinq_anonymise.py
 
@@ -185,6 +209,12 @@ jobs:
           test -f "$root/include/libavcodec/avcodec.h"
           ls "$root/lib" | grep -E '\.so' || true
           echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+
+      - name: Require the FFmpeg libraries for a release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.FFMPEG_SDK == '' }}
+        run: |
+          echo "The FFmpeg headers and libraries were not downloaded. A release is not built without video."
+          exit 1
 
       - name: Configure
         run: |
@@ -305,6 +335,8 @@ jobs:
           test -s "$RUNNER_TEMP/interface-ui.json"
           python3 scripts/test_interface_recovery.py build/NyrexVJ --output "$RUNNER_TEMP/interface-recovery.json"
           test -s "$RUNNER_TEMP/interface-recovery.json"
+          python3 scripts/test_library_kind.py build/NyrexVJ --with-window --output "$RUNNER_TEMP/library-kind.json"
+          test -s "$RUNNER_TEMP/library-kind.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-routing" build/NyrexVJ --fresh --no-update-check --no-welcome --routing-selftest 30 --bench-out "$RUNNER_TEMP/routing.json"
           test -s "$RUNNER_TEMP/routing.json"
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-netsync" build/NyrexVJ --fresh --no-update-check --no-welcome --netsync-selftest --bench-out "$RUNNER_TEMP/netsync.json"
@@ -330,6 +362,14 @@ jobs:
           fi
           bash scripts/test_restart.sh build/NyrexVJ
           build/NyrexVJ --bench-nodes 5
+
+      - name: Keep the self test reports (software OpenGL)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-reports-linux
+          path: ${{ runner.temp }}/*.json
+          if-no-files-found: ignore
 
       - name: Smoke run of the program (start, shaders, soak, picture, crash and recovery)
         timeout-minutes: 10
@@ -430,6 +470,7 @@ jobs:
 
   linux-scene-variants:
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:
@@ -471,9 +512,10 @@ jobs:
           build/NyrexVJ --scene-selftest tests/data/models
 
   publish:
-    needs: [windows, linux]
+    needs: [windows, linux, linux-scene-variants]
     if: ${{ always() && needs.windows.result == 'success' && ((github.ref == 'refs/heads/main' && github.event_name == 'push') || startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     permissions:
       contents: write
     env:
@@ -485,6 +527,12 @@ jobs:
         if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.linux.result != 'success' }}
         run: |
           echo "The Linux build did not succeed, the release is not published"
+          exit 1
+
+      - name: Require the scene variants for a release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.linux-scene-variants.result != 'success' }}
+        run: |
+          echo "A linux scene variant did not succeed, the release is not published"
           exit 1
 
       - uses: actions/download-artifact@v4
@@ -510,6 +558,49 @@ jobs:
           ls -l
           cat SHA256SUMS.txt
 
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: smoke-windows
+          path: evidence/smoke-windows
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: smoke-linux
+          path: evidence/smoke-linux
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: soak-software-gl
+          path: evidence/soak-software-gl
+
+      - name: List which release gates have evidence
+        env:
+          JOB_WINDOWS: ${{ needs.windows.result }}
+          JOB_LINUX: ${{ needs.linux.result }}
+          JOB_SCENES: ${{ needs.linux-scene-variants.result }}
+        run: |
+          failed=0
+          python3 scripts/release_evidence.py --commit "$GITHUB_SHA" --job "windows=$JOB_WINDOWS" --job "linux=$JOB_LINUX" --job "linux-scene-variants=$JOB_SCENES" --smoke windows=evidence/smoke-windows/smoke-report.json --smoke linux=evidence/smoke-linux/smoke-report.json --gate-report linux-soak=evidence/soak-software-gl/gate-soak.json --gate-report linux-soak-media=evidence/soak-software-gl/gate-soak-media.json --gate-report linux-soak-4k=evidence/soak-software-gl/gate-soak-4k.json --json release-evidence.json --markdown release-evidence.md --summary "$GITHUB_STEP_SUMMARY" || failed=1
+          if [ ! -s release-evidence.md ]; then
+            printf '### Test evidence of this build\n\nThe evidence report could not be created, see the log of the publish job. Treat every hardware gate as not run.\n' > release-evidence.md
+          fi
+          if [ "$failed" = 1 ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            exit 1
+          fi
+
+      - name: Keep the evidence report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence
+          path: |
+            release-evidence.json
+            release-evidence.md
+          if-no-files-found: ignore
+
       - name: Publish nightly
         if: ${{ github.ref == 'refs/heads/main' }}
         run: |
@@ -518,7 +609,7 @@ jobs:
           if gh release view nightly > /dev/null 2>&1; then
             gh release delete nightly --cleanup-tag --yes
           fi
-          notes=$'Automatic build of the latest commit on main.\n\nCommit: '"$GITHUB_SHA"
+          notes=$'Automatic build of the latest commit on main.\n\nCommit: '"$GITHUB_SHA"$'\n\n'"$(cat release-evidence.md)"
           gh release create nightly dist/* --prerelease --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 
       - name: Publish release
@@ -536,6 +627,8 @@ jobs:
           if [ ! -s release_notes.md ]; then
             echo "NyrexVJ $version" > release_notes.md
           fi
+          printf '\n' >> release_notes.md
+          cat release-evidence.md >> release_notes.md
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release delete "$tag" --yes
           fi

@@ -64,6 +64,13 @@ All runs on one shared Linux container with two processor cores, software OpenGL
 - Monitor hot plugging, a driver reset, a lost audio device and a lost network cable on real hardware, and the crash exit code and crash report on Windows.
 - A black or frozen soak (KI-44) and the order of the log lines after a real crash.
 
+## Later evidence (2026-12-04)
+The first GitHub Actions run that executed the Windows steps of this change (run 47180027269, main `eaf957d`, 2026-12-03, read with the GitHub API and its log) showed that the "Not tested" list above was right to doubt them:
+- The informational smoke step of `NyrexVJ.exe` ended with the status `no-context` after 0.3 s. `--check-shaders` exited with code 1, so the soak, the screenshot and the crash control were skipped and nothing about the program on Windows was judged. The step itself showed exit code 1 and not the 3 of `no-context`.
+- 4 of the 32 tests of `scripts/test_smoke_run.py` failed on Windows: the stand-in program wrote its log with Windows line endings, so the GLFW error text kept a carriage return, and its crash exit code (3221225477) does not fit the C integer of `os._exit` and became exit code 1, which is not an exception code. Both are repaired and tested on Linux in [ADR 0123](0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md); the repair has not run on Windows.
+- `ctest` passed 105 of 105 tests on Windows in 391 s, so the build and the unit tests are Windows evidence; the program running there is still not.
+The question 3 below stays open and is now part of ADR 0123.
+
 ## Consequences
 - Positive: a build that compiles but does not come up, hangs, crashes, ends with a black picture or has no crash report fails with a named reason on Linux; a long run reports percentiles of all its frames; the manual gates exist with commands, limits and a sheet, and say "not run" until a person ran them.
 - Negative: the percentiles are within 0.5 percent of the true value, no longer exact (the maximum, minimum, average and count are); `count` of `workMs` and `intervalMs` means the number of frames now; the Windows steps may be red or `no-context` for a while without meaning anything; the matrix has more open manual tests.

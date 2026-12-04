@@ -338,6 +338,11 @@ void App::drawVideoMonitor() {
                     ImGui::PopTextWrapPos();
                 }
             }
+            if (!status.notice.empty()) {
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 22.0f);
+                ImGui::TextColored(kWarn, "%s", trMessage(status.notice).c_str());
+                ImGui::PopTextWrapPos();
+            }
             ImGui::TableSetColumnIndex(2);
             ImGui::Text("%.2f ms", status.decodeMs);
             ImGui::TableSetColumnIndex(3);

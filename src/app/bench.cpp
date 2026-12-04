@@ -1750,6 +1750,7 @@ struct StreamSpec {
     stream::Profile profile = stream::Profile::Balanced;
     bool reject = false;
     bool once = false;
+    bool anyAddress = false;
     std::string url;
 };
 
@@ -1775,6 +1776,8 @@ StreamSpec parseStreamSpec(const std::string& spec) {
             parsed.reject = true;
         } else if (token == "once") {
             parsed.once = true;
+        } else if (token == "any") {
+            parsed.anyAddress = true;
         } else {
             known = false;
         }
@@ -1850,6 +1853,7 @@ int runStreamSelfTest(Engine& engine, const std::string& spec, const std::string
     std::array<std::string, kLiveInputSlots> none;
     std::array<std::string, kLiveInputSlots> streams;
     streams[0] = request.url;
+    engine.streamListenAnyAddress = request.anyAddress;
     engine.configureLive(none, none, std::string(), CameraMode{}, streams, request.profile);
     const int clip = clipIndexByName("Stream Input 1");
     report["clipFound"] = clip >= 0;
@@ -1876,7 +1880,7 @@ int runStreamSelfTest(Engine& engine, const std::string& spec, const std::string
         const LiveInputInfo info = engine.liveInfo(LiveKind::Stream, 0);
         report["message"] = message;
         report["uploaded"] = info.uploaded;
-        const bool refused = message.find("not allowed") != std::string::npos && info.uploaded == 0 && info.status.state != LiveState::Live;
+        const bool refused = (message.find("not allowed") != std::string::npos || message.find("switched off") != std::string::npos) && info.uploaded == 0 && info.status.state != LiveState::Live;
         report["refused"] = refused;
         logLine("STREAM-PHASE rejected " + message);
         engine.clearLayer(0);
@@ -2019,6 +2023,7 @@ int runLiveBenchmark(Engine& engine, const std::string& spec, const std::string&
     } else {
         (ndi ? ndiNames : cameraNames)[0] = source;
     }
+    engine.streamListenAnyAddress = streamRequest.anyAddress;
     engine.configureLive(ndiNames, cameraNames, "NyrexVJ", CameraMode{}, streamNames, streamRequest.profile);
     const int clip = clipIndexByName(network ? "Stream Input 1" : (ndi ? "NDI Input 1" : "Camera 1"));
     if (clip < 0) {

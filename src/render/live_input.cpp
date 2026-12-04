@@ -28,7 +28,7 @@ bool LiveInput::sameConfig(const LiveInputConfig& a, const LiveInputConfig& b, L
         return true;
     }
     if (kind == LiveKind::Stream) {
-        return a.streamProfile == b.streamProfile;
+        return a.streamProfile == b.streamProfile && a.streamAnyAddress == b.streamAnyAddress;
     }
     return a.camera.width == b.camera.width && a.camera.height == b.camera.height && a.camera.fps == b.camera.fps;
 }
@@ -106,7 +106,7 @@ void LiveInput::update(const LiveInputConfig& config, double now) {
             source_ = std::move(plugin);
         } else if (kind_ == LiveKind::Stream) {
             std::unique_ptr<StreamCapture> capture = std::make_unique<StreamCapture>();
-            if (!capture->start(config.source, config.streamProfile, config.policy)) {
+            if (!capture->start(config.source, config.streamProfile, config.policy, config.streamAnyAddress)) {
                 startError_ = capture->error();
                 retryAt_ = now + 3.0;
                 return;

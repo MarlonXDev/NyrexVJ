@@ -24,6 +24,8 @@ namespace {
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
+constexpr int kPresetFormat = 2;
+
 float readNumber(const json& node, const char* key, float fallback, float low, float high) {
     if (!node.is_object()) {
         return fallback;
@@ -345,6 +347,105 @@ AudioStrip audioStripFromJson(const json& node) {
     return sanitisedStrip(strip);
 }
 
+json audioFxChainToJson(const AudioFxChainSettings& chain) {
+    json node = json::object();
+    for (int i = 0; i < kAudioFxParamCount; ++i) {
+        const AudioFxParam param = static_cast<AudioFxParam>(i);
+        const AudioFxParamInfo& info = audioFxParamInfo(param);
+        const float value = audioFxParamValue(chain, param);
+        if (value == info.fallback) {
+            continue;
+        }
+        json& target = info.group[0] == '\0' ? node : node[info.group];
+        if (info.toggle) {
+            target[info.key] = value >= 0.5f;
+        } else {
+            target[info.key] = value;
+        }
+    }
+    return node;
+}
+
+AudioFxChainSettings audioFxChainFromJson(const json& node) {
+    AudioFxChainSettings chain;
+    if (!node.is_object()) {
+        return chain;
+    }
+    for (int i = 0; i < kAudioFxParamCount; ++i) {
+        const AudioFxParam param = static_cast<AudioFxParam>(i);
+        const AudioFxParamInfo& info = audioFxParamInfo(param);
+        const json& source = info.group[0] == '\0' ? node : (node.contains(info.group) ? node[info.group] : json());
+        if (info.toggle) {
+            setAudioFxParam(chain, param, readBool(source, info.key, info.fallback >= 0.5f) ? 1.0f : 0.0f);
+        } else {
+            setAudioFxParam(chain, param, readNumber(source, info.key, info.fallback, info.low, info.high));
+        }
+    }
+    return chain;
+}
+
+json audioFxToJson(const AudioFxSettings& fx) {
+    json node = json::object();
+    node["version"] = kAudioFxVersion;
+    if (!fx.master.isDefault()) {
+        node["master"] = audioFxChainToJson(fx.master);
+    }
+    bool anyGroup = false;
+    for (const AudioFxChainSettings& chain : fx.groups) {
+        anyGroup = anyGroup || !chain.isDefault();
+    }
+    if (anyGroup) {
+        json groups = json::array();
+        for (const AudioFxChainSettings& chain : fx.groups) {
+            groups.push_back(audioFxChainToJson(chain));
+        }
+        node["groups"] = groups;
+    }
+    return node;
+}
+
+AudioFxSettings audioFxFromJson(const json& node, std::vector<std::string>* warnings) {
+    AudioFxSettings fx;
+    if (!node.is_object()) {
+        if (warnings) {
+            warnings->push_back("Audio effects were not loaded: the audio.fx entry is damaged");
+        }
+        return fx;
+    }
+    const auto version = node.find("version");
+    if (version == node.end() || !version->is_number_integer()) {
+        if (warnings) {
+            warnings->push_back("Audio effects were not loaded: the audio.fx entry has no version");
+        }
+        return fx;
+    }
+    if (version->get<long long>() != kAudioFxVersion) {
+        if (warnings) {
+            warnings->push_back("Audio effects were not loaded: version " + std::to_string(version->get<long long>()) + " is not known to this program (it reads version " + std::to_string(kAudioFxVersion) + ")");
+        }
+        return fx;
+    }
+    bool damaged = false;
+    if (node.contains("master")) {
+        damaged = damaged || !node["master"].is_object();
+        fx.master = audioFxChainFromJson(node["master"]);
+    }
+    const auto groups = node.find("groups");
+    if (groups != node.end()) {
+        damaged = damaged || !groups->is_array();
+        if (groups->is_array()) {
+            for (size_t i = 0; i < fx.groups.size() && i < groups->size(); ++i) {
+                damaged = damaged || !(*groups)[i].is_object();
+                fx.groups[i] = audioFxChainFromJson((*groups)[i]);
+            }
+        }
+    }
+    if (damaged && warnings) {
+        warnings->push_back("Audio effects: damaged entries in audio.fx were replaced by the defaults");
+    }
+    return sanitisedFx(fx);
+}
+
 json audioMixToJson(const ClipAudioMix& mix) {
     json node = json::object();
     json layers = json::array();
@@ -364,10 +465,13 @@ json audioMixToJson(const ClipAudioMix& mix) {
     if (mix.ceilingDb != kDefaultCeilingDb) {
         node["ceilingDb"] = mix.ceilingDb;
     }
+    if (!mix.fx.isDefault()) {
+        node["fx"] = audioFxToJson(mix.fx);
+    }
     return node;
 }
 
-ClipAudioMix audioMixFromJson(const json& node) {
+ClipAudioMix audioMixFromJson(const json& node, std::vector<std::string>* warnings) {
     ClipAudioMix mix;
     if (!node.is_object()) {
         return mix;
@@ -389,6 +493,9 @@ ClipAudioMix audioMixFromJson(const json& node) {
     }
     mix.limiter = readBool(node, "limiter", true);
     mix.ceilingDb = readNumber(node, "ceilingDb", kDefaultCeilingDb, kMinCeilingDb, kMaxCeilingDb);
+    if (node.contains("fx")) {
+        mix.fx = audioFxFromJson(node["fx"], warnings);
+    }
     return sanitisedMix(mix);
 }
 
@@ -836,7 +943,7 @@ std::string compositionToJson(const Composition& comp) {
 
 nlohmann::json compositionToJsonValue(const Composition& comp) {
     json doc;
-    doc["format"] = 2;
+    doc["format"] = kPresetFormat;
     doc["app"] = "NyrexVJ";
     doc["name"] = comp.name;
     doc["bpm"] = comp.bpm;
@@ -899,6 +1006,13 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         error = "This file is not a valid preset";
         return false;
     }
+    {
+        const auto format = doc.find("format");
+        if (format != doc.end() && format->is_number_integer() && format->get<int>() > kPresetFormat) {
+            error = "This preset was made with a newer version of NyrexVJ";
+            return false;
+        }
+    }
     if (!doc.contains("layers") || !doc["layers"].is_array()) {
         error = "This file has no layers";
         return false;
@@ -938,7 +1052,7 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         result.crossfader = crossfaderFromJson(doc["crossfader"]);
     }
     if (doc.contains("audio")) {
-        result.audioMix = audioMixFromJson(doc["audio"]);
+        result.audioMix = audioMixFromJson(doc["audio"], warnings);
     }
 
     auto decks = doc.find("decks");

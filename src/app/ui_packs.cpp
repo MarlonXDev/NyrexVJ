@@ -422,9 +422,9 @@ void App::drawPackProgress() {
     const float fraction = total > 0 ? static_cast<float>(static_cast<double>(done) / static_cast<double>(total)) : 0.0f;
     char label[96];
     std::snprintf(label, sizeof(label), "%s / %s", sizeText(done).c_str(), sizeText(total).c_str());
-    ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(-120.0f, 0.0f), total > 0 ? label : "");
+    ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(ui::px(-120.0f), 0.0f), total > 0 ? label : "");
     ImGui::SameLine();
-    if (ImGui::Button(tr("Cancel"), ImVec2(110.0f, 0.0f))) {
+    if (ImGui::Button(tr("Cancel"), ImVec2(ui::px(110.0f), 0.0f))) {
         d.shared->cancel = true;
     }
     const std::string current = d.shared->currentText();
@@ -531,7 +531,7 @@ void App::drawPackInstall() {
     }
 
     if (ImGui::BeginTable("##packFiles", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(110.0f));
         ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn(tr("Result"), ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableHeadersRow();
@@ -575,7 +575,7 @@ void App::drawPackInstall() {
 
     ImGui::Spacing();
     ImGui::BeginDisabled(busy || !plan.ready());
-    if (ImGui::Button(plan.update ? tr("Update package") : tr("Install package"), ImVec2(200.0f, 0.0f))) {
+    if (ImGui::Button(plan.update ? tr("Update package") : tr("Install package"), ImVec2(ui::px(200.0f), 0.0f))) {
         const fs::path package = pathFromUtf8(d.packagePath);
         const pack::InstallPlan copy = plan;
         const pack::Layout layout = pack::Layout::standard();
@@ -707,7 +707,7 @@ void App::drawPackInstalled() {
         }
         ImGui::TextUnformatted(withCount(tr("%zu files will be moved to the backup folder."), d.removal.count(pack::RemoveState::Remove)).c_str());
         ImGui::BeginDisabled(busy || d.removal.blocked());
-        if (ImGui::Button(tr("Remove package"), ImVec2(200.0f, 0.0f))) {
+        if (ImGui::Button(tr("Remove package"), ImVec2(ui::px(200.0f), 0.0f))) {
             const pack::Layout layout = pack::Layout::standard();
             const pack::RemovePlan plan = d.removal;
             const std::string stamp = localStamp();
@@ -722,7 +722,7 @@ void App::drawPackInstalled() {
         }
     } else {
         ImGui::BeginDisabled(busy);
-        if (ImGui::Button(tr("Remove..."), ImVec2(200.0f, 0.0f))) {
+        if (ImGui::Button(tr("Remove..."), ImVec2(ui::px(200.0f), 0.0f))) {
             const pack::Layout layout = pack::Layout::standard();
             const std::string id = record.id;
             d.removeMessage.clear();
@@ -768,7 +768,7 @@ void App::drawPackCreate() {
     ImGui::Checkbox(tr("Replace the file if it exists"), &d.buildOverwrite);
     const bool ready = d.buildFolder[0] != '\0' && d.buildDestination[0] != '\0';
     ImGui::BeginDisabled(!ready);
-    if (ImGui::Button(tr("Create package"), ImVec2(200.0f, 0.0f))) {
+    if (ImGui::Button(tr("Create package"), ImVec2(ui::px(200.0f), 0.0f))) {
         const fs::path folder = pathFromUtf8(d.buildFolder);
         std::string destinationText = d.buildDestination;
         fs::path destination = pathFromUtf8(destinationText);

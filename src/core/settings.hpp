@@ -3,9 +3,11 @@
 #include "core/color_model.hpp"
 #include "core/output_map.hpp"
 #include "core/stage.hpp"
+#include "core/window_geometry.hpp"
 #include "update/update_logic.hpp"
 
 #include <array>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -54,6 +56,7 @@ struct Settings {
     bool gpuMemoryLowerQuality = false;
     int feedbackBudgetMb = 256;
     bool feedbackReuse = true;
+    bool feedbackRateIndependent = false;
     bool graphOptimizer = true;
     bool sceneMaterialBindings = true;
     bool sceneCameraMoves = true;
@@ -69,6 +72,13 @@ struct Settings {
     bool uiAutoScale = false;
     std::string uiContrast = "standard";
     bool uiKeyboardNav = false;
+    bool uiRememberWindowPosition = false;
+    int windowWidth = windowgeo::kDefaultWidth;
+    int windowHeight = windowgeo::kDefaultHeight;
+    bool windowPlaced = false;
+    int windowX = 0;
+    int windowY = 0;
+    bool windowMaximized = false;
     std::string flowMode = "off";
     std::string flowQuality = "balanced";
     int flowBudgetMb = 256;
@@ -91,6 +101,7 @@ struct Settings {
     bool linearCompose = false;
     std::string linearTone = "clip";
     float linearPeak = 4.0f;
+    bool gpuResetDetection = false;
     UpdateChannel channel = UpdateChannel::Nightly;
     std::array<OutputSpec, kMaxOutputs> outputs = defaultOutputs();
     std::string language = "en";
@@ -150,6 +161,7 @@ struct Settings {
     bool streamInputEnabled = false;
     std::array<std::string, kLiveInputSlots> streamInputs;
     int streamProfile = 1;
+    bool streamListenAnyAddress = false;
     int cameraWidth = 1280;
     int cameraHeight = 720;
     int cameraFps = 30;
@@ -221,7 +233,18 @@ struct Settings {
     int streamOutQuality = 60;
 };
 
+struct SettingsFileNote {
+    bool newer = false;
+    bool backedUp = false;
+    std::string savedBy;
+    std::string backup;
+};
+
 bool loadSettings(Settings& settings);
+SettingsFileNote inspectSettingsFile(const std::filesystem::path& file, const std::string& currentVersion);
+bool settingsFileExists();
+void applyNewInstallDefaults(Settings& settings);
 bool saveSettings(const Settings& settings);
+bool saveSettings(const Settings& settings, std::string* problem);
 
 }

@@ -1,0 +1,261 @@
+#include "check.hpp"
+
+#include "app/shortcut_keys.hpp"
+#include "core/shortcuts.hpp"
+
+#include <imgui.h>
+
+#include <functional>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace {
+
+namespace sc = nvj::shortcuts;
+
+ImGuiContext* makeContext() {
+    ImGuiContext* context = ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = ImVec2(800.0f, 600.0f);
+    io.DeltaTime = 1.0f / 60.0f;
+    io.ConfigInputTrickleEventQueue = false;
+    unsigned char* pixels = nullptr;
+    int width = 0;
+    int height = 0;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    return context;
+}
+
+void frame(const std::function<void()>& body) {
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(400.0f, 300.0f), ImGuiCond_Always);
+    ImGui::Begin("Probe");
+    if (body) {
+        body();
+    }
+    ImGui::End();
+    ImGui::Render();
+}
+
+void release(ImGuiKey key, bool ctrl, bool shift, bool alt) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddKeyEvent(key, false);
+    if (ctrl) {
+        io.AddKeyEvent(ImGuiMod_Ctrl, false);
+    }
+    if (shift) {
+        io.AddKeyEvent(ImGuiMod_Shift, false);
+    }
+    if (alt) {
+        io.AddKeyEvent(ImGuiMod_Alt, false);
+    }
+    frame(nullptr);
+}
+
+bool tap(ImGuiKey key, bool ctrl, bool shift, bool alt, const std::function<bool()>& query) {
+    ImGuiIO& io = ImGui::GetIO();
+    if (ctrl) {
+        io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    }
+    if (shift) {
+        io.AddKeyEvent(ImGuiMod_Shift, true);
+    }
+    if (alt) {
+        io.AddKeyEvent(ImGuiMod_Alt, true);
+    }
+    io.AddKeyEvent(key, true);
+    bool result = false;
+    frame([&]() { result = query(); });
+    release(key, ctrl, shift, alt);
+    return result;
+}
+
+bool editorTap(sc::Action action, ImGuiKey key, bool ctrl = false, bool shift = false, bool alt = false, bool repeat = false) {
+    return tap(key, ctrl, shift, alt, [&]() { return nvj::editorShortcutPressed(action, repeat); });
+}
+
+void testKeyMapping() {
+    std::set<int> seen;
+    for (const std::string& name : sc::keyNames()) {
+        const ImGuiKey key = nvj::imguiKeyFor(name);
+        CHECK(key != ImGuiKey_None);
+        CHECK(seen.insert(static_cast<int>(key)).second);
+    }
+    CHECK(nvj::imguiKeyFor("Delete") == ImGuiKey_Delete);
+    CHECK(nvj::imguiKeyFor("Backspace") == ImGuiKey_Backspace);
+    CHECK(nvj::imguiKeyFor("Enter") == ImGuiKey_Enter);
+    CHECK(nvj::imguiKeyFor("Tab") == ImGuiKey_Tab);
+    CHECK(nvj::imguiKeyFor("Left") == ImGuiKey_LeftArrow);
+    CHECK(nvj::imguiKeyFor("Right") == ImGuiKey_RightArrow);
+    CHECK(nvj::imguiKeyFor("Up") == ImGuiKey_UpArrow);
+    CHECK(nvj::imguiKeyFor("Down") == ImGuiKey_DownArrow);
+    CHECK(nvj::imguiKeyFor("Escape") == ImGuiKey_None);
+    CHECK(nvj::imguiKeyFor("LeftArrow") == ImGuiKey_None);
+    CHECK(nvj::imguiKeyFor("") == ImGuiKey_None);
+}
+
+void testBindingPressed() {
+    const sc::Binding ctrlK{"K", true, false, false};
+    const auto query = [&]() { return nvj::bindingPressed(ctrlK, false); };
+    CHECK(tap(ImGuiKey_K, true, false, false, query));
+    CHECK(!tap(ImGuiKey_K, false, false, false, query));
+    CHECK(!tap(ImGuiKey_K, true, true, false, query));
+    CHECK(!tap(ImGuiKey_K, true, false, true, query));
+    CHECK(!tap(ImGuiKey_J, true, false, false, query));
+    CHECK(!tap(ImGuiKey_K, false, true, false, query));
+    CHECK(!tap(ImGuiKey_K, false, false, true, query));
+    CHECK(!tap(ImGuiKey_K, true, true, true, query));
+
+    const sc::Binding plain{"Delete", false, false, false};
+    const auto plainQuery = [&]() { return nvj::bindingPressed(plain, false); };
+    CHECK(tap(ImGuiKey_Delete, false, false, false, plainQuery));
+    CHECK(!tap(ImGuiKey_Delete, false, true, false, plainQuery));
+    CHECK(!tap(ImGuiKey_Delete, true, false, false, plainQuery));
+    CHECK(!tap(ImGuiKey_Backspace, false, false, false, plainQuery));
+
+    const auto emptyQuery = []() { return nvj::bindingPressed(sc::Binding{}, false); };
+    CHECK(!tap(ImGuiKey_K, false, false, false, emptyQuery));
+    const auto unknownQuery = []() { return nvj::bindingPressed(sc::Binding{"Nope", false, false, false}, false); };
+    CHECK(!tap(ImGuiKey_K, false, false, false, unknownQuery));
+
+    const sc::Binding enter{"Enter", true, false, false};
+    const auto enterQuery = [&]() { return nvj::bindingPressed(enter, true); };
+    CHECK(tap(ImGuiKey_Enter, true, false, false, enterQuery));
+    CHECK(tap(ImGuiKey_KeypadEnter, true, false, false, enterQuery));
+    CHECK(!tap(ImGuiKey_Enter, false, false, false, enterQuery));
+    const sc::Binding arrow{"Left", false, false, false};
+    const auto arrowQuery = [&]() { return nvj::bindingPressed(arrow, true); };
+    CHECK(tap(ImGuiKey_LeftArrow, false, false, false, arrowQuery));
+    CHECK(!tap(ImGuiKey_RightArrow, false, false, false, arrowQuery));
+}
+
+void testRepeat() {
+    ImGuiIO& io = ImGui::GetIO();
+    const sc::Binding equal{"Equal", false, false, false};
+    int single = 0;
+    int repeating = 0;
+    io.AddKeyEvent(ImGuiKey_Equal, true);
+    for (int i = 0; i < 60; ++i) {
+        frame([&]() {
+            single += nvj::bindingPressed(equal, false) ? 1 : 0;
+            repeating += nvj::bindingPressed(equal, true) ? 1 : 0;
+        });
+    }
+    release(ImGuiKey_Equal, false, false, false);
+    CHECK(single == 1);
+    CHECK(repeating >= 8 && repeating <= 20);
+}
+
+void testEditorShortcuts() {
+    nvj::bindShortcutTable(nullptr, nullptr);
+    using sc::Action;
+    CHECK(editorTap(Action::NodeDelete, ImGuiKey_Delete));
+    CHECK(editorTap(Action::NodeDeleteAlt, ImGuiKey_Backspace));
+    CHECK(!editorTap(Action::NodeDelete, ImGuiKey_Backspace));
+    CHECK(!editorTap(Action::NodeDelete, ImGuiKey_Delete, false, true));
+    CHECK(editorTap(Action::NodeUndo, ImGuiKey_Z, true));
+    CHECK(editorTap(Action::GraphUndo, ImGuiKey_Z, true));
+    CHECK(editorTap(Action::TimelineUndo, ImGuiKey_Z, true));
+    CHECK(editorTap(Action::CreatorUndo, ImGuiKey_Z, true, false, false, true));
+    CHECK(!editorTap(Action::NodeUndo, ImGuiKey_Z, true, true));
+    CHECK(!editorTap(Action::NodeRedo, ImGuiKey_Z, true, true));
+    CHECK(editorTap(Action::NodeRedo, ImGuiKey_Y, true));
+    CHECK(editorTap(Action::NodeZoomIn, ImGuiKey_Equal, false, false, false, true));
+    CHECK(!editorTap(Action::NodeZoomIn, ImGuiKey_Equal, true, false, false, true));
+    CHECK(editorTap(Action::NodeZoomReset, ImGuiKey_0));
+    CHECK(!editorTap(Action::NodeZoomReset, ImGuiKey_0, true));
+    CHECK(editorTap(Action::GraphFit, ImGuiKey_F));
+    CHECK(!editorTap(Action::GraphFit, ImGuiKey_F, false, true));
+    CHECK(editorTap(Action::TimelinePlay, ImGuiKey_Space));
+    CHECK(editorTap(Action::TimelineStop, ImGuiKey_Home));
+    CHECK(editorTap(Action::ShaderSave, ImGuiKey_S, true));
+    CHECK(!editorTap(Action::ShaderSave, ImGuiKey_S, true, true));
+    CHECK(editorTap(Action::ShaderCompile, ImGuiKey_F5));
+    CHECK(!editorTap(Action::ShaderCompile, ImGuiKey_F5, true));
+    CHECK(editorTap(Action::ShaderCompileAlt, ImGuiKey_Enter, true, false, false, true));
+    CHECK(editorTap(Action::ShaderCompileAlt, ImGuiKey_KeypadEnter, true, false, false, true));
+    CHECK(!editorTap(Action::ShaderCompileAlt, ImGuiKey_Enter, false, false, false, true));
+    CHECK(editorTap(Action::PixelmapLeft, ImGuiKey_LeftArrow, false, false, false, true));
+    CHECK(!editorTap(Action::PixelmapLeft, ImGuiKey_LeftArrow, false, true, false, true));
+    CHECK(editorTap(Action::PixelmapSelectAll, ImGuiKey_A, true, false, false, true));
+
+    CHECK(tap(ImGuiKey_Z, true, true, false, []() { return nvj::fixedRedoPressed(); }));
+    CHECK(!tap(ImGuiKey_Z, true, false, false, []() { return nvj::fixedRedoPressed(); }));
+    CHECK(!tap(ImGuiKey_Z, true, true, true, []() { return nvj::fixedRedoPressed(); }));
+    CHECK(!tap(ImGuiKey_Y, true, true, false, []() { return nvj::fixedRedoPressed(); }));
+
+    sc::Table table;
+    CHECK(table.set(Action::NodeCopy, sc::Binding{"C", true, true, false}).ok);
+    CHECK(table.set(Action::NodeDelete, sc::Binding{}).ok);
+    CHECK(table.set(Action::PixelmapDelete, sc::Binding{"X", false, false, false}).ok);
+    int capture = -1;
+    nvj::bindShortcutTable(&table, &capture);
+    CHECK(!editorTap(Action::NodeCopy, ImGuiKey_C, true));
+    CHECK(editorTap(Action::NodeCopy, ImGuiKey_C, true, true));
+    CHECK(!editorTap(Action::NodeDelete, ImGuiKey_Delete));
+    CHECK(editorTap(Action::NodeDeleteAlt, ImGuiKey_Backspace));
+    CHECK(editorTap(Action::PixelmapDelete, ImGuiKey_X, false, false, false, true));
+    CHECK(!editorTap(Action::PixelmapDelete, ImGuiKey_Delete, false, false, false, true));
+    capture = static_cast<int>(Action::Blackout);
+    CHECK(!editorTap(Action::NodeCopy, ImGuiKey_C, true, true));
+    CHECK(!editorTap(Action::NodeDeleteAlt, ImGuiKey_Backspace));
+    capture = -1;
+    CHECK(editorTap(Action::NodeCopy, ImGuiKey_C, true, true));
+    CHECK(nvj::editorShortcutText(Action::NodeCopy) == "Ctrl+Shift+C");
+    CHECK(nvj::editorShortcutText(Action::NodeDelete).empty());
+    CHECK(nvj::editorShortcutHint(Action::NodeDelete).empty());
+    CHECK(nvj::editorShortcutHint(Action::NodeCopy).find("Ctrl+Shift+C") != std::string::npos);
+    nvj::bindShortcutTable(nullptr, nullptr);
+    CHECK(nvj::editorShortcutText(Action::NodeCopy) == "Ctrl+C");
+    CHECK(editorTap(Action::NodeCopy, ImGuiKey_C, true));
+}
+
+void testNavigationKeysStayWithTheFocusRing() {
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    const auto navigation = [&](const sc::Binding& binding, bool visible) {
+        io.AddKeyEvent(nvj::imguiKeyFor(binding.key), true);
+        if (binding.ctrl) {
+            io.AddKeyEvent(ImGuiMod_Ctrl, true);
+        }
+        bool result = false;
+        frame([&]() {
+            io.NavActive = visible;
+            io.NavVisible = visible;
+            result = nvj::bindingPressed(binding, false);
+        });
+        release(nvj::imguiKeyFor(binding.key), binding.ctrl, false, false);
+        return result;
+    };
+    CHECK(!navigation(sc::Binding{"Space", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"Enter", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"Tab", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"Left", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"Down", false, false, false}, true));
+    CHECK(navigation(sc::Binding{"Space", false, false, false}, false));
+    CHECK(navigation(sc::Binding{"Left", false, false, false}, false));
+    CHECK(navigation(sc::Binding{"Delete", false, false, false}, true));
+    CHECK(navigation(sc::Binding{"Backspace", false, false, false}, true));
+    CHECK(navigation(sc::Binding{"Home", false, false, false}, true));
+    CHECK(navigation(sc::Binding{"Space", true, false, false}, true));
+    CHECK(navigation(sc::Binding{"Left", true, false, false}, true));
+    io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
+    CHECK(navigation(sc::Binding{"Space", false, false, false}, true));
+    CHECK(navigation(sc::Binding{"Left", false, false, false}, true));
+}
+
+}
+
+int main() {
+    ImGuiContext* context = makeContext();
+    testKeyMapping();
+    testBindingPressed();
+    testRepeat();
+    testEditorShortcuts();
+    testNavigationKeysStayWithTheFocusRing();
+    ImGui::DestroyContext(context);
+    return testing::finish();
+}

@@ -79,6 +79,7 @@ extern "C" {
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <mutex>
@@ -93,6 +94,7 @@ constexpr double kSeekBehind = 0.35;
 constexpr double kSeekAhead = 1.5;
 constexpr int kMaxFailures = 200;
 constexpr int kMaxHardwareFailures = 24;
+constexpr int kEmptyPassWaitMs = 50;
 constexpr int kProbePackets = 160;
 constexpr unsigned long long kReverseBudget = 96ull * 1024ull * 1024ull;
 constexpr int kMinReverseFrames = 6;
@@ -362,6 +364,15 @@ struct VideoDecoder::Impl {
     int failures = 0;
     double workSeconds = 0.0;
     bool announcedFormat = false;
+    std::string sourcePath;
+    double streamLength = 0.0;
+    unsigned long long passFrames = 0;
+    unsigned long long totalFrames = 0;
+    double passLast = -1.0;
+    int emptyPasses = 0;
+    std::string notice;
+    std::string lastReadProblem;
+    std::atomic<unsigned long long> readErrors{0};
 
     ~Impl() { shutdown(); }
 
@@ -433,6 +444,8 @@ struct VideoDecoder::Impl {
         ended = false;
         finished.store(false);
         workSeconds = 0.0;
+        passFrames = 0;
+        passLast = -1.0;
         seeks.fetch_add(1);
     }
 
@@ -718,6 +731,7 @@ struct VideoDecoder::Impl {
             if (stamp == AV_NOPTS_VALUE) {
                 stamp = frame->pts;
             }
+            noteFrame(stamp);
             const double absolute = stamp == AV_NOPTS_VALUE ? decodedUntil + framePeriod : timestampOf(stamp);
             if (admit(absolute)) {
                 produce(absolute);
@@ -727,7 +741,7 @@ struct VideoDecoder::Impl {
             return;
         }
         if (result == AVERROR_EOF) {
-            onEnd();
+            onFileEnd();
             return;
         }
         if (result != AVERROR(EAGAIN)) {
@@ -737,11 +751,12 @@ struct VideoDecoder::Impl {
             return;
         }
         if (draining) {
-            onEnd();
+            onFileEnd();
             return;
         }
         const int read = api->av_read_frame(format, packet);
         if (read < 0) {
+            noteReadResult(read);
             api->avcodec_send_packet(codec, nullptr);
             draining = true;
             return;
@@ -758,7 +773,8 @@ struct VideoDecoder::Impl {
     void stepHap() {
         const int read = api->av_read_frame(format, packet);
         if (read < 0) {
-            onEnd();
+            noteReadResult(read);
+            onFileEnd();
             return;
         }
         if (packet->stream_index == stream && packet->size > 0) {
@@ -766,12 +782,74 @@ struct VideoDecoder::Impl {
             if (stamp == AV_NOPTS_VALUE) {
                 stamp = packet->dts;
             }
+            noteFrame(stamp);
             const double absolute = stamp == AV_NOPTS_VALUE ? decodedUntil + framePeriod : timestampOf(stamp);
             if (admit(absolute)) {
                 produceHap(*packet, absolute);
             }
         }
         api->av_packet_unref(packet);
+    }
+
+    void noteFrame(int64_t stamp) {
+        const double inside = stamp == AV_NOPTS_VALUE ? std::max(passLast, 0.0) + framePeriod : static_cast<double>(stamp) * timeBase - startTime;
+        passLast = std::max(passLast, inside);
+        ++passFrames;
+        ++totalFrames;
+    }
+
+    void noteReadResult(int code) {
+        if (code == AVERROR_EOF) {
+            return;
+        }
+        readErrors.fetch_add(1);
+        char text[128] = {};
+        if (api->av_strerror(code, text, sizeof(text)) < 0) {
+            std::snprintf(text, sizeof(text), "error %d", code);
+        }
+        lastReadProblem = text;
+    }
+
+    void setNotice(const std::string& detail) {
+        bool first = false;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (notice.empty()) {
+                notice = "the file is cut short or damaged, only part of it can be read";
+                first = true;
+            }
+        }
+        if (first) {
+            logLine("Video '" + sourcePath + "': the file is cut short or damaged, only part of it can be read (" + detail + ")");
+        }
+    }
+
+    void onFileEnd() {
+        if (collecting) {
+            onEnd();
+            return;
+        }
+        const std::string problem = lastReadProblem.empty() ? std::string() : ", last read error: " + lastReadProblem;
+        if (passFrames == 0) {
+            if (totalFrames == 0) {
+                logLine("Video '" + sourcePath + "': no picture could be read from the file" + problem);
+                fail("the file is cut short or damaged, no picture could be read");
+                return;
+            }
+            ++emptyPasses;
+            setNotice("a pass over the file gave no picture" + problem);
+            std::unique_lock<std::mutex> lock(mutex);
+            wake.wait_for(lock, std::chrono::milliseconds(kEmptyPassWaitMs));
+        } else {
+            emptyPasses = 0;
+            const double tolerance = std::max({0.15, framePeriod * 3.0, streamLength * 0.05});
+            if (streamLength > 0.0 && passLast + framePeriod < streamLength - tolerance) {
+                char text[96];
+                std::snprintf(text, sizeof(text), "pictures end at %.2f of %.2f seconds", passLast + framePeriod, streamLength);
+                setNotice(text + problem);
+            }
+        }
+        onEnd();
     }
 
     void onEnd() {
@@ -1071,6 +1149,12 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
         length = static_cast<double>(stream->duration) * d.timeBase;
     }
     d.duration = length;
+    if (stream->duration != AV_NOPTS_VALUE && stream->duration > 0) {
+        d.streamLength = static_cast<double>(stream->duration) * d.timeBase;
+    } else if (stream->nb_frames > 0 && fps > 1.0) {
+        d.streamLength = static_cast<double>(stream->nb_frames) / fps;
+    }
+    d.sourcePath = path;
     d.rangeLen = length;
     d.pendingLen = length;
     d.info.width = width;
@@ -1262,7 +1346,9 @@ VideoStatus VideoDecoder::status() const {
         result = d.status;
         result.pixelFormat = d.pixelFormat;
         result.hdr = d.hdrShared;
+        result.notice = d.notice;
     }
+    result.readErrors = d.readErrors.load();
     result.decodeMs = d.decodeMs.load();
     result.hardwareDownloads = d.downloads.load();
     result.downloadMs = d.downloadMs.load();

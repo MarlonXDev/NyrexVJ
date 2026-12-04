@@ -67,10 +67,23 @@ void testSettings() {
     const Settings defaults;
     CHECK(defaults.feedbackBudgetMb == 256);
     CHECK(defaults.feedbackReuse);
+    CHECK(!defaults.feedbackRateIndependent);
     CHECK(saveSettings(defaults));
     nlohmann::json plain = nlohmann::json::parse(readText(scratch / "settings.json"));
     CHECK(!plain.contains("feedbackBudgetMb"));
     CHECK(!plain.contains("feedbackReuse"));
+    CHECK(!plain.contains("feedbackRateIndependent"));
+
+    Settings timed;
+    timed.feedbackRateIndependent = true;
+    CHECK(saveSettings(timed));
+    nlohmann::json timedFile = nlohmann::json::parse(readText(scratch / "settings.json"));
+    CHECK(timedFile.contains("feedbackRateIndependent") && timedFile["feedbackRateIndependent"] == true);
+    Settings timedLoaded;
+    CHECK(loadSettings(timedLoaded) && timedLoaded.feedbackRateIndependent);
+    timed.feedbackRateIndependent = false;
+    CHECK(saveSettings(timed));
+    CHECK(!nlohmann::json::parse(readText(scratch / "settings.json")).contains("feedbackRateIndependent"));
 
     Settings changed;
     changed.feedbackBudgetMb = 512;
@@ -104,9 +117,43 @@ void testSettings() {
     CHECK(loadWith("{\"feedbackReuse\": \"yes\"}").feedbackReuse);
     CHECK(loadWith("{}").feedbackBudgetMb == 256);
     CHECK(loadWith("{}").feedbackReuse);
+    CHECK(!loadWith("{}").feedbackRateIndependent);
+    CHECK(!loadWith("{\"feedbackRateIndependent\": \"yes\"}").feedbackRateIndependent);
+    CHECK(!loadWith("{\"feedbackRateIndependent\": 1}").feedbackRateIndependent);
+    CHECK(loadWith("{\"feedbackRateIndependent\": true}").feedbackRateIndependent);
 
     std::error_code ec;
     fs::remove_all(scratch, ec);
+}
+
+void testRateVariants() {
+    const std::vector<EffectDef>& library = effectLibrary();
+    int withVariant = 0;
+    for (size_t i = 0; i < library.size(); ++i) {
+        const int index = static_cast<int>(i);
+        if (library[i].rateBody.empty()) {
+            CHECK(effectFragmentSource(index, true) == effectFragmentSource(index));
+            continue;
+        }
+        ++withVariant;
+        CHECK(library[i].usesPrevious);
+        CHECK(effectFragmentSource(index, true) != effectFragmentSource(index));
+        CHECK(effectFragmentSource(index, false) == effectFragmentSource(index));
+        CHECK(contains(effectFragmentSource(index, true), library[i].rateBody));
+        CHECK(!contains(effectFragmentSource(index), library[i].rateBody));
+        CHECK(contains(library[i].rateBody, "fbRate()") && contains(library[i].rateBody, "fbPower("));
+        CHECK(!contains(library[i].body, "fbRate()"));
+    }
+    CHECK(withVariant == 2);
+    const int trails = effectIndexByName("Trails");
+    const int hue = effectIndexByName("Hue Feedback");
+    CHECK(trails >= 0 && hue >= 0);
+    CHECK(!library[static_cast<size_t>(trails)].rateBody.empty());
+    CHECK(!library[static_cast<size_t>(hue)].rateBody.empty());
+    CHECK(fnv(library[static_cast<size_t>(trails)].body) == 0x9d978c4ea30029a0ull);
+    CHECK(fnv(library[static_cast<size_t>(hue)].body) == 0x1be913d0574a9380ull);
+    CHECK(contains(effectFragmentSource(trails, true), "pow(base, rate)"));
+    CHECK(contains(effectFragmentSource(trails, true), "uDelta * 60.0"));
 }
 
 class RecordingHost final : public ControlHost {
@@ -230,7 +277,8 @@ void testEffects() {
     for (const EffectDef& def : library) {
         feedbackEffects += def.usesPrevious ? 1 : 0;
     }
-    CHECK(feedbackEffects == 6);
+    CHECK(feedbackEffects == 7);
+    CHECK(effectIndexByName("Slit Scan") >= 0 && library[static_cast<size_t>(effectIndexByName("Slit Scan"))].usesPrevious);
 }
 
 void testBudgetMath() {
@@ -317,6 +365,7 @@ int main() {
     testSettings();
     testControlTargets();
     testEffects();
+    testRateVariants();
     testBudgetMath();
     testGraphs();
     return testing::finish();

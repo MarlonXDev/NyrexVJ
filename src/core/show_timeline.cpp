@@ -11,6 +11,7 @@ namespace {
 
 constexpr double kStartEpsilon = 1.0e-9;
 constexpr int kMaxJsonDepth = 16;
+constexpr int kTimelineFileVersion = 1;
 
 double roundSix(double value) {
     return std::round(value * 1.0e6) / 1.0e6;
@@ -262,7 +263,7 @@ size_t docBytes(const TimelineDoc& doc) {
 
 std::string timelineToJson(const ShowTimeline& timeline) {
     nlohmann::json doc;
-    doc["version"] = 1;
+    doc["version"] = kTimelineFileVersion;
     nlohmann::json loop;
     loop["enabled"] = timeline.loop.enabled;
     loop["start"] = roundSix(timeline.loop.start);
@@ -294,6 +295,10 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
     }
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
     if (!doc.is_object()) {
+        return false;
+    }
+    const auto version = doc.find("version");
+    if (version != doc.end() && version->is_number_integer() && version->get<int>() > kTimelineFileVersion) {
         return false;
     }
     ShowTimeline parsed;

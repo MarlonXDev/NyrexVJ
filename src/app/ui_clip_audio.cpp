@@ -72,6 +72,55 @@ void drawStrip(AudioStrip& strip, bool withSolo, float peak) {
     strip = sanitisedStrip(strip);
 }
 
+void drawFxChain(AudioFxChainSettings& chain, float reductionDb) {
+    const bool open = ui::collapsingHeader((std::string(tr("Effects")) + "###soundFx").c_str());
+    ImGui::SetItemTooltip("%s", tr("The effects run in this order: compressor, delay, reverb. Dry/Wet 0 leaves the sound as it is, 1 plays only the effect. The effects add no delay."));
+    if (!open) {
+        return;
+    }
+    ImGui::Checkbox(tr("Bypass"), &chain.bypass);
+    ImGui::SetItemTooltip("%s", tr("Plays the sound without the effects. The switch fades over 15 ms, so it does not click."));
+
+    ImGui::PushID(0);
+    CompressorSettings& compressor = chain.compressor;
+    ImGui::Checkbox(tr("Compressor"), &compressor.enabled);
+    if (compressor.enabled) {
+        ui::sliderFloat(tr("Threshold"), &compressor.thresholdDb, kFxThresholdMinDb, kFxThresholdMaxDb, "%.1f dB");
+        ui::sliderFloat(tr("Ratio"), &compressor.ratio, kFxRatioMin, kFxRatioMax, "%.1f : 1", ImGuiSliderFlags_Logarithmic);
+        ui::sliderFloat(tr("Attack time"), &compressor.attackMs, kFxAttackMinMs, kFxAttackMaxMs, "%.1f ms", ImGuiSliderFlags_Logarithmic);
+        ui::sliderFloat(tr("Release time"), &compressor.releaseMs, kFxReleaseMinMs, kFxReleaseMaxMs, "%.0f ms", ImGuiSliderFlags_Logarithmic);
+        ui::sliderFloat(tr("Knee"), &compressor.kneeDb, 0.0f, kFxKneeMaxDb, "%.1f dB");
+        ui::sliderFloat(tr("Makeup"), &compressor.makeupDb, 0.0f, kFxMakeupMaxDb, "%.1f dB");
+        ui::sliderFloat(tr("Dry/Wet"), &compressor.mix, 0.0f, 1.0f, "%.2f");
+        ImGui::TextDisabled("%s: %.1f dB", tr("Reduction"), reductionDb);
+    }
+    ImGui::PopID();
+
+    ImGui::PushID(1);
+    DelaySettings& delay = chain.delay;
+    ImGui::Checkbox(tr("Delay"), &delay.enabled);
+    if (delay.enabled) {
+        ui::sliderFloat(tr("Time"), &delay.timeMs, kFxDelayMinMs, kFxDelayMaxMs, "%.0f ms", ImGuiSliderFlags_Logarithmic);
+        ui::sliderFloat(tr("Feedback"), &delay.feedback, 0.0f, kFxFeedbackMax, "%.2f");
+        ui::sliderFloat(tr("Tone"), &delay.toneHz, kFxToneMinHz, kFxToneMaxHz, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        ImGui::Checkbox(tr("Ping-pong"), &delay.pingPong);
+        ui::sliderFloat(tr("Dry/Wet"), &delay.mix, 0.0f, 1.0f, "%.2f");
+    }
+    ImGui::PopID();
+
+    ImGui::PushID(2);
+    ReverbSettings& reverb = chain.reverb;
+    ImGui::Checkbox(tr("Reverb"), &reverb.enabled);
+    if (reverb.enabled) {
+        ui::sliderFloat(tr("Size"), &reverb.size, 0.0f, 1.0f, "%.2f");
+        ui::sliderFloat(tr("Damping"), &reverb.damping, 0.0f, 1.0f, "%.2f");
+        ui::sliderFloat(tr("Pre-delay"), &reverb.preDelayMs, 0.0f, kFxPreDelayMaxMs, "%.0f ms");
+        ui::sliderFloat(tr("Dry/Wet"), &reverb.mix, 0.0f, 1.0f, "%.2f");
+    }
+    ImGui::PopID();
+    chain = sanitisedFxChain(chain);
+}
+
 const char* stateLabel(const LayerAudioStatus& status, bool wanted) {
     if (status.feed.failed) {
         return tr("Cannot play");
@@ -194,6 +243,7 @@ void App::drawClipAudioWindow() {
         const std::string header = std::string(tr("Group")) + " " + std::to_string(g + 1) + "###soundGroup" + std::to_string(g);
         if (ui::collapsingHeader(header.c_str())) {
             drawStrip(mix.groups[static_cast<size_t>(g)], true, 0.0f);
+            drawFxChain(mix.fx.groups[static_cast<size_t>(g)], stats.fxReductionDb[static_cast<size_t>(g)]);
         }
         ImGui::PopID();
     }
@@ -206,6 +256,7 @@ void App::drawClipAudioWindow() {
             ui::sliderFloat(tr("Ceiling"), &mix.ceilingDb, kMinCeilingDb, kMaxCeilingDb, "%.1f dB");
             ImGui::TextDisabled("%s: %.1f dB", tr("Reduction"), stats.limiterReductionDb);
         }
+        drawFxChain(mix.fx.master, stats.fxReductionDb[static_cast<size_t>(kAudioFxMasterBus)]);
         mix = sanitisedMix(mix);
     }
     ImGui::PopID();
@@ -223,6 +274,9 @@ void App::drawClipAudioWindow() {
         }
         ImGui::TextDisabled("%s: %.1f %% (%s %.1f %%)", tr("Mixing load"), stats.loadPercent, tr("highest"), stats.maxLoadPercent);
         ImGui::TextDisabled("%s: %llu, %s: %llu", tr("Limited samples"), stats.limitedSamples, tr("Clipped samples"), stats.clippedSamples);
+        ImGui::TextDisabled("%s: %.1f ms", tr("Mixer latency"), 1000.0 * static_cast<double>(stats.latencyFrames) / static_cast<double>(std::max(1, driver.mixer().rate())));
+        ImGui::TextDisabled("%s: %llu, %llu, %llu", tr("Effect events (applied, late, dropped)"), stats.fxEventsApplied, stats.fxEventsLate, stats.fxEventsDropped);
+        ImGui::TextDisabled("%s: %llu", tr("Effect resets after damaged samples"), stats.fxNonFiniteBlocks);
         if (ImGui::SmallButton(tr("Reset statistics"))) {
             driver.mixer().clearStats();
         }

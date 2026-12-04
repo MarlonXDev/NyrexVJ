@@ -1,6 +1,6 @@
 # Colour management, LUTs and HDR
 
-Version 0.107.0. [ADR 0046](adr/0046-color-management.md) and, for the optional linear light composition and the display path probe, [ADR 0088](adr/0088-optional-linear-light-composition-and-display-path-probe.md) have the reasons, [ADR 0111](adr/0111-hdr-metadata-from-the-video-file.md) the reasons for reading the HDR metadata of a video file and the decisions that are still open, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-8, KI-15, KI-16, KI-32), [TESTING.md](TESTING.md) the tests.
+Version 0.108.0. [ADR 0046](adr/0046-color-management.md) and, for the optional linear light composition and the display path probe, [ADR 0088](adr/0088-optional-linear-light-composition-and-display-path-probe.md) have the reasons, [ADR 0111](adr/0111-hdr-metadata-from-the-video-file.md) the reasons for reading the HDR metadata of a video file and the decisions that are still open, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-8, KI-15, KI-16, KI-32), [TESTING.md](TESTING.md) the tests.
 
 ## What this version gives you
 
@@ -9,7 +9,7 @@ Nothing changes until you switch something on. The show, the layers, the mixing,
 | Feature | Where | Default | What it does |
 | --- | --- | --- | --- |
 | Colour stage with a LUT (experimental) | Settings, Performance, Colour | off | One extra pass over the finished master picture with a 3D `.cube` look-up table and a strength from 0 to 1. |
-| Tone map HDR videos to SDR | Settings, Performance, Colour | off | Turns videos that are marked PQ or HLG into the normal SDR picture inside the graphics card conversion of the video. |
+| Tone map HDR videos to SDR | Settings, Performance, Colour | on for a new install (no `settings.json` yet), off for every existing `settings.json` without the key | Turns videos that are marked PQ or HLG into the normal SDR picture inside the graphics card conversion of the video. |
 | Display of an output | Settings, Output, below the colour of an output | Rec. 709 and sRGB (changes nothing) | Converts the picture of one output window for a screen or projector with another gamut (Display P3, Rec. 2020) or another curve (gamma 2.2, 2.4, 2.6). |
 | Linear light composition (experimental) | Settings, Performance, Colour | off | Blends the layers of a deck in linear light in two 16 bit float pictures and turns the result into the normal 8 bit composition picture, with a choice of clip, soft shoulder or filmic for values above white. |
 | Peak and primaries from the video file | Settings, Performance, Colour, below the video peak | off | With tone mapping on, takes the peak (brightest value of the file, MaxCLL, or the mastering display) and the primaries of an HDR video from the file instead of the two sliders and the guess. Only changes the picture of HDR videos that carry such data. |
@@ -61,7 +61,7 @@ The state of the goal "HDR and 10 bit from the video to the screen", item by ite
 
 | Item | State | What is there and what is not |
 | --- | --- | --- |
-| HDR video input | partial | PQ and HLG are recognised by the transfer code of the file (`videoTransferName`, `src/media/video_decoder.cpp:31`). Tone mapping exists only in the graphics card conversion (`src/render/video_gpu.cpp:66`, `:245`) and is off by default (KI-8); the processor conversion and HAP stay flat. The converted picture is RGBA8, so values above white never reach the composition. |
+| HDR video input | partial | PQ and HLG are recognised by the transfer code of the file (`videoTransferName`, `src/media/video_decoder.cpp:31`). Tone mapping exists only in the graphics card conversion (`src/render/video_gpu.cpp:66`, `:245`) and is on for a new install and off for an existing `settings.json` that has no `hdrToSdr` key (KI-8, [ADR 0118](adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md)); the processor conversion and HAP stay flat. The converted picture is RGBA8, so values above white never reach the composition. |
 | Colour metadata of a video | partial | Since 0.106.0: MaxCLL, MaxFALL, mastering display luminance and mastering primaries are read from the side data of the frame, the primaries code of the file (BT.709, BT.2020, Display P3) steers the conversion when **Take peak and primaries from the video file** is on, and the BT.709 with PQ case is no longer treated as Rec. 2020 then. Dolby Vision (profile 5 has no usable transfer code), HDR10+ dynamic metadata and the BT.2020 10 and 12 bit transfer codes are not handled and not checked. The sliders for peak and reference white stay the default. |
 | Curves, primaries, matrices | present | sRGB, gamma 2.2, 2.4, 2.6, PQ, HLG, Display P3 and Rec. 2020 from their chromaticities (`src/core/color_model.cpp`; shader `src/render/color_gpu.cpp`), tested in `tests/test_color.cpp` with published reference points (PQ 100 nits is 0.5081; HLG signal 0.75 at 1000 nits is about 203 nits, BT.2408, since 0.106.0). Missing: PQ and HLG as the curve of a display (the display setting knows four SDR curves). |
 | HDR to SDR tone mapping and gamut mapping | present | Soft shoulder and Filmic, gamut mapping into Rec. 709, shader against the processor model within 0.0005 for six parameter sets, and the real test clips through the real player against the model. Missing: SDR to HDR (inverse mapping) and the BT.2390 roll-off. |
@@ -87,7 +87,7 @@ Put `.cube` files into the folder `luts` of the data folder (Windows `%APPDATA%\
 
 ## HDR videos to SDR
 
-Switch on **Tone map HDR videos to SDR** in the same section; **Tone mapping** chooses between Soft shoulder and Filmic. It acts only on videos whose file says PQ (SMPTE ST 2084) or HLG (ARIB STD-B67) and only while **Convert video colours on the graphics card** is on. Videos that the processor converts (the setting off, or a video the graphics card path cannot take) and HAP videos are not changed; the settings text says so.
+**Tone map HDR videos to SDR** in the same section is on after a new install and stays off for a settings file that was written before and does not have it; **Tone mapping** chooses between Soft shoulder and Filmic. It acts only on videos whose file says PQ (SMPTE ST 2084) or HLG (ARIB STD-B67) and only while **Convert video colours on the graphics card** is on. Videos that the processor converts (the setting off, or a video the graphics card path cannot take) and HAP videos are not changed; the settings text says so.
 
 The steps, in the shader of the video conversion and in `hdrToSdr` of `src/core/color_model.cpp`, which the tests compare against each other:
 

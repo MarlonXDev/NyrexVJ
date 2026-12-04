@@ -1146,11 +1146,47 @@ nlohmann::json colorToJson(const OutputColor& color) {
     return {{"contrast", color.contrast}, {"saturation", color.saturation}, {"gamma", color.gamma}, {"red", color.red}, {"green", color.green}, {"blue", color.blue}, {"black", color.black}};
 }
 
+namespace {
+
+nlohmann::json monitorIdToJson(const MonitorId& id) {
+    return {{"name", id.name}, {"width", id.width}, {"height", id.height}, {"x", id.x}, {"y", id.y}};
+}
+
+bool monitorIdFromJson(const nlohmann::json& doc, MonitorId& id) {
+    if (!doc.is_object()) {
+        return false;
+    }
+    auto name = doc.find("name");
+    if (name == doc.end() || !name->is_string() || name->get<std::string>().empty()) {
+        return false;
+    }
+    const auto number = [&doc](const char* key, int low, int high) {
+        auto it = doc.find(key);
+        if (it == doc.end() || !it->is_number_integer()) {
+            return 0;
+        }
+        return std::clamp(it->get<int>(), low, high);
+    };
+    MonitorId result;
+    result.name = name->get<std::string>().substr(0, kMaxMonitorNameLength);
+    result.width = number("width", 0, 65535);
+    result.height = number("height", 0, 65535);
+    result.x = number("x", -1000000, 1000000);
+    result.y = number("y", -1000000, 1000000);
+    id = result;
+    return true;
+}
+
+}
+
 nlohmann::json outputToJson(const OutputSpec& spec) {
     nlohmann::json doc = mappingToJson(spec.map);
     doc["name"] = spec.name;
     doc["enabled"] = spec.enabled;
     doc["monitor"] = spec.monitor;
+    if (spec.monitorId.known()) {
+        doc["monitorId"] = monitorIdToJson(spec.monitorId);
+    }
     doc["fullscreen"] = spec.fullscreen;
     doc["delayFrames"] = spec.delayFrames;
     doc["color"] = colorToJson(spec.color);
@@ -1350,6 +1386,11 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
     auto monitor = doc.find("monitor");
     if (monitor != doc.end() && monitor->is_number_integer()) {
         result.monitor = std::clamp(monitor->get<int>(), 0, 15);
+    }
+    result.monitorId = MonitorId{};
+    auto monitorId = doc.find("monitorId");
+    if (monitorId != doc.end()) {
+        monitorIdFromJson(*monitorId, result.monitorId);
     }
     result.fullscreen = readBool(doc, "fullscreen", result.fullscreen);
     auto delay = doc.find("delayFrames");

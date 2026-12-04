@@ -274,6 +274,219 @@ class RunSummary(unittest.TestCase):
         self.assertEqual([r.gate for r in run(item, "smoke") if r.status == "fail"], [])
 
 
+def slower(item, factor):
+    item = copy.deepcopy(item)
+    for key in ("p50", "p95", "p99", "max"):
+        item["workMs"][key] *= factor
+    item["achievedFps"] = item["achievedFps"] / factor
+    return item
+
+
+def with_limits(**limits):
+    gates = copy.deepcopy(GATES)
+    gates["regression"].update(limits)
+    return gates
+
+
+def compare(item, baseline, gates=None, profile="hardware-release"):
+    return g.compare_baseline(item, baseline, gates or GATES, profile)
+
+
+class Baseline(unittest.TestCase):
+    def test_the_same_conditions_show_the_differences_and_judge_nothing_by_default(self):
+        before = report()
+        comparison, results = compare(slower(before, 1.2), before)
+        self.assertTrue(comparison["comparable"])
+        self.assertEqual(status(results, "B-COMPARE"), "pass")
+        p95 = next(entry for entry in comparison["metrics"] if entry["key"] == "workP95")
+        self.assertAlmostEqual(p95["delta"], 1.8)
+        self.assertAlmostEqual(p95["deltaFraction"], 0.2)
+        self.assertEqual(p95["direction"], "worse")
+        self.assertEqual(next(entry for entry in comparison["metrics"] if entry["key"] == "achievedFps")["direction"], "worse")
+        self.assertEqual([item.gate for item in results if item.status == "fail"], [])
+        self.assertEqual({item.status for item in results if item.gate != "B-COMPARE"}, {"skipped"})
+        self.assertFalse(comparison["limitsSet"])
+        self.assertIn("Not judged", "\n".join(g.comparison_lines(comparison)))
+
+    def test_a_faster_run_is_called_better_and_an_equal_one_the_same(self):
+        before = report()
+        comparison, _ = compare(slower(before, 0.5), before)
+        self.assertEqual(next(entry for entry in comparison["metrics"] if entry["key"] == "workP99")["direction"], "better")
+        self.assertEqual(next(entry for entry in comparison["metrics"] if entry["key"] == "achievedFps")["direction"], "better")
+        comparison, _ = compare(report(), before)
+        self.assertEqual({entry["direction"] for entry in comparison["metrics"]}, {"same"})
+
+    def test_a_different_condition_is_not_comparable_and_says_which(self):
+        before = report()
+        cases = {
+            "resolution": lambda r: r["conditions"]["resolution"].update(width=1280, height=720),
+            "class": lambda r: r["conditions"]["graphics"].update(validationClass="software-gl"),
+            "target frame rate": lambda r: r["conditions"].update(targetFps=144),
+            "scenario": lambda r: r["conditions"].update(scenario="soak-media"),
+            "clips": lambda r: r["conditions"].update(clips=["Plasma"]),
+            "effects": lambda r: r["conditions"].update(effects=["Glow", "Blur"]),
+        }
+        for name, change in cases.items():
+            item = report()
+            change(item)
+            comparison, results = compare(item, before)
+            self.assertFalse(comparison["comparable"], name)
+            self.assertIn(name, comparison["reasons"][0], name)
+            self.assertEqual(comparison["metrics"], [], name)
+            self.assertEqual([(r.gate, r.status) for r in results], [("B-COMPARE", "skipped")], name)
+            self.assertIn("not comparable", results[0].text, name)
+
+    def test_the_order_of_the_clips_does_not_matter(self):
+        item = report()
+        item["conditions"]["clips"] = ["Tunnel", "Plasma"]
+        self.assertTrue(compare(item, report())[0]["comparable"])
+
+    def test_a_baseline_that_is_cut_off_wrong_or_incomplete_is_not_comparable(self):
+        cut = report()
+        cut["finished"] = False
+        self.assertIn("cut off", compare(report(), cut)[0]["reasons"][0])
+        self.assertIn("not a run report", compare(report(), {"schema": "x"})[0]["reasons"][0])
+        self.assertIn("not a run report", compare(report(), [])[0]["reasons"][0])
+        old = report()
+        del old["conditions"]["clips"]
+        self.assertIn("missing in the baseline", compare(report(), old)[0]["reasons"][0])
+        self.assertIn("missing in this run", compare(old, report())[0]["reasons"][0])
+
+    def test_a_limit_from_the_maintainer_is_judged(self):
+        before = report()
+        gates = with_limits(workP95IncreaseFraction=0.1, achievedFpsDecreaseFraction=0.1, overBudgetFractionIncrease=0.01)
+        _, results = compare(slower(before, 1.2), before, gates)
+        self.assertEqual(status(results, "B-WORKP95"), "fail")
+        self.assertEqual(status(results, "B-ACHIEVEDFPS"), "fail")
+        self.assertEqual(status(results, "B-OVERBUDGETFRACTION"), "pass")
+        self.assertEqual(status(results, "B-WORKP99"), "skipped")
+        _, results = compare(slower(before, 1.05), before, gates)
+        self.assertEqual(status(results, "B-WORKP95"), "pass")
+        self.assertEqual(status(results, "B-ACHIEVEDFPS"), "pass")
+        worse = report()
+        worse["overBudgetFraction"] = 0.05
+        _, results = compare(worse, before, gates)
+        self.assertEqual(status(results, "B-OVERBUDGETFRACTION"), "fail")
+        worse = report()
+        worse["missedFrames"] = 5000
+        _, results = compare(worse, before, with_limits(missedFractionIncrease=0.001))
+        self.assertEqual(status(results, "B-MISSEDFRACTION"), "fail")
+
+    def test_a_faster_run_never_fails_a_limit(self):
+        before = report()
+        gates = with_limits(workP50IncreaseFraction=0.0, workP95IncreaseFraction=0.0, workP99IncreaseFraction=0.0, achievedFpsDecreaseFraction=0.0)
+        _, results = compare(slower(before, 0.5), before, gates)
+        self.assertEqual([item.gate for item in results if item.status == "fail"], [])
+
+    def test_a_missing_value_fails_when_a_limit_is_set(self):
+        before = report()
+        item = report()
+        del item["workMs"]["p95"]
+        _, results = compare(item, before, with_limits(workP95IncreaseFraction=0.1))
+        self.assertEqual(status(results, "B-WORKP95"), "fail")
+        zero = report()
+        zero["workMs"]["p99"] = 0.0
+        _, results = compare(report(), zero, with_limits(workP99IncreaseFraction=0.1))
+        self.assertEqual(status(results, "B-WORKP99"), "fail")
+
+    def test_a_profile_that_does_not_judge_frame_times_never_judges_the_baseline(self):
+        before = report("software-gl", seconds=10.0, fps=5)
+        item = slower(before, 3.0)
+        comparison, results = compare(item, before, with_limits(workP95IncreaseFraction=0.0), "smoke")
+        self.assertTrue(comparison["comparable"])
+        self.assertEqual(status(results, "B-WORKP95"), "skipped")
+        self.assertIn("does not judge frame times", next(r.text for r in results if r.gate == "B-WORKP95"))
+        self.assertFalse(comparison["judged"])
+
+    def test_an_old_limit_file_without_regression_values_judges_nothing(self):
+        gates = copy.deepcopy(GATES)
+        del gates["regression"]
+        before = report()
+        _, results = compare(slower(before, 3.0), before, gates)
+        self.assertEqual([item.gate for item in results if item.status == "fail"], [])
+
+    def test_a_different_machine_is_listed_and_does_not_block_the_comparison(self):
+        item = report()
+        item["conditions"]["graphics"]["renderer"] = "Other GPU"
+        item["conditions"]["build"]["version"] = "0.51.0"
+        comparison, _ = compare(item, report())
+        self.assertTrue(comparison["comparable"])
+        self.assertEqual(sorted(entry["key"] for entry in comparison["machine"]), ["build", "renderer"])
+        self.assertIn("not checked for comparability", "\n".join(g.comparison_lines(comparison)))
+
+    def test_the_comparison_does_not_modify_its_inputs(self):
+        item = report()
+        before = report()
+        copies = (copy.deepcopy(item), copy.deepcopy(before), copy.deepcopy(GATES))
+        compare(item, before, with_limits(workP95IncreaseFraction=0.1))
+        self.assertEqual((item, before), copies[:2])
+
+    def test_the_command_line_shows_the_baseline_and_only_a_set_limit_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def write(name, value):
+                path = os.path.join(folder, name)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(value, handle)
+                return path
+
+            before = write("before.json", report())
+            slow = slower(report(), 1.5)
+            slow["achievedFps"] = report()["achievedFps"]
+            now = write("now.json", slow)
+            other = write("other.json", {**report(), "conditions": {**report()["conditions"], "scenario": "other"}})
+            out = os.path.join(folder, "out.json")
+            summary = os.path.join(folder, "summary.md")
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline", before, "--json", out, "--summary", summary]), 0)
+            document = g.load_json(out)
+            self.assertTrue(document["baseline"]["comparable"])
+            self.assertFalse(document["baseline"]["limitsSet"])
+            with open(summary, encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertIn("Baseline: build 0.50.0", text)
+            self.assertIn("| work time P95 |", text)
+            self.assertIn("Not judged", text)
+            self.assertEqual(g.main([other, "--profile", "hardware-release", "--exit-code", "0", "--baseline", before]), 0)
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline", os.path.join(folder, "missing.json")]), 2)
+            limits = copy.deepcopy(GATES)
+            limits["regression"]["workP95IncreaseFraction"] = 0.1
+            gates_file = write("gates.json", limits)
+            self.assertEqual(g.main([now, "--profile", "hardware-release", "--exit-code", "0", "--baseline", before, "--gates", gates_file]), 1)
+            self.assertEqual(g.main([before, "--profile", "hardware-release", "--exit-code", "0", "--baseline", before, "--gates", gates_file]), 0)
+
+    def test_a_run_without_a_baseline_prints_no_baseline_lines(self):
+        text = g.render(run(report()), report(), "hardware-release", GATES)
+        self.assertNotIn("Baseline", text)
+        self.assertNotIn("baseline", g.markdown(run(report()), report(), "hardware-release", GATES))
+
+
+class LimitsAreProposals(unittest.TestCase):
+    def test_the_output_says_that_the_limits_are_proposals(self):
+        item = report()
+        text = g.render(run(item), item, "hardware-release", GATES)
+        self.assertIn("Limits: Proposed limits. The maintainer decides the real ones.", text)
+        self.assertIn("Limits: Proposed limits. The maintainer decides the real ones.", g.markdown(run(item), item, "hardware-release", GATES))
+
+    def test_a_gates_file_without_a_statement_says_so(self):
+        self.assertIn("does not say", g.limits_text({}))
+        self.assertIn("does not say", g.limits_text({"status": "  "}))
+        self.assertIn("does not say", g.limits_text(None))
+
+    def test_the_json_carries_the_statement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "run.json")
+            out = os.path.join(folder, "out.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(report(), handle)
+            g.main([path, "--profile", "hardware-release", "--exit-code", "0", "--json", out])
+            self.assertTrue(g.load_json(out)["limits"].startswith("Proposed limits"))
+
+    def test_the_regression_limits_in_the_real_file_are_known_keys_and_not_negative(self):
+        known = {entry[5] for entry in g.BASELINE_METRICS if entry[5]}
+        self.assertEqual(set(GATES["regression"]), known)
+        for key, value in GATES["regression"].items():
+            self.assertTrue(value is None or (isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0), key)
+
+
 class Gates(unittest.TestCase):
     def test_the_limit_file_is_complete(self):
         for name in ("smoke", "soak", "hardware-release"):

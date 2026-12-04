@@ -98,3 +98,9 @@ All values come from a shared machine with two processor cores, software OpenGL 
 7. **Feedback.** Is a warning enough, or should the analysis input switch itself off when it listens to the output?
 8. **Default of the limiter ceiling.** -1 dB is the default. Some outputs need -3 dB or less for converters or for a stream.
 9. **Real hardware.** Latency and drift on a real device, Bluetooth, unplugging a device, and the value of Output delay to make up for the usual setups.
+
+## Addendum: effects and the delay of the limiter (working tree of 0.107.0)
+Open question 3 of [ADR 0092](0092-effect-opacity-and-blend-in-the-shader.md) (audio effects) is answered in a small way by [ADR 0120](0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md): group 1, group 2 and the master have a chain of compressor, delay and reverb behind their strip (the master chain in front of the limiter), off by default, saved as `audio.fx` with a version of its own. The layers have none. Two lines of this ADR change:
+- **The limiter's delay is now counted.** The follower of 0.87.0 did not add the 96 samples (2 ms) that the limiter holds the sound back; the sound was heard 2 ms late. The mixer now reports its latency and the driver adds it to the delay that the follower compensates (measured through the real driver: the start is -0.0002 ms from the picture with the limiter on, -1.9999 ms without the compensation).
+- **The consequence "The clip sound is not in the offline render and not in a recording" also holds for the effects.** Stage 2 (the clip sound and its effects in the render and a stereo recorder) is not built; a host for VST3 or CLAP plug-ins and FFGL are not built either and are open decisions in ADR 0120. The open question 1 above stays open.
+The known issues of this change are in [KI-58](../KNOWN_ISSUES.md#ki-58-the-audio-effects-were-never-heard-on-a-sound-device-nothing-yet-sends-changes-at-a-sample-and-an-older-program-drops-them).

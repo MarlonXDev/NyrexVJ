@@ -26,7 +26,8 @@
       ],
       "sources": [
         "src/render/engine.cpp",
-        "src/app/bench.cpp"
+        "src/app/bench.cpp",
+        "src/render/gpu_health.cpp"
       ],
       "automated": [
         {
@@ -57,6 +58,11 @@
           "kind": "cli",
           "command": "NyrexVJ --bench-comp 300 --bench-all --bench-out OUT.json",
           "note": "frame times of all factory looks; on software OpenGL these numbers say nothing about a real card"
+        },
+        {
+          "id": "A-RENDER-6",
+          "kind": "ctest",
+          "name": "nvj_gpu_health_tests"
         }
       ],
       "manual": [
@@ -407,7 +413,8 @@
       ],
       "sources": [
         "src/render/output_window.cpp",
-        "src/render/output_manager.cpp"
+        "src/render/output_manager.cpp",
+        "src/core/monitor_id.cpp"
       ],
       "automated": [
         {
@@ -425,6 +432,12 @@
           "kind": "cli",
           "command": "NyrexVJ --output-selftest",
           "note": "output windows, mapping and edge blending on the virtual display"
+        },
+        {
+          "id": "A-DISP-4",
+          "kind": "script",
+          "command": "xvfb-run -a python3 scripts/test_display_hotplug.py build/NyrexVJ --out hotplug.json",
+          "note": "the real program with two fullscreen outputs on a virtual X display: the display is switched off and on again through RandR, the log lines (display disconnected, window left fullscreen, display connected, fullscreen again) are waited for in order, the output whose display never existed keeps waiting, and the settings.json written at exit keeps the fullscreen wish and holds the display id; needs python-xlib and exits with 77 (not run) without it; a virtual display, not an unplugged projector"
         }
       ],
       "manual": [
@@ -435,10 +448,12 @@
           "steps": [
             "Add an output window in the Outputs panel, assign it to the second display and go fullscreen.",
             "Run scripts/measure_live.py for 10 minutes.",
-            "Unplug the display cable for 10 seconds while the output runs, plug it back in and check the window."
+            "Unplug the display cable for 10 seconds while the output runs, and watch the window, the status bar, the output list and the log (the lines Display disconnected and Output window 1 left fullscreen).",
+            "Plug the display back in and check whether the window goes fullscreen on it again and the log says Display connected.",
+            "Repeat with two displays that have the same name (two monitors of one model) and write down which display each output ends up on."
           ],
-          "measure": "Picture on the display, resolution and position, CPU and GPU, what happens to the window when the display disappears",
-          "criteria": "Proposed: picture correct at the display's native resolution, NyrexVJ keeps running while the display is missing."
+          "measure": "Picture on the display, resolution and position, CPU and GPU, what happens to the window when the display disappears and when it returns, where the waiting window lies, the order of the messages in the log, which display each output uses with two displays of one model",
+          "criteria": "Proposed: picture correct at the display's native resolution, NyrexVJ keeps running while the display is missing, the output waits in a window and never moves to the main display by itself, the status bar and the output list say that the display is missing, and the window goes fullscreen on its display again when it returns. Whether waiting in a window is the wanted behaviour is an open decision (ADR 0117). Not run on a real display so far; the automated run (A-DISP-4) used a virtual X display only."
         }
       ]
     },
@@ -802,7 +817,8 @@
         {
           "id": "A-PLUG-1",
           "kind": "ctest",
-          "name": "nvj_plugin_tests"
+          "name": "nvj_plugin_tests",
+          "note": "among others the size and field offsets of every frozen plugin header (1.0, 1.1, 1.2) and of the current one; that the frozen headers themselves stay unchanged is checked by scripts/check_release.py (A-RQ-6)"
         },
         {
           "id": "A-PLUG-2",
@@ -1062,7 +1078,7 @@
           "id": "A-LIVE-1",
           "kind": "script",
           "command": "python3 scripts/test_smoke_run.py",
-          "note": "the smoke run script against stand-in programs: a clean run, a crash with its crash report, a hang that is killed together with its child process, a black screenshot, no OpenGL context, a cut-off report file, shader failures, a start after a crash, and the PNG reader with all five filter types"
+          "note": "the smoke run script against stand-in programs: a clean run, a crash with its crash report, a hang that is killed together with its child process, a black screenshot, no OpenGL context, a cut-off report file, shader failures, a start after a crash, a log and crash report written with Windows line endings, a crash exit code that fits the integer of the operating system and is read as an exception code, and the PNG reader with all five filter types. Run on Linux only; 4 of its 32 tests failed on Windows in run 47180027269 and the repair has not been run on Windows"
         },
         {
           "id": "A-LIVE-2",
@@ -1074,7 +1090,7 @@
           "id": "A-LIVE-3",
           "kind": "script",
           "command": "python scripts/smoke_run.py --binary build/Release/NyrexVJ.exe --work smoke --out smoke/artifacts/smoke-report.json --crash-control",
-          "note": "the Windows job starts NyrexVJ.exe with the same script. The step is informational (continue-on-error) because a hosted Windows runner has no graphics card and may end with the result no-context. No Windows run is recorded yet; the test counts as passed only after a build log shows an OpenGL context and passed stages"
+          "note": "the Windows job starts NyrexVJ.exe with the same script. The step is informational (continue-on-error) because a hosted Windows runner has no graphics card and may end with the result no-context. The one run on record (GitHub Actions run 47180027269, 2026-12-03) ended with no-context after 0.3 s, the shader check exited with code 1 and no stage was judged, so the test did not pass; the status is read from smoke-report.json and not from the exit code of the step. It counts as passed only after a build log shows an OpenGL context and passed stages"
         },
         {
           "id": "A-LIVE-4",
@@ -1287,7 +1303,8 @@
       },
       "docs": [
         "docs/MEDIA.md",
-        "docs/TESTING.md"
+        "docs/TESTING.md",
+        "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md"
       ],
       "sources": [
         "src/media/video_decoder.cpp",
@@ -1298,7 +1315,7 @@
           "id": "A-OUT-1",
           "kind": "ctest",
           "name": "nvj_media_tests",
-          "note": "includes a video cut at open, cut while playing, overwritten while playing, deleted while playing and opened again after it came back"
+          "note": "includes a video cut at open, cut while playing, overwritten while playing, deleted while playing and opened again after it came back; since 0.108.0 also an H.264 file and a HAP file (tests/data/test_hap_faststart.mov) cut to a half and to a tenth: the tenth fails with \"the file is cut short or damaged, no picture could be read\" and shows no picture, the half plays what is there with the note \"the file is cut short or damaged, only part of it can be read\", healthy files give neither, and read errors are counted apart from the end of the file"
         }
       ],
       "manual": [
@@ -2685,7 +2702,8 @@
         "docs/KNOWN_ISSUES.md",
         "docs/TESTING.md",
         "docs/PERFORMANCE.md",
-        "docs/adr/0043-release-quality-gates.md"
+        "docs/adr/0043-release-quality-gates.md",
+        "docs/adr/0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md"
       ],
       "sources": [
         "src/core/run_conditions.cpp",
@@ -2694,6 +2712,7 @@
         "src/platform/platform_other.cpp",
         "src/platform/platform_win.cpp",
         "scripts/release_gate.py",
+        "scripts/release_evidence.py",
         "scripts/check_release.py",
         "scripts/measure_live.py",
         "tests/test_release.cpp",
@@ -2711,7 +2730,7 @@
           "id": "A-RQ-2",
           "kind": "ctest",
           "name": "nvj_compat_tests",
-          "note": "frozen files written by release 0.50.0 (preset, settings, venue, cues, timeline, controller profile) load and are written again unchanged, older shapes written by hand load with defaults, a newer venue setup or controller profile is refused with a message"
+          "note": "frozen files written by release 0.50.0 (preset, settings, venue, cues, timeline, controller profile) load and are written again unchanged, older shapes written by hand load with defaults, a newer venue setup or controller profile is refused with a message; since ADR 0116 the settings written by the test are compared without savedBy, savedBy is checked on its own, a settings file from a newer release gets one copy settings.json.from-<release> and nothing else, and a preset with format above 2 and a cue list or timeline with version above 1 are refused"
         },
         {
           "id": "A-RQ-3",
@@ -2723,7 +2742,7 @@
           "id": "A-RQ-4",
           "kind": "script",
           "command": "python3 scripts/test_release_gate.py",
-          "note": "the release gate with made-up good and bad reports: crash exit code, cut-off report, growth, frame time percentiles, missing conditions, and that a software renderer can never pass the hardware profile"
+          "note": "the release gate with made-up good and bad reports: crash exit code, cut-off report, growth, frame time percentiles, missing conditions, and that a software renderer can never pass the hardware profile; the limits are printed as proposals, and a baseline run is compared only when renderer class, resolution, target frame rate, scenario and clips match and judged only when gates.json states a regression limit"
         },
         {
           "id": "A-RQ-5",
@@ -2735,19 +2754,43 @@
           "id": "A-RQ-6",
           "kind": "script",
           "command": "python3 scripts/check_release.py",
-          "note": "version in CMakeLists.txt, both changelogs, both READMEs, every decision file in the decision table, every command line option in a document, every script a workflow names, the release documents"
+          "note": "version in CMakeLists.txt, both changelogs, both READMEs, every decision file in the decision table, every command line option in a document, every script a workflow names, the release documents, and the frozen plugin API headers against tests/plugins/abi/FROZEN.sha256"
         },
         {
           "id": "A-RQ-7",
           "kind": "script",
           "command": "python3 scripts/test_check_release.py",
-          "note": "the consistency check with trees that drift on purpose"
+          "note": "the consistency check with trees that drift on purpose, among them a changed, a missing and an unlisted frozen plugin header, a header that declares another version than its folder, and a current header that differs from the frozen one of its own version"
         },
         {
           "id": "A-RQ-8",
           "kind": "script",
           "command": "python3 scripts/test_measure_live.py",
           "note": "the outside measurement now writes a schema and its conditions into the report"
+        },
+        {
+          "id": "A-RQ-9",
+          "kind": "script",
+          "command": "python3 scripts/test_release_evidence.py",
+          "note": "the evidence list with made-up results: no recorded result means every hardware gate is not run, a failed result stays visible and an earlier pass does not hide it, a software result never makes a hardware gate pass, a Windows run without an OpenGL context is not a pass, and the banner names the renderer class"
+        },
+        {
+          "id": "A-RQ-10",
+          "kind": "script",
+          "command": "python3 scripts/release_evidence.py --check",
+          "note": "the gate list in gates.json names only manual tests of the matrix, and every recorded result follows the rules; it runs before the build in both jobs and says nothing about whether a gate passed"
+        },
+        {
+          "id": "A-RQ-11",
+          "kind": "script",
+          "command": "python3 scripts/test_check_test_matrix.py",
+          "note": "the rules for recorded results: a tester, evidence that is a link or the path of an existing file in the repository, complete conditions, and that an automated software result is never accepted as a hardware result"
+        },
+        {
+          "id": "A-RQ-12",
+          "kind": "script",
+          "command": "python3 scripts/test_workflows.py",
+          "note": "the workflow file against rules that were broken before: every job has a time limit, a tag fails without the FFmpeg libraries, the publish job waits for the scene variants, the Windows smoke status is read from the report, the artifact names are unique, and the tag checks of the version and the release state are still there; it needs PyYAML and skips itself with a warning without it, and it does not replace a real workflow run"
         }
       ],
       "manual": [
@@ -2781,12 +2824,14 @@
           "title": "Driver reset during a show (Windows)",
           "needs": "A Windows PC with a real graphics card, a show running with a Spout or NDI output and a recording",
           "steps": [
+            "Switch on Detect graphics driver resets in Settings, Performance, Graphics driver, restart NyrexVJ and check that the log says GPU reset detection on (if it says that detection stays off, write the reason down).",
             "Start a show with at least two layers and an output window, and note the frame counter.",
             "Press Win+Ctrl+Shift+B once to make Windows restart the graphics driver.",
-            "Watch the output window, the status bar and the log file for one minute, then try to trigger a clip."
+            "Watch the output window, the status bar and the log file for one minute, then try to trigger a clip; check whether the program restarted, whether the show came back from the saved session and whether the autosave was written.",
+            "Repeat once with the setting off and write down what happens without it."
           ],
-          "measure": "whether the program keeps running, whether the picture returns, the lines in the log, the time the output stayed black",
-          "criteria": "Proposed: the program must not freeze without a message. The behaviour is not known today; the source has no handling for a lost graphics context, so a crash or a black output is possible and must be written down as it happens."
+          "measure": "whether the program keeps running, whether it saved and restarted by itself, whether the picture returns, the lines in the log (GPU reset detected, Session saved, Autosave written, Restart requested), the time the output stayed black, with the setting on and with it off",
+          "criteria": "Proposed: the program must not freeze without a message. With the setting on, the log shows the reset and the program saves and restarts. The behaviour on a real card is not known today: it was never run, so a crash, a black output or a restart that does not happen is possible and must be written down as it happens. Automated checks (A-RENDER-6) use an injected status only."
         },
         {
           "id": "M-RQ-4",
@@ -2814,11 +2859,13 @@
         "docs/TESTING.md",
         "docs/KNOWN_ISSUES.md",
         "docs/INTERFACES.md",
-        "docs/adr/0044-interface-workspaces-shortcuts-accessibility.md"
+        "docs/adr/0044-interface-workspaces-shortcuts-accessibility.md",
+        "docs/adr/0122-editor-shortcuts-with-scopes-in-the-same-shortcut-file.md"
       ],
       "sources": [
         "src/core/workspace.cpp",
         "src/core/shortcuts.cpp",
+        "src/app/shortcut_keys.cpp",
         "src/core/contrast.cpp",
         "src/core/settings.cpp",
         "src/app/theme.cpp",
@@ -2826,6 +2873,7 @@
         "src/app/interface_uitest.cpp",
         "scripts/test_interface_recovery.py",
         "tests/test_interface.cpp",
+        "tests/test_shortcut_keys.cpp",
         "tests/test_theme.cpp"
       ],
       "automated": [
@@ -2833,7 +2881,7 @@
           "id": "A-UI-1",
           "kind": "ctest",
           "name": "nvj_interface_tests",
-          "note": "the workspace store (names, layout check, save, load, list, delete, damaged files, limits), the shortcut table (parse, format, conflicts, reserved keys, exact modifiers, JSON, damaged and newer files), the contrast formula and the new settings keys with their ranges"
+          "note": "the workspace store (names, layout check, save, load, list, delete, damaged files, limits), the shortcut table (parse, format, conflicts, reserved keys, exact modifiers, JSON, damaged and newer files; after 0.107.0 also the seven scopes with 59 actions, the defaults of the editor keys against the old keys, the conflict rules between scopes and with the main window, the reserved keys of the shader editor, a version 1 file without editor ids, the presets and a random series of edits, ADR 0122), the contrast formula and the new settings keys with their ranges"
         },
         {
           "id": "A-UI-2",
@@ -2852,6 +2900,18 @@
           "kind": "script",
           "command": "python3 scripts/test_interface_recovery.py build/NyrexVJ --output result.json",
           "note": "starts the real program with a damaged, empty, binary, wild, newer or out-of-range layout, settings and shortcut file, and with the two reset options, and checks that it starts, sets the file aside as .bad and keeps what must stay"
+        },
+        {
+          "id": "A-UI-5",
+          "kind": "ctest",
+          "name": "nvj_shortcut_key_tests",
+          "note": "the key names of the shortcut table mapped to Dear ImGui keys, exact modifiers, repeat, a bound table, the capture that blocks the editor keys, the rule that a bare Space, Enter, Tab or arrow key goes to the keyboard navigation, and the hints, in a headless Dear ImGui context without a window (ADR 0122)"
+        },
+        {
+          "id": "A-UI-6",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NYREXVJ_UITEST_SECTION=editor-keys NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "only the editor keys part of the interface test in the real window: a key captured for a node effect editor action on the grouped Shortcuts page and written to shortcuts.json with format version 1, a clash inside one editor and a main window key that a timeline key uses refused with a message that names the editor, Delete in the node editor with the default and then with a moved key, and the ID audit; on a virtual screen with software OpenGL, so it shows the logic and not how a real keyboard behaves"
         }
       ],
       "manual": [
@@ -2997,6 +3057,125 @@
           ],
           "measure": "any difference to Resolume that disturbs you (gaps, colours, band height, tab width), whether a folded effect slot hides something you need, whether the X of a window is easy to see and hit, and whether the tabs of the right column are still readable",
           "criteria": "Proposed: the tiles sit 3 points apart, every band and effect row is flat over the full width, the tabs show their names in the middle and stay readable at 125 and 150 percent, and high contrast keeps the old controls."
+        },
+        {
+          "id": "M-UI-12",
+          "title": "The keys inside the editors on a real keyboard, with another layout and AltGr",
+          "needs": "A PC with a real keyboard (also one with a layout other than US, for example German or French, and one with AltGr), and if possible a person who uses the keyboard with one hand; Windows and Linux",
+          "steps": [
+            "Open Settings, Shortcuts, open the groups Timeline, Node effect editor, Event and geometry graph, Clip Creator, Shader editor and Pixel mapping and look at the keys; press Default in each group.",
+            "In every editor press every default key once (the Space, Home and Delete keys of the timeline, Ctrl+Z, Ctrl+D, Ctrl+G, Delete and the = and - keys of the node editor, F of the graph, Ctrl+S of the Clip Creator, F5 and Ctrl+Enter of the shader editor, the arrow keys and Delete of pixel mapping) and check that it does what the manual says.",
+            "Move one key in each editor to a letter or a combination that you can press on your layout, for example Ctrl+K, and check that the new key works, the old one does nothing and the hint in the editor names the new key.",
+            "Try to move a key to one that the same editor uses, to a key of the main window (for example B) and to a key that types text in the shader editor; check the messages.",
+            "Try a key that needs AltGr on your layout (for example the plus or the slash on a German keyboard) as the zoom key of the node editor and as a shader editor key, and note what the page captures.",
+            "Turn on Keyboard navigation, give an editor action the bare key Enter, Tab or an arrow key, and check what happens while the focus ring is visible and while it is not.",
+            "Choose the Left hand preset and check that the editors still work with their new keys, then Default."
+          ],
+          "measure": "which key did not work or fired another action, what the page captured for AltGr and other layouts, whether the hints in the editors named the right key, and any step that was unclear",
+          "criteria": "Proposed: every default key of every editor works as written in the manual, a moved key works in its editor and nowhere else, a refused key says why, and no key fires two actions in one editor. No part of this has been run; the automated checks use a virtual keyboard."
+        }
+      ]
+    },
+    {
+      "id": "interface-scale-window-and-id-audit",
+      "title": "Interface scaling limit, the remembered window size and position, ultrawide window sizes, the audit of item IDs and the checked --library-kind option",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/INTERFACES.md",
+        "docs/adr/0121-window-size-memory-scale-limit-id-audit-and-checked-library-kind.md"
+      ],
+      "sources": [
+        "src/core/library_kind.hpp",
+        "src/core/window_geometry.hpp",
+        "src/core/ui_scale.hpp",
+        "src/core/settings.cpp",
+        "src/app/id_audit.cpp",
+        "src/app/ui_interface.cpp",
+        "src/app/interface_uitest.cpp",
+        "src/main.cpp",
+        "scripts/test_library_kind.py",
+        "scripts/test_x11_display_scale.py",
+        "scripts/test_window_state.py",
+        "scripts/x11_server.py",
+        "tests/test_ui_scale.cpp",
+        "tests/test_id_audit.cpp",
+        "tests/data/ui_layout_baseline.json"
+      ],
+      "automated": [
+        {
+          "id": "A-UISCALE-1",
+          "kind": "ctest",
+          "name": "nvj_ui_scale_tests",
+          "note": "the parser of --library-kind (0 to 11, wrong values, trailing characters, overflow), the limit of interface size times display scale, the fit of a saved window to the work areas of the monitors (laptop, several monitors, a window outside every screen, wrong values, ultrawide), the tracker of window events (settle time, maximize race, minimize, drag) and the window keys of settings.json (written only on a deviation, wrong values and types, old files)"
+        },
+        {
+          "id": "A-UISCALE-2",
+          "kind": "ctest",
+          "name": "nvj_id_audit_tests",
+          "note": "the audit of item IDs in a headless Dear ImGui context: two items with one ID, across frames, fixed with PushID, a loop without PushID, separate windows, child windows, AllowDuplicateId, no false positive over many widgets, the audit off, the summary; skipped and said so when the hooks are not built in; NYREXVJ_AUDIT_COST=1 prints the time of a frame with the audit off and on"
+        },
+        {
+          "id": "A-UISCALE-3",
+          "kind": "script",
+          "command": "python3 scripts/test_library_kind.py build/NyrexVJ --with-window --output result.json",
+          "note": "starts the real program with 14 wrong --library-kind values, a missing value and a value that is another option (exit 2, a line in the log, no window), and with every kind from 0 to 11 (the library starts on that kind); without --with-window only the refused values run and no display is needed"
+        },
+        {
+          "id": "A-UISCALE-4",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 120 --id-audit",
+          "note": "the default layout with the ID audit on: the program counts the items and writes the items whose ID occurs twice in one window and frame to the log; the exit code is 1 when there is one. Settings pages are reached with --settings N"
+        },
+        {
+          "id": "A-UISCALE-5",
+          "kind": "cli",
+          "command": "NYREXVJ_DATA_DIR=dir NYREXVJ_UITEST_SECTION=scale-audit NYREXVJ_UITEST_LAYOUT_BASELINE=tests/data/ui_layout_baseline.json NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
+          "note": "the part of the interface test that walks every settings page, the library, the deck and the dialogs with the ID audit on, checks the default layout and four windows at 13 sizes from 1024x600 to 3440x1440 (2560x1080 and 3440x1440 at 100, 150 and 200 percent) and compares the window rectangles with the stored file within 8 pixels or 2 percent; runs on a virtual screen of 1280x720 as in the continuous build and on one of 3600x1600 with the same rectangles"
+        },
+        {
+          "id": "A-UISCALE-6",
+          "kind": "script",
+          "command": "python3 scripts/test_x11_display_scale.py build/NyrexVJ --output result.json",
+          "note": "the real program on its own virtual X server (Xvfb with -noreset) with Match the display scale on: Xft.dpi is set to 96, 144, 192, 384 and 960 and the log line Display scale must show 1.00, 1.50, 2.00, 4.00 and 4.00, and with Interface size 2.50 at 192 dpi the product is held at 4.00; skipped and said so without Xvfb or python-xlib; no real monitor is involved"
+        },
+        {
+          "id": "A-UISCALE-7",
+          "kind": "script",
+          "command": "python3 scripts/test_window_state.py build/NyrexVJ --output result.json",
+          "note": "the real program on its own virtual X server: saved sizes and positions are fitted to the screen (too large, too small, wrong type, one value alone, outside the screen, sticking out, --reset-interface), a run with --frames leaves the saved window alone, a window that is resized or moved while the program runs is saved when it ends (the position only with the option on), and with openbox installed a window that is maximized and restored through _NET_WM_STATE is saved, started maximized and restored; skipped and said so without Xvfb, python-xlib or openbox for the parts that need them; one window manager on one virtual screen, no real desktop or monitor"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-UISCALE-1",
+          "title": "The window size, position and maximized state on a real desktop with two monitors",
+          "needs": "A PC with two monitors of different sizes (Windows and Linux with a real window manager each), this build",
+          "steps": [
+            "Start with --fresh, drag the window to the second monitor, make it smaller, then maximize it and close the program. Start again.",
+            "Restore the window from maximized and look at its size; close and start again; then turn on Settings, Appearance, Window, Remember the window position, move the window, close and start again.",
+            "Close the program, turn off or unplug the second monitor and start again; then plug it in and start once more.",
+            "Start with --reset-interface and look at the size."
+          ],
+          "measure": "per start: the monitor, the position and the size of the window, whether the title bar is on the screen and reachable, whether the window overlaps the task bar or the dock, and the log line that starts with Window",
+          "criteria": "Proposed: the window opens maximized on the same monitor, restores to the size it had before maximizing, opens at its old place only with the option on, is completely inside the work area of a monitor that is connected, and opens at 1600x900 or smaller after --reset-interface."
+        },
+        {
+          "id": "M-UISCALE-2",
+          "title": "An ultrawide monitor and monitors with different display scales",
+          "needs": "A monitor of 3440x1440 or 2560x1080 and a second monitor with a scale of 150 or 200 percent set in the operating system (Windows, Linux with X11 and Xft.dpi, and Wayland if possible), this build",
+          "steps": [
+            "Start with --fresh on the ultrawide monitor, open Settings, Community packages, Show package and the library, and look at the arrangement of the main panels.",
+            "Turn on Settings, Appearance, Match the display scale on the monitor with 150 or 200 percent, read the log line Display scale and set Interface size to 2.50.",
+            "Drag the window between the two monitors and look at the text size and at the log line."
+          ],
+          "measure": "per monitor: the display scale shown next to the box, the log line, whether anything is cut off or overlapping, and whether the size follows when the window is dragged to the other monitor",
+          "criteria": "Proposed: the shown scale equals the operating system scale, the product of Interface size and display scale never goes above 4.00, no window opens outside the screen, and the main panels use the width of the ultrawide screen without a panel that is too small to use."
         }
       ]
     },
@@ -3109,6 +3288,7 @@
         "docs/COLOR.md",
         "docs/adr/0046-color-management.md",
         "docs/adr/0111-hdr-metadata-from-the-video-file.md",
+        "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md",
         "docs/MEDIA.md",
         "docs/OUTPUTS.md",
         "docs/INTERFACES.md",
@@ -3140,7 +3320,7 @@
           "id": "A-COLOR-1",
           "kind": "ctest",
           "name": "nvj_color_tests",
-          "note": "the primaries and matrices, the sRGB, gamma, PQ and HLG curves with round trips and published reference points, the two tone mappers, gamut mapping, the HDR to SDR conversion, the display conversion, the judging of HDR metadata (MaxCLL, MaxFALL and mastering display with normal, missing, zero, negative, not-a-number, huge and inconsistent values and a fuzz), the primaries of a file, the decision what happens to an HDR video, and the HLG reference point (signal 0.75 at 1000 nits is 203 nits), the .cube parser with damaged and extreme files and the file size limit, trilinear sampling, the sizes of the table in graphics memory, safe file names, and the JSON of settings and output mappings with damaged input and the default staying out of the file; no OpenGL"
+          "note": "the primaries and matrices, the sRGB, gamma, PQ and HLG curves with round trips and published reference points, the two tone mappers, gamut mapping, the HDR to SDR conversion, the display conversion, the judging of HDR metadata (MaxCLL, MaxFALL and mastering display with normal, missing, zero, negative, not-a-number, huge and inconsistent values and a fuzz), the primaries of a file, the decision what happens to an HDR video, and the HLG reference point (signal 0.75 at 1000 nits is 203 nits), the .cube parser with damaged and extreme files and the file size limit, trilinear sampling, the sizes of the table in graphics memory, safe file names, and the JSON of settings and output mappings with damaged input and the default staying out of the file, and the default of hdrToSdr in a new installation (no settings.json gives on, a file without the key gives off); no OpenGL"
         },
         {
           "id": "A-COLOR-2",
@@ -3337,6 +3517,7 @@
       "docs": [
         "docs/STREAMS.md",
         "docs/adr/0048-network-stream-inputs.md",
+        "docs/adr/0116-settings-version-stamp-stream-secrets-file-and-listener-scope.md",
         "docs/LIVE.md",
         "docs/INTERFACES.md",
         "docs/DEPENDENCIES.md",
@@ -3347,6 +3528,7 @@
       "sources": [
         "src/core/stream_url.cpp",
         "src/core/stream_clock.cpp",
+        "src/core/stream_secrets.cpp",
         "src/core/ndi_runtime.cpp",
         "src/core/settings.cpp",
         "src/media/stream_capture.cpp",
@@ -3367,7 +3549,7 @@
           "id": "A-STREAM-1",
           "kind": "ctest",
           "name": "nvj_stream_tests",
-          "note": "the address parser (allowed and refused schemes, characters, hosts, ports, options and ranges), the fields, hiding of passwords and secret options, the plan given to FFmpeg per scheme and profile, the profile table, the limits for codecs and picture sizes, the lag and jitter measures including a clock off by plus and minus 500 ppm over an hour, and the settings keys (default left out, round trip, wrong values and types, an address over 1024 bytes)"
+          "note": "the address parser (allowed and refused schemes, characters, hosts, ports, options and ranges), the fields, hiding of passwords and secret options, the plan given to FFmpeg per scheme and profile, the profile table, the limits for codecs and picture sizes, the lag and jitter measures including a clock off by plus and minus 500 ppm over an hour, and the settings keys (default left out, round trip, wrong values and types, an address over 1024 bytes); since ADR 0116 also the split and join of the secret places of an address, stream_secrets.json (round trip, a file of an earlier release with the password in clear text, a missing, damaged, newer, mismatching and unwritable file), listenerScope for 21 forms of address, the refusal text and withLoopbackHost, the SRT secrets moved to secretOptions with FFmpeg's decoding, and the setting streamListenAnyAddress (derived, explicit, written only when it matters)"
         },
         {
           "id": "A-STREAM-2",
@@ -3379,7 +3561,7 @@
           "id": "A-STREAM-3",
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --out stream.json",
-          "note": "nine of the default scenarios (the twelve of A-STREAM-5 are in the default list too) with real senders on the loopback address: SRT caller and listener and UDP MPEG-TS with MPEG-2, RTSP over TCP with MJPEG from a test server, each through live, signal loss and recovery with the picture checked; a refused codec and a refused picture size; random and damaged data that must not crash the program; one start per profile. Three more scenarios (H.264 over SRT, Low latency, Smooth) run with --scenario srt-h264, srt-low and srt-smooth"
+          "note": "nine of the default scenarios, with the listeners on 127.0.0.1 since ADR 0116 (the twelve of A-STREAM-5 and the four of A-STREAM-7 are in the default list too) with real senders on the loopback address: SRT caller and listener and UDP MPEG-TS with MPEG-2, RTSP over TCP with MJPEG from a test server, each through live, signal loss and recovery with the picture checked; a refused codec and a refused picture size; random and damaged data that must not crash the program; one start per profile. Three more scenarios (H.264 over SRT, Low latency, Smooth) run with --scenario srt-h264, srt-low and srt-smooth"
         },
         {
           "id": "A-STREAM-4",
@@ -3391,13 +3573,19 @@
           "id": "A-STREAM-5",
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario rtsp-basic --scenario rtsp-digest --scenario rtsp-digest-qop --scenario rtsp-basic-wrong --scenario rtsp-digest-wrong --scenario rtsp-no-credentials --scenario srt-pass-caller --scenario srt-pass-caller-wrong --scenario srt-pass-listener --scenario srt-pass-listener-wrong --scenario no-server-rtsp --scenario leak-srt-input --out stream-peers.json",
-          "note": "twelve scenarios with peers that say no, all in the default list of the script: an RTSP server written for the test that answers 401 with Basic, with Digest and with Digest and qop and checks what the FFmpeg client sends back (right login, wrong password, no login in the address; the digest calculation is first checked against the RFC 2617 example), SRT with the right and with a wrong passphrase with the program as caller and as listener (a scenario is reported as not run when the ffmpeg of the run cannot make an encrypted SRT connection), an RTSP address where nobody listens for 45 s (number of attempts, the growing delay, the state, release of the input), and a measurement of what an SRT address with passphrase and streamid leaves in the program's log lines, the data folder and the error output. The RTSP server is written for the test and the SRT peer is FFmpeg with the same SRT library, so these runs check the FFmpeg client and the program, not a real camera, server or second SRT implementation"
+          "note": "twelve scenarios with peers that say no, all in the default list of the script: an RTSP server written for the test that answers 401 with Basic, with Digest and with Digest and qop and checks what the FFmpeg client sends back (right login, wrong password, no login in the address; the digest calculation is first checked against the RFC 2617 example), SRT with the right and with a wrong passphrase with the program as caller and as listener (a scenario is reported as not run when the ffmpeg of the run cannot make an encrypted SRT connection), an RTSP address where nobody listens for 45 s (number of attempts, the growing delay, the state, release of the input), and a check, since ADR 0116 one that fails, of what an SRT address with passphrase and streamid leaves in the program's log lines, the data folder and the error output (the passphrase and the streamid are given to FFmpeg as options, not in the address). The RTSP server is written for the test and the SRT peer is FFmpeg with the same SRT library, so these runs check the FFmpeg client and the program, not a real camera, server or second SRT implementation"
         },
         {
           "id": "A-STREAM-6",
           "kind": "ctest",
           "name": "nvj_ndi_tests",
           "note": "the layout of the five structures that the program hands to the NDI runtime (size and offset of every field on 64 bit) and the values of the enums and four character codes that it uses are static_asserts in src/core/ndi_runtime.hpp, repeated for its own copy in tests/fake_ndi.cpp, so every target that includes them checks them when it is compiled. The numbers come from the NDI header as read from a public mirror and from the NDI documentation, not from the official SDK header; no real NDI runtime is loaded"
+        },
+        {
+          "id": "A-STREAM-7",
+          "kind": "script",
+          "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 -B scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario listen-refused-udp --scenario listen-refused-srt --scenario listen-any-udp --scenario listen-any-srt --out stream-listen.json",
+          "note": "four scenarios in the default list for the rule about listeners on all network addresses (ADR 0116, KI-21): a udp:// and an srt:// listener address without a host with the setting off must be refused with the message that names an address of one network card (the program exits 0, no picture, no connection, a sender runs on 127.0.0.1), and the same two addresses with the setting on (the word any in the self test option) must give a picture. Loopback only: no second network card, no firewall, no sender on another computer"
         }
       ],
       "manual": [
@@ -3476,7 +3664,7 @@
             "Start NyrexVJ from a terminal with an SRT address with a passphrase and nobody listening, and read the terminal for the passphrase."
           ],
           "measure": "whether the login works with the device's scheme, the message for a wrong or missing login, the delay between attempts, whether the encrypted SRT stream is received in both roles with another SRT implementation, and whether a passphrase or password appears in the console output",
-          "criteria": "Proposed: the picture appears with the right login, a wrong login gives a message that says so and no picture, a wrong SRT passphrase gives no picture, and no password or passphrase appears in the window or the log. The scenarios of A-STREAM-5 found a passphrase in the console output of the program (KI-20) and a message for a wrong passphrase that does not name the passphrase (KI-53), so those two are expected to show here too. The maintainer sets the real limits after the first runs."
+          "criteria": "Proposed: the picture appears with the right login, a wrong login gives a message that says so and no picture, a wrong SRT passphrase gives no picture, and no password or passphrase appears in the window or the log. The scenarios of A-STREAM-5 found a passphrase in the console output of the program before ADR 0116 (KI-20; since then it is given to FFmpeg as an option and the scenario no longer finds it) and a message for a wrong passphrase that does not name the passphrase (KI-53); the second is expected to show here too, and the first has to be checked again with the other SRT program. The maintainer sets the real limits after the first runs."
         }
       ]
     },
@@ -4327,12 +4515,14 @@
         "docs/manual/manual.en.md",
         "docs/INTERFACES.md",
         "docs/TESTING.md",
-        "docs/adr/0060-gpu-feedback-lab-budget-pool-freeze-reset-and-feedback-effects.md"
+        "docs/adr/0060-gpu-feedback-lab-budget-pool-freeze-reset-and-feedback-effects.md",
+        "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md"
       ],
       "sources": [
         "src/render/engine.cpp",
         "src/render/effect_library.cpp",
         "src/render/effects_feedback.cpp",
+        "src/render/effects_extra.cpp",
         "src/control/control_targets.cpp",
         "src/core/settings.cpp",
         "src/app/ui_diagnostics.cpp",
@@ -4345,13 +4535,13 @@
           "id": "A-FBK-1",
           "kind": "ctest",
           "name": "nvj_feedback_tests",
-          "note": "the settings keys and their limits, the two control targets and what they call, the four new effects (order, four controls, defaults, feedback flag, novelty entry), the unchanged source of Trails and Hue Feedback, the budget arithmetic, and a node graph with feedback, a chain that fills the 96 node limit and a graph forced into a loop"
+          "note": "the settings keys and their limits (since 0.108.0 including feedbackRateIndependent, which stays out of the file while it is off), the two control targets and what they call, the four new effects (order, four controls, defaults, feedback flag, novelty entry), the unchanged source of Trails and Hue Feedback and the separate source text of their time based variant, the budget arithmetic, and a node graph with feedback, a chain that fills the 96 node limit and a graph forced into a loop"
         },
         {
           "id": "A-FBK-2",
           "kind": "cli",
           "command": "NyrexVJ --shader-selftest",
-          "note": "renders the feedback effects through a real OpenGL context: the half-life of Time Echo at 30, 60 and 120 frames per second and across a pause, the 8 bit residue of Trails next to a Time Echo that reaches black, Freeze, Reset, the three modes of Accumulate, Motion Smear and Feedback Transform, the direction of the echo, the budget (four buffers, smaller buffers, a refused buffer), eight resolution changes, the layer resolution, reuse on and off, the pool, deck switches, and a 1200 frame run with random changes of resolution, deck, quality, budget, freeze, reset and effect"
+          "note": "renders the feedback effects through a real OpenGL context: a feedback effect that is moved to another slot or replaced starts with an empty picture while an unmoved one keeps its picture, the half-life of Time Echo at 30, 60 and 120 frames per second and across a pause, the 8 bit residue of Trails next to a Time Echo that reaches black, Freeze, Reset, the three modes of Accumulate, Motion Smear and Feedback Transform, the direction of the echo, the budget (four buffers, smaller buffers, a refused buffer), eight resolution changes, the layer resolution, reuse on and off, the pool, deck switches, and a 1200 frame run with random changes of resolution, deck, quality, budget, freeze, reset and effect"
         },
         {
           "id": "A-FBK-3",
@@ -4363,7 +4553,7 @@
           "id": "A-FBK-4",
           "kind": "cli",
           "command": "NyrexVJ --check-shaders",
-          "note": "compiles the four new effects on the driver in use"
+          "note": "compiles the four new effects on the driver in use, and since 0.108.0 the time based variants of Trails and Hue Feedback as well"
         },
         {
           "id": "A-FBK-5",
@@ -4381,7 +4571,7 @@
           "id": "A-FBK-7",
           "kind": "cli",
           "command": "NyrexVJ --shader-selftest",
-          "note": "the targeted frame rate regression: Time Echo at 30, 60, 120 and 144 frames per second and Accumulate at 30, 60 and 144 keep their half-life; Trails and Hue Feedback are recorded as dependent on the frame rate (one second of black after a grey of 204 at 30, 60 and 144 frames per second, ADR 0060 open question); a change of those two effects has to update this record"
+          "note": "the targeted frame rate regression: Time Echo at 30, 60, 120 and 144 frames per second and Accumulate at 30, 60 and 144 keep their half-life; Trails and Hue Feedback are recorded as dependent on the frame rate while the setting feedbackRateIndependent is off (one second of black after a grey of 204 at 30, 60 and 144 frames per second, ADR 0060 open question); with the setting on both give nearly the same grey at 30, 60 and 144 frames per second, the picture at 60 frames per second is identical to the one with the setting off, a pause holds the picture, feedback 0 leaves no trail, and Trails fades to black at 144 frames per second; a change of those two effects has to update this record"
         }
       ],
       "manual": [
@@ -4408,10 +4598,11 @@
           "steps": [
             "Set the frame rate limit to 60, put Trails (Feedback at the top) and, in a second run, Time Echo on the layer, cut the clip to black and record the screen or time how long the trail takes to vanish.",
             "Repeat with the limit at 144.",
-            "Repeat both runs with Hue Feedback and Accumulate."
+            "Repeat both runs with Hue Feedback and Accumulate.",
+        "Switch on Settings, Performance, Feedback, Trails and Hue Feedback fade by time, and repeat the runs with Trails and Hue Feedback at 60 and at 144."
           ],
           "measure": "the time until the trail is gone at each rate, and the grey that stays",
-          "criteria": "Proposed: Time Echo and Accumulate vanish in the same time at both rates; Trails and Hue Feedback are about four times shorter at 144, which is the documented behaviour until the maintainer decides about ADR 0060."
+          "criteria": "Proposed: Time Echo and Accumulate vanish in the same time at both rates; with Trails and Hue Feedback fade by time off, Trails and Hue Feedback are about four times shorter at 144, which is the documented behaviour until the maintainer decides about ADR 0060; with it on they vanish in about the same time at both rates."
         }
       ]
     },
@@ -6038,13 +6229,15 @@
         "docs/MEDIA.md",
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
-        "docs/adr/0081-clip-audio-playback-and-mixing.md"
+        "docs/adr/0081-clip-audio-playback-and-mixing.md",
+        "docs/adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md"
       ],
       "sources": [
         "src/audio/clip_audio_types.cpp",
         "src/audio/clip_audio_dsp.cpp",
         "src/audio/clip_audio_voice.cpp",
         "src/audio/clip_audio_mixer.cpp",
+        "src/audio/clip_audio_fx.cpp",
         "src/audio/clip_audio_source.cpp",
         "src/audio/clip_audio_follow.cpp",
         "src/audio/clip_audio_feeder.cpp",
@@ -6057,7 +6250,8 @@
         "src/control/control_targets.cpp",
         "src/core/preset.cpp",
         "src/render/clip_library.cpp",
-        "tests/test_clip_audio.cpp"
+        "tests/test_clip_audio.cpp",
+        "tests/test_clip_audio_fx.cpp"
       ],
       "automated": [
         {
@@ -6089,6 +6283,12 @@
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
           "note": "a wav file becomes an audio clip, it plays through the simulated output on the clock of the program, the level, offset, gaps, mute, level control, limiter without clipping, clipping counted without the limiter, double speed, a hidden layer, four layers at once, the cost on the render thread, the load of the mixer, the frame time with and without sound, and switching it off"
+        },
+        {
+          "id": "A-CA-6",
+          "kind": "ctest",
+          "name": "nvj_clip_audio_fx_tests",
+          "note": "the effect chain of the clip sound on group 1, group 2 and the master: the delay repeat at exactly the set time at 44.1, 48 and 96 kHz, the compressor curve against its formula with attack and release, the reverb decay time, Dry/Wet 0 as the unchanged input bit for bit, a click measurement for Bypass and for switching one effect, NaN, infinity and out of range values, blocks above 2048 frames, reset, silence and subnormal numbers over 90 seconds, the same hash for seven block sizes, the queue of changes at a frame of the audio clock (the first changed sample is the asked one for five block sizes, late and refused events counted), the saved key audio.fx (default not written, a frozen version 1 file, a version 99 file, damaged entries), and the delay of the limiter counted by the follower through the real driver (start error -0.0002 ms against -1.9999 ms before). Nothing was heard on a sound device"
         }
       ],
       "manual": [
@@ -6122,6 +6322,21 @@
           ],
           "measure": "The time until the program notices a lost device, the time until the sound returns, the offset with a Bluetooth speaker before and after the correction, and the time to close",
           "criteria": "Proposed: no crash and no hang when a device is lost, the sound returns within five seconds after the output is chosen again, the correction brings the offset within 40 milliseconds, the warning appears at once"
+        },
+        {
+          "id": "M-CA-3",
+          "title": "Clip sound effects on a real sound device: listening to compressor, delay and reverb, Bypass without clicks, and the delay of the limiter against the picture",
+          "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a sound card with speakers or headphones, a test video with a flash and a click at the same moment every second, a music file with drums and a voice, and a second audio channel or a microphone to record the speakers together with the screen",
+          "steps": [
+            "Play the music file on a layer that is in group 1, open Effects of Group 1, switch the Compressor on and move Threshold, Ratio, Attack time, Release time, Knee, Makeup and Dry/Wet one after the other. Note whether the sound pumps, distorts or clicks, and whether Reduction moves with what you hear.",
+            "Switch Delay on and move Time, Feedback, Tone, Ping-pong and Dry/Wet, including a fast sweep of Time. Note clicks and whether the repeats sit where the Time says.",
+            "Switch Reverb on and move Size, Damping, Pre-delay and Dry/Wet, then stop the clip. Note whether the tail sounds like a room, how long it rings and whether it stops cleanly.",
+            "Put all three effects on the Master, play loud music with the limiter on, switch Bypass on and off ten times while the music plays and note every click. Then switch each effect on and off alone and note clicks and tails.",
+            "Play the test video with the limiter on and with it off, record the screen and the speakers together and note the offset between flash and click in both cases. Switch the limiter while the video plays and note the offset after the switch.",
+            "Start the program with the effects saved on, save the project, load it in the build before this change and note what the older build shows. Raise the load of the computer (a second video, a browser) with all three effects on the Master and note gaps and the mixer load in Details."
+          ],
+          "measure": "Every click by effect and by switch, the sound of the three effects with the defaults and with the extremes of every setting, the offset between picture and sound with the limiter on, off and switched while playing, the mixer load with three chains, the number of gaps under load, and what the older build does with the saved effects",
+          "criteria": "Proposed: no audible click when Bypass or an effect switch moves or a slider moves; the defaults are usable on music; the delay repeat is within a few milliseconds of the set time; the offset between flash and click within 40 milliseconds with the limiter on and off and not more than 5 milliseconds different between the two; no gap in ten minutes on a quiet computer; the mixer load with three chains not above 10 percent"
         }
       ]
     },
@@ -6630,7 +6845,7 @@
           "id": "A-STREAMOUT-1",
           "kind": "ctest",
           "name": "nvj_stream_output_tests",
-          "note": "the address rules of a network output (SRT caller and listener, RTSP with a path, refused schemes, options, missing ports and paths, a password hidden in the shown address), the three profiles, the normalised settings, the codec ids and labels, the record settings made from them (no audio, no alpha, key frame interval from the profile), the bit rate estimate, and the settings keys with damaged values; no OpenGL"
+          "note": "the address rules of a network output (SRT caller and listener, RTSP with a path, refused schemes, options, missing ports and paths, a password hidden in the shown address), the three profiles, the normalised settings, the codec ids and labels, the record settings made from them (no audio, no alpha, key frame interval from the profile), the bit rate estimate, and the settings keys with damaged values; since ADR 0116 also the SRT passphrase and streamid in the secret options of a target and not in its address; no OpenGL"
         },
         {
           "id": "A-STREAMOUT-2",
@@ -6648,7 +6863,7 @@
           "id": "A-STREAMOUT-4",
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario srt_pass_caller --scenario srt_pass_caller_wrong --scenario srt_pass_listener --scenario srt_pass_listener_wrong --scenario rtsp_basic --scenario rtsp_digest --scenario rtsp_digest_qop --scenario rtsp_basic_wrong --scenario rtsp_digest_wrong --scenario rtsp_no_credentials --scenario leak_srt_output --out stream-out-peers.json",
-          "note": "eleven scenarios in the default list: an encrypted SRT stream with the right and with a wrong passphrase in both roles (the receiver is ffmpeg, the wrong passphrase must give no picture and a message), RTSP publishing against a record server written for the test that answers 401 with Basic, Digest and Digest with qop (right login: the stream arrives; wrong or missing login: nothing is accepted, the message and the number of tries are read), and a measurement of whether a passphrase of a dead SRT address reaches the console output of the program; the 401 server tests the FFmpeg client and the way the program passes the login on, it is not a real streaming server; the encrypted SRT scenarios need an ffmpeg with libsrt and are reported as not run when it has none; on the system ffmpeg 6.1.1 of the test machine the listener role with a sending listener failed against another SRT library build (KI-53), so CI uses the ffmpeg 8.1 SDK for both sides"
+          "note": "eleven scenarios in the default list: an encrypted SRT stream with the right and with a wrong passphrase in both roles (the receiver is ffmpeg, the wrong passphrase must give no picture and a message), RTSP publishing against a record server written for the test that answers 401 with Basic, Digest and Digest with qop (right login: the stream arrives; wrong or missing login: nothing is accepted, the message and the number of tries are read), and a check, since ADR 0116 one that fails, of whether a passphrase of a dead SRT address reaches the console output of the program; the 401 server tests the FFmpeg client and the way the program passes the login on, it is not a real streaming server; the encrypted SRT scenarios need an ffmpeg with libsrt and are reported as not run when it has none; on the system ffmpeg 6.1.1 of the test machine the listener role with a sending listener failed against another SRT library build (KI-53), so CI uses the ffmpeg 8.1 SDK for both sides"
         }
       ],
       "manual": [
@@ -6713,7 +6928,7 @@
             "Start NyrexVJ from a terminal with an SRT address with a passphrase and nobody listening and read the terminal for the passphrase."
           ],
           "measure": "whether the encrypted stream arrives in both roles with another SRT implementation, the message for a wrong passphrase or password, the delay between tries, and whether the passphrase or password appears in the window, the log or the console output",
-          "criteria": "Proposed: the picture appears with the right secret, a wrong secret gives a message that names the cause as far as the library says it, no picture arrives, and no secret appears in the window or the log. The scenarios of A-STREAMOUT-4 found the passphrase in the console output (KI-20) and a message for a wrong passphrase that does not name the passphrase (KI-53), so those two are expected to show here too. The maintainer sets the real limits after the first runs."
+          "criteria": "Proposed: the picture appears with the right secret, a wrong secret gives a message that names the cause as far as the library says it, no picture arrives, and no secret appears in the window or the log. The scenarios of A-STREAMOUT-4 found the passphrase in the console output before ADR 0116 (KI-20; since then it is given to FFmpeg as an option and the scenario no longer finds it) and a message for a wrong passphrase that does not name the passphrase (KI-53); the second is expected to show here too, and the first has to be checked again with the other SRT program. The maintainer sets the real limits after the first runs."
         }
       ]
     },
@@ -6815,6 +7030,7 @@
       },
       "docs": [
         "docs/adr/0090-project-undo-in-parts-clipboard-effect-order-and-shortcut-presets.md",
+        "docs/adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md",
         "docs/COLLAB.md",
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
@@ -7466,6 +7682,132 @@
           ],
           "measure": "seconds for the scan and the unpack, the free space the unit asked for against the space really used, the time between the cancel and the return, and the limit that refused the archive",
           "criteria": "Proposed: the scan needs a few seconds, a lack of space is reported before the first byte is written, a cancel returns within a second and leaves nothing, and the maintainer decides the default total after the first runs."
+        }
+      ]
+    },
+    {
+      "id": "effect-gaps-vibrance-mask-slit-smooth",
+      "title": "Vibrance, Channel Mask, Slit Scan and Smooth Transform: the pixels and the glide on a real graphics card, a real camera or live input with alpha under the mask, Slit Scan with a smaller feedback picture and in a long show, and Windows",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md",
+        "docs/EFFECT_CATALOG.md",
+        "docs/TRANSFORM.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/render/effects_gaps.cpp",
+        "src/render/effects_transform.cpp",
+        "src/render/effect_library.cpp",
+        "src/render/engine.cpp",
+        "src/core/transform_smooth.cpp",
+        "src/app/shader_selftest.cpp",
+        "tests/test_effect_catalog.cpp",
+        "tests/test_transform.cpp",
+        "tests/test_feedback.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-GAP-1",
+          "kind": "ctest",
+          "name": "nvj_effect_catalog_tests",
+          "note": "the catalog table against the library with 89 effects row by row, the first 85 names in their old order and the four new names at indexes 85 to 88, the parameters and defaults of the new effects, exactly two effects with the alpha flag, the assembled shader of every old effect equal to the standard footer, a composition that uses only old effects written and read again byte for byte without a warning, and a composition with the new effects round-tripped, with an unknown effect name giving the Unknown effect warning"
+        },
+        {
+          "id": "A-GAP-2",
+          "kind": "ctest",
+          "name": "nvj_transform_tests",
+          "note": "the smoothing in plain C++: the half life from Glide, the follow amount, one and two half lives of position, rotation and scale (scale in the logarithm) at 30, 60 and 144 frames per second, the same position at the three rates, settling and snapping, Glide 0, the first use, a pause with frame time 0, the restart after a gap of frames or a frame counter that went back, one step per frame number, damaged values (not a number, infinity, out of range), anchor and fit following at once, and Smooth Transform in the library and in a saved composition (written and read back, nothing written for a plain composition)"
+        },
+        {
+          "id": "A-GAP-3",
+          "kind": "ctest",
+          "name": "nvj_feedback_tests",
+          "note": "the feedback effects stay in the order after Prism Glass, and Slit Scan is the seventh feedback effect"
+        },
+        {
+          "id": "A-GAP-4",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --shader-selftest",
+          "note": "pixels through the real engine: Vibrance against its formula for four colours and six settings, Channel Mask for brightness, the colour channels and alpha with a layer below, the soft edge, effect opacity, the master chain and a transparent input, Slit Scan with the same distance at 30, 60 and 144 frames per second, sharp edges, four directions, the live picture when the buffer is refused, pause, freeze, reset, a change of the resolution, a smaller buffer and the clock hours into the show, Smooth Transform with one half life at 30, 60 and 144 frames per second, pause, reset, bypass, a change of the resolution, two effects in one chain, the master chain and no extra pass at neutral"
+        },
+        {
+          "id": "A-GAP-5",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --check-shaders",
+          "note": "all built-in effect shaders compile, including the four new ones and the second footer"
+        },
+        {
+          "id": "A-GAP-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --bench-shaders 40",
+          "note": "the cost of every effect on the processor renderer, the three shader effects included; Smooth Transform draws nothing at its default values"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-GAP-1",
+          "title": "The pixels of Vibrance, Channel Mask and Slit Scan on a real graphics card",
+          "needs": "A Windows or Linux computer with an NVIDIA, AMD or Intel graphics card",
+          "steps": [
+            "Run NyrexVJ --shader-selftest and note the checks of Vibrance, Channel Mask and Slit Scan that fail.",
+            "Put each of the three effects on a layer over a colour clip, move every slider through its range and look for flicker, banding, a hard edge where there should be a soft one and a wrong colour.",
+            "Put Slit Scan on a moving clip and compare the picture at 30, 60 and 144 frames per second."
+          ],
+          "measure": "The checks that fail, the largest difference between the measured and the formula distance of Slit Scan after one second at three frame rates, and what you saw",
+          "criteria": "Proposed: no check fails, the distance differs by at most 3 pixels between the frame rates and no effect flickers or bands."
+        },
+        {
+          "id": "M-GAP-2",
+          "title": "Channel Mask on a real camera or a live input with alpha",
+          "needs": "A camera, an NDI or Spout source with alpha, and a computer with a graphics card",
+          "steps": [
+            "Put the camera on a layer over a colour clip and add Channel Mask with Channel at Brightness; move Threshold and Softness.",
+            "Switch Channel to Alpha with a source that has alpha and move Threshold.",
+            "Put Channel Mask in the master chain and note what shows where the picture is cut."
+          ],
+          "measure": "Whether the cut follows the camera picture without noise or flicker, whether the alpha channel is read as the source gives it, and the colour of the cut part on the lowest layer and in the master chain",
+          "criteria": "Proposed: the cut is stable, the layers below show through, and the cut part is black on the lowest layer and in the master chain."
+        },
+        {
+          "id": "M-GAP-3",
+          "title": "Slit Scan and Smooth Transform in a show of several hours",
+          "needs": "A computer with a graphics card, a moving clip, and the time",
+          "steps": [
+            "Put Slit Scan (speed 0.5, Direction left) and Smooth Transform (Glide 0.5, a target moved by hand) on two layers at 144 frames per second.",
+            "Let the show run for 10 hours, then time how long a stripe of the Slit Scan needs to cross the screen and how long the Smooth Transform needs to cover half of a move.",
+            "Look at the graphics memory and the frame time at the start and at the end."
+          ],
+          "measure": "Seconds for the stripe to cross the screen and for the half life, at the start and after 10 hours, and the graphics memory and the frame time at both times",
+          "criteria": "Proposed: the two times differ by at most 2 percent between the start and the end, and memory and frame time do not grow."
+        },
+        {
+          "id": "M-GAP-4",
+          "title": "Slit Scan with a feedback picture that the budget made smaller",
+          "needs": "A computer with a graphics card and a 4K output or a low Feedback budget",
+          "steps": [
+            "Set the Feedback budget so that Settings, Performance, Feedback reports buffers that are smaller than the picture.",
+            "Put Slit Scan on a layer with a clip that has sharp vertical stripes and scroll it.",
+            "Raise the budget until the buffer has the full size and compare."
+          ],
+          "measure": "How soft the stripes are with a reduced buffer and with the full size, judged by eye and with a screenshot, and whether the effect shows the live picture when the budget refuses the buffer",
+          "criteria": "Proposed: the reduced buffer is softer but the scroll stays smooth, and a refused buffer shows the live picture without a flash."
+        },
+        {
+          "id": "M-GAP-5",
+          "title": "The four effects on Windows",
+          "needs": "A Windows computer with a graphics card",
+          "steps": [
+            "Run NyrexVJ --shader-selftest and note the checks that fail.",
+            "Add the four effects to a project, save it, close the program and open the project again.",
+            "Open the saved project in the version before this one if it is at hand and note what it shows."
+          ],
+          "measure": "The checks that fail, whether the four effects and their values come back, and the message of the older version",
+          "criteria": "Proposed: no check fails, the four effects come back with their values, and an older version says Unknown effect and leaves the slot empty."
         }
       ]
     }

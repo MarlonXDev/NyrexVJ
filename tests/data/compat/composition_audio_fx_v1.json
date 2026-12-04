@@ -1,0 +1,662 @@
+{
+  "app": "NyrexVJ",
+  "audio": {
+    "fx": {
+      "groups": [
+        {
+          "bypass": true,
+          "delay": {
+            "enabled": true,
+            "timeMs": 100.0
+          }
+        },
+        {}
+      ],
+      "master": {
+        "compressor": {
+          "attackMs": 5.0,
+          "enabled": true,
+          "kneeDb": 3.0,
+          "makeupDb": 4.0,
+          "mix": 0.75,
+          "ratio": 3.0,
+          "releaseMs": 200.0,
+          "thresholdDb": -24.0
+        },
+        "delay": {
+          "enabled": true,
+          "feedback": 0.5,
+          "mix": 0.5,
+          "pingPong": true,
+          "timeMs": 250.0,
+          "toneHz": 5000.0
+        },
+        "reverb": {
+          "damping": 0.25,
+          "enabled": true,
+          "mix": 0.125,
+          "preDelayMs": 20.0,
+          "size": 0.75
+        }
+      },
+      "version": 1
+    },
+    "groups": [
+      {},
+      {}
+    ],
+    "layers": [
+      {},
+      {},
+      {},
+      {}
+    ],
+    "master": {
+      "gainDb": -3.0
+    }
+  },
+  "beatsPerBar": 4,
+  "bpm": 128.0,
+  "decks": {
+    "active": 0,
+    "settings": {
+      "autoCycle": false,
+      "beats": 4,
+      "cycleBeats": 16,
+      "seconds": 1.5,
+      "syncBeats": false,
+      "transition": "Fade"
+    },
+    "slots": [
+      {
+        "name": "",
+        "slot": 0
+      }
+    ]
+  },
+  "format": 2,
+  "layers": [
+    {
+      "active": -1,
+      "blend": "Normal",
+      "bypass": false,
+      "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "colorA": [
+        1.0,
+        0.44999998807907104,
+        0.0
+      ],
+      "colorB": [
+        0.0,
+        0.800000011920929,
+        1.0
+      ],
+      "fx": [
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        }
+      ],
+      "grade": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "hue": 0.0,
+        "saturation": 1.0
+      },
+      "mods": [
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        },
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        }
+      ],
+      "opacity": 1.0,
+      "rainbow": false,
+      "scale": 1.0,
+      "solo": false,
+      "speed": 1.0
+    },
+    {
+      "active": -1,
+      "blend": "Normal",
+      "bypass": false,
+      "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "colorA": [
+        1.0,
+        0.44999998807907104,
+        0.0
+      ],
+      "colorB": [
+        0.0,
+        0.800000011920929,
+        1.0
+      ],
+      "fx": [
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        }
+      ],
+      "grade": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "hue": 0.0,
+        "saturation": 1.0
+      },
+      "mods": [
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        },
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        }
+      ],
+      "opacity": 1.0,
+      "rainbow": false,
+      "scale": 1.0,
+      "solo": false,
+      "speed": 1.0
+    },
+    {
+      "active": -1,
+      "blend": "Normal",
+      "bypass": false,
+      "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "colorA": [
+        1.0,
+        0.44999998807907104,
+        0.0
+      ],
+      "colorB": [
+        0.0,
+        0.800000011920929,
+        1.0
+      ],
+      "fx": [
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        }
+      ],
+      "grade": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "hue": 0.0,
+        "saturation": 1.0
+      },
+      "mods": [
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        },
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        }
+      ],
+      "opacity": 1.0,
+      "rainbow": false,
+      "scale": 1.0,
+      "solo": false,
+      "speed": 1.0
+    },
+    {
+      "active": -1,
+      "blend": "Normal",
+      "bypass": false,
+      "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "colorA": [
+        1.0,
+        0.44999998807907104,
+        0.0
+      ],
+      "colorB": [
+        0.0,
+        0.800000011920929,
+        1.0
+      ],
+      "fx": [
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        },
+        {
+          "effect": null,
+          "enabled": true,
+          "params": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "react": {
+            "amount": 0.5,
+            "band": "Off",
+            "mode": "Parameter",
+            "param": 0
+          }
+        }
+      ],
+      "grade": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "hue": 0.0,
+        "saturation": 1.0
+      },
+      "mods": [
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        },
+        {
+          "amount": 0.5,
+          "band": "Off",
+          "target": "Opacity"
+        }
+      ],
+      "opacity": 1.0,
+      "rainbow": false,
+      "scale": 1.0,
+      "solo": false,
+      "speed": 1.0
+    }
+  ],
+  "master": {
+    "fx": [
+      {
+        "effect": null,
+        "enabled": true,
+        "params": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "react": {
+          "amount": 0.5,
+          "band": "Off",
+          "mode": "Parameter",
+          "param": 0
+        }
+      },
+      {
+        "effect": null,
+        "enabled": true,
+        "params": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "react": {
+          "amount": 0.5,
+          "band": "Off",
+          "mode": "Parameter",
+          "param": 0
+        }
+      },
+      {
+        "effect": null,
+        "enabled": true,
+        "params": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "react": {
+          "amount": 0.5,
+          "band": "Off",
+          "mode": "Parameter",
+          "param": 0
+        }
+      },
+      {
+        "effect": null,
+        "enabled": true,
+        "params": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "react": {
+          "amount": 0.5,
+          "band": "Off",
+          "mode": "Parameter",
+          "param": 0
+        }
+      }
+    ],
+    "grade": {
+      "brightness": 0.0,
+      "contrast": 1.0,
+      "hue": 0.0,
+      "saturation": 1.0
+    },
+    "level": 1.0,
+    "mods": [
+      {
+        "amount": 0.5,
+        "band": "Off",
+        "target": "Opacity"
+      },
+      {
+        "amount": 0.5,
+        "band": "Off",
+        "target": "Opacity"
+      }
+    ]
+  },
+  "modulators": {
+    "lfos": [
+      {
+        "phase": 0.0,
+        "rate": 4,
+        "shape": "Sine"
+      },
+      {
+        "phase": 0.0,
+        "rate": 4,
+        "shape": "Sine"
+      },
+      {
+        "phase": 0.0,
+        "rate": 4,
+        "shape": "Sine"
+      },
+      {
+        "phase": 0.0,
+        "rate": 4,
+        "shape": "Sine"
+      }
+    ],
+    "macros": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "name": "Untitled",
+  "resolution": [
+    1920,
+    1080
+  ]
+}

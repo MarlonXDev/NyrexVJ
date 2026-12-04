@@ -1,0 +1,35 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+struct ImGuiContext;
+
+namespace nvj::idaudit {
+
+struct Duplicate {
+    std::string window;
+    unsigned int id = 0;
+    std::string first;
+    std::string second;
+    int extraItems = 0;
+    int frames = 0;
+    long long firstFrame = 0;
+    int firstX = 0;
+    int firstY = 0;
+    int secondX = 0;
+    int secondY = 0;
+};
+
+bool compiledIn();
+void attach(ImGuiContext* context, bool on);
+void setActive(bool on);
+bool active();
+void reset();
+const std::vector<Duplicate>& duplicates();
+unsigned long long itemsSeen();
+unsigned long long framesSeen();
+std::string describe(const Duplicate& duplicate);
+std::string summary(size_t limit);
+
+}

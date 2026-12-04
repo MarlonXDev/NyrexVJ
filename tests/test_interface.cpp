@@ -9,7 +9,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -420,8 +422,8 @@ void testDefaultShortcuts() {
     for (int i = 0; i < sc::kActionCount; ++i) {
         const sc::Action action = static_cast<sc::Action>(i);
         CHECK(!table.get(action).empty());
-        CHECK(sc::reservedReason(table.get(action)).empty());
-        CHECK(table.find(table.get(action)) == i);
+        CHECK(sc::reservedReason(table.get(action), sc::scopeOf(action)).empty());
+        CHECK(table.conflict(action, table.get(action)) == -1);
         CHECK(sc::actionIndex(sc::info(action).id) == i);
         CHECK(std::string(sc::info(action).label).size() > 2);
         sc::Binding again;
@@ -464,7 +466,7 @@ void testParse() {
 }
 
 void testKeys() {
-    CHECK(sc::keyNames().size() == 60);
+    CHECK(sc::keyNames().size() == 68);
     CHECK(sc::knownKey("A"));
     CHECK(sc::knownKey("F12"));
     CHECK(sc::knownKey("Space"));
@@ -472,11 +474,17 @@ void testKeys() {
     CHECK(!sc::knownKey("F13"));
     CHECK(!sc::knownKey("a"));
     CHECK(!sc::knownKey("Escape"));
-    CHECK(!sc::knownKey("Tab"));
-    CHECK(!sc::knownKey("Enter"));
-    CHECK(!sc::knownKey("Delete"));
-    CHECK(!sc::knownKey("Backspace"));
+    CHECK(sc::knownKey("Tab"));
+    CHECK(sc::knownKey("Enter"));
+    CHECK(sc::knownKey("Delete"));
+    CHECK(sc::knownKey("Backspace"));
+    CHECK(sc::knownKey("Left"));
+    CHECK(sc::knownKey("Right"));
+    CHECK(sc::knownKey("Up"));
+    CHECK(sc::knownKey("Down"));
     CHECK(!sc::knownKey("LeftArrow"));
+    CHECK(!sc::knownKey("delete"));
+    CHECK(!sc::knownKey("Return"));
     CHECK(sc::keyLabel("Comma") == ",");
     CHECK(sc::keyLabel("Equal") == "=");
     CHECK(sc::keyLabel("R") == "R");
@@ -558,8 +566,9 @@ void testJson() {
     CHECK(clash.get(sc::Action::Blackout).empty());
     CHECK(clashed.notes.size() >= 1);
     for (int i = 0; i < sc::kActionCount; ++i) {
-        const sc::Binding& binding = clash.get(static_cast<sc::Action>(i));
-        CHECK(binding.empty() || clash.find(binding) == i);
+        const sc::Action action = static_cast<sc::Action>(i);
+        const sc::Binding& binding = clash.get(action);
+        CHECK(binding.empty() || clash.conflict(action, binding) == -1);
     }
 
     sc::Table reservedFile;
@@ -656,10 +665,11 @@ void testBuiltinPresets() {
     CHECK(sc::format(table.get(sc::Action::Undo)) == "Ctrl+Z");
     CHECK(sc::format(table.get(sc::Action::Copy)) == "Ctrl+C");
     for (int i = 0; i < sc::kActionCount; ++i) {
-        const sc::Binding& binding = table.get(static_cast<sc::Action>(i));
+        const sc::Action action = static_cast<sc::Action>(i);
+        const sc::Binding& binding = table.get(action);
         CHECK(!binding.empty());
-        CHECK(sc::reservedReason(binding).empty());
-        CHECK(table.find(binding) == i);
+        CHECK(sc::reservedReason(binding, sc::scopeOf(action)).empty());
+        CHECK(table.conflict(action, binding) == -1);
     }
     sc::Table untouched;
     untouched.set(sc::Action::Tap, sc::Binding{"T", false, false, false});
@@ -752,6 +762,540 @@ void testOldShortcutFileKeepsWorking() {
     CHECK(taken.get(sc::Action::Copy).empty());
     CHECK(!clash.notes.empty());
     CHECK(sc::format(taken.get(sc::Action::Paste)) == "Ctrl+V");
+}
+
+void checkInvariant(const sc::Table& table) {
+    bool reservedOk = true;
+    bool conflictFree = true;
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        const sc::Action first = static_cast<sc::Action>(i);
+        const sc::Binding& a = table.get(first);
+        if (a.empty()) {
+            continue;
+        }
+        reservedOk = reservedOk && sc::reservedReason(a, sc::scopeOf(first)).empty();
+        for (int j = i + 1; j < sc::kActionCount; ++j) {
+            const sc::Action second = static_cast<sc::Action>(j);
+            if (sc::conflictsWith(first, second) && a == table.get(second)) {
+                conflictFree = false;
+            }
+        }
+    }
+    CHECK(reservedOk);
+    CHECK(conflictFree);
+}
+
+std::string oldProgramFile(const std::string& blackout = "B") {
+    return "{\"version\":1,\"bindings\":{\"tap\":\"Space\",\"blackout\":\"" + blackout + "\",\"fullscreen\":\"F11\",\"undo\":\"Ctrl+Z\",\"redo\":\"Ctrl+Y\",\"copy\":\"Ctrl+C\",\"paste\":\"Ctrl+V\","
+           "\"settings\":\"Ctrl+,\",\"record\":\"Ctrl+Shift+R\",\"manual\":\"F1\",\"deck.next\":\"PageDown\",\"deck.previous\":\"PageUp\","
+           "\"interface.larger\":\"Ctrl+=\",\"interface.smaller\":\"Ctrl+-\",\"interface.reset\":\"Ctrl+0\"}}";
+}
+
+void testScopes() {
+    CHECK(sc::kGlobalActionCount == 15);
+    CHECK(sc::kScopeCount == 7);
+    CHECK(sc::kActionCount == 59);
+    const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
+    for (int i = 0; i < sc::kGlobalActionCount; ++i) {
+        CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == legacy[i]);
+        CHECK(sc::scopeOf(static_cast<sc::Action>(i)) == sc::Scope::Global);
+    }
+    std::set<std::string> ids;
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        const sc::Action action = static_cast<sc::Action>(i);
+        const std::string id = sc::info(action).id;
+        CHECK(ids.insert(id).second);
+        CHECK(sc::info(action).action == action);
+        CHECK(sc::actionIndex(id) == i);
+        CHECK(std::string(sc::info(action).label).size() > 2);
+        const sc::Scope scope = sc::scopeOf(action);
+        const std::string prefix = std::string(sc::scopeInfo(scope).id) + ".";
+        if (scope == sc::Scope::Global) {
+            for (int k = 1; k < sc::kScopeCount; ++k) {
+                CHECK(id.rfind(std::string(sc::scopeInfo(static_cast<sc::Scope>(k)).id) + ".", 0) != 0);
+            }
+        } else {
+            CHECK(id.rfind(prefix, 0) == 0);
+        }
+    }
+    std::set<std::string> scopeIds;
+    size_t total = 0;
+    for (int i = 0; i < sc::kScopeCount; ++i) {
+        const sc::Scope scope = static_cast<sc::Scope>(i);
+        CHECK(sc::scopeInfo(scope).scope == scope);
+        CHECK(scopeIds.insert(sc::scopeInfo(scope).id).second);
+        CHECK(std::string(sc::scopeInfo(scope).label).size() > 2);
+        const std::vector<sc::Action> list = sc::actionsIn(scope);
+        CHECK(!list.empty());
+        total += list.size();
+        for (sc::Action action : list) {
+            CHECK(sc::scopeOf(action) == scope);
+        }
+    }
+    CHECK(total == static_cast<size_t>(sc::kActionCount));
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 15);
+    CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 6);
+    CHECK(sc::actionsIn(sc::Scope::Node).size() == 13);
+    CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
+    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 3);
+    CHECK(sc::actionsIn(sc::Scope::Shader).size() == 3);
+    CHECK(sc::actionsIn(sc::Scope::Pixelmap).size() == 6);
+}
+
+void testEditorDefaults() {
+    struct Expect {
+        const char* id;
+        const char* text;
+    };
+    const Expect expected[] = {
+        {"timeline.undo", "Ctrl+Z"}, {"timeline.redo", "Ctrl+Y"}, {"timeline.play", "Space"}, {"timeline.stop", "Home"}, {"timeline.delete", "Delete"}, {"timeline.delete2", "Backspace"},
+        {"node.undo", "Ctrl+Z"}, {"node.redo", "Ctrl+Y"}, {"node.copy", "Ctrl+C"}, {"node.cut", "Ctrl+X"}, {"node.paste", "Ctrl+V"}, {"node.duplicate", "Ctrl+D"}, {"node.group", "Ctrl+G"},
+        {"node.selectall", "Ctrl+A"}, {"node.delete", "Delete"}, {"node.delete2", "Backspace"}, {"node.zoomin", "="}, {"node.zoomout", "-"}, {"node.zoomreset", "0"},
+        {"graph.undo", "Ctrl+Z"}, {"graph.redo", "Ctrl+Y"}, {"graph.copy", "Ctrl+C"}, {"graph.cut", "Ctrl+X"}, {"graph.paste", "Ctrl+V"}, {"graph.duplicate", "Ctrl+D"},
+        {"graph.selectall", "Ctrl+A"}, {"graph.delete", "Delete"}, {"graph.delete2", "Backspace"}, {"graph.zoomin", "="}, {"graph.zoomout", "-"}, {"graph.zoomreset", "0"}, {"graph.fit", "F"},
+        {"creator.undo", "Ctrl+Z"}, {"creator.redo", "Ctrl+Y"}, {"creator.save", "Ctrl+S"},
+        {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
+        {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
+    };
+    CHECK(sizeof(expected) / sizeof(expected[0]) == static_cast<size_t>(sc::kActionCount - sc::kGlobalActionCount));
+    sc::Table table;
+    for (const Expect& entry : expected) {
+        const int index = sc::actionIndex(entry.id);
+        CHECK(index >= sc::kGlobalActionCount);
+        if (index >= 0) {
+            CHECK(sc::format(table.get(static_cast<sc::Action>(index))) == entry.text);
+        }
+    }
+    checkInvariant(table);
+    CHECK(table.get(sc::Action::TimelineDelete) == table.get(sc::Action::NodeDelete));
+    CHECK(table.get(sc::Action::NodeDelete) == table.get(sc::Action::PixelmapDelete));
+    CHECK(table.get(sc::Action::TimelinePlay) == table.get(sc::Action::Tap));
+    CHECK(table.get(sc::Action::NodeUndo) == table.get(sc::Action::Undo));
+    CHECK(table.get(sc::Action::CreatorSave) == table.get(sc::Action::ShaderSave));
+}
+
+void testConflictRules() {
+    sc::Table table;
+    sc::SetResult r = table.set(sc::Action::NodeCopy, sc::Binding{"X", true, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::NodeCut));
+    CHECK(sc::format(table.get(sc::Action::NodeCopy)) == "Ctrl+C");
+    CHECK(table.set(sc::Action::NodeZoomReset, sc::Binding{"Home", false, false, false}).ok);
+    CHECK(table.set(sc::Action::TimelinePlay, sc::Binding{"Space", false, false, false}).ok);
+
+    r = table.set(sc::Action::Blackout, sc::Binding{"Delete", false, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::TimelineDelete));
+    CHECK(sc::scopeOf(static_cast<sc::Action>(r.conflict)) == sc::Scope::Timeline);
+    r = table.set(sc::Action::Blackout, sc::Binding{"Backspace", false, false, false});
+    CHECK(!r.ok);
+    r = table.set(sc::Action::NodeCopy, sc::Binding{"B", false, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::Blackout));
+    r = table.set(sc::Action::NodeZoomIn, sc::Binding{"Space", false, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::Tap));
+    r = table.set(sc::Action::PixelmapSelectAll, sc::Binding{"C", true, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::Copy));
+    r = table.set(sc::Action::CreatorSave, sc::Binding{"D", true, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::GraphDuplicate));
+    CHECK(table.set(sc::Action::GraphUndo, sc::Binding{"S", true, false, false}).ok);
+    CHECK(table.set(sc::Action::CreatorSave, sc::Binding{"S", true, false, false}).ok);
+    CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"S", true, false, false}).ok);
+    CHECK(table.set(sc::Action::NodeUndo, sc::Binding{"Z", true, false, false}).ok);
+    CHECK(table.set(sc::Action::TimelineUndo, sc::Binding{"Z", true, false, false}).ok);
+
+    sc::Table moved;
+    CHECK(moved.set(sc::Action::NodeCut, sc::Binding{}).ok);
+    CHECK(moved.get(sc::Action::NodeCut).empty());
+    CHECK(moved.set(sc::Action::NodeCopy, sc::Binding{"X", true, false, false}).ok);
+    CHECK(moved.conflict(sc::Action::GraphCopy, sc::Binding{"X", true, false, false}) == static_cast<int>(sc::Action::GraphCut));
+    CHECK(moved.conflict(sc::Action::NodeCut, sc::Binding{"X", true, false, false}) == static_cast<int>(sc::Action::NodeCopy));
+    CHECK(moved.conflict(sc::Action::NodeCut, sc::Binding{}) == -1);
+    CHECK(moved.conflict(sc::Action::NodeCopy, sc::Binding{"X", true, false, false}) == -1);
+
+    bool irreflexive = true;
+    bool symmetric = true;
+    bool sameScope = true;
+    bool otherEditors = true;
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        const sc::Action first = static_cast<sc::Action>(i);
+        irreflexive = irreflexive && !sc::conflictsWith(first, first);
+        for (int j = 0; j < sc::kActionCount; ++j) {
+            const sc::Action second = static_cast<sc::Action>(j);
+            const sc::Scope a = sc::scopeOf(first);
+            const sc::Scope b = sc::scopeOf(second);
+            symmetric = symmetric && sc::conflictsWith(first, second) == sc::conflictsWith(second, first);
+            if (i != j && a == b) {
+                sameScope = sameScope && sc::conflictsWith(first, second);
+            }
+            const bool creatorGraph = (a == sc::Scope::Creator && b == sc::Scope::Graph) || (a == sc::Scope::Graph && b == sc::Scope::Creator);
+            if (a != b && a != sc::Scope::Global && b != sc::Scope::Global && !creatorGraph) {
+                otherEditors = otherEditors && !sc::conflictsWith(first, second);
+            }
+        }
+    }
+    CHECK(irreflexive);
+    CHECK(symmetric);
+    CHECK(sameScope);
+    CHECK(otherEditors);
+    for (sc::Action project : {sc::Action::Undo, sc::Action::Redo, sc::Action::Copy, sc::Action::Paste}) {
+        CHECK(!sc::conflictsWith(project, sc::Action::NodeCopy));
+        CHECK(!sc::conflictsWith(project, sc::Action::TimelineUndo));
+        CHECK(!sc::conflictsWith(project, sc::Action::GraphPaste));
+        CHECK(!sc::conflictsWith(project, sc::Action::CreatorSave));
+        CHECK(!sc::conflictsWith(project, sc::Action::ShaderSave));
+        CHECK(sc::conflictsWith(project, sc::Action::PixelmapDelete));
+    }
+    CHECK(!sc::conflictsWith(sc::Action::Tap, sc::Action::TimelinePlay));
+    CHECK(sc::conflictsWith(sc::Action::Tap, sc::Action::NodeZoomIn));
+    CHECK(sc::conflictsWith(sc::Action::Blackout, sc::Action::TimelineStop));
+    CHECK(sc::conflictsWith(sc::Action::Fullscreen, sc::Action::GraphFit));
+    CHECK(!sc::conflictsWith(sc::Action::CreatorUndo, sc::Action::GraphUndo));
+    CHECK(!sc::conflictsWith(sc::Action::CreatorRedo, sc::Action::GraphRedo));
+    CHECK(sc::conflictsWith(sc::Action::CreatorSave, sc::Action::GraphCopy));
+}
+
+void testEditorReserved() {
+    sc::Table table;
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"S", false, false, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"S", false, true, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"S", true, false, true}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"S", false, false, true}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"A", true, false, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"L", true, true, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"Slash", true, false, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"Backspace", true, false, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"Left", true, true, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"PageDown", true, false, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"Enter", false, false, false}).ok);
+    CHECK(!table.set(sc::Action::ShaderSave, sc::Binding{"Tab", false, false, false}).ok);
+    CHECK(sc::format(table.get(sc::Action::ShaderSave)) == "Ctrl+S");
+    CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"K", true, false, false}).ok);
+    CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"K", true, true, false}).ok);
+    CHECK(table.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, false}).ok);
+    CHECK(table.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, true}).ok);
+    CHECK(table.set(sc::Action::ShaderCompileAlt, sc::Binding{"Enter", true, true, false}).ok);
+    CHECK(table.set(sc::Action::ShaderCompileAlt, sc::Binding{"Tab", true, false, false}).ok);
+    CHECK(table.set(sc::Action::NodeGroup, sc::Binding{"G", false, false, false}).ok);
+    CHECK(table.set(sc::Action::TimelineStop, sc::Binding{"Enter", false, false, false}).ok);
+    CHECK(table.set(sc::Action::PixelmapLeft, sc::Binding{"A", false, false, false}).ok);
+
+    CHECK(!table.set(sc::Action::NodeZoomIn, sc::Binding{"4", false, false, false}).ok);
+    CHECK(!table.set(sc::Action::PixelmapUp, sc::Binding{"1", true, false, false}).ok);
+    CHECK(!table.set(sc::Action::TimelineRedo, sc::Binding{"Z", true, true, false}).ok);
+    CHECK(!table.set(sc::Action::GraphFit, sc::Binding{"F4", false, false, true}).ok);
+    CHECK(table.set(sc::Action::NodeZoomIn, sc::Binding{"9", false, false, false}).ok);
+
+    CHECK(sc::reservedReason(sc::Binding{"S", false, false, false}).empty());
+    CHECK(sc::reservedReason(sc::Binding{"S", false, false, false}, sc::Scope::Node).empty());
+    CHECK(sc::reservedReason(sc::Binding{"S", false, false, false}, sc::Scope::Shader) == "In the shader editor a shortcut needs Ctrl or a function key, other keys type text");
+    CHECK(sc::reservedReason(sc::Binding{"A", true, false, false}, sc::Scope::Shader) == "That key combination edits the text in the shader editor");
+    CHECK(sc::reservedReason(sc::Binding{"A", true, false, false}, sc::Scope::Node).empty());
+    CHECK(sc::reservedReason(sc::Binding{"Escape", false, false, false}, sc::Scope::Node) == "That key cannot be used for a shortcut");
+
+    sc::Table global;
+    CHECK(global.set(sc::Action::Manual, sc::Binding{"Delete", true, true, false}).ok);
+    CHECK(!global.set(sc::Action::Manual, sc::Binding{"Delete", false, false, false}).ok);
+    CHECK(global.set(sc::Action::Manual, sc::Binding{"Tab", false, false, false}).ok);
+}
+
+void testNewKeyNames() {
+    sc::Binding b;
+    std::string error;
+    CHECK(sc::parse("Ctrl+Delete", b, error));
+    CHECK(b.key == "Delete" && b.ctrl && !b.shift && !b.alt);
+    CHECK(sc::parse("backspace", b, error));
+    CHECK(b.key == "Backspace");
+    CHECK(sc::parse("ENTER", b, error));
+    CHECK(b.key == "Enter");
+    CHECK(sc::parse("Shift+Tab", b, error));
+    CHECK(b.key == "Tab" && b.shift);
+    CHECK(sc::parse("ctrl+left", b, error));
+    CHECK(b.key == "Left" && b.ctrl);
+    CHECK(sc::parse("Up", b, error) && b.key == "Up");
+    CHECK(sc::parse("Down", b, error) && b.key == "Down");
+    CHECK(sc::parse("Right", b, error) && b.key == "Right");
+    CHECK(!sc::parse("Escape", b, error));
+    CHECK(!sc::parse("LeftArrow", b, error));
+    CHECK(!sc::parse("Del", b, error));
+    CHECK(!sc::parse("Return", b, error));
+    CHECK(sc::format(sc::Binding{"Left", true, true, false}) == "Ctrl+Shift+Left");
+    CHECK(sc::format(sc::Binding{"Enter", true, false, false}) == "Ctrl+Enter");
+    for (const std::string& name : sc::keyNames()) {
+        for (int mask = 0; mask < 8; ++mask) {
+            sc::Binding wanted;
+            wanted.key = name;
+            wanted.ctrl = (mask & 1) != 0;
+            wanted.shift = (mask & 2) != 0;
+            wanted.alt = (mask & 4) != 0;
+            sc::Binding again;
+            CHECK(sc::parse(sc::format(wanted), again, error));
+            CHECK(again == wanted);
+        }
+    }
+}
+
+void testEditorFiles() {
+    sc::Table plain;
+    sc::LoadResult result = plain.fromJson(oldProgramFile());
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(result.notes.empty());
+    CHECK(plain.isDefault());
+    CHECK(sc::format(plain.get(sc::Action::NodeCopy)) == "Ctrl+C");
+    CHECK(sc::format(plain.get(sc::Action::ShaderCompile)) == "F5");
+
+    sc::Table custom;
+    result = custom.fromJson("{\"version\":1,\"bindings\":{\"blackout\":\"K\",\"undo\":\"Ctrl+Q\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(result.notes.empty());
+    CHECK(sc::format(custom.get(sc::Action::Blackout)) == "K");
+    CHECK(sc::format(custom.get(sc::Action::TimelineUndo)) == "Ctrl+Z");
+    CHECK(sc::format(custom.get(sc::Action::NodeUndo)) == "Ctrl+Z");
+
+    sc::Table edited;
+    CHECK(edited.set(sc::Action::NodeCopy, sc::Binding{"C", true, true, false}).ok);
+    CHECK(edited.set(sc::Action::ShaderCompile, sc::Binding{"F6", false, false, false}).ok);
+    CHECK(edited.set(sc::Action::PixelmapDelete, sc::Binding{}).ok);
+    CHECK(edited.set(sc::Action::Blackout, sc::Binding{"K", false, false, false}).ok);
+    const std::string text = edited.toJson();
+    CHECK(text.find("\"version\": 1") != std::string::npos);
+    CHECK(text.find("\"node.copy\": \"Ctrl+Shift+C\"") != std::string::npos);
+    CHECK(text.find("\"shader.compile\": \"F6\"") != std::string::npos);
+    CHECK(text.find("\"pixelmap.delete\": \"\"") != std::string::npos);
+    const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
+    for (const char* id : legacy) {
+        CHECK(text.find(std::string("\"") + id + "\": \"") != std::string::npos);
+    }
+    CHECK(text.size() < 8 * 1024);
+    sc::Table back;
+    result = back.fromJson(text);
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(result.notes.empty());
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        CHECK(back.get(static_cast<sc::Action>(i)) == edited.get(static_cast<sc::Action>(i)));
+    }
+
+    sc::Table future;
+    result = future.fromJson("{\"version\":1,\"bindings\":{\"node.future\":\"Ctrl+Q\",\"graph.unknown2\":\"F9\",\"node.copy\":\"Ctrl+Shift+C\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(result.notes.empty());
+    CHECK(sc::format(future.get(sc::Action::NodeCopy)) == "Ctrl+Shift+C");
+    CHECK(sc::format(future.get(sc::Action::GraphCopy)) == "Ctrl+C");
+
+    sc::Table odd;
+    result = odd.fromJson("{\"version\":1,\"bindings\":{\"node.copy\":7,\"node.cut\":\"Ctrl+Bogus\",\"shader.save\":\"S\",\"node.zoomin\":\"3\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(result.notes.size() == 4);
+    CHECK(sc::format(odd.get(sc::Action::NodeCopy)) == "Ctrl+C");
+    CHECK(sc::format(odd.get(sc::Action::NodeCut)) == "Ctrl+X");
+    CHECK(sc::format(odd.get(sc::Action::ShaderSave)) == "Ctrl+S");
+    CHECK(sc::format(odd.get(sc::Action::NodeZoomIn)) == "=");
+    CHECK(odd.isDefault());
+
+    sc::Table inScope;
+    result = inScope.fromJson("{\"version\":1,\"bindings\":{\"node.copy\":\"Ctrl+X\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(sc::format(inScope.get(sc::Action::NodeCopy)) == "Ctrl+X");
+    CHECK(inScope.get(sc::Action::NodeCut).empty());
+    CHECK(result.notes.size() == 1);
+    CHECK(sc::format(inScope.get(sc::Action::GraphCut)) == "Ctrl+X");
+    checkInvariant(inScope);
+
+    sc::Table leftHandFile;
+    result = leftHandFile.fromJson("{\"version\":1,\"bindings\":{\"fullscreen\":\"F\",\"redo\":\"Ctrl+R\",\"deck.next\":\"E\",\"deck.previous\":\"Q\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(sc::format(leftHandFile.get(sc::Action::Fullscreen)) == "F");
+    CHECK(leftHandFile.get(sc::Action::GraphFit).empty());
+    CHECK(result.notes.size() == 1);
+    CHECK(result.notes[0].find("graph.fit") == 0);
+    CHECK(sc::format(leftHandFile.get(sc::Action::GraphZoomIn)) == "=");
+    checkInvariant(leftHandFile);
+
+    sc::Table takenGlobal;
+    result = takenGlobal.fromJson("{\"version\":1,\"bindings\":{\"blackout\":\"Ctrl+D\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(sc::format(takenGlobal.get(sc::Action::Blackout)) == "Ctrl+D");
+    CHECK(takenGlobal.get(sc::Action::NodeDuplicate).empty());
+    CHECK(takenGlobal.get(sc::Action::GraphDuplicate).empty());
+    CHECK(result.notes.size() == 2);
+    checkInvariant(takenGlobal);
+
+    sc::Table both;
+    result = both.fromJson("{\"version\":1,\"bindings\":{\"fullscreen\":\"F\",\"graph.fit\":\"Q\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(result.notes.empty());
+    CHECK(sc::format(both.get(sc::Action::GraphFit)) == "Q");
+
+    sc::Table newer;
+    newer.set(sc::Action::NodeCopy, sc::Binding{"K", true, false, false});
+    CHECK(newer.fromJson("{\"version\":2,\"bindings\":{\"node.copy\":\"Ctrl+J\"}}").state == sc::LoadState::Newer);
+    CHECK(sc::format(newer.get(sc::Action::NodeCopy)) == "Ctrl+K");
+
+    const fs::path dir = scratch("editorShortcutFile");
+    const fs::path file = dir / "shortcuts.json";
+    writeAll(file, oldProgramFile());
+    sc::Table fromDisk;
+    CHECK(sc::loadFile(file, fromDisk).state == sc::LoadState::Loaded);
+    CHECK(fromDisk.isDefault());
+    fromDisk.set(sc::Action::TimelinePlay, sc::Binding{"P", false, false, false});
+    CHECK(sc::saveFile(file, fromDisk));
+    sc::Table again;
+    CHECK(sc::loadFile(file, again).state == sc::LoadState::Loaded);
+    CHECK(sc::format(again.get(sc::Action::TimelinePlay)) == "P");
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
+void testEditorPresets() {
+    sc::Table table;
+    table.set(sc::Action::NodeCopy, sc::Binding{"C", true, true, false});
+    table.set(sc::Action::ShaderCompile, sc::Binding{"F6", false, false, false});
+    CHECK(sc::builtinPreset("default", table));
+    CHECK(table.isDefault());
+    CHECK(table.isDefault(sc::Scope::Node));
+    CHECK(sc::builtinPreset("left-hand", table));
+    for (sc::Action redo : {sc::Action::Redo, sc::Action::TimelineRedo, sc::Action::NodeRedo, sc::Action::GraphRedo, sc::Action::CreatorRedo}) {
+        CHECK(sc::format(table.get(redo)) == "Ctrl+R");
+    }
+    CHECK(sc::format(table.get(sc::Action::GraphFit)) == "G");
+    CHECK(sc::format(table.get(sc::Action::Fullscreen)) == "F");
+    CHECK(sc::format(table.get(sc::Action::NodeCopy)) == "Ctrl+C");
+    CHECK(sc::format(table.get(sc::Action::ShaderCompile)) == "F5");
+    CHECK(sc::format(table.get(sc::Action::TimelineDelete)) == "Delete");
+    CHECK(!table.isDefault(sc::Scope::Graph));
+    CHECK(!table.isDefault(sc::Scope::Timeline));
+    CHECK(table.isDefault(sc::Scope::Pixelmap));
+    CHECK(table.isDefault(sc::Scope::Shader));
+    checkInvariant(table);
+
+    const fs::path dir = scratch("editorPresets") / "presets";
+    sc::Table mine;
+    mine.set(sc::Action::NodeZoomIn, sc::Binding{"Equal", false, true, false});
+    mine.set(sc::Action::TimelineStop, sc::Binding{"End", false, false, false});
+    std::string error;
+    CHECK(sc::savePreset(dir, "Editors", mine, error));
+    sc::Table loaded;
+    CHECK(sc::loadPreset(dir, "Editors", loaded).state == sc::LoadState::Loaded);
+    CHECK(sc::format(loaded.get(sc::Action::NodeZoomIn)) == "Shift+=");
+    CHECK(sc::format(loaded.get(sc::Action::TimelineStop)) == "End");
+    CHECK(loaded.get(sc::Action::GraphZoomIn) == sc::defaultBinding(sc::Action::GraphZoomIn));
+
+    writeAll(dir / "Old.json", oldProgramFile("K"));
+    sc::Table old;
+    old.set(sc::Action::NodeCopy, sc::Binding{"C", true, true, false});
+    const sc::LoadResult oldResult = sc::loadPreset(dir, "Old", old);
+    CHECK(oldResult.state == sc::LoadState::Loaded);
+    CHECK(sc::format(old.get(sc::Action::Blackout)) == "K");
+    CHECK(sc::format(old.get(sc::Action::NodeCopy)) == "Ctrl+C");
+    checkInvariant(old);
+    std::error_code ec;
+    fs::remove_all(dir.parent_path(), ec);
+
+    sc::Table scoped;
+    CHECK(scoped.isDefault(sc::Scope::Node));
+    scoped.set(sc::Action::NodeZoomIn, sc::Binding{"Equal", false, true, false});
+    CHECK(!scoped.isDefault(sc::Scope::Node));
+    CHECK(scoped.isDefault(sc::Scope::Graph));
+    CHECK(scoped.isDefault(sc::Scope::Global));
+    CHECK(!scoped.isDefault());
+    scoped.reset(sc::Action::NodeZoomIn);
+    CHECK(scoped.isDefault(sc::Scope::Node));
+    CHECK(scoped.isDefault());
+}
+
+void testEditorFocus() {
+    sc::Focus main;
+    sc::Focus nodes;
+    nodes.nodes = true;
+    sc::Focus timeline;
+    timeline.timeline = true;
+    sc::Focus typing;
+    typing.textInput = true;
+    sc::Focus capturing;
+    capturing.capturing = true;
+    for (int i = sc::kGlobalActionCount; i < sc::kActionCount; ++i) {
+        const sc::Action action = static_cast<sc::Action>(i);
+        CHECK(!sc::actsOnProject(action));
+        CHECK(sc::available(action, main));
+        CHECK(sc::available(action, nodes));
+        CHECK(sc::available(action, timeline));
+        CHECK(!sc::available(action, typing));
+        CHECK(!sc::available(action, capturing));
+    }
+}
+
+void testRandomEdits() {
+    sc::Table table;
+    unsigned state = 12345u;
+    const auto next = [&state]() {
+        state = state * 1664525u + 1013904223u;
+        return state >> 8;
+    };
+    const std::vector<std::string>& names = sc::keyNames();
+    int accepted = 0;
+    int refused = 0;
+    bool consistent = true;
+    for (int step = 0; step < 30000; ++step) {
+        const sc::Action action = static_cast<sc::Action>(next() % static_cast<unsigned>(sc::kActionCount));
+        sc::Binding wanted;
+        if (next() % 12 != 0) {
+            wanted.key = names[next() % names.size()];
+            wanted.ctrl = (next() % 2) != 0;
+            wanted.shift = (next() % 4) == 0;
+            wanted.alt = (next() % 6) == 0;
+        }
+        const sc::Binding before = table.get(action);
+        const sc::SetResult result = table.set(action, wanted);
+        if (result.ok) {
+            ++accepted;
+            consistent = consistent && table.get(action) == wanted;
+        } else {
+            ++refused;
+            consistent = consistent && table.get(action) == before && !result.error.empty();
+        }
+        if (step % 1500 == 0) {
+            checkInvariant(table);
+        }
+        if (step % 5000 == 4999) {
+            sc::Table loaded;
+            CHECK(loaded.fromJson(table.toJson()).state == sc::LoadState::Loaded);
+            for (int i = 0; i < sc::kActionCount; ++i) {
+                CHECK(loaded.get(static_cast<sc::Action>(i)) == table.get(static_cast<sc::Action>(i)));
+            }
+        }
+    }
+    checkInvariant(table);
+    CHECK(consistent);
+    CHECK(accepted > 3000);
+    CHECK(refused > 3000);
+
+    for (int round = 0; round < 300; ++round) {
+        std::string text = "{\"version\":1,\"bindings\":{";
+        bool first = true;
+        for (int i = 0; i < sc::kActionCount; ++i) {
+            if (next() % 2 == 0) {
+                continue;
+            }
+            sc::Binding wanted;
+            wanted.key = names[next() % names.size()];
+            wanted.ctrl = (next() % 2) != 0;
+            wanted.shift = (next() % 4) == 0;
+            wanted.alt = (next() % 6) == 0;
+            std::string value = "\"" + sc::format(wanted) + "\"";
+            if (next() % 9 == 0) {
+                value = next() % 2 == 0 ? "7" : "\"Ctrl+Bogus\"";
+            }
+            text += std::string(first ? "" : ",") + "\"" + sc::info(static_cast<sc::Action>(i)).id + "\":" + value;
+            first = false;
+        }
+        text += "}}";
+        sc::Table loaded;
+        CHECK(loaded.fromJson(text).state == sc::LoadState::Loaded);
+        checkInvariant(loaded);
+    }
 }
 
 void testContrast() {
@@ -860,6 +1404,15 @@ int main() {
     testPresetNames();
     testUserPresets();
     testOldShortcutFileKeepsWorking();
+    testScopes();
+    testEditorDefaults();
+    testConflictRules();
+    testEditorReserved();
+    testNewKeyNames();
+    testEditorFiles();
+    testEditorPresets();
+    testEditorFocus();
+    testRandomEdits();
     testContrast();
     return testing::finish();
 }

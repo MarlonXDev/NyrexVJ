@@ -1,6 +1,7 @@
 #include "render/display_probe.hpp"
 
 #include "render/color_gpu.hpp"
+#include "render/gpu_health.hpp"
 
 #include <glad/gl.h>
 
@@ -53,6 +54,7 @@ DisplayDepthRequest requestDisplayDepth(GLFWwindow* share, int bitsPerChannel) {
     DisplayDepthRequest result;
     GLFWwindow* previous = glfwGetCurrentContext();
     glfwDefaultWindowHints();
+    applySharedContextHints();
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -63,6 +65,7 @@ DisplayDepthRequest requestDisplayDepth(GLFWwindow* share, int bitsPerChannel) {
     glfwWindowHint(GLFW_ALPHA_BITS, bitsPerChannel >= 10 ? 2 : 8);
     GLFWwindow* window = glfwCreateWindow(64, 64, "NyrexVJ depth request", nullptr, share);
     glfwDefaultWindowHints();
+    applySharedContextHints();
     if (window == nullptr) {
         return result;
     }

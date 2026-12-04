@@ -1,4 +1,5 @@
 #include "app/graph_canvas.hpp"
+#include "app/shortcut_keys.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
@@ -610,7 +611,8 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
 
     const bool typing = io.WantTextInput;
     if ((focused || hovered) && !typing && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) {
+        using shortcuts::Action;
+        if (editorShortcutPressed(Action::GraphDelete) || editorShortcutPressed(Action::GraphDeleteAlt)) {
             if (!s.nodes.empty() || !s.comments.empty()) {
                 fire(beforeChange);
                 out.removeNodes = s.nodes;
@@ -625,52 +627,45 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
                 commit();
             }
         }
-        if (io.KeyCtrl) {
-            if (ImGui::IsKeyPressed(ImGuiKey_C, false)) {
-                out.copy = true;
+        if (editorShortcutPressed(Action::GraphCopy)) {
+            out.copy = true;
+        }
+        if (editorShortcutPressed(Action::GraphCut)) {
+            out.cut = true;
+        }
+        if (editorShortcutPressed(Action::GraphPaste)) {
+            out.paste = true;
+            out.pasteAt = hovered ? cam.toCanvas(mouse) : cam.toCanvas(ImVec2(cmin.x + size.x * 0.5f, cmin.y + size.y * 0.5f));
+        }
+        if (editorShortcutPressed(Action::GraphDuplicate)) {
+            out.duplicate = true;
+        }
+        if (editorShortcutPressed(Action::GraphSelectAll)) {
+            s.nodes.clear();
+            for (size_t i = 0; i < model.nodes.size(); ++i) {
+                s.nodes.push_back(static_cast<int>(i));
             }
-            if (ImGui::IsKeyPressed(ImGuiKey_X, false)) {
-                out.cut = true;
+            s.comments.clear();
+            for (const GraphComment& c : comments) {
+                s.comments.push_back(c.id);
             }
-            if (ImGui::IsKeyPressed(ImGuiKey_V, false)) {
-                out.paste = true;
-                out.pasteAt = hovered ? cam.toCanvas(mouse) : cam.toCanvas(ImVec2(cmin.x + size.x * 0.5f, cmin.y + size.y * 0.5f));
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_D, false)) {
-                out.duplicate = true;
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_A, false)) {
-                s.nodes.clear();
-                for (size_t i = 0; i < model.nodes.size(); ++i) {
-                    s.nodes.push_back(static_cast<int>(i));
-                }
-                s.comments.clear();
-                for (const GraphComment& c : comments) {
-                    s.comments.push_back(c.id);
-                }
-                commit();
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
-                if (io.KeyShift) {
-                    out.redo = true;
-                } else {
-                    out.undo = true;
-                }
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
-                out.redo = true;
-            }
-        } else if (!io.KeyShift && !io.KeyAlt) {
-            const ImVec2 centre(size.x * 0.5f, size.y * 0.5f);
-            if (ImGui::IsKeyPressed(ImGuiKey_Equal, true)) {
-                applyZoom(s, centre, s.zoom * 1.1f);
-            } else if (ImGui::IsKeyPressed(ImGuiKey_Minus, true)) {
-                applyZoom(s, centre, s.zoom / 1.1f);
-            } else if (ImGui::IsKeyPressed(ImGuiKey_0, false)) {
-                applyZoom(s, centre, 1.0f);
-            } else if (ImGui::IsKeyPressed(ImGuiKey_F, false)) {
-                s.fitRequest = true;
-            }
+            commit();
+        }
+        if (editorShortcutPressed(Action::GraphUndo)) {
+            out.undo = true;
+        }
+        if (editorShortcutPressed(Action::GraphRedo) || fixedRedoPressed()) {
+            out.redo = true;
+        }
+        const ImVec2 centre(size.x * 0.5f, size.y * 0.5f);
+        if (editorShortcutPressed(Action::GraphZoomIn, true)) {
+            applyZoom(s, centre, s.zoom * 1.1f);
+        } else if (editorShortcutPressed(Action::GraphZoomOut, true)) {
+            applyZoom(s, centre, s.zoom / 1.1f);
+        } else if (editorShortcutPressed(Action::GraphZoomReset)) {
+            applyZoom(s, centre, 1.0f);
+        } else if (editorShortcutPressed(Action::GraphFit)) {
+            s.fitRequest = true;
         }
     }
 

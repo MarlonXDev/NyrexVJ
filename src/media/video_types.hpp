@@ -101,6 +101,8 @@ struct VideoStatus {
     unsigned long long dropped = 0;
     unsigned long long underruns = 0;
     unsigned long long seeks = 0;
+    unsigned long long readErrors = 0;
+    std::string notice;
     bool reverse = false;
     int reverseFrames = 0;
     double rangeIn = 0.0;

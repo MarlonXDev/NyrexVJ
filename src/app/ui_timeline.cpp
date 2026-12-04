@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/shortcut_keys.hpp"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -1075,19 +1076,15 @@ void App::drawTimeline() {
     ShowTimeline& tl = timeline_.timeline();
 
     if (timelineHasFocus_ && !io.WantTextInput && view.drag == TimelineDrag::None) {
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
-            if (io.KeyShift) {
-                timelineRedo();
-            } else {
-                timelineUndo();
-            }
-        } else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
+        if (shortcutPressed(shortcuts::Action::TimelineUndo)) {
+            timelineUndo();
+        } else if (shortcutPressed(shortcuts::Action::TimelineRedo) || fixedRedoPressed()) {
             timelineRedo();
-        } else if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Space, false) && settings_.timelineEnabled) {
+        } else if (shortcutPressed(shortcuts::Action::TimelinePlay) && settings_.timelineEnabled) {
             runner.toggle();
-        } else if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Home, false) && settings_.timelineEnabled) {
+        } else if (shortcutPressed(shortcuts::Action::TimelineStop) && settings_.timelineEnabled) {
             runner.stop();
-        } else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) {
+        } else if (shortcutPressed(shortcuts::Action::TimelineDelete) || shortcutPressed(shortcuts::Action::TimelineDeleteAlt)) {
             if (view.selectLane >= 0 && view.selectLane < static_cast<int>(tl.lanes.size()) && view.selectKey >= 0) {
                 timelineBeginEdit();
                 removeKey(tl, static_cast<size_t>(view.selectLane), static_cast<size_t>(view.selectKey));
@@ -1207,7 +1204,8 @@ void App::drawTimeline() {
             view.selectCue = -1;
         }
     } else {
-        ImGui::TextDisabled("%s", tr("Click a keyframe or a cue to edit it. Ctrl + wheel zooms, Shift + wheel scrolls, Space plays and pauses."));
+        const std::string playKey = editorShortcutText(shortcuts::Action::TimelinePlay);
+        ImGui::TextDisabled(tr("Click a keyframe or a cue to edit it. Ctrl + wheel zooms, Shift + wheel scrolls, %s plays and pauses."), playKey.empty() ? "-" : playKey.c_str());
     }
 
     ImGui::SetNextItemWidth(-FLT_MIN);

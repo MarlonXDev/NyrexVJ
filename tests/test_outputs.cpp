@@ -5,6 +5,7 @@
 #include "core/output_map.hpp"
 #include "core/output_map_json.hpp"
 #include "core/settings.hpp"
+#include "core/venue_setup.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -12,6 +13,8 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <string>
+#include <vector>
 
 #define CHECK(expr) testing::check((expr), #expr, __LINE__)
 
@@ -986,6 +989,268 @@ void testAdvancedJson() {
     CHECK(nvj::outputFromJson(damaged, target) && nvj::isDefaultColor(target.map.sliceColor));
 }
 
+nvj::MonitorInfo display(const char* name, int width, int height, int x, int y) {
+    nvj::MonitorInfo info;
+    info.name = name;
+    info.width = width;
+    info.height = height;
+    info.x = x;
+    info.y = y;
+    return info;
+}
+
+nvj::MonitorId idOf(const char* name, int width, int height, int x, int y) {
+    return nvj::monitorIdOf(display(name, width, height, x, y));
+}
+
+void testMonitorResolveLegacy() {
+    const std::vector<nvj::MonitorInfo> two = {display("Main", 2560, 1440, 0, 0), display("Beamer", 1920, 1080, 2560, 0)};
+    nvj::MonitorResolution result = nvj::resolveMonitor(1, nvj::MonitorId{}, two);
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Index && !result.ambiguous);
+    result = nvj::resolveMonitor(0, nvj::MonitorId{}, two);
+    CHECK(result.found() && result.index == 0 && result.how == nvj::MonitorMatch::Index);
+    result = nvj::resolveMonitor(2, nvj::MonitorId{}, two);
+    CHECK(!result.found() && result.index == -1 && result.how == nvj::MonitorMatch::Missing);
+    result = nvj::resolveMonitor(-1, nvj::MonitorId{}, two);
+    CHECK(!result.found());
+    result = nvj::resolveMonitor(0, nvj::MonitorId{}, {});
+    CHECK(!result.found() && result.how == nvj::MonitorMatch::Missing);
+    nvj::MonitorId unnamed;
+    unnamed.width = 1920;
+    unnamed.height = 1080;
+    CHECK(!unnamed.known());
+    result = nvj::resolveMonitor(1, unnamed, two);
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Index);
+}
+
+void testMonitorResolveUnplugAndReturn() {
+    const nvj::MonitorInfo main = display("Main", 2560, 1440, 0, 0);
+    const nvj::MonitorInfo beamer = display("Beamer", 1920, 1080, 2560, 0);
+    const nvj::MonitorId beamerId = nvj::monitorIdOf(beamer);
+    const nvj::MonitorId mainId = nvj::monitorIdOf(main);
+
+    nvj::MonitorResolution result = nvj::resolveMonitor(1, beamerId, {main, beamer});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Exact && !result.ambiguous);
+
+    result = nvj::resolveMonitor(1, beamerId, {main});
+    CHECK(!result.found() && result.how == nvj::MonitorMatch::Missing);
+    result = nvj::resolveMonitor(1, beamerId, {});
+    CHECK(!result.found());
+
+    result = nvj::resolveMonitor(1, beamerId, {main, beamer});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Exact);
+
+    result = nvj::resolveMonitor(1, beamerId, {beamer, main});
+    CHECK(result.found() && result.index == 0 && result.how == nvj::MonitorMatch::Exact);
+    result = nvj::resolveMonitor(0, mainId, {beamer, main});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Exact);
+
+    result = nvj::resolveMonitor(1, beamerId, {beamer});
+    CHECK(result.found() && result.index == 0 && result.how == nvj::MonitorMatch::Exact);
+
+    nvj::MonitorInfo smaller = beamer;
+    smaller.width = 1280;
+    smaller.height = 720;
+    result = nvj::resolveMonitor(1, beamerId, {main, smaller});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Name && !result.ambiguous);
+
+    nvj::MonitorInfo moved = beamer;
+    moved.x = -1920;
+    result = nvj::resolveMonitor(1, beamerId, {main, moved});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Name);
+
+    const nvj::MonitorInfo other = display("Other projector", 1920, 1080, 2560, 0);
+    result = nvj::resolveMonitor(1, beamerId, {main, other});
+    CHECK(!result.found());
+
+    const nvj::MonitorId longId = nvj::monitorIdOf(display(std::string(300, 'x').c_str(), 10, 10, 0, 0));
+    CHECK(longId.name.size() == nvj::kMaxMonitorNameLength);
+    result = nvj::resolveMonitor(0, longId, {display(std::string(300, 'x').c_str(), 10, 10, 0, 0)});
+    CHECK(result.found() && result.how == nvj::MonitorMatch::Exact);
+}
+
+void testMonitorResolveDuplicateNames() {
+    const nvj::MonitorInfo left = display("PJ", 1920, 1080, 0, 0);
+    const nvj::MonitorInfo right = display("PJ", 1920, 1080, 1920, 0);
+    const nvj::MonitorId rightId = nvj::monitorIdOf(right);
+    const nvj::MonitorId leftId = nvj::monitorIdOf(left);
+
+    nvj::MonitorResolution result = nvj::resolveMonitor(1, rightId, {left, right});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Exact && !result.ambiguous);
+    result = nvj::resolveMonitor(0, leftId, {left, right});
+    CHECK(result.found() && result.index == 0 && !result.ambiguous);
+
+    result = nvj::resolveMonitor(1, rightId, {right, left});
+    CHECK(result.found() && result.index == 0 && result.how == nvj::MonitorMatch::Exact && !result.ambiguous);
+    result = nvj::resolveMonitor(0, leftId, {right, left});
+    CHECK(result.found() && result.index == 1 && !result.ambiguous);
+
+    const nvj::MonitorInfo far = display("PJ", 1920, 1080, 3840, 0);
+    result = nvj::resolveMonitor(1, rightId, {left, far});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Name && result.ambiguous);
+
+    const nvj::MonitorInfo main = display("Main", 2560, 1440, 0, 0);
+    result = nvj::resolveMonitor(5, rightId, {main, left, far});
+    CHECK(result.found() && result.index == 1 && result.ambiguous);
+
+    result = nvj::resolveMonitor(0, rightId, {left, far});
+    CHECK(result.found() && result.index == 0 && result.ambiguous);
+
+    nvj::MonitorInfo smallLeft = left;
+    smallLeft.width = 1280;
+    smallLeft.height = 720;
+    nvj::MonitorInfo smallRight = right;
+    smallRight.width = 1280;
+    smallRight.height = 720;
+    result = nvj::resolveMonitor(0, rightId, {smallLeft, smallRight});
+    CHECK(result.found() && result.index == 1 && result.how == nvj::MonitorMatch::Name && result.ambiguous);
+
+    result = nvj::resolveMonitor(1, rightId, {left});
+    CHECK(result.found() && result.index == 0 && result.how == nvj::MonitorMatch::Name);
+    const nvj::MonitorResolution first = nvj::resolveMonitor(0, leftId, {left});
+    CHECK(first.found() && first.index == 0 && first.how == nvj::MonitorMatch::Exact);
+
+    const nvj::MonitorInfo clone = display("PJ", 1920, 1080, 1920, 0);
+    result = nvj::resolveMonitor(2, rightId, {left, right, clone});
+    CHECK(result.found() && result.index == 2 && result.ambiguous);
+    result = nvj::resolveMonitor(7, rightId, {left, right, clone});
+    CHECK(result.found() && result.index == 1 && result.ambiguous);
+}
+
+void testMonitorText() {
+    CHECK(nvj::monitorLabel(0, display("Main", 2560, 1440, 0, 0)) == "1: Main (2560x1440)");
+    CHECK(nvj::monitorLabel(2, display("", 0, 0, 0, 0)) == "3: Display");
+    CHECK(nvj::describeMonitorId(idOf("Beamer", 1920, 1080, 0, 0)) == "Beamer (1920x1080)");
+    CHECK(nvj::describeMonitorId(idOf("Beamer", 0, 0, 0, 0)) == "Beamer");
+}
+
+void testMonitorJson() {
+    nvj::OutputSpec spec = nvj::defaultOutputSpec(1);
+    spec.monitor = 2;
+    spec.monitorId = idOf("Beamer", 1920, 1080, -1920, 40);
+    const nlohmann::json doc = nvj::outputToJson(spec);
+    CHECK(doc.contains("monitorId") && doc["monitorId"]["name"] == "Beamer" && doc["monitorId"]["x"] == -1920 && doc["monitor"] == 2);
+    nvj::OutputSpec back = nvj::defaultOutputSpec(1);
+    CHECK(nvj::outputFromJson(doc, back));
+    CHECK(back.monitor == 2 && back.monitorId == spec.monitorId);
+    CHECK(back == spec);
+
+    const nlohmann::json plain = nvj::outputToJson(nvj::defaultOutputSpec(1));
+    CHECK(!plain.contains("monitorId"));
+
+    nlohmann::json legacy = nvj::outputToJson(nvj::defaultOutputSpec(1));
+    legacy["monitor"] = 3;
+    nvj::OutputSpec target = nvj::defaultOutputSpec(1);
+    target.monitorId = idOf("Stale", 100, 100, 0, 0);
+    CHECK(nvj::outputFromJson(legacy, target));
+    CHECK(target.monitor == 3 && !target.monitorId.known());
+    CHECK(nvj::resolveMonitor(target.monitor, target.monitorId, {display("A", 1, 1, 0, 0), display("B", 1, 1, 1, 0), display("C", 1, 1, 2, 0), display("D", 1, 1, 3, 0)}).index == 3);
+
+    const nlohmann::json broken[] = {
+        nlohmann::json("Beamer"),
+        nlohmann::json::array(),
+        nlohmann::json::object(),
+        nlohmann::json{{"name", 5}},
+        nlohmann::json{{"name", ""}, {"width", 1920}},
+        nlohmann::json{{"width", 1920}, {"height", 1080}},
+        nlohmann::json{{"name", nullptr}},
+    };
+    for (const nlohmann::json& entry : broken) {
+        nlohmann::json damaged = nvj::outputToJson(nvj::defaultOutputSpec(1));
+        damaged["monitorId"] = entry;
+        nvj::OutputSpec read = nvj::defaultOutputSpec(1);
+        read.monitorId = idOf("Stale", 100, 100, 0, 0);
+        CHECK(nvj::outputFromJson(damaged, read));
+        CHECK(!read.monitorId.known());
+    }
+
+    nlohmann::json odd = nvj::outputToJson(nvj::defaultOutputSpec(1));
+    odd["monitorId"] = {{"name", std::string(400, 'n')}, {"width", -5}, {"height", 99999999}, {"x", 2000000000}, {"y", "up"}, {"extra", 1}};
+    nvj::OutputSpec read = nvj::defaultOutputSpec(1);
+    CHECK(nvj::outputFromJson(odd, read));
+    CHECK(read.monitorId.known() && read.monitorId.name.size() == nvj::kMaxMonitorNameLength);
+    CHECK(read.monitorId.width == 0 && read.monitorId.height == 65535 && read.monitorId.x == 1000000 && read.monitorId.y == 0);
+}
+
+void testMonitorSettingsAndReset() {
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "nyrexvj_outputs_monitor_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    std::filesystem::create_directories(scratch, ec);
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", scratch.string().c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", scratch.string().c_str(), 1);
+#endif
+    const std::filesystem::path file = scratch / "settings.json";
+    const auto readDoc = [&file]() {
+        std::ifstream in(file);
+        return nlohmann::json::parse(in);
+    };
+
+    nvj::Settings settings;
+    CHECK(!settings.gpuResetDetection);
+    CHECK(nvj::saveSettings(settings));
+    nlohmann::json doc = readDoc();
+    CHECK(!doc.contains("gpuResetDetection"));
+    CHECK(!doc["outputs"][0].contains("monitorId"));
+
+    settings.gpuResetDetection = true;
+    settings.outputs[1].enabled = true;
+    settings.outputs[1].monitor = 1;
+    settings.outputs[1].monitorId = idOf("Beamer", 1920, 1080, 2560, 0);
+    CHECK(nvj::saveSettings(settings));
+    doc = readDoc();
+    CHECK(doc.contains("gpuResetDetection") && doc["gpuResetDetection"] == true);
+    CHECK(doc["outputs"][1].contains("monitorId") && doc["outputs"][1]["monitorId"]["name"] == "Beamer");
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.gpuResetDetection);
+    CHECK(loaded.outputs == settings.outputs);
+    CHECK(loaded.outputs[1].monitorId == settings.outputs[1].monitorId);
+
+    doc.erase("gpuResetDetection");
+    doc["outputs"][1].erase("monitorId");
+    {
+        std::ofstream out(file, std::ios::trunc);
+        out << doc.dump();
+    }
+    nvj::Settings old;
+    CHECK(nvj::loadSettings(old));
+    CHECK(!old.gpuResetDetection);
+    CHECK(old.outputs[1].monitor == 1 && !old.outputs[1].monitorId.known());
+
+    doc["gpuResetDetection"] = "yes";
+    {
+        std::ofstream out(file, std::ios::trunc);
+        out << doc.dump();
+    }
+    nvj::Settings wrong;
+    wrong.gpuResetDetection = true;
+    CHECK(nvj::loadSettings(wrong));
+    CHECK(!wrong.gpuResetDetection);
+}
+
+void testVenueDropsMonitorId() {
+    nvj::OutputSet set = nvj::defaultOutputs();
+    set[1].enabled = true;
+    set[1].monitor = 2;
+    set[1].monitorId = idOf("Beamer", 1920, 1080, 2560, 0);
+    const nlohmann::json doc = nvj::venueToJson("Hall", set);
+    CHECK(doc["outputs"][1]["monitor"] == 2);
+    CHECK(!doc["outputs"][1].contains("monitorId"));
+    std::string name;
+    nvj::OutputSet back;
+    std::string error;
+    CHECK(nvj::venueFromJson(doc, name, back, error));
+    CHECK(back[1].monitor == 2 && !back[1].monitorId.known());
+
+    nlohmann::json withId = doc;
+    withId["outputs"][1]["monitorId"] = {{"name", "Hand edited"}, {"width", 800}, {"height", 600}, {"x", 0}, {"y", 0}};
+    CHECK(nvj::venueFromJson(withId, name, back, error));
+    CHECK(back[1].monitorId.known() && back[1].monitorId.name == "Hand edited");
+}
+
 }
 
 int main() {
@@ -1012,5 +1277,12 @@ int main() {
     testMaskImageCache();
     testBudget();
     testAdvancedJson();
+    testMonitorResolveLegacy();
+    testMonitorResolveUnplugAndReturn();
+    testMonitorResolveDuplicateNames();
+    testMonitorText();
+    testMonitorJson();
+    testMonitorSettingsAndReset();
+    testVenueDropsMonitorId();
     return testing::finish();
 }

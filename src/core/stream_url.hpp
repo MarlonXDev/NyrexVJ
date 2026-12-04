@@ -12,6 +12,8 @@ enum class Scheme { Rtsp, Srt, Udp };
 
 enum class Profile { LowLatency = 0, Balanced = 1, Smooth = 2 };
 
+enum class ListenScope { None, Loopback, Address, Wildcard };
+
 constexpr size_t kMaxUrlBytes = 1024;
 constexpr int kMaxStreams = 8;
 constexpr int kMinPictureSide = 16;
@@ -44,6 +46,7 @@ struct ParseResult {
 struct OpenPlan {
     std::string url;
     std::vector<std::pair<std::string, std::string>> options;
+    std::vector<std::pair<std::string, std::string>> secretOptions;
     bool listener = false;
     bool waitsForPeer = false;
 };
@@ -65,6 +68,11 @@ const char* schemeName(Scheme scheme);
 const ProfileSpec& profileSpec(Profile profile);
 Profile profileFromInt(int value);
 OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile);
+bool isSecretKey(const std::string& key);
+ListenScope listenerScope(const ParsedUrl& url);
+const char* listenScopeName(ListenScope scope);
+std::string listenRefusal(const ParsedUrl& url, bool allowAnyAddress);
+std::string withLoopbackHost(const std::string& text);
 bool codecAllowed(const std::string& codecName);
 bool pictureSizeAllowed(int width, int height);
 

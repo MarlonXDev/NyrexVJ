@@ -12,8 +12,15 @@ struct GLFWwindow;
 
 namespace nvj {
 
+struct DisplayChanges {
+    int lost = 0;
+    int returned = 0;
+};
+
 class OutputManager {
 public:
+    static void watchDisplays();
+    static void stopWatchingDisplays();
     OutputManager() { markerSelected_.fill(-1); }
     void attach(std::array<OutputSpec, kMaxOutputs>* specs) { specs_ = specs; }
     std::array<OutputSpec, kMaxOutputs>& specs() { return *specs_; }
@@ -29,6 +36,10 @@ public:
     bool isFullscreen(int index) const;
     bool anyFullscreen() const;
     void setFullscreen(int index, bool fullscreen);
+    void chooseMonitor(int index, int monitorIndex);
+    bool displayLost(int index) const;
+    bool anyDisplayLost() const;
+    DisplayChanges takeDisplayChanges();
     void toggleFullscreen(GLFWwindow* share);
     void setTestPattern(int index, bool on);
     bool testPattern(int index) const;
@@ -58,6 +69,7 @@ public:
 
 private:
     static bool valid(int index) { return index >= 0 && index < kMaxOutputs; }
+    void reconcileDisplays();
     GLuint sourceFor(int index, GLuint texture) const;
     int syncValueFor(int index) const;
 
@@ -72,6 +84,9 @@ private:
     SwapTimingTracker timing_;
     std::chrono::steady_clock::time_point epoch_ = std::chrono::steady_clock::now();
     long long frame_ = 0;
+    unsigned seenDisplayEvents_ = 0;
+    long long lastDisplayCheck_ = 0;
+    DisplayChanges pendingChanges_;
     bool frameLock_ = true;
     bool syncBars_ = false;
 };

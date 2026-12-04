@@ -181,6 +181,95 @@ bool validUdpQuery(const ParsedUrl& url, std::string& error) {
     return true;
 }
 
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
+    return -1;
+}
+
+std::string decodeOption(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (c == '%' && i + 2 < text.size() && hexValue(text[i + 1]) >= 0 && hexValue(text[i + 2]) >= 0) {
+            out += static_cast<char>(hexValue(text[i + 1]) * 16 + hexValue(text[i + 2]));
+            i += 2;
+        } else if (c == '+') {
+            out += ' ';
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
+bool onlyChars(const std::string& text, const char* allowed) {
+    if (text.empty()) {
+        return false;
+    }
+    for (char c : text) {
+        if (!inSet(c, allowed)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+ListenScope hostScope(const std::string& host) {
+    if (host.empty()) {
+        return ListenScope::Wildcard;
+    }
+    const std::string name = lower(host);
+    if (name == "localhost") {
+        return ListenScope::Loopback;
+    }
+    if (name.front() == '[' && name.back() == ']') {
+        const std::string inner = name.substr(1, name.size() - 2);
+        if (onlyChars(inner, ":0")) {
+            return ListenScope::Wildcard;
+        }
+        if (inner == "::1" || inner == "0:0:0:0:0:0:0:1") {
+            return ListenScope::Loopback;
+        }
+        return ListenScope::Address;
+    }
+    if (onlyChars(name, "0123456789.")) {
+        std::vector<int> parts;
+        size_t start = 0;
+        while (start <= name.size()) {
+            size_t end = name.find('.', start);
+            if (end == std::string::npos) {
+                end = name.size();
+            }
+            const std::string part = name.substr(start, end - start);
+            if (part.empty() || part.size() > 3) {
+                return ListenScope::Address;
+            }
+            parts.push_back(std::atoi(part.c_str()));
+            start = end + 1;
+        }
+        bool zero = true;
+        for (const int part : parts) {
+            zero = zero && part == 0;
+        }
+        if (zero) {
+            return ListenScope::Wildcard;
+        }
+        if (parts.size() == 4 && parts[0] == 127) {
+            return ListenScope::Loopback;
+        }
+    }
+    return ListenScope::Address;
+}
+
 bool hasKey(const ParsedUrl& url, const char* key) {
     for (const Query& query : url.query) {
         if (query.key == key) {
@@ -201,12 +290,8 @@ void sensitiveMask(std::string& query) {
         std::string part = query.substr(start, end - start);
         const size_t equals = part.find('=');
         if (equals != std::string::npos) {
-            const std::string key = lower(part.substr(0, equals));
-            for (const char* secret : {"pass", "pwd", "token", "secret", "key", "auth", "streamid", "sig"}) {
-                if (key.find(secret) != std::string::npos) {
-                    part = part.substr(0, equals + 1) + "****";
-                    break;
-                }
+            if (isSecretKey(part.substr(0, equals))) {
+                part = part.substr(0, equals + 1) + "****";
             }
         }
         if (!out.empty() || start > 0) {
@@ -447,6 +532,61 @@ std::string maskUrl(const std::string& text) {
     return head + authority + tail;
 }
 
+bool isSecretKey(const std::string& key) {
+    const std::string name = lower(key);
+    for (const char* secret : {"pass", "pwd", "token", "secret", "key", "auth", "streamid", "sig"}) {
+        if (name.find(secret) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+ListenScope listenerScope(const ParsedUrl& url) {
+    if (!url.listener) {
+        return ListenScope::None;
+    }
+    return hostScope(url.host);
+}
+
+const char* listenScopeName(ListenScope scope) {
+    switch (scope) {
+    case ListenScope::None:
+        return "none";
+    case ListenScope::Loopback:
+        return "loopback";
+    case ListenScope::Address:
+        return "address";
+    case ListenScope::Wildcard:
+        return "wildcard";
+    }
+    return "none";
+}
+
+std::string listenRefusal(const ParsedUrl& url, bool allowAnyAddress) {
+    if (!allowAnyAddress && listenerScope(url) == ListenScope::Wildcard) {
+        return "A listener on all network addresses is switched off. Name the address of one network card, for example udp://@192.168.1.5:5000 or srt://192.168.1.5:9000?mode=listener, or turn on Listen on all network addresses next to the address";
+    }
+    return std::string();
+}
+
+std::string withLoopbackHost(const std::string& text) {
+    const ParseResult parsed = parseUrl(text);
+    if (!parsed.ok || listenerScope(parsed.url) != ListenScope::Wildcard) {
+        return text;
+    }
+    const ParsedUrl& url = parsed.url;
+    std::string address = std::string(schemeName(url.scheme)) + "://";
+    if (url.scheme == Scheme::Udp) {
+        address += "@";
+    }
+    address += "127.0.0.1:" + std::to_string(url.port);
+    for (size_t i = 0; i < url.query.size(); ++i) {
+        address += (i == 0 ? "?" : "&") + url.query[i].key + "=" + url.query[i].value;
+    }
+    return address;
+}
+
 OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
     const ProfileSpec& spec = profileSpec(profile);
     OpenPlan plan;
@@ -485,6 +625,17 @@ OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
             add("fifo_size", std::to_string(spec.udpFifoPackets));
             add("overrun_nonfatal", "1");
             add("timeout", "5000000");
+        }
+        if (url.scheme == Scheme::Srt) {
+            std::vector<Query> visible;
+            for (const Query& item : query) {
+                if (item.key == "passphrase" || item.key == "streamid") {
+                    plan.secretOptions.emplace_back(item.key, decodeOption(item.value));
+                } else {
+                    visible.push_back(item);
+                }
+            }
+            query = visible;
         }
         for (size_t i = 0; i < query.size(); ++i) {
             address += (i == 0 ? "?" : "&") + query[i].key + "=" + query[i].value;

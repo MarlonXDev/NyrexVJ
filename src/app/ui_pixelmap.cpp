@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 #include "render/recorder.hpp"
 
@@ -784,24 +785,24 @@ void App::drawPixelPointEditor(PixelFixture& fixture, bool& changed) {
         const float step = grid > 0.0f ? grid : 1.0f / 256.0f;
         float dx = 0.0f;
         float dy = 0.0f;
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+        if (shortcutPressed(shortcuts::Action::PixelmapLeft, true)) {
             dx = -step;
-        } else if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+        } else if (shortcutPressed(shortcuts::Action::PixelmapRight, true)) {
             dx = step;
-        } else if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) {
+        } else if (shortcutPressed(shortcuts::Action::PixelmapUp, true)) {
             dy = -step;
-        } else if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
+        } else if (shortcutPressed(shortcuts::Action::PixelmapDown, true)) {
             dy = step;
         }
         if ((dx != 0.0f || dy != 0.0f) && !pixelPointsPicked_.empty()) {
             movePoints(points, pixelPointsPicked_, dx, dy, 0.0f);
             changed = true;
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_Delete) && !pixelPointsPicked_.empty()) {
+        if (shortcutPressed(shortcuts::Action::PixelmapDelete, true) && !pixelPointsPicked_.empty()) {
             pixelPointsPicked_ = deletePoints(points, pixelPointsPicked_);
             changed = true;
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_A)) {
+        if (shortcutPressed(shortcuts::Action::PixelmapSelectAll, true)) {
             pixelPointsPicked_.clear();
             for (size_t i = 0; i < points.size(); ++i) {
                 pixelPointsPicked_.push_back(static_cast<int>(i));
@@ -845,6 +846,7 @@ void App::drawPixelPointEditor(PixelFixture& fixture, bool& changed) {
     draw->PopClipRect();
     draw->AddRect(origin, end, IM_COL32(70, 70, 78, 255));
     ImGui::TextDisabled("%s", tr("Click a point to pick it, drag to move it, drag on empty space to pick several. Double click on empty space adds a point. Ctrl adds to the picked points, Delete removes them, arrow keys nudge them."));
+    drawChangedKeysNote(shortcuts::Scope::Pixelmap);
 
     const bool anyPicked = !pixelPointsPicked_.empty();
     const bool severalPicked = pixelPointsPicked_.size() >= 2;

@@ -27,6 +27,107 @@ void ClipAudioMixer::prepare(int rate) {
     masterDsp_.prepare(rate_);
     limiter_.prepare(rate_);
     limiter_.reset();
+    for (AudioFxChain& chain : fx_) {
+        chain.prepare(rate_);
+    }
+    fxConfigured_ = false;
+    fxPendingCount_ = 0;
+    fxBlockCount_ = 0;
+    AudioFxEvent discarded;
+    while (fxEvents_.pop(discarded)) {
+    }
+    fxClock_.store(0, std::memory_order_release);
+}
+
+bool ClipAudioMixer::scheduleFx(const AudioFxEvent& event) {
+    if (!isValidAudioFxEvent(event)) {
+        fxRejected_.fetch_add(1, std::memory_order_relaxed);
+        return false;
+    }
+    return fxEvents_.push(event);
+}
+
+size_t ClipAudioMixer::fxMemoryBytes() const {
+    size_t bytes = 0;
+    for (const AudioFxChain& chain : fx_) {
+        bytes += chain.memoryBytes();
+    }
+    return bytes;
+}
+
+void ClipAudioMixer::applyFxSnapshot(const AudioFxSettings& fx) {
+    for (int bus = 0; bus < kAudioFxBuses; ++bus) {
+        const size_t index = static_cast<size_t>(bus);
+        const AudioFxChainSettings& wanted = fx.bus(bus);
+        if (!fxConfigured_) {
+            fx_[index].setSettings(wanted, true);
+        } else if (wanted != appliedFx_[index]) {
+            for (int p = 0; p < kAudioFxParamCount; ++p) {
+                const AudioFxParam param = static_cast<AudioFxParam>(p);
+                const float value = audioFxParamValue(wanted, param);
+                if (value != audioFxParamValue(appliedFx_[index], param)) {
+                    fx_[index].setParam(param, value);
+                }
+            }
+        }
+        appliedFx_[index] = wanted;
+    }
+    fxConfigured_ = true;
+}
+
+void ClipAudioMixer::collectFxEvents(std::uint64_t blockStart, size_t frames) {
+    AudioFxEvent event;
+    while (fxPendingCount_ < fxPending_.size() && fxEvents_.pop(event)) {
+        size_t at = fxPendingCount_;
+        while (at > 0 && fxPending_[at - 1].frame > event.frame) {
+            fxPending_[at] = fxPending_[at - 1];
+            --at;
+        }
+        fxPending_[at] = event;
+        ++fxPendingCount_;
+    }
+    const std::uint64_t blockEnd = blockStart + frames;
+    fxBlockCount_ = 0;
+    unsigned long long late = 0;
+    while (fxBlockCount_ < fxPendingCount_ && fxPending_[fxBlockCount_].frame < blockEnd) {
+        if (fxPending_[fxBlockCount_].frame < blockStart) {
+            ++late;
+        }
+        ++fxBlockCount_;
+    }
+    if (fxBlockCount_ > 0) {
+        fxApplied_.fetch_add(fxBlockCount_, std::memory_order_relaxed);
+    }
+    if (late > 0) {
+        fxLate_.fetch_add(late, std::memory_order_relaxed);
+    }
+}
+
+void ClipAudioMixer::applyFxEventsOnly(int bus) {
+    for (size_t i = 0; i < fxBlockCount_; ++i) {
+        if (fxPending_[i].bus == bus) {
+            fx_[static_cast<size_t>(bus)].setParam(fxPending_[i].param, fxPending_[i].value);
+        }
+    }
+}
+
+void ClipAudioMixer::processFx(int bus, float* buffer, size_t frames, std::uint64_t blockStart) {
+    AudioFxChain& chain = fx_[static_cast<size_t>(bus)];
+    size_t position = 0;
+    for (size_t i = 0; i < fxBlockCount_; ++i) {
+        const AudioFxEvent& event = fxPending_[i];
+        if (event.bus != bus) {
+            continue;
+        }
+        const size_t at = event.frame <= blockStart ? 0 : static_cast<size_t>(std::min<std::uint64_t>(event.frame - blockStart, frames));
+        if (at > position) {
+            chain.process(buffer + position * 2, at - position);
+            position = at;
+        }
+        chain.setParam(event.param, event.value);
+    }
+    chain.process(buffer + position * 2, frames - position);
+    fxReduction_[static_cast<size_t>(bus)].store(chain.reductionDb(), std::memory_order_relaxed);
 }
 
 void ClipAudioMixer::publish(const MixerControl& control) {
@@ -62,6 +163,9 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
     const auto begin = std::chrono::steady_clock::now();
     box_.read(control_);
     const ClipAudioMix& mix = control_.mix;
+    const std::uint64_t blockStart = fxClock_.load(std::memory_order_relaxed);
+    applyFxSnapshot(mix.fx);
+    collectFxEvents(blockStart, frames);
 
     bool anyLayerSolo = false;
     for (const AudioStrip& strip : mix.layers) {
@@ -112,17 +216,26 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
     }
 
     for (size_t g = 0; g < groupBuffer_.size(); ++g) {
-        if (!groupUsed_[g]) {
+        const bool tail = fx_[g].running();
+        if (!groupUsed_[g] && !tail) {
             groupDsp_[g].reset();
+            applyFxEventsOnly(static_cast<int>(g));
             continue;
         }
-        const AudioStrip& strip = mix.groups[g];
-        const bool audible = !strip.mute && (!anyGroupSolo || strip.solo);
-        groupDsp_[g].process(strip, audible, groupBuffer_[g].data(), frames);
+        if (groupUsed_[g]) {
+            const AudioStrip& strip = mix.groups[g];
+            const bool audible = !strip.mute && (!anyGroupSolo || strip.solo);
+            groupDsp_[g].process(strip, audible, groupBuffer_[g].data(), frames);
+        } else {
+            std::memset(groupBuffer_[g].data(), 0, frames * 2 * sizeof(float));
+            groupDsp_[g].reset();
+        }
+        processFx(static_cast<int>(g), groupBuffer_[g].data(), frames, blockStart);
         accumulate(masterBuffer_.data(), groupBuffer_[g].data(), frames);
     }
 
     masterDsp_.process(mix.master, !mix.master.mute, masterBuffer_.data(), frames);
+    processFx(kAudioFxMasterBus, masterBuffer_.data(), frames, blockStart);
 
     if (mix.limiter) {
         limiter_.setCeilingDb(mix.ceilingDb);
@@ -156,6 +269,20 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
     over_.store(limiter.overSamples, std::memory_order_relaxed);
     limited_.store(limiter.limitedSamples, std::memory_order_relaxed);
     clipped_.store(limiter.clampedSamples + clippedLocal_, std::memory_order_relaxed);
+    unsigned long long nonFinite = 0;
+    for (const AudioFxChain& chain : fx_) {
+        nonFinite += chain.nonFiniteBlocks();
+    }
+    fxNonFinite_.store(nonFinite, std::memory_order_relaxed);
+    latencyFrames_.store(latencyFramesFor(mix), std::memory_order_relaxed);
+    if (fxBlockCount_ > 0) {
+        for (size_t i = fxBlockCount_; i < fxPendingCount_; ++i) {
+            fxPending_[i - fxBlockCount_] = fxPending_[i];
+        }
+        fxPendingCount_ -= fxBlockCount_;
+        fxBlockCount_ = 0;
+    }
+    fxClock_.store(blockStart + frames, std::memory_order_release);
     blocks_.fetch_add(1, std::memory_order_relaxed);
     frames_.fetch_add(frames, std::memory_order_relaxed);
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
@@ -182,6 +309,14 @@ MixerStats ClipAudioMixer::stats() const {
         s.underruns[i] = voices_[i].underruns();
         s.layerPeak[i] = layerPeak_[i].load(std::memory_order_relaxed);
     }
+    for (size_t i = 0; i < fxReduction_.size(); ++i) {
+        s.fxReductionDb[i] = fxReduction_[i].load(std::memory_order_relaxed);
+    }
+    s.fxEventsApplied = fxApplied_.load(std::memory_order_relaxed);
+    s.fxEventsLate = fxLate_.load(std::memory_order_relaxed);
+    s.fxEventsDropped = fxRejected_.load(std::memory_order_relaxed) + fxEvents_.dropped();
+    s.fxNonFiniteBlocks = fxNonFinite_.load(std::memory_order_relaxed);
+    s.latencyFrames = latencyFrames_.load(std::memory_order_relaxed);
     return s;
 }
 

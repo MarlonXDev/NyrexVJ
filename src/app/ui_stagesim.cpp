@@ -656,9 +656,9 @@ void App::drawStageSimWindow() {
     ImGui::SameLine();
     changed |= ImGui::Checkbox(tr("Floor grid"), &edit.showFloor);
     ImGui::SameLine();
-    changed |= ImGui::Checkbox(tr("Platforms"), &edit.showPlatforms);
+    changed |= ImGui::Checkbox(trId("Platforms", "stageShowPlatforms"), &edit.showPlatforms);
     ImGui::SameLine();
-    changed |= ImGui::Checkbox(tr("LED walls"), &edit.showWalls);
+    changed |= ImGui::Checkbox(trId("LED walls", "stageShowWalls"), &edit.showWalls);
 
     ui::sectionHeader(tr("Status"));
     const ImVec4* flatColor = stageScene_.outputsFlat > 0 ? &kWarn : nullptr;

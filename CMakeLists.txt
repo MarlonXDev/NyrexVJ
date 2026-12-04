@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.107.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.108.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -121,6 +121,8 @@ endif()
 add_library(glad STATIC third_party/glad/src/gl.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
 
+option(NYREXVJ_IMGUI_TEST_ENGINE_HOOKS "Build Dear ImGui with its test engine hooks so that --id-audit and --interface-uitest can report items that share an ID (one flag test per item while the audit is off)" ON)
+
 add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
     ${imgui_SOURCE_DIR}/imgui_draw.cpp
@@ -129,8 +131,13 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui_demo.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/id_audit.cpp
 )
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+target_include_directories(imgui PRIVATE ${CMAKE_SOURCE_DIR}/src)
+if(NYREXVJ_IMGUI_TEST_ENGINE_HOOKS)
+    target_compile_definitions(imgui PRIVATE IMGUI_ENABLE_TEST_ENGINE)
+endif()
 target_link_libraries(imgui PUBLIC glfw)
 
 if(WIN32)
@@ -186,6 +193,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/synthetic_source.cpp
     src/audio/clip_audio_types.cpp
     src/audio/clip_audio_dsp.cpp
+    src/audio/clip_audio_fx.cpp
     src/audio/clip_audio_voice.cpp
     src/audio/clip_audio_mixer.cpp
     src/audio/clip_audio_source.cpp
@@ -240,6 +248,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/knob.cpp
     src/core/knob_runner.cpp
     src/core/output_map.cpp
+    src/core/monitor_id.cpp
     src/core/spatial_map.cpp
     src/core/spatial_mesh.cpp
     src/core/spatial_calibration.cpp
@@ -287,6 +296,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
+    src/core/stream_secrets.cpp
     src/core/stream_output.cpp
     src/core/stream_clock.cpp
     src/core/stoppable_thread.cpp
@@ -356,6 +366,7 @@ set(NYREXVJ_CORE_SOURCES
     src/render/effects_extra.cpp
     src/render/effects_feedback.cpp
     src/render/effects_transform.cpp
+    src/render/effects_gaps.cpp
     src/core/factory_presets.cpp
     src/core/log.cpp
     src/core/novelty.cpp
@@ -374,6 +385,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/layer_strip.cpp
     src/core/mixer.cpp
     src/core/transform.cpp
+    src/core/transform_smooth.cpp
     src/core/clip_autopilot.cpp
     src/core/archive.cpp
     src/core/resoport_pack.cpp
@@ -576,6 +588,8 @@ set(NYREXVJ_APP_SOURCES
     src/render/texture_history.cpp
     src/render/hardware_sync_probe.cpp
     src/render/display_probe.cpp
+    src/render/gpu_health.cpp
+    src/app/app_gpu_health.cpp
     src/render/output_manager.cpp
     src/render/ndi_output.cpp
     src/render/pixel_sampler.cpp
@@ -776,6 +790,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_output_tests PRIVATE nvj_core)
     target_include_directories(nvj_output_tests PRIVATE tests)
     add_test(NAME nvj_output_tests COMMAND nvj_output_tests)
+    add_executable(nvj_gpu_health_tests tests/test_gpu_health.cpp src/render/gpu_health.cpp)
+    target_link_libraries(nvj_gpu_health_tests PRIVATE nvj_core glad glfw)
+    target_include_directories(nvj_gpu_health_tests PRIVATE tests src)
+    target_compile_definitions(nvj_gpu_health_tests PRIVATE GLFW_INCLUDE_NONE)
+    add_test(NAME nvj_gpu_health_tests COMMAND nvj_gpu_health_tests)
     add_executable(nvj_beat_clock_tests tests/test_beat_clock.cpp)
     target_link_libraries(nvj_beat_clock_tests PRIVATE nvj_core)
     target_include_directories(nvj_beat_clock_tests PRIVATE tests)
@@ -797,10 +816,22 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_interface_tests PRIVATE nvj_core)
     target_include_directories(nvj_interface_tests PRIVATE tests)
     add_test(NAME nvj_interface_tests COMMAND nvj_interface_tests)
+    add_executable(nvj_shortcut_key_tests tests/test_shortcut_keys.cpp src/app/shortcut_keys.cpp)
+    target_link_libraries(nvj_shortcut_key_tests PRIVATE nvj_core imgui)
+    target_include_directories(nvj_shortcut_key_tests PRIVATE tests)
+    add_test(NAME nvj_shortcut_key_tests COMMAND nvj_shortcut_key_tests)
     add_executable(nvj_theme_tests tests/test_theme.cpp src/app/theme.cpp)
     target_link_libraries(nvj_theme_tests PRIVATE nvj_core imgui)
     target_include_directories(nvj_theme_tests PRIVATE tests)
     add_test(NAME nvj_theme_tests COMMAND nvj_theme_tests)
+    add_executable(nvj_ui_scale_tests tests/test_ui_scale.cpp)
+    target_link_libraries(nvj_ui_scale_tests PRIVATE nvj_core)
+    target_include_directories(nvj_ui_scale_tests PRIVATE tests)
+    add_test(NAME nvj_ui_scale_tests COMMAND nvj_ui_scale_tests)
+    add_executable(nvj_id_audit_tests tests/test_id_audit.cpp)
+    target_link_libraries(nvj_id_audit_tests PRIVATE nvj_core imgui)
+    target_include_directories(nvj_id_audit_tests PRIVATE tests)
+    add_test(NAME nvj_id_audit_tests COMMAND nvj_id_audit_tests)
     add_executable(nvj_failover_tests tests/test_failover.cpp)
     target_link_libraries(nvj_failover_tests PRIVATE nvj_core)
     target_include_directories(nvj_failover_tests PRIVATE tests)
@@ -1058,6 +1089,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_clip_audio_tests PRIVATE tests)
     target_compile_definitions(nvj_clip_audio_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_clip_audio_tests COMMAND nvj_clip_audio_tests)
+    add_executable(nvj_clip_audio_fx_tests tests/test_clip_audio_fx.cpp)
+    target_link_libraries(nvj_clip_audio_fx_tests PRIVATE nvj_core)
+    target_include_directories(nvj_clip_audio_fx_tests PRIVATE tests)
+    target_compile_definitions(nvj_clip_audio_fx_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_clip_audio_fx_tests COMMAND nvj_clip_audio_fx_tests)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)

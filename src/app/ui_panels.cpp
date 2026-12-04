@@ -418,6 +418,15 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 if (def.transformKind == kSliceTransformEffect) {
                     drawSliceTarget(slot);
                 }
+                if (def.transformKind == kSmoothTransformEffect) {
+                    ImGui::PushID("glide");
+                    ui::sliderFloat(tr(def.paramNames[0]), &slot.params[0], 0.0f, 1.0f, "%.2f");
+                    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                        slot.params[0] = def.defaults[0];
+                    }
+                    ImGui::SetItemTooltip("%s", tr("How long the picture takes to cover half of the way to the values below. 0 follows at once. Right click sets the default."));
+                    ImGui::PopID();
+                }
                 drawTransformFields(slot.transform, def.transformKind == kSliceTransformEffect);
                 ImGui::EndDisabled();
                 ImGui::PopID();

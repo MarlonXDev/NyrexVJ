@@ -1,11 +1,13 @@
 #include "app/app.hpp"
 
+#include "app/id_audit.hpp"
 #include "app/node_editor.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
 #include "control/udp_socket.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/graph_workspace.hpp"
+#include "core/library_kind.hpp"
 #include "core/log.hpp"
 #include "core/node_graph.hpp"
 #include "core/node_transition.hpp"
@@ -2293,6 +2295,7 @@ void App::buildInterfaceTest() {
     add([this]() {
         settings_.uiKeyboardNav = true;
         shortcuts_.set(sc::Action::Tap, sc::Binding());
+        shortcuts_.set(sc::Action::TimelinePlay, sc::Binding());
         sc::Binding space;
         space.key = "Space";
         shortcuts_.set(sc::Action::Blackout, space);
@@ -2753,6 +2756,314 @@ void App::buildInterfaceTest() {
         settings_.uiAutoScale = false;
         saveSettings(settings_);
     }, 4);
+
+    const size_t scaleAuditStart = t.steps.size();
+    const auto layoutReport = std::make_shared<nlohmann::json>(nlohmann::json::object());
+    const auto rectOf = [](const ImGuiWindow* window) {
+        nlohmann::json rect = nlohmann::json::array();
+        rect.push_back(static_cast<int>(std::lround(window->Pos.x)));
+        rect.push_back(static_cast<int>(std::lround(window->Pos.y)));
+        rect.push_back(static_cast<int>(std::lround(window->Size.x)));
+        rect.push_back(static_cast<int>(std::lround(window->Size.y)));
+        return rect;
+    };
+    const auto captureLayout = [rectOf, layoutReport](const std::string& key, const char* group, const char* name, const ImGuiWindow* window) {
+        if (window != nullptr) {
+            (*layoutReport)[key][group][name] = rectOf(window);
+        }
+    };
+    const auto windowFits = [](const ImGuiWindow* window) {
+        return window && window->Active && insideMainWindow(window, 2.0f) && window->Size.x >= 200.0f && window->Size.y >= 120.0f;
+    };
+
+    add(nullptr, 10);
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        uiScaleEdit_ = 1.0f;
+        settings_.uiAutoScale = false;
+        settings_.uiContrast = "standard";
+        settings_.uiKeyboardNav = false;
+        dpiOverride_ = 0.0f;
+        settingsOpen_ = false;
+        manualOpen_ = false;
+        needsLayout_ = true;
+    }, 8);
+    resizeTo(1600, 900);
+    add(nullptr, 8);
+    if (idaudit::compiledIn()) {
+        add(nullptr, 1, nullptr, [record]() {
+            record("the ID audit is active while the interface test runs", idaudit::active() && idaudit::itemsSeen() > 100, std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames so far");
+        });
+    }
+    for (int page = 0; page < SettingsPageCount; ++page) {
+        add([this, page]() { openSettings(page); }, 6);
+    }
+    add([this]() { settingsOpen_ = false; }, 3);
+    for (int kind = 0; kind < kLibraryKindCount; ++kind) {
+        add([this, kind]() {
+            libraryMode_ = 0;
+            libraryKind_ = kind;
+        }, 3);
+    }
+    for (int mode = 1; mode <= 2; ++mode) {
+        add([this, mode]() { libraryMode_ = mode; }, 3);
+    }
+    add([this]() {
+        libraryMode_ = 0;
+        libraryKind_ = 0;
+    }, 3);
+    for (int layer = 0; layer < kLayerCount; ++layer) {
+        add([this, layer]() { selectedLayer_ = layer; }, 2);
+    }
+    add([this]() { selectedLayer_ = 0; }, 2);
+    for (size_t i = 0; i < kPanelCount; ++i) {
+        add([i]() { ImGui::SetWindowFocus(kPanels[i]); }, 3);
+    }
+    for (int tab = 0; tab < 3; ++tab) {
+        add([this, tab]() { openCommunityPackages(tab); }, 5);
+    }
+    add([this]() { packDialog_.open = false; }, 2);
+    for (int tab = 0; tab < 2; ++tab) {
+        add([this, tab]() { openShowPackages(tab); }, 5);
+    }
+    add([this]() { showDialog_.open = false; }, 2);
+    for (int tab = 0; tab < 2; ++tab) {
+        add([this, tab]() { openGeneratorStudio(tab, std::string()); }, 5);
+    }
+    add([this]() { generatorDialog_.open = false; }, 2);
+    for (int target = 0; target <= 1; ++target) {
+        add([this, target]() { openChainLibrary(target); }, 5);
+    }
+    add([this]() { chainDialog_.open = false; }, 2);
+    add([this]() { openManual(std::string()); }, 6);
+    add([this]() { manualOpen_ = false; }, 2);
+    add([this]() { openCreator(); }, 8);
+    add([this]() { creatorOpen_ = false; }, 2);
+    add([this]() { openResoPort(std::string()); }, 6);
+    add([this]() { resoPort_.open = false; }, 2);
+    add([this]() { openWelcome(false); }, 8);
+    add([this]() {
+        ImGui::ClosePopupToLevel(0, false);
+        welcomeOpen_ = false;
+    }, 4);
+    if (idaudit::compiledIn()) {
+        add(nullptr, 1, nullptr, [record]() {
+            record("no two items in one window share an ID across the settings pages, the library, the deck and the dialogs", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(6));
+        });
+    }
+
+    struct Wide {
+        int width;
+        int height;
+        float scale;
+    };
+    const Wide matrix[] = {
+        {1024, 600, 1.0f}, {1280, 720, 1.0f}, {1280, 720, 2.0f},
+        {1600, 900, 1.0f}, {1600, 900, 1.5f},
+        {1920, 1080, 1.0f}, {1920, 1080, 2.0f},
+        {2560, 1080, 1.0f}, {2560, 1080, 1.5f}, {2560, 1080, 2.0f},
+        {3440, 1440, 1.0f}, {3440, 1440, 1.5f}, {3440, 1440, 2.0f},
+    };
+    for (const Wide& entry : matrix) {
+        char keyText[48];
+        std::snprintf(keyText, sizeof(keyText), "%dx%d@%.2f", entry.width, entry.height, entry.scale);
+        const std::string key = keyText;
+        const std::string label = std::to_string(entry.width) + "x" + std::to_string(entry.height) + " at " + std::to_string(static_cast<int>(entry.scale * 100.0f)) + " percent";
+        resizeTo(entry.width, entry.height);
+        add([this, entry]() {
+            settings_.uiScale = entry.scale;
+            uiScaleEdit_ = entry.scale;
+            resetWindowLayout();
+        }, 8, nullptr, [key, label, record, captureLayout]() {
+            std::string detail;
+            const bool usable = allPanelsUsable(detail);
+            record("the default layout is usable at " + label, usable, detail);
+            for (size_t i = 0; i < kPanelCount; ++i) {
+                captureLayout(key, "panels", kPanels[i] + 3, panel(i));
+            }
+        });
+        add([this]() { openSettings(SettingsAppearance); }, 8, nullptr, [key, label, record, captureLayout, windowFits]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+            record("the Settings window fits at " + label, windowFits(window), describe(window));
+            captureLayout(key, "windows", "settings", window);
+        });
+        add([this]() {
+            settingsOpen_ = false;
+            openCommunityPackages(0);
+        }, 8, nullptr, [key, label, record, captureLayout, windowFits]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName("###communityPackagesWindow");
+            record("the Community packages window fits at " + label, windowFits(window), describe(window));
+            captureLayout(key, "windows", "packs", window);
+        });
+        add([this]() {
+            packDialog_.open = false;
+            openShowPackages(0);
+        }, 8, nullptr, [key, label, record, captureLayout, windowFits]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName("###showPackageWindow");
+            record("the Show package window fits at " + label, windowFits(window), describe(window));
+            captureLayout(key, "windows", "show", window);
+        });
+        add([this]() {
+            showDialog_.open = false;
+            openSettings(SettingsOutput);
+        }, 8, nullptr, [key, label, record, captureLayout, windowFits]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+            record("the Settings window shows the Output page inside the window at " + label, windowFits(window), describe(window));
+            captureLayout(key, "windows", "settings-output", window);
+        });
+        add([this]() { settingsOpen_ = false; }, 3);
+    }
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        uiScaleEdit_ = 1.0f;
+        settingsOpen_ = false;
+        packDialog_.open = false;
+        showDialog_.open = false;
+        resetWindowLayout();
+    }, 6);
+    resizeTo(1600, 900);
+    add(nullptr, 6, nullptr, [layoutReport, record]() {
+        const char* outPath = std::getenv("NYREXVJ_UITEST_LAYOUT_OUT");
+        if (outPath != nullptr && *outPath != '\0') {
+            writeText(outPath, layoutReport->dump(1) + "\n");
+        }
+        const char* basePath = std::getenv("NYREXVJ_UITEST_LAYOUT_BASELINE");
+        if (basePath == nullptr || *basePath == '\0') {
+            return;
+        }
+        const nlohmann::json baseline = nlohmann::json::parse(readText(basePath), nullptr, false);
+        if (baseline.is_discarded() || !baseline.is_object() || baseline.empty()) {
+            record("the stored layout baseline can be read", false, basePath);
+            return;
+        }
+        int compared = 0;
+        std::string problems;
+        for (const auto& sizeEntry : baseline.items()) {
+            const auto current = layoutReport->find(sizeEntry.key());
+            if (current == layoutReport->end()) {
+                problems += sizeEntry.key() + " missing; ";
+                continue;
+            }
+            for (const auto& group : sizeEntry.value().items()) {
+                for (const auto& item : group.value().items()) {
+                    const auto now = (*current).find(group.key());
+                    const bool have = now != (*current).end() && now->contains(item.key());
+                    if (!have) {
+                        problems += sizeEntry.key() + " " + item.key() + " missing; ";
+                        continue;
+                    }
+                    const nlohmann::json& wanted = item.value();
+                    const nlohmann::json& got = (*now)[item.key()];
+                    const double tolerance = std::max(8.0, 0.02 * std::max(wanted[2].get<double>(), wanted[3].get<double>()));
+                    bool same = true;
+                    for (int k = 0; k < 4; ++k) {
+                        same = same && std::fabs(wanted[static_cast<size_t>(k)].get<double>() - got[static_cast<size_t>(k)].get<double>()) <= tolerance;
+                    }
+                    ++compared;
+                    if (!same) {
+                        problems += sizeEntry.key() + " " + item.key() + " " + wanted.dump() + " against " + got.dump() + "; ";
+                    }
+                }
+            }
+        }
+        record("the window layout matches the stored baseline within 8 pixels or 2 percent", problems.empty() && compared > 0, problems.empty() ? std::to_string(compared) + " window rectangles compared" : problems);
+    });
+    const size_t editorKeysStart = t.steps.size();
+    {
+        const auto editorNodes = std::make_shared<size_t>(0);
+        add([this]() {
+            shortcuts_.resetAll();
+            shortcutMessage_.clear();
+            shortcutCapture_ = -1;
+            openSettings(SettingsShortcuts);
+        }, 8);
+        add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::NodeZoomReset); }, 3);
+        press(ImGuiKey_J, false, false);
+        add(nullptr, 4, nullptr, [this, record]() {
+            const sc::Binding& binding = shortcuts_.get(sc::Action::NodeZoomReset);
+            record("capturing a key for a node editor action in the Shortcuts page sets it", binding.key == "J" && !binding.ctrl && !binding.shift && !binding.alt && shortcutCapture_ == -1, sc::format(binding));
+            const std::string file = readText(fs::path(shortcutsPath_));
+            record("the editor key is saved in shortcuts.json with the global keys and format version 1", file.find("\"node.zoomreset\": \"J\"") != std::string::npos && file.find("\"blackout\": \"B\"") != std::string::npos && file.find("\"version\": 1") != std::string::npos, std::to_string(file.size()) + " bytes");
+        });
+        add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::NodeCopy); }, 3);
+        press(ImGuiKey_X, true, false);
+        add(nullptr, 4, nullptr, [this, record]() {
+            const sc::Binding& binding = shortcuts_.get(sc::Action::NodeCopy);
+            const bool named = shortcutMessage_.find(tr("Node effect editor")) != std::string::npos && shortcutMessage_.find(tr("Cut")) != std::string::npos;
+            record("a key that another action of the same editor uses is refused and the message names the editor and the action", binding.key == "C" && binding.ctrl && named, shortcutMessage_);
+        });
+        shot("settings-shortcuts-editor-group");
+        add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::Blackout); }, 3);
+        press(ImGuiKey_Delete, false, false);
+        add(nullptr, 4, nullptr, [this, record]() {
+            const sc::Binding& binding = shortcuts_.get(sc::Action::Blackout);
+            record("a global action cannot take a key that an editor uses", binding.key == "B" && !binding.ctrl && shortcutMessage_.find(tr("Timeline")) != std::string::npos, shortcutMessage_);
+        });
+        add([this]() {
+            shortcuts_.resetAll();
+            saveShortcuts();
+            settingsOpen_ = false;
+            shortcutCapture_ = -1;
+            shortcutMessage_.clear();
+            openNodeEditorNew();
+        }, 20, [this]() { return nodes_ && nodes_->canvasSize.x > 50.0f && nodes_->hasGraph; });
+        add([this, editorNodes]() {
+            const int id = nodes_->graph.addNode("saturation", 300.0f, 200.0f);
+            nodes_->picked = {id};
+            nodes_->selected = id;
+            *editorNodes = nodes_->graph.nodes.size();
+            ImGui::SetWindowFocus("###nodeeditor");
+        }, 4);
+        press(ImGuiKey_Delete, false, false);
+        add(nullptr, 3, nullptr, [this, record, editorNodes]() {
+            record("with the default keys Delete removes the selected node in the node editor", nodes_->graph.nodes.size() + 1 == *editorNodes, std::to_string(nodes_->graph.nodes.size()) + " nodes, " + std::to_string(*editorNodes) + " before");
+        });
+        add([this, editorNodes]() {
+            const int id = nodes_->graph.addNode("saturation", 300.0f, 200.0f);
+            nodes_->picked = {id};
+            nodes_->selected = id;
+            *editorNodes = nodes_->graph.nodes.size();
+            shortcuts_.set(sc::Action::NodeDelete, sc::Binding{"K", false, false, false});
+            shortcuts_.set(sc::Action::NodeDeleteAlt, sc::Binding());
+        }, 3);
+        press(ImGuiKey_Delete, false, false);
+        press(ImGuiKey_Backspace, false, false);
+        add(nullptr, 3, nullptr, [this, record, editorNodes]() {
+            record("after moving the delete key of the node editor the old keys Delete and Backspace do nothing there", nodes_->graph.nodes.size() == *editorNodes, std::to_string(nodes_->graph.nodes.size()) + " nodes, " + std::to_string(*editorNodes) + " before");
+        });
+        press(ImGuiKey_K, false, false);
+        add(nullptr, 3, nullptr, [this, record, editorNodes]() {
+            record("the new key removes the selected node in the node editor", nodes_->graph.nodes.size() + 1 == *editorNodes, std::to_string(nodes_->graph.nodes.size()) + " nodes, " + std::to_string(*editorNodes) + " before");
+        });
+        add([this]() {
+            shortcuts_.resetAll();
+            saveShortcuts();
+            nodesOpen_ = false;
+            const fs::path graphs = fs::path(userDataDir()) / "nodes";
+            std::error_code ec;
+            fs::remove(graphs / "New effect.nyxfx", ec);
+        }, 4);
+    }
+    if (idaudit::compiledIn()) {
+        add(nullptr, 1, nullptr, [record]() {
+            record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
+        });
+    }
+    const size_t editorKeysEnd = t.steps.size();
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        settings_.uiAutoScale = false;
+        saveSettings(settings_);
+    }, 4);
+    const char* onlySection = std::getenv("NYREXVJ_UITEST_SECTION");
+    if (onlySection != nullptr && std::string(onlySection) == "scale-audit") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scaleAuditStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart));
+    }
 }
 
 }

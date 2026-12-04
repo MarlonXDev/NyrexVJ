@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/color_model.hpp"
+#include "core/monitor_id.hpp"
 #include "core/spatial_map.hpp"
 
 #include <array>
@@ -108,6 +109,7 @@ struct OutputSpec {
     std::string name;
     bool enabled = false;
     int monitor = 0;
+    MonitorId monitorId;
     bool fullscreen = false;
     int delayFrames = 0;
     OutputMapping map;

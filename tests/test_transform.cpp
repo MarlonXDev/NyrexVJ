@@ -4,6 +4,7 @@
 #include "core/output_map_json.hpp"
 #include "core/preset.hpp"
 #include "core/transform.hpp"
+#include "core/transform_smooth.hpp"
 #include "render/effect_library.hpp"
 
 #include <nlohmann/json.hpp>
@@ -395,16 +396,243 @@ void testEffectsExist() {
     const int sliced = effectIndexByName("Slice Transform");
     CHECK(plain >= 0 && library[static_cast<size_t>(plain)].transformKind == kTransformEffect);
     CHECK(sliced >= 0 && library[static_cast<size_t>(sliced)].transformKind == kSliceTransformEffect);
+    const int smooth = effectIndexByName("Smooth Transform");
+    CHECK(smooth >= 0 && library[static_cast<size_t>(smooth)].transformKind == kSmoothTransformEffect);
+    CHECK(smooth > sliced);
+    CHECK(library[static_cast<size_t>(smooth)].paramCount() == 1 && std::string(library[static_cast<size_t>(smooth)].paramNames[0]) == "Glide");
     int others = 0;
     for (const EffectDef& def : library) {
         others += def.transformKind != 0 ? 1 : 0;
     }
-    CHECK(others == 2);
+    CHECK(others == 3);
     EffectSlot slot;
     slot.transform.x = 0.3f;
     slot.sliceId = 4;
     setEffect(slot, plain);
     CHECK(slot.transform == Transform{} && slot.sliceId == 0);
+}
+
+
+Transform advance(SmoothTransformState& state, const Transform& goal, float glide, int rate, double seconds, unsigned long long& frame) {
+    const int frames = static_cast<int>(std::lround(seconds * rate));
+    Transform result = goal;
+    for (int i = 0; i < frames; ++i) {
+        ++frame;
+        result = smoothTransformStep(state, goal, glide, 1.0f / static_cast<float>(rate), frame);
+    }
+    return result;
+}
+
+Transform farGoal() {
+    Transform goal;
+    goal.x = 0.4f;
+    goal.y = -0.2f;
+    goal.rotation = 90.0f;
+    goal.scaleX = 4.0f;
+    goal.scaleY = 0.25f;
+    return goal;
+}
+
+void testSmoothMath() {
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+    CHECK(smoothHalfLife(0.0f) == 0.0f);
+    CHECK(close(smoothHalfLife(0.5f), 1.0f, 1e-6f));
+    CHECK(close(smoothHalfLife(1.0f), kSmoothMaxHalfLife, 1e-6f));
+    CHECK(smoothHalfLife(-3.0f) == 0.0f);
+    CHECK(close(smoothHalfLife(9.0f), kSmoothMaxHalfLife, 1e-6f));
+    CHECK(smoothHalfLife(nan) == 0.0f);
+    CHECK(close(smoothFollow(1.0f, 1.0f), 0.5f, 1e-6f));
+    CHECK(close(smoothFollow(1.0f, 2.0f), 0.75f, 1e-6f));
+    CHECK(close(smoothFollow(2.0f, 1.0f), 1.0f - std::sqrt(0.5f), 1e-6f));
+    CHECK(smoothFollow(0.0f, 0.0f) == 1.0f);
+    CHECK(smoothFollow(0.0f, 0.016f) == 1.0f);
+    CHECK(smoothFollow(1.0f, 0.0f) == 0.0f);
+    CHECK(smoothFollow(1.0f, -1.0f) == 0.0f);
+    CHECK(smoothFollow(1.0f, nan) == 0.0f);
+    CHECK(smoothFollow(1.0f, inf) == 0.0f);
+    CHECK(smoothFollow(nan, 1.0f) == 1.0f);
+}
+
+void testSmoothHalfLifeAtThreeRates() {
+    for (const int rate : {30, 60, 144}) {
+        SmoothTransformState state;
+        unsigned long long frame = 100;
+        const Transform start = smoothTransformStep(state, Transform{}, 0.5f, 0.0f, frame);
+        CHECK(transformIsIdentity(start) && state.valid);
+        const Transform goal = farGoal();
+        const Transform half = advance(state, goal, 0.5f, rate, 1.0, frame);
+        CHECK(close(half.x, 0.2f, 1e-3f));
+        CHECK(close(half.y, -0.1f, 1e-3f));
+        CHECK(close(half.rotation, 45.0f, 0.05f));
+        CHECK(close(half.scaleX, 2.0f, 2e-3f));
+        CHECK(close(half.scaleY, 0.5f, 1e-3f));
+        const Transform quarter = advance(state, goal, 0.5f, rate, 1.0, frame);
+        CHECK(close(quarter.x, 0.3f, 1e-3f));
+        CHECK(close(quarter.rotation, 67.5f, 0.05f));
+        CHECK(close(quarter.scaleX, std::pow(4.0f, 0.75f), 4e-3f));
+        CHECK(!smoothTransformSettled(state, goal));
+    }
+}
+
+void testSmoothRatesAgree() {
+    Transform results[3];
+    const int rates[3] = {30, 60, 144};
+    for (int i = 0; i < 3; ++i) {
+        SmoothTransformState state;
+        unsigned long long frame = 7;
+        smoothTransformStep(state, Transform{}, 0.7f, 0.0f, frame);
+        results[i] = advance(state, farGoal(), 0.7f, rates[i], 1.5, frame);
+    }
+    for (int i = 1; i < 3; ++i) {
+        CHECK(close(results[i].x, results[0].x, 2e-4f));
+        CHECK(close(results[i].y, results[0].y, 2e-4f));
+        CHECK(close(results[i].rotation, results[0].rotation, 0.02f));
+        CHECK(close(results[i].scaleX, results[0].scaleX, 2e-3f));
+    }
+}
+
+void testSmoothSettlesAndSkips() {
+    SmoothTransformState state;
+    unsigned long long frame = 1;
+    smoothTransformStep(state, Transform{}, 1.0f, 0.0f, frame);
+    const Transform goal = farGoal();
+    advance(state, goal, 1.0f, 60, 120.0, frame);
+    CHECK(smoothTransformSettled(state, goal));
+    const Transform held = smoothTransformStep(state, goal, 1.0f, 1.0f / 60.0f, ++frame);
+    CHECK(held.x == goal.x && held.y == goal.y && held.scaleX == goal.scaleX && held.scaleY == goal.scaleY && held.rotation == goal.rotation);
+
+    const Transform back = advance(state, Transform{}, 1.0f, 60, 120.0, frame);
+    CHECK(transformIsIdentity(back));
+    CHECK(smoothTransformSettled(state, Transform{}));
+}
+
+void testSmoothFirstUseAndGlideZero() {
+    SmoothTransformState state;
+    const Transform goal = farGoal();
+    const Transform first = smoothTransformStep(state, goal, 0.9f, 1.0f / 60.0f, 500);
+    CHECK(first == clampedTransform(goal));
+    CHECK(state.valid && state.frame == 500);
+
+    SmoothTransformState instant;
+    smoothTransformStep(instant, Transform{}, 0.0f, 0.0f, 10);
+    const Transform moved = smoothTransformStep(instant, goal, 0.0f, 1.0f / 60.0f, 11);
+    CHECK(moved.x == goal.x && moved.y == goal.y && moved.rotation == goal.rotation && moved.scaleX == goal.scaleX);
+    Transform other = goal;
+    other.x = -0.3f;
+    const Transform whilePaused = smoothTransformStep(instant, other, 0.0f, 0.0f, 12);
+    CHECK(whilePaused.x == -0.3f);
+}
+
+void testSmoothPauseAndResume() {
+    SmoothTransformState state;
+    unsigned long long frame = 20;
+    smoothTransformStep(state, Transform{}, 0.5f, 0.0f, frame);
+    Transform goal;
+    goal.x = 0.4f;
+    for (int i = 0; i < 90; ++i) {
+        const Transform still = smoothTransformStep(state, goal, 0.5f, 0.0f, ++frame);
+        CHECK(still.x == 0.0f);
+    }
+    const Transform resumed = advance(state, goal, 0.5f, 60, 1.0, frame);
+    CHECK(close(resumed.x, 0.2f, 1e-3f));
+}
+
+void testSmoothRestarts() {
+    Transform goal;
+    goal.x = 0.4f;
+    SmoothTransformState state;
+    smoothTransformStep(state, Transform{}, 0.5f, 0.0f, 100);
+    const Transform fresh = smoothTransformStep(state, goal, 0.5f, 1.0f / 60.0f, 100 + kSmoothStaleFrames + 1);
+    CHECK(fresh.x == goal.x);
+
+    smoothTransformStep(state, Transform{}, 0.5f, 0.0f, 300);
+    smoothTransformStep(state, Transform{}, 0.5f, 0.0f, 301);
+    const Transform gap = smoothTransformStep(state, goal, 0.5f, 1.0f / 60.0f, 301 + kSmoothStaleFrames);
+    const float expected = 0.4f * smoothFollow(1.0f, static_cast<float>(kSmoothStaleFrames) / 60.0f);
+    CHECK(close(gap.x, expected, 1e-4f) && gap.x > 0.0f && gap.x < goal.x);
+
+    SmoothTransformState backwards;
+    smoothTransformStep(backwards, Transform{}, 0.5f, 0.0f, 900);
+    const Transform again = smoothTransformStep(backwards, goal, 0.5f, 1.0f / 60.0f, 5);
+    CHECK(again.x == goal.x && backwards.frame == 5);
+
+    SmoothTransformState twice;
+    smoothTransformStep(twice, Transform{}, 0.5f, 0.0f, 40);
+    const Transform one = smoothTransformStep(twice, goal, 0.5f, 1.0f / 60.0f, 41);
+    Transform changed = goal;
+    changed.x = -0.4f;
+    const Transform two = smoothTransformStep(twice, changed, 0.5f, 1.0f / 60.0f, 41);
+    CHECK(one.x == two.x && one.x > 0.0f);
+}
+
+void testSmoothDamagedValues() {
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+    SmoothTransformState state;
+    unsigned long long frame = 1;
+    smoothTransformStep(state, Transform{}, 0.5f, 0.0f, frame);
+    Transform wild;
+    wild.x = 99.0f;
+    wild.y = nan;
+    wild.scaleX = 0.0f;
+    wild.scaleY = inf;
+    wild.rotation = -5000.0f;
+    const Transform result = advance(state, wild, 0.5f, 60, 3.0, frame);
+    CHECK(std::isfinite(result.x) && std::isfinite(result.y) && std::isfinite(result.scaleX) && std::isfinite(result.scaleY) && std::isfinite(result.rotation));
+    CHECK(result.x > 0.0f && result.x <= kTransformMaxShift);
+    CHECK(result.scaleX >= kTransformMinScale && result.scaleX <= 1.0f);
+    CHECK(result.scaleY <= kTransformMaxScale);
+    CHECK(result.rotation >= -kTransformMaxRotation && result.rotation <= 0.0f);
+
+    SmoothTransformState brokenTime;
+    smoothTransformStep(brokenTime, Transform{}, 0.5f, 0.0f, 1);
+    Transform goal;
+    goal.x = 0.4f;
+    for (const float seconds : {nan, inf, -1.0f}) {
+        const Transform kept = smoothTransformStep(brokenTime, goal, 0.5f, seconds, brokenTime.frame + 1);
+        CHECK(kept.x == 0.0f);
+    }
+    const Transform brokenGlide = smoothTransformStep(brokenTime, goal, nan, 1.0f / 60.0f, brokenTime.frame + 1);
+    CHECK(brokenGlide.x == goal.x);
+}
+
+void testSmoothAnchorAndFit() {
+    SmoothTransformState state;
+    smoothTransformStep(state, Transform{}, 0.9f, 0.0f, 1);
+    Transform goal;
+    goal.anchorX = 0.0f;
+    goal.anchorY = 1.0f;
+    goal.fit = FitMode::Stretch;
+    goal.x = 0.4f;
+    const Transform result = smoothTransformStep(state, goal, 0.9f, 1.0f / 60.0f, 2);
+    CHECK(result.anchorX == 0.0f && result.anchorY == 1.0f && result.fit == FitMode::Stretch);
+    CHECK(result.x > 0.0f && result.x < 0.4f);
+}
+
+void testSmoothPreset() {
+    std::unique_ptr<Composition> comp = make();
+    const int smooth = effectIndexByName("Smooth Transform");
+    CHECK(smooth >= 0);
+    setEffect(comp->layers[1].fx[2], smooth);
+    comp->layers[1].fx[2].params[0] = 0.8f;
+    comp->layers[1].fx[2].transform.x = 0.25f;
+    comp->layers[1].fx[2].transform.rotation = 30.0f;
+    comp->layers[1].fx[2].transform.scaleX = 2.0f;
+    setEffect(comp->master.fx[3], smooth);
+    const std::string text = compositionToJson(*comp);
+    CHECK(text.find("Smooth Transform") != std::string::npos);
+    CHECK(text.find("\"slice\"") == std::string::npos);
+    std::unique_ptr<Composition> back = std::make_unique<Composition>();
+    std::string error;
+    std::vector<std::string> warnings;
+    CHECK(compositionFromJson(text, *back, error, &warnings));
+    CHECK(warnings.empty());
+    CHECK(back->layers[1].fx[2] == comp->layers[1].fx[2]);
+    CHECK(back->layers[1].fx[2].params[0] == 0.8f);
+    CHECK(back->master.fx[3].effect == smooth && back->master.fx[3].transform == Transform{});
+    CHECK(compositionToJson(*back) == text);
+    CHECK(compositionToJson(*make()).find("Smooth Transform") == std::string::npos);
 }
 
 }
@@ -423,5 +651,15 @@ int main() {
     testSliceIds();
     testSliceIdsOldFiles();
     testEffectsExist();
+    testSmoothMath();
+    testSmoothHalfLifeAtThreeRates();
+    testSmoothRatesAgree();
+    testSmoothSettlesAndSkips();
+    testSmoothFirstUseAndGlideZero();
+    testSmoothPauseAndResume();
+    testSmoothRestarts();
+    testSmoothDamagedValues();
+    testSmoothAnchorAndFit();
+    testSmoothPreset();
     return testing::finish();
 }

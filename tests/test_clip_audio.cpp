@@ -928,7 +928,7 @@ struct Sim {
         driver->feeder().pump();
         const LayerAudioStatus status = driver->status(0);
         if (wall > measureAfter && status.audible && status.primed) {
-            double drift = status.timeline - (request.position + latency * speed);
+            double drift = status.timeline - (request.position + (latency + driver->mixer().latencySeconds()) * speed);
             const double length = request.rangeOut - request.rangeIn;
             if (request.loops && length > 0.0) {
                 drift = std::fmod(drift, length);

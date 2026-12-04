@@ -1,5 +1,6 @@
 import datetime
 import glob
+import hashlib
 import os
 import re
 import sys
@@ -13,7 +14,14 @@ REQUIRED_DOCS = [
     "docs/templates/test-log.md",
     "tests/hardware/gates.json",
     "scripts/release_gate.py",
+    "scripts/release_evidence.py",
+    "tests/plugins/abi/FROZEN.sha256",
 ]
+ABI_FOLDER = "tests/plugins/abi"
+ABI_HASHES = ABI_FOLDER + "/FROZEN.sha256"
+ABI_HEADER_NAME = "nyrexvj_plugin.h"
+ABI_LIVE_HEADER = "plugins/include/nyrexvj_plugin.h"
+ABI_LAYOUT_TEST = "tests/plugins/abi_layout_v%d_%d.c"
 
 
 def read(root, path):
@@ -131,6 +139,70 @@ def check_workflows(root):
     return problems
 
 
+def header_hash(root, path):
+    with open(os.path.join(root, path), "rb") as handle:
+        return hashlib.sha256(handle.read().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def header_version(root, path):
+    text = read(root, path)
+    major = re.search(r"^#define NYREXVJ_PLUGIN_API_MAJOR (\d+)u?\s*$", text, re.MULTILINE)
+    minor = re.search(r"^#define NYREXVJ_PLUGIN_API_MINOR (\d+)u?\s*$", text, re.MULTILINE)
+    return (int(major.group(1)), int(minor.group(1))) if major and minor else None
+
+
+def read_frozen(root):
+    frozen = {}
+    problems = []
+    for number, line in enumerate(read(root, ABI_HASHES).splitlines(), 1):
+        if not line.strip():
+            continue
+        match = re.match(r"^([0-9a-f]{64}) [ *](v\d+_\d+/" + re.escape(ABI_HEADER_NAME) + r")$", line.strip())
+        if not match:
+            problems.append("%s line %d is not '<sha256>  vMAJOR_MINOR/%s': %s" % (ABI_HASHES, number, ABI_HEADER_NAME, line.strip()))
+        elif match.group(2) in frozen:
+            problems.append("%s names %s twice" % (ABI_HASHES, match.group(2)))
+        else:
+            frozen[match.group(2)] = match.group(1)
+    return frozen, problems
+
+
+def check_abi(root):
+    if not exists(root, ABI_HASHES):
+        return ["the frozen plugin headers have no hash file: " + ABI_HASHES]
+    frozen, problems = read_frozen(root)
+    versions = {}
+    for name, expected in sorted(frozen.items()):
+        path = ABI_FOLDER + "/" + name
+        if not exists(root, path):
+            problems.append("%s names %s, which does not exist" % (ABI_HASHES, path))
+            continue
+        folder = name.split("/")[0]
+        major, minor = (int(part) for part in folder[1:].split("_"))
+        if header_hash(root, path) != expected:
+            problems.append("%s changed: a frozen header is never edited, it stays as the API %d.%d was released. A new API minor gets its own folder and its own line in %s" % (path, major, minor, ABI_HASHES))
+        declared = header_version(root, path)
+        if declared != (major, minor):
+            problems.append("%s declares API %s, the folder says %d.%d" % (path, "%d.%d" % declared if declared else "nothing", major, minor))
+        versions[(major, minor)] = path
+        if not exists(root, ABI_LAYOUT_TEST % (major, minor)):
+            problems.append("the frozen header %s has no layout test %s" % (path, ABI_LAYOUT_TEST % (major, minor)))
+    for path in sorted(glob.glob(os.path.join(root, ABI_FOLDER, "v*_*", ABI_HEADER_NAME))):
+        name = os.path.relpath(path, os.path.join(root, ABI_FOLDER)).replace(os.sep, "/")
+        if name not in frozen:
+            problems.append("%s/%s has no hash in %s: a header there is frozen, add its line when its API version is released" % (ABI_FOLDER, name, ABI_HASHES))
+    if exists(root, ABI_LIVE_HEADER):
+        live = header_version(root, ABI_LIVE_HEADER)
+        if live is None:
+            problems.append(ABI_LIVE_HEADER + " declares no API version")
+        else:
+            if live in versions and header_hash(root, ABI_LIVE_HEADER) != header_hash(root, versions[live]):
+                problems.append("%s differs from the frozen header of its own API version %d.%d (%s): a released API is not changed in place" % (ABI_LIVE_HEADER, live[0], live[1], versions[live]))
+            if versions and live < max(versions):
+                problems.append("%s declares API %d.%d, older than the frozen %d.%d" % (ABI_LIVE_HEADER, live[0], live[1], max(versions)[0], max(versions)[1]))
+    return problems
+
+
 def check_documents(root):
     problems = []
     for path in REQUIRED_DOCS:
@@ -169,6 +241,7 @@ def run(root, release=False):
     problems += check_options(root)
     problems += check_workflows(root)
     problems += check_documents(root)
+    problems += check_abi(root)
     if version:
         problems += check_known_issues(root, version)
         if release:

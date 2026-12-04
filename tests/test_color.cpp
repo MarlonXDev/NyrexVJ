@@ -1011,6 +1011,53 @@ void testSettingsJson() {
 
 }
 
+void testNewInstallDefaults() {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "nyrexvj_color_new_install";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir);
+    setDataDirectory(dir);
+
+    CHECK(!settingsFileExists());
+    Settings fresh;
+    CHECK(!fresh.hdrToSdr);
+    applyNewInstallDefaults(fresh);
+    CHECK(fresh.hdrToSdr);
+    CHECK(!fresh.hdrPeakAuto && fresh.hdrPeakNits == 1000 && fresh.hdrWhiteNits == 203 && fresh.hdrTone == "shoulder");
+    CHECK(saveSettings(fresh));
+    CHECK(settingsFileExists());
+    Settings again;
+    CHECK(loadSettings(again) && again.hdrToSdr);
+
+    again.hdrToSdr = false;
+    CHECK(saveSettings(again));
+    Settings switchedOff;
+    CHECK(loadSettings(switchedOff) && !switchedOff.hdrToSdr);
+
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << R"({"vsync":true,"fpsLimit":60,"colorStage":true})";
+    }
+    CHECK(settingsFileExists());
+    Settings oldFile;
+    CHECK(loadSettings(oldFile) && !oldFile.hdrToSdr && oldFile.colorStage);
+
+    {
+        std::ofstream out(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        out << "this is not json";
+    }
+    CHECK(settingsFileExists());
+    Settings damaged;
+    CHECK(!loadSettings(damaged) && !damaged.hdrToSdr);
+
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", "");
+#else
+    unsetenv("NYREXVJ_DATA_DIR");
+#endif
+    std::filesystem::remove_all(dir, ec);
+}
+
 void testLinearNames() {
     for (LinearTone tone : {LinearTone::Clip, LinearTone::Shoulder, LinearTone::Filmic}) {
         CHECK(linearToneFromName(linearToneName(tone), LinearTone::Filmic) == tone);
@@ -1274,6 +1321,7 @@ int main() {
     testNamesAndFiles();
     testOutputJson();
     testSettingsJson();
+    testNewInstallDefaults();
     testLinearNames();
     testDecodeExtended();
     testEncodeForOutput();

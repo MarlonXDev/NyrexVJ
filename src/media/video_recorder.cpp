@@ -780,7 +780,12 @@ struct VideoRecorder::Impl {
             armDeadline(budget);
         }
         if ((format->oformat->flags & AVFMT_NOFILE) == 0) {
-            const int io = api->avio_open2(&format->pb, net.url.c_str(), AVIO_FLAG_WRITE, &format->interrupt_callback, nullptr);
+            AVDictionary* ioOptions = nullptr;
+            for (const auto& option : net.secretOptions) {
+                api->av_dict_set(&ioOptions, option.first.c_str(), option.second.c_str(), 0);
+            }
+            const int io = api->avio_open2(&format->pb, net.url.c_str(), AVIO_FLAG_WRITE, &format->interrupt_callback, &ioOptions);
+            api->av_dict_free(&ioOptions);
             if (io < 0) {
                 clearDeadline();
                 detail = describeError(*api, io);

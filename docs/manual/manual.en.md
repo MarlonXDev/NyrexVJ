@@ -338,6 +338,7 @@ Every clip, layer, group and the master can be moved, scaled and turned. Nothing
 - **Fit mode.** In the Clip transform, Fit mode decides how a picture, a video or an input is fitted into the output: Fit keeps the whole picture, Fill covers everything and crops, Stretch ignores the proportions and Original size shows the pixels one to one. A shader clip is drawn at the size of the output, so the four modes look the same.
 - **Gizmo.** In the Preview window, the box next to the label switches on a gizmo for the clip or the layer. Drag inside the frame to move, drag a corner to scale, drag the round handle to turn (Shift snaps to 15 degrees), drag the green circle to move the anchor, and double-click to reset.
 - **Slice Transform.** Choose Slice Transform in an effect slot and pick a slice of an output. The picture of that place in the chain is put into the slice, with the fit mode of the effect, and cut by the mask of the slice. The effect finds the slice by a number that never changes, so it still works when you move, rename or reorder slices, and the picture follows when you move the slice. If the slice is deleted, the effect shows a warning and the picture passes through unchanged.
+- **Smooth Transform.** Choose Smooth Transform in an effect slot to move, scale and turn the picture like Transform, but with a delay: the picture glides to new values instead of jumping. Glide is the time the picture needs to cover half of the way to the values below it (0 follows at once, 1 is four seconds; the slider is a curve, so short times are easy to set). It counts real seconds, so a glide looks the same at 30, 60 or 144 frames per second, it holds still while the show is paused, and it jumps to the values at once when the effect is switched on again, after Reset feedback, or when the slot was not used for a few frames. Position and rotation move in a straight line, scale grows or shrinks by equal ratios. Anchor and Fit mode are not smoothed. The values themselves are still set by hand: there are no MIDI or OSC targets for them.
 
 Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough because no smaller copies of the picture are made. There are no MIDI or OSC targets and no sound reaction for these values.
 
@@ -390,7 +391,7 @@ Every layer has four effect slots and so does the master. Effects run from slot 
 
 Each slot is a coloured band like in Resolume with a small triangle, the list to choose the effect (type in the list to search it), the button B and the button X. The triangle folds the slot up and down, B bypasses the effect (the button lights up and the sliders turn grey) and X empties the slot. Under the band are up to four sliders and a row for the music reaction. With high contrast switched on the old tick box takes the place of B and X. A slider that you moved goes back to its default with a right click. Effects that draw in three dimensions carry a [3D] mark in the list.
 
-Under the sliders of an effect sit **Opacity** and **Blend**. Opacity says how much of the effect shows over the picture before it: at 0 the effect changes nothing, at 1 it shows fully. Blend says how the effect is laid over that picture before opacity is applied. Normal shows the effect alone, Add brightens the picture with it, Multiply darkens, Difference shows where the two differ, and so on: it is the same list of 14 modes as the blend mode of a layer. A right click on Opacity sets it back to 1. Opacity can be played like a slider through MIDI, OSC and the API as `fx/N/opacity`, where N is the slot. The two transform effects have neither, and an effect in Gate mode shows as much as the music and the opacity allow together. Old projects open as before, because every effect starts with opacity 1 and Normal.
+Under the sliders of an effect sit **Opacity** and **Blend**. Opacity says how much of the effect shows over the picture before it: at 0 the effect changes nothing, at 1 it shows fully. Blend says how the effect is laid over that picture before opacity is applied. Normal shows the effect alone, Add brightens the picture with it, Multiply darkens, Difference shows where the two differ, and so on: it is the same list of 14 modes as the blend mode of a layer. A right click on Opacity sets it back to 1. Opacity can be played like a slider through MIDI, OSC and the API as `fx/N/opacity`, where N is the slot. The three transform effects have neither, and an effect in Gate mode shows as much as the music and the opacity allow together. Old projects open as before, because every effect starts with opacity 1 and Normal.
 
 ## Adding effects {#adding-effects}
 
@@ -425,13 +426,21 @@ A feedback effect remembers the picture it made a moment ago and mixes it into t
 - **Feedback Transform** makes a tunnel. Half-life runs from 0.05 to 4 seconds, Zoom grows the trails above the middle and shrinks them below it, Rotate turns them, and Drift slides them along a direction that turns slowly. A kick adds a small zoom.
 - **Accumulate** collects light over time. Exposure is the window (0.1 to 10 seconds), Mode chooses the way (the lower third averages, the middle third keeps the brightest, the upper third exposes: it builds up like a long photograph and can reach white), Gain makes the picture brighter before it is collected, and Kick Flush lets a kick wipe what was collected.
 
-The half-lives are real seconds. They are measured from the time between two frames, so a trail lasts as long at 30, 60 or 144 frames per second, and it holds still while the show is paused. The old effects Trails and Hue Feedback are not changed. Because feedback pictures hold 8 bit colour, a slow Trails can stop a few steps above black and leave a faint grey; the new effects round at random so that they fade all the way to black.
+The half-lives are real seconds. They are measured from the time between two frames, so a trail lasts as long at 30, 60 or 144 frames per second, and it holds still while the show is paused. The old effects Trails and Hue Feedback are not changed unless Settings, Performance, Feedback has **Trails and Hue Feedback fade by time** switched on (it is off by default); then they fade by real seconds as well. Because feedback pictures hold 8 bit colour, a slow Trails can stop a few steps above black and leave a faint grey; the new effects round at random so that they fade all the way to black.
 
 **Freeze and Reset.** When a layer or the master has a feedback effect, the effect rack shows **Freeze feedback** and **Reset feedback**. Freeze holds every feedback picture where it is while the live picture is still drawn over it. Reset clears them at once. Freeze is not saved with the show, so it is off after a restart. Both can be mapped to MIDI and OSC (the controls Freeze feedback and Reset feedback under Master, ids `master/feedback-freeze` and `master/feedback-reset`) and appear in the web interface. Freeze does not hold the buffers of shader clips and shader filters; Reset clears those too.
 
 **Memory.** Each feedback effect keeps one picture of the size of its layer. Under Settings, Performance, Feedback you see how many buffers are in use and how much memory they take. **Feedback budget** (256 MB at the start, 0 turns it off, at least 64 MB) is the most they may use together. When it is used up, a new buffer is made smaller (three quarters, half, down to a quarter of the picture) and the effect still works; if even that does not fit, the effect shows the live picture without trails until memory is free, and the page says how many buffers were refused. Changing the budget clears the feedback pictures once. **Reuse feedback buffers** keeps a released buffer for a few seconds so that switching an effect off and on does not ask the graphics card for new memory.
 
 > Warning: With the default budget a four layer show at 4K output can have feedback buffers that run smaller than the picture. The trails then look a little softer. Raise the budget if you have the memory, or lower the layer resolution.
+
+## Vibrance, Channel Mask and Slit Scan {#vibrance-mask-slit}
+
+Three more effects are in the Library under Effects.
+
+- **Vibrance** adds colour where there is little and leaves colours that are already strong alone, so a picture gets livelier without turning garish. Vibrance 0.5 changes nothing, higher adds colour and lower takes it away (from the strong colours first). Protect Skin keeps skin tones out of the change: 0 treats them like every other colour, 1 leaves them as they are. Mix blends the result with the picture before it. The Saturation of the master changes all colours by the same amount, Vibrance does not.
+- **Channel Mask** cuts the picture by its own values. Channel picks the value: the slider is divided into five equal parts, Brightness, Red, Green, Blue and Alpha. Threshold says where the cut is, Softness makes the edge soft, and Invert swaps the kept and the cut part. What is cut becomes transparent: the layers below show through, and on the lowest layer or in the master chain it shows as black. It cuts with the picture it sits on. It does not load a second picture or a still image, so it is not the Mask effect of Resolume.
+- **Slit Scan** reads one column of the picture and scrolls it across the screen, so movement is drawn as a streak. Slit says where the column is read (or the row, for up and down), Speed runs from 0.02 to 2 picture widths per second, and Direction is divided into four equal parts: left, right, up and down. The scroll moves whole pixels, so the picture stays sharp and the distance after one second is the same at 30, 60 or 144 frames per second. It holds still while the show is paused. It starts black and fills with the first seconds of the show. Like the feedback effects it keeps one picture per slot, follows the Feedback budget, stops with Freeze feedback and starts again with Reset feedback. If the budget has no room for the picture, the effect shows the live picture instead. If the budget makes the picture smaller, the scroll is no longer exact and the streaks blur quickly: raise the budget or lower the layer resolution.
 
 ## Your own effects {#own-effects}
 
@@ -1202,9 +1211,9 @@ Four clips, Camera 1 to 4, show a webcam or a capture card. The Clip window list
 
 Four clips, Stream Input 1 to 4, show a video stream from the network, for example an IP camera (RTSP), an encoder or another computer (SRT) or a program that sends MPEG-TS packets (UDP). They are off by default. Select a Stream Input clip and tick Allow network stream inputs in the Clip window. As long as the box is off, no connection is made and no port is opened.
 
-Type the address into the Address field and press Enter. NyrexVJ only accepts three kinds of address: rtsp:// (read over TCP, with user name and password in the address if the camera needs them), srt:// and udp://. Examples: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://:9000?mode=listener and udp://@:5000. Anything else, such as a file, a web page or a command, is refused with a message. A password in the address is hidden in the window and in the log.
+Type the address into the Address field and press Enter. NyrexVJ only accepts three kinds of address: rtsp:// (read over TCP, with user name and password in the address if the camera needs them), srt:// and udp://. Examples: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://192.168.1.5:9000?mode=listener and udp://@192.168.1.5:5000. Anything else, such as a file, a web page or a command, is refused with a message. A password in the address is hidden in the window and in the log. The password and an SRT passphrase are saved in the separate file stream_secrets.json in the data folder and not in settings.json. Do not share that file.
 
-A UDP address and an SRT address with mode=listener open a port on this computer and wait for a sender. The Clip window shows the port in orange. Anyone who can reach the computer on that port can send a picture, so use it only on a network you trust and allow the port in the firewall on purpose. If you can, let NyrexVJ connect to the sender instead.
+A UDP address and an SRT address with mode=listener open a port on this computer and wait for a sender. Name the address of one network card in the address (udp://@192.168.1.5:5000), or use 127.0.0.1 when the sender runs on this computer. An address without a host, such as udp://@:5000, would listen on every network card. It is refused with a message and a button, Only this computer, that changes it to 127.0.0.1; the check box Listen on all network addresses next to the address allows it. A settings file that already has such an address keeps working. The Clip window shows the port in orange. Anyone who can reach the computer on that port can send a picture, so use it only on a network you trust and allow the port in the firewall on purpose. If you can, let NyrexVJ connect to the sender instead.
 
 The Profile sets how much delay you accept. Low latency keeps almost no buffer and can stutter on a bad network. Balanced is the default. Smooth buffers about a second and rides out bursts. The state, the size, the codec, the frame rate, the delay from decoding to upload, the jitter and the number of catch-ups are shown in the Clip window. When the stream falls too far behind, NyrexVJ jumps to the next key frame and counts a catch-up. When the sender stops, the last picture or the placeholder stays and the input reconnects by itself.
 
@@ -1219,10 +1228,10 @@ Since 0.93.0 NyrexVJ can send the picture of the main output as a video stream t
 Type the address into the Address field and press Enter. Three kinds of address work:
 
 - srt://receiver:9000. NyrexVJ connects to a receiver that is already waiting (SRT caller).
-- srt://:9000?mode=listener. NyrexVJ opens the port and waits until a receiver connects (SRT listener). This opens a port on this computer, so use it only on a network you trust and allow the port in the firewall on purpose.
+- srt://:9000?mode=listener. NyrexVJ opens the port and waits until a receiver connects (SRT listener). This opens a port on this computer, so use it only on a network you trust and allow the port in the firewall on purpose. The window shows the port in orange.
 - rtsp://server:8554/live. NyrexVJ publishes to an RTSP server that is already running, for example MediaMTX, over TCP. The address needs a path and takes no options.
 
-NyrexVJ does not run an RTSP server itself, so nobody can open a stream from NyrexVJ with rtsp://. If you want viewers to pull the picture over RTSP, publish to a server and let the viewers open the server. udp:// and every other address are refused with a message. A password in the address is hidden in the window and in the log.
+NyrexVJ does not run an RTSP server itself, so nobody can open a stream from NyrexVJ with rtsp://. If you want viewers to pull the picture over RTSP, publish to a server and let the viewers open the server. udp:// and every other address are refused with a message. A password in the address is hidden in the window and in the log, and it is saved in stream_secrets.json and not in settings.json.
 
 The Profile sets the delay you accept. Low latency uses an SRT latency of 120 ms, a key frame every half second and a queue of 3 pictures, and it drops pictures sooner on a weak connection. Balanced uses 250 ms, one second and 6 pictures. Smooth uses 800 ms, two seconds and 10 pictures and rides out more loss. Codec offers H.264 and, when the graphics card and the FFmpeg build support them, H.264 and HEVC on the graphics card; a choice that does not work on this computer is not listed. Size, Frame rate and Quality set the stream. The page shows the bit rate you can expect.
 
@@ -1306,6 +1315,8 @@ Output, Video routing opens a window that shows what can be used as a source and
 ## Output windows {#output-windows}
 
 Settings, Output has a tab for each of up to four outputs. Output 1 is always in use, outputs 2 to 4 are switched on with Use this output. Each output has its own display, Open and Close, Fullscreen or Windowed and a test pattern. `F11` switches fullscreen for all open outputs and `Esc` leaves it. Two outputs on the same display get a warning because they would lie on top of each other.
+
+An output remembers its display by name and size as well as by number, so it finds its display again when the order of your displays changes. If a display goes away while an output is fullscreen on it (a projector loses power, a cable falls out), the output window leaves fullscreen and waits in a window, the status bar shows Output display missing in orange and a message appears. NyrexVJ never moves a fullscreen output to another display by itself. When the display is back, the window goes fullscreen on it again. The Output page shows Display missing in orange under the display list and keeps the setting, so a display that is only switched off for a moment is still selected afterwards. A window that is not meant to be fullscreen is left alone. Two displays with exactly the same name cannot be told apart by name; position and size then decide, and if only one of them is left, outputs that were on either of them can end up on it, which the warning Same display as shows. Venue setups carry the display number only. This was tested by switching the only display of a virtual X server off and on, not by unplugging a real projector.
 
 ![The Output page of the settings](settings-output.webp)
 
@@ -2013,6 +2024,18 @@ Settings, Appearance, Scale has two controls.
 
 Both settings are saved. Nothing changes until you use them.
 
+The two settings work together, and together they have a limit: the Interface size times the display scale cannot go above 4.00. If you set the slider to 2.50 on a screen with a display scale of 200 percent, NyrexVJ uses 2.00 for the slider in that run, so that the windows stay usable. The value of the slider that you chose stays saved and is not changed. The display scale itself is taken from 0.75 to 4.00.
+
+## Window size and position {#window-size}
+
+NyrexVJ remembers the size of its main window and whether it was maximized, and opens the next time the same way. The default is 1600 by 900 and not maximized; as long as the window has that size nothing is saved.
+
+Settings, Appearance, Window has one option, **Remember the window position**. It is off by default. When it is on, the window also opens where you left it; when it is off, the system chooses the place and only the size is kept.
+
+Whatever was saved, the window is brought back onto a screen that is connected. If it is larger than the usable part of that screen (the screen without the task bar), it is made smaller. If it would be partly or completely outside, it is moved inside. A position on a screen that you have unplugged is dropped, and the window opens where the system puts it. A saved size that is nonsense (below 640 by 360 or far too large) is ignored. A window that is minimized does not change what is saved.
+
+`NyrexVJ --reset-interface` forgets the saved size, the position and the maximized state as well.
+
 ## High contrast {#high-contrast}
 
 High contrast is off by default. Settings, Appearance, Contrast (or View, High contrast) switches to a black background with white text, stronger borders and a yellow focus ring. Your theme colour is kept as the accent, lightened so that it stays readable.
@@ -2033,7 +2056,7 @@ The thickness of the ring cannot be changed; its colour can (it is the accent co
 
 ## Your own shortcuts {#own-shortcuts}
 
-Settings, Shortcuts lists fifteen actions with their keys. Click the key of an action, press the new combination (for example `Ctrl+K`) and it is saved. `Esc` cancels. Clear removes the key from an action, Default puts the original key back, Reset all shortcuts restores everything.
+Settings, Shortcuts lists the actions with their keys in groups: the main window first, then one group for each editor (timeline, node effect editor, event and geometry graph, Clip Creator, shader editor and pixel mapping). Click the key of an action, press the new combination (for example `Ctrl+K`) and it is saved. `Esc` cancels. Clear removes the key from an action, Default puts the original key back, Reset all shortcuts restores everything.
 
 | Action | Default |
 | --- | --- |
@@ -2050,6 +2073,25 @@ Settings, Shortcuts lists fifteen actions with their keys. Click the key of an a
 
 - A combination that another action already uses is refused and the message names that action. Nothing is taken away silently.
 - These cannot be assigned: the number keys `1` to `8` (they trigger columns and, with `Ctrl`, switch decks), `Ctrl+Shift+Z` (always redo) and `Alt+F4`. Those keys keep working as written in [Keyboard shortcuts and mouse](#shortcuts).
+
+The keys inside the editors work while that editor is in front. These are their defaults:
+
+| Editor | Default keys |
+| --- | --- |
+| Timeline | `Ctrl+Z`, `Ctrl+Y` undo and redo, `Space` play or pause, `Home` stop and go to the start, `Delete` or `Backspace` delete the selected key or cue |
+| Node effect editor | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+D` duplicate, `Ctrl+G` group, `Ctrl+A` select all, `Delete` or `Backspace`, `=`, `-` and `0` for zoom in, zoom out and reset |
+| Event and geometry graph | like the node effect editor without group, and `F` fits the graph to the view |
+| Clip Creator | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S` |
+| Shader editor | `Ctrl+S` save, `F5` or `Ctrl+Enter` compile now |
+| Pixel mapping | the arrow keys move the picked points, `Delete` removes them, `Ctrl+A` picks all |
+
+- Two editors can use the same key. Inside one editor a key belongs to one action. A key of an editor cannot also be a key of the main window, except Undo, Redo, Copy and Paste, which are off in the node editor, the timeline and the Clip Creator while that editor is in front, and Tap tempo in the timeline.
+- `Delete` and `Backspace` are two actions (the second key of each pair), so you can move one and keep the other.
+- The keys of an editor must match the modifiers exactly: with `Ctrl` held, `Delete` does not delete.
+- In the shader editor a key needs `Ctrl` or a function key, because every other key types text. The keys that edit text (`Ctrl+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, the arrow keys, `Home`, `End`, `Tab`) cannot be changed.
+- If you turned on keyboard navigation, a bare `Space`, `Enter`, `Tab` or arrow key goes to the navigation while its focus ring is visible and does not run a shortcut.
+- A shortcuts file from an older version has no editor keys and uses the defaults. Where it already gave a key of the main window that is a default of an editor action (for example `F` for Fullscreen, which `Fit to view` in the graph uses), the main window keeps it and the editor action has no key until you set one.
+- The help texts of the node editor and pixel mapping name the default keys and say so when you changed one.
 - The modifier keys must match exactly. `B` does not fire while `Ctrl` is held, and `Ctrl+K` does not fire with `Shift` as well. Before version 0.51.0 some keys, for example `B` and `Space`, also fired with `Ctrl` held.
 - The shortcuts are saved in `shortcuts.json` in the data folder. A shortcut does nothing while you type in a text field or while the program waits for a new key.
 - The editors (Clip Creator, node editor, timeline, shader editor) keep their own keys, such as `Ctrl+Z`, `Delete` and `Space`. These are not part of the table and cannot be changed.
@@ -2072,20 +2114,20 @@ A power cut or a hand edit can leave a file unreadable. At the start NyrexVJ che
 | `settings.json` | It is renamed to `settings.json.bad` and the defaults are used. A single wrong value, such as an interface size of 99, does not make the file damaged; that value is brought into its range. |
 | `shortcuts.json` | It is renamed to `shortcuts.json.bad` and the default shortcuts are used. A file that was written by a newer version of NyrexVJ is left alone and the default shortcuts are used. If you then change a shortcut, a copy of the newer file is kept as `shortcuts.json.bad` first. |
 
-A message tells you what happened and stays for about twelve seconds. Workspace files in the `workspaces` folder are never moved or deleted by the start.
+A message tells you what happened and stays for about twelve seconds. A `settings.json` that a newer version of NyrexVJ wrote (its `savedBy` is newer than this version) is loaded, and a copy is kept once next to it as `settings.json.from-<version>`; the message at the start names the copy. Settings that this version does not know are lost when it saves, and the copy keeps them. Workspace files in the `workspaces` folder are never moved or deleted by the start.
 
 If you can no longer use the window at all, start NyrexVJ with an option from a command prompt:
 
 - `NyrexVJ --reset-layout` sets the layout file aside and builds the default layout. Your shortcuts and interface settings stay.
-- `NyrexVJ --reset-interface` does the same and also sets the shortcuts file aside and resets interface size, display scale, contrast and keyboard navigation. Your theme and all other settings stay.
+- `NyrexVJ --reset-interface` does the same and also sets the shortcuts file aside and resets interface size, display scale, contrast, keyboard navigation and the remembered window size and position. Your theme and all other settings stay.
 
 ## What this does not cover {#accessibility-limits}
 
-- **Screen readers do not work with NyrexVJ.** The interface library draws everything itself and does not offer the information that a screen reader needs, so there is nothing to switch on. This is listed as a known issue.
+- **Screen readers do not work with NyrexVJ.** The interface library draws everything itself and does not offer the information that a screen reader needs, so there is nothing to switch on. This is listed as a known issue. The web interface in a browser is made of ordinary page controls and some of them have labels, but nobody has checked it with a screen reader, so it is not offered as an accessible way to run the program.
 - The size of the focus ring cannot be changed.
-- A few windows and buttons still have a fixed size in pixels and do not grow with the interface size. They stay usable, but they look small next to larger text.
+- Settings, Control, Community packages, the library and Show package follow the interface size completely. A few other windows and buttons still have a fixed size in pixels and do not grow with it. They stay usable, but they look small next to larger text.
 - Touch input has not been looked at.
-- All checks so far ran in a window on a virtual screen. A real 125, 150 or 200 percent display, a 4K screen, a small laptop screen and working with the keyboard alone have not been tried on real equipment. The test plan lists them as manual tests.
+- All checks so far ran in a window on a virtual screen, among them 2560x1080 and 3440x1440. A real 125, 150 or 200 percent display, a 4K screen, an ultrawide monitor, a small laptop screen, two screens with different scales and working with the keyboard alone have not been tried on real equipment. The test plan lists them as manual tests.
 
 # Keyboard shortcuts and mouse {#shortcuts}
 
@@ -2112,6 +2154,8 @@ These are the keys as delivered. Most of them can be changed in Settings, Shortc
 | `Esc` | Leave fullscreen |
 
 The keys do nothing while you type in a text field. In the timeline window `Space` plays and pauses, and `Home` jumps to the start.
+
+The editors have their own keys, for example `Ctrl+Z` and `Delete` in the node editor, and they can be changed too. They are listed under Settings, Shortcuts, Your own shortcuts (see [Interface, workspaces and accessibility](#interface)).
 
 ## Mouse {#mouse}
 
@@ -2143,6 +2187,8 @@ A live show needs a steady frame rate. NyrexVJ is light, but many layers, heavy 
 ## Frame rate and budget {#perf-frame}
 
 Frame rate limit caps how often the program draws a frame, with or without VSync. A lower limit leaves more graphics and processor time for VRChat on the same computer. The frame budget is the time one frame may take, derived from your target frame rate. Frames above it count as too slow, and the page shows how many frames stayed within the budget, the average, the slowest five percent, the slowest one percent and the worst frame.
+
+Detect graphics driver resets (off by default) asks the graphics driver to report a reset, for example the driver timeout after which Windows restarts the graphics driver. When a reset is reported, NyrexVJ saves the show, writes an autosave and starts itself again, and the show comes back from the saved session; without the option a reset can end the program without a message. The option changes how the driver creates its context, so it is off until you have tried it on your computer, and it applies the next time NyrexVJ starts; if the driver does not accept it, NyrexVJ starts without it and writes a line to the log. The page says whether detection is active in this run. A reset on a real graphics card was never provoked while this was written, so run the Win+Ctrl+Shift+B test of the release checklist on your computer before you rely on it.
 
 ## Render quality {#perf-quality}
 
@@ -2197,6 +2243,8 @@ NyrexVJ stores everything in its data folder. On Windows that is `%APPDATA%\Nyre
 | Item | What it holds |
 | --- | --- |
 | `settings.json` | Your program settings, including outputs, stage and sync |
+| `settings.json.from-<version>` | A copy of a `settings.json` that a newer version of NyrexVJ wrote, kept once when an older version starts |
+| `stream_secrets.json` | The passwords and passphrases of stream addresses (keep it private) |
 | `controls.json` | MIDI mappings |
 | `cues.json` | The cue list |
 | `netsync_key` | The key of the network sync (keep it private, it is not in any package) |
@@ -2312,8 +2360,10 @@ NyrexVJ can be started with options. Most are for tests and screenshots, a few a
 | `--shader-editor-selftest [FRAMES]` | Check the shader editor in the real engine and exit, with a number of frames after it for a benchmark and `--bench-out FILE.json` for the result |
 | `--shader-editor-uitest` | Drive the shader editor with real key and mouse events, check what it holds and exit with code 0 or 1, with `--bench-out FILE.json` for the result |
 | `--reset-layout` | Set the saved window layout aside as `layout_v8.ini.bad` and build the default layout, for a window that can no longer be used |
-| `--reset-interface` | Like `--reset-layout`, and also set the shortcuts file aside and reset interface size, display scale, contrast and keyboard navigation |
-| `--interface-uitest` | Drive the interface with real key and mouse events (workspaces, shortcuts, sizes, high contrast, keyboard navigation, node canvas zoom), check the result and exit with code 0 or 1, with `--bench-out FILE.json` for the result; use `NYREXVJ_DATA_DIR` |
+| `--reset-interface` | Like `--reset-layout`, and also set the shortcuts file aside and reset interface size, display scale, contrast, keyboard navigation and the remembered window size and position |
+| `--interface-uitest` | Drive the interface with real key and mouse events (workspaces, shortcuts, sizes, high contrast, keyboard navigation, node canvas zoom, window sizes up to 3440x1440), check the result and exit with code 0 or 1, with `--bench-out FILE.json` for the result; use `NYREXVJ_DATA_DIR`. It fails when two items of one window share an ID |
+| `--id-audit` | Count the interface items whose ID occurs twice in one window and frame while the program runs, write the result to the log when it ends and exit with code 1 if there is one. Off unless you give it; it needs a build with the interface library hooks on, which is the default |
+| `--library-kind N` | Start with the clip list of the library on kind N, from 0 (All) to 11 (Routing). Another value, a text or no number is refused with a line in the log and exit code 2, and no window opens |
 | `--routing-selftest [FRAMES]` | Check video routing in the real engine and exit, with a number of frames after it for a benchmark and `--bench-out FILE.json` for the result |
 | `--routing-demo` | Build a small example with route clips and open the Video routing window, for screenshots |
 | `--netsync-selftest` | Check the network sync in the real engine in both roles with a lossy relay and exit with code 0 or 1, with `--bench-out FILE.json` for the result; it replaces the key file for the run and puts it back, so use `NYREXVJ_DATA_DIR` |

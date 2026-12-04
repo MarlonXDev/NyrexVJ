@@ -1100,6 +1100,7 @@ void feedbackDefaults(Runner& run) {
     Engine& engine = run.engine();
     engine.setFeedbackFrozen(false);
     engine.setFeedbackReuse(true);
+    engine.setFeedbackRateIndependent(false);
     engine.setFeedbackBudget(kDefaultFeedbackBudgetBytes);
     engine.setQuality(QualityFull, 16.0);
     engine.paused = false;
@@ -1208,6 +1209,234 @@ void testFeedbackDecay(Runner& run, const FeedbackClips& clips) {
     run.step(60);
     const Pixel resumed = run.centre();
     run.record("feedback_echo_resumes_after_pause", resumed.r >= 80 && resumed.r <= 125, "got " + pixelText(resumed) + " one second after the pause");
+}
+
+void stepSilent(Runner& run, int count, double dt) {
+    Engine& engine = run.engine();
+    for (int i = 0; i < count; ++i) {
+        engine.setAudio(AudioFeatures{});
+        engine.update(dt);
+        engine.render();
+        glFinish();
+    }
+}
+
+std::vector<unsigned char> frameBytes(Runner& run) {
+    std::vector<unsigned char> pixels;
+    int width = 0;
+    int height = 0;
+    run.engine().readOutput(pixels, width, height);
+    return pixels;
+}
+
+struct FrameDifference {
+    int maxDelta = 0;
+    size_t differing = 0;
+    size_t total = 0;
+};
+
+FrameDifference compareFrames(const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
+    FrameDifference result;
+    result.total = std::min(a.size(), b.size());
+    if (a.size() != b.size()) {
+        result.maxDelta = 255;
+        result.differing = std::max(a.size(), b.size());
+        return result;
+    }
+    for (size_t i = 0; i < a.size(); ++i) {
+        const int delta = std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
+        if (delta != 0) {
+            ++result.differing;
+            result.maxDelta = std::max(result.maxDelta, delta);
+        }
+    }
+    return result;
+}
+
+std::vector<unsigned char> rateSequence(Runner& run, const FeedbackClips& clips, const char* name, float a, float b, float c, float d, bool rateIndependent) {
+    run.clearAll();
+    feedbackDefaults(run);
+    run.engine().setFeedbackRateIndependent(rateIndependent);
+    feedbackEffect(run, 0, name, a, b, c, d);
+    run.place(0, clips.bar);
+    stepSilent(run, 20, 1.0 / 60.0);
+    run.place(0, clips.black);
+    stepSilent(run, 40, 1.0 / 60.0);
+    std::vector<unsigned char> pixels = frameBytes(run);
+    run.engine().setFeedbackRateIndependent(false);
+    return pixels;
+}
+
+int centreBlockMean(Runner& run, int half, double* spread) {
+    std::vector<unsigned char> pixels;
+    int width = 0;
+    int height = 0;
+    if (!run.engine().readOutput(pixels, width, height) || width <= 0 || height <= 0) {
+        return 0;
+    }
+    double sum = 0.0;
+    double sumSquares = 0.0;
+    int count = 0;
+    for (int y = std::max(0, height / 2 - half); y <= std::min(height - 1, height / 2 + half); ++y) {
+        for (int x = std::max(0, width / 2 - half); x <= std::min(width - 1, width / 2 + half); ++x) {
+            const double value = static_cast<double>(pixels[(static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4u]);
+            sum += value;
+            sumSquares += value * value;
+            ++count;
+        }
+    }
+    if (count == 0) {
+        return 0;
+    }
+    const double mean = sum / static_cast<double>(count);
+    if (spread != nullptr) {
+        *spread = std::sqrt(std::max(0.0, sumSquares / static_cast<double>(count) - mean * mean));
+    }
+    return static_cast<int>(std::lround(mean));
+}
+
+int oneSecondAfterCut(Runner& run, const FeedbackClips& clips, const char* name, int rate, bool rateIndependent, double* spread = nullptr) {
+    run.clearAll();
+    feedbackDefaults(run);
+    run.engine().setFeedbackRateIndependent(rateIndependent);
+    feedbackEffect(run, 0, name, 1.0f, 0.5f, 0.5f, 0.5f);
+    charge(run, clips, 90);
+    run.place(0, clips.black);
+    run.stepWith(rate, 1.0 / static_cast<double>(rate));
+    const int value = centreBlockMean(run, 20, spread);
+    run.engine().setFeedbackRateIndependent(false);
+    return value;
+}
+
+void testFeedbackRateIndependent(Runner& run, const FeedbackClips& clips) {
+    const char* const names[] = {"Trails", "Hue Feedback"};
+    for (const char* name : names) {
+        const std::string key = std::string("feedback_") + (std::string(name) == "Trails" ? "trails" : "hue_feedback");
+        const int legacy30 = oneSecondAfterCut(run, clips, name, 30, false);
+        const int legacy60 = oneSecondAfterCut(run, clips, name, 60, false);
+        const int rates[3] = {30, 60, 144};
+        int values[3] = {0, 0, 0};
+        double spread144 = 0.0;
+        for (int i = 0; i < 3; ++i) {
+            values[i] = oneSecondAfterCut(run, clips, name, rates[i], true, rates[i] == 144 ? &spread144 : nullptr);
+        }
+        const int lowest = std::min({values[0], values[1], values[2]});
+        const int highest = std::max({values[0], values[1], values[2]});
+        run.record(key + "_rate_independent_equal_at_30_60_144", highest - lowest <= 8 && values[0] > 40 && std::abs(values[1] - legacy60) <= 4, std::string(name) + " after one second of black with the time based fade: " + std::to_string(values[0]) + " at 30 fps, " + std::to_string(values[1]) + " at 60 fps, " + std::to_string(values[2]) + " at 144 fps; the frame based fade gives " + std::to_string(legacy30) + " at 30 fps and " + std::to_string(legacy60) + " at 60 fps; mean of a block of 41 x 41 pixels, the pixels of that block differ by a standard deviation of " + std::to_string(spread144).substr(0, std::to_string(spread144).find('.') + 2) + " levels at 144 fps");
+
+        const int back30 = oneSecondAfterCut(run, clips, name, 30, false);
+        run.record(key + "_rate_independent_off_restores_the_old_fade", back30 == legacy30 && back30 > legacy60 + 20, std::string(name) + " at 30 fps with the switch off again: " + std::to_string(back30) + " (before: " + std::to_string(legacy30) + ", at 60 fps: " + std::to_string(legacy60) + ")");
+    }
+
+    {
+        const std::vector<unsigned char> off = rateSequence(run, clips, "Trails", 0.9f, 0.7f, 0.3f, 0.5f, false);
+        const std::vector<unsigned char> on = rateSequence(run, clips, "Trails", 0.9f, 0.7f, 0.3f, 0.5f, true);
+        const FrameDifference diff = compareFrames(off, on);
+        size_t lit = 0;
+        for (size_t i = 0; i + 3 < off.size(); i += 4) {
+            lit += static_cast<int>(off[i]) + static_cast<int>(off[i + 1]) + static_cast<int>(off[i + 2]) >= 12 ? 1 : 0;
+        }
+        run.record("feedback_trails_rate_independent_same_pixels_at_60fps", !off.empty() && lit > 100 && diff.maxDelta == 0, "Trails with zoom and rotation, 20 frames of a bar and 40 of black at 60 fps: " + std::to_string(diff.differing) + " of " + std::to_string(diff.total) + " values differ, largest difference " + std::to_string(diff.maxDelta) + ", " + std::to_string(lit) + " pixels lit");
+    }
+    {
+        const std::vector<unsigned char> off = rateSequence(run, clips, "Hue Feedback", 0.9f, 0.7f, 0.0f, 0.8f, false);
+        const std::vector<unsigned char> on = rateSequence(run, clips, "Hue Feedback", 0.9f, 0.7f, 0.0f, 0.8f, true);
+        const FrameDifference diff = compareFrames(off, on);
+        size_t lit = 0;
+        for (size_t i = 0; i + 3 < off.size(); i += 4) {
+            lit += static_cast<int>(off[i]) + static_cast<int>(off[i + 1]) + static_cast<int>(off[i + 2]) >= 12 ? 1 : 0;
+        }
+        run.record("feedback_hue_feedback_rate_independent_same_pixels_at_60fps", !off.empty() && lit > 100 && diff.maxDelta == 0, "Hue Feedback with zoom, hue drift and no twist (twist uses the clock), 20 frames of a bar and 40 of black at 60 fps: " + std::to_string(diff.differing) + " of " + std::to_string(diff.total) + " values differ, largest difference " + std::to_string(diff.maxDelta) + ", " + std::to_string(lit) + " pixels lit");
+    }
+
+    for (const char* name : names) {
+        const std::string key = std::string("feedback_") + (std::string(name) == "Trails" ? "trails" : "hue_feedback");
+        run.clearAll();
+        feedbackDefaults(run);
+        run.engine().setFeedbackRateIndependent(true);
+        feedbackEffect(run, 0, name, 1.0f, 0.5f, 0.5f, 0.5f);
+        charge(run, clips, 90);
+        run.place(0, clips.black);
+        run.stepWith(2, 1.0 / 60.0);
+        run.engine().paused = true;
+        run.stepWith(180, 1.0 / 60.0);
+        const Pixel held = run.centre();
+        run.engine().paused = false;
+        run.record(key + "_rate_independent_holds_while_paused", held.r >= 190, "got " + pixelText(held) + " after three paused seconds");
+
+        run.clearAll();
+        feedbackDefaults(run);
+        run.engine().setFeedbackRateIndependent(true);
+        feedbackEffect(run, 0, name, 0.0f, 0.5f, 0.5f, 0.5f);
+        charge(run, clips, 30);
+        run.place(0, clips.black);
+        run.stepWith(3, 1.0 / 144.0);
+        const Pixel none = run.centre();
+        run.record(key + "_rate_independent_without_feedback_leaves_no_trail", none.r <= 2, "feedback 0 left " + pixelText(none) + " three frames after the cut at 144 fps");
+    }
+
+    run.clearAll();
+    feedbackDefaults(run);
+    run.engine().setFeedbackRateIndependent(true);
+    feedbackEffect(run, 0, "Trails", 1.0f, 0.5f, 0.5f, 0.5f);
+    charge(run, clips, 90);
+    run.place(0, clips.black);
+    run.stepWith(144 * 8, 1.0 / 144.0);
+    const Pixel faded = run.centre();
+    run.record("feedback_trails_rate_independent_fades_to_black_at_144fps", faded.r <= 2, "eight seconds after the cut at 144 fps Trails shows " + pixelText(faded) + " (the frame based fade stops at about 33 at 60 fps)");
+    run.engine().setFeedbackRateIndependent(false);
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
+void testFeedbackSlotMove(Runner& run, const FeedbackClips& clips) {
+    run.clearAll();
+    feedbackDefaults(run);
+    Layer& layer = run.engine().comp.layers[0];
+    setEffect(layer.fx[0], effectIndexByName("Trails"));
+    layer.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+    setEffect(layer.fx[2], effectIndexByName("Time Echo"));
+    layer.fx[2].params = {1.0f, 0.0f, 0.0f, 0.0f};
+    charge(run, clips, 60);
+    const Pixel charged = run.centre();
+    const int liveBefore = run.engine().feedbackStats().live;
+    run.place(0, clips.black);
+    run.step(3);
+    const Pixel kept = run.centre();
+    run.record("feedback_slot_unmoved_keeps_its_picture", charged.r >= 190 && liveBefore == 2 && kept.r >= 150, "charged " + pixelText(charged) + " with " + std::to_string(liveBefore) + " buffers, three frames after the cut " + pixelText(kept));
+
+    run.clearAll();
+    feedbackDefaults(run);
+    Layer& moved = run.engine().comp.layers[0];
+    setEffect(moved.fx[0], effectIndexByName("Trails"));
+    moved.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+    setEffect(moved.fx[2], effectIndexByName("Time Echo"));
+    moved.fx[2].params = {1.0f, 0.0f, 0.0f, 0.0f};
+    charge(run, clips, 60);
+    run.place(0, clips.black);
+    std::rotate(moved.fx.begin(), moved.fx.begin() + 1, moved.fx.begin() + 3);
+    run.step(1);
+    const Pixel first = run.centre();
+    run.step(2);
+    const Pixel third = run.centre();
+    const FeedbackStats stats = run.engine().feedbackStats();
+    run.record("feedback_trails_moved_from_slot_1_to_3_starts_empty", first.r <= 3 && third.r <= 3 && stats.live == 2, "after Trails moved from slot 1 to slot 3 over the Time Echo that sat there: first picture " + pixelText(first) + ", third " + pixelText(third) + ", " + std::to_string(stats.live) + " buffers");
+
+    run.clearAll();
+    feedbackDefaults(run);
+    Layer& swapped = run.engine().comp.layers[0];
+    setEffect(swapped.fx[0], effectIndexByName("Trails"));
+    swapped.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+    charge(run, clips, 60);
+    run.place(0, clips.black);
+    setEffect(swapped.fx[0], effectIndexByName("Hue Feedback"));
+    swapped.fx[0].params = {1.0f, 0.5f, 0.5f, 0.5f};
+    run.step(1);
+    const Pixel replaced = run.centre();
+    run.record("feedback_effect_replaced_in_its_slot_starts_empty", replaced.r <= 3, "Hue Feedback in the slot where Trails ran: first picture " + pixelText(replaced));
+
+    run.clearAll();
+    feedbackDefaults(run);
 }
 
 void testFeedbackControls(Runner& run, const FeedbackClips& clips) {
@@ -1331,15 +1560,16 @@ void testFeedbackBudget(Runner& run, const FeedbackClips& clips) {
         run.place(layer, clips.grey);
     }
     engine.setFeedbackBudget(0);
+    const unsigned long long deniedBefore = engine.feedbackStats().denied;
     run.step(8);
     FeedbackStats open = engine.feedbackStats();
-    run.record("feedback_four_layers_without_a_limit", open.live == 4 && open.liveBytes == 4 * full && open.reduced == 0 && open.denied == 0, std::to_string(open.live) + " buffers, " + std::to_string(open.liveBytes) + " bytes, expected " + std::to_string(4 * full));
+    run.record("feedback_four_layers_without_a_limit", open.live == 4 && open.liveBytes == 4 * full && open.reduced == 0 && open.denied == deniedBefore, std::to_string(open.live) + " buffers, " + std::to_string(open.liveBytes) + " bytes, expected " + std::to_string(4 * full));
 
     const unsigned long long tight = 5ull * 1024ull * 1024ull;
     engine.setFeedbackBudget(tight);
     run.step(8);
     FeedbackStats limited = engine.feedbackStats();
-    run.record("feedback_budget_is_kept", limited.total() <= tight && limited.live == 4 && limited.reduced >= 1 && limited.denied == 0, std::to_string(limited.live) + " buffers, " + std::to_string(limited.liveBytes) + " of " + std::to_string(tight) + " bytes, " + std::to_string(limited.reduced) + " smaller than the picture");
+    run.record("feedback_budget_is_kept", limited.total() <= tight && limited.live == 4 && limited.reduced >= 1 && limited.denied == deniedBefore, std::to_string(limited.live) + " buffers, " + std::to_string(limited.liveBytes) + " of " + std::to_string(tight) + " bytes, " + std::to_string(limited.reduced) + " smaller than the picture");
     run.record("feedback_budget_shows_in_the_memory_total", engine.gpuMemory().feedback == limited.total(), "memory overview " + std::to_string(engine.gpuMemory().feedback) + " bytes, stats " + std::to_string(limited.total()));
     run.record("feedback_budget_keeps_the_picture", run.lit(30) > 0, "the output is not black");
 
@@ -1622,6 +1852,8 @@ void testFeedbackLab(Runner& run) {
         return;
     }
     testFeedbackDecay(run, clips);
+    testFeedbackRateIndependent(run, clips);
+    testFeedbackSlotMove(run, clips);
     testFeedbackControls(run, clips);
     testFeedbackEffects(run, clips);
     testFeedbackBudget(run, clips);
@@ -1921,6 +2153,745 @@ void testEffectOpacityBlend(Runner& run) {
     run.useEffect(0, invert);
     run.step(3);
     run.expect("a new effect starts with full opacity and normal blend", run.centre(), 255, 255, 0, 3);
+}
+
+const char* kGapBands =
+    "void mainImage(out vec4 c, in vec2 p) {\n"
+    "    float x = p.x / iResolution.x;\n"
+    "    c = x < 0.25 ? vec4(0.78, 0.58, 0.46, 1.0) : (x < 0.5 ? vec4(0.45, 0.5, 0.6, 1.0) : (x < 0.75 ? vec4(0.9, 0.1, 0.1, 1.0) : vec4(0.5, 0.5, 0.5, 1.0)));\n"
+    "}\n";
+const char* kGapSplit = "void mainImage(out vec4 c, in vec2 p) { float x = p.x / iResolution.x; c = x < 0.5 ? vec4(1.0) : vec4(0.1, 0.1, 0.1, 1.0); }\n";
+const char* kGapRamp = "void mainImage(out vec4 c, in vec2 p) { float x = p.x / iResolution.x; c = vec4(x, x, x, 1.0); }\n";
+const char* kGapChannels = "void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0, 0.0, 0.5, 1.0); }\n";
+const char* kGapWhite = "void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0); }\n";
+const char* kGapStripes = "void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(step(fract(iTime * 2.0), 0.5)), 1.0); }\n";
+const char* kGapBar = "void mainImage(out vec4 c, in vec2 p) { float x = p.x / iResolution.x; c = vec4(vec3(step(abs(x - 0.5), 0.05)), 1.0); }\n";
+
+struct GapFrame {
+    std::vector<unsigned char> pixels;
+    int width = 0;
+    int height = 0;
+    bool ok = false;
+};
+
+GapFrame gapGrab(Runner& run) {
+    GapFrame frame;
+    frame.ok = run.engine().readOutput(frame.pixels, frame.width, frame.height) && frame.width > 0 && frame.height > 0;
+    return frame;
+}
+
+int gapRed(const GapFrame& frame, int x, int y) {
+    x = std::clamp(x, 0, frame.width - 1);
+    y = std::clamp(y, 0, frame.height - 1);
+    return frame.pixels[(static_cast<size_t>(y) * static_cast<size_t>(frame.width) + static_cast<size_t>(x)) * 4u];
+}
+
+int gapLitInRow(const GapFrame& frame, int row, int level, int* first, int* last) {
+    int count = 0;
+    *first = -1;
+    *last = -1;
+    for (int x = 0; x < frame.width; ++x) {
+        if (gapRed(frame, x, row) >= level) {
+            count += 1;
+            *last = x;
+            if (*first < 0) {
+                *first = x;
+            }
+        }
+    }
+    return count;
+}
+
+int gapLitInColumn(const GapFrame& frame, int column, int level) {
+    int count = 0;
+    for (int y = 0; y < frame.height; ++y) {
+        count += gapRed(frame, column, y) >= level ? 1 : 0;
+    }
+    return count;
+}
+
+int gapHalfTones(const GapFrame& frame, int row) {
+    int count = 0;
+    for (int x = 0; x < frame.width; ++x) {
+        const int value = gapRed(frame, x, row);
+        count += (value > 16 && value < 240) ? 1 : 0;
+    }
+    return count;
+}
+
+int gapEdges(const GapFrame& frame, int row) {
+    int count = 0;
+    for (int x = 1; x < frame.width; ++x) {
+        count += std::abs(gapRed(frame, x, row) - gapRed(frame, x - 1, row)) >= 128 ? 1 : 0;
+    }
+    return count;
+}
+
+double gapCentre(Runner& run) {
+    const GapFrame frame = gapGrab(run);
+    if (!frame.ok) {
+        return -1.0;
+    }
+    int first = -1;
+    int last = -1;
+    const int count = gapLitInRow(frame, frame.height / 2, 128, &first, &last);
+    if (count <= 0) {
+        return -1.0;
+    }
+    double sum = 0.0;
+    for (int x = 0; x < frame.width; ++x) {
+        if (gapRed(frame, x, frame.height / 2) >= 128) {
+            sum += static_cast<double>(x) + 0.5;
+        }
+    }
+    return sum / static_cast<double>(count) / static_cast<double>(frame.width);
+}
+
+std::string gapText(double value) {
+    const long scaled = std::lround(value * 1000.0);
+    std::string fraction = std::to_string(std::labs(scaled % 1000));
+    while (fraction.size() < 3) {
+        fraction.insert(fraction.begin(), '0');
+    }
+    return std::string(scaled < 0 ? "-" : "") + std::to_string(std::labs(scaled / 1000)) + "." + fraction;
+}
+
+struct GapColour {
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+};
+
+double gapMod(double x, double y) {
+    return x - y * std::floor(x / y);
+}
+
+double gapSmooth(double a, double b, double x) {
+    double d = b - a;
+    d = std::fabs(d) < 0.00001 ? 0.00001 : d;
+    const double t = std::clamp((x - a) / d, 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+double gapQuantised(double value) {
+    return std::round(value * 255.0) / 255.0;
+}
+
+GapColour gapVibrance(const GapColour& input, double vibrance, double protect, double mixAmount) {
+    const GapColour c{gapQuantised(input.r), gapQuantised(input.g), gapQuantised(input.b)};
+    const double v = (vibrance - 0.5) * 2.0;
+    const double mx = std::max({c.r, c.g, c.b});
+    const double mn = std::min({c.r, c.g, c.b});
+    const double d = mx - mn;
+    const double sat = mx > 0.0001 ? d / mx : 0.0;
+    double h = 0.0;
+    if (d > 0.00001) {
+        if (mx == c.r) {
+            h = gapMod((c.g - c.b) / d, 6.0);
+        } else if (mx == c.g) {
+            h = (c.b - c.r) / d + 2.0;
+        } else {
+            h = (c.r - c.g) / d + 4.0;
+        }
+        h /= 6.0;
+    }
+    double dh = std::fabs(h - 0.08);
+    dh = std::min(dh, 1.0 - dh);
+    const double skin = (1.0 - gapSmooth(0.05, 0.12, dh)) * gapSmooth(0.08, 0.2, sat) * (1.0 - gapSmooth(0.65, 0.9, sat));
+    const double k = v * (1.0 - protect * skin);
+    const double factor = 1.0 + k * (k >= 0.0 ? 1.0 - sat : sat);
+    const double l = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+    const auto grade = [&](double channel) {
+        const double graded = std::clamp(l + (channel - l) * factor, 0.0, 1.0);
+        return channel + (graded - channel) * mixAmount;
+    };
+    return {grade(c.r), grade(c.g), grade(c.b)};
+}
+
+int gapByte(double value) {
+    return static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * 255.0));
+}
+
+void testGapVibrance(Runner& run, int effect) {
+    const int bands = run.add("gap_bands", kGapBands);
+    run.record("vibrance_test_clip_found", bands >= 0, "four colour bands: skin, muted blue, saturated red, grey");
+    if (bands < 0) {
+        return;
+    }
+    struct Case {
+        const char* label;
+        float vibrance;
+        float protect;
+        float mixAmount;
+    };
+    const Case cases[] = {
+        {"default", 0.75f, 0.0f, 1.0f},
+        {"neutral", 0.5f, 0.0f, 1.0f},
+        {"strong with skin protection", 1.0f, 1.0f, 1.0f},
+        {"strong without skin protection", 1.0f, 0.0f, 1.0f},
+        {"negative", 0.0f, 0.0f, 1.0f},
+        {"half mix", 0.9f, 0.3f, 0.5f},
+    };
+    const GapColour inputs[4] = {{0.78, 0.58, 0.46}, {0.45, 0.5, 0.6}, {0.9, 0.1, 0.1}, {0.5, 0.5, 0.5}};
+    const char* const bandNames[4] = {"skin", "muted blue", "saturated red", "grey"};
+    const double positions[4] = {0.125, 0.375, 0.625, 0.875};
+    Pixel skinOpen;
+    Pixel skinProtected;
+    Pixel mutedStrong;
+    Pixel mutedNegative;
+    for (const Case& item : cases) {
+        run.clearAll();
+        run.place(0, bands);
+        run.useEffect(0, effect);
+        run.engine().comp.layers[0].fx[0].params = {item.vibrance, item.protect, item.mixAmount, 0.5f};
+        run.step(3);
+        for (int band = 0; band < 4; ++band) {
+            const Pixel pixel = run.sample(positions[band], 0.5);
+            const GapColour expected = gapVibrance(inputs[band], item.vibrance, item.protect, item.mixAmount);
+            run.expect(std::string("vibrance ") + item.label + " on " + bandNames[band] + " matches the formula", pixel, gapByte(expected.r), gapByte(expected.g), gapByte(expected.b), 3);
+            if (band == 0 && item.vibrance == 1.0f) {
+                (item.protect > 0.5f ? skinProtected : skinOpen) = pixel;
+            }
+            if (band == 1 && item.vibrance == 1.0f && item.protect < 0.5f) {
+                mutedStrong = pixel;
+            }
+            if (band == 1 && item.vibrance == 0.0f) {
+                mutedNegative = pixel;
+            }
+        }
+    }
+    const int inputSkin = gapByte(gapQuantised(0.78));
+    run.record("vibrance_protect_skin_keeps_skin_tones", std::abs(skinProtected.r - inputSkin) <= 2 && skinOpen.r > inputSkin + 8, "skin red channel " + std::to_string(inputSkin) + " in, " + std::to_string(skinProtected.r) + " with protection, " + std::to_string(skinOpen.r) + " without");
+    run.record("vibrance_raises_and_lowers_muted_colours", mutedStrong.b - mutedStrong.r > 46 && mutedNegative.b - mutedNegative.r < mutedStrong.b - mutedStrong.r - 30, "muted blue spread blue minus red: " + std::to_string(mutedStrong.b - mutedStrong.r) + " at vibrance 1, " + std::to_string(mutedNegative.b - mutedNegative.r) + " at vibrance 0 (input 38)");
+}
+
+void testGapChannelMask(Runner& run, int effect) {
+    const int blue = run.add("gap_blue", kBlue);
+    const int split = run.add("gap_split", kGapSplit);
+    const int ramp = run.add("gap_ramp", kGapRamp);
+    const int channels = run.add("gap_channels", kGapChannels);
+    const int half = run.add("gap_half", kAlphaStraight);
+    run.record("channel_mask_test_clips_found", blue >= 0 && split >= 0 && ramp >= 0 && channels >= 0 && half >= 0, "blue, split, ramp, channel and half transparent clips");
+    if (blue < 0 || split < 0 || ramp < 0 || channels < 0 || half < 0) {
+        return;
+    }
+    const auto setup = [&](int clip, float channel, float threshold, float softness, float invert) -> EffectSlot& {
+        run.clearAll();
+        run.place(0, blue);
+        run.place(1, clip);
+        run.useEffect(1, effect);
+        EffectSlot& slot = run.engine().comp.layers[1].fx[0];
+        slot.params = {channel, threshold, softness, invert};
+        run.step(3);
+        return slot;
+    };
+
+    setup(split, 0.0f, 0.5f, 0.0f, 0.0f);
+    run.expect("channel mask luminance keeps the bright half", run.sample(0.25, 0.5), 255, 255, 255, 2);
+    run.expect("channel mask luminance cuts the dark half and shows the layer below", run.sample(0.75, 0.5), 0, 0, 255, 2);
+    setup(split, 0.0f, 0.5f, 0.0f, 1.0f);
+    run.expect("channel mask inverted cuts the bright half", run.sample(0.25, 0.5), 0, 0, 255, 2);
+    run.expect("channel mask inverted keeps the dark half", run.sample(0.75, 0.5), 26, 26, 26, 2);
+
+    setup(ramp, 0.0f, 0.5f, 0.5f, 0.0f);
+    run.expect("channel mask soft edge is half way at the threshold", run.sample(0.5, 0.5), 64, 64, 191, 5);
+    run.expect("channel mask soft edge is closed below the soft range", run.sample(0.1, 0.5), 0, 0, 255, 2);
+    run.expect("channel mask soft edge is open above the soft range", run.sample(0.9, 0.5), 230, 230, 230, 3);
+
+    setup(channels, 0.3f, 0.5f, 0.0f, 0.0f);
+    run.expect("channel mask red channel of (1, 0, 0.5) is above 0.5", run.centre(), 255, 0, 128, 3);
+    setup(channels, 0.5f, 0.5f, 0.0f, 0.0f);
+    run.expect("channel mask green channel of (1, 0, 0.5) is below 0.5", run.centre(), 0, 0, 255, 2);
+    setup(channels, 0.7f, 0.4f, 0.0f, 0.0f);
+    run.expect("channel mask blue channel of (1, 0, 0.5) is above 0.4", run.centre(), 255, 0, 128, 3);
+    setup(channels, 0.7f, 0.6f, 0.0f, 0.0f);
+    run.expect("channel mask blue channel of (1, 0, 0.5) is below 0.6", run.centre(), 0, 0, 255, 2);
+    setup(channels, 0.9f, 0.5f, 0.0f, 0.0f);
+    run.expect("channel mask alpha channel of an opaque picture is above 0.5", run.centre(), 255, 0, 128, 3);
+
+    setup(half, 0.9f, 0.7f, 0.0f, 0.0f);
+    run.expect("channel mask alpha 0.5 is below 0.7 and shows the layer below", run.centre(), 0, 0, 255, 2);
+    setup(half, 0.9f, 0.3f, 0.0f, 0.0f);
+    run.expect("channel mask alpha 0.5 is above 0.3 and keeps the half transparent picture", run.centre(), 128, 0, 128, 3);
+    setup(half, 0.0f, 0.2f, 0.15f, 0.0f);
+    run.expect("channel mask luminance works on the colour, not on the premultiplied value", run.centre(), 128, 0, 128, 4);
+    setup(half, 0.0f, 0.7f, 0.15f, 0.0f);
+    run.expect("channel mask luminance 0.3 is below the threshold 0.7", run.centre(), 0, 0, 255, 2);
+
+    EffectSlot& faded = setup(split, 0.0f, 0.5f, 0.0f, 0.0f);
+    faded.opacity = 0.5f;
+    run.step(3);
+    run.expect("channel mask effect opacity 50 % lets half of the cut part through", run.sample(0.75, 0.5), 13, 13, 140, 4);
+    run.expect("channel mask effect opacity leaves the kept part alone", run.sample(0.25, 0.5), 255, 255, 255, 2);
+
+    run.clearAll();
+    run.place(0, blue);
+    run.place(1, split);
+    setEffect(run.engine().comp.master.fx[0], effect);
+    run.engine().comp.master.fx[0].params = {0.0f, 0.5f, 0.0f, 0.0f};
+    run.step(3);
+    run.expect("channel mask in the master chain keeps the bright half", run.sample(0.25, 0.5), 255, 255, 255, 2);
+    run.expect("channel mask in the master chain cuts the dark half to black", run.sample(0.75, 0.5), 0, 0, 0, 2);
+
+    run.clearAll();
+    run.place(0, split);
+    run.useEffect(0, effect);
+    run.engine().comp.layers[0].fx[0].params = {0.0f, 0.5f, 0.0f, 0.0f};
+    run.step(3);
+    run.expect("channel mask on a single layer cuts to black", run.sample(0.75, 0.5), 0, 0, 0, 2);
+    run.expect("channel mask on a single layer keeps the bright half", run.sample(0.25, 0.5), 255, 255, 255, 2);
+}
+
+constexpr float kGapSlitSpeed = 0.4382f;
+
+float gapSlitPixelsPerSecond(float extent) {
+    const float t = kGapSlitSpeed * kGapSlitSpeed;
+    return (0.02f * (1.0f - t) + 2.0f * t) * extent;
+}
+
+int gapSlitSteps(double from, double to, float extent) {
+    const double speed = static_cast<double>(gapSlitPixelsPerSecond(extent));
+    return static_cast<int>(std::floor(to * speed) - std::floor(from * speed));
+}
+
+void gapSlitStart(Runner& run, int effect, int clip, float direction, float slitPosition) {
+    run.clearAll();
+    feedbackDefaults(run);
+    run.place(0, clip);
+    run.useEffect(0, effect);
+    run.engine().comp.layers[0].fx[0].params = {slitPosition, kGapSlitSpeed, direction, 0.5f};
+}
+
+struct GapSlitRun {
+    GapFrame frame;
+    int expected = 0;
+};
+
+GapSlitRun gapSlitAfter(Runner& run, double fps, double seconds) {
+    GapSlitRun result;
+    const double dt = 1.0 / fps;
+    run.stepWith(3, dt);
+    run.engine().resetFeedback();
+    const double from = run.engine().time();
+    run.stepWith(static_cast<int>(std::lround(fps * seconds)), dt);
+    const double to = run.engine().time();
+    result.frame = gapGrab(run);
+    const bool vertical = run.engine().comp.layers[0].fx[0].params[2] >= 0.5f;
+    result.expected = gapSlitSteps(from, to, static_cast<float>(vertical ? result.frame.height : result.frame.width));
+    return result;
+}
+
+void testGapSlitScan(Runner& run, int effect) {
+    Engine& engine = run.engine();
+    const int white = run.add("gap_white", kGapWhite);
+    const int stripes = run.add("gap_stripes", kGapStripes);
+    run.record("slit_scan_test_clips_found", white >= 0 && stripes >= 0, "white and stripes clips");
+    if (white < 0 || stripes < 0) {
+        return;
+    }
+
+    int widths[3] = {0, 0, 0};
+    const double rates[3] = {30.0, 60.0, 144.0};
+    for (int i = 0; i < 3; ++i) {
+        gapSlitStart(run, effect, white, 0.0f, 0.5f);
+        const GapSlitRun after = gapSlitAfter(run, rates[i], 1.0);
+        int first = -1;
+        int last = -1;
+        const int lit = after.frame.ok ? gapLitInRow(after.frame, after.frame.height / 2, 128, &first, &last) : 0;
+        widths[i] = lit;
+        run.record("slit_scan_fill_follows_the_formula_at_" + std::to_string(static_cast<int>(rates[i])) + "_fps", std::abs(lit - after.expected) <= 3 && last == after.frame.width - 1 && after.expected > 100, "after one second at " + std::to_string(static_cast<int>(rates[i])) + " fps the new picture covers " + std::to_string(lit) + " columns from the right edge, formula " + std::to_string(after.expected));
+    }
+    const int widest = std::max({widths[0], widths[1], widths[2]});
+    const int narrowest = std::min({widths[0], widths[1], widths[2]});
+    run.record("slit_scan_same_distance_at_30_60_144_fps", widest - narrowest <= 4 && narrowest > 100, "columns covered after one second: " + std::to_string(widths[0]) + " at 30 fps, " + std::to_string(widths[1]) + " at 60 fps, " + std::to_string(widths[2]) + " at 144 fps");
+
+    for (int i = 0; i < 3; ++i) {
+        gapSlitStart(run, effect, stripes, 0.0f, 0.5f);
+        const GapSlitRun after = gapSlitAfter(run, rates[i], 1.0);
+        int tones = 0;
+        int edges = 0;
+        if (after.frame.ok) {
+            for (const int row : {after.frame.height / 4, after.frame.height / 2, after.frame.height * 3 / 4}) {
+                tones += gapHalfTones(after.frame, row);
+                edges += gapEdges(after.frame, row);
+            }
+        }
+        run.record("slit_scan_moving_stripes_stay_sharp_at_" + std::to_string(static_cast<int>(rates[i])) + "_fps", after.frame.ok && tones == 0 && edges >= 6, "stripes scrolled for one second: " + std::to_string(tones) + " columns with a half tone, " + std::to_string(edges) + " sharp edges in three rows");
+    }
+
+    {
+        gapSlitStart(run, effect, stripes, 0.0f, 0.5f);
+        engine.setFeedbackBudget(600ull * 1024ull);
+        const GapSlitRun small = gapSlitAfter(run, 60.0, 1.0);
+        const FeedbackStats reduced = engine.feedbackStats();
+        int tones = 0;
+        int edges = 0;
+        int smallLit = 0;
+        if (small.frame.ok) {
+            for (const int row : {small.frame.height / 4, small.frame.height / 2, small.frame.height * 3 / 4}) {
+                tones += gapHalfTones(small.frame, row);
+                edges += gapEdges(small.frame, row);
+            }
+            int firstColumn = -1;
+            int lastColumn = -1;
+            smallLit = gapLitInRow(small.frame, small.frame.height / 2, 100, &firstColumn, &lastColumn);
+        }
+        run.record("slit_scan_smaller_buffer_scrolls_but_is_soft", small.frame.ok && reduced.live == 1 && reduced.reduced == 1 && smallLit > 50 && tones > 0, "buffer " + std::to_string(reduced.liveBytes) + " bytes instead of " + std::to_string(static_cast<size_t>(small.frame.width) * static_cast<size_t>(small.frame.height) * 4u) + ": " + std::to_string(tones) + " columns with a half tone and " + std::to_string(edges) + " sharp edges in three rows after one second of stripes, " + std::to_string(smallLit) + " lit columns (the full size checks above count no half tone)");
+        engine.setFeedbackBudget(kDefaultFeedbackBudgetBytes);
+    }
+
+    struct Direction {
+        float value;
+        const char* label;
+    };
+    const Direction directions[] = {{0.3f, "right"}, {0.6f, "up"}, {0.9f, "down"}};
+    for (const Direction& item : directions) {
+        gapSlitStart(run, effect, white, item.value, 0.5f);
+        const GapSlitRun after = gapSlitAfter(run, 60.0, 0.5);
+        bool placed = false;
+        int fill = 0;
+        if (after.frame.ok) {
+            if (item.value < 0.5f) {
+                int first = -1;
+                int last = -1;
+                fill = gapLitInRow(after.frame, after.frame.height / 2, 128, &first, &last);
+                placed = first == 0;
+            } else {
+                const int column = after.frame.width / 2;
+                fill = gapLitInColumn(after.frame, column, 128);
+                const bool bottom = gapRed(after.frame, column, 0) >= 128 && gapRed(after.frame, column, after.frame.height - 1) < 128;
+                const bool top = gapRed(after.frame, column, after.frame.height - 1) >= 128 && gapRed(after.frame, column, 0) < 128;
+                placed = item.value < 0.75f ? bottom : top;
+            }
+        }
+        run.record(std::string("slit_scan_direction_") + item.label, placed && std::abs(fill - after.expected) <= 3 && after.expected > 30, std::string("direction ") + item.label + ": new picture covers " + std::to_string(fill) + " pixels from the matching edge, formula " + std::to_string(after.expected));
+    }
+
+    gapSlitStart(run, effect, stripes, 0.0f, 0.5f);
+    run.stepWith(90, 1.0 / 60.0);
+    const GapFrame before = gapGrab(run);
+    engine.paused = true;
+    run.stepWith(120, 1.0 / 60.0);
+    const GapFrame during = gapGrab(run);
+    engine.paused = false;
+    run.stepWith(20, 1.0 / 60.0);
+    const GapFrame after = gapGrab(run);
+    int heldLargest = 255;
+    size_t heldDiffering = 0;
+    if (before.ok && during.ok && before.pixels.size() == during.pixels.size()) {
+        heldLargest = 0;
+        for (size_t i = 0; i < before.pixels.size(); ++i) {
+            const int delta = std::abs(static_cast<int>(before.pixels[i]) - static_cast<int>(during.pixels[i]));
+            heldLargest = std::max(heldLargest, delta);
+            heldDiffering += delta > 2 ? 1u : 0u;
+        }
+    }
+    size_t movedDiffering = 0;
+    if (during.ok && after.ok && during.pixels.size() == after.pixels.size()) {
+        for (size_t i = 0; i < during.pixels.size(); ++i) {
+            movedDiffering += std::abs(static_cast<int>(during.pixels[i]) - static_cast<int>(after.pixels[i])) > 40 ? 1u : 0u;
+        }
+    }
+    run.record("slit_scan_pause_holds_the_picture", heldDiffering == 0 && movedDiffering > 1000, "two paused seconds: " + std::to_string(heldDiffering) + " values moved by more than 2 (largest difference " + std::to_string(heldLargest) + "); after resuming " + std::to_string(movedDiffering) + " values changed by more than 40");
+
+    gapSlitStart(run, effect, white, 0.0f, 0.5f);
+    run.stepWith(30, 1.0 / 60.0);
+    const GapFrame early = gapGrab(run);
+    int first = -1;
+    int last = -1;
+    const int earlyFill = early.ok ? gapLitInRow(early, early.height / 2, 128, &first, &last) : 0;
+    engine.setFeedbackFrozen(true);
+    run.stepWith(90, 1.0 / 60.0);
+    const GapFrame frozen = gapGrab(run);
+    const int frozenFill = frozen.ok ? gapLitInRow(frozen, frozen.height / 2, 128, &first, &last) : 0;
+    engine.setFeedbackFrozen(false);
+    run.stepWith(30, 1.0 / 60.0);
+    const GapFrame resumed = gapGrab(run);
+    const int resumedFill = resumed.ok ? gapLitInRow(resumed, resumed.height / 2, 128, &first, &last) : 0;
+    run.record("slit_scan_freeze_holds_and_resumes", frozenFill <= earlyFill + 14 && resumedFill >= frozenFill + 100, "picture covers " + std::to_string(earlyFill) + " columns before freezing, " + std::to_string(frozenFill) + " after 1.5 frozen seconds, " + std::to_string(resumedFill) + " half a second after releasing");
+
+    engine.resetFeedback();
+    run.stepWith(1, 1.0 / 60.0);
+    const GapFrame restarted = gapGrab(run);
+    const int restartedFill = restarted.ok ? gapLitInRow(restarted, restarted.height / 2, 128, &first, &last) : 0;
+    run.record("slit_scan_reset_starts_again", restartedFill <= 14 && resumedFill > 100, "after the reset the picture covers " + std::to_string(restartedFill) + " columns (before: " + std::to_string(resumedFill) + ")");
+
+    gapSlitStart(run, effect, white, 0.0f, 0.5f);
+    run.stepWith(30, 1.0 / 60.0);
+    drainGlErrors();
+    engine.setResolutionIndex(1);
+    const double from = engine.time();
+    run.stepWith(30, 1.0 / 60.0);
+    const double to = engine.time();
+    const GapFrame resized = gapGrab(run);
+    const int resizedFill = resized.ok ? gapLitInRow(resized, resized.height / 2, 128, &first, &last) : 0;
+    const int resizedExpected = gapSlitSteps(from, to, static_cast<float>(resized.width));
+    const bool clean = glGetError() == GL_NO_ERROR;
+    run.record("slit_scan_resolution_change_starts_a_new_buffer", resized.ok && resized.width == 1280 && std::abs(resizedFill - resizedExpected) <= 3 && clean, "after the change to " + std::to_string(resized.width) + " wide the new picture covers " + std::to_string(resizedFill) + " columns, formula " + std::to_string(resizedExpected) + ", GL " + (clean ? "clean" : "error"));
+    engine.setResolutionIndex(0);
+    feedbackDefaults(run);
+}
+
+void testGapSlitRefused(Runner& run) {
+    const int effect = effectIndexByName("Slit Scan");
+    const int split = run.add("gap_split", kGapSplit);
+    run.record("slit_scan_refused_test_has_its_effect", effect >= 0 && split >= 0, "Slit Scan and the split clip");
+    if (effect < 0 || split < 0) {
+        return;
+    }
+    Engine& engine = run.engine();
+    gapSlitStart(run, effect, split, 0.0f, 0.8f);
+    engine.setFeedbackBudget(100ull * 1024ull);
+    run.step(60);
+    run.expect("slit_scan_refused_buffer_shows_the_live_picture_left", run.sample(0.25, 0.5), 255, 255, 255, 3);
+    run.expect("slit_scan_refused_buffer_shows_the_live_picture_right", run.sample(0.75, 0.5), 26, 26, 26, 3);
+    run.record("slit_scan_refused_buffer_is_counted", engine.feedbackStats().live == 0 && engine.feedbackStats().denied >= 1, std::to_string(engine.feedbackStats().live) + " buffers, " + std::to_string(static_cast<long long>(engine.feedbackStats().denied)) + " refused");
+    engine.setFeedbackBudget(kDefaultFeedbackBudgetBytes);
+    engine.resetFeedback();
+    run.step(120);
+    run.expect("slit_scan_with_a_buffer_scans_the_slit_instead_of_the_live_picture", run.sample(0.25, 0.5), 26, 26, 26, 3);
+    feedbackDefaults(run);
+}
+
+void testGapSlitClock(Runner& run) {
+    const int effect = effectIndexByName("Slit Scan");
+    const int white = run.add("gap_white", kGapWhite);
+    run.record("slit_scan_clock_test_has_its_effect", effect >= 0 && white >= 0, "Slit Scan and the white clip");
+    if (effect < 0 || white < 0) {
+        return;
+    }
+    Engine& engine = run.engine();
+    struct Case {
+        double clock;
+        double fps;
+        const char* label;
+    };
+    const Case cases[] = {
+        {3071.5, 144.0, "the clock of the effect wraps at 1024 seconds, this second crosses 3072"},
+        {4095.5, 60.0, "this second crosses 4096"},
+        {28800.0, 30.0, "8 hours into the show"},
+        {28800.0, 60.0, "8 hours into the show"},
+        {28800.0, 144.0, "8 hours into the show"},
+        {36000.0, 30.0, "10 hours into the show"},
+        {36000.0, 60.0, "10 hours into the show"},
+        {36000.0, 144.0, "10 hours into the show"},
+    };
+    double jumped = 0.0;
+    for (const Case& item : cases) {
+        gapSlitStart(run, effect, white, 0.0f, 0.5f);
+        if (item.clock != jumped) {
+            if (item.clock > engine.time()) {
+                engine.update(item.clock - engine.time());
+            }
+            jumped = item.clock;
+        }
+        const double clockNow = engine.time();
+        const GapSlitRun after = gapSlitAfter(run, item.fps, 1.0);
+        int first = -1;
+        int last = -1;
+        const int lit = after.frame.ok ? gapLitInRow(after.frame, after.frame.height / 2, 128, &first, &last) : 0;
+        run.record("slit_scan_long_show_" + std::to_string(static_cast<int>(item.clock)) + "s_at_" + std::to_string(static_cast<int>(item.fps)) + "_fps", std::abs(lit - after.expected) <= 3 && after.expected > 300, std::string(item.label) + ", show clock " + std::to_string(static_cast<long long>(clockNow)) + " s: the new picture covers " + std::to_string(lit) + " columns after one second at " + std::to_string(static_cast<int>(item.fps)) + " fps, formula " + std::to_string(after.expected));
+    }
+}
+
+void gapSmoothAt(Runner& run, double fps, double seconds) {
+    run.stepWith(static_cast<int>(std::lround(fps * seconds)), 1.0 / fps);
+}
+
+EffectSlot& gapSmoothStart(Runner& run, int effect, int bar, float glide) {
+    run.clearAll();
+    feedbackDefaults(run);
+    run.place(0, bar);
+    run.useEffect(0, effect);
+    EffectSlot& slot = run.engine().comp.layers[0].fx[0];
+    slot.params[0] = glide;
+    return slot;
+}
+
+void gapRecordCentre(Runner& run, const std::string& name, double expected, double tolerance, const std::string& what) {
+    const double centre = gapCentre(run);
+    run.record(name, centre >= 0.0 && std::fabs(centre - expected) <= tolerance, what + ": bar centre " + gapText(centre) + " of the width, expected " + gapText(expected) + " +-" + gapText(tolerance));
+}
+
+void testGapSmoothTransform(Runner& run, int effect) {
+    Engine& engine = run.engine();
+    const int bar = run.add("gap_bar", kGapBar);
+    run.record("smooth_transform_test_clip_found", bar >= 0, "white bar in the middle");
+    if (bar < 0) {
+        return;
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.0f);
+        run.stepWith(3, 1.0 / 60.0);
+        gapRecordCentre(run, "smooth_transform_start_is_neutral", 0.5, 0.004, "target at the middle");
+        slot.transform.x = 0.3f;
+        run.stepWith(1, 1.0 / 60.0);
+        gapRecordCentre(run, "smooth_transform_glide_0_follows_at_once", 0.8, 0.006, "glide 0 and a target 30 percent to the right");
+    }
+
+    const double rates[3] = {30.0, 60.0, 144.0};
+    double centres[3] = {0.0, 0.0, 0.0};
+    for (int i = 0; i < 3; ++i) {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, rates[i], 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, rates[i], 1.0);
+        centres[i] = gapCentre(run);
+        gapRecordCentre(run, "smooth_transform_half_life_after_one_second_at_" + std::to_string(static_cast<int>(rates[i])) + "_fps", 0.65, 0.01, "glide 0.5 is a half life of one second");
+    }
+    const double widest = std::max({centres[0], centres[1], centres[2]});
+    const double narrowest = std::min({centres[0], centres[1], centres[2]});
+    run.record("smooth_transform_same_position_at_30_60_144_fps", narrowest > 0.0 && widest - narrowest <= 0.006, "bar centre after one second: " + gapText(centres[0]) + " at 30 fps, " + gapText(centres[1]) + " at 60 fps, " + gapText(centres[2]) + " at 144 fps");
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, 60.0, 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 2.0);
+        gapRecordCentre(run, "smooth_transform_two_half_lives", 0.725, 0.01, "after two seconds a quarter of the way is left");
+        gapSmoothAt(run, 60.0, 10.0);
+        gapRecordCentre(run, "smooth_transform_settles_on_the_target", 0.8, 0.004, "after twelve seconds");
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, 60.0, 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 0.5);
+        const double running = gapCentre(run);
+        engine.paused = true;
+        gapSmoothAt(run, 60.0, 3.0);
+        const double held = gapCentre(run);
+        engine.paused = false;
+        gapSmoothAt(run, 60.0, 0.5);
+        run.record("smooth_transform_pause_holds_the_position", running > 0.55 && std::fabs(held - running) <= 0.002, "bar centre " + gapText(running) + " before and " + gapText(held) + " after three paused seconds");
+        gapRecordCentre(run, "smooth_transform_continues_after_a_pause", 0.65, 0.012, "half a second before and half a second after the pause");
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, 60.0, 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 0.5);
+        engine.setFeedbackFrozen(true);
+        gapSmoothAt(run, 60.0, 0.5);
+        engine.setFeedbackFrozen(false);
+        gapRecordCentre(run, "smooth_transform_is_not_stopped_by_freeze", 0.65, 0.012, "the feedback freeze during the second half of the first second");
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, 60.0, 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 0.5);
+        const double before = gapCentre(run);
+        engine.resetFeedback();
+        run.stepWith(1, 1.0 / 60.0);
+        run.record("smooth_transform_reset_jumps_to_the_target", before > 0.55 && before < 0.7, "bar centre " + gapText(before) + " before the reset");
+        gapRecordCentre(run, "smooth_transform_reset_result", 0.8, 0.006, "the frame after Reset feedback");
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, 60.0, 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 0.5);
+        const double before = gapCentre(run);
+        slot.enabled = false;
+        gapSmoothAt(run, 60.0, 0.5);
+        gapRecordCentre(run, "smooth_transform_bypassed_shows_the_plain_picture", 0.5, 0.004, "effect switched off");
+        slot.enabled = true;
+        run.stepWith(1, 1.0 / 60.0);
+        run.record("smooth_transform_bypass_was_mid_way", before > 0.55 && before < 0.7, "bar centre " + gapText(before) + " before switching off");
+        gapRecordCentre(run, "smooth_transform_after_bypass_starts_at_the_target", 0.8, 0.006, "first frame after switching on again");
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        gapSmoothAt(run, 60.0, 0.1);
+        slot.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 0.5);
+        const double before = gapCentre(run);
+        engine.setResolutionIndex(1);
+        run.stepWith(1, 1.0 / 60.0);
+        const double after = gapCentre(run);
+        run.record("smooth_transform_resolution_change_keeps_the_position", before > 0.55 && after >= before - 0.004 && after < 0.7, "bar centre " + gapText(before) + " before and " + gapText(after) + " after the change to 1280 x 720");
+        gapSmoothAt(run, 60.0, 0.5);
+        gapRecordCentre(run, "smooth_transform_resolution_change_keeps_following", 0.65, 0.012, "after another half second at the new resolution");
+        engine.setResolutionIndex(0);
+    }
+
+    {
+        EffectSlot& first = gapSmoothStart(run, effect, bar, 0.5f);
+        setEffect(run.engine().comp.layers[0].fx[1], effect);
+        EffectSlot& second = run.engine().comp.layers[0].fx[1];
+        second.params[0] = 0.5f;
+        gapSmoothAt(run, 60.0, 0.1);
+        first.transform.x = 0.2f;
+        second.transform.x = 0.2f;
+        gapSmoothAt(run, 60.0, 1.0);
+        gapRecordCentre(run, "smooth_transform_two_effects_keep_separate_state_at_one_second", 0.7, 0.012, "two effects in one chain, 20 percent each");
+        gapSmoothAt(run, 60.0, 8.0);
+        gapRecordCentre(run, "smooth_transform_two_effects_reach_both_targets", 0.9, 0.005, "after nine seconds");
+    }
+
+    {
+        gapSmoothStart(run, effect, bar, 0.5f);
+        run.engine().comp.layers[0].fx[0].effect = -1;
+        setEffect(run.engine().comp.master.fx[0], effect);
+        EffectSlot& master = run.engine().comp.master.fx[0];
+        master.params[0] = 0.5f;
+        gapSmoothAt(run, 60.0, 0.1);
+        master.transform.x = 0.3f;
+        gapSmoothAt(run, 60.0, 1.0);
+        gapRecordCentre(run, "smooth_transform_in_the_master_chain", 0.65, 0.012, "master effect, glide 0.5, one second");
+    }
+
+    {
+        EffectSlot& layerSlot = gapSmoothStart(run, effect, bar, 0.5f);
+        setEffect(run.engine().comp.master.fx[0], effect);
+        EffectSlot& master = run.engine().comp.master.fx[0];
+        master.params[0] = 0.5f;
+        gapSmoothAt(run, 60.0, 0.1);
+        layerSlot.transform.x = 0.2f;
+        master.transform.x = 0.2f;
+        gapSmoothAt(run, 60.0, 1.0);
+        gapRecordCentre(run, "smooth_transform_layer_and_master_keep_separate_state", 0.7, 0.012, "one effect on the layer and one on the master, 20 percent each");
+    }
+
+    {
+        EffectSlot& slot = gapSmoothStart(run, effect, bar, 0.5f);
+        run.stepWith(5, 1.0 / 60.0);
+        const unsigned long long before = engine.transformPassCount();
+        run.stepWith(10, 1.0 / 60.0);
+        const unsigned long long idle = engine.transformPassCount();
+        slot.transform.x = 0.3f;
+        run.stepWith(10, 1.0 / 60.0);
+        const unsigned long long busy = engine.transformPassCount();
+        run.record("smooth_transform_at_neutral_draws_no_extra_pass", idle == before && busy >= idle + 10, "transform passes: " + std::to_string(idle - before) + " in ten frames at neutral, " + std::to_string(busy - idle) + " in ten frames while moving");
+    }
+    engine.setResolutionIndex(0);
+    feedbackDefaults(run);
+}
+
+void testResolumeGapEffects(Runner& run) {
+    const int vibrance = effectIndexByName("Vibrance");
+    const int mask = effectIndexByName("Channel Mask");
+    const int slit = effectIndexByName("Slit Scan");
+    const int smooth = effectIndexByName("Smooth Transform");
+    run.record("gap_effects_are_in_the_library", vibrance >= 0 && mask > vibrance && slit > mask && smooth > slit, "Vibrance " + std::to_string(vibrance) + ", Channel Mask " + std::to_string(mask) + ", Slit Scan " + std::to_string(slit) + ", Smooth Transform " + std::to_string(smooth));
+    if (vibrance < 0 || mask < 0 || slit < 0 || smooth < 0) {
+        return;
+    }
+    drainGlErrors();
+    testGapVibrance(run, vibrance);
+    testGapChannelMask(run, mask);
+    testGapSlitScan(run, slit);
+    testGapSmoothTransform(run, smooth);
+    run.record("gap_effects_leave_no_gl_error", glGetError() == GL_NO_ERROR, "GL error queue after the four effects");
+    run.clearAll();
+    feedbackDefaults(run);
 }
 
 void writeEffectReferenceSheet(Runner& run) {
@@ -3014,6 +3985,9 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testBuiltinsAfterCustom(run);
     testFeedbackLab(run);
     testGraphOptimizer(run);
+    testResolumeGapEffects(run);
+    testGapSlitRefused(run);
+    testGapSlitClock(run);
     report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
     report["checks"] = run.items();
     report["failed"] = run.failed();

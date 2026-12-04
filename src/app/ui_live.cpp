@@ -129,8 +129,20 @@ void App::drawStreamControls(int slot) {
     }
     ImGui::TextDisabled("%s", tr("Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, srt:// and udp://."));
     ImGui::PopTextWrapPos();
+    if (ImGui::Checkbox(trId("Listen on all network addresses", "streamAnyAddress"), &settings_.streamListenAnyAddress)) {
+        persist();
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Off: a listener (udp://, or srt:// with mode=listener) has to name the address of one network card, for example udp://@192.168.1.5:5000. On: an address without a host listens on every network card of this computer, so anyone who can reach it on the port can send a picture."));
+    ImGui::PopTextWrapPos();
 
     const size_t index = static_cast<size_t>(slot);
+    auto persistAddress = [this]() {
+        std::string problem;
+        if (!saveSettings(settings_, &problem) && !problem.empty()) {
+            toast(trMessage(problem));
+        }
+    };
     char* buffer = streamText_[index].data();
     if (!streamTyping_[index]) {
         const std::string& stored = settings_.streamInputs[index];
@@ -147,7 +159,7 @@ void App::drawStreamControls(int slot) {
     const bool finished = entered || ImGui::IsItemDeactivatedAfterEdit();
     streamTyping_[index] = active && !finished;
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", tr("Examples: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://:9000?mode=listener, udp://@:5000"));
+        ImGui::SetTooltip("%s", tr("Examples: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://192.168.1.5:9000?mode=listener, udp://@192.168.1.5:5000"));
     }
     if (finished) {
         const std::string text = buffer;
@@ -155,11 +167,11 @@ void App::drawStreamControls(int slot) {
         if (text.empty()) {
             settings_.streamInputs[index].clear();
             streamProblem_[index].clear();
-            persist();
+            persistAddress();
         } else if (parsed.ok) {
             settings_.streamInputs[index] = text;
             streamProblem_[index].clear();
-            persist();
+            persistAddress();
         } else {
             streamProblem_[index] = parsed.error;
         }
@@ -173,10 +185,28 @@ void App::drawStreamControls(int slot) {
     if (!stored.empty()) {
         ImGui::TextDisabled("%s %s", tr("In use:"), stream::maskUrl(stored).c_str());
         const stream::ParseResult parsed = stream::parseUrl(stored);
-        if (parsed.ok && parsed.url.listener) {
+        if (parsed.ok) {
+            const std::string refusal = stream::listenRefusal(parsed.url, settings_.streamListenAnyAddress);
+            const stream::ListenScope scope = stream::listenerScope(parsed.url);
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s %d. %s", tr("This opens port"), parsed.url.port, tr("Anyone who can reach this computer on that port can send a picture. Use it only on networks you trust and allow the port in your firewall on purpose."));
-            ImGui::PopTextWrapPos();
+            if (!refusal.empty()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", trMessage(refusal).c_str());
+                ImGui::PopTextWrapPos();
+                if (ImGui::Button(trId("Only this computer", "streamLoopback"))) {
+                    settings_.streamInputs[index] = stream::withLoopbackHost(stored);
+                    streamTyping_[index] = false;
+                    persistAddress();
+                }
+                ImGui::SetItemTooltip("%s", tr("Changes the address to 127.0.0.1, so only programs on this computer can send to it."));
+            } else if (scope == stream::ListenScope::Loopback) {
+                ImGui::TextDisabled("%s", tr("Only programs on this computer can send to this port."));
+                ImGui::PopTextWrapPos();
+            } else if (scope != stream::ListenScope::None) {
+                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s %d. %s", tr("This opens port"), parsed.url.port, tr("Anyone who can reach this computer on that port can send a picture. Use it only on networks you trust and allow the port in your firewall on purpose."));
+                ImGui::PopTextWrapPos();
+            } else {
+                ImGui::PopTextWrapPos();
+            }
         }
     }
 

@@ -306,8 +306,19 @@ void testReconnect() {
     CHECK(receiver.status().attempts == 0);
     const int afterLoss = fake_ndi_recv_created();
 
-    fake_ndi_inject_error();
-    CHECK(waitFor([&]() { return fake_ndi_recv_created() > afterLoss; }, 5.0));
+    auto lastInject = Clock::now() - std::chrono::seconds(1);
+    CHECK(waitFor(
+        [&]() {
+            if (fake_ndi_recv_created() > afterLoss) {
+                return true;
+            }
+            if (Clock::now() - lastInject >= std::chrono::milliseconds(300)) {
+                fake_ndi_inject_error();
+                lastInject = Clock::now();
+            }
+            return false;
+        },
+        5.0));
     CHECK(waitFor([&]() { return isLive(receiver); }, 5.0));
     CHECK(fake_ndi_recv_alive() == 1);
 

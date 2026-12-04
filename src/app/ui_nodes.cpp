@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include "app/graph_canvas.hpp"
+#include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 
 #include "core/graph_clipboard.hpp"
@@ -936,7 +937,7 @@ void drawAddMenu(NodeEditorState& s) {
     }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(!s.pasteReady);
-    if (ImGui::MenuItem(tr("Paste"), "Ctrl+V")) {
+    if (ImGui::MenuItem(tr("Paste"), editorShortcutText(shortcuts::Action::NodePaste).c_str())) {
         const char* clip = ImGui::GetClipboardText();
         pastePicked(s, clip ? clip : "", s.menuCanvas.x, s.menuCanvas.y);
     }
@@ -963,16 +964,16 @@ void drawNodeMenu(NodeEditorState& s) {
         ImGui::EndPopup();
         return;
     }
-    if (ImGui::MenuItem(tr("Copy"), "Ctrl+C", false, !spec->isOutput)) {
+    if (ImGui::MenuItem(tr("Copy"), editorShortcutText(shortcuts::Action::NodeCopy).c_str(), false, !spec->isOutput)) {
         copyPicked(s, false);
     }
-    if (ImGui::MenuItem(tr("Duplicate"), "Ctrl+D", false, !spec->isOutput)) {
+    if (ImGui::MenuItem(tr("Duplicate"), editorShortcutText(shortcuts::Action::NodeDuplicate).c_str(), false, !spec->isOutput)) {
         duplicatePicked(s);
     }
-    if (ImGui::MenuItem(tr("Group the selection"), "Ctrl+G", false, !s.picked.empty())) {
+    if (ImGui::MenuItem(tr("Group the selection"), editorShortcutText(shortcuts::Action::NodeGroup).c_str(), false, !s.picked.empty())) {
         groupPicked(s);
     }
-    if (ImGui::MenuItem(tr("Delete"), "Del", false, !spec->isOutput)) {
+    if (ImGui::MenuItem(tr("Delete"), editorShortcutText(shortcuts::Action::NodeDelete).c_str(), false, !spec->isOutput)) {
         removeSelected(s);
     }
     if (ImGui::MenuItem(tr("Disconnect inputs"))) {
@@ -1012,7 +1013,7 @@ void drawCommentPopups(NodeEditorState& s) {
                 ImGui::SameLine();
             }
         }
-        if (ImGui::MenuItem(tr("Delete"), "Del")) {
+        if (ImGui::MenuItem(tr("Delete"), editorShortcutText(shortcuts::Action::NodeDelete).c_str())) {
             removeGraphComment(s.graph.comments, s.menuComment);
             s.pickedComments.clear();
         }
@@ -1436,37 +1437,36 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
     }
 
     if (windowFocused && !io.WantTextInput) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) {
+        using shortcuts::Action;
+        if (editorShortcutPressed(Action::NodeDelete) || editorShortcutPressed(Action::NodeDeleteAlt)) {
             removeSelected(s);
         }
-        if (!io.KeyCtrl && !io.KeyShift && !io.KeyAlt) {
-            const ImVec2 centre(view.origin.x + s.canvasSize.x * 0.5f, view.origin.y + s.canvasSize.y * 0.5f);
-            if (ImGui::IsKeyPressed(ImGuiKey_Equal, true)) {
-                zoomCanvas(s, view, centre, view.zoom * 1.1f);
-            } else if (ImGui::IsKeyPressed(ImGuiKey_Minus, true)) {
-                zoomCanvas(s, view, centre, view.zoom / 1.1f);
-            } else if (ImGui::IsKeyPressed(ImGuiKey_0, false)) {
-                zoomCanvas(s, view, centre, 1.0f);
-            }
+        const ImVec2 centre(view.origin.x + s.canvasSize.x * 0.5f, view.origin.y + s.canvasSize.y * 0.5f);
+        if (editorShortcutPressed(Action::NodeZoomIn, true)) {
+            zoomCanvas(s, view, centre, view.zoom * 1.1f);
+        } else if (editorShortcutPressed(Action::NodeZoomOut, true)) {
+            zoomCanvas(s, view, centre, view.zoom / 1.1f);
+        } else if (editorShortcutPressed(Action::NodeZoomReset)) {
+            zoomCanvas(s, view, centre, 1.0f);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false)) {
+        if (editorShortcutPressed(Action::NodeDuplicate)) {
             duplicatePicked(s);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_C, false)) {
+        if (editorShortcutPressed(Action::NodeCopy)) {
             copyPicked(s, false);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_X, false)) {
+        if (editorShortcutPressed(Action::NodeCut)) {
             copyPicked(s, true);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_V, false)) {
+        if (editorShortcutPressed(Action::NodePaste)) {
             const char* clip = ImGui::GetClipboardText();
             const ImVec2 at = hovered ? ImVec2((mouse.x - view.origin.x - view.pan.x) / view.k, (mouse.y - view.origin.y - view.pan.y) / view.k) : ImVec2((s.canvasSize.x * 0.5f - view.pan.x) / view.k, (s.canvasSize.y * 0.5f - view.pan.y) / view.k);
             pastePicked(s, clip ? clip : "", at.x, at.y);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_G, false)) {
+        if (editorShortcutPressed(Action::NodeGroup)) {
             groupPicked(s);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_A, false)) {
+        if (editorShortcutPressed(Action::NodeSelectAll)) {
             s.picked.clear();
             for (const GraphNode& node : s.graph.nodes) {
                 s.picked.push_back(node.id);
@@ -1477,14 +1477,10 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
             }
             s.selected = s.picked.empty() ? -1 : s.picked.back();
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
-            if (io.KeyShift) {
-                redoStep(s);
-            } else {
-                undoStep(s);
-            }
+        if (editorShortcutPressed(Action::NodeUndo)) {
+            undoStep(s);
         }
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
+        if (editorShortcutPressed(Action::NodeRedo) || fixedRedoPressed()) {
             redoStep(s);
         }
     }
@@ -1791,7 +1787,7 @@ void App::drawNodeEditor() {
             groupPicked(s);
         }
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("%s", tr("Turns the selected nodes into one group node. Double click a group to open it. Shortcut: Ctrl+G"));
+        ImGui::SetItemTooltip("%s", (std::string(tr("Turns the selected nodes into one group node. Double click a group to open it.")) + editorShortcutHint(shortcuts::Action::NodeGroup)).c_str());
         ImGui::SameLine();
         ImGui::BeginDisabled(s.undo.empty() && s.graph == s.committed);
         if (ImGui::Button(tr("Undo"))) {
@@ -1956,11 +1952,12 @@ void App::drawNodeEditor() {
     }
     ImGui::SetItemTooltip("%s", tr("Back to 100 %"));
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Ctrl + mouse wheel zooms the view. The keys - and = zoom out and in, 0 resets the zoom."));
+    ImGui::TextDisabled(tr("Ctrl + mouse wheel zooms the view. The keys %s and %s zoom out and in, %s resets the zoom."), editorShortcutText(shortcuts::Action::NodeZoomOut).c_str(), editorShortcutText(shortcuts::Action::NodeZoomIn).c_str(), editorShortcutText(shortcuts::Action::NodeZoomReset).c_str());
     ImGui::PopTextWrapPos();
     ui::sectionHeader(tr("Mouse and keys"));
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Right click: add a node or a comment. Drag from a pin: connect. Drag a connected input away: remove the link. Double click or Ctrl+click a value to type it. Ctrl+click or Shift+drag on empty space: select several. Delete: remove. Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D: copy, cut, paste, duplicate. Ctrl+G: group. Middle mouse or empty space: move the view."));
+    drawChangedKeysNote(shortcuts::Scope::Node);
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
 

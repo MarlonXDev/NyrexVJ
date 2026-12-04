@@ -18,6 +18,15 @@ bool hasOption(const Target& target, const std::string& key, const std::string& 
     return false;
 }
 
+bool hasSecretOption(const Target& target, const std::string& key, const std::string& value) {
+    for (const auto& option : target.secretOptions) {
+        if (option.first == key && option.second == value) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void testRefusals() {
     CHECK(!checkTarget("", stream::Profile::Balanced).ok);
     CHECK(!checkTarget("   ", stream::Profile::Balanced).ok);
@@ -75,6 +84,31 @@ void testSrtListener() {
     CHECK(named.target.writeTimeoutMicros == 6000000);
     CHECK(named.target.queueFrames == 10);
     CHECK(named.target.display.find("0123456789") == std::string::npos);
+    CHECK(named.target.url.find("passphrase") == std::string::npos);
+    CHECK(named.target.url.find("0123456789") == std::string::npos);
+    CHECK(hasSecretOption(named.target, "passphrase", "0123456789"));
+}
+
+void testSrtSecretOptions() {
+    const Check caller = checkTarget("srt://receiver.example:9000?mode=caller&passphrase=OutPassphrase-9&streamid=publish%2Fmain", stream::Profile::Balanced);
+    CHECK(caller.ok);
+    CHECK(caller.target.url.find("passphrase") == std::string::npos);
+    CHECK(caller.target.url.find("streamid") == std::string::npos);
+    CHECK(caller.target.url.find("OutPassphrase-9") == std::string::npos);
+    CHECK(caller.target.url.find("publish") == std::string::npos);
+    CHECK(caller.target.url.find("mode=caller") != std::string::npos);
+    CHECK(hasSecretOption(caller.target, "passphrase", "OutPassphrase-9"));
+    CHECK(hasSecretOption(caller.target, "streamid", "publish/main"));
+    CHECK(caller.target.secretOptions.size() == 2);
+    CHECK(caller.target.display.find("OutPassphrase-9") == std::string::npos);
+    CHECK(caller.target.display.find("publish") == std::string::npos);
+
+    const Check plain = checkTarget("srt://receiver.example:9000", stream::Profile::Balanced);
+    CHECK(plain.ok);
+    CHECK(plain.target.secretOptions.empty());
+    const Check rtsp = checkTarget("rtsp://user:secret@media.example:8554/live", stream::Profile::Balanced);
+    CHECK(rtsp.ok);
+    CHECK(rtsp.target.secretOptions.empty());
 }
 
 void testRtsp() {
@@ -228,6 +262,7 @@ int main() {
     testRefusals();
     testSrtCaller();
     testSrtListener();
+    testSrtSecretOptions();
     testRtsp();
     testProfiles();
     testNormalize();

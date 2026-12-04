@@ -155,12 +155,12 @@ void colorControls(OutputColor& color, const char* id) {
     ImGui::SameLine(110.0f);
     percentSlider("##ck", color.black, 0.0f, 0.3f);
     ImGui::SetItemTooltip("%s", tr("Raises black to match a projector that cannot show a deep black"));
-    ImGui::PopID();
     ImGui::BeginDisabled(isDefaultColor(color));
     if (ImGui::SmallButton(tr("Reset colour"))) {
         color = OutputColor{};
     }
     ImGui::EndDisabled();
+    ImGui::PopID();
     normalizeColor(color);
 }
 
@@ -733,10 +733,12 @@ void App::drawSliceMask(OutputMapping& map) {
         preset(maskEllipse(0.5f, 0.5f, 0.45f, 0.45f, 32));
     }
     ImGui::SameLine();
+    ImGui::PushID("maskFreehand");
     if (ImGui::SmallButton(tr("Freehand"))) {
         mask.image.clear();
         canvasMode_ = 2;
     }
+    ImGui::PopID();
     ImGui::SetItemTooltip("%s", tr("Draw the shape with the mouse on the canvas. It is simplified to at most 32 points that you can edit afterwards."));
     ImGui::SameLine();
     ImGui::BeginDisabled(maskIsImage(mask) || mask.points.size() >= static_cast<size_t>(kMaxMaskPoints));
@@ -1123,6 +1125,7 @@ void App::drawVenueControls() {
         }
     }
     ImGui::SameLine();
+    ImGui::PushID("venueDuplicate");
     if (ImGui::Button(tr("Duplicate"))) {
         std::string error;
         if (duplicateVenue(directory, chosen, std::string(), error)) {
@@ -1132,6 +1135,7 @@ void App::drawVenueControls() {
             toast(trMessage(error));
         }
     }
+    ImGui::PopID();
     ImGui::SameLine();
     if (ImGui::Button(tr("Delete"))) {
         ImGui::OpenPopup("deleteVenue");
@@ -1207,6 +1211,15 @@ void App::drawVenueControls() {
     ImGui::EndDisabled();
 }
 
+void App::serviceDisplayChanges() {
+    const DisplayChanges changes = outputs_.takeDisplayChanges();
+    if (changes.lost > 0) {
+        toast(tr("An output display was disconnected. The window waits for it."));
+    } else if (changes.returned > 0) {
+        toast(tr("An output display is connected again"));
+    }
+}
+
 void App::drawOutputControls() {
     ui::sectionHeader(tr("Output windows"));
     if (ImGui::Button(outputs_.anyOpen() ? tr("Close all") : tr("Open all"))) {
@@ -1218,9 +1231,11 @@ void App::drawOutputControls() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!outputs_.anyOpen());
+    ImGui::PushID("allOutputsFullscreen");
     if (ImGui::Button(outputs_.anyFullscreen() ? tr("Windowed") : tr("Fullscreen"))) {
         outputs_.toggleFullscreen(window_);
     }
+    ImGui::PopID();
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::TextDisabled("%s", tr("F11 fullscreen, Esc leaves it"));
@@ -1273,9 +1288,11 @@ void App::drawOutputControls() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!outputs_.isOpen(index));
+    ImGui::PushID("selectedOutputFullscreen");
     if (ImGui::Button(outputs_.isFullscreen(index) ? tr("Windowed") : tr("Fullscreen"))) {
         outputs_.setFullscreen(index, !outputs_.isFullscreen(index));
     }
+    ImGui::PopID();
     ImGui::EndDisabled();
     ImGui::SameLine();
     bool pattern = outputs_.testPattern(index);
@@ -1285,26 +1302,31 @@ void App::drawOutputControls() {
     ImGui::SetItemTooltip("%s", tr("Shows a grid instead of the picture to line up projectors and see the corners, warp and blending"));
     ImGui::EndDisabled();
 
-    const std::vector<std::string> monitors = OutputWindow::monitorNames();
-    if (monitors.empty()) {
+    const std::vector<MonitorInfo> displays = OutputWindow::monitors();
+    if (displays.empty()) {
         ImGui::TextDisabled("%s", tr("No display found"));
     } else {
-        spec.monitor = std::clamp(spec.monitor, 0, static_cast<int>(monitors.size()) - 1);
+        const MonitorResolution shown = resolveMonitor(spec.monitor, spec.monitorId, displays);
+        const std::string missingName = spec.monitorId.known() ? describeMonitorId(spec.monitorId) : std::string(tr("Display")) + " " + std::to_string(spec.monitor + 1);
+        const std::string preview = shown.found() ? monitorLabel(shown.index, displays[static_cast<size_t>(shown.index)]) : missingName + " (" + tr("not connected") + ")";
         ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ui::beginCombo("##display", monitors[static_cast<size_t>(spec.monitor)].c_str())) {
-            for (int i = 0; i < static_cast<int>(monitors.size()); ++i) {
-                if (ImGui::Selectable(monitors[static_cast<size_t>(i)].c_str(), i == spec.monitor)) {
-                    spec.monitor = i;
-                    if (outputs_.isFullscreen(index)) {
-                        outputs_.setFullscreen(index, true);
-                    }
+        if (ui::beginCombo("##display", preview.c_str())) {
+            for (int i = 0; i < static_cast<int>(displays.size()); ++i) {
+                const std::string label = monitorLabel(i, displays[static_cast<size_t>(i)]);
+                if (ImGui::Selectable(label.c_str(), shown.found() && i == shown.index)) {
+                    outputs_.chooseMonitor(index, i);
                 }
             }
             ImGui::EndCombo();
         }
+        if (!shown.found()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s: %s", tr("Display missing"), missingName.c_str());
+            ImGui::SetItemTooltip("%s", tr("This output remembers its display by name and size and never moves to another display on its own. Connect the display again or choose another one from the list."));
+        }
         for (int other = 0; other < kMaxOutputs; ++other) {
             const OutputSpec& o = specs[static_cast<size_t>(other)];
-            if (other != index && (o.enabled || other == 0) && std::min(o.monitor, static_cast<int>(monitors.size()) - 1) == spec.monitor) {
+            const MonitorResolution otherShown = resolveMonitor(o.monitor, o.monitorId, displays);
+            if (other != index && (o.enabled || other == 0) && shown.found() && otherShown.index == shown.index) {
                 ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s %s", tr("Same display as"), outputLabel(other).c_str());
                 break;
             }

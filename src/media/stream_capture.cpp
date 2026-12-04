@@ -115,6 +115,9 @@ struct StreamCapture::Impl {
         for (const auto& option : plan.options) {
             api->av_dict_set(&options, option.first.c_str(), option.second.c_str(), 0);
         }
+        for (const auto& option : plan.secretOptions) {
+            api->av_dict_set(&options, option.first.c_str(), option.second.c_str(), 0);
+        }
         AVFormatContext* context = api->avformat_alloc_context();
         if (context == nullptr) {
             api->av_dict_free(&options);
@@ -374,7 +377,7 @@ StreamCapture::~StreamCapture() {
     stop();
 }
 
-bool StreamCapture::start(const std::string& url, stream::Profile profile, const ReconnectPolicy& policy) {
+bool StreamCapture::start(const std::string& url, stream::Profile profile, const ReconnectPolicy& policy, bool allowAnyAddress) {
     stop();
     impl_->error.clear();
     std::string problem;
@@ -386,6 +389,11 @@ bool StreamCapture::start(const std::string& url, stream::Profile profile, const
     const stream::ParseResult parsed = stream::parseUrl(url);
     if (!parsed.ok) {
         impl_->error = parsed.error;
+        return false;
+    }
+    const std::string refusal = stream::listenRefusal(parsed.url, allowAnyAddress);
+    if (!refusal.empty()) {
+        impl_->error = refusal;
         return false;
     }
     impl_->plan = stream::makeOpenPlan(parsed.url, profile);
@@ -453,7 +461,7 @@ StreamCapture::StreamCapture() : impl_(std::make_shared<Impl>()) {}
 
 StreamCapture::~StreamCapture() = default;
 
-bool StreamCapture::start(const std::string&, stream::Profile, const ReconnectPolicy&) {
+bool StreamCapture::start(const std::string&, stream::Profile, const ReconnectPolicy&, bool) {
     return false;
 }
 

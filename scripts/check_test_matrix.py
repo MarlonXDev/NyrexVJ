@@ -15,6 +15,7 @@ VENDOR_END = "<!-- vendors:end -->"
 CONDITION_KEYS = ["system", "driver", "resolution", "clips", "effects"]
 SOFTWARE_MARKERS = re.compile(r"llvmpipe|softpipe|swrast|lavapipe|warp|software|virtual|xvfb|basic render", re.IGNORECASE)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+URL = re.compile(r"^https?://[^\s/]+\.[^\s/]+\S*$", re.IGNORECASE)
 RANK = {"n/a": 0, "implemented": 1, "automated": 2, "hardware": 3}
 
 
@@ -105,7 +106,25 @@ def tests_of(matrix):
     return found
 
 
-def check_results(matrix, results):
+def evidence_items(value):
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    if isinstance(value, list) and all(isinstance(item, str) and item.strip() for item in value):
+        return [item.strip() for item in value]
+    return None
+
+
+def evidence_problem(item, root):
+    if URL.match(item):
+        return None
+    if os.path.isabs(item) or re.match(r"^([A-Za-z]:|[\\/])", item) or ".." in item.replace("\\", "/").split("/"):
+        return "evidence " + item + " is neither a link nor a path inside the repository"
+    if not os.path.exists(os.path.join(root, item)):
+        return "evidence " + item + " is neither a link (http or https) nor a path that exists in the repository"
+    return None
+
+
+def check_results(matrix, results, root=ROOT):
     problems = []
     areas = {area["id"]: area for area in matrix["areas"]}
     tests = tests_of(matrix)
@@ -143,9 +162,16 @@ def check_results(matrix, results):
                 problems.append(label + ": a hardware result cannot use the software gpu")
             if SOFTWARE_MARKERS.search(str(item.get("environment", ""))):
                 problems.append(label + ": environment names a software renderer or virtual machine, so this is not a hardware result")
-            for key in ("tester", "evidence"):
-                if not str(item.get(key, "")).strip():
-                    problems.append(label + ": a hardware result needs " + key)
+            if not str(item.get("tester", "")).strip():
+                problems.append(label + ": a hardware result needs tester")
+            items = evidence_items(item.get("evidence"))
+            if not items:
+                problems.append(label + ": a hardware result needs evidence, a link or a path of a file in the repository, or a list of them")
+            else:
+                for entry in items:
+                    found = evidence_problem(entry, root)
+                    if found:
+                        problems.append(label + ": " + found)
             conditions = item.get("conditions")
             if not isinstance(conditions, dict):
                 problems.append(label + ": a hardware result needs conditions with " + ", ".join(CONDITION_KEYS) + " and durationSeconds")

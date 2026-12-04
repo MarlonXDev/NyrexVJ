@@ -294,7 +294,7 @@ void App::drawMediaMissing() {
                 ImGui::TableSetColumnIndex(0);
                 ImGui::PushID(static_cast<int>(i));
                 bool picked = ui.picked[i] != 0;
-                if (ImGui::Checkbox("##pick", &picked)) {
+                if (ImGui::Checkbox("##candidatePick", &picked)) {
                     ui.picked[i] = picked ? 1 : 0;
                 }
                 ImGui::PopID();

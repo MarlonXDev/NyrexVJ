@@ -39,6 +39,7 @@ struct Target {
     std::string muxer;
     std::string protocolWhitelist;
     std::vector<std::pair<std::string, std::string>> headerOptions;
+    std::vector<std::pair<std::string, std::string>> secretOptions;
     bool opensPort = false;
     int port = 0;
     long long writeTimeoutMicros = 0;

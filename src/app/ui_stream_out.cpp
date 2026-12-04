@@ -183,7 +183,10 @@ void App::drawStreamOutControls() {
     ui::sectionHeader(tr("Network output (SRT, RTSP)"));
     auto persist = [this]() {
         settings_.streamOutUrl = streamOutUrl_;
-        saveSettings(settings_);
+        std::string problem;
+        if (!saveSettings(settings_, &problem) && !problem.empty()) {
+            toast(trMessage(problem));
+        }
     };
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Sends the picture of the main output as video to another computer or to a streaming server. It stays off until you start it."));
@@ -242,6 +245,12 @@ void App::drawStreamOutControls() {
         const streamout::Check check = streamout::checkTarget(settings_.streamOutUrl, stream::profileFromInt(settings_.streamOutProfile));
         if (check.ok) {
             ImGui::TextDisabled("%s", tr(streamout::roleLabel(check.target.role)));
+            const stream::ParseResult parsed = stream::parseUrl(settings_.streamOutUrl);
+            if (check.target.opensPort && parsed.ok && stream::listenerScope(parsed.url) != stream::ListenScope::Loopback) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextColored(kWarn, "%s %d. %s", tr("This opens port"), parsed.url.port, tr("Anyone who can reach this computer on that port can connect and receive the picture. Name the address of one network card, use a passphrase and allow the port in your firewall on purpose."));
+                ImGui::PopTextWrapPos();
+            }
         }
     }
 

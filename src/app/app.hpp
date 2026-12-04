@@ -65,6 +65,7 @@
 #include "render/asset_import.hpp"
 #include "render/engine.hpp"
 #include "render/media_player.hpp"
+#include "render/gpu_health.hpp"
 #include "render/output_manager.hpp"
 #include "render/output_window.hpp"
 #include "render/ndi_output.hpp"
@@ -166,6 +167,7 @@ public:
     int tickShaderEditorTest();
     std::string shaderEditorTestReport() const;
     void applyPendingFonts();
+    void rememberWindowGeometry(const windowgeo::State& state);
     void shutdown();
     Engine& engine() { return engine_; }
     ControlSystem& control() { return control_; }
@@ -190,6 +192,7 @@ public:
     std::string djShowSettingsMode() const { return settings_.djShowMode; }
     std::string djShowSettingsSet() const { return settings_.djShowSet; }
     bool wantsRestart() const { return restart_; }
+    void checkGpuHealth(long long frame);
     int dumpOutputs(const std::string& prefix);
     bool wantsVsync() const { return settings_.vsync; }
     int fpsLimit() const { return settings_.fpsLimit; }
@@ -199,7 +202,7 @@ private:
     void buildInterfaceTest();
     void openNodeEditorNew();
     void handleShortcuts();
-    bool shortcutPressed(shortcuts::Action action);
+    bool shortcutPressed(shortcuts::Action action, bool repeat = false);
     bool shortcutBlocked() const;
     shortcuts::Focus shortcutFocus() const;
     bool shortcutAvailable(shortcuts::Action action) const;
@@ -503,6 +506,8 @@ private:
     void drawGroups();
     void syncSlices();
     void drawOutputControls();
+    void serviceDisplayChanges();
+    void handleGpuReset(const GpuResetReport& report);
     void drawOutputMapping(int index);
     void drawMappingCanvas(OutputSpec& spec, int index);
     void drawOutputSlices(OutputSpec& spec);
@@ -786,6 +791,7 @@ private:
     Settings settings_;
     Updater updater_;
     OutputManager outputs_;
+    GpuHealth gpuHealth_;
     ApiSystem api_{engine_, control_, outputs_, [this](const Composition& comp, const std::string& name) { loadFromApi(comp, name); }};
     AudioHub audioHub_;
     AudioSystem& audio_ = audioHub_.input(0);
@@ -819,6 +825,8 @@ private:
     std::string workspaceMessage_;
     std::string pendingWorkspace_;
     int recoveryFlags_ = 0;
+    std::string settingsNewerSaved_;
+    std::string settingsNewerBackup_;
     std::string workspaceDeleteArmed_;
     char workspaceImportPath_[1024] = {};
     char workspaceExportFolder_[1024] = {};

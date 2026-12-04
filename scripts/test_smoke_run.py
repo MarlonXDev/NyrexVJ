@@ -3,6 +3,7 @@ import io
 import json
 import os
 import random
+import re
 import shlex
 import signal
 import stat
@@ -31,7 +32,7 @@ with open(os.path.join(HERE, "modes.json"), encoding="utf-8") as handle:
 ARGS = sys.argv[1:]
 DATA = os.environ["NYREXVJ_DATA_DIR"]
 os.makedirs(DATA, exist_ok=True)
-LOG = open(os.path.join(DATA, "nyrexvj.log"), "w", encoding="utf-8")
+LOG = open(os.path.join(DATA, "nyrexvj.log"), "w", encoding="utf-8", newline=MODES.get("log_newline"))
 CRASH = os.path.join(DATA, "recovery", "crash-report.txt")
 
 
@@ -47,7 +48,7 @@ def value(option):
 def die():
     LOG.close()
     if os.name == "nt":
-        os._exit(3221225477)
+        os._exit(-1073741819)
     os.kill(os.getpid(), signal.SIGSEGV)
     time.sleep(10)
     os._exit(1)
@@ -56,7 +57,7 @@ def die():
 def crash(with_report=True):
     if with_report:
         os.makedirs(os.path.dirname(CRASH), exist_ok=True)
-        with open(CRASH, "w", encoding="utf-8") as handle:
+        with open(CRASH, "w", encoding="utf-8", newline=MODES.get("log_newline")) as handle:
             handle.write("NyrexVJ 0.0.0-stub\\nreason: invalid memory access (SIGSEGV)\\ncode: 11\\ntime: 1\\n")
     die()
 
@@ -336,6 +337,35 @@ class Helpers(unittest.TestCase):
         self.assertFalse(s.is_abnormal_exit(1))
         self.assertFalse(s.is_abnormal_exit(None))
 
+    def test_a_windows_exception_code_is_a_crash_whichever_way_it_is_reported(self):
+        for code in (3221225477, -1073741819, 0xC0000409, 0xC000001D):
+            self.assertTrue(s.is_abnormal_exit(code, windows=True), code)
+        for code in (0, 1, 2, 3, 255, 0x40010005):
+            self.assertFalse(s.is_abnormal_exit(code, windows=True), code)
+        self.assertEqual(s.describe_exit(3221225477, windows=True), "exit code 0xC0000005")
+        self.assertEqual(s.describe_exit(-1073741819, windows=True), "exit code 0xC0000005")
+        self.assertEqual(s.describe_exit(1, windows=True), "exit code 1")
+        self.assertTrue(s.is_abnormal_exit(-11, windows=False))
+        self.assertFalse(s.is_abnormal_exit(3221225477, windows=False))
+        self.assertEqual(s.describe_exit(-11, windows=False), "killed by SIGSEGV")
+
+    def test_the_crash_exit_code_of_the_stand_in_fits_a_c_int(self):
+        found = re.findall(r"os\._exit\((-?\d+)\)", STUB)
+        self.assertEqual(len(found), 2)
+        for text in found:
+            self.assertTrue(-2 ** 31 <= int(text) < 2 ** 31, text)
+        self.assertIn(0xC0000005, [int(text) & 0xFFFFFFFF for text in found])
+
+    def test_text_with_windows_line_endings_is_read_without_the_carriage_return(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "nyrexvj.log")
+            with open(path, "wb") as handle:
+                handle.write(b"[   0.1] Renderer llvmpipe (x)\r\n[   0.2] GLFW error 65543: no display\r\n")
+            text = s.read_text(path)
+        self.assertNotIn("\r", text)
+        self.assertEqual(s.renderer_from_log(text), "llvmpipe (x)")
+        self.assertEqual(re.findall(r"GLFW error [^\r\n]*", "GLFW error 1: a\r\nGLFW error 2: b\r"), ["GLFW error 1: a", "GLFW error 2: b"])
+
 
 class Runs(unittest.TestCase):
     def run_smoke(self, modes, *extra, shot=None, black=None):
@@ -472,6 +502,19 @@ class Runs(unittest.TestCase):
         self.assertEqual(self.stage(report, "check-shaders")["glfw_errors"], ["GLFW error 65543: stub has no display"])
         self.assertIn("No OpenGL 3.3 core context", summary)
         self.assertIsNone(report["gates"])
+
+    def test_a_log_with_windows_line_endings_gives_the_same_verdicts(self):
+        code, report, _, summary, _ = self.run_smoke({"check-shaders": "nocontext", "log_newline": "\r\n"})
+        self.assertEqual(code, 3)
+        self.assertEqual(self.stage(report, "check-shaders")["glfw_errors"], ["GLFW error 65543: stub has no display"])
+        code, report, output, _, _ = self.run_smoke({"log_newline": "\r\n"}, "--crash-control")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.stage(report, "check-shaders")["renderer"], "llvmpipe (stub)")
+        control = self.stage(report, "crash-control")
+        self.assertEqual(control["crash_report"]["code"], "11")
+        self.assertEqual(control["crash_report"]["reason"], "invalid memory access (SIGSEGV)")
+        self.assertNotIn("\r", control["crash_report"]["text"])
+        self.assertEqual(report["crash_control"], {"crash_detected": True, "recovered": True})
 
     def test_shader_failures_fail_the_first_stage(self):
         code, report, _, _, _ = self.run_smoke({"check-shaders": "shader-failures"})

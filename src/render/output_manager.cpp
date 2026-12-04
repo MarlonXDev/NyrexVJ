@@ -2,15 +2,67 @@
 
 #include <GLFW/glfw3.h>
 
+#include "core/log.hpp"
+
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <string>
+#include <vector>
 
 namespace nvj {
 
 namespace {
 
 constexpr long long kRefreshReadInterval = 120;
+constexpr long long kDisplayRecheckInterval = 120;
 
+std::atomic<unsigned> gDisplayEvents{0};
+GLFWmonitorfun gPreviousMonitorCallback = nullptr;
+bool gWatchingDisplays = false;
+
+void onMonitorEvent(GLFWmonitor* monitor, int action) {
+    const char* name = monitor != nullptr ? glfwGetMonitorName(monitor) : nullptr;
+    logLine(std::string(action == GLFW_CONNECTED ? "Display connected: " : "Display disconnected: ") + (name != nullptr ? name : "unknown"));
+    gDisplayEvents.fetch_add(1);
+    if (gPreviousMonitorCallback != nullptr) {
+        gPreviousMonitorCallback(monitor, action);
+    }
+}
+
+void adoptDisplay(int output, OutputSpec& spec, const MonitorResolution& resolution, const std::vector<MonitorInfo>& monitors) {
+    if (spec.monitor != resolution.index) {
+        logLine("Output " + std::to_string(output + 1) + " follows its display from position " + std::to_string(spec.monitor + 1) + " to " + std::to_string(resolution.index + 1));
+        spec.monitor = resolution.index;
+    }
+    if (!resolution.ambiguous) {
+        const MonitorId current = monitorIdOf(monitors[static_cast<size_t>(resolution.index)]);
+        if (!(spec.monitorId == current)) {
+            spec.monitorId = current;
+        }
+    }
+}
+
+}
+
+void OutputManager::watchDisplays() {
+    if (gWatchingDisplays) {
+        return;
+    }
+    gPreviousMonitorCallback = glfwSetMonitorCallback(&onMonitorEvent);
+    gWatchingDisplays = true;
+}
+
+void OutputManager::stopWatchingDisplays() {
+    if (!gWatchingDisplays) {
+        return;
+    }
+    GLFWmonitorfun current = glfwSetMonitorCallback(gPreviousMonitorCallback);
+    if (current != &onMonitorEvent) {
+        glfwSetMonitorCallback(current);
+    }
+    gPreviousMonitorCallback = nullptr;
+    gWatchingDisplays = false;
 }
 
 static_assert(kTimingOutputs >= kMaxOutputs);
@@ -23,7 +75,15 @@ bool OutputManager::open(int index, GLFWwindow* share) {
     if (windows_[static_cast<size_t>(index)].isOpen()) {
         return true;
     }
-    return windows_[static_cast<size_t>(index)].open(share, index, spec.monitor, spec.fullscreen);
+    const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
+    const MonitorResolution resolution = resolveMonitor(spec.monitor, spec.monitorId, monitors);
+    if (!windows_[static_cast<size_t>(index)].open(share, index, resolution.index, spec.fullscreen)) {
+        return false;
+    }
+    if (resolution.found()) {
+        adoptDisplay(index, spec, resolution, monitors);
+    }
+    return true;
 }
 
 int OutputManager::openEnabled(GLFWwindow* share, bool fullscreen) {
@@ -124,8 +184,88 @@ void OutputManager::setFullscreen(int index, bool fullscreen) {
     OutputSpec& spec = (*specs_)[static_cast<size_t>(index)];
     spec.fullscreen = fullscreen;
     OutputWindow& window = windows_[static_cast<size_t>(index)];
-    if (window.isOpen()) {
-        window.setFullscreen(fullscreen, spec.monitor);
+    if (!window.isOpen()) {
+        return;
+    }
+    if (!fullscreen) {
+        window.setFullscreen(false, spec.monitor);
+        return;
+    }
+    const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
+    const MonitorResolution resolution = resolveMonitor(spec.monitor, spec.monitorId, monitors);
+    if (!resolution.found()) {
+        window.waitForDisplay();
+        return;
+    }
+    adoptDisplay(index, spec, resolution, monitors);
+    window.setFullscreen(true, resolution.index);
+}
+
+void OutputManager::chooseMonitor(int index, int monitorIndex) {
+    if (!valid(index) || specs_ == nullptr) {
+        return;
+    }
+    OutputSpec& spec = (*specs_)[static_cast<size_t>(index)];
+    const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
+    spec.monitor = std::max(monitorIndex, 0);
+    spec.monitorId = monitorIndex >= 0 && monitorIndex < static_cast<int>(monitors.size()) ? monitorIdOf(monitors[static_cast<size_t>(monitorIndex)]) : MonitorId{};
+    OutputWindow& window = windows_[static_cast<size_t>(index)];
+    if (window.isOpen() && spec.fullscreen) {
+        window.setFullscreen(true, spec.monitor);
+    }
+}
+
+bool OutputManager::displayLost(int index) const {
+    return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].displayLost();
+}
+
+bool OutputManager::anyDisplayLost() const {
+    for (const OutputWindow& window : windows_) {
+        if (window.isOpen() && window.displayLost()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+DisplayChanges OutputManager::takeDisplayChanges() {
+    const DisplayChanges changes = pendingChanges_;
+    pendingChanges_ = DisplayChanges{};
+    return changes;
+}
+
+void OutputManager::reconcileDisplays() {
+    const unsigned events = gDisplayEvents.load();
+    const bool periodic = frame_ - lastDisplayCheck_ >= kDisplayRecheckInterval;
+    if (events == seenDisplayEvents_ && !periodic) {
+        return;
+    }
+    seenDisplayEvents_ = events;
+    lastDisplayCheck_ = frame_;
+    if (!anyOpen()) {
+        return;
+    }
+    const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
+    for (int i = 0; i < kMaxOutputs; ++i) {
+        OutputWindow& window = windows_[static_cast<size_t>(i)];
+        if (!window.isOpen()) {
+            continue;
+        }
+        OutputSpec& spec = (*specs_)[static_cast<size_t>(i)];
+        if (!window.displayLost()) {
+            spec.fullscreen = window.isFullscreen();
+        }
+        const bool wasLost = window.displayLost();
+        const MonitorResolution resolution = resolveMonitor(spec.monitor, spec.monitorId, monitors);
+        window.reconcileDisplay(spec.fullscreen, resolution.index);
+        if (resolution.found()) {
+            adoptDisplay(i, spec, resolution, monitors);
+        }
+        if (!wasLost && window.displayLost()) {
+            ++pendingChanges_.lost;
+        } else if (wasLost && !window.displayLost()) {
+            ++pendingChanges_.returned;
+        }
     }
 }
 
@@ -177,6 +317,7 @@ void OutputManager::render(GLuint texture, int width, int height) {
         return;
     }
     using Clock = std::chrono::steady_clock;
+    reconcileDisplays();
     int maxDelay = 0;
     for (int i = 0; i < kMaxOutputs; ++i) {
         if (windows_[static_cast<size_t>(i)].isOpen()) {
@@ -214,7 +355,7 @@ void OutputManager::render(GLuint texture, int width, int height) {
         window.setNdiBudget(others >= budget_ ? 0 : budget_ - others);
         window.setMarkers(markers_[static_cast<size_t>(i)], markerSelected_[static_cast<size_t>(i)]);
         const bool ok = window.draw(sourceFor(i, texture), width, height, spec, patterns_[static_cast<size_t>(i)], syncValueFor(i));
-        if (window.isOpen()) {
+        if (window.isOpen() && !window.displayLost()) {
             spec.fullscreen = window.isFullscreen();
         }
         if (!ok) {

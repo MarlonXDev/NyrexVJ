@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 #include "app/creator.hpp"
 #include "app/graph_canvas.hpp"
+#include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 
 #include "audio/audio_features.hpp"
@@ -290,6 +291,7 @@ bool bindingEditor(DocBindings& bindings, bool light, bool camera) {
         cameraLabels[i] = bindTargetLabel(cameraTargets[i]);
     }
     bool changed = false;
+    ImGui::PushID("bindingRows");
     for (size_t i = 0; i < bindings.size(); ++i) {
         DocBinding& b = bindings[i];
         ImGui::PushID(static_cast<int>(i));
@@ -336,6 +338,7 @@ bool bindingEditor(DocBindings& bindings, bool light, bool camera) {
         ImGui::EndDisabled();
         ImGui::PopID();
     }
+    ImGui::PopID();
     return changed;
 }
 
@@ -343,6 +346,7 @@ bool animationEditor(std::array<DocAnimation, 2>& animations) {
     const char* kinds[] = {tr("Spin"), tr("Bob"), tr("Orbit"), tr("Pulse"), tr("Sway")};
     const char* axes[] = {"X", "Y", "Z"};
     bool changed = false;
+    ImGui::PushID("animationRows");
     for (size_t i = 0; i < animations.size(); ++i) {
         DocAnimation& a = animations[i];
         ImGui::PushID(static_cast<int>(i));
@@ -384,6 +388,7 @@ bool animationEditor(std::array<DocAnimation, 2>& animations) {
         ImGui::EndDisabled();
         ImGui::PopID();
     }
+    ImGui::PopID();
     return changed;
 }
 
@@ -1740,18 +1745,18 @@ void App::drawCreator() {
         cs.editing = false;
     }
     creatorHasFocus_ = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
-    if (creatorHasFocus_ && ImGui::GetIO().KeyCtrl && !ImGui::IsAnyItemActive()) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Z) && !cs.undo.empty()) {
+    if (creatorHasFocus_ && !ImGui::IsAnyItemActive()) {
+        if (shortcutPressed(shortcuts::Action::CreatorUndo, true) && !cs.undo.empty()) {
             cs.redo.push_back(cs.doc);
             cs.doc = cs.undo.back();
             cs.undo.pop_back();
             markChanged(cs);
-        } else if (ImGui::IsKeyPressed(ImGuiKey_Y) && !cs.redo.empty()) {
+        } else if ((shortcutPressed(shortcuts::Action::CreatorRedo, true) || fixedRedoPressed()) && !cs.redo.empty()) {
             cs.undo.push_back(cs.doc);
             cs.doc = cs.redo.back();
             cs.redo.pop_back();
             markChanged(cs);
-        } else if (ImGui::IsKeyPressed(ImGuiKey_S)) {
+        } else if (shortcutPressed(shortcuts::Action::CreatorSave, true)) {
             creatorSave(false, false);
         }
     }

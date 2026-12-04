@@ -156,15 +156,15 @@ void App::drawSettingsWindow() {
         return;
     }
 
-    ImGui::BeginChild("settingsNav", ImVec2(180.0f, 0.0f), ImGuiChildFlags_Borders);
+    ImGui::BeginChild("settingsNav", ImVec2(ui::px(180.0f), 0.0f), ImGuiChildFlags_Borders);
     for (int i = 0; i < SettingsPageCount; ++i) {
         ImGui::PushID(i);
         const ImVec2 itemPos = ImGui::GetCursorScreenPos();
-        if (ImGui::Selectable(settingsPageTitle(i), settingsPage_ == i, 0, ImVec2(0.0f, 30.0f))) {
+        if (ImGui::Selectable(settingsPageTitle(i), settingsPage_ == i, 0, ImVec2(0.0f, ui::px(30.0f)))) {
             settingsPage_ = i;
         }
         if (settingsPage_ == i) {
-            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(itemPos.x - 2.0f, itemPos.y), ImVec2(itemPos.x + 2.0f, itemPos.y + 30.0f), ImGui::GetColorU32(ui::kAccent));
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(itemPos.x - ui::px(2.0f), itemPos.y), ImVec2(itemPos.x + ui::px(2.0f), itemPos.y + ui::px(30.0f)), ImGui::GetColorU32(ui::kAccent));
         }
         ImGui::PopID();
     }
@@ -229,7 +229,7 @@ void App::drawThemePicker() {
     ImGui::SetNextItemWidth(ui::px(260.0f));
     ui::sliderFloat(trId("Slider", "previewSlider"), &value, 0.0f, 1.0f, "%.2f");
     ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ui::kAccent);
-    ImGui::ProgressBar(0.65f, ImVec2(260.0f, 8.0f), "");
+    ImGui::ProgressBar(0.65f, ImVec2(ui::px(260.0f), ui::px(8.0f)), "");
     ImGui::PopStyleColor();
 }
 
@@ -460,7 +460,7 @@ void App::drawUpdateSection() {
         }
     }
     if (update.state == UpdateState::Available && !update.release.notes.empty()) {
-        ImGui::BeginChild("notes", ImVec2(0.0f, 130.0f), ImGuiChildFlags_Borders);
+        ImGui::BeginChild("notes", ImVec2(0.0f, ui::px(130.0f)), ImGuiChildFlags_Borders);
         ImGui::TextWrapped("%s", update.release.notes.c_str());
         ImGui::EndChild();
     }
@@ -483,11 +483,11 @@ void App::drawUpdateCard() {
     }
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 14.0f, viewport->WorkPos.y + 14.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - ui::px(14.0f), viewport->WorkPos.y + ui::px(14.0f)), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
     ImGui::SetNextWindowBgAlpha(0.97f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.5f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f, 10.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ui::px(14.0f), ui::px(10.0f)));
     ImGui::PushStyleColor(ImGuiCol_Border, ui::kAccent);
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMove;
     if (ImGui::Begin("##updatecard", nullptr, flags)) {
@@ -499,8 +499,8 @@ void App::drawUpdateCard() {
 
         if (updateCardCollapsed_ && ready) {
             const ImVec2 origin = ImGui::GetCursorScreenPos();
-            draw->AddCircleFilled(ImVec2(origin.x + 6.0f, origin.y + ImGui::GetTextLineHeight() * 0.5f), 5.0f, ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y, ui::kAccent.z, pulse)));
-            ImGui::Dummy(ImVec2(16.0f, ImGui::GetTextLineHeight()));
+            draw->AddCircleFilled(ImVec2(origin.x + ui::px(6.0f), origin.y + ImGui::GetTextLineHeight() * 0.5f), ui::px(5.0f), ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y, ui::kAccent.z, pulse)));
+            ImGui::Dummy(ImVec2(ui::px(16.0f), ImGui::GetTextLineHeight()));
             ImGui::SameLine();
             ImGui::TextUnformatted(tr("Update ready"));
             ImGui::SameLine();
@@ -514,15 +514,15 @@ void App::drawUpdateCard() {
             }
         } else {
             const ImVec2 origin = ImGui::GetCursorScreenPos();
-            draw->AddCircleFilled(ImVec2(origin.x + 6.0f, origin.y + ImGui::GetTextLineHeight() * 0.5f), 5.0f, ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y, ui::kAccent.z, pulse)));
-            ImGui::Dummy(ImVec2(16.0f, ImGui::GetTextLineHeight()));
+            draw->AddCircleFilled(ImVec2(origin.x + ui::px(6.0f), origin.y + ImGui::GetTextLineHeight() * 0.5f), ui::px(5.0f), ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y, ui::kAccent.z, pulse)));
+            ImGui::Dummy(ImVec2(ui::px(16.0f), ImGui::GetTextLineHeight()));
             ImGui::SameLine();
             ImGui::PushFont(nullptr, 17.0f);
             ImGui::TextColored(ui::kAccent, "%s", ready ? tr("Update installed") : downloading ? tr("Downloading update") : tr("Update available"));
             ImGui::PopFont();
             ImGui::TextDisabled("%s", version.c_str());
             if (downloading) {
-                ImGui::ProgressBar(update.progress, ImVec2(240.0f, 8.0f), "");
+                ImGui::ProgressBar(update.progress, ImVec2(ui::px(240.0f), ui::px(8.0f)), "");
             } else if (ready) {
                 ImGui::TextUnformatted(tr("Restart to start the new version."));
                 if (ui::accentButton(trId("Restart now", "cardRestart"), true)) {
@@ -613,6 +613,17 @@ void App::drawPerformancePage() {
     drawPersonSettings();
     drawConversionSettings();
     drawVideoMonitor();
+
+    ui::sectionHeader(tr("Graphics driver"));
+    if (ImGui::Checkbox(trId("Detect graphics driver resets", "optGpuReset"), &settings_.gpuResetDetection)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Asks the graphics driver to report a reset, for example a Windows driver timeout. After a reset NyrexVJ saves the show and restarts itself. Off by default, because it changes how the driver creates its context. Applies the next time NyrexVJ starts."));
+    if (gpuHealth_.active()) {
+        ImGui::TextDisabled("%s", tr("Detection is active in this run."));
+    } else if (settings_.gpuResetDetection) {
+        ImGui::TextDisabled("%s", tr("Detection is not active in this run. Restart NyrexVJ, and read the log if it stays off."));
+    }
 
     ui::sectionHeader(tr("Frame budget"));
     static const int kBudgets[] = {30, 45, 60, 90, 120, 144};
@@ -723,12 +734,12 @@ void App::drawPerformancePage() {
     const double within = 1.0 - perfFrame_.overBudgetFraction(budget * 1.1);
     char overlay[48];
     std::snprintf(overlay, sizeof(overlay), "%.0f %%", within * 100.0);
-    ImGui::ProgressBar(static_cast<float>(within), ImVec2(-170.0f, 0.0f), overlay);
+    ImGui::ProgressBar(static_cast<float>(within), ImVec2(ui::px(-170.0f), 0.0f), overlay);
     ImGui::SameLine();
     ImGui::TextUnformatted(tr("Frames within budget"));
     const std::vector<float> history = perfFrame_.ordered();
     if (!history.empty()) {
-        ImGui::PlotLines("##frametimes", history.data(), static_cast<int>(history.size()), 0, nullptr, 0.0f, static_cast<float>(budget * 3.0), ImVec2(-1.0f, 70.0f));
+        ImGui::PlotLines("##frametimes", history.data(), static_cast<int>(history.size()), 0, nullptr, 0.0f, static_cast<float>(budget * 3.0), ImVec2(-1.0f, ui::px(70.0f)));
     }
     if (perfFrameSummary_.count > 0 && perfFrameSummary_.p95 > budget * 1.1) {
         ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "%s", tr("Over budget. Use fewer layers or effects, or a lower resolution."));
@@ -809,8 +820,8 @@ void App::drawStatusBar() {
         return;
     }
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    const float height = ImGui::GetFrameHeight() + 6.0f;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 3.0f));
+    const float height = ImGui::GetFrameHeight() + ui::px(6.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ui::px(12.0f), ui::px(3.0f)));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.045f, 0.045f, 0.052f, 1.0f));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav;
     if (ImGui::BeginViewportSideBar("##statusbar", const_cast<ImGuiViewport*>(viewport), ImGuiDir_Down, height, flags)) {
@@ -861,7 +872,7 @@ void App::drawStatusBar() {
             ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f), "%s", tr("Audio"));
             ImGui::SameLine();
             ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ui::kAccent);
-            ImGui::ProgressBar(level, ImVec2(70.0f, 8.0f), "");
+            ImGui::ProgressBar(level, ImVec2(ui::px(70.0f), ui::px(8.0f)), "");
             ImGui::PopStyleColor();
             ImGui::SameLine();
             ImGui::TextDisabled("%s", audioSourceLabel().c_str());
@@ -884,6 +895,10 @@ void App::drawStatusBar() {
                 ImGui::TextDisabled("%s", outputs_.anyFullscreen() ? tr("Output fullscreen") : tr("Output open"));
             }
         }
+        if (outputs_.anyDisplayLost()) {
+            ImGui::SameLine();
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Output display missing"));
+        }
 
         const UpdateStatus update = updater_.status();
         std::string right = std::string("NyrexVJ ") + NYREXVJ_VERSION;
@@ -894,12 +909,12 @@ void App::drawStatusBar() {
         const char* pendingLabel = update.state == UpdateState::ReadyToRestart ? tr("Update ready") : tr("Update available");
         float width = ImGui::CalcTextSize(right.c_str()).x;
         if (pending) {
-            width += ImGui::CalcTextSize(pendingLabel).x + ImGui::GetStyle().ItemSpacing.x + 12.0f;
+            width += ImGui::CalcTextSize(pendingLabel).x + ImGui::GetStyle().ItemSpacing.x + ui::px(12.0f);
         }
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 16.0f, ImGui::GetWindowWidth() - width - 16.0f));
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + ui::px(16.0f), ImGui::GetWindowWidth() - width - ui::px(16.0f)));
         if (pending) {
             ImGui::TextColored(ui::kAccent, "%s", pendingLabel);
-            ImGui::SameLine(0.0f, 12.0f);
+            ImGui::SameLine(0.0f, ui::px(12.0f));
         }
         ImGui::TextDisabled("%s", right.c_str());
     }

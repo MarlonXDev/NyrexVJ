@@ -340,9 +340,9 @@ void App::drawShowProgress() {
     const std::string current = d.shared->currentText();
     char label[96];
     std::snprintf(label, sizeof(label), "%s / %s", sizeText(done).c_str(), sizeText(total).c_str());
-    ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(-120.0f, 0.0f), total > 0 ? label : "");
+    ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(ui::px(-120.0f), 0.0f), total > 0 ? label : "");
     ImGui::SameLine();
-    if (ImGui::Button(tr("Cancel"), ImVec2(110.0f, 0.0f))) {
+    if (ImGui::Button(tr("Cancel"), ImVec2(ui::px(110.0f), 0.0f))) {
         d.shared->cancel = true;
     }
     if (!current.empty()) {
@@ -479,11 +479,11 @@ void App::drawShowExport() {
         ImGui::TextDisabled("%s", tr("NyrexVJ cannot know whether you may pass a file on. Write where a file comes from or its licence in the last column. It is stored in the package and shown to whoever imports it."));
         ImGui::PopTextWrapPos();
         d.licenses.resize(d.exportPlan.items.size());
-        if (ImGui::BeginTable("##showItems", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, 190.0f))) {
-            ImGui::TableSetupColumn(tr("Pack"), ImGuiTableColumnFlags_WidthFixed, 44.0f);
-            ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, 96.0f);
+        if (ImGui::BeginTable("##showItems", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, ui::px(190.0f)))) {
+            ImGui::TableSetupColumn(tr("Pack"), ImGuiTableColumnFlags_WidthFixed, ui::px(44.0f));
+            ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(96.0f));
             ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
-            ImGui::TableSetupColumn(tr("Size"), ImGuiTableColumnFlags_WidthFixed, 74.0f);
+            ImGui::TableSetupColumn(tr("Size"), ImGuiTableColumnFlags_WidthFixed, ui::px(74.0f));
             ImGui::TableSetupColumn(tr("Source or licence"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
             ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableHeadersRow();
@@ -622,10 +622,10 @@ void App::drawShowImport() {
             ImGui::TextDisabled("%s", tr("A replaced cue list or timeline is used after the next start of NyrexVJ."));
         }
 
-        if (ImGui::BeginTable("##showEntries", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, 190.0f))) {
-            ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, 96.0f);
+        if (ImGui::BeginTable("##showEntries", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, ui::px(190.0f)))) {
+            ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(96.0f));
             ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch, 1.2f);
-            ImGui::TableSetupColumn(tr("Size"), ImGuiTableColumnFlags_WidthFixed, 74.0f);
+            ImGui::TableSetupColumn(tr("Size"), ImGuiTableColumnFlags_WidthFixed, ui::px(74.0f));
             ImGui::TableSetupColumn(tr("What happens"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
             ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableHeadersRow();

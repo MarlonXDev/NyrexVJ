@@ -81,7 +81,7 @@ void ClipAudioDriver::stopThread() {
 void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kClipAudioLayers>& layers) {
     MixerControl control;
     control.mix = mix_;
-    const double latency = (useFixedLatency_ ? fixedLatency_ : (output_ ? output_->latencySeconds() : 0.0)) + offset_;
+    const double latency = (useFixedLatency_ ? fixedLatency_ : (output_ ? output_->latencySeconds() : 0.0)) + offset_ + static_cast<double>(ClipAudioMixer::latencyFramesFor(mix_)) / static_cast<double>(mixer_.rate());
     for (int i = 0; i < kClipAudioLayers; ++i) {
         const size_t index = static_cast<size_t>(i);
         Lane& lane = lanes_[index];

@@ -367,7 +367,16 @@ bool SyncSystem::loadCues() {
     }
     std::ostringstream buffer;
     buffer << file.rdbuf();
-    return cuesFromJson(buffer.str(), cues_);
+    file.close();
+    if (!cuesFromJson(buffer.str(), cues_)) {
+        std::error_code ec;
+        std::filesystem::path damaged = cuesPath();
+        damaged += ".damaged";
+        std::filesystem::copy_file(cuesPath(), damaged, std::filesystem::copy_options::overwrite_existing, ec);
+        logLine("The cue list could not be read. A copy was kept as cues.json.damaged");
+        return false;
+    }
+    return true;
 }
 
 bool SyncSystem::saveCues() {

@@ -17,22 +17,80 @@ namespace fs = std::filesystem;
 constexpr size_t kMaxFileBytes = 64 * 1024;
 
 const ActionInfo kActions[] = {
-    {Action::Tap, "tap", "Tap tempo"},
-    {Action::Blackout, "blackout", "Blackout"},
-    {Action::Fullscreen, "fullscreen", "Fullscreen output"},
-    {Action::Undo, "undo", "Undo"},
-    {Action::Redo, "redo", "Redo"},
-    {Action::Copy, "copy", "Copy"},
-    {Action::Paste, "paste", "Paste"},
-    {Action::Settings, "settings", "Open settings"},
-    {Action::Record, "record", "Start or stop recording"},
-    {Action::Manual, "manual", "Open the manual"},
-    {Action::NextDeck, "deck.next", "Next deck"},
-    {Action::PreviousDeck, "deck.previous", "Previous deck"},
-    {Action::InterfaceLarger, "interface.larger", "Larger interface"},
-    {Action::InterfaceSmaller, "interface.smaller", "Smaller interface"},
-    {Action::InterfaceReset, "interface.reset", "Normal interface size"},
+    {Action::Tap, "tap", "Tap tempo", Scope::Global},
+    {Action::Blackout, "blackout", "Blackout", Scope::Global},
+    {Action::Fullscreen, "fullscreen", "Fullscreen output", Scope::Global},
+    {Action::Undo, "undo", "Undo", Scope::Global},
+    {Action::Redo, "redo", "Redo", Scope::Global},
+    {Action::Copy, "copy", "Copy", Scope::Global},
+    {Action::Paste, "paste", "Paste", Scope::Global},
+    {Action::Settings, "settings", "Open settings", Scope::Global},
+    {Action::Record, "record", "Start or stop recording", Scope::Global},
+    {Action::Manual, "manual", "Open the manual", Scope::Global},
+    {Action::NextDeck, "deck.next", "Next deck", Scope::Global},
+    {Action::PreviousDeck, "deck.previous", "Previous deck", Scope::Global},
+    {Action::InterfaceLarger, "interface.larger", "Larger interface", Scope::Global},
+    {Action::InterfaceSmaller, "interface.smaller", "Smaller interface", Scope::Global},
+    {Action::InterfaceReset, "interface.reset", "Normal interface size", Scope::Global},
+    {Action::TimelineUndo, "timeline.undo", "Undo", Scope::Timeline},
+    {Action::TimelineRedo, "timeline.redo", "Redo", Scope::Timeline},
+    {Action::TimelinePlay, "timeline.play", "Play or pause", Scope::Timeline},
+    {Action::TimelineStop, "timeline.stop", "Stop and go to the start", Scope::Timeline},
+    {Action::TimelineDelete, "timeline.delete", "Delete the selected key or cue", Scope::Timeline},
+    {Action::TimelineDeleteAlt, "timeline.delete2", "Delete the selected key or cue (second key)", Scope::Timeline},
+    {Action::NodeUndo, "node.undo", "Undo", Scope::Node},
+    {Action::NodeRedo, "node.redo", "Redo", Scope::Node},
+    {Action::NodeCopy, "node.copy", "Copy", Scope::Node},
+    {Action::NodeCut, "node.cut", "Cut", Scope::Node},
+    {Action::NodePaste, "node.paste", "Paste", Scope::Node},
+    {Action::NodeDuplicate, "node.duplicate", "Duplicate", Scope::Node},
+    {Action::NodeGroup, "node.group", "Group the selected nodes", Scope::Node},
+    {Action::NodeSelectAll, "node.selectall", "Select all", Scope::Node},
+    {Action::NodeDelete, "node.delete", "Delete the selection", Scope::Node},
+    {Action::NodeDeleteAlt, "node.delete2", "Delete the selection (second key)", Scope::Node},
+    {Action::NodeZoomIn, "node.zoomin", "Zoom in", Scope::Node},
+    {Action::NodeZoomOut, "node.zoomout", "Zoom out", Scope::Node},
+    {Action::NodeZoomReset, "node.zoomreset", "Reset zoom", Scope::Node},
+    {Action::GraphUndo, "graph.undo", "Undo", Scope::Graph},
+    {Action::GraphRedo, "graph.redo", "Redo", Scope::Graph},
+    {Action::GraphCopy, "graph.copy", "Copy", Scope::Graph},
+    {Action::GraphCut, "graph.cut", "Cut", Scope::Graph},
+    {Action::GraphPaste, "graph.paste", "Paste", Scope::Graph},
+    {Action::GraphDuplicate, "graph.duplicate", "Duplicate", Scope::Graph},
+    {Action::GraphSelectAll, "graph.selectall", "Select all", Scope::Graph},
+    {Action::GraphDelete, "graph.delete", "Delete the selection", Scope::Graph},
+    {Action::GraphDeleteAlt, "graph.delete2", "Delete the selection (second key)", Scope::Graph},
+    {Action::GraphZoomIn, "graph.zoomin", "Zoom in", Scope::Graph},
+    {Action::GraphZoomOut, "graph.zoomout", "Zoom out", Scope::Graph},
+    {Action::GraphZoomReset, "graph.zoomreset", "Reset zoom", Scope::Graph},
+    {Action::GraphFit, "graph.fit", "Fit to view", Scope::Graph},
+    {Action::CreatorUndo, "creator.undo", "Undo", Scope::Creator},
+    {Action::CreatorRedo, "creator.redo", "Redo", Scope::Creator},
+    {Action::CreatorSave, "creator.save", "Save", Scope::Creator},
+    {Action::ShaderSave, "shader.save", "Save", Scope::Shader},
+    {Action::ShaderCompile, "shader.compile", "Compile now", Scope::Shader},
+    {Action::ShaderCompileAlt, "shader.compile2", "Compile now (second key)", Scope::Shader},
+    {Action::PixelmapLeft, "pixelmap.left", "Move the points left", Scope::Pixelmap},
+    {Action::PixelmapRight, "pixelmap.right", "Move the points right", Scope::Pixelmap},
+    {Action::PixelmapUp, "pixelmap.up", "Move the points up", Scope::Pixelmap},
+    {Action::PixelmapDown, "pixelmap.down", "Move the points down", Scope::Pixelmap},
+    {Action::PixelmapDelete, "pixelmap.delete", "Delete the selected points", Scope::Pixelmap},
+    {Action::PixelmapSelectAll, "pixelmap.selectall", "Select all points", Scope::Pixelmap},
 };
+
+static_assert(sizeof(kActions) / sizeof(kActions[0]) == static_cast<size_t>(kActionCount), "every action needs an entry");
+
+const ScopeInfo kScopes[] = {
+    {Scope::Global, "global", "Main window"},
+    {Scope::Timeline, "timeline", "Timeline"},
+    {Scope::Node, "node", "Node effect editor"},
+    {Scope::Graph, "graph", "Event and geometry graph"},
+    {Scope::Creator, "creator", "Clip Creator"},
+    {Scope::Shader, "shader", "Shader editor"},
+    {Scope::Pixelmap, "pixelmap", "Pixel mapping"},
+};
+
+static_assert(sizeof(kScopes) / sizeof(kScopes[0]) == static_cast<size_t>(kScopeCount), "every scope needs an entry");
 
 struct LabelPair {
     const char* name;
@@ -77,7 +135,8 @@ std::vector<std::string> buildKeyNames() {
     for (int i = 1; i <= 12; ++i) {
         names.push_back("F" + std::to_string(i));
     }
-    for (const char* name : {"Space", "Comma", "Period", "Minus", "Equal", "Slash", "Semicolon", "PageUp", "PageDown", "Home", "End", "Insert"}) {
+    for (const char* name : {"Space", "Comma", "Period", "Minus", "Equal", "Slash", "Semicolon", "PageUp", "PageDown", "Home", "End", "Insert",
+                             "Delete", "Backspace", "Enter", "Tab", "Left", "Right", "Up", "Down"}) {
         names.emplace_back(name);
     }
     return names;
@@ -273,13 +332,113 @@ Binding defaultBinding(Action action) {
         binding.key = "0";
         binding.ctrl = true;
         break;
+    case Action::TimelineUndo:
+    case Action::NodeUndo:
+    case Action::GraphUndo:
+    case Action::CreatorUndo:
+        binding.key = "Z";
+        binding.ctrl = true;
+        break;
+    case Action::TimelineRedo:
+    case Action::NodeRedo:
+    case Action::GraphRedo:
+    case Action::CreatorRedo:
+        binding.key = "Y";
+        binding.ctrl = true;
+        break;
+    case Action::TimelinePlay:
+        binding.key = "Space";
+        break;
+    case Action::TimelineStop:
+        binding.key = "Home";
+        break;
+    case Action::TimelineDelete:
+    case Action::NodeDelete:
+    case Action::GraphDelete:
+    case Action::PixelmapDelete:
+        binding.key = "Delete";
+        break;
+    case Action::TimelineDeleteAlt:
+    case Action::NodeDeleteAlt:
+    case Action::GraphDeleteAlt:
+        binding.key = "Backspace";
+        break;
+    case Action::NodeCopy:
+    case Action::GraphCopy:
+        binding.key = "C";
+        binding.ctrl = true;
+        break;
+    case Action::NodeCut:
+    case Action::GraphCut:
+        binding.key = "X";
+        binding.ctrl = true;
+        break;
+    case Action::NodePaste:
+    case Action::GraphPaste:
+        binding.key = "V";
+        binding.ctrl = true;
+        break;
+    case Action::NodeDuplicate:
+    case Action::GraphDuplicate:
+        binding.key = "D";
+        binding.ctrl = true;
+        break;
+    case Action::NodeGroup:
+        binding.key = "G";
+        binding.ctrl = true;
+        break;
+    case Action::NodeSelectAll:
+    case Action::GraphSelectAll:
+    case Action::PixelmapSelectAll:
+        binding.key = "A";
+        binding.ctrl = true;
+        break;
+    case Action::NodeZoomIn:
+    case Action::GraphZoomIn:
+        binding.key = "Equal";
+        break;
+    case Action::NodeZoomOut:
+    case Action::GraphZoomOut:
+        binding.key = "Minus";
+        break;
+    case Action::NodeZoomReset:
+    case Action::GraphZoomReset:
+        binding.key = "0";
+        break;
+    case Action::GraphFit:
+        binding.key = "F";
+        break;
+    case Action::CreatorSave:
+    case Action::ShaderSave:
+        binding.key = "S";
+        binding.ctrl = true;
+        break;
+    case Action::ShaderCompile:
+        binding.key = "F5";
+        break;
+    case Action::ShaderCompileAlt:
+        binding.key = "Enter";
+        binding.ctrl = true;
+        break;
+    case Action::PixelmapLeft:
+        binding.key = "Left";
+        break;
+    case Action::PixelmapRight:
+        binding.key = "Right";
+        break;
+    case Action::PixelmapUp:
+        binding.key = "Up";
+        break;
+    case Action::PixelmapDown:
+        binding.key = "Down";
+        break;
     case Action::Count:
         break;
     }
     return binding;
 }
 
-std::string reservedReason(const Binding& binding) {
+std::string reservedReason(const Binding& binding, Scope scope) {
     if (!knownKey(binding.key)) {
         return "That key cannot be used for a shortcut";
     }
@@ -293,7 +452,66 @@ std::string reservedReason(const Binding& binding) {
     if (binding.key == "F4" && binding.alt && !binding.ctrl && !binding.shift) {
         return "Alt+F4 closes the window";
     }
+    if (scope == Scope::Shader) {
+        const bool functionKey = binding.key.size() >= 2 && binding.key[0] == 'F';
+        if (!functionKey && (!binding.ctrl || binding.alt)) {
+            return "In the shader editor a shortcut needs Ctrl or a function key, other keys type text";
+        }
+        static const char* const typing[] = {"A", "L", "Z", "Y", "C", "X", "V", "Slash", "Left", "Right", "Up", "Down", "Home", "End", "PageUp", "PageDown", "Backspace", "Delete"};
+        if (binding.ctrl && !functionKey) {
+            for (const char* key : typing) {
+                if (binding.key == key) {
+                    return "That key combination edits the text in the shader editor";
+                }
+            }
+        }
+    }
     return std::string();
+}
+
+const ScopeInfo& scopeInfo(Scope scope) {
+    return kScopes[static_cast<int>(scope)];
+}
+
+Scope scopeOf(Action action) {
+    return kActions[static_cast<int>(action)].scope;
+}
+
+std::vector<Action> actionsIn(Scope scope) {
+    std::vector<Action> list;
+    for (int i = 0; i < kActionCount; ++i) {
+        if (kActions[i].scope == scope) {
+            list.push_back(kActions[i].action);
+        }
+    }
+    return list;
+}
+
+bool conflictsWith(Action first, Action second) {
+    if (first == second) {
+        return false;
+    }
+    const Scope a = scopeOf(first);
+    const Scope b = scopeOf(second);
+    if (a == b) {
+        return true;
+    }
+    if (a == Scope::Global || b == Scope::Global) {
+        const Action global = a == Scope::Global ? first : second;
+        const Scope editor = a == Scope::Global ? b : a;
+        if (actsOnProject(global) && editor != Scope::Pixelmap) {
+            return false;
+        }
+        if (global == Action::Tap && editor == Scope::Timeline) {
+            return false;
+        }
+        return true;
+    }
+    if ((a == Scope::Creator && b == Scope::Graph) || (a == Scope::Graph && b == Scope::Creator)) {
+        const Action graph = a == Scope::Graph ? first : second;
+        return graph != Action::GraphUndo && graph != Action::GraphRedo;
+    }
+    return false;
 }
 
 bool actsOnProject(Action action) {
@@ -329,13 +547,13 @@ SetResult Table::set(Action action, const Binding& binding) {
         result.ok = true;
         return result;
     }
-    const std::string reason = reservedReason(binding);
+    const std::string reason = reservedReason(binding, scopeOf(action));
     if (!reason.empty()) {
         result.error = reason;
         return result;
     }
-    const int other = find(binding);
-    if (other >= 0 && other != static_cast<int>(index)) {
+    const int other = conflict(action, binding);
+    if (other >= 0) {
         result.error = "That shortcut is already used";
         result.conflict = other;
         return result;
@@ -368,12 +586,33 @@ bool Table::isDefault(Action action) const {
     return bindings_[static_cast<size_t>(action)] == defaultBinding(action);
 }
 
+bool Table::isDefault(Scope scope) const {
+    for (int i = 0; i < kActionCount; ++i) {
+        if (kActions[i].scope == scope && !isDefault(static_cast<Action>(i))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 int Table::find(const Binding& binding) const {
     if (binding.empty()) {
         return -1;
     }
     for (int i = 0; i < kActionCount; ++i) {
         if (bindings_[static_cast<size_t>(i)] == binding) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int Table::conflict(Action action, const Binding& binding) const {
+    if (binding.empty()) {
+        return -1;
+    }
+    for (int i = 0; i < kActionCount; ++i) {
+        if (i != static_cast<int>(action) && bindings_[static_cast<size_t>(i)] == binding && conflictsWith(action, static_cast<Action>(i))) {
             return i;
         }
     }
@@ -533,7 +772,12 @@ bool builtinPreset(const std::string& id, Table& table) {
             Binding binding;
         };
         const Change changes[] = {
+            {Action::GraphFit, Binding{"G", false, false, false}},
             {Action::Redo, Binding{"R", true, false, false}},
+            {Action::TimelineRedo, Binding{"R", true, false, false}},
+            {Action::NodeRedo, Binding{"R", true, false, false}},
+            {Action::GraphRedo, Binding{"R", true, false, false}},
+            {Action::CreatorRedo, Binding{"R", true, false, false}},
             {Action::Settings, Binding{"E", true, false, false}},
             {Action::Fullscreen, Binding{"F", false, false, false}},
             {Action::NextDeck, Binding{"E", false, false, false}},

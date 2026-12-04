@@ -7,6 +7,12 @@
 
 namespace nvj {
 
+namespace {
+
+constexpr int kCueFileVersion = 1;
+
+}
+
 void sortCues(std::vector<Cue>& cues) {
     std::stable_sort(cues.begin(), cues.end(), [](const Cue& a, const Cue& b) { return a.seconds < b.seconds; });
 }
@@ -26,7 +32,7 @@ std::vector<size_t> dueCues(const std::vector<Cue>& cues, double previous, doubl
 
 std::string cuesToJson(const std::vector<Cue>& cues) {
     nlohmann::json doc;
-    doc["version"] = 1;
+    doc["version"] = kCueFileVersion;
     nlohmann::json list = nlohmann::json::array();
     for (const Cue& cue : cues) {
         nlohmann::json item;
@@ -42,6 +48,10 @@ std::string cuesToJson(const std::vector<Cue>& cues) {
 bool cuesFromJson(const std::string& text, std::vector<Cue>& cues) {
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
     if (!doc.is_object() || !doc.contains("cues") || !doc["cues"].is_array()) {
+        return false;
+    }
+    const auto version = doc.find("version");
+    if (version != doc.end() && version->is_number_integer() && version->get<int>() > kCueFileVersion) {
         return false;
     }
     std::vector<Cue> parsed;

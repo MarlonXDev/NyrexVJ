@@ -179,13 +179,13 @@ const char* kindLabel(ControlKind kind) {
 
 void App::drawControlPage() {
     if (control_.learning() && !ImGui::IsPopupOpen("##pickTarget")) {
-        ImGui::BeginChild("learnBox", ImVec2(0.0f, 52.0f), ImGuiChildFlags_Borders);
+        ImGui::BeginChild("learnBox", ImVec2(0.0f, ui::px(52.0f)), ImGuiChildFlags_Borders);
         ImGui::AlignTextToFramePadding();
         ImGui::TextColored(ui::kAccent, "%s", tr("Move a knob or press a key for"));
         ImGui::SameLine();
         ImGui::Text("%s", targetLabelById(control_.learnTarget()).c_str());
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 16.0f, ImGui::GetWindowWidth() - 110.0f));
-        if (ImGui::Button(trId("Cancel", "learnCancel"), ImVec2(90.0f, 0.0f))) {
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + ui::px(16.0f), ImGui::GetWindowWidth() - ui::px(110.0f)));
+        if (ImGui::Button(trId("Cancel", "learnCancel"), ImVec2(ui::px(90.0f), 0.0f))) {
             control_.cancelLearn();
         }
         ImGui::EndChild();
@@ -503,7 +503,7 @@ void App::drawOscSection() {
                 shown.push_back(static_cast<int>(i));
             }
         }
-        ImGui::BeginChild("oscList", ImVec2(0.0f, 190.0f), ImGuiChildFlags_Borders);
+        ImGui::BeginChild("oscList", ImVec2(0.0f, ui::px(190.0f)), ImGuiChildFlags_Borders);
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(shown.size()));
         while (clipper.Step()) {
@@ -634,7 +634,7 @@ void App::drawProfilesSection() {
         ImGui::PushID(static_cast<int>(i));
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(profiles[i].c_str());
-        ImGui::SameLine(260.0f);
+        ImGui::SameLine(ui::px(260.0f));
         if (ImGui::SmallButton(trId("Load", "profileLoad"))) {
             std::string error;
             if (control_.loadProfile(profiles[i], error)) {
@@ -710,11 +710,11 @@ void App::drawBindingsSection() {
     ImGui::Spacing();
     int removeIndex = -1;
     if (ImGui::BeginTable("bindings", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthFixed, 130.0f);
+        ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, 84.0f);
-        ImGui::TableSetupColumn("##learn", ImGuiTableColumnFlags_WidthFixed, 64.0f);
-        ImGui::TableSetupColumn("##remove", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(84.0f));
+        ImGui::TableSetupColumn("##learn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
+        ImGui::TableSetupColumn("##remove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
         ImGui::TableHeadersRow();
         for (size_t i = 0; i < bindings.size(); ++i) {
             MidiBinding& binding = bindings[i];
@@ -803,13 +803,13 @@ void App::drawDmxInputSection() {
 
     ImGui::Spacing();
     if (control_.dmxLearning() && !ImGui::IsPopupOpen("##pickDmxTarget")) {
-        ImGui::BeginChild("dmxLearnBox", ImVec2(0.0f, 52.0f), ImGuiChildFlags_Borders);
+        ImGui::BeginChild("dmxLearnBox", ImVec2(0.0f, ui::px(52.0f)), ImGuiChildFlags_Borders);
         ImGui::AlignTextToFramePadding();
         ImGui::TextColored(ui::kAccent, "%s", tr("Move a fader on your DMX controller for"));
         ImGui::SameLine();
         ImGui::Text("%s", targetLabelById(control_.dmxLearnTarget()).c_str());
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 16.0f, ImGui::GetWindowWidth() - 110.0f));
-        if (ImGui::Button(trId("Cancel", "dmxLearnCancel"), ImVec2(90.0f, 0.0f))) {
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + ui::px(16.0f), ImGui::GetWindowWidth() - ui::px(110.0f)));
+        if (ImGui::Button(trId("Cancel", "dmxLearnCancel"), ImVec2(ui::px(90.0f), 0.0f))) {
             control_.cancelDmxLearn();
         }
         ImGui::EndChild();
@@ -904,13 +904,13 @@ void App::drawDmxInputSection() {
     int removeIndex = -1;
     bool edited = false;
     if (ImGui::BeginTable("dmxBindings", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Universe"), ImGuiTableColumnFlags_WidthFixed, 90.0f);
-        ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, 90.0f);
-        ImGui::TableSetupColumn(tr("16 bit"), ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn(tr("Universe"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
+        ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
+        ImGui::TableSetupColumn(tr("16 bit"), ImGuiTableColumnFlags_WidthFixed, ui::px(60.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, 64.0f);
-        ImGui::TableSetupColumn("##dmxLearn", ImGuiTableColumnFlags_WidthFixed, 64.0f);
-        ImGui::TableSetupColumn("##dmxRemove", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
+        ImGui::TableSetupColumn("##dmxLearn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
+        ImGui::TableSetupColumn("##dmxRemove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
         ImGui::TableHeadersRow();
         for (size_t i = 0; i < bindings.size(); ++i) {
             DmxBinding& binding = bindings[i];

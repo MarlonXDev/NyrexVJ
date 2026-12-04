@@ -14,6 +14,7 @@ Nothing is changed for a composition that does not use it. All values start at t
 | Master transform | Master window, Transform (below the effects, but it acts before them) | after the layers are mixed, before the master effects |
 | Transform effect | any effect slot, Transform | where the slot is |
 | Slice Transform effect | any effect slot, Slice Transform | where the slot is |
+| Smooth Transform effect | any effect slot, Smooth Transform | where the slot is |
 | Gizmo | Preview window, the box next to the label | edits the clip transform or the layer transform of the selected layer |
 
 ## The values
@@ -53,6 +54,20 @@ Several slices: put one Slice Transform on each layer, each with its own slice, 
 
 The mask is applied once in the effect and once again in the output window. A soft edge (feather) therefore looks a little tighter than the mask alone.
 
+## Smooth Transform
+
+Smooth Transform is the Transform effect with a delay: it takes the same values (position, scale, rotation, anchor) but the picture glides to them instead of jumping. The decision is in [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md).
+
+- **Glide** is the first and only slider of the effect. It is a half life: the time the picture needs to cover half of the remaining way to the values. The slider runs from 0 to 1 and the half life is 4 seconds times the square of it, so 0 follows at once, 0.25 is 0.25 seconds, 0.5 is 1 second and 1 is 4 seconds.
+- **Frame rate.** Every frame the picture moves by `1 - 2^(-seconds / half life)` of the remaining way, with the seconds of that frame (the same frame time that the feedback effects use). After one half life it is half way at 30, 60 or 144 frames per second. Position X, Y and rotation move in a straight line, scale X and Y in the logarithm, so a scale grows and shrinks by equal ratios and never passes through zero. Anchor and fit mode follow at once.
+- **Where the values come from.** The values that you set in the effect, like Transform. Nothing is smoothed for the transform of a clip, layer, group or master.
+- **State.** One state per effect slot of a layer, a group or the master, kept by the engine and not saved. It starts at the values the first time the effect draws, so the first picture is never a glide from nowhere. It starts again at the values after Reset feedback and after the effect was bypassed or the slot was not drawn for more than 12 frames.
+- **Pause and freeze.** While the show is paused the frame time is 0 and the picture holds, except with Glide 0. Freeze feedback does not stop it, because it holds no picture.
+- **Resolution.** A change of the output resolution keeps the state: the glide goes on with the new size.
+- **Neutral values** draw no pass, as with Transform: the effect costs nothing when the values are at neutral and the state has settled there.
+- **Opacity and blend** are not shown for it, as for the other two transform effects.
+- **Old versions.** A file with Smooth Transform opened in an older version shows "Unknown effect" and an empty slot (KI-6).
+
 ## The gizmo
 
 The box next to the label in the Preview window switches the gizmo off, to the clip transform or to the layer transform of the selected layer. In the picture:
@@ -74,6 +89,7 @@ A transform that is not neutral is one full screen pass. A layer with a clip tra
 - Presets and decks write the values only when they are not neutral, so files of compositions without transforms are unchanged. Older files load as before.
 - The outputs write `sliceId` for the first slice, a `nextSliceId` counter and an `id` for every other slice, but only when the numbers differ from the plain order (first slice 1, the others 2, 3, and so on). Files without changed numbering stay as they were; a missing number is filled in when the file is loaded.
 - A Slice Transform effect is written with its output number and slice number.
+- A Smooth Transform effect is written like a Transform effect: the four parameters (Glide is the first) and the transform values when they differ from neutral. The smoothing state is not written.
 
 ## What is not there
 
@@ -81,6 +97,7 @@ A transform that is not neutral is one full screen pass. A layer with a clip tra
 - No gizmo for groups, the master or slices. Use the sliders.
 - The picture is sampled with a plain bilinear filter. A strong reduction (a scale far below 0.5) can look a little rough because no smaller copies of the picture are made.
 - The Unreal and other plugins do not see the values.
+- Smooth Transform has no glide time per value (position, scale and rotation share one) and no glide for clip, layer, group or master transforms. The four dead parameters of the Transform effect are unchanged.
 
 ## Testing
 

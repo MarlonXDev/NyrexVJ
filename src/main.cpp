@@ -4,6 +4,7 @@
 #include "app/bench_convert.hpp"
 #include "app/generator_selftest.hpp"
 #include "app/gpu_diag_selftest.hpp"
+#include "app/id_audit.hpp"
 #include "app/mix_selftest.hpp"
 #include "app/transform_selftest.hpp"
 #include "app/routing_selftest.hpp"
@@ -30,9 +31,12 @@
 #include "control/netsync_show.hpp"
 #include "core/frame_pacer.hpp"
 #include "core/frame_stats.hpp"
+#include "core/library_kind.hpp"
 #include "core/log.hpp"
 #include "core/plugin_worker.hpp"
 #include "platform/platform.hpp"
+#include "core/settings.hpp"
+#include "render/gpu_health.hpp"
 #include "render/spout_input.hpp"
 #include "app/theme.hpp"
 
@@ -62,6 +66,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -117,8 +122,10 @@ struct Options {
     bool shaderEditorSelfTest = false;
     bool shaderEditorUiTest = false;
     bool interfaceUiTest = false;
+    bool idAudit = false;
     int shaderEditorSelfTestBench = 0;
     int shaderSelfTestBench = 0;
+    std::string invalidArgument;
     std::string pluginSelfTest;
     bool pluginIsolated = false;
     bool outputSelfTest = false;
@@ -412,8 +419,16 @@ Options parseOptions(int argc, char** argv) {
             options.start.audioDemo = true;
         } else if (arg == "--library-mode" && hasValue) {
             options.start.libraryMode = std::atoi(argv[++i]);
-        } else if (arg == "--library-kind" && hasValue) {
-            options.start.libraryKind = std::atoi(argv[++i]);
+        } else if (arg == "--library-kind") {
+            int kind = -1;
+            if (hasValue && nvj::parseLibraryKind(argv[i + 1], kind)) {
+                options.start.libraryKind = kind;
+            } else if (options.invalidArgument.empty()) {
+                options.invalidArgument = std::string("--library-kind needs a number from 0 to ") + std::to_string(nvj::kLibraryKindCount - 1) + (hasValue ? std::string(", got \"") + argv[i + 1] + "\"" : std::string(", got nothing"));
+            }
+            if (hasValue) {
+                ++i;
+            }
         } else if (arg == "--creator") {
             options.start.openCreator = true;
             if (hasValue && argv[i + 1][0] != '-') {
@@ -451,6 +466,8 @@ Options parseOptions(int argc, char** argv) {
             options.start.shaderEditor = true;
         } else if (arg == "--interface-uitest") {
             options.interfaceUiTest = true;
+        } else if (arg == "--id-audit") {
+            options.idAudit = true;
         } else if (arg == "--reset-layout") {
             options.start.resetLayout = true;
         } else if (arg == "--reset-interface") {
@@ -515,6 +532,58 @@ Options parseOptions(int argc, char** argv) {
     return options;
 }
 
+nvj::windowgeo::Tracker* gWindowTracker = nullptr;
+
+void onWindowSize(GLFWwindow*, int width, int height) {
+    if (gWindowTracker != nullptr) {
+        gWindowTracker->onSize(width, height, glfwGetTime());
+    }
+}
+
+void onWindowPosition(GLFWwindow*, int x, int y) {
+    if (gWindowTracker != nullptr) {
+        gWindowTracker->onPosition(x, y, glfwGetTime());
+    }
+}
+
+void onWindowMaximize(GLFWwindow*, int maximized) {
+    if (gWindowTracker != nullptr) {
+        gWindowTracker->onMaximize(maximized != 0);
+    }
+}
+
+void onWindowIconify(GLFWwindow*, int iconified) {
+    if (gWindowTracker != nullptr) {
+        gWindowTracker->onIconify(iconified != 0);
+    }
+}
+
+nvj::windowgeo::State restoredWindowState(bool ignoreSaved) {
+    nvj::windowgeo::State state;
+    nvj::Settings stored;
+    if (!ignoreSaved && nvj::loadSettings(stored)) {
+        state.width = stored.windowWidth;
+        state.height = stored.windowHeight;
+        state.maximized = stored.windowMaximized;
+        if (stored.uiRememberWindowPosition && stored.windowPlaced) {
+            state.hasPosition = true;
+            state.x = stored.windowX;
+            state.y = stored.windowY;
+        }
+    }
+    std::vector<nvj::windowgeo::Rect> areas;
+    int count = 0;
+    GLFWmonitor** monitors = glfwGetMonitors(&count);
+    for (int i = 0; monitors != nullptr && i < count; ++i) {
+        nvj::windowgeo::Rect area;
+        glfwGetMonitorWorkarea(monitors[i], &area.x, &area.y, &area.width, &area.height);
+        if (area.width > 0 && area.height > 0) {
+            areas.push_back(area);
+        }
+    }
+    return nvj::windowgeo::fit(state, areas);
+}
+
 void onGlfwError(int code, const char* message) {
     nvj::logLine("GLFW error " + std::to_string(code) + ": " + (message ? message : ""));
 }
@@ -556,6 +625,14 @@ int main(int argc, char** argv) {
     nvj::logInit();
     nvj::logLine(std::string("NyrexVJ ") + NYREXVJ_VERSION);
 
+    if (options.idAudit && !nvj::idaudit::compiledIn()) {
+        options.invalidArgument = "--id-audit needs a build with NYREXVJ_IMGUI_TEST_ENGINE_HOOKS on";
+    }
+    if (!options.invalidArgument.empty()) {
+        nvj::logLine("Invalid start option: " + options.invalidArgument);
+        return 2;
+    }
+
     if (!options.packBuildFolder.empty()) {
         return nvj::runPackBuild(options.packBuildFolder, options.packBuildFile, options.packOverwrite);
     }
@@ -583,8 +660,34 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+    {
+        nvj::Settings hintSettings;
+        nvj::loadSettings(hintSettings);
+        nvj::setSharedContextRobustness(hintSettings.gpuResetDetection);
+    }
+    nvj::applySharedContextHints();
 
-    GLFWwindow* window = glfwCreateWindow(1600, 900, (std::string("NyrexVJ ") + NYREXVJ_VERSION).c_str(), nullptr, nullptr);
+    const bool restoreWindow = options.frames <= 0 && !options.interfaceUiTest && !options.shaderEditorUiTest;
+    nvj::windowgeo::State windowState;
+    if (restoreWindow) {
+        windowState = restoredWindowState(options.start.resetInterface);
+    }
+    const auto createMainWindow = [&windowState]() {
+        glfwWindowHint(GLFW_MAXIMIZED, windowState.maximized ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_POSITION_X, windowState.hasPosition ? windowState.x : GLFW_ANY_POSITION);
+        glfwWindowHint(GLFW_POSITION_Y, windowState.hasPosition ? windowState.y : GLFW_ANY_POSITION);
+        GLFWwindow* created = glfwCreateWindow(windowState.width, windowState.height, (std::string("NyrexVJ ") + NYREXVJ_VERSION).c_str(), nullptr, nullptr);
+        glfwWindowHint(GLFW_MAXIMIZED, GLFW_FALSE);
+        glfwWindowHint(GLFW_POSITION_X, GLFW_ANY_POSITION);
+        glfwWindowHint(GLFW_POSITION_Y, GLFW_ANY_POSITION);
+        return created;
+    };
+    GLFWwindow* window = createMainWindow();
+    if (!window && nvj::sharedContextRobustness()) {
+        nvj::logLine("The graphics driver refused a context with reset notification, starting without GPU reset detection");
+        nvj::relaxSharedContextHints();
+        window = createMainWindow();
+    }
     if (!window) {
         nvj::logLine("Could not create a window with an OpenGL 3.3 core context");
         glfwTerminate();
@@ -593,6 +696,22 @@ int main(int argc, char** argv) {
 
     glfwMakeContextCurrent(window);
     glfwSwapInterval(options.frames > 0 ? 0 : 1);
+
+    std::unique_ptr<nvj::windowgeo::Tracker> windowTracker;
+    {
+        int shownWidth = 0;
+        int shownHeight = 0;
+        glfwGetWindowSize(window, &shownWidth, &shownHeight);
+        nvj::logLine("Window " + std::to_string(shownWidth) + "x" + std::to_string(shownHeight) + (windowState.hasPosition ? " at " + std::to_string(windowState.x) + "," + std::to_string(windowState.y) : std::string()) + (windowState.maximized ? ", maximized" : std::string()) + (restoreWindow ? ", placed on the work area of the screen" : ", test run, not restored or saved"));
+    }
+    if (restoreWindow) {
+        windowTracker = std::make_unique<nvj::windowgeo::Tracker>(windowState);
+        gWindowTracker = windowTracker.get();
+        glfwSetWindowSizeCallback(window, onWindowSize);
+        glfwSetWindowPosCallback(window, onWindowPosition);
+        glfwSetWindowMaximizeCallback(window, onWindowMaximize);
+        glfwSetWindowIconifyCallback(window, onWindowIconify);
+    }
 
     if (!gladLoadGL(reinterpret_cast<GLADloadfunc>(glfwGetProcAddress))) {
         nvj::logLine("OpenGL loader failed");
@@ -609,6 +728,7 @@ int main(int argc, char** argv) {
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
     io.ConfigDebugHighlightIdConflicts = options.interfaceUiTest;
+    nvj::idaudit::attach(ImGui::GetCurrentContext(), options.interfaceUiTest || options.idAudit);
 
     nvj::applyTheme();
 
@@ -839,6 +959,9 @@ int main(int argc, char** argv) {
         frameBusy = false;
         glfwPollEvents();
         frameBusy = true;
+        if (windowTracker) {
+            windowTracker->tick(glfwGetTime());
+        }
         if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
             const double stamp = glfwGetTime();
             const double step = std::clamp(stamp - last, 0.0, 0.25);
@@ -865,6 +988,7 @@ int main(int argc, char** argv) {
         int framebufferWidth = 0;
         int framebufferHeight = 0;
         drawMainFrame(dt, framebufferWidth, framebufferHeight);
+        app.checkGpuHealth(frameCount);
 
         ++frameCount;
         if (options.routingDemo && frameCount == 2) {
@@ -1056,6 +1180,20 @@ int main(int argc, char** argv) {
         writeFailoverReport();
     }
 
+    if (windowTracker) {
+        app.rememberWindowGeometry(windowTracker->result());
+        gWindowTracker = nullptr;
+    }
+    if (options.idAudit) {
+        const std::vector<nvj::idaudit::Duplicate>& duplicates = nvj::idaudit::duplicates();
+        nvj::logLine("ID audit: " + std::to_string(nvj::idaudit::itemsSeen()) + " items in " + std::to_string(nvj::idaudit::framesSeen()) + " frames, " + std::to_string(duplicates.size()) + " item ID(s) used more than once");
+        for (const nvj::idaudit::Duplicate& duplicate : duplicates) {
+            nvj::logLine("ID audit: " + nvj::idaudit::describe(duplicate));
+        }
+        if (!duplicates.empty() && exitCode == 0) {
+            exitCode = 1;
+        }
+    }
     app.shutdown();
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

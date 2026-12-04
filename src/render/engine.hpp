@@ -20,6 +20,7 @@
 #include "core/routing.hpp"
 #include "core/settings.hpp"
 #include "core/shader_editor.hpp"
+#include "core/transform_smooth.hpp"
 #include "render/clip_library.hpp"
 #include "render/color_gpu.hpp"
 #include "render/color_stage.hpp"
@@ -77,6 +78,7 @@ struct FeedbackTarget : RenderTarget {
     int sourceWidth = 0;
     int sourceHeight = 0;
     unsigned long long idleSince = 0;
+    int effect = -1;
 };
 
 constexpr unsigned long long kDefaultFeedbackBudgetBytes = 256ull * 1024ull * 1024ull;
@@ -303,6 +305,8 @@ public:
     void setFeedbackBudget(unsigned long long bytes);
     unsigned long long feedbackBudget() const { return feedbackBudget_; }
     void setFeedbackReuse(bool on);
+    void setFeedbackRateIndependent(bool on);
+    bool feedbackRateIndependent() const { return feedbackRateIndependent_; }
     void setFeedbackFrozen(bool on) { feedbackFrozen_ = on; }
     bool feedbackFrozen() const { return feedbackFrozen_; }
     void resetFeedback();
@@ -402,6 +406,7 @@ public:
     bool holdOutput = false;
     bool paused = false;
     bool prewarmNext = true;
+    bool streamListenAnyAddress = false;
 
     struct OfflineOptions {
         int width = 0;
@@ -484,6 +489,7 @@ private:
         GLint mix = -1;
         GLint fxBlend = -1;
         GLint delta = -1;
+        GLint clock = -1;
         GLint macros = -1;
         GLint person = -1;
         GLint personOn = -1;
@@ -676,6 +682,8 @@ private:
     void destroyMixTargets();
     void applyTransform(const Transform& transform, RenderTarget*& in, RenderTarget*& out);
     void applySliceTransform(const EffectSlot& slot, RenderTarget*& in, RenderTarget*& out);
+    int chainSlotKey(const FeedbackTarget* feedback, int slot) const;
+    Transform smoothedTransform(const FeedbackTarget* feedback, int slot, const EffectSlot& effect);
     void transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture);
     GLuint sliceMaskTexture(const SliceInfo& info);
     void releaseSliceMasks(bool all);
@@ -1000,9 +1008,11 @@ private:
     std::vector<FeedbackTarget> feedbackPool_;
     unsigned long long feedbackBudget_ = kDefaultFeedbackBudgetBytes;
     bool feedbackReuse_ = true;
+    bool feedbackRateIndependent_ = false;
     bool feedbackFrozen_ = false;
     int fxBlend_ = 0;
     float frameDelta_ = 0.0f;
+    std::map<int, SmoothTransformState> smoothStates_;
     unsigned long long feedbackCreated_ = 0;
     unsigned long long feedbackReused_ = 0;
     unsigned long long feedbackDenied_ = 0;

@@ -3,6 +3,7 @@
 #include "core/settings.hpp"
 #include "core/stoppable_thread.hpp"
 #include "core/stream_clock.hpp"
+#include "core/stream_secrets.hpp"
 #include "core/stream_url.hpp"
 
 #include <nlohmann/json.hpp>
@@ -13,6 +14,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <memory>
 #include <string>
@@ -33,6 +35,15 @@ bool refused(const std::string& text) {
 
 std::string optionValue(const OpenPlan& plan, const std::string& key) {
     for (const auto& option : plan.options) {
+        if (option.first == key) {
+            return option.second;
+        }
+    }
+    return "<none>";
+}
+
+std::string secretOption(const OpenPlan& plan, const std::string& key) {
+    for (const auto& option : plan.secretOptions) {
         if (option.first == key) {
             return option.second;
         }
@@ -196,7 +207,10 @@ void testPlans() {
     const OpenPlan ownPlan = makeOpenPlan(own.url, Profile::LowLatency);
     CHECK(ownPlan.url.find("latency=300000") != std::string::npos);
     CHECK(ownPlan.url.find("latency=120000") == std::string::npos);
-    CHECK(ownPlan.url.find("passphrase=0123456789ab") != std::string::npos);
+    CHECK(ownPlan.url.find("passphrase") == std::string::npos);
+    CHECK(ownPlan.url.find("0123456789ab") == std::string::npos);
+    CHECK(secretOption(ownPlan, "passphrase") == "0123456789ab");
+    CHECK(secretOption(ownPlan, "streamid") == "<none>");
     CHECK(!ownPlan.listener);
 
     const ParseResult udp = parseUrl("udp://@:5000");
@@ -414,7 +428,8 @@ void testSettings() {
     changed.streamInputs[2] = "rtsp://user:secret@192.168.1.20/live";
     CHECK(nvj::saveSettings(changed));
     const std::string file = readText(dir / "settings.json");
-    CHECK(file.find("rtsp://user:secret@192.168.1.20/live") != std::string::npos);
+    CHECK(file.find("secret") == std::string::npos);
+    CHECK(file.find("rtsp://user:@192.168.1.20/live") != std::string::npos);
     nvj::Settings loaded;
     CHECK(nvj::loadSettings(loaded));
     CHECK(loaded.streamInputEnabled);
@@ -541,6 +556,468 @@ void testStoppableThread() {
     CHECK(secondsSince(instant) < 1.0);
 }
 
+
+void testSecretKeys() {
+    for (const char* key : {"passphrase", "Streamid", "PWD", "x-auth", "token", "api_key", "secret", "sig"}) {
+        CHECK(isSecretKey(key));
+    }
+    for (const char* key : {"mode", "latency", "rcvlatency", "peerlatency", "connect_timeout", "timeout", "pkt_size", "fifo_size", "buffer_size", "overrun_nonfatal", "reuse", "localaddr", "channel", "subtype"}) {
+        CHECK(!isSecretKey(key));
+    }
+}
+
+void testSecretSplit() {
+    using namespace nvj::streamsecrets;
+    const std::string rtsp = "rtsp://user:secret@192.168.1.20/live";
+    const Split rtspParts = split(rtsp);
+    CHECK(rtspParts.clean == "rtsp://user:@192.168.1.20/live");
+    CHECK(rtspParts.values.size() == 1 && rtspParts.values[0] == "secret");
+    CHECK(join(rtspParts.clean, rtspParts.values) == rtsp);
+    CHECK(hasSecret(rtsp));
+
+    const std::string srt = "srt://host:9000?mode=caller&passphrase=0123456789ab&streamid=live%2Fmain&latency=120000";
+    const Split srtParts = split(srt);
+    CHECK(srtParts.clean == "srt://host:9000?mode=caller&passphrase=&streamid=&latency=120000");
+    CHECK(srtParts.values.size() == 2 && srtParts.values[0] == "0123456789ab" && srtParts.values[1] == "live%2Fmain");
+    CHECK(join(srtParts.clean, srtParts.values) == srt);
+
+    const std::string both = "rtsp://admin:pw@cam/stream?channel=1&token=abc&subtype=0";
+    const Split bothParts = split(both);
+    CHECK(bothParts.clean == "rtsp://admin:@cam/stream?channel=1&token=&subtype=0");
+    CHECK(bothParts.values.size() == 2 && bothParts.values[0] == "pw" && bothParts.values[1] == "abc");
+    CHECK(join(bothParts.clean, bothParts.values) == both);
+
+    const Split colon = split("rtsp://user:pa:ss@host/x");
+    CHECK(colon.values.size() == 1 && colon.values[0] == "pa:ss");
+    CHECK(colon.clean == "rtsp://user:@host/x");
+
+    for (const char* plain : {"udp://@:5000", "srt://host:9000?mode=caller", "rtsp://user@host/x", "rtsp://cam.local", "srt://:9000?mode=listener&latency=1000", "", "not a url"}) {
+        const Split parts = split(plain);
+        CHECK(parts.clean == plain);
+        CHECK(parts.values.empty());
+        CHECK(!hasSecret(plain));
+    }
+    const Split emptyPassword = split("rtsp://user:@host/x");
+    CHECK(emptyPassword.values.size() == 1 && emptyPassword.values[0].empty());
+    CHECK(!hasSecret("rtsp://user:@host/x"));
+
+    CHECK(join("rtsp://user:keep@host/x", {"other"}) == "rtsp://user:keep@host/x");
+    CHECK(join("rtsp://user:@host/x?token=", {"pw"}) == "rtsp://user:pw@host/x?token=");
+    CHECK(join("rtsp://user:@host/x", {}) == "rtsp://user:@host/x");
+
+    CHECK(withoutPlaceholders("rtsp://user:@host/x?token=&channel=1") == "rtsp://user@host/x?channel=1");
+    CHECK(withoutPlaceholders("srt://host:9000?passphrase=&streamid=") == "srt://host:9000");
+    CHECK(withoutPlaceholders("srt://host:9000?mode=caller&passphrase=") == "srt://host:9000?mode=caller");
+    CHECK(withoutPlaceholders("srt://host:9000?passphrase=&mode=caller") == "srt://host:9000?mode=caller");
+    CHECK(withoutPlaceholders("rtsp://user:keep@host/x") == "rtsp://user:keep@host/x");
+    CHECK(withoutPlaceholders("udp://@:5000") == "udp://@:5000");
+    CHECK(accepted(withoutPlaceholders("srt://host:9000?mode=caller&passphrase=&streamid=")));
+    CHECK(accepted(withoutPlaceholders("rtsp://user:@host/x")));
+}
+
+void testSecretText() {
+    using namespace nvj::streamsecrets;
+    std::map<std::string, Entry> entries;
+    entries["in1"] = Entry{"srt://host:9000?passphrase=", {"0123456789ab"}};
+    entries["out"] = Entry{"rtsp://u:@host/live", {"pw"}};
+    const std::string text = toText(entries);
+    std::map<std::string, Entry> back;
+    CHECK(fromText(text, back));
+    CHECK(back.size() == 2);
+    CHECK(back["in1"].address == "srt://host:9000?passphrase=" && back["in1"].values.size() == 1 && back["in1"].values[0] == "0123456789ab");
+    CHECK(back["out"].values[0] == "pw");
+
+    std::map<std::string, Entry> untouched;
+    untouched["keep"] = Entry{"a", {"b"}};
+    CHECK(!fromText("", untouched));
+    CHECK(!fromText("not json", untouched));
+    CHECK(!fromText("[]", untouched));
+    CHECK(!fromText("{\"format\":\"other\",\"version\":1,\"entries\":{}}", untouched));
+    CHECK(!fromText("{\"format\":\"nyrexvj-stream-secrets\",\"version\":2,\"entries\":{}}", untouched));
+    CHECK(!fromText("{\"format\":\"nyrexvj-stream-secrets\",\"version\":1}", untouched));
+    CHECK(!fromText("{\"format\":\"nyrexvj-stream-secrets\",\"version\":1,\"entries\":{\"in0\":{\"address\":5,\"values\":[]}}}", untouched));
+    CHECK(!fromText("{\"format\":\"nyrexvj-stream-secrets\",\"version\":1,\"entries\":{\"in0\":{\"address\":\"a\",\"values\":[1]}}}", untouched));
+    CHECK(!fromText(std::string(70000, ' '), untouched));
+    CHECK(untouched.size() == 1 && untouched["keep"].address == "a");
+    std::string manyValues = "{\"format\":\"nyrexvj-stream-secrets\",\"version\":1,\"entries\":{\"in0\":{\"address\":\"a\",\"values\":[";
+    for (int i = 0; i < 20; ++i) {
+        manyValues += i == 0 ? "\"x\"" : ",\"x\"";
+    }
+    manyValues += "]}}}";
+    CHECK(!fromText(manyValues, untouched));
+}
+
+nvj::Settings secretSettings() {
+    nvj::Settings value;
+    value.streamInputEnabled = true;
+    value.streamInputs[0] = "srt://host:9000?mode=caller&passphrase=0123456789ab&streamid=live";
+    value.streamInputs[1] = "udp://@192.168.1.5:5000";
+    value.streamInputs[3] = "rtsp://user:secret@192.168.1.20/live?token=abcdef";
+    value.streamOutUrl = "srt://192.168.1.9:9000?mode=caller&passphrase=OutPassphrase-9";
+    return value;
+}
+
+bool leaksAny(const std::string& text) {
+    for (const char* secret : {"0123456789ab", "streamid=live", "secret", "abcdef", "OutPassphrase-9"}) {
+        if (text.find(secret) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void testSecretsFile() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "nyrexvj_stream_secrets";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    setDataDirectory(dir);
+
+    const nvj::Settings original = secretSettings();
+    std::string problem;
+    CHECK(nvj::saveSettings(original, &problem));
+    CHECK(problem.empty());
+    const std::string file = readText(dir / "settings.json");
+    CHECK(!leaksAny(file));
+    CHECK(file.find("srt://host:9000?mode=caller&passphrase=&streamid=") != std::string::npos);
+    CHECK(file.find("rtsp://user:@192.168.1.20/live?token=") != std::string::npos);
+    CHECK(file.find("srt://192.168.1.9:9000?mode=caller&passphrase=") != std::string::npos);
+    CHECK(file.find("savedBy") != std::string::npos);
+    const fs::path secretFile = dir / "stream_secrets.json";
+    CHECK(fs::exists(secretFile));
+    const std::string secretText = readText(secretFile);
+    CHECK(secretText.find("0123456789ab") != std::string::npos);
+    CHECK(secretText.find("OutPassphrase-9") != std::string::npos);
+    CHECK(secretText.find("secret") != std::string::npos);
+    CHECK(secretText.find("192.168.1.5") == std::string::npos);
+#ifndef _WIN32
+    const fs::perms rights = fs::status(secretFile).permissions();
+    CHECK((rights & (fs::perms::group_all | fs::perms::others_all)) == fs::perms::none);
+    CHECK((rights & fs::perms::owner_read) != fs::perms::none);
+#endif
+    CHECK(!fs::exists(dir / "stream_secrets.json.tmp"));
+    CHECK(!fs::exists(dir / "settings.json.tmp"));
+
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.streamInputs[0] == original.streamInputs[0]);
+    CHECK(loaded.streamInputs[1] == original.streamInputs[1]);
+    CHECK(loaded.streamInputs[2].empty());
+    CHECK(loaded.streamInputs[3] == original.streamInputs[3]);
+    CHECK(loaded.streamOutUrl == original.streamOutUrl);
+    CHECK(accepted(loaded.streamInputs[0]) && accepted(loaded.streamInputs[3]));
+
+    CHECK(nvj::saveSettings(loaded));
+    CHECK(readText(secretFile) == secretText);
+    CHECK(readText(dir / "settings.json") == file);
+
+    nvj::Settings moved = original;
+    moved.streamInputs[2] = moved.streamInputs[0];
+    moved.streamInputs[0].clear();
+    CHECK(nvj::saveSettings(moved));
+    nvj::Settings movedBack;
+    CHECK(nvj::loadSettings(movedBack));
+    CHECK(movedBack.streamInputs[0].empty());
+    CHECK(movedBack.streamInputs[2] == original.streamInputs[0]);
+
+    nvj::Settings withoutSecrets = original;
+    withoutSecrets.streamInputs[0] = "srt://host:9000?mode=caller";
+    withoutSecrets.streamInputs[3] = "rtsp://user@192.168.1.20/live";
+    withoutSecrets.streamOutUrl = "srt://192.168.1.9:9000?mode=caller";
+    CHECK(nvj::saveSettings(withoutSecrets));
+    CHECK(!fs::exists(secretFile));
+    nvj::Settings plainBack;
+    CHECK(nvj::loadSettings(plainBack));
+    CHECK(plainBack.streamInputs[0] == "srt://host:9000?mode=caller");
+    CHECK(plainBack.streamInputs[3] == "rtsp://user@192.168.1.20/live");
+    CHECK(plainBack.streamOutUrl == "srt://192.168.1.9:9000?mode=caller");
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void testSecretsLegacyFile() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "nyrexvj_stream_secrets_legacy";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    setDataDirectory(dir);
+
+    const nvj::Settings original = secretSettings();
+    nlohmann::json legacy;
+    legacy["streamInputEnabled"] = true;
+    legacy["streamInputs"] = nlohmann::json(original.streamInputs);
+    legacy["streamOut"] = {{"url", original.streamOutUrl}, {"profile", 1}};
+    writeText(dir / "settings.json", legacy.dump(2));
+    CHECK(!fs::exists(dir / "stream_secrets.json"));
+
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.streamInputs[0] == original.streamInputs[0]);
+    CHECK(loaded.streamInputs[3] == original.streamInputs[3]);
+    CHECK(loaded.streamOutUrl == original.streamOutUrl);
+    CHECK(readText(dir / "settings.json").find("0123456789ab") != std::string::npos);
+
+    CHECK(nvj::saveSettings(loaded));
+    CHECK(!leaksAny(readText(dir / "settings.json")));
+    CHECK(fs::exists(dir / "stream_secrets.json"));
+    nvj::Settings migrated;
+    CHECK(nvj::loadSettings(migrated));
+    CHECK(migrated.streamInputs[0] == original.streamInputs[0]);
+    CHECK(migrated.streamInputs[3] == original.streamInputs[3]);
+    CHECK(migrated.streamOutUrl == original.streamOutUrl);
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void testSecretsMissingAndDamaged() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "nyrexvj_stream_secrets_lost";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    setDataDirectory(dir);
+
+    const nvj::Settings original = secretSettings();
+    CHECK(nvj::saveSettings(original));
+    const fs::path secretFile = dir / "stream_secrets.json";
+    const std::string kept = readText(secretFile);
+
+    fs::remove(secretFile, ec);
+    nvj::Settings missing;
+    CHECK(nvj::loadSettings(missing));
+    CHECK(missing.streamInputs[0] == "srt://host:9000?mode=caller");
+    CHECK(missing.streamInputs[1] == original.streamInputs[1]);
+    CHECK(missing.streamInputs[3] == "rtsp://user@192.168.1.20/live");
+    CHECK(missing.streamOutUrl == "srt://192.168.1.9:9000?mode=caller");
+    CHECK(accepted(missing.streamInputs[0]) && accepted(missing.streamInputs[3]));
+    CHECK(!missing.streamOutUrl.empty());
+
+    writeText(secretFile, "{ this is not json");
+    nvj::Settings damaged;
+    CHECK(nvj::loadSettings(damaged));
+    CHECK(damaged.streamInputs[0] == "srt://host:9000?mode=caller");
+    CHECK(damaged.streamOutUrl == "srt://192.168.1.9:9000?mode=caller");
+    CHECK(!fs::exists(secretFile));
+    CHECK(fs::exists(dir / "stream_secrets.json.bad"));
+    CHECK(readText(dir / "stream_secrets.json.bad") == "{ this is not json");
+
+    writeText(secretFile, kept);
+    nvj::Settings restored;
+    CHECK(nvj::loadSettings(restored));
+    CHECK(restored.streamInputs[0] == original.streamInputs[0]);
+
+    std::string newer = kept;
+    const size_t at = newer.find("\"version\": 1");
+    CHECK(at != std::string::npos);
+    if (at != std::string::npos) {
+        newer.replace(at, 12, "\"version\": 2");
+    }
+    writeText(secretFile, newer);
+    nvj::Settings tooNew;
+    CHECK(nvj::loadSettings(tooNew));
+    CHECK(tooNew.streamInputs[0] == "srt://host:9000?mode=caller");
+    CHECK(fs::exists(dir / "stream_secrets.json.bad"));
+
+    writeText(secretFile, kept);
+    nlohmann::json edited = nlohmann::json::parse(readText(dir / "settings.json"));
+    std::string first = edited["streamInputs"][0].get<std::string>();
+    first.replace(first.find("host"), 4, "other");
+    edited["streamInputs"][0] = first;
+    writeText(dir / "settings.json", edited.dump(2));
+    nvj::Settings mismatch;
+    CHECK(nvj::loadSettings(mismatch));
+    CHECK(mismatch.streamInputs[0] == "srt://other:9000?mode=caller");
+    CHECK(mismatch.streamInputs[3] == original.streamInputs[3]);
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void testSecretsWriteFailure() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "nyrexvj_stream_secrets_fail";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    setDataDirectory(dir);
+    fs::create_directories(dir / "stream_secrets.json.tmp");
+
+    const nvj::Settings original = secretSettings();
+    std::string problem;
+    CHECK(!nvj::saveSettings(original, &problem));
+    CHECK(!problem.empty());
+    CHECK(problem.find("could not be saved") != std::string::npos);
+    CHECK(fs::exists(dir / "settings.json"));
+    CHECK(!leaksAny(readText(dir / "settings.json")));
+    CHECK(!fs::exists(dir / "stream_secrets.json"));
+    CHECK(!nvj::saveSettings(original));
+
+    fs::remove_all(dir / "stream_secrets.json.tmp", ec);
+    problem.clear();
+    CHECK(nvj::saveSettings(original, &problem));
+    CHECK(problem.empty());
+    CHECK(fs::exists(dir / "stream_secrets.json"));
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void testListenerScope() {
+    const auto scope = [](const std::string& text) {
+        const ParseResult parsed = parseUrl(text);
+        CHECK(parsed.ok);
+        return listenerScope(parsed.url);
+    };
+    CHECK(scope("udp://@:5000") == ListenScope::Wildcard);
+    CHECK(scope("udp://:5000") == ListenScope::Wildcard);
+    CHECK(scope("udp://0.0.0.0:5000") == ListenScope::Wildcard);
+    CHECK(scope("udp://0:5000") == ListenScope::Wildcard);
+    CHECK(scope("udp://[::]:5000") == ListenScope::Wildcard);
+    CHECK(scope("srt://:9000?mode=listener") == ListenScope::Wildcard);
+    CHECK(scope("srt://0.0.0.0:9000?mode=listener") == ListenScope::Wildcard);
+    CHECK(scope("udp://@127.0.0.1:5000") == ListenScope::Loopback);
+    CHECK(scope("udp://127.9.9.9:5000") == ListenScope::Loopback);
+    CHECK(scope("udp://localhost:5000") == ListenScope::Loopback);
+    CHECK(scope("udp://[::1]:5000") == ListenScope::Loopback);
+    CHECK(scope("srt://127.0.0.1:9000?mode=listener") == ListenScope::Loopback);
+    CHECK(scope("udp://@192.168.1.5:5000") == ListenScope::Address);
+    CHECK(scope("udp://239.1.1.1:5000") == ListenScope::Address);
+    CHECK(scope("udp://1.2.3:5000") == ListenScope::Address);
+    CHECK(scope("srt://192.168.1.5:9000?mode=listener") == ListenScope::Address);
+    CHECK(scope("srt://receiver.local:9000?mode=listener") == ListenScope::Address);
+    CHECK(scope("udp://[fe80::1]:5000") == ListenScope::Address);
+    CHECK(scope("srt://host:9000") == ListenScope::None);
+    CHECK(scope("srt://host:9000?mode=caller") == ListenScope::None);
+    CHECK(scope("rtsp://cam.local/live") == ListenScope::None);
+    CHECK(std::string(listenScopeName(ListenScope::Wildcard)) == "wildcard");
+    CHECK(std::string(listenScopeName(ListenScope::None)) == "none");
+}
+
+void testListenPolicy() {
+    const ParseResult wildcard = parseUrl("udp://@:5000");
+    const ParseResult named = parseUrl("udp://@192.168.1.5:5000");
+    const ParseResult loopback = parseUrl("srt://127.0.0.1:9000?mode=listener");
+    const ParseResult caller = parseUrl("srt://host:9000");
+    const ParseResult camera = parseUrl("rtsp://cam/live");
+    const std::string refusal = listenRefusal(wildcard.url, false);
+    CHECK(!refusal.empty());
+    CHECK(refusal.find("udp://@192.168.1.5:5000") != std::string::npos);
+    CHECK(listenRefusal(wildcard.url, true).empty());
+    for (const ParseResult* parsed : {&named, &loopback, &caller, &camera}) {
+        CHECK(listenRefusal(parsed->url, false).empty());
+        CHECK(listenRefusal(parsed->url, true).empty());
+    }
+
+    CHECK(withLoopbackHost("udp://@:5000") == "udp://@127.0.0.1:5000");
+    CHECK(withLoopbackHost("udp://0.0.0.0:5000?fifo_size=7168") == "udp://@127.0.0.1:5000?fifo_size=7168");
+    CHECK(withLoopbackHost("srt://:9000?mode=listener&passphrase=0123456789ab") == "srt://127.0.0.1:9000?mode=listener&passphrase=0123456789ab");
+    CHECK(withLoopbackHost("  srt://:9000?mode=listener ") == "srt://127.0.0.1:9000?mode=listener");
+    CHECK(withLoopbackHost("udp://@192.168.1.5:5000") == "udp://@192.168.1.5:5000");
+    CHECK(withLoopbackHost("srt://host:9000") == "srt://host:9000");
+    CHECK(withLoopbackHost("nonsense") == "nonsense");
+    for (const char* text : {"udp://@:5000", "srt://:9000?mode=listener"}) {
+        const ParseResult changed = parseUrl(withLoopbackHost(text));
+        CHECK(changed.ok);
+        CHECK(listenerScope(changed.url) == ListenScope::Loopback);
+        CHECK(listenRefusal(changed.url, false).empty());
+    }
+}
+
+void testSecretOptionsInPlan() {
+    const ParseResult own = parseUrl("srt://host:9000?mode=caller&passphrase=0123456789ab&streamid=live%2Fmain&latency=300000");
+    const OpenPlan plan = makeOpenPlan(own.url, Profile::Balanced);
+    CHECK(plan.url.find("passphrase") == std::string::npos);
+    CHECK(plan.url.find("streamid") == std::string::npos);
+    CHECK(plan.url.find("0123456789ab") == std::string::npos);
+    CHECK(plan.url.find("live") == std::string::npos);
+    CHECK(plan.url.find("mode=caller") != std::string::npos);
+    CHECK(plan.url.find("latency=300000") != std::string::npos);
+    CHECK(secretOption(plan, "passphrase") == "0123456789ab");
+    CHECK(secretOption(plan, "streamid") == "live/main");
+    CHECK(plan.secretOptions.size() == 2);
+
+    const ParseResult encoded = parseUrl("srt://host:9000?passphrase=Ab%43d+Ef%2Bghij%zz&streamid=a+b%20c");
+    CHECK(encoded.ok);
+    const OpenPlan encodedPlan = makeOpenPlan(encoded.url, Profile::Balanced);
+    CHECK(secretOption(encodedPlan, "passphrase") == "AbCd Ef+ghij%zz");
+    CHECK(secretOption(encodedPlan, "streamid") == "a b c");
+
+    const ParseResult none = parseUrl("srt://host:9000?mode=caller");
+    CHECK(makeOpenPlan(none.url, Profile::Balanced).secretOptions.empty());
+    const ParseResult rtsp = parseUrl("rtsp://admin:s3cret@cam.local/live?token=abc");
+    const OpenPlan rtspPlan = makeOpenPlan(rtsp.url, Profile::Balanced);
+    CHECK(rtspPlan.secretOptions.empty());
+    CHECK(rtspPlan.url == "rtsp://admin:s3cret@cam.local/live?token=abc");
+    const ParseResult udp = parseUrl("udp://@:5000");
+    CHECK(makeOpenPlan(udp.url, Profile::Balanced).secretOptions.empty());
+}
+
+void testListenAnySetting() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "nyrexvj_stream_listen_any";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    setDataDirectory(dir);
+
+    nvj::Settings fresh;
+    CHECK(!fresh.streamListenAnyAddress);
+    CHECK(nvj::saveSettings(fresh));
+    CHECK(!nlohmann::json::parse(readText(dir / "settings.json")).contains("streamListenAnyAddress"));
+    nvj::Settings freshBack;
+    CHECK(nvj::loadSettings(freshBack));
+    CHECK(!freshBack.streamListenAnyAddress);
+
+    writeText(dir / "settings.json", R"({"streamInputEnabled":true,"streamInputs":["udp://@:5000","","",""]})");
+    nvj::Settings legacyWildcard;
+    CHECK(nvj::loadSettings(legacyWildcard));
+    CHECK(legacyWildcard.streamListenAnyAddress);
+
+    writeText(dir / "settings.json", R"({"streamInputEnabled":true,"streamInputs":["srt://:9000?mode=listener","","",""]})");
+    nvj::Settings legacySrt;
+    CHECK(nvj::loadSettings(legacySrt));
+    CHECK(legacySrt.streamListenAnyAddress);
+
+    writeText(dir / "settings.json", R"({"streamInputEnabled":true,"streamInputs":["udp://@192.168.1.5:5000","srt://host:9000","rtsp://cam/live",""]})");
+    nvj::Settings legacyNamed;
+    CHECK(nvj::loadSettings(legacyNamed));
+    CHECK(!legacyNamed.streamListenAnyAddress);
+
+    writeText(dir / "settings.json", R"({"streamInputEnabled":true,"streamInputs":["udp://@:5000","","",""],"streamListenAnyAddress":false})");
+    nvj::Settings explicitOff;
+    CHECK(nvj::loadSettings(explicitOff));
+    CHECK(!explicitOff.streamListenAnyAddress);
+
+    writeText(dir / "settings.json", R"({"streamInputEnabled":true,"streamListenAnyAddress":"yes","streamInputs":["udp://@:5000","","",""]})");
+    nvj::Settings wrongType;
+    CHECK(nvj::loadSettings(wrongType));
+    CHECK(wrongType.streamListenAnyAddress);
+
+    CHECK(nvj::saveSettings(legacyWildcard));
+    CHECK(nlohmann::json::parse(readText(dir / "settings.json"))["streamListenAnyAddress"] == true);
+    legacyWildcard.streamListenAnyAddress = false;
+    CHECK(nvj::saveSettings(legacyWildcard));
+    CHECK(nlohmann::json::parse(readText(dir / "settings.json"))["streamListenAnyAddress"] == false);
+    nvj::Settings turnedOff;
+    CHECK(nvj::loadSettings(turnedOff));
+    CHECK(!turnedOff.streamListenAnyAddress);
+    CHECK(turnedOff.streamInputs[0] == "udp://@:5000");
+
+    nvj::Settings noWildcard = turnedOff;
+    noWildcard.streamInputs[0] = "udp://@192.168.1.5:5000";
+    CHECK(nvj::saveSettings(noWildcard));
+    CHECK(!nlohmann::json::parse(readText(dir / "settings.json")).contains("streamListenAnyAddress"));
+
+    nvj::Settings enabled = noWildcard;
+    enabled.streamListenAnyAddress = true;
+    CHECK(nvj::saveSettings(enabled));
+    nvj::Settings enabledBack;
+    CHECK(nvj::loadSettings(enabledBack));
+    CHECK(enabledBack.streamListenAnyAddress);
+
+    std::filesystem::remove_all(dir, ec);
+}
+
 int main() {
     testAllowedAddresses();
     testRefusedAddresses();
@@ -558,6 +1035,17 @@ int main() {
     testJitter();
     testSettings();
     testStoredAddressIsChecked();
+    testSecretKeys();
+    testSecretSplit();
+    testSecretText();
+    testSecretsFile();
+    testSecretsLegacyFile();
+    testSecretsMissingAndDamaged();
+    testSecretsWriteFailure();
+    testListenerScope();
+    testListenPolicy();
+    testSecretOptionsInPlan();
+    testListenAnySetting();
     testStoppableThread();
     return testing::finish();
 }

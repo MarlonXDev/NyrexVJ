@@ -13,6 +13,7 @@ Nothing changes for a composition that does not use it. With Play sound from cli
 | Video with sound | any video clip | its sound plays when clip sound is on |
 | Mixer | Clip sound window | four layers, two groups and a master, each with level, mute, solo, three EQ bands and a filter |
 | Limiter | Clip sound window, Master | keeps the sum under a ceiling, on by default |
+| Effects | Clip sound window, Effects of Group 1, Group 2 and Master | compressor, delay and reverb with Dry/Wet per effect and one Bypass for the chain, off by default |
 | Controls | `sound/...` | level, mute and solo of every strip for MIDI, OSC, the timeline and the Dashboard |
 
 ## How the sound follows the picture
@@ -25,6 +26,7 @@ The sound is not a separate player with its own time. Every frame, NyrexVJ reads
 - **Reverse, pause and the end.** A clip that plays backwards, is paused, stopped or has reached its end is silent. Backwards sound is not built.
 - **Hidden layers.** A layer that is bypassed or not drawn is silent. The sound of a layer that is not shown is not played, so use an audio clip when only the sound is wanted.
 - **The delay of the output.** NyrexVJ asks the output how long the sound needs to reach the speakers and sends the sound that much earlier. Output delay to make up adds to this, from -500 to 500 milliseconds, for a delay that the program cannot measure, for example Bluetooth speakers or an amplifier with its own delay. Raise it if the sound comes too late and lower it if it comes too early.
+- **The delay of the limiter.** The limiter looks 96 samples ahead (2 milliseconds at 48 kHz), so everything the mixer plays leaves it that much later. Before the effects were built, the follower did not count this and the sound was heard 2 milliseconds late; the delay of the mixer is now added to the delay of the output while the limiter is on. The effects add no delay (their chain reports 0 samples). Through the real driver, the sound of a ramp that starts at a known picture position was heard -0.0002 ms away from that position with the limiter on, and -1.9999 ms away when the mixer delay was left out.
 - **Loops.** A loop plays without a gap at the seam. A loop shorter than a piece of the sound buffer is handled inside the piece.
 - **Preparing.** The file of the clip that is active on a layer is opened in the background as soon as the clip starts, also while the layer is hidden, so showing the layer does not wait for the file.
 
@@ -45,6 +47,24 @@ The sound goes through four layer strips, then two group strips (the groups of t
 Changes are made smoothly over one block of sound, so moving a level does not click. The master has no Solo.
 
 **Limiter.** On by default, with a ceiling of -1 dB (from -24 to 0 dB). It looks 2 milliseconds ahead and lets go over 80 milliseconds, so a loud mix is turned down before it clips and not after. The window shows how much it turns down. With the limiter off the sound is cut at full scale, and the number of cut samples is counted and shown.
+
+**Effects.** Group 1, Group 2 and the master each have an Effects section with the same chain of three effects, always in this order: compressor, then delay, then reverb. On a group the chain sits behind the strip of the group (level, EQ and filter). On the master it sits behind the strip and in front of the limiter. The four layers have no effects of their own, so a sound that should have an effect is put in a group first. Every effect is off by default, and a chain with every effect off costs nothing.
+
+| Effect | Settings | Range | Notes |
+| --- | --- | --- | --- |
+| Compressor | Threshold, Ratio, Attack time, Release time, Knee, Makeup, Dry/Wet | -60 to 0 dB, 1:1 to 20:1, 0.1 to 200 ms, 5 to 2000 ms, 0 to 24 dB, 0 to 24 dB, 0 to 1 | one detector for both sides (the louder side decides), so the picture of the stereo field is kept; the window shows the reduction |
+| Delay | Time, Feedback, Tone, Ping-pong, Dry/Wet | 1 to 2000 ms, 0 to 0.95, 500 Hz to 20 kHz, on or off, 0 to 1 | Tone darkens every repeat; Ping-pong sends the repeats from side to side |
+| Reverb | Size, Damping, Pre-delay, Dry/Wet | 0 to 1 (0.2 to 6 s of decay), 0 to 1, 0 to 100 ms, 0 to 1 | a reverb of eight comb filters and four all-pass filters per side, written for this program |
+
+- **Dry/Wet.** 0 plays the sound as it is, and the output is then bit for bit the input (the effect is still switched on, but nothing of it is heard). 1 plays only the effect. The delay and the reverb mix with equal power, the compressor mixes linearly, so a half-wet compressor is a parallel compression.
+- **Bypass.** One switch per chain. It crossfades from the effects to the unchanged sound over 15 milliseconds, so it does not click. The effects keep running underneath, which means that the delay line and the reverb tail are still there when Bypass is switched off again.
+- **Switching one effect off.** The effect fades out over 15 milliseconds and its memory is cleared afterwards, so it does not play a tail and starts clean when it is switched on again. When it is switched on, the sound it takes in is faded in over 15 milliseconds, so the first repeat of a delay does not begin with a jump.
+- **Changing a value.** Every number is smoothed for each sample (about 10 milliseconds, the delay time 60 milliseconds so a change of the time glides, and the reverb size 100 milliseconds), so moving a slider does not click.
+- **Safety.** Settings are limited to the ranges above wherever they come from (window, file, event). Damaged samples (NaN or infinity) are set to silence before the effects and, if an effect still produces them, the chain is cleared, the block is silenced and the counter Effect resets after damaged samples in the details goes up. Very small numbers are flushed to zero, so a long tail does not slow the processor down.
+- **Memory and cost.** The three chains hold about 2.75 MB at 48 kHz, all of it allocated when the sound starts and never in the sound thread. Five seconds of stereo noise through one chain with all three effects took 51.6 ms on the development machine (best of 5, a shared machine), and three such chains at 48 kHz took 2.89 percent of real time (5.11 percent at 96 kHz).
+- **The same sound every time.** The effects work sample by sample, so the result does not depend on how the sound is cut into blocks. The same program on the same machine gives the same bits (a test compares a hash for seven block sizes). Another compiler, another platform or another math library is not promised to give the same bits.
+
+**Automation with sample accuracy.** The mixer has a queue for effect changes that carry a frame number of the audio clock (`audioClockFrames`, frames the mixer has rendered since it started). A change is applied exactly at that frame, in the middle of a block, and the 10 millisecond smoothing starts there. Exact means exact against the audio clock. When the render thread decides that a change should happen, how long it takes to reach the queue is not exact: the render thread has frame jitter, and a change that arrives after its frame is applied at the start of the next block and counted as late. Nothing in the program writes into this queue yet (the controls above do not move effects), so today the queue is used by tests only. See [KI-58](KNOWN_ISSUES.md#ki-58-the-audio-effects-were-never-heard-on-a-sound-device-nothing-yet-sends-changes-at-a-sample-and-an-older-program-drops-them).
 
 ## Sound output
 
@@ -87,11 +107,12 @@ They work like every other control: MIDI, OSC, the Show timeline, event automati
 
 ## Saving
 
-The mixer is saved in the composition under `audio`, only when something differs from the defaults, so older files load unchanged and older programs ignore the key. The switch, the output and the delay are saved in the settings and not in the project, because they belong to the computer.
+The mixer is saved in the composition under `audio`, only when something differs from the defaults, so older files load unchanged and older programs ignore the key. The effects are saved inside it under `audio.fx` with a version of their own (`"version": 1`), and only the values that differ from the defaults are written. A file with a higher version, a damaged entry or a missing version loads with the effects switched off and a message in the list of warnings; the rest of the mixer is kept. An older program loads such a file without the effects and loses them when it saves. The switch, the output and the delay are saved in the settings and not in the project, because they belong to the computer.
 
 ## What it does not do
 
 - No backwards sound, no pitch correction and no sound for a layer that is not drawn.
+- The effects are not in the offline render and not in a recording either (stage 2 is not built, see [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)). There is no host for VST3 or CLAP plug-ins and no FFGL effect; `effect.audio` stays reserved and is refused by the program.
 - The sound is not part of recordings or offline renders. A recording of the screen has the sound that the recorder takes from the audio input, as before.
 - The mixer is not in the undo history and not shared in a collaboration session.
 - The program does not measure the real delay of a device, only what the system reports. A hardware measurement with a microphone or a second channel is part of the manual test M-CA-1 in [TESTING.md](TESTING.md).

@@ -65,6 +65,7 @@ ClipAudioMix sanitisedMix(const ClipAudioMix& mix) {
     }
     result.master = sanitisedStrip(mix.master);
     result.ceilingDb = std::clamp(finiteAudioOr(mix.ceilingDb, kDefaultCeilingDb), kMinCeilingDb, kMaxCeilingDb);
+    result.fx = sanitisedFx(mix.fx);
     return result;
 }
 

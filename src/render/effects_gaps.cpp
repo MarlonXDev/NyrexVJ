@@ -1,0 +1,76 @@
+#include "render/effect_library_extra.hpp"
+
+namespace nvj {
+
+void appendGapEffects(std::vector<EffectDef>& fx) {
+    fx.push_back({"Vibrance", {"Vibrance", "Protect Skin", "Mix", nullptr}, {0.75f, 0.0f, 1.0f, 0.5f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 src = texture(uTex, uv);
+    vec3 c = src.a > 0.001 ? src.rgb / src.a : src.rgb;
+    float v = (p.x - 0.5) * 2.0;
+    float mx = max(c.r, max(c.g, c.b));
+    float mn = min(c.r, min(c.g, c.b));
+    float d = mx - mn;
+    float sat = mx > 0.0001 ? d / mx : 0.0;
+    float h = 0.0;
+    if (d > 0.00001) {
+        if (mx == c.r) {
+            h = mod((c.g - c.b) / d, 6.0);
+        } else if (mx == c.g) {
+            h = (c.b - c.r) / d + 2.0;
+        } else {
+            h = (c.r - c.g) / d + 4.0;
+        }
+        h /= 6.0;
+    }
+    float dh = abs(h - 0.08);
+    dh = min(dh, 1.0 - dh);
+    float skin = (1.0 - ss(0.05, 0.12, dh)) * ss(0.08, 0.2, sat) * (1.0 - ss(0.65, 0.9, sat));
+    float k = v * (1.0 - p.y * skin);
+    float factor = 1.0 + k * (k >= 0.0 ? 1.0 - sat : sat);
+    float l = luma(c);
+    vec3 graded = clamp(vec3(l) + (c - vec3(l)) * factor, 0.0, 1.0);
+    return vec4(mix(c, graded, p.z) * src.a, src.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Channel Mask", {"Channel", "Threshold", "Softness", "Invert"}, {0.0f, 0.5f, 0.15f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 s = texture(uTex, uv);
+    vec3 c = s.a > 0.001 ? s.rgb / s.a : s.rgb;
+    float ch = floor(p.x * 4.999);
+    float v = ch < 0.5 ? luma(c) : (ch < 1.5 ? c.r : (ch < 2.5 ? c.g : (ch < 3.5 ? c.b : s.a)));
+    float w = p.z * 0.5;
+    float m = ss(p.y - w, p.y + w, v);
+    m = p.w > 0.5 ? 1.0 - m : m;
+    return s * m;
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+
+    fx.push_back({"Slit Scan", {"Slit", "Speed", "Direction", nullptr}, {0.5f, 0.5f, 0.0f, 0.5f}, R"glsl(
+uniform float uClock;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 live = texture(uTex, uv);
+    if (textureSize(uPrev, 0).x <= 1) {
+        return live;
+    }
+    float dir = floor(p.z * 3.999);
+    bool vertical = dir > 1.5;
+    float sgn = (dir < 0.5 || dir > 2.5) ? 1.0 : -1.0;
+    float extent = vertical ? uRes.y : uRes.x;
+    float speed = mix(0.02, 2.0, p.y * p.y) * extent;
+    float steps = clamp(floor(uClock * speed) - floor((uClock - uDelta) * speed), 0.0, extent);
+    vec2 shift = (vertical ? vec2(0.0, steps / uRes.y) : vec2(steps / uRes.x, 0.0)) * sgn;
+    vec2 q = uv + shift;
+    vec2 inside = step(vec2(0.0), q) * step(q, vec2(1.0));
+    if (inside.x * inside.y > 0.5) {
+        return texture(uPrev, q);
+    }
+    return texture(uTex, vertical ? vec2(uv.x, p.x) : vec2(p.x, uv.y));
+}
+)glsl", false, true});
+    fx.back().writesAlpha = true;
+}
+
+}

@@ -1,13 +1,17 @@
 #include "check.hpp"
 
 #include "core/composition.hpp"
+#include "core/effect_json.hpp"
+#include "core/preset.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <string>
@@ -89,6 +93,12 @@ std::string flagText(const EffectDef& def) {
     if (def.transformKind == 2) {
         flags.push_back("slice transform");
     }
+    if (def.transformKind == 3) {
+        flags.push_back("smooth transform");
+    }
+    if (def.writesAlpha) {
+        flags.push_back("alpha");
+    }
     std::string text;
     for (const std::string& flag : flags) {
         text += (text.empty() ? "" : ", ") + flag;
@@ -142,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 85);
+    CHECK(effects.size() == 89);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -166,11 +176,11 @@ void testLimits() {
         }
         if (def->transformKind != 0) {
             ++transforms;
-            CHECK(def->name == "Transform" || def->name == "Slice Transform");
+            CHECK(def->name == "Transform" || def->name == "Slice Transform" || def->name == "Smooth Transform");
         }
         CHECK(!def->body.empty() || def->transformKind != 0);
     }
-    CHECK(transforms == 2);
+    CHECK(transforms == 3);
 }
 
 void testSourceCounts() {
@@ -231,8 +241,156 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("85 effects") != std::string::npos);
+    CHECK(text.find("89 effects") != std::string::npos);
     CHECK(text.find("92 built-in source entries") != std::string::npos);
+}
+
+
+const char* const kFirstEightyFive[] = {
+    "Mirror", "Kaleidoscope", "Pixelate", "RGB Split", "Invert", "Glow", "Blur", "Zoom Pulse", "Rotate", "Wave Warp", "Swirl", "Glitch", "Scanlines",
+    "Vignette", "Edge Detect", "Posterize", "Trails", "Strobe", "Perspective Plane", "Tunnel Map", "Fisheye", "Tile", "Hue Cycle", "Radial Blur",
+    "Light Rays", "Chromatic Aberration", "VHS", "CRT", "Halftone", "Hex Mosaic", "Slice Shift", "Shockwave", "Ripple", "Polar Coordinates",
+    "Infinite Zoom", "Flow Displace", "Duotone", "Solarize", "Neon Edge", "Sharpen", "Camera Shake", "Film Grain", "Threshold", "Color Echo",
+    "Spectrum Warp", "Oscilloscope", "Pixel Smear", "Anamorphic Streak", "Dither", "Block Glitch", "Prism", "Sphere Map", "Cube Spin",
+    "Cylinder Wrap", "Floor Reflect", "Plane 3D", "Line Art", "Mirror Fold", "Crystal Tunnel", "Mirror Corridor", "Frame Tunnel", "Crystal Facets",
+    "Relief Light", "Glass Orb", "Wormhole", "Carousel", "Tilt Shift", "Parallax Stack", "Kaleido Neon", "Mandala Fold", "Hue Feedback",
+    "Star Burst", "Chrome Liquid", "Image Terrain", "Hyperspace", "Shatter", "Person Key", "Frosted Glass", "Prism Glass", "Time Echo",
+    "Motion Smear", "Feedback Transform", "Accumulate", "Transform", "Slice Transform",
+};
+
+std::string parameterNames(const EffectDef& def) {
+    std::string text;
+    for (const char* name : def.paramNames) {
+        text += name ? std::string(name) + "|" : "-|";
+    }
+    return text;
+}
+
+bool contains(const std::string& text, const std::string& part) {
+    return text.find(part) != std::string::npos;
+}
+
+void testNewEffectsAreAppended() {
+    const std::vector<EffectDef>& library = effectLibrary();
+    constexpr size_t kOld = sizeof(kFirstEightyFive) / sizeof(kFirstEightyFive[0]);
+    CHECK(kOld == 85);
+    CHECK(library.size() >= kOld + 4);
+    for (size_t i = 0; i < kOld && i < library.size(); ++i) {
+        CHECK(library[i].name == kFirstEightyFive[i]);
+        CHECK(!library[i].writesAlpha);
+    }
+    CHECK(effectIndexByName("Mirror") == 0);
+    CHECK(effectIndexByName("Slice Transform") == 84);
+    CHECK(effectIndexByName("Vibrance") == 85);
+    CHECK(effectIndexByName("Channel Mask") == 86);
+    CHECK(effectIndexByName("Slit Scan") == 87);
+    CHECK(effectIndexByName("Smooth Transform") == 88);
+
+    const EffectDef& vibrance = library[85];
+    CHECK(parameterNames(vibrance) == "Vibrance|Protect Skin|Mix|-|");
+    CHECK(vibrance.defaults[0] == 0.75f && vibrance.defaults[1] == 0.0f && vibrance.defaults[2] == 1.0f);
+    CHECK(!vibrance.usesPrevious && !vibrance.writesAlpha && vibrance.transformKind == 0 && !vibrance.is3d);
+
+    const EffectDef& mask = library[86];
+    CHECK(parameterNames(mask) == "Channel|Threshold|Softness|Invert|");
+    CHECK(mask.defaults[0] == 0.0f && mask.defaults[1] == 0.5f && mask.defaults[3] == 0.0f);
+    CHECK(mask.writesAlpha && !mask.usesPrevious && mask.transformKind == 0);
+
+    const EffectDef& slit = library[87];
+    CHECK(parameterNames(slit) == "Slit|Speed|Direction|-|");
+    CHECK(slit.usesPrevious && slit.writesAlpha && slit.transformKind == 0);
+
+    const EffectDef& smooth = library[88];
+    CHECK(parameterNames(smooth) == "Glide|-|-|-|");
+    CHECK(smooth.transformKind == kSmoothTransformEffect && !smooth.usesPrevious && !smooth.writesAlpha);
+
+    int alphaWriters = 0;
+    int feedback = 0;
+    for (const EffectDef& def : library) {
+        alphaWriters += def.writesAlpha ? 1 : 0;
+        feedback += def.usesPrevious ? 1 : 0;
+    }
+    CHECK(alphaWriters == 2);
+    CHECK(feedback == 7);
+}
+
+void testFootersStayTheSameForOldEffects() {
+    const std::string standard = "float alpha = s.a >= 0.999 ? 1.0 : clamp(max(s.a, max(e.r, max(e.g, e.b))), 0.0, 1.0);";
+    const std::string writing = "vec4 o = clamp(effect(vUv, uParams), 0.0, 1.0);";
+    const std::vector<const EffectDef*> effects = builtinEffects();
+    for (const EffectDef* def : effects) {
+        const int index = effectIndexByName(def->name);
+        CHECK(index >= 0);
+        const std::string& source = effectFragmentSource(index);
+        CHECK(contains(source, standard) == !def->writesAlpha);
+        CHECK(contains(source, writing) == def->writesAlpha);
+        CHECK(source == assembleEffectSource(def->body, def->writesAlpha));
+        if (!def->writesAlpha) {
+            CHECK(source == assembleEffectSource(def->body));
+        }
+    }
+}
+
+void testFilesWithOldEffectsStayTheSame() {
+    std::unique_ptr<Composition> comp = std::make_unique<Composition>(defaultComposition());
+    const char* const used[] = {"Mirror", "Trails", "Time Echo", "Transform", "Slice Transform", "Person Key", "Accumulate", "Hue Feedback"};
+    for (size_t i = 0; i < 4; ++i) {
+        setEffect(comp->layers[0].fx[i], effectIndexByName(used[i]));
+    }
+    for (size_t i = 0; i < 4; ++i) {
+        setEffect(comp->layers[1].fx[i], effectIndexByName(used[4 + i]));
+    }
+    comp->layers[0].fx[0].params[1] = 0.25f;
+    comp->layers[1].fx[1].opacity = 0.5f;
+    setEffect(comp->master.fx[0], effectIndexByName("Glow"));
+    const std::string text = compositionToJson(*comp);
+    for (const char* name : {"Vibrance", "Channel Mask", "Slit Scan", "Smooth Transform"}) {
+        CHECK(!contains(text, name));
+    }
+    std::unique_ptr<Composition> back = std::make_unique<Composition>();
+    std::string error;
+    std::vector<std::string> warnings;
+    CHECK(compositionFromJson(text, *back, error, &warnings));
+    CHECK(warnings.empty());
+    CHECK(compositionToJson(*back) == text);
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(back->layers[0].fx[i] == comp->layers[0].fx[i]);
+        CHECK(back->layers[1].fx[i] == comp->layers[1].fx[i]);
+        CHECK(back->layers[0].fx[i].effect == effectIndexByName(used[i]));
+    }
+}
+
+void testFilesWithNewEffects() {
+    std::unique_ptr<Composition> comp = std::make_unique<Composition>(defaultComposition());
+    const char* const added[] = {"Vibrance", "Channel Mask", "Slit Scan", "Smooth Transform"};
+    for (size_t i = 0; i < 4; ++i) {
+        setEffect(comp->layers[2].fx[i], effectIndexByName(added[i]));
+        comp->layers[2].fx[i].params[0] = 0.3f + 0.1f * static_cast<float>(i);
+    }
+    comp->layers[2].fx[1].opacity = 0.6f;
+    const std::string text = compositionToJson(*comp);
+    for (const char* name : added) {
+        CHECK(contains(text, name));
+    }
+    std::unique_ptr<Composition> back = std::make_unique<Composition>();
+    std::string error;
+    std::vector<std::string> warnings;
+    CHECK(compositionFromJson(text, *back, error, &warnings));
+    CHECK(warnings.empty());
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(back->layers[2].fx[i] == comp->layers[2].fx[i]);
+        CHECK(back->layers[2].fx[i].effect == effectIndexByName(added[i]));
+    }
+    CHECK(compositionToJson(*back) == text);
+
+    nlohmann::json chain = effectsToJson(comp->layers[2].fx);
+    chain[1]["effect"] = "Channel Masks";
+    std::array<EffectSlot, kEffectSlots> slots{};
+    std::vector<std::string> unknown;
+    effectsFromJson(chain, slots, &unknown);
+    CHECK(unknown.size() == 1 && contains(unknown[0], "Unknown effect"));
+    CHECK(slots[1].effect == -1);
+    CHECK(slots[0].effect == effectIndexByName("Vibrance") && slots[3].effect == effectIndexByName("Smooth Transform"));
 }
 
 }
@@ -246,6 +404,10 @@ int main() {
     testLimits();
     testSourceCounts();
     testCatalogPage();
+    testNewEffectsAreAppended();
+    testFootersStayTheSameForOldEffects();
+    testFilesWithOldEffectsStayTheSame();
+    testFilesWithNewEffects();
     fs::remove_all(data, ec);
     return testing::finish();
 }

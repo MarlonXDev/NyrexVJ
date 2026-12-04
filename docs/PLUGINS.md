@@ -326,7 +326,7 @@ A plugin can improve the text of a failure: it calls `set_error(context, "why")`
 
 ### Compatibility rules
 
-The API version has two numbers. Everything below holds for every 1.x version and is covered by the plugin tests (a copy of the 1.0 header and a plugin built with it run in the tests).
+The API version has two numbers. Everything below holds for every 1.x version and is covered by the plugin tests: the headers of 1.0, 1.1 and 1.2 are kept unchanged in `tests/plugins/abi`, and a plugin built with each of them runs in the tests. Their SHA-256 sums are in `tests/plugins/abi/FROZEN.sha256`, and `python3 scripts/check_release.py` fails when one of those headers changes or when the current header changes after its own version was frozen. The 1.3 header is not frozen yet, so a change to it is not caught; when 1.3 is released it is copied to `tests/plugins/abi/v1_3` with its hash and a layout test.
 
 | Case | Result |
 | --- | --- |

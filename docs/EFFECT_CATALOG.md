@@ -4,25 +4,26 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.98.0: **85 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.108.0: **89 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
 - **Bypass.** The on and off switch of the effect. It has a control target `fx/N/enable`, so it can be played from MIDI, OSC, the API and the timeline.
-- **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (14 modes, the same list as the layer blend modes, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. They are not shown for the two transform effects, which cut and place the picture instead of recolouring it; a value set for such a slot through a control is ignored.
+- **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (14 modes, the same list as the layer blend modes, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. They are not shown for the three transform effects (Transform, Slice Transform and Smooth Transform), which cut and place the picture instead of recolouring it; a value set for such a slot through a control is ignored.
 - **Audio reaction.** Parameter mode moves one parameter with a band, Gate mode lets the effect show only while the band is loud. Gate and opacity multiply.
 - **Up to four parameters,** each from 0 to 1 with a default, and a right click that sets the default.
 - **Copy and paste** of a single effect (clipboard text, since 0.96.0), and chains: a whole chain is saved as a `.nyxchain` file and can be loaded into any layer, group or the master.
 
 ## Limits
 
-The test enforces these for the 85 built-in effects:
+The test enforces these for the 89 built-in effects:
 
 - the name is not empty and unique,
 - at most four parameters, filled from the first slot without gaps,
 - every parameter has a non-empty name, unique within the effect, and a default between 0 and 1,
 - an effect marked as feedback holds one picture per slot, which is released when it is not needed (see [PERFORMANCE.md](PERFORMANCE.md)),
-- the two transform effects are the only ones with a transform kind.
+- the three transform effects are the only ones with a transform kind,
+- Channel Mask and Slit Scan are the only ones that write their own alpha (the `alpha` flag in the effect table), and every other effect keeps the standard end of the shader unchanged.
 
 User-made ISF filters and node graph effects follow their own limits (see [SHADERS.md](SHADERS.md) and [NODES.md](NODES.md)).
 
@@ -32,6 +33,7 @@ Measured on the build server (Linux, 2 cores, Mesa llvmpipe, a software renderer
 
 - **No extra pass and no extra picture.** Opacity is a number that the effect shader already multiplied in, and the blend is a function call at the end of the same shader. The estimated graphics memory of the heavy test project is 18,892,128 bytes with the old build, with the new build and with Soft Light at 50 % on every effect.
 - **Unchanged effects cost the same.** `NyrexVJ --bench-shaders 40` at 1920 x 1080, all 85 effects, old and new build one after the other: the median of the ratio of the effect times is 1.005 and the mean 0.992, the sum of all effect times 3,379 ms against 3,325 ms. The single differences go both ways (Glow 6.6 ms faster, Frosted Glass 15.4 ms slower on a 223 ms effect), which is the spread of the machine.
+- **The four effects of 0.108.0.** `NyrexVJ --bench-shaders 20 --resolution 0`, 960 x 540, one run on the same machine while other work ran on it: Vibrance 7.6 ms, Channel Mask 4.7 ms, Slit Scan 5.9 ms (one feedback picture, no extra pass) and Smooth Transform 0.0 ms, because neutral values draw no pass; the same run gives Invert 6.0 ms, Trails 5.8 ms, Time Echo 12.2 ms and a median of 8.5 ms for all 89 effects. Moving values cost one transform pass, which was not measured. These numbers say nothing about a graphics card.
 - **A blend costs a little on a processor renderer.** Invert at 1920 x 1080, a 10 to 11 ms effect: Normal 11.8 ms, Normal at 50 % opacity 12.2 ms, Add 13.3 ms, Multiply 14.2 ms, Color Dodge 15.5 ms, Soft Light 17.3 ms, Soft Light at 50 % 15.9 ms. Opacity alone does not show above the spread. A blend adds about 1.5 to 5.5 ms, the most for the modes with the most arithmetic. On a graphics card the branch on one value for the whole picture is far cheaper, but that was not measured.
 - **A whole chain.** Project `Bench Heavy Chain` (five effects), `--bench-comp 300`, 960 x 540, two runs each. Graphics time per frame, average, p95 and p99:
 
@@ -66,15 +68,15 @@ Sources of the right column: the public Resolume support pages for [effects](htt
 |---|---|---|---|
 | Transform: position, scale, rotation, anchor | Transform | Transform | present |
 | Transform into a slice of an output | Slice Transform | Slice Transform | present |
-| Smoothed transform | Smooth Transform (Wire effect in a forum post) | none, Transform has no smoothing | missing |
-| Mask from an image (luminance, colour channel, alpha, invert) | Mask | masks of output slices, no mask effect in a chain | missing as an effect |
+| Smoothed transform | Smooth Transform (Wire effect in a forum post) | Smooth Transform: the position, scale and rotation of the effect chase their values with a glide time (half life 0 to 4 seconds, independent of the frame rate), new in 0.108.0 | present |
+| Mask from an image (luminance, colour channel, alpha, invert) | Mask | Channel Mask: the picture of the chain cuts itself out by its luminance, red, green, blue or alpha, with threshold, softness and invert, new in 0.108.0; no second picture and no still image, so it is not the Mask of Resolume; masks of output slices as before | partial |
 | Cut out a person | Background Removal | Person Key | partial, options not compared |
-| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field | none | missing |
+| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field | none; Image Terrain, Relief Light, Tilt Shift and Parallax Stack use the brightness of the picture as height, which is not depth | missing, reason: no depth model is part of the program, and the built-in model reader ([ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md)) runs only 12 operator types (no MatMul, Softmax or grouped convolution); which depth network it could run was not evaluated, see [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) |
 | Vignette | Vignette | Vignette | present |
 | Hue rotation | Hue Rotate | Hue Cycle (Offset and Speed) | partial |
-| Vibrance | Vibrance | none, only the master Saturation | missing |
+| Vibrance | Vibrance | Vibrance with Protect Skin and Mix, new in 0.108.0 | present |
 | Feedback | FeedbackPro | Trails, Hue Feedback, Time Echo, Motion Smear, Feedback Transform, Accumulate | present |
-| Slit scan | Slit Scanner | none | missing |
+| Slit scan | Slit Scanner | Slit Scan: one column or row of the picture is scrolled across it in whole pixels, new in 0.108.0; sharp only while its feedback picture has the full size ([KI-57](KNOWN_ISSUES.md)) | present |
 | Shake on the beat | Screen Shake | Camera Shake | present |
 | Tape look | VHSifyer | VHS | present |
 | Particles | Particle System | 9 particle sources | partial |
@@ -90,7 +92,7 @@ Sources of the right column: the public Resolume support pages for [effects](htt
 | Node patching | Wire | node graph editor (`Edit nodes`), no import of Wire files | partial |
 | Third-party plug-ins | FFGL and VST plug-ins | ISF filters, shader files and the plug-in interface for sources, no FFGL | partial |
 
-Only the opacity and blend row was implemented for this page. The other missing rows are open questions in [ADR 0092](adr/0092-effect-opacity-and-blend-in-the-shader.md) and are not planned until the maintainer decides.
+The opacity and blend row was implemented with 0.98.0 and the rows Smoothed transform, Mask, Vibrance and Slit scan with 0.108.0 ([ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md)). The other missing rows are open questions in [ADR 0092](adr/0092-effect-opacity-and-blend-in-the-shader.md) and [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) and are not planned until the maintainer decides.
 
 ## Effects
 
@@ -182,6 +184,10 @@ Only the opacity and blend row was implemented for this page. The other missing 
 | Accumulate | Exposure 0.40, Mode 0.00, Gain 0.30, Kick Flush 0.00 | feedback |
 | Transform | Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50 | transform |
 | Slice Transform | Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50 | slice transform |
+| Vibrance | Vibrance 0.75, Protect Skin 0.00, Mix 1.00 | - |
+| Channel Mask | Channel 0.00, Threshold 0.50, Softness 0.15, Invert 0.00 | alpha |
+| Slit Scan | Slit 0.50, Speed 0.50, Direction 0.00 | feedback, alpha |
+| Smooth Transform | Glide 0.50 | smooth transform |
 <!-- effects:end -->
 
 ## Sources

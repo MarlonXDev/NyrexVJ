@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio/clip_audio_dsp.hpp"
+#include "audio/clip_audio_fx.hpp"
 #include "audio/clip_audio_types.hpp"
 #include "audio/clip_audio_voice.hpp"
 
@@ -64,6 +65,12 @@ struct MixerStats {
     double maxLoadPercent = 0.0;
     std::array<unsigned long long, kClipAudioLayers> underruns{};
     std::array<float, kClipAudioLayers> layerPeak{};
+    std::array<float, kAudioFxBuses> fxReductionDb{};
+    unsigned long long fxEventsApplied = 0;
+    unsigned long long fxEventsLate = 0;
+    unsigned long long fxEventsDropped = 0;
+    unsigned long long fxNonFiniteBlocks = 0;
+    int latencyFrames = 0;
 };
 
 class ClipAudioMixer {
@@ -81,9 +88,21 @@ public:
     MixerStats stats() const;
     void clearStats();
 
+    std::uint64_t audioClockFrames() const { return fxClock_.load(std::memory_order_acquire); }
+    bool scheduleFx(const AudioFxEvent& event);
+    static int latencyFramesFor(const ClipAudioMix& mix) { return (mix.limiter ? Limiter::kLookahead : 0) + kAudioFxLatencyFrames; }
+    int latencyFrames() const { return latencyFrames_.load(std::memory_order_relaxed); }
+    double latencySeconds() const { return static_cast<double>(latencyFrames()) / static_cast<double>(rate_); }
+    int rate() const { return rate_; }
+    size_t fxMemoryBytes() const;
+
 private:
     void renderBlock(float* stereo, size_t frames);
     void accumulate(float* destination, const float* source, size_t frames);
+    void applyFxSnapshot(const AudioFxSettings& fx);
+    void collectFxEvents(std::uint64_t blockStart, size_t frames);
+    void processFx(int bus, float* buffer, size_t frames, std::uint64_t blockStart);
+    void applyFxEventsOnly(int bus);
 
     int rate_ = kClipAudioRate;
     std::array<AudioVoice, kClipAudioLayers> voices_;
@@ -97,6 +116,20 @@ private:
     std::array<std::vector<float>, kClipAudioGroups> groupBuffer_;
     std::vector<float> masterBuffer_;
     std::array<bool, kClipAudioGroups> groupUsed_{};
+    std::array<AudioFxChain, kAudioFxBuses> fx_;
+    std::array<AudioFxChainSettings, kAudioFxBuses> appliedFx_;
+    bool fxConfigured_ = false;
+    AudioFxEventRing fxEvents_;
+    std::array<AudioFxEvent, kFxPendingEvents> fxPending_{};
+    size_t fxPendingCount_ = 0;
+    size_t fxBlockCount_ = 0;
+    std::atomic<std::uint64_t> fxClock_{0};
+    std::atomic<int> latencyFrames_{Limiter::kLookahead};
+    std::array<std::atomic<float>, kAudioFxBuses> fxReduction_{};
+    std::atomic<unsigned long long> fxApplied_{0};
+    std::atomic<unsigned long long> fxLate_{0};
+    std::atomic<unsigned long long> fxRejected_{0};
+    std::atomic<unsigned long long> fxNonFinite_{0};
 
     std::atomic<float> peakLeft_{0.0f};
     std::atomic<float> peakRight_{0.0f};

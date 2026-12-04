@@ -1,0 +1,17 @@
+{
+  "format": 2,
+  "app": "NyrexVJ",
+  "name": "Newer audio effects",
+  "bpm": 128.0,
+  "beatsPerBar": 4,
+  "resolution": [1920, 1080],
+  "layers": [],
+  "audio": {
+    "master": {"gainDb": -2.0},
+    "fx": {
+      "version": 99,
+      "master": {"delay": {"enabled": true, "timeMs": 500.0, "mix": 0.9}, "plugins": [{"id": "something-new"}]},
+      "routing": "parallel"
+    }
+  }
+}

@@ -664,15 +664,17 @@ def check_secrets(ctx, run, secrets, problems, details):
     details["secretOnErrorOutput"] = sum(stderr_hits.values())
     if own_hits:
         problems.append("a secret is in the program's own log lines")
+    if stderr_hits:
+        problems.append("a secret is on the error output of the program, written by FFmpeg: %d lines" % sum(stderr_hits.values()))
     if file_hits:
         problems.append("a secret is in a file of the data folder: %s" % ", ".join(file_hits))
 
 
-def once_scenario(ctx, name, url, start_peer, stop_peer, size="640x360", secrets=(), peer_check=None):
+def once_scenario(ctx, name, url, start_peer, stop_peer, size="640x360", secrets=(), peer_check=None, options="once"):
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
     details = {}
-    run = Run(ctx.args.binary, "balanced,once@" + url, out_json, ctx.env, 120)
+    run = Run(ctx.args.binary, "balanced,%s@%s" % (options, url), out_json, ctx.env, 120)
     try:
         start_peer()
         code = run.finish(120)
@@ -756,7 +758,7 @@ def scenario_srt_listener(ctx):
     url = "srt://127.0.0.1:%d?mode=caller&latency=120000" % port
     sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), url, ctx.env)
     try:
-        phases_scenario(ctx, "srt-listener", "srt://:%d?mode=listener" % port, sender.start, sender.stop)
+        phases_scenario(ctx, "srt-listener", "srt://127.0.0.1:%d?mode=listener" % port, sender.start, sender.stop)
     finally:
         sender.close()
 
@@ -766,7 +768,7 @@ def scenario_udp(ctx):
     url = "udp://127.0.0.1:%d?pkt_size=1316" % port
     sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), url, ctx.env)
     try:
-        phases_scenario(ctx, "udp-mpegts", "udp://@:%d" % port, sender.start, sender.stop)
+        phases_scenario(ctx, "udp-mpegts", "udp://@127.0.0.1:%d" % port, sender.start, sender.stop)
     finally:
         sender.close()
 
@@ -852,7 +854,7 @@ def srt_pass_case(ctx, name, mode, passphrase_ok):
         program_secret = given
     else:
         peer_url = "srt://127.0.0.1:%d?mode=caller&latency=120000&passphrase=%s" % (port, given)
-        url = "srt://:%d?mode=listener&passphrase=%s" % (port, good)
+        url = "srt://127.0.0.1:%d?mode=listener&passphrase=%s" % (port, good)
         program_secret = good
     sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), peer_url, ctx.env, log_path=log_path, loglevel="warning")
 
@@ -939,9 +941,70 @@ def scenario_leak_input(ctx):
         if not seen:
             problems.append("FFmpeg wrote no connection line, so nothing could be measured")
         if details["passphraseOnErrorOutput"] or details["streamidOnErrorOutput"]:
-            details["finding"] = "KI-20: FFmpeg writes the whole address, with passphrase and streamid, to the error output of the program"
+            problems.append("FFmpeg writes the passphrase or the streamid to the error output of the program")
 
     blocked_scenario(ctx, "leak-srt-input", url, lambda: None, lambda: None, attempts=2, secrets=(passphrase, streamid), peer_check=probe)
+
+
+def listen_refused_case(ctx, name, spec, sender_url, expect_text="switched off"):
+    sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), sender_url, ctx.env)
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    run = Run(ctx.args.binary, spec, out_json, ctx.env, 120)
+    try:
+        sender.start()
+        code = run.finish(120)
+    finally:
+        sender.close()
+        run.kill()
+    report = load_json(out_json)
+    if code != 0:
+        problems.append("exit code %s" % code)
+    if report is None:
+        problems.append("no result file")
+    else:
+        message = report.get("message", "")
+        details["message"] = message
+        if expect_text not in message:
+            problems.append("the message does not mention %r" % expect_text)
+        if "127.0.0.1" not in message and "192.168." not in message:
+            problems.append("the message does not name an address to use instead")
+        if report.get("uploaded", 1) != 0:
+            problems.append("a picture was shown")
+    details["connectedLines"] = len([line for line in run.lines if CONNECTED_LINE in line])
+    if details["connectedLines"]:
+        problems.append("the input connected although the listener must be refused")
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_listen_refused_udp(ctx):
+    port = free_port("udp")
+    listen_refused_case(ctx, "listen-refused-udp", "reject@udp://@:%d" % port, "udp://127.0.0.1:%d?pkt_size=1316" % port)
+
+
+def scenario_listen_refused_srt(ctx):
+    port = free_port("udp")
+    listen_refused_case(ctx, "listen-refused-srt", "reject@srt://:%d?mode=listener" % port, "srt://127.0.0.1:%d?mode=caller&latency=120000" % port)
+
+
+def scenario_listen_any_udp(ctx):
+    port = free_port("udp")
+    sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), "udp://127.0.0.1:%d?pkt_size=1316" % port, ctx.env)
+    try:
+        once_scenario(ctx, "listen-any-udp", "udp://@:%d" % port, sender.start, sender.stop, options="once,any")
+    finally:
+        sender.close()
+
+
+def scenario_listen_any_srt(ctx):
+    port = free_port("udp")
+    sender = FfmpegSender(ctx.args.ffmpeg, "color=c=red:size=640x360:rate=25", sender_args("mpeg2"), "srt://127.0.0.1:%d?mode=caller&latency=120000" % port, ctx.env)
+    try:
+        once_scenario(ctx, "listen-any-srt", "srt://:%d?mode=listener" % port, sender.start, sender.stop, options="once,any")
+    finally:
+        sender.close()
 
 
 def reject_scenario(ctx, name, source, codec_args, expect_text):
@@ -951,7 +1014,7 @@ def reject_scenario(ctx, name, source, codec_args, expect_text):
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
     details = {}
-    run = Run(ctx.args.binary, "reject@udp://@:%d" % port, out_json, ctx.env, 120)
+    run = Run(ctx.args.binary, "reject@udp://@127.0.0.1:%d" % port, out_json, ctx.env, 120)
     try:
         sender.start()
         code = run.finish(120)
@@ -986,7 +1049,7 @@ def survive_once(ctx, name, feeder, mode):
     port = free_port("udp")
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
-    run = Run(ctx.args.binary, "reject@udp://@:%d" % port, out_json, ctx.env, 120, mode)
+    run = Run(ctx.args.binary, "reject@udp://@127.0.0.1:%d" % port, out_json, ctx.env, 120, mode)
     stop = threading.Event()
     thread = threading.Thread(target=feeder, args=(port, stop), daemon=True)
     thread.start()
@@ -1118,9 +1181,13 @@ SCENARIOS = {
     "srt-pass-listener-wrong": lambda ctx: srt_pass_case(ctx, "srt-pass-listener-wrong", "listener", False),
     "no-server-rtsp": scenario_no_server_rtsp,
     "leak-srt-input": scenario_leak_input,
+    "listen-refused-udp": scenario_listen_refused_udp,
+    "listen-refused-srt": scenario_listen_refused_srt,
+    "listen-any-udp": scenario_listen_any_udp,
+    "listen-any-srt": scenario_listen_any_srt,
 }
 
-DEFAULT = ["srt-caller", "srt-listener", "udp", "rtsp", "reject-codec", "reject-size", "garbage", "corruption", "profiles", "rtsp-basic", "rtsp-digest", "rtsp-digest-qop", "rtsp-basic-wrong", "rtsp-digest-wrong", "rtsp-no-credentials", "srt-pass-caller", "srt-pass-caller-wrong", "srt-pass-listener", "srt-pass-listener-wrong", "no-server-rtsp", "leak-srt-input"]
+DEFAULT = ["srt-caller", "srt-listener", "udp", "rtsp", "reject-codec", "reject-size", "garbage", "corruption", "profiles", "rtsp-basic", "rtsp-digest", "rtsp-digest-qop", "rtsp-basic-wrong", "rtsp-digest-wrong", "rtsp-no-credentials", "srt-pass-caller", "srt-pass-caller-wrong", "srt-pass-listener", "srt-pass-listener-wrong", "no-server-rtsp", "leak-srt-input", "listen-refused-udp", "listen-refused-srt", "listen-any-udp", "listen-any-srt"]
 
 
 def main():

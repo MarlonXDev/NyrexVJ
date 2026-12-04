@@ -338,6 +338,7 @@ Jeder Clip, jede Ebene, jede Gruppe und der Master lassen sich verschieben, skal
 - **Anpassung.** In der Clip-Transformation bestimmt Anpassung, wie ein Bild, ein Video oder ein Eingang in den Ausgang passt: Einpassen zeigt das ganze Bild, Füllen deckt alles ab und schneidet zu, Strecken ignoriert die Proportionen und Originalgröße zeigt die Pixel eins zu eins. Ein Shader-Clip wird in der Größe des Ausgangs gezeichnet, deshalb sehen die vier Modi bei ihm gleich aus.
 - **Gizmo.** Im Vorschau-Fenster schaltet das Feld neben der Beschriftung ein Gizmo für den Clip oder die Ebene ein. Ziehe im Rahmen zum Verschieben, an einer Ecke zum Skalieren, am runden Griff zum Drehen (Umschalt rastet auf 15 Grad ein), am grünen Kreis zum Verschieben des Ankers, und ein Doppelklick setzt zurück.
 - **Slice Transform.** Wähle Slice Transform in einem Effekt-Platz und such eine Slice eines Ausgangs aus. Das Bild an dieser Stelle der Kette wird mit der Anpassung des Effekts in die Slice gesetzt und von der Maske der Slice zugeschnitten. Der Effekt findet die Slice über eine Nummer, die sich nie ändert, er funktioniert also weiter, wenn du Slices verschiebst, umbenennst oder umsortierst, und das Bild folgt, wenn du die Slice verschiebst. Wird die Slice gelöscht, zeigt der Effekt eine Warnung und das Bild läuft unverändert durch.
+- **Smooth Transform.** Wähle Smooth Transform in einem Effekt-Platz, um das Bild wie mit Transform zu verschieben, zu skalieren und zu drehen, aber mit Verzögerung: das Bild gleitet zu neuen Werten, statt zu springen. Gleiten ist die Zeit, die das Bild für den halben Weg zu den Werten darunter braucht (0 folgt sofort, 1 sind vier Sekunden; der Regler ist eine Kurve, kurze Zeiten lassen sich also leicht einstellen). Es zählt echte Sekunden, ein Gleiten sieht also bei 30, 60 oder 144 Bildern pro Sekunde gleich aus, es bleibt stehen, solange die Show pausiert, und es springt sofort auf die Werte, wenn der Effekt wieder eingeschaltet wird, nach Rückkopplung zurücksetzen oder wenn der Platz einige Bilder nicht benutzt wurde. Position und Drehung bewegen sich geradlinig, die Skalierung wächst oder schrumpft in gleichen Verhältnissen. Anker und Anpassung werden nicht geglättet. Die Werte selbst stellst du weiterhin von Hand ein: es gibt dafür keine MIDI- oder OSC-Ziele.
 
 Jede Transformation, die nicht neutral ist, kostet einen weiteren Bilddurchlauf, etwa so viel wie ein einfacher Effekt. Starke Verkleinerungen können rau aussehen, weil keine kleineren Kopien des Bildes erzeugt werden. Für diese Werte gibt es keine MIDI- oder OSC-Ziele und keine Reaktion auf Ton.
 
@@ -390,7 +391,7 @@ Jeder Layer hat vier Effekt-Slots, und der Master auch. Die Effekte laufen von S
 
 Jeder Slot ist wie bei Resolume ein farbiges Band mit einem kleinen Dreieck, der Liste zur Wahl des Effekts (tipp in die Liste, um zu suchen), dem Knopf B und dem Knopf X. Das Dreieck klappt den Slot zu und auf, B überbrückt den Effekt (der Knopf leuchtet und die Regler werden grau) und X leert den Slot. Unter dem Band stehen bis zu vier Regler und eine Zeile für die Musikreaktion. Bei eingeschaltetem hohen Kontrast tritt das alte Häkchen an die Stelle von B und X. Ein Regler, den du bewegt hast, geht mit Rechtsklick auf seinen Standardwert zurück. Effekte, die dreidimensional zeichnen, tragen in der Liste die Markierung [3D].
 
-Unter den Reglern eines Effekts stehen **Deckkraft** und **Mischen**. Deckkraft sagt, wie viel vom Effekt über dem Bild davor zu sehen ist: bei 0 ändert der Effekt nichts, bei 1 ist er voll zu sehen. Mischen sagt, wie der Effekt über dieses Bild gelegt wird, bevor die Deckkraft wirkt. Normal zeigt nur den Effekt, Add hellt das Bild damit auf, Multiply dunkelt ab, Difference zeigt, wo die beiden sich unterscheiden, und so weiter: es ist dieselbe Liste mit 14 Modi wie beim Mischmodus eines Layers. Ein Rechtsklick auf Deckkraft setzt sie auf 1 zurück. Die Deckkraft lässt sich wie ein Regler über MIDI, OSC und die API als `fx/N/opacity` spielen, N ist der Slot. Die beiden Transform-Effekte haben keins von beiden, und ein Effekt im Gate-Modus zeigt so viel, wie Musik und Deckkraft zusammen erlauben. Alte Projekte öffnen sich wie bisher, denn jeder Effekt beginnt mit Deckkraft 1 und Normal.
+Unter den Reglern eines Effekts stehen **Deckkraft** und **Mischen**. Deckkraft sagt, wie viel vom Effekt über dem Bild davor zu sehen ist: bei 0 ändert der Effekt nichts, bei 1 ist er voll zu sehen. Mischen sagt, wie der Effekt über dieses Bild gelegt wird, bevor die Deckkraft wirkt. Normal zeigt nur den Effekt, Add hellt das Bild damit auf, Multiply dunkelt ab, Difference zeigt, wo die beiden sich unterscheiden, und so weiter: es ist dieselbe Liste mit 14 Modi wie beim Mischmodus eines Layers. Ein Rechtsklick auf Deckkraft setzt sie auf 1 zurück. Die Deckkraft lässt sich wie ein Regler über MIDI, OSC und die API als `fx/N/opacity` spielen, N ist der Slot. Die drei Transform-Effekte haben keins von beiden, und ein Effekt im Gate-Modus zeigt so viel, wie Musik und Deckkraft zusammen erlauben. Alte Projekte öffnen sich wie bisher, denn jeder Effekt beginnt mit Deckkraft 1 und Normal.
 
 ## Effekte hinzufügen {#adding-effects}
 
@@ -425,13 +426,21 @@ Ein Rückkopplungs-Effekt merkt sich das Bild, das er einen Moment vorher gemach
 - **Feedback Transform** macht einen Tunnel. Halbwertszeit geht von 0,05 bis 4 Sekunden, Zoom lässt die Schweife über der Mitte wachsen und darunter schrumpfen, Drehen dreht sie, und Drift schiebt sie in eine Richtung, die sich langsam dreht. Ein Kick gibt einen kleinen Zoom dazu.
 - **Accumulate** sammelt Licht über die Zeit. Belichtung ist das Zeitfenster (0,1 bis 10 Sekunden), Modus wählt die Art (das untere Drittel mittelt, das mittlere hält das Hellste, das obere belichtet: es baut sich wie eine lange Belichtung auf und kann Weiß erreichen), Verstärkung macht das Bild heller, bevor es gesammelt wird, und Kick-Leeren lässt einen Kick das Gesammelte wegwischen.
 
-Die Halbwertszeiten sind echte Sekunden. Sie werden aus der Zeit zwischen zwei Bildern gerechnet, ein Schweif hält also bei 30, 60 oder 144 Bildern pro Sekunde gleich lang und bleibt stehen, solange die Show pausiert. Die alten Effekte Trails und Hue Feedback sind nicht verändert. Weil die Rückkopplungsbilder 8 Bit Farbe halten, kann ein langsames Trails ein paar Stufen über Schwarz stehen bleiben und ein schwaches Grau hinterlassen; die neuen Effekte runden zufällig, damit sie ganz bis Schwarz verblassen.
+Die Halbwertszeiten sind echte Sekunden. Sie werden aus der Zeit zwischen zwei Bildern gerechnet, ein Schweif hält also bei 30, 60 oder 144 Bildern pro Sekunde gleich lang und bleibt stehen, solange die Show pausiert. Die alten Effekte Trails und Hue Feedback sind nicht verändert, solange unter Einstellungen, Leistung, Rückkopplung nicht **Trails und Hue Feedback verblassen nach Zeit** eingeschaltet ist (standardmäßig aus); dann verblassen auch sie nach echten Sekunden. Weil die Rückkopplungsbilder 8 Bit Farbe halten, kann ein langsames Trails ein paar Stufen über Schwarz stehen bleiben und ein schwaches Grau hinterlassen; die neuen Effekte runden zufällig, damit sie ganz bis Schwarz verblassen.
 
 **Einfrieren und Zurücksetzen.** Hat eine Ebene oder der Master einen Rückkopplungs-Effekt, zeigt das Effektfeld **Rückkopplung einfrieren** und **Rückkopplung zurücksetzen**. Einfrieren hält jedes Rückkopplungsbild, wo es ist, während das Live-Bild weiter darübergezeichnet wird. Zurücksetzen löscht sie sofort. Einfrieren wird nicht mit der Show gespeichert und ist nach einem Neustart aus. Beides lässt sich auf MIDI und OSC legen (die Steuerungen Rückkopplung einfrieren und Rückkopplung zurücksetzen unter Master, IDs `master/feedback-freeze` und `master/feedback-reset`) und erscheint in der Weboberfläche. Einfrieren hält die Puffer von Shader-Clips und Shader-Filtern nicht fest; Zurücksetzen löscht auch diese.
 
 **Speicher.** Jeder Rückkopplungs-Effekt hält ein Bild in der Größe seiner Ebene. Unter Einstellungen, Leistung, Rückkopplung siehst du, wie viele Puffer in Benutzung sind und wie viel Speicher sie brauchen. Das **Rückkopplungs-Budget** (zu Beginn 256 MB, 0 schaltet es ab, mindestens 64 MB) ist das Meiste, das sie zusammen verbrauchen dürfen. Ist es aufgebraucht, wird ein neuer Puffer kleiner angelegt (drei Viertel, die Hälfte, bis zu einem Viertel des Bildes) und der Effekt funktioniert weiter; passt selbst das nicht, zeigt der Effekt das Live-Bild ohne Schweife, bis wieder Speicher frei ist, und die Seite sagt, wie viele Puffer abgelehnt wurden. Eine Änderung des Budgets löscht die Rückkopplungsbilder einmal. **Rückkopplungs-Puffer wiederverwenden** hält einen freigegebenen Puffer ein paar Sekunden vor, damit das Aus- und Einschalten eines Effekts nicht jedes Mal neuen Speicher bei der Grafikkarte anfordert.
 
 > Warnung: Mit dem Standardbudget können bei einer Show mit vier Ebenen und 4K-Ausgabe Rückkopplungspuffer kleiner als das Bild laufen. Die Schweife wirken dann etwas weicher. Erhöhe das Budget, wenn du den Speicher hast, oder senke die Ebenenauflösung.
+
+## Vibrance, Channel Mask und Slit Scan {#vibrance-mask-slit}
+
+Drei weitere Effekte stehen in der Bibliothek unter Effekte.
+
+- **Vibrance** (Regler Dynamik) fügt Farbe hinzu, wo wenig ist, und lässt Farben in Ruhe, die schon kräftig sind, das Bild wird also lebendiger, ohne grell zu werden. Dynamik 0,5 ändert nichts, höher fügt Farbe hinzu und niedriger nimmt sie weg (zuerst von den kräftigen Farben). Hauttöne schützen hält Hauttöne aus der Änderung heraus: 0 behandelt sie wie jede andere Farbe, 1 lässt sie, wie sie sind. Mischung mischt das Ergebnis mit dem Bild davor. Die Sättigung des Masters ändert alle Farben um denselben Betrag, Vibrance nicht.
+- **Channel Mask** schneidet das Bild nach seinen eigenen Werten zu. Kanal wählt den Wert: der Regler ist in fünf gleiche Teile geteilt, Helligkeit, Rot, Grün, Blau und Alpha. Schwellwert sagt, wo der Schnitt liegt, Weichheit macht die Kante weich, und Invertieren tauscht den behaltenen und den abgeschnittenen Teil. Was abgeschnitten ist, wird transparent: die Ebenen darunter scheinen durch, und auf der untersten Ebene oder in der Master-Kette erscheint es schwarz. Der Effekt schneidet mit dem Bild, auf dem er sitzt. Er lädt kein zweites Bild und kein Standbild, ist also nicht der Mask-Effekt von Resolume.
+- **Slit Scan** liest eine Spalte des Bildes und schiebt sie über den Bildschirm, sodass Bewegung als Streifen gezeichnet wird. Schlitz sagt, wo die Spalte gelesen wird (oder die Zeile bei oben und unten), Geschwindigkeit geht von 0,02 bis 2 Bildbreiten pro Sekunde, und Richtung ist in vier gleiche Teile geteilt: links, rechts, oben und unten. Der Lauf bewegt ganze Pixel, das Bild bleibt also scharf, und die Strecke nach einer Sekunde ist bei 30, 60 oder 144 Bildern pro Sekunde gleich. Er bleibt stehen, solange die Show pausiert. Er beginnt schwarz und füllt sich mit den ersten Sekunden der Show. Wie die Rückkopplungs-Effekte hält er ein Bild pro Platz, folgt dem Rückkopplungs-Budget, hält mit Rückkopplung einfrieren an und beginnt mit Rückkopplung zurücksetzen von vorn. Hat das Budget keinen Platz für das Bild, zeigt der Effekt stattdessen das Live-Bild. Macht das Budget das Bild kleiner, ist der Lauf nicht mehr genau und die Streifen verwischen schnell: erhöhe das Budget oder senke die Ebenenauflösung.
 
 ## Eigene Effekte {#own-effects}
 
@@ -1202,9 +1211,9 @@ Vier Clips, Camera 1 bis 4, zeigen eine Webcam oder eine Capture-Karte. Das Clip
 
 Vier Clips, Stream Input 1 bis 4, zeigen einen Video-Stream aus dem Netzwerk, zum Beispiel von einer IP-Kamera (RTSP), einem Encoder oder einem anderen Computer (SRT) oder von einem Programm, das MPEG-TS-Pakete schickt (UDP). Sie sind standardmäßig aus. Wähle einen Stream-Input-Clip und setze im Clip-Fenster den Haken bei Netzwerk-Stream-Eingänge erlauben. Solange der Haken fehlt, wird keine Verbindung aufgebaut und kein Port geöffnet.
 
-Gib die Adresse im Feld Adresse ein und drücke Enter. NyrexVJ nimmt nur drei Arten von Adressen an: rtsp:// (wird über TCP gelesen, mit Benutzername und Passwort in der Adresse, falls die Kamera sie braucht), srt:// und udp://. Beispiele: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://:9000?mode=listener und udp://@:5000. Alles andere, etwa eine Datei, eine Webseite oder ein Befehl, wird mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt.
+Gib die Adresse im Feld Adresse ein und drücke Enter. NyrexVJ nimmt nur drei Arten von Adressen an: rtsp:// (wird über TCP gelesen, mit Benutzername und Passwort in der Adresse, falls die Kamera sie braucht), srt:// und udp://. Beispiele: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://192.168.1.5:9000?mode=listener und udp://@192.168.1.5:5000. Alles andere, etwa eine Datei, eine Webseite oder ein Befehl, wird mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt. Das Passwort und eine SRT-Passphrase werden in der separaten Datei stream_secrets.json im Datenordner gespeichert und nicht in settings.json. Gib diese Datei nicht weiter.
 
-Eine UDP-Adresse und eine SRT-Adresse mit mode=listener öffnen einen Port an diesem Computer und warten auf einen Sender. Das Clip-Fenster zeigt den Port in Orange. Jeder, der den Computer über diesen Port erreicht, kann ein Bild schicken. Nutze das nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei. Wenn es geht, lass NyrexVJ lieber selbst eine Verbindung zum Sender aufbauen.
+Eine UDP-Adresse und eine SRT-Adresse mit mode=listener öffnen einen Port an diesem Computer und warten auf einen Sender. Nenne in der Adresse die Adresse einer einzelnen Netzwerkkarte (udp://@192.168.1.5:5000) oder nimm 127.0.0.1, wenn der Sender auf diesem Computer läuft. Eine Adresse ohne Host, etwa udp://@:5000, würde auf jeder Netzwerkkarte lauschen. Sie wird mit einer Meldung und einer Schaltfläche, Nur dieser Computer, abgelehnt, die sie auf 127.0.0.1 ändert; das Kontrollkästchen Auf allen Netzwerkadressen lauschen neben der Adresse erlaubt sie. Eine Einstellungsdatei, die so eine Adresse schon enthält, läuft unverändert weiter. Das Clip-Fenster zeigt den Port in Orange. Jeder, der den Computer über diesen Port erreicht, kann ein Bild schicken. Nutze das nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei. Wenn es geht, lass NyrexVJ lieber selbst eine Verbindung zum Sender aufbauen.
 
 Das Profil bestimmt, wie viel Verzögerung du in Kauf nimmst. Niedrige Latenz hält fast keinen Puffer und kann in einem schlechten Netz ruckeln. Ausgewogen ist der Standard. Weich puffert etwa eine Sekunde und fängt Schübe ab. Im Clip-Fenster stehen der Zustand, die Größe, der Codec, die Bildrate, die Verzögerung vom Dekodieren bis zum Upload, der Jitter und die Zahl der Aufholsprünge. Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild oder der Platzhalter stehen und der Eingang verbindet sich von selbst neu.
 
@@ -1219,10 +1228,10 @@ Seit 0.93.0 kann NyrexVJ das Bild des Hauptausgangs als Video-Stream an einen an
 Gib die Adresse im Feld Adresse ein und drücke Enter. Es gibt drei Arten von Adressen:
 
 - srt://empfaenger:9000. NyrexVJ verbindet sich mit einem Empfänger, der schon wartet (SRT-Caller).
-- srt://:9000?mode=listener. NyrexVJ öffnet den Port und wartet, bis sich ein Empfänger verbindet (SRT-Listener). Das öffnet einen Port an diesem Computer. Nutze es nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei.
+- srt://:9000?mode=listener. NyrexVJ öffnet den Port und wartet, bis sich ein Empfänger verbindet (SRT-Listener). Das öffnet einen Port an diesem Computer. Nutze es nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei. Das Fenster zeigt den Port in Orange.
 - rtsp://server:8554/live. NyrexVJ sendet über TCP an einen RTSP-Server, der schon läuft, zum Beispiel MediaMTX. Die Adresse braucht einen Pfad und nimmt keine Optionen an.
 
-NyrexVJ startet selbst keinen RTSP-Server. Man kann also nicht mit rtsp:// direkt von NyrexVJ abrufen. Wenn Zuschauer das Bild per RTSP abholen sollen, sende an einen Server und lass die Zuschauer den Server öffnen. udp:// und alle anderen Adressen werden mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt.
+NyrexVJ startet selbst keinen RTSP-Server. Man kann also nicht mit rtsp:// direkt von NyrexVJ abrufen. Wenn Zuschauer das Bild per RTSP abholen sollen, sende an einen Server und lass die Zuschauer den Server öffnen. udp:// und alle anderen Adressen werden mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt und in stream_secrets.json statt in settings.json gespeichert.
 
 Das Profil bestimmt, wie viel Verzögerung du in Kauf nimmst. Niedrige Latenz nutzt eine SRT-Latenz von 120 ms, alle halbe Sekunde ein Keyframe und eine Warteschlange von 3 Bildern und lässt bei schwacher Verbindung früher Bilder weg. Ausgewogen nutzt 250 ms, eine Sekunde und 6 Bilder. Weich nutzt 800 ms, zwei Sekunden und 10 Bilder und verträgt mehr Verluste. Codec bietet H.264 an und, wenn Grafikkarte und FFmpeg-Build es können, H.264 und HEVC auf der Grafikkarte; was auf diesem Computer nicht funktioniert, steht nicht in der Liste. Größe, Bildrate und Qualität bestimmen den Stream. Die Seite zeigt die zu erwartende Bitrate.
 
@@ -1306,6 +1315,8 @@ Ausgabe, Video-Routing öffnet ein Fenster, das zeigt, was als Quelle dienen kan
 ## Ausgabefenster {#output-windows}
 
 Einstellungen, Ausgabe hat einen Tab für jeden von bis zu vier Ausgängen. Ausgang 1 ist immer in Benutzung, die Ausgänge 2 bis 4 schaltest du mit Diesen Ausgang verwenden ein. Jeder Ausgang hat sein eigenes Display, Öffnen und Schließen, Vollbild oder Fenster und ein Testbild. `F11` schaltet den Vollbildmodus für alle offenen Ausgänge um, und `Esc` verlässt ihn. Zwei Ausgänge auf demselben Display bekommen eine Warnung, weil sie übereinander lägen.
+
+Ein Ausgang merkt sich sein Display nicht nur per Nummer, sondern auch per Name und Größe, und findet es deshalb wieder, wenn sich die Reihenfolge deiner Displays ändert. Verschwindet ein Display, während ein Ausgang darauf im Vollbild läuft (ein Beamer verliert den Strom, ein Kabel fällt heraus), verlässt das Ausgabefenster den Vollbildmodus und wartet in einem Fenster, die Statusleiste zeigt orange Ausgabe-Bildschirm fehlt und eine Meldung erscheint. NyrexVJ schiebt einen Vollbild-Ausgang nie von selbst auf ein anderes Display. Ist das Display wieder da, geht das Fenster dort erneut in den Vollbildmodus. Die Ausgabe-Seite zeigt unter der Display-Liste orange Bildschirm fehlt und behält die Einstellung, ein nur kurz ausgeschaltetes Display ist danach also noch gewählt. Ein Fenster, das nicht im Vollbild sein soll, bleibt unberührt. Zwei Displays mit genau demselben Namen lassen sich am Namen nicht unterscheiden; dann entscheiden Position und Größe, und bleibt nur eines von ihnen übrig, können Ausgänge, die auf einem der beiden lagen, darauf landen, was die Warnung Gleicher Bildschirm wie anzeigt. Venue-Setups tragen nur die Display-Nummer. Getestet wurde das, indem das einzige Display eines virtuellen X-Servers aus- und wieder eingeschaltet wurde, nicht durch das Abziehen eines echten Beamers.
 
 ![Die Seite Ausgabe in den Einstellungen](settings-output.webp)
 
@@ -2013,6 +2024,18 @@ Einstellungen, Aussehen, Skalierung hat zwei Bedienelemente.
 
 Beide Einstellungen werden gespeichert. Es ändert sich nichts, bevor du sie benutzt.
 
+Die beiden Einstellungen wirken zusammen, und zusammen haben sie eine Grenze: Oberflächengröße mal Bildschirmskalierung kann nicht über 4,00 gehen. Stellst du den Regler auf 2,50 an einem Bildschirm mit 200 Prozent Skalierung, nimmt NyrexVJ in diesem Lauf 2,00 für den Regler, damit die Fenster benutzbar bleiben. Der Wert, den du am Regler gewählt hast, bleibt gespeichert und wird nicht verändert. Die Bildschirmskalierung selbst wird von 0,75 bis 4,00 übernommen.
+
+## Fenstergröße und Fensterposition {#window-size}
+
+NyrexVJ merkt sich die Größe seines Hauptfensters und ob es maximiert war, und öffnet beim nächsten Mal genauso. Standard sind 1600 mal 900 ohne Maximieren; solange das Fenster diese Größe hat, wird nichts gespeichert.
+
+Einstellungen, Aussehen, Fenster hat eine Option, **Fensterposition merken**. Sie ist standardmäßig aus. Ist sie an, öffnet sich das Fenster auch dort, wo du es verlassen hast; ist sie aus, wählt das System den Platz und nur die Größe bleibt erhalten.
+
+Was auch immer gespeichert wurde: Das Fenster wird immer auf einen angeschlossenen Bildschirm zurückgeholt. Ist es größer als der nutzbare Teil dieses Bildschirms (der Bildschirm ohne Taskleiste), wird es kleiner gemacht. Läge es teilweise oder ganz außerhalb, wird es nach innen verschoben. Eine Position auf einem Bildschirm, den du abgesteckt hast, wird verworfen, und das Fenster öffnet sich dort, wo das System es hinsetzt. Eine gespeicherte Größe, die Unsinn ist (unter 640 mal 360 oder viel zu groß), wird ignoriert. Ein Fenster, das minimiert ist, ändert nichts an dem, was gespeichert wird.
+
+`NyrexVJ --reset-interface` vergisst auch die gespeicherte Größe, die Position und den Zustand maximiert.
+
 ## Hoher Kontrast {#high-contrast}
 
 Hoher Kontrast ist standardmäßig aus. Einstellungen, Aussehen, Kontrast (oder Ansicht, Hoher Kontrast) schaltet auf einen schwarzen Hintergrund mit weißem Text, kräftigere Ränder und einen gelben Fokusring um. Deine Themenfarbe bleibt als Akzent erhalten, aufgehellt, damit sie lesbar bleibt.
@@ -2033,7 +2056,7 @@ Die Dicke des Rings lässt sich nicht ändern; seine Farbe schon (es ist die Akz
 
 ## Eigene Tastenkürzel {#own-shortcuts}
 
-Einstellungen, Tastenkürzel listet fünfzehn Aktionen mit ihren Tasten. Klicke auf die Taste einer Aktion, drücke die neue Kombination (zum Beispiel `Strg+K`) und sie ist gespeichert. `Esc` bricht ab. Leeren nimmt einer Aktion die Taste weg, Standard stellt die ursprüngliche Taste wieder her, Alle Tastenkürzel zurücksetzen stellt alles wieder her.
+Einstellungen, Tastenkürzel listet die Aktionen mit ihren Tasten in Gruppen: zuerst das Hauptfenster, dann je eine Gruppe für jeden Editor (Zeitleiste, Node-Effekt-Editor, Ereignis- und Geometrie-Graph, Clip Creator, Shader-Editor und Pixel-Mapping). Klicke auf die Taste einer Aktion, drücke die neue Kombination (zum Beispiel `Strg+K`) und sie ist gespeichert. `Esc` bricht ab. Leeren nimmt einer Aktion die Taste weg, Standard stellt die ursprüngliche Taste wieder her, Alle Tastenkürzel zurücksetzen stellt alles wieder her.
 
 | Aktion | Standard |
 | --- | --- |
@@ -2050,6 +2073,25 @@ Einstellungen, Tastenkürzel listet fünfzehn Aktionen mit ihren Tasten. Klicke 
 
 - Eine Kombination, die schon eine andere Aktion benutzt, wird abgelehnt, und die Meldung nennt diese Aktion. Es wird nichts stillschweigend weggenommen.
 - Nicht vergeben lassen sich die Zifferntasten `1` bis `8` (sie starten Spalten und wechseln mit `Strg` die Decks), `Strg+Umschalt+Z` (immer Wiederherstellen) und `Alt+F4`. Diese Tasten funktionieren weiter, wie unter [Tastenkürzel und Maus](#shortcuts) steht.
+
+Die Tasten in den Editoren wirken, solange dieser Editor vorn liegt. Das sind ihre Standardtasten:
+
+| Editor | Standardtasten |
+| --- | --- |
+| Zeitleiste | `Strg+Z`, `Strg+Y` rückgängig und wiederherstellen, `Leertaste` abspielen oder pausieren, `Pos1` anhalten und zum Anfang springen, `Entf` oder `Rücktaste` den gewählten Keyframe oder Cue löschen |
+| Node-Effekt-Editor | `Strg+Z`, `Strg+Y`, `Strg+C`, `Strg+X`, `Strg+V`, `Strg+D` duplizieren, `Strg+G` gruppieren, `Strg+A` alles wählen, `Entf` oder `Rücktaste`, `=`, `-` und `0` für Vergrößern, Verkleinern und Zurücksetzen |
+| Ereignis- und Geometrie-Graph | wie der Node-Effekt-Editor ohne Gruppieren, und `F` passt den Graphen in die Ansicht ein |
+| Clip Creator | `Strg+Z`, `Strg+Y`, `Strg+S` |
+| Shader-Editor | `Strg+S` speichern, `F5` oder `Strg+Eingabe` jetzt kompilieren |
+| Pixel-Mapping | die Pfeiltasten verschieben die gewählten Punkte, `Entf` entfernt sie, `Strg+A` wählt alle |
+
+- Zwei Editoren können dieselbe Taste benutzen. Innerhalb eines Editors gehört eine Taste zu einer Aktion. Eine Taste eines Editors darf nicht zugleich eine Taste des Hauptfensters sein, außer Rückgängig, Wiederherstellen, Kopieren und Einfügen, die im Node-Editor, in der Zeitleiste und im Clip Creator ausgeschaltet sind, solange dieser Editor vorn liegt, und Tap-Tempo in der Zeitleiste.
+- `Entf` und `Rücktaste` sind zwei Aktionen (die zweite Taste jedes Paars), so kannst du eine verschieben und die andere behalten.
+- Die Tasten eines Editors müssen die Zusatztasten genau treffen: Bei gehaltener `Strg`-Taste löscht `Entf` nicht.
+- Im Shader-Editor braucht eine Taste `Strg` oder eine Funktionstaste, weil jede andere Taste Text schreibt. Die Tasten, die Text bearbeiten (`Strg+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, die Pfeiltasten, `Pos1`, `Ende`, `Tab`), lassen sich nicht ändern.
+- Wenn du die Tastaturbedienung eingeschaltet hast, geht eine einzelne `Leertaste`, `Eingabe`, `Tab` oder Pfeiltaste an die Bedienung, solange ihr Fokusring sichtbar ist, und löst kein Tastenkürzel aus.
+- Eine Tastenkürzel-Datei aus einer älteren Version hat keine Editor-Tasten und nimmt die Standardtasten. Hat sie schon eine Taste des Hauptfensters vergeben, die Standard einer Editor-Aktion ist (zum Beispiel `F` für Vollbild, das `In die Ansicht einpassen` im Graphen benutzt), behält das Hauptfenster sie, und die Editor-Aktion hat keine Taste, bis du eine setzt.
+- Die Hilfetexte des Node-Editors und des Pixel-Mappings nennen die Standardtasten und sagen es, wenn du eine geändert hast.
 - Die Zusatztasten müssen genau passen. `B` löst nicht aus, solange `Strg` gehalten wird, und `Strg+K` löst nicht aus, wenn zusätzlich `Umschalt` gedrückt ist. Vor Version 0.51.0 lösten einige Tasten, zum Beispiel `B` und `Leertaste`, auch mit gehaltener `Strg`-Taste aus.
 - Die Tastenkürzel stehen in `shortcuts.json` im Datenordner. Ein Kürzel tut nichts, solange du in ein Textfeld tippst oder das Programm auf eine neue Taste wartet.
 - Die Editoren (Clip Creator, Node-Editor, Zeitleiste, Shader-Editor) behalten ihre eigenen Tasten, etwa `Strg+Z`, `Entf` und `Leertaste`. Sie gehören nicht zur Tabelle und lassen sich nicht ändern.
@@ -2072,20 +2114,20 @@ Ein Stromausfall oder eine Änderung von Hand kann eine Datei unlesbar machen. B
 | `settings.json` | Sie wird in `settings.json.bad` umbenannt und die Standardwerte gelten. Ein einzelner falscher Wert, etwa eine Oberflächengröße von 99, macht die Datei nicht beschädigt; dieser Wert wird in seinen Bereich geholt. |
 | `shortcuts.json` | Sie wird in `shortcuts.json.bad` umbenannt und die Standardkürzel gelten. Eine Datei, die eine neuere Version von NyrexVJ geschrieben hat, bleibt unberührt, und die Standardkürzel gelten. Änderst du danach ein Kürzel, wird zuerst eine Kopie der neueren Datei als `shortcuts.json.bad` behalten. |
 
-Eine Meldung sagt dir, was geschehen ist, und bleibt etwa zwölf Sekunden stehen. Dateien im Ordner `workspaces` werden beim Start nie verschoben oder gelöscht.
+Eine Meldung sagt dir, was geschehen ist, und bleibt etwa zwölf Sekunden stehen. Hat eine neuere Version von NyrexVJ die `settings.json` geschrieben (ihr `savedBy` ist neuer als diese Version), wird sie geladen und einmal eine Kopie als `settings.json.from-<Version>` daneben gelegt; die Meldung beim Start nennt die Kopie. Einstellungen, die diese Version nicht kennt, gehen beim Speichern verloren, die Kopie behält sie. Dateien im Ordner `workspaces` werden beim Start nie verschoben oder gelöscht.
 
 Wenn du das Fenster gar nicht mehr bedienen kannst, starte NyrexVJ aus einer Eingabeaufforderung mit einer Option:
 
 - `NyrexVJ --reset-layout` legt die Anordnungsdatei beiseite und baut die Standardanordnung. Deine Tastenkürzel und Oberflächeneinstellungen bleiben.
-- `NyrexVJ --reset-interface` tut dasselbe, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast und Tastaturbedienung zurück. Dein Thema und alle anderen Einstellungen bleiben.
+- `NyrexVJ --reset-interface` tut dasselbe, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück. Dein Thema und alle anderen Einstellungen bleiben.
 
 ## Was davon nicht abgedeckt ist {#accessibility-limits}
 
-- **Screenreader funktionieren mit NyrexVJ nicht.** Die Oberflächenbibliothek zeichnet alles selbst und liefert nicht die Informationen, die ein Screenreader braucht, also gibt es nichts zum Einschalten. Es steht als bekanntes Problem in der Liste.
+- **Screenreader funktionieren mit NyrexVJ nicht.** Die Oberflächenbibliothek zeichnet alles selbst und liefert nicht die Informationen, die ein Screenreader braucht, also gibt es nichts zum Einschalten. Es steht als bekanntes Problem in der Liste. Die Weboberfläche im Browser besteht aus gewöhnlichen Seitenelementen, und einige davon haben Beschriftungen, aber niemand hat sie mit einem Screenreader geprüft, deshalb wird sie nicht als barrierefreier Weg zur Bedienung des Programms angeboten.
 - Die Größe des Fokusrings lässt sich nicht ändern.
-- Ein paar Fenster und Schaltflächen haben noch eine feste Größe in Pixeln und wachsen nicht mit der Oberflächengröße. Sie bleiben benutzbar, wirken aber neben größerem Text klein.
+- Einstellungen, Steuerung, Community-Pakete, die Bibliothek und Show-Paket folgen der Oberflächengröße vollständig. Ein paar andere Fenster und Schaltflächen haben noch eine feste Größe in Pixeln und wachsen nicht mit. Sie bleiben benutzbar, wirken aber neben größerem Text klein.
 - Touch-Bedienung wurde nicht angesehen.
-- Alle bisherigen Prüfungen liefen in einem Fenster auf einem virtuellen Bildschirm. Ein echtes Display mit 125, 150 oder 200 Prozent, ein 4K-Bildschirm, ein kleiner Laptop-Bildschirm und das Arbeiten nur mit der Tastatur wurden auf echter Ausrüstung nicht ausprobiert. Der Testplan führt sie als manuelle Tests.
+- Alle bisherigen Prüfungen liefen in einem Fenster auf einem virtuellen Bildschirm, darunter 2560x1080 und 3440x1440. Ein echtes Display mit 125, 150 oder 200 Prozent, ein 4K-Bildschirm, ein Ultrawide-Monitor, ein kleiner Laptop-Bildschirm, zwei Bildschirme mit unterschiedlicher Skalierung und das Arbeiten nur mit der Tastatur wurden auf echter Ausrüstung nicht ausprobiert. Der Testplan führt sie als manuelle Tests.
 
 # Tastenkürzel und Maus {#shortcuts}
 
@@ -2112,6 +2154,8 @@ Das sind die Tasten, wie sie ausgeliefert werden. Die meisten lassen sich unter 
 | `Esc` | Vollbild verlassen |
 
 Die Tasten tun nichts, solange du in ein Textfeld tippst. Im Zeitleisten-Fenster spielt die `Leertaste` ab und pausiert, und `Pos1` springt zum Anfang.
+
+Die Editoren haben eigene Tasten, zum Beispiel `Strg+Z` und `Entf` im Node-Editor, und auch sie lassen sich ändern. Sie stehen unter Einstellungen, Tastenkürzel, Eigene Tastenkürzel (siehe [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface)).
 
 ## Maus {#mouse}
 
@@ -2143,6 +2187,8 @@ Eine Live-Show braucht eine gleichmäßige Bildrate. NyrexVJ ist leicht, aber vi
 ## Bildrate und Budget {#perf-frame}
 
 Die Bildratenbegrenzung begrenzt, wie oft das Programm ein Bild zeichnet, mit oder ohne VSync. Eine niedrigere Grenze lässt auf demselben Computer mehr Grafik- und Prozessorzeit für VRChat. Das Bildzeit-Budget ist die Zeit, die ein Bild brauchen darf, abgeleitet aus deiner Ziel-Bildrate. Bilder darüber zählen als zu langsam, und die Seite zeigt, wie viele Bilder im Budget blieben, den Durchschnitt, die langsamsten fünf Prozent, die langsamsten ein Prozent und das schlechteste Bild.
+
+Grafiktreiber-Resets erkennen (standardmäßig aus) bittet den Grafiktreiber, einen Reset zu melden, zum Beispiel die Zeitüberschreitung des Treibers, nach der Windows den Grafiktreiber neu startet. Wird ein Reset gemeldet, speichert NyrexVJ die Show, schreibt einen Autosave und startet sich neu, und die Show kommt aus der gespeicherten Sitzung zurück; ohne die Option kann ein Reset das Programm ohne Meldung beenden. Die Option ändert, wie der Treiber seinen Kontext erzeugt, deshalb ist sie aus, bis du sie auf deinem Computer ausprobiert hast, und sie gilt beim nächsten Start von NyrexVJ; nimmt der Treiber sie nicht an, startet NyrexVJ ohne sie und schreibt eine Zeile ins Log. Die Seite zeigt, ob die Erkennung in diesem Lauf aktiv ist. Ein Reset auf einer echten Grafikkarte wurde beim Schreiben nie ausgelöst, führe also den Test mit Win+Strg+Umschalt+B aus der Release-Checkliste auf deinem Computer aus, bevor du dich darauf verlässt.
 
 ## Renderqualität {#perf-quality}
 
@@ -2197,6 +2243,8 @@ NyrexVJ legt alles in seinem Datenordner ab. Unter Windows ist das `%APPDATA%\Ny
 | Eintrag | Was er enthält |
 | --- | --- |
 | `settings.json` | Deine Programm-Einstellungen, einschließlich Ausgänge, Bühne und Sync |
+| `settings.json.from-<Version>` | Eine Kopie einer `settings.json`, die eine neuere Version von NyrexVJ geschrieben hat, einmal angelegt, wenn eine ältere Version startet |
+| `stream_secrets.json` | Die Passwörter und Passphrasen von Stream-Adressen (privat halten) |
 | `controls.json` | MIDI-Zuordnungen |
 | `cues.json` | Die Cue-Liste |
 | `netsync_key` | Der Schlüssel des Netzwerk-Syncs (privat halten, steht in keinem Paket) |
@@ -2312,8 +2360,10 @@ NyrexVJ lässt sich mit Optionen starten. Die meisten sind für Tests und Screen
 | `--shader-editor-selftest [BILDER]` | Den Shader-Editor in der echten Engine prüfen und beenden, mit einer Bilderzahl danach für einen Benchmark und `--bench-out DATEI.json` für das Ergebnis |
 | `--shader-editor-uitest` | Den Shader-Editor mit echten Tasten- und Mausereignissen bedienen, prüfen, was er enthält, und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis |
 | `--reset-layout` | Die gespeicherte Fensteranordnung als `layout_v8.ini.bad` beiseitelegen und die Standardanordnung aufbauen, für ein Fenster, das sich nicht mehr bedienen lässt |
-| `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast und Tastaturbedienung zurück |
-| `--interface-uitest` | Die Oberfläche mit echten Tasten- und Mausereignissen bedienen (Arbeitsbereiche, Kürzel, Größen, hoher Kontrast, Tastaturbedienung, Zoom der Node-Fläche), das Ergebnis prüfen und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis; mit `NYREXVJ_DATA_DIR` benutzen |
+| `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück |
+| `--interface-uitest` | Die Oberfläche mit echten Tasten- und Mausereignissen bedienen (Arbeitsbereiche, Kürzel, Größen, hoher Kontrast, Tastaturbedienung, Zoom der Node-Fläche, Fenstergrößen bis 3440x1440), das Ergebnis prüfen und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis; mit `NYREXVJ_DATA_DIR` benutzen. Schlägt fehl, wenn zwei Elemente eines Fensters dieselbe ID haben |
+| `--id-audit` | Zählt, während das Programm läuft, die Oberflächenelemente, deren ID im selben Fenster und Frame zweimal vorkommt, schreibt das Ergebnis beim Beenden ins Log und beendet mit Code 1, wenn es eines gibt. Aus, solange du es nicht angibst; braucht einen Build mit den Hooks der Oberflächenbibliothek, was der Standard ist |
+| `--library-kind N` | Die Clip-Liste der Bibliothek auf Art N starten, von 0 (Alle) bis 11 (Routing). Ein anderer Wert, ein Text oder keine Zahl wird mit einer Zeile im Log und Exit-Code 2 abgelehnt, und es öffnet sich kein Fenster |
 | `--routing-selftest [BILDER]` | Das Video-Routing in der echten Engine prüfen und beenden, mit einer Bildanzahl dahinter für einen Benchmark und `--bench-out DATEI.json` für das Ergebnis |
 | `--routing-demo` | Ein kleines Beispiel mit Routing-Clips aufbauen und das Fenster Video-Routing öffnen, für Screenshots |
 | `--netsync-selftest` | Den Netzwerk-Sync in der echten Engine in beiden Rollen mit einem verlustbehafteten Relais prüfen und mit Code 0 oder 1 beenden, mit `--bench-out DATEI.json` für das Ergebnis; er ersetzt die Schlüsseldatei für den Lauf und legt sie zurück, nutze also `NYREXVJ_DATA_DIR` |

@@ -2,6 +2,7 @@
 
 #include "render/color_gpu.hpp"
 #include "render/display_probe.hpp"
+#include "render/gpu_health.hpp"
 #include "render/gl_util.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
@@ -249,20 +250,23 @@ int OutputWindow::monitorCount() {
     return count;
 }
 
-std::vector<std::string> OutputWindow::monitorNames() {
-    std::vector<std::string> names;
+std::vector<MonitorInfo> OutputWindow::monitors() {
+    std::vector<MonitorInfo> list;
     int count = 0;
-    GLFWmonitor** monitors = glfwGetMonitors(&count);
-    for (int i = 0; i < count; ++i) {
-        const char* name = glfwGetMonitorName(monitors[i]);
-        const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
-        std::string label = std::to_string(i + 1) + ": " + (name ? name : "Display");
+    GLFWmonitor** handles = glfwGetMonitors(&count);
+    for (int i = 0; handles && i < count; ++i) {
+        MonitorInfo info;
+        const char* name = glfwGetMonitorName(handles[i]);
+        info.name = name ? name : "Display";
+        const GLFWvidmode* mode = glfwGetVideoMode(handles[i]);
         if (mode) {
-            label += " (" + std::to_string(mode->width) + "x" + std::to_string(mode->height) + ")";
+            info.width = mode->width;
+            info.height = mode->height;
         }
-        names.push_back(label);
+        glfwGetMonitorPos(handles[i], &info.x, &info.y);
+        list.push_back(info);
     }
-    return names;
+    return list;
 }
 
 bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen) {
@@ -271,6 +275,7 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
     }
     index_ = index;
     const std::string title = "NyrexVJ Output " + std::to_string(index + 1);
+    applySharedContextHints();
     window_ = glfwCreateWindow(windowedWidth_, windowedHeight_, title.c_str(), nullptr, share);
     if (!window_) {
         logLine("Could not create the output window");
@@ -295,6 +300,7 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
 
     monitorIndex_ = monitorIndex;
     fullscreen_ = false;
+    displayLost_ = false;
     if (fullscreen) {
         setFullscreen(true, monitorIndex);
     }
@@ -326,6 +332,7 @@ void OutputWindow::close() {
     glfwDestroyWindow(window_);
     window_ = nullptr;
     fullscreen_ = false;
+    displayLost_ = false;
     pendingSwap_ = false;
     refreshHz_ = 0;
     logLine("Output window closed");
@@ -689,28 +696,91 @@ void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
     glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
 }
 
+void OutputWindow::leaveFullscreen() {
+    glfwSetWindowMonitor(window_, nullptr, windowedX_, windowedY_, windowedWidth_, windowedHeight_, 0);
+    glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    fullscreen_ = false;
+}
+
+void OutputWindow::waitForDisplay() {
+    if (!window_) {
+        return;
+    }
+    if (!displayLost_) {
+        logLine("Output window " + std::to_string(index_ + 1) + ": the display is missing, the window waits in a window");
+    }
+    displayLost_ = true;
+    monitorIndex_ = -1;
+}
+
 void OutputWindow::setFullscreen(bool fullscreen, int monitorIndex) {
     if (!window_) {
         return;
     }
     if (fullscreen) {
+        int count = 0;
+        GLFWmonitor** handles = glfwGetMonitors(&count);
+        if (!handles || monitorIndex < 0 || monitorIndex >= count) {
+            waitForDisplay();
+            return;
+        }
+        GLFWmonitor* monitor = handles[monitorIndex];
+        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+        if (!mode) {
+            return;
+        }
         if (!fullscreen_) {
             glfwGetWindowPos(window_, &windowedX_, &windowedY_);
             glfwGetWindowSize(window_, &windowedWidth_, &windowedHeight_);
         }
-        GLFWmonitor* monitor = pickMonitor(monitorIndex);
-        const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
-        if (!monitor || !mode) {
-            return;
-        }
         glfwSetWindowMonitor(window_, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
         glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
         fullscreen_ = true;
+        displayLost_ = false;
         monitorIndex_ = monitorIndex;
-    } else if (fullscreen_) {
-        glfwSetWindowMonitor(window_, nullptr, windowedX_, windowedY_, windowedWidth_, windowedHeight_, 0);
-        glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-        fullscreen_ = false;
+    } else {
+        displayLost_ = false;
+        if (fullscreen_) {
+            leaveFullscreen();
+        }
+    }
+    updateRefreshRate();
+}
+
+void OutputWindow::reconcileDisplay(bool wantFullscreen, int resolvedIndex) {
+    if (!window_) {
+        return;
+    }
+    if (fullscreen_ && glfwGetWindowMonitor(window_) == nullptr) {
+        leaveFullscreen();
+        displayLost_ = true;
+        logLine("Output window " + std::to_string(index_ + 1) + " left fullscreen because its display went away");
+    }
+    if (resolvedIndex < 0) {
+        if (wantFullscreen && !fullscreen_) {
+            waitForDisplay();
+        }
+        updateRefreshRate();
+        return;
+    }
+    if (!wantFullscreen) {
+        monitorIndex_ = resolvedIndex;
+        displayLost_ = false;
+        updateRefreshRate();
+        return;
+    }
+    int count = 0;
+    GLFWmonitor** handles = glfwGetMonitors(&count);
+    const bool onTarget = fullscreen_ && handles && resolvedIndex < count && glfwGetWindowMonitor(window_) == handles[resolvedIndex];
+    if (onTarget) {
+        monitorIndex_ = resolvedIndex;
+        displayLost_ = false;
+    } else {
+        const bool wasLost = displayLost_;
+        setFullscreen(true, resolvedIndex);
+        if (wasLost && !displayLost_) {
+            logLine("Output window " + std::to_string(index_ + 1) + " is fullscreen on its display again");
+        }
     }
     updateRefreshRate();
 }

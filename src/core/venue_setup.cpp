@@ -77,7 +77,9 @@ nlohmann::json venueToJson(const std::string& name, const OutputSet& outputs) {
     doc["name"] = name;
     nlohmann::json list = nlohmann::json::array();
     for (const OutputSpec& spec : outputs) {
-        list.push_back(outputToJson(spec));
+        nlohmann::json entry = outputToJson(spec);
+        entry.erase("monitorId");
+        list.push_back(entry);
     }
     doc["outputs"] = list;
     return doc;

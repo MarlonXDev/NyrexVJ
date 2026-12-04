@@ -166,7 +166,9 @@ std::vector<nvj::MidiBinding> makeBindings() {
 std::string settingsText(const fs::path& scratch) {
     useDataDir(scratch);
     nvj::saveSettings(makeSettings());
-    return readText(scratch / "settings.json");
+    nlohmann::json doc = parsed(readText(scratch / "settings.json"));
+    doc.erase("savedBy");
+    return doc.dump(2);
 }
 
 int writeFixtures(const fs::path& directory) {
@@ -393,6 +395,168 @@ void testSettings() {
     CHECK(!nvj::loadSettings(broken));
 }
 
+void testSettingsSavedBy() {
+    const fs::path scratch = fs::temp_directory_path() / "nyrexvj_compat_saved_by";
+    useDataDir(scratch);
+    CHECK(nvj::saveSettings(makeSettings()));
+    const nlohmann::json written = parsed(readText(scratch / "settings.json"));
+    CHECK(written.is_object());
+    CHECK(written.contains("savedBy") && written["savedBy"].is_string());
+    CHECK(written["savedBy"].get<std::string>() == std::string(NYREXVJ_VERSION));
+    CHECK(!fs::exists(scratch / "settings.json.tmp"));
+
+    useDataDir(scratch);
+    nlohmann::json fromNewer = parsed(readText(compatDirectory() / frozen("settings")));
+    fromNewer["savedBy"] = "999.1.2";
+    fromNewer["aKeyFromTheFuture"] = {{"a", 1}};
+    CHECK(writeText(scratch / "settings.json", fromNewer.dump(2)));
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.fpsLimit == 60);
+    CHECK(loaded.syncMode == "mixxx");
+    CHECK(loaded.videoGpu == "fixture-graphics-card");
+
+    useDataDir(scratch);
+    CHECK(writeText(scratch / "settings.json", readText(compatDirectory() / frozen("settings"))));
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(nvj::saveSettings(loaded));
+    const nlohmann::json upgraded = parsed(readText(scratch / "settings.json"));
+    CHECK(upgraded.contains("savedBy"));
+}
+
+void testSettingsNewerFile() {
+    const fs::path scratch = fs::temp_directory_path() / "nyrexvj_compat_newer_file";
+    const fs::path file = scratch / "settings.json";
+
+    useDataDir(scratch);
+    const std::string frozenText = readText(compatDirectory() / frozen("settings"));
+    CHECK(writeText(file, frozenText));
+    nvj::SettingsFileNote none = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(!none.newer && !none.backedUp && none.savedBy.empty() && none.backup.empty());
+    std::size_t files = 0;
+    for (const fs::directory_entry& entry : fs::directory_iterator(scratch)) {
+        (void)entry;
+        ++files;
+    }
+    CHECK(files == 1);
+
+    const auto withSavedBy = [&frozenText](const nlohmann::json& value) {
+        nlohmann::json doc = parsed(frozenText);
+        doc["savedBy"] = value;
+        return doc.dump(2);
+    };
+
+    CHECK(writeText(file, withSavedBy("0.103.0")));
+    nvj::SettingsFileNote same = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(!same.newer && same.savedBy == "0.103.0" && !same.backedUp);
+    CHECK(writeText(file, withSavedBy("0.103.0-dev")));
+    CHECK(!nvj::inspectSettingsFile(file, "0.103.0").newer);
+    CHECK(writeText(file, withSavedBy("0.102.9")));
+    CHECK(!nvj::inspectSettingsFile(file, "0.103.0").newer);
+    CHECK(writeText(file, withSavedBy("0.9.0")));
+    CHECK(!nvj::inspectSettingsFile(file, "0.103.0").newer);
+    CHECK(writeText(file, withSavedBy("not a version")));
+    nvj::SettingsFileNote garbage = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(!garbage.newer && garbage.savedBy == "not a version" && !garbage.backedUp);
+    CHECK(writeText(file, withSavedBy(7)));
+    CHECK(!nvj::inspectSettingsFile(file, "0.103.0").newer);
+    CHECK(writeText(file, withSavedBy("0.104.0")));
+    CHECK(!nvj::inspectSettingsFile(file, "not a version").newer);
+    CHECK(writeText(file, "{ this is not json"));
+    CHECK(!nvj::inspectSettingsFile(file, "0.103.0").newer);
+    CHECK(!nvj::inspectSettingsFile(scratch / "missing.json", "0.103.0").newer);
+    files = 0;
+    for (const fs::directory_entry& entry : fs::directory_iterator(scratch)) {
+        (void)entry;
+        ++files;
+    }
+    CHECK(files == 1);
+
+    const std::string newerText = withSavedBy("0.104.0");
+    CHECK(writeText(file, newerText));
+    nvj::SettingsFileNote first = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(first.newer && first.backedUp && first.savedBy == "0.104.0");
+    CHECK(first.backup == "settings.json.from-0.104.0");
+    CHECK(readText(scratch / first.backup) == newerText);
+    CHECK(readText(file) == newerText);
+    CHECK(!fs::exists(scratch / "settings.json.from-0.104.0.tmp"));
+
+    nvj::SettingsFileNote second = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(second.newer && second.backedUp && second.backup == first.backup);
+    CHECK(readText(scratch / first.backup) == newerText);
+
+    CHECK(writeText(file, withSavedBy("1.20.3-dev")));
+    nvj::SettingsFileNote dev = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(dev.newer && dev.backedUp && dev.backup == "settings.json.from-1.20.3");
+    CHECK(readText(scratch / "settings.json.from-0.104.0") == newerText);
+    CHECK(readText(scratch / dev.backup) == readText(file));
+
+    CHECK(writeText(file, withSavedBy("0.103.1")));
+    CHECK(nvj::inspectSettingsFile(file, "0.103.0").newer);
+    CHECK(writeText(file, withSavedBy(std::string(500, '9'))));
+    nvj::SettingsFileNote longText = nvj::inspectSettingsFile(file, "0.103.0");
+    CHECK(longText.savedBy.size() <= 40);
+    CHECK(!longText.newer);
+
+    useDataDir(scratch);
+    CHECK(writeText(file, newerText));
+    nvj::Settings loaded;
+    CHECK(nvj::loadSettings(loaded));
+    CHECK(loaded.fpsLimit == 60);
+    CHECK(nvj::saveSettings(loaded));
+    const nlohmann::json after = parsed(readText(file));
+    CHECK(after["savedBy"].get<std::string>() == std::string(NYREXVJ_VERSION));
+}
+
+void testNewerFormatsAreRefused() {
+    nvj::Composition comp;
+    std::string error;
+    nlohmann::json preset = parsed(readText(compatDirectory() / frozen("composition")));
+    preset["format"] = 3;
+    CHECK(!nvj::compositionFromJson(preset.dump(), comp, error));
+    CHECK(error == "This preset was made with a newer version of NyrexVJ");
+    preset["format"] = 99;
+    error.clear();
+    CHECK(!nvj::compositionFromJson(preset.dump(), comp, error));
+    CHECK(!error.empty());
+    for (const nlohmann::json& value : {nlohmann::json(2), nlohmann::json(1), nlohmann::json(0), nlohmann::json("3"), nlohmann::json(3.5), nlohmann::json(nullptr)}) {
+        preset["format"] = value;
+        error.clear();
+        CHECK(nvj::compositionFromJson(preset.dump(), comp, error));
+    }
+    preset.erase("format");
+    CHECK(nvj::compositionFromJson(preset.dump(), comp, error));
+
+    std::vector<nvj::Cue> cues;
+    nlohmann::json cueDoc = parsed(readText(compatDirectory() / frozen("cues")));
+    cueDoc["version"] = 2;
+    CHECK(!nvj::cuesFromJson(cueDoc.dump(), cues));
+    CHECK(cues.empty());
+    cueDoc["version"] = 1;
+    CHECK(nvj::cuesFromJson(cueDoc.dump(), cues));
+    CHECK(cues.size() == 3);
+    cueDoc.erase("version");
+    std::vector<nvj::Cue> unversioned;
+    CHECK(nvj::cuesFromJson(cueDoc.dump(), unversioned));
+    CHECK(unversioned.size() == 3);
+    cueDoc["version"] = "2";
+    std::vector<nvj::Cue> textVersion;
+    CHECK(nvj::cuesFromJson(cueDoc.dump(), textVersion));
+
+    nvj::ShowTimeline timeline;
+    nlohmann::json timelineDoc = parsed(readText(compatDirectory() / frozen("timeline")));
+    timelineDoc["version"] = 2;
+    CHECK(!nvj::timelineFromJson(timelineDoc.dump(), timeline));
+    CHECK(timeline.lanes.empty());
+    timelineDoc["version"] = 1;
+    CHECK(nvj::timelineFromJson(timelineDoc.dump(), timeline));
+    CHECK(timeline.lanes.size() == 1);
+    timelineDoc.erase("version");
+    nvj::ShowTimeline unversionedTimeline;
+    CHECK(nvj::timelineFromJson(timelineDoc.dump(), unversionedTimeline));
+    CHECK(unversionedTimeline.lanes.size() == 1);
+}
+
 void testVenue() {
     const std::string text = readText(compatDirectory() / frozen("venue"));
     CHECK(!text.empty());
@@ -527,9 +691,12 @@ int main(int argc, char** argv) {
     testComposition();
     testCompositionOlderShapes();
     testSettings();
+    testSettingsSavedBy();
+    testSettingsNewerFile();
     testVenue();
     testCues();
     testTimeline();
+    testNewerFormatsAreRefused();
     testMidiProfile();
     return testing::finish();
 }

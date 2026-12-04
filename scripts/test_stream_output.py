@@ -569,6 +569,8 @@ def check_secrets(ctx, run, secrets, problems, details):
     details["secretOnErrorOutput"] = sum(lines_with(other, secrets).values())
     if own_hits:
         problems.append("a secret is in the program's own log lines")
+    if details["secretOnErrorOutput"]:
+        problems.append("a secret is on the error output of the program, written by FFmpeg: %d lines" % details["secretOnErrorOutput"])
     if file_hits:
         problems.append("a secret is in a file of the data folder: %s" % ", ".join(file_hits))
 
@@ -1049,11 +1051,11 @@ def scenario_loopback(ctx):
     receive_env = dict(ctx.env)
     receive = None
     send = None
+    lines = []
     try:
         receive_command = [ctx.args.binary, "--fresh", "--no-update-check", "--no-welcome", "--stream-selftest", "once,balanced@srt://127.0.0.1:%d?mode=listener" % port, "--bench-out", out_receive]
         receive = subprocess.Popen(receive_command, env=receive_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
-        lines = []
-        threading.Thread(target=lambda: [lines.append(line) for line in receive.stdout], daemon=True).start()
+        threading.Thread(target=lambda: [lines.append(line.rstrip("\n")) for line in receive.stdout], daemon=True).start()
         time.sleep(6.0)
         send = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|seconds=12|markers=1|step=0|size=640x360" % port, out_send, ctx.env)
         code_send = send.finish(150)
@@ -1084,13 +1086,46 @@ def scenario_loopback(ctx):
         details["receiverCodec"] = live.get("codec")
         details["receiverCenterPixel"] = pixel
         details["receiverPictures"] = live.get("uploaded")
-        details["senderFrames"] = sent.get("output", {}).get("framesEncoded")
+        details["receiverPassed"] = received.get("passed")
+        details["receiverClipFound"] = received.get("clipFound")
+        details["receiverFps"] = live.get("fps")
+        details["receiverRoute"] = live.get("route")
+        details["receiverSecondsToFirstPicture"] = live.get("secondsToFirstPicture")
+        details["receiverLatencyMs"] = live.get("latencyMs")
+        details["receiverJitterMs"] = live.get("jitterMs")
+        details["receiverReleasedWhenUnused"] = received.get("releasedWhenUnused")
+        details["receiverThreadsBefore"] = received.get("threadsBefore")
+        details["receiverThreadsAfter"] = received.get("threadsAfter")
+        output = sent.get("output", {})
+        details["senderFrames"] = output.get("framesEncoded")
+        details["senderPassed"] = sent.get("passed")
+        details["senderEverConnected"] = sent.get("everConnected")
+        details["senderFirstConnectSeconds"] = sent.get("firstConnectSeconds")
+        details["senderStopReason"] = sent.get("stopReason")
+        details["senderConnectAttempts"] = output.get("connectAttempts")
+        details["senderReconnects"] = output.get("reconnects")
+        details["senderBytes"] = output.get("bytes")
+        details["senderLastError"] = output.get("lastError")
         if not live.get("live"):
             problems.append("the receiving NyrexVJ never showed a live picture")
         if pixel is None or not (pixel[0] >= 200 and pixel[1] <= 60 and pixel[2] <= 60):
             problems.append("the received picture is not red: %s" % pixel)
         if live.get("size") != "640x360":
             problems.append("received size %s" % live.get("size"))
+        if received.get("passed") is False:
+            explained = False
+            if received.get("releasedWhenUnused") is False:
+                problems.append("the receiver still held the live input after its layer was cleared (releasedWhenUnused is false)")
+                explained = True
+            before = received.get("threadsBefore")
+            after = received.get("threadsAfter")
+            if isinstance(before, int) and isinstance(after, int) and before >= 0 and after > before:
+                problems.append("the receiver had more threads after the run than before (%d after, %d before)" % (after, before))
+                explained = True
+            if not explained and live.get("live") and pixel is not None and pixel[0] >= 200 and pixel[1] <= 60 and pixel[2] <= 60:
+                problems.append("the receiver judged its own run as failed for a reason that the fields above do not show, see receiverOutputTail")
+    if problems:
+        details["receiverOutputTail"] = [line[:200] for line in lines[-30:]]
     details["problems"] = problems
     ctx.record("loopback_nyrexvj", not problems, details)
 
@@ -1321,7 +1356,7 @@ def scenario_leak_output(ctx):
         if not seen:
             problems.append("FFmpeg wrote no connection line, so nothing could be measured")
         if details["passphraseOnErrorOutput"] or details["streamidOnErrorOutput"]:
-            details["finding"] = "KI-20: FFmpeg writes the whole address, with passphrase and streamid, to the error output of the program"
+            problems.append("FFmpeg writes the passphrase or the streamid to the error output of the program")
 
     noconnect_case(ctx, "leak_srt_output", url, lambda: None, lambda: None, secrets=(passphrase, streamid), peer_check=probe, seconds=6)
 

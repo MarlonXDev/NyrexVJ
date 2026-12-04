@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/display_path.hpp"
+#include "core/monitor_id.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
@@ -52,6 +53,9 @@ public:
     int refreshRate() const { return refreshHz_; }
     void updateRefreshRate();
     void setFullscreen(bool fullscreen, int monitorIndex);
+    bool displayLost() const { return displayLost_; }
+    void waitForDisplay();
+    void reconcileDisplay(bool wantFullscreen, int resolvedIndex);
     void render(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, OutputCapture* capture = nullptr);
     bool draw(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, int syncValue, OutputCapture* capture = nullptr);
     void swap(bool restoreContext);
@@ -65,7 +69,7 @@ public:
     bool depthAvailable() const { return depthBits_ > 0; }
     const OutputNdiStatus& ndiStatus() const { return ndiStatus_; }
 
-    static std::vector<std::string> monitorNames();
+    static std::vector<MonitorInfo> monitors();
     static int monitorCount();
 
 private:
@@ -110,6 +114,7 @@ private:
     };
 
     static void onKey(GLFWwindow* window, int key, int scancode, int action, int mods);
+    void leaveFullscreen();
     bool createResources();
     DisplayPath displayPath_;
     void destroyResources();
@@ -148,6 +153,7 @@ private:
     std::chrono::steady_clock::time_point ndiRetryAt_{};
     bool pendingSwap_ = false;
     bool fullscreen_ = false;
+    bool displayLost_ = false;
     int monitorIndex_ = 0;
     int refreshHz_ = 0;
     int windowedX_ = 100;

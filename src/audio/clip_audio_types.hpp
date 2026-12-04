@@ -1,5 +1,7 @@
 #pragma once
 
+#include "audio/clip_audio_fx.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -11,6 +13,8 @@ constexpr int kClipAudioRate = 48000;
 constexpr int kClipAudioChannels = 2;
 constexpr int kClipAudioLayers = 4;
 constexpr int kClipAudioGroups = 2;
+
+static_assert(kAudioFxGroupBuses == kClipAudioGroups);
 
 constexpr float kMinStripDb = -60.0f;
 constexpr float kMaxStripDb = 12.0f;
@@ -60,6 +64,7 @@ struct ClipAudioMix {
     AudioStrip master;
     bool limiter = true;
     float ceilingDb = kDefaultCeilingDb;
+    AudioFxSettings fx;
 
     bool operator==(const ClipAudioMix&) const = default;
     bool isDefault() const { return *this == ClipAudioMix{}; }

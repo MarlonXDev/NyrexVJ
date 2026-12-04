@@ -194,7 +194,7 @@ def load_release_gate():
 def read_text(path, limit=8000000):
     try:
         with open(path, "rb") as handle:
-            return handle.read(limit).decode("utf-8", "replace")
+            return handle.read(limit).decode("utf-8", "replace").replace("\r\n", "\n")
     except OSError:
         return None
 
@@ -254,23 +254,24 @@ def run_process(command, env, cwd, timeout, output_path):
     return {"started": True, "error": "", "exit_code": None if timed_out else process.returncode, "timed_out": timed_out, "seconds": round(time.monotonic() - started, 2)}
 
 
-def is_abnormal_exit(code):
+def is_abnormal_exit(code, windows=None):
     if code is None:
         return False
-    if os.name == "nt":
+    if (os.name == "nt") if windows is None else windows:
         return code >= 0xC0000000 or code < 0
     return code < 0
 
 
-def describe_exit(code):
+def describe_exit(code, windows=None):
     if code is None:
         return "no exit code"
-    if os.name != "nt" and code < 0:
+    windows = (os.name == "nt") if windows is None else windows
+    if not windows and code < 0:
         try:
             return "killed by %s" % signal.Signals(-code).name
         except ValueError:
             return "killed by signal %d" % -code
-    if os.name == "nt" and (code >= 0xC0000000 or code < 0):
+    if windows and (code >= 0xC0000000 or code < 0):
         return "exit code 0x%08X" % (code & 0xFFFFFFFF)
     return "exit code %d" % code
 
@@ -375,7 +376,7 @@ def execute(ctx, name, extra, timeout, data_dir=None, crash_mode="forbid"):
         "log_found": log_text is not None,
         "no_context": any(marker in text for marker in NO_CONTEXT_MARKERS),
         "shader_failures": "Shader failures" in text,
-        "glfw_errors": re.findall(r"GLFW error [^\n]*", text)[:5],
+        "glfw_errors": re.findall(r"GLFW error [^\r\n]*", text)[:5],
         "crash_report": crash if crash_mode != "ignore" else None,
         "session_file_left": os.path.exists(os.path.join(data_dir, "recovery", "session.lock")),
         "renderer": renderer_from_log(log_text),

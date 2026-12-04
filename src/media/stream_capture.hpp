@@ -24,7 +24,7 @@ public:
     StreamCapture(const StreamCapture&) = delete;
     StreamCapture& operator=(const StreamCapture&) = delete;
 
-    bool start(const std::string& url, stream::Profile profile, const ReconnectPolicy& policy = ReconnectPolicy());
+    bool start(const std::string& url, stream::Profile profile, const ReconnectPolicy& policy = ReconnectPolicy(), bool allowAnyAddress = false);
     void stop() override;
     bool running() const override;
     bool take(LiveFrame& out) override;

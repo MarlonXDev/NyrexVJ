@@ -953,6 +953,27 @@ vec4 effect(vec2 uv, vec4 p) {
     return vec4(max(cur.rgb, prev) + cur.rgb * 0.15, 1.0);
 }
 )glsl", false, true});
+    fx.back().rateBody = R"glsl(
+vec3 hueRot(vec3 c, float a) {
+    float cs = cos(a);
+    float sn = sin(a);
+    vec3 k = vec3(0.57735);
+    return c * cs + cross(k, c) * sn + k * dot(k, c) * (1.0 - cs);
+}
+
+vec4 effect(vec2 uv, vec4 p) {
+    float rate = fbRate();
+    vec4 cur = texture(uTex, uv);
+    vec2 c = (uv - 0.5) * vec2(uAspect, 1.0);
+    float z = fbPower(1.0 - (p.y - 0.5) * 0.12, rate);
+    vec2 warp = vec2(sin(c.y * 9.0 + uTime * 0.7), cos(c.x * 9.0 + uTime * 0.6)) * 0.0025 * p.z * rate;
+    c = rot((p.z - 0.5) * 0.16 * rate) * (c * z) + warp;
+    vec3 prev = texture(uPrev, c / vec2(uAspect, 1.0) + 0.5).rgb;
+    prev = hueRot(prev, ((p.w - 0.5) * 0.35 + uKick * 0.05) * rate);
+    prev *= fbPower(mix(0.0, 0.982, p.x), rate);
+    return vec4(max(cur.rgb, fbSettle(prev, rate)) + cur.rgb * (0.15 * rate), 1.0);
+}
+)glsl";
 
     fx.push_back({"Star Burst", {"Rays", "Length", "Threshold", "Tint"}, {0.5f, 0.7f, 0.45f, 0.55f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {

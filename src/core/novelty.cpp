@@ -63,6 +63,10 @@ constexpr Entry kEffects[] = {
     {"Motion Smear", 0, 66},
     {"Feedback Transform", 0, 66},
     {"Accumulate", 0, 66},
+    {"Vibrance", 0, 108},
+    {"Channel Mask", 0, 108},
+    {"Slit Scan", 0, 108},
+    {"Smooth Transform", 0, 108},
 };
 
 constexpr Entry kPresets[] = {

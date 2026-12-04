@@ -23,6 +23,7 @@ struct LiveInputConfig {
     std::string excluded;
     CameraMode camera;
     stream::Profile streamProfile = stream::Profile::Balanced;
+    bool streamAnyAddress = false;
     ReconnectPolicy policy;
     int maxDimension = 1920;
     PluginHost* plugins = nullptr;

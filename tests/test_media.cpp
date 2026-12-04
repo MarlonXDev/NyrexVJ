@@ -1592,20 +1592,103 @@ void testMediaOutage(const fs::path& scratch) {
     CHECK(!ec && size > 4096);
     std::string error;
 
-    for (const double keep : {0.5, 0.1, 0.0}) {
-        const fs::path cut = folder / "cut_at_open.mp4";
-        fs::copy_file(original, cut, fs::copy_options::overwrite_existing, ec);
-        fs::resize_file(cut, static_cast<std::uintmax_t>(static_cast<double>(size) * keep), ec);
-        CHECK(!ec);
-        nvj::VideoDecoder decoder;
-        const bool opened = decoder.open(cut.string(), error, legacyOptions());
-        CHECK(opened || !error.empty());
-        if (opened) {
-            framesDuring(decoder, 1.0, 2.0);
+    const auto waitFailed = [](nvj::VideoDecoder& decoder, double seconds) {
+        const auto begin = std::chrono::steady_clock::now();
+        while (std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count() < seconds && !decoder.failed()) {
+            decoder.frameAt(0.0);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
+        return decoder.failed();
+    };
+    const auto waitNotice = [](nvj::VideoDecoder& decoder, double seconds, double span) {
+        const auto begin = std::chrono::steady_clock::now();
+        int received = 0;
+        unsigned long long lastId = 0;
+        for (;;) {
+            const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+            if (elapsed >= seconds || decoder.failed()) {
+                break;
+            }
+            const std::shared_ptr<const nvj::VideoFrame> frame = decoder.frameAt(std::fmod(elapsed, span));
+            if (frame && frame->id != lastId) {
+                lastId = frame->id;
+                ++received;
+            }
+            if (!decoder.status().notice.empty() && received > 3) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(8));
+        }
+        return received;
+    };
+
+    struct CutSource {
+        const char* file;
+        const char* label;
+        bool hap;
+        double span;
+    };
+    for (const CutSource& source : {CutSource{"test_h264.mp4", "h264", false, 2.0}, CutSource{"test_hap_faststart.mov", "hap", true, 0.6}}) {
+        const fs::path whole = kData / source.file;
+        const std::uintmax_t wholeSize = fs::file_size(whole, ec);
+        CHECK(!ec && wholeSize > 1024);
+        nvj::VideoOptions options = legacyOptions();
+        if (source.hap) {
+            options.hapDirect = true;
+            options.compressedTextures = true;
+        }
+        for (const double keep : {0.5, 0.1, 0.0}) {
+            const fs::path cut = folder / (std::string("cut_at_open_") + source.label + whole.extension().string());
+            fs::copy_file(whole, cut, fs::copy_options::overwrite_existing, ec);
+            fs::resize_file(cut, static_cast<std::uintmax_t>(static_cast<double>(wholeSize) * keep), ec);
+            CHECK(!ec);
+            nvj::VideoDecoder decoder;
+            const bool opened = decoder.open(cut.string(), error, options);
+            const std::string name = std::string(source.label) + " cut to " + std::to_string(static_cast<int>(keep * 100.0)) + " percent";
+            if (keep <= 0.0) {
+                CHECK(!opened && !error.empty());
+            } else if (!opened) {
+                CHECK(false);
+                std::printf("%s is refused at open: %s\n", name.c_str(), error.c_str());
+            } else if (keep < 0.25) {
+                const auto begin = std::chrono::steady_clock::now();
+                const bool failed = waitFailed(decoder, 5.0);
+                const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+                CHECK(failed);
+                CHECK(decoder.failure().find("cut short or damaged") != std::string::npos);
+                CHECK(decoder.status().decoded == 0);
+                CHECK(decoder.frameAt(0.0) == nullptr);
+                std::printf("%s: failed after %.3f s with \"%s\", %llu read errors\n", name.c_str(), seconds, decoder.failure().c_str(), decoder.status().readErrors);
+            } else {
+                const int received = waitNotice(decoder, 6.0, source.span);
+                const nvj::VideoStatus status = decoder.status();
+                CHECK(received > 3);
+                CHECK(!decoder.failed());
+                CHECK(status.decoded > 3);
+                CHECK(status.notice.find("cut short or damaged") != std::string::npos);
+                std::printf("%s: %d pictures, notice \"%s\", %llu read errors\n", name.c_str(), received, status.notice.c_str(), status.readErrors);
+            }
+            decoder.close();
+            CHECK(!decoder.isOpen());
+            CHECK(decoder.frameAt(0.0) == nullptr);
+        }
+    }
+
+    for (const CutSource& source : {CutSource{"test_h264.mp4", "h264", false, 2.0}, CutSource{"test_hap.mov", "hap", true, 0.6}, CutSource{"test_hevc10.mp4", "hevc10", false, 2.0}}) {
+        nvj::VideoOptions options = legacyOptions();
+        if (source.hap) {
+            options.hapDirect = true;
+            options.compressedTextures = true;
+        }
+        nvj::VideoDecoder decoder;
+        CHECK(decoder.open((kData / source.file).string(), error, options));
+        const int received = framesDuring(decoder, 2.6, source.span * 1.05);
+        const nvj::VideoStatus status = decoder.status();
+        CHECK(received > 3);
+        CHECK(!decoder.failed());
+        CHECK(status.notice.empty());
+        CHECK(status.readErrors == 0);
         decoder.close();
-        CHECK(!decoder.isOpen());
-        CHECK(decoder.frameAt(0.0) == nullptr);
     }
 
     const fs::path live = folder / "live.mp4";
@@ -1621,6 +1704,8 @@ void testMediaOutage(const fs::path& scratch) {
             framesDuring(decoder, 2.0, 2.0);
             CHECK(decoder.isOpen() || decoder.failed());
             CHECK(!decoder.failed() || !decoder.failure().empty());
+            CHECK(!decoder.failed());
+            CHECK(decoder.frameAt(0.1) != nullptr);
         }
         decoder.close();
         CHECK(!decoder.isOpen());

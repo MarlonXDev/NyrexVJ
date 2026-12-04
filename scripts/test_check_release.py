@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sys
 import tempfile
@@ -5,6 +6,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_release as c
+
+def header(major, minor, extra="int value;\n"):
+    return "#define NYREXVJ_PLUGIN_API_MAJOR %du\n#define NYREXVJ_PLUGIN_API_MINOR %du\n%s" % (major, minor, extra)
+
+
+def frozen_line(text, folder):
+    return "%s  %s/nyrexvj_plugin.h\n" % (hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest(), folder)
+
 
 FILES = {
     "CMakeLists.txt": "project(NyrexVJ VERSION 1.2.3 LANGUAGES C CXX)\n",
@@ -24,6 +33,13 @@ FILES = {
     "docs/templates/test-log.md": "x\n",
     "tests/hardware/gates.json": "{}\n",
     "scripts/release_gate.py": "x\n",
+    "scripts/release_evidence.py": "x\n",
+    "tests/plugins/abi/FROZEN.sha256": frozen_line(header(1, 0), "v1_0") + frozen_line(header(1, 1), "v1_1"),
+    "tests/plugins/abi/v1_0/nyrexvj_plugin.h": header(1, 0),
+    "tests/plugins/abi/v1_1/nyrexvj_plugin.h": header(1, 1),
+    "tests/plugins/abi_layout_v1_0.c": "x\n",
+    "tests/plugins/abi_layout_v1_1.c": "x\n",
+    "plugins/include/nyrexvj_plugin.h": header(1, 2, "int value;\nint more;\n"),
     ".github/workflows/build.yml": "run: python3 scripts/release_gate.py\n  gates: tests/hardware/gates.json\n",
 }
 
@@ -108,6 +124,76 @@ class Consistency(unittest.TestCase):
     def test_known_issues_must_name_a_version_and_not_a_future_one(self):
         self.assertTrue(any("no line" in item for item in problems(**{"docs/KNOWN_ISSUES.md": "x\n"})))
         self.assertTrue(any("newer version" in item for item in problems(**{"docs/KNOWN_ISSUES.md": "Checked at version: 9.0.0\n"})))
+
+
+class FrozenHeaders(unittest.TestCase):
+    def abi(self, **changes):
+        return [item for item in problems(**changes)]
+
+    def test_the_consistent_tree_passes_with_a_live_header_that_is_newer_than_every_frozen_one(self):
+        self.assertEqual(self.abi(), [])
+
+    def test_a_changed_frozen_header_is_caught_and_named(self):
+        found = self.abi(**{"tests/plugins/abi/v1_1/nyrexvj_plugin.h": header(1, 1, "int value;\nint added;\n")})
+        self.assertEqual(len(found), 1)
+        self.assertIn("tests/plugins/abi/v1_1/nyrexvj_plugin.h changed", found[0])
+        self.assertIn("never edited", found[0])
+
+    def test_even_a_blank_line_changes_the_hash(self):
+        found = self.abi(**{"tests/plugins/abi/v1_0/nyrexvj_plugin.h": header(1, 0) + "\n"})
+        self.assertTrue(any("v1_0/nyrexvj_plugin.h changed" in item for item in found))
+
+    def test_windows_line_endings_of_an_unchanged_header_are_not_a_change(self):
+        crlf = header(1, 1).replace("\n", "\r\n")
+        self.assertEqual(self.abi(**{"tests/plugins/abi/v1_1/nyrexvj_plugin.h": crlf}), [])
+        crlf_list = (frozen_line(header(1, 0), "v1_0") + frozen_line(header(1, 1), "v1_1")).replace("\n", "\r\n")
+        self.assertEqual(self.abi(**{"tests/plugins/abi/FROZEN.sha256": crlf_list}), [])
+
+    def test_a_header_folder_without_a_hash_is_caught(self):
+        found = self.abi(**{"tests/plugins/abi/v1_2/nyrexvj_plugin.h": header(1, 2), "tests/plugins/abi_layout_v1_2.c": "x\n"})
+        self.assertTrue(any("v1_2/nyrexvj_plugin.h has no hash" in item for item in found))
+
+    def test_a_hash_without_a_file_and_a_missing_hash_file_are_caught(self):
+        found = self.abi(**{"tests/plugins/abi/v1_1/nyrexvj_plugin.h": None})
+        self.assertTrue(any("names tests/plugins/abi/v1_1/nyrexvj_plugin.h, which does not exist" in item for item in found))
+        found = self.abi(**{"tests/plugins/abi/FROZEN.sha256": None})
+        self.assertTrue(any("no hash file" in item for item in found))
+
+    def test_a_malformed_or_repeated_line_is_caught(self):
+        good = FILES["tests/plugins/abi/FROZEN.sha256"]
+        self.assertTrue(any("is not '<sha256>" in item for item in self.abi(**{"tests/plugins/abi/FROZEN.sha256": good + "not a hash line\n"})))
+        self.assertTrue(any("names v1_0/nyrexvj_plugin.h twice" in item for item in self.abi(**{"tests/plugins/abi/FROZEN.sha256": good + good.splitlines()[0] + "\n"})))
+        self.assertTrue(any("is not '<sha256>" in item for item in self.abi(**{"tests/plugins/abi/FROZEN.sha256": good.replace("v1_0/", "../v1_0/")})))
+
+    def test_a_header_that_declares_another_api_than_its_folder_is_caught(self):
+        text = header(1, 2)
+        found = self.abi(**{"tests/plugins/abi/v1_1/nyrexvj_plugin.h": text, "tests/plugins/abi/FROZEN.sha256": frozen_line(header(1, 0), "v1_0") + frozen_line(text, "v1_1")})
+        self.assertTrue(any("declares API 1.2, the folder says 1.1" in item for item in found))
+
+    def test_a_frozen_header_needs_its_layout_test(self):
+        found = self.abi(**{"tests/plugins/abi_layout_v1_1.c": None})
+        self.assertTrue(any("no layout test tests/plugins/abi_layout_v1_1.c" in item for item in found))
+
+    def test_the_live_header_may_not_change_after_its_version_is_frozen(self):
+        found = self.abi(**{"plugins/include/nyrexvj_plugin.h": header(1, 1, "int value;\nint changed;\n")})
+        self.assertTrue(any("differs from the frozen header of its own API version 1.1" in item for item in found))
+        self.assertEqual(self.abi(**{"plugins/include/nyrexvj_plugin.h": header(1, 1)}), [])
+
+    def test_a_live_header_that_is_older_than_a_frozen_one_is_caught(self):
+        found = self.abi(**{"plugins/include/nyrexvj_plugin.h": header(1, 0)})
+        self.assertTrue(any("older than the frozen 1.1" in item for item in found))
+
+    def test_a_live_header_without_a_version_is_caught(self):
+        self.assertTrue(any("declares no API version" in item for item in self.abi(**{"plugins/include/nyrexvj_plugin.h": "int x;\n"})))
+
+    def test_the_real_frozen_headers_match_their_hashes_and_cover_every_folder(self):
+        self.assertEqual(c.check_abi(c.ROOT), [])
+        frozen, found = c.read_frozen(c.ROOT)
+        self.assertEqual(found, [])
+        folders = sorted(name for name in os.listdir(os.path.join(c.ROOT, c.ABI_FOLDER)) if os.path.isdir(os.path.join(c.ROOT, c.ABI_FOLDER, name)))
+        self.assertEqual(sorted(path.split("/")[0] for path in frozen), folders)
+        for name in ("v1_0", "v1_1", "v1_2"):
+            self.assertIn(name + "/nyrexvj_plugin.h", frozen)
 
 
 class ReleaseMode(unittest.TestCase):

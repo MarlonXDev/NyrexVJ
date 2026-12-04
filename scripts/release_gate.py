@@ -9,6 +9,32 @@ SCHEMA = "nyrexvj-run-report"
 SCHEMA_VERSION = 1
 CLASSES = {"software-gl": "software", "virtual-gpu": "software", "gpu-reported": "gpu"}
 GROWTH_KEYS = ["rss", "gpuEstimate", "threads", "handles"]
+LIMITS_UNSTATED = "The gates file does not say whether its limits are proposals or decided."
+COMPARE_KEYS = [
+    ("class", "the renderer class", lambda r: dig(r, "conditions.graphics.validationClass")),
+    ("resolution", "the resolution", lambda r: (dig(r, "conditions.resolution.width"), dig(r, "conditions.resolution.height"))),
+    ("targetFps", "the target frame rate", lambda r: first_number(dig(r, "conditions.targetFps"), r.get("targetFps"))),
+    ("scenario", "the scenario", lambda r: dig(r, "conditions.scenario")),
+    ("clips", "the clips", lambda r: sorted(str(item) for item in dig(r, "conditions.clips")) if isinstance(dig(r, "conditions.clips"), list) else None),
+    ("effects", "the effects", lambda r: sorted(str(item) for item in dig(r, "conditions.effects")) if isinstance(dig(r, "conditions.effects"), list) else None),
+]
+MACHINE_KEYS = [
+    ("build", "build", "conditions.build.version"),
+    ("renderer", "renderer", "conditions.graphics.renderer"),
+    ("driver", "driver", "conditions.graphics.driver"),
+    ("os", "operating system", "conditions.system.os"),
+    ("cpu", "processor", "conditions.system.cpu"),
+]
+BASELINE_METRICS = [
+    ("workP50", "work time P50", "ms", lambda r: dig(r, "workMs.p50"), "lower", "workP50IncreaseFraction", "relative"),
+    ("workP95", "work time P95", "ms", lambda r: dig(r, "workMs.p95"), "lower", "workP95IncreaseFraction", "relative"),
+    ("workP99", "work time P99", "ms", lambda r: dig(r, "workMs.p99"), "lower", "workP99IncreaseFraction", "relative"),
+    ("workMax", "longest work time", "ms", lambda r: dig(r, "workMs.max"), "lower", None, None),
+    ("achievedFps", "achieved frame rate", "fps", lambda r: r.get("achievedFps"), "higher", "achievedFpsDecreaseFraction", "relative"),
+    ("overBudgetFraction", "share of frames over one period", "", lambda r: r.get("overBudgetFraction"), "lower", "overBudgetFractionIncrease", "absolute"),
+    ("missedFraction", "share of missed frames", "", lambda r: missed_fraction(r), "lower", "missedFractionIncrease", "absolute"),
+    ("worstIntervalMs", "longest gap between frames", "ms", lambda r: r.get("worstIntervalMs"), "lower", None, None),
+]
 REQUIRED = [
     ("conditions.system.os", str),
     ("conditions.system.logicalCores", int),
@@ -39,6 +65,30 @@ def dig(item, path):
             return None
         node = node[part]
     return node
+
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def first_number(*values):
+    for value in values:
+        if is_number(value):
+            return value
+    return None
+
+
+def missed_fraction(report):
+    frames = report.get("frames")
+    missed = report.get("missedFrames")
+    if is_number(frames) and frames > 0 and is_number(missed):
+        return missed / frames
+    return None
+
+
+def limits_text(gates):
+    status = gates.get("status") if isinstance(gates, dict) else None
+    return status if isinstance(status, str) and status.strip() else LIMITS_UNSTATED
 
 
 class Result:
@@ -222,7 +272,104 @@ def evaluate_live(report, gates, profile_name):
     return results
 
 
-def render(results, report, profile_name):
+def baseline_label(report):
+    cls = dig(report, "conditions.graphics.validationClass") or "unknown"
+    width = dig(report, "conditions.resolution.width")
+    height = dig(report, "conditions.resolution.height")
+    target = first_number(dig(report, "conditions.targetFps"), report.get("targetFps"))
+    return "build %s, class %s, %sx%s, %s fps, scenario %s" % (dig(report, "conditions.build.version") or "unknown", cls, width, height, ("%g" % target) if target is not None else "unknown", dig(report, "conditions.scenario") or "unknown")
+
+
+def compare_baseline(report, baseline, gates, profile_name):
+    reasons = []
+    if not isinstance(baseline, dict) or baseline.get("schema") != SCHEMA:
+        reasons.append("the baseline is not a run report (schema is not %s)" % SCHEMA)
+    elif baseline.get("finished") is not True:
+        reasons.append("the baseline run was cut off (the report is not final)")
+    else:
+        for key, label, getter in COMPARE_KEYS:
+            mine = getter(report)
+            theirs = getter(baseline)
+            if mine is None or theirs is None or mine == (None, None) or theirs == (None, None):
+                reasons.append("%s is missing in %s" % (label, "this run" if mine is None or mine == (None, None) else "the baseline"))
+            elif mine != theirs:
+                reasons.append("%s differs: baseline %s, this run %s" % (label, theirs, mine))
+    comparison = {"comparable": not reasons, "reasons": reasons, "baseline": baseline_label(baseline) if isinstance(baseline, dict) else "unknown", "metrics": [], "machine": [], "judged": False, "limitsSet": False}
+    if reasons:
+        return comparison, [Result("B-COMPARE", "skipped", "not comparable: " + "; ".join(reasons))]
+    for key, label, getter in MACHINE_KEYS:
+        mine = dig(report, getter)
+        theirs = dig(baseline, getter)
+        if mine != theirs:
+            comparison["machine"].append({"key": key, "label": label, "baseline": theirs, "current": mine})
+    limits = gates.get("regression") if isinstance(gates, dict) and isinstance(gates.get("regression"), dict) else {}
+    performance = (gates.get("profiles", {}).get(profile_name) or {}).get("frameTimes") == "performance"
+    results = [Result("B-COMPARE", "pass", "the baseline is comparable (%s)" % comparison["baseline"])]
+    for key, label, unit, getter, direction, limit_key, kind in BASELINE_METRICS:
+        now = getter(report)
+        before = getter(baseline)
+        entry = {"key": key, "label": label, "unit": unit, "baseline": before, "current": now, "delta": None, "deltaFraction": None, "direction": "unknown"}
+        if is_number(now) and is_number(before):
+            entry["delta"] = now - before
+            entry["deltaFraction"] = (now - before) / before if before else None
+            if now == before:
+                entry["direction"] = "same"
+            elif (now < before) == (direction == "lower"):
+                entry["direction"] = "better"
+            else:
+                entry["direction"] = "worse"
+        comparison["metrics"].append(entry)
+        if limit_key is None:
+            continue
+        limit = limits.get(limit_key)
+        gate = "B-" + key.upper()
+        if not is_number(limit):
+            results.append(Result(gate, "skipped", "%s: no regression limit is set in gates.json (regression.%s is null), the difference is shown and not judged" % (label, limit_key)))
+            continue
+        comparison["limitsSet"] = True
+        if not performance:
+            results.append(Result(gate, "skipped", "%s: the profile %s does not judge frame times" % (label, profile_name)))
+            continue
+        comparison["judged"] = True
+        if entry["delta"] is None:
+            results.append(Result(gate, "fail", "%s: a value is missing in this run or in the baseline" % label, None, limit))
+            continue
+        if kind == "relative":
+            if before == 0:
+                results.append(Result(gate, "fail", "%s: the baseline value is zero, a relative change cannot be judged" % label, None, limit))
+                continue
+            change = entry["delta"] / before if direction == "lower" else -entry["delta"] / before
+            text = "%s changed by %+.1f percent against the baseline (limit %.1f percent)" % (label, change * 100.0, limit * 100.0)
+        else:
+            change = entry["delta"]
+            text = "%s changed by %+.4f against the baseline (limit %.4f)" % (label, change, limit)
+        results.append(Result(gate, "pass" if change <= limit else "fail", text, change, limit))
+    return comparison, results
+
+
+def format_value(value, unit):
+    if not is_number(value):
+        return "unknown"
+    text = ("%.4f" % value) if abs(value) < 1.0 and value != 0 else ("%.2f" % value)
+    return text + (" " + unit if unit else "")
+
+
+def comparison_lines(comparison):
+    lines = ["Baseline: %s" % comparison["baseline"]]
+    if not comparison["comparable"]:
+        lines.append("  NOT COMPARABLE: " + "; ".join(comparison["reasons"]))
+        return lines
+    for entry in comparison["metrics"]:
+        change = "" if entry["delta"] is None else " (%+.2f%s)" % (entry["delta"], "" if entry["deltaFraction"] is None else ", %+.1f percent" % (entry["deltaFraction"] * 100.0))
+        lines.append("  %-34s %s -> %s%s, %s" % (entry["label"], format_value(entry["baseline"], entry["unit"]), format_value(entry["current"], entry["unit"]), change, entry["direction"]))
+    for item in comparison["machine"]:
+        lines.append("  not checked for comparability, differs: %s: baseline %s, this run %s" % (item["label"], item["baseline"], item["current"]))
+    if not comparison["limitsSet"]:
+        lines.append("  Not judged: gates.json sets no regression limit (every value under regression is null). The differences are shown only.")
+    return lines
+
+
+def render(results, report, profile_name, gates=None, comparison=None):
     cls = dig(report, "conditions.graphics.validationClass") or "unknown"
     lines = []
     if CLASSES.get(cls) == "software":
@@ -232,6 +379,9 @@ def render(results, report, profile_name):
     else:
         lines.append("Evidence class: unknown. The report does not say which renderer produced it.")
     lines.append("Profile: %s" % profile_name)
+    lines.append("Limits: %s" % limits_text(gates))
+    if comparison is not None:
+        lines += comparison_lines(comparison)
     for item in results:
         lines.append("%-8s %-14s %s" % (item.status.upper(), item.gate, item.text))
     failures = [item for item in results if item.status == "fail"]
@@ -239,12 +389,29 @@ def render(results, report, profile_name):
     return "\n".join(lines)
 
 
-def markdown(results, report, profile_name):
+def markdown(results, report, profile_name, gates=None, comparison=None):
     cls = dig(report, "conditions.graphics.validationClass") or "unknown"
     renderer = dig(report, "conditions.graphics.renderer") or "unknown"
     version = dig(report, "conditions.build.version") or "unknown"
     banner = {"software": "Software OpenGL only. Automated evidence, **not** a validation on a real graphics card or projector.", "gpu": "A real renderer was reported. Hardware evidence still needs a recorded manual test."}.get(CLASSES.get(cls), "Unknown renderer.")
-    lines = ["### Run gates: %s" % profile_name, "", "> %s" % banner, "", "Build `%s`, renderer `%s`, class `%s`" % (version, renderer, cls), "", "| Gate | Status | Detail |", "| --- | --- | --- |"]
+    lines = ["### Run gates: %s" % profile_name, "", "> %s" % banner, "", "Build `%s`, renderer `%s`, class `%s`" % (version, renderer, cls), "", "Limits: %s" % limits_text(gates), ""]
+    if comparison is not None:
+        lines += ["Baseline: %s" % comparison["baseline"], ""]
+        if not comparison["comparable"]:
+            lines += ["Not comparable: %s" % "; ".join(comparison["reasons"]).replace("|", "/"), ""]
+        else:
+            lines += ["| Measure | Baseline | This run | Change | |", "| --- | --- | --- | --- | --- |"]
+            for entry in comparison["metrics"]:
+                change = "" if entry["delta"] is None else "%+.2f%s" % (entry["delta"], "" if entry["deltaFraction"] is None else " (%+.1f percent)" % (entry["deltaFraction"] * 100.0))
+                lines.append("| %s | %s | %s | %s | %s |" % (entry["label"], format_value(entry["baseline"], entry["unit"]), format_value(entry["current"], entry["unit"]), change, entry["direction"]))
+            lines.append("")
+            for item in comparison["machine"]:
+                lines.append("Not checked for comparability, differs: %s, baseline `%s`, this run `%s`" % (item["label"], str(item["baseline"]).replace("|", "/"), str(item["current"]).replace("|", "/")))
+            if comparison["machine"]:
+                lines.append("")
+            if not comparison["limitsSet"]:
+                lines += ["Not judged: gates.json sets no regression limit. The differences are shown only.", ""]
+    lines += ["| Gate | Status | Detail |", "| --- | --- | --- |"]
     for item in results:
         lines.append("| %s | %s | %s |" % (item.gate, item.status, item.text.replace("|", "/")))
     return "\n".join(lines) + "\n"
@@ -257,6 +424,7 @@ def main(argv=None):
     parser.add_argument("--gates", default=GATES)
     parser.add_argument("--exit-code", type=int, default=None)
     parser.add_argument("--live", default="")
+    parser.add_argument("--baseline", default="")
     parser.add_argument("--json", default="")
     parser.add_argument("--summary", default="")
     args = parser.parse_args(argv)
@@ -273,14 +441,26 @@ def main(argv=None):
         except (OSError, ValueError) as error:
             print("cannot read the live report: %s" % error)
             return 2
-    print(render(results, report, args.profile))
+    comparison = None
+    if args.baseline:
+        try:
+            baseline = load_json(args.baseline)
+        except (OSError, ValueError) as error:
+            print("cannot read the baseline: %s" % error)
+            return 2
+        comparison, extra = compare_baseline(report, baseline, gates, args.profile)
+        results += extra
+    print(render(results, report, args.profile, gates, comparison))
     if args.json:
         with open(args.json, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump({"profile": args.profile, "class": dig(report, "conditions.graphics.validationClass"), "results": [item.as_dict() for item in results]}, handle, indent=2)
+            document = {"profile": args.profile, "class": dig(report, "conditions.graphics.validationClass"), "limits": limits_text(gates), "results": [item.as_dict() for item in results]}
+            if comparison is not None:
+                document["baseline"] = comparison
+            json.dump(document, handle, indent=2)
             handle.write("\n")
     if args.summary:
         with open(args.summary, "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(markdown(results, report, args.profile))
+            handle.write(markdown(results, report, args.profile, gates, comparison))
     return 1 if any(item.status == "fail" for item in results) else 0
 
 

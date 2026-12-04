@@ -126,7 +126,9 @@ Check checkTarget(const std::string& address, stream::Profile profile) {
         check.error = "The address of a network output must start with srt:// or rtsp://";
         return check;
     }
-    target.url = stream::makeOpenPlan(url, profile).url;
+    const stream::OpenPlan plan = stream::makeOpenPlan(url, profile);
+    target.url = plan.url;
+    target.secretOptions = plan.secretOptions;
     check.ok = true;
     return check;
 }

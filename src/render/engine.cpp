@@ -2220,7 +2220,7 @@ bool Engine::ensureEffect(size_t index) {
         return true;
     }
     std::string error;
-    GLuint program = buildProgram(clipVertexSource(), effectFragmentSource(static_cast<int>(index)), &error);
+    GLuint program = buildProgram(clipVertexSource(), effectFragmentSource(static_cast<int>(index), feedbackRateIndependent_), &error);
     if (!program) {
         logLine("Effect shader '" + def.name + "' failed: " + error);
         return false;
@@ -2239,6 +2239,7 @@ bool Engine::ensureEffect(size_t index) {
     effect.mix = glGetUniformLocation(program, "uMix");
     effect.fxBlend = glGetUniformLocation(program, "uFxBlend");
     effect.delta = glGetUniformLocation(program, "uDelta");
+    effect.clock = glGetUniformLocation(program, "uClock");
     effect.macros = def.usesMacros ? glGetUniformLocation(program, "uMacros") : -1;
     effect.person = glGetUniformLocation(program, "uPerson");
     effect.personOn = glGetUniformLocation(program, "uPersonOn");
@@ -2290,6 +2291,19 @@ int Engine::prepareAll(std::string& report) {
         if (!ensureEffect(i)) {
             ++failed;
             report += "effect " + effectLibrary()[i].name + "\n";
+        }
+    }
+    for (size_t i = 0; i < effects_.size(); ++i) {
+        if (effectLibrary()[i].rateBody.empty()) {
+            continue;
+        }
+        std::string variantError;
+        const GLuint program = buildProgram(clipVertexSource(), effectFragmentSource(static_cast<int>(i), !feedbackRateIndependent_), &variantError);
+        if (program == 0) {
+            ++failed;
+            report += "effect " + effectLibrary()[i].name + " (frame rate independent variant): " + variantError + "\n";
+        } else {
+            glDeleteProgram(program);
         }
     }
     failed += checkNodeCatalogue(report);
@@ -2652,6 +2666,21 @@ void Engine::setFeedbackReuse(bool on) {
     if (!on) {
         trimFeedbackPool(true);
     }
+}
+
+void Engine::setFeedbackRateIndependent(bool on) {
+    if (on == feedbackRateIndependent_) {
+        return;
+    }
+    feedbackRateIndependent_ = on;
+    std::vector<size_t> changed;
+    const std::vector<EffectDef>& library = effectLibrary();
+    for (size_t i = 0; i < library.size(); ++i) {
+        if (!library[i].rateBody.empty()) {
+            changed.push_back(i);
+        }
+    }
+    reloadNodeEffects(changed);
 }
 
 void Engine::trimFeedbackPool(bool everything) {
@@ -3041,6 +3070,7 @@ void Engine::resetFeedback() {
         entry.second.clear();
     }
     playground_.state.clear();
+    smoothStates_.clear();
 }
 
 bool Engine::setResolutionIndex(int index) {
@@ -3354,6 +3384,7 @@ void Engine::prepareLiveSlot(LiveKind kind, int slot) {
     } else if (kind == LiveKind::Stream) {
         config.source = liveStream_[static_cast<size_t>(slot)];
         config.streamProfile = liveStreamProfile_;
+        config.streamAnyAddress = streamListenAnyAddress;
     } else {
         config.source = liveCamera_[static_cast<size_t>(slot)];
         config.camera = liveMode_;
@@ -4486,6 +4517,8 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             }
             if (transformKind == kSliceTransformEffect) {
                 applySliceTransform(slot, in, out);
+            } else if (transformKind == kSmoothTransformEffect) {
+                applyTransform(smoothedTransform(feedback, s, slot), in, out);
             } else {
                 applyTransform(slot.transform, in, out);
             }
@@ -4501,7 +4534,7 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         if (profiler_.enabled()) {
             profiler_.mark(PassKind::Effect, deck, owner, s + 1, effectLibrary()[static_cast<size_t>(slot.effect)].name);
         }
-        if (effect.usesPrevious && feedback[s].fbo && (feedback[s].sourceWidth != source->width || feedback[s].sourceHeight != source->height)) {
+        if (effect.usesPrevious && feedback[s].fbo && (feedback[s].sourceWidth != source->width || feedback[s].sourceHeight != source->height || feedback[s].effect != slot.effect)) {
             releaseFeedback(feedback[s]);
         }
 
@@ -4541,8 +4574,8 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             continue;
         }
 
-        if (effect.usesPrevious && !feedback[s].fbo) {
-            acquireFeedback(feedback[s], source->width, source->height);
+        if (effect.usesPrevious && !feedback[s].fbo && acquireFeedback(feedback[s], source->width, source->height)) {
+            feedback[s].effect = slot.effect;
         }
 
         GLuint pluginTexture = 0;
@@ -4569,6 +4602,10 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         }
         if (effect.delta >= 0) {
             glUniform1f(effect.delta, frameDelta_);
+        }
+        if (effect.clock >= 0) {
+            constexpr double kEffectClockPeriod = 1024.0;
+            glUniform1f(effect.clock, static_cast<float>(std::fmod(time_, kEffectClockPeriod)));
         }
         glUniform4f(effect.params, params[0], params[1], params[2], params[3]);
         if (effect.macros >= 0) {
@@ -5074,6 +5111,29 @@ void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, Rend
     frame.rectY = (1.0f - found->rect[1] - found->rect[3]) * height;
     transformPass(*in, *out, slot.transform, frame, sliceMaskTexture(*found));
     std::swap(in, out);
+}
+
+int Engine::chainSlotKey(const FeedbackTarget* feedback, int slot) const {
+    const FeedbackTarget* address = feedback + slot;
+    const auto within = [address](const FeedbackTarget* first, size_t count) {
+        return !std::less<const FeedbackTarget*>{}(address, first) && std::less<const FeedbackTarget*>{}(address, first + count);
+    };
+    if (within(feedback_.data(), feedback_.size())) {
+        return static_cast<int>(address - feedback_.data());
+    }
+    const int mainCount = static_cast<int>(feedback_.size());
+    if (within(previewFeedback_.data(), previewFeedback_.size())) {
+        return mainCount + static_cast<int>(address - previewFeedback_.data());
+    }
+    if (within(chainPreviewFeedback_.data(), chainPreviewFeedback_.size())) {
+        return mainCount + static_cast<int>(previewFeedback_.size()) + static_cast<int>(address - chainPreviewFeedback_.data());
+    }
+    return mainCount + static_cast<int>(previewFeedback_.size() + chainPreviewFeedback_.size()) + slot;
+}
+
+Transform Engine::smoothedTransform(const FeedbackTarget* feedback, int slot, const EffectSlot& effect) {
+    SmoothTransformState& state = smoothStates_[chainSlotKey(feedback, slot)];
+    return smoothTransformStep(state, effect.transform, effect.params[0], frameDelta_, frameId_);
 }
 
 void Engine::setSlices(std::vector<SliceInfo> slices) {

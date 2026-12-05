@@ -129,6 +129,7 @@ Check checkTarget(const std::string& address, stream::Profile profile) {
     const stream::OpenPlan plan = stream::makeOpenPlan(url, profile);
     target.url = plan.url;
     target.secretOptions = plan.secretOptions;
+    target.srt = plan.srt;
     check.ok = true;
     return check;
 }

@@ -134,6 +134,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
     scene.background.transparent = doc.background.transparent;
     scene.background.color = doc.background.color;
     scene.background.opacity = doc.background.opacity;
+    scene.translucency = doc.translucency;
     scene.camera = convertCamera(docCameraAt(doc, doc.activeCamera));
     if (doc.cutBeats > 0.0f && docCameraCount(doc) > 1) {
         scene.cameraCutBeats = doc.cutBeats;

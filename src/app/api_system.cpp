@@ -198,6 +198,8 @@ void ApiSystem::configure(const ApiConfig& config) {
     routerConfig.appVersion = NYREXVJ_VERSION;
     routerConfig.webSocket = wanted_.webSocket;
     routerConfig.webSocketWrite = wanted_.webSocketWrite;
+    const api::OriginList origins = api::parseAllowedOrigins(wanted_.allowedOrigins);
+    routerConfig.allowedOrigins = origins.origins;
     router_ = std::make_unique<api::Router>(hub_, routerConfig);
     api::ServerConfig serverConfig;
     serverConfig.port = wanted_.port;
@@ -212,6 +214,9 @@ void ApiSystem::configure(const ApiConfig& config) {
     error_.clear();
     publishTimer_ = kPublishInterval;
     logLine(std::string("API: listening on ") + (wanted_.allowRemote ? "all interfaces" : "127.0.0.1") + " port " + std::to_string(server_.port()));
+    if (!origins.origins.empty() || !origins.invalid.empty()) {
+        logLine("API: " + std::to_string(origins.origins.size()) + " allowed web origin(s), " + std::to_string(origins.invalid.size()) + " entr" + (origins.invalid.size() == 1 ? "y" : "ies") + " ignored");
+    }
 }
 
 void ApiSystem::update(double dt, float fps) {

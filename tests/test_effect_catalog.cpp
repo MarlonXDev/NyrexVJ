@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 90);
+    CHECK(effects.size() == 92);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("90 effects") != std::string::npos);
+    CHECK(text.find("92 effects") != std::string::npos);
     CHECK(text.find("92 built-in source entries") != std::string::npos);
 }
 
@@ -286,6 +286,8 @@ void testNewEffectsAreAppended() {
     CHECK(effectIndexByName("Slit Scan") == 87);
     CHECK(effectIndexByName("Smooth Transform") == 88);
     CHECK(effectIndexByName("Person Cutout") == 89);
+    CHECK(effectIndexByName("Chroma Key") == 90);
+    CHECK(effectIndexByName("Edge Mask") == 91);
 
     const EffectDef& vibrance = library[85];
     CHECK(parameterNames(vibrance) == "Vibrance|Protect Skin|Mix|-|");
@@ -315,8 +317,21 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(cutout) == "Softness|Invert|-|-|");
     CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
     CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
-    CHECK(alphaWriters == 3);
+    CHECK(alphaWriters == 5);
     CHECK(feedback == 7);
+
+    const EffectDef& chroma = library[90];
+    CHECK(chroma.name == "Chroma Key");
+    CHECK(parameterNames(chroma) == "Hue|Tolerance|Softness|Invert|");
+    CHECK(chroma.defaults[0] == 0.33f && chroma.defaults[1] == 0.4f && chroma.defaults[2] == 0.2f && chroma.defaults[3] == 0.0f);
+    CHECK(chroma.writesAlpha && !chroma.usesPrevious && chroma.transformKind == 0 && !chroma.is3d && chroma.rateBody.empty());
+
+    const EffectDef& edges = library[91];
+    CHECK(edges.name == "Edge Mask");
+    CHECK(parameterNames(edges) == "Threshold|Softness|Width|Invert|");
+    CHECK(edges.defaults[0] == 0.25f && edges.defaults[1] == 0.3f && edges.defaults[2] == 0.3f && edges.defaults[3] == 0.0f);
+    CHECK(edges.writesAlpha && !edges.usesPrevious && edges.transformKind == 0 && !edges.is3d && edges.rateBody.empty());
+    CHECK(library.size() >= 92);
 }
 
 void testFootersStayTheSameForOldEffects() {
@@ -349,7 +364,7 @@ void testFilesWithOldEffectsStayTheSame() {
     comp->layers[1].fx[1].opacity = 0.5f;
     setEffect(comp->master.fx[0], effectIndexByName("Glow"));
     const std::string text = compositionToJson(*comp);
-    for (const char* name : {"Vibrance", "Channel Mask", "Slit Scan", "Smooth Transform"}) {
+    for (const char* name : {"Vibrance", "Channel Mask", "Slit Scan", "Smooth Transform", "Person Cutout", "Chroma Key", "Edge Mask"}) {
         CHECK(!contains(text, name));
     }
     std::unique_ptr<Composition> back = std::make_unique<Composition>();
@@ -398,6 +413,35 @@ void testFilesWithNewEffects() {
     CHECK(slots[0].effect == effectIndexByName("Vibrance") && slots[3].effect == effectIndexByName("Smooth Transform"));
 }
 
+void testFilesWithKeyEffects() {
+    std::unique_ptr<Composition> comp = std::make_unique<Composition>(defaultComposition());
+    setEffect(comp->layers[1].fx[0], effectIndexByName("Chroma Key"));
+    setEffect(comp->layers[1].fx[1], effectIndexByName("Edge Mask"));
+    comp->layers[1].fx[0].params = {0.61f, 0.25f, 0.5f, 1.0f};
+    comp->layers[1].fx[1].params = {0.7f, 0.1f, 0.9f, 0.0f};
+    comp->layers[1].fx[1].opacity = 0.4f;
+    comp->layers[1].fx[1].blend = 3;
+    const std::string text = compositionToJson(*comp);
+    CHECK(contains(text, "Chroma Key") && contains(text, "Edge Mask"));
+    std::unique_ptr<Composition> back = std::make_unique<Composition>();
+    std::string error;
+    std::vector<std::string> warnings;
+    CHECK(compositionFromJson(text, *back, error, &warnings));
+    CHECK(warnings.empty());
+    CHECK(back->layers[1].fx[0] == comp->layers[1].fx[0]);
+    CHECK(back->layers[1].fx[1] == comp->layers[1].fx[1]);
+    CHECK(back->layers[1].fx[0].effect == 90 && back->layers[1].fx[1].effect == 91);
+    CHECK(compositionToJson(*back) == text);
+
+    nlohmann::json chain = effectsToJson(comp->layers[1].fx);
+    chain[0]["effect"] = "Chroma Keys";
+    std::array<EffectSlot, kEffectSlots> slots{};
+    std::vector<std::string> unknown;
+    effectsFromJson(chain, slots, &unknown);
+    CHECK(unknown.size() == 1 && contains(unknown[0], "Unknown effect"));
+    CHECK(slots[0].effect == -1 && slots[1].effect == 91);
+}
+
 }
 
 int main() {
@@ -413,6 +457,7 @@ int main() {
     testFootersStayTheSameForOldEffects();
     testFilesWithOldEffectsStayTheSame();
     testFilesWithNewEffects();
+    testFilesWithKeyEffects();
     fs::remove_all(data, ec);
     return testing::finish();
 }

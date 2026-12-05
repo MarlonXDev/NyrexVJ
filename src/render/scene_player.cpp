@@ -84,7 +84,21 @@ in vec3 vNormal;
 in vec3 vWorld;
 in vec2 vUv;
 in vec4 vColor;
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out vec4 fragReveal;
+uniform int uOit;
+uniform vec2 uOitRange;
+void writeOutput(vec3 color, float alpha) {
+    if (uOit != 0) {
+        float depth = clamp((1.0 / gl_FragCoord.w - uOitRange.x) / max(uOitRange.y - uOitRange.x, 1e-6), 0.0, 1.0);
+        float weight = alpha * clamp(0.03 / (1e-5 + depth * depth * depth * depth), 1e-2, 1e3);
+        fragColor = vec4(color * alpha * weight, alpha * weight);
+        fragReveal = vec4(log(1.0 - clamp(alpha, 0.0, 0.999)), 0.0, 0.0, 0.0);
+    } else {
+        fragColor = vec4(color, alpha);
+        fragReveal = vec4(0.0);
+    }
+}
 uniform vec4 uBase;
 uniform int uHasTex;
 uniform sampler2D uTex;
@@ -128,7 +142,7 @@ void main() {
     float rim = pow(1.0 - max(dot(n, view), 0.0), 3.0);
     vec3 rimColor = uPalette > 0.5 ? mix(uColorA, uColorB, 0.5) : vec3(0.6);
     vec3 col = base * diffuse + rimColor * rim * (0.3 + uKick * 0.6);
-    fragColor = vec4(col, uBlend != 0 ? albedo.a : 1.0);
+    writeOutput(col, uBlend != 0 ? albedo.a : 1.0);
 }
 )glsl";
 
@@ -137,7 +151,21 @@ in vec3 vNormal;
 in vec3 vWorld;
 in vec2 vUv;
 in vec4 vColor;
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out vec4 fragReveal;
+uniform int uOit;
+uniform vec2 uOitRange;
+void writeOutput(vec3 color, float alpha) {
+    if (uOit != 0) {
+        float depth = clamp((1.0 / gl_FragCoord.w - uOitRange.x) / max(uOitRange.y - uOitRange.x, 1e-6), 0.0, 1.0);
+        float weight = alpha * clamp(0.03 / (1e-5 + depth * depth * depth * depth), 1e-2, 1e3);
+        fragColor = vec4(color * alpha * weight, alpha * weight);
+        fragReveal = vec4(log(1.0 - clamp(alpha, 0.0, 0.999)), 0.0, 0.0, 0.0);
+    } else {
+        fragColor = vec4(color, alpha);
+        fragReveal = vec4(0.0);
+    }
+}
 uniform vec4 uBase;
 uniform float uMetal;
 uniform float uRough;
@@ -329,7 +357,22 @@ void main() {
     color *= uExposure * (1.0 + 0.12 * uKick);
     color = aces(color);
     color = pow(color, vec3(1.0 / 2.2));
-    fragColor = vec4(color, (uFlags & 32) != 0 ? albedo.a : 1.0);
+    writeOutput(color, (uFlags & 32) != 0 ? albedo.a : 1.0);
+}
+)glsl";
+
+const char* kResolveFragment = R"glsl(#version 330 core
+uniform sampler2D uAccum;
+uniform sampler2D uReveal;
+out vec4 fragColor;
+void main() {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    vec4 accum = texelFetch(uAccum, pixel, 0);
+    if (accum.a <= 0.0) {
+        discard;
+    }
+    float coverage = 1.0 - exp(texelFetch(uReveal, pixel, 0).r);
+    fragColor = vec4(accum.rgb / accum.a, coverage);
 }
 )glsl";
 
@@ -730,6 +773,8 @@ void SceneRenderer::locate(Program& p) {
     p.exposure = at("uExposure");
     p.blend = at("uBlend");
     p.split = at("uSplit");
+    p.oit = at("uOit");
+    p.oitRange = at("uOitRange");
     p.skinned = at("uSkinned");
     p.jointTex = at("uJointTex");
     p.jointBase = at("uJointBase");
@@ -760,6 +805,15 @@ bool SceneRenderer::init() {
     } else {
         glGenVertexArrays(1, &scaleVao_);
     }
+    if (scaleVao_) {
+        resolveProgram_ = buildProgram(kScaleVertex, kResolveFragment, &error);
+        if (!resolveProgram_) {
+            logLine("3D weighted blending shader failed: " + error);
+        } else {
+            resolveAccum_ = glGetUniformLocation(resolveProgram_, "uAccum");
+            resolveReveal_ = glGetUniformLocation(resolveProgram_, "uReveal");
+        }
+    }
     glGenTextures(1, &jointTexture_);
     glBindTexture(GL_TEXTURE_2D, jointTexture_);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 4, static_cast<GLsizei>(kSceneMaxJointsPerFrame), 0, GL_RGBA, GL_FLOAT, nullptr);
@@ -771,7 +825,108 @@ bool SceneRenderer::init() {
     return true;
 }
 
+void SceneRenderer::releaseWeighted(Surface& surface) {
+    if (surface.weightedFbo) {
+        glDeleteFramebuffers(1, &surface.weightedFbo);
+    }
+    if (surface.weightedAccum) {
+        glDeleteTextures(1, &surface.weightedAccum);
+    }
+    if (surface.weightedReveal) {
+        glDeleteTextures(1, &surface.weightedReveal);
+    }
+    surface.weightedFbo = 0;
+    surface.weightedAccum = 0;
+    surface.weightedReveal = 0;
+    surface.weightedWidth = 0;
+    surface.weightedHeight = 0;
+}
+
+bool SceneRenderer::prepareWeighted(Surface& surface) {
+    if (!resolveProgram_ || weightedFailed_) {
+        return false;
+    }
+    if (surface.weightedFbo && surface.weightedWidth == surface.width && surface.weightedHeight == surface.height) {
+        surface.weightedUsed = frame_;
+        return true;
+    }
+    releaseWeighted(surface);
+    while (glGetError() != GL_NO_ERROR) {
+    }
+    glGenFramebuffers(1, &surface.weightedFbo);
+    glGenTextures(1, &surface.weightedAccum);
+    glGenTextures(1, &surface.weightedReveal);
+    const auto allocate = [&](GLuint texture, GLint internalFormat, GLenum format) {
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, surface.width, surface.height, 0, format, GL_FLOAT, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    };
+    allocate(surface.weightedAccum, GL_RGBA16F, GL_RGBA);
+    allocate(surface.weightedReveal, GL_R16F, GL_RED);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, surface.weightedFbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, surface.weightedAccum, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, surface.weightedReveal, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, surface.depth);
+    const GLenum buffers[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glDrawBuffers(2, buffers);
+    const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE && glGetError() == GL_NO_ERROR;
+    glBindFramebuffer(GL_FRAMEBUFFER, surface.fbo);
+    if (!complete) {
+        logLine("3D weighted blending is not available on this graphics card (float render targets are incomplete), translucent objects are sorted instead");
+        releaseWeighted(surface);
+        weightedFailed_ = true;
+        return false;
+    }
+    surface.weightedWidth = surface.width;
+    surface.weightedHeight = surface.height;
+    surface.weightedUsed = frame_;
+    return true;
+}
+
+void SceneRenderer::resolveWeighted(const Surface& surface, bool alphaOutput) {
+    glBindFramebuffer(GL_FRAMEBUFFER, surface.fbo);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    if (alphaOutput) {
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    } else {
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+    }
+    glUseProgram(resolveProgram_);
+    glUniform1i(resolveAccum_, 0);
+    glUniform1i(resolveReveal_, 1);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, surface.weightedReveal);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, surface.weightedAccum);
+    glBindVertexArray(scaleVao_);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDisable(GL_BLEND);
+}
+
+size_t SceneRenderer::weightedBytes() const {
+    size_t total = 0;
+    for (const Surface* surface : {&main_, &thumb_, &editor_}) {
+        total += static_cast<size_t>(surface->weightedWidth) * static_cast<size_t>(surface->weightedHeight) * 10;
+    }
+    for (const Surface& surface : worlds_) {
+        total += static_cast<size_t>(surface.weightedWidth) * static_cast<size_t>(surface.weightedHeight) * 10;
+    }
+    return total;
+}
+
 void SceneRenderer::destroy(Surface& surface) {
+    releaseWeighted(surface);
     if (surface.fbo) {
         glDeleteFramebuffers(1, &surface.fbo);
     }
@@ -806,6 +961,11 @@ void SceneRenderer::shutdown() {
         glDeleteVertexArrays(1, &scaleVao_);
         scaleVao_ = 0;
     }
+    if (resolveProgram_) {
+        glDeleteProgram(resolveProgram_);
+        resolveProgram_ = 0;
+    }
+    weightedFailed_ = false;
     if (jointTexture_) {
         glDeleteTextures(1, &jointTexture_);
         jointTexture_ = 0;
@@ -854,6 +1014,16 @@ void SceneRenderer::beginFrame() {
     for (size_t i = 0; i < worlds_.size(); ++i) {
         if (worlds_[i].fbo && frame_ > worldUsed_[i] + kIdleFrames) {
             destroy(worlds_[i]);
+        }
+    }
+    for (Surface* surface : {&main_, &thumb_, &editor_}) {
+        if (surface->weightedFbo && frame_ > surface->weightedUsed + kIdleFrames) {
+            releaseWeighted(*surface);
+        }
+    }
+    for (Surface& surface : worlds_) {
+        if (surface.weightedFbo && frame_ > surface.weightedUsed + kIdleFrames) {
+            releaseWeighted(surface);
         }
     }
 }
@@ -991,10 +1161,14 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
     Mat4 viewProj;
     Vec3 eye;
     Vec3 forward;
+    float nearPlane = 0.01f;
+    float farPlane = 100.0f;
     if (member) {
         viewProj = ownerState->viewProj;
         eye = ownerState->eye;
         forward = ownerState->forward;
+        nearPlane = ownerState->nearPlane;
+        farPlane = ownerState->farPlane;
     } else {
         CameraPose pose = cameraPoseAt(scene, frame.beat, frame.time, audio, moves);
         if (moves) {
@@ -1021,7 +1195,10 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         eye = view.eye;
         const float distance = view.distance;
         const float aspect = static_cast<float>(target.width) / static_cast<float>(std::max(target.height, 1));
-        viewProj = perspective(view.fov, aspect, std::max(distance * 0.02f, 1e-3f), distance + player.radius_ * (8.0f + length(pose.move))) * lookAt(eye, view.target, view.up);
+        const SceneDepthPlanes planes = sceneDepthPlanes(distance, player.radius_, length(pose.move));
+        nearPlane = planes.nearPlane;
+        farPlane = planes.farPlane;
+        viewProj = perspective(view.fov, aspect, nearPlane, farPlane) * lookAt(eye, view.target, view.up);
         forward = normalize(player.center_ - eye);
     }
     Mat4 place;
@@ -1043,6 +1220,8 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         state.viewProj = viewProj;
         state.eye = eye;
         state.forward = forward;
+        state.nearPlane = nearPlane;
+        state.farPlane = farPlane;
         state.ownerCenter = player.center_;
         state.ownerRadius = player.radius_;
         state.lights = ownLights;
@@ -1238,13 +1417,11 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         }
     };
 
-    struct Pending {
-        size_t index;
-        float depth;
-    };
-    std::vector<Pending> blendList;
+    std::vector<size_t> blendInstances;
+    std::vector<TranslucentItem> blendItems;
     drawnInstances_ = 0;
     culledInstances_ = 0;
+    const Mat4 placedPivot = placed ? place * pivot : pivot;
     for (size_t i = 0; i < eval.instances.size(); ++i) {
         const SceneInstance& instance = eval.instances[i];
         if (instance.mesh < 0 || instance.mesh >= static_cast<int>(player.meshes_.size())) {
@@ -1256,9 +1433,10 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
             continue;
         }
         ++drawnInstances_;
-        if (materialOf(mesh).alphaMode == AlphaMode::Blend) {
-            const Mat4 placedPivot = placed ? place * pivot : pivot;
-            Vec3 centre = transformPoint(placedPivot * instance.world, mesh.centre);
+        const SceneMaterial material = materialOf(mesh);
+        if (material.alphaMode == AlphaMode::Blend) {
+            const Mat4 instanceWorld = placedPivot * instance.world;
+            Vec3 centre = transformPoint(instanceWorld, mesh.centre);
             if (instance.skin >= 0 && instance.jointCount > 0) {
                 Vec3 sum{0.0f, 0.0f, 0.0f};
                 for (int k = 0; k < instance.jointCount; ++k) {
@@ -1266,29 +1444,70 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
                 }
                 centre = sum * (1.0f / static_cast<float>(instance.jointCount));
             }
-            if (materialOf(mesh).baseColor[3] >= 0.98f) {
+            if (material.baseColor[3] >= 0.98f) {
                 drawInstance(instance, 2);
             }
-            blendList.push_back({i, dot(centre - eye, forward)});
+            TranslucentItem item;
+            item.centre = centre;
+            item.radius = mesh.radius * largestAxisScale(instanceWorld);
+            item.key = translucentKey({static_cast<float>(mesh.vertexCount), static_cast<float>(mesh.indexCount), material.baseColor[0], material.baseColor[1], material.baseColor[2], material.baseColor[3], material.metallic, material.roughness, material.emissive[0], material.emissive[1], material.emissive[2], material.emissiveStrength, material.doubleSided ? 1.0f : 0.0f, material.baseTexture >= 0 ? 1.0f : 0.0f, mesh.skinned ? 1.0f : 0.0f});
+            blendInstances.push_back(i);
+            blendItems.push_back(item);
             continue;
         }
         drawInstance(instance, 0);
     }
-    blendedDraws_ = blendList.size();
-    if (!blendList.empty()) {
-        std::stable_sort(blendList.begin(), blendList.end(), [](const Pending& a, const Pending& b) { return a.depth > b.depth; });
-        glEnable(GL_BLEND);
-        if (alphaOutput) {
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    blendedDraws_ = blendItems.size();
+    report_ = DrawReport{};
+    report_.eye = eye;
+    report_.axis = forward;
+    report_.nearPlane = nearPlane;
+    report_.farPlane = farPlane;
+    report_.sceneScale = player.radius_ * largestAxisScale(placedPivot);
+    report_.requested = scene.translucency;
+    report_.used = scene.translucency;
+    report_.translucent = blendItems.size();
+    if (!blendItems.empty()) {
+        const bool weighted = scene.translucency == TranslucentOrder::Weighted && prepareWeighted(surface);
+        if (weighted) {
+            glBindFramebuffer(GL_FRAMEBUFFER, surface.weightedFbo);
+            const float zero[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+            glClearBufferfv(GL_COLOR, 0, zero);
+            glClearBufferfv(GL_COLOR, 1, zero);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            glDepthMask(GL_FALSE);
+            glUniform1i(p.oit, 1);
+            glUniform2f(p.oitRange, nearPlane, farPlane);
+            for (const size_t entry : blendInstances) {
+                drawInstance(eval.instances[entry], 1);
+            }
+            glUniform1i(p.oit, 0);
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
+            resolveWeighted(surface, alphaOutput);
         } else {
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+            if (scene.translucency == TranslucentOrder::Weighted) {
+                report_.used = TranslucentOrder::Stable;
+            }
+            TranslucentView orderView;
+            orderView.eye = eye;
+            orderView.axis = forward;
+            orderView.scale = report_.sceneScale;
+            const std::vector<size_t> drawOrder = sortTranslucent(blendItems, orderView, scene.translucency == TranslucentOrder::Sorted ? TranslucentOrder::Sorted : TranslucentOrder::Stable);
+            glEnable(GL_BLEND);
+            if (alphaOutput) {
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            } else {
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+            }
+            glDepthMask(GL_FALSE);
+            for (const size_t entry : drawOrder) {
+                drawInstance(eval.instances[blendInstances[entry]], 1);
+            }
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
         }
-        glDepthMask(GL_FALSE);
-        for (const Pending& entry : blendList) {
-            drawInstance(eval.instances[entry.index], 1);
-        }
-        glDepthMask(GL_TRUE);
-        glDisable(GL_BLEND);
     }
     const float sceneOpacity = frame.solidBackground ? 1.0f : std::clamp(background.opacity, 0.0f, 1.0f);
     if (sceneOpacity < 0.999f) {

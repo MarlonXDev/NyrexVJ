@@ -954,6 +954,17 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false, true});
     fx.back().rateBody = R"glsl(
+uniform float uFadeExact;
+
+float fadeRate() {
+    float r = clamp(uDelta * 60.0, 0.0, uFadeExact > 0.5 ? 30.0 : 6.0);
+    return abs(r - 1.0) < 0.002 ? 1.0 : r;
+}
+
+vec3 fadeSettle(vec3 c, float f) {
+    return ((uFadeExact > 0.5 && f > 0.0) || (f > 0.0 && f < 0.999)) ? fbRound(c) : c;
+}
+
 vec3 hueRot(vec3 c, float a) {
     float cs = cos(a);
     float sn = sin(a);
@@ -963,6 +974,7 @@ vec3 hueRot(vec3 c, float a) {
 
 vec4 effect(vec2 uv, vec4 p) {
     float rate = fbRate();
+    float fade = fadeRate();
     vec4 cur = texture(uTex, uv);
     vec2 c = (uv - 0.5) * vec2(uAspect, 1.0);
     float z = fbPower(1.0 - (p.y - 0.5) * 0.12, rate);
@@ -970,8 +982,8 @@ vec4 effect(vec2 uv, vec4 p) {
     c = rot((p.z - 0.5) * 0.16 * rate) * (c * z) + warp;
     vec3 prev = texture(uPrev, c / vec2(uAspect, 1.0) + 0.5).rgb;
     prev = hueRot(prev, ((p.w - 0.5) * 0.35 + uKick * 0.05) * rate);
-    prev *= fbPower(mix(0.0, 0.982, p.x), rate);
-    return vec4(max(cur.rgb, fbSettle(prev, rate)) + cur.rgb * (0.15 * rate), 1.0);
+    prev *= fbPower(mix(0.0, 0.982, p.x), fade);
+    return vec4(max(cur.rgb, fadeSettle(prev, fade)) + cur.rgb * (0.15 * rate), 1.0);
 }
 )glsl";
 

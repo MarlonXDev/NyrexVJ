@@ -1,6 +1,7 @@
 #include "media/video_path.hpp"
 
 #include "core/hardware_sync.hpp"
+#include "core/redact.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -578,7 +579,7 @@ std::string videoPathReportText(const std::string& version, const std::string& p
     for (const auto& clip : clips) {
         text += "\n" + videoPathText(clip.first, clip.second);
     }
-    return text;
+    return redact::redactSecrets(text);
 }
 
 }

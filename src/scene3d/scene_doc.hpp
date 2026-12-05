@@ -125,6 +125,7 @@ struct SceneDoc {
     CameraGlide glideShape = CameraGlide::Smooth;
     DocSky sky;
     DocBackground background;
+    TranslucentOrder translucency = TranslucentOrder::Sorted;
     float exposure = 1.0f;
     std::vector<GeometryGraph> graphs;
     std::vector<std::string> notes;

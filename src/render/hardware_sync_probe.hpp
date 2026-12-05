@@ -4,6 +4,7 @@
 
 namespace nvj {
 
+DriverQueries realDriverQueries();
 HardwareSyncProbe readHardwareSyncProbe();
 
 }

@@ -57,6 +57,7 @@ struct Settings {
     int feedbackBudgetMb = 256;
     bool feedbackReuse = true;
     bool feedbackRateIndependent = false;
+    bool feedbackExactFade = false;
     bool graphOptimizer = true;
     bool sceneMaterialBindings = true;
     bool sceneCameraMoves = true;
@@ -147,6 +148,7 @@ struct Settings {
     bool apiAllowRemote = false;
     bool apiWebSocket = false;
     bool apiWebSocketWrite = false;
+    std::string apiAllowedOrigins;
     std::string midiDevice;
     std::string launchQuantize = "off";
     bool midiFeedback = false;

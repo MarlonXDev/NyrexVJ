@@ -1225,6 +1225,13 @@ bool sceneInspector(SceneDoc& doc, int& cameraSelect, const ScenePlayer* shown) 
         ImGui::EndDisabled();
         changed |= ui::sliderFloat(tr("Scene opacity"), &doc.background.opacity, 0.0f, 1.0f, "%.2f");
         ImGui::SetItemTooltip("%s", tr("Fades the whole scene, background included, like the opacity of a layer, but stored in the clip."));
+        int translucency = static_cast<int>(doc.translucency);
+        const char* translucencyItems[] = {tr("Sorted per object"), tr("Sorted per object, stable order"), tr("Weighted blended, no sorting")};
+        if (comboList(tr("Translucent objects"), translucency, translucencyItems, 3)) {
+            doc.translucency = static_cast<TranslucentOrder>(std::clamp(translucency, 0, 2));
+            changed = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("How translucent objects are drawn over each other. Sorted per object draws them from far to near by the distance of their centre and uses the order of the list when two are equally far. The stable order decides such ties by the objects themselves, so the order of the list never changes the picture. Weighted blended draws all translucent objects in one pass with weights by depth: no sorting and no dependence on the list, but the result is an approximation, and a graphics card without float render targets falls back to the stable order."));
     }
     return changed;
 }

@@ -121,6 +121,17 @@ private:
     double lastUse_ = 0.0;
 };
 
+struct DrawReport {
+    Vec3 eye;
+    Vec3 axis{0.0f, 0.0f, -1.0f};
+    float nearPlane = 0.0f;
+    float farPlane = 0.0f;
+    float sceneScale = 1.0f;
+    TranslucentOrder requested = TranslucentOrder::Sorted;
+    TranslucentOrder used = TranslucentOrder::Sorted;
+    size_t translucent = 0;
+};
+
 class SceneRenderer {
 public:
     bool init();
@@ -138,6 +149,10 @@ public:
     size_t culledInstances() const { return culledInstances_; }
     bool lastDrawShared() const { return lastShared_; }
     bool lastDrawAlpha() const { return lastAlpha_; }
+    const DrawReport& lastDraw() const { return report_; }
+    bool weightedAvailable() const { return resolveProgram_ != 0 && !weightedFailed_; }
+    void allowWeighted(bool allowed) { weightedFailed_ = !allowed; }
+    size_t weightedBytes() const;
     size_t worldDepthBytes() const;
 
 private:
@@ -147,6 +162,12 @@ private:
         GLuint color = 0;
         int width = 0;
         int height = 0;
+        GLuint weightedFbo = 0;
+        GLuint weightedAccum = 0;
+        GLuint weightedReveal = 0;
+        int weightedWidth = 0;
+        int weightedHeight = 0;
+        uint64_t weightedUsed = 0;
     };
 
     struct Program {
@@ -193,6 +214,8 @@ private:
         GLint exposure = -1;
         GLint blend = -1;
         GLint split = -1;
+        GLint oit = -1;
+        GLint oitRange = -1;
         GLint skinned = -1;
         GLint jointTex = -1;
         GLint jointBase = -1;
@@ -223,10 +246,15 @@ private:
         Vec3 forward;
         Vec3 ownerCenter;
         float ownerRadius = 1.0f;
+        float nearPlane = 0.01f;
+        float farPlane = 100.0f;
         LightSetup lights;
     };
 
     bool prepare(Surface& surface, const RenderTarget& target);
+    bool prepareWeighted(Surface& surface);
+    void releaseWeighted(Surface& surface);
+    void resolveWeighted(const Surface& surface, bool alphaOutput);
     void scaleOutput(float factor);
     void destroy(Surface& surface);
     void locate(Program& program);
@@ -236,6 +264,11 @@ private:
     Program pbr_;
     GLuint scaleProgram_ = 0;
     GLuint scaleVao_ = 0;
+    GLuint resolveProgram_ = 0;
+    GLint resolveAccum_ = -1;
+    GLint resolveReveal_ = -1;
+    bool weightedFailed_ = false;
+    DrawReport report_;
     GLuint jointTexture_ = 0;
     size_t skippedSkinned_ = 0;
     size_t blendedDraws_ = 0;

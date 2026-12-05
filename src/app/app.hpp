@@ -473,6 +473,7 @@ private:
     void timelineEndEdit();
     void drawOscSection();
     void drawApiSection();
+    void drawNetworkAccessSection();
     void loadFromApi(const Composition& comp, const std::string& name);
     void drawOscOutSection();
     void drawMidiSection();

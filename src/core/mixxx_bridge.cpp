@@ -1,5 +1,7 @@
 #include "core/mixxx_bridge.hpp"
 
+#include "core/redact.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -608,7 +610,7 @@ std::string mixxxDiagnosticsText(const MixxxDiagnostics& d, const std::string& v
     for (const MixxxStatusChange& change : d.history) {
         text += line("  %.1f s ago: %s", std::max(d.now - change.time, 0.0), mixxxStatusName(change.status));
     }
-    return text;
+    return redact::redactSecrets(text);
 }
 
 }

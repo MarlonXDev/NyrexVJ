@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/display_path.hpp"
+#include "core/genlock_status.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
@@ -1384,25 +1385,23 @@ void App::drawOutputControls() {
     ImGui::PopTextWrapPos();
     drawSwapTiming(outputs_);
 
-    const HardwareSyncStatus& hardwareSync = engine_.hardwareSync();
+    const GenlockReport genlock = describeGenlock(engine_.hardwareSync(), settings_.outputFrameLock);
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("Hardware frame lock"));
+    ImGui::TextDisabled("%s", tr("Genlock"));
     ImGui::SameLine();
-    switch (hardwareSync.state) {
-    case HardwareSyncState::NotOffered:
-        ImGui::TextUnformatted(tr("Not offered by this graphics driver"));
-        break;
-    case HardwareSyncState::OfferedByDriver:
-        ImGui::TextUnformatted(tr("Offered by the driver, not used by NyrexVJ"));
-        break;
-    case HardwareSyncState::Unknown:
-        ImGui::TextUnformatted(tr("Not checked"));
-        break;
-    }
+    ImGui::TextUnformatted(genlock.state.c_str());
     ImGui::SetItemTooltip("%s", tr("Hardware frame lock and genlock need a professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), cables and a setup in the driver's control panel. This line only shows whether the driver lists the swap group extensions. It cannot tell whether a board is connected or locked. NyrexVJ does not join swap groups and changes no driver setting; the software frame lock above runs either way."));
-    if (!hardwareSync.names.empty()) {
-        ImGui::TextDisabled("%s: %s", tr("Driver extensions"), joinExtensionNames(hardwareSync.names).c_str());
+    ImGui::PushTextWrapPos(0.0f);
+    if (genlock.warning) {
+        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", genlock.because.c_str());
+    } else {
+        ImGui::TextDisabled("%s", genlock.because.c_str());
     }
+    if (!genlock.extensions.empty()) {
+        ImGui::TextDisabled("%s: %s", tr("Driver extensions"), genlock.extensions.c_str());
+    }
+    ImGui::TextDisabled("%s", genlock.software.c_str());
+    ImGui::PopTextWrapPos();
 
     ui::sectionHeader(tr("Several projectors"));
     ImGui::PushTextWrapPos(0.0f);

@@ -21,6 +21,7 @@ struct RouterConfig {
     std::string appVersion;
     bool webSocket = false;
     bool webSocketWrite = false;
+    std::vector<std::string> allowedOrigins;
     WsLimits wsLimits;
     RateLimitConfig limits;
 };
@@ -66,6 +67,7 @@ public:
     void reportSessionAuth(std::uint32_t peerAddress, WsAuthEvent event, double now);
 
 private:
+    Reply handleRequest(const HttpRequest& request, std::uint32_t peerAddress, double now);
     Reply dispatch(const HttpRequest& request);
     Reply upgrade(const HttpRequest& request, std::uint32_t peerAddress, double now);
     Reply route(const std::string& method, const std::vector<std::string>& segments, const HttpRequest& request);

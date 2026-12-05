@@ -53,13 +53,54 @@ GraphicsVendor classifyVendor(const std::string& vendor, const std::string& rend
     return GraphicsVendor::Other;
 }
 
+HardwareSyncProbe readProbe(const DriverQueries& queries) {
+    HardwareSyncProbe probe;
+    if (!queries.contextCurrent || !queries.contextCurrent()) {
+        return probe;
+    }
+    probe.contextKnown = true;
+    if (queries.takeError) {
+        queries.takeError();
+    }
+    std::string vendor;
+    std::string renderer;
+    const bool haveVendor = queries.vendor && queries.vendor(vendor);
+    const bool haveRenderer = queries.renderer && queries.renderer(renderer);
+    probe.vendor = vendor.substr(0, kHardwareSyncMaxText);
+    probe.renderer = renderer.substr(0, kHardwareSyncMaxText);
+    probe.namesReadable = !queries.namesReadable || queries.namesReadable();
+    if (probe.namesReadable && queries.listed) {
+        probe.wglNvSwapGroup = queries.listed("WGL_NV_swap_group");
+        probe.glxNvSwapGroup = queries.listed("GLX_NV_swap_group");
+        probe.wglI3dGenlock = queries.listed("WGL_I3D_genlock");
+        probe.wglI3dSwapFrameLock = queries.listed("WGL_I3D_swap_frame_lock");
+        probe.glxSgixSwapGroup = queries.listed("GLX_SGIX_swap_group");
+        probe.glxSgixSwapBarrier = queries.listed("GLX_SGIX_swap_barrier");
+    }
+    std::string error = queries.takeError ? queries.takeError() : std::string();
+    if (error.empty() && !haveVendor && !haveRenderer) {
+        error = "the driver returned no vendor and no renderer text";
+    }
+    probe.error = error.substr(0, kHardwareSyncMaxText);
+    return probe;
+}
+
 HardwareSyncStatus assessHardwareSync(const HardwareSyncProbe& probe) {
     HardwareSyncStatus status;
     if (!probe.contextKnown) {
         return status;
     }
+    if (!probe.error.empty()) {
+        status.state = HardwareSyncState::Failed;
+        status.error = probe.error.substr(0, kHardwareSyncMaxText);
+        return status;
+    }
     status.vendor = classifyVendor(probe.vendor, probe.renderer);
     status.softwareRenderer = status.vendor == GraphicsVendor::Software;
+    if (!status.softwareRenderer && !probe.namesReadable) {
+        status.state = HardwareSyncState::Unavailable;
+        return status;
+    }
     if (probe.wglNvSwapGroup) {
         status.names.push_back("WGL_NV_swap_group");
     }
@@ -88,6 +129,10 @@ const char* hardwareSyncStateName(HardwareSyncState state) {
         return "not offered";
     case HardwareSyncState::OfferedByDriver:
         return "offered by the driver";
+    case HardwareSyncState::Unavailable:
+        return "detection not possible";
+    case HardwareSyncState::Failed:
+        return "detection failed";
     case HardwareSyncState::Unknown:
         break;
     }

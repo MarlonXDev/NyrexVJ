@@ -184,6 +184,7 @@ bool loadSettings(Settings& settings) {
     }
     result.feedbackReuse = boolean("feedbackReuse", true);
     result.feedbackRateIndependent = boolean("feedbackRateIndependent", false);
+    result.feedbackExactFade = boolean("feedbackExactFade", false);
     result.graphOptimizer = boolean("graphOptimizer", true);
     result.sceneMaterialBindings = boolean("sceneMaterialBindings", true);
     result.sceneCameraMoves = boolean("sceneCameraMoves", true);
@@ -387,6 +388,10 @@ bool loadSettings(Settings& settings) {
     result.apiAllowRemote = boolean("apiAllowRemote", false);
     result.apiWebSocket = boolean("apiWebSocket", false);
     result.apiWebSocketWrite = boolean("apiWebSocketWrite", false);
+    auto apiOrigins = doc.find("apiAllowedOrigins");
+    if (apiOrigins != doc.end() && apiOrigins->is_string()) {
+        result.apiAllowedOrigins = apiOrigins->get<std::string>().substr(0, 1024);
+    }
     auto apiPort = doc.find("apiPort");
     if (apiPort != doc.end() && apiPort->is_number_integer()) {
         result.apiPort = std::clamp(apiPort->get<int>(), 1024, 65535);
@@ -811,6 +816,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     if (settings.feedbackRateIndependent) {
         doc["feedbackRateIndependent"] = true;
     }
+    if (settings.feedbackExactFade) {
+        doc["feedbackExactFade"] = true;
+    }
     if (!settings.feedbackReuse) {
         doc["feedbackReuse"] = false;
     }
@@ -981,6 +989,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (settings.apiWebSocketWrite) {
         doc["apiWebSocketWrite"] = true;
+    }
+    if (!settings.apiAllowedOrigins.empty()) {
+        doc["apiAllowedOrigins"] = settings.apiAllowedOrigins;
     }
     doc["midiDevice"] = settings.midiDevice;
     doc["launchQuantize"] = settings.launchQuantize;

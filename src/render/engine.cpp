@@ -2246,6 +2246,7 @@ bool Engine::ensureEffect(size_t index) {
     effect.fxBlend = glGetUniformLocation(program, "uFxBlend");
     effect.delta = glGetUniformLocation(program, "uDelta");
     effect.clock = glGetUniformLocation(program, "uClock");
+    effect.fadeExact = glGetUniformLocation(program, "uFadeExact");
     effect.macros = def.usesMacros ? glGetUniformLocation(program, "uMacros") : -1;
     effect.person = glGetUniformLocation(program, "uPerson");
     effect.personOn = glGetUniformLocation(program, "uPersonOn");
@@ -3614,6 +3615,7 @@ void Engine::update(double dt) {
     const double step = paused ? 0.0 : dt;
     time_ += step;
     frameDelta_ = static_cast<float>(std::clamp(step, 0.0, 0.1));
+    fadeDelta_ = static_cast<float>(std::clamp(step, 0.0, 0.5));
     pushCompTempo();
     beatClock_.advance(dt, !paused);
     beat_ = beatClock_.beat();
@@ -4725,8 +4727,12 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         if (effect.fxBlend >= 0) {
             glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, static_cast<int>(BlendModeCount) - 1));
         }
+        const bool exactFade = effect.fadeExact >= 0 && feedbackExactFade_;
         if (effect.delta >= 0) {
-            glUniform1f(effect.delta, frameDelta_);
+            glUniform1f(effect.delta, exactFade ? fadeDelta_ : frameDelta_);
+        }
+        if (effect.fadeExact >= 0) {
+            glUniform1f(effect.fadeExact, exactFade ? 1.0f : 0.0f);
         }
         if (effect.clock >= 0) {
             constexpr double kEffectClockPeriod = 1024.0;

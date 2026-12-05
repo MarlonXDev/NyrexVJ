@@ -332,6 +332,8 @@ public:
     void setFeedbackReuse(bool on);
     void setFeedbackRateIndependent(bool on);
     bool feedbackRateIndependent() const { return feedbackRateIndependent_; }
+    void setFeedbackExactFade(bool on) { feedbackExactFade_ = on; }
+    bool feedbackExactFade() const { return feedbackExactFade_; }
     void setFeedbackFrozen(bool on) { feedbackFrozen_ = on; }
     bool feedbackFrozen() const { return feedbackFrozen_; }
     void resetFeedback();
@@ -515,6 +517,7 @@ private:
         GLint fxBlend = -1;
         GLint delta = -1;
         GLint clock = -1;
+        GLint fadeExact = -1;
         GLint macros = -1;
         GLint person = -1;
         GLint personOn = -1;
@@ -1034,9 +1037,11 @@ private:
     unsigned long long feedbackBudget_ = kDefaultFeedbackBudgetBytes;
     bool feedbackReuse_ = true;
     bool feedbackRateIndependent_ = false;
+    bool feedbackExactFade_ = false;
     bool feedbackFrozen_ = false;
     int fxBlend_ = 0;
     float frameDelta_ = 0.0f;
+    float fadeDelta_ = 0.0f;
     std::map<int, SmoothTransformState> smoothStates_;
     unsigned long long feedbackCreated_ = 0;
     unsigned long long feedbackReused_ = 0;

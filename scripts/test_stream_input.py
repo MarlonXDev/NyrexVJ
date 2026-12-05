@@ -870,7 +870,7 @@ def srt_pass_case(ctx, name, mode, passphrase_ok):
         if passphrase_ok:
             once_scenario(ctx, name, url, sender.start, sender.stop, secrets=(program_secret,), peer_check=peer_check)
         elif mode == "caller":
-            blocked_scenario(ctx, name, url, sender.start, sender.stop, attempts=3, secrets=(program_secret,), peer_check=peer_check)
+            blocked_scenario(ctx, name, url, sender.start, sender.stop, attempts=3, expect_text="refused at once", secrets=(program_secret,), peer_check=peer_check)
         else:
             blocked_scenario(ctx, name, url, sender.start, sender.stop, attempts=0, hold=12.0, secrets=(program_secret,), peer_check=peer_check)
     finally:

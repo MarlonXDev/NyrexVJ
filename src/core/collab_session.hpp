@@ -135,6 +135,8 @@ struct HostConfig {
     double idleSeconds = 15.0;
     double opsPerSecond = 400.0;
     double opsBurst = 800.0;
+    int maxSignInsPerUser = 30;
+    double userSignInWindow = 60.0;
     int failureLimit = 5;
     double failureWindow = 60.0;
     double lockSeconds = 60.0;
@@ -187,6 +189,12 @@ private:
         double first = 0.0;
         double lockedUntil = 0.0;
     };
+    struct UserLimit {
+        double tokens = 0.0;
+        double tokenTime = 0.0;
+        int signIns = 0;
+        double signInStart = 0.0;
+    };
 
     void pump(Peer& peer, double now);
     void handle(Peer& peer, const std::string& payload, double now);
@@ -222,6 +230,7 @@ private:
     std::vector<std::unique_ptr<Peer>> peers_;
     std::vector<Member> members_;
     std::map<std::uint32_t, Failure> failures_;
+    std::map<std::string, UserLimit> userLimits_;
     std::vector<RemoteChange> ownerChanges_;
     std::vector<Event> events_;
     SubmitReport lastReport_;

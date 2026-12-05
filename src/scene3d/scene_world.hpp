@@ -84,6 +84,15 @@ inline bool sphereMayBeVisible(const FrustumPlanes& frustum, Vec3 centre, float 
     return true;
 }
 
+struct SceneDepthPlanes {
+    float nearPlane = 0.001f;
+    float farPlane = 100.0f;
+};
+
+inline SceneDepthPlanes sceneDepthPlanes(float distance, float radius, float moveLength) {
+    return {std::max(distance * 0.02f, 1e-3f), distance + radius * (8.0f + moveLength)};
+}
+
 inline float largestAxisScale(const Mat4& model) {
     float best = 0.0f;
     for (size_t column = 0; column < 3; ++column) {

@@ -1,15 +1,20 @@
 #include "app/gpu_diag_selftest.hpp"
 
+#include "core/genlock_status.hpp"
 #include "core/gpu_diag.hpp"
 #include "core/hardware_sync.hpp"
+#include "core/i18n.hpp"
 #include "core/log.hpp"
 #include "media/video_types.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
+#include "render/hardware_sync_probe.hpp"
 #include "render/media_player.hpp"
 #include "render/video_gpu.hpp"
 
 #include <glad/gl.h>
+
+#include <GLFW/glfw3.h>
 
 #include <nlohmann/json.hpp>
 
@@ -256,11 +261,25 @@ void testHardwareSync(Report& report, Engine& engine, json& summary) {
     entry["state"] = hardwareSyncStateName(status.state);
     entry["graphics"] = graphicsVendorName(status.vendor);
     entry["driverLists"] = joinExtensionNames(status.names);
+    const GenlockReport genlock = describeGenlock(status, true);
+    entry["genlock"] = genlockReasonName(genlock.reason);
     summary["hardwareFrameLock"] = entry;
     report.record("the hardware frame lock status was read from the driver", status.state != HardwareSyncState::Unknown, std::string("state: ") + hardwareSyncStateName(status.state) + ", graphics: " + graphicsVendorName(status.vendor) + ", driver lists: " + (status.names.empty() ? std::string("nothing") : joinExtensionNames(status.names)));
     report.record("a software renderer is never reported as offering hardware frame lock", !status.softwareRenderer || status.state == HardwareSyncState::NotOffered, renderer);
     report.record("the software renderer is recognised by the status", !softwareByName || status.softwareRenderer, renderer);
     report.record("the state agrees with the names the driver lists", (status.state == HardwareSyncState::OfferedByDriver) == (!status.names.empty() && !status.softwareRenderer), "names: " + std::to_string(status.names.size()));
+    report.record("the genlock line says not active and gives the reason that fits this driver", genlock.state == tr("Not active") && !genlock.because.empty() && (genlock.reason == GenlockReason::SoftwareRenderer) == status.softwareRenderer, std::string("reason: ") + genlockReasonName(genlock.reason));
+    const bool wayland = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND;
+    report.record("the real driver queries can read the extension names exactly when the window system is not Wayland", realDriverQueries().namesReadable() == !wayland, wayland ? "Wayland" : "not Wayland");
+    const HardwareSyncStatus again = assessHardwareSync(readHardwareSyncProbe());
+    report.record("reading the driver again gives the same answer as at start-up", again.state == status.state && again.names == status.names && again.vendor == status.vendor, hardwareSyncStateName(again.state));
+    GLFWwindow* current = glfwGetCurrentContext();
+    glfwMakeContextCurrent(nullptr);
+    const HardwareSyncStatus bare = assessHardwareSync(readHardwareSyncProbe());
+    glfwMakeContextCurrent(current);
+    const GenlockReport bareReport = describeGenlock(bare, true);
+    report.record("without a graphics context the real read says not checked and the genlock line gives that as the reason", bare.state == HardwareSyncState::Unknown && bare.names.empty() && bareReport.reason == GenlockReason::NotChecked && bareReport.warning, std::string("state: ") + hardwareSyncStateName(bare.state));
+    report.record("the graphics context is current again after the read without one", glfwGetCurrentContext() == current && current != nullptr, current != nullptr ? "restored" : "no context");
 }
 
 void testDriver(Report& report, Engine& engine, json& summary) {

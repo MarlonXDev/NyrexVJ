@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scene3d/scene_math.hpp"
+#include "scene3d/translucent_order.hpp"
 
 #include <algorithm>
 #include <array>
@@ -295,6 +296,7 @@ struct Scene {
     bool paletteTint = false;
     Shading shading = Shading::Classic;
     SceneBackground background;
+    TranslucentOrder translucency = TranslucentOrder::Sorted;
     std::vector<SceneLight> lights;
     SceneSky sky;
     SceneCamera camera;

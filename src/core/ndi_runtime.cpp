@@ -23,6 +23,9 @@ using Handle = HMODULE;
 Handle openLibrary(const std::string& path) {
     return LoadLibraryA(path.c_str());
 }
+std::string openFailure() {
+    return "Windows error " + std::to_string(static_cast<unsigned long>(GetLastError()));
+}
 void* findSymbol(Handle handle, const char* name) {
     return reinterpret_cast<void*>(GetProcAddress(handle, name));
 }
@@ -30,6 +33,10 @@ void* findSymbol(Handle handle, const char* name) {
 using Handle = void*;
 Handle openLibrary(const std::string& path) {
     return dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+}
+std::string openFailure() {
+    const char* text = dlerror();
+    return text != nullptr ? std::string(text) : std::string();
 }
 void* findSymbol(Handle handle, const char* name) {
     return dlsym(handle, name);
@@ -105,14 +112,29 @@ Fn symbol(Handle handle, const char* name) {
     return reinterpret_cast<Fn>(findSymbol(handle, name));
 }
 
+std::string lastLoggedFailure;
+
+void logFailureOnce(const std::string& text) {
+    if (text != lastLoggedFailure) {
+        lastLoggedFailure = text;
+        logLine("NDI runtime: " + text);
+    }
+}
+
 bool loadLocked() {
     if (loaded) {
         return true;
     }
     loadErrorText.clear();
-    for (const std::string& candidate : candidates()) {
+    const std::vector<std::string> names = candidates();
+    std::string loaderTexts;
+    for (const std::string& candidate : names) {
         Handle handle = openLibrary(candidate);
         if (!handle) {
+            const std::string reason = openFailure();
+            if (!reason.empty()) {
+                loaderTexts += (loaderTexts.empty() ? "" : "; ") + reason;
+            }
             continue;
         }
         State next;
@@ -160,7 +182,13 @@ bool loadLocked() {
         return true;
     }
     if (loadErrorText.empty()) {
-        loadErrorText = "NDI runtime not found";
+        loadErrorText = "NDI runtime not found. Looked for: ";
+        for (size_t i = 0; i < names.size(); ++i) {
+            loadErrorText += (i == 0 ? "" : ", ") + names[i];
+        }
+        logFailureOnce(loadErrorText + (loaderTexts.empty() ? std::string() : " (" + loaderTexts + ")"));
+    } else {
+        logFailureOnce(loadErrorText);
     }
     return false;
 }

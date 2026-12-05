@@ -1235,6 +1235,111 @@ void testTiming(Engine& engine, CheckList& recorder, json& report) {
 
 }
 
+namespace {
+
+void testAdditiveOrder(CheckList& recorder, json& report) {
+    const std::uint8_t level = 130;
+    const GLuint texture = uniformTexture(level);
+    ReferenceOptions base;
+    base.width = 320;
+    base.height = 180;
+    const float value = static_cast<float>(level) / 255.0f;
+    base.picture = [value](float, float) { return ReferenceColour{value, value, value}; };
+    StageSimView view;
+    if (!view.create(base.width, base.height)) {
+        recorder.check("draw order: the view for the comparison is created", false, view.error());
+        glDeleteTextures(1, &texture);
+        return;
+    }
+    OutputMapping a = projectorMap({-2.0f, 1.5f, 6.0f});
+    a.brightness = 0.9f;
+    OutputMapping b = projectorMap({0.0f, 1.5f, 6.0f});
+    b.brightness = 0.7f;
+    OutputMapping c = projectorMap({2.0f, 1.5f, 6.5f}, 0.0f, 34.0f);
+    c.brightness = 1.0f;
+    for (const SpatialSurface& face : boxSurfaces("Pillar", {0.0f, 1.2f, 2.0f}, 1.0f, 2.4f, 1.0f)) {
+        a.spatial.surfaces.push_back(face);
+        b.spatial.surfaces.push_back(face);
+        c.spatial.surfaces.push_back(face);
+    }
+    const std::vector<OutputMapping> maps = {a, b, c};
+    SpatialDevice camera = audienceCamera();
+    camera.pose = poseLookAt({2.5f, 2.2f, 9.0f}, {0.0f, 1.4f, 0.0f});
+    StageSimConfig config;
+    config.settings.picture = StagePicture::Program;
+    config.settings.showCones = false;
+    config.settings.showOutlines = false;
+    json table = json::object();
+    int worstOrderDifference = 0;
+    long long totalMismatch = 0;
+    long long totalCompared = 0;
+    long long saturated = 0;
+    int pictures = 0;
+    for (const StageDepthMode mode : {StageDepthMode::Buffer, StageDepthMode::Improved, StageDepthMode::Sorted}) {
+        config.settings.depthMode = mode;
+        std::vector<std::uint8_t> first;
+        int modeWorst = 0;
+        std::vector<size_t> order = {0, 1, 2};
+        do {
+            std::vector<OutputMapping> listed;
+            for (const size_t i : order) {
+                listed.push_back(maps[i]);
+            }
+            OutputSet outputs = noOutputs();
+            for (size_t i = 0; i < listed.size(); ++i) {
+                outputs[i].enabled = true;
+                outputs[i].map = listed[i];
+            }
+            Frame frame;
+            const bool shot = shoot(view, config, outputs, nullptr, camera, texture, nullptr, frame);
+            std::string orderText;
+            for (const size_t i : order) {
+                orderText += std::to_string(i + 1);
+            }
+            recorder.check(std::string("draw order: three overlapping projectors render in mode ") + modeLabel(mode) + " in the list order " + orderText, shot);
+            ++pictures;
+            if (first.empty()) {
+                first = frame.rgba;
+                const SpatialDevice used = view.lastCamera();
+                const StageScene built = buildStageScene(config, outputs, nullptr);
+                ReferenceOptions options = base;
+                options.mode = mode;
+                const ReferenceImage reference = renderStageReference(config, built, used, options);
+                const OracleResult result = compareWithReference(frame, nullptr, used, reference);
+                totalMismatch += result.colourMismatch;
+                totalCompared += result.colourCompared;
+                recorder.check(std::string("draw order: the additive picture of three projectors in mode ") + modeLabel(mode) + " matches the CPU sum with its clamp at 255", result.colourCompared > 2000 && result.colourMismatch == 0, std::to_string(result.colourMismatch) + " of " + std::to_string(result.colourCompared) + " differ, worst channel step " + std::to_string(result.worstChannel));
+                for (size_t i = 0; i + 3 < frame.rgba.size(); i += 4) {
+                    saturated += frame.rgba[i] == 255 && frame.rgba[i + 1] == 255 && frame.rgba[i + 2] == 255 ? 1 : 0;
+                }
+            } else {
+                int worst = 0;
+                for (size_t i = 0; i < first.size(); ++i) {
+                    if (i % 4u == 3u) {
+                        continue;
+                    }
+                    worst = std::max(worst, std::abs(static_cast<int>(first[i]) - static_cast<int>(frame.rgba[i])));
+                }
+                modeWorst = std::max(modeWorst, worst);
+            }
+        } while (std::next_permutation(order.begin(), order.end()));
+        worstOrderDifference = std::max(worstOrderDifference, modeWorst);
+        recorder.check(std::string("draw order: the list order of the projectors changes no channel by more than 3 in mode ") + modeLabel(mode) + " (the additive passes add up in any order)", modeWorst <= 3, "largest channel difference over six orders " + std::to_string(modeWorst));
+        table[modeLabel(mode)] = {{"largestOrderDifference", modeWorst}};
+    }
+    recorder.check("draw order: the sum of the projectors saturates at 255 in a clear area of the picture", saturated > 300, std::to_string(saturated) + " saturated pixels in three modes");
+    report["drawOrder"] = table;
+    report["drawOrderPictures"] = pictures;
+    report["drawOrderSaturatedPixels"] = saturated;
+    report["drawOrderReferenceCompared"] = totalCompared;
+    report["drawOrderReferenceMismatch"] = totalMismatch;
+    recorder.check("draw order: no GL error", glGetError() == GL_NO_ERROR);
+    view.release();
+    glDeleteTextures(1, &texture);
+}
+
+}
+
 int runStageSimSelfTest(Engine& engine, const std::string& outputPath) {
     json report = json::object();
     report["renderer"] = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
@@ -1262,6 +1367,7 @@ int runStageSimSelfTest(Engine& engine, const std::string& outputPath) {
     testNoDepth(recorder, report);
     testTiming(engine, recorder, report);
     testDepthPerformance(recorder, report);
+    testAdditiveOrder(recorder, report);
     recorder.check("no GL error is left", glGetError() == GL_NO_ERROR);
 
     report["checks"] = recorder.items();

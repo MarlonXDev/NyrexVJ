@@ -12,10 +12,10 @@
       "confirmed": 0,
       "unclear": 0
     },
-    "withoutTest": 5,
+    "withoutTest": 4,
     "withoutOwner": 56,
-    "needHardware": 47,
-    "warnings": 5
+    "needHardware": 48,
+    "warnings": 4
   },
   "numbersNotInUse": [
     "42",
@@ -836,7 +836,8 @@
       "fixedAt": null,
       "addedAt": null,
       "changedAt": [
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
@@ -845,7 +846,8 @@
         ],
         "scripts": [],
         "options": [
-          "--output-selftest"
+          "--output-selftest",
+          "--stagesim-selftest"
         ],
         "automated": [
           "A-SIM-5",
@@ -855,7 +857,8 @@
         "manual": [
           "M-SPATIAL-1",
           "M-SPATIAL-2",
-          "M-SPATIAL-5"
+          "M-SPATIAL-5",
+          "M-TRANS-4"
         ]
       },
       "hardware": {
@@ -864,6 +867,7 @@
         ],
         "tagsSource": "text",
         "needs": [
+          "A PC with a real graphics card, a venue setup with three overlapping projectors, a pillar or a wall and translucent platforms, optionally a projector and a camera or a phone to look at the result",
           "A projector, a PC with a graphics card and an output to it, a wall and a box or pillar with at least nine marks each (tape or crosses, measured with a tape or a laser distance meter from one origin), a camera on a tripod with fixed focus and exposure, and the calibration of M-SPATIAL-1",
           "A projector, a PC with an output to it, a room with a wall and a box or pillar, and a tape measure or a laser distance meter",
           "Two projectors, a wall, a PC with two outputs, a camera or a phone with a fixed exposure"
@@ -872,12 +876,13 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0045",
           "ADR 0124",
+          "ADR 0142",
           "docs/TESTING.md"
         ],
         "automatedResults": {
@@ -888,7 +893,7 @@
           "latestBuild": "0.108.0 (working tree of the depth order work, ADR 0124, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 3,
+          "tests": 4,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -910,30 +915,36 @@
       "fixedAt": null,
       "addedAt": null,
       "changedAt": [
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [],
         "scripts": [],
         "options": [],
         "automated": [],
-        "manual": []
+        "manual": [
+          "M-TRANS-4"
+        ]
       },
       "hardware": {
         "tags": [
           "graphics-card"
         ],
         "tagsSource": "text",
-        "needs": []
+        "needs": [
+          "A PC with a real graphics card, a venue setup with three overlapping projectors, a pillar or a wall and translucent platforms, optionally a projector and a camera or a phone to look at the result"
+        ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
-          "ADR 0124"
+          "ADR 0124",
+          "docs/SCENE3D.md"
         ],
         "automatedResults": {
           "tests": 0,
@@ -943,20 +954,14 @@
           "latestBuild": null
         },
         "hardwareResults": {
-          "tests": 0,
+          "tests": 1,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
         },
         "confirmedBy": null
       },
-      "findings": [
-        {
-          "level": "warning",
-          "code": "no-test",
-          "text": "no test is assigned: the entry names no ctest test, no test script, no self test option and no id of the test matrix"
-        }
-      ]
+      "findings": []
     },
     {
       "number": 15,
@@ -1242,7 +1247,7 @@
     {
       "number": 19,
       "id": "KI-19",
-      "title": "Network streams were tested with generated senders on one machine only",
+      "title": "Network streams were tested with generated senders, one program that uses libsrt and a lossy loopback link, on one machine only",
       "section": "Open",
       "area": "live inputs, network streams",
       "status": "open",
@@ -1252,13 +1257,15 @@
       "fixedAt": null,
       "addedAt": "0.55.0",
       "changedAt": [
-        "0.107.0"
+        "0.107.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
           "nvj_stream_tests"
         ],
         "scripts": [
+          "scripts/test_srt_peers.py",
           "scripts/test_stream_input.py"
         ],
         "options": [
@@ -1268,20 +1275,27 @@
           "A-STREAM-1",
           "A-STREAM-3",
           "A-STREAM-5",
-          "A-STREAM-7"
+          "A-STREAM-7",
+          "A-STREAM-8"
         ],
         "manual": [
+          "M-NDIIN-2",
           "M-STREAM-1",
           "M-STREAM-2",
           "M-STREAM-3",
           "M-STREAM-4",
-          "M-STREAM-5"
+          "M-STREAM-5",
+          "M-STREAM-6",
+          "M-STREAM-7",
+          "M-STREAM-8"
         ]
       },
       "hardware": {
         "tags": [
           "camera",
           "external-software",
+          "graphics-card",
+          "second-computer",
           "windows"
         ],
         "tagsSource": "text",
@@ -1289,29 +1303,34 @@
           "A PC with the NDI Tools or the NDI Runtime installed, a second NDI source and a second NDI receiver (OBS with the NDI plugin, NDI Studio Monitor or another PC)",
           "A Windows PC with the release build and the Windows FFmpeg libraries, and a sender",
           "A capture card with an SDI input that shows up as a camera, an SDI source, a PC that runs VRChat and NyrexVJ together",
+          "An IP camera or RTSP server that asks for a user name and password (note whether it uses Basic or Digest), an SRT sender such as OBS or vMix that can set a passphrase, and the release build with FFmpeg",
           "An IP camera or an RTSP server that sends H.264, ideally also H.265, on the same network as the PC, and the release build with FFmpeg",
-          "Two PCs on a network (a wired and a Wi-Fi link if possible), an SRT sender such as OBS or ffmpeg, and a way to add loss or delay (a router setting or a tool)"
+          "Another computer or the same one with OBS, vMix, srt-live-transmit or an SRT hardware encoder that can set a passphrase and a key length, and the version of its libsrt (srt-live-transmit -version prints it). Not run by anyone yet",
+          "Two PCs on a network (a wired and a Wi-Fi link if possible), an SRT sender such as OBS or ffmpeg, and a way to add loss or delay (a router setting or a tool)",
+          "Two computers on one switch with a cable (A sends, B runs the release build of NyrexVJ with FFmpeg), ffmpeg on A, a way to add loss and delay (Linux tc netem as root, Clumsy on Windows, or a router), and for RTSP a server such as MediaMTX on A. Not run by anyone yet",
+          "Two computers on one switch, the NDI runtime or the NDI Tools on both, an NDI sender (OBS with the NDI plugin, NDI Test Patterns or a camera) on A and the release build of NyrexVJ on B, and a way to add loss (Linux tc netem, Clumsy on Windows). Not run by anyone yet"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.107.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
+          "ADR 0139",
           "docs/STREAMS.md",
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 4,
-          "withPassed": 4,
+          "tests": 5,
+          "withPassed": 5,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 5,
+          "tests": 9,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -1341,10 +1360,12 @@
       "changedAt": [
         "0.107.0",
         "0.108.0",
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
+          "nvj_redact_report_tests",
           "nvj_redact_tests",
           "nvj_stream_output_tests",
           "nvj_stream_tests"
@@ -1358,6 +1379,7 @@
           "--collab-selftest"
         ],
         "automated": [
+          "A-COL-10",
           "A-COL-7",
           "A-STREAM-1",
           "A-STREAM-3",
@@ -1368,34 +1390,40 @@
           "A-STREAMOUT-4",
           "A-WS-5"
         ],
-        "manual": []
+        "manual": [
+          "M-COL-3"
+        ]
       },
       "hardware": {
         "tags": [
           "windows"
         ],
         "tagsSource": "text",
-        "needs": []
+        "needs": [
+          "A Windows computer with NyrexVJ (and, for the last part, a Linux desktop with a Secret Service such as GNOME Keyring), a second Windows user account on the same computer, and the files api_token, collab_users.json and stream_secrets.json in the data folder"
+        ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0116",
-          "ADR 0125"
+          "ADR 0125",
+          "ADR 0141",
+          "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 9,
-          "withPassed": 9,
+          "tests": 10,
+          "withPassed": 10,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 0,
+          "tests": 1,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -1418,30 +1446,39 @@
       "addedAt": "0.55.0",
       "changedAt": [
         "0.108.0",
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
+          "nvj_collab_security_tests",
+          "nvj_redact_report_tests",
           "nvj_stream_tests"
         ],
         "scripts": [
+          "scripts/test_collab_tls.py",
           "scripts/test_collab_wire.py",
           "scripts/test_collab_ws.py",
           "scripts/test_stream_input.py"
         ],
         "options": [],
         "automated": [
+          "A-COL-10",
+          "A-COL-11",
           "A-COL-8",
+          "A-COL-9",
           "A-STREAM-1",
           "A-STREAM-3",
           "A-STREAM-5",
           "A-STREAM-7",
-          "A-WS-5"
+          "A-WS-5",
+          "A-WS-7"
         ],
         "manual": []
       },
       "hardware": {
         "tags": [
+          "display",
           "second-computer",
           "windows"
         ],
@@ -1451,17 +1488,18 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0116",
+          "ADR 0141",
           "docs/API.md",
           "docs/COLLAB.md"
         ],
         "automatedResults": {
-          "tests": 6,
-          "withPassed": 6,
+          "tests": 10,
+          "withPassed": 10,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
@@ -1489,11 +1527,13 @@
       "fixedAt": null,
       "addedAt": "0.55.0",
       "changedAt": [
-        "0.107.0"
+        "0.107.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
           "nvj_ndi_receive_tests",
+          "nvj_ndi_tests",
           "nvj_ndi_v3_tests"
         ],
         "scripts": [],
@@ -1502,42 +1542,48 @@
         ],
         "automated": [
           "A-NDIIN-1",
-          "A-STREAM-2"
+          "A-NDIOUT-1",
+          "A-STREAM-2",
+          "A-STREAM-6"
         ],
         "manual": [
+          "M-NDIIN-2",
           "M-STREAM-4",
           "M-STREAM-5"
         ]
       },
       "hardware": {
         "tags": [
-          "external-software"
+          "external-software",
+          "second-computer"
         ],
         "tagsSource": "text",
         "needs": [
           "A PC with the NDI Tools or the NDI Runtime installed, a second NDI source and a second NDI receiver (OBS with the NDI plugin, NDI Studio Monitor or another PC)",
-          "A capture card with an SDI input that shows up as a camera, an SDI source, a PC that runs VRChat and NyrexVJ together"
+          "A capture card with an SDI input that shows up as a camera, an SDI source, a PC that runs VRChat and NyrexVJ together",
+          "Two computers on one switch, the NDI runtime or the NDI Tools on both, an NDI sender (OBS with the NDI plugin, NDI Test Patterns or a camera) on A and the release build of NyrexVJ on B, and a way to add loss (Linux tc netem, Clumsy on Windows). Not run by anyone yet"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.107.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
+          "docs/DEPENDENCIES.md",
           "docs/STREAMS.md",
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 2,
-          "withPassed": 2,
+          "tests": 4,
+          "withPassed": 4,
           "withFailed": 0,
-          "latestDate": "2026-11-26",
-          "latestBuild": "0.55.0 (branch feature/network-streams, release build)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.111.0 (working tree of the ADR 0139 work on main 575df40, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 2,
+          "tests": 3,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -1864,9 +1910,9 @@
     {
       "number": 28,
       "id": "KI-28",
-      "title": "Hardware frame lock and genlock are only detected, never used, and the detection was only run on a software renderer",
+      "title": "Hardware frame lock and genlock are not used, and nothing about them or about the clock sync of two computers was run on real hardware",
       "section": "Open",
-      "area": "outputs, frame lock",
+      "area": "outputs, frame lock, network sync",
       "status": "open",
       "statusSource": "text",
       "statusBasis": "no marker of a fix or a change in the title",
@@ -1874,14 +1920,27 @@
       "fixedAt": null,
       "addedAt": "0.57.0",
       "changedAt": [
-        "0.107.0"
+        "0.107.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
+          "nvj_beat_clock_tests",
+          "nvj_failover_tests",
           "nvj_frame_lock_tests",
-          "nvj_hardware_sync_tests"
+          "nvj_frame_pacing_tests",
+          "nvj_genlock_status_tests",
+          "nvj_hardware_sync_tests",
+          "nvj_netsync_drift_tests",
+          "nvj_netsync_show_tests",
+          "nvj_netsync_tests",
+          "nvj_netsync_transport_tests",
+          "nvj_sync_system_tests",
+          "nvj_timecode_tests"
         ],
-        "scripts": [],
+        "scripts": [
+          "scripts/test_genlock_evaluate.py"
+        ],
         "options": [
           "--gpu-diag-selftest",
           "--output-selftest"
@@ -1889,50 +1948,80 @@
         "automated": [
           "A-DISP-2",
           "A-GENLOCK-1",
-          "A-GENLOCK-5"
+          "A-GENLOCK-5",
+          "A-GENLOCK-6",
+          "A-GENLOCK-7",
+          "A-GENLOCK-8",
+          "A-HS-1",
+          "A-HS-2",
+          "A-LNK-3",
+          "A-MS-1",
+          "A-MS-2",
+          "A-MS-3",
+          "A-MS-7",
+          "A-SYNC-2",
+          "A-SYNC-3",
+          "A-SYNC-4",
+          "A-TL-2",
+          "A-TL-3"
         ],
         "manual": [
           "M-GENLOCK-1",
           "M-GENLOCK-2",
           "M-GENLOCK-3",
           "M-GENLOCK-4",
-          "M-GENLOCK-5"
+          "M-GENLOCK-5",
+          "M-GENLOCK-6",
+          "M-GENLOCK-7",
+          "M-GENLOCK-8",
+          "M-MS-1",
+          "M-MS-5",
+          "M-MS-6"
         ]
       },
       "hardware": {
         "tags": [
+          "display",
           "graphics-card",
+          "second-computer",
           "windows"
         ],
         "tagsSource": "text",
         "needs": [
+          "A PC with a consumer graphics card or an integrated chip, two screens or projectors, once with the same refresh rate and once with different rates (for example 60 and 144, or 59.94 and 60), a camera that can film both screens at least at twice the refresh rate",
           "A PC with two graphics cards of different vendors or an integrated chip next to a card, and a Linux system that can run Wayland",
           "A Windows PC and a Linux PC (X11), each with two outputs on screens or projectors, once with the same refresh rate on both (for example 60 and 60) and once with different rates (for example 60 and 144, or 60 and 50), a camera that can film both screens",
           "A Windows PC and a Linux PC, and as many of these as can be had: an NVIDIA GeForce, an NVIDIA RTX or Quadro professional card, an AMD Radeon, an AMD Radeon Pro or FirePro, an Intel integrated chip",
           "A Windows PC with a professional card, the release build, two displays or projectors",
-          "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables and the driver's tool for frame lock and genlock, optionally a house sync signal"
+          "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables and the driver's tool for frame lock and genlock, optionally a house sync signal",
+          "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables, the driver's own tool for frame lock and genlock, two screens or projectors, a camera, and for G5 a house sync signal at 59.94 and at 60 Hz",
+          "The same machine and card under Windows and under Linux, a Linux session on Wayland, and if one can be found a driver or a remote session in which the query of the extension names fails",
+          "Two computers with NyrexVJ in a wired network and, for N2, over wireless; the clocks of both set by NTP or PTP; a way to measure their remaining offset (chronyc tracking on Linux, w32tm /stripchart /computer:OTHER /samples:30 /dataonly on Windows); for N3 a screen with 59.94 Hz and one with 60 Hz; up to 8 hours with nothing else touching the machines",
+          "Two computers with NyrexVJ in the same network (a wired switch, then Wi-Fi), the same version on both, the same media files (a show package) and a firewall you can open for UDP port 9030",
+          "Two computers with graphics cards, a real show with video and 3D layers on both, and about two hours"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.107.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0051",
+          "ADR 0140",
           "docs/GENLOCK.md",
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 3,
-          "withPassed": 3,
+          "tests": 18,
+          "withPassed": 18,
           "withFailed": 0,
-          "latestDate": "2026-12-03",
-          "latestBuild": "0.106.0 (main 6ed5e47 plus the working tree with the swap timing statistics, release build)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.111.0 (main 575df40 plus the working tree of prompt 11 of block 8, ADR 0140, release build)"
         },
         "hardwareResults": {
-          "tests": 5,
+          "tests": 11,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -1944,7 +2033,7 @@
     {
       "number": 29,
       "id": "KI-29",
-      "title": "The Unreal plugin has never been compiled, and the round trip was only measured on loopback",
+      "title": "The Unreal plugin has never been compiled on any engine version, platform or compiler, and no picture round trip exists for it",
       "section": "Open",
       "area": "Unreal integration",
       "status": "open",
@@ -1954,7 +2043,8 @@
       "fixedAt": null,
       "addedAt": "0.58.0",
       "changedAt": [
-        "0.107.0"
+        "0.107.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
@@ -1986,18 +2076,21 @@
           "M-UNREAL-2",
           "M-UNREAL-3",
           "M-UNREAL-4",
-          "M-UNREAL-5"
+          "M-UNREAL-5",
+          "M-UNREAL-6"
         ]
       },
       "hardware": {
         "tags": [
           "external-software",
-          "graphics-card"
+          "graphics-card",
+          "windows"
         ],
         "tagsSource": "text",
         "needs": [
           "A Windows PC with Unreal Engine and the project from M-UNREAL-2",
           "A Windows PC with Unreal Engine installed (each version to be named as supported, the newest stable release and the one before it are proposed), Visual Studio with the C++ workload for Unreal, and this repository",
+          "A Windows PC with a graphics card, Unreal Engine with a Spout sender plugin of your choice (Epic ships none, see docs/UNREAL.md), the plugin of M-UNREAL-1 and NyrexVJ with the Spout receiver and the Spout output. Not run by anyone yet, and the plugin itself carries no pictures",
           "A Windows PC with a graphics card, Unreal Engine, NyrexVJ at its normal frame rate, and for the second part a second computer on the same network",
           "A Windows PC with the project from M-UNREAL-2, a second program that can hold a UDP port, and a firewall that can be switched on",
           "A Windows PC, a project with the plugin from M-UNREAL-1, NyrexVJ with Send OSC data and Receive OSC messages on"
@@ -2006,10 +2099,11 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.107.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
+          "ADR 0139",
           "docs/TESTING.md",
           "docs/UNREAL.md"
         ],
@@ -2017,11 +2111,11 @@
           "tests": 11,
           "withPassed": 11,
           "withFailed": 0,
-          "latestDate": "2026-12-03",
-          "latestBuild": "0.106.0-dev (working tree of main, release build)"
+          "latestDate": "2026-12-04",
+          "latestBuild": "0.111.0 (working tree of the ADR 0139 work on main 575df40, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 5,
+          "tests": 6,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -2115,17 +2209,20 @@
       "fixedAt": null,
       "addedAt": "0.93.0",
       "changedAt": [
-        "0.107.0"
+        "0.107.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
           "nvj_stream_output_tests"
         ],
         "scripts": [
+          "scripts/test_srt_peers.py",
           "scripts/test_stream_output.py"
         ],
         "options": [],
         "automated": [
+          "A-STREAM-8",
           "A-STREAMOUT-1",
           "A-STREAMOUT-2",
           "A-STREAMOUT-4"
@@ -2134,41 +2231,48 @@
           "M-STREAMOUT-1",
           "M-STREAMOUT-2",
           "M-STREAMOUT-3",
-          "M-STREAMOUT-4"
+          "M-STREAMOUT-4",
+          "M-STREAMOUT-5",
+          "M-STREAMOUT-6"
         ]
       },
       "hardware": {
         "tags": [
-          "graphics-card"
+          "graphics-card",
+          "second-computer"
         ],
         "tagsSource": "text",
         "needs": [
           "A PC with a real graphics card (NVIDIA, AMD or Intel), VRChat, a receiver on a second PC, and a way to read frame times, processor and graphics use",
           "A Windows PC with the release build and the Windows FFmpeg libraries, and a receiver",
           "A second PC or a server on the same network with a streaming server such as MediaMTX (RTSP publish) and a player such as OBS, VLC or ffplay for SRT, the release build with FFmpeg, and optionally a way to add loss and delay to the link",
-          "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support (this version has no SDI output)"
+          "A second PC with OBS, vMix or ffplay as the SRT receiver, and a streaming server that asks for a login on publishing (MediaMTX with a user and password set, or a router or camera with an RTSP server) and says whether it uses Basic or Digest",
+          "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support (this version has no SDI output)",
+          "Two computers on one switch (NyrexVJ on A, a receiver on B with ffplay, OBS or srt-live-transmit), a way to add loss and delay (Linux tc netem as root, Clumsy on Windows, or a router), MediaMTX on B for RTSP, and the release build with FFmpeg. Not run by anyone yet"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.107.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0087",
+          "ADR 0139",
+          "docs/STREAMS.md",
           "docs/STREAM_OUTPUT.md",
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 3,
-          "withPassed": 3,
+          "tests": 4,
+          "withPassed": 4,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 4,
+          "tests": 6,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -2253,7 +2357,8 @@
       "addedAt": null,
       "changedAt": [
         "0.108.0",
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [],
@@ -2278,14 +2383,14 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
-          "ADR 0060",
-          "ADR 0089",
           "ADR 0118",
           "ADR 0128",
+          "ADR 0143",
+          "docs/EFFECT_CATALOG.md",
           "docs/TESTING.md"
         ],
         "automatedResults": {
@@ -2372,7 +2477,7 @@
     {
       "number": 35,
       "id": "KI-35",
-      "title": "The WebSocket stream is not encrypted, a web page of another address cannot use it, and it was only run against its own test client",
+      "title": "The WebSocket stream is not encrypted, a web page of another address can use it only when its origin is listed, and it was only run against test clients and a stand-in for a TLS proxy",
       "section": "Open",
       "area": "web interface, REST API and WebSocket stream",
       "status": "open",
@@ -2382,24 +2487,31 @@
       "fixedAt": null,
       "addedAt": null,
       "changedAt": [
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
+          "nvj_ws_origin_tests",
           "nvj_ws_tests"
         ],
         "scripts": [
+          "scripts/test_collab_tls.py",
           "scripts/test_collab_ws.py"
         ],
         "options": [],
         "automated": [
+          "A-COL-11",
           "A-WS-1",
-          "A-WS-5"
+          "A-WS-5",
+          "A-WS-6",
+          "A-WS-7"
         ],
         "manual": []
       },
       "hardware": {
         "tags": [
+          "external-software",
           "second-computer"
         ],
         "tagsSource": "text",
@@ -2408,17 +2520,18 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0091",
           "ADR 0125",
+          "ADR 0141",
           "docs/API.md"
         ],
         "automatedResults": {
-          "tests": 2,
-          "withPassed": 2,
+          "tests": 5,
+          "withPassed": 5,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.108.0 (working tree of the collaboration and WebSocket security work, ADR 0125, release build, no release)"
@@ -2461,6 +2574,7 @@
           "A-FX-4",
           "A-GAP-1",
           "A-HS-2",
+          "A-KEY-1",
           "A-MS-1"
         ],
         "manual": []
@@ -2484,11 +2598,11 @@
           "docs/EFFECT_CATALOG.md"
         ],
         "automatedResults": {
-          "tests": 4,
-          "withPassed": 4,
+          "tests": 5,
+          "withPassed": 5,
           "withFailed": 0,
           "latestDate": "2026-12-04",
-          "latestBuild": "0.107.0 (working tree of the effect gaps work, no release build)"
+          "latestBuild": "0.111.0 (main 575df40 plus the working tree of prompt 11 of block 8, ADR 0140, release build)"
         },
         "hardwareResults": {
           "tests": 0,
@@ -2785,7 +2899,8 @@
       "fixedAt": null,
       "addedAt": null,
       "changedAt": [
-        "0.109.0"
+        "0.109.0",
+        "0.112.0"
       ],
       "tests": {
         "ctest": [
@@ -2816,13 +2931,14 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0098",
           "ADR 0128",
-          "docs/MIXER.md"
+          "docs/MIXER.md",
+          "docs/templates/3d-transparency-gpu-log.md"
         ],
         "automatedResults": {
           "tests": 1,
@@ -3325,6 +3441,7 @@
           "A-SLY-3",
           "A-SP-3",
           "A-TR-4",
+          "A-TRANS-4",
           "A-TS-4",
           "A-VCM-4",
           "A-VR-3",
@@ -3367,11 +3484,11 @@
           "docs/RESOPORT_PACK.md"
         ],
         "automatedResults": {
-          "tests": 44,
-          "withPassed": 31,
+          "tests": 45,
+          "withPassed": 32,
           "withFailed": 0,
           "latestDate": "2026-12-04",
-          "latestBuild": "0.107.0 (working tree of the media failures, time based Trails and effect bound feedback work, no release build)"
+          "latestBuild": "0.111.0 (main 575df40 plus the working tree of prompt 11 of block 8, ADR 0140, release build)"
         },
         "hardwareResults": {
           "tests": 6,
@@ -3450,7 +3567,7 @@
     {
       "number": 53,
       "id": "KI-53",
-      "title": "SRT encryption: a wrong passphrase shows only \"Input/output error\", and a sending listener was rejected by another SRT library build",
+      "title": "SRT encryption: a wrong passphrase now gets a hint when the program calls and nothing when it listens, and an encrypted stream from a libsrt 1.5.3 sender to the program as listener is closed after about 4 seconds",
       "section": "Open",
       "area": "live inputs, network output, SRT",
       "status": "open",
@@ -3460,48 +3577,59 @@
       "fixedAt": null,
       "addedAt": "0.107.0",
       "changedAt": [
-        "0.108.0"
+        "0.108.0",
+        "0.112.0"
       ],
       "tests": {
-        "ctest": [],
+        "ctest": [
+          "nvj_stream_tests"
+        ],
         "scripts": [
+          "scripts/test_srt_peers.py",
           "scripts/test_stream_input.py",
           "scripts/test_stream_output.py"
         ],
         "options": [],
         "automated": [
+          "A-STREAM-1",
           "A-STREAM-3",
           "A-STREAM-5",
           "A-STREAM-7",
+          "A-STREAM-8",
           "A-STREAMOUT-2",
           "A-STREAMOUT-4"
         ],
-        "manual": []
+        "manual": [
+          "M-STREAM-8"
+        ]
       },
       "hardware": {
         "tags": [],
         "tagsSource": "text",
-        "needs": []
+        "needs": [
+          "Another computer or the same one with OBS, vMix, srt-live-transmit or an SRT hardware encoder that can set a passphrase and a key length, and the version of its libsrt (srt-live-transmit -version prints it). Not run by anyone yet"
+        ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.108.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
+          "ADR 0139",
           "docs/STREAMS.md",
           "docs/STREAM_OUTPUT.md"
         ],
         "automatedResults": {
-          "tests": 5,
-          "withPassed": 5,
+          "tests": 7,
+          "withPassed": 7,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 0,
+          "tests": 1,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -3513,7 +3641,7 @@
     {
       "number": 57,
       "id": "KI-57",
-      "title": "Slit Scan is only sharp with a feedback picture of the full size",
+      "title": "Slit Scan is only sharp with a feedback picture of the full size, which the default budget gives up to eight pictures at 4K",
       "section": "Open",
       "area": "effects",
       "status": "open",
@@ -3522,7 +3650,9 @@
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.108.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.112.0"
+      ],
       "tests": {
         "ctest": [],
         "scripts": [],
@@ -3530,22 +3660,30 @@
           "--shader-selftest"
         ],
         "automated": [],
-        "manual": []
+        "manual": [
+          "M-KEY-3"
+        ]
       },
       "hardware": {
         "tags": [
           "graphics-card"
         ],
         "tagsSource": "text",
-        "needs": []
+        "needs": [
+          "A PC with a real graphics card and a 4K output (or a 4K window or a 4K Spout or NDI sender), a clip with sharp vertical stripes"
+        ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.108.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
-        "references": [],
+        "date": "2026-12-05",
+        "references": [
+          "ADR 0119",
+          "ADR 0143",
+          "docs/TESTING.md"
+        ],
         "automatedResults": {
           "tests": 0,
           "withPassed": 0,
@@ -3554,7 +3692,7 @@
           "latestBuild": null
         },
         "hardwareResults": {
-          "tests": 0,
+          "tests": 1,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -3767,7 +3905,7 @@
     {
       "number": 63,
       "id": "KI-63",
-      "title": "Collaboration is not encrypted, its limits are per address, and it was only run between programs on one computer",
+      "title": "Collaboration is not encrypted, its limits are per address and per person, and it was only run between programs on one computer and through a stand-in for a TLS wrapper",
       "section": "Open",
       "area": "collaboration, security",
       "status": "open",
@@ -3776,13 +3914,17 @@
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.109.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.112.0"
+      ],
       "tests": {
         "ctest": [
           "nvj_collab_net_tests",
+          "nvj_collab_security_tests",
           "nvj_collab_tests"
         ],
         "scripts": [
+          "scripts/test_collab_tls.py",
           "scripts/test_collab_wire.py"
         ],
         "options": [
@@ -3790,13 +3932,17 @@
         ],
         "automated": [
           "A-COL-1",
+          "A-COL-11",
           "A-COL-3",
-          "A-COL-8"
+          "A-COL-8",
+          "A-COL-9",
+          "A-WS-7"
         ],
         "manual": []
       },
       "hardware": {
         "tags": [
+          "external-software",
           "second-computer",
           "windows"
         ],
@@ -3806,16 +3952,17 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0125",
+          "ADR 0141",
           "docs/COLLAB.md"
         ],
         "automatedResults": {
-          "tests": 3,
-          "withPassed": 2,
+          "tests": 6,
+          "withPassed": 6,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.108.0 (working tree of the collaboration and WebSocket security work, ADR 0125, release build, no release)"
@@ -3833,7 +3980,7 @@
     {
       "number": 66,
       "id": "KI-66",
-      "title": "The fade by time stops at a grey that depends on the frame rate, a frame longer than 0.1 seconds counts as 0.1 seconds, and nothing was measured on a graphics card at 4K or 144 Hz",
+      "title": "A frame longer than 0.1 seconds leaves a feedback trail brighter than the clock says, the fade by time of Trails and Hue Feedback stops at a grey that depends on the frame rate unless the exact fade is on, and nothing was measured on a graphics card at 4K or 144 Hz",
       "section": "Open",
       "area": "effects, feedback, frame time measurement",
       "status": "open",
@@ -3842,7 +3989,9 @@
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.109.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.112.0"
+      ],
       "tests": {
         "ctest": [
           "nvj_fade_independence_tests"
@@ -3851,13 +4000,16 @@
           "scripts/measure_perf_matrix.py"
         ],
         "options": [
-          "--perf-selftest"
+          "--perf-selftest",
+          "--shader-selftest"
         ],
         "automated": [
+          "A-KEY-3",
           "A-PERF-1",
           "A-PERF-5"
         ],
         "manual": [
+          "M-KEY-2",
           "M-PERF-1",
           "M-PERF-2"
         ]
@@ -3869,28 +4021,30 @@
         "tagsSource": "text",
         "needs": [
           "A PC with a graphics card and a screen that can run 60 and 144 Hz, a bright clip and a black clip",
+          "A PC with a real graphics card and a screen that can run 60 and 144 Hz (or a frame rate limit setting for both), one layer with a bright clip and a cut to black",
           "A Windows or Linux computer with the graphics card and the screen of the show, a build of the program, Python 3, and about an hour (36 cells of 30 seconds with start and close)"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.109.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0128",
+          "ADR 0143",
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 2,
-          "withPassed": 2,
+          "tests": 3,
+          "withPassed": 3,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.108.0 (working tree of the frame rate independence and performance matrix work, ADR 0128, release build, no release)"
         },
         "hardwareResults": {
-          "tests": 2,
+          "tests": 3,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -3902,7 +4056,7 @@
     {
       "number": 67,
       "id": "KI-67",
-      "title": "Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 90 effects fill the transparent area, translucent objects that cut through each other are ordered per object, and the live outputs show a transparent scene over black",
+      "title": "Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 90 effects fill the transparent area, translucent objects that cut through each other are exact only with the weighted choice and then only approximately, and the live outputs show a transparent scene over black",
       "section": "Open",
       "area": "3D scenes, effects, alpha, outputs",
       "status": "open",
@@ -3911,23 +4065,30 @@
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.110.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.112.0"
+      ],
       "tests": {
         "ctest": [
-          "nvj_alpha3d_tests"
+          "nvj_alpha3d_tests",
+          "nvj_translucent_order_tests"
         ],
         "scripts": [],
         "options": [
           "--scene-selftest"
         ],
         "automated": [
-          "A-ALPHA-1"
+          "A-ALPHA-1",
+          "A-TRANS-1"
         ],
         "manual": [
           "M-ALPHA-1",
           "M-ALPHA-2",
           "M-ALPHA-3",
-          "M-ALPHA-4"
+          "M-ALPHA-4",
+          "M-TRANS-1",
+          "M-TRANS-2",
+          "M-TRANS-3"
         ]
       },
       "hardware": {
@@ -3936,31 +4097,36 @@
         ],
         "tagsSource": "text",
         "needs": [
+          "A PC with a real graphics card and a release build of this version; the log of the same run on software OpenGL from docs/SCENE3D.md for comparison",
+          "A PC with a real graphics card and scene clips with pairs of opaque and translucent planes a few millimetres apart, a Mask material and a translucent texture with soft edges",
           "A PC with a real graphics card, a 4K output or a 3840 x 2160 render size, one video file, and a scene clip that has Transparent background on (made in the Clip Creator) and the same clip with it off",
           "A PC with a real graphics card, a player or an editor that shows alpha (for example over a light and a dark checkerboard), and for the second part a Spout or NDI receiver that reads alpha and one that does not",
           "A PC with a real graphics card, a release build of this version, a release build of 0.109.0 (or any version before this change) on the same card and driver, and an idle desktop",
+          "A PC with a real graphics card, a scene clip with two or three translucent planes that cut through each other and one translucent sphere, made in the Clip Creator, and its copies with Translucent objects set to Sorted per object, Sorted per object, stable order and Weighted blended",
           "The report new.json of M-ALPHA-1"
         ]
       },
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.110.0",
+        "version": "0.112.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "references": [
           "ADR 0129",
-          "docs/SCENE3D.md"
+          "ADR 0143",
+          "docs/SCENE3D.md",
+          "docs/templates/3d-transparency-gpu-log.md"
         ],
         "automatedResults": {
-          "tests": 1,
-          "withPassed": 1,
+          "tests": 2,
+          "withPassed": 2,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 01 of block 6, ADR 0129, release build)"
         },
         "hardwareResults": {
-          "tests": 4,
+          "tests": 7,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null

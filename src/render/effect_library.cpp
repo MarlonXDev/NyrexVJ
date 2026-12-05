@@ -410,14 +410,26 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false, true});
     fx.back().rateBody = R"glsl(
+uniform float uFadeExact;
+
+float fadeRate() {
+    float r = clamp(uDelta * 60.0, 0.0, uFadeExact > 0.5 ? 30.0 : 6.0);
+    return abs(r - 1.0) < 0.002 ? 1.0 : r;
+}
+
+vec3 fadeSettle(vec3 c, float f) {
+    return ((uFadeExact > 0.5 && f > 0.0) || (f > 0.0 && f < 0.999)) ? fbRound(c) : c;
+}
+
 vec4 effect(vec2 uv, vec4 p) {
     float rate = fbRate();
+    float fade = fadeRate();
     vec4 cur = texture(uTex, uv);
     vec2 c = (uv - 0.5) * vec2(uAspect, 1.0);
     float z = fbPower(1.0 - (p.y - 0.5) * 0.12, rate);
     c = rot((p.z - 0.5) * 0.12 * rate) * (c * z);
-    vec3 prev = texture(uPrev, c / vec2(uAspect, 1.0) + 0.5).rgb * fbPower(mix(0.0, 0.985, p.x), rate);
-    return vec4(max(cur.rgb, fbSettle(prev, rate)), 1.0);
+    vec3 prev = texture(uPrev, c / vec2(uAspect, 1.0) + 0.5).rgb * fbPower(mix(0.0, 0.985, p.x), fade);
+    return vec4(max(cur.rgb, fadeSettle(prev, fade)), 1.0);
 }
 )glsl";
 
@@ -502,6 +514,7 @@ vec4 effect(vec2 uv, vec4 p) {
     appendGapEffects(fx);
     appendSmoothTransformEffect(fx);
     appendPersonCutoutEffect(fx);
+    appendKeyEffects(fx);
     return fx;
 }
 

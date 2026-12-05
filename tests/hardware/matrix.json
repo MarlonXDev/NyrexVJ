@@ -251,6 +251,19 @@
           ],
           "measure": "Latency and dropped-picture numbers from --bench-live, state shown in the Clip window",
           "criteria": "Proposed: state goes to reconnecting and back to live without restarting NyrexVJ."
+        },
+        {
+          "id": "M-NDIIN-2",
+          "title": "NDI between two computers at 1080p and 4K, with the real runtime and with loss on the network",
+          "needs": "Two computers on one switch, the NDI runtime or the NDI Tools on both, an NDI sender (OBS with the NDI plugin, NDI Test Patterns or a camera) on A and the release build of NyrexVJ on B, and a way to add loss (Linux tc netem, Clumsy on Windows). Not run by anyone yet",
+          "steps": [
+            "Send a 1080p30 source and a 2160p30 source from A, receive each in NDI Input 1 on B and run NyrexVJ --bench-live \"120:ndi:SOURCE-NAME\" --bench-out ndi.json; read the NDI runtime line in Settings, Output and note the version text.",
+            "Add loss and delay on A with sudo tc qdisc add dev eth0 root netem loss 1% delay 20ms 5ms, change it to 2, 5 and 10 percent with tc qdisc change, run each level for 120 seconds and take the rule away with sudo tc qdisc del dev eth0 root.",
+            "Send the NyrexVJ output over NDI to a receiver on A and note rate, size and delay with a running clock filmed next to both screens.",
+            "Write the runs into the sheet of the section Measurement protocol for two computers in docs/STREAMS.md. Audio is not read by NyrexVJ, so no audio and video offset can be measured."
+          ],
+          "measure": "the version text of the runtime, the first picture time, the picture rate, the latency and dropped pictures from --bench-live, the state shown in the Clip window, the picture damage, and the delay by marker",
+          "criteria": "Proposed: both sizes arrive at the source's rate without growing delay, loss shows as dropped pictures and not as a stop, and the input comes back by itself. NDI 6 is claimed only for a real runtime of that version."
         }
       ]
     },
@@ -2545,7 +2558,9 @@
         "tests/test_netsync.cpp",
         "tests/test_netsync_show.cpp",
         "tests/test_netsync_transport.cpp",
-        "scripts/test_netsync_two_instances.py"
+        "scripts/test_netsync_two_instances.py",
+        "tests/test_netsync_drift.cpp",
+        "scripts/genlock_evaluate.py"
       ],
       "automated": [
         {
@@ -2583,6 +2598,12 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "every text of the Network sync block has a translation in all seven tables, with the same printf specifiers"
+        },
+        {
+          "id": "A-MS-7",
+          "kind": "ctest",
+          "name": "nvj_netsync_drift_tests",
+          "note": "the clock sync of master and follower in simulated time with the real master, follower, clock estimator, beat clock, timecode tracker and failover readiness check, no OpenGL and no sockets: 17 rows of 600 s (no drift, plus and minus 50, 100 and 200 ppm, master and follower both off, follower at 30, 120 and 144 fps, 59.94 against 60 fps both ways, a wireless and a bad network, an asymmetric path, a follower that misses frames) with the residual error in ms and frames, the bias, the correction against the injected drift and the pumping; one hour with a drift ramp, a beat jump, two tempo changes, a delay spike and an outage with the time to settle; the network timecode; and the clock check of the hot standby readiness on four networks. The clocks, the frame loops and the network are models: nothing here says how real computers, quartz clocks or networks behave"
         }
       ],
       "manual": [
@@ -2651,6 +2672,20 @@
           ],
           "measure": "The frame time on both, the clock offset and its change over two hours, the number of resyncs, mismatches and lost periods in the report, and whether the beat drifted",
           "criteria": "Proposed: no drift beyond the frame time over two hours, no growth in memory, every restart ends in In sync by itself, and the report lists only the differences of media you know about."
+        },
+        {
+          "id": "M-MS-6",
+          "title": "Beat error and long-term drift of two real computers, evaluated with the report script (cells N1 to N6 of docs/GENLOCK.md)",
+          "needs": "Two computers with NyrexVJ in a wired network and, for N2, over wireless; the clocks of both set by NTP or PTP; a way to measure their remaining offset (chronyc tracking on Linux, w32tm /stripchart /computer:OTHER /samples:30 /dataonly on Windows); for N3 a screen with 59.94 Hz and one with 60 Hz; up to 8 hours with nothing else touching the machines",
+          "steps": [
+            "Measure the clock offset of the follower against the master before the run and after it.",
+            "Start the master with --run-seconds 600 --netsync-report master.json and the follower with --run-seconds 600 --netsync-report follower.json within a few seconds, change the tempo and jump the master once (N1, then N2 over wireless, then N3 with frame rates of 30, 59.94, 120 and 144).",
+            "Evaluate with python3 scripts/genlock_evaluate.py netsync master.json follower.json --clock-offset-ms OFFSET --json result.json and compare with the rows of the drift bench in docs/GENLOCK.md.",
+            "Repeat with --run-seconds 3600 (N4) and --run-seconds 28800 (N5) with --window-minutes 60, and keep both offsets of the clocks.",
+            "For N6 look at the readiness check Clock of the hot standby while the follower runs, and note its round trip and jitter."
+          ],
+          "measure": "For every cell: mean, 99th percentile and worst beat error in ms, the mean signed error, the slope in ppm, the creep per hour and the verdict of the evaluation, the clock offset before and after, and for N6 the round trip and jitter of the clock check",
+          "criteria": "Proposed: the beat error on a wired network is of the size of the drift bench rows (a few milliseconds, well under one frame), the slope stays within 5 ppm and the creep within 1 ms per hour over 1 hour and over 8 hours, and a creep that comes from the clock offset is reported as such. The maintainer sets the real limit after the first runs."
         }
       ]
     },
@@ -3705,6 +3740,7 @@
         "docs/STREAMS.md",
         "docs/adr/0048-network-stream-inputs.md",
         "docs/adr/0116-settings-version-stamp-stream-secrets-file-and-listener-scope.md",
+        "docs/adr/0139-srt-against-libsrt-directly-through-a-lossy-link-the-passphrase-hint-and-honest-ndi-sdi-and-unreal-status.md",
         "docs/LIVE.md",
         "docs/INTERFACES.md",
         "docs/DEPENDENCIES.md",
@@ -3729,7 +3765,8 @@
         "tests/test_picture_convert.cpp",
         "tests/test_ndi_v3.cpp",
         "tests/fake_ndi.cpp",
-        "scripts/test_stream_input.py"
+        "scripts/test_stream_input.py",
+        "scripts/test_srt_peers.py"
       ],
       "automated": [
         {
@@ -3773,6 +3810,12 @@
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib NYREXVJ_REQUIRE_VIDEO=1 python3 -B scripts/test_stream_input.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario listen-refused-udp --scenario listen-refused-srt --scenario listen-any-udp --scenario listen-any-srt --out stream-listen.json",
           "note": "four scenarios in the default list for the rule about listeners on all network addresses (ADR 0116, KI-21): a udp:// and an srt:// listener address without a host with the setting off must be refused with the message that names an address of one network card (the program exits 0, no picture, no connection, a sender runs on 127.0.0.1), and the same two addresses with the setting on (the word any in the self test option) must give a picture. Loopback only: no second network card, no firewall, no sender on another computer"
+        },
+        {
+          "id": "A-STREAM-8",
+          "kind": "script",
+          "command": "python3 -B scripts/test_srt_peers.py --binary build/NyrexVJ --out peers.json",
+          "note": "not in the continuous build: it needs a libsrt shared library on the machine (found by name, or by NVJ_LIBSRT), ffmpeg, Xvfb and Linux, and ends with exit code 77 and a line that says what is missing when one is not there. A second SRT implementation (libsrt through ctypes, version 1.5.3 on the test machine) is the sender and the program receives: no passphrase and the key lengths 16, 24 and 32 bytes in both roles with the stream held for 9 seconds, lost and found again; the cases refused at once (wrong passphrase, none at the program, none at the sender, nobody listening) with the real reject reasons BADSECRET and UNSECURE seen by the sender when the program listens and the message of the program when it calls; mode=rendezvous refused; and seven runs through a userspace UDP proxy with 0 to 20 percent loss, 20 to 100 ms delay and jitter, in all three profiles. One result is a finding that the script records and does not fail: an encrypted stream from a libsrt 1.5.3 caller to the program as listener is closed by the program's libsrt after about 4 seconds in all three key lengths (KI-53). One complete run on 2026-12-04: 22 of 22 scenarios passed in 4 minutes on software OpenGL, loopback, 2 cores. The runs under loss last seconds, not minutes, and the sender is only libsrt 1.5.3; no OBS, vMix or hardware encoder"
         }
       ],
       "manual": [
@@ -3852,6 +3895,33 @@
           ],
           "measure": "whether the login works with the device's scheme, the message for a wrong or missing login, the delay between attempts, whether the encrypted SRT stream is received in both roles with another SRT implementation, and whether a passphrase or password appears in the console output",
           "criteria": "Proposed: the picture appears with the right login, a wrong login gives a message that says so and no picture, a wrong SRT passphrase gives no picture, and no password or passphrase appears in the window or the log. The scenarios of A-STREAM-5 found a passphrase in the console output of the program before ADR 0116 (KI-20; since then it is given to FFmpeg as an option and the scenario no longer finds it) and a message for a wrong passphrase that does not name the passphrase (KI-53); the second is expected to show here too, and the first has to be checked again with the other SRT program. The maintainer sets the real limits after the first runs."
+        },
+        {
+          "id": "M-STREAM-7",
+          "title": "Two computers: SRT, UDP and RTSP input at 1080p and 4K with packet loss and delay, and the report sheet",
+          "needs": "Two computers on one switch with a cable (A sends, B runs the release build of NyrexVJ with FFmpeg), ffmpeg on A, a way to add loss and delay (Linux tc netem as root, Clumsy on Windows, or a router), and for RTSP a server such as MediaMTX on A. Not run by anyone yet",
+          "steps": [
+            "Follow the section Measurement protocol for two computers in docs/STREAMS.md: send the 1080p test stream (ffmpeg testsrc2 with a running clock, libx264, 8 Mbit/s, SRT caller to B) and read it on B with NyrexVJ --bench-live \"120:stream:balanced@srt://B-ADDRESS:9000?mode=listener\" --bench-out run.json; repeat with SRT as listener, UDP and RTSP over TCP.",
+            "Repeat at 2160p (3840x2160, 25 Mbit/s) and keep run.json, the catch-up count and the message of the clip for each run.",
+            "Add loss and delay on A with sudo tc qdisc add dev eth0 root netem loss 1% delay 20ms 5ms, change it to 2, 5, 10 and 20 percent with tc qdisc change, run Balanced at each level at both sizes and Low latency and Smooth at 0, 5 and 10 percent, and take the rule away with sudo tc qdisc del dev eth0 root.",
+            "Read the delay from the picture to the screen five times by filming the clock of the sender next to the NyrexVJ output, and note processor, graphics use and video memory with scripts/measure_live.py and the tool of the graphics driver.",
+            "Write every run into the sheet of the section, with NOT RUN left where nothing was run. Audio and video together is not part of this test: NyrexVJ does not read the audio of a stream."
+          ],
+          "measure": "per run: the first picture time, the picture rate, the jitter, the number of catch-ups, how often the signal was lost, the processor and graphics use, the video memory, the delay by marker (five values), whether the picture is damaged or frozen, and the message of the clip",
+          "criteria": "Proposed: at 0 percent loss the picture arrives at both sizes with a steady rate; with loss Smooth rides out what Low latency cannot, a catch-up leaves no frozen or broken picture, and the signal comes back by itself. The numbers decide the limits and the maintainer sets them after the first runs. Until a person fills in the sheet nothing in it is known."
+        },
+        {
+          "id": "M-STREAM-8",
+          "title": "Encrypted SRT between the program and other SRT software, with each key length and each libsrt version at hand",
+          "needs": "Another computer or the same one with OBS, vMix, srt-live-transmit or an SRT hardware encoder that can set a passphrase and a key length, and the version of its libsrt (srt-live-transmit -version prints it). Not run by anyone yet",
+          "steps": [
+            "Send from the other program to NyrexVJ as caller and as listener with a passphrase of 10 to 64 characters and with the key lengths 16, 24 and 32 bytes (pbkeylen), and note whether a picture arrives and whether it is still there after 30 seconds.",
+            "Repeat with a sender whose libsrt is older than the one in the FFmpeg that NyrexVJ loads (for example a package with libsrt 1.5.3) and with a newer one; scripts/test_srt_peers.py found that an encrypted stream from a libsrt 1.5.3 caller to NyrexVJ as listener is closed by the program's libsrt after about 4 seconds (KI-53), so write down the time until the picture stops.",
+            "Use a wrong passphrase, then none at the sender while NyrexVJ has one, then one at the sender while NyrexVJ has none, and copy the message of the clip details each time; NyrexVJ as caller should say that the connection was refused at once and that the passphrase is probably not the same.",
+            "Read the console output of NyrexVJ for the passphrase."
+          ],
+          "measure": "per sender program and libsrt version, role and key length: whether a picture arrives, how long the connection holds, the message for a wrong, a missing and an unneeded passphrase, and whether a passphrase is on the console",
+          "criteria": "Proposed: the picture arrives and holds for at least a minute in every combination that the sender's documentation allows, and a refused connection says so in plain words. A combination that fails is written into KI-53 with the two library versions."
         }
       ]
     },
@@ -4052,6 +4122,7 @@
       "docs": [
         "docs/GENLOCK.md",
         "docs/adr/0051-hardware-sync-status.md",
+        "docs/adr/0140-genlock-status-reasons-drift-bench-and-measurement-protocol.md",
         "docs/SYNC.md",
         "docs/OUTPUTS.md",
         "docs/INTERFACES.md",
@@ -4070,7 +4141,13 @@
         "src/render/output_manager.cpp",
         "src/render/output_window.cpp",
         "tests/test_hardware_sync.cpp",
-        "tests/test_frame_lock.cpp"
+        "tests/test_frame_lock.cpp",
+        "src/core/genlock_status.cpp",
+        "src/core/frame_pacer.cpp",
+        "tests/test_genlock_status.cpp",
+        "tests/test_frame_pacing.cpp",
+        "scripts/genlock_evaluate.py",
+        "scripts/test_genlock_evaluate.py"
       ],
       "automated": [
         {
@@ -4083,7 +4160,7 @@
           "id": "A-GENLOCK-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --gpu-diag-selftest",
-          "note": "the real engine has read the status at start-up, a software renderer is not reported as offering anything, the state agrees with the listed names, and the report carries summary.hardwareFrameLock; run with a clean data directory"
+          "note": "the real engine has read the status at start-up, a software renderer is not reported as offering anything, the state agrees with the listed names, and the report carries summary.hardwareFrameLock; the Genlock line says not active with the reason that fits the driver, the real query for the names says readable exactly when the window system is not Wayland, reading again gives the start-up answer, a read without a graphics context says not checked and the context is restored; run with a clean data directory"
         },
         {
           "id": "A-GENLOCK-3",
@@ -4095,13 +4172,31 @@
           "id": "A-GENLOCK-4",
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
-          "note": "the six new texts of the hardware frame lock line and the seven of the refresh rate and swap timing table have a translation in all seven tables, with the same printf specifiers"
+          "note": "the six new texts of the hardware frame lock line, the seven of the refresh rate and swap timing table and the ten of the Genlock line have a translation in all seven tables, with the same printf specifiers"
         },
         {
           "id": "A-GENLOCK-5",
           "kind": "ctest",
           "name": "nvj_frame_lock_tests",
           "note": "the swap timing statistics on made-up time stamps, no OpenGL: a steady output at 60 Hz, the window of 240 samples, phase and its sign, drift of plus and minus 600 and plus 100 ppm, noise with and without drift and the significance rule, different reported refresh rates and their priority over the drift warning, outliers, bad input (equal, backwards, NaN and infinite times, wrong indexes, rate clamped), an output closed and opened again, the reference closed and handed on, a reference that misses frames, a window that slides from 30 to 60 Hz, four outputs, the same input gives the same result; the existing delay, sync bar and skew checks run as before. These are checks of the statistics only; they say nothing about real screens"
+        },
+        {
+          "id": "A-GENLOCK-6",
+          "kind": "ctest",
+          "name": "nvj_genlock_status_tests",
+          "note": "every state of the Genlock line through the real function that writes its text, with made-up driver answers and no OpenGL: no context, detection impossible (Wayland, EGL), read failed (an error during the read, a stale error from before, no vendor string), software renderer with and without names and with unreadable names, no extension, extensions not used, an error text cut to a safe length, missing query functions, the software lock line on and off, an exhaustive loop over 5120 combinations that never produces a text saying active, locked or available, the mapping to reasons, and the texts in all seven languages"
+        },
+        {
+          "id": "A-GENLOCK-7",
+          "kind": "script",
+          "command": "python3 scripts/test_genlock_evaluate.py",
+          "note": "the evaluation script for the measurement protocol on made-up data: sync bar counters in step, a constant offset, 59.94 against 60 Hz slipping, a counter that wraps at 4096, three screens, bad input and files, the beat error of two reports (steady, running away, a known clock offset removed, paused frames and gaps skipped, no overlap); Python standard library only; not part of the CI Linux job yet"
+        },
+        {
+          "id": "A-GENLOCK-8",
+          "kind": "ctest",
+          "name": "nvj_frame_pacing_tests",
+          "note": "the real frame pacer and the limit clamp inside a model of the main loop and of a display, in simulated time, no OpenGL: 60 on 60 and on 59.94 Hz, a limit of 59 clamped to 60, 144, 90 and no limit on 60 Hz, 30 on 60, 60 and 120 on 144, 30 on 144, 60 on 75 with the cadence of vertical blanks per picture, a frame that takes 25 ms in every 50 and ten frames of 40 ms in every 100 with vsync on, one slow frame in 100 without vsync, the present spacing following the work time, and a limit that changes while running; it says nothing about a real driver or display"
         }
       ],
       "manual": [
@@ -4111,19 +4206,19 @@
           "needs": "A Windows PC and a Linux PC, and as many of these as can be had: an NVIDIA GeForce, an NVIDIA RTX or Quadro professional card, an AMD Radeon, an AMD Radeon Pro or FirePro, an Intel integrated chip",
           "steps": [
             "Start NyrexVJ with --fresh and open Settings, Output.",
-            "Read the line Hardware frame lock and the Driver extensions line, and keep a screenshot.",
+            "Read the line Genlock, the reason written below it and the Driver extensions line, and keep a screenshot.",
             "Start NyrexVJ --gpu-diag-selftest --bench-out hardware-sync.json and read summary.hardwareFrameLock in the file.",
             "Repeat with each card and each system, and note the card name and the driver version."
           ],
           "measure": "for each card and system: the state shown, the graphics vendor shown, the extension names listed, and whether they match the extension list that a tool such as GPU Caps Viewer, glxinfo or the driver's own information shows",
-          "criteria": "Proposed: a consumer card and an integrated chip show Not offered, a professional card lists the names its driver documents, and the vendor is right in every case. The maintainer sets the real limit after the first runs."
+          "criteria": "Proposed: a consumer card and an integrated chip show Genlock: Not active with the reason that the driver lists no swap group or genlock extension, a professional card lists the names its driver documents and shows the reason that NyrexVJ does not use them, and the vendor is right in every case. The maintainer sets the real limit after the first runs."
         },
         {
           "id": "M-GENLOCK-2",
           "title": "A card with a sync board: what the line says with the board connected, set up and locked",
           "needs": "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables and the driver's tool for frame lock and genlock, optionally a house sync signal",
           "steps": [
-            "Without the board set up, read the line Hardware frame lock.",
+            "Without the board set up, read the line Genlock and the reason written below it.",
             "Set the board up in the driver's tool until it reports a lock, and read the line again.",
             "Open two output windows with the Frame lock on and the Sync bars test pattern, and film both screens with one camera.",
             "Switch the software Frame lock off and on and film again."
@@ -4141,7 +4236,7 @@
             "On Linux, start under X11 and under Wayland and read the line in both."
           ],
           "measure": "the state and the names for each case, and whether the line describes the card that really draws the output windows",
-          "criteria": "Proposed: the state is stated for the main window's card, the page says so, and the Wayland case reads Not offered. The maintainer decides whether the outputs of another card need their own status."
+          "criteria": "Proposed: the state is stated for the main window's card, the page says so, and the Wayland case reads Not active with the reason that the extensions cannot be detected under Wayland or EGL. The maintainer decides whether the outputs of another card need their own status."
         },
         {
           "id": "M-GENLOCK-4",
@@ -4170,6 +4265,45 @@
           ],
           "measure": "for each case: the Display and Measured values, the drift with its uncertainty, the phase, the outliers, whether the warning for different refresh rates appeared exactly when the rates differ, and the counters of the sync bars on the camera film; also the frame time of NyrexVJ with the table open and closed",
           "criteria": "Proposed: the Display column equals the operating system's value in whole hertz on every case, the warning for different rates appears for 60 against 144 and not for 60 against 60, and the table does not make the frame times worse. How well drift and phase agree with the filmed counters is only observed; the maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-GENLOCK-6",
+          "title": "Sync bars filmed on a consumer card: same rate, frame lock off and on, and screens with different rates (cells G1 to G3 of docs/GENLOCK.md)",
+          "needs": "A PC with a consumer graphics card or an integrated chip, two screens or projectors, once with the same refresh rate and once with different rates (for example 60 and 144, or 59.94 and 60), a camera that can film both screens at least at twice the refresh rate",
+          "steps": [
+            "Open two outputs with the Sync bars test pattern, the frame lock on, and film both screens for 5 minutes. Read the Genlock line, its reason and the swap timing table, and keep a screenshot.",
+            "Write the counter of each screen for every camera picture into a file with the header time_s,left,right (0 to 4095) and run python3 scripts/genlock_evaluate.py bars file.csv --json bars.json.",
+            "Repeat with the frame lock off, and with the screens at different refresh rates.",
+            "Compare the slips per minute of the screens with different rates with the calculation in docs/GENLOCK.md (60 against 59.94 Hz: 3.6 per minute)."
+          ],
+          "measure": "For every cell: the Genlock line and its reason, the warning for different refresh rates, the verdict of the evaluation (in step, constant offset of N frames, not in step), the share of equal counters and the slips per minute",
+          "criteria": "Proposed: the line reads Not active with the reason that the driver lists no swap group or genlock extension in every cell, the warning appears exactly for the screens whose rates differ by more than 0.5 Hz, and the evaluation of screens with the same rate does not read not in step with the frame lock on. How far the software frame lock keeps real screens in step is only observed; the maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-GENLOCK-7",
+          "title": "Sync bars filmed on a card with a sync board, with and without a house signal (cells G4 and G5 of docs/GENLOCK.md)",
+          "needs": "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables, the driver's own tool for frame lock and genlock, two screens or projectors, a camera, and for G5 a house sync signal at 59.94 and at 60 Hz",
+          "steps": [
+            "Set the board up in the driver's tool, once with the lock on and once with it off, and write down what the tool says.",
+            "Open two outputs with the Sync bars test pattern and film both screens for 5 minutes in each state, with the software frame lock on and off. Read the Genlock line and keep a screenshot.",
+            "Evaluate the counters with python3 scripts/genlock_evaluate.py bars file.csv --json bars.json.",
+            "For G5 repeat with the house signal at 59.94 and at 60 Hz."
+          ],
+          "measure": "The Genlock line and its reason in every state, what the driver's tool reports, the verdict and the slips per minute of every run",
+          "criteria": "Proposed: the line reads Not active with the reason that the driver lists extensions that NyrexVJ does not use, in every state, and never claims a lock; any lock seen in the filmed counters is credited to the driver's settings, not to NyrexVJ. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-GENLOCK-8",
+          "title": "The reasons of the Genlock line on real systems: Windows against Linux, Wayland, and a driver query that fails (cells G6 to G8 of docs/GENLOCK.md)",
+          "needs": "The same machine and card under Windows and under Linux, a Linux session on Wayland, and if one can be found a driver or a remote session in which the query of the extension names fails",
+          "steps": [
+            "Start NyrexVJ --fresh on each system and read the Genlock line, the reason and the Driver extensions line; keep a screenshot.",
+            "Under Wayland check that the reason says the extensions cannot be detected.",
+            "If a driver in which the query fails exists, read the reason and the text of the error it shows.",
+            "Start NyrexVJ --gpu-diag-selftest --bench-out hardware-sync.json on each and read summary.hardwareFrameLock (its genlock entry names the reason)."
+          ],
+          "measure": "For each system: the reason shown, the extension names, and whether they match what the driver's own information lists",
+          "criteria": "Proposed: every system shows Not active with a reason that is true for it, and nowhere does the line claim a lock or availability. The maintainer sets the real limit after the first runs."
         }
       ]
     },
@@ -4184,6 +4318,7 @@
         "docs/UNREAL.md",
         "docs/adr/0052-unreal-link-status-and-latency.md",
         "docs/adr/0009-unreal-plugin.md",
+        "docs/adr/0139-srt-against-libsrt-directly-through-a-lossy-link-the-passphrase-hint-and-honest-ndi-sdi-and-unreal-status.md",
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
         "docs/TESTING.md",
@@ -4308,6 +4443,19 @@
           ],
           "measure": "the log line about the busy port (once, not repeatedly), the time until the plugin connects after the port is free, the states during the firewall block, and whether the controls arrive",
           "criteria": "Proposed: one log line, connected within the retry time plus 2 seconds, Lost during the block and Connected again after it, controls arrive."
+        },
+        {
+          "id": "M-UNREAL-6",
+          "title": "Picture round trip through Spout: a texture from Unreal into NyrexVJ and back to a Spout receiver",
+          "needs": "A Windows PC with a graphics card, Unreal Engine with a Spout sender plugin of your choice (Epic ships none, see docs/UNREAL.md), the plugin of M-UNREAL-1 and NyrexVJ with the Spout receiver and the Spout output. Not run by anyone yet, and the plugin itself carries no pictures",
+          "steps": [
+            "In Unreal send a texture with a running frame counter through Spout, pick it in a Spout Input slot of NyrexVJ and note the size and the rate that the line under the sender box shows.",
+            "Send the NyrexVJ output through Spout to a Spout receiver (for example SpoutReceiver.exe) and film the Unreal screen, the NyrexVJ output and the receiver next to each other at 120 frames per second.",
+            "Read the frame counter at the three places for 60 pictures and count dropped, repeated and late pictures; repeat at 1920x1080 and 3840x2160.",
+            "Close the Unreal sender and start it again and note the time until the picture returns."
+          ],
+          "measure": "size and rate shown, the delay in frames from Unreal to the NyrexVJ output and to the Spout receiver, dropped and repeated pictures in 60, and the time until the picture returns",
+          "criteria": "Proposed: no picture is repeated or dropped at the sender's rate, the delay is at most two frames per hop, and the picture returns by itself. The maintainer sets the real limits after the first runs. This is a Spout test; it says nothing about the plugin."
         }
       ]
     },
@@ -5794,7 +5942,8 @@
         "docs/manual/manual.en.md",
         "docs/TESTING.md",
         "docs/adr/0072-optional-live-collaboration-on-a-project-document.md",
-        "docs/adr/0125-collaboration-and-websocket-security-central-redaction-address-cap-and-independent-clients.md"
+        "docs/adr/0125-collaboration-and-websocket-security-central-redaction-address-cap-and-independent-clients.md",
+        "docs/adr/0141-allowed-web-origins-limits-per-person-secret-file-rights-reports-without-secrets-and-a-tls-proxy-check.md"
       ],
       "sources": [
         "src/core/collab_doc.hpp",
@@ -5827,7 +5976,13 @@
         "tests/collab_serve.cpp",
         "scripts/test_collab_wire.py",
         "src/core/redact.hpp",
-        "src/core/redact.cpp"
+        "src/core/redact.cpp",
+        "src/core/exposure.hpp",
+        "src/core/exposure.cpp",
+        "src/control/api_security.cpp",
+        "tests/test_collab_security.cpp",
+        "tests/test_redact_reports.cpp",
+        "scripts/test_collab_tls.py"
       ],
       "automated": [
         {
@@ -5877,6 +6032,24 @@
           "kind": "script",
           "command": "python3 -B scripts/test_collab_wire.py build/nvj_collab_serve",
           "note": "a client written separately in Python (own framing, HMAC proof and tags, standard library only) against the real host and network code over real TCP on loopback and on the address of a network card of the test machine: a normal session, wrong, unknown and malformed proofs and the lockout, plain HTTP and a foreign Origin sent to the port, a reconnect with the session, a second sign in, the reach of the listener with the switch off and on, damaged, replayed and reflected frames, frames cut in the middle, and floods of silent connections, half finished sign ins and changes; not a real network, not a second computer, not Windows"
+        },
+        {
+          "id": "A-COL-9",
+          "kind": "ctest",
+          "name": "nvj_collab_security_tests",
+          "note": "a recorded hello and auth and a recorded sealed frame sent on another connection, the same invitation in two connections, an abort after the hello and after the challenge, a removed invitation that is refused like a wrong key, the limit on changes that survives a reconnect, the limit on sign ins per person with wrong keys that do not use it up, and the limits per address that still hold beside the ones per person"
+        },
+        {
+          "id": "A-COL-10",
+          "kind": "ctest",
+          "name": "nvj_redact_report_tests",
+          "note": "the list of what accepts connections from other computers, the rights of the secret files (private, too open and made private, missing), the video path report and the Mixxx diagnostics without secrets, secrets planted in the log, in the settings, in an address, in the token, in an invitation, in the crash report, in the end of the previous log and in the Details text and then searched for in every file of a data folder, the crash report of a real process that crashes, settings files of earlier releases, frozen settings files written by 0.111.0 and the settings key for allowed origins read with care"
+        },
+        {
+          "id": "A-COL-11",
+          "kind": "script",
+          "command": "python3 -B scripts/test_collab_tls.py --collab-binary build/nvj_collab_serve --app-binary build/NyrexVJ",
+          "note": "a TLS stand-in written in Python (a self made certificate, TLS 1.3) in front of nvj_collab_serve and of the real program on loopback: sign in, an edit and the project through TLS, a capture of the wire that holds neither the text of an edit nor the user id nor the token (and the same capture without TLS that holds them), an untrusted certificate, a wrong name and the plain protocol on the TLS port that are not served, HTTPS and wss:// with the Host and Origin rewrite of the nginx example of docs/API.md, a page of another site refused, and the shared address behind a proxy; exits with 77 when a prerequisite is missing; not nginx, not Caddy, not stunnel, not a browser, not a second computer, not Windows"
         }
       ],
       "manual": [
@@ -5908,6 +6081,47 @@
           ],
           "measure": "Whether the tunnel and the VPN carry a session, what a capture shows, how the lockout and the limit on unfinished connections act on a real network, and whether any secret is in a log",
           "criteria": "Proposed: a session works through the tunnel, the capture shows the project in clear text without the switch and nothing readable through the tunnel, the lockout and the limit act as in docs/COLLAB.md, a guest from another address joins during the silent connections of the third computer, and no invitation or key is in any text the program wrote."
+        },
+        {
+          "id": "M-COL-3",
+          "title": "The rights of the secret files on Windows and what an operating system credential store would add",
+          "needs": "A Windows computer with NyrexVJ (and, for the last part, a Linux desktop with a Secret Service such as GNOME Keyring), a second Windows user account on the same computer, and the files api_token, collab_users.json and stream_secrets.json in the data folder",
+          "steps": [
+            "On Windows start the program once with the web interface on, one invitation made and a stream address with a password saved, so that the three files exist.",
+            "Read the access control list of each file and of the data folder with icacls and write it down. Note whether the second user account can open the files.",
+            "Copy the data folder to a place that another user can read and start the program from the copy; note what the log says about the rights of the files (the program only checks and changes them on Linux).",
+            "On the Linux desktop copy collab_users.json to a file with mode 0644, start the program and check that the mode is 0600 afterwards and that the log has the line about it.",
+            "Write down what Windows DPAPI (CryptProtectData) or the Secret Service would protect against and what it would not: a program of the same user can ask for the secret in both."
+          ],
+          "measure": "The access control list of the three files and of the data folder on a default Windows installation, whether another user of the same computer can read them, the log line on Linux and the mode of the file after it",
+          "criteria": "Proposed: the maintainer decides from these numbers whether a rights check, an explicit ACL or a credential store is worth building; nothing is claimed for Windows until they exist."
+        },
+        {
+          "id": "M-COL-4",
+          "title": "TLS in front of collaboration and the web interface with a real proxy, a real browser and a second computer",
+          "needs": "nginx or Caddy for the web interface and stunnel for collaboration (the configurations of docs/API.md and docs/COLLAB.md), a certificate that the second computer trusts, a second computer with a browser, and the script scripts/test_collab_tls.py",
+          "steps": [
+            "Start the program with the web interface on and Allow other devices off, put the proxy in front of it as in docs/API.md and check the configuration with nginx -t or caddy validate.",
+            "Run python3 scripts/test_collab_tls.py --only web --proxy-port <port of the proxy> --backend-port <port of the program> --cafile <the certificate> --public-origin <the origin of the page> and keep the output. The script starts the program on the backend port itself.",
+            "From the second computer open the page through the proxy in a browser, enter the token and open the stream; note the certificate the browser shows.",
+            "Put stunnel on the host and on a guest as in docs/COLLAB.md, join from the guest through the wrapper, make an edit and capture the traffic between the two computers.",
+            "Make five wrong sign ins from one guest and see who else is locked out."
+          ],
+          "measure": "Which checks of the script pass against a proxy that somebody else wrote (the ones that look at what the proxy forwards are left out), whether the browser page and the stream work, whether the capture shows the project or the token, and who is locked out",
+          "criteria": "Proposed: every check of the script that runs passes, the capture holds neither the project nor the token, a browser page served by the proxy works with the Origin rewrite, and the lockout is shared as docs/COLLAB.md and docs/API.md say."
+        },
+        {
+          "id": "M-COL-5",
+          "title": "The section Network access and the field Allowed web origins on a screen",
+          "needs": "The program in a real window on a screen, a second computer on the same network, and a browser on the second computer",
+          "steps": [
+            "Open Settings, Control with nothing switched on and read the section Network access.",
+            "Switch on Allow other devices on the network, the WebSocket stream, collaboration hosting with Allow other computers to join and network sync as master with other computers allowed, one after the other, and read the list after each switch.",
+            "Write an origin in the field Allowed web origins, press Enter, and check from a page of that origin on the second computer that fetch and the stream work, and that a page of another origin is refused.",
+            "Read the texts in the other six languages for length and meaning."
+          ],
+          "measure": "Whether the list matches what is open, whether the texts fit the window and are understood, and whether a real browser page of a listed origin can read the answers and open the stream",
+          "criteria": "Proposed: the list names exactly the parts that are open, with the port and what protects them, no text is cut off in any language, and a browser page of a listed origin works while one of an unlisted origin does not."
         }
       ]
     },
@@ -7187,6 +7401,7 @@
       "docs": [
         "docs/STREAM_OUTPUT.md",
         "docs/adr/0087-network-output-srt-and-rtsp-publisher-with-the-recording-encoder.md",
+        "docs/adr/0139-srt-against-libsrt-directly-through-a-lossy-link-the-passphrase-hint-and-honest-ndi-sdi-and-unreal-status.md",
         "docs/STREAMS.md",
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
@@ -7199,6 +7414,7 @@
         "src/core/settings.cpp",
         "src/media/video_recorder.cpp",
         "src/media/sdi_probe.cpp",
+        "src/media/sdi_probe.hpp",
         "src/render/recorder.cpp",
         "src/app/app.cpp",
         "src/app/ui_stream_out.cpp",
@@ -7278,7 +7494,7 @@
           "steps": [
             "Open Settings, Output and read the Video connections block: NDI runtime and version, and the SDI line.",
             "Send the output over NDI and receive it in another program; note version, rate and delay. This is the NDI result only.",
-            "On a PC with a DeckLink card and a DeckLink FFmpeg, note what the SDI line says; no SDI output exists to test."
+            "On a PC with a DeckLink card and a DeckLink FFmpeg, note what the SDI line says. It must say \"No SDI output in this version\" with a reason under it (no DeckLink support in FFmpeg and no Blackmagic SDK in NyrexVJ, or support in FFmpeg but no SDI path and never tested with a card), whatever the card and the FFmpeg are; no SDI output exists to test."
           ],
           "measure": "the NDI version text, whether NDI output arrives and at what rate and delay, and what the SDI line shows with and without DeckLink support in FFmpeg",
           "criteria": "Proposed: the NDI and SDI lines are separate and honest: NDI is reported as run only when a real runtime was run, and SDI is reported as not built. No SDI claim is made for any card."
@@ -7295,6 +7511,20 @@
           ],
           "measure": "whether the encrypted stream arrives in both roles with another SRT implementation, the message for a wrong passphrase or password, the delay between tries, and whether the passphrase or password appears in the window, the log or the console output",
           "criteria": "Proposed: the picture appears with the right secret, a wrong secret gives a message that names the cause as far as the library says it, no picture arrives, and no secret appears in the window or the log. The scenarios of A-STREAMOUT-4 found the passphrase in the console output before ADR 0116 (KI-20; since then it is given to FFmpeg as an option and the scenario no longer finds it) and a message for a wrong passphrase that does not name the passphrase (KI-53); the second is expected to show here too, and the first has to be checked again with the other SRT program. The maintainer sets the real limits after the first runs."
+        },
+        {
+          "id": "M-STREAMOUT-6",
+          "title": "Two computers: network output at 1080p and 4K with packet loss and delay, and the report sheet",
+          "needs": "Two computers on one switch (NyrexVJ on A, a receiver on B with ffplay, OBS or srt-live-transmit), a way to add loss and delay (Linux tc netem as root, Clumsy on Windows, or a router), MediaMTX on B for RTSP, and the release build with FFmpeg. Not run by anyone yet",
+          "steps": [
+            "On B start a receiver (ffplay -fflags nobuffer \"srt://0.0.0.0:9000?mode=listener\", or srt-live-transmit \"srt://:9000?mode=listener\" file://con -s:1000 -pf:csv -statsout:stats.csv > received.ts to keep the SRT statistics); on A set the output size to 1920x1080 and then 3840x2160 and start the SRT output as caller to B in each profile.",
+            "Add loss and delay on A with sudo tc qdisc add dev eth0 root netem loss 2% delay 20ms 5ms, change it to 5, 10 and 20 percent with tc qdisc change, run each level for 120 seconds in each profile, and take the rule away with sudo tc qdisc del dev eth0 root.",
+            "At each level write the numbers of the output page (state, pictures sent, pictures not sent, reconnects) and the receiver's statistics (lost, retransmitted and dropped packets, bit rate) into the sheet of the section Measurement protocol for two computers in docs/STREAMS.md.",
+            "Read the delay from the picture to the screen five times by filming a running clock in the NyrexVJ picture next to the receiver window.",
+            "Repeat with RTSP publishing to MediaMTX on B at both sizes. There is no sound in the output, so no audio and video offset exists to measure."
+          ],
+          "measure": "per run: the time to the first picture, the count of pictures not sent, the state and reconnects, the receiver's lost, retransmitted and dropped packets, the bit rate on the wire, the processor and graphics use of A, the delay by marker (five values), and the picture damage",
+          "criteria": "Proposed: at 0 percent loss the picture arrives at both sizes; with loss the output goes on without a growing delay, pictures are skipped and counted instead of queued, and the page says so. The maintainer sets the limits after the first runs. Nothing about 4K output on a real machine is known (KI-31)."
         }
       ]
     },
@@ -7517,7 +7747,8 @@
         "docs/INTERFACES.md",
         "docs/KNOWN_ISSUES.md",
         "docs/TESTING.md",
-        "docs/manual/manual.en.md"
+        "docs/manual/manual.en.md",
+        "docs/adr/0141-allowed-web-origins-limits-per-person-secret-file-rights-reports-without-secrets-and-a-tls-proxy-check.md"
       ],
       "sources": [
         "src/core/ws_codec.cpp",
@@ -7531,7 +7762,10 @@
         "src/app/ui_control.cpp",
         "tests/test_ws.cpp",
         "tests/test_api.cpp",
-        "scripts/test_collab_ws.py"
+        "scripts/test_collab_ws.py",
+        "scripts/test_collab_tls.py",
+        "tests/test_ws_origin.cpp",
+        "src/control/api_security.cpp"
       ],
       "automated": [
         {
@@ -7562,7 +7796,19 @@
           "id": "A-WS-5",
           "kind": "script",
           "command": "python3 -B scripts/test_collab_ws.py build/NyrexVJ",
-          "note": "a client written separately in Python (own handshake, accept key, masking and frames, standard library only) against the real program on loopback: a normal session, the Origin, Sec-Fetch-Site and Host rules, reconnecting, frames cut and damaged, floods and limits, wrong and missing tokens, the lockout with X-Forwarded-For ignored, the reach of the port on the address of a network card of the test machine with Allow other devices off and on, and the token in no log and no file but api_token; not a browser, not a second computer, not a proxy, not Windows"
+          "note": "a client written separately in Python (own handshake, accept key, masking and frames, standard library only) against the real program on loopback: a normal session, the Origin, Sec-Fetch-Site and Host rules, reconnecting, frames cut and damaged, floods and limits, wrong and missing tokens, the lockout with X-Forwarded-For ignored, the reach of the port on the address of a network card of the test machine with Allow other devices off and on, and the token in no log and no file but api_token, and the scenario origin-list with a list of allowed origins in the settings of the real program (stream handshake, REST, preflight, the null origin, a listed origin without or with a wrong token); not a browser, not a second computer, not a proxy, not Windows"
+        },
+        {
+          "id": "A-WS-6",
+          "kind": "ctest",
+          "name": "nvj_ws_origin_tests",
+          "note": "the list of allowed web origins (how an entry is read and refused, at most 16, a setting that is not text), the origin check for a missing, own, listed, wrong, null, empty and star origin with and without Sec-Fetch-Site, REST answers with and without CORS headers, the preflight, the stream handshake of a listed origin that still needs the token and the Host check, the lockout that also holds for a listed origin, and a replaced token that is refused"
+        },
+        {
+          "id": "A-WS-7",
+          "kind": "script",
+          "command": "python3 -B scripts/test_collab_tls.py --only web --app-binary build/NyrexVJ",
+          "note": "HTTPS and wss:// through a TLS stand-in with a self made certificate in front of the real program on loopback, with the token in no capture of the wire; a stand-in written in Python, not nginx, not Caddy, not a browser"
         }
       ],
       "manual": [
@@ -7611,7 +7857,8 @@
             "Connect with the token in the handshake and send controls.",
             "Connect from a browser page served by the proxy and see how the program answers.",
             "Connect from a page of another site and check that the proxy answers 403 before the program is reached.",
-            "Make five wrong token attempts from one client and see who else is locked out, because every client behind the proxy looks like 127.0.0.1."
+            "Make five wrong token attempts from one client and see who else is locked out, because every client behind the proxy looks like 127.0.0.1.",
+          "Run python3 scripts/test_collab_tls.py --only web --proxy-port <port of the proxy> --backend-port <port of the program> --cafile <the certificate> --public-origin <the origin of the page> and keep the output."
           ],
           "measure": "Whether the stream works behind the proxy, how long an idle connection survives the timeouts of the proxy, the answer to the browser page and to the page of another site, and who is locked out after wrong tokens",
           "criteria": "Proposed: a client without Origin works, the idle connection stays open through the pings, a browser page from the proxy address works with the example, a page of another site is refused by the proxy, and the lockout is shared as docs/API.md says."
@@ -7627,6 +7874,19 @@
           ],
           "measure": "VRChat frame time, NyrexVJ frame time, memory and handle growth, the number of messages, and clients closed for being too slow",
           "criteria": "Proposed: no change in the VRChat frame time and no growth beyond the soak limits."
+        },
+        {
+          "id": "M-WS-6",
+          "title": "A page of a listed origin in a real browser",
+          "needs": "The program with the web interface on and the field Allowed web origins set to the origin of a test page, a second computer or a second address with a browser, and a small page served from that origin that calls fetch with the token and opens the stream",
+          "steps": [
+            "Serve the page from the listed origin and open it in the browser; call GET /api/v1/status with the Authorization header and look at the browser console.",
+            "Open the stream at /api/v1/ws with the token in the first message and send a ping.",
+            "Serve the same page from an origin that is not listed and check that the browser blocks the answer and the program answers 403.",
+            "Open the page from a file (the origin null) and check that it is refused."
+          ],
+          "measure": "What the browser console says for each case, the answers of the program and whether the preflight request of the browser is answered with 204",
+          "criteria": "Proposed: the page of the listed origin reads the answers and opens the stream, the other two are refused, and no CORS header appears for an origin that is not listed."
         }
       ]
     },
@@ -8556,6 +8816,112 @@
       ]
     },
     {
+      "id": "scene-translucency",
+      "title": "Translucent 3D surfaces: the stable order of translucent objects that does not depend on the list, the optional weighted blended mode without sorting, the depth range of the scene camera, Mask and halo at several camera distances, and the draw order and additive passes of the Stage simulator",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/SCENE3D.md",
+        "docs/OUTPUTS.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/manual/manual.en.md",
+        "docs/templates/3d-transparency-gpu-log.md",
+        "docs/adr/0142-transparent-3d-surfaces-stable-order-weighted-blending-depth-range-and-draw-order-evidence.md"
+      ],
+      "sources": [
+        "src/scene3d/translucent_order.hpp",
+        "src/scene3d/translucent_order.cpp",
+        "src/scene3d/scene_world.hpp",
+        "src/scene3d/scene_doc.cpp",
+        "src/render/scene_player.hpp",
+        "src/render/scene_player.cpp",
+        "src/render/stage_sim_view.cpp",
+        "src/app/ui_creator.cpp",
+        "src/app/scene_selftest.cpp",
+        "src/app/stagesim_selftest.cpp",
+        "tests/test_translucent_order.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-TRANS-1",
+          "kind": "ctest",
+          "name": "nvj_translucent_order_tests",
+          "note": "the order of translucent objects without OpenGL: the legacy sort is the old order in 3,000 random sets, the stable order is the same for every list order (all 720 orders of six objects and 400 random sets with 20 shuffles each), it does not change when the distances carry one unit of rounding noise, ties inside the tolerance band are decided by the objects, non-finite input, a camera orbit with a dolly (no flip that is not a real crossing or a band transition, no tied flip, no quick reversal) and a camera that turns on the spot (the stable order does not change, the axial legacy key does), the CPU formula of weighted blending (any order gives the same sum, the coverage equals the exact over operator, the colour error against the exact order is measured and bounded), the near and far planes of the scene camera on a grid of 75 combinations of distance, radius and move, and the optional document key with old files, wrong types and unknown values"
+        },
+        {
+          "id": "A-TRANS-2",
+          "kind": "cli",
+          "command": "NyrexVJ --scene-selftest tests/data/models --bench-out OUT.json",
+          "note": "the group translucency: in the real renderer: no float targets exist before a scene asks for them, a scene without the key sorts as before, two crossing planes at the same distance depend on the list order in the sorted mode and not in the stable and the weighted mode, the stable picture is one of the two fixed orders on the whole overlap, three planes give one picture in all six list orders, the weighted picture against the CPU formula and against the exact order (measured), weighted over an opaque plane and over a background colour, the 10 bytes per pixel of the targets, the fall back to the stable order when the float targets are refused, two opaque planes that are at least 4 depth steps apart never show the far one at three camera distances and seven gaps (the smaller gaps are measured and not asserted), a masked gradient and a translucent texture at five and four camera distances; the report holds the block translucency; software OpenGL only"
+        },
+        {
+          "id": "A-TRANS-3",
+          "kind": "cli",
+          "command": "NyrexVJ --stagesim-selftest --bench-out OUT.json",
+          "note": "the checks beginning with draw order: three overlapping projectors with their additive passes in all six list orders and in the three depth orders (Depth buffer, fitted planes, Sorted drawing) against the CPU sum with its clamp at 255 (the report has drawOrder, drawOrderReferenceCompared, drawOrderReferenceMismatch and drawOrderSaturatedPixels); software OpenGL only"
+        },
+        {
+          "id": "A-TRANS-4",
+          "kind": "script",
+          "command": "python3 scripts/check_i18n.py",
+          "note": "the five new texts of the Translucent objects choice have a translation in all seven tables, with the same printf specifiers"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-TRANS-1",
+          "title": "The scene self test with the translucency group on a real graphics card",
+          "needs": "A PC with a real graphics card and a release build of this version; the log of the same run on software OpenGL from docs/SCENE3D.md for comparison",
+          "steps": [
+            "Run NyrexVJ --scene-selftest tests/data/models --bench-out new.json and keep the report and the log.",
+            "Read every check whose name begins with translucency: and note the ones that fail, and read the block translucency of the report: crossing, weightedAgainstCpu, weightedAgainstExact, zFight, maskOverDistance and haloOverDistance.",
+            "Look in the log for the line 3D weighted blending is not available on this graphics card; if it is there, the checks of the weighted mode ran against the fall back and say so."
+          ],
+          "measure": "the list of failed translucency checks, the worst values of weightedAgainstCpu and weightedAgainstExact, the smallest gap in depth steps at which a pixel of the far plane leaked (the field zFight, per distance) and whether the card refused the float targets",
+          "criteria": "Proposed: no translucency check fails, the weighted picture within 3 of 255 of the CPU formula, no far pixel leaks at a gap of 4 or more depth steps. The maintainer sets the real limits after the first run; the software values are 1.3 against the CPU formula and 16.5 against the exact order for the approximation, no leak from 0.9 depth steps up, and every pixel of the far plane leaking at 0.29 steps."
+        },
+        {
+          "id": "M-TRANS-2",
+          "title": "Crossing translucent planes and camera moves in the three orders",
+          "needs": "A PC with a real graphics card, a scene clip with two or three translucent planes that cut through each other and one translucent sphere, made in the Clip Creator, and its copies with Translucent objects set to Sorted per object, Sorted per object, stable order and Weighted blended",
+          "steps": [
+            "Play the clip with the camera still and look at the line where the planes cross, then reorder the objects in the list and look again; in the sorted order the picture may change at equal distance, in the stable and the weighted order it must not.",
+            "Move the camera for a minute (Orbit and Move controls, or the clip's own camera) through and around the crossing and look for a plane that flips in front of the other without the camera having passed it.",
+            "Put a bright object far behind a dim translucent one in the weighted copy and look at the colours; then switch the graphics memory display on and note the memory with the weighted targets and after three seconds without a translucent scene."
+          ],
+          "measure": "whether the picture depends on the list order in each mode, whether the order flips while the camera only turns, where the weighted mode shows colours that are wrong for the true depth order, and the graphics memory",
+          "criteria": "Proposed: the stable and the weighted mode never depend on the list order, the stable order does not flip while the camera turns on the spot, the weighted approximation is judged by eye by the maintainer, the targets are freed after about three seconds. Nobody measured it on a card."
+        },
+        {
+          "id": "M-TRANS-3",
+          "title": "Near, Far, Mask and halo on a real graphics card",
+          "needs": "A PC with a real graphics card and scene clips with pairs of opaque and translucent planes a few millimetres apart, a Mask material and a translucent texture with soft edges",
+          "steps": [
+            "Place two planes 0.5, 2, 8 and 30 millimetres apart and look at them from 0.4, 1 and 3 metres and with the camera moved far away (the largest Move); note the smallest gap at which the far plane shows through the near one.",
+            "Move the camera slowly towards and away from a wall and look for flicker or stripes where two surfaces meet.",
+            "Look at a Mask material with a cutoff of 0.25, 0.5 and 0.75 at five distances and at a translucent texture over a light and a dark background for a dark ring or a light halo."
+          ],
+          "measure": "the smallest gap in millimetres and in depth steps at which the far plane leaked, per distance, whether Mask edges flicker, and whether a ring or halo is seen",
+          "criteria": "Proposed: no far plane shows through at 8 millimetres or more at 1 metre, no flicker, no ring and no halo. The software numbers are in docs/SCENE3D.md; on a card the depth buffer may have 24 bits or fewer and the steps differ."
+        },
+        {
+          "id": "M-TRANS-4",
+          "title": "Stage simulator, output window and additive passes with a real graphics card and a real projector",
+          "needs": "A PC with a real graphics card, a venue setup with three overlapping projectors, a pillar or a wall and translucent platforms, optionally a projector and a camera or a phone to look at the result",
+          "steps": [
+            "Open the Stage simulator, switch the three depth orders one after the other and reorder the outputs in the list; note whether the lit area where the projectors overlap changes with the list order.",
+            "Move the viewer around the platforms and the LED wall in each depth order and note flicker, stripes and platforms that are drawn in the wrong order.",
+            "Open the output window with 3D mapping on, with a graphics driver that gives a depth buffer and, if one is at hand, one that does not (a remote desktop or a software driver), and note what the surfaces do.",
+            "Put a particle clip over a 3D layer and note whether its look changes when the layers are swapped in the list; with a projector, compare the overlap by eye with the simulator."
+          ],
+          "measure": "whether the overlap of projectors depends on the list order in any depth order, whether translucent platforms are drawn wrongly or flicker, and how the output window behaves without a depth buffer",
+          "criteria": "Proposed: no change of the lit area with the list order, no flicker, and the output window without a depth buffer draws in the list order as the log says (KI-14). Nobody ran it on hardware; the software result is 0 of 55,694 pixels differing from the CPU sum."
+        }
+      ]
+    },
+    {
       "id": "live-failure-detection",
       "title": "Failures during a show: a watch on the output picture (black, frozen), a watchdog for a stuck render thread, a warning for low memory and a claim rule for twin displays, all of which only report and are off by default in the program, and the soak with injected faults",
       "platforms": {
@@ -8698,6 +9064,126 @@
           ],
           "measure": "free memory in the log against the Task Manager, in MiB, and the total memory the limit was taken from",
           "criteria": "Proposed: the two numbers agree within a few percent and the limit is 5 percent of the installed memory within 512 MiB and 4 GiB. The Windows code was written but never compiled or run."
+        }
+      ]
+    },
+    {
+      "id": "chroma-key-edge-mask-exact-fade",
+      "title": "Chroma Key and Edge Mask, the exact fade by time of Trails and Hue Feedback, Slit Scan at the full size and the feedback table against the frame rate: the pixels and the frame times on a real graphics card, a real keying clip, a screen at 144 Hz and Windows, and the interface switch seen on a screen",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/adr/0143-chroma-key-edge-mask-exact-fade-and-the-resolume-comparison.md",
+        "docs/EFFECT_CATALOG.md",
+        "docs/EFFECT_PLUGIN_FORMATS.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/PERFORMANCE.md",
+        "docs/manual/manual.en.md",
+        "docs/TESTING.md"
+      ],
+      "sources": [
+        "src/render/effects_gaps.cpp",
+        "src/render/effect_library.cpp",
+        "src/render/effects_extra.cpp",
+        "src/render/engine.cpp",
+        "src/core/settings.cpp",
+        "src/core/novelty.cpp",
+        "src/app/ui_diagnostics.cpp",
+        "src/app/shader_selftest.cpp",
+        "tests/test_effect_catalog.cpp",
+        "tests/test_feedback.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-KEY-1",
+          "kind": "ctest",
+          "name": "nvj_effect_catalog_tests",
+          "note": "the catalog table against the library with 92 effects row by row, Chroma Key at index 90 and Edge Mask at index 91 after Person Cutout with their parameter names and defaults, the five effects with the alpha flag and no other, the standard end of the shader of every other effect unchanged"
+        },
+        {
+          "id": "A-KEY-2",
+          "kind": "ctest",
+          "name": "nvj_feedback_tests",
+          "note": "the setting feedbackExactFade is off by default, written to settings.json only when on and read only from a true value; only the fade by time programs of Trails and Hue Feedback carry the exact fade code, the original programs do not"
+        },
+        {
+          "id": "A-KEY-3",
+          "kind": "ctest",
+          "name": "nvj_fade_independence_tests",
+          "note": "the fade by time against the clock at 24 rates and pacings in plain C++, unchanged by the exact fade"
+        },
+        {
+          "id": "A-KEY-4",
+          "kind": "ctest",
+          "name": "nvj_i18n_tests",
+          "note": "the seven language tables stay complete and consistent after the new interface texts (Tolerance, Exact fade by time and its tooltip)"
+        },
+        {
+          "id": "A-KEY-5",
+          "kind": "cli",
+          "command": "NYREXVJ_SHADER_ONLY=effect-completeness NyrexVJ --no-update-check --shader-selftest",
+          "note": "the new section only (43 checks, about 110 s on llvmpipe; with NYREXVJ_SHADER_HEAVY=1 45 checks, about 264 s): Chroma Key and Edge Mask against a CPU reference at 540p, 1080p and 4K, with alpha and effect opacity, in the master chain, at 30, 60 and 144 frames per second and after a frame of 0.5 s, no OpenGL error; Slit Scan at the full size at 1080p and 4K with the picture size, the half tones and the memory; the table of the six feedback effects at 30, 60 and 144 frames per second with a long frame, the exact fade against the clock, and the exact fade without the fade by time changing nothing. Not part of the CI."
+        },
+        {
+          "id": "A-KEY-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --check-shaders",
+          "note": "all built-in effect shaders compile, including Chroma Key, Edge Mask and the exact fade code of the two feedback programs"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-KEY-1",
+          "title": "Chroma Key and Edge Mask on a real graphics card with a real keying clip",
+          "needs": "A Windows or Linux computer with an NVIDIA, AMD or Intel graphics card, a clip of a person in front of a green screen and a second clip for the layer below",
+          "steps": [
+            "Run NyrexVJ --shader-selftest and note the checks of Chroma Key and Edge Mask that fail.",
+            "Put Chroma Key on the layer of the green screen clip with the layer below set to a colour clip, move Hue, Tolerance and Softness through their range, and switch Invert on and off.",
+            "Put Edge Mask on a clip with hard edges and move Threshold, Softness and Width at 1080p and at 4K; look at whether the width of the edge looks the same at both sizes.",
+            "Switch the effect opacity to 50 percent and the effect blend to Add, and repeat with a clip that has a transparent area."
+          ],
+          "measure": "the checks that fail, the largest difference between the card and the llvmpipe pictures of the same test clip, the frame time with and without the effect at 1080p and at 4K, and what you saw (a green fringe, flicker, banding, a hard edge where a soft one should be)",
+          "criteria": "Proposed: no check fails, the picture of the card differs by at most 2 levels from the reference, neither effect flickers, and the cost of one effect is below 1 ms at 1080p. A green fringe at the edge of a person is expected: the effect has no spill removal."
+        },
+        {
+          "id": "M-KEY-2",
+          "title": "Exact fade by time of Trails and Hue Feedback at 30, 60 and 144 frames per second and after a long frame",
+          "needs": "A PC with a real graphics card and a screen that can run 60 and 144 Hz (or a frame rate limit setting for both), one layer with a bright clip and a cut to black",
+          "steps": [
+            "Switch on Settings, Performance, Feedback, Trails and Hue Feedback fade by time, put Trails on the layer, cut the clip to black and time how long the trail takes to vanish and which grey stays at a frame limit of 30, 60 and 144.",
+            "Switch Exact fade by time on and repeat the three runs.",
+            "Hold the window still for half a second (drag its title bar or pause the computer) during the fade, once with the exact fade off and once with it on, and compare the trail after the pause.",
+            "Repeat with Hue Feedback, and look at the switch and its tooltip in the Settings window when the fade by time is off and when it is on."
+          ],
+          "measure": "the time until the trail is gone and the grey that stays at each rate with the exact fade off and on, the brightness of the trail one second after the pause, and whether the picture of the trail flickers with the exact fade on",
+          "criteria": "Proposed: with the exact fade on the trail vanishes in the same time at 30, 60 and 144 frames per second and after the pause (within 10 percent), no grey stays, and the trail does not flicker; with it off the grey at 30 and 60 frames per second stays as documented. The switch is greyed out when the fade by time is off and its tooltip is shown also then."
+        },
+        {
+          "id": "M-KEY-3",
+          "title": "Slit Scan at the full size at 4K on a real graphics card",
+          "needs": "A PC with a real graphics card and a 4K output (or a 4K window or a 4K Spout or NDI sender), a clip with sharp vertical stripes",
+          "steps": [
+            "Set the output to 3840 x 2160 and the Feedback budget to its default of 256 MB, put Slit Scan on the layer with the stripe clip and check Settings, Performance, Feedback for buffers that run smaller.",
+            "Look at the streaks while the stripes move at 30, 60 and 144 frames per second.",
+            "Add Trails, Time Echo, Motion Smear, Feedback Transform and Accumulate on other layers until Settings reports a buffer that runs smaller, and look at the streaks of Slit Scan again.",
+            "Read the graphics memory and the frame time at each step."
+          ],
+          "measure": "the graphics memory and the frame time at each step, the number of feedback effects at which the first buffer runs smaller, and whether the streaks stay sharp until then",
+          "criteria": "Proposed: the streaks stay sharp while no buffer runs smaller, the graphics memory grows by about 31.6 MiB per feedback effect at 4K, and the frame time stays below the frame period at 60 frames per second on a card that can play a 4K show at all."
+        },
+        {
+          "id": "M-KEY-4",
+          "title": "Windows",
+          "needs": "A Windows computer",
+          "steps": [
+            "Run nvj_effect_catalog_tests, nvj_feedback_tests, nvj_fade_independence_tests and nvj_i18n_tests.",
+            "Run NyrexVJ --shader-selftest with the variable NYREXVJ_SHADER_ONLY set to effect-completeness.",
+            "Open a project from the previous version that has Trails and Hue Feedback, switch the fade by time and the exact fade on and off, save and load it again."
+          ],
+          "measure": "whether the tests and the section pass, and whether settings.json holds feedbackExactFade only when the switch is on",
+          "criteria": "Proposed: all pass, the saved settings of an unchanged installation contain no feedbackExactFade entry, and the project of the previous version loads with the same pictures."
         }
       ]
     }

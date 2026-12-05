@@ -1240,6 +1240,8 @@ def srt_pass_case(ctx, name, role, passphrase_ok):
             details["receiverSaid"] = said[-1][-90:] if said else ""
             if receiver.count() != 0:
                 problems.append("the receiver got %d pictures with a wrong passphrase" % receiver.count())
+            if "refused at once" not in (details.get("lastError") or ""):
+                problems.append("the last error does not say that the connection was refused: %s" % details.get("lastError"))
 
         noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(program_secret,), peer_check=peer_check)
         return

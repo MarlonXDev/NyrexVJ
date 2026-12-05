@@ -35,8 +35,6 @@ struct Host::Peer {
     std::uint32_t address = 0;
     double connectedAt = 0.0;
     double lastReceived = 0.0;
-    double tokens = 0.0;
-    double tokenTime = 0.0;
     double lastPresence = -1.0;
     int odd = 0;
     bool resume = false;
@@ -64,6 +62,7 @@ bool Host::start(Json root, std::string& error) {
     seq_ = 0;
     log_.clear();
     members_.clear();
+    userLimits_.clear();
     Member owner;
     owner.site = kOwnerSite;
     owner.userId = "owner";
@@ -462,6 +461,25 @@ void Host::onAuth(Peer& peer, const Json& node, double now) {
     }
     failures_.erase(peer.address);
 
+    auto limitIt = userLimits_.find(peer.userId);
+    if (limitIt == userLimits_.end()) {
+        UserLimit fresh;
+        fresh.tokens = config_.opsBurst;
+        fresh.tokenTime = now;
+        limitIt = userLimits_.emplace(peer.userId, fresh).first;
+    }
+    UserLimit& userLimit = limitIt->second;
+    if (userLimit.signIns == 0 || now - userLimit.signInStart > config_.userSignInWindow) {
+        userLimit.signIns = 0;
+        userLimit.signInStart = now;
+    }
+    if (userLimit.signIns >= config_.maxSignInsPerUser) {
+        pushEvent(Event::Kind::Rejected, 0, record->name, "signins", now);
+        reject(peer, RejectCode::Locked, "Too many sign-ins for this person, try again later");
+        return;
+    }
+    ++userLimit.signIns;
+
     for (const auto& other : peers_) {
         if (other.get() != &peer && other->stage == Peer::Stage::Ready && other->userId == peer.userId && !other->dead) {
             Json bye = message("bye");
@@ -498,8 +516,6 @@ void Host::onAuth(Peer& peer, const Json& node, double now) {
     peer.site = member->site;
     peer.name = member->name;
     peer.role = member->role;
-    peer.tokens = config_.opsBurst;
-    peer.tokenTime = now;
     peer.channel.secure(sessionKey(peer.userKey, peer.userId, peer.clientNonce, peer.hostNonce));
     peer.stage = Peer::Stage::Ready;
     ++stats_.accepted;
@@ -638,9 +654,17 @@ SubmitReport Host::process(int site, const std::string& name, Role role, const s
             }
         }
         if (peer != nullptr) {
-            peer->tokens = std::min(config_.opsBurst, peer->tokens + (now - peer->tokenTime) * config_.opsPerSecond);
-            peer->tokenTime = now;
-            if (peer->tokens < static_cast<double>(ops.size())) {
+            auto limitIt = userLimits_.find(peer->userId);
+            if (limitIt == userLimits_.end()) {
+                UserLimit fresh;
+                fresh.tokens = config_.opsBurst;
+                fresh.tokenTime = now;
+                limitIt = userLimits_.emplace(peer->userId, fresh).first;
+            }
+            UserLimit& userLimit = limitIt->second;
+            userLimit.tokens = std::min(config_.opsBurst, userLimit.tokens + std::max(0.0, now - userLimit.tokenTime) * config_.opsPerSecond);
+            userLimit.tokenTime = now;
+            if (userLimit.tokens < static_cast<double>(ops.size())) {
                 report.error = "rate";
                 for (std::string& reason : report.reasons) {
                     reason = "Too many edits, slow down";
@@ -650,7 +674,7 @@ SubmitReport Host::process(int site, const std::string& name, Role role, const s
                 pushEvent(Event::Kind::RateLimited, site, name, std::string(), now);
                 return report;
             }
-            peer->tokens -= static_cast<double>(ops.size());
+            userLimit.tokens -= static_cast<double>(ops.size());
         }
     }
     LogEntry entry;

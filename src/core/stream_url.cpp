@@ -134,6 +134,9 @@ bool validSrtQuery(ParsedUrl& url, std::string& error) {
         if (query.key == "mode") {
             if (query.value == "listener") {
                 url.listener = true;
+            } else if (query.value == "rendezvous") {
+                error = "SRT mode rendezvous is not supported. Use mode=caller or mode=listener.";
+                return false;
             } else if (query.value != "caller") {
                 error = "The value of an option in the address is out of range: mode";
                 return false;
@@ -268,6 +271,22 @@ ListenScope hostScope(const std::string& host) {
         }
     }
     return ListenScope::Address;
+}
+
+bool hostIsLiteral(const std::string& host) {
+    if (host.empty()) {
+        return true;
+    }
+    return (host.front() == '[' && host.back() == ']') || onlyChars(host, "0123456789.");
+}
+
+int queryMillis(const std::vector<Query>& query, const char* key, int fallback) {
+    for (const Query& item : query) {
+        if (item.key == key) {
+            return std::atoi(item.value.c_str());
+        }
+    }
+    return fallback;
 }
 
 bool hasKey(const ParsedUrl& url, const char* key) {
@@ -635,6 +654,14 @@ OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
                     visible.push_back(item);
                 }
             }
+            plan.srt.caller = !url.listener;
+            plan.srt.hostIsName = !hostIsLiteral(url.host);
+            plan.srt.connectTimeoutMillis = queryMillis(query, "connect_timeout", 4000);
+            for (const auto& secret : plan.secretOptions) {
+                if (secret.first == "passphrase" && !secret.second.empty()) {
+                    plan.srt.encrypted = true;
+                }
+            }
             query = visible;
         }
         for (size_t i = 0; i < query.size(); ++i) {
@@ -658,6 +685,23 @@ OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
         plan.options.emplace_back("timeout", "5000000");
     }
     return plan;
+}
+
+std::string explainSrtOpenFailure(const SrtFacts& facts, const std::string& ffmpegText, bool inputOutputError, double elapsedSeconds) {
+    if (!facts.caller || !inputOutputError || facts.connectTimeoutMillis <= 0) {
+        return ffmpegText;
+    }
+    const double early = static_cast<double>(facts.connectTimeoutMillis) * 0.0005;
+    if (elapsedSeconds > early) {
+        return ffmpegText + ". No SRT sender answered in time. Check the address, the port, the firewall and the network.";
+    }
+    if (facts.hostIsName) {
+        return ffmpegText + ". The SRT connection failed at once. Check the name of the computer and the passphrase; the sender may have refused the connection.";
+    }
+    if (facts.encrypted) {
+        return ffmpegText + ". The SRT connection was refused at once. The passphrase is probably not the same on both sides, or the sender does not use encryption.";
+    }
+    return ffmpegText + ". The SRT connection was refused at once. The sender may require a passphrase.";
 }
 
 bool codecAllowed(const std::string& codecName) {

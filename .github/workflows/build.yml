@@ -196,6 +196,7 @@ jobs:
           python3 scripts/test_measure_video_quality.py
           python3 scripts/test_ki_matrix.py
           python3 scripts/test_video_path_protocol.py
+          python3 scripts/test_genlock_evaluate.py
 
       - name: Install build and test packages
         run: |

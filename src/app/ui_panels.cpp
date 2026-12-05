@@ -1057,6 +1057,7 @@ void App::drawNdiControls() {
         ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("NDI runtime not found"));
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Install the free NDI Tools or the NDI Runtime from ndi.video. NyrexVJ does not ship the NDI library."));
+        ImGui::TextDisabled("%s", trMessage(NdiSender::loadError()).c_str());
         ImGui::PopTextWrapPos();
         if (ImGui::SmallButton(tr("Download NDI Tools"))) {
             platform::openUrl("https://ndi.video/tools/");

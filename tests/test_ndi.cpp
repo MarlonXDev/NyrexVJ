@@ -1,8 +1,11 @@
 #include "check.hpp"
 
+#include "core/i18n.hpp"
 #include "core/ndi_sender.hpp"
 
 #include <cstdint>
+#include <cstdlib>
+#include <string>
 #include <vector>
 
 #define CHECK(expr) testing::check((expr), #expr, __LINE__)
@@ -32,12 +35,24 @@ void testMissingLibrary() {
     nvj::NdiSender sender;
     CHECK(!nvj::NdiSender::available());
     CHECK(!nvj::NdiSender::loadError().empty());
+    CHECK(nvj::NdiSender::loadError().rfind("NDI runtime not found. Looked for: ", 0) == 0);
+    CHECK(nvj::NdiSender::loadError().find("/nonexistent/path/libndi_missing.so") != std::string::npos);
     CHECK(!sender.start("Test"));
     CHECK(!sender.active());
     CHECK(!sender.error().empty());
     uint8_t pixel[4] = {1, 2, 3, 255};
     CHECK(!sender.sendRgbaBottomUp(pixel, 1, 1));
     CHECK(sender.connections() == 0);
+    const std::string english = nvj::NdiSender::loadError();
+    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese}) {
+        nvj::setLanguage(language);
+        const std::string shown = nvj::trMessage(english);
+        CHECK(shown != english);
+        CHECK(shown.find("NDI runtime not found") == std::string::npos);
+        CHECK(shown.find("/nonexistent/path/libndi_missing.so") != std::string::npos);
+    }
+    nvj::setLanguage(nvj::Language::English);
+    CHECK(nvj::trMessage(english) == english);
 }
 
 void testSending() {
@@ -119,8 +134,51 @@ void testLongName() {
 
 }
 
+void setSearchVariable(const char* value) {
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_NDI_LIB", value);
+#else
+    setenv("NYREXVJ_NDI_LIB", value, 1);
+#endif
+}
+
+void testSearchNames() {
+    nvj::NdiSender::setLibraryOverride("");
+    setSearchVariable("");
+    nvj::NdiSender::recheck();
+    if (nvj::NdiSender::available()) {
+        return;
+    }
+    const std::string standard = nvj::NdiSender::loadError();
+    CHECK(standard.rfind("NDI runtime not found. Looked for: ", 0) == 0);
+#ifdef _WIN32
+    CHECK(standard.find("Processing.NDI.Lib.x64.dll") != std::string::npos);
+#elif defined(__APPLE__)
+    CHECK(standard.find("libndi.dylib") != std::string::npos);
+#else
+    CHECK(standard.find("libndi.so.6, libndi.so.5, libndi.so") != std::string::npos);
+#endif
+
+    setSearchVariable("/nonexistent/ndi_from_environment.so");
+    nvj::NdiSender::recheck();
+    CHECK(!nvj::NdiSender::available());
+    const std::string chosen = nvj::NdiSender::loadError();
+    CHECK(chosen.find("/nonexistent/ndi_from_environment.so") != std::string::npos);
+    CHECK(chosen.find("libndi.so.6") == std::string::npos);
+
+    nvj::NdiSender::setLibraryOverride("/nonexistent/ndi_from_setting.so");
+    CHECK(!nvj::NdiSender::available());
+    const std::string overridden = nvj::NdiSender::loadError();
+    CHECK(overridden.find("/nonexistent/ndi_from_setting.so") != std::string::npos);
+    CHECK(overridden.find("ndi_from_environment") == std::string::npos);
+
+    setSearchVariable("");
+    nvj::NdiSender::setLibraryOverride("");
+}
+
 int main() {
     testMissingLibrary();
+    testSearchNames();
     testSending();
     testLongName();
     return testing::finish();

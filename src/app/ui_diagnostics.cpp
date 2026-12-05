@@ -109,6 +109,14 @@ void App::drawFeedbackSettings() {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Off: Trails and Hue Feedback fade by a fixed amount for every frame, as in every earlier version, so their trails are shorter at a higher frame rate. On: they fade by time and look the same at 30, 60 and 144 frames per second, and the picture at 60 frames per second is the same as with this off. A show that was built at another frame rate looks different with this on."));
+    ImGui::BeginDisabled(!settings_.feedbackRateIndependent);
+    if (ImGui::Checkbox(trId("Exact fade by time", "optFeedbackExactFade"), &settings_.feedbackExactFade)) {
+        persist();
+    }
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) {
+        ImGui::SetTooltip("%s", tr("Needs the fade by time above. Off: a frame that takes longer than 0.1 seconds counts as 0.1 seconds, and at 60 frames per second and below a trail stops at a faint grey instead of going out. On: a frame counts in full up to 0.5 seconds and a small noise in the rounding lets the trail fade to black at every frame rate. The picture then differs a little from the one with this off, also at 60 frames per second."));
+    }
     if (stats.reduced > 0) {
         ImGui::TextDisabled(tr("%d buffers run smaller than the picture because of the budget."), stats.reduced);
     }

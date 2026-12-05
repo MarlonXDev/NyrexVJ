@@ -69,11 +69,13 @@ void testSettings() {
     CHECK(defaults.feedbackBudgetMb == 256);
     CHECK(defaults.feedbackReuse);
     CHECK(!defaults.feedbackRateIndependent);
+    CHECK(!defaults.feedbackExactFade);
     CHECK(saveSettings(defaults));
     nlohmann::json plain = nlohmann::json::parse(readText(scratch / "settings.json"));
     CHECK(!plain.contains("feedbackBudgetMb"));
     CHECK(!plain.contains("feedbackReuse"));
     CHECK(!plain.contains("feedbackRateIndependent"));
+    CHECK(!plain.contains("feedbackExactFade"));
 
     Settings timed;
     timed.feedbackRateIndependent = true;
@@ -85,6 +87,18 @@ void testSettings() {
     timed.feedbackRateIndependent = false;
     CHECK(saveSettings(timed));
     CHECK(!nlohmann::json::parse(readText(scratch / "settings.json")).contains("feedbackRateIndependent"));
+
+    Settings exact;
+    exact.feedbackRateIndependent = true;
+    exact.feedbackExactFade = true;
+    CHECK(saveSettings(exact));
+    nlohmann::json exactFile = nlohmann::json::parse(readText(scratch / "settings.json"));
+    CHECK(exactFile.contains("feedbackExactFade") && exactFile["feedbackExactFade"] == true);
+    Settings exactLoaded;
+    CHECK(loadSettings(exactLoaded) && exactLoaded.feedbackExactFade && exactLoaded.feedbackRateIndependent);
+    exact.feedbackExactFade = false;
+    CHECK(saveSettings(exact));
+    CHECK(!nlohmann::json::parse(readText(scratch / "settings.json")).contains("feedbackExactFade"));
 
     Settings changed;
     changed.feedbackBudgetMb = 512;
@@ -122,6 +136,10 @@ void testSettings() {
     CHECK(!loadWith("{\"feedbackRateIndependent\": \"yes\"}").feedbackRateIndependent);
     CHECK(!loadWith("{\"feedbackRateIndependent\": 1}").feedbackRateIndependent);
     CHECK(loadWith("{\"feedbackRateIndependent\": true}").feedbackRateIndependent);
+    CHECK(!loadWith("{}").feedbackExactFade);
+    CHECK(!loadWith("{\"feedbackExactFade\": \"yes\"}").feedbackExactFade);
+    CHECK(!loadWith("{\"feedbackExactFade\": 1}").feedbackExactFade);
+    CHECK(loadWith("{\"feedbackExactFade\": true}").feedbackExactFade);
 
     std::error_code ec;
     fs::remove_all(scratch, ec);
@@ -144,6 +162,8 @@ void testRateVariants() {
         CHECK(!contains(effectFragmentSource(index), library[i].rateBody));
         CHECK(contains(library[i].rateBody, "fbRate()") && contains(library[i].rateBody, "fbPower("));
         CHECK(!contains(library[i].body, "fbRate()"));
+        CHECK(contains(library[i].rateBody, "uniform float uFadeExact;") && contains(library[i].rateBody, "fadeSettle("));
+        CHECK(!contains(library[i].body, "uFadeExact") && !contains(library[i].body, "fadeRate"));
     }
     CHECK(withVariant == 2);
     const int trails = effectIndexByName("Trails");

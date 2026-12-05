@@ -2,6 +2,8 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
+#include "control/api_security.hpp"
+#include "core/exposure.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -288,6 +290,8 @@ void App::drawControlPage() {
         ImGui::EndChild();
         ImGui::Spacing();
     }
+    ui::sectionHeader(tr("Network access"));
+    drawNetworkAccessSection();
     ui::sectionHeader("OSC");
     drawOscSection();
     ui::sectionHeader(tr("Web interface"));
@@ -302,6 +306,51 @@ void App::drawControlPage() {
     drawBindingsSection();
     ui::sectionHeader(tr("DMX input"));
     drawDmxInputSection();
+}
+
+void App::drawNetworkAccessSection() {
+    exposure::Input input;
+    input.web = {api_.running(), api_.allowRemote(), api_.port()};
+    input.webSocket = api_.webSocketActive();
+    input.collaboration = {collab_.listening(), collab_.listeningForOthers(), collab_.port()};
+    input.sync = {netSync_.running() && netSync_.role() == netsync::Role::Master, settings_.netSyncAllowRemote, netSync_.localPort()};
+    input.osc = {control_.oscListening(), settings_.oscAllowRemote, settings_.oscPort};
+    input.dmx = {control_.dmxListening(), settings_.dmxInAllowRemote, settings_.dmxInPort};
+    const std::vector<exposure::Entry> entries = exposure::reachableFromOthers(input);
+    if (entries.empty()) {
+        ImGui::TextWrapped("%s", tr("Nothing that is checked here accepts connections from other computers right now. Checked: web interface, collaboration, network sync, OSC input and DMX input."));
+        return;
+    }
+    const ImVec4 warn(1.0f, 0.65f, 0.2f, 1.0f);
+    ImGui::TextColored(warn, "%s", tr("These parts of NyrexVJ accept connections from other computers, and none of them is encrypted:"));
+    for (const exposure::Entry& entry : entries) {
+        const char* name = tr("Web interface");
+        switch (entry.channel) {
+        case exposure::Channel::WebInterface:
+            name = entry.webSocket ? tr("Web interface and WebSocket stream") : tr("Web interface");
+            break;
+        case exposure::Channel::Collaboration:
+            name = tr("Collaboration");
+            break;
+        case exposure::Channel::NetworkSync:
+            name = tr("Network sync");
+            break;
+        case exposure::Channel::OscInput:
+            name = tr("OSC input");
+            break;
+        case exposure::Channel::DmxInput:
+            name = tr("DMX input");
+            break;
+        }
+        const char* protection = tr("no password, anyone on the network can send to it");
+        if (entry.protection == exposure::Protection::Token) {
+            protection = tr("needs the token");
+        } else if (entry.protection == exposure::Protection::SignedFrames) {
+            protection = tr("needs a key, messages are signed");
+        }
+        ImGui::BulletText("%s, %s %d: %s", name, tr("Port"), entry.port, protection);
+    }
+    ImGui::TextWrapped("%s", tr("NyrexVJ has no TLS of its own. Use a network you trust, a VPN, an SSH tunnel or a TLS proxy in front of it."));
 }
 
 void App::drawApiSection() {
@@ -335,6 +384,25 @@ void App::drawApiSection() {
     }
     ImGui::Unindent();
     ImGui::EndDisabled();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(tr("Allowed web origins"));
+    ImGui::SameLine();
+    char originText[512] = {};
+    std::snprintf(originText, sizeof(originText), "%s", settings_.apiAllowedOrigins.c_str());
+    ImGui::SetNextItemWidth(ui::px(320.0f));
+    ImGui::InputText("##apiOrigins", originText, sizeof(originText));
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        settings_.apiAllowedOrigins = originText;
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Addresses of web pages that may use the web interface and the WebSocket stream from a browser, separated by spaces or commas, for example https://control.example.com. Leave it empty to allow only the page that NyrexVJ serves itself. The token is still needed. Only add sites you control."));
+    const api::OriginList origins = api::parseAllowedOrigins(settings_.apiAllowedOrigins);
+    if (!origins.origins.empty()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s: %d", tr("Allowed web origins in use"), static_cast<int>(origins.origins.size()));
+    }
+    for (const std::string& rejected : origins.invalid) {
+        ImGui::TextColored(kBad, "%s: %s", tr("Not understood and ignored"), rejected.c_str());
+    }
     ImGui::EndDisabled();
     if (settings_.apiEnabled && settings_.apiAllowRemote) {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("Anyone on your network who has the token can then control NyrexVJ. The connection is not encrypted. Only turn this on in a network you trust."));

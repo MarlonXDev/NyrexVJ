@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.111.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.112.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -247,6 +247,7 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/scene_doc.cpp
     src/scene3d/scene_model.cpp
     src/scene3d/scene_pack.cpp
+    src/scene3d/translucent_order.cpp
     src/core/composition.cpp
     src/core/modulation.cpp
     src/core/knob.cpp
@@ -303,6 +304,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
     src/core/redact.cpp
+    src/core/exposure.cpp
     src/core/stream_secrets.cpp
     src/core/stream_output.cpp
     src/core/stream_clock.cpp
@@ -337,6 +339,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
     src/core/hardware_sync.cpp
+    src/core/genlock_status.cpp
     src/core/render_policy.cpp
     src/core/graph_plan.cpp
     src/core/frame_stats.cpp
@@ -711,6 +714,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_alpha3d_tests PRIVATE tests)
     target_compile_definitions(nvj_alpha3d_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data" NYREXVJ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME nvj_alpha3d_tests COMMAND nvj_alpha3d_tests)
+    add_executable(nvj_translucent_order_tests tests/test_translucent_order.cpp)
+    target_link_libraries(nvj_translucent_order_tests PRIVATE nvj_core)
+    target_include_directories(nvj_translucent_order_tests PRIVATE tests)
+    add_test(NAME nvj_translucent_order_tests COMMAND nvj_translucent_order_tests)
     add_executable(nvj_matbind_tests tests/test_matbind.cpp)
     target_link_libraries(nvj_matbind_tests PRIVATE nvj_core)
     target_include_directories(nvj_matbind_tests PRIVATE tests)
@@ -765,6 +772,15 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_collab_net_tests PRIVATE nvj_core)
     target_include_directories(nvj_collab_net_tests PRIVATE tests)
     add_test(NAME nvj_collab_net_tests COMMAND nvj_collab_net_tests)
+    add_executable(nvj_collab_security_tests tests/test_collab_security.cpp)
+    target_link_libraries(nvj_collab_security_tests PRIVATE nvj_core)
+    target_include_directories(nvj_collab_security_tests PRIVATE tests)
+    add_test(NAME nvj_collab_security_tests COMMAND nvj_collab_security_tests)
+    add_executable(nvj_redact_report_tests tests/test_redact_reports.cpp)
+    target_link_libraries(nvj_redact_report_tests PRIVATE nvj_core)
+    target_include_directories(nvj_redact_report_tests PRIVATE tests)
+    target_compile_definitions(nvj_redact_report_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_redact_report_tests COMMAND nvj_redact_report_tests)
     add_executable(nvj_redact_tests tests/test_redact.cpp)
     target_link_libraries(nvj_redact_tests PRIVATE nvj_core)
     target_include_directories(nvj_redact_tests PRIVATE tests)
@@ -842,6 +858,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_netsync_tests PRIVATE nvj_core)
     target_include_directories(nvj_netsync_tests PRIVATE tests)
     add_test(NAME nvj_netsync_tests COMMAND nvj_netsync_tests)
+    add_executable(nvj_netsync_drift_tests tests/test_netsync_drift.cpp)
+    target_link_libraries(nvj_netsync_drift_tests PRIVATE nvj_core)
+    target_include_directories(nvj_netsync_drift_tests PRIVATE tests)
+    add_test(NAME nvj_netsync_drift_tests COMMAND nvj_netsync_drift_tests)
     add_executable(nvj_release_tests tests/test_release.cpp)
     target_link_libraries(nvj_release_tests PRIVATE nvj_core)
     target_include_directories(nvj_release_tests PRIVATE tests)
@@ -902,6 +922,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_frame_lock_tests PRIVATE nvj_core)
     target_include_directories(nvj_frame_lock_tests PRIVATE tests)
     add_test(NAME nvj_frame_lock_tests COMMAND nvj_frame_lock_tests)
+    add_executable(nvj_frame_pacing_tests tests/test_frame_pacing.cpp)
+    target_link_libraries(nvj_frame_pacing_tests PRIVATE nvj_core)
+    target_include_directories(nvj_frame_pacing_tests PRIVATE tests)
+    add_test(NAME nvj_frame_pacing_tests COMMAND nvj_frame_pacing_tests)
     add_executable(nvj_modal_pump_tests tests/test_modal_pump.cpp)
     target_include_directories(nvj_modal_pump_tests PRIVATE tests src)
     add_test(NAME nvj_modal_pump_tests COMMAND nvj_modal_pump_tests)
@@ -909,6 +933,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_hardware_sync_tests PRIVATE nvj_core)
     target_include_directories(nvj_hardware_sync_tests PRIVATE tests)
     add_test(NAME nvj_hardware_sync_tests COMMAND nvj_hardware_sync_tests)
+    add_executable(nvj_genlock_status_tests tests/test_genlock_status.cpp)
+    target_link_libraries(nvj_genlock_status_tests PRIVATE nvj_core)
+    target_include_directories(nvj_genlock_status_tests PRIVATE tests)
+    add_test(NAME nvj_genlock_status_tests COMMAND nvj_genlock_status_tests)
     add_executable(nvj_soak_tests tests/test_soak.cpp)
     target_link_libraries(nvj_soak_tests PRIVATE nvj_core)
     target_include_directories(nvj_soak_tests PRIVATE tests)
@@ -949,6 +977,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_ws_tests PRIVATE nvj_core)
     target_include_directories(nvj_ws_tests PRIVATE tests)
     add_test(NAME nvj_ws_tests COMMAND nvj_ws_tests)
+    add_executable(nvj_ws_origin_tests tests/test_ws_origin.cpp)
+    target_link_libraries(nvj_ws_origin_tests PRIVATE nvj_core)
+    target_include_directories(nvj_ws_origin_tests PRIVATE tests)
+    add_test(NAME nvj_ws_origin_tests COMMAND nvj_ws_origin_tests)
     add_executable(nvj_djlink_tests tests/test_djlink.cpp)
     target_link_libraries(nvj_djlink_tests PRIVATE nvj_core)
     target_include_directories(nvj_djlink_tests PRIVATE tests)

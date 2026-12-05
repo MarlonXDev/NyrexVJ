@@ -4,39 +4,61 @@
 
 #include <GLFW/glfw3.h>
 
+#include <cstdio>
+
 namespace nvj {
 
 namespace {
 
-std::string readString(GLenum name) {
+bool readString(GLenum name, std::string& out) {
     const GLubyte* text = glGetString(name);
     if (text == nullptr) {
+        return false;
+    }
+    out = std::string(reinterpret_cast<const char*>(text)).substr(0, kHardwareSyncMaxText);
+    return true;
+}
+
+bool namesReadable() {
+    GLFWwindow* window = glfwGetCurrentContext();
+    if (window == nullptr) {
+        return false;
+    }
+    if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND) {
+        return false;
+    }
+    return glfwGetWindowAttrib(window, GLFW_CONTEXT_CREATION_API) == GLFW_NATIVE_CONTEXT_API;
+}
+
+std::string takeError() {
+    const char* description = nullptr;
+    const int code = glfwGetError(&description);
+    if (code == GLFW_NO_ERROR) {
         return std::string();
     }
-    return std::string(reinterpret_cast<const char*>(text)).substr(0, kHardwareSyncMaxText);
+    if (description != nullptr && description[0] != '\0') {
+        return std::string(description).substr(0, kHardwareSyncMaxText);
+    }
+    char text[48];
+    std::snprintf(text, sizeof(text), "GLFW error 0x%X", static_cast<unsigned>(code));
+    return text;
 }
 
-bool listed(const char* name) {
-    return glfwExtensionSupported(name) == GLFW_TRUE;
 }
 
+DriverQueries realDriverQueries() {
+    DriverQueries queries;
+    queries.contextCurrent = [] { return glfwGetCurrentContext() != nullptr; };
+    queries.namesReadable = namesReadable;
+    queries.vendor = [](std::string& out) { return readString(GL_VENDOR, out); };
+    queries.renderer = [](std::string& out) { return readString(GL_RENDERER, out); };
+    queries.listed = [](const char* name) { return glfwExtensionSupported(name) == GLFW_TRUE; };
+    queries.takeError = takeError;
+    return queries;
 }
 
 HardwareSyncProbe readHardwareSyncProbe() {
-    HardwareSyncProbe probe;
-    if (glfwGetCurrentContext() == nullptr) {
-        return probe;
-    }
-    probe.contextKnown = true;
-    probe.vendor = readString(GL_VENDOR);
-    probe.renderer = readString(GL_RENDERER);
-    probe.wglNvSwapGroup = listed("WGL_NV_swap_group");
-    probe.glxNvSwapGroup = listed("GLX_NV_swap_group");
-    probe.wglI3dGenlock = listed("WGL_I3D_genlock");
-    probe.wglI3dSwapFrameLock = listed("WGL_I3D_swap_frame_lock");
-    probe.glxSgixSwapGroup = listed("GLX_SGIX_swap_group");
-    probe.glxSgixSwapBarrier = listed("GLX_SGIX_swap_barrier");
-    return probe;
+    return readProbe(realDriverQueries());
 }
 
 }

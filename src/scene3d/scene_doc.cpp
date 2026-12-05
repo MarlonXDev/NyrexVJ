@@ -1080,6 +1080,9 @@ std::string docToJson(const SceneDoc& source) {
         }
         root["background"] = std::move(background);
     }
+    if (doc.translucency != TranslucentOrder::Sorted) {
+        root["translucency"] = translucentOrderKey(doc.translucency);
+    }
     root["camera"] = cameraToJson(doc.camera);
     if (!doc.extraCameras.empty()) {
         json cameras = json::array();
@@ -1208,6 +1211,10 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
         readBool(*background, "transparent", out.background.transparent);
         readColor(*background, "color", out.background.color);
         readFloat(*background, "opacity", out.background.opacity);
+    }
+    std::string translucency;
+    if (readString(root, "translucency", translucency)) {
+        translucentOrderFromKey(translucency, out.translucency);
     }
     const auto camera = root.find("camera");
     if (camera != root.end() && camera->is_object()) {

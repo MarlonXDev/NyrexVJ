@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.109.0: **90 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.112.0: **92 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -16,14 +16,14 @@ Counts at version 0.109.0: **90 effects** and **92 built-in source entries** (43
 
 ## Limits
 
-The test enforces these for the 90 built-in effects:
+The test enforces these for the 92 built-in effects:
 
 - the name is not empty and unique,
 - at most four parameters, filled from the first slot without gaps,
 - every parameter has a non-empty name, unique within the effect, and a default between 0 and 1,
 - an effect marked as feedback holds one picture per slot, which is released when it is not needed (see [PERFORMANCE.md](PERFORMANCE.md)),
 - the three transform effects are the only ones with a transform kind,
-- Channel Mask, Slit Scan and Person Cutout (new in 0.109.0) are the only ones that write their own alpha (the `alpha` flag in the effect table), and every other effect keeps the standard end of the shader unchanged.
+- Channel Mask, Slit Scan, Person Cutout, Chroma Key and Edge Mask (the last two new in 0.112.0) are the only ones that write their own alpha (the `alpha` flag in the effect table), and every other effect keeps the standard end of the shader unchanged.
 
 User-made ISF filters and node graph effects follow their own limits (see [SHADERS.md](SHADERS.md) and [NODES.md](NODES.md)).
 
@@ -47,6 +47,30 @@ The new build with the defaults is not slower than the old one. Five blended eff
 
 Not measured: a graphics card (time, p95 and p99 per effect, and video memory read from the driver), the processor use of a long show, and the cost at 4K. M-FX-2 in [TESTING.md](TESTING.md) asks for them.
 
+## Feedback effects and the frame rate
+
+The seven effects that keep a picture of the frame before (the flag *feedback* in the table below) do not all measure time the same way. This table was measured on 2026-12-04 by `NyrexVJ --shader-selftest` (section `effect-completeness`, with `NYREXVJ_SHADER_HEAVY=1` for the gaps of 0.1 and 0.25 s) on Linux with Mesa llvmpipe, a software renderer, at 960 x 540, as the mean of a block of 41 x 41 pixels one second after a cut from a grey of 204 (Hue Feedback from 255) to black. "Clock" is the value that real seconds give. Nothing was measured on a graphics card, and the numbers say nothing about one. The reasons and the decisions are in [ADR 0143](adr/0143-chroma-key-edge-mask-exact-fade-and-the-resolume-comparison.md), the open points in KI-33 and KI-66 of [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+| Effect | Fades or moves by | Switch | 30 / 60 / 144 fps, steady | One frame of 0.5 s inside the second | Clock |
+|---|---|---|---|---|---|
+| Trails | a number per frame | none, this is the original | 131 / 85 / 33 | 159 / 129 / 72 | 82 |
+| Trails with **Trails and Hue Feedback fade by time** | real seconds, a frame counts as at most 0.1 s | Settings, Performance, Feedback | 81 / 85 / 82 | 118 / 119 / 119 | 82 |
+| Trails with the fade by time and **Exact fade by time** | real seconds, a frame counts up to 0.5 s, rounding with noise at every rate | the same, and Exact fade by time | 82 / 82 / 83 | 82 / 82 / 82 | 82 |
+| Hue Feedback | a number per frame | none, this is the original | 149 / 85 / 27 | 191 / 146 / 71 | 86 |
+| Hue Feedback with the fade by time | real seconds, a frame counts as at most 0.1 s | the same as Trails | 86 / 85 / 86 | 133 / 134 / 133 | 86 |
+| Hue Feedback with the fade by time and the exact fade | real seconds, a frame counts up to 0.5 s | the same as Trails | 86 / 86 / 86 | 86 / 86 / 86 | 86 |
+| Time Echo | real seconds (half-life), a frame counts as at most 0.1 s | none | 102 / 102 / 102 | 135 / 135 / 135 | 102 |
+| Motion Smear | real seconds (half-life), a frame counts as at most 0.1 s | none | 102 / 102 / 102 | 134 / 134 / 134 | 102 |
+| Feedback Transform | real seconds (half-life), a frame counts as at most 0.1 s | none | 102 / 102 / 102 | 135 / 135 / 135 | 102 |
+| Accumulate | real seconds (exposure window), a frame counts as at most 0.1 s | none | 102 / 102 / 102 | 135 / 135 / 135 | 102 |
+| Slit Scan | whole pixels from the show clock, a frame counts as at most 0.1 s (the scroll of a longer frame is cut) | none | the same distance after one second at every rate (`slit_scan_same_distance_at_30_60_144_fps`: the columns covered after one second differ by at most 4) | not measured | a distance, not a level |
+
+Gaps of 0.1 and 0.25 s: for a frame of 0.1 s every time based effect and Trails and Hue Feedback with the fade by time stay on the values of the steady column (102, 81 to 85 and 86); for a frame of 0.25 s Time Echo, Motion Smear, Feedback Transform and Accumulate show 112 to 113, Trails with the fade by time 93 to 94 (the exact fade 81 to 82) and Hue Feedback with the fade by time 99 to 104 (the exact fade 84 to 86). The original Trails and Hue Feedback show 135 / 90 / 33 and 155 / 95 / 27 after a frame of 0.1 s and 143 / 99 / 36 and 167 / 113 / 35 after a frame of 0.25 s. The measured values lie within 0.6 levels of a model that counts every frame as at most 0.1 s for the first four effects, within 2.6 levels for Trails and within 3.0 for Hue Feedback; with the exact fade the largest distance from the clock is 0.62 levels (Trails) and 0.51 levels (Hue Feedback).
+
+Three seconds after the cut, where the 8 bit buffer decides (the clock gives 13.4 for Trails and 9.7 for Hue Feedback): Trails with the fade by time 16 / 33 / 13, with the exact fade 13 / 13 / 14; Hue Feedback with the fade by time 14 / 27 / 10, with the exact fade 10 / 10 / 10.
+
+What the switch changes: the original Trails with only Exact fade by time on is the same picture as with it off (0 of 2,073,600 values differ); against the plain fade by time the picture of the exact fade differs in 1,264,437 of 2,073,600 values by at most 4 levels (Trails with zoom and rotation, 20 frames of a bar and 40 of black at 60 frames per second), so the switch is off by default.
+
 ## Reference images
 
 ![Blend modes and opacity of one effect](images/effect-blend-modes.png)
@@ -62,23 +86,33 @@ The image comes from `NyrexVJ --shader-selftest` with the environment variable `
 
 ## Function areas compared with Resolume
 
-Sources of the right column: the public Resolume support pages for [effects](https://resolume.com/support/en/7.16/effects), [sources](https://resolume.com/support/en/sources) and [transform](https://resolume.com/support/en/transform), and the release notes and forum posts of Resolume, read on 2026-12-01. The complete official list of effects was not available to read, so this table covers the effects and sources that Resolume names publicly and nothing else. "Not verified" means that the function of the Resolume effect was not checked, not that NyrexVJ has no counterpart.
+Sources of the middle column, read on 2026-12-04 (the first version of this table was written on 2026-12-01 from the pages for [effects](https://resolume.com/support/en/7.16/effects), [sources](https://resolume.com/support/en/sources) and [transform](https://resolume.com/support/en/transform)): the manual pages for effects of [version 7.7](https://resolume.com/support/en/7.7/effects) and of [version 6](https://resolume.com/support/en/6/effects), and the release posts of Resolume for [7.2.0](https://resolume.com/blog/19880) (Pixel Blur, Bloom), [7.18.2](https://www.resolume.com/blog/23113) ("9 new effects"), [7.20](https://resolume.com/blog/24094) (Strokes), [7.22](https://resolume.com/blog/27125) (LUT), [7.24](https://resolume.com/blog/32999) (CRT, and a fix list that names Chroma Key, Ripple and Mask Blend), [7.28](https://resolume.com/blog?page=1) (Background Removal and the depth effects, also described by [CDM](https://cdm.link/resolume-7-28-computer-vision/) on 2026-09-25) and the list of the 7.29 post on the same blog page (names only). **No complete official list of the effects of the program was available to read**: the public pages name the effects above and describe few of them, so this table covers what Resolume names publicly and nothing else. "Not verified" means that the function of the Resolume effect was not checked, not that NyrexVJ has no counterpart. No effect of Resolume was installed or run, and nothing in NyrexVJ was copied from a description.
 
 | Area | Named by Resolume | In NyrexVJ | Status |
 |---|---|---|---|
 | Transform: position, scale, rotation, anchor | Transform | Transform | present |
 | Transform into a slice of an output | Slice Transform | Slice Transform | present |
 | Smoothed transform | Smooth Transform (Wire effect in a forum post) | Smooth Transform: the position, scale and rotation of the effect chase their values with a glide time (half life 0 to 4 seconds, independent of the frame rate), new in 0.108.0 | present |
-| Mask from an image (luminance, colour channel, alpha, invert) | Mask | Channel Mask: the picture of the chain cuts itself out by its luminance, red, green, blue or alpha, with threshold, softness and invert, new in 0.108.0; no second picture and no still image, so it is not the Mask of Resolume; masks of output slices as before | partial |
+| Mask from an image (luminance, colour channel, alpha, invert) | Mask: "effects that create transparency in the image", from a still image's luminance, red, green, blue or alpha, can be inverted | Channel Mask: the picture of the chain cuts itself out by its luminance, red, green, blue or alpha, with threshold, softness and invert, new in 0.108.0; no second picture and no still image, so it is not the Mask of Resolume; masks of output slices as before | partial |
+| Colour key | Chroma Key (named in the 7.24.2 and 7.24.3 fix list, function not read) | Chroma Key: the colours around a chosen hue are made transparent, judged in the colour plane so that brightness does not matter, with tolerance, softness and invert (invert keeps only that colour range), new in 0.112.0; no spill removal and no edge clean-up | present, options not compared |
+| Mask from the edges of the picture | not verified | Edge Mask: the picture shows only where it has edges (Sobel on the brightness), with threshold, softness, width and invert, new in 0.112.0 | present |
+| Blend of two pictures by a mask | Mask Blend (named in the 7.24.3 fix list, function not read) | none | not verified |
 | Cut out a person | Background Removal | Person Key (the picture on a backdrop colour) and Person Cutout (real transparency: the area outside the person shows the layers below, new in 0.109.0) | partial, options not compared |
-| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field | none; Image Terrain, Relief Light, Tilt Shift and Parallax Stack use the brightness of the picture as height, which is not depth | missing, reason: no depth model is part of the program, and the built-in model reader ([ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md)) runs only 12 operator types (no MatMul, Softmax or grouped convolution); which depth network it could run was not evaluated, see [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) |
+| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field (Ghost and Xray), Depth Displace, Depth Pixelation, Depth Shift, all new in Resolume 7.28 and built on its Wire nodes Human Segmentation and Depth Estimation; Depth Blend Mode (a blend mode that mixes two layers by their depth maps) | none; Image Terrain, Relief Light, Tilt Shift and Parallax Stack use the brightness of the picture as height, which is not depth | missing, not built. Reasons: no depth model is part of the program, and the built-in model reader ([ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md)) runs only 12 operator types (no MatMul, Softmax or grouped convolution); which depth network it could run was not evaluated, see [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md). There is also no real depth source for an effect to read: the 3D scene player keeps its depth in a renderbuffer that is not a texture and is not handed to the effect chain, and the person mask is a matte between 0 and 1, not a distance ([ADR 0143](adr/0143-chroma-key-edge-mask-exact-fade-and-the-resolume-comparison.md)) |
 | Vignette | Vignette | Vignette | present |
 | Hue rotation | Hue Rotate | Hue Cycle (Offset and Speed) | partial |
 | Vibrance | Vibrance | Vibrance with Protect Skin and Mix, new in 0.108.0 | present |
 | Feedback | FeedbackPro | Trails, Hue Feedback, Time Echo, Motion Smear, Feedback Transform, Accumulate | present |
-| Slit scan | Slit Scanner | Slit Scan: one column or row of the picture is scrolled across it in whole pixels, new in 0.108.0; sharp only while its feedback picture has the full size ([KI-57](KNOWN_ISSUES.md)) | present |
+| Slit scan | Slit Scanner | Slit Scan: one column or row of the picture is scrolled across it in whole pixels, new in 0.108.0; sharp while its feedback picture has the full size, which is the case at the default budget at 1080p and 4K ([KI-57](KNOWN_ISSUES.md)) | present |
 | Shake on the beat | Screen Shake | Camera Shake | present |
 | Tape look | VHSifyer | VHS | present |
+| Blur quality and glow | Pixel Blur and Bloom (7.2.0): Pixel Blur is a slower blur "at the pixel level", Bloom a glow built on it | Blur and Glow | present, not compared |
+| Painterly brush strokes | Strokes (7.20; takes an image as the brush since 7.24) | none; Line Art draws edges and Halftone draws dots | missing, not built: it needs a brush picture, which is a file in an effect slot (a change of the file format) |
+| LUT as an effect | LUT (7.22, `.cube` files, ten LUTs included) | a 3D LUT in the colour stage of the output only ([COLOR.md](COLOR.md)) | partial: an effect that loads a LUT file needs a file in the effect slot, which is a change of the file format |
+| Old monitor look | CRT (7.24) | CRT | present |
+| Glitch, warp and reduce | Shifty, Space Warper, Reducto, Total Visual Annihilation (7.18.2: one line each) | Slice Shift, Glitch, Block Glitch, Wave Warp, Swirl, Posterize, Pixelate, Dither | not verified |
+| Audio reactive shapes | Spectral Bloom, Spectral Drops, Spectral Eclipse, Spectral Shape (7.29: names only) | Spectrum Warp and the generators Spectrum Circle, Oscilloscope and Equalizer | not verified |
+| Slice effects | Slice Snake, Slice Frame (7.29: names only) | Slice Transform, masks and warps of output slices | not verified |
 | Particles | Particle System | 9 particle sources | partial |
 | Text | Text Animator, Text Block | text clips | partial, not compared in detail |
 | Audio reactive shapes and rings | Spectral Shape, Rings generator | Spectrum Circle, Oscilloscope, Equalizer, Rings Burst | partial |
@@ -90,9 +124,9 @@ Sources of the right column: the public Resolume support pages for [effects](htt
 | Favorites | Effect Favorites | not verified for effects | not verified |
 | Audio effects | Audio Effects with dry and wet | none, the audio mixer has gain, mute and solo only | missing |
 | Node patching | Wire | node graph editor (`Edit nodes`), no import of Wire files | partial |
-| Third-party plug-ins | FFGL and VST plug-ins | ISF filters, shader files and the plug-in interface for sources, no FFGL | partial |
+| Third-party plug-ins | FFGL plug-ins for video, VST plug-ins for audio (64-bit, copied into a folder of the user) | ISF filters, shader files and the plug-in interface for sources and video effects, no FFGL, no VST3, no CLAP | partial, licence, performance and API limits of the three formats are read and listed in [EFFECT_PLUGIN_FORMATS.md](EFFECT_PLUGIN_FORMATS.md), nothing is built |
 
-The opacity and blend row was implemented with 0.98.0 and the rows Smoothed transform, Mask, Vibrance and Slit scan with 0.108.0 ([ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md)). The other missing rows are open questions in [ADR 0092](adr/0092-effect-opacity-and-blend-in-the-shader.md) and [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) and are not planned until the maintainer decides.
+The opacity and blend row was implemented with 0.98.0, the rows Smoothed transform, Mask, Vibrance and Slit scan with 0.108.0 ([ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md)) and the rows Colour key and Mask from the edges with 0.112.0 ([ADR 0143](adr/0143-chroma-key-edge-mask-exact-fade-and-the-resolume-comparison.md)). The other missing rows are open questions in [ADR 0092](adr/0092-effect-opacity-and-blend-in-the-shader.md), [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) and ADR 0143 and are not planned until the maintainer decides. The functions that came with Resolume 7.28 and 7.29 were read from release posts and are listed as they are named there; a function that no public page describes is "not verified".
 
 ## Effects
 
@@ -189,6 +223,8 @@ The opacity and blend row was implemented with 0.98.0 and the rows Smoothed tran
 | Slit Scan | Slit 0.50, Speed 0.50, Direction 0.00 | feedback, alpha |
 | Smooth Transform | Glide 0.50 | smooth transform |
 | Person Cutout | Softness 0.40, Invert 0.00 | alpha |
+| Chroma Key | Hue 0.33, Tolerance 0.40, Softness 0.20, Invert 0.00 | alpha |
+| Edge Mask | Threshold 0.25, Softness 0.30, Width 0.30, Invert 0.00 | alpha |
 <!-- effects:end -->
 
 ## Sources

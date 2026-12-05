@@ -32,7 +32,7 @@ The prompt asked for NDI 6 and for proof. What the code does and does not prove 
 
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| How is the NDI runtime found? | Loaded at run time, never linked: `Processing.NDI.Lib.x64.dll` on Windows, `libndi.so.6`, `libndi.so.5`, `libndi.so` on Linux, `libndi.dylib` on macOS | `src/core/ndi_runtime.cpp:71`, `:83`, `:89`-`:96` (before) |
+| How is the NDI runtime found? | Loaded at run time, never linked. Windows: `Processing.NDI.Lib.x64.dll` in the folder of `NDILIB_REDIST_FOLDER`, then by the normal search. Linux: `libndi.so.6` and `libndi.so.5` in the folders of `NDI_RUNTIME_DIR_V6` and `NDI_RUNTIME_DIR_V5`, then `libndi.so.6`, `libndi.so.5`, `libndi.so` by the normal search. macOS: `libndi.dylib`, then `/usr/local/lib/libndi.dylib`. `NYREXVJ_NDI_LIB` names one file and nothing else is tried. When none can be loaded the settings say `NDI runtime not found. Looked for: ` and the list of names, and the log has one line with the same list and the reason the system gave for each name (once per change of text, not every three seconds). The wording and the list are tested with `NYREXVJ_NDI_LIB` and with a library override (`nvj_ndi_tests`, `nvj_ndi_receive_tests`, `nvj_stream_output_tests` for the text in the seven languages); **no real runtime and no Windows or macOS was involved** | `src/core/ndi_runtime.cpp:71`, `:83`, `:89`-`:96` (before) |
 | Which functions are used? | `NDIlib_initialize`, `NDIlib_send_create`, `NDIlib_send_send_video_v2`, `NDIlib_find_create_v2`, `NDIlib_recv_create_v3`, `NDIlib_recv_capture_v2` | `src/core/ndi_runtime.cpp:120`-`:132` (before) |
 | Does the repository prove that a user has NDI 6? | No. It looks for `libndi.so.6` first and `libndi.so.5` second, and takes whichever it finds. Nothing in the repository was built against a vendor header of a given version. **NDI 6: NOT VERIFIED** | read from the code |
 | What is new in this version? | The program asks the loaded runtime for `NDIlib_version`, cleans the text (printable ASCII only, at most 160 bytes) and shows it in the NDI output settings ("NDI runtime: ...", or "version not reported") and in the log. If the runtime has no `NDIlib_recv_capture_v2` but has `NDIlib_recv_capture_v3`, the receiver uses `v3` | `src/core/ndi_runtime.cpp:122`, `:139`, `:154`, `:159`, `:170` |
@@ -75,7 +75,8 @@ Two findings from reading the sender and the receiver for the real-world check, 
 | SRT caller | input | tested on loopback with `ffmpeg` as sender: MPEG-2 (Low latency, Balanced, Smooth) and H.264 (libopenh264, Balanced) | as above | no network loss, no real encoder |
 | SRT listener | input | tested on loopback with `ffmpeg` as caller (MPEG-2, Balanced) | as above | opens a port, see KI-21 |
 | RTSP with a login (`rtsp://user:pass@host/path`) | input | tested on loopback against a small RTSP server written for the test that answers `401` with Basic, Digest and Digest with `qop`: the right login gives a picture; a wrong or missing login gives no picture and the message "Server returned 401 Unauthorized (authorization failed)". This tests the FFmpeg client and the way the program passes the address on, **not** a real camera or server | as above | no real camera or server; other realms, a challenge on `OPTIONS` and other digest algorithms were not run (KI-19) |
-| SRT with `passphrase` | input | encrypted SRT between `ffmpeg` (libsrt) and the program on loopback, both roles: the right passphrase gives a picture, a wrong one gives none; as caller the program shows the message "Input/output error" (the real cause, "Incorrect passphrase", appears only in the output of the SRT library of the other side), as listener it shows no message at all and keeps waiting while the sender tries again; the option is also range checked (`nvj_stream_tests`) | - | no other SRT implementation (OBS, vMix, a hardware encoder); see KI-53 |
+| SRT with `passphrase` | input | encrypted SRT on loopback, both roles, against `ffmpeg` and (since [ADR 0139](adr/0139-srt-against-libsrt-directly-through-a-lossy-link-the-passphrase-hint-and-honest-ndi-sdi-and-unreal-status.md)) against a second program that uses libsrt directly (`scripts/test_srt_peers.py`, see below): the right passphrase gives a picture, a wrong one gives none. As caller the program shows "Input/output error" followed by a hint that tells a refusal at once (passphrase probably not the same on both sides, or the sender does not use encryption) from a sender that did not answer in time; as listener it shows no message at all and keeps waiting while the sender tries again (the sender's libsrt logged 48 refusals with BADSECRET in one run). The option is also range checked (`nvj_stream_tests`) | - | no OBS, vMix or hardware encoder; an encrypted stream from a sender with libsrt 1.5.3 to the program as listener is cut after about 4 seconds, see below and KI-53 |
+| SRT `mode=rendezvous` | input | refused with a message, not supported (`nvj_stream_tests`) | - | - |
 | Nothing listening, RTSP | input | the program tries again with the gaps 0.5, 1.0, 2.0, 4.0, 8.0 and then 10 s, shows the state "searching" and the message "Connection refused", and shows no picture | - | - |
 | UDP MPEG-TS, unicast | input | tested on loopback with `ffmpeg` (MPEG-2, Balanced); multicast was **not** tested | as above | no real network |
 | HEVC, AV1, VP8, VP9 | input | allowed by the codec list; the decoders exist in the test SDK; none of them was run through a stream | - | - |
@@ -103,7 +104,7 @@ A stream is untrusted data, and so is the address that someone types or pastes. 
 - **Options.** Only the keys in the table above, each with a range (for example `latency` 0 to 10,000,000 microseconds, `pkt_size` 188 to 1456 for SRT); an unknown key, a duplicate or a value out of range is refused with a message.
 - **What a stream may be.** Video only; at most 8 streams in the container (`src/media/stream_capture.cpp:141`); every stream except the chosen video stream is discarded (`:166`); codecs H.264, HEVC, AV1, MJPEG, MPEG-2, VP8 and VP9 only (`src/core/stream_url.cpp:512`); a picture of 16 to 8192 pixels per side and at most 8192 x 4608 pixels (`:521`), checked before a frame buffer exists.
 - **Time.** Every blocking call runs under a deadline and an interrupt callback (`src/media/stream_capture.cpp:122`, `:235`, `:265`), so a sender that never answers cannot hold the program.
-- **Secrets.** `maskUrl` hides the password of an RTSP address and the values of options with names like `passphrase`, `streamid`, `pass`, `key`, `token` in the interface and the log; the input field shows dots when the address has a secret. Since 0.108.0 ([ADR 0116](adr/0116-settings-version-stamp-stream-secrets-file-and-listener-scope.md)) the same list (`isSecretKey` in `src/core/stream_url.cpp`) decides what is kept out of `settings.json`: the password, the `passphrase`, the `streamid` and the values of such option names are saved in `stream_secrets.json` (`src/core/stream_secrets.cpp`, mode 0600 on Linux, a temporary file and a rename) and the address in `settings.json` keeps the place empty. An address with a clear text secret from an earlier release loads as it is and is moved at the next save. A missing or damaged secrets file gives the address without the secret and a log line; a file that cannot be written gives a message and no clear text in `settings.json`.
+- **Secrets.** `maskUrl` hides the password of an RTSP address and the values of options with names like `passphrase`, `streamid`, `pass`, `key`, `token` in the interface and the log; the input field shows dots when the address has a secret. Since 0.108.0 ([ADR 0116](adr/0116-settings-version-stamp-stream-secrets-file-and-listener-scope.md)) the same list (`isSecretKey` in `src/core/stream_url.cpp`) decides what is kept out of `settings.json`: the password, the `passphrase`, the `streamid` and the values of such option names are saved in `stream_secrets.json` (`src/core/stream_secrets.cpp`, mode 0600 on Linux, a temporary file and a rename) and the address in `settings.json` keeps the place empty. An address with a clear text secret from an earlier release loads as it is and is moved at the next save. A missing or damaged secrets file gives the address without the secret and a log line; a file that cannot be written gives a message and no clear text in `settings.json`. When the program reads `stream_secrets.json` on Linux and other users can read it (a mode looser than 0600, for example after a copy of the data folder), it sets 0600 and writes one line to the log ([ADR 0141](adr/0141-allowed-web-origins-limits-per-person-secret-file-rights-reports-without-secrets-and-a-tls-proxy-check.md)); on Windows nothing is checked or changed. The video path report that the button **Copy video path report** copies, and the Mixxx bridge diagnostics, go through the same filter as the log, so a secret that the text happens to carry (in a clip name or in a message of FFmpeg) shows `[hidden]` in its place; before, these two reports passed no filter.
 - **Ports.** A UDP address and an SRT `mode=listener` open a port. An address without a host is refused unless **Listen on all network addresses** is ticked (see above); the page shows the port and the reach in orange (KI-21).
 - **SRT options.** The `passphrase` and the `streamid` of an SRT address are given to FFmpeg as options (`makeOpenPlan` puts them in `secretOptions`, decoded the way FFmpeg decodes them from an address), not in the address, so the line `[srt @ ...] Connection to srt://... failed` of FFmpeg no longer holds them. Measured with the scenario `leak-srt-input`: 2 failed attempts, 2 FFmpeg lines, 0 with the passphrase or the `streamid`. Before this change the same scenario found the passphrase and the `streamid` in both lines (KI-20, [ADR 0115](adr/0115-ndi-srt-rtsp-peer-scenarios-and-what-the-stand-in-library-cannot-show.md)).
 - **Not protected:** `stream_secrets.json` is plain text for any program of the same user and for a copy of the data folder; on Windows it has the permissions of the folder (no ACL, no DPAPI, not run there). An RTSP password has no FFmpeg option, so it stays in the address that is given to FFmpeg and in memory; it was not found on the error output in the six login scenarios (KI-20).
@@ -158,7 +159,7 @@ Peer scenarios (build 0.106.0-dev, same container, FFmpeg 8.1 LGPL SDK for the p
 | `rtsp-basic-wrong`, `rtsp-digest-wrong` | the server refuses the password | 3 failed attempts in the window, no picture, message "Server returned 401 Unauthorized (authorization failed)"; the server saw the client answer the challenge with the wrong password 3 times and accepted nothing |
 | `rtsp-no-credentials` | the server asks for a login, the address has none | 3 failed attempts, no picture, the same message; the client sent no credentials |
 | `srt-pass-caller` | `ffmpeg` listens with a passphrase, the program calls with the same | picture after 1.84 s |
-| `srt-pass-caller-wrong` | the same with a wrong passphrase | 3 failed attempts, no picture, message "Input/output error"; the sender's own output says "rsp(REJECT): 1010 - Incorrect passphrase" (KI-53) |
+| `srt-pass-caller-wrong` | the same with a wrong passphrase | 3 failed attempts, no picture; the message was "Input/output error" at 0.107.0 and since ADR 0139 is "Input/output error. The SRT connection was refused at once. The passphrase is probably not the same on both sides, or the sender does not use encryption."; the sender's own output says "rsp(REJECT): 1010 - Incorrect passphrase" (KI-53) |
 | `srt-pass-listener` | the program listens with a passphrase, `ffmpeg` calls with the same | picture after 1.21 s |
 | `srt-pass-listener-wrong` | the same with a wrong passphrase | no picture, no failed attempt and no message (the program keeps waiting); the sender's `ffmpeg` failed with "Error opening output files: Input/output error" and was started again 41 times in the window (KI-53) |
 | `no-server-rtsp` | nothing listens on the RTSP port | 9 attempts in the window, the gaps between them 0.52, 1.02, 2.02, 4.01, 8.03, 10.02, 10.00 and 10.01 s, state "searching", no picture, message "Connection refused" |
@@ -180,9 +181,94 @@ The rate is taken from the time stamps of the stream over windows of at least on
 
 Everything else: `--live-selftest`, `--flow-selftest tests/data`, `--color-selftest tests/data`, `--output-selftest` (with `NYREXVJ_NDI_LIB=build/fake_ndi.so`), `--shader-selftest`, `--check-shaders` and `--api-selftest` exit with 0 at this version; the graphics here is software, so frame times mean nothing.
 
+## SRT against libsrt directly and through a lossy link
+
+Until ADR 0139 every SRT peer of the tests was `ffmpeg`, which uses the same family of SRT library as the program. `scripts/test_srt_peers.py` ([ADR 0139](adr/0139-srt-against-libsrt-directly-through-a-lossy-link-the-passphrase-hint-and-honest-ndi-sdi-and-unreal-status.md)) uses libsrt itself, through `ctypes`, as the sender, and puts a small UDP proxy in the path that drops and delays packets. It is **not in the continuous build**: it needs a libsrt shared library on the machine (`libsrt-gnutls.so.1.5`, `libsrt-openssl.so.1.5`, `libsrt.so.1` or a path in `NVJ_LIBSRT`), `ffmpeg` (it only makes the test stream), Xvfb and Linux; when one is missing it prints why and ends with exit code 77 (not run). Run it with `python3 -B scripts/test_srt_peers.py --binary build/NyrexVJ --out peers.json`; `--list` names the scenarios.
+
+Measured on 2026-12-04, the same container (Linux, 2 cores, software OpenGL, loopback), the system libsrt 1.5.3 (`libsrt1.5-gnutls` of Ubuntu) as the peer and the libsrt inside the FFmpeg 8.1 SDK as the program's side (the peer reads the version of the program's library as 1.5.7). One complete run, 22 of 22 scenarios passed in 4 minutes; **not a statistic**.
+
+| Scenario | What happened |
+| --- | --- |
+| Sender listens, no passphrase; sender calls, no passphrase (`libsrt-plain`, `libsrt-plain-sender-calls`) | picture after 2.28 and 2.25 s, red middle pixel, the connection held 9.0 s, then the sender was stopped, the program reported the loss, the sender was started again and the stream came back |
+| Sender listens with a passphrase and the key length 16, 24 and 32 bytes (128, 192, 256 bit), program calls | in all three the key state at the sender was "secured" with the key length asked for, picture after 2.47, 2.32 and 2.39 s, held 9.0 to 9.1 s, loss and recovery as above, the passphrase in none of the program's log lines, the log file or the error output |
+| Sender calls with a passphrase and the key length 16, 24 and 32 bytes, program listens | **the connection is closed after 4.2, 4.0 and 4.0 s while the sender is still sending.** The picture had arrived (2.38, 2.56 and 2.80 s). libsrt inside the program logs `peer did not acknowledge the independent TX key within 4000 ms - closing the connection to prevent keystream reuse`; the libsrt 1.5.3 sender never acknowledges it. Without a passphrase the same pair holds (9.0 s). See KI-53 |
+| Wrong passphrase, program calls a listening libsrt sender (`libsrt-wrong-passphrase`) | 2 failed attempts, no connection at the sender, message ends with "Input/output error. The SRT connection was refused at once. The passphrase is probably not the same on both sides, or the sender does not use encryption." |
+| The program has no passphrase and the sender has one (`libsrt-passphrase-missing`) | 2 failed attempts, "... was refused at once. The sender may require a passphrase." |
+| The program has a passphrase and the sender has none (`libsrt-passphrase-unneeded`) | 2 failed attempts, the same text as for a wrong passphrase (the program cannot tell them apart) |
+| Nobody listens, `connect_timeout=2000` (`libsrt-nobody-listens`) | 2 failed attempts, "Input/output error. No SRT sender answered in time. Check the address, the port, the firewall and the network." |
+| Program listens with a wrong passphrase, libsrt sender calls (`libsrt-program-listens-wrong`) | the sender was refused 48 times with the reason BADSECRET (and once with a timeout), the program logged no failed attempt and showed nothing |
+| Program listens with a passphrase, the sender has none (`libsrt-program-listens-missing`) | the sender was refused 48 times with the reason UNSECURE (and once with a timeout), the program showed nothing |
+| `mode=rendezvous` (`libsrt-rendezvous-refused`) | the program refuses the address with "SRT mode rendezvous is not supported. Use mode=caller or mode=listener." (exit code 1 of the test run), shows no picture, and a libsrt peer in rendezvous mode waited 4.0 s and did not connect |
+| Through the proxy, sender listens with a passphrase, 16 byte key, Balanced (`libsrt-proxy-*`) | see the next table |
+
+The proxy drops a share of the packets from the sender to the program at random (a fixed seed) and delays them; the packets the program sends back are delayed but not dropped. Each run is short (the program ran with the option `once` of its self test): the sender had sent 62 to 70 chunks of 1,316 bytes when it ended. The drop in the second column is what the proxy counted in that run (the numbers of packets are small, so it differs from the setting). The jitter is that of the program's own measure on a software renderer and is about 43 to 51 ms in every run, also without loss, so it is not a network figure.
+
+| Setting (loss, delay each way, profile) | Packets dropped by the proxy | Resent by the sender | First picture | Picture rate | Pictures in the run |
+| --- | --- | --- | --- | --- | --- |
+| 0 %, 0 ms, Balanced | 0 of 115 | 0 | 2.19 s | 25.0 | 32 |
+| 5 %, 20 ms, Balanced | 9 of 137 (6.6 %) | 3 | 2.92 s | 25.0 | 31 |
+| 10 %, 50 ms, Balanced | 16 of 131 (12.2 %) | 4 | 2.84 s | 22.9 | 30 |
+| 10 %, 50 ms, 30 ms jitter, Balanced | 10 of 133 (7.5 %) | 15 | 2.80 s | 25.0 | 30 |
+| 20 %, 50 ms, Balanced | 35 of 127 (27.6 %) | 17 | 2.96 s | 24.5 | 28 |
+| 10 %, 100 ms, Smooth | 17 of 114 (14.9 %) | 9 | 2.63 s | 25.0 | 31 |
+| 5 %, 20 ms, Low latency | 8 of 131 (6.1 %) | 2 | 2.55 s | 25.0 | 30 |
+
+In none of the seven runs did the sender drop a packet for being late (the SRT counter `pktSndDrop` stayed 0), and every run ended with the state "live" and a red picture. What this does not show: a long run under loss (these are seconds), loss in both directions, a real network, and any sender other than libsrt 1.5.3.
+
+## Measurement protocol for two computers (not run)
+
+For `M-STREAM-7`, `M-STREAM-8`, `M-NDIIN-2` and, for the output, `M-STREAMOUT-6` ([STREAM_OUTPUT.md](STREAM_OUTPUT.md)). **Nobody has run it.** Everything measured so far was on one computer with the loopback address, so loss, delay, bandwidth and the cost of a 4K picture on a real machine are unknown. This section is the recipe and the sheet to fill in; every result cell below says NOT RUN until a person writes a real number into it.
+
+**Setup.** Computer A sends, computer B runs NyrexVJ with **Allow network stream inputs** on. Both on one switch with a cable (1 Gbit/s or better), no Wi-Fi in the first pass, the same clock source is not needed. Note CPU, graphics card and driver, operating system, the NyrexVJ version, the FFmpeg version of both and the link speed in the sheet. Use the release build, not a debug build.
+
+**A test sender** (any computer with `ffmpeg`; a running clock in the picture makes the delay readable). Replace `B` with the address of the NyrexVJ computer and set `fontfile` to a font that exists on A:
+
+```
+ffmpeg -re -f lavfi -i "testsrc2=size=1920x1080:rate=30" -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='%{localtime\:%S.%3N}':fontsize=96:x=40:y=40:fontcolor=white:box=1" -c:v libx264 -preset veryfast -tune zerolatency -b:v 8M -g 30 -f mpegts "srt://B:9000?mode=caller&latency=250000"
+```
+
+For 4K use `size=3840x2160` and `-b:v 25M` (the picture size limit of the program is 8192 x 4608, the 4K case is below it and was never run). For UDP end the command with `-f mpegts "udp://B:5000?pkt_size=1316"`. For SRT with the sender as listener use `"srt://0.0.0.0:9000?mode=listener"` on A and `srt://A:9000` on B. For RTSP start a server on A (MediaMTX, `./mediamtx`) and send with `-f rtsp "rtsp://A:8554/live"`; B reads `rtsp://A:8554/live`.
+
+**The receiver** on B, for 120 seconds per run (replace the address of the card of B; a listener needs the address of one card, or the box **Listen on all network addresses** ticked):
+
+```
+NyrexVJ --fresh --no-update-check --no-welcome --bench-live "120:stream:balanced@srt://192.168.1.20:9000?mode=listener" --bench-out run.json
+```
+
+Repeat with `low@` and `smooth@` in place of `balanced@`. `run.json` holds the first picture time, the picture rate, the jitter and the lag. The catch-up count, the state and the message are on the page of the clip; write them down. For the processor and graphics use run `python3 scripts/measure_live.py` next to it and keep its output, and note the video memory from the tool of the graphics driver.
+
+**Packet loss and delay** on Linux with `tc` (needs root, `eth0` is the name of the card; put it on A to hit the data direction, and on B as well for a symmetric link):
+
+```
+sudo tc qdisc add dev eth0 root netem loss 1% delay 20ms 5ms
+sudo tc qdisc change dev eth0 root netem loss 5% delay 20ms 5ms
+sudo tc qdisc del dev eth0 root
+```
+
+Levels: 0, 1, 2, 5, 10 and 20 percent loss with 20 ms delay and 5 ms jitter. Run Balanced at every level for 1080p and for 4K, and Low latency and Smooth at 0, 5 and 10 percent. Take the rule away at the end (`tc qdisc del`) and check with `tc qdisc show dev eth0`. On Windows use a tool that can add loss (for example Clumsy) and write its settings into the sheet. A router that adds loss works too.
+
+**Delay from the picture to the screen.** Show the clock of the sender and the output window of NyrexVJ side by side on one phone picture (a video at 120 frames per second or a photo series) and read the difference of the two clocks; repeat five times and write all five values. This is the only delay measurement in this protocol, and it includes the sender's encoder, the network, the SRT latency of the profile and the output.
+
+**Audio and video together:** not part of this protocol, because NyrexVJ does not read the audio of a stream or of NDI and sends no audio in the network output. There is no offset to measure. A show that needs the sound of a stream has to bring it by another path, and measuring that offset would be new work.
+
+**Sheet.** One row per run. Leave NOT RUN where nothing was run.
+
+| Run | Protocol, role | Size and bit rate | Profile | Loss, delay | First picture | Picture rate | Jitter | Catch-ups | Times signal lost | CPU and graphics use | Video memory | Delay by marker (5 values) | Picture damage | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | SRT caller | 1080p30, 8 Mbit/s | Balanced | 0 %, 0 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 2 | SRT caller | 1080p30, 8 Mbit/s | Balanced | 5 %, 20 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 3 | SRT caller | 2160p30, 25 Mbit/s | Balanced | 0 %, 0 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 4 | SRT caller | 2160p30, 25 Mbit/s | Balanced | 5 %, 20 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 5 | SRT listener | 1080p30, 8 Mbit/s | Balanced | 0 %, 0 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 6 | UDP | 1080p30, 8 Mbit/s | Balanced | 0 %, 0 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 7 | RTSP over TCP | 1080p30, 8 Mbit/s | Balanced | 0 %, 0 ms | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+| 8 | NDI (`M-NDIIN-2`) | 1080p30 | not applicable | 0 %, 0 ms | NOT RUN | NOT RUN | not applicable | not applicable | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | |
+
+A result goes into `tests/hardware/results.json` as a hardware result with the tester, the evidence file and the conditions only when a person ran it on real machines ([TESTING.md](TESTING.md)).
+
 ## Not tested (so far)
 
-A real RTSP camera or server (the login scenarios use a test server written for them); H.264 or H.265 over RTSP; a real network with loss, reordering or jitter; encrypted SRT with another SRT implementation than `ffmpeg` (OBS, vMix, a hardware encoder); multicast; Windows (built and unit tested in the continuous build only); the real NDI runtime and the official NDI header; the NDI send rate and NDI alpha against a real receiver; any SDI card; HEVC, AV1, VP8 or VP9 streams; running next to VRChat; many streams at once on one machine; the graphics memory and processor use of four 1080p or 4K streams; a hardware decoder. These are in [TESTING.md](TESTING.md) as manual tests `M-STREAM-1` to `M-STREAM-6`.
+A real RTSP camera or server (the login scenarios use a test server written for them); H.264 or H.265 over RTSP; a real network with loss, reordering or jitter; encrypted SRT with another SRT implementation than `ffmpeg` (OBS, vMix, a hardware encoder); multicast; Windows (built and unit tested in the continuous build only); the real NDI runtime and the official NDI header; the NDI send rate and NDI alpha against a real receiver; any SDI card; HEVC, AV1, VP8 or VP9 streams; running next to VRChat; many streams at once on one machine; the graphics memory and processor use of four 1080p or 4K streams; a hardware decoder. These are in [TESTING.md](TESTING.md) as manual tests `M-STREAM-1` to `M-STREAM-8` and `M-NDIIN-2`.
 
 ## Not built
 
@@ -190,7 +276,7 @@ A real RTSP camera or server (the login scenarios use a test server written for 
 - RTSP over UDP and multicast.
 - Audio from streams and from NDI.
 - A promise for SDI. A card only counts as a camera.
-- Keeping `stream_secrets.json` in the credential store of the operating system (Windows DPAPI or ACL, macOS Keychain, Linux Secret Service). The secrets are out of `settings.json` and in a file of mode 0600 on Linux, nothing more (KI-20).
+- Keeping `stream_secrets.json` in the credential store of the operating system (Windows DPAPI or ACL, macOS Keychain, Linux Secret Service). The secrets are out of `settings.json` and in a file of mode 0600 on Linux, which the program makes private again when it finds it open, and nothing more on Windows (KI-20; the measurement protocol is `M-COL-3` in [TESTING.md](TESTING.md)).
 - Hiding the four Stream clips while the feature is off. They show in the clip library and stay empty.
 
 ## For developers

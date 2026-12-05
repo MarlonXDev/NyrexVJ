@@ -188,13 +188,32 @@ HttpResponse Router::timeoutResponse() {
 }
 
 Reply Router::handle(const HttpRequest& request, std::uint32_t peerAddress, double now) {
+    Reply reply = handleRequest(request, peerAddress, now);
+    const std::string* origin = request.header("origin");
+    if (!reply.upgrade && originListed(origin, config_.allowedOrigins)) {
+        const std::string allowed = normalizeOrigin(*origin);
+        reply.response.setHeader("Access-Control-Allow-Origin", allowed);
+        reply.response.setHeader("Vary", "Origin");
+        if (reply.finish) {
+            auto inner = std::move(reply.finish);
+            reply.finish = [inner, allowed](const Result& result, HttpResponse& response) {
+                inner(result, response);
+                response.setHeader("Access-Control-Allow-Origin", allowed);
+                response.setHeader("Vary", "Origin");
+            };
+        }
+    }
+    return reply;
+}
+
+Reply Router::handleRequest(const HttpRequest& request, std::uint32_t peerAddress, double now) {
     ++stats_.requests;
     const std::string* host = request.header("host");
     if (host == nullptr || !hostAllowed(*host, config_.port, config_.allowRemote)) {
         ++stats_.rejected;
         return ready(errorResponse(403, "host_not_allowed", "Open the interface with the IP address or localhost"));
     }
-    if (!originAllowed(request.header("origin"), request.header("sec-fetch-site"), *host)) {
+    if (!originAllowed(request.header("origin"), request.header("sec-fetch-site"), *host, config_.allowedOrigins)) {
         ++stats_.rejected;
         return ready(errorResponse(403, "origin_not_allowed", "Requests from other sites are not allowed"));
     }
@@ -204,6 +223,15 @@ Reply Router::handle(const HttpRequest& request, std::uint32_t peerAddress, doub
         ++stats_.limited;
         HttpResponse response = errorResponse(429, verdict == RateVerdict::Locked ? "locked" : "rate_limited", verdict == RateVerdict::Locked ? "Too many wrong tokens, try again later" : "Too many requests, slow down");
         response.setHeader("Retry-After", std::to_string(static_cast<int>(std::ceil(std::max(retryAfter, 1.0)))));
+        return ready(std::move(response));
+    }
+    if (request.method == "OPTIONS" && request.header("access-control-request-method") != nullptr && originListed(request.header("origin"), config_.allowedOrigins)) {
+        HttpResponse response;
+        response.status = 204;
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT");
+        response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+        response.setHeader("Access-Control-Max-Age", "600");
+        applySecurityHeaders(response);
         return ready(std::move(response));
     }
     if (request.path == kWsPath) {

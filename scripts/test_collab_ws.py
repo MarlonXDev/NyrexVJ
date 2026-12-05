@@ -327,7 +327,7 @@ class Report:
 
 
 class App:
-    def __init__(self, binary, directory, port, write, token, seconds, allow_remote=False):
+    def __init__(self, binary, directory, port, write, token, seconds, allow_remote=False, extra=None):
         self.directory = directory
         self.port = port
         self.token = token
@@ -336,6 +336,7 @@ class App:
         settings = {"apiEnabled": True, "apiPort": port, "apiWebSocket": True, "apiWebSocketWrite": write}
         if allow_remote:
             settings["apiAllowRemote"] = True
+        settings.update(extra or {})
         with open(os.path.join(directory, "settings.json"), "w") as handle:
             json.dump(settings, handle)
         if token is not None:
@@ -978,6 +979,125 @@ def scenario_reach(report, binary, other_address):
             shutil.rmtree(directory, ignore_errors=True)
 
 
+def http_exchange(port, method, path, headers, host=None):
+    conn = Conn(port)
+    lines = ["%s %s HTTP/1.1" % (method, path), "Host: %s" % (host or "127.0.0.1:%d" % port), "Connection: close"] + headers
+    conn.send(("\r\n".join(lines) + "\r\n\r\n").encode("latin-1"))
+    try:
+        status, response_headers, body = conn.read_http()
+    finally:
+        conn.close()
+    return status, response_headers, body
+
+
+def scenario_origin_list(report, binary):
+    name = "origin list"
+    listed = "https://show.example.org"
+    directory = tempfile.mkdtemp(prefix="nvj-collab-ws-origins-")
+    port = free_port()
+    token = os.urandom(32).hex()
+    entries = listed + ", http://other.example:8080, nonsense, *"
+    app = App(binary, directory, port, False, token, 120, extra={"apiAllowedOrigins": entries})
+    try:
+        ready = app.wait_ready()
+        report.check("%s: the program starts with a list of allowed origins in the settings" % name, ready)
+        if not ready:
+            return
+        time.sleep(0.5)
+        log = app.log_text()
+        report.check("%s: the log says 2 origins are allowed and 2 entries are ignored (nonsense, *)" % name, "2 allowed web origin(s), 2 entries ignored" in log)
+        cross = ["Sec-Fetch-Site: cross-site"]
+        for label, origin, expected in (
+            ("a listed origin of a page of another site", listed, 101),
+            ("the second listed origin with its port", "http://other.example:8080", 101),
+            ("a listed origin in capital letters", listed.upper(), 101),
+            ("the same host with another port", "https://show.example.org:8443", 403),
+            ("the same host with another scheme", "http://show.example.org", 403),
+            ("a subdomain of a listed host", "https://sub.show.example.org", 403),
+            ("a longer name that starts like a listed host", "https://show.example.org.evil.example", 403),
+            ("an origin that is not listed", "https://evil.example", 403),
+            ("the literal null of a sandboxed page", "null", 403),
+            ("the entry * of the list, which is ignored", "https://anything.example", 403),
+            ("an empty Origin", "", 403),
+        ):
+            conn = open_socket(port, token=token, origin=origin, extra=cross)
+            report.check("%s: stream handshake with %s gives %d" % (name, label, expected), conn.status == expected, "%d %s" % (conn.status, error_code(conn)))
+            conn.close()
+        conn = open_socket(port, origin=listed, extra=cross)
+        opened = conn.status == 101
+        conn.send(text_frame(json.dumps({"type": "subscribe", "topics": ["status"]})))
+        code, reason, closed = conn.expect_close()
+        report.check("%s: a listed origin without a token opens the socket but any first message except the token closes it with 1008" % name, opened and code == 1008 and reason == "Authenticate first", "%s %s %s" % (conn.status, code, reason))
+        conn.close()
+        conn = open_socket(port, origin=listed, extra=cross)
+        conn.send(text_frame(json.dumps({"type": "auth", "id": "a", "token": "0" * 64})))
+        error = conn.read_json() if conn.status == 101 else {}
+        report.check("%s: a listed origin with a wrong token in the first message gets unauthorized" % name, error.get("type") == "error" and error.get("code") == "unauthorized", json.dumps(error))
+        conn.close()
+        conn = open_socket(port, origin=listed, extra=cross)
+        conn.send(text_frame(json.dumps({"type": "auth", "id": "a", "token": token})))
+        hello = conn.read_json() if conn.status == 101 else {}
+        report.check("%s: a listed origin with the right token in the first message signs in" % name, hello.get("type") == "hello", json.dumps(hello)[:80])
+        conn.close()
+        conn = open_socket(port, token=os.urandom(32).hex(), origin=listed, extra=cross)
+        report.check("%s: a listed origin with a wrong token is still refused (401)" % name, conn.status == 401, str(conn.status))
+        conn.close()
+        conn = open_socket(port, token=token, origin=listed, extra=["Sec-Fetch-Site: same-site"])
+        report.check("%s: a listed origin sent with Sec-Fetch-Site same-site is accepted too (101)" % name, conn.status == 101, str(conn.status))
+        conn.close()
+        conn = open_socket(port, token=token, host="evil.example:%d" % port, origin=listed, extra=cross)
+        report.check("%s: a listed origin does not open the Host check (a foreign Host is refused, 403)" % name, conn.status == 403, str(conn.status))
+        conn.close()
+        conn = open_socket(port, token=token, origin=listed, extra=cross)
+        hello = conn.read_json() if conn.status == 101 else {}
+        report.check("%s: the stream of a listed origin starts with hello and the rights read" % name, hello.get("type") == "hello" and hello.get("rights") == ["read"], json.dumps(hello.get("rights")))
+        conn.close()
+
+        status, headers, body = http_exchange(port, "GET", "/api/v1/status", ["Authorization: Bearer %s" % token, "Origin: %s" % listed] + cross)
+        report.check("%s: REST from a listed origin with the token is answered (200)" % name, status == 200, str(status))
+        report.check("%s: the answer names the origin in Access-Control-Allow-Origin and varies on Origin" % name, headers.get("access-control-allow-origin") == [listed] and "origin" in headers.get("vary", [""])[0].lower(), json.dumps({key: value for key, value in headers.items() if key.startswith("access") or key == "vary"}))
+        report.check("%s: the answer never allows credentials and never says *" % name, "access-control-allow-credentials" not in headers and "*" not in headers.get("access-control-allow-origin", [""]))
+        status, headers, body = http_exchange(port, "GET", "/api/v1/status", ["Origin: %s" % listed] + cross)
+        report.check("%s: REST from a listed origin without the token is refused (401) and the answer can be read by that page" % name, status == 401 and headers.get("access-control-allow-origin") == [listed], "%d %s" % (status, headers.get("access-control-allow-origin")))
+        status, headers, body = http_exchange(port, "GET", "/api/v1/status", ["Authorization: Bearer %s" % token, "Origin: https://evil.example"] + cross)
+        report.check("%s: REST from an origin that is not listed is refused (403) without any CORS header" % name, status == 403 and not any(key.startswith("access-control") for key in headers), "%d" % status)
+        status, headers, body = http_exchange(port, "GET", "/api/v1/status", ["Authorization: Bearer %s" % token, "Origin: null"] + cross)
+        report.check("%s: REST from the null origin is refused (403) without any CORS header" % name, status == 403 and not any(key.startswith("access-control") for key in headers), "%d" % status)
+        preflight = ["Origin: %s" % listed, "Access-Control-Request-Method: POST", "Access-Control-Request-Headers: authorization, content-type"] + cross
+        status, headers, body = http_exchange(port, "OPTIONS", "/api/v1/controls/master/level", preflight)
+        report.check("%s: the preflight of a listed origin is answered with 204 and the methods and headers it may use" % name, status == 204 and headers.get("access-control-allow-origin") == [listed] and "POST" in headers.get("access-control-allow-methods", [""])[0] and "authorization" in headers.get("access-control-allow-headers", [""])[0].lower(), "%d %s" % (status, json.dumps({key: value for key, value in headers.items() if key.startswith("access")})))
+        status, headers, body = http_exchange(port, "OPTIONS", "/api/v1/controls/master/level", ["Origin: https://evil.example", "Access-Control-Request-Method: POST"] + cross)
+        report.check("%s: the preflight of an origin that is not listed is refused (403) without any CORS header" % name, status == 403 and not any(key.startswith("access-control") for key in headers), "%d" % status)
+        status, headers, body = http_exchange(port, "OPTIONS", "/api/v1/controls/master/level", ["Access-Control-Request-Method: POST"])
+        report.check("%s: an OPTIONS request without an Origin gets no CORS header" % name, not any(key.startswith("access-control") for key in headers), "%d" % status)
+        status, headers, body = http_exchange(port, "GET", "/api/v1/status", ["Authorization: Bearer %s" % token, "Origin: http://127.0.0.1:%d" % port])
+        report.check("%s: the own origin still works and gets no CORS header" % name, status == 200 and not any(key.startswith("access-control") for key in headers), "%d" % status)
+        status, headers, body = http_exchange(port, "GET", "/api/v1/status", ["Authorization: Bearer %s" % token])
+        report.check("%s: a tool without an Origin still works and gets no CORS header" % name, status == 200 and not any(key.startswith("access-control") for key in headers), "%d" % status)
+        time.sleep(0.5)
+        log = app.log_text()
+        report.check("%s: the log does not contain the token" % name, token not in log)
+        report.check("%s: the program is still running" % name, app.alive())
+    finally:
+        app.stop()
+        shutil.rmtree(directory, ignore_errors=True)
+
+    directory = tempfile.mkdtemp(prefix="nvj-collab-ws-origins-off-")
+    port = free_port()
+    token = os.urandom(32).hex()
+    app = App(binary, directory, port, False, token, 120, extra={"apiAllowedOrigins": 12345})
+    try:
+        ready = app.wait_ready()
+        report.check("%s: a settings file with a list that is not text starts the program" % name, ready)
+        if ready:
+            conn = open_socket(port, token=token, origin="https://show.example.org", extra=["Sec-Fetch-Site: cross-site"])
+            report.check("%s: and then no origin is allowed (403), as without the setting" % name, conn.status == 403, str(conn.status))
+            conn.close()
+    finally:
+        app.stop()
+        shutil.rmtree(directory, ignore_errors=True)
+
+
 def scenario_own_token(report, binary):
     directory = tempfile.mkdtemp(prefix="nvj-collab-ws-own-")
     port = free_port()
@@ -1011,7 +1131,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", nargs="?", default="build/NyrexVJ")
     parser.add_argument("--output", default="")
-    parser.add_argument("--only", default="", help="comma separated scenario names: normal, origin, reconnect, cut, flood, wrong-token, lockout, reach, own-token")
+    parser.add_argument("--only", default="", help="comma separated scenario names: normal, origin, reconnect, cut, flood, wrong-token, lockout, reach, own-token, origin-list")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--seconds", type=int, default=400)
     options = parser.parse_args()
@@ -1041,6 +1161,8 @@ def main():
             scenario_reach(report, options.binary, local_address())
         if not options.only or "own-token" in options.only.split(","):
             scenario_own_token(report, options.binary)
+        if not options.only or "origin-list" in options.only.split(","):
+            scenario_origin_list(report, options.binary)
         if options.keep:
             print("kept %s" % directory)
         else:

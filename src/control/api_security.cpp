@@ -12,6 +12,7 @@
 
 #ifndef _WIN32
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -152,11 +153,34 @@ std::string tokenPath() {
     return (std::filesystem::path(userDataDir()) / "api_token").string();
 }
 
+SecretFileRights secretFileRights(const std::string& path) {
+#ifdef _WIN32
+    std::error_code ec;
+    return std::filesystem::exists(std::filesystem::path(path), ec) ? SecretFileRights::NotChecked : SecretFileRights::Missing;
+#else
+    struct stat info {};
+    if (::stat(path.c_str(), &info) != 0) {
+        return SecretFileRights::Missing;
+    }
+    return (info.st_mode & 077) == 0 ? SecretFileRights::Private : SecretFileRights::TooOpen;
+#endif
+}
+
 bool loadSecretFile(const std::string& path, std::string& text) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
         return false;
     }
+#ifndef _WIN32
+    if (secretFileRights(path) == SecretFileRights::TooOpen) {
+        const std::string name = std::filesystem::path(path).filename().string();
+        if (::chmod(path.c_str(), 0600) == 0) {
+            logLine("Secret file " + name + " could be read by other users and was made private (mode 0600)");
+        } else {
+            logLine("Secret file " + name + " can be read by other users and could not be made private");
+        }
+    }
+#endif
     std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     while (!content.empty() && (content.back() == '\n' || content.back() == '\r' || content.back() == ' ')) {
         content.pop_back();
@@ -187,6 +211,7 @@ bool saveSecretFile(const std::string& path, const std::string& text) {
     if (descriptor < 0) {
         return false;
     }
+    ::fchmod(descriptor, 0600);
     const std::string line = text + "\n";
     size_t done = 0;
     while (done < line.size()) {
@@ -246,6 +271,98 @@ bool hostAllowed(const std::string& hostHeader, int port, bool allowRemote) {
         return true;
     }
     return allowRemote;
+}
+
+std::string normalizeOrigin(const std::string& text) {
+    const std::string trimmed = trimHttpSpace(text);
+    const std::string lower = lowerAscii(trimmed);
+    std::string scheme;
+    if (lower.compare(0, 7, "http://") == 0) {
+        scheme = "http";
+    } else if (lower.compare(0, 8, "https://") == 0) {
+        scheme = "https";
+    } else {
+        return std::string();
+    }
+    const std::string rest = lower.substr(scheme.size() + 3);
+    if (rest.empty() || rest.size() > 255) {
+        return std::string();
+    }
+    for (const char c : rest) {
+        const bool plain = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == ':' || c == '[' || c == ']';
+        if (!plain) {
+            return std::string();
+        }
+    }
+    std::string host;
+    int port = 0;
+    bool hasPort = false;
+    if (!splitHost(rest, host, port, hasPort)) {
+        return std::string();
+    }
+    if (host[0] != '[') {
+        if (host.front() == '.' || host.back() == '.' || host.front() == '-' || host.find("..") != std::string::npos || host.find('[') != std::string::npos || host.find(']') != std::string::npos) {
+            return std::string();
+        }
+    } else if (host.size() < 4) {
+        return std::string();
+    }
+    if (hasPort && ((scheme == "http" && port == 80) || (scheme == "https" && port == 443))) {
+        hasPort = false;
+    }
+    return scheme + "://" + host + (hasPort ? ":" + std::to_string(port) : std::string());
+}
+
+OriginList parseAllowedOrigins(const std::string& text) {
+    OriginList list;
+    std::string token;
+    auto flush = [&]() {
+        if (token.empty()) {
+            return;
+        }
+        std::string entry = token;
+        token.clear();
+        while (entry.size() > 1 && entry.back() == '/') {
+            entry.pop_back();
+        }
+        const std::string normal = normalizeOrigin(entry);
+        if (normal.empty() || list.origins.size() >= kMaxAllowedOrigins) {
+            if (list.invalid.size() < kMaxAllowedOrigins) {
+                list.invalid.push_back(entry.substr(0, 80));
+            }
+            return;
+        }
+        if (std::find(list.origins.begin(), list.origins.end(), normal) == list.origins.end()) {
+            list.origins.push_back(normal);
+        }
+    };
+    for (const char c : text) {
+        if (c == ' ' || c == ',' || c == ';' || c == '\n' || c == '\r' || c == '\t') {
+            flush();
+        } else {
+            token.push_back(c);
+        }
+    }
+    flush();
+    return list;
+}
+
+bool originListed(const std::string* origin, const std::vector<std::string>& allowedOrigins) {
+    if (origin == nullptr || allowedOrigins.empty()) {
+        return false;
+    }
+    const std::string normal = normalizeOrigin(*origin);
+    if (normal.empty()) {
+        return false;
+    }
+    return std::find(allowedOrigins.begin(), allowedOrigins.end(), normal) != allowedOrigins.end();
+}
+
+bool originAllowed(const std::string* origin, const std::string* fetchSite, const std::string& hostHeader, const std::vector<std::string>& allowedOrigins) {
+    if (originListed(origin, allowedOrigins)) {
+        return true;
+    }
+    return originAllowed(origin, fetchSite, hostHeader);
 }
 
 bool originAllowed(const std::string* origin, const std::string* fetchSite, const std::string& hostHeader) {

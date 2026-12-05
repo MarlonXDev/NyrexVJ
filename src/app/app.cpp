@@ -933,6 +933,7 @@ void App::frame(double dt, bool drawUi) {
     api.allowRemote = settings_.apiAllowRemote;
     api.webSocket = settings_.apiWebSocket;
     api.webSocketWrite = settings_.apiWebSocketWrite;
+    api.allowedOrigins = settings_.apiAllowedOrigins;
     api_.configure(api);
     if (!offlineBusy) {
         api_.update(dt, ImGui::GetIO().Framerate);
@@ -1014,6 +1015,7 @@ void App::frame(double dt, bool drawUi) {
         }
         engine_.setFeedbackReuse(settings_.feedbackReuse);
         engine_.setFeedbackRateIndependent(settings_.feedbackRateIndependent);
+        engine_.setFeedbackExactFade(settings_.feedbackExactFade);
         engine_.setGraphOptimizer(settings_.graphOptimizer);
         engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
         engine_.setSceneCameraMoves(settings_.sceneCameraMoves);

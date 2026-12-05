@@ -43,12 +43,20 @@ struct ParseResult {
     ParsedUrl url;
 };
 
+struct SrtFacts {
+    bool caller = false;
+    bool encrypted = false;
+    bool hostIsName = false;
+    int connectTimeoutMillis = 0;
+};
+
 struct OpenPlan {
     std::string url;
     std::vector<std::pair<std::string, std::string>> options;
     std::vector<std::pair<std::string, std::string>> secretOptions;
     bool listener = false;
     bool waitsForPeer = false;
+    SrtFacts srt;
 };
 
 struct ProfileSpec {
@@ -69,6 +77,7 @@ const ProfileSpec& profileSpec(Profile profile);
 Profile profileFromInt(int value);
 OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile);
 bool isSecretKey(const std::string& key);
+std::string explainSrtOpenFailure(const SrtFacts& facts, const std::string& ffmpegText, bool inputOutputError, double elapsedSeconds);
 ListenScope listenerScope(const ParsedUrl& url);
 const char* listenScopeName(ListenScope scope);
 std::string listenRefusal(const ParsedUrl& url, bool allowAnyAddress);

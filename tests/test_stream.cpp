@@ -1,5 +1,6 @@
 #include "check.hpp"
 
+#include "core/i18n.hpp"
 #include "core/settings.hpp"
 #include "core/stoppable_thread.hpp"
 #include "core/stream_clock.hpp"
@@ -105,6 +106,8 @@ void testRefusedAddresses() {
     CHECK(refused("srt://host:9000/path"));
     CHECK(refused("srt://:9000"));
     CHECK(refused("srt://host:9000?mode=rendezvous"));
+    CHECK(parseUrl("srt://host:9000?mode=rendezvous").error.find("rendezvous is not supported") != std::string::npos);
+    CHECK(parseUrl("srt://host:9000?mode=other").error.find("out of range: mode") != std::string::npos);
     CHECK(refused("srt://host:9000?passphrase=short"));
     CHECK(refused("srt://host:9000?passphrase=" + std::string(65, 'a')));
     CHECK(refused("srt://host:9000?latency=-5"));
@@ -1018,6 +1021,124 @@ void testListenAnySetting() {
     std::filesystem::remove_all(dir, ec);
 }
 
+bool startsWith(const std::string& text, const std::string& head) {
+    return text.compare(0, head.size(), head) == 0;
+}
+
+bool contains(const std::string& text, const std::string& part) {
+    return text.find(part) != std::string::npos;
+}
+
+OpenPlan planOf(const std::string& address) {
+    const ParseResult parsed = parseUrl(address);
+    CHECK(parsed.ok);
+    return makeOpenPlan(parsed.url, Profile::Balanced);
+}
+
+void testSrtOpenFailureHint() {
+    const std::string raw = "Input/output error";
+
+    const OpenPlan secured = planOf("srt://203.0.113.5:9000?passphrase=GoodPassphrase-1");
+    CHECK(secured.srt.caller);
+    CHECK(secured.srt.encrypted);
+    CHECK(!secured.srt.hostIsName);
+    CHECK(secured.srt.connectTimeoutMillis == 4000);
+
+    const OpenPlan plain = planOf("srt://203.0.113.5:9000");
+    CHECK(plain.srt.caller);
+    CHECK(!plain.srt.encrypted);
+    CHECK(plain.srt.connectTimeoutMillis == 4000);
+
+    const OpenPlan named = planOf("srt://stage.example.org:9000?passphrase=GoodPassphrase-1&connect_timeout=2000");
+    CHECK(named.srt.hostIsName);
+    CHECK(named.srt.connectTimeoutMillis == 2000);
+
+    const OpenPlan listening = planOf("srt://127.0.0.1:9000?mode=listener&passphrase=GoodPassphrase-1");
+    CHECK(!listening.srt.caller);
+    CHECK(listening.srt.encrypted);
+
+    const OpenPlan bracketed = planOf("srt://[2001:db8::5]:9000");
+    CHECK(!bracketed.srt.hostIsName);
+
+    const OpenPlan udp = planOf("udp://@127.0.0.1:5000");
+    CHECK(!udp.srt.caller);
+    CHECK(udp.srt.connectTimeoutMillis == 0);
+
+    const std::string refusedSecured = explainSrtOpenFailure(secured.srt, raw, true, 0.04);
+    CHECK(startsWith(refusedSecured, "Input/output error. "));
+    CHECK(contains(refusedSecured, "refused at once"));
+    CHECK(contains(refusedSecured, "passphrase is probably not the same"));
+
+    const std::string refusedPlain = explainSrtOpenFailure(plain.srt, raw, true, 0.04);
+    CHECK(contains(refusedPlain, "refused at once"));
+    CHECK(contains(refusedPlain, "may require a passphrase"));
+    CHECK(!contains(refusedPlain, "not the same"));
+
+    const std::string refusedNamed = explainSrtOpenFailure(named.srt, raw, true, 0.04);
+    CHECK(contains(refusedNamed, "failed at once"));
+    CHECK(contains(refusedNamed, "name of the computer"));
+
+    const std::string silent = explainSrtOpenFailure(secured.srt, raw, true, 4.0);
+    CHECK(contains(silent, "No SRT sender answered in time"));
+    CHECK(!contains(silent, "passphrase"));
+    CHECK(explainSrtOpenFailure(plain.srt, raw, true, 4.0) == silent);
+    CHECK(explainSrtOpenFailure(named.srt, raw, true, 2.0) == silent);
+
+    CHECK(contains(explainSrtOpenFailure(secured.srt, raw, true, 1.99), "refused at once"));
+    CHECK(contains(explainSrtOpenFailure(secured.srt, raw, true, 2.01), "No SRT sender answered"));
+    CHECK(contains(explainSrtOpenFailure(named.srt, raw, true, 0.99), "failed at once"));
+    CHECK(contains(explainSrtOpenFailure(named.srt, raw, true, 1.01), "No SRT sender answered"));
+
+    CHECK(explainSrtOpenFailure(secured.srt, "Connection refused", false, 0.04) == "Connection refused");
+    CHECK(explainSrtOpenFailure(secured.srt, "Server returned 401 Unauthorized", false, 4.0) == "Server returned 401 Unauthorized");
+    CHECK(explainSrtOpenFailure(listening.srt, raw, true, 0.04) == raw);
+    CHECK(explainSrtOpenFailure(udp.srt, raw, true, 0.04) == raw);
+    CHECK(explainSrtOpenFailure(SrtFacts{}, raw, true, 0.04) == raw);
+
+    SrtFacts noTimeout = secured.srt;
+    noTimeout.connectTimeoutMillis = 0;
+    CHECK(explainSrtOpenFailure(noTimeout, raw, true, 0.04) == raw);
+
+    const std::string passphrase = "GoodPassphrase-1";
+    for (const OpenPlan* plan : {&secured, &plain, &named, &listening}) {
+        for (const double seconds : {0.0, 0.5, 3.0, 9.0}) {
+            const std::string text = explainSrtOpenFailure(plan->srt, raw, true, seconds);
+            CHECK(!contains(text, passphrase));
+            CHECK(text.size() < 300);
+        }
+    }
+}
+
+void testSrtHintsAreTranslated() {
+    const std::string raw = "Input/output error";
+    const OpenPlan secured = planOf("srt://203.0.113.5:9000?passphrase=GoodPassphrase-1");
+    const OpenPlan plain = planOf("srt://203.0.113.5:9000");
+    const OpenPlan named = planOf("srt://stage.example.org:9000");
+    const std::string texts[] = {
+        explainSrtOpenFailure(secured.srt, raw, true, 0.04),
+        explainSrtOpenFailure(plain.srt, raw, true, 0.04),
+        explainSrtOpenFailure(named.srt, raw, true, 0.04),
+        explainSrtOpenFailure(secured.srt, raw, true, 4.0),
+        parseUrl("srt://host:9000?mode=rendezvous").error,
+    };
+    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese}) {
+        nvj::setLanguage(language);
+        std::string seen[5];
+        for (int i = 0; i < 5; ++i) {
+            seen[i] = nvj::trMessage(texts[i]);
+            CHECK(seen[i] != texts[i]);
+            CHECK(!contains(seen[i], "Input/output error"));
+            CHECK(!contains(seen[i], "SRT sender"));
+            CHECK(!contains(seen[i], "was refused at once"));
+            for (int j = 0; j < i; ++j) {
+                CHECK(seen[i] != seen[j]);
+            }
+        }
+    }
+    nvj::setLanguage(nvj::Language::English);
+    CHECK(nvj::trMessage(texts[0]) == texts[0]);
+}
+
 int main() {
     testAllowedAddresses();
     testRefusedAddresses();
@@ -1046,6 +1167,8 @@ int main() {
     testListenPolicy();
     testSecretOptionsInPlan();
     testListenAnySetting();
+    testSrtOpenFailureHint();
+    testSrtHintsAreTranslated();
     testStoppableThread();
     return testing::finish();
 }

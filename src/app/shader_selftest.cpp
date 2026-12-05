@@ -4100,6 +4100,524 @@ json benchmark(Runner& run, int frames) {
     return result;
 }
 
+const char* kKeyField =
+    "void mainImage(out vec4 c, in vec2 p) {\n"
+    "    vec2 uv = p / iResolution.xy;\n"
+    "    vec3 hue = clamp(abs(mod(uv.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n"
+    "    vec3 tint = mix(vec3(1.0), hue, 0.2 + 0.8 * uv.y);\n"
+    "    c = vec4(tint * (0.35 + 0.65 * fract(uv.y * 3.0)), 1.0);\n"
+    "}\n";
+const char* kKeyShapes =
+    "void mainImage(out vec4 c, in vec2 p) {\n"
+    "    vec2 uv = p / iResolution.xy;\n"
+    "    float disc = step(length((uv - vec2(0.3, 0.5)) * vec2(iResolution.x / iResolution.y, 1.0)), 0.25);\n"
+    "    float bars = step(0.5, fract(uv.x * 8.0)) * step(0.55, uv.x);\n"
+    "    float lift = 0.1 + 0.8 * max(disc, bars);\n"
+    "    c = vec4(lift + 0.15 * uv.y, 0.1 + 0.45 * disc + 0.1 * uv.y, 0.2 + 0.2 * bars, 1.0);\n"
+    "}\n";
+const char* kKeyGreen = "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0, 1.0, 0.0, 1.0); }\n";
+const char* kKeyFastStripes = "void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(step(fract(iTime * 8.0), 0.5)), 1.0); }\n";
+
+struct KeyRgb {
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+};
+
+KeyRgb keyAt(const GapFrame& frame, int x, int y) {
+    x = std::clamp(x, 0, frame.width - 1);
+    y = std::clamp(y, 0, frame.height - 1);
+    const size_t index = (static_cast<size_t>(y) * static_cast<size_t>(frame.width) + static_cast<size_t>(x)) * 4u;
+    return {frame.pixels[index] / 255.0, frame.pixels[index + 1] / 255.0, frame.pixels[index + 2] / 255.0};
+}
+
+double keyLuma(const KeyRgb& c) {
+    return c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+}
+
+double keyChromaMask(const KeyRgb& c, double hue, double tolerance, double softness, bool invert) {
+    const auto channel = [&](double offset) {
+        return std::clamp(std::fabs(gapMod(hue * 6.0 + offset, 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    };
+    const KeyRgb key{channel(0.0), channel(4.0), channel(2.0)};
+    const double ly = keyLuma(key);
+    const double lc = keyLuma(c);
+    const double db = (c.b - lc) * 0.564 - (key.b - ly) * 0.564;
+    const double dr = (c.r - lc) * 0.713 - (key.r - ly) * 0.713;
+    const double t = tolerance * 0.8;
+    const double w = softness * 0.25;
+    const double m = gapSmooth(t - w, t + w, std::hypot(db, dr));
+    return invert ? 1.0 - m : m;
+}
+
+double keyEdgeMask(const GapFrame& input, int x, int y, int offset, double threshold, double softness, bool invert) {
+    const auto l = [&](int dx, int dy) {
+        return keyLuma(keyAt(input, x + dx * offset, y + dy * offset));
+    };
+    const double gx = (l(1, -1) + 2.0 * l(1, 0) + l(1, 1)) - (l(-1, -1) + 2.0 * l(-1, 0) + l(-1, 1));
+    const double gy = (l(-1, 1) + 2.0 * l(0, 1) + l(1, 1)) - (l(-1, -1) + 2.0 * l(0, -1) + l(1, -1));
+    const double edge = std::hypot(gx, gy) * 0.25;
+    const double t = threshold * 0.8;
+    const double w = softness * 0.25;
+    const double m = gapSmooth(t - w, t + w, edge);
+    return invert ? 1.0 - m : m;
+}
+
+struct KeyComparison {
+    int samples = 0;
+    int mismatches = 0;
+    int cut = 0;
+    int kept = 0;
+    int soft = 0;
+    int worst = 0;
+};
+
+KeyComparison keyCompare(const GapFrame& input, const GapFrame& output, int step, int margin, const std::function<double(int, int)>& mask) {
+    KeyComparison result;
+    if (!input.ok || !output.ok || input.width != output.width || input.height != output.height) {
+        result.mismatches = -1;
+        return result;
+    }
+    for (int y = margin; y < input.height - margin; y += step) {
+        for (int x = margin; x < input.width - margin; x += step) {
+            const double m = mask(x, y);
+            const KeyRgb c = keyAt(input, x, y);
+            const double expected[3] = {c.r * m, c.g * m, c.b * m + (1.0 - m)};
+            const KeyRgb got = keyAt(output, x, y);
+            const double actual[3] = {got.r, got.g, got.b};
+            int worst = 0;
+            for (int k = 0; k < 3; ++k) {
+                worst = std::max(worst, static_cast<int>(std::lround(std::fabs(expected[k] - actual[k]) * 255.0)));
+            }
+            ++result.samples;
+            result.worst = std::max(result.worst, worst);
+            result.mismatches += worst > 4 ? 1 : 0;
+            result.cut += m < 0.02 ? 1 : 0;
+            result.kept += m > 0.98 ? 1 : 0;
+            result.soft += (m >= 0.02 && m <= 0.98) ? 1 : 0;
+        }
+    }
+    return result;
+}
+
+GapFrame keyScene(Runner& run, int blue, int clip, int effect, const std::array<float, 4>& params, bool enabled, int resolution) {
+    run.clearAll();
+    run.engine().setResolutionIndex(resolution);
+    run.place(0, blue);
+    run.place(1, clip);
+    run.useEffect(1, effect);
+    EffectSlot& slot = run.engine().comp.layers[1].fx[0];
+    slot.params = params;
+    slot.enabled = enabled;
+    run.step(3);
+    return gapGrab(run);
+}
+
+size_t keyDifferingValues(const GapFrame& a, const GapFrame& b) {
+    if (!a.ok || !b.ok || a.pixels.size() != b.pixels.size()) {
+        return a.pixels.size() + b.pixels.size() + 1;
+    }
+    size_t differing = 0;
+    for (size_t i = 0; i < a.pixels.size(); ++i) {
+        differing += a.pixels[i] != b.pixels[i] ? 1u : 0u;
+    }
+    return differing;
+}
+
+std::string keyMs(double value) {
+    return gapText(value);
+}
+
+void testKeyEffects(Runner& run) {
+    Engine& engine = run.engine();
+    const int chroma = effectIndexByName("Chroma Key");
+    const int edge = effectIndexByName("Edge Mask");
+    const int cutout = effectIndexByName("Person Cutout");
+    run.record("key_effects_are_in_the_library_after_person_cutout", chroma == cutout + 1 && edge == chroma + 1 && cutout >= 89, "Person Cutout " + std::to_string(cutout) + ", Chroma Key " + std::to_string(chroma) + ", Edge Mask " + std::to_string(edge));
+    if (chroma < 0 || edge < 0) {
+        return;
+    }
+    drainGlErrors();
+    const int blue = run.add("key_blue", kBlue);
+    const int field = run.add("key_field", kKeyField);
+    const int shapes = run.add("key_shapes", kKeyShapes);
+    const int green = run.add("key_green", kKeyGreen);
+    const int half = run.add("key_half", kAlphaStraight);
+    run.record("key_test_clips_found", blue >= 0 && field >= 0 && shapes >= 0 && green >= 0 && half >= 0, "blue, colour field, shapes, green and half transparent clips");
+    if (blue < 0 || field < 0 || shapes < 0 || green < 0 || half < 0) {
+        return;
+    }
+
+    struct ChromaCase {
+        const char* label;
+        std::array<float, 4> params;
+    };
+    const ChromaCase chromaCases[] = {
+        {"defaults, green key", {0.33f, 0.4f, 0.2f, 0.0f}},
+        {"narrow hard key on red", {0.0f, 0.15f, 0.0f, 0.0f}},
+        {"wide soft key on blue", {0.61f, 0.7f, 1.0f, 0.0f}},
+        {"inverted, keeps the green", {0.33f, 0.4f, 0.2f, 1.0f}},
+    };
+    for (int pass = 0; pass < 2; ++pass) {
+        const int resolution = pass == 0 ? 0 : 4;
+        const int step = pass == 0 ? 7 : 61;
+        const GapFrame input = keyScene(run, blue, field, chroma, {0.33f, 0.4f, 0.2f, 0.0f}, false, resolution);
+        for (const ChromaCase& item : chromaCases) {
+            if (pass == 1 && std::string(item.label) != "defaults, green key" && std::string(item.label) != "inverted, keeps the green") {
+                continue;
+            }
+            const auto start = std::chrono::steady_clock::now();
+            const GapFrame output = keyScene(run, blue, field, chroma, item.params, true, resolution);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 4.0;
+            const KeyComparison compared = keyCompare(input, output, step, 4, [&](int x, int y) {
+                return keyChromaMask(keyAt(input, x, y), item.params[0], item.params[1], item.params[2], item.params[3] > 0.5f);
+            });
+            run.record(std::string("chroma_key_matches_the_cpu_reference_") + (pass == 0 ? "540p " : "4k ") + item.label, compared.samples > 100 && compared.mismatches == 0 && compared.cut >= 10 && compared.kept >= 10, std::to_string(compared.samples) + " sample pixels of " + std::to_string(input.width) + " x " + std::to_string(input.height) + ", " + std::to_string(compared.mismatches) + " more than 4 levels from the reference (largest " + std::to_string(compared.worst) + "), " + std::to_string(compared.cut) + " cut, " + std::to_string(compared.kept) + " kept, " + std::to_string(compared.soft) + " in the soft range, " + keyMs(ms) + " ms per frame on a software renderer");
+        }
+    }
+
+    const std::array<float, 4> edgeCase = {0.25f, 0.6f, 0.2f, 0.0f};
+    for (int pass = 0; pass < 3; ++pass) {
+        const int resolution = pass == 0 ? 0 : (pass == 1 ? 2 : 4);
+        const int step = pass == 0 ? 5 : (pass == 1 ? 17 : 61);
+        const GapFrame input = keyScene(run, blue, shapes, edge, edgeCase, false, resolution);
+        for (const bool invert : {false, true}) {
+            if (pass == 2 && invert) {
+                continue;
+            }
+            std::array<float, 4> params = edgeCase;
+            params[3] = invert ? 1.0f : 0.0f;
+            const auto start = std::chrono::steady_clock::now();
+            const GapFrame output = keyScene(run, blue, shapes, edge, params, true, resolution);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 4.0;
+            const int offset = static_cast<int>(std::lround(2.0 * static_cast<double>(input.height) / 1080.0));
+            const KeyComparison compared = keyCompare(input, output, step, offset + 2, [&](int x, int y) {
+                return keyEdgeMask(input, x, y, offset, params[0], params[1], invert);
+            });
+            const char* names[] = {"540p", "1080p", "4k"};
+            run.record(std::string("edge_mask_matches_the_cpu_reference_") + names[pass] + (invert ? " inverted" : ""), compared.samples > 100 && compared.mismatches == 0 && std::min(compared.cut, compared.kept) + compared.soft >= 25, std::to_string(compared.samples) + " sample pixels of " + std::to_string(input.width) + " x " + std::to_string(input.height) + " with a Sobel distance of " + std::to_string(offset) + " px, " + std::to_string(compared.mismatches) + " more than 4 levels from the reference (largest " + std::to_string(compared.worst) + "), " + std::to_string(compared.cut) + " cut, " + std::to_string(compared.kept) + " kept, " + std::to_string(compared.soft) + " in the soft range, " + keyMs(ms) + " ms per frame on a software renderer");
+        }
+    }
+
+    const auto setup = [&](int clip, int effect, std::array<float, 4> params) -> EffectSlot& {
+        run.clearAll();
+        run.place(0, blue);
+        run.place(1, clip);
+        run.useEffect(1, effect);
+        EffectSlot& slot = run.engine().comp.layers[1].fx[0];
+        slot.params = params;
+        run.step(3);
+        return slot;
+    };
+    setup(green, chroma, {0.33f, 0.4f, 0.2f, 0.0f});
+    run.expect("chroma_key_cuts_a_pure_green_picture_and_shows_the_layer_below", run.centre(), 0, 0, 255, 2);
+    setup(green, chroma, {0.33f, 0.4f, 0.2f, 1.0f});
+    run.expect("chroma_key_inverted_keeps_the_green", run.centre(), 0, 255, 0, 2);
+    setup(green, chroma, {0.0f, 0.4f, 0.2f, 0.0f});
+    run.expect("chroma_key_keeps_green_when_the_key_is_red", run.centre(), 0, 255, 0, 2);
+    EffectSlot& faded = setup(green, chroma, {0.33f, 0.4f, 0.2f, 0.0f});
+    faded.opacity = 0.5f;
+    run.step(3);
+    run.expect("chroma_key_effect_opacity_50_percent_lets_half_of_the_green_through", run.centre(), 0, 128, 128, 4);
+
+    setup(half, chroma, {0.0f, 0.25f, 0.0f, 0.0f});
+    run.expect("chroma_key_reads_the_colour_not_the_premultiplied_value_and_cuts_a_half_transparent_red", run.centre(), 0, 0, 255, 2);
+    setup(half, chroma, {0.0f, 0.25f, 0.0f, 1.0f});
+    run.expect("chroma_key_inverted_keeps_the_half_transparent_red_with_its_alpha", run.centre(), 128, 0, 128, 3);
+    setup(half, chroma, {0.33f, 0.4f, 0.2f, 0.0f});
+    run.expect("chroma_key_keeps_a_half_transparent_picture_far_from_the_key", run.centre(), 128, 0, 128, 3);
+    setup(half, edge, {0.25f, 0.3f, 0.3f, 1.0f});
+    run.expect("edge_mask_inverted_keeps_a_flat_half_transparent_picture", run.centre(), 128, 0, 128, 3);
+    setup(half, edge, {0.25f, 0.3f, 0.3f, 0.0f});
+    run.expect("edge_mask_cuts_a_flat_picture_and_shows_the_layer_below", run.centre(), 0, 0, 255, 2);
+
+    run.clearAll();
+    run.place(0, blue);
+    run.place(1, green);
+    setEffect(engine.comp.master.fx[0], chroma);
+    engine.comp.master.fx[0].params = {0.33f, 0.4f, 0.2f, 0.0f};
+    run.step(3);
+    run.expect("chroma_key_in_the_master_chain_cuts_to_black", run.centre(), 0, 0, 0, 2);
+
+    run.clearAll();
+    run.place(0, blue);
+    run.place(1, green);
+    setEffect(engine.comp.layers[1].fx[0], chroma);
+    setEffect(engine.comp.layers[1].fx[1], edge);
+    engine.comp.layers[1].fx[0].params = {0.0f, 0.4f, 0.2f, 0.0f};
+    engine.comp.layers[1].fx[1].params = {0.25f, 0.3f, 0.3f, 0.0f};
+    run.step(3);
+    run.expect("chroma_key_then_edge_mask_in_one_chain_leave_only_the_layer_below", run.centre(), 0, 0, 255, 2);
+
+    const double rates[3] = {30.0, 60.0, 144.0};
+    for (int which = 0; which < 2; ++which) {
+        const int effect = which == 0 ? chroma : edge;
+        const int clip = which == 0 ? field : shapes;
+        const std::array<float, 4> params = which == 0 ? std::array<float, 4>{0.33f, 0.4f, 0.2f, 0.0f} : edgeCase;
+        GapFrame first;
+        std::string detail;
+        size_t worstDifference = 0;
+        for (int i = 0; i < 3; ++i) {
+            keyScene(run, blue, clip, effect, params, true, 0);
+            run.stepWith(static_cast<int>(std::lround(rates[i] * 0.5)), 1.0 / rates[i]);
+            const GapFrame frame = gapGrab(run);
+            if (i == 0) {
+                first = frame;
+            }
+            const size_t differing = keyDifferingValues(first, frame);
+            worstDifference = std::max(worstDifference, differing);
+            detail += std::string(i ? ", " : "") + std::to_string(static_cast<int>(rates[i])) + " fps: " + std::to_string(differing);
+            run.stepWith(1, 0.5);
+            const size_t afterGap = keyDifferingValues(first, gapGrab(run));
+            worstDifference = std::max(worstDifference, afterGap);
+            detail += " (after a frame of 0.5 s: " + std::to_string(afterGap) + ")";
+        }
+        run.record(std::string(which == 0 ? "chroma_key" : "edge_mask") + "_picture_is_the_same_at_30_60_144_fps_and_after_a_long_frame", first.ok && worstDifference == 0, "values that differ from the picture at 30 fps: " + detail);
+    }
+
+    engine.setResolutionIndex(0);
+    run.clearAll();
+    run.record("key_effects_leave_no_gl_error", glGetError() == GL_NO_ERROR, "GL error queue after both effects at 540p, 1080p and 4K");
+}
+
+struct FadeKind {
+    const char* name;
+    std::array<float, 4> charge;
+    std::array<float, 4> fade;
+    double level;
+    double base60;
+    double halfLife;
+    bool rate;
+};
+
+double fadeKindFactor(const FadeKind& kind, double seconds) {
+    return kind.rate ? std::pow(kind.base60, 60.0 * seconds) : std::pow(2.0, -seconds / kind.halfLife);
+}
+
+struct FadeRunResult {
+    double measured = 0.0;
+    double seconds = 0.0;
+    double clamped = 0.0;
+    double capped = 0.0;
+    double clock = 0.0;
+};
+
+FadeRunResult fadeRun(Runner& run, const FeedbackClips& clips, const FadeKind& kind, int fps, double gap, bool rateIndependent, bool exact, double total) {
+    run.clearAll();
+    feedbackDefaults(run);
+    run.engine().setFeedbackRateIndependent(rateIndependent);
+    run.engine().setFeedbackExactFade(exact);
+    EffectSlot& slot = feedbackEffect(run, 0, kind.name, kind.charge[0], kind.charge[1], kind.charge[2], kind.charge[3]);
+    charge(run, clips, 6);
+    slot.params = kind.fade;
+    run.place(0, clips.black);
+    const double dt = 1.0 / static_cast<double>(fps);
+    std::vector<double> frames;
+    const int first = std::max(1, static_cast<int>(std::lround(0.4 * fps)));
+    for (int i = 0; i < first; ++i) {
+        frames.push_back(dt);
+    }
+    if (gap > 0.0) {
+        frames.push_back(gap);
+    }
+    const double used = static_cast<double>(first) * dt + gap;
+    const int rest = std::max(0, static_cast<int>(std::lround((total - used) * static_cast<double>(fps))));
+    for (int i = 0; i < rest; ++i) {
+        frames.push_back(dt);
+    }
+    FadeRunResult result;
+    double clampedSeconds = 0.0;
+    double cappedSeconds = 0.0;
+    for (const double frame : frames) {
+        run.stepWith(1, frame);
+        result.seconds += frame;
+        clampedSeconds += std::min(frame, 0.1);
+        cappedSeconds += std::min(frame, 0.5);
+    }
+    result.measured = static_cast<double>(centreBlockMean(run, 20, nullptr));
+    result.clock = kind.level * fadeKindFactor(kind, result.seconds);
+    result.clamped = kind.level * fadeKindFactor(kind, clampedSeconds);
+    result.capped = kind.level * fadeKindFactor(kind, cappedSeconds);
+    run.engine().setFeedbackRateIndependent(false);
+    run.engine().setFeedbackExactFade(false);
+    return result;
+}
+
+std::string levelText(double value) {
+    return std::to_string(static_cast<int>(std::lround(value)));
+}
+
+void testFeedbackTimeTable(Runner& run, const FeedbackClips& clips, bool heavy) {
+    const FadeKind kinds[] = {
+        {"Time Echo", {0.0f, 0.0f, 0.0f, 0.0f}, {kHalfLifeOneSecondEcho, 0.0f, 0.0f, 0.0f}, 204.0, 0.0, 1.0, false},
+        {"Motion Smear", {0.0f, 0.0f, 0.0f, 0.0f}, {0.91205f, 0.0f, 0.0f, 0.0f}, 204.0, 0.0, 1.0, false},
+        {"Feedback Transform", {0.0f, 0.5f, 0.5f, 0.5f}, {0.49042f, 0.5f, 0.5f, 0.5f}, 204.0, 0.0, 1.0, false},
+        {"Accumulate", {0.0f, 0.5f, 0.0f, 0.0f}, {kHalfLifeOneSecondAccumulate, 0.5f, 0.0f, 0.0f}, 204.0, 0.0, 1.0, false},
+        {"Trails", {1.0f, 0.5f, 0.5f, 0.5f}, {1.0f, 0.5f, 0.5f, 0.5f}, 204.0, 0.985, 0.0, true},
+        {"Hue Feedback", {1.0f, 0.5f, 0.5f, 0.5f}, {1.0f, 0.5f, 0.5f, 0.5f}, 255.0, 0.982, 0.0, true},
+    };
+    const int rates[3] = {30, 60, 144};
+    std::vector<double> gaps = {0.0, 0.5};
+    if (heavy) {
+        gaps = {0.0, 0.1, 0.25, 0.5};
+    }
+    for (const FadeKind& kind : kinds) {
+        const std::string key = std::string("feedback_table_") + (std::string(kind.name) == "Time Echo" ? "time_echo" : (std::string(kind.name) == "Motion Smear" ? "motion_smear" : (std::string(kind.name) == "Feedback Transform" ? "feedback_transform" : (std::string(kind.name) == "Accumulate" ? "accumulate" : (std::string(kind.name) == "Trails" ? "trails" : "hue_feedback")))));
+        const int modes = kind.rate ? 3 : 1;
+        for (int mode = 0; mode < modes; ++mode) {
+            const bool rateIndependent = !kind.rate || mode >= 1;
+            const bool exact = kind.rate && mode == 2;
+            bool followsClamp = true;
+            bool followsClock = true;
+            bool lagVisible = false;
+            double largestClampError = 0.0;
+            double largestClockError = 0.0;
+            std::string detail = std::string(kind.name) + (kind.rate ? (mode == 0 ? " frame based" : (mode == 1 ? " by time" : " by time, exact")) : " by time") + ", one second after a cut from " + levelText(kind.level) + " (mean of 41 x 41 pixels): ";
+            for (const double gap : gaps) {
+                for (int i = 0; i < 3; ++i) {
+                    const FadeRunResult result = fadeRun(run, clips, kind, rates[i], gap, rateIndependent, exact, 1.0);
+                    const double model = exact ? result.capped : result.clamped;
+                    if (kind.rate && mode == 0) {
+                        detail += std::to_string(rates[i]) + " fps gap " + gapText(gap) + ": " + levelText(result.measured) + "; ";
+                        continue;
+                    }
+                    largestClampError = std::max(largestClampError, std::fabs(result.measured - model));
+                    largestClockError = std::max(largestClockError, std::fabs(result.measured - result.clock));
+                    followsClamp = followsClamp && std::fabs(result.measured - model) <= 8.0;
+                    followsClock = followsClock && std::fabs(result.measured - result.clock) <= 8.0;
+                    lagVisible = lagVisible || (gap >= 0.25 && result.measured > result.clock + 12.0);
+                    detail += std::to_string(rates[i]) + " fps gap " + gapText(gap) + ": " + levelText(result.measured) + " (clock " + levelText(result.clock) + ", clamp model " + levelText(result.clamped) + ", exact model " + levelText(result.capped) + "); ";
+                }
+            }
+            if (kind.rate && mode == 0) {
+                run.record(key + "_frame_based_values_recorded", true, detail);
+                continue;
+            }
+            if (exact) {
+                run.record(key + "_exact_follows_the_clock_at_30_60_144_fps_and_a_long_frame", followsClock, detail + "largest distance from the clock " + gapText(largestClockError) + " levels");
+            } else {
+                run.record(key + "_follows_the_clamp_model_at_30_60_144_fps_and_a_long_frame", followsClamp && (gaps.back() < 0.25 || lagVisible), detail + "largest distance from the model " + gapText(largestClampError) + " levels, a frame of 0.5 s leaves the trail " + std::string(lagVisible ? "brighter" : "not brighter") + " than the clock says");
+            }
+        }
+    }
+
+    if (heavy) {
+        const FadeKind trails = kinds[4];
+        const FadeKind hue = kinds[5];
+        for (const FadeKind& kind : {trails, hue}) {
+            std::string detail = std::string(kind.name) + " three seconds after the cut: ";
+            bool exactNearClock = true;
+            for (int mode = 1; mode <= 2; ++mode) {
+                for (const int fps : rates) {
+                    const FadeRunResult result = fadeRun(run, clips, kind, fps, 0.0, true, mode == 2, 3.0);
+                    detail += std::string(mode == 2 ? "exact " : "by time ") + std::to_string(fps) + " fps " + levelText(result.measured) + "; ";
+                    exactNearClock = exactNearClock && (mode == 1 || std::fabs(result.measured - result.clock) <= 6.0);
+                    if (mode == 2 && fps == 30) {
+                        detail += "(clock " + gapText(result.clock) + ") ";
+                    }
+                }
+            }
+            run.record(std::string("feedback_tail_") + (std::string(kind.name) == "Trails" ? "trails" : "hue_feedback") + "_exact_ends_where_the_clock_does", exactNearClock, detail);
+        }
+    }
+    run.engine().setFeedbackRateIndependent(false);
+    run.engine().setFeedbackExactFade(false);
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
+void testFeedbackExactIsOffByDefault(Runner& run, const FeedbackClips& clips) {
+    const auto sequence = [&](bool rateIndependent, bool exact) {
+        run.clearAll();
+        feedbackDefaults(run);
+        run.engine().setFeedbackRateIndependent(rateIndependent);
+        run.engine().setFeedbackExactFade(exact);
+        feedbackEffect(run, 0, "Trails", 0.9f, 0.7f, 0.3f, 0.5f);
+        run.place(0, clips.bar);
+        stepSilent(run, 20, 1.0 / 60.0);
+        run.place(0, clips.black);
+        stepSilent(run, 40, 1.0 / 60.0);
+        std::vector<unsigned char> pixels = frameBytes(run);
+        run.engine().setFeedbackRateIndependent(false);
+        run.engine().setFeedbackExactFade(false);
+        return pixels;
+    };
+    const std::vector<unsigned char> original = sequence(false, false);
+    const std::vector<unsigned char> originalExactOn = sequence(false, true);
+    const std::vector<unsigned char> byTime = sequence(true, false);
+    const std::vector<unsigned char> byTimeExact = sequence(true, true);
+    const FrameDifference withoutTime = compareFrames(original, originalExactOn);
+    const FrameDifference rounding = compareFrames(byTime, byTimeExact);
+    run.record("feedback_exact_fade_changes_nothing_without_the_fade_by_time", !original.empty() && withoutTime.differing == 0, "the original Trails with only the exact switch on: " + std::to_string(withoutTime.differing) + " of " + std::to_string(withoutTime.total) + " values differ from the original with it off");
+    run.record("feedback_exact_fade_differs_from_the_plain_fade_by_time_only_by_rounding", !byTime.empty() && rounding.maxDelta <= 4, "Trails with zoom and rotation, 20 frames of a bar and 40 of black at 60 fps, exact against plain fade by time: " + std::to_string(rounding.differing) + " of " + std::to_string(rounding.total) + " values differ, largest difference " + std::to_string(rounding.maxDelta) + " levels");
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
+size_t keyResidentMegabytes() {
+#if defined(__linux__)
+    std::ifstream status("/proc/self/status");
+    std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind("VmRSS:", 0) == 0) {
+            return static_cast<size_t>(std::strtoull(line.c_str() + 6, nullptr, 10) / 1024ull);
+        }
+    }
+#endif
+    return 0;
+}
+
+void testSlitScanFullSize(Runner& run) {
+    Engine& engine = run.engine();
+    const int slit = effectIndexByName("Slit Scan");
+    const int stripes = run.add("key_fast_stripes", kKeyFastStripes);
+    run.record("slit_scan_full_size_test_clip_found", slit >= 0 && stripes >= 0, "Slit Scan and a stripe clip that switches 8 times a second");
+    if (slit < 0 || stripes < 0) {
+        return;
+    }
+    for (const int index : {2, 4}) {
+        run.clearAll();
+        feedbackDefaults(run);
+        engine.setResolutionIndex(index);
+        run.place(0, stripes);
+        run.useEffect(0, slit);
+        run.engine().comp.layers[0].fx[0].params = {0.5f, kGapSlitSpeed, 0.0f, 0.5f};
+        run.stepWith(3, 1.0 / 60.0);
+        engine.resetFeedback();
+        const auto deniedBefore = engine.feedbackStats().denied;
+        const int frames = index == 4 ? 12 : 30;
+        const auto start = std::chrono::steady_clock::now();
+        run.stepWith(frames, 1.0 / 60.0);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / static_cast<double>(frames);
+        const GapFrame frame = gapGrab(run);
+        const FeedbackStats stats = engine.feedbackStats();
+        int tones = 0;
+        int edges = 0;
+        if (frame.ok) {
+            for (const int row : {frame.height / 4, frame.height / 2, frame.height * 3 / 4}) {
+                tones += gapHalfTones(frame, row);
+                edges += gapEdges(frame, row);
+            }
+        }
+        const size_t expected = static_cast<size_t>(frame.width) * static_cast<size_t>(frame.height) * 4u;
+        run.record(std::string("slit_scan_full_size_feedback_picture_at_") + (index == 4 ? "4k" : "1080p"), frame.ok && stats.live == 1 && stats.reduced == 0 && stats.denied == deniedBefore && stats.liveBytes == expected && tones == 0 && edges >= 6, std::to_string(frame.width) + " x " + std::to_string(frame.height) + ": feedback picture " + std::to_string(stats.liveBytes) + " bytes (" + std::to_string(expected) + " for the full size), " + std::to_string(stats.reduced) + " reduced, " + std::to_string(static_cast<long long>(stats.denied - deniedBefore)) + " refused, " + std::to_string(tones) + " columns with a half tone and " + std::to_string(edges) + " sharp edges in three rows after " + std::to_string(frames) + " frames, " + keyMs(ms) + " ms per frame, program memory " + std::to_string(keyResidentMegabytes()) + " MB (0 where it cannot be read), budget " + std::to_string(stats.budget / (1024ull * 1024ull)) + " MB; software renderer, function proof only");
+    }
+    engine.setResolutionIndex(0);
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
+void testEffectCompleteness(Runner& run, bool heavy) {
+    const FeedbackClips clips = feedbackClips(run);
+    testKeyEffects(run);
+    testSlitScanFullSize(run);
+    testFeedbackTimeTable(run, clips, heavy);
+    testFeedbackExactIsOffByDefault(run, clips);
+    run.engine().setResolutionIndex(0);
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
 }
 
 int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& outputPath) {
@@ -4110,6 +4628,15 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "feedback-slots") {
         const FeedbackClips clips = feedbackClips(run);
         testFeedbackSlotSwitching(run, clips);
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "effect-completeness") {
+        testEffectCompleteness(run, std::getenv("NYREXVJ_SHADER_HEAVY") != nullptr);
         report["checks"] = run.items();
         report["failed"] = run.failed();
         report["passed"] = run.failed() == 0;
@@ -4145,6 +4672,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testResolumeGapEffects(run);
     testGapSlitRefused(run);
     testGapSlitClock(run);
+    testEffectCompleteness(run, std::getenv("NYREXVJ_SHADER_HEAVY") != nullptr);
     report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
     report["checks"] = run.items();
     report["failed"] = run.failed();

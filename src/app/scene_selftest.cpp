@@ -4,6 +4,7 @@
 #include "core/composition.hpp"
 #include "core/log.hpp"
 #include "core/particles.hpp"
+#include "core/spatial_depth.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/scene_player.hpp"
@@ -13,6 +14,7 @@
 #include "scene3d/procedural.hpp"
 #include "scene3d/scene_doc.hpp"
 #include "scene3d/scene_pack.hpp"
+#include "scene3d/translucent_order.hpp"
 
 #include <glad/gl.h>
 
@@ -1993,6 +1995,396 @@ void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
 
 }
 
+namespace {
+
+SceneDoc withTranslucency(SceneDoc doc, TranslucentOrder order) {
+    doc.translucency = order;
+    return doc;
+}
+
+struct Placed {
+    Shot shot;
+    std::vector<float> depth;
+    DrawReport report;
+    std::vector<Vec3> centre;
+};
+
+Placed shootPlaced(Engine& engine, const SceneDoc& doc, RenderTarget& target, float distance = 1.0f, bool solid = false, std::function<void(Scene&)> tweak = nullptr) {
+    Placed placed;
+    auto player = alphaPlayer(doc, "translucency scene", std::move(tweak));
+    SceneFrame frame;
+    frame.time = 0.0f;
+    frame.beat = 0.0;
+    frame.editDistance = distance;
+    frame.solidBackground = solid;
+    placed.shot = captureFrame(engine, *player, frame, target);
+    placed.report = engine.sceneRenderer().lastDraw();
+    if (player->state() == SceneState::Ready) {
+        const SceneEval eval = evaluateSceneFull(player->scene(), -1, 0.0f, nullptr);
+        for (const SceneInstance& instance : eval.instances) {
+            const Vec3 centre = transformPoint(instance.world, Vec3{0.0f, 0.0f, 0.0f});
+            placed.centre.push_back(centre);
+            placed.depth.push_back(dot(centre - placed.report.eye, placed.report.axis));
+        }
+    }
+    return placed;
+}
+
+ReferenceImage weightedReference(const std::vector<const Shot*>& layers, const std::vector<float>& opacity, const std::vector<float>& depth, float nearPlane, float farPlane, bool ordered, const std::array<float, 3>* background) {
+    const size_t count = static_cast<size_t>(kSize) * static_cast<size_t>(kSize);
+    ReferenceImage out(count * 4u, 0.0f);
+    for (size_t i = 0; i < count; ++i) {
+        std::vector<WeightedFragment> fragments;
+        for (size_t l = 0; l < layers.size(); ++l) {
+            const uint8_t* p = &layers[l]->pixels[i * 4u];
+            if (p[3] < 128) {
+                continue;
+            }
+            WeightedFragment fragment;
+            fragment.colour = {static_cast<float>(p[0]) / 255.0f, static_cast<float>(p[1]) / 255.0f, static_cast<float>(p[2]) / 255.0f};
+            fragment.alpha = opacity[l];
+            fragment.eyeDepth = depth[l];
+            fragments.push_back(fragment);
+        }
+        const WeightedResult result = ordered ? resolveOrdered(fragments) : resolveWeighted(fragments, nearPlane, farPlane);
+        float value[4];
+        for (size_t c = 0; c < 3; ++c) {
+            const float base = background ? std::round(std::clamp((*background)[c], 0.0f, 1.0f) * 255.0f) : 0.0f;
+            value[c] = result.colour[c] * 255.0f * result.coverage + base * (1.0f - result.coverage);
+        }
+        value[3] = background ? 255.0f : result.coverage * 255.0f;
+        for (size_t c = 0; c < 4; ++c) {
+            out[i * 4u + c] = value[c];
+        }
+    }
+    return out;
+}
+
+void runTranslucencyChecks(Engine& engine, RenderTarget& target, Checker& check, json& report) {
+    json& out = report["translucency"];
+    const std::array<float, 3> red{0.9f, 0.15f, 0.1f};
+    const std::array<float, 3> green{0.1f, 0.8f, 0.2f};
+    const std::array<float, 3> blue{0.15f, 0.25f, 0.9f};
+    const std::array<float, 3> white{1.0f, 1.0f, 1.0f};
+    SceneRenderer& renderer = engine.sceneRenderer();
+
+    check.expect("translucency: no weighted blending targets exist before a scene asks for them", renderer.weightedBytes() == 0, "bytes " + std::to_string(renderer.weightedBytes()));
+    {
+        const Placed plain = shootPlaced(engine, quadDoc({makeQuad({0.25f, 0.0f, -0.4f}, red, 0.4f), makeQuad({-0.25f, 0.0f, 0.4f}, green, 0.5f)}, true), target);
+        check.expect("translucency: a scene without the key sorts per object as before and says so", plain.shot.ok && plain.report.requested == TranslucentOrder::Sorted && plain.report.used == TranslucentOrder::Sorted && plain.report.translucent == 2, "requested " + std::string(translucentOrderKey(plain.report.requested)) + ", used " + translucentOrderKey(plain.report.used) + ", translucent " + std::to_string(plain.report.translucent));
+    }
+
+    const std::vector<QuadSpec> crossing = {makeQuad({0.0f, 0.0f, 0.0f}, red, 0.5f, 35.0f), makeQuad({0.0f, 0.0f, 0.0f}, green, 0.5f, -35.0f)};
+    const std::vector<QuadSpec> crossingReversed = {crossing[1], crossing[0]};
+    {
+        const Shot sortedForward = shoot(engine, withTranslucency(quadDoc(crossing, true), TranslucentOrder::Sorted), target);
+        const Shot sortedBackward = shoot(engine, withTranslucency(quadDoc(crossingReversed, true), TranslucentOrder::Sorted), target);
+        const Shot stableForward = shoot(engine, withTranslucency(quadDoc(crossing, true), TranslucentOrder::Stable), target);
+        const Shot stableBackward = shoot(engine, withTranslucency(quadDoc(crossingReversed, true), TranslucentOrder::Stable), target);
+        const int sortedDifference = largestDifference(sortedForward, sortedBackward, true);
+        const int stableDifference = largestDifference(stableForward, stableBackward, true);
+        check.expect("translucency: two crossing planes at the same distance depend on the list order in the sorted mode (the old tie)", sortedForward.ok && sortedBackward.ok && sortedDifference > 8, "largest difference " + std::to_string(sortedDifference));
+        check.expect("translucency: the stable order draws the same picture for both list orders", stableForward.ok && stableBackward.ok && stableDifference == 0, "largest difference " + std::to_string(stableDifference));
+        const Shot isoFirst = shoot(engine, quadDoc(isolating(crossing, 0), true), target);
+        const Shot isoSecond = shoot(engine, quadDoc(isolating(crossing, 1), true), target);
+        const ReferenceImage firstOnTop = overReference({&isoSecond, &isoFirst}, {0.5f, 0.5f}, nullptr);
+        const ReferenceImage secondOnTop = overReference({&isoFirst, &isoSecond}, {0.5f, 0.5f}, nullptr);
+        const auto overlap = [&](int x, int y) { return pixelOf(isoFirst, x, y).a == 255 && pixelOf(isoSecond, x, y).a == 255; };
+        const PixelDeviation toFirst = deviation(stableForward, firstOnTop, true, overlap);
+        const PixelDeviation toSecond = deviation(stableForward, secondOnTop, true, overlap);
+        check.expect("translucency: the stable order is one of the two fixed orders on the whole overlap (a valid over order, not a blend of both)", toFirst.pixels > 400 && (toFirst.worst <= 3.0 || toSecond.worst <= 3.0), "first on top " + describeResult(toFirst) + "; second on top " + describeResult(toSecond));
+        out["crossing"] = {{"sortedListOrderDifference", sortedDifference}, {"stableListOrderDifference", stableDifference}, {"overlapPixels", toFirst.pixels}, {"stableToFirstOnTopWorst", toFirst.worst}, {"stableToSecondOnTopWorst", toSecond.worst}};
+    }
+
+    {
+        const std::vector<QuadSpec> three = {makeQuad({0.25f, 0.0f, -0.4f}, red, 0.4f), makeQuad({0.0f, 0.1f, 0.0f}, green, 0.5f), makeQuad({-0.25f, 0.0f, 0.4f}, blue, 0.6f)};
+        std::vector<size_t> permutation = {0, 1, 2};
+        Shot first;
+        int worstStable = 0;
+        int worstWeighted = 0;
+        int permutations = 0;
+        Shot firstWeighted;
+        do {
+            std::vector<QuadSpec> listed;
+            for (const size_t i : permutation) {
+                listed.push_back(three[i]);
+            }
+            const Shot stable = shoot(engine, withTranslucency(quadDoc(listed, true), TranslucentOrder::Stable), target);
+            const Shot weighted = shoot(engine, withTranslucency(quadDoc(listed, true), TranslucentOrder::Weighted), target);
+            if (permutations == 0) {
+                first = stable;
+                firstWeighted = weighted;
+            }
+            worstStable = std::max(worstStable, largestDifference(first, stable, true));
+            worstWeighted = std::max(worstWeighted, largestDifference(firstWeighted, weighted, true));
+            ++permutations;
+        } while (std::next_permutation(permutation.begin(), permutation.end()));
+        check.expect("translucency: three planes at three distances give one picture in all six list orders (stable order)", permutations == 6 && first.ok && worstStable == 0, "largest difference " + std::to_string(worstStable));
+        check.expect("translucency: weighted blending gives one picture in all six list orders (to the rounding of 16 bit adds)", permutations == 6 && firstWeighted.ok && worstWeighted <= 2, "largest difference " + std::to_string(worstWeighted));
+        out["listOrders"] = {{"permutations", permutations}, {"stableLargestDifference", worstStable}, {"weightedLargestDifference", worstWeighted}};
+    }
+
+    if (!renderer.weightedAvailable()) {
+        check.expect("translucency: weighted blending is available on this renderer (float render targets)", false, "the renderer reported that the targets are not available");
+    } else {
+        const std::vector<QuadSpec> specs = {makeQuad({0.25f, 0.0f, -0.4f}, red, 0.4f), makeQuad({0.0f, 0.1f, 0.0f}, green, 0.5f), makeQuad({-0.25f, 0.0f, 0.4f}, blue, 0.6f)};
+        std::vector<Shot> isolated;
+        for (size_t i = 0; i < specs.size(); ++i) {
+            isolated.push_back(shoot(engine, quadDoc(isolating(specs, i), true), target));
+        }
+        const std::vector<const Shot*> layers = {&isolated[0], &isolated[1], &isolated[2]};
+        const std::vector<float> opacity = {0.4f, 0.5f, 0.6f};
+        const Placed weighted = shootPlaced(engine, withTranslucency(quadDoc(specs, true), TranslucentOrder::Weighted), target);
+        check.expect("translucency: a scene with the weighted key draws with weighted blending", weighted.shot.ok && weighted.report.used == TranslucentOrder::Weighted && weighted.depth.size() == specs.size(), "used " + std::string(translucentOrderKey(weighted.report.used)) + ", instances " + std::to_string(weighted.depth.size()));
+        if (weighted.depth.size() == specs.size()) {
+            const ReferenceImage cpu = weightedReference(layers, opacity, weighted.depth, weighted.report.nearPlane, weighted.report.farPlane, false, nullptr);
+            const ReferenceImage exact = weightedReference(layers, opacity, weighted.depth, weighted.report.nearPlane, weighted.report.farPlane, true, nullptr);
+            const PixelDeviation toCpu = deviation(weighted.shot, cpu, true);
+            const PixelDeviation toExact = deviation(weighted.shot, exact, true);
+            const Shot sorted = shoot(engine, quadDoc(specs, true), target);
+            const PixelDeviation sortedToExact = deviation(sorted, exact, true);
+            size_t overlaps = 0;
+            for (int y = 0; y < kSize; ++y) {
+                for (int x = 0; x < kSize; ++x) {
+                    int covering = 0;
+                    for (const Shot* layer : layers) {
+                        covering += pixelOf(*layer, x, y).a == 255 ? 1 : 0;
+                    }
+                    overlaps += covering >= 2 ? 1 : 0;
+                }
+            }
+            check.expect("translucency: the weighted picture matches the CPU formula (colour and alpha, three planes, up to three layers per pixel)", toCpu.worst <= 3.0 && overlaps > 1000, describeResult(toCpu) + ", pixels with two or more layers " + std::to_string(overlaps));
+            check.expect("translucency: the weighted picture stays close to the exact depth order where layers overlap (an approximation, measured)", toExact.mean < 8.0 && sortedToExact.worst <= 3.0, "weighted against exact: " + describeResult(toExact) + "; the sorted picture against exact: " + describeResult(sortedToExact));
+            out["weightedAgainstCpu"] = {{"worst", toCpu.worst}, {"mean", toCpu.mean}, {"overlapPixels", overlaps}};
+            out["weightedAgainstExact"] = {{"worst", toExact.worst}, {"mean", toExact.mean}, {"sortedWorst", sortedToExact.worst}, {"sortedMean", sortedToExact.mean}};
+            out["depthRange"] = {{"near", weighted.report.nearPlane}, {"far", weighted.report.farPlane}, {"eyeDepths", weighted.depth}};
+        }
+
+        const std::vector<QuadSpec> crossSpecs = crossing;
+        const Shot crossForward = shoot(engine, withTranslucency(quadDoc(crossSpecs, true), TranslucentOrder::Weighted), target);
+        const Shot crossBackward = shoot(engine, withTranslucency(quadDoc(crossingReversed, true), TranslucentOrder::Weighted), target);
+        const int crossDifference = largestDifference(crossForward, crossBackward, true);
+        check.expect("translucency: two crossing planes give the same weighted picture in both list orders", crossForward.ok && crossBackward.ok && crossDifference <= 2, "largest difference " + std::to_string(crossDifference));
+        out["crossing"]["weightedListOrderDifference"] = crossDifference;
+
+        {
+            const std::vector<QuadSpec> opaqueFront = {makeQuad({0.1f, 0.0f, 0.5f}, green, 1.0f), makeQuad({-0.1f, 0.0f, -0.4f}, red, 0.5f)};
+            const Shot isoGreen = shoot(engine, quadDoc(isolating(opaqueFront, 0), true), target);
+            const Shot front = shoot(engine, withTranslucency(quadDoc(opaqueFront, true), TranslucentOrder::Weighted), target);
+            const PixelDeviation hidden = deviation(front, overReference({&isoGreen}, {1.0f}, nullptr), true, [&](int x, int y) { return pixelOf(isoGreen, x, y).a == 255; });
+            check.expect("translucency: an opaque plane in front hides a weighted translucent plane behind it", front.ok && hidden.pixels > 2000 && hidden.worst <= 1.0, describeResult(hidden));
+            const std::vector<QuadSpec> opaqueBack = {makeQuad({0.1f, 0.0f, -0.5f}, green, 1.0f), makeQuad({-0.1f, 0.0f, 0.4f}, red, 0.5f)};
+            const Shot isoBack = shoot(engine, quadDoc(isolating(opaqueBack, 0), true), target);
+            const Shot isoRed = shoot(engine, quadDoc(isolating(opaqueBack, 1), true), target);
+            const Shot behind = shoot(engine, withTranslucency(quadDoc(opaqueBack, true), TranslucentOrder::Weighted), target);
+            const PixelDeviation shows = deviation(behind, overReference({&isoBack, &isoRed}, {1.0f, 0.5f}, nullptr), true);
+            check.expect("translucency: a weighted translucent plane in front of an opaque one mixes with it like the sorted picture", behind.ok && shows.worst <= 3.0, describeResult(shows));
+            out["opaque"] = {{"frontWorst", hidden.worst}, {"behindWorst", shows.worst}};
+        }
+
+        {
+            const std::array<float, 3> key{0.3f, 0.5f, 0.2f};
+            const std::vector<QuadSpec> specsKey = {makeQuad({0.25f, 0.0f, -0.4f}, red, 0.4f), makeQuad({-0.25f, 0.0f, 0.4f}, blue, 0.6f)};
+            std::vector<Shot> iso;
+            for (size_t i = 0; i < specsKey.size(); ++i) {
+                iso.push_back(shoot(engine, quadDoc(isolating(specsKey, i), true), target));
+            }
+            const Placed solidPicture = shootPlaced(engine, withTranslucency(quadDoc(specsKey, false, key), TranslucentOrder::Weighted), target);
+            if (solidPicture.depth.size() == specsKey.size()) {
+                const ReferenceImage cpu = weightedReference({&iso[0], &iso[1]}, {0.4f, 0.6f}, solidPicture.depth, solidPicture.report.nearPlane, solidPicture.report.farPlane, false, &key);
+                const PixelDeviation overKey = deviation(solidPicture.shot, cpu, true);
+                check.expect("translucency: weighted blending over a background colour matches the CPU formula and keeps alpha at 255", solidPicture.report.used == TranslucentOrder::Weighted && overKey.worst <= 3.0, describeResult(overKey));
+                out["overBackground"] = {{"worst", overKey.worst}, {"mean", overKey.mean}};
+            } else {
+                check.expect("translucency: weighted blending over a background colour matches the CPU formula and keeps alpha at 255", false, "no depths");
+            }
+        }
+
+        {
+            check.expect("translucency: the weighted targets exist for the surface that used them and take 10 bytes per pixel", renderer.weightedBytes() == static_cast<size_t>(kSize) * kSize * 10u, "bytes " + std::to_string(renderer.weightedBytes()));
+            renderer.allowWeighted(false);
+            const SceneDoc doc = quadDoc({makeQuad({0.25f, 0.0f, -0.4f}, red, 0.4f), makeQuad({-0.25f, 0.0f, 0.4f}, blue, 0.6f)}, true);
+            const Placed fallback = shootPlaced(engine, withTranslucency(doc, TranslucentOrder::Weighted), target);
+            const Shot stable = shoot(engine, withTranslucency(doc, TranslucentOrder::Stable), target);
+            renderer.allowWeighted(true);
+            check.expect("translucency: when the float targets are refused the scene falls back to the stable order and says so", fallback.report.requested == TranslucentOrder::Weighted && fallback.report.used == TranslucentOrder::Stable && largestDifference(fallback.shot, stable, true) == 0, "used " + std::string(translucentOrderKey(fallback.report.used)) + ", difference to the stable picture " + std::to_string(largestDifference(fallback.shot, stable, true)));
+        }
+    }
+
+    {
+        const std::array<float, 3> distances{0.4f, 1.0f, 3.0f};
+        const std::array<float, 7> gaps{0.00001f, 0.00004f, 0.0005f, 0.002f, 0.008f, 0.03f, 0.1f};
+        json table = json::array();
+        bool resolved = true;
+        bool sensitive = false;
+        double smallestClean = 1e9;
+        for (const float distance : distances) {
+            for (const float gap : gaps) {
+                const std::vector<QuadSpec> pair = {makeQuad({0.0f, 0.0f, -0.5f * gap}, red), makeQuad({0.0f, 0.0f, 0.5f * gap}, green)};
+                const Placed placed = shootPlaced(engine, quadDoc(pair, true), target, distance);
+                if (!placed.shot.ok || placed.depth.size() != 2) {
+                    resolved = false;
+                    continue;
+                }
+                SpatialLens lens;
+                lens.nearPlane = placed.report.nearPlane;
+                lens.farPlane = placed.report.farPlane;
+                const double eyeDepth = std::max(static_cast<double>(placed.depth[0]), static_cast<double>(placed.depth[1]));
+                const double step = static_cast<double>(depthResolution(lens, static_cast<float>(eyeDepth), kStageDepthBits));
+                const double worldGap = std::fabs(static_cast<double>(placed.depth[0]) - static_cast<double>(placed.depth[1]));
+                const double steps = step > 0.0 ? worldGap / step : 1e9;
+                const Shot nearOnly = shootPlaced(engine, quadDoc(isolating(pair, 1), true), target, distance).shot;
+                size_t covered = 0;
+                size_t leaked = 0;
+                for (int y = 0; y < kSize; ++y) {
+                    for (int x = 0; x < kSize; ++x) {
+                        if (pixelOf(nearOnly, x, y).a != 255) {
+                            continue;
+                        }
+                        ++covered;
+                        const Pixel4 p = pixelOf(placed.shot, x, y);
+                        if (p.r > p.g) {
+                            ++leaked;
+                        }
+                    }
+                }
+                json row;
+                row["distance"] = distance;
+                row["gap"] = gap;
+                row["gapSteps"] = steps;
+                row["covered"] = covered;
+                row["leaked"] = leaked;
+                table.push_back(row);
+                if (steps >= 4.0 && leaked > 0) {
+                    resolved = false;
+                }
+                if (steps >= 4.0 && leaked == 0) {
+                    smallestClean = std::min(smallestClean, steps);
+                }
+                if (steps < 1.5 && leaked > 0) {
+                    sensitive = true;
+                }
+            }
+        }
+        out["zFight"] = table;
+        check.expect("translucency: two opaque planes that are at least 4 steps of the 24 bit depth buffer apart never show the far one, at three camera distances and seven gaps", resolved && smallestClean < 1e9, "smallest clean gap " + number(smallestClean) + " steps");
+        out["zFightSensitive"] = sensitive;
+    }
+
+    {
+        QuadSpec fade = makeQuad({0.0f, 0.0f, 0.0f}, white);
+        fade.texture = "fade.png";
+        QuadSpec checker = makeQuad({0.0f, 0.0f, 0.0f}, white);
+        checker.texture = "checker.png";
+        const auto row = kSize / 2;
+        json maskRows = json::array();
+        bool stableShare = true;
+        for (const float distance : {0.5f, 1.0f, 2.0f, 4.0f, 8.0f}) {
+            const Shot plain = shootPlaced(engine, quadDoc({makeQuad({0.0f, 0.0f, 0.0f}, white)}, true), target, distance).shot;
+            int first = kSize;
+            int last = -1;
+            for (int x = 0; x < kSize; ++x) {
+                if (pixelOf(plain, x, row).a == 255) {
+                    first = std::min(first, x);
+                    last = std::max(last, x);
+                }
+            }
+            const double width = last >= first ? static_cast<double>(last - first + 1) : 0.0;
+            const Shot masked = shootPlaced(engine, quadDoc({fade}, true), target, distance, false, [](Scene& scene) {
+                for (SceneMaterial& material : scene.materials) {
+                    material.alphaMode = AlphaMode::Mask;
+                    material.alphaCutoff = 0.5f;
+                }
+            }).shot;
+            int visible = 0;
+            for (int x = 0; x < kSize; ++x) {
+                visible += pixelOf(masked, x, row).a == 255 ? 1 : 0;
+            }
+            const double share = width > 8.0 ? static_cast<double>(visible) / width : -1.0;
+            const size_t soft = countWhere(masked, [](const uint8_t* p) { return p[3] > 0 && p[3] < 255; });
+            const Shot hard = shootPlaced(engine, quadDoc({checker}, true), target, distance, false, [](Scene& scene) {
+                for (SceneMaterial& material : scene.materials) {
+                    material.alphaMode = AlphaMode::Mask;
+                    material.alphaCutoff = 0.5f;
+                }
+            }).shot;
+            size_t hardCovered = 0;
+            size_t plainCovered = 0;
+            for (int y = 0; y < kSize; ++y) {
+                for (int x = 0; x < kSize; ++x) {
+                    plainCovered += pixelOf(plain, x, y).a == 255 ? 1 : 0;
+                    hardCovered += pixelOf(hard, x, y).a == 255 ? 1 : 0;
+                }
+            }
+            const double checkerShare = plainCovered > 0 ? static_cast<double>(hardCovered) / static_cast<double>(plainCovered) : -1.0;
+            if (share >= 0.0 && (std::fabs(share - 0.5) > 0.06 || soft != 0)) {
+                stableShare = false;
+            }
+            json entry;
+            entry["distance"] = distance;
+            entry["widthPixels"] = width;
+            entry["gradientShare"] = share;
+            entry["softPixels"] = soft;
+            entry["checkerShare"] = checkerShare;
+            maskRows.push_back(entry);
+        }
+        out["maskOverDistance"] = maskRows;
+        check.expect("translucency: a masked gradient keeps its cutoff share (50 percent within 6 points) and has no soft edge at five camera distances", stableShare, maskRows.dump());
+    }
+
+    {
+        QuadSpec checker = makeQuad({0.0f, 0.0f, 0.0f}, white);
+        checker.texture = "checker.png";
+        double lowestOverall = 10.0;
+        json rows = json::array();
+        bool measured = true;
+        for (const float distance : {0.5f, 1.0f, 2.0f, 4.0f}) {
+            const Shot picture = shootPlaced(engine, quadDoc({checker}, true), target, distance, false, [](Scene& scene) {
+                for (SceneMaterial& material : scene.materials) {
+                    material.alphaMode = AlphaMode::Blend;
+                }
+            }).shot;
+            double sum = 0.0;
+            size_t count = 0;
+            for (int y = 0; y < kSize; ++y) {
+                for (int x = 0; x < kSize; ++x) {
+                    const Pixel4 p = pixelOf(picture, x, y);
+                    if (p.a == 255) {
+                        sum += p.g;
+                        ++count;
+                    }
+                }
+            }
+            const double interior = count > 0 ? sum / static_cast<double>(count) : 0.0;
+            double lowest = 10.0;
+            size_t edges = 0;
+            for (int y = 0; y < kSize; ++y) {
+                for (int x = 0; x < kSize; ++x) {
+                    const Pixel4 p = pixelOf(picture, x, y);
+                    if (p.a >= 64 && p.a <= 224 && interior > 0.0) {
+                        ++edges;
+                        lowest = std::min(lowest, static_cast<double>(p.g) * 255.0 / static_cast<double>(p.a) / interior);
+                    }
+                }
+            }
+            if (edges > 100) {
+                lowestOverall = std::min(lowestOverall, lowest);
+            } else {
+                measured = measured && picture.ok;
+            }
+            json entry;
+            entry["distance"] = distance;
+            entry["edgePixels"] = edges;
+            entry["darkestEdge"] = edges > 0 ? lowest : -1.0;
+            rows.push_back(entry);
+        }
+        out["haloOverDistance"] = rows;
+        check.expect("translucency: the edges of a translucent texture keep the colour of the texture at four camera distances (no dark halo)", measured && lowestOverall >= 0.85, "darkest edge " + number(lowestOverall * 100.0) + " percent of the inside; " + rows.dump());
+    }
+}
+
+}
+
 int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const std::string& outputPath) {
     Checker check;
     json report;
@@ -2603,6 +2995,7 @@ int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const st
     runGeometryChecks(engine, target, check, report);
     runAlphaChecks(engine, models, target, check, report);
     runAlphaEngineChecks(engine, check, report);
+    runTranslucencyChecks(engine, target, check, report);
     target.destroy();
 
     report["checks"] = std::move(check.items);

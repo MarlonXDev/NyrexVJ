@@ -784,11 +784,13 @@ struct VideoRecorder::Impl {
             for (const auto& option : net.secretOptions) {
                 api->av_dict_set(&ioOptions, option.first.c_str(), option.second.c_str(), 0);
             }
+            const auto ioStarted = std::chrono::steady_clock::now();
             const int io = api->avio_open2(&format->pb, net.url.c_str(), AVIO_FLAG_WRITE, &format->interrupt_callback, &ioOptions);
             api->av_dict_free(&ioOptions);
             if (io < 0) {
                 clearDeadline();
-                detail = describeError(*api, io);
+                const double ioSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - ioStarted).count();
+                detail = stream::explainSrtOpenFailure(net.srt, describeError(*api, io), io == AVERROR(EIO), ioSeconds);
                 closeMuxer();
                 return false;
             }

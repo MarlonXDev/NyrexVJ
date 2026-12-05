@@ -89,4 +89,47 @@ vec4 effect(vec2 uv, vec4 p) {
     fx.back().writesAlpha = true;
 }
 
+void appendKeyEffects(std::vector<EffectDef>& fx) {
+    fx.push_back({"Chroma Key", {"Hue", "Tolerance", "Softness", "Invert"}, {0.33f, 0.4f, 0.2f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 s = texture(uTex, uv);
+    vec3 c = s.a > 0.001 ? s.rgb / s.a : s.rgb;
+    vec3 key = clamp(abs(mod(p.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    float ly = luma(key);
+    float lc = luma(c);
+    vec2 away = vec2((c.b - lc) * 0.564, (c.r - lc) * 0.713) - vec2((key.b - ly) * 0.564, (key.r - ly) * 0.713);
+    float t = p.y * 0.8;
+    float w = p.z * 0.25;
+    float m = ss(t - w, t + w, length(away));
+    m = p.w > 0.5 ? 1.0 - m : m;
+    return s * m;
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+
+    fx.push_back({"Edge Mask", {"Threshold", "Softness", "Width", "Invert"}, {0.25f, 0.3f, 0.3f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 s = texture(uTex, uv);
+    vec2 d = mix(1.0, 6.0, p.z) * (uRes.y / 1080.0) / uRes;
+    float a = luma(texture(uTex, uv + vec2(-d.x, -d.y)).rgb);
+    float b = luma(texture(uTex, uv + vec2(0.0, -d.y)).rgb);
+    float c = luma(texture(uTex, uv + vec2(d.x, -d.y)).rgb);
+    float l = luma(texture(uTex, uv + vec2(-d.x, 0.0)).rgb);
+    float r = luma(texture(uTex, uv + vec2(d.x, 0.0)).rgb);
+    float e = luma(texture(uTex, uv + vec2(-d.x, d.y)).rgb);
+    float f = luma(texture(uTex, uv + vec2(0.0, d.y)).rgb);
+    float g = luma(texture(uTex, uv + vec2(d.x, d.y)).rgb);
+    float gx = (c + 2.0 * r + g) - (a + 2.0 * l + e);
+    float gy = (e + 2.0 * f + g) - (a + 2.0 * b + c);
+    float edge = length(vec2(gx, gy)) * 0.25;
+    float t = p.x * 0.8;
+    float w = p.y * 0.25;
+    float m = ss(t - w, t + w, edge);
+    m = p.w > 0.5 ? 1.0 - m : m;
+    return s * m;
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+}
+
 }

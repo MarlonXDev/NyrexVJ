@@ -398,6 +398,7 @@ void App::drawVideoIoStatus() {
     const ndi::RuntimeInfo runtime = ndi::runtimeInfo();
     if (!NdiSender::available()) {
         ImGui::TextColored(kWarn, "%s", tr("NDI runtime not found"));
+        ImGui::TextDisabled("%s", trMessage(NdiSender::loadError()).c_str());
     } else {
         const std::string version = runtime.version.empty() ? std::string(tr("version not reported")) : runtime.version;
         ImGui::TextDisabled("%s %s", tr("NDI runtime:"), version.c_str());
@@ -406,15 +407,9 @@ void App::drawVideoIoStatus() {
 
     ImGui::Spacing();
     ImGui::TextUnformatted(tr("SDI (Blackmagic DeckLink)"));
-    ImGui::TextColored(kWarn, "%s", tr("No SDI output in this version"));
-    static const SdiProbe sdi = probeSdi();
-    if (!sdi.ffmpegLoaded) {
-        ImGui::TextDisabled("%s", tr("FFmpeg not found"));
-    } else if (sdi.decklinkFormat) {
-        ImGui::TextDisabled("%s", tr("This FFmpeg contains DeckLink support, but NyrexVJ has no SDI path and has not been tested with a DeckLink card."));
-    } else {
-        ImGui::TextDisabled("%s", tr("This FFmpeg has no DeckLink support. NyrexVJ does not include the Blackmagic SDK."));
-    }
+    static const SdiStatus sdi = describeSdi(probeSdi());
+    ImGui::TextColored(kWarn, "%s", tr(sdi.headline));
+    ImGui::TextDisabled("%s", tr(sdi.detail));
     ImGui::PopTextWrapPos();
 }
 

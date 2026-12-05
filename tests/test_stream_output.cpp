@@ -1,6 +1,8 @@
 #include "check.hpp"
 
+#include "core/i18n.hpp"
 #include "core/stream_output.hpp"
+#include "media/sdi_probe.hpp"
 
 #include <string>
 
@@ -258,8 +260,44 @@ void testSettingsKeys() {
 
 }
 
+void testSdiStatusIsHonest() {
+    for (const bool loaded : {false, true}) {
+        for (const bool decklink : {false, true}) {
+            SdiProbe probe;
+            probe.ffmpegLoaded = loaded;
+            probe.decklinkFormat = loaded && decklink;
+            const SdiStatus status = describeSdi(probe);
+            CHECK(!status.outputAvailable);
+            CHECK(std::string(status.headline) == "No SDI output in this version");
+            CHECK(std::string(status.detail).size() > 10);
+            CHECK(std::string(status.headline).find("available") == std::string::npos);
+            CHECK(std::string(status.detail).find("connected") == std::string::npos);
+        }
+    }
+    SdiProbe missing;
+    CHECK(std::string(describeSdi(missing).detail) == "FFmpeg not found");
+    SdiProbe plain;
+    plain.ffmpegLoaded = true;
+    CHECK(std::string(describeSdi(plain).detail).find("no DeckLink support") != std::string::npos);
+    SdiProbe withDecklink;
+    withDecklink.ffmpegLoaded = true;
+    withDecklink.decklinkFormat = true;
+    CHECK(std::string(describeSdi(withDecklink).detail).find("no SDI path") != std::string::npos);
+    CHECK(std::string(describeSdi(withDecklink).detail).find("not been tested") != std::string::npos);
+    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese}) {
+        nvj::setLanguage(language);
+        for (const SdiProbe* probe : {&missing, &plain, &withDecklink}) {
+            const SdiStatus status = describeSdi(*probe);
+            CHECK(std::string(nvj::tr(status.headline)) != status.headline);
+            CHECK(std::string(nvj::tr(status.detail)) != status.detail);
+        }
+    }
+    nvj::setLanguage(nvj::Language::English);
+}
+
 int main() {
     testRefusals();
+    testSdiStatusIsHonest();
     testSrtCaller();
     testSrtListener();
     testSrtSecretOptions();

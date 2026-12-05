@@ -20,6 +20,7 @@ struct ApiConfig {
     bool allowRemote = false;
     bool webSocket = false;
     bool webSocketWrite = false;
+    std::string allowedOrigins;
     bool operator==(const ApiConfig&) const = default;
 };
 

@@ -128,11 +128,12 @@ struct StreamCapture::Impl {
         context->interrupt_callback.opaque = this;
         deadline = steadySeconds() + (plan.waitsForPeer ? kListenSeconds : std::max(policy.connectTimeout, 4.0));
         phase = "open";
+        const double openStarted = steadySeconds();
         int result = api->avformat_open_input(&context, plan.url.c_str(), nullptr, &options);
         api->av_dict_free(&options);
         if (result < 0) {
             deadline = 0.0;
-            failure = stop.load() ? std::string("stopped") : ffmpegErrorText(*api, result);
+            failure = stop.load() ? std::string("stopped") : stream::explainSrtOpenFailure(plan.srt, ffmpegErrorText(*api, result), result == AVERROR(EIO), steadySeconds() - openStarted);
             return false;
         }
         s.format = context;

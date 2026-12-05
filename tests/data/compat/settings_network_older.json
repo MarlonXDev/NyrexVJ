@@ -1,0 +1,35 @@
+{
+  "apiAllowRemote": true,
+  "apiEnabled": true,
+  "apiPort": 9120,
+  "apiWebSocket": true,
+  "apiWebSocketWrite": true,
+  "collabAllowRemote": true,
+  "collabEnabled": true,
+  "collabName": "Fixture Host",
+  "collabPort": 9140,
+  "dmxInAllowRemote": true,
+  "dmxInEnabled": true,
+  "netSyncAllowRemote": true,
+  "netSyncPort": 9130,
+  "netSyncRole": "master",
+  "oscAllowRemote": true,
+  "oscEnabled": true,
+  "oscPort": 9110,
+  "streamInputEnabled": true,
+  "streamInputs": [
+    "rtsp://admin:FixturePasswordOne@192.168.1.20/live",
+    "srt://203.0.113.5:9000?mode=caller&passphrase=FixturePassphraseOne&streamid=fixture-stream-id-live",
+    "udp://@:5000",
+    ""
+  ],
+  "streamOut": {
+    "codec": "h264",
+    "fps": 30,
+    "height": 720,
+    "profile": 1,
+    "quality": 60,
+    "url": "srt://203.0.113.9:9000?passphrase=FixtureOutputPassphrase",
+    "width": 1280
+  }
+}

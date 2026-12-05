@@ -28,14 +28,15 @@ Rows marked new at 0.107.0 were added in that version. State words: **existing**
 | Plugin Unreal glue: subsystem, sockets, ticker, settings, Blueprint nodes, Build.cs | partial | `Source/NyrexVJ/Public`, `Source/NyrexVJ/Private` | **Never compiled** with Unreal Engine. See the reading notes below. |
 | Static consistency check of the plugin folder | existing, new at 0.107.0 | `scripts/check_unreal_plugin.py`, `scripts/test_check_unreal_plugin.py` | Reads files only and compiles nothing. The table that maps Unreal headers to modules was written from public documentation and is not checked against an engine. |
 | Retry when the listen port is busy | existing since 0.58.0 in the glue | `UNyrexVJSubsystem::RetryListening` | Not compiled, not run. |
-| Build of the plugin with the engine tools | not verified | command below | Never run. |
-| Supported Unreal Engine versions | not found | | No version was ever built. A proposal is below. |
+| Build of the plugin with the engine tools | not verified | command below, matrix below | Never run. Every cell of the build matrix says not built. |
+| Supported Unreal Engine versions | not found | | No version was ever built. A proposal and the empty build matrix are below. |
 | Packaged game with the plugin | not verified | | Never built. |
 | Example client without Unreal | existing since 0.58.0 | `integrations/unreal/examples/nyrex_monitor.py`, `scripts/test_unreal_link.py` | Python, not Blueprint. |
 | Texture transport inside the plugin | not found, not a part of it | the plugin carries no pictures, the route is Spout above | A Spout sender inside Unreal was never tried. |
 | Example Blueprints as assets | not found | | No `.uasset` can be made without the editor. Text recipes are below. |
 | Spout sender inside Unreal | not found | | Epic ships none; community plugins were not tested. |
 | Latency Unreal to NyrexVJ to Unreal in a real project | not verified | | Only the loopback round trip with a Python client was measured, see below. |
+| Picture round trip through Spout (Unreal, NyrexVJ, a Spout receiver) | not verified | `M-UNREAL-6` | Never run. The plugin has no part in it. |
 
 ## Picture: Unreal to NyrexVJ through Spout (Windows)
 1. Install a **Spout sender plugin for Unreal**. Epic does not ship one. Community plugins exist (searching for "Spout Unreal" on GitHub or Fab finds several, for example `kessoning/Spout-UE5`). They are not endorsed by NyrexVJ and were not tested by us, and each one supports certain engine versions and graphics APIs (Spout works with DirectX 11; Unreal on DirectX 12 needs a plugin that bridges this). Read the plugin page.
@@ -127,6 +128,41 @@ These commands were taken from public descriptions and were **never run**, becau
 - Proposal for the maintainer: name **the newest stable engine release and the one before it** as the target, and write down in the plugin README each version that someone has actually built, with their name and the date. Until a version is built it stays "target, not verified". The uplugin file deliberately has no `EngineVersion` entry, so nothing is blocked.
 - Packaged builds on other platforms (Linux, Mac, mobile, consoles) are not considered: the plugin has no platform list and uses the engine's socket subsystem, but nothing was tried.
 
+### Build matrix (nothing built)
+Every cell says **not built**, because no Unreal Engine was available and nothing was compiled, linked or packaged. The table is the form in which a result is kept; a cell changes only when a person ran that build and kept the compiler output. A version is called supported only when the editor build and the package build both finish without errors.
+
+| Engine version | Platform | Compiler | Development Editor build | `BuildPlugin` package | Packaged game | Result record |
+| --- | --- | --- | --- | --- | --- | --- |
+| Newest stable release (name the exact version) | Win64 | the Visual Studio 2022 toolset that this engine version requires | not built | not built | not built | none |
+| Newest stable release | Linux | the clang of the engine's own toolchain | not built | not built | not built | none |
+| Newest stable release | Mac | the Apple clang that this engine version requires | not built | not built | not built | none |
+| The release before it | Win64 | the Visual Studio 2022 toolset that this engine version requires | not built | not built | not built | none |
+| The release before it | Linux | the clang of the engine's own toolchain | not built | not built | not built | none |
+| The release before it | Mac | the Apple clang that this engine version requires | not built | not built | not built | none |
+| An older 5.x release that someone wants to support | Win64 | as above | not built | not built | not built | none |
+| 4.27 and older | any | - | not built, not expected to compile (`FTSTicker`, see above) | not built | not built | none |
+
+The two rows of the newest release and the one before it are the proposal above, not a promise; Win64 is the platform that `M-UNREAL-1` asks for first. Android, iOS, consoles and the engine's other platforms are not considered.
+
+**What one build record must hold:** the engine version string and changelist (`Engine/Build/Build.version`), the operating system and its version, the compiler and its version string from the head of the log, the exact command, the date, who ran it, the exit code, the number of errors and warnings, every error with file and line, and the path of the saved log. A real result goes into `tests/hardware/results.json` as a hardware result of `M-UNREAL-1` (it needs a tester, evidence and conditions, [TESTING.md](TESTING.md)). No such record exists.
+
+### What can be checked without the engine, and what it cannot show
+Checked on 2026-12-04 at 0.111.0-dev plus the working tree of ADR 0139, Linux, 2 cores, no engine (the commands are in the test list of `A-UNREAL-1` to `A-UNREAL-6`):
+
+| Check | Result |
+| --- | --- |
+| `nvj_unreal_core_tests` (decode, encode, limits, damaged packets, schema rules) | 15,302 checks, 0 failed |
+| `nvj_unreal_link_tests` (link states, round trip statistics, ping and pong bytes through the real sender and parser) | 16,779,814 checks, 0 failed |
+| `nvj_unreal_session_tests` (event queue, reset on loss, ping lock) | 7,313 checks, 0 failed |
+| `nvj_control_tests` (the ping on the OSC input, the pong) | 892 checks, 0 failed |
+| `scripts/check_unreal_plugin.py` (reads the plugin folder, compiles nothing) | 284 checks, 0 problems, 1 note (the public header of the settings includes a header of a module that Build.cs lists as private) |
+| `scripts/test_check_unreal_plugin.py` (the check run on altered copies) | 73 tests, all passed |
+| `scripts/test_unreal_link.py` against the real program with the Python client, software OpenGL | 15 of 15 checks; 3 connections (2 ended with `bye`, 1 killed and seen as lost); 126 pings, 111 pongs, 7 still waiting at the end; round trip over the last 64 answers: average 70.4, minimum 0.5, maximum 167.8, 95th percentile 152.6 ms; the machine was shared with other jobs, so the round trip says little about the network |
+
+This tests the protocol (OSC schema 1, the ping and the pong), the plain C++ core and its session logic, and that the files of the plugin agree with each other. It does **not** show that the plugin compiles: the Unreal-facing files (subsystem, runtime, settings, Blueprint library, Build.cs) use engine types and were never given to an Unreal compiler, and the table of header names to modules is written from public documentation.
+
+**A frame or texture round trip does not exist for the plugin.** The plugin carries no pictures (inventory above). The only picture route is Spout from the other program into NyrexVJ, which is Windows only and was never run with an Unreal sender. What the plugin can round trip is the ping and the pong, and that is the number above. A picture round trip through Spout is the manual test `M-UNREAL-6`, **not run**.
+
 ## Example client without Unreal
 `integrations/unreal/examples/nyrex_monitor.py` is a Python file with no extra packages. It listens on the OSC output port, tracks the same states as the plugin (waiting, connected, lost, ended, incompatible), sends `/nyrex/ping` and prints the round trip numbers. Start NyrexVJ with Send OSC data and Receive OSC messages on, then:
 
@@ -193,7 +229,7 @@ Rules a receiver can rely on:
 - Test without Unreal: any OSC monitor, for example a few lines of Python with the `python-osc` package or the OSC tools of TouchDesigner or Pure Data, can listen on `127.0.0.1:9011`. On Linux or macOS, `NyrexVJ --spout-test-pattern` makes a test sender called `Test Pattern` appear in the Spout list, which is how the receiver was tested without Windows.
 
 ## Open points
-- A test with a real Unreal sender on Windows, including DirectX 12 projects, and measured latency and frame pacing in a real project.
+- A test with a real Unreal sender on Windows, including DirectX 12 projects, and measured latency and frame pacing in a real project. The picture round trip is the manual test `M-UNREAL-6`, not run.
 - A first compile and run of the plugin with Unreal Engine, including the glue that was rewritten to call the session core, then the list of supported engine versions, a build of the plugin package with the engine tools and a packaged game. Packaged builds on other platforms are not considered. See [ADR 0009](adr/0009-unreal-plugin.md) and [ADR 0052](adr/0052-unreal-link-status-and-latency.md).
 - Discovery of NyrexVJ on the network and a live parameter list that changes while running are not part of schema 1.
 - Sender alpha, NDI as a network alternative and a choice of the graphics adapter are not part of this version.

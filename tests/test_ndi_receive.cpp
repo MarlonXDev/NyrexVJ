@@ -148,6 +148,8 @@ void testMissingLibrary() {
     CHECK(!receiver.start("Any", "NyrexVJ"));
     CHECK(!receiver.running());
     CHECK(!receiver.error().empty());
+    CHECK(receiver.error().rfind("NDI runtime not found. Looked for: ", 0) == 0);
+    CHECK(receiver.error().find("libndi_missing.so") != std::string::npos);
     CHECK(receiver.status().state == nvj::LiveState::Idle);
     nvj::LiveFrame frame;
     CHECK(!receiver.take(frame));

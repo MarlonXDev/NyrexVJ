@@ -2,6 +2,12 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.116.0 - 2026-12-05
+- Neu: Ansicht, Fenster blendet jedes der 10 Hauptfenster (Deck, Ausgabe, Vorschau, Clip, Master, Ebene, Audio, Browser, Trigger, Status) mit einem Haken aus und ein, und Alle Fenster einblenden holt alle zurück. Ein ausgeblendetes Fenster wird nicht gezeichnet, die Nachbarn nehmen seinen Platz, und das Programm läuft unverändert weiter. Die Wahl wird mit der Anordnung und mit jedem Arbeitsbereich gespeichert, ein Arbeitsbereich merkt sich also, welche Fenster an waren. Die Fenster haben weiterhin keinen Schließen-Knopf.
+- Neu: Zahlen lassen sich eintippen. Bei den Reglern doppelklickst du die Zahl oder den Balken, tippst und drückst `Eingabe` (`Esc` bricht ab); die Zahl zeigt beim Darüberfahren einen Hinweis. Die Felder, die man zieht, nehmen eine getippte Zahl an, wenn man sie ohne Bewegung anklickt. Die Fader M, A und V der Layer-Leiste haben im Rechtsklick-Menü Wert eingeben....
+- Änderung: Ansicht, Fensteranordnung zurücksetzen und die Startoption `--reset-layout` blenden auch jedes Fenster ein.
+- Fix: Die Warnung unter der Versionsliste auf der Seite Updates wird umbrochen und am rechten Rand nicht mehr abgeschnitten.
+
 ## 0.115.0 - 2026-12-05
 - Neu: Die Seite Updates hat einen neuen Abschnitt, Versionen. Er listet den neuesten Build und jede fertige Version und installiert die, die du wählst. So kannst du auf eine ältere Version zurückgehen (zum Beispiel von 0.114.0 auf 0.87.0), wenn eine neue einen Fehler hat, und später wieder vor. Deine Einstellungen werden vorher in eine Datei im Datenordner kopiert (`settings.before-<Version>.json`). Gehst du zurück, wird die automatische Update-Suche ausgeschaltet, damit die ältere Version bleibt; schalte sie unter Updates wieder ein, wenn du die neueste Version willst.
 - Neu: Jede fertige Version hat ein eigenes Release auf GitHub, `v<Version>`, mit dem Programm für Windows und Linux, den Prüfsummen und dem Änderungsprotokoll dieser Version. Das Skript `scripts/archive_versions.py` legt die fehlenden aus den Builds der CI an, und der Workflow `archive-versions` startet es nach jedem grünen Build von `main`.

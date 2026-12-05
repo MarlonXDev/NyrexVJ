@@ -172,6 +172,10 @@ inline bool stepCell(const char* id, const char* glyph, float width, float heigh
     return pressed;
 }
 
+inline const char* testValueCellLabel = nullptr;
+inline ImRect testValueCellRect;
+inline ImGuiID testValueCellId = 0;
+
 namespace detail {
 
 inline const char* labelEnd(const char* label) {
@@ -229,8 +233,22 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
         ImGui::SameLine(0.0f, 0.0f);
     }
     bool stepped = false;
+    const ImGuiID typeKey = ImHashStr("nvjTypeNext", 0, ImGui::GetCurrentWindow()->GetID(hasLabel ? (std::string("##") + label).c_str() : label));
     if (flat) {
-        ImGui::Dummy(ImVec2(valueWidth, frameHeight));
+        ImGui::PushID(label);
+        ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
+        ImGui::InvisibleButton("value", ImVec2(valueWidth, frameHeight));
+        ImGui::PopItemFlag();
+        if (testValueCellLabel != nullptr && std::strcmp(label, testValueCellLabel) == 0) {
+            testValueCellRect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        }
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            ImGui::GetStateStorage()->SetBool(typeKey, true);
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+            ImGui::SetTooltip("%s", tr("Double-click to type a number."));
+        }
+        ImGui::PopID();
         ImGui::SameLine(0.0f, 0.0f);
         if (steppers) {
             ImGui::PushID(label);
@@ -256,6 +274,14 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
     const ImGuiID widgetId = ImGui::GetCurrentWindow()->GetID(id.c_str());
     const bool typingBefore = ImGui::TempInputIsActive(widgetId);
     bool changed = false;
+    if (!typingBefore && ImGui::GetStateStorage()->GetBool(typeKey, false)) {
+        ImGui::GetStateStorage()->SetBool(typeKey, false);
+        g.NavActivateId = widgetId;
+        g.NavActivateFlags = ImGuiActivateFlags_PreferInput;
+    }
+    if (testValueCellLabel != nullptr && std::strcmp(label, testValueCellLabel) == 0) {
+        testValueCellId = widgetId;
+    }
     if (typingBefore) {
         const bool ran = run(id.c_str(), trackWidth);
         changed = ran || stepped;
@@ -275,6 +301,9 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
     }
     const bool hovered = ImGui::IsItemHovered();
     const bool active = ImGui::IsItemActive();
+    if (hovered && !typingBefore && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        ImGui::GetStateStorage()->SetBool(typeKey, true);
+    }
     const bool typing = typingBefore || ImGui::TempInputIsActive(widgetId);
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (typing) {

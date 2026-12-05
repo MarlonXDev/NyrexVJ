@@ -511,6 +511,85 @@ void App::buildInterfaceTest() {
     });
 
     add([this]() {
+        showAllWindows();
+    }, 4);
+    add([this]() {
+        setWindowShown("master", false);
+        setWindowShown("status", false);
+    }, 5, nullptr, [this, record]() {
+        const ImGuiWindow* master = ImGui::FindWindowByName("###master");
+        const ImGuiWindow* layer = ImGui::FindWindowByName("###layer");
+        const ImGuiWindow* status = ImGui::FindWindowByName("###status");
+        record("A window that is switched off in View, Windows is not drawn", master && status && !master->Active && !status->Active, master ? (master->Active ? "master still drawn" : "master hidden") : "missing");
+        record("The other windows stay when two are switched off", layer && layer->Active && ImGui::FindWindowByName("###deck") && ImGui::FindWindowByName("###deck")->Active, layer ? (layer->Active ? "layer drawn" : "layer hidden") : "missing");
+        record("Switching a window off does not draw the others twice or move them out of the window", layer && layer->Pos.x >= -1.0f && layer->Pos.x + layer->Size.x <= ImGui::GetMainViewport()->Size.x + 1.0f, layer ? describe(layer) : "missing");
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        const std::string text(data ? data : "", data ? size : 0);
+        record("The windows that are switched off are written into the saved layout", text.find("[NyrexWindows][Hidden]") != std::string::npos && text.find("windows=master,status") != std::string::npos, text.find("[NyrexWindows]") != std::string::npos ? "section found" : "section missing");
+        record("A layout with the windows section passes the workspace check", workspace::inspectLayout(text).ok, workspace::inspectLayout(text).reason);
+        saveWorkspaceAs("uitest-hidden");
+    });
+    add([this]() {
+        showAllWindows();
+    }, 5, nullptr, [this, record]() {
+        const ImGuiWindow* master = ImGui::FindWindowByName("###master");
+        const ImGuiWindow* layer = ImGui::FindWindowByName("###layer");
+        record("Switching a window on again puts it back in its tab group", master && layer && master->Active && master->DockId != 0 && master->DockId == layer->DockId, master ? "dock " + std::to_string(master->DockId) : "missing");
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        const std::string text(data ? data : "", data ? size : 0);
+        record("A layout with every window on has no windows section", text.find("[NyrexWindows]") == std::string::npos, "no section expected");
+    });
+    add([this]() {
+        requestWorkspace("uitest-hidden");
+    }, 5, nullptr, [this, record]() {
+        const ImGuiWindow* master = ImGui::FindWindowByName("###master");
+        record("Loading a workspace brings back the windows that were off when it was saved", !windowShown("master") && !windowShown("status") && windowShown("layer") && master && !master->Active, hiddenWindows_.empty() ? "nothing hidden" : "restored");
+    });
+    add([this]() {
+        requestWorkspace("uitest-old");
+    }, 5, nullptr, [this, record]() {
+        record("A workspace without the windows section shows every window", hiddenWindows_.empty(), std::to_string(hiddenWindows_.size()) + " hidden");
+    });
+    add([this]() {
+        setWindowShown("browser", false);
+        resetWindowLayout();
+    }, 6, nullptr, [this, record]() {
+        const ImGuiWindow* browser = ImGui::FindWindowByName("###browser");
+        record("Reset window layout shows every window again", hiddenWindows_.empty() && browser && browser->Active, hiddenWindows_.empty() ? "all shown" : "still hidden");
+    });
+
+    add([]() {
+        ui::testValueCellLabel = "Level###masterLevel";
+        ImGui::SetWindowFocus("###master");
+    }, 6);
+    add([]() {
+        const ImRect cell = ui::testValueCellRect;
+        ImGuiIO& io = ImGui::GetIO();
+        io.MouseDoubleClickTime = 8.0f;
+        io.AddMousePosEvent((cell.Min.x + cell.Max.x) * 0.5f, (cell.Min.y + cell.Max.y) * 0.5f);
+    }, 4);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 3);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 3);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 3);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 4, nullptr, [record]() {
+        const ImRect cell = ui::testValueCellRect;
+        record("A double-click on the number of a slider opens a field to type a number", ui::testValueCellId != 0 && ImGui::TempInputIsActive(ui::testValueCellId), cell.GetWidth() > 0.0f ? "cell " + std::to_string(cell.GetWidth()) + " px wide" : "the number was not found");
+    });
+    add([]() {
+        ImGui::GetIO().AddInputCharactersUTF8("0.25");
+    }, 3);
+    press(ImGuiKey_Enter, false, false);
+    add(nullptr, 4, nullptr, [this, record]() {
+        record("The number typed into the slider is used", std::fabs(engine_.comp.master.level - 0.25f) < 0.006f, std::to_string(engine_.comp.master.level));
+        record("The field for the number closes after Enter", !ImGui::TempInputIsActive(ui::testValueCellId), "closed");
+        engine_.comp.master.level = 1.0f;
+        ImGui::GetIO().MouseDoubleClickTime = 0.30f;
+        ui::testValueCellLabel = nullptr;
+    });
+
+    add([this]() {
         const fs::path out = fs::path(userDataDir()) / "uitest-layout-share";
         std::error_code ec;
         fs::remove_all(out, ec);

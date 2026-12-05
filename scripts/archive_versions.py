@@ -199,6 +199,49 @@ def build_release(repo, version, run, workdir):
     return assets, notes
 
 
+def release_command(repo, version, notes, assets, target=None):
+    command = ["release", "create", "v" + version, "-R", repo]
+    if target:
+        command += ["--target", target]
+    command += ["--title", "NyrexVJ " + version, "--notes-file", str(notes), "--prerelease"]
+    return command + list(assets)
+
+
+def ref_command(method, repo, ref, sha=None):
+    if method == "DELETE":
+        return ["api", "-X", "DELETE", "repos/%s/git/%s" % (repo, ref)]
+    return ["api", "-X", "POST", "repos/%s/git/refs" % repo, "-f", "ref=refs/" + ref, "-f", "sha=" + sha]
+
+
+def publish_release(repo, version, sha, notes, assets):
+    tag = "tags/v" + version
+    problems = []
+    direct = gh(release_command(repo, version, notes, assets, sha), repo, check=False)
+    if direct.returncode == 0:
+        return "commit as target"
+    problems.append("commit as target: " + direct.stderr.strip())
+    made_tag = gh(ref_command("POST", repo, tag, sha), repo, check=False)
+    if made_tag.returncode == 0:
+        with_tag = gh(release_command(repo, version, notes, assets), repo, check=False)
+        if with_tag.returncode == 0:
+            return "tag created first"
+        problems.append("tag created first: " + with_tag.stderr.strip())
+        gh(ref_command("DELETE", repo, tag), repo, check=False)
+    else:
+        problems.append("tag created first: " + made_tag.stderr.strip())
+    branch = "heads/archive-v" + version
+    made_branch = gh(ref_command("POST", repo, branch, sha), repo, check=False)
+    if made_branch.returncode == 0:
+        with_branch = gh(release_command(repo, version, notes, assets, sha), repo, check=False)
+        gh(ref_command("DELETE", repo, branch), repo, check=False)
+        if with_branch.returncode == 0:
+            return "temporary branch"
+        problems.append("temporary branch: " + with_branch.stderr.strip())
+    else:
+        problems.append("temporary branch: " + made_branch.stderr.strip())
+    raise RuntimeError("gh release create v%s failed: %s" % (version, " | ".join(problems)))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Create one prerelease per finished version from the CI builds")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "MarlonXDev/NyrexVJ"))
@@ -251,8 +294,8 @@ def main(argv=None):
                 continue
             try:
                 assets, notes = build_release(args.repo, version, chosen, workdir)
-                gh(["release", "create", "v" + version, "-R", args.repo, "--target", chosen["sha"], "--title", "NyrexVJ " + version, "--notes-file", str(notes), "--prerelease"] + assets, args.repo)
-                print("v%s: created from run %s, commit %s (%s)" % (version, chosen["run_id"], chosen["sha"][:7], label))
+                how = publish_release(args.repo, version, chosen["sha"], notes, assets)
+                print("v%s: created from run %s, commit %s (%s, %s)" % (version, chosen["run_id"], chosen["sha"][:7], label, how))
                 created += 1
             except (RuntimeError, ValueError) as error:
                 print("v%s: %s" % (version, error))

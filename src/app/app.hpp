@@ -221,6 +221,10 @@ private:
     void exportWorkspace(const std::string& name, bool openFolder);
     void importWorkspaceFile(const std::string& path);
     void resetWindowLayout();
+    bool windowShown(const char* key) const;
+    void setWindowShown(const char* key, bool shown);
+    void showAllWindows();
+    void registerWindowVisibilitySettings();
     void changeInterfaceScale(int direction);
     void drawViewMenu();
     void drawWorkspacePanel();
@@ -854,6 +858,7 @@ private:
     bool appliedKeyboardNav_ = false;
     bool keyboardNavSeen_ = false;
     bool workspacePopupOpen_ = false;
+    std::set<std::string> hiddenWindows_;
     float dpiOverride_ = 0.0f;
     bool fontCheckPending_ = false;
     bool cjkTried_ = false;

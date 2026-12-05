@@ -66,6 +66,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     iniPath_ = (std::filesystem::path(userDataDir()) / "layout_v9.ini").string();
     io.IniFilename = iniPath_.c_str();
     registerLayerStripSettings();
+    registerWindowVisibilitySettings();
     const bool freshSettings = !settingsFileExists();
     recoverInterfaceFiles(options);
 
@@ -1161,16 +1162,36 @@ void App::frame(double dt, bool drawUi) {
     if (!offline_.active()) {
         handleShortcuts();
     }
-    drawDeck();
-    drawOutput();
-    drawPreview();
-    drawClipPanel();
-    drawMaster();
-    drawLayer();
-    drawAudioWindow();
-    drawBrowser();
-    drawTrigger();
-    drawStatusWindow();
+    if (windowShown("deck")) {
+        drawDeck();
+    }
+    if (windowShown("output")) {
+        drawOutput();
+    }
+    if (windowShown("preview")) {
+        drawPreview();
+    }
+    if (windowShown("clip")) {
+        drawClipPanel();
+    }
+    if (windowShown("master")) {
+        drawMaster();
+    }
+    if (windowShown("layer")) {
+        drawLayer();
+    }
+    if (windowShown("audio")) {
+        drawAudioWindow();
+    }
+    if (windowShown("browser")) {
+        drawBrowser();
+    }
+    if (windowShown("trigger")) {
+        drawTrigger();
+    }
+    if (windowShown("status")) {
+        drawStatusWindow();
+    }
     creatorHasFocus_ = false;
     drawCreator();
     drawNodeEditor();

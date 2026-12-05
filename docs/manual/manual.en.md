@@ -172,7 +172,7 @@ The menu bar at the top has nine entries. The table gives the gist of each one. 
 | --- | --- |
 | File | Starting empty, saving a look as a preset, show packages, the ResoPort import, community packages, the data folder and Quit |
 | Edit | Undo, Redo, Copy and Paste |
-| View | Workspaces, resetting the window layout, interface size, High contrast, Keyboard navigation and the status bar |
+| View | Workspaces, switching windows on and off, resetting the window layout, interface size, High contrast, Keyboard navigation and the status bar |
 | Output | Output windows and fullscreen, mapping, routing, hot standby, pixel mapping, the stage tools, recording, network output, offline render, collaboration, Spout and NDI |
 | Audio | The audio source |
 | Timeline | Running the show timeline, showing and placing it, and the windows that go with it |
@@ -290,7 +290,8 @@ This is the full list, menu by menu, in the order you see it. A tick in front of
 | Item | What it does |
 | --- | --- |
 | Workspaces | A submenu with your saved layouts, Save current layout as... and Manage workspaces.... See [Workspaces](#interface/workspaces). |
-| Reset window layout | Puts every window back to the default place from the table above. |
+| Windows | A submenu with a check mark for each of the 10 main windows, and Show all windows. Switch a window off to work with fewer windows. |
+| Reset window layout | Puts every window back to the default place from the table above and switches every window on. |
 | High contrast | Switches to the high contrast look. |
 | Keyboard navigation | Lets you move through the controls with the keyboard. |
 | Show status bar | Shows or hides the status bar at the bottom. |
@@ -622,7 +623,7 @@ The head of the strip shows the name of the working deck, a small button that ma
 
 Every control has an id, so MIDI, OSC, the web interface, the REST API, the timeline and the event graph reach it: `layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `layer/N/previous`, `layer/N/next`, `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random`, `layer/N/transition-time`, `master/mix`, `master/level`, `sound/master/level`, `master/stop` and the crossfader targets of [Buses, groups and the crossfader](#layers/crossfader-mixer).
 
-> Tip: Right click a slider to put it back to its default value. This works for most sliders in the program. The minus and plus fields left of the bar move the value by one percent of the range (whole numbers by one) and repeat while you hold them; `Ctrl` and click on the bar types a value.
+> Tip: Right click a slider to put it back to its default value. This works for most sliders in the program. The minus and plus fields left of the bar move the value by one percent of the range (whole numbers by one) and repeat while you hold them; to type a value, double-click the number or the bar, or hold `Ctrl` and click the bar; `Enter` confirms and `Esc` cancels. Fields that you drag with the mouse take a typed number when you click them without moving.
 
 ## Starting on the beat {#quantize}
 
@@ -5152,7 +5153,8 @@ The View menu sits between Edit and Output. It holds everything in this chapter 
 | Entry | What it does |
 | --- | --- |
 | Workspaces | Lists your saved workspaces, lets you save the current layout under a name and opens the place where you manage them |
-| Reset window layout | Puts the main windows back into the default arrangement, see [The windows and where they sit](#interface/default-layout) |
+| Windows | A check mark for each of the 10 main windows switches it off or on, and Show all windows brings back every window, see [The windows and where they sit](#interface/default-layout) |
+| Reset window layout | Puts the main windows back into the default arrangement and switches every window on, see [The windows and where they sit](#interface/default-layout) |
 | Larger interface, Smaller interface, Normal interface size | Change the size of the whole interface in steps of ten percentage points (`Ctrl+=`, `Ctrl+-`, `Ctrl+0`) |
 | High contrast | Switches the high contrast look on or off |
 | Keyboard navigation | Lets you move between controls with the keyboard |
@@ -5162,7 +5164,7 @@ The View menu sits between Edit and Output. It holds everything in this chapter 
 
 NyrexVJ has 10 main windows: Deck, Output, Preview, Master, Layer, Clip, Trigger, Browser, Audio and Status. [Every window and where it starts](#tour/all-windows) shows where each one sits at the first start, after View, Reset window layout and after a damaged layout file. The Deck window takes a little more than half of the height, over the full width. The status bar at the bottom is a bar and not a window; you can hide it with View, Show status bar.
 
-The 10 main windows have no close button and cannot be closed. You can drag the main windows by their title bar. Drop one on the edge of another window to put it beside that window, on the middle of a window to make it a tab there, or on a free place to let it float. NyrexVJ keeps the arrangement in `layout_v9.ini` in the data folder. If a window is lost or the arrangement is a mess, View, Reset window layout puts all 10 back.
+The 10 main windows have no close button, so none of them is closed by a slip in the middle of a show. To work with fewer windows, switch some of them off in View, Windows: every window has a check mark there, and Show all windows brings them all back. A window that is switched off is not drawn and the windows next to it use its place; the program keeps running as before. The choice is saved with the layout, so a workspace remembers which windows were on. You can drag the main windows by their title bar. Drop one on the edge of another window to put it beside that window, on the middle of a window to make it a tab there, or on a free place to let it float. NyrexVJ keeps the arrangement in `layout_v9.ini` in the data folder. If a window is lost or the arrangement is a mess, View, Reset window layout puts all 10 back and switches every window on.
 
 The multi-window option of the interface library is switched on, so a window can also be pulled out of the main window. Doing this on a second real screen has not been tried.
 
@@ -5440,7 +5442,7 @@ Settings, Shortcuts lists every action by area. Click the key of an action, pres
 | Ctrl+click or Shift+click a clip in the Library | Select several clips |
 | Right click a clip in the Library | Put it into the selected cell or the next free cell of a layer, and more |
 | Right click an effect in the Library | Add it to layer 1 to 4 or to the master, or open it in the node editor if it is a node effect |
-| Double click a fader in the layer strip | Reset it. Right click offers Reset and MIDI learn |
+| Double click a fader in the layer strip | Reset it. Right click offers Enter a value..., Reset and MIDI learn |
 | Drag in the picture of the transform controls | Move, scale or turn the clip or the layer, or set its anchor. Shift snaps the rotation and a double click resets |
 | B, S and X on a layer | Bypass, solo and stop the layer |
 

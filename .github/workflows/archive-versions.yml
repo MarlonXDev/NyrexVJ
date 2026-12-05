@@ -11,6 +11,10 @@ on:
         description: Also archive the version that main is working on now
         type: boolean
         default: false
+      only:
+        description: Only these versions, separated by spaces (for example 0.105.0 0.108.0)
+        type: string
+        default: ""
   workflow_run:
     workflows: ["build"]
     types: [completed]
@@ -33,6 +37,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       DRY_RUN: ${{ inputs.dry_run }}
       INCLUDE_CURRENT: ${{ inputs.include_current }}
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +45,11 @@ jobs:
 
       - name: Create the missing version releases
         run: |
+          set -f
           flags=""
+          for version in $ONLY; do
+            flags="$flags --only $version"
+          done
           if [ "$DRY_RUN" = "true" ]; then
             flags="$flags --dry-run"
           fi

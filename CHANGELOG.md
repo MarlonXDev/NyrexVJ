@@ -2,6 +2,12 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.116.0 - 2026-12-05
+- New: View, Windows switches each of the 10 main windows (Deck, Output, Preview, Clip, Master, Layer, Audio, Browser, Trigger, Status) off and on with a check mark, and Show all windows brings them all back. A window that is switched off is not drawn and its neighbours use the place; the program keeps running as before. The choice is saved with the layout and with every workspace, so a workspace remembers which windows were on. The windows still have no close button.
+- New: numbers can be typed. In the sliders, double-click the number or the bar, then type and press `Enter` (`Esc` cancels); hovering the number reminds you. The fields that are dragged take a typed number with a click without moving. The M, A and V faders of the layer strip have Enter a value... in their right-click menu.
+- Change: View, Reset window layout and the start option `--reset-layout` also switch every window on.
+- Fix: the warning under the list of versions on the Updates page wraps and is no longer cut off at the right edge.
+
 ## 0.115.0 - 2026-12-05
 - New: the Updates page has a new section, Versions. It lists the newest build and every finished version, and installs the one you choose, so you can go back to an older version (for example from 0.114.0 to 0.87.0) when a new one has a bug, and forward again later. Your settings are copied to a file in the data folder first (`settings.before-<version>.json`). When you go back, the automatic update checks are switched off so that the older version stays; turn them on again under Updates when you want the newest version.
 - New: every finished version has a release of its own on GitHub, `v<version>`, with the program for Windows and Linux, the checksums and the changelog of that version. The script `scripts/archive_versions.py` creates the missing ones from the builds of the CI, and the workflow `archive-versions` runs it after every green build of `main`.

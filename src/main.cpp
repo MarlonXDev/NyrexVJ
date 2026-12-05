@@ -772,6 +772,7 @@ int main(int argc, char** argv) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
+    io.ConfigDragClickToInputText = true;
     io.ConfigDebugHighlightIdConflicts = options.interfaceUiTest;
     nvj::idaudit::attach(ImGui::GetCurrentContext(), options.interfaceUiTest || options.idAudit);
 

@@ -94,6 +94,85 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(a.plan_versions(groups, {"v0.87.0", "v0.9.0", "v0.114.0"}, "0.115.0"), [])
 
 
+class FakeGitHub:
+    def __init__(self, target_needs_branch=False, target_refused=False, tag_refused=False, plain_refused=False, branch_refused=False):
+        self.target_needs_branch = target_needs_branch
+        self.target_refused = target_refused
+        self.tag_refused = tag_refused
+        self.plain_refused = plain_refused
+        self.branch_refused = branch_refused
+        self.refs = set()
+        self.calls = []
+
+    def refuse(self, text):
+        return mock.Mock(returncode=1, stdout="", stderr="HTTP 403: " + text)
+
+    def __call__(self, args, repo, check=True):
+        self.calls.append(list(args))
+        if args[0] == "release":
+            if "--target" in args:
+                if self.target_refused or (self.target_needs_branch and "heads/archive-v0.105.0" not in self.refs):
+                    return self.refuse("target")
+            elif self.plain_refused or "tags/v0.105.0" not in self.refs:
+                return self.refuse("plain")
+        elif "DELETE" in args:
+            self.refs.discard(args[-1].split("/git/", 1)[1])
+        else:
+            ref = [item for item in args if item.startswith("ref=refs/")][0][len("ref=refs/"):]
+            if ref.startswith("tags/") and self.tag_refused:
+                return self.refuse("tag")
+            if ref.startswith("heads/") and self.branch_refused:
+                return self.refuse("branch")
+            self.refs.add(ref)
+        return mock.Mock(returncode=0, stdout="", stderr="")
+
+
+class PublishReleaseTests(unittest.TestCase):
+    def publish(self, fake):
+        with mock.patch.object(a, "gh", fake):
+            return a.publish_release("o/r", "0.105.0", "abc123", Path("notes.md"), ["a.exe", "SHA256SUMS.txt"])
+
+    def test_commit_as_target_is_tried_first(self):
+        fake = FakeGitHub()
+        self.assertEqual(self.publish(fake), "commit as target")
+        self.assertEqual(len(fake.calls), 1)
+        call = fake.calls[0]
+        self.assertEqual(call[:3], ["release", "create", "v0.105.0"])
+        self.assertEqual(call[call.index("--target") + 1], "abc123")
+        self.assertIn("--prerelease", call)
+        self.assertEqual(call[-2:], ["a.exe", "SHA256SUMS.txt"])
+
+    def test_tag_is_created_first_when_the_commit_is_refused(self):
+        fake = FakeGitHub(target_refused=True)
+        self.assertEqual(self.publish(fake), "tag created first")
+        self.assertEqual(len(fake.calls), 3)
+        self.assertIn("ref=refs/tags/v0.105.0", fake.calls[1])
+        self.assertIn("sha=abc123", fake.calls[1])
+        self.assertNotIn("--target", fake.calls[2])
+        self.assertIn("tags/v0.105.0", fake.refs)
+
+    def test_temporary_branch_is_used_and_removed(self):
+        fake = FakeGitHub(target_needs_branch=True, tag_refused=True)
+        self.assertEqual(self.publish(fake), "temporary branch")
+        self.assertEqual(fake.refs, set())
+        self.assertIn(["api", "-X", "DELETE", "repos/o/r/git/heads/archive-v0.105.0"], fake.calls)
+
+    def test_tag_is_removed_again_when_the_release_still_fails(self):
+        fake = FakeGitHub(target_needs_branch=True, plain_refused=True)
+        self.assertEqual(self.publish(fake), "temporary branch")
+        self.assertEqual(fake.refs, set())
+        self.assertIn(["api", "-X", "DELETE", "repos/o/r/git/tags/v0.105.0"], fake.calls)
+
+    def test_every_refusal_is_reported(self):
+        fake = FakeGitHub(target_refused=True, tag_refused=True, branch_refused=True)
+        with self.assertRaises(RuntimeError) as caught:
+            self.publish(fake)
+        message = str(caught.exception)
+        for part in ("commit as target", "tag created first", "temporary branch", "target", "tag", "branch"):
+            self.assertIn(part, message)
+        self.assertEqual(fake.refs, set())
+
+
 class BuildReleaseTests(unittest.TestCase):
     def download(self, root, windows_sums=None, linux_wrong=False):
         def fake_gh(args, repo, check=True):

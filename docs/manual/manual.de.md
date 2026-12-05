@@ -172,7 +172,7 @@ Die Menüleiste oben hat neun Einträge. Die Tabelle gibt den Kern jedes Eintrag
 | --- | --- |
 | Datei | Leer anfangen, einen Look als Preset speichern, Show-Pakete, der ResoPort-Import, Community-Pakete, der Datenordner und Beenden |
 | Bearbeiten | Rückgängig, Wiederherstellen, Kopieren und Einfügen |
-| Ansicht | Arbeitsbereiche, die Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung und die Statusleiste |
+| Ansicht | Arbeitsbereiche, Fenster ein- und ausblenden, die Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung und die Statusleiste |
 | Ausgabe | Ausgabefenster und Vollbild, Mapping, Routing, Hot-Standby, Pixel-Mapping, die Bühnenwerkzeuge, Aufnahme, Netzwerk-Ausgabe, Offline-Render, Zusammenarbeit, Spout und NDI |
 | Audio | Die Audioquelle |
 | Zeitleiste | Die Show-Zeitleiste ausführen, anzeigen und platzieren, und die Fenster, die dazugehören |
@@ -290,7 +290,8 @@ Das ist die vollständige Liste, Menü für Menü, in der Reihenfolge, in der du
 | Eintrag | Was er tut |
 | --- | --- |
 | Arbeitsbereiche | Ein Untermenü mit deinen gespeicherten Anordnungen, Aktuelle Anordnung speichern unter... und Arbeitsbereiche verwalten.... Siehe [Arbeitsbereiche](#interface/workspaces). |
-| Fensteranordnung zurücksetzen | Stellt jedes Fenster an den Standardplatz aus der Tabelle oben zurück. |
+| Fenster | Ein Untermenü mit einem Haken für jedes der 10 Hauptfenster und Alle Fenster einblenden. Blende ein Fenster aus, um mit weniger Fenstern zu arbeiten. |
+| Fensteranordnung zurücksetzen | Stellt jedes Fenster an den Standardplatz aus der Tabelle oben zurück und blendet jedes Fenster ein. |
 | Hoher Kontrast | Schaltet auf den Look mit hohem Kontrast. |
 | Tastaturbedienung | Lässt dich mit der Tastatur durch die Bedienelemente gehen. |
 | Statusleiste anzeigen | Zeigt oder versteckt die Statusleiste unten. |
@@ -622,7 +623,7 @@ Der Kopf der Leiste zeigt den Namen des Arbeits-Decks, einen kleinen Knopf, der 
 
 Jeder Regler hat eine ID, so erreichen ihn MIDI, OSC, die Weboberfläche, die REST-API, die Timeline und der Ereignisgraph: `layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `layer/N/previous`, `layer/N/next`, `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random`, `layer/N/transition-time`, `master/mix`, `master/level`, `sound/master/level`, `master/stop` und die Crossfader-Ziele aus [Busse, Gruppen und der Crossfader](#layers/crossfader-mixer).
 
-> Tipp: Mit Rechtsklick auf einen Regler setzt du ihn auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Die Felder Minus und Plus links vom Balken ändern den Wert um ein Prozent des Bereichs (ganze Zahlen um eins) und wiederholen sich, solange du sie hältst; `Strg` und Klick auf den Balken tippt einen Wert ein.
+> Tipp: Mit Rechtsklick auf einen Regler setzt du ihn auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Die Felder Minus und Plus links vom Balken ändern den Wert um ein Prozent des Bereichs (ganze Zahlen um eins) und wiederholen sich, solange du sie hältst; um einen Wert einzutippen, doppelklicke die Zahl oder den Balken oder halte `Strg` und klicke den Balken; `Eingabe` bestätigt und `Esc` bricht ab. Felder, die du mit der Maus ziehst, nehmen eine getippte Zahl an, wenn du sie ohne Bewegung anklickst.
 
 ## Auf den Takt starten {#quantize}
 
@@ -5152,7 +5153,8 @@ Das Menü Ansicht steht zwischen Bearbeiten und Ausgabe. Es hat alles aus diesem
 | Eintrag | Was er tut |
 | --- | --- |
 | Arbeitsbereiche | Listet deine gespeicherten Arbeitsbereiche, speichert die aktuelle Anordnung unter einem Namen und öffnet den Ort, an dem du sie verwaltest |
-| Fensteranordnung zurücksetzen | Stellt die Hauptfenster wieder in der Standardanordnung auf, siehe [Die Fenster und wo sie sitzen](#interface/default-layout) |
+| Fenster | Ein Haken für jedes der 10 Hauptfenster blendet es aus oder ein, und Alle Fenster einblenden holt jedes Fenster zurück, siehe [Die Fenster und wo sie sitzen](#interface/default-layout) |
+| Fensteranordnung zurücksetzen | Stellt die Hauptfenster wieder in der Standardanordnung auf und blendet jedes Fenster ein, siehe [Die Fenster und wo sie sitzen](#interface/default-layout) |
 | Größere Oberfläche, Kleinere Oberfläche, Normale Oberflächengröße | Ändern die Größe der ganzen Oberfläche in Schritten von zehn Prozentpunkten (`Strg+=`, `Strg+-`, `Strg+0`) |
 | Hoher Kontrast | Schaltet den Look mit hohem Kontrast an oder aus |
 | Tastaturbedienung | Lässt dich mit der Tastatur zwischen den Bedienelementen wechseln |
@@ -5162,7 +5164,7 @@ Das Menü Ansicht steht zwischen Bearbeiten und Ausgabe. Es hat alles aus diesem
 
 NyrexVJ hat 10 Hauptfenster: Deck, Ausgabe, Vorschau, Master, Ebene, Clip, Trigger, Browser, Audio und Status. [Jedes Fenster und wo es startet](#tour/all-windows) zeigt, wo jedes beim ersten Start, nach Ansicht, Fensteranordnung zurücksetzen und nach einer beschädigten Anordnungsdatei sitzt. Das Deck-Fenster nimmt etwas mehr als die halbe Höhe ein, über die ganze Breite. Die Statusleiste unten ist eine Leiste und kein Fenster; du kannst sie mit Ansicht, Statusleiste anzeigen verstecken.
 
-Die 10 Hauptfenster haben keinen Schließen-Knopf und lassen sich nicht schließen. Die Hauptfenster lassen sich an ihrer Titelleiste ziehen. Lass eines am Rand eines anderen Fensters los, um es daneben zu setzen, in der Mitte eines Fensters, um es dort zu einem Tab zu machen, oder an einer freien Stelle, damit es schwebt. NyrexVJ merkt sich die Anordnung in `layout_v9.ini` im Datenordner. Ist ein Fenster verloren oder die Anordnung durcheinander, setzt Ansicht, Fensteranordnung zurücksetzen alle 14 wieder ein.
+Die 10 Hauptfenster haben keinen Schließen-Knopf, damit keines mitten in einer Show durch einen Ausrutscher zugeht. Willst du mit weniger Fenstern arbeiten, blende einige unter Ansicht, Fenster aus: Jedes Fenster hat dort einen Haken, und Alle Fenster einblenden holt sie alle zurück. Ein ausgeblendetes Fenster wird nicht gezeichnet, die Nachbarfenster nehmen seinen Platz ein, und das Programm läuft unverändert weiter. Die Wahl wird mit der Anordnung gespeichert, ein Arbeitsbereich merkt sich also, welche Fenster an waren. Die Hauptfenster lassen sich an ihrer Titelleiste ziehen. Lass eines am Rand eines anderen Fensters los, um es daneben zu setzen, in der Mitte eines Fensters, um es dort zu einem Tab zu machen, oder an einer freien Stelle, damit es schwebt. NyrexVJ merkt sich die Anordnung in `layout_v9.ini` im Datenordner. Ist ein Fenster verloren oder die Anordnung durcheinander, setzt Ansicht, Fensteranordnung zurücksetzen alle 10 wieder ein und blendet jedes Fenster ein.
 
 Die Mehrfenster-Option der Oberflächenbibliothek ist eingeschaltet, deshalb lässt sich ein Fenster auch aus dem Hauptfenster herausziehen. Das auf einem zweiten echten Bildschirm zu tun, wurde nicht ausprobiert.
 
@@ -5440,7 +5442,7 @@ Einstellungen, Tastenkürzel listet jede Aktion nach Bereich. Klicke auf die Tas
 | Strg+Klick oder Umschalt+Klick auf einen Clip in der Bibliothek | Mehrere Clips wählen |
 | Rechtsklick auf einen Clip in der Bibliothek | Ihn in die gewählte Zelle oder die nächste freie Zelle eines Layers legen, und mehr |
 | Rechtsklick auf einen Effekt in der Bibliothek | Ihn zu Layer 1 bis 4 oder zum Master hinzufügen, oder im Node-Editor öffnen, wenn er ein Node-Effekt ist |
-| Doppelklick auf einen Fader in der Layer-Leiste | Ihn zurücksetzen. Rechtsklick bietet Zurücksetzen und MIDI lernen |
+| Doppelklick auf einen Fader in der Layer-Leiste | Ihn zurücksetzen. Rechtsklick bietet Wert eingeben..., Zurücksetzen und MIDI lernen |
 | Im Bild der Transformationsregler ziehen | Den Clip oder den Layer verschieben, skalieren oder drehen oder seinen Ankerpunkt setzen. Umschalt rastet die Drehung ein, und ein Doppelklick setzt zurück |
 | B, S und X an einem Layer | Bypass, Solo und Stopp des Layers |
 

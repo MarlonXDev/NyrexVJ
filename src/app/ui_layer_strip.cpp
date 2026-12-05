@@ -90,7 +90,7 @@ bool App::stripFader(const char* id, const char* letter, float* value, float low
     ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 5.0f);
     ImGui::PushStyleColor(ImGuiCol_SliderGrab, tint);
     ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, ImVec4(std::min(1.0f, tint.x + 0.15f), std::min(1.0f, tint.y + 0.15f), std::min(1.0f, tint.z + 0.15f), 1.0f));
-    const bool changed = ImGui::VSliderFloat("##fader", sliderSize, value, low, high, "", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput);
+    bool changed = ImGui::VSliderFloat("##fader", sliderSize, value, low, high, "", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput);
     ImGui::PopStyleColor(2);
     ImGui::PopStyleVar(2);
     const ImVec2 min = ImGui::GetItemRectMin();
@@ -117,7 +117,11 @@ bool App::stripFader(const char* id, const char* letter, float* value, float low
         std::snprintf(shown, sizeof(shown), format, static_cast<double>(*value));
         ImGui::SetTooltip("%s\n%s\n%s", tip, shown, tr("Double-click resets. Right click for more."));
     }
+    bool openEntry = false;
     if (ImGui::BeginPopupContextItem("faderMenu")) {
+        if (ImGui::MenuItem(tr("Enter a value..."))) {
+            openEntry = true;
+        }
         if (ImGui::MenuItem(tr("Reset"))) {
             *value = resetValue;
         }
@@ -126,6 +130,26 @@ bool App::stripFader(const char* id, const char* letter, float* value, float low
                 learnTarget(learnId);
             }
         }
+        ImGui::EndPopup();
+    }
+    if (openEntry) {
+        ImGui::OpenPopup("faderEntry");
+    }
+    if (ImGui::BeginPopup("faderEntry")) {
+        ImGuiStorage* store = ImGui::GetStateStorage();
+        const ImGuiID entryKey = ImGui::GetID("entryValue");
+        if (ImGui::IsWindowAppearing()) {
+            store->SetFloat(entryKey, *value);
+            ImGui::SetKeyboardFocusHere();
+        }
+        float entry = store->GetFloat(entryKey, *value);
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
+        if (ImGui::InputFloat("##entry", &entry, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll)) {
+            *value = std::clamp(entry, low, high);
+            changed = true;
+            ImGui::CloseCurrentPopup();
+        }
+        store->SetFloat(entryKey, entry);
         ImGui::EndPopup();
     }
     ImGui::PopID();

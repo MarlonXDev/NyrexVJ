@@ -18,6 +18,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -375,7 +376,104 @@ void App::importWorkspaceFile(const std::string& path) {
     toast(workspaceMessage_);
 }
 
+namespace {
+
+struct MainWindowEntry {
+    const char* key;
+    const char* label;
+};
+
+const MainWindowEntry kMainWindows[] = {
+    {"deck", "Deck"},
+    {"output", "Output"},
+    {"preview", "Preview"},
+    {"clip", "Clip"},
+    {"master", "Master"},
+    {"layer", "Layer"},
+    {"audio", "Audio"},
+    {"browser", "Browser"},
+    {"trigger", "Trigger"},
+    {"status", "Status"},
+};
+
+ImGuiSettingsHandler windowVisibilityHandler;
+
+}
+
+bool App::windowShown(const char* key) const {
+    return hiddenWindows_.find(key) == hiddenWindows_.end();
+}
+
+void App::setWindowShown(const char* key, bool shown) {
+    const bool wasShown = windowShown(key);
+    if (shown) {
+        hiddenWindows_.erase(key);
+    } else {
+        hiddenWindows_.insert(key);
+    }
+    if (wasShown != shown) {
+        ImGui::MarkIniSettingsDirty();
+    }
+}
+
+void App::showAllWindows() {
+    if (!hiddenWindows_.empty()) {
+        hiddenWindows_.clear();
+        ImGui::MarkIniSettingsDirty();
+    }
+}
+
+void App::registerWindowVisibilitySettings() {
+    windowVisibilityHandler = ImGuiSettingsHandler();
+    windowVisibilityHandler.TypeName = "NyrexWindows";
+    windowVisibilityHandler.TypeHash = ImHashStr(windowVisibilityHandler.TypeName);
+    windowVisibilityHandler.UserData = &hiddenWindows_;
+    windowVisibilityHandler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* handler) {
+        static_cast<std::set<std::string>*>(handler->UserData)->clear();
+    };
+    windowVisibilityHandler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* handler, const char* name) -> void* {
+        return std::strcmp(name, "Hidden") == 0 ? handler->UserData : nullptr;
+    };
+    windowVisibilityHandler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
+        if (entry == nullptr || line == nullptr || std::strncmp(line, "windows=", 8) != 0) {
+            return;
+        }
+        std::set<std::string>& hidden = *static_cast<std::set<std::string>*>(entry);
+        std::string list(line + 8);
+        size_t start = 0;
+        while (start <= list.size()) {
+            size_t comma = list.find(',', start);
+            if (comma == std::string::npos) {
+                comma = list.size();
+            }
+            const std::string name = list.substr(start, comma - start);
+            for (const MainWindowEntry& window : kMainWindows) {
+                if (name == window.key) {
+                    hidden.insert(name);
+                }
+            }
+            start = comma + 1;
+        }
+    };
+    windowVisibilityHandler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* handler, ImGuiTextBuffer* buffer) {
+        const std::set<std::string>& hidden = *static_cast<const std::set<std::string>*>(handler->UserData);
+        if (hidden.empty()) {
+            return;
+        }
+        std::string list;
+        for (const MainWindowEntry& window : kMainWindows) {
+            if (hidden.count(window.key) != 0) {
+                list += list.empty() ? "" : ",";
+                list += window.key;
+            }
+        }
+        buffer->appendf("[%s][Hidden]\nwindows=%s\n\n", handler->TypeName, list.c_str());
+    };
+    ImGui::AddSettingsHandler(&windowVisibilityHandler);
+}
+
 void App::resetWindowLayout() {
+    showAllWindows();
     needsLayout_ = true;
     toast(tr("Window layout reset"));
 }
@@ -406,6 +504,21 @@ void App::drawViewMenu() {
             if (ImGui::MenuItem(tr("Manage workspaces..."))) {
                 openSettings(SettingsAppearance);
             }
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu(trId("Windows", "menuWindows"))) {
+            for (const MainWindowEntry& window : kMainWindows) {
+                bool shown = windowShown(window.key);
+                if (ImGui::MenuItem(tr(window.label), nullptr, &shown)) {
+                    setWindowShown(window.key, shown);
+                }
+            }
+            ImGui::Separator();
+            ImGui::BeginDisabled(hiddenWindows_.empty());
+            if (ImGui::MenuItem(tr("Show all windows"))) {
+                showAllWindows();
+            }
+            ImGui::EndDisabled();
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem(tr("Reset window layout"))) {

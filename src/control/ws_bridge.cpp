@@ -18,6 +18,7 @@ namespace {
 
 constexpr int kReadChunk = 16 * 1024;
 constexpr double kClosingSeconds = 2.0;
+constexpr double kLingerSeconds = 0.15;
 constexpr int kPollMs = 50;
 
 double nowSeconds() {
@@ -74,6 +75,8 @@ struct Pair {
     ws::FrameParser frames{kBridgeMaxMessageBytes, true};
     std::string toWs;
     std::string toTarget;
+    bool lingering = false;
+    double lingerUntil = 0.0;
     bool dead = false;
 };
 
@@ -154,6 +157,10 @@ struct WsBridge::State {
             return;
         }
         if (got == 0) {
+            return;
+        }
+        if (pair.lingering) {
+            pair.lingerUntil = nowSeconds() + kLingerSeconds;
             return;
         }
         if (pair.stage == Stage::Handshake) {
@@ -282,7 +289,7 @@ struct WsBridge::State {
                     pair.dead = true;
                     continue;
                 }
-                if (wsEntry.readable && pair.toTarget.size() < kBridgeBufferLimit) {
+                if (wsEntry.readable && (pair.stage == Stage::Closing || pair.toTarget.size() < kBridgeBufferLimit)) {
                     readWs(pair);
                 }
                 if (pair.target && targetEntry.readable && pair.stage == Stage::Relay && pair.toWs.size() < kBridgeBufferLimit) {
@@ -294,7 +301,7 @@ struct WsBridge::State {
                     ++refused;
                     pair.dead = true;
                 }
-                if (pair.stage == Stage::Closing && now - pair.closingSince > kClosingSeconds) {
+                if (pair.stage == Stage::Closing && (now - pair.closingSince > kClosingSeconds || (pair.lingering && now > pair.lingerUntil))) {
                     pair.dead = true;
                 }
             }
@@ -310,8 +317,10 @@ struct WsBridge::State {
                     close(*pair, ws::kCloseNormal, "the session ended");
                     pair->toTarget.clear();
                 }
-                if (pair->stage == Stage::Closing && pair->toWs.empty()) {
-                    pair->dead = true;
+                if (pair->stage == Stage::Closing && pair->toWs.empty() && !pair->lingering) {
+                    pair->ws->shutdownWrite();
+                    pair->lingering = true;
+                    pair->lingerUntil = nowSeconds() + kLingerSeconds;
                 }
             }
             pairs.erase(std::remove_if(pairs.begin(), pairs.end(), [](const std::unique_ptr<Pair>& pair) { return pair->dead; }), pairs.end());

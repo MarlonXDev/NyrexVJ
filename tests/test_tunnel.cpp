@@ -467,6 +467,8 @@ struct Probe {
             } else if (got > 0) {
                 buffer.append(chunk, static_cast<size_t>(got));
             }
+        } else if (entries[0].broken) {
+            closed = true;
         }
     }
 

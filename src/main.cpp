@@ -613,6 +613,12 @@ nvj::windowgeo::State restoredWindowState(bool ignoreSaved) {
             areas.push_back(area);
         }
     }
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
+    if (GLFWmonitor* primary = glfwGetPrimaryMonitor()) {
+        glfwGetMonitorContentScale(primary, &scaleX, &scaleY);
+    }
+    state = nvj::windowgeo::scaleDefaultSize(state, scaleX);
     return nvj::windowgeo::fit(state, areas);
 }
 

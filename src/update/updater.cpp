@@ -14,6 +14,16 @@ std::string asText(const std::vector<unsigned char>& bytes) {
     return std::string(bytes.begin(), bytes.end());
 }
 
+std::string failureMessage(const platform::HttpResult& result) {
+    if (result.status == 404) {
+        return "No update information found. If the GitHub repository is still private, updates cannot be checked yet";
+    }
+    if (result.status == 403) {
+        return "GitHub refused the request (too many checks?). Try again later";
+    }
+    return "Could not reach GitHub: " + result.error;
+}
+
 }
 
 UpdaterBackend platformBackend() {
@@ -104,22 +114,113 @@ void Updater::installAsync() {
     busy_.store(true);
     set(UpdateState::Downloading, "Downloading update");
     ReleaseInfo release = current.release;
-    worker_ = std::thread([this, release, backend]() { runInstall(release, backend); });
+    worker_ = std::thread([this, release, backend]() { runInstall(release, backend, "Update installed. Restart to use the new version"); });
+}
+
+VersionList Updater::versions() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return versions_;
+}
+
+void Updater::listVersionsAsync() {
+    if (busy_.load()) {
+        return;
+    }
+    UpdaterBackend backend;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        backend = backend_;
+    }
+    if (!backend.supported) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        versions_.state = VersionListState::Failed;
+        versions_.message = "Automatic updates are not available on this system. On Linux they need libcurl (libcurl.so.4)";
+        return;
+    }
+    joinWorker();
+    busy_.store(true);
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        versions_.state = VersionListState::Loading;
+        versions_.message.clear();
+    }
+    worker_ = std::thread([this, backend]() { runListVersions(backend); });
+}
+
+void Updater::installVersionAsync(const std::string& tag) {
+    if (busy_.load()) {
+        return;
+    }
+    UpdaterBackend backend;
+    ReleaseInfo release;
+    bool found = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        backend = backend_;
+        for (const ReleaseInfo& entry : versions_.releases) {
+            if (entry.tag == tag) {
+                release = entry;
+                found = true;
+                break;
+            }
+        }
+    }
+    if (!found) {
+        return;
+    }
+    joinWorker();
+    busy_.store(true);
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        status_.release = release;
+    }
+    set(UpdateState::Downloading, "Downloading version");
+    worker_ = std::thread([this, release, backend]() { runInstall(release, backend, "Version installed. Restart to use it"); });
+}
+
+void Updater::runListVersions(UpdaterBackend backend) {
+    std::vector<ReleaseInfo> releases;
+    constexpr int kMaxPages = 8;
+    for (int page = 1; page <= kMaxPages; ++page) {
+        platform::HttpResult result;
+        if (!backend.get(releaseListApiUrl(page), result, nullptr)) {
+            logLine("Version list failed: " + result.error);
+            std::lock_guard<std::mutex> lock(mutex_);
+            versions_.state = VersionListState::Failed;
+            versions_.message = failureMessage(result);
+            busy_.store(false);
+            return;
+        }
+        int entryCount = 0;
+        std::string error;
+        if (!parseReleaseList(asText(result.body), releases, entryCount, error)) {
+            logLine("Version list failed: " + error);
+            std::lock_guard<std::mutex> lock(mutex_);
+            versions_.state = VersionListState::Failed;
+            versions_.message = error;
+            busy_.store(false);
+            return;
+        }
+        if (entryCount < 100) {
+            break;
+        }
+    }
+    sortVersionList(releases);
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        versions_.releases = std::move(releases);
+        versions_.message = versions_.releases.empty() ? "No other versions are available yet" : std::string();
+        versions_.state = VersionListState::Ready;
+    }
+    logLine("Version list loaded");
+    busy_.store(false);
 }
 
 void Updater::runCheck(UpdateChannel channel, UpdaterBackend backend) {
     platform::HttpResult result;
     if (!backend.get(releaseApiUrl(channel), result, nullptr)) {
-        std::string message;
-        if (result.status == 404) {
-            message = "No update information found. If the GitHub repository is still private, updates cannot be checked yet";
-        } else if (result.status == 403) {
-            message = "GitHub refused the request (too many checks?). Try again later";
-        } else {
-            message = "Could not reach GitHub: " + result.error;
-        }
         logLine("Update check failed: " + result.error);
-        set(UpdateState::Failed, message);
+        set(UpdateState::Failed, failureMessage(result));
         busy_.store(false);
         return;
     }
@@ -150,7 +251,7 @@ void Updater::runCheck(UpdateChannel channel, UpdaterBackend backend) {
     busy_.store(false);
 }
 
-void Updater::runInstall(ReleaseInfo release, UpdaterBackend backend) {
+void Updater::runInstall(ReleaseInfo release, UpdaterBackend backend, std::string doneMessage) {
     auto fail = [this](const std::string& message) {
         logLine("Update failed: " + message);
         set(UpdateState::Failed, message);
@@ -198,14 +299,19 @@ void Updater::runInstall(ReleaseInfo release, UpdaterBackend backend) {
         return;
     }
 
-    logLine("Update installed");
-    set(UpdateState::ReadyToRestart, "Update installed. Restart to use the new version");
+    logLine("Update installed: " + release.tag);
+    set(UpdateState::ReadyToRestart, doneMessage);
     busy_.store(false);
 }
 
 void Updater::debugSetStatus(const UpdateStatus& status) {
     std::lock_guard<std::mutex> lock(mutex_);
     status_ = status;
+}
+
+void Updater::debugSetVersions(const VersionList& versions) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    versions_ = versions;
 }
 
 }

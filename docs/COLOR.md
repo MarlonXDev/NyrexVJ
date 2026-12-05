@@ -290,9 +290,9 @@ xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
 - **A measurement on a real HDR display.** [HDR_DISPLAY_MEASUREMENT.md](HDR_DISPLAY_MEASUREMENT.md) is the protocol; every result in it says "nicht durchgeführt".
 - **Real hardware.** A real screen or projector with another gamut, a 10 bit or HDR chain, a capture card and a real graphics card were not used. The manual tests `M-COLOR-1` to `M-COLOR-4`, `M-COLOR-6` and `M-LINEAR-1` to `M-LINEAR-3` in [TESTING.md](TESTING.md) describe how to try them.
 
-## Open decisions
+## Steps not built
 
-These steps were not built, because each one changes how the program asks the system for a window, what it keeps in graphics memory, what it writes out or how existing files look, and none of them can be shown to work without a graphics card and a screen. [ADR 0111](adr/0111-hdr-metadata-from-the-video-file.md) and [ADR 0133](adr/0133-colour-reference-source-colour-tags-and-lut-dither-without-an-hdr-output.md) list the options and the open questions for the maintainer. Until that is decided, this page and KI-15, KI-16, KI-32 and KI-49 describe the program as it is.
+ADR 0133 closed these points on 2026-12-05: each stays as it is until the trigger named in the ADR. These steps were not built, because each one changes how the program asks the system for a window, what it keeps in graphics memory, what it writes out or how existing files look, and none of them can be shown to work without a graphics card and a screen. [ADR 0111](adr/0111-hdr-metadata-from-the-video-file.md) and [ADR 0133](adr/0133-colour-reference-source-colour-tags-and-lut-dither-without-an-hdr-output.md) list the options and the open questions for the maintainer. Until that is decided, this page and KI-15, KI-16, KI-32 and KI-49 describe the program as it is.
 
 | Step | What it would be | What has to be decided or found out first |
 | --- | --- | --- |

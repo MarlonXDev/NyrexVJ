@@ -44,6 +44,16 @@ inline bool sizeIsDefault(const State& state) {
     return state.width == kDefaultWidth && state.height == kDefaultHeight;
 }
 
+inline State scaleDefaultSize(State state, float displayScale) {
+    if (!sizeIsDefault(state)) {
+        return state;
+    }
+    const float scale = std::clamp(displayScale, 1.0f, 3.0f);
+    state.width = static_cast<int>(static_cast<float>(state.width) * scale + 0.5f);
+    state.height = static_cast<int>(static_cast<float>(state.height) * scale + 0.5f);
+    return state;
+}
+
 inline bool validSize(int width, int height) {
     return width >= kSmallestWidth && width <= kLargestSide && height >= kSmallestHeight && height <= kLargestSide;
 }

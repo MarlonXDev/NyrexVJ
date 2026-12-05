@@ -55,6 +55,7 @@ jobs:
           python scripts/test_release_evidence.py
           python scripts/release_evidence.py --check
           python scripts/test_stagelinq_anonymise.py
+          python scripts/test_archive_versions.py
 
       - name: Get the FFmpeg headers and libraries
         shell: pwsh
@@ -192,6 +193,7 @@ jobs:
           python3 scripts/test_workflows.py
           python3 scripts/test_smoke_run.py
           python3 scripts/test_stagelinq_anonymise.py
+          python3 scripts/test_archive_versions.py
           python3 scripts/test_measure_perf_matrix.py
           python3 scripts/test_measure_video_quality.py
           python3 scripts/test_ki_matrix.py

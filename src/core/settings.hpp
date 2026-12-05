@@ -250,6 +250,7 @@ struct SettingsFileNote {
 bool loadSettings(Settings& settings);
 SettingsFileNote inspectSettingsFile(const std::filesystem::path& file, const std::string& currentVersion);
 bool settingsFileExists();
+bool backupSettingsForVersion(const std::string& version, std::string& backupName);
 void applyNewInstallDefaults(Settings& settings);
 bool saveSettings(const Settings& settings);
 bool saveSettings(const Settings& settings, std::string* problem);

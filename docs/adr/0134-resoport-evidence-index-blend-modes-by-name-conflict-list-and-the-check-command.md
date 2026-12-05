@@ -23,7 +23,7 @@ State at the working tree after prompts 01 to 04 of block 7, read in `src/core/r
 ### Blend modes
 4. **A table of blend modes.** `src/core/resoport_blend.*` holds sixteen rows (id, the name in the Resolume file, unique type id, NyrexVJ blend, accuracy, evidence, reason). Alpha and Add are exact and cite the line. The fourteen others are **approximate**, cite `none` and say so.
 5. **Behaviour is unchanged, labels are not.** A name of the fourteen is still taken over as before (the NyrexVJ blend that the code already used). What changed is that the report counts them separately (`layerBlendsNameOnly`, `blendsNameOnly` in the JSON, a line "layer blend mode (name only)" and a text list), the mapping row `mixer.blend` is approximate with the reason above, and the dialog lists the layers and groups concerned. A name that is in neither list falls back to Normal as before and is listed as "no counterpart".
-6. **Why not switch them off.** Switching the fourteen names off would change what an import of an ordinary composition looks like and no file says it should. This is an open decision, see below.
+6. **Why not switch them off.** Switching the fourteen names off would change what an import of an ordinary composition looks like and no file says it should. This is decision 1 below, which keeps them.
 
 ### Conflicts in the dialog
 7. **A list, not a count.** `src/core/resoport_conflicts.*` builds `conflictLines(document, report)`: blend names that are taken by name only or have no counterpart (per layer and per group), cells that are not placed (outside the grid, two cells in one place, a deck beyond the sixteen NyrexVJ has) up to `kMaxConflictCells` (64) with "N more are in the report", a tempo outside the range (not in a merge), and the number of deck names that are cut to 40 bytes. The reader keeps an out-of-range tempo (`tempoOutOfRange`, `tempoRejected`) so that the line can name it.
@@ -80,8 +80,17 @@ The unit tests were run with a stack of 1 MiB. The two times are one run each, w
 - A real show from a person. `M-RP-11` is written and **not run**.
 - What the imported composition looks like next to Resolume's output. No picture from Resolume exists in the repository.
 
-## Open decisions
-1. **The fourteen blend names.** Keep them imported and labelled approximate (what this change does), or switch them off until a real file shows them. A real show file through `M-RP-11` that contains one of them would settle the spelling but not what Resolume draws.
-2. **The conflict list as a confirmation.** Should an import with conflicts need a second click? Nothing in the code or in a test says it should.
-3. **The check command on Windows.** The Windows release program is a GUI program, so a command prompt may print nothing, and no one ran the command there. The report files are written either way, and the sheet of `M-RP-11` has a line for that case. Should the command attach to the console, or write the printed lines to a third file?
-4. **Report file names.** They carry a stamp with a resolution of one second and the name of the composition; two runs in the same second into the same folder overwrite each other. The tests give each run its own folder. A counter would change the names that older documents describe.
+## Decisions (closed 2026-12-05)
+Taken on the maintainer's request of 2026-12-05 to close open points; the maintainer can change any of them.
+
+1. **The fourteen blend names.** Whether to keep them imported and labelled approximate, or switch them off until a real file shows them. Decision: keep them imported and labelled approximate, as built. Reason: switching them off changes what an import of an ordinary composition looks like and no file says it should; the report counts them separately and the dialog lists the layers and groups, so none is taken over without a line. A real file that holds one of them, committed through `M-RP-2` or `M-RP-11`, gives that row its cited line and settles the spelling; it does not show what Resolume draws, so a row can only become exact after the picture comparison of `M-RP-11` (step 6).
+2. **The conflict list as a confirmation.** Whether an import with conflicts needs a second click. Decision: no. Reason: the list is shown in the dialog before Import is pressed, a Replace import names the composition that is replaced, and Undo and the restore point bring it back; a second step would slow every import and nothing in the code or in a test says it is needed.
+3. **The check command on Windows.** Whether the command should attach to the console, or write the printed lines to a third file, because the Windows release program is a GUI program. Decision: keep as built. The choice is made after measurement `M-RP-11` on Windows, together with `M-RPK-6`, which asks the same for `--resoport-inspect`, so both commands get one answer; waiting for the measurement. Until then the report files are written either way and the sheet of `M-RP-11` has the line "printed text not seen".
+4. **Report file names.** Whether to change the stamp, which has a resolution of one second, so that two runs in the same second into the same folder do not overwrite each other. Decision: keep as built. Reason: a counter would change the names that older documents describe; two runs in the same second with the same composition name into one folder is a scripted case, the tests give each run its own folder, and the protocol of `M-RP-11` uses another `--resoport-out` folder for the second run. If a report is lost that way, a counter that is added only when the name is already taken keeps every existing name; it is built then, not now.
+
+## Waiting for a measurement
+These are no longer open decisions. Each stays as built until the measurement exists.
+
+| Was | Title | What is measured | Id | Who |
+| --- | --- | --- | --- | --- |
+| Open point 3 | The check command on Windows | Whether `--resoport-check` prints anything in a command prompt and in PowerShell, its exit code, the seconds and the counts, and whether the two report files are written; for `--resoport-inspect` where its text goes and the exit codes 0, 2 and 1. | `M-RP-11` (step 2), `M-RPK-6` | The maintainer with a Windows PC and a Resolume composition (a made-up zip is enough for `M-RPK-6`) |

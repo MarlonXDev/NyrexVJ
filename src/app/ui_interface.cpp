@@ -559,6 +559,10 @@ void App::drawWorkspacePanel() {
 
 void App::drawInterfaceOptions() {
     const float em = ImGui::GetFontSize();
+    if (kInterfaceScaleLocked && ui::section(tr("Scale"))) {
+        ImGui::TextDisabled("%s: %d%%", tr("Display scale"), static_cast<int>(std::lround(dpiScale_ * 100.0f)));
+        ImGui::SetItemTooltip("%s", tr("The interface follows the scale that your operating system sets for this screen."));
+    }
     if (!kInterfaceScaleLocked && ui::section(tr("Scale"))) {
         ImGui::SetNextItemWidth(em * 18.0f);
         ui::sliderFloat(trId("Interface size", "optScale"), &uiScaleEdit_, kMinScale, kMaxScale, "%.2f");

@@ -93,6 +93,31 @@ bool settingsFileExists() {
     return std::filesystem::exists(settingsPath(), ec);
 }
 
+bool backupSettingsForVersion(const std::string& version, std::string& backupName) {
+    std::string label;
+    for (const char c : version) {
+        if ((c >= '0' && c <= '9') || c == '.') {
+            label.push_back(c);
+        }
+    }
+    if (label.empty()) {
+        label = "other";
+    }
+    std::error_code ec;
+    if (!std::filesystem::exists(settingsPath(), ec)) {
+        backupName.clear();
+        return true;
+    }
+    std::filesystem::path backup = std::filesystem::path(userDataDir()) / ("settings.before-" + label + ".json");
+    std::filesystem::copy_file(settingsPath(), backup, std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) {
+        backupName.clear();
+        return false;
+    }
+    backupName = backup.filename().string();
+    return true;
+}
+
 void applyNewInstallDefaults(Settings& settings) {
     settings.hdrToSdr = true;
 }

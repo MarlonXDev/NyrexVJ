@@ -189,5 +189,35 @@ class ReleaseGuards(unittest.TestCase):
         self.assertIn("check_release.py --release", state["run"])
 
 
+@unittest.skipIf(yaml is None, "PyYAML is not installed")
+class ArchiveVersions(unittest.TestCase):
+    def setUp(self):
+        self.document = load("archive-versions.yml")
+        self.trigger = self.document.get("on", self.document.get(True))
+
+    def test_it_runs_by_hand_and_after_a_green_build_of_main(self):
+        self.assertIn("workflow_dispatch", self.trigger)
+        self.assertEqual(self.trigger["workflow_run"]["workflows"], ["build"])
+        self.assertEqual(self.trigger["workflow_run"]["branches"], ["main"])
+        condition = self.document["jobs"]["archive"]["if"]
+        self.assertIn("conclusion == 'success'", condition)
+        self.assertIn("event == 'push'", condition)
+
+    def test_it_may_write_releases_but_nothing_else_and_has_a_time_limit(self):
+        self.assertEqual(self.document["permissions"], {"contents": "write", "actions": "read"})
+        self.assertTrue(0 < self.document["jobs"]["archive"]["timeout-minutes"] <= 360)
+
+    def test_it_reads_the_whole_history_and_never_runs_twice_at_once(self):
+        checkout = self.document["jobs"]["archive"]["steps"][0]
+        self.assertEqual(checkout["with"]["fetch-depth"], 0)
+        self.assertFalse(self.document["concurrency"]["cancel-in-progress"])
+
+    def test_the_build_runs_the_script_tests_in_both_jobs(self):
+        document = load("build.yml")
+        for job_name in ("windows", "linux"):
+            block = next(step for step in steps_of(document["jobs"][job_name]) if "check_test_matrix.py" in step.get("run", ""))
+            self.assertIn("test_archive_versions.py", block["run"], job_name)
+
+
 if __name__ == "__main__":
     unittest.main()

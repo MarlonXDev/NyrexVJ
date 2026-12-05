@@ -483,6 +483,150 @@ void App::drawUpdateSection() {
             ImGui::EndChild();
         }
     }
+    drawVersionSection();
+}
+
+void App::drawVersionSection() {
+    if (!ui::section(tr("Versions"))) {
+        return;
+    }
+    ImGui::TextWrapped("%s", tr("Go back to an older version, for example when a new one has a bug, and forward again later."));
+    const VersionList list = updater_.versions();
+    const UpdateStatus update = updater_.status();
+    const CurrentBuild current = currentBuild();
+
+    ImGui::BeginDisabled(updater_.busy());
+    if (ImGui::Button(trId("Load version list", "verLoad"))) {
+        updater_.listVersionsAsync();
+    }
+    ImGui::EndDisabled();
+    if (list.state == VersionListState::Loading) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", tr("Loading the versions"));
+    }
+    if (!list.message.empty() && list.state != VersionListState::Loading) {
+        ImGui::TextWrapped("%s", trMessage(list.message).c_str());
+    }
+
+    if (list.state == VersionListState::Ready && !list.releases.empty()) {
+        auto isNightly = [](const ReleaseInfo& release) { return release.tag == "nightly"; };
+        auto isCurrent = [&](const ReleaseInfo& release) {
+            if (isNightly(release)) {
+                return release.buildNumber > 0 && release.buildNumber == current.buildNumber;
+            }
+            return release.version.valid && current.version.valid && !current.version.dev && compareVersions(release.version, current.version) == 0;
+        };
+        auto isOlder = [&](const ReleaseInfo& release) {
+            return !isNightly(release) && release.version.valid && current.version.valid && compareVersions(release.version, current.version) < 0;
+        };
+        auto labelOf = [&](const ReleaseInfo& release) {
+            std::string label = isNightly(release) ? std::string(tr("Newest build")) + ": " + release.name : versionToString(release.version);
+            if (isCurrent(release)) {
+                label += std::string("  (") + tr("current") + ")";
+            }
+            return label;
+        };
+
+        const ReleaseInfo* picked = nullptr;
+        for (const ReleaseInfo& release : list.releases) {
+            if (release.tag == versionPickTag_) {
+                picked = &release;
+                break;
+            }
+        }
+        if (picked == nullptr) {
+            for (const ReleaseInfo& release : list.releases) {
+                if (isOlder(release)) {
+                    picked = &release;
+                    break;
+                }
+            }
+            if (picked == nullptr) {
+                picked = &list.releases.front();
+            }
+            versionPickTag_ = picked->tag;
+        }
+
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##versionPick", labelOf(*picked).c_str())) {
+            for (const ReleaseInfo& release : list.releases) {
+                if (ImGui::Selectable(labelOf(release).c_str(), release.tag == versionPickTag_)) {
+                    versionPickTag_ = release.tag;
+                }
+            }
+            ImGui::EndCombo();
+        }
+
+        if (!isNightly(*picked) && !picked->notes.empty()) {
+            ImGui::BeginChild("versionNotes", ImVec2(0.0f, ui::px(150.0f)), ImGuiChildFlags_Borders);
+            const std::vector<ChangelogItem> noteItems = parseChangelogItems(picked->notes);
+            if (noteItems.empty()) {
+                ImGui::TextWrapped("%s", picked->notes.c_str());
+            } else {
+                drawChangelogItems(noteItems, false);
+            }
+            ImGui::EndChild();
+        }
+
+        const bool older = isOlder(*picked);
+        char buffer[192];
+        if (isNightly(*picked)) {
+            std::snprintf(buffer, sizeof(buffer), "%s", tr("Install the newest build"));
+        } else {
+            std::snprintf(buffer, sizeof(buffer), older ? tr("Go back to version %s") : tr("Switch to version %s"), versionToString(picked->version).c_str());
+        }
+        const std::string buttonLabel = std::string(buffer) + "###verSwitch";
+        ImGui::BeginDisabled(updater_.busy() || isCurrent(*picked));
+        if (ImGui::Button(buttonLabel.c_str())) {
+            std::string backupName;
+            const std::string backupLabel = isNightly(*picked) ? std::string("newest") : versionToString(current.version);
+            if (!backupSettingsForVersion(backupLabel, backupName)) {
+                versionNote_ = tr("The settings could not be saved, so the version was not switched.");
+                versionSwitchPending_ = false;
+            } else {
+                versionNote_.clear();
+                versionBackupName_ = backupName;
+                versionChecksOff_ = older;
+                if (older) {
+                    settings_.checkUpdates = false;
+                    settings_.autoInstall = false;
+                    saveSettings(settings_);
+                }
+                versionSwitchPending_ = true;
+                updater_.installVersionAsync(picked->tag);
+            }
+        }
+        ImGui::EndDisabled();
+        if (older) {
+            ImGui::TextDisabled("%s", tr("An older version may not know settings, scenes or files that a newer version saved. Your settings are copied to a backup file first, and automatic update checks are switched off so that the older version stays."));
+        } else {
+            ImGui::TextDisabled("%s", tr("Your settings are copied to a backup file first."));
+        }
+    }
+
+    if (!versionNote_.empty()) {
+        ImGui::TextWrapped("%s", versionNote_.c_str());
+    }
+    if (versionSwitchPending_ && update.state == UpdateState::Downloading) {
+        ImGui::ProgressBar(update.progress, ImVec2(-FLT_MIN, 0.0f));
+    }
+    if (versionSwitchPending_ && update.state == UpdateState::ReadyToRestart) {
+        if (!versionBackupName_.empty()) {
+            char note[256];
+            std::snprintf(note, sizeof(note), tr("Your settings were saved as %s in the data folder."), versionBackupName_.c_str());
+            ImGui::TextWrapped("%s", note);
+        }
+        if (versionChecksOff_) {
+            ImGui::TextWrapped("%s", tr("Automatic update checks are switched off. Turn them on again under Updates when you want the newest version."));
+        }
+        if (ImGui::Button(trId("Restart now", "verRestart"))) {
+            restart_ = true;
+            glfwSetWindowShouldClose(window_, GLFW_TRUE);
+        }
+    }
+    if (versionSwitchPending_ && update.state == UpdateState::Failed) {
+        ImGui::TextWrapped("%s", trMessage(update.message).c_str());
+    }
 }
 
 void App::drawUpdateCard() {
@@ -845,7 +989,7 @@ void App::drawPerformancePage() {
         drawGpuDiagnostics();
     }
 
-    if (ui::section(tr("Load"))) {
+    if (ui::section(tr("Render load"))) {
         const RenderCost cost = estimateRenderCost(engine_.comp);
         ImGui::Text("%s: %d", tr("Layers on air"), cost.layers());
         ImGui::Text("%s: %d", tr("Effect passes"), cost.layerEffects + cost.masterEffects);

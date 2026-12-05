@@ -130,6 +130,6 @@ For 8 hours use `--soak 28800,60`, `--seconds 28800 --interval 5` and write `soa
 
 **8. Windows.** `python scripts/smoke_run.py --binary NyrexVJ.exe --work smoke --out smoke-report.json --crash-control` (`M-LIVE-1`), and the commands above with `NyrexVJ.exe`. The Windows reading of free memory (`GlobalMemoryStatusEx`) has to be compared with the Task Manager once.
 
-## Open decisions
+## Decisions
 
-They are listed with the proposals in [ADR 0130](adr/0130-live-failure-detection-picture-watch-stall-watchdog-memory-watch-and-display-claims.md).
+They were closed on 2026-12-05 and are listed in [ADR 0130](adr/0130-live-failure-detection-picture-watch-stall-watchdog-memory-watch-and-display-claims.md).

@@ -184,7 +184,7 @@ python3 scripts/check_release.py --ki-blockers warn   print the blockers, change
 python3 scripts/check_release.py --ki-blockers fail   the blockers and the hard errors fail the check
 ```
 
-Whether to turn `fail` on, and for which rules, is a decision for the maintainer (ADR 0131, open decisions). Neither script is in a workflow file; adding them is the orchestrator's step.
+Whether to turn `fail` on, and for which rules, was decided in ADR 0131 (closed 2026-12-05): `fail` stays off until real numbers exist. `scripts/test_ki_matrix.py` is a step of the Linux job in `build.yml`.
 
 ## Quality gates that use the same evidence rules
 

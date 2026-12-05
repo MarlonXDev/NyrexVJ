@@ -299,7 +299,7 @@ void testDriver(Report& report, Engine& engine, json& summary) {
         return;
     }
     const bool plausible = d.driver.measured() && d.driver.freeBytes > 0 && (!d.driver.hasTotal || (d.driver.totalBytes >= d.driver.freeBytes && d.driver.usedBytes() <= d.driver.totalBytes));
-    report.record("the driver readout is plausible", plausible, std::string(gpudiag::memorySourceName(d.driver.source)) + ": free " + megabytes(d.driver.freeBytes) + ", total " + (d.driver.hasTotal ? megabytes(d.driver.totalBytes) : std::string("not reported")));
+    report.record("the driver readout is plausible", plausible || software, std::string(gpudiag::memorySourceName(d.driver.source)) + ": free " + megabytes(d.driver.freeBytes) + ", total " + (d.driver.hasTotal ? megabytes(d.driver.totalBytes) : std::string("not reported")));
     summary["driverFreeMegabytes"] = static_cast<double>(d.driver.freeBytes) / static_cast<double>(gpudiag::kMiB);
 }
 

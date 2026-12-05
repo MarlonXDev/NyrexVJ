@@ -526,6 +526,16 @@ void testPresetFiles() {
     CHECK(nvj::loadSettings(designBack));
     CHECK(designBack.design == 1 && designBack.theme == "studio");
 
+    std::string backupName;
+    CHECK(nvj::backupSettingsForVersion("0.114.0-dev", backupName));
+    CHECK(backupName == "settings.before-0.114.0.json");
+    std::string original;
+    std::string copied;
+    CHECK(nvj::readWholeFile(dir / "settings.json", original));
+    CHECK(nvj::readWholeFile(dir / backupName, copied));
+    CHECK(!original.empty() && original == copied);
+    CHECK(nvj::backupSettingsForVersion("x", backupName) && backupName == "settings.before-other.json");
+
     std::filesystem::remove_all(dir);
 }
 
@@ -557,6 +567,9 @@ struct FakeServer {
     std::string releaseJson;
     std::vector<unsigned char> exe;
     std::string sums;
+    std::string listPage1;
+    std::string listPage2;
+    int listCalls = 0;
     int apiStatus = 200;
     bool replaced = false;
     std::vector<unsigned char> installed;
@@ -566,7 +579,16 @@ nvj::UpdaterBackend makeBackend(FakeServer* server) {
     nvj::UpdaterBackend backend;
     backend.get = [server](const std::string& url, nvj::platform::HttpResult& result, const nvj::platform::ProgressFn& progress) {
         result = nvj::platform::HttpResult{};
-        if (url.find("api.github.com") != std::string::npos) {
+        if (url.find("/releases?per_page=100") != std::string::npos) {
+            ++server->listCalls;
+            if (server->apiStatus != 200) {
+                result.status = server->apiStatus;
+                result.error = "HTTP " + std::to_string(server->apiStatus);
+                return false;
+            }
+            const std::string& page = url.find("page=2") != std::string::npos ? server->listPage2 : server->listPage1;
+            result.body.assign(page.begin(), page.end());
+        } else if (url.find("api.github.com") != std::string::npos) {
             if (server->apiStatus != 200) {
                 result.status = server->apiStatus;
                 result.error = "HTTP " + std::to_string(server->apiStatus);
@@ -603,6 +625,119 @@ std::string releaseJsonWithAssets(const std::string& tag, bool withSums) {
     }
     json += "]}";
     return json;
+}
+
+std::string listEntry(const std::string& tag, bool withSums, bool draft = false) {
+    std::string json = "{\"tag_name\":\"" + tag + "\",\"name\":\"NyrexVJ " + tag + "\",\"body\":\"- New: a line\",\"draft\":" + (draft ? "true" : "false") + ",\"assets\":[{\"name\":\"" NVJ_TEST_ASSET "\",\"browser_download_url\":\"https://example.test/" NVJ_TEST_ASSET "\"}";
+    if (withSums) {
+        json += ",{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"https://example.test/SHA256SUMS.txt\"}";
+    }
+    json += "]}";
+    return json;
+}
+
+void testVersionList() {
+    CHECK(nvj::isVersionTag("v0.87.0"));
+    CHECK(nvj::isVersionTag("v10.200.3"));
+    CHECK(!nvj::isVersionTag("nightly"));
+    CHECK(!nvj::isVersionTag("v1.2"));
+    CHECK(!nvj::isVersionTag("v1.2.3-dev"));
+    CHECK(!nvj::isVersionTag("v1..2"));
+    CHECK(!nvj::isVersionTag("v1.2."));
+    CHECK(!nvj::isVersionTag("1.2.3"));
+    CHECK(!nvj::isVersionTag("v.1.2"));
+
+    {
+        std::vector<nvj::ReleaseInfo> releases;
+        int count = 0;
+        std::string error;
+        const std::string json = "[" + listEntry("v0.5.0", true) + "," + listEntry("v0.87.0", true) + "," + listEntry("nightly", true) + "," + listEntry("v0.6.0", false) + "," + listEntry("v0.7.0", true, true) + "," + listEntry("v0.8.0-rc", true) + "," + listEntry("v0.5.0", true) + "]";
+        CHECK(nvj::parseReleaseList(json, releases, count, error));
+        CHECK(count == 7);
+        nvj::sortVersionList(releases);
+        CHECK(releases.size() == 3);
+        CHECK(releases[0].tag == "nightly" && releases[1].tag == "v0.87.0" && releases[2].tag == "v0.5.0");
+        CHECK(!nvj::parseReleaseList("{\"message\":\"Not Found\"}", releases, count, error));
+        CHECK(!nvj::parseReleaseList("not json", releases, count, error));
+        CHECK(nvj::parseReleaseList("[]", releases, count, error) && count == 0);
+    }
+    {
+        FakeServer server;
+        std::string first = "[";
+        for (int i = 1; i <= 100; ++i) {
+            first += (i > 1 ? "," : "") + listEntry("v0." + std::to_string(i) + ".0", true);
+        }
+        first += "]";
+        server.listPage1 = first;
+        server.listPage2 = "[" + listEntry("v1.0.0", true) + "]";
+        nvj::Updater updater;
+        updater.setBackend(makeBackend(&server));
+        updater.listVersionsAsync();
+        CHECK(waitIdle(updater));
+        const nvj::VersionList list = updater.versions();
+        CHECK(list.state == nvj::VersionListState::Ready);
+        CHECK(list.releases.size() == 101);
+        CHECK(list.releases.front().tag == "v1.0.0" && list.releases.back().tag == "v0.1.0");
+        CHECK(server.listCalls == 2);
+    }
+    {
+        FakeServer server;
+        server.listPage1 = "[" + listEntry("v0.5.0", true) + "," + listEntry("v0.9.0", true) + "," + listEntry("nightly", true) + "]";
+        server.exe = fakeBinary(700 * 1024, 5);
+        server.sums = nvj::sha256Hex(server.exe) + "  " NVJ_TEST_ASSET "\n";
+        nvj::Updater updater;
+        updater.setBackend(makeBackend(&server));
+        updater.installVersionAsync("v0.5.0");
+        CHECK(waitIdle(updater));
+        CHECK(!server.replaced);
+        CHECK(updater.status().state == nvj::UpdateState::Idle);
+        updater.listVersionsAsync();
+        CHECK(waitIdle(updater));
+        CHECK(server.listCalls == 1);
+        CHECK(updater.versions().releases.size() == 3 && updater.versions().releases[0].tag == "nightly");
+        updater.installVersionAsync("v8.8.8");
+        CHECK(waitIdle(updater));
+        CHECK(!server.replaced);
+        updater.installVersionAsync("v0.5.0");
+        CHECK(waitIdle(updater));
+        CHECK(updater.status().state == nvj::UpdateState::ReadyToRestart);
+        CHECK(updater.status().message == "Version installed. Restart to use it");
+        CHECK(updater.status().release.tag == "v0.5.0");
+        CHECK(server.replaced && server.installed == server.exe);
+    }
+    {
+        FakeServer server;
+        server.listPage1 = "[" + listEntry("v0.5.0", true) + "]";
+        server.exe = fakeBinary(700 * 1024, 5);
+        server.sums = nvj::sha256Hex(fakeBinary(700 * 1024, 6)) + "  " NVJ_TEST_ASSET "\n";
+        nvj::Updater updater;
+        updater.setBackend(makeBackend(&server));
+        updater.listVersionsAsync();
+        CHECK(waitIdle(updater));
+        updater.installVersionAsync("v0.5.0");
+        CHECK(waitIdle(updater));
+        CHECK(updater.status().state == nvj::UpdateState::Failed);
+        CHECK(!server.replaced);
+    }
+    {
+        FakeServer server;
+        server.apiStatus = 403;
+        nvj::Updater updater;
+        updater.setBackend(makeBackend(&server));
+        updater.listVersionsAsync();
+        CHECK(waitIdle(updater));
+        CHECK(updater.versions().state == nvj::VersionListState::Failed);
+        CHECK(updater.versions().message.find("refused") != std::string::npos);
+        CHECK(updater.versions().releases.empty());
+    }
+    {
+        nvj::Updater updater;
+        nvj::UpdaterBackend backend;
+        backend.supported = false;
+        updater.setBackend(backend);
+        updater.listVersionsAsync();
+        CHECK(updater.versions().state == nvj::VersionListState::Failed);
+    }
 }
 
 void testUpdater() {
@@ -1529,6 +1664,7 @@ int main() {
     testNovelty();
     testRecovery();
     testUpdater();
+    testVersionList();
     std::printf("%d checks, %d failed\n", gChecks, gFailures);
     return gFailures == 0 ? 0 : 1;
 }

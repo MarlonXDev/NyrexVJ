@@ -1,0 +1,50 @@
+name: archive-versions
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List the releases that would be created and create none
+        type: boolean
+        default: false
+      include_current:
+        description: Also archive the version that main is working on now
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ["build"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: archive-versions
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      INCLUDE_CURRENT: ${{ inputs.include_current }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create the missing version releases
+        run: |
+          flags=""
+          if [ "$DRY_RUN" = "true" ]; then
+            flags="$flags --dry-run"
+          fi
+          if [ "$INCLUDE_CURRENT" = "true" ]; then
+            flags="$flags --include-current"
+          fi
+          python3 scripts/archive_versions.py $flags

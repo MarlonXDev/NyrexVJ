@@ -88,7 +88,7 @@ struct GLFWwindow;
 
 namespace nvj {
 
-// The interface size is locked at 100 percent and the display scale is not followed, because larger or smaller sizes broke some texts. Everything for changing the size is still in the program (slider, menu items, shortcuts); set this to false to bring it back.
+// The interface size is locked at 100 percent so that every text and button fits; only the scale that the operating system sets for the screen (for example 125 or 200 percent in Windows) is followed, automatically. Everything for changing the size by hand is still in the program (slider, menu items, shortcuts); set this to false to bring it back.
 inline constexpr bool kInterfaceScaleLocked = true;
 
 
@@ -388,6 +388,7 @@ private:
     void drawSettingsWindow();
     void drawSettingsPage(int page);
     void drawUpdateSection();
+    void drawVersionSection();
     void drawControlPage();
     void drawStagePage();
     void drawSyncPage();
@@ -1061,6 +1062,11 @@ private:
     unsigned long long pluginSyncUpdates_ = 0;
     float uiScaleEdit_ = 1.0f;
     bool updateCardCollapsed_ = false;
+    std::string versionPickTag_;
+    std::string versionNote_;
+    std::string versionBackupName_;
+    bool versionSwitchPending_ = false;
+    bool versionChecksOff_ = false;
     std::string autoInstallKey_;
     int renameDeck_ = -1;
     bool renameRequested_ = false;

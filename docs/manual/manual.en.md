@@ -65,6 +65,8 @@ Get `NyrexVJ.exe` from the [Releases page](https://github.com/MarlonXDev/NyrexVJ
 
 The release also contains `NyrexVJ-windows-x64.zip` with the program, the changelogs and the readmes, and `SHA256SUMS.txt`, see [Check your download](#install/install-checksums).
 
+The size of the interface follows the scale that Windows sets for the screen (in Windows under System, Display, Scale: 100, 125, 150, 200 percent and so on) by itself, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. There is no slider for the size. Settings, Appearance, Scale only shows the scale that is used.
+
 > Note: The Windows program is built and its automated tests pass on a build server, but nobody has watched `NyrexVJ.exe` start and draw on a real Windows PC in the project's tests yet. Everything that exists only on Windows, for example Spout, the Windows updater and the hot plugging of screens, is therefore marked as not tried. docs/KNOWN_ISSUES.md has the full list of open limits.
 
 ## Linux {#linux}

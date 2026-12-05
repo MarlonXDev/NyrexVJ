@@ -114,13 +114,10 @@ int parseBuildNumber(const std::string& text) {
     return 0;
 }
 
-bool parseRelease(const std::string& json, ReleaseInfo& release, std::string& error) {
+namespace {
+
+bool readReleaseObject(const nlohmann::json& doc, ReleaseInfo& release, std::string& error) {
     release = ReleaseInfo{};
-    nlohmann::json doc = nlohmann::json::parse(json, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object()) {
-        error = "The update server sent an unreadable answer";
-        return false;
-    }
     try {
         release.tag = doc.value("tag_name", std::string());
         release.name = doc.value("name", std::string());
@@ -156,6 +153,79 @@ bool parseRelease(const std::string& json, ReleaseInfo& release, std::string& er
         release.buildNumber = parseBuildNumber(release.notes);
     }
     return true;
+}
+
+}
+
+bool parseRelease(const std::string& json, ReleaseInfo& release, std::string& error) {
+    release = ReleaseInfo{};
+    nlohmann::json doc = nlohmann::json::parse(json, nullptr, false);
+    if (doc.is_discarded() || !doc.is_object()) {
+        error = "The update server sent an unreadable answer";
+        return false;
+    }
+    return readReleaseObject(doc, release, error);
+}
+
+bool isVersionTag(const std::string& tag) {
+    if (tag.size() < 6 || tag[0] != 'v') {
+        return false;
+    }
+    int dots = 0;
+    for (size_t i = 1; i < tag.size(); ++i) {
+        const char c = tag[i];
+        if (c == '.') {
+            ++dots;
+            if (tag[i - 1] == '.' || tag[i - 1] == 'v' || i + 1 == tag.size()) {
+                return false;
+            }
+        } else if (!std::isdigit(static_cast<unsigned char>(c))) {
+            return false;
+        }
+    }
+    return dots == 2;
+}
+
+bool parseReleaseList(const std::string& json, std::vector<ReleaseInfo>& releases, int& entryCount, std::string& error) {
+    entryCount = 0;
+    nlohmann::json doc = nlohmann::json::parse(json, nullptr, false);
+    if (doc.is_discarded() || !doc.is_array()) {
+        error = "The update server sent an unreadable answer";
+        return false;
+    }
+    entryCount = static_cast<int>(doc.size());
+    for (const nlohmann::json& item : doc) {
+        if (!item.is_object()) {
+            continue;
+        }
+        ReleaseInfo release;
+        std::string ignored;
+        if (!readReleaseObject(item, release, ignored)) {
+            continue;
+        }
+        if (release.draft || release.exeUrl.empty() || release.sumsUrl.empty()) {
+            continue;
+        }
+        if (release.tag != "nightly" && !isVersionTag(release.tag)) {
+            continue;
+        }
+        const bool known = std::any_of(releases.begin(), releases.end(), [&](const ReleaseInfo& other) { return other.tag == release.tag; });
+        if (!known) {
+            releases.push_back(release);
+        }
+    }
+    return true;
+}
+
+void sortVersionList(std::vector<ReleaseInfo>& releases) {
+    std::stable_sort(releases.begin(), releases.end(), [](const ReleaseInfo& a, const ReleaseInfo& b) {
+        const bool aNightly = a.tag == "nightly";
+        const bool bNightly = b.tag == "nightly";
+        if (aNightly != bNightly) {
+            return aNightly;
+        }
+        return compareVersions(a.version, b.version) > 0;
+    });
 }
 
 bool looksLikeProgram(const std::vector<unsigned char>& data) {
@@ -214,6 +284,10 @@ bool isUpdateAvailable(const ReleaseInfo& release, UpdateChannel channel, const 
 std::string releaseApiUrl(UpdateChannel channel) {
     std::string base = std::string("https://api.github.com/repos/") + kRepoOwner + "/" + kRepoName + "/releases/";
     return channel == UpdateChannel::Stable ? base + "latest" : base + "tags/nightly";
+}
+
+std::string releaseListApiUrl(int page) {
+    return std::string("https://api.github.com/repos/") + kRepoOwner + "/" + kRepoName + "/releases?per_page=100&page=" + std::to_string(page < 1 ? 1 : page);
 }
 
 const char* channelName(UpdateChannel channel) {

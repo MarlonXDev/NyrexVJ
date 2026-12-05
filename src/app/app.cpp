@@ -75,11 +75,11 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
     if (kInterfaceScaleLocked) {
         settings_.uiScale = 1.0f;
-        settings_.uiAutoScale = false;
+        settings_.uiAutoScale = true;
     }
     if (options.resetInterface) {
         settings_.uiScale = 1.0f;
-        settings_.uiAutoScale = false;
+        settings_.uiAutoScale = kInterfaceScaleLocked;
         settings_.uiContrast = "standard";
         settings_.uiKeyboardNav = false;
         settings_.uiRememberWindowPosition = false;
@@ -333,6 +333,23 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
             demo.state = UpdateState::Available;
         }
         updater_.debugSetStatus(demo);
+        VersionList demoVersions;
+        demoVersions.state = VersionListState::Ready;
+        const char* demoTags[] = {"nightly", "v0.114.0", "v0.113.0", "v0.112.0", "v0.87.0"};
+        for (const char* tag : demoTags) {
+            ReleaseInfo entry;
+            entry.tag = tag;
+            entry.version = parseVersion(tag);
+            if (entry.tag == "nightly") {
+                entry.name = "Nightly build 275 (7cd8872)";
+                entry.buildNumber = 275;
+            } else {
+                entry.name = "NyrexVJ " + versionToString(entry.version);
+                entry.notes = "- New: a line that says what is new in this version.\n- Fix: a line that says what was fixed.\n";
+            }
+            demoVersions.releases.push_back(entry);
+        }
+        updater_.debugSetVersions(demoVersions);
         if (options.demoUpdate == "later") {
             demo.state = UpdateState::ReadyToRestart;
             updater_.debugSetStatus(demo);

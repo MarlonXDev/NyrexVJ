@@ -65,6 +65,8 @@ Lade `NyrexVJ.exe` von der [Releases-Seite](https://github.com/MarlonXDev/NyrexV
 
 Das Release enthält außerdem `NyrexVJ-windows-x64.zip` mit dem Programm, den Changelogs und den Readmes sowie `SHA256SUMS.txt`, siehe [Prüfe deinen Download](#install/install-checksums).
 
+Die Größe der Oberfläche folgt von selbst der Skalierung, die Windows für den Bildschirm einstellt (in Windows unter System, Anzeige, Skalierung: 100, 125, 150, 200 Prozent und so weiter), und sie folgt einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird so viel größer, wie die Skalierung sagt, damit Texte und Knöpfe ihren Platz behalten. Einen Regler für die Größe gibt es nicht. Einstellungen, Aussehen, Skalierung zeigt nur die verwendete Skalierung.
+
 > Hinweis: Das Windows-Programm wird gebaut und seine automatischen Tests laufen auf einem Build-Server durch, aber niemand hat in den Tests des Projekts gesehen, dass `NyrexVJ.exe` auf einem echten Windows-PC startet und zeichnet. Alles, was es nur unter Windows gibt, zum Beispiel Spout, der Windows-Updater und das Anstecken von Bildschirmen im Betrieb, gilt deshalb als nicht ausprobiert. docs/KNOWN_ISSUES.md hat die vollständige Liste der offenen Grenzen.
 
 ## Linux {#linux}

@@ -2275,6 +2275,7 @@ void App::buildInterfaceTest() {
         int width;
         int height;
         float scale;
+        bool display = false;
     };
     const Combo combos[] = {
         {1024, 600, 1.0f}, {1024, 600, 1.5f}, {1024, 600, 2.0f},
@@ -2282,13 +2283,18 @@ void App::buildInterfaceTest() {
         {1600, 900, 1.25f}, {1600, 900, 2.0f},
         {1920, 1080, 1.0f}, {1920, 1080, 1.5f}, {1920, 1080, 2.0f},
         {2560, 1440, 1.5f}, {2560, 1440, 2.0f},
+        {1920, 1080, 1.25f, true}, {1920, 1080, 1.5f, true}, {2560, 1440, 1.5f, true}, {2560, 1440, 2.0f, true},
+        {3200, 1800, 2.0f, true}, {3840, 2160, 2.5f, true},
     };
     for (const Combo& combo : combos) {
-        const std::string label = std::to_string(combo.width) + "x" + std::to_string(combo.height) + " at " + std::to_string(static_cast<int>(combo.scale * 100.0f)) + " percent";
+        const std::string label = std::to_string(combo.width) + "x" + std::to_string(combo.height) + " at " + std::to_string(static_cast<int>(combo.scale * 100.0f)) + (combo.display ? " percent display scale" : " percent");
+        const std::string shotTag = std::to_string(static_cast<int>(combo.scale * 100.0f)) + (combo.display ? "d" : "");
         resizeTo(combo.width, combo.height);
         add([this, combo]() {
-            settings_.uiScale = combo.scale;
-            uiScaleEdit_ = combo.scale;
+            settings_.uiScale = combo.display ? 1.0f : combo.scale;
+            settings_.uiAutoScale = combo.display;
+            dpiOverride_ = combo.display ? combo.scale : 0.0f;
+            uiScaleEdit_ = settings_.uiScale;
             resetWindowLayout();
         }, 8, nullptr, [label, record]() {
             std::string detail;
@@ -2299,15 +2305,20 @@ void App::buildInterfaceTest() {
             const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
             record("the Settings window fits at " + label, window && insideMainWindow(window, 2.0f) && window->Size.x >= 200.0f && window->Size.y >= 120.0f, describe(window));
         });
-        shot("settings-" + std::to_string(combo.width) + "x" + std::to_string(combo.height) + "-" + std::to_string(static_cast<int>(combo.scale * 100.0f)));
+        shot("settings-" + std::to_string(combo.width) + "x" + std::to_string(combo.height) + "-" + shotTag);
         add([this]() { settingsOpen_ = false; openManual(std::string()); }, 8, nullptr, [label, record]() {
             const ImGuiWindow* window = ImGui::FindWindowByName("###manualWindow");
             record("the manual window fits at " + label, window && insideMainWindow(window, 2.0f) && window->Size.x >= 200.0f && window->Size.y >= 120.0f, describe(window));
         });
         add([this]() { manualOpen_ = false; }, 3);
-        shot("main-" + std::to_string(combo.width) + "x" + std::to_string(combo.height) + "-" + std::to_string(static_cast<int>(combo.scale * 100.0f)));
+        shot("main-" + std::to_string(combo.width) + "x" + std::to_string(combo.height) + "-" + shotTag);
     }
-    add([this]() { settings_.uiScale = 1.0f; uiScaleEdit_ = 1.0f; }, 3);
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        settings_.uiAutoScale = false;
+        dpiOverride_ = 0.0f;
+        uiScaleEdit_ = 1.0f;
+    }, 3);
     resizeTo(1100, 650);
     add([this]() { requestWorkspace("uitest-one"); }, 10, nullptr, [record]() {
         std::string detail;

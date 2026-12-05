@@ -75,6 +75,29 @@ void testScaleLimit() {
     }
 }
 
+void testScaledDefaultSize() {
+    State state;
+    State scaled = nvj::windowgeo::scaleDefaultSize(state, 1.0f);
+    CHECK(scaled.width == 1600 && scaled.height == 900);
+    scaled = nvj::windowgeo::scaleDefaultSize(state, 2.0f);
+    CHECK(scaled.width == 3200 && scaled.height == 1800);
+    scaled = nvj::windowgeo::scaleDefaultSize(state, 1.25f);
+    CHECK(scaled.width == 2000 && scaled.height == 1125);
+    scaled = nvj::windowgeo::scaleDefaultSize(state, 0.5f);
+    CHECK(scaled.width == 1600 && scaled.height == 900);
+    scaled = nvj::windowgeo::scaleDefaultSize(state, 9.0f);
+    CHECK(scaled.width == 4800 && scaled.height == 2700);
+    State remembered;
+    remembered.width = 1234;
+    remembered.height = 777;
+    scaled = nvj::windowgeo::scaleDefaultSize(remembered, 2.0f);
+    CHECK(scaled.width == 1234 && scaled.height == 777);
+    const std::vector<Rect> uhd = {{0, 0, 3840, 2080}};
+    CHECK(nvj::windowgeo::fit(nvj::windowgeo::scaleDefaultSize(state, 2.0f), uhd).width == 3200);
+    const std::vector<Rect> fullHd = {{0, 0, 1920, 1040}};
+    CHECK(nvj::windowgeo::fit(nvj::windowgeo::scaleDefaultSize(state, 2.0f), fullHd).width == 1904);
+}
+
 void testFit() {
     const std::vector<Rect> one = {{0, 0, 1920, 1040}};
     State state;
@@ -330,6 +353,7 @@ void testSettingsKeys() {
 int main() {
     testLibraryKind();
     testScaleLimit();
+    testScaledDefaultSize();
     testFit();
     testTracker();
     testSettingsKeys();

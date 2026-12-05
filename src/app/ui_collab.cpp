@@ -143,109 +143,113 @@ void App::configureCollab() {
 
 void App::drawCollabSession() {
     const double now = steadyNowSeconds();
-    ui::sectionHeader(tr("Settings"));
-    char name[48] = {};
-    std::snprintf(name, sizeof(name), "%s", settings_.collabName.c_str());
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ImGui::InputText(tr("Your name in the session"), name, sizeof(name))) {
-        settings_.collabName = name;
-        configureCollab();
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        saveSettings(settings_);
-    }
-    ImGui::BeginDisabled(collab_.active());
-    ImGui::SetNextItemWidth(ui::px(140.0f));
-    if (ImGui::InputInt(tr("Port"), &settings_.collabPort, 0, 0, ImGuiInputTextFlags_EnterReturnsTrue)) {
-        settings_.collabPort = std::clamp(settings_.collabPort, 1024, 65535);
-        configureCollab();
-        saveSettings(settings_);
-    }
-    bool remote = settings_.collabAllowRemote;
-    if (ImGui::Checkbox(tr("Allow other computers to join"), &remote)) {
-        settings_.collabAllowRemote = remote;
-        configureCollab();
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("Off by default. Then only programs on this computer can join. Everyone who joins still needs their own invitation."));
-    ImGui::EndDisabled();
-    if (settings_.collabAllowRemote) {
-        ImGui::TextColored(kWarn, "%s", tr("Other computers on the network can reach this port. Only share invitations with people you trust."));
-        ImGui::TextColored(kWarn, "%s", tr("The connection is not encrypted. Anyone who can read that network can read the project, so use a network you trust or a VPN."));
-    }
-    bool share = settings_.collabAutoShare;
-    if (ImGui::Checkbox(tr("Share my changes automatically"), &share)) {
-        settings_.collabAutoShare = share;
-        configureCollab();
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("Off by default. Your changes then stay with you until you press Share my changes on the Changes tab."));
-    bool protect = settings_.collabProtectLive;
-    if (ImGui::Checkbox(tr("Keep the live deck as it is"), &protect)) {
-        settings_.collabProtectLive = protect;
-        configureCollab();
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("On by default. Changes from others to the live deck, the cues and the tempo settings wait until you take them into the show."));
+    if (ui::section(tr("Settings"))) {
+        char name[48] = {};
+        std::snprintf(name, sizeof(name), "%s", settings_.collabName.c_str());
+        ImGui::SetNextItemWidth(ui::px(260.0f));
+        if (ImGui::InputText(tr("Your name in the session"), name, sizeof(name))) {
+            settings_.collabName = name;
+            configureCollab();
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            saveSettings(settings_);
+        }
+        ImGui::BeginDisabled(collab_.active());
+        ImGui::SetNextItemWidth(ui::px(140.0f));
+        if (ImGui::InputInt(tr("Port"), &settings_.collabPort, 0, 0, ImGuiInputTextFlags_EnterReturnsTrue)) {
+            settings_.collabPort = std::clamp(settings_.collabPort, 1024, 65535);
+            configureCollab();
+            saveSettings(settings_);
+        }
+        bool remote = settings_.collabAllowRemote;
+        if (ImGui::Checkbox(tr("Allow other computers to join"), &remote)) {
+            settings_.collabAllowRemote = remote;
+            configureCollab();
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Off by default. Then only programs on this computer can join. Everyone who joins still needs their own invitation."));
+        ImGui::EndDisabled();
+        if (settings_.collabAllowRemote) {
+            ImGui::TextColored(kWarn, "%s", tr("Other computers on the network can reach this port. Only share invitations with people you trust."));
+            ImGui::TextColored(kWarn, "%s", tr("The connection is not encrypted. Anyone who can read that network can read the project, so use a network you trust or a VPN."));
+        }
+        bool share = settings_.collabAutoShare;
+        if (ImGui::Checkbox(tr("Share my changes automatically"), &share)) {
+            settings_.collabAutoShare = share;
+            configureCollab();
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Off by default. Your changes then stay with you until you press Share my changes on the Changes tab."));
+        bool protect = settings_.collabProtectLive;
+        if (ImGui::Checkbox(tr("Keep the live deck as it is"), &protect)) {
+            settings_.collabProtectLive = protect;
+            configureCollab();
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("On by default. Changes from others to the live deck, the cues and the tempo settings wait until you take them into the show."));
 
+    }
     if (collab_.active()) {
-        ui::sectionHeader(tr("This session"));
-        const std::string state = collab_.stateText();
-        const ImVec4* color = collab_.online() ? &kGood : &kWarn;
-        valueRow(tr("State"), stateLabel(state), color);
-        if (collab_.mode() == CollabMode::Host) {
-            valueRow(tr("Port"), std::to_string(collab_.port()));
-            valueRow(tr("People online"), std::to_string(collab_.onlineCount()));
-        } else if (collab_.client() != nullptr) {
-            valueRow(tr("Role"), roleLabel(collab_.role()));
-            valueRow(tr("Host"), collab_.hostName());
-            const collab::RejectInfo& reject = collab_.client()->rejection();
-            if (collab_.client()->state() == collab::Client::State::Rejected && reject.valid) {
-                ImGui::TextColored(kBad, "%s", trMessage(reject.text).c_str());
+        if (ui::section(tr("This session"))) {
+            const std::string state = collab_.stateText();
+            const ImVec4* color = collab_.online() ? &kGood : &kWarn;
+            valueRow(tr("State"), stateLabel(state), color);
+            if (collab_.mode() == CollabMode::Host) {
+                valueRow(tr("Port"), std::to_string(collab_.port()));
+                valueRow(tr("People online"), std::to_string(collab_.onlineCount()));
+            } else if (collab_.client() != nullptr) {
+                valueRow(tr("Role"), roleLabel(collab_.role()));
+                valueRow(tr("Host"), collab_.hostName());
+                const collab::RejectInfo& reject = collab_.client()->rejection();
+                if (collab_.client()->state() == collab::Client::State::Rejected && reject.valid) {
+                    ImGui::TextColored(kBad, "%s", trMessage(reject.text).c_str());
+                }
             }
-        }
-        valueRow(tr("Changes in the project"), std::to_string(collab_.seq()));
-        if (!collab_.error().empty()) {
-            ImGui::TextColored(kBad, "%s", trMessage(collab_.error()).c_str());
-        }
-        if (ui::accentButton(tr("Leave the session"), false)) {
-            collab_.leave(now);
-            collabMessage_.clear();
+            valueRow(tr("Changes in the project"), std::to_string(collab_.seq()));
+            if (!collab_.error().empty()) {
+                ImGui::TextColored(kBad, "%s", trMessage(collab_.error()).c_str());
+            }
+            if (ui::accentButton(tr("Leave the session"), false)) {
+                collab_.leave(now);
+                collabMessage_.clear();
+            }
         }
         return;
     }
 
-    ui::sectionHeader(tr("Host a session"));
-    ImGui::TextWrapped("%s", tr("You keep the project and decide who may join. Add people on the Users tab first."));
-    if (ui::accentButton(tr("Start hosting"), false)) {
-        std::string error;
-        if (collab_.startHost(now, error)) {
-            collabMessage_.clear();
-        } else {
-            collabMessage_ = trMessage(error);
+    if (ui::section(tr("Host a session"))) {
+        ImGui::TextWrapped("%s", tr("You keep the project and decide who may join. Add people on the Users tab first."));
+        if (ui::accentButton(tr("Start hosting"), false)) {
+            std::string error;
+            if (collab_.startHost(now, error)) {
+                collabMessage_.clear();
+            } else {
+                collabMessage_ = trMessage(error);
+            }
         }
     }
-    ui::sectionHeader(tr("Join a session"));
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    ImGui::InputText(tr("Address of the host"), collabAddress_, sizeof(collabAddress_));
-    ImGui::SetNextItemWidth(ui::px(420.0f));
-    ImGui::InputText(tr("Your invitation"), collabInvite_, sizeof(collabInvite_), ImGuiInputTextFlags_Password);
-    ImGui::SetItemTooltip("%s", tr("The host gives you this text. It works like a password, so keep it to yourself."));
-    ImGui::Checkbox(tr("Take the shared project into my show"), &collabTakeShared_);
-    ImGui::SetItemTooltip("%s", tr("On: your decks that are not live are replaced by the shared ones. Off: your own project stays and you decide what to share."));
-    if (ui::accentButton(tr("Join"), false)) {
-        std::string error;
-        if (collab_.join(collabAddress_, settings_.collabPort, collabInvite_, collabTakeShared_, now, error)) {
-            collabMessage_.clear();
-            settings_.collabHost = collabAddress_;
-            saveSettings(settings_);
-        } else {
-            collabMessage_ = trMessage(error);
+    if (ui::section(tr("Join a session"))) {
+        ImGui::SetNextItemWidth(ui::px(260.0f));
+        ImGui::InputText(tr("Address of the host"), collabAddress_, sizeof(collabAddress_));
+        ImGui::SetNextItemWidth(ui::px(420.0f));
+        ImGui::InputText(tr("Your invitation"), collabInvite_, sizeof(collabInvite_), ImGuiInputTextFlags_Password);
+        ImGui::SetItemTooltip("%s", tr("The host gives you this text. It works like a password, so keep it to yourself."));
+        ImGui::Checkbox(tr("Take the shared project into my show"), &collabTakeShared_);
+        ImGui::SetItemTooltip("%s", tr("On: your decks that are not live are replaced by the shared ones. Off: your own project stays and you decide what to share."));
+        if (ui::accentButton(tr("Join"), false)) {
+            std::string error;
+            if (collab_.join(collabAddress_, settings_.collabPort, collabInvite_, collabTakeShared_, now, error)) {
+                collabMessage_.clear();
+                settings_.collabHost = collabAddress_;
+                saveSettings(settings_);
+            } else {
+                collabMessage_ = trMessage(error);
+            }
         }
-    }
-    if (!collabMessage_.empty()) {
-        ImGui::SameLine();
-        ImGui::TextColored(kBad, "%s", collabMessage_.c_str());
+        if (!collabMessage_.empty()) {
+            ImGui::SameLine();
+            ImGui::TextColored(kBad, "%s", collabMessage_.c_str());
+        }
     }
 }
 
@@ -266,74 +270,78 @@ void App::drawCollabChanges() {
         valueRow(tr("Values the host refused"), std::to_string(status.refused));
     }
 
-    ui::sectionHeader(tr("From others"));
-    if (status.heldList.empty()) {
-        ImGui::TextDisabled("%s", tr("Nothing is waiting."));
-    }
-    ImGui::BeginDisabled(status.held == 0);
-    if (ui::accentButton(tr("Take into the show"), false)) {
-        collab_.takeIntoShow();
-    }
-    ImGui::EndDisabled();
-    ImGui::SetItemTooltip("%s", tr("Brings the waiting changes into the running show. The picture can change right away."));
-    for (const collab::PendingChange& change : status.heldList) {
-        ImGui::BulletText("%s: %s -> %s", change.path.c_str(), shortValue(change.mine, change.mineMissing).c_str(), shortValue(change.theirs, change.theirsMissing).c_str());
-    }
-
-    ui::sectionHeader(tr("From you"));
-    ImGui::BeginDisabled(status.outgoing == 0 || !collab_.mayEdit());
-    if (ui::accentButton(tr("Share my changes"), false)) {
-        collab_.shareNow();
-    }
-    ImGui::EndDisabled();
-    if (collab_.online() && !collab_.mayEdit()) {
-        ImGui::SameLine();
-        ImGui::TextColored(kWarn, "%s", tr("You may only watch in this session."));
-    }
-    for (const collab::PendingChange& change : status.outgoingList) {
-        ImGui::BulletText("%s: %s -> %s", change.path.c_str(), shortValue(change.theirs, change.theirsMissing).c_str(), shortValue(change.mine, change.mineMissing).c_str());
-    }
-
-    ui::sectionHeader(tr("Clashes"));
-    if (status.conflictList.empty()) {
-        ImGui::TextDisabled("%s", tr("No clashes."));
-    }
-    int index = 0;
-    for (const collab::PendingChange& change : status.conflictList) {
-        ImGui::PushID(index++);
-        ImGui::TextWrapped("%s", change.path.c_str());
-        ImGui::TextDisabled("%s: %s", tr("Yours"), shortValue(change.mine, change.mineMissing).c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s: %s", tr("Theirs"), shortValue(change.theirs, change.theirsMissing).c_str());
-        if (ImGui::Button(tr("Take theirs"))) {
-            collab_.bridge().takeTheirs(change.path);
+    if (ui::section(tr("From others"))) {
+        if (status.heldList.empty()) {
+            ImGui::TextDisabled("%s", tr("Nothing is waiting."));
         }
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!collab_.mayEdit());
-        if (ImGui::Button(tr("Keep mine"))) {
-            collab_.bridge().keepMine(change.path);
+        ImGui::BeginDisabled(status.held == 0);
+        if (ui::accentButton(tr("Take into the show"), false)) {
+            collab_.takeIntoShow();
         }
         ImGui::EndDisabled();
-        ImGui::PopID();
+        ImGui::SetItemTooltip("%s", tr("Brings the waiting changes into the running show. The picture can change right away."));
+        for (const collab::PendingChange& change : status.heldList) {
+            ImGui::BulletText("%s: %s -> %s", change.path.c_str(), shortValue(change.mine, change.mineMissing).c_str(), shortValue(change.theirs, change.theirsMissing).c_str());
+        }
     }
 
-    ui::sectionHeader(tr("Undo my shared changes"));
-    ImGui::BeginDisabled(!collab_.bridge().canUndo() || !collab_.mayEdit());
-    if (ImGui::Button(tr("Undo my last change"))) {
-        const collab::UndoResult result = collab_.undo();
-        collabMessage_ = result.skipped > 0 ? tr("Some values were changed by others and stay as they are.") : std::string();
+    if (ui::section(tr("From you"))) {
+        ImGui::BeginDisabled(status.outgoing == 0 || !collab_.mayEdit());
+        if (ui::accentButton(tr("Share my changes"), false)) {
+            collab_.shareNow();
+        }
+        ImGui::EndDisabled();
+        if (collab_.online() && !collab_.mayEdit()) {
+            ImGui::SameLine();
+            ImGui::TextColored(kWarn, "%s", tr("You may only watch in this session."));
+        }
+        for (const collab::PendingChange& change : status.outgoingList) {
+            ImGui::BulletText("%s: %s -> %s", change.path.c_str(), shortValue(change.theirs, change.theirsMissing).c_str(), shortValue(change.mine, change.mineMissing).c_str());
+        }
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!collab_.bridge().canRedo() || !collab_.mayEdit());
-    if (ImGui::Button(tr("Redo"))) {
-        const collab::UndoResult result = collab_.redo();
-        collabMessage_ = result.skipped > 0 ? tr("Some values were changed by others and stay as they are.") : std::string();
+
+    if (ui::section(tr("Clashes"))) {
+        if (status.conflictList.empty()) {
+            ImGui::TextDisabled("%s", tr("No clashes."));
+        }
+        int index = 0;
+        for (const collab::PendingChange& change : status.conflictList) {
+            ImGui::PushID(index++);
+            ImGui::TextWrapped("%s", change.path.c_str());
+            ImGui::TextDisabled("%s: %s", tr("Yours"), shortValue(change.mine, change.mineMissing).c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s: %s", tr("Theirs"), shortValue(change.theirs, change.theirsMissing).c_str());
+            if (ImGui::Button(tr("Take theirs"))) {
+                collab_.bridge().takeTheirs(change.path);
+            }
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!collab_.mayEdit());
+            if (ImGui::Button(tr("Keep mine"))) {
+                collab_.bridge().keepMine(change.path);
+            }
+            ImGui::EndDisabled();
+            ImGui::PopID();
+        }
     }
-    ImGui::EndDisabled();
-    ImGui::SetItemTooltip("%s", tr("Only your own shared changes are undone, and only where nobody changed the value after you."));
-    if (!collabMessage_.empty()) {
-        ImGui::TextWrapped("%s", collabMessage_.c_str());
+
+    if (ui::section(tr("Undo my shared changes"))) {
+        ImGui::BeginDisabled(!collab_.bridge().canUndo() || !collab_.mayEdit());
+        if (ImGui::Button(tr("Undo my last change"))) {
+            const collab::UndoResult result = collab_.undo();
+            collabMessage_ = result.skipped > 0 ? tr("Some values were changed by others and stay as they are.") : std::string();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!collab_.bridge().canRedo() || !collab_.mayEdit());
+        if (ImGui::Button(tr("Redo"))) {
+            const collab::UndoResult result = collab_.redo();
+            collabMessage_ = result.skipped > 0 ? tr("Some values were changed by others and stay as they are.") : std::string();
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Only your own shared changes are undone, and only where nobody changed the value after you."));
+        if (!collabMessage_.empty()) {
+            ImGui::TextWrapped("%s", collabMessage_.c_str());
+        }
     }
 }
 
@@ -344,130 +352,135 @@ void App::drawCollabPeople() {
     }
     const double now = steadyNowSeconds();
     const std::vector<collab::Member> members = collab_.members();
-    ui::sectionHeader(tr("People"));
-    for (const collab::Member& member : members) {
-        const ImVec4 color = kPeople[static_cast<size_t>(std::clamp(member.colour, 0, 7))];
-        ImGui::PushID(member.site);
-        ImGui::TextColored(member.online ? color : ImVec4(0.5f, 0.5f, 0.5f, 1.0f), "%s", member.online ? "*" : "-");
-        ImGui::SameLine();
-        ImGui::Text("%s", member.name.c_str());
-        ImGui::SameLine(ui::px(200.0f));
-        ImGui::TextDisabled("%s", roleLabel(member.role));
-        ImGui::SameLine(ui::px(290.0f));
-        if (member.online && !member.focus.empty()) {
-            ImGui::TextDisabled("%s%s", member.focus.c_str(), member.editing ? "  (!)" : "");
-        } else if (!member.online) {
-            ImGui::TextDisabled("%s", tr("offline"));
-        }
-        if (collab_.mode() == CollabMode::Host && member.site != collab::kOwnerSite && member.online) {
-            ImGui::SameLine(ui::px(560.0f));
-            if (ImGui::SmallButton(tr("Remove from the session"))) {
-                collab_.kickUser(member.userId, now);
+    if (ui::section(tr("People"))) {
+        for (const collab::Member& member : members) {
+            const ImVec4 color = kPeople[static_cast<size_t>(std::clamp(member.colour, 0, 7))];
+            ImGui::PushID(member.site);
+            ImGui::TextColored(member.online ? color : ImVec4(0.5f, 0.5f, 0.5f, 1.0f), "%s", member.online ? "*" : "-");
+            ImGui::SameLine();
+            ImGui::Text("%s", member.name.c_str());
+            ImGui::SameLine(ui::px(200.0f));
+            ImGui::TextDisabled("%s", roleLabel(member.role));
+            ImGui::SameLine(ui::px(290.0f));
+            if (member.online && !member.focus.empty()) {
+                ImGui::TextDisabled("%s%s", member.focus.c_str(), member.editing ? "  (!)" : "");
+            } else if (!member.online) {
+                ImGui::TextDisabled("%s", tr("offline"));
             }
+            if (collab_.mode() == CollabMode::Host && member.site != collab::kOwnerSite && member.online) {
+                ImGui::SameLine(ui::px(560.0f));
+                if (ImGui::SmallButton(tr("Remove from the session"))) {
+                    collab_.kickUser(member.userId, now);
+                }
+            }
+            ImGui::PopID();
         }
-        ImGui::PopID();
     }
-    ui::sectionHeader(tr("Recent events"));
-    if (collab_.events().empty()) {
-        ImGui::TextDisabled("%s", tr("Nothing has happened yet."));
-    }
-    const auto& events = collab_.events();
-    int shown = 0;
-    for (auto it = events.rbegin(); it != events.rend() && shown < 30; ++it, ++shown) {
-        if (it->event.kind == collab::Event::Kind::Rejected && it->event.detail == "connections") {
-            ImGui::TextWrapped("%s  %s", clockAgo(now - it->time).c_str(), tr("Connections from one address were closed because too many of them did not sign in."));
-            continue;
+    if (ui::section(tr("Recent events"))) {
+        if (collab_.events().empty()) {
+            ImGui::TextDisabled("%s", tr("Nothing has happened yet."));
         }
-        const std::string who = it->event.name.empty() ? std::string("-") : it->event.name;
-        ImGui::TextWrapped("%s  %s %s", clockAgo(now - it->time).c_str(), who.c_str(), eventText(it->event.kind));
+        const auto& events = collab_.events();
+        int shown = 0;
+        for (auto it = events.rbegin(); it != events.rend() && shown < 30; ++it, ++shown) {
+            if (it->event.kind == collab::Event::Kind::Rejected && it->event.detail == "connections") {
+                ImGui::TextWrapped("%s  %s", clockAgo(now - it->time).c_str(), tr("Connections from one address were closed because too many of them did not sign in."));
+                continue;
+            }
+            const std::string who = it->event.name.empty() ? std::string("-") : it->event.name;
+            ImGui::TextWrapped("%s  %s %s", clockAgo(now - it->time).c_str(), who.c_str(), eventText(it->event.kind));
+        }
     }
 }
 
 void App::drawCollabUsers() {
     const double now = steadyNowSeconds();
     ImGui::TextWrapped("%s", tr("People you invite get their own invitation text. You can remove one at any time and their invitation stops working."));
-    ui::sectionHeader(tr("Invited people"));
-    const std::vector<collab::UserRecord> users = collab_.users().all();
-    if (users.empty()) {
-        ImGui::TextDisabled("%s", tr("Nobody is invited yet."));
+    if (ui::section(tr("Invited people"))) {
+        const std::vector<collab::UserRecord> users = collab_.users().all();
+        if (users.empty()) {
+            ImGui::TextDisabled("%s", tr("Nobody is invited yet."));
+        }
+        for (const collab::UserRecord& user : users) {
+            ImGui::PushID(user.id.c_str());
+            ImGui::Text("%s", user.name.c_str());
+            ImGui::SameLine(ui::px(220.0f));
+            int roleIndex = user.role == collab::Role::Editor ? 1 : 0;
+            const char* roles[] = {tr("Viewer"), tr("Editor")};
+            ImGui::SetNextItemWidth(ui::px(110.0f));
+            if (ui::beginCombo("##role", roles[roleIndex])) {
+                for (int i = 0; i < 2; ++i) {
+                    if (ImGui::Selectable(roles[i], i == roleIndex)) {
+                        collab_.setUserRole(user.id, i == 1 ? collab::Role::Editor : collab::Role::Viewer);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Show invitation"))) {
+                collabShownInvite_ = collab_.inviteFor(user.id);
+                collabShownFor_ = user.id;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Remove"))) {
+                if (collabShownFor_ == user.id) {
+                    collabShownInvite_.clear();
+                    collabShownFor_.clear();
+                }
+                collab_.removeUser(user.id, now);
+            }
+            ImGui::PopID();
+        }
+        if (!collabShownInvite_.empty()) {
+            if (ui::section(tr("Invitation"))) {
+                ImGui::TextColored(kWarn, "%s", tr("Whoever has this text can sign in as this person. Send it only to them."));
+                char text[256] = {};
+                std::snprintf(text, sizeof(text), "%s", collabShownInvite_.c_str());
+                ImGui::SetNextItemWidth(ui::px(520.0f));
+                ImGui::InputText("##invite", text, sizeof(text), ImGuiInputTextFlags_ReadOnly);
+                ImGui::SameLine();
+                if (ImGui::Button(tr("Copy"))) {
+                    ImGui::SetClipboardText(collabShownInvite_.c_str());
+                }
+                ImGui::SameLine();
+                if (ImGui::Button(tr("Hide"))) {
+                    collabShownInvite_.clear();
+                    collabShownFor_.clear();
+                }
+            }
+        }
     }
-    for (const collab::UserRecord& user : users) {
-        ImGui::PushID(user.id.c_str());
-        ImGui::Text("%s", user.name.c_str());
-        ImGui::SameLine(ui::px(220.0f));
-        int roleIndex = user.role == collab::Role::Editor ? 1 : 0;
+    if (ui::section(tr("Invite someone"))) {
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        ImGui::InputText(tr("Name"), collabNewName_, sizeof(collabNewName_));
         const char* roles[] = {tr("Viewer"), tr("Editor")};
-        ImGui::SetNextItemWidth(ui::px(110.0f));
-        if (ui::beginCombo("##role", roles[roleIndex])) {
+        collabNewRole_ = std::clamp(collabNewRole_, 0, 1);
+        ImGui::SetNextItemWidth(ui::px(140.0f));
+        if (ui::beginCombo(tr("May"), roles[collabNewRole_])) {
             for (int i = 0; i < 2; ++i) {
-                if (ImGui::Selectable(roles[i], i == roleIndex)) {
-                    collab_.setUserRole(user.id, i == 1 ? collab::Role::Editor : collab::Role::Viewer);
+                if (ImGui::Selectable(roles[i], i == collabNewRole_)) {
+                    collabNewRole_ = i;
                 }
             }
             ImGui::EndCombo();
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Show invitation"))) {
-            collabShownInvite_ = collab_.inviteFor(user.id);
-            collabShownFor_ = user.id;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Remove"))) {
-            if (collabShownFor_ == user.id) {
-                collabShownInvite_.clear();
-                collabShownFor_.clear();
-            }
-            collab_.removeUser(user.id, now);
-        }
-        ImGui::PopID();
-    }
-    if (!collabShownInvite_.empty()) {
-        ui::sectionHeader(tr("Invitation"));
-        ImGui::TextColored(kWarn, "%s", tr("Whoever has this text can sign in as this person. Send it only to them."));
-        char text[256] = {};
-        std::snprintf(text, sizeof(text), "%s", collabShownInvite_.c_str());
-        ImGui::SetNextItemWidth(ui::px(520.0f));
-        ImGui::InputText("##invite", text, sizeof(text), ImGuiInputTextFlags_ReadOnly);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Copy"))) {
-            ImGui::SetClipboardText(collabShownInvite_.c_str());
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Hide"))) {
-            collabShownInvite_.clear();
-            collabShownFor_.clear();
-        }
-    }
-    ui::sectionHeader(tr("Invite someone"));
-    ImGui::SetNextItemWidth(ui::px(220.0f));
-    ImGui::InputText(tr("Name"), collabNewName_, sizeof(collabNewName_));
-    const char* roles[] = {tr("Viewer"), tr("Editor")};
-    collabNewRole_ = std::clamp(collabNewRole_, 0, 1);
-    ImGui::SetNextItemWidth(ui::px(140.0f));
-    if (ui::beginCombo(tr("May"), roles[collabNewRole_])) {
-        for (int i = 0; i < 2; ++i) {
-            if (ImGui::Selectable(roles[i], i == collabNewRole_)) {
-                collabNewRole_ = i;
+        ImGui::SetItemTooltip("%s", tr("A viewer can watch and take changes into the show. An editor can also change the project."));
+        if (ui::accentButton(tr("Invite"), false)) {
+            collab::UserRecord made;
+            std::string error;
+            if (collab_.addUser(collabNewName_, collabNewRole_ == 1 ? collab::Role::Editor : collab::Role::Viewer, made, error)) {
+                collabNewName_[0] = '\0';
+                collabShownInvite_ = collab_.inviteFor(made.id);
+                collabShownFor_ = made.id;
+                collabMessage_.clear();
+            } else {
+                collabMessage_ = trMessage(error);
             }
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("A viewer can watch and take changes into the show. An editor can also change the project."));
-    if (ui::accentButton(tr("Invite"), false)) {
-        collab::UserRecord made;
-        std::string error;
-        if (collab_.addUser(collabNewName_, collabNewRole_ == 1 ? collab::Role::Editor : collab::Role::Viewer, made, error)) {
-            collabNewName_[0] = '\0';
-            collabShownInvite_ = collab_.inviteFor(made.id);
-            collabShownFor_ = made.id;
-            collabMessage_.clear();
-        } else {
-            collabMessage_ = trMessage(error);
+        if (!collabMessage_.empty()) {
+            ImGui::SameLine();
+            ImGui::TextColored(kBad, "%s", collabMessage_.c_str());
         }
-    }
-    if (!collabMessage_.empty()) {
-        ImGui::SameLine();
-        ImGui::TextColored(kBad, "%s", collabMessage_.c_str());
     }
 }
 

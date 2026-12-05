@@ -249,99 +249,104 @@ void App::drawSettingsPage(int page) {
     ImGui::Spacing();
 
     if (page == SettingsGeneral) {
-        ui::sectionHeader(tr("Language"));
-        ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ui::beginCombo("##language", languageLabel(currentLanguage()))) {
-            for (int i = 0; i < languageCount(); ++i) {
-                Language language = static_cast<Language>(i);
-                if (ImGui::Selectable(languageLabel(language), currentLanguage() == language)) {
-                    setLanguageAndSave(language);
+        if (ui::section(tr("Language"))) {
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ui::beginCombo("##language", languageLabel(currentLanguage()))) {
+                for (int i = 0; i < languageCount(); ++i) {
+                    Language language = static_cast<Language>(i);
+                    if (ImGui::Selectable(languageLabel(language), currentLanguage() == language)) {
+                        setLanguageAndSave(language);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            if (languageNeedsCjkFont(currentLanguage()) && cjkTried_ && !nativeLabelsAvailable()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.30f, 1.0f), "%s", "No Japanese system font was found. Install one, for example Yu Gothic or Noto Sans CJK JP, to see the Japanese text.");
+            }
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+            ImGui::TextWrapped("%s", tr("Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub."));
+            ImGui::PopStyleColor();
+            if (ImGui::SmallButton(tr("Open languages folder"))) {
+                std::error_code languageError;
+                std::filesystem::create_directories(userLanguageDirectory(), languageError);
+                platform::openFolder(userLanguageDirectory());
+            }
+            ImGui::SetItemTooltip("%s", tr("Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Export translation template"))) {
+                std::string written;
+                if (writeLanguageTemplate(userLanguageDirectory(), written)) {
+                    toast(std::string(tr("Created: ")) + written);
+                } else {
+                    toast(tr("The template could not be written"));
                 }
             }
-            ImGui::EndCombo();
-        }
-        if (languageNeedsCjkFont(currentLanguage()) && cjkTried_ && !nativeLabelsAvailable()) {
-            ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.30f, 1.0f), "%s", "No Japanese system font was found. Install one, for example Yu Gothic or Noto Sans CJK JP, to see the Japanese text.");
-        }
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        ImGui::TextWrapped("%s", tr("Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub."));
-        ImGui::PopStyleColor();
-        if (ImGui::SmallButton(tr("Open languages folder"))) {
-            std::error_code languageError;
-            std::filesystem::create_directories(userLanguageDirectory(), languageError);
-            platform::openFolder(userLanguageDirectory());
-        }
-        ImGui::SetItemTooltip("%s", tr("Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format."));
-        ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Export translation template"))) {
-            std::string written;
-            if (writeLanguageTemplate(userLanguageDirectory(), written)) {
-                toast(std::string(tr("Created: ")) + written);
-            } else {
-                toast(tr("The template could not be written"));
+            ImGui::SetItemTooltip("%s", tr("Writes template.json into the languages folder. Copy it, set a code and a name, then translate the texts."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Reload languages"))) {
+                const UserLanguageReport report = loadUserLanguages(userLanguageDirectory());
+                std::string message = std::string(tr("Languages loaded: ")) + std::to_string(report.loaded);
+                if (report.skipped > 0) {
+                    message += "  " + std::string(tr("Skipped: ")) + report.firstProblem;
+                } else if (report.skippedTexts > 0) {
+                    message += "  " + std::to_string(report.skippedTexts) + " " + tr("texts skipped (characters the font cannot show)");
+                }
+                toast(message);
             }
         }
-        ImGui::SetItemTooltip("%s", tr("Writes template.json into the languages folder. Copy it, set a code and a name, then translate the texts."));
-        ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Reload languages"))) {
-            const UserLanguageReport report = loadUserLanguages(userLanguageDirectory());
-            std::string message = std::string(tr("Languages loaded: ")) + std::to_string(report.loaded);
-            if (report.skipped > 0) {
-                message += "  " + std::string(tr("Skipped: ")) + report.firstProblem;
-            } else if (report.skippedTexts > 0) {
-                message += "  " + std::to_string(report.skippedTexts) + " " + tr("texts skipped (characters the font cannot show)");
+        if (ui::section(tr("Startup"))) {
+            if (ImGui::Checkbox(trId("Restore last session on start", "optRestore"), &settings_.restoreSession)) {
+                persist();
             }
-            toast(message);
+            ImGui::SetItemTooltip("%s", tr("Opens the decks and layers exactly as you left them."));
+            if (ImGui::Checkbox(trId("Open the output window on start", "optOpenOutput"), &settings_.openOutputOnStart)) {
+                persist();
+            }
         }
-        ui::sectionHeader(tr("Startup"));
-        if (ImGui::Checkbox(trId("Restore last session on start", "optRestore"), &settings_.restoreSession)) {
-            persist();
+        if (ui::section(tr("Decks"))) {
+            ImGui::TextWrapped("%s", tr("You can set up to 16 decks and switch between them with a smooth transition. Click a deck button above the clip grid, right click it for rename, duplicate and more."));
+            ImGui::TextWrapped("%s", tr("Choosing a factory look in Presets loads it into the current deck."));
         }
-        ImGui::SetItemTooltip("%s", tr("Opens the decks and layers exactly as you left them."));
-        if (ImGui::Checkbox(trId("Open the output window on start", "optOpenOutput"), &settings_.openOutputOnStart)) {
-            persist();
-        }
-        ui::sectionHeader(tr("Decks"));
-        ImGui::TextWrapped("%s", tr("You can set up to 16 decks and switch between them with a smooth transition. Click a deck button above the clip grid, right click it for rename, duplicate and more."));
-        ImGui::TextWrapped("%s", tr("Choosing a factory look in Presets loads it into the current deck."));
     } else if (page == SettingsAudio) {
         drawAudioSource();
-        ui::sectionHeader(tr("Analysis"));
-        ImGui::SetNextItemWidth(ui::px(-170.0f));
-        ui::sliderFloat(trId("Gain", "audioGain"), &settings_.audioGain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-        ImGui::SetNextItemWidth(ui::px(-170.0f));
-        ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");
-        ImGui::SetNextItemWidth(ui::px(-170.0f));
-        ui::sliderFloat(trId("Beat sensitivity", "audioSensitivity"), &settings_.audioBeatSensitivity, 0.0f, 1.0f, "%.2f");
-        if (ImGui::Checkbox(trId("Sync BPM to audio", "audioSyncBpm"), &settings_.audioSyncBpm)) {
-            persist();
+        if (ui::section(tr("Analysis"))) {
+            ImGui::SetNextItemWidth(ui::px(-170.0f));
+            ui::sliderFloat(trId("Gain", "audioGain"), &settings_.audioGain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+            ImGui::SetNextItemWidth(ui::px(-170.0f));
+            ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");
+            ImGui::SetNextItemWidth(ui::px(-170.0f));
+            ui::sliderFloat(trId("Beat sensitivity", "audioSensitivity"), &settings_.audioBeatSensitivity, 0.0f, 1.0f, "%.2f");
+            if (ImGui::Checkbox(trId("Sync BPM to audio", "audioSyncBpm"), &settings_.audioSyncBpm)) {
+                persist();
+            }
+            drawAudioTracking();
+            drawAudioInputs();
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s", tr("Effects can react to the music in two ways. Parameter moves one value with a band. Gate shows the effect only while that band is loud."));
         }
-        drawAudioTracking();
-        drawAudioInputs();
-        ImGui::Spacing();
-        ImGui::TextWrapped("%s", tr("Effects can react to the music in two ways. Parameter moves one value with a band. Gate shows the effect only while that band is loud."));
     } else if (page == SettingsOutput) {
         drawOutputControls();
-        ui::sectionHeader(tr("Quality"));
-        Composition& comp = engine_.comp;
-        ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ui::beginCombo(trId("Resolution", "resolution"), kResolutions[comp.resolution].label)) {
-            for (int i = 0; i < kResolutionCount; ++i) {
-                if (ImGui::Selectable(kResolutions[i].label, i == comp.resolution)) {
-                    engine_.setResolutionIndex(i);
+        if (ui::section(tr("Quality"))) {
+            Composition& comp = engine_.comp;
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ui::beginCombo(trId("Resolution", "resolution"), kResolutions[comp.resolution].label)) {
+                for (int i = 0; i < kResolutionCount; ++i) {
+                    if (ImGui::Selectable(kResolutions[i].label, i == comp.resolution)) {
+                        engine_.setResolutionIndex(i);
+                    }
                 }
+                ImGui::EndCombo();
             }
-            ImGui::EndCombo();
+            if (ImGui::Checkbox(trId("Sync to display refresh (VSync)", "optVsync"), &settings_.vsync)) {
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Turn this off to let the program render as fast as possible."));
+            drawFrameRateLimit();
+            drawSpoutControls();
+            drawNdiControls();
+            drawStreamOutControls();
+            drawVideoIoStatus();
         }
-        if (ImGui::Checkbox(trId("Sync to display refresh (VSync)", "optVsync"), &settings_.vsync)) {
-            persist();
-        }
-        ImGui::SetItemTooltip("%s", tr("Turn this off to let the program render as fast as possible."));
-        drawFrameRateLimit();
-        drawSpoutControls();
-        drawNdiControls();
-        drawStreamOutControls();
-        drawVideoIoStatus();
     } else if (page == SettingsRecording) {
         drawRecordingPage();
     } else if (page == SettingsControl) {
@@ -353,19 +358,22 @@ void App::drawSettingsPage(int page) {
     } else if (page == SettingsUpdates) {
         drawUpdateSection();
     } else if (page == SettingsAppearance) {
-        ui::sectionHeader(tr("Theme"));
-        drawThemePicker();
-        drawInterfaceOptions();
-        ui::sectionHeader(tr("Layout"));
-        if (ImGui::Checkbox(trId("Show status bar", "optStatusBar"), &settings_.showStatusBar)) {
-            persist();
+        if (ui::section(tr("Theme"))) {
+            drawThemePicker();
+            drawInterfaceOptions();
         }
-        if (ImGui::Button(trId("Reset window layout", "optLayoutReset"))) {
-            resetWindowLayout();
+        if (ui::section(tr("Layout"))) {
+            if (ImGui::Checkbox(trId("Show status bar", "optStatusBar"), &settings_.showStatusBar)) {
+                persist();
+            }
+            if (ImGui::Button(trId("Reset window layout", "optLayoutReset"))) {
+                resetWindowLayout();
+            }
+            ImGui::SetItemTooltip("%s", tr("Puts all panels back to their default places."));
         }
-        ImGui::SetItemTooltip("%s", tr("Puts all panels back to their default places."));
-        ui::sectionHeader(tr("Workspaces"));
-        drawWorkspacePanel();
+        if (ui::section(tr("Workspaces"))) {
+            drawWorkspacePanel();
+        }
     } else if (page == SettingsPerformance) {
         drawPerformancePage();
     } else if (page == SettingsPlugins) {
@@ -402,75 +410,78 @@ void App::drawSettingsPage(int page) {
 
 void App::drawUpdateSection() {
     auto persist = [this]() { saveSettings(settings_); };
-    ui::sectionHeader(tr("Channel"));
-    int channel = settings_.channel == UpdateChannel::Nightly ? 0 : 1;
-    const char* channelNames[2] = {tr("Latest build (every commit)"), tr("Stable releases")};
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##channel", channelNames[channel])) {
-        for (int i = 0; i < 2; ++i) {
-            if (ImGui::Selectable(channelNames[i], channel == i)) {
-                settings_.channel = i == 0 ? UpdateChannel::Nightly : UpdateChannel::Stable;
-                updater_.setChannel(settings_.channel);
-                persist();
+    if (ui::section(tr("Channel"))) {
+        int channel = settings_.channel == UpdateChannel::Nightly ? 0 : 1;
+        const char* channelNames[2] = {tr("Latest build (every commit)"), tr("Stable releases")};
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##channel", channelNames[channel])) {
+            for (int i = 0; i < 2; ++i) {
+                if (ImGui::Selectable(channelNames[i], channel == i)) {
+                    settings_.channel = i == 0 ? UpdateChannel::Nightly : UpdateChannel::Stable;
+                    updater_.setChannel(settings_.channel);
+                    persist();
+                }
+            }
+            ImGui::EndCombo();
+        }
+    }
+    if (ui::section(tr("Automatic updates"))) {
+        if (ImGui::Checkbox(trId("Check for updates on start", "optCheck"), &settings_.checkUpdates)) {
+            persist();
+        }
+        ImGui::BeginDisabled(!settings_.checkUpdates);
+        if (ImGui::Checkbox(trId("Download updates automatically", "optAutoInstall"), &settings_.autoInstall)) {
+            persist();
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("The new version is prepared in the background. You decide when to restart."));
+    }
+
+    if (ui::section(tr("Status"))) {
+        UpdateStatus update = updater_.status();
+        ImGui::BeginDisabled(updater_.busy());
+        if (ImGui::Button(trId("Check now", "updCheck"))) {
+            updater_.checkAsync();
+            updateCardCollapsed_ = false;
+        }
+        ImGui::EndDisabled();
+        if (update.state == UpdateState::Available) {
+            ImGui::SameLine();
+            if (ImGui::Button(trId("Download and install", "updInstall"))) {
+                updater_.installAsync();
             }
         }
-        ImGui::EndCombo();
-    }
-    ui::sectionHeader(tr("Automatic updates"));
-    if (ImGui::Checkbox(trId("Check for updates on start", "optCheck"), &settings_.checkUpdates)) {
-        persist();
-    }
-    ImGui::BeginDisabled(!settings_.checkUpdates);
-    if (ImGui::Checkbox(trId("Download updates automatically", "optAutoInstall"), &settings_.autoInstall)) {
-        persist();
-    }
-    ImGui::EndDisabled();
-    ImGui::SetItemTooltip("%s", tr("The new version is prepared in the background. You decide when to restart."));
-
-    ui::sectionHeader(tr("Status"));
-    UpdateStatus update = updater_.status();
-    ImGui::BeginDisabled(updater_.busy());
-    if (ImGui::Button(trId("Check now", "updCheck"))) {
-        updater_.checkAsync();
-        updateCardCollapsed_ = false;
-    }
-    ImGui::EndDisabled();
-    if (update.state == UpdateState::Available) {
-        ImGui::SameLine();
-        if (ImGui::Button(trId("Download and install", "updInstall"))) {
-            updater_.installAsync();
+        if (update.state == UpdateState::ReadyToRestart) {
+            ImGui::SameLine();
+            if (ImGui::Button(trId("Restart now", "updRestart"))) {
+                restart_ = true;
+                glfwSetWindowShouldClose(window_, GLFW_TRUE);
+            }
         }
-    }
-    if (update.state == UpdateState::ReadyToRestart) {
-        ImGui::SameLine();
-        if (ImGui::Button(trId("Restart now", "updRestart"))) {
-            restart_ = true;
-            glfwSetWindowShouldClose(window_, GLFW_TRUE);
+        if (update.state == UpdateState::Downloading) {
+            ImGui::ProgressBar(update.progress, ImVec2(-FLT_MIN, 0.0f));
         }
-    }
-    if (update.state == UpdateState::Downloading) {
-        ImGui::ProgressBar(update.progress, ImVec2(-FLT_MIN, 0.0f));
-    }
-    if (!update.message.empty()) {
-        ImGui::TextWrapped("%s", trMessage(update.message).c_str());
-    }
-    if (update.state == UpdateState::Failed) {
-        if (ImGui::Button(trId("Open download page", "updDownloadPage"))) {
-            const std::string base = ui::kReleasesUrl;
-            platform::openUrl(settings_.channel == UpdateChannel::Nightly ? base + "/tag/nightly" : base + "/latest");
+        if (!update.message.empty()) {
+            ImGui::TextWrapped("%s", trMessage(update.message).c_str());
         }
-    }
-    if (update.state == UpdateState::Available && !update.release.notes.empty()) {
-        ImGui::BeginChild("notes", ImVec2(0.0f, ui::px(170.0f)), ImGuiChildFlags_Borders);
-        const std::vector<ChangelogItem> noteItems = parseChangelogItems(update.release.notes);
-        if (noteItems.empty()) {
-            ImGui::TextWrapped("%s", update.release.notes.c_str());
-        } else {
-            drawChangelogLegend(false);
-            ImGui::Spacing();
-            drawChangelogItems(noteItems, false);
+        if (update.state == UpdateState::Failed) {
+            if (ImGui::Button(trId("Open download page", "updDownloadPage"))) {
+                const std::string base = ui::kReleasesUrl;
+                platform::openUrl(settings_.channel == UpdateChannel::Nightly ? base + "/tag/nightly" : base + "/latest");
+            }
         }
-        ImGui::EndChild();
+        if (update.state == UpdateState::Available && !update.release.notes.empty()) {
+            ImGui::BeginChild("notes", ImVec2(0.0f, ui::px(170.0f)), ImGuiChildFlags_Borders);
+            const std::vector<ChangelogItem> noteItems = parseChangelogItems(update.release.notes);
+            if (noteItems.empty()) {
+                ImGui::TextWrapped("%s", update.release.notes.c_str());
+            } else {
+                drawChangelogLegend(false);
+                ImGui::Spacing();
+                drawChangelogItems(noteItems, false);
+            }
+            ImGui::EndChild();
+        }
     }
 }
 
@@ -609,228 +620,237 @@ void App::drawPerformancePage() {
     auto persist = [this]() { saveSettings(settings_); };
     const double budget = budgetMilliseconds(settings_.perfBudgetFps);
 
-    ui::sectionHeader(tr("Frame rate"));
-    drawFrameRateLimit();
-    if (ImGui::Checkbox(trId("Sync to display refresh (VSync)", "optVsync"), &settings_.vsync)) {
-        persist();
-    }
-
-    drawVideoSettings();
-    drawColorSettings();
-    drawFlowSettings();
-    drawPersonSettings();
-    drawConversionSettings();
-    drawVideoMonitor();
-
-    ui::sectionHeader(tr("Graphics driver"));
-    if (ImGui::Checkbox(trId("Detect graphics driver resets", "optGpuReset"), &settings_.gpuResetDetection)) {
-        persist();
-    }
-    ImGui::SetItemTooltip("%s", tr("Asks the graphics driver to report a reset, for example a Windows driver timeout. After a reset NyrexVJ saves the show and restarts itself. Off by default, because it changes how the driver creates its context. Applies the next time NyrexVJ starts."));
-    if (gpuHealth_.active()) {
-        ImGui::TextDisabled("%s", tr("Detection is active in this run."));
-    } else if (settings_.gpuResetDetection) {
-        ImGui::TextDisabled("%s", tr("Detection is not active in this run. Restart NyrexVJ, and read the log if it stays off."));
-    }
-
-    ui::sectionHeader(tr("Output and memory watch"));
-    if (ImGui::Checkbox(trId("Watch the output picture", "optOutputWatch"), &settings_.outputWatch)) {
-        persist();
-    }
-    ImGui::SetItemTooltip("%s", tr("Looks at a small copy of the output picture ten times a second and tells you when it stays black without a blackout, the master fader or an empty deck, or when it stops changing while moving clips play. It only reports and never changes the show. A black video, a shader that stands still or a video that ended on its last frame can raise a false alarm. Off by default."));
-    if (ImGui::Checkbox(trId("Warn when memory runs low", "optMemoryWatch"), &settings_.memoryWatch)) {
-        persist();
-    }
-    ImGui::SetItemTooltip("%s", tr("Checks the free memory of the computer every two seconds and reports when it runs low. It only reports and never closes anything. Off by default."));
-
-    ui::sectionHeader(tr("Frame budget"));
-    static const int kBudgets[] = {30, 45, 60, 90, 120, 144};
-    char current[48];
-    std::snprintf(current, sizeof(current), "%d FPS  (%.1f ms)", settings_.perfBudgetFps, budget);
-    ImGui::SetNextItemWidth(ui::px(220.0f));
-    if (ui::beginCombo(trId("Target frame rate", "optBudget"), current)) {
-        for (const int fps : kBudgets) {
-            char label[48];
-            std::snprintf(label, sizeof(label), "%d FPS  (%.1f ms)", fps, budgetMilliseconds(fps));
-            if (ImGui::Selectable(label, settings_.perfBudgetFps == fps)) {
-                settings_.perfBudgetFps = fps;
-                persist();
-            }
+    if (ui::section(tr("Frame rate"))) {
+        drawFrameRateLimit();
+        if (ImGui::Checkbox(trId("Sync to display refresh (VSync)", "optVsync"), &settings_.vsync)) {
+            persist();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("The budget is the time one frame may take. Frames above it count as too slow."));
-    if (ImGui::Checkbox(trId("Show timings in the status bar", "optTimings"), &settings_.showTimings)) {
-        persist();
+
+        drawVideoSettings();
+        drawColorSettings();
+        drawFlowSettings();
+        drawPersonSettings();
+        drawConversionSettings();
+        drawVideoMonitor();
     }
 
-    ui::sectionHeader(tr("Render quality"));
-    ImGui::SetNextItemWidth(ui::px(220.0f));
-    if (ui::beginCombo(trId("Layer resolution", "optQuality"), qualityLabel(settings_.renderQuality))) {
-        for (int mode = 0; mode < QualityModeCount; ++mode) {
-            if (ImGui::Selectable(qualityLabel(mode), settings_.renderQuality == mode)) {
-                settings_.renderQuality = mode;
-                persist();
-            }
+    if (ui::section(tr("Graphics driver"))) {
+        if (ImGui::Checkbox(trId("Detect graphics driver resets", "optGpuReset"), &settings_.gpuResetDetection)) {
+            persist();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Layers and their effects are drawn at a lower resolution and scaled up when they are mixed. Master effects and every output stay at full resolution. Full quality changes nothing."));
-    if (settings_.renderQuality == QualityAuto) {
-        ImGui::TextWrapped("%s", tr("Automatic lowers the resolution in small steps only while a frame takes longer than the budget, and raises it again when there is room."));
-    }
-    if (engine_.layerScale() < 0.999f) {
-        ImGui::TextDisabled(tr("Layers are drawn at %d × %d (%d %%)"), engine_.layerWidth(), engine_.layerHeight(), static_cast<int>(engine_.layerScale() * 100.0f + 0.5f));
+        ImGui::SetItemTooltip("%s", tr("Asks the graphics driver to report a reset, for example a Windows driver timeout. After a reset NyrexVJ saves the show and restarts itself. Off by default, because it changes how the driver creates its context. Applies the next time NyrexVJ starts."));
+        if (gpuHealth_.active()) {
+            ImGui::TextDisabled("%s", tr("Detection is active in this run."));
+        } else if (settings_.gpuResetDetection) {
+            ImGui::TextDisabled("%s", tr("Detection is not active in this run. Restart NyrexVJ, and read the log if it stays off."));
+        }
     }
 
-    ui::sectionHeader(tr("Text and particles"));
-    {
-        int limit = settings_.particleLimit;
+    if (ui::section(tr("Output and memory watch"))) {
+        if (ImGui::Checkbox(trId("Watch the output picture", "optOutputWatch"), &settings_.outputWatch)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Looks at a small copy of the output picture ten times a second and tells you when it stays black without a blackout, the master fader or an empty deck, or when it stops changing while moving clips play. It only reports and never changes the show. A black video, a shader that stands still or a video that ended on its last frame can raise a false alarm. Off by default."));
+        if (ImGui::Checkbox(trId("Warn when memory runs low", "optMemoryWatch"), &settings_.memoryWatch)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Checks the free memory of the computer every two seconds and reports when it runs low. It only reports and never closes anything. Off by default."));
+    }
+
+    if (ui::section(tr("Frame budget"))) {
+        static const int kBudgets[] = {30, 45, 60, 90, 120, 144};
+        char current[48];
+        std::snprintf(current, sizeof(current), "%d FPS  (%.1f ms)", settings_.perfBudgetFps, budget);
         ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ImGui::SliderInt(trId("Particle limit per layer", "optParticleLimit"), &limit, particles::kMinLimit, particles::kHardMaxParticles, "%d", ImGuiSliderFlags_Logarithmic)) {
-            settings_.particleLimit = particles::clampLimit(limit);
-            engine_.setParticleLimit(settings_.particleLimit);
-            persist();
-        }
-        ImGui::SetItemTooltip("%s", tr("No particle clip ever has more particles alive than this. Each particle costs 24 bytes of graphics memory. When the limit is reached, newer particles are dropped and the picture stays smooth."));
-        if (ImGui::Checkbox(trId("Experimental GPU particles", "optGpuParticles"), &settings_.gpuParticles)) {
-            engine_.setGpuParticles(settings_.gpuParticles, settings_.gpuParticleBudgetMb);
-            persist();
-        }
-        ImGui::SetItemTooltip("%s", tr("Lets particle clips that ask for it run on the graphics card with up to a million particles. If the card cannot do it, or the memory budget is used up, the clip runs on the processor with fewer particles. Off until it has been tried on a real graphics card."));
-        ImGui::BeginDisabled(!settings_.gpuParticles);
-        int budget = settings_.gpuParticleBudgetMb;
-        ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ImGui::SliderInt(trId("Graphics memory for GPU particles", "optGpuParticleBudget"), &budget, gpuparticles::kMinBudgetMb, gpuparticles::kMaxBudgetMb, "%d MB", ImGuiSliderFlags_Logarithmic)) {
-            settings_.gpuParticleBudgetMb = gpuparticles::clampBudgetMb(budget);
-            engine_.setGpuParticles(settings_.gpuParticles, settings_.gpuParticleBudgetMb);
-            persist();
-        }
-        ImGui::EndDisabled();
-        ImGui::SetItemTooltip("%s", tr("All GPU particle clips together never use more than this. Each particle costs 64 bytes, so 64 MB hold about a million particles. A clip that does not fit runs on the processor instead."));
-        if (settings_.gpuParticles) {
-            ImGui::TextDisabled(tr("In use now: %.1f MB of %d MB"), static_cast<double>(engine_.gpuParticleBytes()) / (1024.0 * 1024.0), engine_.gpuParticleBudgetMb());
-        }
-        if (ImGui::Checkbox(trId("Show text and particle clips in the library", "optGeneratorClips"), &settings_.generatorClips)) {
-            persist();
-        }
-        ImGui::SetItemTooltip("%s", tr("Turn this off if you never use them. The change applies the next time NyrexVJ starts."));
-    }
-
-    ui::sectionHeader(tr("Measured"));
-    if (ImGui::BeginTable("##perf", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch, 1.6f);
-        ImGui::TableSetupColumn(tr("Average"));
-        ImGui::TableSetupColumn(tr("Slowest 5%"));
-        ImGui::TableSetupColumn(tr("Slowest 1%"));
-        ImGui::TableSetupColumn(tr("Worst"));
-        ImGui::TableHeadersRow();
-        const auto row = [&](const char* name, const FrameSummary& summary, bool available) {
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::TextUnformatted(name);
-            const double values[4] = {summary.avg, summary.p95, summary.p99, summary.max};
-            for (int i = 0; i < 4; ++i) {
-                ImGui::TableSetColumnIndex(i + 1);
-                if (!available) {
-                    ImGui::TextDisabled("-");
-                } else if (values[i] > budget) {
-                    ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "%.1f ms", values[i]);
-                } else {
-                    ImGui::Text("%.1f ms", values[i]);
+        if (ui::beginCombo(trId("Target frame rate", "optBudget"), current)) {
+            for (const int fps : kBudgets) {
+                char label[48];
+                std::snprintf(label, sizeof(label), "%d FPS  (%.1f ms)", fps, budgetMilliseconds(fps));
+                if (ImGui::Selectable(label, settings_.perfBudgetFps == fps)) {
+                    settings_.perfBudgetFps = fps;
+                    persist();
                 }
             }
-        };
-        row(tr("Frame interval"), perfFrameSummary_, perfFrameSummary_.count > 0);
-        row(tr("CPU work"), perfCpuSummary_, perfCpuSummary_.count > 0);
-        row(tr("GPU"), perfGpuSummary_, engine_.gpuTimingAvailable() && perfGpuSummary_.count > 0);
-        ImGui::EndTable();
-    }
-    if (!engine_.gpuTimingAvailable()) {
-        ImGui::TextDisabled("%s", tr("GPU timing is not available on this graphics card."));
-    }
-    const double within = 1.0 - perfFrame_.overBudgetFraction(budget * 1.1);
-    char overlay[48];
-    std::snprintf(overlay, sizeof(overlay), "%.0f %%", within * 100.0);
-    ImGui::ProgressBar(static_cast<float>(within), ImVec2(ui::px(-170.0f), 0.0f), overlay);
-    ImGui::SameLine();
-    ImGui::TextUnformatted(tr("Frames within budget"));
-    const std::vector<float> history = perfFrame_.ordered();
-    if (!history.empty()) {
-        ImGui::PlotLines("##frametimes", history.data(), static_cast<int>(history.size()), 0, nullptr, 0.0f, static_cast<float>(budget * 3.0), ImVec2(-1.0f, ui::px(70.0f)));
-    }
-    if (perfFrameSummary_.count > 0 && perfFrameSummary_.p95 > budget * 1.1) {
-        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "%s", tr("Over budget. Use fewer layers or effects, or a lower resolution."));
-    }
-    if (ImGui::Button(trId("Restart measurement", "optPerfReset"))) {
-        perfFrame_.clear();
-        perfCpu_.clear();
-        perfGpu_.clear();
-        perfFrameSummary_ = FrameSummary{};
-        perfCpuSummary_ = FrameSummary{};
-        perfGpuSummary_ = FrameSummary{};
-        diagMonitor_->reset();
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("The budget is the time one frame may take. Frames above it count as too slow."));
+        if (ImGui::Checkbox(trId("Show timings in the status bar", "optTimings"), &settings_.showTimings)) {
+            persist();
+        }
     }
 
-    drawPassProfiler();
+    if (ui::section(tr("Render quality"))) {
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        if (ui::beginCombo(trId("Layer resolution", "optQuality"), qualityLabel(settings_.renderQuality))) {
+            for (int mode = 0; mode < QualityModeCount; ++mode) {
+                if (ImGui::Selectable(qualityLabel(mode), settings_.renderQuality == mode)) {
+                    settings_.renderQuality = mode;
+                    persist();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Layers and their effects are drawn at a lower resolution and scaled up when they are mixed. Master effects and every output stay at full resolution. Full quality changes nothing."));
+        if (settings_.renderQuality == QualityAuto) {
+            ImGui::TextWrapped("%s", tr("Automatic lowers the resolution in small steps only while a frame takes longer than the budget, and raises it again when there is room."));
+        }
+        if (engine_.layerScale() < 0.999f) {
+            ImGui::TextDisabled(tr("Layers are drawn at %d × %d (%d %%)"), engine_.layerWidth(), engine_.layerHeight(), static_cast<int>(engine_.layerScale() * 100.0f + 0.5f));
+        }
+    }
 
-    ui::sectionHeader(tr("Memory"));
-    const GpuMemory memory = engine_.gpuMemory();
-    const auto megabytes = [](unsigned long long bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); };
-    ImGui::Text("%s: %.0f MB", tr("GPU memory (estimate)"), megabytes(memory.total()));
-    if (ImGui::BeginItemTooltip()) {
-        ImGui::Text("%s: %.1f MB", tr("Render targets"), megabytes(memory.targets));
-        ImGui::Text("%s: %.1f MB", tr("Feedback buffers"), megabytes(memory.feedback));
-        ImGui::Text("%s: %.1f MB", tr("Thumbnails"), megabytes(memory.thumbnails));
-        ImGui::Text("%s: %.1f MB", tr("3D depth buffers"), megabytes(memory.sceneDepth));
-        ImGui::Text("%s: %.1f MB", tr("3D geometry and textures"), megabytes(memory.sceneGeometry));
-        ImGui::Text("%s: %.1f MB", tr("Images and videos"), megabytes(memory.media));
-        ImGui::Text("%s: %.1f MB", tr("Shader buffers"), megabytes(memory.shaderBuffers));
-        ImGui::Text("%s: %.1f MB", tr("Text and particles"), megabytes(memory.generators));
-        ImGui::EndTooltip();
+    if (ui::section(tr("Text and particles"))) {
+        {
+            int limit = settings_.particleLimit;
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::SliderInt(trId("Particle limit per layer", "optParticleLimit"), &limit, particles::kMinLimit, particles::kHardMaxParticles, "%d", ImGuiSliderFlags_Logarithmic)) {
+                settings_.particleLimit = particles::clampLimit(limit);
+                engine_.setParticleLimit(settings_.particleLimit);
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("No particle clip ever has more particles alive than this. Each particle costs 24 bytes of graphics memory. When the limit is reached, newer particles are dropped and the picture stays smooth."));
+            if (ImGui::Checkbox(trId("Experimental GPU particles", "optGpuParticles"), &settings_.gpuParticles)) {
+                engine_.setGpuParticles(settings_.gpuParticles, settings_.gpuParticleBudgetMb);
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Lets particle clips that ask for it run on the graphics card with up to a million particles. If the card cannot do it, or the memory budget is used up, the clip runs on the processor with fewer particles. Off until it has been tried on a real graphics card."));
+            ImGui::BeginDisabled(!settings_.gpuParticles);
+            int budget = settings_.gpuParticleBudgetMb;
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::SliderInt(trId("Graphics memory for GPU particles", "optGpuParticleBudget"), &budget, gpuparticles::kMinBudgetMb, gpuparticles::kMaxBudgetMb, "%d MB", ImGuiSliderFlags_Logarithmic)) {
+                settings_.gpuParticleBudgetMb = gpuparticles::clampBudgetMb(budget);
+                engine_.setGpuParticles(settings_.gpuParticles, settings_.gpuParticleBudgetMb);
+                persist();
+            }
+            ImGui::EndDisabled();
+            ImGui::SetItemTooltip("%s", tr("All GPU particle clips together never use more than this. Each particle costs 64 bytes, so 64 MB hold about a million particles. A clip that does not fit runs on the processor instead."));
+            if (settings_.gpuParticles) {
+                ImGui::TextDisabled(tr("In use now: %.1f MB of %d MB"), static_cast<double>(engine_.gpuParticleBytes()) / (1024.0 * 1024.0), engine_.gpuParticleBudgetMb());
+            }
+            if (ImGui::Checkbox(trId("Show text and particle clips in the library", "optGeneratorClips"), &settings_.generatorClips)) {
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Turn this off if you never use them. The change applies the next time NyrexVJ starts."));
+        }
     }
-    ImGui::Text("%s: %.1f MB", tr("Video memory"), megabytes(memory.video.total()));
-    if (ImGui::BeginItemTooltip()) {
-        ImGui::Text("%s: %.1f MB", tr("Pictures"), megabytes(memory.video.output));
-        ImGui::Text("%s: %.1f MB", tr("Colour planes"), megabytes(memory.video.planes));
-        ImGui::Text("%s: %.1f MB", tr("Compressed (HAP)"), megabytes(memory.video.compressed));
-        ImGui::Text("%s: %.1f MB", tr("Upload buffers"), megabytes(memory.video.staging));
-        ImGui::EndTooltip();
-    }
-    ImGui::Text("%s: %.0f MB", tr("Program memory"), static_cast<double>(platform::processMemoryBytes()) / (1024.0 * 1024.0));
-    ImGui::Text("%s: %d", tr("3D scenes loaded"), engine_.loadedSceneCount());
-    if (ImGui::Checkbox(trId("Music moves 3D materials", "optSceneMaterialBindings"), &settings_.sceneMaterialBindings)) {
-        engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("When off, the colour, roughness, texture shift and surface bindings of 3D scenes are ignored. Size, glow, twist, lift, light and zoom still follow the music."));
-    if (ImGui::Checkbox(trId("Camera moves in 3D scenes", "optSceneCameraMoves"), &settings_.sceneCameraMoves)) {
-        engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("When off, 3D scenes keep the old camera: no glide between cameras, no look-at offset, no roll, no shot lengths, and the camera bindings and the layer camera controls are ignored. Cuts and zoom work as before."));
-    if (ImGui::Checkbox(trId("Shared 3D worlds", "optSceneWorlds"), &settings_.sceneWorlds)) {
-        engine_.setSceneWorlds(settings_.sceneWorlds);
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("When off, every 3D layer draws its own scene with its own depth buffer, whatever world the layers are set to. Turn this off if shared worlds cost too much on your graphics card."));
-    if (ImGui::Checkbox(trId("Geometry graphs", "optSceneGeometryGraphs"), &settings_.sceneGeometryGraphs)) {
-        setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("When off, objects that use a geometry graph are left out of 3D scenes that load from now on. Scenes without a geometry graph are not affected."));
 
-    drawFeedbackSettings();
+    if (ui::section(tr("Measured"))) {
+        if (ImGui::BeginTable("##perf", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch, 1.6f);
+            ImGui::TableSetupColumn(tr("Average"));
+            ImGui::TableSetupColumn(tr("Slowest 5%"));
+            ImGui::TableSetupColumn(tr("Slowest 1%"));
+            ImGui::TableSetupColumn(tr("Worst"));
+            ImGui::TableHeadersRow();
+            const auto row = [&](const char* name, const FrameSummary& summary, bool available) {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(name);
+                const double values[4] = {summary.avg, summary.p95, summary.p99, summary.max};
+                for (int i = 0; i < 4; ++i) {
+                    ImGui::TableSetColumnIndex(i + 1);
+                    if (!available) {
+                        ImGui::TextDisabled("-");
+                    } else if (values[i] > budget) {
+                        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "%.1f ms", values[i]);
+                    } else {
+                        ImGui::Text("%.1f ms", values[i]);
+                    }
+                }
+            };
+            row(tr("Frame interval"), perfFrameSummary_, perfFrameSummary_.count > 0);
+            row(tr("CPU work"), perfCpuSummary_, perfCpuSummary_.count > 0);
+            row(tr("GPU"), perfGpuSummary_, engine_.gpuTimingAvailable() && perfGpuSummary_.count > 0);
+            ImGui::EndTable();
+        }
+        if (!engine_.gpuTimingAvailable()) {
+            ImGui::TextDisabled("%s", tr("GPU timing is not available on this graphics card."));
+        }
+        const double within = 1.0 - perfFrame_.overBudgetFraction(budget * 1.1);
+        char overlay[48];
+        std::snprintf(overlay, sizeof(overlay), "%.0f %%", within * 100.0);
+        ImGui::ProgressBar(static_cast<float>(within), ImVec2(ui::px(-170.0f), 0.0f), overlay);
+        ImGui::SameLine();
+        ImGui::TextUnformatted(tr("Frames within budget"));
+        const std::vector<float> history = perfFrame_.ordered();
+        if (!history.empty()) {
+            ImGui::PlotLines("##frametimes", history.data(), static_cast<int>(history.size()), 0, nullptr, 0.0f, static_cast<float>(budget * 3.0), ImVec2(-1.0f, ui::px(70.0f)));
+        }
+        if (perfFrameSummary_.count > 0 && perfFrameSummary_.p95 > budget * 1.1) {
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "%s", tr("Over budget. Use fewer layers or effects, or a lower resolution."));
+        }
+        if (ImGui::Button(trId("Restart measurement", "optPerfReset"))) {
+            perfFrame_.clear();
+            perfCpu_.clear();
+            perfGpu_.clear();
+            perfFrameSummary_ = FrameSummary{};
+            perfCpuSummary_ = FrameSummary{};
+            perfGpuSummary_ = FrameSummary{};
+            diagMonitor_->reset();
+        }
 
-    drawGraphSettings();
+        drawPassProfiler();
+    }
 
-    drawGpuDiagnostics();
+    if (ui::section(tr("Memory"))) {
+        const GpuMemory memory = engine_.gpuMemory();
+        const auto megabytes = [](unsigned long long bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); };
+        ImGui::Text("%s: %.0f MB", tr("GPU memory (estimate)"), megabytes(memory.total()));
+        if (ImGui::BeginItemTooltip()) {
+            ImGui::Text("%s: %.1f MB", tr("Render targets"), megabytes(memory.targets));
+            ImGui::Text("%s: %.1f MB", tr("Feedback buffers"), megabytes(memory.feedback));
+            ImGui::Text("%s: %.1f MB", tr("Thumbnails"), megabytes(memory.thumbnails));
+            ImGui::Text("%s: %.1f MB", tr("3D depth buffers"), megabytes(memory.sceneDepth));
+            ImGui::Text("%s: %.1f MB", tr("3D geometry and textures"), megabytes(memory.sceneGeometry));
+            ImGui::Text("%s: %.1f MB", tr("Images and videos"), megabytes(memory.media));
+            ImGui::Text("%s: %.1f MB", tr("Shader buffers"), megabytes(memory.shaderBuffers));
+            ImGui::Text("%s: %.1f MB", tr("Text and particles"), megabytes(memory.generators));
+            ImGui::EndTooltip();
+        }
+        ImGui::Text("%s: %.1f MB", tr("Video memory"), megabytes(memory.video.total()));
+        if (ImGui::BeginItemTooltip()) {
+            ImGui::Text("%s: %.1f MB", tr("Pictures"), megabytes(memory.video.output));
+            ImGui::Text("%s: %.1f MB", tr("Colour planes"), megabytes(memory.video.planes));
+            ImGui::Text("%s: %.1f MB", tr("Compressed (HAP)"), megabytes(memory.video.compressed));
+            ImGui::Text("%s: %.1f MB", tr("Upload buffers"), megabytes(memory.video.staging));
+            ImGui::EndTooltip();
+        }
+        ImGui::Text("%s: %.0f MB", tr("Program memory"), static_cast<double>(platform::processMemoryBytes()) / (1024.0 * 1024.0));
+        ImGui::Text("%s: %d", tr("3D scenes loaded"), engine_.loadedSceneCount());
+        if (ImGui::Checkbox(trId("Music moves 3D materials", "optSceneMaterialBindings"), &settings_.sceneMaterialBindings)) {
+            engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("When off, the colour, roughness, texture shift and surface bindings of 3D scenes are ignored. Size, glow, twist, lift, light and zoom still follow the music."));
+        if (ImGui::Checkbox(trId("Camera moves in 3D scenes", "optSceneCameraMoves"), &settings_.sceneCameraMoves)) {
+            engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("When off, 3D scenes keep the old camera: no glide between cameras, no look-at offset, no roll, no shot lengths, and the camera bindings and the layer camera controls are ignored. Cuts and zoom work as before."));
+        if (ImGui::Checkbox(trId("Shared 3D worlds", "optSceneWorlds"), &settings_.sceneWorlds)) {
+            engine_.setSceneWorlds(settings_.sceneWorlds);
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("When off, every 3D layer draws its own scene with its own depth buffer, whatever world the layers are set to. Turn this off if shared worlds cost too much on your graphics card."));
+        if (ImGui::Checkbox(trId("Geometry graphs", "optSceneGeometryGraphs"), &settings_.sceneGeometryGraphs)) {
+            setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("When off, objects that use a geometry graph are left out of 3D scenes that load from now on. Scenes without a geometry graph are not affected."));
 
-    ui::sectionHeader(tr("Load"));
-    const RenderCost cost = estimateRenderCost(engine_.comp);
-    ImGui::Text("%s: %d", tr("Layers on air"), cost.layers());
-    ImGui::Text("%s: %d", tr("Effect passes"), cost.layerEffects + cost.masterEffects);
-    ImGui::Text("%s: %d", tr("Render passes per frame"), cost.total());
+        drawFeedbackSettings();
+
+        drawGraphSettings();
+
+        drawGpuDiagnostics();
+    }
+
+    if (ui::section(tr("Load"))) {
+        const RenderCost cost = estimateRenderCost(engine_.comp);
+        ImGui::Text("%s: %d", tr("Layers on air"), cost.layers());
+        ImGui::Text("%s: %d", tr("Effect passes"), cost.layerEffects + cost.masterEffects);
+        ImGui::Text("%s: %d", tr("Render passes per frame"), cost.total());
+    }
 }
 
 void App::drawStatusBar() {

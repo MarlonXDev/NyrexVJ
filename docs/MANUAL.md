@@ -54,7 +54,7 @@ The files are a small subset of Markdown. The parser in `src/core/manual.cpp` an
 | `[text](https://github.com/...)` | A link to GitHub. The program refuses every other address. |
 | `<!-- text -->` | A comment, ignored (also over several lines). |
 
-Limits: the program reads at most 1 MiB of each file. Text before the first chapter is ignored. A reference to a file such as `docs/PLUGINS.md` in plain text becomes a link to that file on GitHub on the website (the build fails if the file does not exist).
+Limits: the program reads at most 1 MiB of each file and cuts the rest without a message, so keep each file under about 1,000,000 bytes (the English file is about 778,000 and the German file about 876,000 bytes at version 0.114.0). Text before the first chapter is ignored. A reference to a file such as `docs/PLUGINS.md` in plain text becomes a link to that file on GitHub on the website (the build fails if the file does not exist).
 
 ### Pictures
 
@@ -81,13 +81,15 @@ Chapter titles that are used in text links of other chapters change the link tex
 
 ## Tests
 
-- `nvj_manual_tests` (24,177 checks): the parser (every block kind, inline styles, escapes, an unclosed code block, ragged tables, the 1 MiB limit and 4,000 random hostile texts), links and targets, search (several words, upper and lower case including umlauts, snippets, sections, ranking), the outline of `tests/data/manual_fixture.md` against `tests/data/manual_fixture.outline.txt`, and the two real manuals: at least 20 chapters and 3,000 words, text in every chapter, unique section ids, tables whose cells divide by their columns, no leftover `**` or backticks, every link resolves, English and German have the same structure, and the search finds `timeline`, `Zeitleiste` and `blackout`.
+- `nvj_manual_tests` (92,447 checks): the parser (every block kind, inline styles, escapes, an unclosed code block, ragged tables, the 1 MiB limit and 4,000 random hostile texts), links and targets, search (several words, upper and lower case including umlauts, snippets, sections, ranking), the outline of `tests/data/manual_fixture.md` against `tests/data/manual_fixture.outline.txt`, and the two real manuals: at least 20 chapters and 3,000 words, text in every chapter, unique section ids, tables whose cells divide by their columns, no leftover `**` or backticks, every link resolves, English and German have the same structure, each file stays at least 30,000 bytes below the 1 MiB the program reads (a longer file would be cut off at the end without a message), and the search finds `timeline`, `Zeitleiste` and `blackout`.
 - `python3 scripts/build_manual_site.py --check` (CI, Windows and Linux job, and before every deployment of the website): the generated pages are current, the Python parser gives the outline of the fixture that the C++ parser gives, the structure of both languages agrees, every chapter is in a part, every link and picture exists, every anchor exists, no `<script>`, no inline event handler, no address except `github.com` and `docs.github.com`, no picture without `alt`, `width` and `height`, no unused picture.
 - `ctest` runs the manual tests with the others.
 
 ## Making the pictures
 
 `scripts/make_manual_shots.py --binary <NyrexVJ>` starts the program 16 times per language with `--screenshot`, cuts the regions listed in the script and writes WebP files to `site/assets/manual/en/` and `de/`. It needs a display with a screen larger than 1600 x 900 (for example `Xvfb :98 -screen 0 1920x1080x24`), because the window is 1600 x 900 and the mouse pointer is moved to the screen corner outside it, so that no tooltip is open. The node editor and the timeline start from `scripts/manual_shots/seed/` (four example effects and a small timeline with three lanes and three cues). Use `--only name` to remake single pictures and `--langs en` for one language.
+
+`--readme` makes the four pictures of the two readmes instead (`docs/screenshot-main.png`, `screenshot-audio.png`, `screenshot-creator.png` and `screenshot-nodes.png`, with `-de` added to the name for German). The whole window is cut at the top of the status bar, so none of the pictures, in the readmes or on the website, shows the version number and they stay valid after a release.
 
 The pictures show the Mesa software renderer's output of the clips, so frame rates in them (4 or 5 FPS) are not what a graphics card gives. Make new pictures after a change of the interface and run the website script again.
 

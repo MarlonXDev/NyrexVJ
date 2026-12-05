@@ -314,85 +314,86 @@ void App::drawGeneratorTextTab() {
         ui::sliderFloat(tr("Animation strength"), &d.textDoc.animAmount, 0.0f, 1.0f, "%.2f");
         ImGui::EndDisabled();
 
-        ui::sectionHeader(tr("Save"));
-        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 180.0f);
-        ImGui::InputTextWithHint("##textName", tr("Name"), d.textName, sizeof(d.textName));
-        ImGui::SameLine();
-        ImGui::BeginDisabled(d.textName[0] == '\0');
-        if (ImGui::Button(tr("Save as clip"))) {
-            std::string error;
-            if (text::saveTextDoc(d.textName, d.textDoc, error)) {
-                d.textStatus = std::string(tr("Saved. The clip appears in the library as: ")) + textClipName(text::textDocPath(d.textName).stem().string());
-                d.textStatusBad = false;
-                d.textFilesDirty = true;
-                shaderPoll_ = 1.0;
-            } else {
-                d.textStatus = trMessage(error);
-                d.textStatusBad = true;
+        if (ui::section(tr("Save"))) {
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 180.0f);
+            ImGui::InputTextWithHint("##textName", tr("Name"), d.textName, sizeof(d.textName));
+            ImGui::SameLine();
+            ImGui::BeginDisabled(d.textName[0] == '\0');
+            if (ImGui::Button(tr("Save as clip"))) {
+                std::string error;
+                if (text::saveTextDoc(d.textName, d.textDoc, error)) {
+                    d.textStatus = std::string(tr("Saved. The clip appears in the library as: ")) + textClipName(text::textDocPath(d.textName).stem().string());
+                    d.textStatusBad = false;
+                    d.textFilesDirty = true;
+                    shaderPoll_ = 1.0;
+                } else {
+                    d.textStatus = trMessage(error);
+                    d.textStatusBad = true;
+                }
             }
-        }
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(d.textName[0] == '\0' || std::find(d.textFiles.begin(), d.textFiles.end(), std::string(d.textName)) == d.textFiles.end());
-        if (ImGui::Button(tr("Delete"))) {
-            ImGui::OpenPopup("##deleteText");
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("New"))) {
-            d.textDoc = text::exampleTextDoc();
-            copyInto(d.textBody, sizeof(d.textBody), d.textDoc.text);
-            d.textName[0] = '\0';
-            d.textStatus.clear();
-            d.clock = 0.0;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Open fonts folder"))) {
-            std::error_code ec;
-            fs::create_directories(pathFromUtf8(text::fontsDirectory()), ec);
-            platform::openFolder(text::fontsDirectory());
-            d.fontsDirty = true;
-        }
-        if (ImGui::BeginPopupModal("##deleteText", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::TextUnformatted(tr("Delete this text file? This cannot be undone."));
+            ImGui::EndDisabled();
+            ImGui::BeginDisabled(d.textName[0] == '\0' || std::find(d.textFiles.begin(), d.textFiles.end(), std::string(d.textName)) == d.textFiles.end());
             if (ImGui::Button(tr("Delete"))) {
-                text::deleteTextDoc(d.textName);
-                d.textFilesDirty = true;
-                d.textStatus = tr("The text file was deleted.");
-                d.textStatusBad = false;
-                ImGui::CloseCurrentPopup();
+                ImGui::OpenPopup("##deleteText");
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button(tr("New"))) {
+                d.textDoc = text::exampleTextDoc();
+                copyInto(d.textBody, sizeof(d.textBody), d.textDoc.text);
+                d.textName[0] = '\0';
+                d.textStatus.clear();
+                d.clock = 0.0;
             }
             ImGui::SameLine();
-            if (ImGui::Button(tr("Cancel"))) {
-                ImGui::CloseCurrentPopup();
+            if (ImGui::Button(tr("Open fonts folder"))) {
+                std::error_code ec;
+                fs::create_directories(pathFromUtf8(text::fontsDirectory()), ec);
+                platform::openFolder(text::fontsDirectory());
+                d.fontsDirty = true;
             }
-            ImGui::EndPopup();
-        }
-        if (!d.textStatus.empty()) {
-            textLine(d.textStatusBad ? kBad : kGood, d.textStatus);
-        }
+            if (ImGui::BeginPopupModal("##deleteText", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::TextUnformatted(tr("Delete this text file? This cannot be undone."));
+                if (ImGui::Button(tr("Delete"))) {
+                    text::deleteTextDoc(d.textName);
+                    d.textFilesDirty = true;
+                    d.textStatus = tr("The text file was deleted.");
+                    d.textStatusBad = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button(tr("Cancel"))) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+            if (!d.textStatus.empty()) {
+                textLine(d.textStatusBad ? kBad : kGood, d.textStatus);
+            }
 
-        ImGui::TableSetColumnIndex(1);
-        advanceClock(d.clock, d.lastTime, d.playing);
-        engine_.requestTextPreview(d.textDoc, d.clock);
-        drawPreviewImage(engine_.generatorPreviewTexture(), 330.0f);
-        ImGui::Checkbox(tr("Play"), &d.playing);
-        ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Restart"))) {
-            d.clock = 0.0;
-        }
-        if (TextPlayer* player = engine_.textEditorPlayer()) {
-            if (player->state() == GeneratorState::Failed) {
-                textLine(kBad, trMessage(player->error()));
-            } else if (player->state() == GeneratorState::Ready) {
-                hint(tr("%d letters, drawn at %d px from a %d px atlas, %s"), player->glyphCount(), player->bakedHeight(), player->atlasSide(), megabytes(player->gpuBytes()).c_str());
-            } else {
-                hint("%s", tr("Preparing the letters..."));
+            ImGui::TableSetColumnIndex(1);
+            advanceClock(d.clock, d.lastTime, d.playing);
+            engine_.requestTextPreview(d.textDoc, d.clock);
+            drawPreviewImage(engine_.generatorPreviewTexture(), 330.0f);
+            ImGui::Checkbox(tr("Play"), &d.playing);
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Restart"))) {
+                d.clock = 0.0;
             }
-            if (!player->note().empty()) {
-                textLine(kWarn, trMessage(player->note()));
+            if (TextPlayer* player = engine_.textEditorPlayer()) {
+                if (player->state() == GeneratorState::Failed) {
+                    textLine(kBad, trMessage(player->error()));
+                } else if (player->state() == GeneratorState::Ready) {
+                    hint(tr("%d letters, drawn at %d px from a %d px atlas, %s"), player->glyphCount(), player->bakedHeight(), player->atlasSide(), megabytes(player->gpuBytes()).c_str());
+                } else {
+                    hint("%s", tr("Preparing the letters..."));
+                }
+                if (!player->note().empty()) {
+                    textLine(kWarn, trMessage(player->note()));
+                }
             }
+            hint("%s", tr("The preview moves with the music that is playing."));
         }
-        hint("%s", tr("The preview moves with the music that is playing."));
         ImGui::EndTable();
     }
 }
@@ -517,75 +518,76 @@ void App::drawGeneratorParticleTab() {
             hint(tr("Limit: %d particles per layer, %s of graphics memory"), limit, megabytes(particles::gpuBytes(limit)).c_str());
         }
 
-        ui::sectionHeader(tr("Save"));
-        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 180.0f);
-        ImGui::InputTextWithHint("##particleName", tr("Name"), d.particleName, sizeof(d.particleName));
-        ImGui::SameLine();
-        ImGui::BeginDisabled(d.particleName[0] == '\0');
-        if (ImGui::Button(tr("Save as clip"))) {
-            std::string error;
-            if (particles::saveParticleDoc(d.particleName, p, error)) {
-                d.particleStatus = std::string(tr("Saved. The clip appears in the library as: ")) + particleClipName(particles::particleDocPath(d.particleName).stem().string());
-                d.particleStatusBad = false;
-                d.particleFilesDirty = true;
-                shaderPoll_ = 1.0;
-            } else {
-                d.particleStatus = trMessage(error);
-                d.particleStatusBad = true;
-            }
-        }
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(d.particleName[0] == '\0' || std::find(d.particleFiles.begin(), d.particleFiles.end(), std::string(d.particleName)) == d.particleFiles.end());
-        if (ImGui::Button(tr("Delete"))) {
-            ImGui::OpenPopup("##deleteParticles");
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Open folder"))) {
-            std::error_code ec;
-            fs::create_directories(pathFromUtf8(particles::particlesDirectory()), ec);
-            platform::openFolder(particles::particlesDirectory());
-        }
-        if (ImGui::BeginPopupModal("##deleteParticles", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::TextUnformatted(tr("Delete this particle file? This cannot be undone."));
-            if (ImGui::Button(tr("Delete"))) {
-                particles::deleteParticleDoc(d.particleName);
-                d.particleFilesDirty = true;
-                d.particleStatus = tr("The particle file was deleted.");
-                d.particleStatusBad = false;
-                ImGui::CloseCurrentPopup();
-            }
+        if (ui::section(tr("Save"))) {
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 180.0f);
+            ImGui::InputTextWithHint("##particleName", tr("Name"), d.particleName, sizeof(d.particleName));
             ImGui::SameLine();
-            if (ImGui::Button(tr("Cancel"))) {
-                ImGui::CloseCurrentPopup();
+            ImGui::BeginDisabled(d.particleName[0] == '\0');
+            if (ImGui::Button(tr("Save as clip"))) {
+                std::string error;
+                if (particles::saveParticleDoc(d.particleName, p, error)) {
+                    d.particleStatus = std::string(tr("Saved. The clip appears in the library as: ")) + particleClipName(particles::particleDocPath(d.particleName).stem().string());
+                    d.particleStatusBad = false;
+                    d.particleFilesDirty = true;
+                    shaderPoll_ = 1.0;
+                } else {
+                    d.particleStatus = trMessage(error);
+                    d.particleStatusBad = true;
+                }
             }
-            ImGui::EndPopup();
-        }
-        if (!d.particleStatus.empty()) {
-            textLine(d.particleStatusBad ? kBad : kGood, d.particleStatus);
-        }
+            ImGui::EndDisabled();
+            ImGui::BeginDisabled(d.particleName[0] == '\0' || std::find(d.particleFiles.begin(), d.particleFiles.end(), std::string(d.particleName)) == d.particleFiles.end());
+            if (ImGui::Button(tr("Delete"))) {
+                ImGui::OpenPopup("##deleteParticles");
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Open folder"))) {
+                std::error_code ec;
+                fs::create_directories(pathFromUtf8(particles::particlesDirectory()), ec);
+                platform::openFolder(particles::particlesDirectory());
+            }
+            if (ImGui::BeginPopupModal("##deleteParticles", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::TextUnformatted(tr("Delete this particle file? This cannot be undone."));
+                if (ImGui::Button(tr("Delete"))) {
+                    particles::deleteParticleDoc(d.particleName);
+                    d.particleFilesDirty = true;
+                    d.particleStatus = tr("The particle file was deleted.");
+                    d.particleStatusBad = false;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button(tr("Cancel"))) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+            if (!d.particleStatus.empty()) {
+                textLine(d.particleStatusBad ? kBad : kGood, d.particleStatus);
+            }
 
-        ImGui::TableSetColumnIndex(1);
-        advanceClock(d.clock, d.lastTime, d.playing);
-        engine_.requestParticlePreview(d.params, d.clock);
-        drawPreviewImage(engine_.generatorPreviewTexture(), 330.0f);
-        ImGui::Checkbox(tr("Play"), &d.playing);
-        ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Restart"))) {
-            d.clock = 0.0;
-        }
-        if (ParticlePlayer* player = engine_.particleEditorPlayer()) {
-            const ParticlePlayer::BackendInfo& backend = player->backend();
-            if (backend.gpu) {
-                hint(tr("On the graphics card: %d of %d slots in use, %lld reused"), backend.used, backend.capacity, static_cast<long long>(backend.recycled));
-            } else {
-                hint(tr("%d particles alive, %lld dropped because of the limit"), player->alive(0), player->dropped());
+            ImGui::TableSetColumnIndex(1);
+            advanceClock(d.clock, d.lastTime, d.playing);
+            engine_.requestParticlePreview(d.params, d.clock);
+            drawPreviewImage(engine_.generatorPreviewTexture(), 330.0f);
+            ImGui::Checkbox(tr("Play"), &d.playing);
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Restart"))) {
+                d.clock = 0.0;
             }
-            if (!backend.note.empty()) {
-                textLine(kWarn, trMessage(backend.note));
+            if (ParticlePlayer* player = engine_.particleEditorPlayer()) {
+                const ParticlePlayer::BackendInfo& backend = player->backend();
+                if (backend.gpu) {
+                    hint(tr("On the graphics card: %d of %d slots in use, %lld reused"), backend.used, backend.capacity, static_cast<long long>(backend.recycled));
+                } else {
+                    hint(tr("%d particles alive, %lld dropped because of the limit"), player->alive(0), player->dropped());
+                }
+                if (!backend.note.empty()) {
+                    textLine(kWarn, trMessage(backend.note));
+                }
             }
+            hint("%s", tr("The preview reacts to the beat and the level of the music that is playing."));
         }
-        hint("%s", tr("The preview reacts to the beat and the level of the music that is playing."));
         ImGui::EndTable();
     }
 }
@@ -758,127 +760,130 @@ void App::drawChainLibrary() {
         }
 
         if (!d.selected.empty()) {
-            ui::sectionHeader(d.selected.c_str());
-            if (!haveSelected) {
-                textLine(kBad, trMessage(loadError));
-            } else {
-                if (!selectedDoc.missing.empty()) {
-                    textLine(kWarn, std::string(tr("Not installed here, these slots stay empty: ")) + joinNames(selectedDoc.missing));
+            if (ui::section(d.selected.c_str())) {
+                if (!haveSelected) {
+                    textLine(kBad, trMessage(loadError));
+                } else {
+                    if (!selectedDoc.missing.empty()) {
+                        textLine(kWarn, std::string(tr("Not installed here, these slots stay empty: ")) + joinNames(selectedDoc.missing));
+                    }
+                    for (const std::string& warning : loadWarnings) {
+                        textLine(kWarn, trMessage(warning));
+                    }
+                    if (ImGui::Button(tr("Apply"))) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        slots = selectedDoc.slots;
+                        d.status = std::string(tr("Applied to ")) + targetLabel;
+                        d.statusBad = false;
+                    }
+                    ImGui::SetItemTooltip("%s", tr("Replaces the four effect slots of the chosen layer. You can undo it with Ctrl+Z."));
+                    ImGui::SameLine();
+                    if (ImGui::Button(tr("Delete"))) {
+                        d.confirmDelete = true;
+                    }
+                    if (d.confirmDelete) {
+                        ImGui::SameLine();
+                        ImGui::TextColored(kWarn, "%s", tr("Delete for good?"));
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton(tr("Yes, delete"))) {
+                            chain::deleteChain(d.selected);
+                            d.selected.clear();
+                            d.dirty = true;
+                            d.confirmDelete = false;
+                            d.status = tr("The chain was deleted.");
+                            d.statusBad = false;
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton(tr("Cancel"))) {
+                            d.confirmDelete = false;
+                        }
+                    }
+                    ImGui::SetNextItemWidth(ui::px(-130.0f));
+                    ImGui::InputTextWithHint("##chainExport", tr("Folder or file ending in .nyxchain"), d.exportPath, sizeof(d.exportPath));
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(d.exportPath[0] == '\0' || d.selected.empty());
+                    if (ImGui::Button(tr("Export"))) {
+                        std::string error;
+                        const fs::path target = pathFromUtf8(d.exportPath);
+                        std::error_code ec;
+                        if (target.extension().empty()) {
+                            fs::create_directories(target, ec);
+                        } else if (target.has_parent_path()) {
+                            fs::create_directories(target.parent_path(), ec);
+                        }
+                        if (chain::exportChain(d.selected, target, error)) {
+                            d.status = tr("The chain was exported.");
+                            d.statusBad = false;
+                        } else {
+                            d.status = trMessage(error);
+                            d.statusBad = true;
+                        }
+                    }
+                    ImGui::EndDisabled();
                 }
-                for (const std::string& warning : loadWarnings) {
-                    textLine(kWarn, trMessage(warning));
-                }
-                if (ImGui::Button(tr("Apply"))) {
-                    EditHistory::Transaction batch(history_, engine_.comp);
-                    slots = selectedDoc.slots;
-                    d.status = std::string(tr("Applied to ")) + targetLabel;
+            }
+        }
+
+        if (ui::section(tr("Save the current effects as a chain"))) {
+            const int used = chain::usedSlots(slots);
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::InputTextWithHint("##chainName", tr("Name"), d.saveName, sizeof(d.saveName));
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::InputTextWithHint("##chainDescription", tr("Short description (optional)"), d.description, sizeof(d.description));
+            ImGui::BeginDisabled(d.saveName[0] == '\0' || used == 0);
+            if (ImGui::Button(tr("Save chain"))) {
+                std::string error;
+                if (chain::saveChain(d.saveName, slots, d.description, error)) {
+                    d.status = tr("The chain was saved.");
                     d.statusBad = false;
+                    d.selected = d.saveName;
+                    d.dirty = true;
+                } else {
+                    d.status = trMessage(error);
+                    d.statusBad = true;
                 }
-                ImGui::SetItemTooltip("%s", tr("Replaces the four effect slots of the chosen layer. You can undo it with Ctrl+Z."));
+            }
+            ImGui::EndDisabled();
+            if (used == 0) {
                 ImGui::SameLine();
-                if (ImGui::Button(tr("Delete"))) {
-                    d.confirmDelete = true;
-                }
-                if (d.confirmDelete) {
-                    ImGui::SameLine();
-                    ImGui::TextColored(kWarn, "%s", tr("Delete for good?"));
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton(tr("Yes, delete"))) {
-                        chain::deleteChain(d.selected);
-                        d.selected.clear();
-                        d.dirty = true;
-                        d.confirmDelete = false;
-                        d.status = tr("The chain was deleted.");
-                        d.statusBad = false;
-                    }
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton(tr("Cancel"))) {
-                        d.confirmDelete = false;
-                    }
-                }
-                ImGui::SetNextItemWidth(ui::px(-130.0f));
-                ImGui::InputTextWithHint("##chainExport", tr("Folder or file ending in .nyxchain"), d.exportPath, sizeof(d.exportPath));
-                ImGui::SameLine();
-                ImGui::BeginDisabled(d.exportPath[0] == '\0' || d.selected.empty());
-                if (ImGui::Button(tr("Export"))) {
-                    std::string error;
-                    const fs::path target = pathFromUtf8(d.exportPath);
-                    std::error_code ec;
-                    if (target.extension().empty()) {
-                        fs::create_directories(target, ec);
-                    } else if (target.has_parent_path()) {
-                        fs::create_directories(target.parent_path(), ec);
-                    }
-                    if (chain::exportChain(d.selected, target, error)) {
-                        d.status = tr("The chain was exported.");
-                        d.statusBad = false;
-                    } else {
-                        d.status = trMessage(error);
-                        d.statusBad = true;
-                    }
-                }
-                ImGui::EndDisabled();
+                hint("%s", tr("The chosen layer has no effects yet."));
             }
         }
 
-        ui::sectionHeader(tr("Save the current effects as a chain"));
-        const int used = chain::usedSlots(slots);
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputTextWithHint("##chainName", tr("Name"), d.saveName, sizeof(d.saveName));
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputTextWithHint("##chainDescription", tr("Short description (optional)"), d.description, sizeof(d.description));
-        ImGui::BeginDisabled(d.saveName[0] == '\0' || used == 0);
-        if (ImGui::Button(tr("Save chain"))) {
-            std::string error;
-            if (chain::saveChain(d.saveName, slots, d.description, error)) {
-                d.status = tr("The chain was saved.");
-                d.statusBad = false;
-                d.selected = d.saveName;
-                d.dirty = true;
-            } else {
-                d.status = trMessage(error);
-                d.statusBad = true;
-            }
-        }
-        ImGui::EndDisabled();
-        if (used == 0) {
+        if (ui::section(tr("Import a chain file"))) {
+            ImGui::SetNextItemWidth(ui::px(-130.0f));
+            ImGui::InputTextWithHint("##chainImport", tr("Path of a .nyxchain file"), d.importPath, sizeof(d.importPath));
             ImGui::SameLine();
-            hint("%s", tr("The chosen layer has no effects yet."));
-        }
-
-        ui::sectionHeader(tr("Import a chain file"));
-        ImGui::SetNextItemWidth(ui::px(-130.0f));
-        ImGui::InputTextWithHint("##chainImport", tr("Path of a .nyxchain file"), d.importPath, sizeof(d.importPath));
-        ImGui::SameLine();
-        ImGui::BeginDisabled(d.importPath[0] == '\0');
-        if (ImGui::Button(tr("Import"))) {
-            std::string error;
-            std::string name;
-            std::vector<std::string> warnings;
-            if (chain::importChain(pathFromUtf8(d.importPath), name, error, &warnings)) {
-                d.status = std::string(tr("Imported as: ")) + name;
-                d.statusBad = false;
-                d.selected = name;
-                d.warnings = warnings;
-                d.dirty = true;
-                d.importPath[0] = '\0';
-            } else {
-                d.status = trMessage(error);
-                d.statusBad = true;
+            ImGui::BeginDisabled(d.importPath[0] == '\0');
+            if (ImGui::Button(tr("Import"))) {
+                std::string error;
+                std::string name;
+                std::vector<std::string> warnings;
+                if (chain::importChain(pathFromUtf8(d.importPath), name, error, &warnings)) {
+                    d.status = std::string(tr("Imported as: ")) + name;
+                    d.statusBad = false;
+                    d.selected = name;
+                    d.warnings = warnings;
+                    d.dirty = true;
+                    d.importPath[0] = '\0';
+                } else {
+                    d.status = trMessage(error);
+                    d.statusBad = true;
+                }
             }
-        }
-        ImGui::EndDisabled();
-        for (const std::string& warning : d.warnings) {
-            textLine(kWarn, trMessage(warning));
-        }
-        if (!d.status.empty()) {
-            textLine(d.statusBad ? kBad : kGood, d.status);
-        }
-        hint("%s", tr("Chains are small text files. Imported files are checked, nothing in them is ever run."));
-        if (ImGui::SmallButton(tr("Open chains folder"))) {
-            std::error_code ec;
-            fs::create_directories(pathFromUtf8(chain::chainsDirectory()), ec);
-            platform::openFolder(chain::chainsDirectory());
+            ImGui::EndDisabled();
+            for (const std::string& warning : d.warnings) {
+                textLine(kWarn, trMessage(warning));
+            }
+            if (!d.status.empty()) {
+                textLine(d.statusBad ? kBad : kGood, d.status);
+            }
+            hint("%s", tr("Chains are small text files. Imported files are checked, nothing in them is ever run."));
+            if (ImGui::SmallButton(tr("Open chains folder"))) {
+                std::error_code ec;
+                fs::create_directories(pathFromUtf8(chain::chainsDirectory()), ec);
+                platform::openFolder(chain::chainsDirectory());
+            }
         }
         ImGui::EndTable();
     }

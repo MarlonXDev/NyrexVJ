@@ -127,6 +127,32 @@ int OutputManager::openEnabled(GLFWwindow* share, bool fullscreen) {
     return opened;
 }
 
+bool OutputManager::openWindowed(int index, GLFWwindow* share) {
+    if (!valid(index) || specs_ == nullptr) {
+        return false;
+    }
+    if (!windows_[static_cast<size_t>(index)].isOpen()) {
+        (*specs_)[static_cast<size_t>(index)].fullscreen = false;
+    }
+    return open(index, share);
+}
+
+int OutputManager::openEnabledWindowed(GLFWwindow* share) {
+    if (specs_ == nullptr) {
+        return 0;
+    }
+    int opened = 0;
+    for (int i = 0; i < kMaxOutputs; ++i) {
+        if (!(*specs_)[static_cast<size_t>(i)].enabled && i != 0) {
+            continue;
+        }
+        if (openWindowed(i, share)) {
+            ++opened;
+        }
+    }
+    return opened;
+}
+
 void OutputManager::close(int index) {
     if (valid(index)) {
         windows_[static_cast<size_t>(index)].close();
@@ -380,6 +406,14 @@ void OutputManager::render(GLuint texture, int width, int height) {
         if (!window.isOpen()) {
             timing_.clear(i);
             continue;
+        }
+        if (window.takeFullscreenRequest()) {
+            if (window.isFullscreen()) {
+                setFullscreen(i, false);
+            } else {
+                chooseMonitor(i, window.monitorIndexUnderWindow());
+                setFullscreen(i, true);
+            }
         }
         if (frame_ % kRefreshReadInterval == 0) {
             window.updateRefreshRate();

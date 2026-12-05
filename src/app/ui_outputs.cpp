@@ -588,68 +588,69 @@ void App::drawSliceLayouts(OutputSpec& spec) {
 }
 
 void App::drawOutputSlices(OutputSpec& spec) {
-    ui::sectionHeader(tr("Slices"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("A slice shows a part of the picture in a part of this output. Add slices to feed several surfaces from one output. Later slices are drawn on top of earlier ones."));
-    ImGui::PopTextWrapPos();
-    selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
-    const int count = sliceCount(spec);
-    const float available = ImGui::GetContentRegionAvail().x;
-    float used = 0.0f;
-    for (int i = 0; i < count; ++i) {
-        const std::string label = sliceName(spec, i);
-        const float width = ImGui::CalcTextSize(label.c_str()).x + 18.0f;
-        if (i > 0 && used + width + ImGui::GetStyle().ItemSpacing.x <= available) {
-            ImGui::SameLine();
-            used += width + ImGui::GetStyle().ItemSpacing.x;
-        } else {
-            used = width;
-        }
-        const bool hidden = !sliceActive(spec, i);
-        ImGui::PushID(i);
-        if (hidden) {
-            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
-        }
-        if (ImGui::Selectable(label.c_str(), selectedSlice_ == i, 0, ImVec2(width, 0.0f))) {
-            selectedSlice_ = i;
-            draggedPoint_ = -1;
-            draggedWarp_ = -1;
-            draggedMask_ = -1;
-            draggedHandle_ = -1;
-            maskStroke_.clear();
-        }
-        if (hidden) {
-            ImGui::PopStyleVar();
-        }
-        ImGui::PopID();
-    }
-    ImGui::BeginDisabled(count >= kMaxSlices);
-    if (ImGui::SmallButton(tr("Add slice")) && addSlice(spec)) {
-        selectedSlice_ = sliceCount(spec) - 1;
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Duplicate")) && duplicateSlice(spec, selectedSlice_)) {
-        selectedSlice_ = sliceCount(spec) - 1;
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(count <= 1);
-    if (ImGui::SmallButton(tr("Remove")) && removeSlice(spec, selectedSlice_)) {
+    if (ui::section(tr("Slices"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("A slice shows a part of the picture in a part of this output. Add slices to feed several surfaces from one output. Later slices are drawn on top of earlier ones."));
+        ImGui::PopTextWrapPos();
         selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
-    }
-    ImGui::EndDisabled();
-    if (selectedSlice_ > 0) {
-        OutputSlice& slice = spec.slices[static_cast<size_t>(selectedSlice_ - 1)];
-        char buffer[48];
-        std::snprintf(buffer, sizeof(buffer), "%s", slice.name.c_str());
-        ImGui::SetNextItemWidth(ui::px(170.0f));
-        if (ImGui::InputText("##slicename", buffer, sizeof(buffer))) {
-            slice.name = buffer;
+        const int count = sliceCount(spec);
+        const float available = ImGui::GetContentRegionAvail().x;
+        float used = 0.0f;
+        for (int i = 0; i < count; ++i) {
+            const std::string label = sliceName(spec, i);
+            const float width = ImGui::CalcTextSize(label.c_str()).x + 18.0f;
+            if (i > 0 && used + width + ImGui::GetStyle().ItemSpacing.x <= available) {
+                ImGui::SameLine();
+                used += width + ImGui::GetStyle().ItemSpacing.x;
+            } else {
+                used = width;
+            }
+            const bool hidden = !sliceActive(spec, i);
+            ImGui::PushID(i);
+            if (hidden) {
+                ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
+            }
+            if (ImGui::Selectable(label.c_str(), selectedSlice_ == i, 0, ImVec2(width, 0.0f))) {
+                selectedSlice_ = i;
+                draggedPoint_ = -1;
+                draggedWarp_ = -1;
+                draggedMask_ = -1;
+                draggedHandle_ = -1;
+                maskStroke_.clear();
+            }
+            if (hidden) {
+                ImGui::PopStyleVar();
+            }
+            ImGui::PopID();
+        }
+        ImGui::BeginDisabled(count >= kMaxSlices);
+        if (ImGui::SmallButton(tr("Add slice")) && addSlice(spec)) {
+            selectedSlice_ = sliceCount(spec) - 1;
         }
         ImGui::SameLine();
-        ImGui::Checkbox(tr("Show this slice"), &slice.enabled);
+        if (ImGui::SmallButton(tr("Duplicate")) && duplicateSlice(spec, selectedSlice_)) {
+            selectedSlice_ = sliceCount(spec) - 1;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(count <= 1);
+        if (ImGui::SmallButton(tr("Remove")) && removeSlice(spec, selectedSlice_)) {
+            selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
+        }
+        ImGui::EndDisabled();
+        if (selectedSlice_ > 0) {
+            OutputSlice& slice = spec.slices[static_cast<size_t>(selectedSlice_ - 1)];
+            char buffer[48];
+            std::snprintf(buffer, sizeof(buffer), "%s", slice.name.c_str());
+            ImGui::SetNextItemWidth(ui::px(170.0f));
+            if (ImGui::InputText("##slicename", buffer, sizeof(buffer))) {
+                slice.name = buffer;
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox(tr("Show this slice"), &slice.enabled);
+        }
+        drawSliceLayouts(spec);
     }
-    drawSliceLayouts(spec);
 }
 
 void App::drawMaskImage(SliceMask& mask) {
@@ -781,55 +782,57 @@ void App::drawSliceMask(OutputMapping& map) {
 }
 
 void App::drawOutputColor(OutputSpec& spec, int index) {
-    ui::sectionHeader(tr("Colour of this output"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Matches the colour of this projector to its neighbours. It applies to all slices of this output but not to the test pattern."));
-    ImGui::PopTextWrapPos();
-    colorControls(spec.color, "outputColor");
-    ui::sectionHeader(tr("Display of this output"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Tells NyrexVJ what this screen or projector expects. The default is sRGB with Rec.709 colours and changes nothing. Other settings convert the picture for this output only, the signal stays 8 bit and SDR."));
-    ImGui::PopTextWrapPos();
-    ImGui::PushID("outputDisplay");
-    ImGui::TextUnformatted(tr("Colour gamut"));
-    ImGui::SameLine(110.0f);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##gamut", tr(primariesLabel(spec.display.gamut)))) {
-        const Primaries choices[] = {Primaries::Rec709, Primaries::DisplayP3, Primaries::Rec2020};
-        for (const Primaries choice : choices) {
-            if (ImGui::Selectable(tr(primariesLabel(choice)), choice == spec.display.gamut)) {
-                spec.display.gamut = choice;
+    if (ui::section(tr("Colour of this output"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Matches the colour of this projector to its neighbours. It applies to all slices of this output but not to the test pattern."));
+        ImGui::PopTextWrapPos();
+        colorControls(spec.color, "outputColor");
+    }
+    if (ui::section(tr("Display of this output"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Tells NyrexVJ what this screen or projector expects. The default is sRGB with Rec.709 colours and changes nothing. Other settings convert the picture for this output only, the signal stays 8 bit and SDR."));
+        ImGui::PopTextWrapPos();
+        ImGui::PushID("outputDisplay");
+        ImGui::TextUnformatted(tr("Colour gamut"));
+        ImGui::SameLine(110.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##gamut", tr(primariesLabel(spec.display.gamut)))) {
+            const Primaries choices[] = {Primaries::Rec709, Primaries::DisplayP3, Primaries::Rec2020};
+            for (const Primaries choice : choices) {
+                if (ImGui::Selectable(tr(primariesLabel(choice)), choice == spec.display.gamut)) {
+                    spec.display.gamut = choice;
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("The colours the screen can show. Pick Display P3 or Rec.2020 only if the screen really is set to that gamut, otherwise colours look too dull."));
-    ImGui::TextUnformatted(tr("Transfer"));
-    ImGui::SameLine(110.0f);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##transfer", tr(transferLabel(spec.display.transfer)))) {
-        for (int i = 0; i < kDisplayTransferCount; ++i) {
-            const Transfer choice = displayTransferAt(i);
-            if (ImGui::Selectable(tr(transferLabel(choice)), choice == spec.display.transfer)) {
-                spec.display.transfer = choice;
+        ImGui::SetItemTooltip("%s", tr("The colours the screen can show. Pick Display P3 or Rec.2020 only if the screen really is set to that gamut, otherwise colours look too dull."));
+        ImGui::TextUnformatted(tr("Transfer"));
+        ImGui::SameLine(110.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##transfer", tr(transferLabel(spec.display.transfer)))) {
+            for (int i = 0; i < kDisplayTransferCount; ++i) {
+                const Transfer choice = displayTransferAt(i);
+                if (ImGui::Selectable(tr(transferLabel(choice)), choice == spec.display.transfer)) {
+                    spec.display.transfer = choice;
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("The brightness curve of the screen. Most monitors use sRGB, many video projectors and TVs use gamma 2.4."));
-    ImGui::PopID();
-    ImGui::BeginDisabled(spec.display.isDefault());
-    if (ImGui::SmallButton(tr("Reset display"))) {
-        spec.display = DisplayColor{};
-    }
-    ImGui::EndDisabled();
-    spec.display = sanitized(spec.display);
-    const DisplayPath* path = outputs_.displayPath(index);
-    if (path != nullptr) {
-        ImGui::TextDisabled("%s: %s, %s", tr("Window format"), describeDisplayDepth(*path).c_str(), tr(displayPathVerdict(*path)));
-        ImGui::SetItemTooltip("%s", tr("What the graphics card reports for the window of this output when it was opened. It does not tell what the screen, the cable or the projector shows. Real 10 bit or HDR output is not built, see docs/COLOR.md."));
-        ImGui::TextDisabled("%s: %s", tr("Driver offers"), describeDisplayExtensions(*path).c_str());
-        ImGui::SetItemTooltip("%s", tr("Extensions that the driver lists. A listed extension is not proof that a 10 bit or HDR picture reaches the screen."));
+        ImGui::SetItemTooltip("%s", tr("The brightness curve of the screen. Most monitors use sRGB, many video projectors and TVs use gamma 2.4."));
+        ImGui::PopID();
+        ImGui::BeginDisabled(spec.display.isDefault());
+        if (ImGui::SmallButton(tr("Reset display"))) {
+            spec.display = DisplayColor{};
+        }
+        ImGui::EndDisabled();
+        spec.display = sanitized(spec.display);
+        const DisplayPath* path = outputs_.displayPath(index);
+        if (path != nullptr) {
+            ImGui::TextDisabled("%s: %s, %s", tr("Window format"), describeDisplayDepth(*path).c_str(), tr(displayPathVerdict(*path)));
+            ImGui::SetItemTooltip("%s", tr("What the graphics card reports for the window of this output when it was opened. It does not tell what the screen, the cable or the projector shows. Real 10 bit or HDR output is not built, see docs/COLOR.md."));
+            ImGui::TextDisabled("%s: %s", tr("Driver offers"), describeDisplayExtensions(*path).c_str());
+            ImGui::SetItemTooltip("%s", tr("Extensions that the driver lists. A listed extension is not proof that a 10 bit or HDR picture reaches the screen."));
+        }
     }
 }
 
@@ -857,38 +860,39 @@ void App::drawOutputBudget() {
 }
 
 void App::drawOutputNdi(OutputSpec& spec, int index) {
-    ui::sectionHeader(tr("NDI output"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Sends this output exactly as the window shows it, with slices, warp, masks, blending and colour, as its own NDI source. It only reads the picture back while a receiver is connected."));
-    ImGui::PopTextWrapPos();
-    ImGui::Checkbox(tr("Send this output as NDI"), &spec.ndi);
-    if (ndiOutputNameFor_ != index) {
-        std::snprintf(ndiOutputName_, sizeof(ndiOutputName_), "%s", spec.ndiName.c_str());
-        ndiOutputNameFor_ = index;
-    }
-    ImGui::BeginDisabled(!spec.ndi);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ImGui::InputTextWithHint("##ndiOutputName", defaultNdiName(index).c_str(), ndiOutputName_, sizeof(ndiOutputName_))) {
-        spec.ndiName = ndiOutputName_;
-    }
-    ImGui::SetItemTooltip("%s", tr("Name of the NDI source. Empty uses the default name. A changed name restarts the sender."));
-    ImGui::EndDisabled();
-    if (spec.ndi) {
-        const OutputNdiStatus& status = outputs_.ndiStatus(index);
-        if (!outputs_.isOpen(index)) {
-            ImGui::TextDisabled("%s", tr("Open this output to start sending."));
-        } else if (!status.error.empty()) {
-            ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s", trMessage(status.error).c_str());
-        } else if (status.tooLarge) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("The window is larger than 4096 pixels, so no NDI picture is sent."));
-        } else if (status.overBudget) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Not enough graphics memory budget for the NDI readback."));
-        } else if (status.active && status.connections > 0) {
-            ImGui::TextDisabled("%s: %d", tr("Receivers connected"), status.connections);
-        } else if (status.active) {
-            ImGui::TextDisabled("%s", tr("Waiting for a receiver."));
-        } else {
-            ImGui::TextDisabled("%s", tr("Starting NDI..."));
+    if (ui::section(tr("NDI output"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Sends this output exactly as the window shows it, with slices, warp, masks, blending and colour, as its own NDI source. It only reads the picture back while a receiver is connected."));
+        ImGui::PopTextWrapPos();
+        ImGui::Checkbox(tr("Send this output as NDI"), &spec.ndi);
+        if (ndiOutputNameFor_ != index) {
+            std::snprintf(ndiOutputName_, sizeof(ndiOutputName_), "%s", spec.ndiName.c_str());
+            ndiOutputNameFor_ = index;
+        }
+        ImGui::BeginDisabled(!spec.ndi);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::InputTextWithHint("##ndiOutputName", defaultNdiName(index).c_str(), ndiOutputName_, sizeof(ndiOutputName_))) {
+            spec.ndiName = ndiOutputName_;
+        }
+        ImGui::SetItemTooltip("%s", tr("Name of the NDI source. Empty uses the default name. A changed name restarts the sender."));
+        ImGui::EndDisabled();
+        if (spec.ndi) {
+            const OutputNdiStatus& status = outputs_.ndiStatus(index);
+            if (!outputs_.isOpen(index)) {
+                ImGui::TextDisabled("%s", tr("Open this output to start sending."));
+            } else if (!status.error.empty()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s", trMessage(status.error).c_str());
+            } else if (status.tooLarge) {
+                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("The window is larger than 4096 pixels, so no NDI picture is sent."));
+            } else if (status.overBudget) {
+                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Not enough graphics memory budget for the NDI readback."));
+            } else if (status.active && status.connections > 0) {
+                ImGui::TextDisabled("%s: %d", tr("Receivers connected"), status.connections);
+            } else if (status.active) {
+                ImGui::TextDisabled("%s", tr("Waiting for a receiver."));
+            } else {
+                ImGui::TextDisabled("%s", tr("Starting NDI..."));
+            }
         }
     }
 }
@@ -898,157 +902,161 @@ void App::drawOutputMapping(int index) {
     drawOutputSlices(spec);
     OutputMapping& map = sliceMapping(spec, selectedSlice_);
 
-    ui::sectionHeader(tr("Picture area"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Which part of the composition this slice shows. Use it to split one picture over several projectors."));
-    ImGui::PopTextWrapPos();
-    if (ImGui::SmallButton(tr("Whole picture"))) {
-        map.slice = {0.0f, 0.0f, 1.0f, 1.0f};
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Left half"))) {
-        map.slice = {0.0f, 0.0f, 0.5f, 1.0f};
-        if (selectedSlice_ == 0) {
-            map.fill = true;
+    if (ui::section(tr("Picture area"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Which part of the composition this slice shows. Use it to split one picture over several projectors."));
+        ImGui::PopTextWrapPos();
+        if (ImGui::SmallButton(tr("Whole picture"))) {
+            map.slice = {0.0f, 0.0f, 1.0f, 1.0f};
         }
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Right half"))) {
-        map.slice = {0.5f, 0.0f, 0.5f, 1.0f};
-        if (selectedSlice_ == 0) {
-            map.fill = true;
-        }
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Top half"))) {
-        map.slice = {0.0f, 0.0f, 1.0f, 0.5f};
-        if (selectedSlice_ == 0) {
-            map.fill = true;
-        }
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Bottom half"))) {
-        map.slice = {0.0f, 0.5f, 1.0f, 0.5f};
-        if (selectedSlice_ == 0) {
-            map.fill = true;
-        }
-    }
-    ImGui::PushID("slice");
-    ImGui::TextUnformatted(tr("Left"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##sx", map.slice[0], 0.0f, 0.98f);
-    ImGui::TextUnformatted(tr("Top"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##sy", map.slice[1], 0.0f, 0.98f);
-    ImGui::TextUnformatted(tr("Width"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##sw", map.slice[2], 0.02f, 1.0f);
-    ImGui::TextUnformatted(tr("Height"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##sh", map.slice[3], 0.02f, 1.0f);
-    ImGui::PopID();
-    if (selectedSlice_ == 0) {
-        ImGui::Checkbox(tr("Fill the whole window"), &map.fill);
-        ImGui::SetItemTooltip("%s", tr("Off: the picture keeps its proportions and gets black bars. On: it is stretched over the whole window, which is right for projectors."));
         ImGui::SameLine();
-    }
-    ImGui::Checkbox(tr("Mirror horizontally"), &map.flipX);
-    ImGui::SameLine();
-    ImGui::Checkbox(tr("Mirror vertically"), &map.flipY);
-
-    drawSpatialMapping(spec, index, map);
-
-    ui::sectionHeader(tr("Corners and warp"));
-    ImGui::PushTextWrapPos(0.0f);
-    if (map.spatial.enabled) {
-        ImGui::TextDisabled("%s", tr("Not used while 3D mapping is on for this slice. The mask below is still drawn on the output."));
-        if (canvasMode_ == 0) {
-            canvasMode_ = 1;
-        }
-    } else {
-        ImGui::TextDisabled("%s", tr("Drag the orange squares to fit the picture onto the surface. Drag the round points to bend it."));
-    }
-    ImGui::PopTextWrapPos();
-    if (!map.spatial.enabled) {
-        ImGui::RadioButton(tr("Corners and warp"), &canvasMode_, 0);
-        ImGui::SameLine();
-    }
-    ImGui::RadioButton(tr("Mask"), &canvasMode_, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton(tr("Freehand"), &canvasMode_, 2);
-    drawMappingCanvas(spec, index);
-    if (!map.spatial.enabled) {
-        ImGui::SetNextItemWidth(ui::px(120.0f));
-        if (ui::beginCombo(tr("Warp points"), (std::to_string(map.warpColumns) + " x " + std::to_string(map.warpRows)).c_str())) {
-            for (int n = kMinWarpPoints; n <= kMaxWarpPoints; ++n) {
-                const std::string label = std::to_string(n) + " x " + std::to_string(n);
-                if (ImGui::Selectable(label.c_str(), map.warpColumns == n && map.warpRows == n)) {
-                    resizeWarp(map, n, n);
-                }
+        if (ImGui::SmallButton(tr("Left half"))) {
+            map.slice = {0.0f, 0.0f, 0.5f, 1.0f};
+            if (selectedSlice_ == 0) {
+                map.fill = true;
             }
-            ImGui::EndCombo();
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Reset corners"))) {
-            resetCorners(map);
+        if (ImGui::SmallButton(tr("Right half"))) {
+            map.slice = {0.5f, 0.0f, 0.5f, 1.0f};
+            if (selectedSlice_ == 0) {
+                map.fill = true;
+            }
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Reset warp"))) {
-            resetWarp(map);
+        if (ImGui::SmallButton(tr("Top half"))) {
+            map.slice = {0.0f, 0.0f, 1.0f, 0.5f};
+            if (selectedSlice_ == 0) {
+                map.fill = true;
+            }
         }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Bottom half"))) {
+            map.slice = {0.0f, 0.5f, 1.0f, 0.5f};
+            if (selectedSlice_ == 0) {
+                map.fill = true;
+            }
+        }
+        ImGui::PushID("slice");
+        ImGui::TextUnformatted(tr("Left"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##sx", map.slice[0], 0.0f, 0.98f);
+        ImGui::TextUnformatted(tr("Top"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##sy", map.slice[1], 0.0f, 0.98f);
+        ImGui::TextUnformatted(tr("Width"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##sw", map.slice[2], 0.02f, 1.0f);
+        ImGui::TextUnformatted(tr("Height"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##sh", map.slice[3], 0.02f, 1.0f);
+        ImGui::PopID();
+        if (selectedSlice_ == 0) {
+            ImGui::Checkbox(tr("Fill the whole window"), &map.fill);
+            ImGui::SetItemTooltip("%s", tr("Off: the picture keeps its proportions and gets black bars. On: it is stretched over the whole window, which is right for projectors."));
+            ImGui::SameLine();
+        }
+        ImGui::Checkbox(tr("Mirror horizontally"), &map.flipX);
+        ImGui::SameLine();
+        ImGui::Checkbox(tr("Mirror vertically"), &map.flipY);
+
+        drawSpatialMapping(spec, index, map);
     }
 
-    drawSliceMask(map);
-    drawSliceColor(map);
+    if (ui::section(tr("Corners and warp"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        if (map.spatial.enabled) {
+            ImGui::TextDisabled("%s", tr("Not used while 3D mapping is on for this slice. The mask below is still drawn on the output."));
+            if (canvasMode_ == 0) {
+                canvasMode_ = 1;
+            }
+        } else {
+            ImGui::TextDisabled("%s", tr("Drag the orange squares to fit the picture onto the surface. Drag the round points to bend it."));
+        }
+        ImGui::PopTextWrapPos();
+        if (!map.spatial.enabled) {
+            ImGui::RadioButton(tr("Corners and warp"), &canvasMode_, 0);
+            ImGui::SameLine();
+        }
+        ImGui::RadioButton(tr("Mask"), &canvasMode_, 1);
+        ImGui::SameLine();
+        ImGui::RadioButton(tr("Freehand"), &canvasMode_, 2);
+        drawMappingCanvas(spec, index);
+        if (!map.spatial.enabled) {
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            if (ui::beginCombo(tr("Warp points"), (std::to_string(map.warpColumns) + " x " + std::to_string(map.warpRows)).c_str())) {
+                for (int n = kMinWarpPoints; n <= kMaxWarpPoints; ++n) {
+                    const std::string label = std::to_string(n) + " x " + std::to_string(n);
+                    if (ImGui::Selectable(label.c_str(), map.warpColumns == n && map.warpRows == n)) {
+                        resizeWarp(map, n, n);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Reset corners"))) {
+                resetCorners(map);
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Reset warp"))) {
+                resetWarp(map);
+            }
+        }
 
-    ui::sectionHeader(tr("Edge blending"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Fades the edge where two projectors overlap, in percent of this output. Set the same overlap on both neighbours."));
-    ImGui::PopTextWrapPos();
-    ImGui::PushID("blend");
-    ImGui::TextUnformatted(tr("Left"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##bl", map.blend.left, 0.0f, 0.5f);
-    ImGui::TextUnformatted(tr("Right"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##br", map.blend.right, 0.0f, 0.5f);
-    ImGui::TextUnformatted(tr("Top"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##bt", map.blend.top, 0.0f, 0.5f);
-    ImGui::TextUnformatted(tr("Bottom"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##bb", map.blend.bottom, 0.0f, 0.5f);
-    ImGui::TextUnformatted(tr("Curve"));
-    ImGui::SameLine(90.0f);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ui::sliderFloat("##bp", &map.blend.power, 1.0f, 4.0f, "%.2f");
-    ImGui::TextUnformatted(tr("Gamma"));
-    ImGui::SameLine(90.0f);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ui::sliderFloat("##bg", &map.blend.gamma, 1.0f, 3.0f, "%.2f");
-    ImGui::TextUnformatted(tr("Black level"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##bk", map.blend.blackLevel, 0.0f, 0.3f);
-    ImGui::SetItemTooltip("%s", tr("Projectors never show a true black, so the overlap looks brighter. This lifts the rest of the slice to the same level. It only works together with edge blending."));
-    ImGui::PopID();
+        drawSliceMask(map);
+        drawSliceColor(map);
+    }
 
-    ui::sectionHeader(tr("Brightness"));
-    percentSlider("##brightness", map.brightness, 0.0f, 1.0f);
-    ImGui::SetItemTooltip("%s", tr("Lower it to match this projector to a darker neighbour"));
-    normalizeMapping(map);
+    if (ui::section(tr("Edge blending"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Fades the edge where two projectors overlap, in percent of this output. Set the same overlap on both neighbours."));
+        ImGui::PopTextWrapPos();
+        ImGui::PushID("blend");
+        ImGui::TextUnformatted(tr("Left"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##bl", map.blend.left, 0.0f, 0.5f);
+        ImGui::TextUnformatted(tr("Right"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##br", map.blend.right, 0.0f, 0.5f);
+        ImGui::TextUnformatted(tr("Top"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##bt", map.blend.top, 0.0f, 0.5f);
+        ImGui::TextUnformatted(tr("Bottom"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##bb", map.blend.bottom, 0.0f, 0.5f);
+        ImGui::TextUnformatted(tr("Curve"));
+        ImGui::SameLine(90.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ui::sliderFloat("##bp", &map.blend.power, 1.0f, 4.0f, "%.2f");
+        ImGui::TextUnformatted(tr("Gamma"));
+        ImGui::SameLine(90.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ui::sliderFloat("##bg", &map.blend.gamma, 1.0f, 3.0f, "%.2f");
+        ImGui::TextUnformatted(tr("Black level"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##bk", map.blend.blackLevel, 0.0f, 0.3f);
+        ImGui::SetItemTooltip("%s", tr("Projectors never show a true black, so the overlap looks brighter. This lifts the rest of the slice to the same level. It only works together with edge blending."));
+        ImGui::PopID();
+    }
 
-    drawOutputColor(spec, index);
+    if (ui::section(tr("Brightness"))) {
+        percentSlider("##brightness", map.brightness, 0.0f, 1.0f);
+        ImGui::SetItemTooltip("%s", tr("Lower it to match this projector to a darker neighbour"));
+        normalizeMapping(map);
 
-    if (ImGui::SmallButton(tr("Reset everything for this output"))) {
-        spec.map = OutputMapping{};
-        spec.slices.clear();
-        spec.color = OutputColor{};
-        selectedSlice_ = 0;
-        draggedPoint_ = -1;
-        draggedWarp_ = -1;
-        draggedMask_ = -1;
-        draggedHandle_ = -1;
-        maskStroke_.clear();
+        drawOutputColor(spec, index);
+
+        if (ImGui::SmallButton(tr("Reset everything for this output"))) {
+            spec.map = OutputMapping{};
+            spec.slices.clear();
+            spec.color = OutputColor{};
+            selectedSlice_ = 0;
+            draggedPoint_ = -1;
+            draggedWarp_ = -1;
+            draggedMask_ = -1;
+            draggedHandle_ = -1;
+            maskStroke_.clear();
+        }
     }
 }
 
@@ -1090,126 +1098,127 @@ bool App::importDroppedVenue(const std::string& path) {
 }
 
 void App::drawVenueControls() {
-    ui::sectionHeader(tr("Venue setups"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Saves the whole layout of all outputs (displays, slices, masks, warp, blending and colour) under a name so you can switch between venues. You can also drop a venue file onto the window to import it."));
-    ImGui::PopTextWrapPos();
-    const std::filesystem::path directory = venuesDirectory();
-    if (venueListDirty_) {
-        venueList_ = listVenues(directory);
-        venueListDirty_ = false;
-    }
-    if (selectedVenue_ >= static_cast<int>(venueList_.size())) {
-        selectedVenue_ = -1;
-    }
-    const std::string preview = selectedVenue_ >= 0 ? venueList_[static_cast<size_t>(selectedVenue_)] : std::string(tr("(none saved)"));
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##venues", preview.c_str())) {
-        for (int i = 0; i < static_cast<int>(venueList_.size()); ++i) {
-            if (ImGui::Selectable(venueList_[static_cast<size_t>(i)].c_str(), i == selectedVenue_)) {
-                selectedVenue_ = i;
-                std::snprintf(venueName_, sizeof(venueName_), "%s", venueList_[static_cast<size_t>(i)].c_str());
+    if (ui::section(tr("Venue setups"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Saves the whole layout of all outputs (displays, slices, masks, warp, blending and colour) under a name so you can switch between venues. You can also drop a venue file onto the window to import it."));
+        ImGui::PopTextWrapPos();
+        const std::filesystem::path directory = venuesDirectory();
+        if (venueListDirty_) {
+            venueList_ = listVenues(directory);
+            venueListDirty_ = false;
+        }
+        if (selectedVenue_ >= static_cast<int>(venueList_.size())) {
+            selectedVenue_ = -1;
+        }
+        const std::string preview = selectedVenue_ >= 0 ? venueList_[static_cast<size_t>(selectedVenue_)] : std::string(tr("(none saved)"));
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##venues", preview.c_str())) {
+            for (int i = 0; i < static_cast<int>(venueList_.size()); ++i) {
+                if (ImGui::Selectable(venueList_[static_cast<size_t>(i)].c_str(), i == selectedVenue_)) {
+                    selectedVenue_ = i;
+                    std::snprintf(venueName_, sizeof(venueName_), "%s", venueList_[static_cast<size_t>(i)].c_str());
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    const std::string chosen = selectedVenue_ >= 0 ? venueList_[static_cast<size_t>(selectedVenue_)] : std::string();
-    ImGui::BeginDisabled(selectedVenue_ < 0);
-    if (ImGui::Button(tr("Load"))) {
-        std::array<OutputSpec, kMaxOutputs> set;
-        std::string error;
-        if (loadVenue(directory, chosen, set, error)) {
-            applyVenue(set);
-            toast(std::string(tr("Venue setup loaded: ")) + chosen);
-        } else {
-            toast(trMessage(error));
-        }
-    }
-    ImGui::SameLine();
-    ImGui::PushID("venueDuplicate");
-    if (ImGui::Button(tr("Duplicate"))) {
-        std::string error;
-        if (duplicateVenue(directory, chosen, std::string(), error)) {
-            venueListDirty_ = true;
-            toast(std::string(tr("Venue setup duplicated: ")) + chosen);
-        } else {
-            toast(trMessage(error));
-        }
-    }
-    ImGui::PopID();
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Delete"))) {
-        ImGui::OpenPopup("deleteVenue");
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Open folder"))) {
-        platform::openFolder(pathToUtf8(directory));
-    }
-    if (ImGui::BeginPopupModal("deleteVenue", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("%s", tr("Delete this venue setup?"));
-        ImGui::TextDisabled("%s", chosen.c_str());
-        if (ImGui::Button(tr("Delete"))) {
+        const std::string chosen = selectedVenue_ >= 0 ? venueList_[static_cast<size_t>(selectedVenue_)] : std::string();
+        ImGui::BeginDisabled(selectedVenue_ < 0);
+        if (ImGui::Button(tr("Load"))) {
+            std::array<OutputSpec, kMaxOutputs> set;
             std::string error;
-            if (deleteVenue(directory, chosen, error)) {
-                selectedVenue_ = -1;
-                venueListDirty_ = true;
-                toast(std::string(tr("Venue setup deleted: ")) + chosen);
+            if (loadVenue(directory, chosen, set, error)) {
+                applyVenue(set);
+                toast(std::string(tr("Venue setup loaded: ")) + chosen);
             } else {
                 toast(trMessage(error));
             }
-            ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button(tr("Cancel"))) {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-
-    ImGui::SetNextItemWidth(ui::px(220.0f));
-    ImGui::InputTextWithHint("##venueName", tr("Name"), venueName_, sizeof(venueName_));
-    ImGui::SameLine();
-    const bool exists = venueExists(directory, venueName_);
-    if (ImGui::Button(exists ? tr("Overwrite") : tr("Save as"))) {
-        std::string error;
-        if (saveVenue(directory, venueName_, outputs_.specs(), error)) {
-            venueListDirty_ = true;
-            toast(std::string(tr("Venue setup saved: ")) + sanitizeVenueName(venueName_));
-            venueList_ = listVenues(directory);
-            venueListDirty_ = false;
-            const std::string saved = sanitizeVenueName(venueName_);
-            selectedVenue_ = -1;
-            for (size_t i = 0; i < venueList_.size(); ++i) {
-                if (venueList_[i] == saved) {
-                    selectedVenue_ = static_cast<int>(i);
-                }
+        ImGui::PushID("venueDuplicate");
+        if (ImGui::Button(tr("Duplicate"))) {
+            std::string error;
+            if (duplicateVenue(directory, chosen, std::string(), error)) {
+                venueListDirty_ = true;
+                toast(std::string(tr("Venue setup duplicated: ")) + chosen);
+            } else {
+                toast(trMessage(error));
             }
-        } else {
-            toast(trMessage(error));
         }
-    }
+        ImGui::PopID();
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Delete"))) {
+            ImGui::OpenPopup("deleteVenue");
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Open folder"))) {
+            platform::openFolder(pathToUtf8(directory));
+        }
+        if (ImGui::BeginPopupModal("deleteVenue", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::Text("%s", tr("Delete this venue setup?"));
+            ImGui::TextDisabled("%s", chosen.c_str());
+            if (ImGui::Button(tr("Delete"))) {
+                std::string error;
+                if (deleteVenue(directory, chosen, error)) {
+                    selectedVenue_ = -1;
+                    venueListDirty_ = true;
+                    toast(std::string(tr("Venue setup deleted: ")) + chosen);
+                } else {
+                    toast(trMessage(error));
+                }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Cancel"))) {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
 
-    ImGui::SetNextItemWidth(ui::px(-130.0f));
-    ImGui::InputTextWithHint("##venuePath", tr("File path"), venuePath_, sizeof(venuePath_));
-    ImGui::SetItemTooltip("%s", tr("Where to export the selected venue setup to, or which venue file to import"));
-    ImGui::SameLine();
-    ImGui::BeginDisabled(selectedVenue_ < 0 || venuePath_[0] == '\0');
-    if (ImGui::Button(tr("Export"))) {
-        std::string error;
-        if (exportVenue(directory, chosen, pathFromUtf8(venuePath_), error)) {
-            toast(tr("Venue setup exported"));
-        } else {
-            toast(trMessage(error));
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        ImGui::InputTextWithHint("##venueName", tr("Name"), venueName_, sizeof(venueName_));
+        ImGui::SameLine();
+        const bool exists = venueExists(directory, venueName_);
+        if (ImGui::Button(exists ? tr("Overwrite") : tr("Save as"))) {
+            std::string error;
+            if (saveVenue(directory, venueName_, outputs_.specs(), error)) {
+                venueListDirty_ = true;
+                toast(std::string(tr("Venue setup saved: ")) + sanitizeVenueName(venueName_));
+                venueList_ = listVenues(directory);
+                venueListDirty_ = false;
+                const std::string saved = sanitizeVenueName(venueName_);
+                selectedVenue_ = -1;
+                for (size_t i = 0; i < venueList_.size(); ++i) {
+                    if (venueList_[i] == saved) {
+                        selectedVenue_ = static_cast<int>(i);
+                    }
+                }
+            } else {
+                toast(trMessage(error));
+            }
         }
+
+        ImGui::SetNextItemWidth(ui::px(-130.0f));
+        ImGui::InputTextWithHint("##venuePath", tr("File path"), venuePath_, sizeof(venuePath_));
+        ImGui::SetItemTooltip("%s", tr("Where to export the selected venue setup to, or which venue file to import"));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(selectedVenue_ < 0 || venuePath_[0] == '\0');
+        if (ImGui::Button(tr("Export"))) {
+            std::string error;
+            if (exportVenue(directory, chosen, pathFromUtf8(venuePath_), error)) {
+                toast(tr("Venue setup exported"));
+            } else {
+                toast(trMessage(error));
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(venuePath_[0] == '\0');
+        if (ImGui::Button(tr("Import"))) {
+            importDroppedVenue(venuePath_);
+        }
+        ImGui::EndDisabled();
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(venuePath_[0] == '\0');
-    if (ImGui::Button(tr("Import"))) {
-        importDroppedVenue(venuePath_);
-    }
-    ImGui::EndDisabled();
 }
 
 void App::serviceDisplayChanges() {
@@ -1224,234 +1233,239 @@ void App::serviceDisplayChanges() {
 }
 
 void App::drawOutputControls() {
-    ui::sectionHeader(tr("Output windows"));
-    if (ImGui::Button(outputs_.anyOpen() ? tr("Close all") : tr("Open all"))) {
-        if (outputs_.anyOpen()) {
-            outputs_.closeAll();
-        } else {
-            openOutputWindow(false);
-        }
-    }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!outputs_.anyOpen());
-    ImGui::PushID("allOutputsFullscreen");
-    if (ImGui::Button(outputs_.anyFullscreen() ? tr("Windowed") : tr("Fullscreen"))) {
-        outputs_.toggleFullscreen(window_);
-    }
-    ImGui::PopID();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", tr("F11 fullscreen, Esc leaves it"));
-
-    std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
-    selectedOutput_ = std::clamp(selectedOutput_, 0, kMaxOutputs - 1);
-    if (ImGui::BeginTabBar("outputTabs")) {
-        for (int i = 0; i < kMaxOutputs; ++i) {
-            const OutputSpec& spec = specs[static_cast<size_t>(i)];
-            const bool used = spec.enabled || i == 0;
-            std::string label = outputLabel(i);
-            if (outputs_.isOpen(i)) {
-                label += " *";
-            } else if (!used) {
-                label += " (-)";
-            }
-            label += "###out" + std::to_string(i);
-            ImGuiTabItemFlags flags = ImGuiTabItemFlags_None;
-            if (selectedOutput_ == i && outputTabForce_ > 0) {
-                flags |= ImGuiTabItemFlags_SetSelected;
-            }
-            if (ImGui::BeginTabItem(label.c_str(), nullptr, flags)) {
-                selectedOutput_ = i;
-                ImGui::EndTabItem();
+    if (ui::section(tr("Output windows"))) {
+        if (ImGui::Button(outputs_.anyOpen() ? tr("Close all") : tr("Open all"))) {
+            if (outputs_.anyOpen()) {
+                outputs_.closeAll();
+            } else {
+                openOutputWindowsNormally();
             }
         }
-        outputTabForce_ = std::max(0, outputTabForce_ - 1);
-        ImGui::EndTabBar();
-    }
-
-    const int index = selectedOutput_;
-    OutputSpec& spec = specs[static_cast<size_t>(index)];
-    if (index > 0) {
-        if (ImGui::Checkbox(tr("Use this output"), &spec.enabled) && !spec.enabled) {
-            outputs_.close(index);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!outputs_.anyOpen());
+        ImGui::PushID("allOutputsFullscreen");
+        if (ImGui::Button(outputs_.anyFullscreen() ? tr("Windowed") : tr("Fullscreen"))) {
+            outputs_.toggleFullscreen(window_);
         }
-    } else {
-        spec.enabled = true;
-    }
-    const bool used = spec.enabled || index == 0;
-    ImGui::BeginDisabled(!used);
+        ImGui::PopID();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", tr("F11 fullscreen, Esc leaves it"));
 
-    ImGui::BeginDisabled(!used);
-    if (ImGui::Button(outputs_.isOpen(index) ? tr("Close") : tr("Open"))) {
-        if (outputs_.isOpen(index)) {
-            outputs_.close(index);
-        } else if (!outputs_.open(index, window_)) {
-            toast(tr("Could not open the output window"));
-        }
-    }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!outputs_.isOpen(index));
-    ImGui::PushID("selectedOutputFullscreen");
-    if (ImGui::Button(outputs_.isFullscreen(index) ? tr("Windowed") : tr("Fullscreen"))) {
-        outputs_.setFullscreen(index, !outputs_.isFullscreen(index));
-    }
-    ImGui::PopID();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    bool pattern = outputs_.testPattern(index);
-    if (ImGui::Checkbox(tr("Test pattern"), &pattern)) {
-        outputs_.setTestPattern(index, pattern);
-    }
-    ImGui::SetItemTooltip("%s", tr("Shows a grid instead of the picture to line up projectors and see the corners, warp and blending"));
-    ImGui::EndDisabled();
-
-    const std::vector<MonitorInfo> displays = OutputWindow::monitors();
-    if (displays.empty()) {
-        ImGui::TextDisabled("%s", tr("No display found"));
-    } else {
-        const MonitorResolution shown = outputs_.displayOf(index, displays);
-        const std::string missingName = spec.monitorId.known() ? describeMonitorId(spec.monitorId) : std::string(tr("Display")) + " " + std::to_string(spec.monitor + 1);
-        const std::string preview = shown.found() ? monitorLabel(shown.index, displays[static_cast<size_t>(shown.index)]) : missingName + " (" + tr("not connected") + ")";
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ui::beginCombo("##display", preview.c_str())) {
-            for (int i = 0; i < static_cast<int>(displays.size()); ++i) {
-                const std::string label = monitorLabel(i, displays[static_cast<size_t>(i)]);
-                if (ImGui::Selectable(label.c_str(), shown.found() && i == shown.index)) {
-                    outputs_.chooseMonitor(index, i);
+        std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
+        selectedOutput_ = std::clamp(selectedOutput_, 0, kMaxOutputs - 1);
+        if (ImGui::BeginTabBar("outputTabs")) {
+            for (int i = 0; i < kMaxOutputs; ++i) {
+                const OutputSpec& spec = specs[static_cast<size_t>(i)];
+                const bool used = spec.enabled || i == 0;
+                std::string label = outputLabel(i);
+                if (outputs_.isOpen(i)) {
+                    label += " *";
+                } else if (!used) {
+                    label += " (-)";
+                }
+                label += "###out" + std::to_string(i);
+                ImGuiTabItemFlags flags = ImGuiTabItemFlags_None;
+                if (selectedOutput_ == i && outputTabForce_ > 0) {
+                    flags |= ImGuiTabItemFlags_SetSelected;
+                }
+                if (ImGui::BeginTabItem(label.c_str(), nullptr, flags)) {
+                    selectedOutput_ = i;
+                    ImGui::EndTabItem();
                 }
             }
-            ImGui::EndCombo();
+            outputTabForce_ = std::max(0, outputTabForce_ - 1);
+            ImGui::EndTabBar();
         }
-        if (!shown.found()) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s: %s", tr("Display missing"), missingName.c_str());
-            ImGui::SetItemTooltip("%s", tr("This output remembers its display by name and size and never moves to another display on its own. Connect the display again or choose another one from the list."));
+
+        const int index = selectedOutput_;
+        OutputSpec& spec = specs[static_cast<size_t>(index)];
+        if (index > 0) {
+            if (ImGui::Checkbox(tr("Use this output"), &spec.enabled) && !spec.enabled) {
+                outputs_.close(index);
+            }
+        } else {
+            spec.enabled = true;
         }
-        for (int other = 0; other < kMaxOutputs; ++other) {
-            const OutputSpec& o = specs[static_cast<size_t>(other)];
-            const MonitorResolution otherShown = outputs_.displayOf(other, displays);
-            if (other != index && (o.enabled || other == 0) && shown.found() && otherShown.index == shown.index) {
-                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s %s", tr("Same display as"), outputLabel(other).c_str());
-                break;
+        const bool used = spec.enabled || index == 0;
+        ImGui::BeginDisabled(!used);
+
+        ImGui::BeginDisabled(!used);
+        if (ImGui::Button(outputs_.isOpen(index) ? tr("Close") : tr("Open"))) {
+            if (outputs_.isOpen(index)) {
+                outputs_.close(index);
+            } else if (!outputs_.openWindowed(index, window_)) {
+                toast(tr("Could not open the output window"));
             }
         }
-    }
-
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Delay"));
-    ImGui::SameLine(90.0f);
-    ImGui::SetNextItemWidth(ui::px(160.0f));
-    ui::sliderInt("##delayFrames", &spec.delayFrames, 0, kMaxDelayFrames, "%d");
-    spec.delayFrames = clampDelay(spec.delayFrames);
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", tr("frames"));
-    ImGui::SetItemTooltip("%s", tr("Delays this output by whole frames to match outputs that show their picture later, for example projectors with more processing delay. While a delay is set, extra graphics memory is used."));
-    if (outputs_.historyActive()) {
-        char memory[64];
-        std::snprintf(memory, sizeof(memory), "%.1f MiB", static_cast<double>(outputs_.historyBytes()) / (1024.0 * 1024.0));
-        ImGui::TextDisabled("%s: %s", tr("Delay memory"), memory);
-    }
-
-    drawOutputNdi(spec, index);
-    drawOutputBudget();
-
-    drawOutputMapping(index);
-    ImGui::EndDisabled();
-
-    ui::sectionHeader(tr("Frame lock"));
-    if (ImGui::Checkbox(trId("Show the same frame on all outputs", "frameLock"), &settings_.outputFrameLock)) {
-        saveSettings(settings_);
-    }
-    ImGui::SetItemTooltip("%s", tr("Draws all output windows first and then swaps them one right after the other, so they change their picture at nearly the same time. Turn this off to swap each window right after drawing it."));
-    bool bars = outputs_.syncBars();
-    if (ImGui::Checkbox(trId("Sync bars", "syncBars"), &bars)) {
-        outputs_.setSyncBars(bars);
-    }
-    ImGui::SetItemTooltip("%s", tr("Shows a frame counter, a flash and a moving bar on every open output instead of the picture. Film several screens at once to see how far apart they are. The counter includes the delay of each output."));
-    const SkewTracker& skew = outputs_.skew();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("Swap skew (last / average / longest)"));
-    ImGui::SameLine();
-    if (outputs_.openCount() < 2) {
-        ImGui::TextDisabled("%s", tr("Open two or more outputs to measure it."));
-    } else if (skew.count() == 0) {
-        ImGui::TextUnformatted("-");
-    } else {
-        char values[96];
-        std::snprintf(values, sizeof(values), "%.2f / %.2f / %.2f ms", skew.last(), skew.average(), skew.maximum());
-        ImGui::TextUnformatted(values);
-    }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Measured when the swap is handed to the graphics driver. Delay inside projectors and screens is not included."));
-    ImGui::PopTextWrapPos();
-    drawSwapTiming(outputs_);
-
-    const GenlockReport genlock = describeGenlock(engine_.hardwareSync(), settings_.outputFrameLock);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("Genlock"));
-    ImGui::SameLine();
-    ImGui::TextUnformatted(genlock.state.c_str());
-    ImGui::SetItemTooltip("%s", tr("Hardware frame lock and genlock need a professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), cables and a setup in the driver's control panel. This line only shows whether the driver lists the swap group extensions. It cannot tell whether a board is connected or locked. NyrexVJ does not join swap groups and changes no driver setting; the software frame lock above runs either way."));
-    ImGui::PushTextWrapPos(0.0f);
-    if (genlock.warning) {
-        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", genlock.because.c_str());
-    } else {
-        ImGui::TextDisabled("%s", genlock.because.c_str());
-    }
-    if (!genlock.extensions.empty()) {
-        ImGui::TextDisabled("%s: %s", tr("Driver extensions"), genlock.extensions.c_str());
-    }
-    ImGui::TextDisabled("%s", genlock.software.c_str());
-    ImGui::PopTextWrapPos();
-
-    ui::sectionHeader(tr("Several projectors"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Splits the picture over a grid of outputs with the right overlap and edge blending. It turns the outputs on and replaces their picture area and blending."));
-    ImGui::PopTextWrapPos();
-    ImGui::SetNextItemWidth(ui::px(80.0f));
-    ui::sliderInt(tr("Columns"), &gridColumns_, 1, kMaxOutputs);
-    gridRows_ = std::clamp(gridRows_, 1, kMaxOutputs);
-    gridColumns_ = std::clamp(gridColumns_, 1, kMaxOutputs);
-    if (gridColumns_ * gridRows_ > kMaxOutputs) {
-        gridRows_ = std::max(1, kMaxOutputs / gridColumns_);
-    }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ui::px(80.0f));
-    ui::sliderInt(tr("Rows"), &gridRows_, 1, kMaxOutputs);
-    if (gridColumns_ * gridRows_ > kMaxOutputs) {
-        gridColumns_ = std::max(1, kMaxOutputs / gridRows_);
-    }
-    ImGui::TextUnformatted(tr("Overlap"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##gridOverlap", gridOverlap_, 0.0f, 0.4f);
-    ImGui::SetItemTooltip("%s", tr("Overlap between neighbouring projectors, in percent of the whole picture"));
-    if (ImGui::Button(tr("Arrange outputs"))) {
-        std::vector<OutputMapping> maps;
-        layoutGrid(gridColumns_, gridRows_, gridOverlap_, maps);
-        for (size_t i = 0; i < maps.size() && i < specs.size(); ++i) {
-            OutputMapping keep = specs[i].map;
-            maps[i].mask = keep.mask;
-            maps[i].blend.blackLevel = keep.blend.blackLevel;
-            maps[i].corners = keep.corners;
-            maps[i].warpColumns = keep.warpColumns;
-            maps[i].warpRows = keep.warpRows;
-            maps[i].warp = keep.warp;
-            maps[i].brightness = keep.brightness;
-            maps[i].sliceColor = keep.sliceColor;
-            specs[i].map = maps[i];
-            specs[i].enabled = true;
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!outputs_.isOpen(index));
+        ImGui::PushID("selectedOutputFullscreen");
+        if (ImGui::Button(outputs_.isFullscreen(index) ? tr("Windowed") : tr("Fullscreen"))) {
+            outputs_.setFullscreen(index, !outputs_.isFullscreen(index));
         }
-        for (size_t i = maps.size(); i < specs.size(); ++i) {
-            if (i > 0 && outputs_.isOpen(static_cast<int>(i))) {
-                outputs_.close(static_cast<int>(i));
+        ImGui::PopID();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        bool pattern = outputs_.testPattern(index);
+        if (ImGui::Checkbox(tr("Test pattern"), &pattern)) {
+            outputs_.setTestPattern(index, pattern);
+        }
+        ImGui::SetItemTooltip("%s", tr("Shows a grid instead of the picture to line up projectors and see the corners, warp and blending"));
+        ImGui::EndDisabled();
+
+        const std::vector<MonitorInfo> displays = OutputWindow::monitors();
+        if (displays.empty()) {
+            ImGui::TextDisabled("%s", tr("No display found"));
+        } else {
+            const MonitorResolution shown = outputs_.displayOf(index, displays);
+            const std::string missingName = spec.monitorId.known() ? describeMonitorId(spec.monitorId) : std::string(tr("Display")) + " " + std::to_string(spec.monitor + 1);
+            const std::string preview = shown.found() ? monitorLabel(shown.index, displays[static_cast<size_t>(shown.index)]) : missingName + " (" + tr("not connected") + ")";
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ui::beginCombo("##display", preview.c_str())) {
+                for (int i = 0; i < static_cast<int>(displays.size()); ++i) {
+                    const std::string label = monitorLabel(i, displays[static_cast<size_t>(i)]);
+                    if (ImGui::Selectable(label.c_str(), shown.found() && i == shown.index)) {
+                        outputs_.chooseMonitor(index, i);
+                    }
+                }
+                ImGui::EndCombo();
             }
-            if (i > 0) {
-                specs[i].enabled = false;
+            if (!shown.found()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s: %s", tr("Display missing"), missingName.c_str());
+                ImGui::SetItemTooltip("%s", tr("This output remembers its display by name and size and never moves to another display on its own. Connect the display again or choose another one from the list."));
+            }
+            for (int other = 0; other < kMaxOutputs; ++other) {
+                const OutputSpec& o = specs[static_cast<size_t>(other)];
+                const MonitorResolution otherShown = outputs_.displayOf(other, displays);
+                if (other != index && (o.enabled || other == 0) && shown.found() && otherShown.index == shown.index) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s %s", tr("Same display as"), outputLabel(other).c_str());
+                    break;
+                }
             }
         }
-        toast(tr("Outputs arranged"));
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Delay"));
+        ImGui::SameLine(90.0f);
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        ui::sliderInt("##delayFrames", &spec.delayFrames, 0, kMaxDelayFrames, "%d");
+        spec.delayFrames = clampDelay(spec.delayFrames);
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", tr("frames"));
+        ImGui::SetItemTooltip("%s", tr("Delays this output by whole frames to match outputs that show their picture later, for example projectors with more processing delay. While a delay is set, extra graphics memory is used."));
+        if (outputs_.historyActive()) {
+            char memory[64];
+            std::snprintf(memory, sizeof(memory), "%.1f MiB", static_cast<double>(outputs_.historyBytes()) / (1024.0 * 1024.0));
+            ImGui::TextDisabled("%s: %s", tr("Delay memory"), memory);
+        }
+
+        drawOutputNdi(spec, index);
+        drawOutputBudget();
+
+        drawOutputMapping(index);
+        ImGui::EndDisabled();
     }
 
-    drawVenueControls();
+    if (ui::section(tr("Frame lock"))) {
+        if (ImGui::Checkbox(trId("Show the same frame on all outputs", "frameLock"), &settings_.outputFrameLock)) {
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Draws all output windows first and then swaps them one right after the other, so they change their picture at nearly the same time. Turn this off to swap each window right after drawing it."));
+        bool bars = outputs_.syncBars();
+        if (ImGui::Checkbox(trId("Sync bars", "syncBars"), &bars)) {
+            outputs_.setSyncBars(bars);
+        }
+        ImGui::SetItemTooltip("%s", tr("Shows a frame counter, a flash and a moving bar on every open output instead of the picture. Film several screens at once to see how far apart they are. The counter includes the delay of each output."));
+        const SkewTracker& skew = outputs_.skew();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", tr("Swap skew (last / average / longest)"));
+        ImGui::SameLine();
+        if (outputs_.openCount() < 2) {
+            ImGui::TextDisabled("%s", tr("Open two or more outputs to measure it."));
+        } else if (skew.count() == 0) {
+            ImGui::TextUnformatted("-");
+        } else {
+            char values[96];
+            std::snprintf(values, sizeof(values), "%.2f / %.2f / %.2f ms", skew.last(), skew.average(), skew.maximum());
+            ImGui::TextUnformatted(values);
+        }
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Measured when the swap is handed to the graphics driver. Delay inside projectors and screens is not included."));
+        ImGui::PopTextWrapPos();
+        drawSwapTiming(outputs_);
+
+        const GenlockReport genlock = describeGenlock(engine_.hardwareSync(), settings_.outputFrameLock);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", tr("Genlock"));
+        ImGui::SameLine();
+        ImGui::TextUnformatted(genlock.state.c_str());
+        ImGui::SetItemTooltip("%s", tr("Hardware frame lock and genlock need a professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), cables and a setup in the driver's control panel. This line only shows whether the driver lists the swap group extensions. It cannot tell whether a board is connected or locked. NyrexVJ does not join swap groups and changes no driver setting; the software frame lock above runs either way."));
+        ImGui::PushTextWrapPos(0.0f);
+        if (genlock.warning) {
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", genlock.because.c_str());
+        } else {
+            ImGui::TextDisabled("%s", genlock.because.c_str());
+        }
+        if (!genlock.extensions.empty()) {
+            ImGui::TextDisabled("%s: %s", tr("Driver extensions"), genlock.extensions.c_str());
+        }
+        ImGui::TextDisabled("%s", genlock.software.c_str());
+        ImGui::PopTextWrapPos();
+    }
+
+    if (ui::section(tr("Several projectors"))) {
+        std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Splits the picture over a grid of outputs with the right overlap and edge blending. It turns the outputs on and replaces their picture area and blending."));
+        ImGui::PopTextWrapPos();
+        ImGui::SetNextItemWidth(ui::px(80.0f));
+        ui::sliderInt(tr("Columns"), &gridColumns_, 1, kMaxOutputs);
+        gridRows_ = std::clamp(gridRows_, 1, kMaxOutputs);
+        gridColumns_ = std::clamp(gridColumns_, 1, kMaxOutputs);
+        if (gridColumns_ * gridRows_ > kMaxOutputs) {
+            gridRows_ = std::max(1, kMaxOutputs / gridColumns_);
+        }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ui::px(80.0f));
+        ui::sliderInt(tr("Rows"), &gridRows_, 1, kMaxOutputs);
+        if (gridColumns_ * gridRows_ > kMaxOutputs) {
+            gridColumns_ = std::max(1, kMaxOutputs / gridRows_);
+        }
+        ImGui::TextUnformatted(tr("Overlap"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##gridOverlap", gridOverlap_, 0.0f, 0.4f);
+        ImGui::SetItemTooltip("%s", tr("Overlap between neighbouring projectors, in percent of the whole picture"));
+        if (ImGui::Button(tr("Arrange outputs"))) {
+            std::vector<OutputMapping> maps;
+            layoutGrid(gridColumns_, gridRows_, gridOverlap_, maps);
+            for (size_t i = 0; i < maps.size() && i < specs.size(); ++i) {
+                OutputMapping keep = specs[i].map;
+                maps[i].mask = keep.mask;
+                maps[i].blend.blackLevel = keep.blend.blackLevel;
+                maps[i].corners = keep.corners;
+                maps[i].warpColumns = keep.warpColumns;
+                maps[i].warpRows = keep.warpRows;
+                maps[i].warp = keep.warp;
+                maps[i].brightness = keep.brightness;
+                maps[i].sliceColor = keep.sliceColor;
+                specs[i].map = maps[i];
+                specs[i].enabled = true;
+            }
+            for (size_t i = maps.size(); i < specs.size(); ++i) {
+                if (i > 0 && outputs_.isOpen(static_cast<int>(i))) {
+                    outputs_.close(static_cast<int>(i));
+                }
+                if (i > 0) {
+                    specs[i].enabled = false;
+                }
+            }
+            toast(tr("Outputs arranged"));
+        }
+
+        drawVenueControls();
+
+    }
 
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && settings_.outputs != savedOutputs_) {
         saveSettings(settings_);

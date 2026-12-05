@@ -136,104 +136,107 @@ void App::drawRoutingWindow() {
 
     ImGui::TextWrapped("%s", tr("A route clip shows the picture of another layer, of several layers together or of the master. Find them in the library under the Routing filter. The picture is copied on the graphics card and never goes through the processor."));
 
-    ui::sectionHeader(tr("Sources"));
-    constexpr float kTileWidth = 144.0f;
-    constexpr float kTileHeight = 81.0f;
-    const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    const int perRow = std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + spacing) / (kTileWidth + spacing)));
-    for (int slot = 0; slot < routing::kSlotCount; ++slot) {
-        if (slot % perRow != 0) {
-            ImGui::SameLine();
-        }
-        const routing::Source source = routing::sourceOfSlot(slot);
-        const RouteSlotStatus status = engine_.routeSlot(slot);
-        ImGui::PushID(slot);
-        ImGui::BeginGroup();
-        ImGui::TextUnformatted(sourceText(source).c_str());
-        if (status.preview && status.fresh) {
-            ImGui::Image(ui::texId(status.preview), ImVec2(kTileWidth, kTileHeight), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-        } else {
-            const ImVec2 corner = ImGui::GetCursorScreenPos();
-            ImGui::Dummy(ImVec2(kTileWidth, kTileHeight));
-            ImGui::GetWindowDrawList()->AddRect(corner, ImVec2(corner.x + kTileWidth, corner.y + kTileHeight), IM_COL32(90, 90, 90, 255));
-            ImGui::SetCursorScreenPos(ImVec2(corner.x + 8.0f, corner.y + kTileHeight * 0.5f - ImGui::GetTextLineHeight() * 0.5f));
-            ImGui::TextDisabled("%s", tr("not playing"));
-            ImGui::SetCursorScreenPos(ImVec2(corner.x, corner.y + kTileHeight + ImGui::GetStyle().ItemSpacing.y));
-        }
-        if (status.width > 0) {
-            ImGui::TextDisabled("%d x %d", status.width, status.height);
-        } else {
-            ImGui::TextDisabled("-");
-        }
-        ImGui::Text("%s: %d", tr("Used by"), status.references);
-        ImGui::Text("%s: %.1f MB", tr("Memory"), megabytes(status.bytes));
-        ImGui::EndGroup();
-        ImGui::PopID();
-    }
-
-    ui::sectionHeader(tr("Route clips in the layers"));
-    bool any = false;
-    for (const routing::Resolved& resolved : engine_.routePlan().consumers) {
-        if (resolved.consumer.kind != routing::ConsumerKind::Layer) {
-            continue;
-        }
-        any = true;
-        ImGui::Text(tr("Layer %d shows"), resolved.consumer.index + 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(sourceText(resolved.consumer.source).c_str());
-        ImGui::SameLine();
-        ImGui::TextColored(statusColor(resolved.status), "- %s", statusText(resolved.status));
-    }
-    if (!any) {
-        ImGui::TextDisabled("%s", tr("No layer plays a route clip right now."));
-    }
-
-    ui::sectionHeader(tr("Pictures sent to other programs"));
-    const char* senderNames[routing::kSenderCount] = {tr("Spout"), tr("NDI"), tr("Recording")};
-    std::string* keys[routing::kSenderCount] = {&settings_.senderSpout, &settings_.senderNdi, &settings_.senderRecord};
-    for (int k = 0; k < routing::kSenderCount; ++k) {
-        routing::Source current;
-        if (!routing::parseSenderKey(*keys[k], current)) {
-            current = routing::Source{};
-        }
-        ImGui::PushID(k);
-        ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ui::beginCombo(senderNames[k], sourceText(current).c_str())) {
-            for (const routing::Source& choice : routing::senderChoices()) {
-                const bool selected = choice == current;
-                if (ImGui::Selectable(sourceText(choice).c_str(), selected)) {
-                    *keys[k] = routing::senderKey(choice);
-                    saveSettings(settings_);
-                }
-                if (selected) {
-                    ImGui::SetItemDefaultFocus();
-                }
+    if (ui::section(tr("Sources"))) {
+        constexpr float kTileWidth = 144.0f;
+        constexpr float kTileHeight = 81.0f;
+        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+        const int perRow = std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + spacing) / (kTileWidth + spacing)));
+        for (int slot = 0; slot < routing::kSlotCount; ++slot) {
+            if (slot % perRow != 0) {
+                ImGui::SameLine();
             }
-            ImGui::EndCombo();
-        }
-        const routing::SenderKind kind = static_cast<routing::SenderKind>(k);
-        if (current.kind != routing::SourceKind::Master) {
-            ImGui::SameLine();
-            if (!senderRunning(k)) {
-                ImGui::TextDisabled("%s", tr("not running"));
-            } else if (engine_.senderSourceLive(kind)) {
-                ImGui::TextColored(statusColor(routing::Status::Ok), "%s", tr("sending"));
+            const routing::Source source = routing::sourceOfSlot(slot);
+            const RouteSlotStatus status = engine_.routeSlot(slot);
+            ImGui::PushID(slot);
+            ImGui::BeginGroup();
+            ImGui::TextUnformatted(sourceText(source).c_str());
+            if (status.preview && status.fresh) {
+                ImGui::Image(ui::texId(status.preview), ImVec2(kTileWidth, kTileHeight), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
             } else {
-                ImGui::TextColored(statusColor(routing::Status::Inactive), "%s", tr("source not playing, sending black"));
+                const ImVec2 corner = ImGui::GetCursorScreenPos();
+                ImGui::Dummy(ImVec2(kTileWidth, kTileHeight));
+                ImGui::GetWindowDrawList()->AddRect(corner, ImVec2(corner.x + kTileWidth, corner.y + kTileHeight), IM_COL32(90, 90, 90, 255));
+                ImGui::SetCursorScreenPos(ImVec2(corner.x + 8.0f, corner.y + kTileHeight * 0.5f - ImGui::GetTextLineHeight() * 0.5f));
+                ImGui::TextDisabled("%s", tr("not playing"));
+                ImGui::SetCursorScreenPos(ImVec2(corner.x, corner.y + kTileHeight + ImGui::GetStyle().ItemSpacing.y));
             }
+            if (status.width > 0) {
+                ImGui::TextDisabled("%d x %d", status.width, status.height);
+            } else {
+                ImGui::TextDisabled("-");
+            }
+            ImGui::Text("%s: %d", tr("Used by"), status.references);
+            ImGui::Text("%s: %.1f MB", tr("Memory"), megabytes(status.bytes));
+            ImGui::EndGroup();
+            ImGui::PopID();
         }
-        ImGui::PopID();
     }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Master sends the finished picture. Any other source sends an opaque copy of that layer or group without the master effects."));
-    ImGui::PopTextWrapPos();
 
-    ui::sectionHeader(tr("Memory"));
-    ImGui::Text(tr("%.1f MB for routed pictures in %d copies"), megabytes(engine_.routeBytes()), engine_.routeCapturesAlive());
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("A copy is only made while a route clip or a sender needs it, and it is released about a second and a half after the last user is gone."));
-    ImGui::PopTextWrapPos();
+    if (ui::section(tr("Route clips in the layers"))) {
+        bool any = false;
+        for (const routing::Resolved& resolved : engine_.routePlan().consumers) {
+            if (resolved.consumer.kind != routing::ConsumerKind::Layer) {
+                continue;
+            }
+            any = true;
+            ImGui::Text(tr("Layer %d shows"), resolved.consumer.index + 1);
+            ImGui::SameLine();
+            ImGui::TextUnformatted(sourceText(resolved.consumer.source).c_str());
+            ImGui::SameLine();
+            ImGui::TextColored(statusColor(resolved.status), "- %s", statusText(resolved.status));
+        }
+        if (!any) {
+            ImGui::TextDisabled("%s", tr("No layer plays a route clip right now."));
+        }
+    }
 
+    if (ui::section(tr("Pictures sent to other programs"))) {
+        const char* senderNames[routing::kSenderCount] = {tr("Spout"), tr("NDI"), tr("Recording")};
+        std::string* keys[routing::kSenderCount] = {&settings_.senderSpout, &settings_.senderNdi, &settings_.senderRecord};
+        for (int k = 0; k < routing::kSenderCount; ++k) {
+            routing::Source current;
+            if (!routing::parseSenderKey(*keys[k], current)) {
+                current = routing::Source{};
+            }
+            ImGui::PushID(k);
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ui::beginCombo(senderNames[k], sourceText(current).c_str())) {
+                for (const routing::Source& choice : routing::senderChoices()) {
+                    const bool selected = choice == current;
+                    if (ImGui::Selectable(sourceText(choice).c_str(), selected)) {
+                        *keys[k] = routing::senderKey(choice);
+                        saveSettings(settings_);
+                    }
+                    if (selected) {
+                        ImGui::SetItemDefaultFocus();
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            const routing::SenderKind kind = static_cast<routing::SenderKind>(k);
+            if (current.kind != routing::SourceKind::Master) {
+                ImGui::SameLine();
+                if (!senderRunning(k)) {
+                    ImGui::TextDisabled("%s", tr("not running"));
+                } else if (engine_.senderSourceLive(kind)) {
+                    ImGui::TextColored(statusColor(routing::Status::Ok), "%s", tr("sending"));
+                } else {
+                    ImGui::TextColored(statusColor(routing::Status::Inactive), "%s", tr("source not playing, sending black"));
+                }
+            }
+            ImGui::PopID();
+        }
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Master sends the finished picture. Any other source sends an opaque copy of that layer or group without the master effects."));
+        ImGui::PopTextWrapPos();
+    }
+
+    if (ui::section(tr("Memory"))) {
+        ImGui::Text(tr("%.1f MB for routed pictures in %d copies"), megabytes(engine_.routeBytes()), engine_.routeCapturesAlive());
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("A copy is only made while a route clip or a sender needs it, and it is released about a second and a half after the last user is gone."));
+        ImGui::PopTextWrapPos();
+    }
     ImGui::End();
 }
 

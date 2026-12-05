@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schritt für Schritt: häufige Aufgaben - NyrexVJ-Handbuch</title>
+<meta name="description" content="Kurze Anleitungen für die Aufgaben, die die meisten machen, mit den genauen Menüs und Schaltflächen. Jedes Rezept hat ein Ziel, nummerierte Schritte und eine Zeile für...">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/recipes.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="../index.html">Überblick</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a href="../docs.html">Doku</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a class="lang" href="../../manual/recipes.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<h4>Erste Schritte</h4><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html" aria-current="page">Schritt für Schritt: häufige Aufgaben</a>
+<ul><li><a href="#recipe-own-video">Dein eigenes Video abspielen</a></li><li><a href="#recipe-effect-music">Einen Effekt im Takt der Musik pulsieren lassen</a></li><li><a href="#recipe-text">Einen Text auf den Bildschirm bringen</a></li><li><a href="#recipe-preset">Deinen Look speichern und zurückholen</a></li><li><a href="#recipe-blackout">Das Bild sofort schwarz machen</a></li><li><a href="#recipe-projector">Das Bild auf einen Projektor oder einen zweiten Bildschirm schicken</a></li><li><a href="#recipe-obs">Das Bild an OBS schicken</a></li><li><a href="#recipe-record">Die Show in eine Videodatei aufnehmen</a></li><li><a href="#recipe-midi">Mit einem MIDI-Controller steuern</a></li><li><a href="#recipe-phone">NyrexVJ vom Handy steuern</a></li><li><a href="#recipe-package">Die Show auf einen anderen Computer bringen</a></li><li><a href="#recipe-resolume">Eine Resolume-Komposition übernehmen</a></li></ul>
+</li>
+</ul>
+<h4>Visuals spielen</h4><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Layer und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+</ul>
+<h4>Musik und Bewegung</h4><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<h4>Eigene Inhalte</h4><ul>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<h4>Ausgabe und Aufnahme</h4><ul>
+<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<h4>Live-Steuerung und Shows</h4><ul>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Nachschlagen und Hilfe</h4><ul>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html" aria-current="page">Schritt für Schritt: häufige Aufgaben</a>
+<ul><li><a href="#recipe-own-video">Dein eigenes Video abspielen</a></li><li><a href="#recipe-effect-music">Einen Effekt im Takt der Musik pulsieren lassen</a></li><li><a href="#recipe-text">Einen Text auf den Bildschirm bringen</a></li><li><a href="#recipe-preset">Deinen Look speichern und zurückholen</a></li><li><a href="#recipe-blackout">Das Bild sofort schwarz machen</a></li><li><a href="#recipe-projector">Das Bild auf einen Projektor oder einen zweiten Bildschirm schicken</a></li><li><a href="#recipe-obs">Das Bild an OBS schicken</a></li><li><a href="#recipe-record">Die Show in eine Videodatei aufnehmen</a></li><li><a href="#recipe-midi">Mit einem MIDI-Controller steuern</a></li><li><a href="#recipe-phone">NyrexVJ vom Handy steuern</a></li><li><a href="#recipe-package">Die Show auf einen anderen Computer bringen</a></li><li><a href="#recipe-resolume">Eine Resolume-Komposition übernehmen</a></li></ul>
+</li>
+</ul>
+<h4>Visuals spielen</h4><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Layer und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+</ul>
+<h4>Musik und Bewegung</h4><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<h4>Eigene Inhalte</h4><ul>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<h4>Ausgabe und Aufnahme</h4><ul>
+<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<h4>Live-Steuerung und Shows</h4><ul>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Nachschlagen und Hilfe</h4><ul>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
+<h1>Schritt für Schritt: häufige Aufgaben</h1>
+<p class="meta">Kapitel 5 von 39 &middot; 9 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#recipe-own-video">Dein eigenes Video abspielen</a><a href="#recipe-effect-music">Einen Effekt im Takt der Musik pulsieren lassen</a><a href="#recipe-text">Einen Text auf den Bildschirm bringen</a><a href="#recipe-preset">Deinen Look speichern und zurückholen</a><a href="#recipe-blackout">Das Bild sofort schwarz machen</a><a href="#recipe-projector">Das Bild auf einen Projektor oder einen zweiten Bildschirm schicken</a><a href="#recipe-obs">Das Bild an OBS schicken</a><a href="#recipe-record">Die Show in eine Videodatei aufnehmen</a><a href="#recipe-midi">Mit einem MIDI-Controller steuern</a><a href="#recipe-phone">NyrexVJ vom Handy steuern</a><a href="#recipe-package">Die Show auf einen anderen Computer bringen</a><a href="#recipe-resolume">Eine Resolume-Komposition übernehmen</a></nav>
+<p>Kurze Anleitungen für die Aufgaben, die die meisten machen, mit den genauen Menüs und Schaltflächen. Jedes Rezept hat ein Ziel, nummerierte Schritte und eine Zeile für den Fall, dass es nicht klappt, mit einem Link auf das Kapitel, das mehr erklärt.</p>
+<h2 id="recipe-own-video"><a class="anchor" href="#recipe-own-video" aria-label="Link">#</a>Dein eigenes Video abspielen</h2>
+<p>Ziel: ein eigenes Video oder Bild in eine Zelle bringen und abspielen.</p>
+<ol><li>Zieh die Datei aus deinem Dateimanager auf das NyrexVJ-Fenster. Sie wird in den Ordner media deines Datenordners kopiert, und eine Meldung sagt Hinzugefügt und den Namen der Datei.</li><li>Klick mit Strg auf eine Zelle im Clip-Raster. Das wählt die Zelle, ohne etwas abzuspielen.</li><li>Öffne den Tab Bibliothek des Browsers und bleib bei Clips. Klick auf den Filter Medien. Tipp einen Teil des Dateinamens in Suchen ein, wenn die Liste lang ist.</li><li>Klick auf den Clip. Er kommt in die gewählte Zelle und spielt.</li></ol>
+<p>Wenn es nicht klappt: Videos brauchen die FFmpeg-Bibliotheken, ohne sie sagt das Clip-Fenster Laden fehlgeschlagen. Bilder, Videos und 3D-Modelle über 256 MiB werden übersprungen, und eine Meldung sagt es. Mehr unter <a href="video.html#add-media">Dateien hinzufügen</a> und <a href="install.html#install-ffmpeg">FFmpeg für Video einrichten</a>.</p>
+<h2 id="recipe-effect-music"><a class="anchor" href="#recipe-effect-music" aria-label="Link">#</a>Einen Effekt im Takt der Musik pulsieren lassen</h2>
+<p>Ziel: einen Effekt der Kick deiner Musik folgen lassen.</p>
+<ol><li>Wähle eine Tonquelle. Für einen schnellen Test nimm in der Menüleiste Audio, Demo-Signal. Für deine eigene Musik siehe <a href="audio.html#sources">Eine Quelle wählen</a>.</li><li>Klick auf eine Zelle mit einem Clip, damit sein Layer der gewählte ist.</li><li>Wechsel im Tab Bibliothek des Browsers zu Effekte und klick auf einen Effekt, zum Beispiel Glow. Er kommt in den ersten freien Slot des Layers.</li><li>Sieh unter die Regler des Slots. Die erste Liste der Reaktionszeile heißt Audio-Reaktion, solange sie aus ist. Wähle Kick.</li><li>Wähle in der Modus-Liste Parameter, such in der Liste daneben den Regler, der sich bewegen soll, und zieh den Regler Stärke hoch. Stell den gewählten Regler etwas unter seinen Höchstwert, damit er Platz zum Bewegen hat.</li><li>Für einen Blitz, der nur im Beat erscheint, wähl in der Modus-Liste stattdessen Gate. Der Regler Stärke heißt dann Empfindlichkeit.</li></ol>
+<p>Wenn es nicht klappt: Sieh dir den Audio-Teil der Statusleiste an. Audio: Aus heißt, dass keine Quelle gewählt ist, und Kein Signal heißt, dass vom Gerät nichts ankommt. Mehr unter <a href="effects.html#effect-react">Auf die Musik reagieren</a>.</p>
+<h2 id="recipe-text"><a class="anchor" href="#recipe-text" aria-label="Link">#</a>Einen Text auf den Bildschirm bringen</h2>
+<p>Ziel: einen Text-Clip machen, zum Beispiel einen Namen oder einen Titel, und abspielen.</p>
+<ol><li>Öffne Creator, Text und Partikel.... Das Fenster öffnet sich auf dem Tab Text.</li><li>Tipp deinen Text in das große Feld. Wähl eine Schrift in der Liste und bewege Größe, Position X und Position Y, bis die Vorschau rechts gut aussieht.</li><li>Tipp unter Speichern einen Namen ins Feld und drück auf Als Clip speichern. Eine Zeile sagt Gespeichert. Der Clip erscheint in der Bibliothek als: Text: gefolgt von deinem Namen.</li><li>Klick mit Strg auf eine leere Zelle im Clip-Raster. Such dann den Clip im Tab Bibliothek (tipp seinen Namen in Suchen) und klick darauf.</li></ol>
+<p>Wenn es nicht klappt: Zeichen, die sich nicht zeigen lassen, werden übersprungen, und eine Zeile im Fenster sagt es dir. Eigene Schriften kommen in den Schriften-Ordner, den der Knopf Schriften-Ordner öffnen öffnet. Mehr unter <a href="generators.html#text-clips">Text-Clips</a> und <a href="generators.html#text-fonts">Schriften und Zeichen</a>.</p>
+<h2 id="recipe-preset"><a class="anchor" href="#recipe-preset" aria-label="Link">#</a>Deinen Look speichern und zurückholen</h2>
+<p>Ziel: behalten, was du gebaut hast, und es später wieder laden.</p>
+<ol><li>Bau das Bild, das dir gefällt.</li><li>Öffne den Tab Presets des Browsers. Datei, Als Preset speichern... bringt dich dorthin. Tipp unter Aktuellen Look speichern einen Namen ein und drück auf Speichern.</li><li>Dein Look steht jetzt unter Meine Presets. Klick jederzeit darauf, um ihn zu laden. Er lädt die ganze Komposition mit allen Decks, ein Werks-Look dagegen lädt nur ins aktuelle Deck.</li><li>Mit Rechtsklick auf ein Preset bekommst du Mit aktuellem Look überschreiben oder Löschen.</li></ol>
+<p>Wenn es nicht klappt: Sagt ein Preset, dass Dinge darin nicht geladen werden konnten, steht in der Log-Datei, welche. Mehr unter <a href="presets.html#own-presets">Eigene Presets</a>.</p>
+<h2 id="recipe-blackout"><a class="anchor" href="#recipe-blackout" aria-label="Link">#</a>Das Bild sofort schwarz machen</h2>
+<p>Ziel: das ganze Bild mit einem Griff auf Schwarz bringen und wieder zurückholen.</p>
+<ol><li>Drück <code>B</code>. Das Bild wird schwarz, und das Programm läuft dahinter weiter.</li><li>Drück <code>B</code> noch einmal. Das Bild ist wieder da, wo du es gelassen hast.</li><li>Mit der Maus nimmst du den Knopf Blackout im Tab Master-Pegel oder im Master-Fenster.</li><li>Für ein Pad am Controller ordnest du Blackout zu, wie in <a href="recipes.html#recipe-midi">Mit einem MIDI-Controller steuern</a> gezeigt.</li></ol>
+<p>Wenn es nicht klappt: Ein Master-Pegel von 0 ist auch schwarz, sieh also unter Pegel im Tab Master-Pegel nach. Mehr unter <a href="master.html#level-blackout">Pegel und Blackout</a>.</p>
+<h2 id="recipe-projector"><a class="anchor" href="#recipe-projector" aria-label="Link">#</a>Das Bild auf einen Projektor oder einen zweiten Bildschirm schicken</h2>
+<p>Ziel: das fertige Bild im Vollbild auf einen anderen Bildschirm schicken.</p>
+<ol><li>Schließ den Projektor oder den Bildschirm an deinen Computer an.</li><li>Öffne Ausgabe, Ausgänge und Mapping.... Das öffnet Einstellungen, Ausgabe. Unter Ausgabefenster ist der Tab Ausgabe 1 gewählt.</li><li>Wähle den Bildschirm in der Liste unter den Knöpfen Öffnen und Vollbild und drück dann auf Öffnen. Neben dem Hauptfenster öffnet sich ein normales Fenster mit Titelleiste.</li><li>Drück Vollbild: Das Fenster geht auf den gewählten Bildschirm und füllt ihn. Du kannst das Fenster auch selbst auf diesen Bildschirm ziehen und darin <code>F11</code> drücken. Mit Esc verlässt du das Vollbild wieder.</li><li>Um einen Projektor auszurichten, hak Testbild an. Es zeigt ein Raster statt des Bildes.</li></ol>
+<p>Wenn es nicht klappt: Kein Bildschirm gefunden heißt, dass das System keinen Bildschirm meldet. Bildschirm fehlt mit einem Namen heißt, dass der für diesen Ausgang gespeicherte Bildschirm nicht angeschlossen ist. Der Ausgang wechselt nie von selbst auf einen anderen Bildschirm, schließ ihn also wieder an oder wähl einen anderen aus der Liste. Projektoren und echte Bildschirme wurden nie ausprobiert. Mehr unter <a href="outputs.html#output-windows">Ausgabefenster</a>.</p>
+<h2 id="recipe-obs"><a class="anchor" href="#recipe-obs" aria-label="Link">#</a>Das Bild an OBS schicken</h2>
+<p>Ziel: das NyrexVJ-Bild in OBS Studio als Quelle zeigen.</p>
+<ol><li>Installiere in OBS einmal das Spout-Plugin. Der Knopf OBS-Spout-Plugin unter Einstellungen, Ausgabe, Bereich Spout (OBS) öffnet seine Seite.</li><li>Hak in NyrexVJ Per Spout an OBS senden an, im Menü Ausgabe oder unter Einstellungen, Ausgabe. Die Seite sagt dann Sendet als und den Sendernamen, anfangs NyrexVJ. Um den Namen zu ändern, bearbeite Sendername und drück Enter.</li><li>Füge in OBS eine Quelle der Art Spout2 Capture hinzu und wähl diesen Sender.</li></ol>
+<p>Wenn es nicht klappt: Spout gibt es nur unter Windows, und es lief in einem Test noch nie auf einem echten Windows-PC. Auf anderen Systemen ist der Eintrag ausgegraut. Zeigt OBS nichts, siehe <a href="troubleshooting.html#obs-nothing">OBS zeigt nichts</a>. Mehr unter <a href="outputs.html#obs">Das Bild an OBS schicken</a>.</p>
+<h2 id="recipe-record"><a class="anchor" href="#recipe-record" aria-label="Link">#</a>Die Show in eine Videodatei aufnehmen</h2>
+<p>Ziel: das fertige Bild mit Ton als Videodatei speichern.</p>
+<ol><li>Öffne Ausgabe, Aufnahme-Einstellungen.... Prüfe, dass die Liste Format ein Format zeigt. Die ersten Einstellungen sind H.264, 60 Bilder pro Sekunde, Qualität 70 und Ton an.</li><li>Starte mit Ausgabe, Aufnahme starten oder mit <code>Strg+Umschalt+R</code>. Die Statusleiste zeigt REC und die Zeit.</li><li>Beende mit Ausgabe, Aufnahme beenden oder mit derselben Taste. Die Statusleiste sagt kurz Aufnahme wird gespeichert....</li><li>Die Datei liegt im Ordner Recordings des Datenordners. Datei, Datenordner öffnen zeigt ihn.</li></ol>
+<p>Wenn es nicht klappt: Die Meldung Für die Aufnahme wird FFmpeg gebraucht, es wurde aber nicht gefunden heißt, dass FFmpeg fehlt. Drück in den Aufnahme-Einstellungen auf Leistungseinstellungen öffnen und richte es ein. Das Demo-Signal wird nicht als Ton aufgenommen. Mehr unter <a href="recording.html#record-start">Starten und beenden</a>.</p>
+<h2 id="recipe-midi"><a class="anchor" href="#recipe-midi" aria-label="Link">#</a>Mit einem MIDI-Controller steuern</h2>
+<p>Ziel: einen Regler oder ein Pad deines Controllers etwas in NyrexVJ bewegen lassen.</p>
+<ol><li>Schließ den Controller an und öffne Einstellungen, Steuerung. Wähl ihn im Bereich MIDI in der Liste Gerät. Eine grüne Zeile sagt Empfängt von und den Namen.</li><li>Beweg einen Regler. Die Zeile Letzte Nachricht zeigt, was angekommen ist. Erscheint sie, funktioniert die Verbindung.</li><li>Drück im Bereich Zuordnungen auf Zuordnung hinzufügen. Tipp in der Liste Wähle, was gesteuert wird einen Teil eines Namens in Suchen ein, zum Beispiel Blackout, und klick auf den Eintrag.</li><li>Das Banner sagt Bewege einen Regler oder drücke eine Taste für und den Namen. Tu das an deinem Controller. Die neue Zeile der Tabelle zeigt seine Quelle, also Art, Nummer und Kanal des Reglers.</li><li>Invertieren kehrt die Richtung einer Zeile um, Lernen weist ihr einen anderen Regler zu und Entfernen löscht sie.</li></ol>
+<p>Wenn es nicht klappt: Keine MIDI-Geräte gefunden heißt, dass das System keins auflistet, prüfe also das Kabel und drück auf Geräte aktualisieren. Eine rote Zeile unter Gerät nennt einen Fehler. Ein echter Controller wurde in einem Test nie benutzt. Mehr unter <a href="control.html#midi">MIDI</a>.</p>
+<h2 id="recipe-phone"><a class="anchor" href="#recipe-phone" aria-label="Link">#</a>NyrexVJ vom Handy steuern</h2>
+<p>Ziel: die Show im Browser eines Handys oder Tablets im selben Netzwerk spielen.</p>
+<ol><li>Öffne Einstellungen, Steuerung. Hak im Bereich Web-Oberfläche Web-Oberfläche einschalten an. Eine grüne Zeile sagt Lauscht auf Port 9020.</li><li>Hak Andere Geräte im Netzwerk erlauben an. Lies die orange Warnung: Wer in deinem Netzwerk das Token hat, kann NyrexVJ steuern, und die Verbindung ist nicht verschlüsselt. Mach das nur in einem Netzwerk, dem du vertraust.</li><li>Öffne am Handy im Browser die Adresse dieses Computers mit dem Port, zum Beispiel <code>http://192.168.1.20:9020</code>. Die IP-Adresse ist die deines Computers.</li><li>Die Seite fragt nach dem Zugangstoken. Drück in NyrexVJ auf Anzeigen oder Token kopieren, tipp oder füg das Token in die Seite ein und drück Verbinden.</li><li>Die Seite hat Master-Pegel, Blackout, Tap-Tempo, die Decks, Spalten, Ebenen und Presets. Auf demselben Computer öffnet der Knopf Web-Oberfläche öffnen die Seite schon angemeldet.</li></ol>
+<p>Wenn es nicht klappt: Fehlt die grüne Zeile, sagt eine rote Meldung unter den Optionen warum, und Erneut versuchen startet die Oberfläche noch einmal. Ein echtes Handy wurde in einem Test nie benutzt. Mehr unter <a href="control.html#web">Die Web-Oberfläche</a>.</p>
+<h2 id="recipe-package"><a class="anchor" href="#recipe-package" aria-label="Link">#</a>Die Show auf einen anderen Computer bringen</h2>
+<p>Ziel: eine Show mit allen ihren Dateien packen und woanders öffnen.</p>
+<ol><li>Öffne auf dem ersten Computer Datei, Show-Paket exportieren.... Das Fenster Show-Paket öffnet sich auf dem Tab Exportieren.</li><li>Tipp einen Namen ein. Tipp einen Pfad für die Datei ein oder drück auf Ort vorschlagen. Die Endung .nyxshow wird ergänzt, falls sie fehlt.</li><li>Drück auf Prüfen, was hineinkommt. Die Liste zeigt jede Datei, ihre Größe und was nicht gefunden wurde. Drück dann auf Paket erstellen. Eine Zeile sagt Show-Paket gespeichert: mit dem Pfad.</li><li>Öffne auf dem anderen Computer Datei, Show-Paket importieren... oder zieh die .nyxshow-Datei auf das Fenster. Drück auf Paket prüfen.</li><li>Wähl, was passieren soll, wenn schon eine Datei mit gleichem Namen da ist: Meine behalten, Beide behalten oder Meine ersetzen, vorher sichern.</li><li>Drück auf Importieren, dann auf Show öffnen.</li></ol>
+<p>Wenn es nicht klappt: Plugins werden nie mitgepackt, der andere Computer braucht sie also selbst installiert, und Live-Quellen kommen von diesem Computer. Dateien, die nicht gefunden wurden, stehen als fehlend in der Liste. Mehr unter <a href="presets.html#show-packages">Show-Pakete</a>.</p>
+<h2 id="recipe-resolume"><a class="anchor" href="#recipe-resolume" aria-label="Link">#</a>Eine Resolume-Komposition übernehmen</h2>
+<p>Ziel: eine in Resolume gemachte Komposition als NyrexVJ-Show öffnen.</p>
+<ol><li>Öffne Datei, Resolume-Komposition importieren (ResoPort)... oder zieh die .avc-Datei auf das Fenster.</li><li>Tipp den Pfad in Pfad der .avc-Datei ein, und in das Feld darunter den Ordner mit den Medien, falls sie woanders liegen. Drück auf Datei prüfen.</li><li>Lies den Bericht. Er listet, was übernommen wird, etwa Medien-Clips, Clip-Namen, Mischmodi der Layer, Deckkraft der Layer, Deck-Namen und das Tempo, und was nicht gelesen wird, etwa Effekte und Generatoren.</li><li>Wähl einen Modus: Offene Komposition ersetzen, Decks zur offenen Komposition hinzufügen oder Als neues Preset speichern, offene Komposition behalten.</li><li>Drück auf Importieren. Die Mediendateien werden in die Bibliothek kopiert. Schlägt es fehl oder brichst du ab, werden die Kopien wieder entfernt und nichts wird geändert.</li><li>Gefällt dir das Ergebnis nicht, drück auf Komposition von vor dem Import wiederherstellen oder nimm Bearbeiten, Rückgängig.</li></ol>
+<p>Wenn es nicht klappt: Dateien der Arten .pack und .avc2 werden nicht unterstützt. Öffne die Komposition in Resolume, speichere sie als .avc-Datei und importiere die. ResoPort wurde nur mit zwei echten Resolume-Dateien geprüft. Mehr unter <a href="presets.html#resoport">Import aus Resolume (ResoPort)</a>.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="first-show.html"><small>Zurück</small><span>Deine erste Show in fünf Minuten</span></a><a class="next" href="clip-grid.html"><small>Weiter</small><span>Das Clip-Raster</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

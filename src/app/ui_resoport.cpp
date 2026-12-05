@@ -191,35 +191,36 @@ void drawFormatNotice(ResoPortDialog& d, bool busy) {
     }
     const resoport_pack::FileExam& exam = d.notice;
     ImGui::Spacing();
-    ui::sectionHeader(tr("This file cannot be imported"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextColored(kWarn, "%s", formatted(tr("File: %s"), exam.fileName.c_str()).c_str());
-    ImGui::TextDisabled("%s", formatted(tr("Container, from the first bytes only: %s"), signatureText(exam.signature)).c_str());
-    if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
-        ImGui::TextUnformatted(tr(".pack and .avc2 files are not supported. Their format is not documented and has never been checked against a real file, so NyrexVJ does not guess what is inside."));
-    } else {
-        ImGui::TextUnformatted(tr("Archives are not imported. NyrexVJ can check a plain archive, but the import does not read one yet."));
-    }
-    ImGui::TextUnformatted(tr("To use the content now, open the composition in Resolume and save it as an .avc file, or unpack the archive with another program, and import the .avc file. Nothing was imported or changed."));
-    if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
-        ImGui::TextDisabled("%s", tr("To ask for support of this file type, list the contents and send the list to the maintainers. It holds names and sizes only, no media. Read it before you send it."));
-    }
-    ImGui::PopTextWrapPos();
-    ImGui::BeginDisabled(busy);
-    if (ImGui::Button(tr("List the contents (nothing is imported)"))) {
-        startFileListing(d);
-    }
-    d.listButton[0] = ImGui::GetItemRectMin().x;
-    d.listButton[1] = ImGui::GetItemRectMin().y;
-    d.listButton[2] = ImGui::GetItemRectMax().x - ImGui::GetItemRectMin().x;
-    d.listButton[3] = ImGui::GetItemRectMax().y - ImGui::GetItemRectMin().y;
-    ImGui::EndDisabled();
-    if (!d.listLines.empty()) {
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Copy the list"))) {
-            ImGui::SetClipboardText(d.listText.c_str());
+    if (ui::section(tr("This file cannot be imported"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(kWarn, "%s", formatted(tr("File: %s"), exam.fileName.c_str()).c_str());
+        ImGui::TextDisabled("%s", formatted(tr("Container, from the first bytes only: %s"), signatureText(exam.signature)).c_str());
+        if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
+            ImGui::TextUnformatted(tr(".pack and .avc2 files are not supported. Their format is not documented and has never been checked against a real file, so NyrexVJ does not guess what is inside."));
+        } else {
+            ImGui::TextUnformatted(tr("Archives are not imported. NyrexVJ can check a plain archive, but the import does not read one yet."));
         }
-        drawLines("resoPortFileList", d.listLines.size(), [&d](size_t index) { return d.listLines[index]; });
+        ImGui::TextUnformatted(tr("To use the content now, open the composition in Resolume and save it as an .avc file, or unpack the archive with another program, and import the .avc file. Nothing was imported or changed."));
+        if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
+            ImGui::TextDisabled("%s", tr("To ask for support of this file type, list the contents and send the list to the maintainers. It holds names and sizes only, no media. Read it before you send it."));
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::BeginDisabled(busy);
+        if (ImGui::Button(tr("List the contents (nothing is imported)"))) {
+            startFileListing(d);
+        }
+        d.listButton[0] = ImGui::GetItemRectMin().x;
+        d.listButton[1] = ImGui::GetItemRectMin().y;
+        d.listButton[2] = ImGui::GetItemRectMax().x - ImGui::GetItemRectMin().x;
+        d.listButton[3] = ImGui::GetItemRectMax().y - ImGui::GetItemRectMin().y;
+        ImGui::EndDisabled();
+        if (!d.listLines.empty()) {
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Copy the list"))) {
+                ImGui::SetClipboardText(d.listText.c_str());
+            }
+            drawLines("resoPortFileList", d.listLines.size(), [&d](size_t index) { return d.listLines[index]; });
+        }
     }
 }
 }

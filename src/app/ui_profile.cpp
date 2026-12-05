@@ -62,55 +62,56 @@ std::string passLabel(const ProfileRow& row) {
 }
 
 void App::drawPassProfiler() {
-    ui::sectionHeader(tr("Where the GPU time goes"));
-    if (!engine_.gpuTimingAvailable()) {
-        ImGui::TextDisabled("%s", tr("GPU timing is not available on this graphics card."));
-        return;
-    }
-    bool profiling = engine_.profiling();
-    if (ImGui::Checkbox(trId("Measure every render pass", "optProfile"), &profiling)) {
-        engine_.setProfiling(profiling);
-    }
-    ImGui::SetItemTooltip("%s", tr("Times every render pass with GPU timers and shows which clip or effect costs the most. Costs a little speed, so it is off by default and not saved."));
-    if (!profiling) {
-        return;
-    }
-    const std::vector<ProfileRow> rows = engine_.profiler().table().sorted();
-    if (rows.empty()) {
-        ImGui::TextDisabled("%s", tr("Measuring..."));
-        return;
-    }
-    const double total = engine_.profiler().table().averageTotalMs();
-    const double budget = budgetMilliseconds(settings_.perfBudgetFps);
-    ImGui::Text("%s: %.2f ms", tr("GPU time per frame"), total);
-    ImGui::SameLine();
-    ImGui::TextDisabled("(%.0f %% %s)", budget > 0.0 ? total / budget * 100.0 : 0.0, tr("of the frame budget"));
-    const ProfileRow& top = rows.front();
-    if (top.share >= 0.25 && rows.size() > 2) {
-        ImGui::TextColored(kWarn, "%s: %s (%.2f ms, %.0f %%)", tr("Biggest cost"), passLabel(top).c_str(), top.averageMs, top.share * 100.0);
-    }
-    if (ImGui::BeginTable("##passes", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Pass"), ImGuiTableColumnFlags_WidthStretch, 2.4f);
-        ImGui::TableSetupColumn(tr("Time"), ImGuiTableColumnFlags_WidthFixed, 70.0f);
-        ImGui::TableSetupColumn(tr("Share"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableHeadersRow();
-        const size_t limit = std::min<size_t>(rows.size(), 14);
-        for (size_t i = 0; i < limit; ++i) {
-            const ProfileRow& row = rows[i];
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::TextUnformatted(passLabel(row).c_str());
-            ImGui::TableSetColumnIndex(1);
-            ImGui::Text("%.2f ms", row.averageMs);
-            ImGui::TableSetColumnIndex(2);
-            char overlay[16];
-            std::snprintf(overlay, sizeof(overlay), "%.0f %%", row.share * 100.0);
-            ImGui::ProgressBar(static_cast<float>(row.share), ImVec2(-1.0f, ImGui::GetTextLineHeight()), overlay);
+    if (ui::section(tr("Where the GPU time goes"))) {
+        if (!engine_.gpuTimingAvailable()) {
+            ImGui::TextDisabled("%s", tr("GPU timing is not available on this graphics card."));
+            return;
         }
-        ImGui::EndTable();
-    }
-    if (rows.size() > 14) {
-        ImGui::TextDisabled("%d %s", static_cast<int>(rows.size() - 14), tr("smaller passes not shown"));
+        bool profiling = engine_.profiling();
+        if (ImGui::Checkbox(trId("Measure every render pass", "optProfile"), &profiling)) {
+            engine_.setProfiling(profiling);
+        }
+        ImGui::SetItemTooltip("%s", tr("Times every render pass with GPU timers and shows which clip or effect costs the most. Costs a little speed, so it is off by default and not saved."));
+        if (!profiling) {
+            return;
+        }
+        const std::vector<ProfileRow> rows = engine_.profiler().table().sorted();
+        if (rows.empty()) {
+            ImGui::TextDisabled("%s", tr("Measuring..."));
+            return;
+        }
+        const double total = engine_.profiler().table().averageTotalMs();
+        const double budget = budgetMilliseconds(settings_.perfBudgetFps);
+        ImGui::Text("%s: %.2f ms", tr("GPU time per frame"), total);
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%.0f %% %s)", budget > 0.0 ? total / budget * 100.0 : 0.0, tr("of the frame budget"));
+        const ProfileRow& top = rows.front();
+        if (top.share >= 0.25 && rows.size() > 2) {
+            ImGui::TextColored(kWarn, "%s: %s (%.2f ms, %.0f %%)", tr("Biggest cost"), passLabel(top).c_str(), top.averageMs, top.share * 100.0);
+        }
+        if (ImGui::BeginTable("##passes", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn(tr("Pass"), ImGuiTableColumnFlags_WidthStretch, 2.4f);
+            ImGui::TableSetupColumn(tr("Time"), ImGuiTableColumnFlags_WidthFixed, 70.0f);
+            ImGui::TableSetupColumn(tr("Share"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableHeadersRow();
+            const size_t limit = std::min<size_t>(rows.size(), 14);
+            for (size_t i = 0; i < limit; ++i) {
+                const ProfileRow& row = rows[i];
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(passLabel(row).c_str());
+                ImGui::TableSetColumnIndex(1);
+                ImGui::Text("%.2f ms", row.averageMs);
+                ImGui::TableSetColumnIndex(2);
+                char overlay[16];
+                std::snprintf(overlay, sizeof(overlay), "%.0f %%", row.share * 100.0);
+                ImGui::ProgressBar(static_cast<float>(row.share), ImVec2(-1.0f, ImGui::GetTextLineHeight()), overlay);
+            }
+            ImGui::EndTable();
+        }
+        if (rows.size() > 14) {
+            ImGui::TextDisabled("%d %s", static_cast<int>(rows.size() - 14), tr("smaller passes not shown"));
+        }
     }
 }
 

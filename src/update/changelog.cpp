@@ -2,6 +2,7 @@
 
 #include "update/update_logic.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <sstream>
 
@@ -54,6 +55,30 @@ ChangelogItem parseChangelogItem(const std::string& line) {
     return item;
 }
 
+int changelogKindRank(ChangeKind kind) {
+    switch (kind) {
+    case ChangeKind::New:
+        return 0;
+    case ChangeKind::Change:
+        return 1;
+    case ChangeKind::Fix:
+        return 2;
+    case ChangeKind::Removed:
+        return 3;
+    case ChangeKind::Note:
+        return 4;
+    case ChangeKind::None:
+        break;
+    }
+    return 5;
+}
+
+void sortChangelogItems(std::vector<ChangelogItem>& items) {
+    std::stable_sort(items.begin(), items.end(), [](const ChangelogItem& a, const ChangelogItem& b) {
+        return changelogKindRank(a.kind) < changelogKindRank(b.kind);
+    });
+}
+
 std::vector<ChangelogItem> parseChangelogItems(const std::string& markdown) {
     std::vector<ChangelogItem> items;
     std::vector<std::string> lines;
@@ -73,6 +98,7 @@ std::vector<ChangelogItem> parseChangelogItems(const std::string& markdown) {
     for (const std::string& text : lines) {
         items.push_back(parseChangelogItem(text));
     }
+    sortChangelogItems(items);
     return items;
 }
 
@@ -111,6 +137,7 @@ std::vector<ChangelogEntry> parseChangelog(const std::string& markdown) {
         for (const std::string& text : bullets[i]) {
             entries[i].items.push_back(parseChangelogItem(text));
         }
+        sortChangelogItems(entries[i].items);
     }
     return entries;
 }

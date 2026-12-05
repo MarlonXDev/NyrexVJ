@@ -88,6 +88,10 @@ struct GLFWwindow;
 
 namespace nvj {
 
+// The interface size is locked at 100 percent and the display scale is not followed, because larger or smaller sizes broke some texts. Everything for changing the size is still in the program (slider, menu items, shortcuts); set this to false to bring it back.
+inline constexpr bool kInterfaceScaleLocked = true;
+
+
 enum SettingsPage {
     SettingsGeneral = 0,
     SettingsAppearance,
@@ -562,6 +566,7 @@ private:
     void refreshUserPresets();
     void toast(const std::string& message);
     void openOutputWindow(bool fullscreen);
+    void openOutputWindowsNormally();
     void updateAudio(double dt);
     void setLanguageAndSave(Language language);
     void openWelcome(bool firstRun);

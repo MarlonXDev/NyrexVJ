@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.113.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.114.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -166,6 +166,10 @@ nyrexvj_embed_text(nvjChangelogEn ${CMAKE_SOURCE_DIR}/CHANGELOG.md ${NYREXVJ_GEN
 nyrexvj_embed_text(nvjChangelogDe ${CMAKE_SOURCE_DIR}/CHANGELOG.de.md ${NYREXVJ_GENERATED_DIR}/changelog_de.cpp)
 nyrexvj_embed_text(nvjManualEn ${CMAKE_SOURCE_DIR}/docs/manual/manual.en.md ${NYREXVJ_GENERATED_DIR}/manual_en.cpp)
 nyrexvj_embed_text(nvjManualDe ${CMAKE_SOURCE_DIR}/docs/manual/manual.de.md ${NYREXVJ_GENERATED_DIR}/manual_de.cpp)
+foreach(icon_size 16 24 32 48 64 128 256)
+    nyrexvj_embed_text(nvjWindowIcon${icon_size} ${CMAKE_SOURCE_DIR}/resources/icons/icon-${icon_size}.png ${NYREXVJ_GENERATED_DIR}/window_icon_${icon_size}.cpp)
+    list(APPEND NYREXVJ_WINDOW_ICON_SOURCES ${NYREXVJ_GENERATED_DIR}/window_icon_${icon_size}.cpp)
+endforeach()
 
 set(NYREXVJ_CORE_SOURCES
     ${NYREXVJ_GENERATED_DIR}/changelog_en.cpp
@@ -600,6 +604,8 @@ set(NYREXVJ_APP_SOURCES
     src/render/gpu_particles.cpp
     src/render/shader_passes.cpp
     src/render/output_window.cpp
+    src/render/window_icon.cpp
+    ${NYREXVJ_WINDOW_ICON_SOURCES}
     src/render/color_gpu.cpp
     src/render/color_stage.cpp
     src/render/flow_interp.cpp
@@ -651,6 +657,9 @@ else()
 endif()
 
 add_executable(NyrexVJ ${NYREXVJ_APP_SOURCES})
+if(NYREXVJ_IMGUI_TEST_ENGINE_HOOKS)
+    target_compile_definitions(NyrexVJ PRIVATE NYREXVJ_ID_AUDIT_LABELS)
+endif()
 
 target_include_directories(NyrexVJ PRIVATE src third_party/stb)
 target_link_libraries(NyrexVJ PRIVATE nvj_core glad imgui glfw)

@@ -121,14 +121,15 @@ void App::drawPresetsTab() {
         toast(std::string(tr("Deleted ")) + toDelete);
     }
 
-    ui::sectionHeader(tr("Save current look"));
-    const char* saveLabel = tr("Save");
-    const float saveWidth = ImGui::CalcTextSize(saveLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x + 4.0f;
-    ImGui::SetNextItemWidth(-saveWidth);
-    ImGui::InputText("##presetname", presetName_, sizeof(presetName_));
-    ImGui::SameLine();
-    if (ImGui::Button(trId("Save", "presetSave"))) {
-        saveCurrentPreset();
+    if (ui::section(tr("Save current look"))) {
+        const char* saveLabel = tr("Save");
+        const float saveWidth = ImGui::CalcTextSize(saveLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x + 4.0f;
+        ImGui::SetNextItemWidth(-saveWidth);
+        ImGui::InputText("##presetname", presetName_, sizeof(presetName_));
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Save", "presetSave"))) {
+            saveCurrentPreset();
+        }
     }
 }
 
@@ -330,44 +331,45 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
 }
 
 void App::drawMediaControls(MediaPlayer& player) {
-    ui::sectionHeader(player.isVideo() ? tr("Video") : tr("Image"));
-    drawMediaDetails(player, false);
-    if (player.state() == MediaState::Failed) {
-        if (player.isVideo()) {
-            const VideoSupport support = videoSupport();
-            if (!support.compiled) {
-                ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextDisabled("%s", tr("This build of NyrexVJ was made without video support."));
-                ImGui::PopTextWrapPos();
-            } else if (!support.loaded) {
-                ImGui::Spacing();
-                ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextColored(ui::kAccent, "%s", tr("Video clips need the FFmpeg libraries"));
-                ImGui::TextDisabled("%s", tr("Get a shared FFmpeg 8.1 build (LGPL) and copy these files into the folder below:"));
-                for (const std::string& file : support.files) {
-                    ImGui::BulletText("%s", file.c_str());
+    if (ui::section(player.isVideo() ? tr("Video") : tr("Image"))) {
+        drawMediaDetails(player, false);
+        if (player.state() == MediaState::Failed) {
+            if (player.isVideo()) {
+                const VideoSupport support = videoSupport();
+                if (!support.compiled) {
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextDisabled("%s", tr("This build of NyrexVJ was made without video support."));
+                    ImGui::PopTextWrapPos();
+                } else if (!support.loaded) {
+                    ImGui::Spacing();
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextColored(ui::kAccent, "%s", tr("Video clips need the FFmpeg libraries"));
+                    ImGui::TextDisabled("%s", tr("Get a shared FFmpeg 8.1 build (LGPL) and copy these files into the folder below:"));
+                    for (const std::string& file : support.files) {
+                        ImGui::BulletText("%s", file.c_str());
+                    }
+                    ImGui::TextDisabled("%s", support.folder.c_str());
+                    ImGui::PopTextWrapPos();
+                    if (ui::accentButton(trId("Set up FFmpeg", "mediaSetupFfmpeg"), true)) {
+                        openSettings(SettingsPerformance);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(tr("Open FFmpeg folder"))) {
+                        std::error_code ec;
+                        std::filesystem::create_directories(pathFromUtf8(support.folder), ec);
+                        platform::openFolder(support.folder);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(tr("Check again"))) {
+                        retryVideoSupport();
+                        player.retry();
+                    }
+                    return;
                 }
-                ImGui::TextDisabled("%s", support.folder.c_str());
-                ImGui::PopTextWrapPos();
-                if (ui::accentButton(trId("Set up FFmpeg", "mediaSetupFfmpeg"), true)) {
-                    openSettings(SettingsPerformance);
-                }
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("Open FFmpeg folder"))) {
-                    std::error_code ec;
-                    std::filesystem::create_directories(pathFromUtf8(support.folder), ec);
-                    platform::openFolder(support.folder);
-                }
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("Check again"))) {
-                    retryVideoSupport();
-                    player.retry();
-                }
-                return;
             }
-        }
-        if (ImGui::SmallButton(trId("Try again", "mediaRetry"))) {
-            player.retry();
+            if (ImGui::SmallButton(trId("Try again", "mediaRetry"))) {
+                player.retry();
+            }
         }
     }
 }
@@ -391,89 +393,90 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
     const double duration = player.videoInfo().duration;
     const double period = player.framePeriod();
     const double position = player.position();
-    ui::sectionHeader(tr("Playback"));
-    ImGui::Text("%s / %s", timecodeText(position).c_str(), timecodeText(duration).c_str());
-    ImGui::SameLine();
-    ImGui::TextDisabled(tr("Frame %d"), static_cast<int>(std::lround(position / period)));
+    if (ui::section(tr("Playback"))) {
+        ImGui::Text("%s / %s", timecodeText(position).c_str(), timecodeText(duration).c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled(tr("Frame %d"), static_cast<int>(std::lround(position / period)));
 
-    float scrub = static_cast<float>(position);
-    ImGui::SetNextItemWidth(ui::px(-1.0f));
-    if (ui::sliderFloat("##scrub", &scrub, 0.0f, static_cast<float>(duration), "")) {
-        player.scrubTo(static_cast<double>(scrub));
-    }
-    if (ImGui::ArrowButton("##playStepBack", ImGuiDir_Left)) {
-        player.stepFrames(-1);
-    }
-    ImGui::SetItemTooltip("%s", tr("Step back one frame"));
-    ImGui::SameLine();
-    if (ImGui::ArrowButton("##playStepForward", ImGuiDir_Right)) {
-        player.stepFrames(1);
-    }
-    ImGui::SetItemTooltip("%s", tr("Step forward one frame"));
-    ImGui::SameLine();
-    if (ImGui::SmallButton(playback.speed == 0.0f ? trId("Play", "playPlay") : trId("Pause", "playPause"))) {
-        playback.speed = playback.speed == 0.0f ? 1.0f : 0.0f;
-    }
-
-    const double zero = 0.0;
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    ImGui::DragScalar(trId("In point", "playIn"), ImGuiDataType_Double, &playback.in, 0.01f, &zero, &duration, "%.2f s");
-    ImGui::SameLine();
-    if (ImGui::SmallButton(trId("Set here", "playSetIn"))) {
-        playback.in = position;
-    }
-    ImGui::SetItemTooltip("%s", tr("Set from position"));
-    double outShown = playback.out > 0.0 ? std::min(playback.out, duration) : duration;
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ImGui::DragScalar(trId("Out point", "playOut"), ImGuiDataType_Double, &outShown, 0.01f, &zero, &duration, "%.2f s")) {
-        playback.out = outShown >= duration - period * 0.01 ? 0.0 : outShown;
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(trId("Set here", "playSetOut"))) {
-        playback.out = position >= duration - period * 0.01 ? 0.0 : position;
-    }
-    ImGui::SetItemTooltip("%s", tr("Set from position"));
-    playback.in = std::clamp(playback.in, 0.0, std::max(duration - period, 0.0));
-    if (playback.out > 0.0 && playback.out < playback.in + period) {
-        playback.out = std::min(playback.in + period, duration);
-    }
-
-    const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear")};
-    int loop = static_cast<int>(playback.loop);
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ImGui::Combo(trId("Loop mode", "playLoop"), &loop, loops, kLoopModeCount)) {
-        playback.loop = static_cast<LoopMode>(std::clamp(loop, 0, kLoopModeCount - 1));
-    }
-
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    ui::sliderFloat(trId("Clip speed", "playSpeed"), &playback.speed, kMinPlaySpeed, kMaxPlaySpeed, "%.2fx");
-    ImGui::SetItemTooltip("%s", tr("Negative values play the clip backwards. Backwards playback decodes short pieces in advance, videos with long keyframe intervals need more processor time and memory for it. A clip that runs in several layers shares one decoder."));
-    ImGui::SameLine();
-    if (ImGui::SmallButton(trId("Reverse", "playReverse"))) {
-        playback.speed = playback.speed == 0.0f ? -1.0f : -playback.speed;
-    }
-
-    std::array<std::string, kSyncBeatChoices> beatLabels;
-    for (int i = 0; i < kSyncBeatChoices; ++i) {
-        const float beats = syncBeatsChoice(i);
-        char text[24];
-        std::snprintf(text, sizeof(text), "%g", beats);
-        beatLabels[static_cast<size_t>(i)] = i == 0 ? std::string(tr("Off")) : std::string(text);
-    }
-    const int beatIndex = syncBeatsIndex(playback.syncBeats);
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ui::beginCombo(trId("Clip length in beats", "playBeats"), beatLabels[static_cast<size_t>(beatIndex)].c_str())) {
-        for (int i = 0; i < kSyncBeatChoices; ++i) {
-            if (ImGui::Selectable(beatLabels[static_cast<size_t>(i)].c_str(), i == beatIndex)) {
-                playback.syncBeats = syncBeatsChoice(i);
-            }
+        float scrub = static_cast<float>(position);
+        ImGui::SetNextItemWidth(ui::px(-1.0f));
+        if (ui::sliderFloat("##scrub", &scrub, 0.0f, static_cast<float>(duration), "")) {
+            player.scrubTo(static_cast<double>(scrub));
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Plays the range from In to Out in exactly this many beats and follows the tempo of the deck. Off plays the clip at its own speed."));
+        if (ImGui::ArrowButton("##playStepBack", ImGuiDir_Left)) {
+            player.stepFrames(-1);
+        }
+        ImGui::SetItemTooltip("%s", tr("Step back one frame"));
+        ImGui::SameLine();
+        if (ImGui::ArrowButton("##playStepForward", ImGuiDir_Right)) {
+            player.stepFrames(1);
+        }
+        ImGui::SetItemTooltip("%s", tr("Step forward one frame"));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(playback.speed == 0.0f ? trId("Play", "playPlay") : trId("Pause", "playPause"))) {
+            playback.speed = playback.speed == 0.0f ? 1.0f : 0.0f;
+        }
 
-    if (!playback.isDefault() && ImGui::SmallButton(trId("Reset playback", "playReset"))) {
-        playback = ClipPlayback{};
+        const double zero = 0.0;
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        ImGui::DragScalar(trId("In point", "playIn"), ImGuiDataType_Double, &playback.in, 0.01f, &zero, &duration, "%.2f s");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("Set here", "playSetIn"))) {
+            playback.in = position;
+        }
+        ImGui::SetItemTooltip("%s", tr("Set from position"));
+        double outShown = playback.out > 0.0 ? std::min(playback.out, duration) : duration;
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ImGui::DragScalar(trId("Out point", "playOut"), ImGuiDataType_Double, &outShown, 0.01f, &zero, &duration, "%.2f s")) {
+            playback.out = outShown >= duration - period * 0.01 ? 0.0 : outShown;
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("Set here", "playSetOut"))) {
+            playback.out = position >= duration - period * 0.01 ? 0.0 : position;
+        }
+        ImGui::SetItemTooltip("%s", tr("Set from position"));
+        playback.in = std::clamp(playback.in, 0.0, std::max(duration - period, 0.0));
+        if (playback.out > 0.0 && playback.out < playback.in + period) {
+            playback.out = std::min(playback.in + period, duration);
+        }
+
+        const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear")};
+        int loop = static_cast<int>(playback.loop);
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ImGui::Combo(trId("Loop mode", "playLoop"), &loop, loops, kLoopModeCount)) {
+            playback.loop = static_cast<LoopMode>(std::clamp(loop, 0, kLoopModeCount - 1));
+        }
+
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        ui::sliderFloat(trId("Clip speed", "playSpeed"), &playback.speed, kMinPlaySpeed, kMaxPlaySpeed, "%.2fx");
+        ImGui::SetItemTooltip("%s", tr("Negative values play the clip backwards. Backwards playback decodes short pieces in advance, videos with long keyframe intervals need more processor time and memory for it. A clip that runs in several layers shares one decoder."));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("Reverse", "playReverse"))) {
+            playback.speed = playback.speed == 0.0f ? -1.0f : -playback.speed;
+        }
+
+        std::array<std::string, kSyncBeatChoices> beatLabels;
+        for (int i = 0; i < kSyncBeatChoices; ++i) {
+            const float beats = syncBeatsChoice(i);
+            char text[24];
+            std::snprintf(text, sizeof(text), "%g", beats);
+            beatLabels[static_cast<size_t>(i)] = i == 0 ? std::string(tr("Off")) : std::string(text);
+        }
+        const int beatIndex = syncBeatsIndex(playback.syncBeats);
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(trId("Clip length in beats", "playBeats"), beatLabels[static_cast<size_t>(beatIndex)].c_str())) {
+            for (int i = 0; i < kSyncBeatChoices; ++i) {
+                if (ImGui::Selectable(beatLabels[static_cast<size_t>(i)].c_str(), i == beatIndex)) {
+                    playback.syncBeats = syncBeatsChoice(i);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Plays the range from In to Out in exactly this many beats and follows the tempo of the deck. Off plays the clip at its own speed."));
+
+        if (!playback.isDefault() && ImGui::SmallButton(trId("Reset playback", "playReset"))) {
+            playback = ClipPlayback{};
+        }
     }
 }
 
@@ -583,59 +586,62 @@ void App::drawTransportControls(Layer& layer, int column) {
         return;
     }
     ClipTransport& transport = layer.transport[static_cast<size_t>(column)];
-    ui::sectionHeader(tr("Transport"));
     ImGui::PushID("transport");
-    const char* modeLabels[kTriggerModeCount] = {tr("Normal"), tr("Toggle"), tr("Piano")};
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ui::beginCombo(tr("Trigger mode"), modeLabels[static_cast<int>(transport.mode)])) {
-        for (int m = 0; m < kTriggerModeCount; ++m) {
-            if (ImGui::Selectable(modeLabels[m], static_cast<int>(transport.mode) == m)) {
-                transport.mode = static_cast<TriggerMode>(m);
+    if (ui::section(tr("Transport"))) {
+        const char* modeLabels[kTriggerModeCount] = {tr("Normal"), tr("Toggle"), tr("Piano")};
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(tr("Trigger mode"), modeLabels[static_cast<int>(transport.mode)])) {
+            for (int m = 0; m < kTriggerModeCount; ++m) {
+                if (ImGui::Selectable(modeLabels[m], static_cast<int>(transport.mode) == m)) {
+                    transport.mode = static_cast<TriggerMode>(m);
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Normal starts the clip at every click or press. Toggle stops it with the next press. Piano plays it only while the pad, key or mouse button is held."));
-    const char* startLabels[kStartModeCount] = {tr("Restart"), tr("Continue")};
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ui::beginCombo(tr("Start mode"), startLabels[static_cast<int>(transport.start)])) {
-        for (int s = 0; s < kStartModeCount; ++s) {
-            if (ImGui::Selectable(startLabels[s], static_cast<int>(transport.start) == s)) {
-                transport.start = static_cast<StartMode>(s);
+        ImGui::SetItemTooltip("%s", tr("Normal starts the clip at every click or press. Toggle stops it with the next press. Piano plays it only while the pad, key or mouse button is held."));
+        const char* startLabels[kStartModeCount] = {tr("Restart"), tr("Continue")};
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(tr("Start mode"), startLabels[static_cast<int>(transport.start)])) {
+            for (int s = 0; s < kStartModeCount; ++s) {
+                if (ImGui::Selectable(startLabels[s], static_cast<int>(transport.start) == s)) {
+                    transport.start = static_cast<StartMode>(s);
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Restart plays the clip from its start position at every trigger. Continue leaves a clip alone that already plays on the layer."));
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ui::beginCombo(tr("Quantize"), gridLabel(transport.quantize))) {
-        for (int g = kTransportGridInherit; g < kQuantizeGridCount; ++g) {
-            if (ImGui::Selectable(gridLabel(g), transport.quantize == g)) {
-                transport.quantize = g;
+        ImGui::SetItemTooltip("%s", tr("Restart plays the clip from its start position at every trigger. Continue leaves a clip alone that already plays on the layer."));
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(tr("Quantize"), gridLabel(transport.quantize))) {
+            for (int g = kTransportGridInherit; g < kQuantizeGridCount; ++g) {
+                if (ImGui::Selectable(gridLabel(g), transport.quantize == g)) {
+                    transport.quantize = g;
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
+        ImGui::SetItemTooltip("%s", tr("Launch quantize for this clip alone. Deck setting uses the one from the toolbar."));
+        ImGui::Checkbox(tr("Ignore column trigger"), &transport.ignoreColumn);
+        ImGui::SetItemTooltip("%s", tr("Column triggers skip this clip. Clicking or pressing the clip itself still starts it."));
     }
-    ImGui::SetItemTooltip("%s", tr("Launch quantize for this clip alone. Deck setting uses the one from the toolbar."));
-    ImGui::Checkbox(tr("Ignore column trigger"), &transport.ignoreColumn);
-    ImGui::SetItemTooltip("%s", tr("Column triggers skip this clip. Clicking or pressing the clip itself still starts it."));
-    ui::sectionHeader(tr("Follow action"));
-    ImGui::PushID("clipFollow");
-    drawFollowEditor(transport.follow, false);
-    ImGui::PopID();
-    if (!transport.isDefault() && ImGui::SmallButton(tr("Reset transport"))) {
-        transport = ClipTransport{};
+    if (ui::section(tr("Follow action"))) {
+        ImGui::PushID("clipFollow");
+        drawFollowEditor(transport.follow, false);
+        ImGui::PopID();
+        if (!transport.isDefault() && ImGui::SmallButton(tr("Reset transport"))) {
+            transport = ClipTransport{};
+        }
     }
-    ui::sectionHeader(tr("Layer autopilot"));
-    ImGui::PushID("layerFollow");
-    drawFollowEditor(layer.autopilot, true);
-    ImGui::PopID();
-    unsigned int seed = engine_.comp.autopilotSeed;
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-    if (ImGui::InputScalar(tr("Random seed"), ImGuiDataType_U32, &seed)) {
-        engine_.comp.autopilotSeed = static_cast<std::uint32_t>(seed);
+    if (ui::section(tr("Layer autopilot"))) {
+        ImGui::PushID("layerFollow");
+        drawFollowEditor(layer.autopilot, true);
+        ImGui::PopID();
+        unsigned int seed = engine_.comp.autopilotSeed;
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ImGui::InputScalar(tr("Random seed"), ImGuiDataType_U32, &seed)) {
+            engine_.comp.autopilotSeed = static_cast<std::uint32_t>(seed);
+        }
+        ImGui::SetItemTooltip("%s", tr("The same seed gives the same random order after the same start. It is saved in the preset."));
     }
-    ImGui::SetItemTooltip("%s", tr("The same seed gives the same random order after the same start. It is saved in the preset."));
     ImGui::PopID();
 }
 
@@ -1138,65 +1144,68 @@ void App::drawLibraryAssets() {
     }
     ImGui::BeginChild("assetRows", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
     const auto section = [&](const char* title, const std::vector<AssetFile>& files, bool models) {
-        ui::sectionHeader(title);
-        if (files.empty()) {
-            ImGui::TextDisabled("%s", tr("Nothing found"));
-        }
-        for (const AssetFile& file : files) {
-            const bool usable = models ? isModelAssetName(file.name) : true;
-            ImGui::PushID(file.name.c_str());
-            ImGui::BeginDisabled(!usable);
-            ImGui::Selectable(file.name.c_str(), false);
-            ImGui::EndDisabled();
-            const std::string size = formatBytes(file.bytes);
-            ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
-            ImGui::TextDisabled("%s", size.c_str());
-            if (!usable) {
-                ImGui::SetItemTooltip("%s", tr("Only .glb files can be used in your own scenes"));
+        if (ui::section(title)) {
+            if (files.empty()) {
+                ImGui::TextDisabled("%s", tr("Nothing found"));
             }
-            ImGui::PopID();
+            for (const AssetFile& file : files) {
+                const bool usable = models ? isModelAssetName(file.name) : true;
+                ImGui::PushID(file.name.c_str());
+                ImGui::BeginDisabled(!usable);
+                ImGui::Selectable(file.name.c_str(), false);
+                ImGui::EndDisabled();
+                const std::string size = formatBytes(file.bytes);
+                ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
+                ImGui::TextDisabled("%s", size.c_str());
+                if (!usable) {
+                    ImGui::SetItemTooltip("%s", tr("Only .glb files can be used in your own scenes"));
+                }
+                ImGui::PopID();
+            }
         }
     };
     section(tr("Models"), assetModels_, true);
     section(tr("Textures"), assetTextures_, false);
-    ui::sectionHeader(tr("Images and videos"));
-    if (assetMedia_.empty()) {
-        ImGui::TextDisabled("%s", tr("Nothing found"));
-    }
-    for (const AssetFile& file : assetMedia_) {
-        ImGui::PushID(file.path.c_str());
-        const std::string stem = pathToUtf8(pathFromUtf8(file.name).stem());
-        const bool video = isVideoFileName(file.name);
-        if (ImGui::Selectable(file.name.c_str(), false)) {
-            const int clip = clipIndexByName(video ? videoClipName(stem) : imageClipName(stem));
-            if (clip >= 0) {
-                selectedLibraryClip_ = clip;
-                assignClipToSelectedCell(clip);
-            } else {
-                toast(tr("Press Scan again first"));
+    if (ui::section(tr("Images and videos"))) {
+        if (assetMedia_.empty()) {
+            ImGui::TextDisabled("%s", tr("Nothing found"));
+        }
+        for (const AssetFile& file : assetMedia_) {
+            ImGui::PushID(file.path.c_str());
+            const std::string stem = pathToUtf8(pathFromUtf8(file.name).stem());
+            const bool video = isVideoFileName(file.name);
+            if (ImGui::Selectable(file.name.c_str(), false)) {
+                const int clip = clipIndexByName(video ? videoClipName(stem) : imageClipName(stem));
+                if (clip >= 0) {
+                    selectedLibraryClip_ = clip;
+                    assignClipToSelectedCell(clip);
+                } else {
+                    toast(tr("Press Scan again first"));
+                }
             }
+            const std::string size = formatBytes(file.bytes);
+            ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
+            ImGui::TextDisabled("%s", size.c_str());
+            ImGui::SetItemTooltip("%s", tr("Click to put it into the selected cell"));
+            ImGui::PopID();
         }
-        const std::string size = formatBytes(file.bytes);
-        ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
-        ImGui::TextDisabled("%s", size.c_str());
-        ImGui::SetItemTooltip("%s", tr("Click to put it into the selected cell"));
-        ImGui::PopID();
     }
-    ui::sectionHeader(tr("Your scenes"));
-    if (assetPacks_.empty()) {
-        ImGui::TextDisabled("%s", tr("No saved scenes yet"));
-    }
-    for (const AssetFile& file : assetPacks_) {
-        ImGui::PushID(file.path.c_str());
-        const std::string stem = pathToUtf8(pathFromUtf8(file.name).stem());
-        if (ImGui::Selectable(stem.c_str(), false)) {
-            openCreatorWith(packClipName(stem));
+    if (ui::section(tr("Your scenes"))) {
+        if (assetPacks_.empty()) {
+            ImGui::TextDisabled("%s", tr("No saved scenes yet"));
         }
-        const std::string size = formatBytes(file.bytes);
-        ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
-        ImGui::TextDisabled("%s", size.c_str());
-        ImGui::SetItemTooltip("%s", tr("Click to edit this scene in the Clip Creator"));
-        ImGui::PopID();
+        for (const AssetFile& file : assetPacks_) {
+            ImGui::PushID(file.path.c_str());
+            const std::string stem = pathToUtf8(pathFromUtf8(file.name).stem());
+            if (ImGui::Selectable(stem.c_str(), false)) {
+                openCreatorWith(packClipName(stem));
+            }
+            const std::string size = formatBytes(file.bytes);
+            ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
+            ImGui::TextDisabled("%s", size.c_str());
+            ImGui::SetItemTooltip("%s", tr("Click to edit this scene in the Clip Creator"));
+            ImGui::PopID();
+        }
     }
     ImGui::EndChild();
 }
@@ -1448,49 +1457,50 @@ void App::drawAudioInputs() {
 }
 
 void App::drawAudioTracking() {
-    ui::sectionHeader(tr("Beat tracking"));
-    const char* methods[2] = {tr("Classic"), tr("Improved")};
-    const int method = settings_.audioTracking == "improved" ? 1 : 0;
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##audioTracking", methods[method])) {
-        for (int i = 0; i < 2; ++i) {
-            if (ImGui::Selectable(methods[i], method == i)) {
-                settings_.audioTracking = i == 1 ? "improved" : "classic";
-                saveSettings(settings_);
+    if (ui::section(tr("Beat tracking"))) {
+        const char* methods[2] = {tr("Classic"), tr("Improved")};
+        const int method = settings_.audioTracking == "improved" ? 1 : 0;
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##audioTracking", methods[method])) {
+            for (int i = 0; i < 2; ++i) {
+                if (ImGui::Selectable(methods[i], method == i)) {
+                    settings_.audioTracking = i == 1 ? "improved" : "classic";
+                    saveSettings(settings_);
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Improved follows the tempo from every hit, keeps the beat through short breaks and puts the beats on a steady grid. Classic is the earlier detector."));
-    if (method == 1) {
-        const AudioFeatures& features = audioHub_.mainFeatures();
-        if (features.active) {
-            ImGui::TextDisabled("%s  %s %d%%  %s %d%%", features.tracking ? tr("Locked") : tr("Searching"), tr("Tempo"), static_cast<int>(features.bpmConfidence * 100.0f), tr("Beat"), static_cast<int>(features.beatConfidence * 100.0f));
-        }
-        ui::sliderFloat(trId("Audio latency", "audioLatency"), &settings_.audioLatencyMs, -250.0f, 250.0f, "%.0f ms");
-        ImGui::SetItemTooltip("%s", tr("How long the sound takes to reach the analysis. Positive values place the beats earlier, negative values later. It only works with Improved."));
-    }
-    ui::fieldLabel(tr("Channel"));
-    const char* channels[kAudioChannelCount] = {tr("Mix"), tr("Left"), tr("Right")};
-    const int channel = static_cast<int>(audioChannelFromName(settings_.audioChannel.c_str()));
-    ImGui::BeginDisabled(!audio_.channelSupported());
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##audioChannel", channels[channel])) {
-        for (int i = 0; i < kAudioChannelCount; ++i) {
-            if (ImGui::Selectable(channels[i], channel == i)) {
-                settings_.audioChannel = audioChannelName(static_cast<AudioChannel>(i));
-                saveSettings(settings_);
+        ImGui::SetItemTooltip("%s", tr("Improved follows the tempo from every hit, keeps the beat through short breaks and puts the beats on a steady grid. Classic is the earlier detector."));
+        if (method == 1) {
+            const AudioFeatures& features = audioHub_.mainFeatures();
+            if (features.active) {
+                ImGui::TextDisabled("%s  %s %d%%  %s %d%%", features.tracking ? tr("Locked") : tr("Searching"), tr("Tempo"), static_cast<int>(features.bpmConfidence * 100.0f), tr("Beat"), static_cast<int>(features.beatConfidence * 100.0f));
             }
+            ui::sliderFloat(trId("Audio latency", "audioLatency"), &settings_.audioLatencyMs, -250.0f, 250.0f, "%.0f ms");
+            ImGui::SetItemTooltip("%s", tr("How long the sound takes to reach the analysis. Positive values place the beats earlier, negative values later. It only works with Improved."));
         }
-        ImGui::EndCombo();
+        ui::fieldLabel(tr("Channel"));
+        const char* channels[kAudioChannelCount] = {tr("Mix"), tr("Left"), tr("Right")};
+        const int channel = static_cast<int>(audioChannelFromName(settings_.audioChannel.c_str()));
+        ImGui::BeginDisabled(!audio_.channelSupported());
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##audioChannel", channels[channel])) {
+            for (int i = 0; i < kAudioChannelCount; ++i) {
+                if (ImGui::Selectable(channels[i], channel == i)) {
+                    settings_.audioChannel = audioChannelName(static_cast<AudioChannel>(i));
+                    saveSettings(settings_);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+        if (!audio_.channelSupported()) {
+            ImGui::SetItemTooltip("%s", tr("This input always listens to both channels mixed."));
+        }
+        ui::sliderFloat(trId("Bass and mid split", "audioCrossLow"), &settings_.audioCrossLow, 60.0f, 400.0f, "%.0f Hz");
+        ImGui::SetItemTooltip("%s", tr("Where the bands Bass, Mid and High meet. The defaults are 150 Hz and 2000 Hz."));
+        ui::sliderFloat(trId("Mid and high split", "audioCrossHigh"), &settings_.audioCrossHigh, 800.0f, 6000.0f, "%.0f Hz");
     }
-    ImGui::EndDisabled();
-    if (!audio_.channelSupported()) {
-        ImGui::SetItemTooltip("%s", tr("This input always listens to both channels mixed."));
-    }
-    ui::sliderFloat(trId("Bass and mid split", "audioCrossLow"), &settings_.audioCrossLow, 60.0f, 400.0f, "%.0f Hz");
-    ImGui::SetItemTooltip("%s", tr("Where the bands Bass, Mid and High meet. The defaults are 150 Hz and 2000 Hz."));
-    ui::sliderFloat(trId("Mid and high split", "audioCrossHigh"), &settings_.audioCrossHigh, 800.0f, 6000.0f, "%.0f Hz");
 }
 
 void App::drawAudioTab() {
@@ -1547,16 +1557,17 @@ void App::drawAudioTab() {
     }
     ImGui::Checkbox(trId("Sync BPM to audio", "audioSyncBpm"), &settings_.audioSyncBpm);
 
-    ui::sectionHeader(tr("Analysis"));
-    ui::sliderFloat(trId("Gain", "audioGain"), &settings_.audioGain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");
-    ui::sliderFloat(trId("Beat sensitivity", "audioSensitivity"), &settings_.audioBeatSensitivity, 0.0f, 1.0f, "%.2f");
-    drawAudioTracking();
-    drawAudioInputs();
+    if (ui::section(tr("Analysis"))) {
+        ui::sliderFloat(trId("Gain", "audioGain"), &settings_.audioGain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+        ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");
+        ui::sliderFloat(trId("Beat sensitivity", "audioSensitivity"), &settings_.audioBeatSensitivity, 0.0f, 1.0f, "%.2f");
+        drawAudioTracking();
+        drawAudioInputs();
 
-    ImGui::Spacing();
-    ImGui::TextWrapped("%s", tr("System audio listens to everything your PC plays, for example a DJ program or a music player. Inputs are microphones, line-in and audio interfaces."));
-    ImGui::TextWrapped("%s", tr("Use the Audio reactivity rows on layers, the master and effects to let values follow Bass, Mid, High, Level or Kick."));
+        ImGui::Spacing();
+        ImGui::TextWrapped("%s", tr("System audio listens to everything your PC plays, for example a DJ program or a music player. Inputs are microphones, line-in and audio interfaces."));
+        ImGui::TextWrapped("%s", tr("Use the Audio reactivity rows on layers, the master and effects to let values follow Bass, Mid, High, Level or Kick."));
+    }
 #if !defined(_WIN32)
     ImGui::TextWrapped("%s", tr("Capturing from devices is only available on Windows. Use the demo signal to try the audio reaction."));
 #endif

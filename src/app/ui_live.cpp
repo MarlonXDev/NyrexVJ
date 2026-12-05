@@ -238,160 +238,161 @@ void App::drawLiveInputControls(const ClipDef& def) {
     const bool ndi = def.kind == ClipKind::NdiSource;
     const bool plugin = def.kind == ClipKind::PluginSource;
     const bool network = def.kind == ClipKind::StreamSource;
-    ui::sectionHeader(network ? tr("Network stream input") : (plugin ? tr("Plugin source") : (ndi ? tr("NDI input") : tr("Camera or capture card"))));
-    auto persist = [this]() { saveSettings(settings_); };
+    if (ui::section(network ? tr("Network stream input") : (plugin ? tr("Plugin source") : (ndi ? tr("NDI input") : tr("Camera or capture card"))))) {
+        auto persist = [this]() { saveSettings(settings_); };
 
-    if (network) {
-        drawStreamControls(slot);
-    } else if (plugin) {
-        drawPluginFrameSlot(slot);
-    } else if (ndi) {
-        if (!ndi::available()) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("NDI runtime not found"));
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", tr("Install the free NDI Tools or the NDI Runtime from ndi.video. NyrexVJ does not ship the NDI library."));
-            ImGui::TextDisabled("%s", trMessage(ndi::loadError()).c_str());
-            ImGui::PopTextWrapPos();
-            if (ImGui::SmallButton(tr("Download NDI Tools"))) {
-                platform::openUrl("https://ndi.video/tools/");
+        if (network) {
+            drawStreamControls(slot);
+        } else if (plugin) {
+            drawPluginFrameSlot(slot);
+        } else if (ndi) {
+            if (!ndi::available()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("NDI runtime not found"));
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("Install the free NDI Tools or the NDI Runtime from ndi.video. NyrexVJ does not ship the NDI library."));
+                ImGui::TextDisabled("%s", trMessage(ndi::loadError()).c_str());
+                ImGui::PopTextWrapPos();
+                if (ImGui::SmallButton(tr("Download NDI Tools"))) {
+                    platform::openUrl("https://ndi.video/tools/");
+                }
+                return;
             }
-            return;
-        }
-        ndiBrowseTouch_ = ImGui::GetTime();
-        if (!ndiBrowsing_ && NdiFinder::instance().acquire()) {
-            ndiBrowsing_ = true;
-        }
-        std::string& wanted = settings_.ndiInputs[static_cast<size_t>(slot)];
-        const std::vector<NdiSourceInfo> sources = NdiFinder::instance().sources();
-        const std::string preview = wanted.empty() ? std::string(tr("Automatic")) : wanted;
-        ImGui::SetNextItemWidth(ui::px(-90.0f));
-        if (ui::beginCombo(trId("NDI source", "ndiPick"), preview.c_str())) {
-            if (ImGui::Selectable(tr("Automatic"), wanted.empty())) {
-                wanted.clear();
-                persist();
+            ndiBrowseTouch_ = ImGui::GetTime();
+            if (!ndiBrowsing_ && NdiFinder::instance().acquire()) {
+                ndiBrowsing_ = true;
             }
-            if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", tr("Uses the first NDI source found that is not the NyrexVJ output."));
-            }
-            for (const NdiSourceInfo& source : sources) {
-                if (ImGui::Selectable(source.name.c_str(), wanted == source.name)) {
-                    wanted = source.name;
+            std::string& wanted = settings_.ndiInputs[static_cast<size_t>(slot)];
+            const std::vector<NdiSourceInfo> sources = NdiFinder::instance().sources();
+            const std::string preview = wanted.empty() ? std::string(tr("Automatic")) : wanted;
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            if (ui::beginCombo(trId("NDI source", "ndiPick"), preview.c_str())) {
+                if (ImGui::Selectable(tr("Automatic"), wanted.empty())) {
+                    wanted.clear();
                     persist();
                 }
-            }
-            if (!wanted.empty()) {
-                bool listed = false;
+                if (ImGui::IsItemHovered()) {
+                    ImGui::SetTooltip("%s", tr("Uses the first NDI source found that is not the NyrexVJ output."));
+                }
                 for (const NdiSourceInfo& source : sources) {
-                    listed = listed || source.name == wanted;
+                    if (ImGui::Selectable(source.name.c_str(), wanted == source.name)) {
+                        wanted = source.name;
+                        persist();
+                    }
                 }
-                if (!listed) {
-                    ImGui::Selectable(wanted.c_str(), true, ImGuiSelectableFlags_Disabled);
+                if (!wanted.empty()) {
+                    bool listed = false;
+                    for (const NdiSourceInfo& source : sources) {
+                        listed = listed || source.name == wanted;
+                    }
+                    if (!listed) {
+                        ImGui::Selectable(wanted.c_str(), true, ImGuiSelectableFlags_Disabled);
+                    }
                 }
+                if (sources.empty()) {
+                    ImGui::TextDisabled("%s", tr("No NDI sources found"));
+                }
+                ImGui::EndCombo();
             }
-            if (sources.empty()) {
-                ImGui::TextDisabled("%s", tr("No NDI sources found"));
+            ImGui::TextDisabled("%s %zu", tr("Sources on the network:"), sources.size());
+        } else {
+            const CameraSupport support = cameraSupport();
+            if (!support.compiled || !support.ffmpeg || !support.devices) {
+                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Camera support is not available"));
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("Cameras need the FFmpeg libraries including the device library. See Settings, Video, for the files and the folder."));
+                ImGui::PopTextWrapPos();
+                if (!support.problem.empty()) {
+                    ImGui::TextDisabled("%s", support.problem.c_str());
+                }
+                return;
             }
-            ImGui::EndCombo();
-        }
-        ImGui::TextDisabled("%s %zu", tr("Sources on the network:"), sources.size());
-    } else {
-        const CameraSupport support = cameraSupport();
-        if (!support.compiled || !support.ffmpeg || !support.devices) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Camera support is not available"));
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", tr("Cameras need the FFmpeg libraries including the device library. See Settings, Video, for the files and the folder."));
-            ImGui::PopTextWrapPos();
-            if (!support.problem.empty()) {
-                ImGui::TextDisabled("%s", support.problem.c_str());
+            if (ImGui::GetTime() - cameraListedAt_ > 30.0 || (cameraList_.empty() && ImGui::GetTime() - cameraListedAt_ > 5.0)) {
+                cameraList_ = listCameras();
+                cameraListedAt_ = ImGui::GetTime();
             }
-            return;
-        }
-        if (ImGui::GetTime() - cameraListedAt_ > 30.0 || (cameraList_.empty() && ImGui::GetTime() - cameraListedAt_ > 5.0)) {
-            cameraList_ = listCameras();
-            cameraListedAt_ = ImGui::GetTime();
-        }
-        std::string& wanted = settings_.cameraInputs[static_cast<size_t>(slot)];
-        std::string preview = tr("None");
-        for (const CameraDevice& device : cameraList_) {
-            if (device.id == wanted) {
-                preview = device.name;
-            }
-        }
-        if (!wanted.empty() && preview == tr("None")) {
-            preview = wanted;
-        }
-        ImGui::SetNextItemWidth(ui::px(-90.0f));
-        if (ui::beginCombo(trId("Camera", "cameraPick"), preview.c_str())) {
-            if (ImGui::Selectable(tr("None"), wanted.empty())) {
-                wanted.clear();
-                persist();
-            }
+            std::string& wanted = settings_.cameraInputs[static_cast<size_t>(slot)];
+            std::string preview = tr("None");
             for (const CameraDevice& device : cameraList_) {
-                if (ImGui::Selectable(device.name.c_str(), wanted == device.id)) {
-                    wanted = device.id;
+                if (device.id == wanted) {
+                    preview = device.name;
+                }
+            }
+            if (!wanted.empty() && preview == tr("None")) {
+                preview = wanted;
+            }
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            if (ui::beginCombo(trId("Camera", "cameraPick"), preview.c_str())) {
+                if (ImGui::Selectable(tr("None"), wanted.empty())) {
+                    wanted.clear();
                     persist();
                 }
+                for (const CameraDevice& device : cameraList_) {
+                    if (ImGui::Selectable(device.name.c_str(), wanted == device.id)) {
+                        wanted = device.id;
+                        persist();
+                    }
+                }
+                if (cameraList_.empty()) {
+                    ImGui::TextDisabled("%s", tr("No cameras found"));
+                }
+                ImGui::EndCombo();
             }
-            if (cameraList_.empty()) {
-                ImGui::TextDisabled("%s", tr("No cameras found"));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(trId("Refresh", "cameraRefresh"))) {
+                cameraList_ = listCameras();
+                cameraListedAt_ = ImGui::GetTime();
             }
-            ImGui::EndCombo();
-        }
-        ImGui::SameLine();
-        if (ImGui::SmallButton(trId("Refresh", "cameraRefresh"))) {
-            cameraList_ = listCameras();
-            cameraListedAt_ = ImGui::GetTime();
+
+            std::string resolutionLabel = tr("Auto");
+            for (const ModeChoice& choice : kCameraModes) {
+                if (choice.width == settings_.cameraWidth && choice.height == settings_.cameraHeight) {
+                    resolutionLabel = choice.width == 0 ? std::string(tr("Auto")) : std::string(choice.label);
+                }
+            }
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            if (ui::beginCombo(trId("Resolution", "cameraResolution"), resolutionLabel.c_str())) {
+                for (const ModeChoice& choice : kCameraModes) {
+                    const bool selected = choice.width == settings_.cameraWidth && choice.height == settings_.cameraHeight;
+                    if (ImGui::Selectable(choice.width == 0 ? tr("Auto") : choice.label, selected)) {
+                        settings_.cameraWidth = choice.width;
+                        settings_.cameraHeight = choice.height;
+                        persist();
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            char rate[24];
+            if (settings_.cameraFps <= 0) {
+                std::snprintf(rate, sizeof(rate), "%s", tr("Auto"));
+            } else {
+                std::snprintf(rate, sizeof(rate), "%d fps", settings_.cameraFps);
+            }
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            if (ui::beginCombo(trId("Frame rate", "cameraRate"), rate)) {
+                for (const int fps : kFrameRates) {
+                    char label[24];
+                    if (fps == 0) {
+                        std::snprintf(label, sizeof(label), "%s", tr("Auto"));
+                    } else {
+                        std::snprintf(label, sizeof(label), "%d fps", fps);
+                    }
+                    if (ImGui::Selectable(label, settings_.cameraFps == fps)) {
+                        settings_.cameraFps = fps;
+                        persist();
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("The resolution and frame rate are requested from the device. Cameras offer fixed modes, so the closest one is used."));
+            ImGui::PopTextWrapPos();
         }
 
-        std::string resolutionLabel = tr("Auto");
-        for (const ModeChoice& choice : kCameraModes) {
-            if (choice.width == settings_.cameraWidth && choice.height == settings_.cameraHeight) {
-                resolutionLabel = choice.width == 0 ? std::string(tr("Auto")) : std::string(choice.label);
-            }
-        }
-        ImGui::SetNextItemWidth(ui::px(-90.0f));
-        if (ui::beginCombo(trId("Resolution", "cameraResolution"), resolutionLabel.c_str())) {
-            for (const ModeChoice& choice : kCameraModes) {
-                const bool selected = choice.width == settings_.cameraWidth && choice.height == settings_.cameraHeight;
-                if (ImGui::Selectable(choice.width == 0 ? tr("Auto") : choice.label, selected)) {
-                    settings_.cameraWidth = choice.width;
-                    settings_.cameraHeight = choice.height;
-                    persist();
-                }
-            }
-            ImGui::EndCombo();
-        }
-        char rate[24];
-        if (settings_.cameraFps <= 0) {
-            std::snprintf(rate, sizeof(rate), "%s", tr("Auto"));
-        } else {
-            std::snprintf(rate, sizeof(rate), "%d fps", settings_.cameraFps);
-        }
-        ImGui::SetNextItemWidth(ui::px(-90.0f));
-        if (ui::beginCombo(trId("Frame rate", "cameraRate"), rate)) {
-            for (const int fps : kFrameRates) {
-                char label[24];
-                if (fps == 0) {
-                    std::snprintf(label, sizeof(label), "%s", tr("Auto"));
-                } else {
-                    std::snprintf(label, sizeof(label), "%d fps", fps);
-                }
-                if (ImGui::Selectable(label, settings_.cameraFps == fps)) {
-                    settings_.cameraFps = fps;
-                    persist();
-                }
-            }
-            ImGui::EndCombo();
-        }
+        drawStatus(engine_.liveInfo(network ? LiveKind::Stream : (plugin ? LiveKind::Plugin : (ndi ? LiveKind::Ndi : LiveKind::Camera)), slot));
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("The resolution and frame rate are requested from the device. Cameras offer fixed modes, so the closest one is used."));
+        ImGui::TextDisabled("%s", tr("The source is closed three seconds after no layer shows this clip, so it costs nothing while unused."));
         ImGui::PopTextWrapPos();
     }
-
-    drawStatus(engine_.liveInfo(network ? LiveKind::Stream : (plugin ? LiveKind::Plugin : (ndi ? LiveKind::Ndi : LiveKind::Camera)), slot));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("The source is closed three seconds after no layer shows this clip, so it costs nothing while unused."));
-    ImGui::PopTextWrapPos();
 }
 
 }

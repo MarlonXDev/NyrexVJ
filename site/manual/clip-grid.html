@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The clip grid - NyrexVJ Manual</title>
-<meta name="description" content="Every deck has a grid of 4 layers by 8 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play...">
+<meta name="description" content="The clip grid is where you play: four layers by eight columns of cells, each cell holding a clip, with a strip of controls for every layer at the left and the transport...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
 <link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="alternate" hreflang="de" href="../de/handbuch/clip-grid.html">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
@@ -39,10 +41,12 @@
 </li>
 <li><a href="first-show.html">Your first show in five minutes</a>
 </li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">The clip grid</a>
-<ul><li><a href="#cells">Cells, rows and columns</a></li><li><a href="#filling">Filling the grid</a></li><li><a href="#playing">Playing and previewing</a></li><li><a href="#cell-selection">Selecting and changing many cells</a></li><li><a href="#layer-row">The layer strip next to the grid</a></li><li><a href="#composition-strip">The composition block</a></li><li><a href="#layer-strip-settings">Size, width and saving</a></li><li><a href="#quantize">Starting on the beat</a></li></ul>
+<ul><li><a href="#cells">Cells, rows and columns</a></li><li><a href="#filling">Filling the grid</a></li><li><a href="#cell-look">What a cell shows</a></li><li><a href="#playing">Playing and previewing</a></li><li><a href="#cell-selection">Selecting and changing many cells</a></li><li><a href="#layer-row">The layer strip next to the grid</a></li><li><a href="#composition-strip">The composition block</a></li><li><a href="#layer-strip-settings">Size, width and saving</a></li><li><a href="#quantize">Starting on the beat</a></li></ul>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
 </li>
@@ -133,10 +137,12 @@
 </li>
 <li><a href="first-show.html">Your first show in five minutes</a>
 </li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">The clip grid</a>
-<ul><li><a href="#cells">Cells, rows and columns</a></li><li><a href="#filling">Filling the grid</a></li><li><a href="#playing">Playing and previewing</a></li><li><a href="#cell-selection">Selecting and changing many cells</a></li><li><a href="#layer-row">The layer strip next to the grid</a></li><li><a href="#composition-strip">The composition block</a></li><li><a href="#layer-strip-settings">Size, width and saving</a></li><li><a href="#quantize">Starting on the beat</a></li></ul>
+<ul><li><a href="#cells">Cells, rows and columns</a></li><li><a href="#filling">Filling the grid</a></li><li><a href="#cell-look">What a cell shows</a></li><li><a href="#playing">Playing and previewing</a></li><li><a href="#cell-selection">Selecting and changing many cells</a></li><li><a href="#layer-row">The layer strip next to the grid</a></li><li><a href="#composition-strip">The composition block</a></li><li><a href="#layer-strip-settings">Size, width and saving</a></li><li><a href="#quantize">Starting on the beat</a></li></ul>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
 </li>
@@ -217,21 +223,29 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
 <h1>The clip grid</h1>
-<p class="meta">Chapter 5 of 38 &middot; 8 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#cells">Cells, rows and columns</a><a href="#filling">Filling the grid</a><a href="#playing">Playing and previewing</a><a href="#cell-selection">Selecting and changing many cells</a><a href="#layer-row">The layer strip next to the grid</a><a href="#quantize">Starting on the beat</a></nav>
+<p class="meta">Chapter 6 of 39 &middot; 12 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#cells">Cells, rows and columns</a><a href="#filling">Filling the grid</a><a href="#cell-look">What a cell shows</a><a href="#playing">Playing and previewing</a><a href="#cell-selection">Selecting and changing many cells</a><a href="#layer-row">The layer strip next to the grid</a><a href="#quantize">Starting on the beat</a></nav>
+<p>The clip grid is where you play: four layers by eight columns of cells, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.</p>
 <h2 id="cells"><a class="anchor" href="#cells" aria-label="Link">#</a>Cells, rows and columns</h2>
 <p>Every deck has a grid of 4 layers by 8 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.</p>
-<p>A column is a set of cells, one per layer. A click on the column header, or the key <code>1</code> to <code>8</code>, plays every cell of that column at once. That is how you switch a whole look with one key: build looks as columns.</p>
+<p>A column is a set of cells, one per layer. A click on the column header, or the key <code>1</code> to <code>8</code>, plays every cell of that column at once. That is how you switch a whole look with one key: build looks as columns. A cell with Ignore column trigger set in the Clip window stays out of this, see <a href="clip-window.html#clip-transport">Follow actions and transport</a>. The top row of the grid, with the column headers, and the strip at the left stay in view when you scroll a grid that is larger than its window.</p>
+<p>The cell you click is the selected cell. A small triangle in its top left corner shows it, and the Clip window works on it. The grid shows the layers from the top layer (4) down to the bottom layer (1), like a stack.</p>
 <figure class="shot"><a href="../assets/manual/en/clip-grid.webp"><img src="../assets/manual/en/clip-grid.webp" width="1290" height="392" loading="lazy" alt="The clip grid with four layers and eight columns"></a><figcaption>The clip grid with four layers and eight columns</figcaption></figure>
 <h2 id="filling"><a class="anchor" href="#filling" aria-label="Link">#</a>Filling the grid</h2>
-<ul><li>Drag a clip from the Library onto a cell, or onto a column header to put it into the selected layer of that column.</li><li>Select a cell and click a clip in the Library. The clip goes into the selected cell and plays.</li><li>Right click a cell and choose Assign clip to pick a clip from a list.</li><li>Drag a cell onto another cell to copy it.</li><li>Right click a cell and choose Clear cell to empty it.</li></ul>
-<p>An empty cell shows a hint. Cells show a small picture of their clip. A cell that is playing is highlighted.</p>
+<ul><li>Drag a clip from the Library onto a cell, or onto a column header to put it into the selected layer of that column.</li><li>Select a cell and click a clip in the Library. The clip goes into the selected cell and plays.</li><li>Right click a cell and choose Assign clip to pick a clip from a list of all clips.</li><li>Drag a cell onto another cell to copy the clip. Only the clip is copied: the target cell starts with default playback, transport and clip transform settings.</li><li>Hold Shift while you drag a cell onto another cell to move it with its settings. The drag label says Move with its settings.</li><li>Right click a cell and choose Copy cell and then Paste cell in another cell. The keys are <code>Ctrl+C</code> and <code>Ctrl+V</code> at first.</li><li>Right click a cell and choose Clear cell to empty it.</li></ul>
+<p>An empty cell shows a hint when you hover it. Put a different clip into a cell and its settings go back to their defaults, because they belong to the cell. <a href="presets.html#clipboard">Copy, paste and change the order</a> explains what a copied cell carries, and <a href="presets.html#undo">Undo and redo</a> how to take a change back.</p>
+<h2 id="cell-look"><a class="anchor" href="#cell-look" aria-label="Link">#</a>What a cell shows</h2>
+<p>A cell shows a small picture of its clip with the name at the bottom. If the preset gave the cell its own label, that label is shown instead. The picture is a small thumbnail of the clip (160 x 90 pixels). A few other marks:</p>
+<ul><li>A cell that is playing has a frame in the accent colour and shows the live picture of its layer, as long as the layer renders a clip. The thumbnail is shown dimmed if it does not.</li><li>The cell under the pointer has a light frame, and a cell in the selection has a blue frame and a blue tint.</li><li>A red band <strong>File missing</strong> across the top says the clip has no file at the moment, see <a href="library.html#library-media">Missing files and the media manager</a>.</li><li>An empty cell is a dark box.</li></ul>
+<p>Hover a cell for a moment to see a tooltip with the mouse actions: click to play, Ctrl+click to preview, Shift+click for a range, Ctrl+Shift+click to add one cell, drag to copy, Shift+drag to move, right click for more.</p>
 <h2 id="playing"><a class="anchor" href="#playing" aria-label="Link">#</a>Playing and previewing</h2>
-<p>A normal click plays the cell. Ctrl+click only shows it in the Preview window, and Preview without playing in the cell menu does the same. Use this to look at the next clip before the audience does, then press Play now.</p>
+<p>A normal click plays the cell. Ctrl+click only shows it in the Preview window, and Preview without playing in the cell menu does the same. Use this to look at the next clip before the audience does, then press Play now. Both select the cell, so the Clip window shows it.</p>
+<p>How the click behaves depends on the Trigger mode of the clip. With Normal the clip starts at every click, with Toggle the next click stops it, and with Piano it plays only while you hold the mouse button. The Start mode decides whether it restarts or goes on. These are set in the Clip window, see <a href="clip-window.html#clip-transport">Follow actions and transport</a>. If the launch grid is on, a click waits for the beat, see <a href="clip-grid.html#quantize">Starting on the beat</a>.</p>
 <h2 id="cell-selection"><a class="anchor" href="#cell-selection" aria-label="Link">#</a>Selecting and changing many cells</h2>
 <p>Shift+click on a cell selects the rectangle from the cell you clicked before to this one. Ctrl+Shift+click adds or removes a single cell. A normal click or Ctrl+click goes back to one cell. Selected cells have a blue frame, and a bar below the grid offers what you can do with them.</p>
-<p><strong>Move or copy.</strong> Choose the layer and the column for the top left cell of the selection and press Move or Copy. The clips go with their loop, speed, transport settings and clip transform. If the cells do not fit into the grid, nothing changes and the bar says why. It also says how many clips in the target cells are replaced and whether a playing clip stops. The whole move is one undo step.</p>
-<p><strong>Settings for all selected clips.</strong> Tick a setting (Loop mode, Clip speed, Clip length in beats, Trigger mode, Start mode, Quantize, Ignore column trigger), set the value and press Apply. Only the ticked settings change and empty cells are skipped. If the cells have different values, the bar says Different values. One undo step takes the change back.</p>
+<p>The bar shows how many cells are selected, for example 4 cells selected, and three buttons: <strong>Move or copy...</strong>, <strong>Shared settings...</strong> and <strong>Clear selection</strong>.</p>
+<p><strong>Move or copy.</strong> The button opens a small window. Choose the layer and the column for the top left cell of the selection with the two sliders Top left cell: layer and Top left cell: column, then choose Move cells or Copy and press Apply. The clips go with their loop, speed, transport settings and clip transform. If the cells do not fit into the grid, nothing changes and the window says why. It also says how many clips are placed, how many clips in the target cells are replaced and whether a playing clip stops. After it is done, a message says how many clips were moved or copied. The whole move is one undo step.</p>
+<p><strong>Settings for all selected clips.</strong> The button Shared settings... opens a window with these settings: Loop mode, Clip speed, Clip length in beats, Trigger mode, Start mode, Quantize and Ignore column trigger. Tick a setting, set the value and press Apply. Only the ticked settings change and empty cells are skipped. If the cells have different values, the window says Different values. One undo step takes the change back.</p>
 <p>Follow actions store a column of their layer. A move does not change those numbers, so check them after you move cells that have a follow action.</p>
 <h2 id="layer-row"><a class="anchor" href="#layer-row" aria-label="Link">#</a>The layer strip next to the grid</h2>
 <p>Left of the clip grid there is a narrow strip with the controls of every layer, about 144 pixels wide at first. Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.</p>
@@ -246,11 +260,12 @@
 <p>Every control has an id, so MIDI, OSC, the web interface, the REST API, the timeline and the event graph reach it: <code>layer/N/mix</code>, <code>layer/N/opacity</code>, <code>sound/layer/N/level</code>, <code>layer/N/bus-a</code>, <code>layer/N/bus-b</code>, <code>layer/N/previous</code>, <code>layer/N/next</code>, <code>layer/N/autopilot-next</code>, <code>layer/N/autopilot-previous</code>, <code>layer/N/autopilot-random</code>, <code>layer/N/transition-time</code>, <code>master/mix</code>, <code>master/level</code>, <code>sound/master/level</code>, <code>master/stop</code> and the crossfader targets of <a href="layers.html#crossfader-mixer">Buses, groups and the crossfader</a>.</p>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Right click a slider to put it back to its default value. This works for most sliders in the program. The minus and plus fields left of the bar move the value by one percent of the range (whole numbers by one) and repeat while you hold them; <code>Ctrl</code> and click on the bar types a value.</p></aside>
 <h2 id="quantize"><a class="anchor" href="#quantize" aria-label="Link">#</a>Starting on the beat</h2>
-<p>The Quantize menu in the Trigger window decides when a launch happens. Off starts everything at once, as before. Beat, Bar, 2 bars and 4 bars hold a launch back until the next beat, bar, two bars or four bars of the beat clock, so a clip or a whole column comes in exactly on the grid, even if you press a little early or late.</p>
-<p>It applies to every way of starting something: a click on a cell or a column header, the keys <code>1</code> to <code>8</code>, a deck button, MIDI, OSC, the web interface, cues and the timeline. Play now in the Preview window, putting a clip into a cell from the Library, and starting from the command line stay immediate, because there you asked for the clip right now. A small counter next to the menu shows how many launches are waiting. If you start the same layer or column twice before the beat, only the last one counts.</p>
-<p>If the beat clock is lost, or the show is paused, nothing waits for a beat that will not come: launches start at once, and the clock locks again by itself when the beat returns. At most 32 launches can wait, and a 33rd starts at once. The setting is saved with your other settings.</p>
+<p>The Quantize menu in the Trigger window (section Clip start) decides when a launch happens. Off starts everything at once, as before. Beat, Bar, 2 bars and 4 bars hold a launch back until the next beat, bar, two bars or four bars of the beat clock, so a clip or a whole column comes in exactly on the grid, even if you press a little early or late.</p>
+<p>It applies to every way of starting something: a click on a cell or a column header, the keys <code>1</code> to <code>8</code>, a deck button, MIDI, OSC, the web interface, cues and the timeline. Play now in the Preview window, putting a clip into a cell from the Library, and starting from the command line stay immediate, because there you asked for the clip right now. A small counter next to the menu shows how many launches are waiting. If you start the same layer, the same column or a deck twice before the beat, only the last one counts. A follow action or the layer autopilot that starts the next clip waits for the grid as well, and starting a layer by hand or clearing it cancels a start that is waiting.</p>
+<p>The grid of the Trigger window is the grid for columns and decks. A single clip can have a grid of its own: the setting Quantize in the Clip window offers Deck setting, Off, Beat, Bar, 2 bars and 4 bars. Deck setting uses the grid of the Trigger window. With another choice that clip waits for its own grid, so one clip can start on the beat while the rest starts at once, or the other way round.</p>
+<p>If the beat clock is lost, or the show is paused, nothing waits for a beat that will not come: launches start at once, and the clock locks again by itself when the beat returns. At most 32 launches can wait, and a 33rd starts at once. A launch never waits longer than 30 seconds. The setting is saved with your other settings.</p>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Use Bar while you play with a controller and Off while you rehearse. Switch it with the mouse at any time, no restart is needed.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="first-show.html"><small>Previous</small><span>Your first show in five minutes</span></a><a class="next" href="decks.html"><small>Next</small><span>Decks and transitions</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="recipes.html"><small>Previous</small><span>Step by step: common jobs</span></a><a class="next" href="decks.html"><small>Next</small><span>Decks and transitions</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>

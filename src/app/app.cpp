@@ -73,6 +73,10 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     if (freshSettings) {
         applyNewInstallDefaults(settings_);
     }
+    if (kInterfaceScaleLocked) {
+        settings_.uiScale = 1.0f;
+        settings_.uiAutoScale = false;
+    }
     if (options.resetInterface) {
         settings_.uiScale = 1.0f;
         settings_.uiAutoScale = false;
@@ -673,6 +677,12 @@ void App::toast(const std::string& message) {
 
 void App::openOutputWindow(bool fullscreen) {
     if (outputs_.openEnabled(window_, fullscreen) == 0) {
+        toast(tr("Could not open the output window"));
+    }
+}
+
+void App::openOutputWindowsNormally() {
+    if (outputs_.openEnabledWindowed(window_) == 0) {
         toast(tr("Could not open the output window"));
     }
 }
@@ -1622,7 +1632,7 @@ void App::drawMenuBar() {
             if (outputs_.anyOpen()) {
                 outputs_.closeAll();
             } else {
-                openOutputWindow(false);
+                openOutputWindowsNormally();
             }
         }
         if (ImGui::MenuItem(tr("Fullscreen"), shortcuts::format(shortcuts_.get(shortcuts::Action::Fullscreen)).c_str(), outputs_.anyFullscreen(), outputs_.anyOpen())) {

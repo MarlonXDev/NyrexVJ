@@ -13,7 +13,7 @@ namespace nvj {
 namespace {
 
 constexpr float kBoldExtra = 0.6f;
-constexpr ChangeKind kKinds[] = {ChangeKind::New, ChangeKind::Change, ChangeKind::Removed, ChangeKind::Fix, ChangeKind::Note};
+constexpr ChangeKind kKinds[] = {ChangeKind::New, ChangeKind::Change, ChangeKind::Fix, ChangeKind::Removed, ChangeKind::Note};
 
 float chipWidth(bool german) {
     float widest = 0.0f;

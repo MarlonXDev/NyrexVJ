@@ -290,22 +290,30 @@ void App::drawControlPage() {
         ImGui::EndChild();
         ImGui::Spacing();
     }
-    ui::sectionHeader(tr("Network access"));
-    drawNetworkAccessSection();
-    ui::sectionHeader("OSC");
-    drawOscSection();
-    ui::sectionHeader(tr("Web interface"));
-    drawApiSection();
-    ui::sectionHeader(tr("OSC output"));
-    drawOscOutSection();
-    ui::sectionHeader("MIDI");
-    drawMidiSection();
-    ui::sectionHeader(tr("Controller profiles"));
-    drawProfilesSection();
-    ui::sectionHeader(tr("Mappings"));
-    drawBindingsSection();
-    ui::sectionHeader(tr("DMX input"));
-    drawDmxInputSection();
+    if (ui::section(tr("Network access"))) {
+        drawNetworkAccessSection();
+    }
+    if (ui::section("OSC")) {
+        drawOscSection();
+    }
+    if (ui::section(tr("Web interface"))) {
+        drawApiSection();
+    }
+    if (ui::section(tr("OSC output"))) {
+        drawOscOutSection();
+    }
+    if (ui::section("MIDI")) {
+        drawMidiSection();
+    }
+    if (ui::section(tr("Controller profiles"))) {
+        drawProfilesSection();
+    }
+    if (ui::section(tr("Mappings"))) {
+        drawBindingsSection();
+    }
+    if (ui::section(tr("DMX input"))) {
+        drawDmxInputSection();
+    }
 }
 
 void App::drawNetworkAccessSection() {

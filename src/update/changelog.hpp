@@ -26,6 +26,8 @@ struct ChangelogEntry {
 };
 
 ChangelogItem parseChangelogItem(const std::string& line);
+int changelogKindRank(ChangeKind kind);
+void sortChangelogItems(std::vector<ChangelogItem>& items);
 std::vector<ChangelogItem> parseChangelogItems(const std::string& markdown);
 std::vector<ChangelogEntry> parseChangelog(const std::string& markdown);
 const char* changelogKindLabel(ChangeKind kind, bool german);

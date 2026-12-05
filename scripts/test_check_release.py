@@ -104,8 +104,15 @@ class Consistency(unittest.TestCase):
         self.assertTrue(any("version 1.2.3 has 1 lines in CHANGELOG.md and 2 in CHANGELOG.de.md" in item for item in found))
 
     def test_labelled_changelog_lines_in_both_languages_pass(self):
-        found = problems(**{"CHANGELOG.md": FILES["CHANGELOG.md"].replace("\nx\n", "\n- New: a\n- Change: b\n- Removed: c\n- Fix: d\n- Note: e\n"), "CHANGELOG.de.md": FILES["CHANGELOG.de.md"].replace("\nx\n", "\n- Neu: a\n- \u00c4nderung: b\n- Entfernt: c\n- Fix: d\n- Hinweis: e\n")})
+        found = problems(**{"CHANGELOG.md": FILES["CHANGELOG.md"].replace("\nx\n", "\n- New: a\n- Change: b\n- Fix: c\n- Removed: d\n- Note: e\n"), "CHANGELOG.de.md": FILES["CHANGELOG.de.md"].replace("\nx\n", "\n- Neu: a\n- \u00c4nderung: b\n- Fix: c\n- Entfernt: d\n- Hinweis: e\n")})
         self.assertEqual(found, [])
+
+    def test_a_changelog_whose_lines_are_not_in_the_order_new_change_fix_removed_note_is_caught(self):
+        found = problems(**{"CHANGELOG.md": FILES["CHANGELOG.md"].replace("\nx\n", "\n- New: a\n- Fix: b\n- Change: c\n"), "CHANGELOG.de.md": FILES["CHANGELOG.de.md"].replace("\nx\n", "\n- Neu: a\n- Fix: b\n- \u00c4nderung: c\n")})
+        self.assertTrue(any("CHANGELOG.md: version 1.2.3 line 3 comes after a line of a later kind" in item for item in found))
+        self.assertTrue(any("CHANGELOG.de.md: version 1.2.3 line 3 comes after a line of a later kind" in item for item in found))
+        found = problems(**{"CHANGELOG.md": FILES["CHANGELOG.md"].replace("\nx\n", "\n- Removed: a\n- Fix: b\n"), "CHANGELOG.de.md": FILES["CHANGELOG.de.md"].replace("\nx\n", "\n- Entfernt: a\n- Fix: b\n")})
+        self.assertEqual(len([item for item in found if "later kind" in item]), 2)
 
     def test_a_bad_date_and_a_wrong_order_are_caught(self):
         found = problems(**{"CHANGELOG.md": "## 1.2.3 - 2026-13-45\n\n## 1.2.2 - 2026-01-01\n\n## 1.2.4 - 2026-01-03\n"})

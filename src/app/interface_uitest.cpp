@@ -1547,7 +1547,7 @@ void App::buildInterfaceTest() {
         personalityDraft_ = par;
         personalityOriginal_ = par.name;
         if (ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow")) {
-            window->StateStorage.SetInt(window->GetID("###hdrFixtureTypes"), 1);
+            window->StateStorage.SetInt(ui::sectionId(window, "###hdrFixtureTypes"), 1);
         }
     }, 14, nullptr, [this, record]() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow");
@@ -1564,7 +1564,7 @@ void App::buildInterfaceTest() {
         pixelPicked_ = {pixelSelected_};
         pixelPointsPicked_.clear();
         if (ImGuiWindow* window = ImGui::FindWindowByName("###pixelWindow")) {
-            window->StateStorage.SetInt(window->GetID("###hdrFixtureTypes"), 0);
+            window->StateStorage.SetInt(ui::sectionId(window, "###hdrFixtureTypes"), 0);
         }
     }, 4);
     add([this]() {
@@ -1625,7 +1625,7 @@ void App::buildInterfaceTest() {
         sliceLayoutPick_ = 5;
         openSettings(SettingsOutput);
         if (ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow")) {
-            window->StateStorage.SetInt(window->GetID("###hdrSliceLayouts"), 1);
+            window->StateStorage.SetInt(ui::sectionId(window, "###hdrSliceLayouts"), 1);
         }
     }, 12, nullptr, [this, record]() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
@@ -1637,7 +1637,7 @@ void App::buildInterfaceTest() {
     add([this]() {
         settingsOpen_ = false;
         if (ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow")) {
-            window->StateStorage.SetInt(window->GetID("###hdrSliceLayouts"), 0);
+            window->StateStorage.SetInt(ui::sectionId(window, "###hdrSliceLayouts"), 0);
         }
     }, 4);
     add([this]() {
@@ -1820,7 +1820,7 @@ void App::buildInterfaceTest() {
             audioHub_.input(1).select("");
             audioHub_.input(2).select("");
             if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {
-                audio->StateStorage.SetInt(audio->GetID("###audioMoreInputs"), 0);
+                audio->StateStorage.SetInt(ui::sectionId(audio, "###audioMoreInputs"), 0);
             }
         }, 8, nullptr, [this, closedHeight]() {
             const ImGuiWindow* audio = ImGui::FindWindowByName("###audio");
@@ -1830,7 +1830,7 @@ void App::buildInterfaceTest() {
             audioHub_.input(1).select(AudioSystem::demoId());
             audioHub_.input(2).select(AudioSystem::demoId());
             if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {
-                audio->StateStorage.SetInt(audio->GetID("###audioMoreInputs"), 1);
+                audio->StateStorage.SetInt(ui::sectionId(audio, "###audioMoreInputs"), 1);
             }
         }, 40, nullptr, [this, record, closedHeight]() {
             const ImGuiWindow* audio = ImGui::FindWindowByName("###audio");
@@ -1850,7 +1850,7 @@ void App::buildInterfaceTest() {
             settings_.audioExtra[0].device.clear();
             settings_.audioExtra[1].device.clear();
             if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {
-                audio->StateStorage.SetInt(audio->GetID("###audioMoreInputs"), 0);
+                audio->StateStorage.SetInt(ui::sectionId(audio, "###audioMoreInputs"), 0);
             }
             focusTab_ = -1;
         }, 20, nullptr, [this, record]() {
@@ -1900,8 +1900,8 @@ void App::buildInterfaceTest() {
         mixMonitor_ = true;
         ImGui::SetWindowFocus("###master");
         if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
-            master->StateStorage.SetInt(master->GetID("###hdrMixer"), 1);
-            master->StateStorage.SetInt(master->GetID("###hdrGroups"), 1);
+            master->StateStorage.SetInt(ui::sectionId(master, "###hdrMixer"), 1);
+            master->StateStorage.SetInt(ui::sectionId(master, "###hdrGroups"), 1);
         }
     }, 8, nullptr, [this, record]() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###master");
@@ -1933,8 +1933,8 @@ void App::buildInterfaceTest() {
         engine_.comp.layers[2].group = 0;
         engine_.comp.groups[0] = LayerGroup{};
         if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
-            master->StateStorage.SetInt(master->GetID("###hdrMixer"), 0);
-            master->StateStorage.SetInt(master->GetID("###hdrGroups"), 0);
+            master->StateStorage.SetInt(ui::sectionId(master, "###hdrMixer"), 0);
+            master->StateStorage.SetInt(ui::sectionId(master, "###hdrGroups"), 0);
         }
         ImGui::SetWindowFocus("###layer");
     }, 4);
@@ -1949,10 +1949,10 @@ void App::buildInterfaceTest() {
             if (window == nullptr) {
                 continue;
             }
-            window->StateStorage.SetInt(window->GetID(std::string(name) == "###layer" ? "###hdrTransform" : "###hdrClipTransform"), 1);
+            window->StateStorage.SetInt(ui::sectionId(window, std::string(name) == "###layer" ? "###hdrTransform" : "###hdrClipTransform"), 1);
         }
         if (ImGuiWindow* master = ImGui::FindWindowByName("###master")) {
-            master->StateStorage.SetInt(master->GetID("###hdrMasterTransform"), 1);
+            master->StateStorage.SetInt(ui::sectionId(master, "###hdrMasterTransform"), 1);
         }
         ImGui::SetWindowFocus("###layer");
     }, 8, nullptr, [this, record]() {
@@ -2001,9 +2001,9 @@ void App::buildInterfaceTest() {
         engine_.comp.layers[0].fx[1] = EffectSlot{};
         for (const char* name : {"###layer", "###clip", "###master"}) {
             if (ImGuiWindow* window = ImGui::FindWindowByName(name)) {
-                window->StateStorage.SetInt(window->GetID("###hdrTransform"), 0);
-                window->StateStorage.SetInt(window->GetID("###hdrClipTransform"), 0);
-                window->StateStorage.SetInt(window->GetID("###hdrMasterTransform"), 0);
+                window->StateStorage.SetInt(ui::sectionId(window, "###hdrTransform"), 0);
+                window->StateStorage.SetInt(ui::sectionId(window, "###hdrClipTransform"), 0);
+                window->StateStorage.SetInt(ui::sectionId(window, "###hdrMasterTransform"), 0);
             }
         }
         ImGui::SetWindowFocus("###layer");
@@ -2221,12 +2221,12 @@ void App::buildInterfaceTest() {
     add([this]() { settings_.uiScale = 1.0f; uiScaleEdit_ = 1.0f; }, 3);
     press(ImGuiKey_Equal, true, false);
     add(nullptr, 3, nullptr, [this, record]() {
-        record("Ctrl+= makes the interface larger by 10 percent points", std::fabs(settings_.uiScale - 1.1f) < 0.001f, std::to_string(settings_.uiScale));
+        record("Ctrl+= changes the interface size by 10 percent points unless it is locked", std::fabs(settings_.uiScale - (kInterfaceScaleLocked ? 1.0f : 1.1f)) < 0.001f, std::to_string(settings_.uiScale));
     });
     press(ImGuiKey_Minus, true, false);
     press(ImGuiKey_Minus, true, false);
     add(nullptr, 3, nullptr, [this, record]() {
-        record("Ctrl+- twice makes it smaller", std::fabs(settings_.uiScale - 0.9f) < 0.001f, std::to_string(settings_.uiScale));
+        record("Ctrl+- twice makes it smaller unless the size is locked", std::fabs(settings_.uiScale - (kInterfaceScaleLocked ? 1.0f : 0.9f)) < 0.001f, std::to_string(settings_.uiScale));
     });
     press(ImGuiKey_0, true, false);
     add(nullptr, 3, nullptr, [this, record]() {

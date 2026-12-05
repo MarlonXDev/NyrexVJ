@@ -303,160 +303,172 @@ void App::drawOfflineNewJob() {
         }
     }
 
-    ui::sectionHeader(tr("Job"));
-    ImGui::SetNextItemWidth(ui::px(320.0f));
-    ImGui::InputText(tr("Name"), offlineName_, sizeof(offlineName_));
-    ImGui::SetNextItemWidth(ui::px(420.0f));
-    ImGui::InputText(tr("Folder"), offlineFolder_, sizeof(offlineFolder_));
-    ImGui::SetItemTooltip("%s", tr("Leave this empty to use the offline folder inside the NyrexVJ data folder."));
+    if (ui::section(tr("Job"))) {
+        ImGui::SetNextItemWidth(ui::px(320.0f));
+        ImGui::InputText(tr("Name"), offlineName_, sizeof(offlineName_));
+        ImGui::SetNextItemWidth(ui::px(420.0f));
+        ImGui::InputText(tr("Folder"), offlineFolder_, sizeof(offlineFolder_));
+        ImGui::SetItemTooltip("%s", tr("Leave this empty to use the offline folder inside the NyrexVJ data folder."));
+    }
 
-    ui::sectionHeader(tr("Picture"));
-    if (ImGui::Checkbox(tr("Transparent background"), &offlineAlpha_)) {
-        const RecordProfile current = static_cast<RecordProfile>(std::clamp(offlineProfile_, 0, kRecordProfileCount - 1));
-        if (offlineAlpha_ && !recordProfileInfo(current).alphaCapable) {
-            for (int i = 0; i < kRecordProfileCount; ++i) {
-                const RecordProfile profile = static_cast<RecordProfile>(i);
-                if (recordCaps_.available(profile) && recordProfileInfo(profile).alphaCapable) {
-                    offlineProfile_ = i;
-                    break;
+    if (usableCount > 0) {
+        RecordProfile current = static_cast<RecordProfile>(std::clamp(offlineProfile_, 0, kRecordProfileCount - 1));
+        bool listed = false;
+        for (int i = 0; i < usableCount; ++i) {
+            listed = listed || usable[static_cast<size_t>(i)] == current;
+        }
+        if (!listed) {
+            current = usable[0];
+            offlineProfile_ = static_cast<int>(current);
+        }
+    }
+
+    if (ui::section(tr("Picture"))) {
+        if (ImGui::Checkbox(tr("Transparent background"), &offlineAlpha_)) {
+            const RecordProfile current = static_cast<RecordProfile>(std::clamp(offlineProfile_, 0, kRecordProfileCount - 1));
+            if (offlineAlpha_ && !recordProfileInfo(current).alphaCapable) {
+                for (int i = 0; i < kRecordProfileCount; ++i) {
+                    const RecordProfile profile = static_cast<RecordProfile>(i);
+                    if (recordCaps_.available(profile) && recordProfileInfo(profile).alphaCapable) {
+                        offlineProfile_ = i;
+                        break;
+                    }
                 }
             }
         }
+        ImGui::SetItemTooltip("%s", tr("Keeps the transparency of layers that use the normal blend mode. It needs a format with transparency, such as ProRes 4444, HAP Alpha, FFV1 or VP9."));
+        if (usableCount == 0) {
+            ImGui::TextColored(kWarn, "%s", offlineAlpha_ ? tr("No format with transparency works on this computer.") : tr("No video format works on this computer with this FFmpeg."));
+        } else {
+            RecordProfile current = static_cast<RecordProfile>(std::clamp(offlineProfile_, 0, kRecordProfileCount - 1));
+            ImGui::SetNextItemWidth(ui::px(260.0f));
+            if (ui::beginCombo(tr("Format"), profileName(current))) {
+                for (int i = 0; i < usableCount; ++i) {
+                    const RecordProfile profile = usable[static_cast<size_t>(i)];
+                    if (ImGui::Selectable(profileName(profile), profile == current)) {
+                        offlineProfile_ = static_cast<int>(profile);
+                        current = profile;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            const char* sizeLabel = offlineSizeChoice_ == kSizeCustom ? tr("Custom") : kSizes[std::clamp(offlineSizeChoice_, 0, kSizeCount - 1)].label;
+            ImGui::SetNextItemWidth(ui::px(260.0f));
+            if (ui::beginCombo(tr("Size"), sizeLabel)) {
+                for (int i = 0; i < kSizeCount; ++i) {
+                    if (ImGui::Selectable(kSizes[i].label, offlineSizeChoice_ == i)) {
+                        offlineSizeChoice_ = i;
+                        offlineWidth_ = kSizes[i].width;
+                        offlineHeight_ = kSizes[i].height;
+                    }
+                }
+                if (ImGui::Selectable(tr("Custom"), offlineSizeChoice_ == kSizeCustom)) {
+                    offlineSizeChoice_ = kSizeCustom;
+                }
+                ImGui::EndCombo();
+            }
+            if (offlineSizeChoice_ == kSizeCustom) {
+                ImGui::SetNextItemWidth(ui::px(120.0f));
+                ImGui::InputInt(tr("Width"), &offlineWidth_, 0, 0);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ui::px(120.0f));
+                ImGui::InputInt(tr("Height"), &offlineHeight_, 0, 0);
+            }
+            char fpsLabel[24];
+            std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", offlineFps_);
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            if (ui::beginCombo(tr("Frame rate"), fpsLabel)) {
+                for (int i = 0; i < kRecordFrameRateCount; ++i) {
+                    std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", kRecordFrameRates[i]);
+                    if (ImGui::Selectable(fpsLabel, kRecordFrameRates[i] == offlineFps_)) {
+                        offlineFps_ = kRecordFrameRates[i];
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            if (recordProfileInfo(current).usesQuality) {
+                ImGui::SetNextItemWidth(ui::px(260.0f));
+                ui::sliderInt(tr("Quality"), &offlineQuality_, 0, 100, "%d");
+            }
+        }
     }
-    ImGui::SetItemTooltip("%s", tr("Keeps the transparency of layers that use the normal blend mode. It needs a format with transparency, such as ProRes 4444, HAP Alpha, FFV1 or VP9."));
     if (usableCount == 0) {
-        ImGui::TextColored(kWarn, "%s", offlineAlpha_ ? tr("No format with transparency works on this computer.") : tr("No video format works on this computer with this FFmpeg."));
         return;
     }
-    RecordProfile current = static_cast<RecordProfile>(std::clamp(offlineProfile_, 0, kRecordProfileCount - 1));
-    bool listed = false;
-    for (int i = 0; i < usableCount; ++i) {
-        listed = listed || usable[static_cast<size_t>(i)] == current;
+
+    if (ui::section(tr("Time"))) {
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        ImGui::InputDouble(tr("Start in seconds"), &offlineStart_, 0.5, 5.0, "%.2f");
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        ImGui::InputDouble(tr("Length in seconds"), &offlineLength_, 0.5, 5.0, "%.2f");
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        ImGui::InputInt(tr("Warm-up frames"), &offlineWarmup_, 1, 10);
+        ImGui::SetItemTooltip("%s", tr("Frames that run before the start so feedback effects and particles are filled. They are not saved in the file. The warm-up cannot start before time zero."));
+        ImGui::Checkbox(tr("Play the timeline"), &offlineTimeline_);
+        ImGui::SetItemTooltip("%s", tr("Plays the keyframes and cues of the timeline from the start time. A copy of the timeline is stored in the job."));
+        ImGui::Checkbox(tr("Give shaders a timecode"), &offlineTimecode_);
     }
-    if (!listed) {
-        current = usable[0];
-        offlineProfile_ = static_cast<int>(current);
-    }
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ui::beginCombo(tr("Format"), profileName(current))) {
-        for (int i = 0; i < usableCount; ++i) {
-            const RecordProfile profile = usable[static_cast<size_t>(i)];
-            if (ImGui::Selectable(profileName(profile), profile == current)) {
-                offlineProfile_ = static_cast<int>(profile);
-                current = profile;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    const char* sizeLabel = offlineSizeChoice_ == kSizeCustom ? tr("Custom") : kSizes[std::clamp(offlineSizeChoice_, 0, kSizeCount - 1)].label;
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ui::beginCombo(tr("Size"), sizeLabel)) {
-        for (int i = 0; i < kSizeCount; ++i) {
-            if (ImGui::Selectable(kSizes[i].label, offlineSizeChoice_ == i)) {
-                offlineSizeChoice_ = i;
-                offlineWidth_ = kSizes[i].width;
-                offlineHeight_ = kSizes[i].height;
-            }
-        }
-        if (ImGui::Selectable(tr("Custom"), offlineSizeChoice_ == kSizeCustom)) {
-            offlineSizeChoice_ = kSizeCustom;
-        }
-        ImGui::EndCombo();
-    }
-    if (offlineSizeChoice_ == kSizeCustom) {
-        ImGui::SetNextItemWidth(ui::px(120.0f));
-        ImGui::InputInt(tr("Width"), &offlineWidth_, 0, 0);
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(ui::px(120.0f));
-        ImGui::InputInt(tr("Height"), &offlineHeight_, 0, 0);
-    }
-    char fpsLabel[24];
-    std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", offlineFps_);
-    ImGui::SetNextItemWidth(ui::px(120.0f));
-    if (ui::beginCombo(tr("Frame rate"), fpsLabel)) {
-        for (int i = 0; i < kRecordFrameRateCount; ++i) {
-            std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", kRecordFrameRates[i]);
-            if (ImGui::Selectable(fpsLabel, kRecordFrameRates[i] == offlineFps_)) {
-                offlineFps_ = kRecordFrameRates[i];
-            }
-        }
-        ImGui::EndCombo();
-    }
-    if (recordProfileInfo(current).usesQuality) {
+
+    if (ui::section(tr("Sound"))) {
+        const char* audioNames[] = {tr("Demo signal"), tr("Silence"), tr("Audio file")};
+        offlineAudioMode_ = std::clamp(offlineAudioMode_, 0, 2);
         ImGui::SetNextItemWidth(ui::px(260.0f));
-        ui::sliderInt(tr("Quality"), &offlineQuality_, 0, 100, "%d");
-    }
-
-    ui::sectionHeader(tr("Time"));
-    ImGui::SetNextItemWidth(ui::px(160.0f));
-    ImGui::InputDouble(tr("Start in seconds"), &offlineStart_, 0.5, 5.0, "%.2f");
-    ImGui::SetNextItemWidth(ui::px(160.0f));
-    ImGui::InputDouble(tr("Length in seconds"), &offlineLength_, 0.5, 5.0, "%.2f");
-    ImGui::SetNextItemWidth(ui::px(160.0f));
-    ImGui::InputInt(tr("Warm-up frames"), &offlineWarmup_, 1, 10);
-    ImGui::SetItemTooltip("%s", tr("Frames that run before the start so feedback effects and particles are filled. They are not saved in the file. The warm-up cannot start before time zero."));
-    ImGui::Checkbox(tr("Play the timeline"), &offlineTimeline_);
-    ImGui::SetItemTooltip("%s", tr("Plays the keyframes and cues of the timeline from the start time. A copy of the timeline is stored in the job."));
-    ImGui::Checkbox(tr("Give shaders a timecode"), &offlineTimecode_);
-
-    ui::sectionHeader(tr("Sound"));
-    const char* audioNames[] = {tr("Demo signal"), tr("Silence"), tr("Audio file")};
-    offlineAudioMode_ = std::clamp(offlineAudioMode_, 0, 2);
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ui::beginCombo(tr("Audio source"), audioNames[offlineAudioMode_])) {
-        for (int i = 0; i < 3; ++i) {
-            if (ImGui::Selectable(audioNames[i], i == offlineAudioMode_)) {
-                offlineAudioMode_ = i;
+        if (ui::beginCombo(tr("Audio source"), audioNames[offlineAudioMode_])) {
+            for (int i = 0; i < 3; ++i) {
+                if (ImGui::Selectable(audioNames[i], i == offlineAudioMode_)) {
+                    offlineAudioMode_ = i;
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
+        ImGui::SetItemTooltip("%s", tr("The live audio input is never used. The demo signal moves with the beat. An audio file must be a WAV file. It drives the audio reactive parts and becomes the sound of the video."));
+        if (offlineAudioMode_ == 2) {
+            ImGui::SetNextItemWidth(ui::px(420.0f));
+            ImGui::InputText(tr("WAV file"), offlineAudioPath_, sizeof(offlineAudioPath_));
+        }
+        ImGui::Checkbox(tr("Render even when files are missing"), &offlineAllowMissing_);
+        ImGui::SetItemTooltip("%s", tr("Missing images, videos and models then render as nothing. Without this the job does not start."));
     }
-    ImGui::SetItemTooltip("%s", tr("The live audio input is never used. The demo signal moves with the beat. An audio file must be a WAV file. It drives the audio reactive parts and becomes the sound of the video."));
-    if (offlineAudioMode_ == 2) {
-        ImGui::SetNextItemWidth(ui::px(420.0f));
-        ImGui::InputText(tr("WAV file"), offlineAudioPath_, sizeof(offlineAudioPath_));
-    }
-    ImGui::Checkbox(tr("Render even when files are missing"), &offlineAllowMissing_);
-    ImGui::SetItemTooltip("%s", tr("Missing images, videos and models then render as nothing. Without this the job does not start."));
 
     offline::JobSpec spec = offlineSpecFromShow();
     const offline::SpecCheck check = offline::checkSpec(spec);
-    ui::sectionHeader(tr("Check"));
-    if (!check.valid) {
-        ImGui::TextColored(kBad, "%s", trMessage(check.problem).c_str());
-    } else {
-        const int64_t frames = offline::jobFrames(check.spec);
-        valueRow(tr("Frames"), std::to_string(frames));
-        valueRow(tr("File size about"), sizeText(offline::estimateFileBytes(check.spec)));
-        std::string folder = check.spec.folder;
-        if (!folder.empty()) {
-            std::error_code ec;
-            const auto space = std::filesystem::space(std::filesystem::u8path(folder), ec);
-            if (!ec && space.available < offline::estimateFileBytes(check.spec) + offline::kReserveBytes) {
-                ImGui::TextColored(kWarn, "%s", tr("There may not be enough free space in this folder."));
+    if (ui::section(tr("Check"))) {
+        if (!check.valid) {
+            ImGui::TextColored(kBad, "%s", trMessage(check.problem).c_str());
+        } else {
+            const int64_t frames = offline::jobFrames(check.spec);
+            valueRow(tr("Frames"), std::to_string(frames));
+            valueRow(tr("File size about"), sizeText(offline::estimateFileBytes(check.spec)));
+            std::string folder = check.spec.folder;
+            if (!folder.empty()) {
+                std::error_code ec;
+                const auto space = std::filesystem::space(std::filesystem::u8path(folder), ec);
+                if (!ec && space.available < offline::estimateFileBytes(check.spec) + offline::kReserveBytes) {
+                    ImGui::TextColored(kWarn, "%s", tr("There may not be enough free space in this folder."));
+                }
+            }
+            const std::vector<offline::Finding> findings = offline::auditShow(offlineInventory(engine_.comp, offlineContext()), check.spec, [](const std::string& path) {
+                std::error_code ec;
+                return std::filesystem::exists(std::filesystem::u8path(path), ec);
+            });
+            drawFindings(findings);
+        }
+        ImGui::BeginDisabled(!check.valid);
+        if (ui::accentButton(tr("Add to the queue"), false)) {
+            std::string problem;
+            uint32_t id = 0;
+            if (offline_.enqueue(spec, offlineContext(), problem, &id)) {
+                offlineMessage_ = tr("The job was added to the queue.");
+                offlineSelected_ = id;
+            } else {
+                offlineMessage_ = trMessage(problem);
             }
         }
-        const std::vector<offline::Finding> findings = offline::auditShow(offlineInventory(engine_.comp, offlineContext()), check.spec, [](const std::string& path) {
-            std::error_code ec;
-            return std::filesystem::exists(std::filesystem::u8path(path), ec);
-        });
-        drawFindings(findings);
-    }
-    ImGui::BeginDisabled(!check.valid);
-    if (ui::accentButton(tr("Add to the queue"), false)) {
-        std::string problem;
-        uint32_t id = 0;
-        if (offline_.enqueue(spec, offlineContext(), problem, &id)) {
-            offlineMessage_ = tr("The job was added to the queue.");
-            offlineSelected_ = id;
-        } else {
-            offlineMessage_ = trMessage(problem);
+        ImGui::EndDisabled();
+        if (!offlineMessage_.empty()) {
+            ImGui::SameLine();
+            ImGui::TextWrapped("%s", offlineMessage_.c_str());
         }
-    }
-    ImGui::EndDisabled();
-    if (!offlineMessage_.empty()) {
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s", offlineMessage_.c_str());
     }
 }
 

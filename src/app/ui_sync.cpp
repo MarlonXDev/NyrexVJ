@@ -201,35 +201,45 @@ const char* platformLabel() {
 }
 
 void App::drawSyncPage() {
-    ui::sectionHeader(tr("Beat clock"));
-    drawSyncClockSection();
-    ImGui::Spacing();
-    ui::sectionHeader(tr("MIDI clock"));
-    drawSyncMidiSection();
-    ImGui::Spacing();
-    ui::sectionHeader(tr("Timecode"));
-    drawSyncTimecodeSection();
-    ImGui::Spacing();
-    ui::sectionHeader("Pro DJ Link");
-    drawSyncDjLinkSection();
-    ImGui::Spacing();
-    ui::sectionHeader("StageLinq");
-    drawSyncStageLinqSection();
-    ImGui::Spacing();
-    ui::sectionHeader("Ableton Link");
-    drawSyncLinkSection();
-    ImGui::Spacing();
-    ui::sectionHeader("Mixxx");
-    drawSyncMixxxSection();
-    ImGui::Spacing();
-    ui::sectionHeader(tr("Plugin sync"));
-    drawSyncPluginSection();
-    ImGui::Spacing();
-    ui::sectionHeader(tr("Network sync"));
-    drawSyncNetworkSection();
-    ImGui::Spacing();
-    ui::sectionHeader(tr("Cue list"));
-    drawSyncCueSection();
+    if (ui::section(tr("Beat clock"))) {
+        drawSyncClockSection();
+        ImGui::Spacing();
+    }
+    if (ui::section(tr("MIDI clock"))) {
+        drawSyncMidiSection();
+        ImGui::Spacing();
+    }
+    if (ui::section(tr("Timecode"))) {
+        drawSyncTimecodeSection();
+        ImGui::Spacing();
+    }
+    if (ui::section("Pro DJ Link")) {
+        drawSyncDjLinkSection();
+        ImGui::Spacing();
+    }
+    if (ui::section("StageLinq")) {
+        drawSyncStageLinqSection();
+        ImGui::Spacing();
+    }
+    if (ui::section("Ableton Link")) {
+        drawSyncLinkSection();
+        ImGui::Spacing();
+    }
+    if (ui::section("Mixxx")) {
+        drawSyncMixxxSection();
+        ImGui::Spacing();
+    }
+    if (ui::section(tr("Plugin sync"))) {
+        drawSyncPluginSection();
+        ImGui::Spacing();
+    }
+    if (ui::section(tr("Network sync"))) {
+        drawSyncNetworkSection();
+        ImGui::Spacing();
+    }
+    if (ui::section(tr("Cue list"))) {
+        drawSyncCueSection();
+    }
 }
 
 void App::drawSyncClockSection() {

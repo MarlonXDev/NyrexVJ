@@ -207,37 +207,38 @@ void App::drawTransitionDesigner() {
         drawShaderControlValues(*def->plan, settings.transitionValues);
     }
 
-    ui::sectionHeader(tr("Preview"));
-    ImGui::Checkbox(tr("Play"), &transitionPreviewPlay_);
-    ImGui::SameLine();
-    if (transitionPreviewPlay_) {
-        transitionPreviewProgress_ = static_cast<float>(std::fmod(ImGui::GetTime() * 0.5, 1.0));
-    }
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ui::sliderFloat("##transPreviewProgress", &transitionPreviewProgress_, 0.0f, 1.0f, "%.2f");
-    ShaderValues values = unsetShaderValues();
-    if (def && def->plan && problem.empty()) {
-        values = resolveShaderValues(*def->plan, settings.transitionValues);
-    }
-    engine_.requestTransitionPreview(problem.empty() ? settings.customTransition : std::string(), settings.transition, transitionPreviewProgress_, values);
-    if (engine_.transitionPreviewTexture() != 0) {
-        const float width = std::min(ImGui::GetContentRegionAvail().x, ui::px(240.0f));
-        ImGui::Image(ui::texId(engine_.transitionPreviewTexture()), ImVec2(width, width * 9.0f / 16.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-    }
-    if (ImGui::SmallButton(tr("Create example transition"))) {
-        const std::string created = createExampleTransition();
-        if (created.empty()) {
-            toast(tr("The example transition could not be created"));
-        } else {
-            syncNodeEffects(std::string());
-            toast(std::string(tr("Created: ")) + created);
-        }
-    }
-    ImGui::SetItemTooltip("%s", tr("Writes a small transition file into the shaders folder. Edit it in the shader editor and it shows up in the list above."));
-    if (def && !settings.customTransition.empty()) {
+    if (ui::section(tr("Preview"))) {
+        ImGui::Checkbox(tr("Play"), &transitionPreviewPlay_);
         ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Edit in shader editor"))) {
-            openShaderEditor(std::filesystem::path(pathFromUtf8(def->path)).filename().string());
+        if (transitionPreviewPlay_) {
+            transitionPreviewProgress_ = static_cast<float>(std::fmod(ImGui::GetTime() * 0.5, 1.0));
+        }
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ui::sliderFloat("##transPreviewProgress", &transitionPreviewProgress_, 0.0f, 1.0f, "%.2f");
+        ShaderValues values = unsetShaderValues();
+        if (def && def->plan && problem.empty()) {
+            values = resolveShaderValues(*def->plan, settings.transitionValues);
+        }
+        engine_.requestTransitionPreview(problem.empty() ? settings.customTransition : std::string(), settings.transition, transitionPreviewProgress_, values);
+        if (engine_.transitionPreviewTexture() != 0) {
+            const float width = std::min(ImGui::GetContentRegionAvail().x, ui::px(240.0f));
+            ImGui::Image(ui::texId(engine_.transitionPreviewTexture()), ImVec2(width, width * 9.0f / 16.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        }
+        if (ImGui::SmallButton(tr("Create example transition"))) {
+            const std::string created = createExampleTransition();
+            if (created.empty()) {
+                toast(tr("The example transition could not be created"));
+            } else {
+                syncNodeEffects(std::string());
+                toast(std::string(tr("Created: ")) + created);
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Writes a small transition file into the shaders folder. Edit it in the shader editor and it shows up in the list above."));
+        if (def && !settings.customTransition.empty()) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Edit in shader editor"))) {
+                openShaderEditor(std::filesystem::path(pathFromUtf8(def->path)).filename().string());
+            }
         }
     }
 }
@@ -250,82 +251,86 @@ void App::drawTrigger() {
     Composition& comp = engine_.comp;
     DeckSettings& settings = comp.deckSettings;
 
-    ui::sectionHeader(tr("Clip start"));
-    ui::fieldLabel(tr("Quantize"));
-    {
-        const char* gridLabels[kQuantizeGridCount] = {tr("Off"), tr("Beat"), tr("Bar"), tr("2 bars"), tr("4 bars")};
-        const QuantizeGrid current = quantizeGridFromName(settings_.launchQuantize.c_str());
-        const size_t waiting = engine_.quantizer().pending();
-        ImGui::SetNextItemWidth(waiting > 0 ? -ui::px(34.0f) : -FLT_MIN);
-        if (ui::beginCombo("##launchQuantize", gridLabels[static_cast<int>(current)])) {
-            for (int g = 0; g < kQuantizeGridCount; ++g) {
-                if (ImGui::Selectable(gridLabels[g], static_cast<int>(current) == g)) {
-                    settings_.launchQuantize = quantizeGridName(static_cast<QuantizeGrid>(g));
-                    saveSettings(settings_);
+    if (ui::section(tr("Clip start"))) {
+        ui::fieldLabel(tr("Quantize"));
+        {
+            const char* gridLabels[kQuantizeGridCount] = {tr("Off"), tr("Beat"), tr("Bar"), tr("2 bars"), tr("4 bars")};
+            const QuantizeGrid current = quantizeGridFromName(settings_.launchQuantize.c_str());
+            const size_t waiting = engine_.quantizer().pending();
+            ImGui::SetNextItemWidth(waiting > 0 ? -ui::px(34.0f) : -FLT_MIN);
+            if (ui::beginCombo("##launchQuantize", gridLabels[static_cast<int>(current)])) {
+                for (int g = 0; g < kQuantizeGridCount; ++g) {
+                    if (ImGui::Selectable(gridLabels[g], static_cast<int>(current) == g)) {
+                        settings_.launchQuantize = quantizeGridName(static_cast<QuantizeGrid>(g));
+                        saveSettings(settings_);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("Clips, columns and decks that you start with a click, a key, MIDI, OSC or a cue wait for the next beat or bar. If the beat clock is lost, they start at once."));
+            if (waiting > 0) {
+                ImGui::SameLine(0.0f, 6.0f);
+                ImGui::TextColored(ui::kAccent, "%zu", waiting);
+            }
+        }
+    }
+
+    if (ui::section(tr("Transition"))) {
+        ui::fieldLabel(tr("Type"));
+        {
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            transitionCombo("##transition", settings);
+        }
+        ImGui::Checkbox(trId("Beat sync", "transSync"), &settings.syncBeats);
+        ImGui::SetItemTooltip("%s", tr("Transition length follows the tempo"));
+        if (settings.syncBeats) {
+            ui::sliderInt(tr("Length"), &settings.beats, 1, 32, "%d beats");
+        } else {
+            ui::sliderFloat(tr("Length"), &settings.seconds, 0.0f, 10.0f, "%.1f s");
+        }
+        ImGui::Checkbox(trId("Auto cycle", "transCycle"), &settings.autoCycle);
+        ImGui::SetItemTooltip("%s", tr("Switches to the next used deck by itself"));
+        if (settings.autoCycle) {
+            ui::sliderInt(tr("every"), &settings.cycleBeats, 4, 128, "%d beats");
+        }
+        drawTransitionDesigner();
+    }
+
+    if (ui::section(tr("Beat grid"))) {
+        int beatsPerBar = comp.beatsPerBar;
+        if (ui::sliderInt(tr("Beats per bar"), &beatsPerBar, kMinBeatsPerBar, kMaxBeatsPerBar)) {
+            comp.beatsPerBar = clampBeatsPerBar(beatsPerBar);
+        }
+        const int bar = clampBeatsPerBar(comp.beatsPerBar);
+        ui::fieldLabel(tr("Nudge"));
+        if (ImGui::Button("<<")) {
+            engine_.shiftBeat(-0.0625);
+        }
+        ImGui::SetItemTooltip("%s", tr("Move the beat grid earlier by a sixteenth of a beat"));
+        ImGui::SameLine();
+        if (ImGui::Button(">>")) {
+            engine_.shiftBeat(0.0625);
+        }
+        ImGui::SetItemTooltip("%s", tr("Move the beat grid later by a sixteenth of a beat"));
+        if (ImGui::Button(trId("Snap to beat", "snapBeat"))) {
+            engine_.nudgeBeat(1.0f);
+        }
+        ImGui::SetItemTooltip("%s", tr("Align the grid to the nearest beat without changing the count"));
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Bar start here", "barStart"))) {
+            engine_.shiftBeat(std::round(engine_.beat() / bar) * bar - engine_.beat());
+        }
+        ImGui::SetItemTooltip("%s", tr("Make the nearest beat the first beat of the bar"));
+
+        if (audioHub_.mainFeatures().active) {
+            if (ui::section(tr("Tempo"))) {
+                ImGui::Checkbox(trId("Sync BPM to audio", "syncBpm"), &settings_.audioSyncBpm);
+                const AudioFeatures& features = audioHub_.mainFeatures();
+                if (features.bpm > 0.0f) {
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%.1f", features.bpm);
                 }
             }
-            ImGui::EndCombo();
-        }
-        ImGui::SetItemTooltip("%s", tr("Clips, columns and decks that you start with a click, a key, MIDI, OSC or a cue wait for the next beat or bar. If the beat clock is lost, they start at once."));
-        if (waiting > 0) {
-            ImGui::SameLine(0.0f, 6.0f);
-            ImGui::TextColored(ui::kAccent, "%zu", waiting);
-        }
-    }
-
-    ui::sectionHeader(tr("Transition"));
-    ui::fieldLabel(tr("Type"));
-    {
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        transitionCombo("##transition", settings);
-    }
-    ImGui::Checkbox(trId("Beat sync", "transSync"), &settings.syncBeats);
-    ImGui::SetItemTooltip("%s", tr("Transition length follows the tempo"));
-    if (settings.syncBeats) {
-        ui::sliderInt(tr("Length"), &settings.beats, 1, 32, "%d beats");
-    } else {
-        ui::sliderFloat(tr("Length"), &settings.seconds, 0.0f, 10.0f, "%.1f s");
-    }
-    ImGui::Checkbox(trId("Auto cycle", "transCycle"), &settings.autoCycle);
-    ImGui::SetItemTooltip("%s", tr("Switches to the next used deck by itself"));
-    if (settings.autoCycle) {
-        ui::sliderInt(tr("every"), &settings.cycleBeats, 4, 128, "%d beats");
-    }
-    drawTransitionDesigner();
-
-    ui::sectionHeader(tr("Beat grid"));
-    int beatsPerBar = comp.beatsPerBar;
-    if (ui::sliderInt(tr("Beats per bar"), &beatsPerBar, kMinBeatsPerBar, kMaxBeatsPerBar)) {
-        comp.beatsPerBar = clampBeatsPerBar(beatsPerBar);
-    }
-    const int bar = clampBeatsPerBar(comp.beatsPerBar);
-    ui::fieldLabel(tr("Nudge"));
-    if (ImGui::Button("<<")) {
-        engine_.shiftBeat(-0.0625);
-    }
-    ImGui::SetItemTooltip("%s", tr("Move the beat grid earlier by a sixteenth of a beat"));
-    ImGui::SameLine();
-    if (ImGui::Button(">>")) {
-        engine_.shiftBeat(0.0625);
-    }
-    ImGui::SetItemTooltip("%s", tr("Move the beat grid later by a sixteenth of a beat"));
-    if (ImGui::Button(trId("Snap to beat", "snapBeat"))) {
-        engine_.nudgeBeat(1.0f);
-    }
-    ImGui::SetItemTooltip("%s", tr("Align the grid to the nearest beat without changing the count"));
-    ImGui::SameLine();
-    if (ImGui::Button(trId("Bar start here", "barStart"))) {
-        engine_.shiftBeat(std::round(engine_.beat() / bar) * bar - engine_.beat());
-    }
-    ImGui::SetItemTooltip("%s", tr("Make the nearest beat the first beat of the bar"));
-
-    if (audioHub_.mainFeatures().active) {
-        ui::sectionHeader(tr("Tempo"));
-        ImGui::Checkbox(trId("Sync BPM to audio", "syncBpm"), &settings_.audioSyncBpm);
-        const AudioFeatures& features = audioHub_.mainFeatures();
-        if (features.bpm > 0.0f) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("%.1f", features.bpm);
         }
     }
     ImGui::End();

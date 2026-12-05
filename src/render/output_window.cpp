@@ -4,6 +4,7 @@
 #include "render/display_probe.hpp"
 #include "render/gpu_health.hpp"
 #include "render/gl_util.hpp"
+#include "render/window_icon.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
 
@@ -276,14 +277,45 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
     index_ = index;
     const std::string title = "NyrexVJ Output " + std::to_string(index + 1);
     applySharedContextHints();
+    glfwWindowHint(GLFW_MAXIMIZED, GLFW_FALSE);
+    glfwWindowHint(GLFW_POSITION_X, GLFW_ANY_POSITION);
+    glfwWindowHint(GLFW_POSITION_Y, GLFW_ANY_POSITION);
+    glfwWindowHint(GLFW_DECORATED, GLFW_TRUE);
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+    glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
+    glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
     window_ = glfwCreateWindow(windowedWidth_, windowedHeight_, title.c_str(), nullptr, share);
     if (!window_) {
         logLine("Could not create the output window");
         return false;
     }
+    glfwSetWindowAttrib(window_, GLFW_AUTO_ICONIFY, GLFW_FALSE);
+    applyWindowIcon(window_);
     glfwSetWindowUserPointer(window_, this);
     glfwSetKeyCallback(window_, &OutputWindow::onKey);
-    glfwSetWindowPos(window_, 100 + 60 * index, 100 + 40 * index);
+    int originX = 100;
+    int originY = 100;
+    int areaX = 0;
+    int areaY = 0;
+    int areaWidth = 0;
+    int areaHeight = 0;
+    if (share) {
+        int mainX = 0;
+        int mainY = 0;
+        glfwGetWindowPos(share, &mainX, &mainY);
+        originX = mainX + 80;
+        originY = mainY + 80;
+        if (GLFWmonitor* mainMonitor = monitorOfWindow(share, 0)) {
+            glfwGetMonitorWorkarea(mainMonitor, &areaX, &areaY, &areaWidth, &areaHeight);
+        }
+    }
+    int x = originX + 60 * index;
+    int y = originY + 40 * index;
+    if (areaWidth > 0 && areaHeight > 0) {
+        x = std::clamp(x, areaX, std::max(areaX, areaX + areaWidth - windowedWidth_));
+        y = std::clamp(y, areaY, std::max(areaY, areaY + areaHeight - windowedHeight_));
+    }
+    glfwSetWindowPos(window_, x, y);
     glfwGetWindowPos(window_, &windowedX_, &windowedY_);
 
     GLFWwindow* previous = glfwGetCurrentContext();
@@ -747,6 +779,27 @@ void OutputWindow::setFullscreen(bool fullscreen, int monitorIndex) {
     updateRefreshRate();
 }
 
+bool OutputWindow::takeFullscreenRequest() {
+    const bool requested = fullscreenRequested_;
+    fullscreenRequested_ = false;
+    return requested && window_ != nullptr;
+}
+
+int OutputWindow::monitorIndexUnderWindow() const {
+    if (!window_) {
+        return monitorIndex_;
+    }
+    GLFWmonitor* target = monitorOfWindow(window_, monitorIndex_);
+    int count = 0;
+    GLFWmonitor** handles = glfwGetMonitors(&count);
+    for (int i = 0; handles && i < count; ++i) {
+        if (handles[i] == target) {
+            return i;
+        }
+    }
+    return monitorIndex_;
+}
+
 void OutputWindow::reconcileDisplay(bool wantFullscreen, int resolvedIndex) {
     if (!window_) {
         return;
@@ -794,7 +847,7 @@ void OutputWindow::onKey(GLFWwindow* window, int key, int, int action, int) {
         return;
     }
     if (key == GLFW_KEY_F11) {
-        self->setFullscreen(!self->fullscreen_, self->monitorIndex_);
+        self->fullscreenRequested_ = true;
     } else if (key == GLFW_KEY_ESCAPE) {
         if (self->fullscreen_) {
             self->setFullscreen(false, self->monitorIndex_);

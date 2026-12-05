@@ -150,64 +150,67 @@ void App::drawSpatialMapping(OutputSpec& spec, int index, OutputMapping& map) {
         spatialDrag_ = -1;
         spatialMeshValid_ = false;
     }
-    ui::sectionHeader(tr("3D mapping"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Lights real surfaces in space, such as a wall, a pillar or a box. You describe the projector and the surfaces in metres and the picture is projected onto them with the right perspective. While it is on, the corners and the warp of this slice are not used. Masks, edge blending and colour still work."));
-    ImGui::PopTextWrapPos();
-    bool enabled = spatial.enabled;
-    if (ImGui::Checkbox(tr("Use 3D mapping for this slice"), &enabled)) {
-        if (enabled && spatial.surfaces.empty() && spatial.points.empty()) {
-            spatial = defaultSpatialSetup();
-        }
-        spatial.enabled = enabled;
-        spatialMeshValid_ = false;
-    }
-    ImGui::SetItemTooltip("%s", tr("Off: this slice is drawn flat with its corners and warp. On: it is drawn from a virtual projector onto the surfaces below. Other slices and outputs are not changed."));
-    if (!spatial.enabled) {
-        return;
-    }
-
-    ImGui::RadioButton(tr("Picture on the surfaces"), reinterpret_cast<int*>(&spatial.source), static_cast<int>(SpatialSource::SurfaceUv));
-    ImGui::SetItemTooltip("%s", tr("Every surface shows its own rectangle of the picture, set under Surfaces."));
-    ImGui::SameLine();
-    ImGui::RadioButton(tr("Picture seen by a viewer"), reinterpret_cast<int*>(&spatial.source), static_cast<int>(SpatialSource::ViewerCamera));
-    ImGui::SetItemTooltip("%s", tr("A virtual viewer looks at the picture and every surface shows what the viewer would see there. Use it for forced perspective, where the picture only looks right from one spot."));
-
-    OutputMapping probe;
-    probe.spatial = spatial;
-    probe.slice = map.slice;
-    probe.flipX = map.flipX;
-    probe.flipY = map.flipY;
-    if (!spatialMeshValid_ || !(spatialMeshKey_ == probe)) {
-        spatialMesh_ = buildSpatialMesh(probe);
-        spatialMeshKey_ = probe;
-        spatialMeshValid_ = true;
-    }
-    const SpatialMeshStats& stats = spatialMesh_.stats;
-    if (usableSurfaceCount(spatial) == 0) {
-        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("No surface is switched on, so nothing is drawn."));
-    } else {
-        char line[256];
-        std::snprintf(line, sizeof(line), tr("%d triangles drawn, %d facing away, %d behind the projector, %d cut at the near plane, %d outside the picture"), stats.trianglesOut, stats.culled, stats.behind, stats.clipped, stats.offscreen);
-        ImGui::TextDisabled("%s", line);
-    }
-    if (outputs_.isOpen(index) && !outputs_.depthAvailable(index)) {
-        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("This output window has no depth buffer, so surfaces are drawn in list order and do not hide each other."));
-    }
-    ImGui::TextDisabled("%s", tr("Coordinates: X to the right, Y up, Z towards the audience, metres, angles in degrees."));
-
-    ui::sectionHeader(tr("Projector"));
-    deviceControls(spatial.projector, "projector", spatial);
-    if (spatial.source == SpatialSource::ViewerCamera) {
-        ui::sectionHeader(tr("Viewer"));
+    if (ui::section(tr("3D mapping"))) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("The spot from which the picture is meant to be seen. Its field of view and aspect set how much of the picture the viewer sees."));
+        ImGui::TextDisabled("%s", tr("Lights real surfaces in space, such as a wall, a pillar or a box. You describe the projector and the surfaces in metres and the picture is projected onto them with the right perspective. While it is on, the corners and the warp of this slice are not used. Masks, edge blending and colour still work."));
         ImGui::PopTextWrapPos();
-        deviceControls(spatial.camera, "viewer", spatial);
+        bool enabled = spatial.enabled;
+        if (ImGui::Checkbox(tr("Use 3D mapping for this slice"), &enabled)) {
+            if (enabled && spatial.surfaces.empty() && spatial.points.empty()) {
+                spatial = defaultSpatialSetup();
+            }
+            spatial.enabled = enabled;
+            spatialMeshValid_ = false;
+        }
+        ImGui::SetItemTooltip("%s", tr("Off: this slice is drawn flat with its corners and warp. On: it is drawn from a virtual projector onto the surfaces below. Other slices and outputs are not changed."));
+        if (!spatial.enabled) {
+            return;
+        }
+
+        ImGui::RadioButton(tr("Picture on the surfaces"), reinterpret_cast<int*>(&spatial.source), static_cast<int>(SpatialSource::SurfaceUv));
+        ImGui::SetItemTooltip("%s", tr("Every surface shows its own rectangle of the picture, set under Surfaces."));
+        ImGui::SameLine();
+        ImGui::RadioButton(tr("Picture seen by a viewer"), reinterpret_cast<int*>(&spatial.source), static_cast<int>(SpatialSource::ViewerCamera));
+        ImGui::SetItemTooltip("%s", tr("A virtual viewer looks at the picture and every surface shows what the viewer would see there. Use it for forced perspective, where the picture only looks right from one spot."));
+
+        OutputMapping probe;
+        probe.spatial = spatial;
+        probe.slice = map.slice;
+        probe.flipX = map.flipX;
+        probe.flipY = map.flipY;
+        if (!spatialMeshValid_ || !(spatialMeshKey_ == probe)) {
+            spatialMesh_ = buildSpatialMesh(probe);
+            spatialMeshKey_ = probe;
+            spatialMeshValid_ = true;
+        }
+        const SpatialMeshStats& stats = spatialMesh_.stats;
+        if (usableSurfaceCount(spatial) == 0) {
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("No surface is switched on, so nothing is drawn."));
+        } else {
+            char line[256];
+            std::snprintf(line, sizeof(line), tr("%d triangles drawn, %d facing away, %d behind the projector, %d cut at the near plane, %d outside the picture"), stats.trianglesOut, stats.culled, stats.behind, stats.clipped, stats.offscreen);
+            ImGui::TextDisabled("%s", line);
+        }
+        if (outputs_.isOpen(index) && !outputs_.depthAvailable(index)) {
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("This output window has no depth buffer, so surfaces are drawn in list order and do not hide each other."));
+        }
+        ImGui::TextDisabled("%s", tr("Coordinates: X to the right, Y up, Z towards the audience, metres, angles in degrees."));
     }
 
-    drawSpatialSurfaces(spatial);
-    drawSpatialCalibration(index, spatial);
+    if (ui::section(tr("Projector"))) {
+        deviceControls(spatial.projector, "projector", spatial);
+        if (spatial.source == SpatialSource::ViewerCamera) {
+            if (ui::section(tr("Viewer"))) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("The spot from which the picture is meant to be seen. Its field of view and aspect set how much of the picture the viewer sees."));
+                ImGui::PopTextWrapPos();
+                deviceControls(spatial.camera, "viewer", spatial);
+            }
+        }
+
+        drawSpatialSurfaces(spatial);
+        drawSpatialCalibration(index, spatial);
+    }
 
     ui::sectionHeader(tr("Views"));
     ImGui::TextDisabled("%s", tr("Output view: what the projector draws. Top view: the room seen from above."));
@@ -217,176 +220,158 @@ void App::drawSpatialMapping(OutputSpec& spec, int index, OutputMapping& map) {
 }
 
 void App::drawSpatialSurfaces(SpatialMapping& spatial) {
-    ui::sectionHeader(tr("Surfaces"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("The real things that the projector lights. Describe each one by its four corners in metres, in this order as seen from the front: top left, top right, bottom right, bottom left. The front is the side that the projector has to be on."));
-    ImGui::PopTextWrapPos();
-    spatialSurface_ = std::clamp(spatialSurface_, 0, std::max(0, static_cast<int>(spatial.surfaces.size()) - 1));
-    for (size_t i = 0; i < spatial.surfaces.size(); ++i) {
-        ImGui::PushID(static_cast<int>(i));
-        const bool hidden = !spatial.surfaces[i].enabled || !surfaceUsable(spatial.surfaces[i]);
-        if (hidden) {
-            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
+    if (ui::section(tr("Surfaces"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("The real things that the projector lights. Describe each one by its four corners in metres, in this order as seen from the front: top left, top right, bottom right, bottom left. The front is the side that the projector has to be on."));
+        ImGui::PopTextWrapPos();
+        spatialSurface_ = std::clamp(spatialSurface_, 0, std::max(0, static_cast<int>(spatial.surfaces.size()) - 1));
+        for (size_t i = 0; i < spatial.surfaces.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            const bool hidden = !spatial.surfaces[i].enabled || !surfaceUsable(spatial.surfaces[i]);
+            if (hidden) {
+                ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
+            }
+            const std::string label = surfaceLabel(spatial.surfaces[i], static_cast<int>(i));
+            if (ImGui::Selectable(label.c_str(), spatialSurface_ == static_cast<int>(i))) {
+                spatialSurface_ = static_cast<int>(i);
+            }
+            if (hidden) {
+                ImGui::PopStyleVar();
+            }
+            ImGui::PopID();
         }
-        const std::string label = surfaceLabel(spatial.surfaces[i], static_cast<int>(i));
-        if (ImGui::Selectable(label.c_str(), spatialSurface_ == static_cast<int>(i))) {
-            spatialSurface_ = static_cast<int>(i);
-        }
-        if (hidden) {
-            ImGui::PopStyleVar();
-        }
-        ImGui::PopID();
-    }
-    const bool full = static_cast<int>(spatial.surfaces.size()) >= kMaxSpatialSurfaces;
-    ImGui::BeginDisabled(full);
-    if (ImGui::SmallButton(tr("Add wall"))) {
-        SpatialSurface wall = wallSurface(std::string(tr("Wall")) + " " + std::to_string(spatial.surfaces.size() + 1), Vec3f{0.0f, 1.5f, 0.0f}, 4.0f, 2.25f, 0.0f, 0.0f);
-        if (addSpatialSurface(spatial, wall)) {
-            spatialSurface_ = static_cast<int>(spatial.surfaces.size()) - 1;
-        }
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Add box"))) {
-        const std::vector<SpatialSurface> faces = boxSurfaces(std::string(tr("Box")) + " " + std::to_string(spatial.surfaces.size() + 1), Vec3f{0.0f, 1.0f, 0.0f}, 1.0f, 2.0f, 1.0f);
-        for (const SpatialSurface& face : faces) {
-            if (addSpatialSurface(spatial, face)) {
+        const bool full = static_cast<int>(spatial.surfaces.size()) >= kMaxSpatialSurfaces;
+        ImGui::BeginDisabled(full);
+        if (ImGui::SmallButton(tr("Add wall"))) {
+            SpatialSurface wall = wallSurface(std::string(tr("Wall")) + " " + std::to_string(spatial.surfaces.size() + 1), Vec3f{0.0f, 1.5f, 0.0f}, 4.0f, 2.25f, 0.0f, 0.0f);
+            if (addSpatialSurface(spatial, wall)) {
                 spatialSurface_ = static_cast<int>(spatial.surfaces.size()) - 1;
             }
         }
-    }
-    ImGui::SetItemTooltip("%s", tr("Adds the five visible faces of a box that stands on the floor: front, left, right, back and top."));
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Duplicate")) && !spatial.surfaces.empty()) {
-        SpatialSurface copy = spatial.surfaces[static_cast<size_t>(spatialSurface_)];
-        copy.name += " 2";
-        if (addSpatialSurface(spatial, copy)) {
-            spatialSurface_ = static_cast<int>(spatial.surfaces.size()) - 1;
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Add box"))) {
+            const std::vector<SpatialSurface> faces = boxSurfaces(std::string(tr("Box")) + " " + std::to_string(spatial.surfaces.size() + 1), Vec3f{0.0f, 1.0f, 0.0f}, 1.0f, 2.0f, 1.0f);
+            for (const SpatialSurface& face : faces) {
+                if (addSpatialSurface(spatial, face)) {
+                    spatialSurface_ = static_cast<int>(spatial.surfaces.size()) - 1;
+                }
+            }
         }
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(spatial.surfaces.empty());
-    if (ImGui::SmallButton(tr("Remove")) && removeSpatialSurface(spatial, spatialSurface_)) {
-        spatialSurface_ = std::clamp(spatialSurface_, 0, std::max(0, static_cast<int>(spatial.surfaces.size()) - 1));
-    }
-    ImGui::EndDisabled();
-    if (spatial.surfaces.empty()) {
-        return;
-    }
-    SpatialSurface& surface = spatial.surfaces[static_cast<size_t>(spatialSurface_)];
-    ImGui::PushID("surface");
-    char name[48];
-    std::snprintf(name, sizeof(name), "%s", surface.name.c_str());
-    ImGui::SetNextItemWidth(ui::px(170.0f));
-    if (ImGui::InputText("##name", name, sizeof(name))) {
-        surface.name = name;
-    }
-    ImGui::SameLine();
-    ImGui::Checkbox(tr("Show"), &surface.enabled);
-    ImGui::SameLine();
-    ImGui::Checkbox(tr("Both sides"), &surface.doubleSided);
-    ImGui::SetItemTooltip("%s", tr("Off: the surface is only drawn when it faces the projector, so the back of a box costs nothing. On: it is drawn from behind as well."));
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Subdivisions"));
-    ImGui::SameLine(labelColumn());
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ui::sliderInt("##divisions", &surface.divisions, 1, kMaxSurfaceDivisions, "%d");
-    ImGui::SetItemTooltip("%s", tr("A flat surface needs very few. More subdivisions only make the mesh finer; they cost memory."));
-    const char* const cornerNames[4] = {tr("Top left"), tr("Top right"), tr("Bottom right"), tr("Bottom left")};
-    for (int i = 0; i < 4; ++i) {
-        ImGui::PushID(i);
+        ImGui::SetItemTooltip("%s", tr("Adds the five visible faces of a box that stands on the floor: front, left, right, back and top."));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Duplicate")) && !spatial.surfaces.empty()) {
+            SpatialSurface copy = spatial.surfaces[static_cast<size_t>(spatialSurface_)];
+            copy.name += " 2";
+            if (addSpatialSurface(spatial, copy)) {
+                spatialSurface_ = static_cast<int>(spatial.surfaces.size()) - 1;
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(spatial.surfaces.empty());
+        if (ImGui::SmallButton(tr("Remove")) && removeSpatialSurface(spatial, spatialSurface_)) {
+            spatialSurface_ = std::clamp(spatialSurface_, 0, std::max(0, static_cast<int>(spatial.surfaces.size()) - 1));
+        }
+        ImGui::EndDisabled();
+        if (spatial.surfaces.empty()) {
+            return;
+        }
+        SpatialSurface& surface = spatial.surfaces[static_cast<size_t>(spatialSurface_)];
+        ImGui::PushID("surface");
+        char name[48];
+        std::snprintf(name, sizeof(name), "%s", surface.name.c_str());
+        ImGui::SetNextItemWidth(ui::px(170.0f));
+        if (ImGui::InputText("##name", name, sizeof(name))) {
+            surface.name = name;
+        }
+        ImGui::SameLine();
+        ImGui::Checkbox(tr("Show"), &surface.enabled);
+        ImGui::SameLine();
+        ImGui::Checkbox(tr("Both sides"), &surface.doubleSided);
+        ImGui::SetItemTooltip("%s", tr("Off: the surface is only drawn when it faces the projector, so the back of a box costs nothing. On: it is drawn from behind as well."));
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(cornerNames[i]);
+        ImGui::TextUnformatted(tr("Subdivisions"));
         ImGui::SameLine(labelColumn());
         ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::DragFloat3("##corner", &surface.corners[static_cast<size_t>(i)].x, 0.01f, -kMaxSpatialCoordinate, kMaxSpatialCoordinate, "%.3f");
+        ui::sliderInt("##divisions", &surface.divisions, 1, kMaxSurfaceDivisions, "%d");
+        ImGui::SetItemTooltip("%s", tr("A flat surface needs very few. More subdivisions only make the mesh finer; they cost memory."));
+        const char* const cornerNames[4] = {tr("Top left"), tr("Top right"), tr("Bottom right"), tr("Bottom left")};
+        for (int i = 0; i < 4; ++i) {
+            ImGui::PushID(i);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(cornerNames[i]);
+            ImGui::SameLine(labelColumn());
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::DragFloat3("##corner", &surface.corners[static_cast<size_t>(i)].x, 0.01f, -kMaxSpatialCoordinate, kMaxSpatialCoordinate, "%.3f");
+            ImGui::PopID();
+        }
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Picture rectangle"));
+        ImGui::SameLine(labelColumn());
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::DragFloat4("##uv", surface.uv.data(), 0.002f, -8.0f, 8.0f, "%.3f");
+        ImGui::SetItemTooltip("%s", tr("Left, top, right and bottom edge of the part of this slice's picture that the surface shows, from 0 to 1. The default shows all of it."));
+        if (ImGui::SmallButton(tr("Show all of the picture"))) {
+            surface.uv = {0.0f, 0.0f, 1.0f, 1.0f};
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s %.2f m2", tr("Area"), static_cast<double>(surfaceArea(surface)));
         ImGui::PopID();
     }
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Picture rectangle"));
-    ImGui::SameLine(labelColumn());
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::DragFloat4("##uv", surface.uv.data(), 0.002f, -8.0f, 8.0f, "%.3f");
-    ImGui::SetItemTooltip("%s", tr("Left, top, right and bottom edge of the part of this slice's picture that the surface shows, from 0 to 1. The default shows all of it."));
-    if (ImGui::SmallButton(tr("Show all of the picture"))) {
-        surface.uv = {0.0f, 0.0f, 1.0f, 1.0f};
-    }
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s %.2f m2", tr("Area"), static_cast<double>(surfaceArea(surface)));
-    ImGui::PopID();
 }
 
 void App::drawSpatialCalibration(int index, SpatialMapping& spatial) {
-    ui::sectionHeader(tr("Calibration"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Finds the position and angles of the projector from points that you know. For each point enter where it is in space, switch on the markers and the test pattern, then move the green cross until the light lands on the real spot. With four or more points that do not lie on one line, Solve computes the projector pose. It needs six points when the field of view is solved as well."));
-    ImGui::PopTextWrapPos();
-    bool markers = outputs_.markers(index);
-    spatialPoint_ = std::clamp(spatialPoint_, 0, std::max(0, static_cast<int>(spatial.points.size()) - 1));
-    if (ImGui::Checkbox(tr("Show the points on the output"), &markers)) {
-        outputs_.setMarkers(index, markers, markers ? spatialPoint_ : -1);
-    } else if (markers) {
-        outputs_.setMarkers(index, true, spatialPoint_);
-    }
-    ImGui::SetItemTooltip("%s", tr("Draws a green cross where a point should land, an orange X where the current pose puts it and a yellow line between them. The selected point is white. The markers are not sent over NDI."));
+    if (ui::section(tr("Calibration"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Finds the position and angles of the projector from points that you know. For each point enter where it is in space, switch on the markers and the test pattern, then move the green cross until the light lands on the real spot. With four or more points that do not lie on one line, Solve computes the projector pose. It needs six points when the field of view is solved as well."));
+        ImGui::PopTextWrapPos();
+        bool markers = outputs_.markers(index);
+        spatialPoint_ = std::clamp(spatialPoint_, 0, std::max(0, static_cast<int>(spatial.points.size()) - 1));
+        if (ImGui::Checkbox(tr("Show the points on the output"), &markers)) {
+            outputs_.setMarkers(index, markers, markers ? spatialPoint_ : -1);
+        } else if (markers) {
+            outputs_.setMarkers(index, true, spatialPoint_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Draws a green cross where a point should land, an orange X where the current pose puts it and a yellow line between them. The selected point is white. The markers are not sent over NDI."));
 
-    std::vector<float> errors;
-    const double rms = calibrationError(spatial.points, spatial.projector, &errors);
-    size_t shown = 0;
-    for (size_t i = 0; i < spatial.points.size(); ++i) {
-        const CalibrationPoint& point = spatial.points[i];
-        ImGui::PushID(static_cast<int>(i));
-        char text[128];
-        const std::string label = pointLabel(point, static_cast<int>(i));
-        if (point.enabled && shown < errors.size()) {
-            std::snprintf(text, sizeof(text), "%s   %.1f px", label.c_str(), static_cast<double>(errors[shown]) * kPixelWidth);
-            ++shown;
-        } else {
-            std::snprintf(text, sizeof(text), "%s", label.c_str());
+        std::vector<float> errors;
+        const double rms = calibrationError(spatial.points, spatial.projector, &errors);
+        size_t shown = 0;
+        for (size_t i = 0; i < spatial.points.size(); ++i) {
+            const CalibrationPoint& point = spatial.points[i];
+            ImGui::PushID(static_cast<int>(i));
+            char text[128];
+            const std::string label = pointLabel(point, static_cast<int>(i));
+            if (point.enabled && shown < errors.size()) {
+                std::snprintf(text, sizeof(text), "%s   %.1f px", label.c_str(), static_cast<double>(errors[shown]) * kPixelWidth);
+                ++shown;
+            } else {
+                std::snprintf(text, sizeof(text), "%s", label.c_str());
+            }
+            if (!point.enabled) {
+                ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
+            }
+            if (ImGui::Selectable(text, spatialPoint_ == static_cast<int>(i))) {
+                spatialPoint_ = static_cast<int>(i);
+            }
+            if (!point.enabled) {
+                ImGui::PopStyleVar();
+            }
+            ImGui::PopID();
         }
-        if (!point.enabled) {
-            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
+        if (!errors.empty()) {
+            ImGui::TextDisabled("%s %.1f px", tr("Average error at 1920 pixels wide"), rms * static_cast<double>(kPixelWidth));
         }
-        if (ImGui::Selectable(text, spatialPoint_ == static_cast<int>(i))) {
-            spatialPoint_ = static_cast<int>(i);
-        }
-        if (!point.enabled) {
-            ImGui::PopStyleVar();
-        }
-        ImGui::PopID();
-    }
-    if (!errors.empty()) {
-        ImGui::TextDisabled("%s %.1f px", tr("Average error at 1920 pixels wide"), rms * static_cast<double>(kPixelWidth));
-    }
 
-    const bool full = static_cast<int>(spatial.points.size()) >= kMaxSpatialPoints;
-    ImGui::BeginDisabled(full);
-    if (ImGui::SmallButton(tr("Add point"))) {
-        CalibrationPoint point;
-        point.name = std::string(tr("Point")) + " " + std::to_string(spatial.points.size() + 1);
-        Vec3f middle;
-        if (surfacesCentre(spatial, middle)) {
-            point.world = middle;
-        }
-        const ProjectedPoint p = projectPoint(spatial.projector, point.world);
-        if (p.inFront) {
-            point.outputX = std::clamp(p.x, 0.0f, 1.0f);
-            point.outputY = std::clamp(p.y, 0.0f, 1.0f);
-        }
-        if (addCalibrationPoint(spatial, point)) {
-            spatialPoint_ = static_cast<int>(spatial.points.size()) - 1;
-        }
-    }
-    ImGui::SameLine();
-    const bool haveSurface = !spatial.surfaces.empty();
-    ImGui::BeginDisabled(!haveSurface);
-    if (ImGui::SmallButton(tr("Add the corners of the selected surface"))) {
-        const SpatialSurface& surface = spatial.surfaces[static_cast<size_t>(std::clamp(spatialSurface_, 0, static_cast<int>(spatial.surfaces.size()) - 1))];
-        static const char* const kShort[4] = {"TL", "TR", "BR", "BL"};
-        for (int i = 0; i < 4; ++i) {
+        const bool full = static_cast<int>(spatial.points.size()) >= kMaxSpatialPoints;
+        ImGui::BeginDisabled(full);
+        if (ImGui::SmallButton(tr("Add point"))) {
             CalibrationPoint point;
-            point.name = surface.name + " " + kShort[i];
-            point.world = surface.corners[static_cast<size_t>(i)];
+            point.name = std::string(tr("Point")) + " " + std::to_string(spatial.points.size() + 1);
+            Vec3f middle;
+            if (surfacesCentre(spatial, middle)) {
+                point.world = middle;
+            }
             const ProjectedPoint p = projectPoint(spatial.projector, point.world);
             if (p.inFront) {
                 point.outputX = std::clamp(p.x, 0.0f, 1.0f);
@@ -396,118 +381,138 @@ void App::drawSpatialCalibration(int index, SpatialMapping& spatial) {
                 spatialPoint_ = static_cast<int>(spatial.points.size()) - 1;
             }
         }
-    }
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(spatial.points.empty());
-    if (ImGui::SmallButton(tr("Remove point")) && removeCalibrationPoint(spatial, spatialPoint_)) {
-        spatialPoint_ = std::clamp(spatialPoint_, 0, std::max(0, static_cast<int>(spatial.points.size()) - 1));
-    }
-    ImGui::EndDisabled();
-
-    if (!spatial.points.empty()) {
-        CalibrationPoint& point = spatial.points[static_cast<size_t>(spatialPoint_)];
-        ImGui::PushID("point");
-        char name[48];
-        std::snprintf(name, sizeof(name), "%s", point.name.c_str());
-        ImGui::SetNextItemWidth(ui::px(170.0f));
-        if (ImGui::InputText("##name", name, sizeof(name))) {
-            point.name = name;
-        }
         ImGui::SameLine();
-        ImGui::Checkbox(tr("Use this point"), &point.enabled);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(tr("Place in space"));
-        ImGui::SameLine(labelColumn());
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::DragFloat3("##world", &point.world.x, 0.01f, -kMaxSpatialCoordinate, kMaxSpatialCoordinate, "%.3f");
-        ImGui::SetItemTooltip("%s", tr("Where the real spot is, in metres, measured in the same coordinates as the surfaces."));
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(tr("Place on output"));
-        ImGui::SameLine(labelColumn());
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        float output[2] = {point.outputX, point.outputY};
-        if (ImGui::DragFloat2("##output", output, 0.0005f, 0.0f, 1.0f, "%.4f")) {
-            point.outputX = output[0];
-            point.outputY = output[1];
-        }
-        ImGui::SetItemTooltip("%s", tr("Where the light for this spot comes from in the output, from 0 to 1, x to the right and y downwards. Move it until the light lands on the real spot."));
-        const float step = ImGui::GetIO().KeyShift ? 10.0f : 1.0f;
-        const float stepX = step / kPixelWidth;
-        const float stepY = stepX * std::clamp(spatial.projector.lens.aspect, 0.25f, 4.0f);
-        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
-        if (ImGui::ArrowButton("##left", ImGuiDir_Left)) {
-            point.outputX -= stepX;
-        }
-        ImGui::SameLine();
-        if (ImGui::ArrowButton("##right", ImGuiDir_Right)) {
-            point.outputX += stepX;
-        }
-        ImGui::SameLine();
-        if (ImGui::ArrowButton("##up", ImGuiDir_Up)) {
-            point.outputY -= stepY;
-        }
-        ImGui::SameLine();
-        if (ImGui::ArrowButton("##down", ImGuiDir_Down)) {
-            point.outputY += stepY;
-        }
-        ImGui::PopItemFlag();
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s", tr("One pixel per click at 1920 wide, ten with Shift"));
-        if (ImGui::SmallButton(tr("Put the cross where the pose puts the point"))) {
-            const ProjectedPoint p = projectPoint(spatial.projector, point.world);
-            if (p.inFront) {
-                point.outputX = std::clamp(p.x, 0.0f, 1.0f);
-                point.outputY = std::clamp(p.y, 0.0f, 1.0f);
+        const bool haveSurface = !spatial.surfaces.empty();
+        ImGui::BeginDisabled(!haveSurface);
+        if (ImGui::SmallButton(tr("Add the corners of the selected surface"))) {
+            const SpatialSurface& surface = spatial.surfaces[static_cast<size_t>(std::clamp(spatialSurface_, 0, static_cast<int>(spatial.surfaces.size()) - 1))];
+            static const char* const kShort[4] = {"TL", "TR", "BR", "BL"};
+            for (int i = 0; i < 4; ++i) {
+                CalibrationPoint point;
+                point.name = surface.name + " " + kShort[i];
+                point.world = surface.corners[static_cast<size_t>(i)];
+                const ProjectedPoint p = projectPoint(spatial.projector, point.world);
+                if (p.inFront) {
+                    point.outputX = std::clamp(p.x, 0.0f, 1.0f);
+                    point.outputY = std::clamp(p.y, 0.0f, 1.0f);
+                }
+                if (addCalibrationPoint(spatial, point)) {
+                    spatialPoint_ = static_cast<int>(spatial.points.size()) - 1;
+                }
             }
         }
-        ImGui::PopID();
-    }
-
-    ImGui::Checkbox(tr("Solve the field of view too"), &spatialSolveFov_);
-    ImGui::SetItemTooltip("%s", tr("Needs six points. Leave it off when the lens is known; the pose is then more stable."));
-    if (ImGui::Button(tr("Solve the projector pose"))) {
-        CalibrationOptions options;
-        options.solveFov = spatialSolveFov_;
-        spatialResult_ = solveDevice(spatial.points, spatial.projector, options);
-        spatialHasResult_ = true;
-    }
-    if (spatialHasResult_) {
-        const CalibrationResult& result = spatialResult_;
-        char line[256];
-        switch (result.status) {
-            case CalibrationStatus::Ok:
-                std::snprintf(line, sizeof(line), tr("Solved. Average error %.1f px, worst %.1f px at 1920 wide."), result.rmsPixels, result.maxError * static_cast<double>(kPixelWidth));
-                ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), "%s", line);
-                break;
-            case CalibrationStatus::TooFewPoints:
-                std::snprintf(line, sizeof(line), tr("Not enough points: %d are switched on, %d are needed."), result.usedPoints, spatialSolveFov_ ? kMinCalibrationPointsWithFov : kMinCalibrationPoints);
-                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", line);
-                break;
-            case CalibrationStatus::Collinear:
-                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("The points lie on one line. Spread them over the surfaces."));
-                break;
-            case CalibrationStatus::NotConverged:
-                std::snprintf(line, sizeof(line), tr("No pose fits these points well: average error %.1f px. Check that every place in space belongs to its cross."), result.rmsPixels);
-                ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", line);
-                break;
-        }
-        const bool usable = result.status == CalibrationStatus::Ok || result.status == CalibrationStatus::NotConverged;
-        ImGui::BeginDisabled(!usable);
-        if (ImGui::Button(tr("Apply to the projector"))) {
-            spatialBefore_ = spatial.projector;
-            spatial.projector = result.device;
-            spatialCanUndo_ = true;
-            spatialHasResult_ = false;
+        ImGui::EndDisabled();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(spatial.points.empty());
+        if (ImGui::SmallButton(tr("Remove point")) && removeCalibrationPoint(spatial, spatialPoint_)) {
+            spatialPoint_ = std::clamp(spatialPoint_, 0, std::max(0, static_cast<int>(spatial.points.size()) - 1));
         }
         ImGui::EndDisabled();
-    }
-    if (spatialCanUndo_) {
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Undo"))) {
-            spatial.projector = spatialBefore_;
-            spatialCanUndo_ = false;
+
+        if (!spatial.points.empty()) {
+            CalibrationPoint& point = spatial.points[static_cast<size_t>(spatialPoint_)];
+            ImGui::PushID("point");
+            char name[48];
+            std::snprintf(name, sizeof(name), "%s", point.name.c_str());
+            ImGui::SetNextItemWidth(ui::px(170.0f));
+            if (ImGui::InputText("##name", name, sizeof(name))) {
+                point.name = name;
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox(tr("Use this point"), &point.enabled);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(tr("Place in space"));
+            ImGui::SameLine(labelColumn());
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::DragFloat3("##world", &point.world.x, 0.01f, -kMaxSpatialCoordinate, kMaxSpatialCoordinate, "%.3f");
+            ImGui::SetItemTooltip("%s", tr("Where the real spot is, in metres, measured in the same coordinates as the surfaces."));
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(tr("Place on output"));
+            ImGui::SameLine(labelColumn());
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            float output[2] = {point.outputX, point.outputY};
+            if (ImGui::DragFloat2("##output", output, 0.0005f, 0.0f, 1.0f, "%.4f")) {
+                point.outputX = output[0];
+                point.outputY = output[1];
+            }
+            ImGui::SetItemTooltip("%s", tr("Where the light for this spot comes from in the output, from 0 to 1, x to the right and y downwards. Move it until the light lands on the real spot."));
+            const float step = ImGui::GetIO().KeyShift ? 10.0f : 1.0f;
+            const float stepX = step / kPixelWidth;
+            const float stepY = stepX * std::clamp(spatial.projector.lens.aspect, 0.25f, 4.0f);
+            ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+            if (ImGui::ArrowButton("##left", ImGuiDir_Left)) {
+                point.outputX -= stepX;
+            }
+            ImGui::SameLine();
+            if (ImGui::ArrowButton("##right", ImGuiDir_Right)) {
+                point.outputX += stepX;
+            }
+            ImGui::SameLine();
+            if (ImGui::ArrowButton("##up", ImGuiDir_Up)) {
+                point.outputY -= stepY;
+            }
+            ImGui::SameLine();
+            if (ImGui::ArrowButton("##down", ImGuiDir_Down)) {
+                point.outputY += stepY;
+            }
+            ImGui::PopItemFlag();
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", tr("One pixel per click at 1920 wide, ten with Shift"));
+            if (ImGui::SmallButton(tr("Put the cross where the pose puts the point"))) {
+                const ProjectedPoint p = projectPoint(spatial.projector, point.world);
+                if (p.inFront) {
+                    point.outputX = std::clamp(p.x, 0.0f, 1.0f);
+                    point.outputY = std::clamp(p.y, 0.0f, 1.0f);
+                }
+            }
+            ImGui::PopID();
+        }
+
+        ImGui::Checkbox(tr("Solve the field of view too"), &spatialSolveFov_);
+        ImGui::SetItemTooltip("%s", tr("Needs six points. Leave it off when the lens is known; the pose is then more stable."));
+        if (ImGui::Button(tr("Solve the projector pose"))) {
+            CalibrationOptions options;
+            options.solveFov = spatialSolveFov_;
+            spatialResult_ = solveDevice(spatial.points, spatial.projector, options);
+            spatialHasResult_ = true;
+        }
+        if (spatialHasResult_) {
+            const CalibrationResult& result = spatialResult_;
+            char line[256];
+            switch (result.status) {
+                case CalibrationStatus::Ok:
+                    std::snprintf(line, sizeof(line), tr("Solved. Average error %.1f px, worst %.1f px at 1920 wide."), result.rmsPixels, result.maxError * static_cast<double>(kPixelWidth));
+                    ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), "%s", line);
+                    break;
+                case CalibrationStatus::TooFewPoints:
+                    std::snprintf(line, sizeof(line), tr("Not enough points: %d are switched on, %d are needed."), result.usedPoints, spatialSolveFov_ ? kMinCalibrationPointsWithFov : kMinCalibrationPoints);
+                    ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", line);
+                    break;
+                case CalibrationStatus::Collinear:
+                    ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("The points lie on one line. Spread them over the surfaces."));
+                    break;
+                case CalibrationStatus::NotConverged:
+                    std::snprintf(line, sizeof(line), tr("No pose fits these points well: average error %.1f px. Check that every place in space belongs to its cross."), result.rmsPixels);
+                    ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", line);
+                    break;
+            }
+            const bool usable = result.status == CalibrationStatus::Ok || result.status == CalibrationStatus::NotConverged;
+            ImGui::BeginDisabled(!usable);
+            if (ImGui::Button(tr("Apply to the projector"))) {
+                spatialBefore_ = spatial.projector;
+                spatial.projector = result.device;
+                spatialCanUndo_ = true;
+                spatialHasResult_ = false;
+            }
+            ImGui::EndDisabled();
+        }
+        if (spatialCanUndo_) {
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Undo"))) {
+                spatial.projector = spatialBefore_;
+                spatialCanUndo_ = false;
+            }
         }
     }
 }

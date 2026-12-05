@@ -15,6 +15,10 @@
 #include <cstring>
 #include <string>
 
+#ifdef NYREXVJ_ID_AUDIT_LABELS
+void ImGuiTestEngineHook_ItemInfo(ImGuiContext* context, ImGuiID id, const char* label, ImGuiItemStatusFlags flags);
+#endif
+
 namespace nvj::ui {
 
 inline bool kHighContrast = false;
@@ -409,12 +413,19 @@ inline void sectionHeader(const char* label) {
     ImGui::Dummy(ImVec2(width, height));
 }
 
+inline ImGuiID sectionId(const ImGuiWindow* window, const char* label) {
+    return ImHashStr(label, 0, ImHashStr("nvjSection", 0, window->IDStack.back()));
+}
+
 inline bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0) {
     if (!kFlatLook) {
-        return ImGui::CollapsingHeader(label, flags);
+        ImGui::PushID("nvjSection");
+        const bool shown = ImGui::CollapsingHeader(label, flags);
+        ImGui::PopID();
+        return shown;
     }
     ImGuiWindow* window = ImGui::GetCurrentWindow();
-    const ImGuiID id = window->GetID(label);
+    const ImGuiID id = sectionId(window, label);
     bool open = ImGui::TreeNodeUpdateNextOpen(id, flags);
     const ImGuiStyle& style = ImGui::GetStyle();
     const float height = ImGui::GetFrameHeight();
@@ -427,6 +438,9 @@ inline bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0) {
     if (!ImGui::ItemAdd(bounds, id)) {
         return open;
     }
+#ifdef NYREXVJ_ID_AUDIT_LABELS
+    ImGuiTestEngineHook_ItemInfo(ImGui::GetCurrentContext(), id, label, ImGuiItemStatusFlags_None);
+#endif
     bool hovered = false;
     bool held = false;
     if (ImGui::ButtonBehavior(bounds, id, &hovered, &held)) {
@@ -447,6 +461,10 @@ inline bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0) {
     }
     draw->AddText(ImVec2(left + px(22.0f), pos.y + style.FramePadding.y), ImGui::GetColorU32(ImGuiCol_Text), label, ImGui::FindRenderedTextEnd(label));
     return open;
+}
+
+inline bool section(const char* label) {
+    return collapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen);
 }
 
 inline bool beginCombo(const char* label, const char* preview, ImGuiComboFlags flags = 0) {

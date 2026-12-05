@@ -30,6 +30,8 @@ public:
 
     bool open(int index, GLFWwindow* share);
     int openEnabled(GLFWwindow* share, bool fullscreen);
+    bool openWindowed(int index, GLFWwindow* share);
+    int openEnabledWindowed(GLFWwindow* share);
     void close(int index);
     void closeAll();
     bool isOpen(int index) const;

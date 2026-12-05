@@ -875,211 +875,216 @@ void App::drawEventWindow() {
 
     ImGui::TextWrapped("%s", tr("Rules that react to events and move controls: a beat, a bar, a control that moves, a jump in time. They use the same controls as MIDI, OSC and the timeline. Off by default. What you move by hand always wins, then the timeline, then these rules."));
 
-    ui::sectionHeader(tr("Mode"));
     const EventMode mode = eventModeFromName(settings_.eventMode);
-    if (ui::beginCombo(tr("Run the rules"), modeLabel(mode))) {
-        for (const EventMode choice : {EventMode::Off, EventMode::DryRun, EventMode::Live}) {
-            if (ImGui::Selectable(modeLabel(choice), choice == mode)) {
-                settings_.eventMode = eventModeName(choice);
-                saveSettings(settings_);
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Off does nothing. Dry run follows the rules and only lists what would happen, nothing is moved. Live moves the controls."));
-    if (mode == EventMode::Live) {
-        warnText(tr("Live: the rules move controls. A control you move by hand is left alone until you give it back."));
-    }
-
-    ui::sectionHeader(tr("Status"));
-    const EventState state = runner.state();
-    const ImVec4* stateColor = state == EventState::Live || state == EventState::DryRun ? &kGood : (state == EventState::Off ? nullptr : &kWarn);
-    valueRow(tr("State"), stateLabel(state), stateColor);
-    const EventCounters& counters = runner.counters();
-    if (mode != EventMode::Off) {
-        valueRow(tr("Events"), std::to_string(counters.eventPulses));
-        valueRow(tr("Actions written"), std::to_string(counters.actionsWritten));
-        valueRow(tr("Actions in dry run"), std::to_string(counters.actionsDry));
-        valueRow(tr("Blocked by the timeline"), std::to_string(counters.blockedTimeline));
-        valueRow(tr("Blocked by a hand move"), std::to_string(counters.blockedHand));
-        valueRow(tr("Already at the value"), std::to_string(counters.redundant));
-        const unsigned long long dropped = counters.droppedRate + counters.droppedBudget + counters.droppedActions + counters.droppedQueue + counters.droppedWrites;
-        valueRow(tr("Dropped because of limits"), std::to_string(dropped), dropped > 0 ? &kWarn : nullptr);
-        valueRow(tr("Waiting delays"), std::to_string(runner.queueLength()));
-        valueRow(tr("Controls left to your hand"), std::to_string(runner.overriddenCount()));
-    }
-    if (state == EventState::Paused) {
-        warnText(tr("This PC follows the controls of another PC, so its own rules wait. They start again when the sync ends."));
-    }
-    if (state == EventState::Tripped) {
-        warnText(tr("The rules were stopped because more events came than the limits allow for a longer time. Look at the log, fix the cause, then start them again."));
-    }
-    ImGui::BeginDisabled(mode == EventMode::Off);
-    if (ImGui::Button(tr("Start again"))) {
-        runner.rearm();
-    }
-    ImGui::SetItemTooltip("%s", tr("Clears a stop caused by too many events and starts the rules fresh."));
-    ImGui::SameLine();
-    ImGui::BeginDisabled(runner.overriddenCount() == 0);
-    if (ImGui::Button(tr("Give controls back"))) {
-        runner.releaseAll();
-    }
-    ImGui::SetItemTooltip("%s", tr("Lets the rules move controls again that you moved by hand."));
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Clear the log"))) {
-        runner.clearTrace();
-    }
-    ImGui::EndDisabled();
-
-    ui::sectionHeader(tr("Rules"));
-    const EventPlan& plan = runner.plan();
-    if (!plan.valid()) {
-        for (const std::string& error : plan.errors) {
-            warnText(trMessage(error));
-        }
-    }
-    bool changed = false;
-    if (ImGui::RadioButton(tr("List"), !eventCanvasView_)) {
-        eventCanvasView_ = false;
-    }
-    ImGui::SameLine();
-    if (ImGui::RadioButton(tr("Canvas"), eventCanvasView_)) {
-        eventCanvasView_ = true;
-        eventCanvas_.fitRequest = true;
-    }
-    int removeId = 0;
-    if (eventCanvasView_) {
-        drawEventCanvas(changed);
-    }
-    for (size_t i = 0; i < (eventCanvasView_ ? 0 : eventEdit_.nodes.size()); ++i) {
-        const int id = eventEdit_.nodes[i].id;
-        ImGui::PushID(id);
-        const std::string header = nodeTitle(eventEdit_.nodes[i]) + "###node";
-        if (eventsExpandAll_) {
-            ImGui::SetNextItemOpen(true, ImGuiCond_Always);
-        }
-        if (ImGui::CollapsingHeader(header.c_str())) {
-            ImGui::Indent();
-            drawEventNode(i, changed);
-            if (ImGui::Button(tr("Remove this node"))) {
-                removeId = id;
-            }
-            ImGui::Unindent();
-        }
-        ImGui::PopID();
-    }
-    if (removeId != 0) {
-        eventHistory_.record(eventEdit_);
-        eventRecorded_ = true;
-        removeEventNode(eventEdit_, removeId);
-        changed = true;
-    }
-    if (!eventCanvasView_) {
-        ImGui::BeginDisabled(eventEdit_.nodes.size() >= kEventMaxNodes);
-        if (ImGui::Button(tr("Add a node..."))) {
-            ImGui::OpenPopup("##addEventNode");
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        ImGui::TextDisabled("%zu / %zu", eventEdit_.nodes.size(), kEventMaxNodes);
-    }
-    if (ImGui::BeginPopup("##addEventNode")) {
-        for (int i = 0; i < 7; ++i) {
-            const EventNodeType type = static_cast<EventNodeType>(i);
-            if (ImGui::MenuItem(typeLabel(type))) {
-                eventHistory_.record(eventEdit_);
-                eventRecorded_ = true;
-                if (addEventNode(eventEdit_, type)) {
-                    changed = true;
+    if (ui::section(tr("Mode"))) {
+        if (ui::beginCombo(tr("Run the rules"), modeLabel(mode))) {
+            for (const EventMode choice : {EventMode::Off, EventMode::DryRun, EventMode::Live}) {
+                if (ImGui::Selectable(modeLabel(choice), choice == mode)) {
+                    settings_.eventMode = eventModeName(choice);
+                    saveSettings(settings_);
                 }
             }
-            ImGui::SetItemTooltip("%s", typeHelp(type));
+            ImGui::EndCombo();
         }
-        ImGui::EndPopup();
-    }
-    if (eventPickRequest_) {
-        eventPickRequest_ = false;
-        ImGui::OpenPopup("##pickEventTarget");
-    }
-    drawEventTargetPick();
-    if (changed) {
-        if (!eventRecorded_ && !eventGesture_) {
-            eventHistory_.record(eventBefore_);
+        ImGui::SetItemTooltip("%s", tr("Off does nothing. Dry run follows the rules and only lists what would happen, nothing is moved. Live moves the controls."));
+        if (mode == EventMode::Live) {
+            warnText(tr("Live: the rules move controls. A control you move by hand is left alone until you give it back."));
         }
-        eventGesture_ = true;
-        events_.setGraph(eventEdit_);
-    }
-    eventRecorded_ = false;
-    if (eventGesture_ && !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-        eventGesture_ = false;
-        eventBefore_ = eventEdit_;
     }
 
-    ui::sectionHeader(tr("Debug view"));
-    if (eventEdit_.nodes.empty() || !(eventEdit_ == events_.graph())) {
-        ImGui::TextDisabled("%s", tr("Nothing to show yet."));
-    } else if (ImGui::BeginTable("##eventStats", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Node"));
-        ImGui::TableSetupColumn(tr("Events"));
-        ImGui::TableSetupColumn(tr("Last value"));
-        ImGui::TableSetupColumn(tr("Switch"));
-        ImGui::TableSetupColumn(tr("Last seen"));
-        ImGui::TableHeadersRow();
-        const double wall = runner.wallTime();
-        for (size_t i = 0; i < events_.graph().nodes.size(); ++i) {
-            const EventNode& node = events_.graph().nodes[i];
-            const EventNodeStats& stats = runner.stats(i);
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(nodeTitle(node).c_str());
-            ImGui::TableNextColumn();
-            ImGui::Text("%llu", stats.pulses);
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(stats.lastTime < 0.0 ? "-" : fixed(stats.lastValue, 3).c_str());
-            ImGui::TableNextColumn();
-            if (eventNodeGivesLevel(node)) {
-                ImGui::TextColored(stats.level ? kGood : ImGui::GetStyle().Colors[ImGuiCol_TextDisabled], "%s", stats.level ? tr("On") : tr("Off"));
-            } else {
-                ImGui::TextDisabled("-");
-            }
-            ImGui::TableNextColumn();
-            if (stats.lastTime < 0.0) {
-                ImGui::TextDisabled("%s", tr("never"));
-            } else {
-                ImGui::TextUnformatted((fixed(std::max(wall - stats.lastTime, 0.0), 1) + " s").c_str());
-            }
+    if (ui::section(tr("Status"))) {
+        const EventState state = runner.state();
+        const ImVec4* stateColor = state == EventState::Live || state == EventState::DryRun ? &kGood : (state == EventState::Off ? nullptr : &kWarn);
+        valueRow(tr("State"), stateLabel(state), stateColor);
+        const EventCounters& counters = runner.counters();
+        if (mode != EventMode::Off) {
+            valueRow(tr("Events"), std::to_string(counters.eventPulses));
+            valueRow(tr("Actions written"), std::to_string(counters.actionsWritten));
+            valueRow(tr("Actions in dry run"), std::to_string(counters.actionsDry));
+            valueRow(tr("Blocked by the timeline"), std::to_string(counters.blockedTimeline));
+            valueRow(tr("Blocked by a hand move"), std::to_string(counters.blockedHand));
+            valueRow(tr("Already at the value"), std::to_string(counters.redundant));
+            const unsigned long long dropped = counters.droppedRate + counters.droppedBudget + counters.droppedActions + counters.droppedQueue + counters.droppedWrites;
+            valueRow(tr("Dropped because of limits"), std::to_string(dropped), dropped > 0 ? &kWarn : nullptr);
+            valueRow(tr("Waiting delays"), std::to_string(runner.queueLength()));
+            valueRow(tr("Controls left to your hand"), std::to_string(runner.overriddenCount()));
         }
-        ImGui::EndTable();
+        if (state == EventState::Paused) {
+            warnText(tr("This PC follows the controls of another PC, so its own rules wait. They start again when the sync ends."));
+        }
+        if (state == EventState::Tripped) {
+            warnText(tr("The rules were stopped because more events came than the limits allow for a longer time. Look at the log, fix the cause, then start them again."));
+        }
+        ImGui::BeginDisabled(mode == EventMode::Off);
+        if (ImGui::Button(tr("Start again"))) {
+            runner.rearm();
+        }
+        ImGui::SetItemTooltip("%s", tr("Clears a stop caused by too many events and starts the rules fresh."));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(runner.overriddenCount() == 0);
+        if (ImGui::Button(tr("Give controls back"))) {
+            runner.releaseAll();
+        }
+        ImGui::SetItemTooltip("%s", tr("Lets the rules move controls again that you moved by hand."));
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Clear the log"))) {
+            runner.clearTrace();
+        }
+        ImGui::EndDisabled();
     }
 
-    ui::sectionHeader(tr("Log"));
-    if (runner.traceCount() == 0) {
-        ImGui::TextDisabled("%s", tr("Nothing logged yet."));
-    } else if (ImGui::BeginTable("##eventTrace", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Age"));
-        ImGui::TableSetupColumn(tr("What"));
-        ImGui::TableSetupColumn(tr("Node"));
-        ImGui::TableSetupColumn(tr("Value"));
-        ImGui::TableHeadersRow();
-        const double wall = runner.wallTime();
-        size_t shownRows = 0;
-        for (size_t i = runner.traceCount(); i > 0 && shownRows < kTraceRows; --i, ++shownRows) {
-            const TraceEntry& entry = runner.traceAt(i - 1);
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextDisabled("%s", (fixed(std::max(wall - entry.time, 0.0), 1) + " s").c_str());
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(traceLabel(entry.kind));
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(entry.node > 0 ? ("#" + std::to_string(entry.node)).c_str() : "-");
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(fixed(entry.value, 3).c_str());
+    if (ui::section(tr("Rules"))) {
+        const EventPlan& plan = runner.plan();
+        if (!plan.valid()) {
+            for (const std::string& error : plan.errors) {
+                warnText(trMessage(error));
+            }
         }
-        ImGui::EndTable();
+        bool changed = false;
+        if (ImGui::RadioButton(tr("List"), !eventCanvasView_)) {
+            eventCanvasView_ = false;
+        }
+        ImGui::SameLine();
+        if (ImGui::RadioButton(tr("Canvas"), eventCanvasView_)) {
+            eventCanvasView_ = true;
+            eventCanvas_.fitRequest = true;
+        }
+        int removeId = 0;
+        if (eventCanvasView_) {
+            drawEventCanvas(changed);
+        }
+        for (size_t i = 0; i < (eventCanvasView_ ? 0 : eventEdit_.nodes.size()); ++i) {
+            const int id = eventEdit_.nodes[i].id;
+            ImGui::PushID(id);
+            const std::string header = nodeTitle(eventEdit_.nodes[i]) + "###node";
+            if (eventsExpandAll_) {
+                ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+            }
+            if (ImGui::CollapsingHeader(header.c_str())) {
+                ImGui::Indent();
+                drawEventNode(i, changed);
+                if (ImGui::Button(tr("Remove this node"))) {
+                    removeId = id;
+                }
+                ImGui::Unindent();
+            }
+            ImGui::PopID();
+        }
+        if (removeId != 0) {
+            eventHistory_.record(eventEdit_);
+            eventRecorded_ = true;
+            removeEventNode(eventEdit_, removeId);
+            changed = true;
+        }
+        if (!eventCanvasView_) {
+            ImGui::BeginDisabled(eventEdit_.nodes.size() >= kEventMaxNodes);
+            if (ImGui::Button(tr("Add a node..."))) {
+                ImGui::OpenPopup("##addEventNode");
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("%zu / %zu", eventEdit_.nodes.size(), kEventMaxNodes);
+        }
+        if (ImGui::BeginPopup("##addEventNode")) {
+            for (int i = 0; i < 7; ++i) {
+                const EventNodeType type = static_cast<EventNodeType>(i);
+                if (ImGui::MenuItem(typeLabel(type))) {
+                    eventHistory_.record(eventEdit_);
+                    eventRecorded_ = true;
+                    if (addEventNode(eventEdit_, type)) {
+                        changed = true;
+                    }
+                }
+                ImGui::SetItemTooltip("%s", typeHelp(type));
+            }
+            ImGui::EndPopup();
+        }
+        if (eventPickRequest_) {
+            eventPickRequest_ = false;
+            ImGui::OpenPopup("##pickEventTarget");
+        }
+        drawEventTargetPick();
+        if (changed) {
+            if (!eventRecorded_ && !eventGesture_) {
+                eventHistory_.record(eventBefore_);
+            }
+            eventGesture_ = true;
+            events_.setGraph(eventEdit_);
+        }
+        eventRecorded_ = false;
+        if (eventGesture_ && !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            eventGesture_ = false;
+            eventBefore_ = eventEdit_;
+        }
     }
-    ImGui::Spacing();
-    ImGui::TextDisabled("%s", tr("The rules are saved as events.json in the user data folder."));
+
+    if (ui::section(tr("Debug view"))) {
+        if (eventEdit_.nodes.empty() || !(eventEdit_ == events_.graph())) {
+            ImGui::TextDisabled("%s", tr("Nothing to show yet."));
+        } else if (ImGui::BeginTable("##eventStats", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn(tr("Node"));
+            ImGui::TableSetupColumn(tr("Events"));
+            ImGui::TableSetupColumn(tr("Last value"));
+            ImGui::TableSetupColumn(tr("Switch"));
+            ImGui::TableSetupColumn(tr("Last seen"));
+            ImGui::TableHeadersRow();
+            const double wall = runner.wallTime();
+            for (size_t i = 0; i < events_.graph().nodes.size(); ++i) {
+                const EventNode& node = events_.graph().nodes[i];
+                const EventNodeStats& stats = runner.stats(i);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(nodeTitle(node).c_str());
+                ImGui::TableNextColumn();
+                ImGui::Text("%llu", stats.pulses);
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(stats.lastTime < 0.0 ? "-" : fixed(stats.lastValue, 3).c_str());
+                ImGui::TableNextColumn();
+                if (eventNodeGivesLevel(node)) {
+                    ImGui::TextColored(stats.level ? kGood : ImGui::GetStyle().Colors[ImGuiCol_TextDisabled], "%s", stats.level ? tr("On") : tr("Off"));
+                } else {
+                    ImGui::TextDisabled("-");
+                }
+                ImGui::TableNextColumn();
+                if (stats.lastTime < 0.0) {
+                    ImGui::TextDisabled("%s", tr("never"));
+                } else {
+                    ImGui::TextUnformatted((fixed(std::max(wall - stats.lastTime, 0.0), 1) + " s").c_str());
+                }
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    if (ui::section(tr("Log"))) {
+        if (runner.traceCount() == 0) {
+            ImGui::TextDisabled("%s", tr("Nothing logged yet."));
+        } else if (ImGui::BeginTable("##eventTrace", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn(tr("Age"));
+            ImGui::TableSetupColumn(tr("What"));
+            ImGui::TableSetupColumn(tr("Node"));
+            ImGui::TableSetupColumn(tr("Value"));
+            ImGui::TableHeadersRow();
+            const double wall = runner.wallTime();
+            size_t shownRows = 0;
+            for (size_t i = runner.traceCount(); i > 0 && shownRows < kTraceRows; --i, ++shownRows) {
+                const TraceEntry& entry = runner.traceAt(i - 1);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("%s", (fixed(std::max(wall - entry.time, 0.0), 1) + " s").c_str());
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(traceLabel(entry.kind));
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(entry.node > 0 ? ("#" + std::to_string(entry.node)).c_str() : "-");
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(fixed(entry.value, 3).c_str());
+            }
+            ImGui::EndTable();
+        }
+        ImGui::Spacing();
+        ImGui::TextDisabled("%s", tr("The rules are saved as events.json in the user data folder."));
+    }
     ImGui::End();
 }
 

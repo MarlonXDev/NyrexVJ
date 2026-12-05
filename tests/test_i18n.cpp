@@ -282,6 +282,9 @@ void testChangelogs() {
         CHECK(english[i].date == german[i].date);
         CHECK(!english[i].items.empty());
         CHECK(english[i].items.size() == german[i].items.size());
+        for (size_t k = 1; k < english[i].items.size(); ++k) {
+            CHECK(nvj::changelogKindRank(english[i].items[k - 1].kind) <= nvj::changelogKindRank(english[i].items[k].kind));
+        }
         for (size_t k = 0; k < english[i].items.size() && k < german[i].items.size(); ++k) {
             CHECK(english[i].items[k].kind != nvj::ChangeKind::None);
             CHECK(german[i].items[k].kind != nvj::ChangeKind::None);
@@ -323,6 +326,20 @@ void testChangelogItems() {
     CHECK(released.size() == 2 && released[1].kind == ChangeKind::Fix && released[1].text == "b");
     const std::vector<nvj::ChangelogItem> glued = nvj::parseChangelogItems("- New: a\n\nloose text after the list\n");
     CHECK(glued.size() == 1 && glued[0].text == "a");
+    const std::vector<nvj::ChangelogItem> mixed = nvj::parseChangelogItems("- Removed: r\n- Fix: f\n- Change: c\n- New: n\n- Note: x\n- plain\n- Fix: f2\n- New: n2\n- Change: c2\n");
+    const char* expected[] = {"n", "n2", "c", "c2", "f", "f2", "r", "x", "plain"};
+    CHECK(mixed.size() == 9);
+    for (size_t k = 0; k < mixed.size() && k < 9; ++k) {
+        CHECK(mixed[k].text == expected[k]);
+    }
+    CHECK(nvj::changelogKindRank(ChangeKind::New) < nvj::changelogKindRank(ChangeKind::Change));
+    CHECK(nvj::changelogKindRank(ChangeKind::Change) < nvj::changelogKindRank(ChangeKind::Fix));
+    CHECK(nvj::changelogKindRank(ChangeKind::Fix) < nvj::changelogKindRank(ChangeKind::Removed));
+    CHECK(nvj::changelogKindRank(ChangeKind::Removed) < nvj::changelogKindRank(ChangeKind::Note));
+    CHECK(nvj::changelogKindRank(ChangeKind::Note) < nvj::changelogKindRank(ChangeKind::None));
+    std::vector<nvj::ChangelogItem> none = nvj::parseChangelogItems("- a\n- b\n- c\n");
+    nvj::sortChangelogItems(none);
+    CHECK(none.size() == 3 && none[0].text == "a" && none[1].text == "b" && none[2].text == "c");
     CHECK(nvj::parseChangelogItems("").empty());
     CHECK(nvj::parseChangelogItems("NyrexVJ 1.0.0").empty());
 

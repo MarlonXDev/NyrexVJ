@@ -15,7 +15,7 @@ ALLOWED_HOSTS = {"github.com", "docs.github.com"}
 MAX_MANUAL_BYTES = 1 << 20
 
 PARTS = [
-    ("start", ["welcome", "install", "tour", "first-show"]),
+    ("start", ["welcome", "install", "tour", "first-show", "recipes"]),
     ("play", ["clip-grid", "decks", "layers", "clip-window", "effects", "library", "presets", "master"]),
     ("music", ["audio", "modulation"]),
     ("content", ["video", "shaders", "models", "creator", "generators", "nodes", "live-sources"]),
@@ -721,6 +721,8 @@ def head_html(lang, title, desc, from_file, alternate):
         '<meta name="color-scheme" content="dark">',
         '<meta name="theme-color" content="#111214">',
         f'<link rel="icon" type="image/png" href="{prefix}icon.png">',
+        f'<link rel="icon" href="{prefix}favicon.ico" sizes="any">',
+        f'<link rel="apple-touch-icon" href="{prefix}apple-touch-icon.png">',
     ]
     if alternate:
         parts.append(f'<link rel="alternate" hreflang="{other}" href="{rel_url(from_file, alternate)}">')
@@ -1063,6 +1065,16 @@ URL_RE = re.compile(r'(?:href|src)="([^"]*)"')
 HOST_RE = re.compile(r"https?://([^/\"'\s<>]+)")
 
 
+LOCAL_ADDRESS_RE = re.compile(
+    r"^(?:localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}"
+    r"|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d{1,5})?$"
+)
+
+
+def is_local_address(host):
+    return LOCAL_ADDRESS_RE.match(host) is not None
+
+
 def lint_page(name, text, known, problems):
     if re.search(r"<script", text, re.I):
         problems.add(f"{name}: contains a <script> tag")
@@ -1073,7 +1085,7 @@ def lint_page(name, text, known, problems):
     if re.search(r"<(iframe|object|embed|form|input)\b", text, re.I):
         problems.add(f"{name}: contains an element that is not allowed")
     for host in HOST_RE.findall(text):
-        if host not in ALLOWED_HOSTS:
+        if host not in ALLOWED_HOSTS and not is_local_address(host):
             problems.add(f"{name}: link to host '{host}' is not allowed")
     for tag in re.findall(r"<img\b[^>]*>", text):
         for attribute in ("alt=", "width=", "height="):

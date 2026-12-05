@@ -505,50 +505,93 @@ void App::drawPluginsPage() {
     }
     ImGui::PopTextWrapPos();
 
-    ui::sectionHeader(tr("Installed plugins"));
-    if (ImGui::Button(tr("Open plugins folder"))) {
-        const std::filesystem::path folder = pluginsFolder(userDataDir());
-        std::error_code ec;
-        std::filesystem::create_directories(folder, ec);
-        platform::openFolder(folder.string());
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Rescan"))) {
-        host.rescan();
-    }
-    if (host.plugins().empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("No plugins found. Put a plugin folder with a plugin.json file into the plugins folder."));
-        ImGui::PopTextWrapPos();
-    }
-    for (const PluginInfo& info : host.plugins()) {
-        drawPluginEntry(host, info, [&](const PluginSourceDesc& source) { drawPluginEffectRow(source); });
+    if (ui::section(tr("Installed plugins"))) {
+        if (ImGui::Button(tr("Open plugins folder"))) {
+            const std::filesystem::path folder = pluginsFolder(userDataDir());
+            std::error_code ec;
+            std::filesystem::create_directories(folder, ec);
+            platform::openFolder(folder.string());
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Rescan"))) {
+            host.rescan();
+        }
+        if (host.plugins().empty()) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("No plugins found. Put a plugin folder with a plugin.json file into the plugins folder."));
+            ImGui::PopTextWrapPos();
+        }
+        for (const PluginInfo& info : host.plugins()) {
+            drawPluginEntry(host, info, [&](const PluginSourceDesc& source) { drawPluginEffectRow(source); });
+        }
     }
 
-    ui::sectionHeader(tr("Modulation sources"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Pick a plugin source for Plugin 1 to Plugin 8. Then choose it as the source of a modulation or an effect reaction."));
-    ImGui::PopTextWrapPos();
-    for (int slot = 0; slot < kPluginModulationSlots; ++slot) {
-        ImGui::PushID(slot);
-        const std::string current = host.config().modulation[static_cast<size_t>(slot)];
-        std::string chosen;
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(tr(audioBandName(BandPlugin1 + slot)));
-        ImGui::SameLine(90.0f);
-        if (pickSource(host, "##modulationSource", kPluginSourceKindModulation, current, chosen, 260.0f)) {
-            host.assignModulation(slot, chosen);
+    if (ui::section(tr("Modulation sources"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Pick a plugin source for Plugin 1 to Plugin 8. Then choose it as the source of a modulation or an effect reaction."));
+        ImGui::PopTextWrapPos();
+        for (int slot = 0; slot < kPluginModulationSlots; ++slot) {
+            ImGui::PushID(slot);
+            const std::string current = host.config().modulation[static_cast<size_t>(slot)];
+            std::string chosen;
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(tr(audioBandName(BandPlugin1 + slot)));
+            ImGui::SameLine(90.0f);
+            if (pickSource(host, "##modulationSource", kPluginSourceKindModulation, current, chosen, 260.0f)) {
+                host.assignModulation(slot, chosen);
+            }
+            if (!current.empty()) {
+                const PluginRunStats stats = host.modulationStats(slot);
+                ImGui::SameLine();
+                ImGui::ProgressBar(stats.value, ImVec2(70.0f, 0.0f), "");
+                ImGui::SameLine();
+                if (stats.failed) {
+                    ImGui::TextColored(kPluginBad, "%s", tr("Failed"));
+                } else if (stats.running) {
+                    ImGui::TextDisabled("%s %.2f ms", tr("slowest call"), stats.maxCallMs);
+                    if (stats.isolated) {
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("%s", tr("Own process"));
+                        if (stats.restarts > 0) {
+                            ImGui::SameLine();
+                            ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
+                        }
+                    }
+                    if (stats.throttled) {
+                        ImGui::SameLine();
+                        ImGui::TextColored(kPluginWarn, "%s", tr("Slowed down"));
+                    }
+                } else {
+                    ImGui::TextDisabled("%s", tr("Idle"));
+                }
+                if (!stats.error.empty() && (stats.failed || stats.errorKind == PluginErrorKind::Limit)) {
+                    ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
+                    ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
+                    ImGui::PopStyleColor();
+                }
+                drawParameters(host, current);
+            }
+            ImGui::PopID();
         }
-        if (!current.empty()) {
-            const PluginRunStats stats = host.modulationStats(slot);
-            ImGui::SameLine();
-            ImGui::ProgressBar(stats.value, ImVec2(70.0f, 0.0f), "");
-            ImGui::SameLine();
-            if (stats.failed) {
-                ImGui::TextColored(kPluginBad, "%s", tr("Failed"));
-            } else if (stats.running) {
-                ImGui::TextDisabled("%s %.2f ms", tr("slowest call"), stats.maxCallMs);
-                if (stats.isolated) {
+    }
+
+    if (ui::section(tr("Image sources"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("These feed the clips Plugin Source 1 to Plugin Source 4."));
+        ImGui::PopTextWrapPos();
+        for (int slot = 0; slot < kPluginFrameSlots; ++slot) {
+            ImGui::PushID(100 + slot);
+            const std::string current = host.config().frames[static_cast<size_t>(slot)];
+            std::string chosen;
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("%s %d", tr("Source"), slot + 1);
+            ImGui::SameLine(90.0f);
+            if (pickSource(host, "##frameSource", kPluginSourceKindFrame, current, chosen, 260.0f)) {
+                host.assignFrame(slot, chosen);
+            }
+            if (!current.empty()) {
+                const PluginRunStats stats = host.runnerStats(current);
+                if (stats.isolated && !stats.failed) {
                     ImGui::SameLine();
                     ImGui::TextDisabled("%s", tr("Own process"));
                     if (stats.restarts > 0) {
@@ -556,59 +599,19 @@ void App::drawPluginsPage() {
                         ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
                     }
                 }
-                if (stats.throttled) {
+                if (stats.throttled && !stats.failed) {
                     ImGui::SameLine();
                     ImGui::TextColored(kPluginWarn, "%s", tr("Slowed down"));
                 }
-            } else {
-                ImGui::TextDisabled("%s", tr("Idle"));
-            }
-            if (!stats.error.empty() && (stats.failed || stats.errorKind == PluginErrorKind::Limit)) {
-                ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-                ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
-                ImGui::PopStyleColor();
-            }
-            drawParameters(host, current);
-        }
-        ImGui::PopID();
-    }
-
-    ui::sectionHeader(tr("Image sources"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("These feed the clips Plugin Source 1 to Plugin Source 4."));
-    ImGui::PopTextWrapPos();
-    for (int slot = 0; slot < kPluginFrameSlots; ++slot) {
-        ImGui::PushID(100 + slot);
-        const std::string current = host.config().frames[static_cast<size_t>(slot)];
-        std::string chosen;
-        ImGui::AlignTextToFramePadding();
-        ImGui::Text("%s %d", tr("Source"), slot + 1);
-        ImGui::SameLine(90.0f);
-        if (pickSource(host, "##frameSource", kPluginSourceKindFrame, current, chosen, 260.0f)) {
-            host.assignFrame(slot, chosen);
-        }
-        if (!current.empty()) {
-            const PluginRunStats stats = host.runnerStats(current);
-            if (stats.isolated && !stats.failed) {
-                ImGui::SameLine();
-                ImGui::TextDisabled("%s", tr("Own process"));
-                if (stats.restarts > 0) {
-                    ImGui::SameLine();
-                    ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
+                if (stats.failed && !stats.error.empty()) {
+                    ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
+                    ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
+                    ImGui::PopStyleColor();
                 }
+                drawParameters(host, current);
             }
-            if (stats.throttled && !stats.failed) {
-                ImGui::SameLine();
-                ImGui::TextColored(kPluginWarn, "%s", tr("Slowed down"));
-            }
-            if (stats.failed && !stats.error.empty()) {
-                ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-                ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
-                ImGui::PopStyleColor();
-            }
-            drawParameters(host, current);
+            ImGui::PopID();
         }
-        ImGui::PopID();
     }
 }
 

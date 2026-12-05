@@ -9,6 +9,8 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
 <link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="alternate" hreflang="de" href="de/index.html">
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -33,7 +35,7 @@
 <div class="wrap">
 <span class="eyebrow">Free and open source &middot; Windows and Linux</span>
 <h1>Live visuals for <span class="grad">VRChat events</span> and parties</h1>
-<p class="lead">NyrexVJ is a free VJ program in the spirit of Resolume Arena. It plays generative clips, videos and 3D scenes on layers, stacks effects on top, follows your music and sends the picture to OBS or to a fullscreen output window. Native C++ and OpenGL, no game engine, one program file for Windows and one for Linux.</p>
+<p class="lead">NyrexVJ is a free VJ program in the spirit of Resolume Arena. It plays generative clips, videos and 3D scenes on layers, stacks effects on top, follows your music and sends the picture to OBS, over the network or to a fullscreen output window. Native C++ and OpenGL, no game engine, one program file for Windows and one for Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Download</a>
 <a class="btn big alt" href="manual/index.html">Read the manual</a>
@@ -46,9 +48,9 @@
 <section class="sec s2">
 <div class="wrap">
 <ul class="stats">
-<li><b>50+</b><span>generative clips</span></li>
-<li><b>70+</b><span>effects</span></li>
-<li><b>16</b><span>decks with transitions</span></li>
+<li><b>43</b><span>generative clips</span></li>
+<li><b>92</b><span>effects</span></li>
+<li><b>16</b><span>decks, 15 transitions</span></li>
 <li><b>68</b><span>nodes for your own effects</span></li>
 <li><b>8</b><span>interface languages</span></li>
 </ul>
@@ -59,11 +61,11 @@
 <h2>How it works</h2>
 <p class="lead">Three steps from the first start to a picture on the big screen. The manual walks you through it in five minutes.</p>
 <ol class="steps">
-<li><h3>Play clips</h3><p>Click a cell in the clip grid or press the keys 1 to 8 to start a whole column. Every deck has four layers, and you can glide between 16 decks.</p></li>
+<li><h3>Play clips</h3><p>Click a cell in the clip grid or press the keys 1 to 8 to start a whole column. Every deck has four layers and eight columns, and you can glide between 16 decks.</p></li>
 <li><h3>Add effects and music</h3><p>Click an effect in the Library, pick an audio source and let Bass, Mid, High and Kick move any slider. Tap the tempo with the space bar.</p></li>
-<li><h3>Send it out</h3><p>Hand the picture to OBS with Spout on Windows, send it over NDI, or open fullscreen output windows for projectors.</p></li>
+<li><h3>Send it out</h3><p>Hand the picture to OBS with Spout on Windows, send it over NDI, stream it over SRT, or open fullscreen output windows for projectors.</p></li>
 </ol>
-<div class="actions"><a class="btn alt" href="manual/first-show.html">Your first show in five minutes &rarr;</a></div>
+<div class="actions"><a class="btn alt" href="manual/first-show.html">Your first show in five minutes &rarr;</a><a class="btn alt" href="manual/recipes.html">Step by step: common jobs &rarr;</a></div>
 </div>
 </section>
 <section class="sec s2 alt-bg">
@@ -71,12 +73,15 @@
 <h2>What it does</h2>
 <p class="lead">A short tour. Every card links to the chapter of the manual that explains it.</p>
 <div class="cards">
-<article class="card"><img src="assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="The clip grid with generative clips"><div class="body"><h3>Clips and effects</h3><p>More than 50 clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals) and more than 70 effects. Drop in your own shader files, also from Shadertoy.</p><a class="more" href="manual/shaders.html">Your own shaders &rarr;</a></div></article>
-<article class="card"><img src="assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="The Clip Creator with a glowing sphere"><div class="body"><h3>3D models and scenes</h3><p>Play .glb and .gltf models like any clip, or build scenes from shapes, models and lights in the Clip Creator and save them as portable .nyxclip files.</p><a class="more" href="manual/creator.html">The Clip Creator &rarr;</a></div></article>
-<article class="card"><img src="assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="The node effect editor with a graph of connected nodes"><div class="body"><h3>Effects from nodes</h3><p>Build your own effects in a node editor. A graph of 68 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share.</p><a class="more" href="manual/nodes.html">The node effect editor &rarr;</a></div></article>
-<article class="card"><img src="assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="The Audio window with spectrum and level meters"><div class="body"><h3>Music and live control</h3><p>Layers and effects follow system audio, a microphone or a line-in. Control the show from a MIDI controller, over OSC or from a web page on your phone.</p><a class="more" href="manual/audio.html">Audio and music &rarr;</a></div></article>
-<article class="card"><img src="assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="The output settings with slices and NDI"><div class="body"><h3>Outputs and projectors</h3><p>Up to four output windows with slices, polygon masks, colour correction, projection mapping, warping and edge blending. Spout, NDI and recording are built in.</p><a class="more" href="manual/outputs.html">Outputs, mapping and OBS &rarr;</a></div></article>
-<article class="card"><img src="assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="The show timeline with lanes and keyframes"><div class="body"><h3>Show timeline<span class="badge">New</span></h3><p>Automate sliders and switches with keyframes, follow LTC or MTC timecode and fire cues. It is optional and off until you switch it on.</p><a class="more" href="manual/timeline.html">The show timeline &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="The clip grid with generative clips"><div class="body"><h3>Clips and effects</h3><p>43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 92 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.</p><a class="more" href="manual/shaders.html">Your own shaders &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="The Clip Creator with a glowing sphere"><div class="body"><h3>3D models and scenes</h3><p>Play .glb and .gltf models like any clip, or build scenes from shapes, models, lights and cameras in the Clip Creator and save them as portable .nyxclip files. A scene can have a transparent background, and layers can share one 3D world.</p><a class="more" href="manual/creator.html">The Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="The node effect editor with a graph of connected nodes"><div class="body"><h3>Effects from nodes</h3><p>Build your own effects in a node editor. A graph of 68 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.</p><a class="more" href="manual/nodes.html">The node effect editor &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="The Audio window with spectrum and level meters"><div class="body"><h3>Music and live control</h3><p>Layers and effects follow system audio, a microphone or a line-in, and up to four inputs can run at once. Control the show from a MIDI controller, over OSC, from a web page on your phone or from your own program through a REST API and a WebSocket stream.</p><a class="more" href="manual/audio.html">Audio and music &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="The output settings with slices and NDI"><div class="body"><h3>Outputs and projectors</h3><p>Up to four output windows with slices, polygon masks, colour correction, projection mapping, warping and edge blending. Spout (Windows), NDI, SRT and RTSP output and recording are built in. No real projector has been tried yet.</p><a class="more" href="manual/outputs.html">Outputs, mapping and OBS &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="The show timeline with lanes and keyframes"><div class="body"><h3>Show timeline</h3><p>Automate sliders and switches with keyframes, follow LTC or MTC timecode and fire cues. Rules can react to events, and DJ show automation plays cue sets along a song. All of it is optional and off until you switch it on.</p><a class="more" href="manual/timeline.html">The show timeline &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="The Sync page of the settings with the beat clock, its source and the phase error"><div class="body"><h3>Beat clock and several PCs</h3><p>One beat clock follows tapping, audio, MIDI clock, timecode, Pro DJ Link, Mixxx or Ableton Link. Several PCs can follow one master, a second PC can stand by to take over, and people can edit one project together. These are off by default and were tested on one computer, not on a real network.</p><a class="more" href="manual/sync.html">Show sync and timecode &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="The Stage page of the settings with Art-Net output and the DMX strip in the video"><div class="body"><h3>Stage lights and VRChat</h3><p>Send Art-Net, draw a DMX strip into the video for VRSL, send avatar parameters to VRChat and drive LED matrices. A toolkit checks your setup and a stage simulator shows where projectors and walls land. None of it was tried with real lights, LED hardware or a real VRChat world.</p><a class="more" href="manual/stage.html">Stage: DMX, VRSL and VRChat &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="The Show package window with the Export tab"><div class="body"><h3>Packages and Resolume import</h3><p>Pack a show and every file it uses into one .nyxshow file, install community packages with presets, shaders and node effects, or import a Resolume composition with ResoPort. Nothing changes before you press Import or Install.</p><a class="more" href="manual/presets.html">Presets, packages and ResoPort &rarr;</a></div></article>
 </div>
 </div>
 </section>
@@ -87,9 +92,9 @@
 <p>A VJ program that eats the whole graphics card is no use on a party computer. NyrexVJ is built to stay light, and it shows you where the time goes.</p>
 <ul class="checks">
 <li>Layers faded to zero are not drawn, and an optional layer resolution trades pixels for frame time.</li>
-<li>HAP videos go to the graphics card compressed, other videos can use hardware decoding.</li>
-<li>The Performance page shows which clip or effect takes the time.</li>
-<li>Art-Net, a DMX strip for VRSL and VRChat avatar parameters over OSC are included. They are new and not yet tested with real hardware or worlds.</li>
+<li>HAP videos go to the graphics card compressed, other videos can use hardware decoding. Hardware decoding was never run on a real graphics card.</li>
+<li>The Performance page shows which clip or effect takes the time, and an optional memory budget releases clips that are not playing.</li>
+<li>Art-Net, a DMX strip for VRSL and VRChat avatar parameters over OSC are included. They are not yet tested with real hardware or a real VRChat world.</li>
 </ul>
 <a class="btn alt" href="manual/performance.html">Performance in the manual &rarr;</a>
 </div>
@@ -100,33 +105,109 @@
 <div class="wrap split">
 <img src="assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="The user manual window inside NyrexVJ with the contents on the left and the chapter on the right">
 <div>
-<h2>A manual that is part of the program<span class="badge">New</span></h2>
-<p>Press F1 in NyrexVJ and the manual opens in its own window, with a contents list, search and links between chapters. It explains how to install and start, where every window and setting is, how to play a show and what to do when something does not work.</p>
+<h2>A manual that is part of the program</h2>
+<p>Press F1 in NyrexVJ and the manual opens in its own window, with a contents list, search and links between chapters. It explains how to install and start, where every window and setting is, how to play a show and what to do when something does not work. The chapter Step by step: common jobs walks through everyday tasks one click at a time.</p>
 <p>The same text is on this website, in English and in German, so you can read it before you download anything.</p>
-<div class="actions"><a class="btn" href="manual/index.html">Open the manual</a><a class="btn alt" href="manual/all.html">Everything on one page</a></div>
+<div class="actions"><a class="btn" href="manual/index.html">Open the manual</a><a class="btn alt" href="manual/recipes.html">Step by step</a><a class="btn alt" href="manual/all.html">Everything on one page</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Built for a whole night</h2>
+<p class="lead">NyrexVJ has grown a lot since the first manual. Most of the newer parts are off until you switch them on, and some are marked experimental. The automatic tests run with computer-made pictures and a software renderer on Linux. No test run on a real graphics card, a real projector, a camera, a DMX fixture, an NDI or SDI card, VRChat or Windows is recorded yet, so where an entry says it was never tried, that is what it means. The <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibility page</a>, the <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">test plan</a> and the <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">known issues</a> say what is still open.</p>
+<div class="feat">
+<div><h3>Start on the beat</h3><p>Hold a launch until the next beat, bar, two or four bars (off by default). Mark favorites, add tags and swap one clip in every cell of every deck in one undoable step. <a href="manual/clip-grid.html#quantize">Starting on the beat</a></p></div>
+<div><h3>Follow actions and autopilot</h3><p>A clip can say what the layer plays next and when: the next, a random or a numbered clip, after the clip ends, after some beats or after some frames, with up to 64 repeats. The layer autopilot does the same for every clip of a layer. <a href="manual/clip-window.html#clip-transport">Follow actions and transport</a></p></div>
+<div><h3>Crossfader, buses and groups</h3><p>Put layers on bus A or B and mix them with a crossfader (four curves), or put layers in one of two groups that have their own opacity, blend mode and four effect slots. Nothing changes until you use it. <a href="manual/layers.html#crossfader-mixer">Buses, groups and the crossfader</a></p></div>
+<div><h3>Move, scale and turn</h3><p>Every clip, layer, group and the master can be moved, scaled and turned, with a gizmo in the preview. Transform and Slice Transform are also effects you can put anywhere in a chain, and Smooth Transform glides to new values. <a href="manual/layers.html#transform">Moving, scaling and turning pictures</a></p></div>
+<div><h3>Dashboard</h3><p>Turn the eight macros into named knobs. One knob moves up to 16 controls, each with its own range, direction and curve, and what you move by hand always wins. <a href="manual/modulation.html#dashboard">Dashboard</a></p></div>
+<div><h3>Undo, redo and clipboard</h3><p>Ctrl+Z steps back through up to 64 changes to sliders, clips, effects, groups and decks. Copy and paste cells, layers and effects as text. Undo never starts or stops a clip, and the history is forgotten when you close the program. <a href="manual/presets.html#undo">Undo and redo</a> &middot; <a href="manual/presets.html#clipboard">Copy and paste</a></p></div>
 </div>
 </div>
 </section>
 <section class="sec s2 alt-bg">
 <div class="wrap">
-<h2>Built for a whole night<span class="badge">New</span></h2>
-<p class="lead">NyrexVJ has grown since the manual came out. Most of these newer parts are off until you switch them on, and some are marked experimental. They were tested with computer-made pictures and a software renderer, not yet with real projectors, cameras or controllers. The <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">test plan</a> says what is still open.</p>
+<h2>Effects, clips and shaders</h2>
+<p class="lead">Newer effects, and more ways to make your own.</p>
 <div class="feat">
-<div><h3>Start on the beat</h3><p>Hold a launch until the next beat, bar, two or four bars (off by default). Mark favorites, add tags and swap one clip in every cell of every deck in one undoable step. <a href="manual/clip-grid.html#quantize">Starting on the beat</a></p></div>
-<div><h3>Show packages</h3><p>Pack a show and every file it uses into one .nyxshow file for another computer. Opening one is a dry run first, and nothing changes until you press Import. <a href="manual/presets.html#show-packages">Show packages</a></p></div>
-<div><h3>Community packages</h3><p>A .nyxpack file brings presets, shaders, node effects, masks and venue setups. Conflicts are listed first, and a plugin is only copied, switched off, after you tick that you trust the author. <a href="manual/presets.html#community-packages">Community packages</a></p></div>
+<div><h3>Feedback effects</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate and Slit Scan keep the picture of a moment ago, and their times are real seconds, so a trail lasts as long at 30 as at 144 frames per second. Trails and Hue Feedback keep their old fade per frame unless you switch on the fade by time. A memory budget keeps them from eating the graphics memory. Measured on a software renderer only. <a href="manual/effects.html#feedback-effects">Feedback effects</a></p></div>
+<div><h3>Chroma Key and Edge Mask<span class="badge">New</span></h3><p>Chroma Key makes the colours around a hue transparent, Edge Mask keeps the picture only where it has edges. Chroma Key has no spill removal and no edge clean-up, and its options were not compared with the Chroma Key of Resolume. Checked against a calculation on a software renderer, not on a graphics card. <a href="manual/effects.html#chroma-key-edge-mask">Chroma Key and Edge Mask</a></p></div>
+<div><h3>Your own transitions</h3><p>A shader file, an ISF file or a graph of nodes becomes a deck transition, next to the 15 built-in ones. If your file has a mistake, the switch uses a built-in transition and says why. <a href="manual/decks.html#custom-transitions">Your own transitions</a> &middot; <a href="manual/nodes.html#nodes-transitions">Transitions from nodes</a></p></div>
+<div><h3>Node editor workflow</h3><p>Group nodes into your own nodes, put comments behind them, search, arrange, and copy and paste between effects. The same canvas shows the event rules and the geometry graph. A graph is checked as a whole before a shader is made, and a file cannot hold shader code. <a href="manual/nodes.html#nodes-groups">Groups, comments, copy and paste</a></p></div>
 <div><h3>Text, particles and chains</h3><p>Write text clips, play particle clips and save the four effects of a layer as a chain. An experimental mode runs up to 1,048,576 particles on the graphics card and falls back to the processor when it cannot. <a href="manual/generators.html">Text, particles and chains</a></p></div>
 <div><h3>Shader editor</h3><p>Edit a shader with line numbers, colours and a live preview that never touches the output, with the compile messages next to it and four templates to start from. <a href="manual/shaders.html#shader-editor">The shader editor</a></p></div>
-<div><h3>Video routing</h3><p>Play another layer, several layers or the master inside a layer, feed a layer back one frame late, and send a single layer over Spout, NDI or recording. <a href="manual/outputs.html#video-routing">Video routing</a></p></div>
-<div><h3>Several PCs and a backup</h3><p>Follow one master with up to eight PCs (off by default, signed with a key, not encrypted, media is never sent). A second PC can stand by and take over by hand or, if you tick it, by itself. NyrexVJ does not switch cables or projectors for you. <a href="manual/sync.html#sync-network">Network sync</a> &middot; <a href="manual/sync.html#sync-failover">Hot standby</a></p></div>
-<div><h3>3D mapping</h3><p>Describe walls and pillars in metres, put a virtual projector in the room and calibrate with points by hand. Calibration with a camera is not built. <a href="manual/outputs.html#spatial">3D mapping onto surfaces</a></p></div>
-<div><h3>Colour</h3><p>The colour model is written down. Optional: a .cube LUT, tone mapping for HDR videos and a colour profile per output. The picture inside stays 8 bit, and there is no HDR output. <a href="manual/color.html">Colour</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video and sound</h2>
+<p class="lead">Pictures from 3D scenes, video files and cameras, and the sound that goes with them.</p>
+<div class="feat">
+<div><h3>Shared 3D worlds</h3><p>Layers can draw into one space with one depth buffer, so objects of different layers hide each other where they overlap. Each layer keeps its own scene, effects and opacity. A translucent surface blends only with what is behind it inside its own layer. <a href="manual/creator.html#shared-worlds">Shared 3D worlds</a></p></div>
+<div><h3>Camera moves</h3><p>A scene holds up to eight cameras. Cut between them on the beat or glide into the next one, roll the camera, and let the music move zoom, orbit and tilt. Camera orbit, tilt and field of view are controls for MIDI, OSC and the timeline. It is a virtual camera, NyrexVJ does not follow a real one. <a href="manual/creator.html#creator-cameras">Cameras and sky</a></p></div>
+<div><h3>Transparent 3D scenes<span class="badge">New</span></h3><p>Draw a scene without a background so it lies over the video below it, and choose how translucent objects are sorted. 48 of the 92 effects fill the transparent area, so put those on a layer below or on the master. Spout, NDI, the output window and a live recording show the empty area as black, only an offline render can keep the transparency. <a href="manual/creator.html">The Clip Creator</a></p></div>
+<div><h3>Music on 3D materials</h3><p>The music can move the colour, roughness, texture and surface of a material in a 3D scene, not only its size and light. It is on at the start and can be switched off in Settings, Performance. <a href="manual/creator.html#creator-objects">Objects, materials and animation</a></p></div>
+<div><h3>Geometry graphs</h3><p>Build a 3D shape in a few steps instead of picking a built-in one: start with a shape, subdivide it, roughen it, twist it, repeat it in a ring or a grid (up to 1,024 copies) and let the music swell it. It is a graph of its own, not the effect node editor. <a href="manual/creator.html#geometry-graphs">Geometry graphs</a></p></div>
+<div><h3>Several audio inputs</h3><p>Up to four inputs run at once, for example the DJ mixer, a microphone and the system audio. One input, or the mix, drives the show, and every input also has its own Bass, Mid, High, Level and Kick sources. Lost devices come back by themselves. Tested with simulated devices, not with several real ones. <a href="manual/audio.html#multi-input">More inputs and a mix</a></p></div>
+<div><h3>Clip sound</h3><p>Videos and audio files can play their sound through NyrexVJ, with a mixer for the layers, two groups and the master, a limiter, and a compressor, delay and reverb on the groups and the master. It is off by default. The sound is not part of recordings and offline renders, and nobody has listened to the effects on a real sound device. <a href="manual/video.html#clip-sound">Clip sound</a></p></div>
+<div><h3>Media manager</h3><p>Lists clips whose file is gone and links them to a file again, finds duplicate files, copies the media of a project into one folder (for a USB stick) and reads up to eight extra media folders. It never deletes or moves a file. <a href="manual/video.html#media-manager">Media manager</a></p></div>
+<div><h3>Video decoding</h3><p>Choose the decoder (automatic, hardware preferred or software) and which graphics card decodes. A button tests hardware decoding, the video monitor shows decode and upload times, and Copy video path report puts the path of every playing video on the clipboard for a bug report. Hardware decoding was never run on a real graphics card. <a href="manual/video.html#decoder">Choosing the video decoder</a></p></div>
+<div><h3>Colour, HDR and linear light</h3><p>A .cube LUT, tone mapping for HDR videos (Dolby Vision and HDR10+ are only detected), a gamut and transfer setting for each output and an experimental linear light mode that blends the layers in 16 bit float. The picture that leaves NyrexVJ stays 8 bit and SDR, there is no HDR output. Checked against a computer model, not on a real HDR screen. <a href="manual/color.html">Colour</a></p></div>
 <div><h3>Optical flow</h3><p>Experimental and off by default: makes in-between pictures for videos and adds motion blur from the movement between frames, within a graphics memory limit. <a href="manual/video.html#video-flow">Smoother motion</a></p></div>
-<div><h3>Network streams</h3><p>Four clips take an RTSP, SRT or UDP stream (off by default, only these three protocols). The NDI version of the installed runtime is shown. <a href="manual/live-sources.html#network-streams">Network streams</a></p></div>
-<div><h3>Finding people</h3><p>Experimental and off by default: finds people in a camera, NDI or stream picture by comparing it with the empty scene, for a mask effect and six numbers that can drive anything. No AI model is included. <a href="manual/live-sources.html#person-detection">Person detection</a></p></div>
-<div><h3>Workspaces and accessibility</h3><p>Save window arrangements, change 13 shortcuts, scale the interface from 0.7 to 2.5, and switch on high contrast and keyboard navigation. Screen readers do not work yet. <a href="manual/interface.html">Interface and accessibility</a></p></div>
-<div><h3>Graphics memory and warnings</h3><p>The Performance page keeps measured and estimated graphics memory apart, shows the slowest frames and raises eight warnings. An optional memory budget releases clips that are not playing. <a href="manual/performance.html#perf-memory">Graphics memory</a></p></div>
+<div><h3>Finding people</h3><p>Experimental and off by default: finds people in a camera, NDI or stream picture, either by comparing it with the empty scene or with a small AI model (U2-Net-P, 4.4 MB) that you download once, after you agreed. No model is included in the program. You get two mask effects (Person Key and Person Cutout, which is really transparent) and six numbers that can drive anything. Tried with computer-made pictures only. <a href="manual/live-sources.html#person-detection">Person detection</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Several PCs and several people</h2>
+<p class="lead">Ways to run a show on more than one computer, and to share and build one with others.</p>
+<div class="feat">
+<div><h3>Network sync</h3><p>Follow one master with up to eight PCs (off by default, signed with a key, not encrypted, media is never sent). It follows beat, tempo and show state and is not a hardware frame lock, so two outputs can differ by about one frame. Tested on one computer, not on a real network. <a href="manual/sync.html#sync-network">Network sync</a></p></div>
+<div><h3>Hot standby</h3><p>A second PC can stand by with a black picture and take over by hand or, if you tick it, by itself. NyrexVJ does not switch cables or projectors for you, so a video switcher in front of the projectors has to follow. <a href="manual/sync.html#sync-failover">Hot standby</a></p></div>
+<div><h3>Collaboration</h3><p>Two or more people edit one project from their own computers. Changes to a deck that is not live arrive at once, changes to the live part wait until you take them, and clashes are listed instead of overwritten. Off by default, not encrypted, tried only between programs on one computer. <a href="manual/sync.html#sync-collab">Collaboration</a></p></div>
+<div><h3>Show packages</h3><p>Pack a show and every file it uses into one .nyxshow file for another computer. Opening one is a dry run first, and nothing changes until you press Import. <a href="manual/presets.html#show-packages">Show packages</a></p></div>
+<div><h3>Community packages</h3><p>A .nyxpack file brings presets, shaders, node effects, masks and venue setups. Conflicts are listed first, and a plugin is only copied, switched off, after you tick that you trust the author. <a href="manual/presets.html#community-packages">Community packages</a></p></div>
+<div><h3>Import from Resolume</h3><p>ResoPort reads a Resolume composition (.avc) and takes over media clips at their layer and column, layer opacity and blend mode and deck names. A report says what was and was not taken over before anything changes, and one Undo brings the old composition back. Effects, generators and automation are listed, not imported. It was written from two real Resolume files and never run on a real show. <a href="manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Plugins</h3><p>A plugin adds modulation sources, image sources, sync sources and video effects through a small C interface that is stable for every 1.x version. A plugin can run in its own process, so a crash does not end the show. It is native code, not a sandbox, and off until you enable it. <a href="manual/plugins.html">Plugins</a></p></div>
+<div><h3>Web page, WebSocket and network access</h3><p>The web page, the REST API and a WebSocket stream for your own apps are off by default. Settings, Control lists every part that accepts connections from other computers right now, with its port and what protects it. None of it is encrypted. <a href="manual/control.html#web">The web interface</a></p></div>
+<div><h3>Workspaces and accessibility</h3><p>Save window arrangements and hand them to a friend, change your shortcuts, scale the interface from 0.7 to 2.5, and switch on high contrast and keyboard navigation. Screen readers do not work yet. <a href="manual/interface.html">Interface and accessibility</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Stage, DJ gear and VRChat</h2>
+<p class="lead">For lights, LED walls, DJ sets and VRChat worlds. Everything here was tested with simulated devices and programs on one computer, not with real lights, LED hardware, DJ gear or VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL and VRChat</h3><p>Send Art-Net, draw a DMX strip into the video for VRSL and send avatar parameters to VRChat over OSC, all from the same controls. The channel order of the strip is not yet checked against a real VRSL world. <a href="manual/stage.html">Stage: DMX, VRSL and VRChat</a></p></div>
+<div><h3>VRChat stage toolkit</h3><p>A window that checks what you send: the state of Art-Net, the strip and VRChat, a drawing of the strip, more test patterns, a button that asks an Art-Net node whether it answers, a listener that shows what VRChat sends, and profiles for your setups. It adds no second output. <a href="manual/stage.html#vrchat-toolkit">VRChat stage toolkit</a></p></div>
+<div><h3>LED pixel mapping</h3><p>Send the output picture to LED matrices, strips and rings over Art-Net, with up to 16 fixtures, a patch and a fixture type for each, gamma, a power limit and test patterns for the wiring. An offline test mode builds a layout without sending anything. <a href="manual/stage.html#pixelmap">LED pixel mapping</a></p></div>
+<div><h3>Stage simulator</h3><p>A 3D room that shows where your projectors, projection surfaces, platforms and LED walls land, with a check for areas that no projector reaches. It shows no real brightness and was not compared with a real room. <a href="manual/stage.html#stagesim">Stage simulator</a></p></div>
+<div><h3>3D mapping</h3><p>Describe walls and pillars in metres, put a virtual projector in the room and calibrate with points by hand. Calibration with a camera is not built. <a href="manual/outputs.html#spatial">3D mapping onto surfaces</a></p></div>
+<div><h3>Event automation</h3><p>Rules react to something that happens (a beat, a bar, a value over a limit, timecode lost) and move any control, with delays, gates and counters. A dry run lists what the rules would do without moving anything. <a href="manual/timeline.html#timeline-events">Event automation</a></p></div>
+<div><h3>DJ show automation</h3><p>Give each song a trigger of your own (a MIDI note, an OSC message or a timecode window) and a cue set that plays on the beat clock from the start of the song. NyrexVJ does not recognise tracks, so a song starts only when you or your trigger say so. <a href="manual/timeline.html#timeline-dj-show">DJ show automation</a></p></div>
+<div><h3>DJ software and players</h3><p>Follow a Mixxx deck through a small script, Ableton Link through a bridge program, the beats of Pro DJ Link players or a sync plugin. The official downloads have no built-in Link. Denon StageLinq devices are only listed, they are not a sync source. <a href="manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="manual/sync.html#mixxx">Mixxx</a></p></div>
 <div><h3>Unreal Engine link</h3><p>An experimental plugin for Unreal Engine reads NyrexVJ's OSC output in Blueprints and C++, with connection status and round trip time. Its Unreal Engine part has never been compiled yet. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine and NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Sending it out and keeping it safe</h2>
+<p class="lead">Ways to get the picture out of NyrexVJ, and what the program tells you when a show goes wrong.</p>
+<div class="feat">
+<div><h3>Network output</h3><p>Send the main picture over SRT or to an RTSP server (off by default, never starts by itself, no sound). It reconnects on its own and never slows the show. NyrexVJ is no RTSP server, SDI has no output, and it was tried only against FFmpeg and a test server on one computer. <a href="manual/live-sources.html#network-output">Network output</a></p></div>
+<div><h3>Network streams in</h3><p>Four clips take an RTSP, SRT or UDP stream (off by default, only these three protocols). The NDI version of the installed runtime is shown, and the real NDI runtime was never loaded in a test. <a href="manual/live-sources.html#network-streams">Network streams</a></p></div>
+<div><h3>Offline render</h3><p>Render the show into a video file frame by frame, at its own pace, so that the same show gives the same pictures twice on the same computer. A queue holds up to 64 jobs, and a job can keep transparency (ProRes 4444, HAP Alpha, FFV1 or VP9). Off until you allow it, and not for use during a performance. <a href="manual/recording.html#record-offline">Offline render</a></p></div>
+<div><h3>Video routing</h3><p>Play another layer, several layers or the master inside a layer, feed a layer back one frame late, and send a single layer over Spout, NDI or recording. <a href="manual/outputs.html#video-routing">Video routing</a></p></div>
+<div><h3>Frame lock and genlock</h3><p>A software frame lock swaps all output windows right after each other, and each output can be delayed by 0 to 8 frames. A hardware genlock is not used: the settings say Not active and give the reason. Nothing was tried on a sync board. <a href="manual/outputs.html#frame-lock">Frame lock and delay</a></p></div>
+<div><h3>Graphics memory and warnings</h3><p>The Performance page keeps measured and estimated graphics memory apart, shows the slowest frames and warns about slow frames, dropped frames, memory and uploads. An optional memory budget releases clips that are not playing. <a href="manual/performance.html#perf-memory">Graphics memory</a></p></div>
+<div><h3>Live checks</h3><p>Two switches, both off by default: one watches the output picture for black and frozen pictures and a stuck render thread, the other warns when the memory of the computer runs low. They tell you with a message and a log line and never act on their own. A display that goes away leaves its output waiting in a window instead of moving it to another screen. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Live reliability</a></p></div>
+<div><h3>Safe files</h3><p>Presets, settings and the other files in the data folder are written to a temporary file and renamed, so a program that stops in the middle leaves the old file complete (a power cut is not covered). A file from a newer version is copied aside before anything overwrites it, and a damaged file is set aside, not overwritten. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Saved files and their versions</a></p></div>
+<div><h3>The What's new window<span class="badge">New</span></h3><p>After an update the What's new window lists every change with its kind in colour: New in green, Change in yellow, Fix in blue, Removed in light red and Note in grey, with a legend above the list. The update notes use the same colours. <a href="manual/install.html#first-start">The first start</a></p></div>
 </div>
 </div>
 </section>
@@ -134,14 +215,14 @@
 <div class="wrap">
 <h2>And a lot more</h2>
 <div class="feat">
-<div><h3>MIDI, OSC and a web page</h3><p>Learn a knob with one click, remote control over OSC, a browser page for your phone and a REST API for scripts.</p></div>
-<div><h3>One beat clock</h3><p>Follow the audio, LTC or MTC timecode, MIDI clock or Pro DJ Link, with a cue list that fires at the right time.</p></div>
-<div><h3>Recording</h3><p>Record the final picture to H.264, HEVC, ProRes, HAP and more, up to 4K, with sound from your audio input.</p></div>
-<div><h3>Live sources</h3><p>Show the picture of Unreal Engine, TouchDesigner or a game through Spout, and NDI streams, webcams or capture cards.</p></div>
-<div><h3>Plugins</h3><p>Add modulation sources and image sources with a small C interface. Plugins are native code and off until you enable them.</p></div>
+<div><h3>MIDI, OSC and a web page</h3><p>Learn a knob with one click, get feedback on the pads and faders of your controller, remote control over OSC, a browser page for your phone and a REST API for scripts.</p></div>
+<div><h3>One beat clock</h3><p>It follows tapping, the audio, LTC or MTC timecode, MIDI clock and the DJ sources above, and a cue list fires at the right time.</p></div>
+<div><h3>Recording</h3><p>Record the final picture to H.264, HEVC, ProRes, HAP and more, up to 4K, with sound from your audio input. It needs the FFmpeg libraries.</p></div>
+<div><h3>Live sources</h3><p>Show the picture of Unreal Engine, TouchDesigner or a game through Spout, and NDI streams, webcams or capture cards. NDI needs the free NDI runtime, and no real NDI runtime, camera or capture card has been tried yet.</p></div>
 <div><h3>Presets and sessions</h3><p>Factory looks to start from, your own presets, and a session that is saved automatically and comes back after a crash.</p></div>
-<div><h3>Eight languages</h3><p>English, German, Spanish, French, Italian, Portuguese, Dutch and Japanese, plus your own language as a small .json file.</p></div>
-<div><h3>Ten colour themes</h3><p>Switch the whole interface between Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold and Mono.</p></div>
+<div><h3>Eight languages</h3><p>English, German, Spanish, French, Italian, Portuguese, Dutch and Japanese, plus your own language as a small .json file. Apart from German, the translations were made with machine help and not reviewed by native speakers.</p></div>
+<div><h3>Eleven colour themes</h3><p>Switch the whole interface between Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold and Mono.</p></div>
+<div><h3>Self-updating</h3><p>The program checks GitHub on start, verifies the SHA-256 sum of a new build and offers Restart now or Later.</p></div>
 <div><h3>Open source</h3><p>MIT licence. The code, the roadmap and the decisions behind it are on GitHub, and issues and pull requests are welcome.</p></div>
 </div>
 </div>
@@ -151,9 +232,9 @@
 <h2>Questions</h2>
 <div class="faq">
 <details><summary>Is NyrexVJ really free?</summary><p>Yes. It is open source under the MIT licence, with no account, no ads and no tracking.</p></details>
-<details><summary>Which systems does it run on?</summary><p>On Windows as a single .exe file, and on Linux (x64) as a single file or an archive. Linux needs glibc 2.35 or newer, an X11 or XWayland session and a graphics driver with OpenGL 3.3. There are no builds for macOS.</p></details>
-<details><summary>Does it work with VRChat?</summary><p>Yes. Send the picture to OBS or record the output window, and use the VRChat parameters on the Stage page if you like.</p></details>
-<details><summary>Do I need the internet?</summary><p>Only to check for updates and, if you press the button, to download the FFmpeg libraries for video. Everything else works offline.</p></details>
+<details><summary>Which systems does it run on?</summary><p>On Windows as a single .exe file, and on Linux (x64) as a single file or an archive. Linux needs glibc 2.35 or newer, an X11 or XWayland session and a graphics driver with OpenGL 3.3. There are no builds for macOS. Both builds are made by the continuous build for every change, but no test run on Windows or on a real graphics card is recorded yet, see the <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibility page</a>.</p></details>
+<details><summary>Does it work with VRChat?</summary><p>Yes. Send the picture to OBS or record the output window, and use the VRChat parameters and the stage toolkit on the Stage page if you like. Nothing has been tried inside a real VRChat world yet.</p></details>
+<details><summary>Do I need the internet?</summary><p>Only to check for updates and, if you press the button, to download the FFmpeg libraries for video or the small AI model for person detection. Everything else works offline.</p></details>
 <details><summary>Windows shows a SmartScreen warning. Is that normal?</summary><p>Yes, because the program is not code-signed. Choose More info, then Run anyway. Every build has a SHA-256 list, and the program checks it itself when it updates.</p></details>
 <details><summary>Where do I get help?</summary><p>Start with the <a href="manual/troubleshooting.html">troubleshooting chapter</a> of the manual. For bugs and ideas open an issue on <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

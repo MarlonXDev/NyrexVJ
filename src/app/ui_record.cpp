@@ -343,272 +343,284 @@ void App::drawRecordingPage() {
         settings_.recordProfile = info.id;
     }
 
-    ui::sectionHeader(tr("Format"));
-    ImGui::BeginDisabled(running);
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ui::beginCombo(trId("Format", "recFormat"), profileLabel(current))) {
-        for (int i = 0; i < availableCount; ++i) {
-            const RecordProfile profile = available[static_cast<size_t>(i)];
-            if (ImGui::Selectable(profileLabel(profile), profile == current)) {
-                settings_.recordProfile = recordProfileInfo(profile).id;
-                persist();
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", profileHint(current));
-    const RecordProbe& probe = recordCaps_.profiles[static_cast<size_t>(current)];
-    if (!probe.encoder.empty()) {
-        ImGui::TextDisabled("%s: %s", tr("Encoder"), probe.encoder.c_str());
-    }
-    ImGui::PopTextWrapPos();
-
-    ui::sectionHeader(tr("Picture"));
-    if (recordSizeChoice_ < 0) {
-        recordSizeChoice_ = kSizeSameAsOutput;
-        if (settings_.recordWidth > 0 && settings_.recordHeight > 0) {
-            recordSizeChoice_ = kSizeCustom;
-            for (int i = 0; i < kSizeChoiceCount; ++i) {
-                if (kSizeChoices[i].width == settings_.recordWidth && kSizeChoices[i].height == settings_.recordHeight) {
-                    recordSizeChoice_ = i + 1;
+    if (ui::section(tr("Format"))) {
+        ImGui::BeginDisabled(running);
+        ImGui::SetNextItemWidth(ui::px(260.0f));
+        if (ui::beginCombo(trId("Format", "recFormat"), profileLabel(current))) {
+            for (int i = 0; i < availableCount; ++i) {
+                const RecordProfile profile = available[static_cast<size_t>(i)];
+                if (ImGui::Selectable(profileLabel(profile), profile == current)) {
+                    settings_.recordProfile = recordProfileInfo(profile).id;
+                    persist();
                 }
             }
-            recordCustomWidth_ = settings_.recordWidth;
-            recordCustomHeight_ = settings_.recordHeight;
+            ImGui::EndCombo();
         }
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", profileHint(current));
+        const RecordProbe& probe = recordCaps_.profiles[static_cast<size_t>(current)];
+        if (!probe.encoder.empty()) {
+            ImGui::TextDisabled("%s: %s", tr("Encoder"), probe.encoder.c_str());
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndDisabled();
     }
-    char outputLabel[64];
-    std::snprintf(outputLabel, sizeof(outputLabel), "%s (%d x %d)", tr("Same as output"), engine_.width(), engine_.height());
-    const char* sizeLabel = outputLabel;
-    if (recordSizeChoice_ == kSizeCustom) {
-        sizeLabel = tr("Custom");
-    } else if (recordSizeChoice_ > 0) {
-        sizeLabel = kSizeChoices[recordSizeChoice_ - 1].label;
-    }
-    ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ui::beginCombo(trId("Size", "recSize"), sizeLabel)) {
-        if (ImGui::Selectable(outputLabel, recordSizeChoice_ == kSizeSameAsOutput)) {
+
+    if (ui::section(tr("Picture"))) {
+        ImGui::BeginDisabled(running);
+        if (recordSizeChoice_ < 0) {
             recordSizeChoice_ = kSizeSameAsOutput;
-            settings_.recordWidth = 0;
-            settings_.recordHeight = 0;
-            persist();
-        }
-        for (int i = 0; i < kSizeChoiceCount; ++i) {
-            if (ImGui::Selectable(kSizeChoices[i].label, recordSizeChoice_ == i + 1)) {
-                recordSizeChoice_ = i + 1;
-                settings_.recordWidth = kSizeChoices[i].width;
-                settings_.recordHeight = kSizeChoices[i].height;
-                persist();
+            if (settings_.recordWidth > 0 && settings_.recordHeight > 0) {
+                recordSizeChoice_ = kSizeCustom;
+                for (int i = 0; i < kSizeChoiceCount; ++i) {
+                    if (kSizeChoices[i].width == settings_.recordWidth && kSizeChoices[i].height == settings_.recordHeight) {
+                        recordSizeChoice_ = i + 1;
+                    }
+                }
+                recordCustomWidth_ = settings_.recordWidth;
+                recordCustomHeight_ = settings_.recordHeight;
             }
         }
-        if (ImGui::Selectable(tr("Custom"), recordSizeChoice_ == kSizeCustom)) {
-            recordSizeChoice_ = kSizeCustom;
-            settings_.recordWidth = recordCustomWidth_;
-            settings_.recordHeight = recordCustomHeight_;
-            persist();
+        char outputLabel[64];
+        std::snprintf(outputLabel, sizeof(outputLabel), "%s (%d x %d)", tr("Same as output"), engine_.width(), engine_.height());
+        const char* sizeLabel = outputLabel;
+        if (recordSizeChoice_ == kSizeCustom) {
+            sizeLabel = tr("Custom");
+        } else if (recordSizeChoice_ > 0) {
+            sizeLabel = kSizeChoices[recordSizeChoice_ - 1].label;
         }
-        ImGui::EndCombo();
-    }
-    if (recordSizeChoice_ == kSizeCustom) {
-        ImGui::SetNextItemWidth(ui::px(120.0f));
-        bool edited = ImGui::InputInt(trId("Width", "recWidth"), &recordCustomWidth_, 0, 0);
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(ui::px(120.0f));
-        edited = ImGui::InputInt(trId("Height", "recHeight"), &recordCustomHeight_, 0, 0) || edited;
-        if (edited) {
-            recordCustomWidth_ = std::clamp(recordCustomWidth_, 0, kMaxRecordDimension);
-            recordCustomHeight_ = std::clamp(recordCustomHeight_, 0, kMaxRecordDimension);
-            settings_.recordWidth = recordCustomWidth_;
-            settings_.recordHeight = recordCustomHeight_;
-            persist();
-        }
-    }
-
-    int fpsIndex = 0;
-    for (int i = 0; i < kRecordFrameRateCount; ++i) {
-        if (kRecordFrameRates[i] == settings_.recordFps) {
-            fpsIndex = i;
-        }
-    }
-    char fpsLabel[24];
-    std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", kRecordFrameRates[fpsIndex]);
-    ImGui::SetNextItemWidth(ui::px(120.0f));
-    if (ui::beginCombo(trId("Frame rate", "recFps"), fpsLabel)) {
-        for (int i = 0; i < kRecordFrameRateCount; ++i) {
-            std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", kRecordFrameRates[i]);
-            if (ImGui::Selectable(fpsLabel, i == fpsIndex)) {
-                settings_.recordFps = kRecordFrameRates[i];
-                persist();
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::SetItemTooltip("%s", tr("Pictures per second in the file. The show itself keeps running at its own speed."));
-
-    if (info.usesQuality) {
         ImGui::SetNextItemWidth(ui::px(260.0f));
-        ui::sliderInt(trId("Quality", "recQuality"), &settings_.recordQuality, 0, 100, "%d");
+        if (ui::beginCombo(trId("Size", "recSize"), sizeLabel)) {
+            if (ImGui::Selectable(outputLabel, recordSizeChoice_ == kSizeSameAsOutput)) {
+                recordSizeChoice_ = kSizeSameAsOutput;
+                settings_.recordWidth = 0;
+                settings_.recordHeight = 0;
+                persist();
+            }
+            for (int i = 0; i < kSizeChoiceCount; ++i) {
+                if (ImGui::Selectable(kSizeChoices[i].label, recordSizeChoice_ == i + 1)) {
+                    recordSizeChoice_ = i + 1;
+                    settings_.recordWidth = kSizeChoices[i].width;
+                    settings_.recordHeight = kSizeChoices[i].height;
+                    persist();
+                }
+            }
+            if (ImGui::Selectable(tr("Custom"), recordSizeChoice_ == kSizeCustom)) {
+                recordSizeChoice_ = kSizeCustom;
+                settings_.recordWidth = recordCustomWidth_;
+                settings_.recordHeight = recordCustomHeight_;
+                persist();
+            }
+            ImGui::EndCombo();
+        }
+        if (recordSizeChoice_ == kSizeCustom) {
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            bool edited = ImGui::InputInt(trId("Width", "recWidth"), &recordCustomWidth_, 0, 0);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            edited = ImGui::InputInt(trId("Height", "recHeight"), &recordCustomHeight_, 0, 0) || edited;
+            if (edited) {
+                recordCustomWidth_ = std::clamp(recordCustomWidth_, 0, kMaxRecordDimension);
+                recordCustomHeight_ = std::clamp(recordCustomHeight_, 0, kMaxRecordDimension);
+                settings_.recordWidth = recordCustomWidth_;
+                settings_.recordHeight = recordCustomHeight_;
+                persist();
+            }
+        }
+
+        int fpsIndex = 0;
+        for (int i = 0; i < kRecordFrameRateCount; ++i) {
+            if (kRecordFrameRates[i] == settings_.recordFps) {
+                fpsIndex = i;
+            }
+        }
+        char fpsLabel[24];
+        std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", kRecordFrameRates[fpsIndex]);
+        ImGui::SetNextItemWidth(ui::px(120.0f));
+        if (ui::beginCombo(trId("Frame rate", "recFps"), fpsLabel)) {
+            for (int i = 0; i < kRecordFrameRateCount; ++i) {
+                std::snprintf(fpsLabel, sizeof(fpsLabel), "%d", kRecordFrameRates[i]);
+                if (ImGui::Selectable(fpsLabel, i == fpsIndex)) {
+                    settings_.recordFps = kRecordFrameRates[i];
+                    persist();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Pictures per second in the file. The show itself keeps running at its own speed."));
+
+        if (info.usesQuality) {
+            ImGui::SetNextItemWidth(ui::px(260.0f));
+            ui::sliderInt(trId("Quality", "recQuality"), &settings_.recordQuality, 0, 100, "%d");
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Higher quality makes bigger files."));
+        } else {
+            ImGui::TextDisabled("%s", tr("This format has a fixed quality."));
+        }
+        ImGui::EndDisabled();
+    }
+
+    if (ui::section(tr("Sound"))) {
+        ImGui::BeginDisabled(running);
+        const bool deviceAudio = audioHub_.recorderRate() > 0;
+        bool wantAudio = settings_.recordAudio && info.audio != RecordAudioCodec::None;
+        ImGui::BeginDisabled(info.audio == RecordAudioCodec::None);
+        if (ImGui::Checkbox(trId("Record sound", "recAudio"), &wantAudio)) {
+            settings_.recordAudio = wantAudio;
+            persist();
+        }
+        ImGui::EndDisabled();
+        ImGui::PushTextWrapPos(0.0f);
+        if (info.audio == RecordAudioCodec::None) {
+            ImGui::TextDisabled("%s", tr("This format cannot hold sound."));
+        } else if (wantAudio && !deviceAudio) {
+            ImGui::TextColored(kWarn, "%s", tr("No audio input is selected, so the file will have no sound. Choose an input in Settings, Audio. The demo signal is not recorded."));
+        } else {
+            ImGui::TextDisabled("%s", tr("The sound comes from the audio source in Settings, Audio."));
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndDisabled();
+    }
+
+    if (ui::section(tr("File"))) {
+        ImGui::BeginDisabled(running);
+        if (info.fragmentable) {
+            bool safe = settings_.recordCrashSafe;
+            if (ImGui::Checkbox(trId("Keep the file readable after a crash", "recCrashSafe"), &safe)) {
+                settings_.recordCrashSafe = safe;
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("If the program or the computer stops during a recording, everything recorded so far can still be played. Some programs open such files a little slower."));
+        }
+        const std::string folderShown = recordFolder_[0] != '\0' ? std::string(recordFolder_) : defaultRecordFolder();
+        ImGui::SetNextItemWidth(ui::px(-250.0f));
+        if (ImGui::InputTextWithHint(trId("Folder", "recFolder"), defaultRecordFolder().c_str(), recordFolder_, sizeof(recordFolder_))) {
+            settings_.recordFolder = recordFolder_;
+        }
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             persist();
         }
-        ImGui::SetItemTooltip("%s", tr("Higher quality makes bigger files."));
-    } else {
-        ImGui::TextDisabled("%s", tr("This format has a fixed quality."));
-    }
-
-    ui::sectionHeader(tr("Sound"));
-    const bool deviceAudio = audioHub_.recorderRate() > 0;
-    bool wantAudio = settings_.recordAudio && info.audio != RecordAudioCodec::None;
-    ImGui::BeginDisabled(info.audio == RecordAudioCodec::None);
-    if (ImGui::Checkbox(trId("Record sound", "recAudio"), &wantAudio)) {
-        settings_.recordAudio = wantAudio;
-        persist();
-    }
-    ImGui::EndDisabled();
-    ImGui::PushTextWrapPos(0.0f);
-    if (info.audio == RecordAudioCodec::None) {
-        ImGui::TextDisabled("%s", tr("This format cannot hold sound."));
-    } else if (wantAudio && !deviceAudio) {
-        ImGui::TextColored(kWarn, "%s", tr("No audio input is selected, so the file will have no sound. Choose an input in Settings, Audio. The demo signal is not recorded."));
-    } else {
-        ImGui::TextDisabled("%s", tr("The sound comes from the audio source in Settings, Audio."));
-    }
-    ImGui::PopTextWrapPos();
-
-    ui::sectionHeader(tr("File"));
-    if (info.fragmentable) {
-        bool safe = settings_.recordCrashSafe;
-        if (ImGui::Checkbox(trId("Keep the file readable after a crash", "recCrashSafe"), &safe)) {
-            settings_.recordCrashSafe = safe;
+        ImGui::SameLine();
+        ImGui::EndDisabled();
+        if (ImGui::SmallButton(trId("Open folder", "recOpenFolder"))) {
+            std::error_code ec;
+            std::filesystem::create_directories(pathFromUtf8(folderShown), ec);
+            platform::openFolder(folderShown);
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(running);
+        if (ImGui::SmallButton(trId("Default", "recFolderDefault"))) {
+            recordFolder_[0] = '\0';
             persist();
         }
-        ImGui::SetItemTooltip("%s", tr("If the program or the computer stops during a recording, everything recorded so far can still be played. Some programs open such files a little slower."));
-    }
-    const std::string folderShown = recordFolder_[0] != '\0' ? std::string(recordFolder_) : defaultRecordFolder();
-    ImGui::SetNextItemWidth(ui::px(-250.0f));
-    if (ImGui::InputTextWithHint(trId("Folder", "recFolder"), defaultRecordFolder().c_str(), recordFolder_, sizeof(recordFolder_))) {
-        settings_.recordFolder = recordFolder_;
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        persist();
-    }
-    ImGui::SameLine();
-    ImGui::EndDisabled();
-    if (ImGui::SmallButton(trId("Open folder", "recOpenFolder"))) {
-        std::error_code ec;
-        std::filesystem::create_directories(pathFromUtf8(folderShown), ec);
-        platform::openFolder(folderShown);
-    }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(running);
-    if (ImGui::SmallButton(trId("Default", "recFolderDefault"))) {
-        recordFolder_[0] = '\0';
-        persist();
-    }
-    ImGui::EndDisabled();
-    {
-        std::error_code ec;
-        const std::filesystem::space_info space = std::filesystem::space(pathFromUtf8(folderShown), ec);
-        if (ec) {
-            std::error_code parentEc;
-            const std::filesystem::path parent = pathFromUtf8(folderShown).parent_path();
-            const std::filesystem::space_info parentSpace = std::filesystem::space(parent.empty() ? std::filesystem::path(".") : parent, parentEc);
-            if (!parentEc) {
-                ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(parentSpace.available).c_str());
+        ImGui::EndDisabled();
+        {
+            std::error_code ec;
+            const std::filesystem::space_info space = std::filesystem::space(pathFromUtf8(folderShown), ec);
+            if (ec) {
+                std::error_code parentEc;
+                const std::filesystem::path parent = pathFromUtf8(folderShown).parent_path();
+                const std::filesystem::space_info parentSpace = std::filesystem::space(parent.empty() ? std::filesystem::path(".") : parent, parentEc);
+                if (!parentEc) {
+                    ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(parentSpace.available).c_str());
+                }
+            } else {
+                ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(space.available).c_str());
             }
+        }
+
+        const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), engine_.width(), engine_.height());
+        RecordSettings effective = check.settings;
+        effective.profile = current;
+        if (check.valid) {
+            const size_t frameBytes = recordFrameBytes(effective);
+            const size_t memory = frameBytes * static_cast<size_t>(recordPoolSize(frameBytes) + 4);
+            ImGui::TextDisabled("%s: %d x %d    %s: %s", tr("Picture in the file"), effective.width, effective.height, tr("Memory while recording"), bytesText(memory).c_str());
         } else {
-            ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(space.available).c_str());
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(kWarn, "%s", trMessage(check.problem).c_str());
+            ImGui::PopTextWrapPos();
         }
     }
 
     const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), engine_.width(), engine_.height());
-    RecordSettings effective = check.settings;
-    effective.profile = current;
-    if (check.valid) {
-        const size_t frameBytes = recordFrameBytes(effective);
-        const size_t memory = frameBytes * static_cast<size_t>(recordPoolSize(frameBytes) + 4);
-        ImGui::TextDisabled("%s: %d x %d    %s: %s", tr("Picture in the file"), effective.width, effective.height, tr("Memory while recording"), bytesText(memory).c_str());
-    } else {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(kWarn, "%s", trMessage(check.problem).c_str());
-        ImGui::PopTextWrapPos();
-    }
-
-    ui::sectionHeader(tr("Recording"));
-    if (!running) {
-        ImGui::BeginDisabled(!check.valid);
-        if (ui::accentButton(trId("Start recording", "recStart"), true)) {
-            startRecording();
-        }
-        ImGui::EndDisabled();
-        ImGui::SetItemTooltip("Ctrl+Shift+R");
-    } else {
-        const RecordStatus status = recorder_.status();
-        if (status.state == RecordState::Recording) {
-            if (ui::accentButton(trId("Stop recording", "recStop"), true)) {
-                stopRecording();
+    if (ui::section(tr("Recording"))) {
+        if (!running) {
+            ImGui::BeginDisabled(!check.valid);
+            if (ui::accentButton(trId("Start recording", "recStart"), true)) {
+                startRecording();
             }
+            ImGui::EndDisabled();
             ImGui::SetItemTooltip("Ctrl+Shift+R");
-            ImGui::SameLine();
-            if (ImGui::Button(trId("Cancel and delete", "recCancel"))) {
-                cancelRecording();
-            }
-            ImGui::SetItemTooltip("%s", tr("Stops the recording and deletes the file."));
         } else {
-            ImGui::TextColored(kWarn, "%s", tr("Saving the recording..."));
+            const RecordStatus status = recorder_.status();
+            if (status.state == RecordState::Recording) {
+                if (ui::accentButton(trId("Stop recording", "recStop"), true)) {
+                    stopRecording();
+                }
+                ImGui::SetItemTooltip("Ctrl+Shift+R");
+                ImGui::SameLine();
+                if (ImGui::Button(trId("Cancel and delete", "recCancel"))) {
+                    cancelRecording();
+                }
+                ImGui::SetItemTooltip("%s", tr("Stops the recording and deletes the file."));
+            } else {
+                ImGui::TextColored(kWarn, "%s", tr("Saving the recording..."));
+            }
         }
-    }
 
-    const RecordStatus status = recorder_.status();
-    if (running || status.state == RecordState::Finished || status.state == RecordState::Failed) {
-        ImGui::Spacing();
-        ImGui::PushTextWrapPos(0.0f);
-        if (running) {
-            ImGui::TextColored(kRec, "REC  %s", clockText(status.seconds).c_str());
-            ImGui::SameLine();
-            ImGui::TextDisabled("%d x %d, %d", status.width, status.height, status.fps);
-        }
-        ImGui::TextDisabled("%s: %s", tr("File"), status.path.c_str());
-        ImGui::TextDisabled("%s: %llu    %s: %s", tr("Recorded frames"), static_cast<unsigned long long>(status.frames), tr("File size"), bytesText(status.bytes).c_str());
-        if (!status.encoder.empty()) {
-            ImGui::TextDisabled("%s: %s", tr("Encoder"), status.encoder.c_str());
-        }
-        if (running) {
-            const float load = static_cast<float>(status.load());
-            ImGui::TextDisabled("%s: %.0f %%    %s: %d / %d", tr("Encoder load"), load * 100.0f, tr("Queue"), status.queue, std::max(status.pool, 1));
-            ImGui::TextDisabled("%s: %.2f ms", tr("Time in the render loop"), status.captureMs);
-        }
-        if (status.dropped() > 0) {
-            ImGui::TextColored(kWarn, "%s: %llu", tr("Dropped frames"), static_cast<unsigned long long>(status.dropped()));
-        } else {
-            ImGui::TextColored(kGood, "%s", tr("No frames dropped"));
-        }
-        if (status.missedSlots > 0) {
-            ImGui::TextDisabled("%s: %llu", tr("Repeated frames"), static_cast<unsigned long long>(status.missedSlots));
-            ImGui::SetItemTooltip("%s", tr("The show ran slower than the frame rate of the file. The last picture stays on during the gap, so the video keeps its true speed."));
-        }
-        if (status.sizeChanges > 0) {
-            ImGui::TextDisabled("%s: %llu", tr("Output size changed"), static_cast<unsigned long long>(status.sizeChanges));
-        }
-        if (status.audio) {
-            ImGui::TextDisabled("%s: %.1f s", tr("Sound recorded"), status.audioSeconds);
-            if (status.audioInsertedSeconds > 0.05 || status.audioDroppedSeconds > 0.05) {
-                ImGui::TextDisabled("%s: +%.2f s / -%.2f s", tr("Sound corrected"), status.audioInsertedSeconds, status.audioDroppedSeconds);
+        const RecordStatus status = recorder_.status();
+        if (running || status.state == RecordState::Finished || status.state == RecordState::Failed) {
+            ImGui::Spacing();
+            ImGui::PushTextWrapPos(0.0f);
+            if (running) {
+                ImGui::TextColored(kRec, "REC  %s", clockText(status.seconds).c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("%d x %d, %d", status.width, status.height, status.fps);
             }
-        } else if (!status.audioNote.empty()) {
-            ImGui::TextColored(kWarn, "%s", trMessage(status.audioNote).c_str());
+            ImGui::TextDisabled("%s: %s", tr("File"), status.path.c_str());
+            ImGui::TextDisabled("%s: %llu    %s: %s", tr("Recorded frames"), static_cast<unsigned long long>(status.frames), tr("File size"), bytesText(status.bytes).c_str());
+            if (!status.encoder.empty()) {
+                ImGui::TextDisabled("%s: %s", tr("Encoder"), status.encoder.c_str());
+            }
+            if (running) {
+                const float load = static_cast<float>(status.load());
+                ImGui::TextDisabled("%s: %.0f %%    %s: %d / %d", tr("Encoder load"), load * 100.0f, tr("Queue"), status.queue, std::max(status.pool, 1));
+                ImGui::TextDisabled("%s: %.2f ms", tr("Time in the render loop"), status.captureMs);
+            }
+            if (status.dropped() > 0) {
+                ImGui::TextColored(kWarn, "%s: %llu", tr("Dropped frames"), static_cast<unsigned long long>(status.dropped()));
+            } else {
+                ImGui::TextColored(kGood, "%s", tr("No frames dropped"));
+            }
+            if (status.missedSlots > 0) {
+                ImGui::TextDisabled("%s: %llu", tr("Repeated frames"), static_cast<unsigned long long>(status.missedSlots));
+                ImGui::SetItemTooltip("%s", tr("The show ran slower than the frame rate of the file. The last picture stays on during the gap, so the video keeps its true speed."));
+            }
+            if (status.sizeChanges > 0) {
+                ImGui::TextDisabled("%s: %llu", tr("Output size changed"), static_cast<unsigned long long>(status.sizeChanges));
+            }
+            if (status.audio) {
+                ImGui::TextDisabled("%s: %.1f s", tr("Sound recorded"), status.audioSeconds);
+                if (status.audioInsertedSeconds > 0.05 || status.audioDroppedSeconds > 0.05) {
+                    ImGui::TextDisabled("%s: +%.2f s / -%.2f s", tr("Sound corrected"), status.audioInsertedSeconds, status.audioDroppedSeconds);
+                }
+            } else if (!status.audioNote.empty()) {
+                ImGui::TextColored(kWarn, "%s", trMessage(status.audioNote).c_str());
+            }
+            ImGui::PopTextWrapPos();
         }
-        ImGui::PopTextWrapPos();
-    }
-    if (!running && !recordLastNote_.empty()) {
-        ImGui::Spacing();
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(recordLastFailed_ ? kWarn : kGood, "%s", recordLastNote_.c_str());
-        ImGui::PopTextWrapPos();
-    }
-    if (!running && !recordLastPath_.empty() && !recordLastFailed_ && status.state == RecordState::Finished) {
-        ImGui::TextDisabled("%s: %s", tr("Saved to"), recordLastPath_.c_str());
+        if (!running && !recordLastNote_.empty()) {
+            ImGui::Spacing();
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(recordLastFailed_ ? kWarn : kGood, "%s", recordLastNote_.c_str());
+            ImGui::PopTextWrapPos();
+        }
+        if (!running && !recordLastPath_.empty() && !recordLastFailed_ && status.state == RecordState::Finished) {
+            ImGui::TextDisabled("%s: %s", tr("Saved to"), recordLastPath_.c_str());
+        }
     }
 }
 

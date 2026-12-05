@@ -15,10 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "scripts" / "manual_shots" / "seed"
 SEED_GENERATORS = ROOT / "scripts" / "manual_shots" / "seed_generators"
 OUT = ROOT / "site" / "assets" / "manual"
+DOCS = ROOT / "docs"
 
 COMMON = ["--fresh", "--no-welcome", "--no-update-check", "--audio-demo", "--frames", "60"]
 
-WIN = (0, 0, 1600, 900)
+WIN = (0, 0, 1600, 875)
 DECK = (0, 20, 1290, 392)
 BROWSER = (1250, 463, 350, 417)
 MASTER = (497, 463, 388, 417)
@@ -95,6 +96,13 @@ FIGURES = [
     ("generators", "generators", GENERATORS),
     ("gpu-particles", "gpuparticles", GENERATORS),
     ("effect-chains", "chains", CHAINS),
+]
+
+README_SHOTS = [
+    ("screenshot-main", "main", WIN),
+    ("screenshot-audio", "set2", WIN),
+    ("screenshot-creator", "creator", WIN),
+    ("screenshot-nodes", "nodes", WIN),
 ]
 
 CARDS = [
@@ -193,11 +201,17 @@ def save(image, path, size=None, quality=80):
     image.convert("RGB").save(path, "WEBP", quality=quality, method=6)
 
 
+def save_png(image, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.convert("RGB").save(path, "PNG", optimize=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", required=True)
     parser.add_argument("--langs", nargs="*", default=["en", "de"])
     parser.add_argument("--only", nargs="*", default=[])
+    parser.add_argument("--readme", action="store_true")
     args = parser.parse_args()
     binary = Path(args.binary)
     if not binary.is_file():
@@ -209,7 +223,7 @@ def main():
         work = Path(tmp)
         for lang in args.langs:
             shots = {}
-            for name, key, crop in FIGURES + CARDS:
+            for name, key, crop in (README_SHOTS if args.readme else FIGURES + CARDS):
                 if wanted_names and name not in wanted_names:
                     continue
                 if key not in shots:
@@ -218,6 +232,11 @@ def main():
                         raise SystemExit(f"{lang}/{key}: unexpected screenshot size {shots[key].size}")
                 x, y, w, h = crop
                 image = shots[key].crop((x, y, x + w, y + h))
+                if args.readme:
+                    suffix = "" if lang == "en" else "-" + lang
+                    save_png(image, DOCS / f"{name}{suffix}.png")
+                    print(f"docs/{name}{suffix}.png")
+                    continue
                 if name.startswith("card-"):
                     save(image, OUT / lang / f"{name}.webp", size=(640, 360), quality=78)
                 else:

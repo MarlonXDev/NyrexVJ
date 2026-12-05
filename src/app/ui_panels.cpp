@@ -560,60 +560,61 @@ void App::drawLayer() {
     int activeClip = layer.activeColumn >= 0 ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
     ImGui::TextDisabled("%s", activeClip >= 0 ? library[static_cast<size_t>(activeClip)].name.c_str() : tr("no clip"));
 
-    ui::sectionHeader(tr("Video"));
-    ui::sliderFloat(trId("Opacity", "layerOpacity"), &layer.opacity, 0.0f, 1.0f, "%.2f");
-    ui::fieldLabel(tr("Blend"));
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##layerBlendMode", tr(blendName(layer.blend)))) {
-        for (int b = 0; b < BlendModeCount; ++b) {
-            if (ImGui::Selectable(tr(blendName(b)), layer.blend == b)) {
-                layer.blend = b;
+    if (ui::section(tr("Video"))) {
+        ui::sliderFloat(trId("Opacity", "layerOpacity"), &layer.opacity, 0.0f, 1.0f, "%.2f");
+        ui::fieldLabel(tr("Blend"));
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##layerBlendMode", tr(blendName(layer.blend)))) {
+            for (int b = 0; b < BlendModeCount; ++b) {
+                if (ImGui::Selectable(tr(blendName(b)), layer.blend == b)) {
+                    layer.blend = b;
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ui::fieldLabel(tr("Group"));
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##layerGroup", layer.group == 0 ? tr("No group") : (std::string(tr("Group")) + " " + std::to_string(layer.group)).c_str())) {
-        if (ImGui::Selectable(tr("No group"), layer.group == 0)) {
-            layer.group = 0;
-        }
-        for (int g = 1; g <= kGroupCount; ++g) {
-            if (ImGui::Selectable((std::string(tr("Group")) + " " + std::to_string(g)).c_str(), layer.group == g)) {
-                layer.group = g;
+        ui::fieldLabel(tr("Group"));
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##layerGroup", layer.group == 0 ? tr("No group") : (std::string(tr("Group")) + " " + std::to_string(layer.group)).c_str())) {
+            if (ImGui::Selectable(tr("No group"), layer.group == 0)) {
+                layer.group = 0;
             }
-        }
-        ImGui::EndCombo();
-    }
-    ui::fieldLabel(tr("Bus"));
-    ImGui::BeginDisabled(layer.group != 0);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##layerBus", tr(mixBusLabel(layer.group != 0 ? comp.groups[static_cast<size_t>(layer.group - 1)].bus : layer.bus)))) {
-        for (int b = 0; b < kMixBusCount; ++b) {
-            if (ImGui::Selectable(tr(mixBusLabel(static_cast<MixBus>(b))), layer.bus == static_cast<MixBus>(b))) {
-                layer.bus = static_cast<MixBus>(b);
+            for (int g = 1; g <= kGroupCount; ++g) {
+                if (ImGui::Selectable((std::string(tr("Group")) + " " + std::to_string(g)).c_str(), layer.group == g)) {
+                    layer.group = g;
+                }
             }
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
-    }
-    ImGui::EndDisabled();
-    if (layer.group != 0) {
-        ImGui::SetItemTooltip("%s", tr("The bus of the group applies to this layer."));
-    }
-    ui::fieldLabel("");
-    ui::toggleButton("B", layer.bypass);
-    ImGui::SetItemTooltip("%s", tr("Bypass: skip this layer"));
-    ImGui::SameLine();
-    ui::toggleButton("S", layer.solo);
-    ImGui::SetItemTooltip("%s", tr("Solo: show only this layer"));
+        ui::fieldLabel(tr("Bus"));
+        ImGui::BeginDisabled(layer.group != 0);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##layerBus", tr(mixBusLabel(layer.group != 0 ? comp.groups[static_cast<size_t>(layer.group - 1)].bus : layer.bus)))) {
+            for (int b = 0; b < kMixBusCount; ++b) {
+                if (ImGui::Selectable(tr(mixBusLabel(static_cast<MixBus>(b))), layer.bus == static_cast<MixBus>(b))) {
+                    layer.bus = static_cast<MixBus>(b);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+        if (layer.group != 0) {
+            ImGui::SetItemTooltip("%s", tr("The bus of the group applies to this layer."));
+        }
+        ui::fieldLabel("");
+        ui::toggleButton("B", layer.bypass);
+        ImGui::SetItemTooltip("%s", tr("Bypass: skip this layer"));
+        ImGui::SameLine();
+        ui::toggleButton("S", layer.solo);
+        ImGui::SetItemTooltip("%s", tr("Solo: show only this layer"));
 
-    if (ui::collapsingHeader(trId("Audio reactivity", "hdrMods"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        drawMods(layer.mods, false);
+        if (ui::collapsingHeader(trId("Audio reactivity", "hdrMods"), ImGuiTreeNodeFlags_DefaultOpen)) {
+            drawMods(layer.mods, false);
+        }
+        if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
+            drawEffectRack(layer.fx);
+        }
+        drawTransformSection(layer.transform, trId("Transform", "hdrTransform"), "layerTransform", false);
     }
-    if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        drawEffectRack(layer.fx);
-    }
-    drawTransformSection(layer.transform, trId("Transform", "hdrTransform"), "layerTransform", false);
     ImGui::End();
 }
 
@@ -657,66 +658,67 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values) {
     if (plan.params.empty()) {
         return;
     }
-    ui::sectionHeader(tr("Shader controls"));
-    const ShaderValues resolved = resolveShaderValues(plan, values);
-    for (const ShaderParam& param : plan.params) {
-        ImGui::PushID(param.name.c_str());
-        const size_t slot = static_cast<size_t>(param.slot);
-        bool changed = false;
-        float value[4] = {resolved[slot], resolved[std::min<size_t>(slot + 1, resolved.size() - 1)], resolved[std::min<size_t>(slot + 2, resolved.size() - 1)], resolved[std::min<size_t>(slot + 3, resolved.size() - 1)]};
-        switch (param.kind) {
-        case ShaderParamKind::Float:
-            changed = ui::sliderFloat(param.label.c_str(), &value[0], param.min[0], param.max[0], "%.3f");
-            break;
-        case ShaderParamKind::Int: {
-            int number = static_cast<int>(std::lround(value[0]));
-            changed = ImGui::SliderInt(param.label.c_str(), &number, static_cast<int>(param.min[0]), static_cast<int>(param.max[0]));
-            value[0] = static_cast<float>(number);
-            break;
-        }
-        case ShaderParamKind::Bool: {
-            bool on = value[0] >= 0.5f;
-            changed = ImGui::Checkbox(param.label.c_str(), &on);
-            value[0] = on ? 1.0f : 0.0f;
-            break;
-        }
-        case ShaderParamKind::Point:
-            changed = ImGui::SliderFloat2(param.label.c_str(), value, std::min(param.min[0], param.min[1]), std::max(param.max[0], param.max[1]), "%.1f");
-            break;
-        case ShaderParamKind::Color:
-            changed = ImGui::ColorEdit4(param.label.c_str(), value);
-            break;
-        case ShaderParamKind::List: {
-            int index = static_cast<int>(std::lround(value[0]));
-            const char* preview = index >= 0 && index < static_cast<int>(param.labels.size()) ? param.labels[static_cast<size_t>(index)].c_str() : "-";
-            if (ui::beginCombo(param.label.c_str(), preview)) {
-                for (int i = 0; i < static_cast<int>(param.labels.size()); ++i) {
-                    if (ImGui::Selectable(param.labels[static_cast<size_t>(i)].c_str(), i == index)) {
-                        index = i;
-                        changed = true;
+    if (ui::section(tr("Shader controls"))) {
+        const ShaderValues resolved = resolveShaderValues(plan, values);
+        for (const ShaderParam& param : plan.params) {
+            ImGui::PushID(param.name.c_str());
+            const size_t slot = static_cast<size_t>(param.slot);
+            bool changed = false;
+            float value[4] = {resolved[slot], resolved[std::min<size_t>(slot + 1, resolved.size() - 1)], resolved[std::min<size_t>(slot + 2, resolved.size() - 1)], resolved[std::min<size_t>(slot + 3, resolved.size() - 1)]};
+            switch (param.kind) {
+            case ShaderParamKind::Float:
+                changed = ui::sliderFloat(param.label.c_str(), &value[0], param.min[0], param.max[0], "%.3f");
+                break;
+            case ShaderParamKind::Int: {
+                int number = static_cast<int>(std::lround(value[0]));
+                changed = ImGui::SliderInt(param.label.c_str(), &number, static_cast<int>(param.min[0]), static_cast<int>(param.max[0]));
+                value[0] = static_cast<float>(number);
+                break;
+            }
+            case ShaderParamKind::Bool: {
+                bool on = value[0] >= 0.5f;
+                changed = ImGui::Checkbox(param.label.c_str(), &on);
+                value[0] = on ? 1.0f : 0.0f;
+                break;
+            }
+            case ShaderParamKind::Point:
+                changed = ImGui::SliderFloat2(param.label.c_str(), value, std::min(param.min[0], param.min[1]), std::max(param.max[0], param.max[1]), "%.1f");
+                break;
+            case ShaderParamKind::Color:
+                changed = ImGui::ColorEdit4(param.label.c_str(), value);
+                break;
+            case ShaderParamKind::List: {
+                int index = static_cast<int>(std::lround(value[0]));
+                const char* preview = index >= 0 && index < static_cast<int>(param.labels.size()) ? param.labels[static_cast<size_t>(index)].c_str() : "-";
+                if (ui::beginCombo(param.label.c_str(), preview)) {
+                    for (int i = 0; i < static_cast<int>(param.labels.size()); ++i) {
+                        if (ImGui::Selectable(param.labels[static_cast<size_t>(i)].c_str(), i == index)) {
+                            index = i;
+                            changed = true;
+                        }
                     }
+                    ImGui::EndCombo();
                 }
-                ImGui::EndCombo();
+                value[0] = static_cast<float>(index);
+                break;
             }
-            value[0] = static_cast<float>(index);
-            break;
-        }
-        }
-        if (changed) {
-            for (int c = 0; c < param.count; ++c) {
-                values[slot + static_cast<size_t>(c)] = shaderValueClamp(param, c, value[c]);
             }
-        }
-        ImGui::SetItemTooltip("%s", tr("Right click resets this control to the default of the file"));
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-            for (int c = 0; c < param.count; ++c) {
-                values[slot + static_cast<size_t>(c)] = kClipValueUnset;
+            if (changed) {
+                for (int c = 0; c < param.count; ++c) {
+                    values[slot + static_cast<size_t>(c)] = shaderValueClamp(param, c, value[c]);
+                }
             }
+            ImGui::SetItemTooltip("%s", tr("Right click resets this control to the default of the file"));
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                for (int c = 0; c < param.count; ++c) {
+                    values[slot + static_cast<size_t>(c)] = kClipValueUnset;
+                }
+            }
+            ImGui::PopID();
         }
-        ImGui::PopID();
-    }
-    if (!shaderValuesUnset(values) && ImGui::SmallButton(tr("Reset controls"))) {
-        values = unsetShaderValues();
+        if (!shaderValuesUnset(values) && ImGui::SmallButton(tr("Reset controls"))) {
+            values = unsetShaderValues();
+        }
     }
 }
 
@@ -878,69 +880,73 @@ void App::drawClipPanel() {
     if (engine_.isSceneClip(clip)) {
         ImGui::Spacing();
         drawSceneControls(*engine_.scenePlayer(clip));
-        ui::sectionHeader(tr("Camera"));
-        const char* cameraHint = tr("Moves the camera of the 3D scene on top of its own camera. Zero leaves it alone. Turn the switch Camera moves in 3D scenes off in the settings to ignore these.");
-        ui::sliderFloat(trId("Camera orbit", "layerCameraOrbit"), &layer.cameraOrbit, -180.0f, 180.0f, "%.0f");
-        ImGui::SetItemTooltip("%s", cameraHint);
-        ui::sliderFloat(trId("Camera tilt", "layerCameraTilt"), &layer.cameraTilt, -60.0f, 60.0f, "%.0f");
-        ImGui::SetItemTooltip("%s", cameraHint);
-        ui::sliderFloat(trId("Camera field of view", "layerCameraFov"), &layer.cameraFov, -30.0f, 30.0f, "%.0f");
-        ImGui::SetItemTooltip("%s", cameraHint);
+        if (ui::section(tr("Camera"))) {
+            const char* cameraHint = tr("Moves the camera of the 3D scene on top of its own camera. Zero leaves it alone. Turn the switch Camera moves in 3D scenes off in the settings to ignore these.");
+            ui::sliderFloat(trId("Camera orbit", "layerCameraOrbit"), &layer.cameraOrbit, -180.0f, 180.0f, "%.0f");
+            ImGui::SetItemTooltip("%s", cameraHint);
+            ui::sliderFloat(trId("Camera tilt", "layerCameraTilt"), &layer.cameraTilt, -60.0f, 60.0f, "%.0f");
+            ImGui::SetItemTooltip("%s", cameraHint);
+            ui::sliderFloat(trId("Camera field of view", "layerCameraFov"), &layer.cameraFov, -30.0f, 30.0f, "%.0f");
+            ImGui::SetItemTooltip("%s", cameraHint);
+        }
 
-        ui::sectionHeader(tr("Shared 3D world"));
-        const std::string worldNames[kWorldCount + 1] = {tr("Own scene"), std::string(tr("World")) + " 1", std::string(tr("World")) + " 2", std::string(tr("World")) + " 3", std::string(tr("World")) + " 4"};
-        if (ui::beginCombo(trId("3D world", "layerWorld"), worldNames[std::clamp(layer.world, 0, kWorldCount)].c_str())) {
-            for (int w = 0; w <= kWorldCount; ++w) {
-                if (ImGui::Selectable(worldNames[w].c_str(), layer.world == w)) {
-                    layer.world = w;
+        if (ui::section(tr("Shared 3D world"))) {
+            const std::string worldNames[kWorldCount + 1] = {tr("Own scene"), std::string(tr("World")) + " 1", std::string(tr("World")) + " 2", std::string(tr("World")) + " 3", std::string(tr("World")) + " 4"};
+            if (ui::beginCombo(trId("3D world", "layerWorld"), worldNames[std::clamp(layer.world, 0, kWorldCount)].c_str())) {
+                for (int w = 0; w <= kWorldCount; ++w) {
+                    if (ImGui::Selectable(worldNames[w].c_str(), layer.world == w)) {
+                        layer.world = w;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("Layers set to the same world are drawn into one space with one depth buffer, so their objects hide each other where they overlap. The lowest visible layer of the world sets the camera, lights and sky; the other layers are placed relative to it. Layers of one world must have the same resolution."));
+            if (layer.world > 0) {
+                const char* placeHint = tr("Where this layer sits in the shared world, in units of the size of the lowest layer of the world. The lowest layer itself moves too, relative to the camera.");
+                ui::sliderFloat(trId("World position X", "layerWorldX"), &layer.worldX, -4.0f, 4.0f, "%.2f");
+                ImGui::SetItemTooltip("%s", placeHint);
+                ui::sliderFloat(trId("World position Y", "layerWorldY"), &layer.worldY, -4.0f, 4.0f, "%.2f");
+                ImGui::SetItemTooltip("%s", placeHint);
+                ui::sliderFloat(trId("World position Z", "layerWorldZ"), &layer.worldZ, -4.0f, 4.0f, "%.2f");
+                ImGui::SetItemTooltip("%s", placeHint);
+                ui::sliderFloat(trId("World turn", "layerWorldYaw"), &layer.worldYaw, -180.0f, 180.0f, "%.0f");
+                ImGui::SetItemTooltip("%s", placeHint);
+                ui::sliderFloat(trId("World size", "layerWorldScale"), &layer.worldScale, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+                ImGui::SetItemTooltip("%s", placeHint);
+            }
+        }
+    }
+
+    if (ui::section(tr("Look"))) {
+        ui::sliderFloat(trId("Speed", "layerSpeed"), &layer.speed, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+        ui::sliderFloat(trId("Scale", "layerScale"), &layer.scale, 0.25f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+    }
+
+    if (ui::section(tr("Color"))) {
+        ImGui::ColorEdit3(trId("Color A", "colorA"), layer.colorA.data(), ImGuiColorEditFlags_NoInputs);
+        ImGui::SameLine();
+        ImGui::ColorEdit3(trId("Color B", "colorB"), layer.colorB.data(), ImGuiColorEditFlags_NoInputs);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("Swap", "colorSwap"))) {
+            std::swap(layer.colorA, layer.colorB);
+        }
+        ImGui::Checkbox(trId("Rainbow", "rainbow"), &layer.rainbow);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ui::beginCombo("##palette", tr("Palette"))) {
+            for (const ui::Palette& palette : ui::kPalettes) {
+                if (ImGui::Selectable(palette.name)) {
+                    layer.colorA = palette.a;
+                    layer.colorB = palette.b;
+                    layer.rainbow = false;
                 }
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("%s", tr("Layers set to the same world are drawn into one space with one depth buffer, so their objects hide each other where they overlap. The lowest visible layer of the world sets the camera, lights and sky; the other layers are placed relative to it. Layers of one world must have the same resolution."));
-        if (layer.world > 0) {
-            const char* placeHint = tr("Where this layer sits in the shared world, in units of the size of the lowest layer of the world. The lowest layer itself moves too, relative to the camera.");
-            ui::sliderFloat(trId("World position X", "layerWorldX"), &layer.worldX, -4.0f, 4.0f, "%.2f");
-            ImGui::SetItemTooltip("%s", placeHint);
-            ui::sliderFloat(trId("World position Y", "layerWorldY"), &layer.worldY, -4.0f, 4.0f, "%.2f");
-            ImGui::SetItemTooltip("%s", placeHint);
-            ui::sliderFloat(trId("World position Z", "layerWorldZ"), &layer.worldZ, -4.0f, 4.0f, "%.2f");
-            ImGui::SetItemTooltip("%s", placeHint);
-            ui::sliderFloat(trId("World turn", "layerWorldYaw"), &layer.worldYaw, -180.0f, 180.0f, "%.0f");
-            ImGui::SetItemTooltip("%s", placeHint);
-            ui::sliderFloat(trId("World size", "layerWorldScale"), &layer.worldScale, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-            ImGui::SetItemTooltip("%s", placeHint);
+
+        if (ui::collapsingHeader(trId("Grade", "hdrGrade"), ImGuiTreeNodeFlags_DefaultOpen)) {
+            drawGrade(layer.grade);
         }
-    }
-
-    ui::sectionHeader(tr("Look"));
-    ui::sliderFloat(trId("Speed", "layerSpeed"), &layer.speed, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ui::sliderFloat(trId("Scale", "layerScale"), &layer.scale, 0.25f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-
-    ui::sectionHeader(tr("Color"));
-    ImGui::ColorEdit3(trId("Color A", "colorA"), layer.colorA.data(), ImGuiColorEditFlags_NoInputs);
-    ImGui::SameLine();
-    ImGui::ColorEdit3(trId("Color B", "colorB"), layer.colorB.data(), ImGuiColorEditFlags_NoInputs);
-    ImGui::SameLine();
-    if (ImGui::SmallButton(trId("Swap", "colorSwap"))) {
-        std::swap(layer.colorA, layer.colorB);
-    }
-    ImGui::Checkbox(trId("Rainbow", "rainbow"), &layer.rainbow);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##palette", tr("Palette"))) {
-        for (const ui::Palette& palette : ui::kPalettes) {
-            if (ImGui::Selectable(palette.name)) {
-                layer.colorA = palette.a;
-                layer.colorB = palette.b;
-                layer.rainbow = false;
-            }
-        }
-        ImGui::EndCombo();
-    }
-
-    if (ui::collapsingHeader(trId("Grade", "hdrGrade"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        drawGrade(layer.grade);
     }
     ImGui::End();
 }
@@ -949,143 +955,146 @@ void App::drawSpoutInputControls(int slot) {
     if (slot < 0 || slot >= kSpoutInputSlots) {
         return;
     }
-    ui::sectionHeader(tr("Spout input"));
-    if (!SpoutInput::supported() && !SpoutInput::testPattern()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("Spout input only works on Windows."));
-        ImGui::PopTextWrapPos();
-        return;
-    }
-    auto persist = [this]() { saveSettings(settings_); };
-    std::string& wanted = settings_.spoutInputs[static_cast<size_t>(slot)];
-    const std::vector<std::string>& senders = engine_.spoutSenders();
-    const std::string preview = wanted.empty() ? std::string(tr("Automatic")) : wanted;
-    ImGui::SetNextItemWidth(ui::px(-90.0f));
-    if (ui::beginCombo(trId("Spout sender", "spoutPick"), preview.c_str())) {
-        if (ImGui::Selectable(tr("Automatic"), wanted.empty())) {
-            wanted.clear();
-            persist();
+    if (ui::section(tr("Spout input"))) {
+        if (!SpoutInput::supported() && !SpoutInput::testPattern()) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Spout input only works on Windows."));
+            ImGui::PopTextWrapPos();
+            return;
         }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", tr("Uses the first sender found that is not the NyrexVJ output."));
-        }
-        for (const std::string& name : senders) {
-            if (ImGui::Selectable(name.c_str(), wanted == name)) {
-                wanted = name;
+        auto persist = [this]() { saveSettings(settings_); };
+        std::string& wanted = settings_.spoutInputs[static_cast<size_t>(slot)];
+        const std::vector<std::string>& senders = engine_.spoutSenders();
+        const std::string preview = wanted.empty() ? std::string(tr("Automatic")) : wanted;
+        ImGui::SetNextItemWidth(ui::px(-90.0f));
+        if (ui::beginCombo(trId("Spout sender", "spoutPick"), preview.c_str())) {
+            if (ImGui::Selectable(tr("Automatic"), wanted.empty())) {
+                wanted.clear();
                 persist();
             }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", tr("Uses the first sender found that is not the NyrexVJ output."));
+            }
+            for (const std::string& name : senders) {
+                if (ImGui::Selectable(name.c_str(), wanted == name)) {
+                    wanted = name;
+                    persist();
+                }
+            }
+            if (senders.empty()) {
+                ImGui::TextDisabled("%s", tr("No Spout senders found"));
+            }
+            ImGui::EndCombo();
         }
-        if (senders.empty()) {
-            ImGui::TextDisabled("%s", tr("No Spout senders found"));
+        const SpoutReceiveStatus& status = engine_.spoutStatus(slot);
+        if (status.hasFrame) {
+            ImGui::TextColored(ui::kAccent, "%s%s", tr("Connected to "), status.sender.c_str());
+            ImGui::TextDisabled("%d x %d, %.0f fps", status.width, status.height, status.fps);
+        } else if (status.connected) {
+            ImGui::TextDisabled("%s", tr("Connecting..."));
+        } else {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Waiting for a sender. The clip shows a placeholder until one arrives."));
+            ImGui::PopTextWrapPos();
         }
-        ImGui::EndCombo();
-    }
-    const SpoutReceiveStatus& status = engine_.spoutStatus(slot);
-    if (status.hasFrame) {
-        ImGui::TextColored(ui::kAccent, "%s%s", tr("Connected to "), status.sender.c_str());
-        ImGui::TextDisabled("%d x %d, %.0f fps", status.width, status.height, status.fps);
-    } else if (status.connected) {
-        ImGui::TextDisabled("%s", tr("Connecting..."));
-    } else {
+        if (ImGui::Checkbox(trId("Flip the image vertically", "spoutFlip"), &settings_.spoutInputFlip)) {
+            persist();
+        }
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("Waiting for a sender. The clip shows a placeholder until one arrives."));
+        ImGui::TextDisabled("%s", tr("Use this if the image arrives upside down."));
         ImGui::PopTextWrapPos();
     }
-    if (ImGui::Checkbox(trId("Flip the image vertically", "spoutFlip"), &settings_.spoutInputFlip)) {
-        persist();
-    }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Use this if the image arrives upside down."));
-    ImGui::PopTextWrapPos();
 }
 
 void App::drawSpoutControls() {
-    ui::sectionHeader(tr("Spout (OBS)"));
-    if (!SpoutOutput::supported()) {
-        ImGui::TextDisabled("%s", tr("Spout is only available on Windows."));
-        return;
-    }
-    bool active = spout_.active();
-    if (ImGui::Checkbox(trId("Send to OBS via Spout", "spoutToggle"), &active)) {
+    if (ui::section(tr("Spout (OBS)"))) {
+        if (!SpoutOutput::supported()) {
+            ImGui::TextDisabled("%s", tr("Spout is only available on Windows."));
+            return;
+        }
+        bool active = spout_.active();
+        if (ImGui::Checkbox(trId("Send to OBS via Spout", "spoutToggle"), &active)) {
+            if (active) {
+                spout_.start(spoutName_);
+            } else {
+                spout_.stop();
+            }
+        }
+        ImGui::SetNextItemWidth(ui::px(-90.0f));
+        if (ImGui::InputText(trId("Sender name", "spoutName"), spoutName_, sizeof(spoutName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
+            if (spout_.active()) {
+                spout_.start(spoutName_);
+            }
+        }
         if (active) {
-            spout_.start(spoutName_);
-        } else {
-            spout_.stop();
+            if (spout_.connected()) {
+                ImGui::TextColored(ui::kAccent, "%s '%s'", tr("Sending as"), spout_.name().c_str());
+            } else {
+                ImGui::TextDisabled("%s", tr("Starting sender..."));
+            }
         }
-    }
-    ImGui::SetNextItemWidth(ui::px(-90.0f));
-    if (ImGui::InputText(trId("Sender name", "spoutName"), spoutName_, sizeof(spoutName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
-        if (spout_.active()) {
-            spout_.start(spoutName_);
+        ImGui::TextWrapped("%s", tr("In OBS add the source \"Spout2 Capture\" and choose this sender."));
+        if (ImGui::SmallButton(trId("OBS Spout plugin", "obsPlugin"))) {
+            platform::openUrl(ui::kObsPluginUrl);
         }
-    }
-    if (active) {
-        if (spout_.connected()) {
-            ImGui::TextColored(ui::kAccent, "%s '%s'", tr("Sending as"), spout_.name().c_str());
-        } else {
-            ImGui::TextDisabled("%s", tr("Starting sender..."));
-        }
-    }
-    ImGui::TextWrapped("%s", tr("In OBS add the source \"Spout2 Capture\" and choose this sender."));
-    if (ImGui::SmallButton(trId("OBS Spout plugin", "obsPlugin"))) {
-        platform::openUrl(ui::kObsPluginUrl);
     }
 }
 
 void App::drawNdiControls() {
-    ui::sectionHeader(tr("NDI"));
-    const bool available = NdiSender::available();
-    bool active = ndi_.active();
-    ImGui::BeginDisabled(!available);
-    if (ImGui::Checkbox(trId("Send via NDI", "ndiToggle"), &active)) {
-        if (active) {
-            if (!ndi_.start(ndiName_)) {
-                toast(tr("NDI sender could not be started"));
+    if (ui::section(tr("NDI"))) {
+        const bool available = NdiSender::available();
+        bool active = ndi_.active();
+        ImGui::BeginDisabled(!available);
+        if (ImGui::Checkbox(trId("Send via NDI", "ndiToggle"), &active)) {
+            if (active) {
+                if (!ndi_.start(ndiName_)) {
+                    toast(tr("NDI sender could not be started"));
+                }
+            } else {
+                ndi_.stop();
             }
-        } else {
-            ndi_.stop();
         }
-    }
-    ImGui::SetNextItemWidth(ui::px(-90.0f));
-    if (ImGui::InputText(trId("NDI name", "ndiName"), ndiName_, sizeof(ndiName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
-        if (ndi_.active()) {
-            ndi_.start(ndiName_);
+        ImGui::SetNextItemWidth(ui::px(-90.0f));
+        if (ImGui::InputText(trId("NDI name", "ndiName"), ndiName_, sizeof(ndiName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
+            if (ndi_.active()) {
+                ndi_.start(ndiName_);
+            }
         }
-    }
-    ImGui::EndDisabled();
-    if (!available) {
-        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("NDI runtime not found"));
+        ImGui::EndDisabled();
+        if (!available) {
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("NDI runtime not found"));
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Install the free NDI Tools or the NDI Runtime from ndi.video. NyrexVJ does not ship the NDI library."));
+            ImGui::TextDisabled("%s", trMessage(NdiSender::loadError()).c_str());
+            ImGui::PopTextWrapPos();
+            if (ImGui::SmallButton(tr("Download NDI Tools"))) {
+                platform::openUrl("https://ndi.video/tools/");
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Search again"))) {
+                NdiSender::recheck();
+            }
+            return;
+        }
+        {
+            const ndi::RuntimeInfo runtime = ndi::runtimeInfo();
+            const std::string line = std::string(tr("NDI runtime:")) + " " + (runtime.version.empty() ? std::string(tr("version not reported")) : runtime.version);
+            ImGui::TextDisabled("%s", line.c_str());
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s\n%s", runtime.library.c_str(), runtime.captureV3 ? tr("This runtime has no NDIlib_recv_capture_v2, so NyrexVJ receives through NDIlib_recv_capture_v3.") : tr("NyrexVJ calls NDIlib_send_send_video_v2, NDIlib_find_create_v2, NDIlib_recv_create_v3 and NDIlib_recv_capture_v2."));
+            }
+        }
+        if (active) {
+            if (ndi_.connections() > 0) {
+                ImGui::TextColored(ui::kAccent, "%s '%s' (%d)", tr("Sending as"), ndi_.name().c_str(), ndi_.connections());
+            } else {
+                ImGui::TextDisabled("%s '%s' - %s", tr("Sending as"), ndi_.name().c_str(), tr("no receiver connected, nothing is read back"));
+            }
+        }
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("Install the free NDI Tools or the NDI Runtime from ndi.video. NyrexVJ does not ship the NDI library."));
-        ImGui::TextDisabled("%s", trMessage(NdiSender::loadError()).c_str());
+        ImGui::TextDisabled("%s", tr("The picture of the main output is sent over the network. Receivers: OBS with the NDI plugin, Resolume, vMix, NDI Studio Monitor."));
         ImGui::PopTextWrapPos();
-        if (ImGui::SmallButton(tr("Download NDI Tools"))) {
-            platform::openUrl("https://ndi.video/tools/");
-        }
-        ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Search again"))) {
-            NdiSender::recheck();
-        }
-        return;
     }
-    {
-        const ndi::RuntimeInfo runtime = ndi::runtimeInfo();
-        const std::string line = std::string(tr("NDI runtime:")) + " " + (runtime.version.empty() ? std::string(tr("version not reported")) : runtime.version);
-        ImGui::TextDisabled("%s", line.c_str());
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s\n%s", runtime.library.c_str(), runtime.captureV3 ? tr("This runtime has no NDIlib_recv_capture_v2, so NyrexVJ receives through NDIlib_recv_capture_v3.") : tr("NyrexVJ calls NDIlib_send_send_video_v2, NDIlib_find_create_v2, NDIlib_recv_create_v3 and NDIlib_recv_capture_v2."));
-        }
-    }
-    if (active) {
-        if (ndi_.connections() > 0) {
-            ImGui::TextColored(ui::kAccent, "%s '%s' (%d)", tr("Sending as"), ndi_.name().c_str(), ndi_.connections());
-        } else {
-            ImGui::TextDisabled("%s '%s' - %s", tr("Sending as"), ndi_.name().c_str(), tr("no receiver connected, nothing is read back"));
-        }
-    }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("The picture of the main output is sent over the network. Receivers: OBS with the NDI plugin, Resolume, vMix, NDI Studio Monitor."));
-    ImGui::PopTextWrapPos();
 }
 
 void App::drawMixer() {

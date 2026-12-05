@@ -422,33 +422,34 @@ void App::drawManual() {
             ImGui::PopID();
         }
     } else {
-        ui::sectionHeader(tr("Contents"));
-        for (size_t c = 0; c < m.chapters.size(); ++c) {
-            ImGui::PushID(static_cast<int>(c));
-            const bool current = c == manualView_.chapter;
-            if (current) {
-                ImGui::PushStyleColor(ImGuiCol_Text, ui::kAccent);
-            }
-            if (ImGui::Selectable(m.chapters[c].title.c_str(), current)) {
-                manualGo(c, std::string(), true);
-            }
-            if (current) {
-                ImGui::PopStyleColor();
-                ImGui::Indent(14.0f);
-                for (const ManualBlock& block : m.chapters[c].blocks) {
-                    if (block.kind == BlockKind::Subheading && block.level == 2) {
-                        ImGui::PushID(block.id.c_str());
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                        if (ImGui::Selectable(plainText(block.items.front()).c_str(), manualView_.section == block.id)) {
-                            manualGo(c, block.id, true);
-                        }
-                        ImGui::PopStyleColor();
-                        ImGui::PopID();
-                    }
+        if (ui::section(tr("Contents"))) {
+            for (size_t c = 0; c < m.chapters.size(); ++c) {
+                ImGui::PushID(static_cast<int>(c));
+                const bool current = c == manualView_.chapter;
+                if (current) {
+                    ImGui::PushStyleColor(ImGuiCol_Text, ui::kAccent);
                 }
-                ImGui::Unindent(14.0f);
+                if (ImGui::Selectable(m.chapters[c].title.c_str(), current)) {
+                    manualGo(c, std::string(), true);
+                }
+                if (current) {
+                    ImGui::PopStyleColor();
+                    ImGui::Indent(14.0f);
+                    for (const ManualBlock& block : m.chapters[c].blocks) {
+                        if (block.kind == BlockKind::Subheading && block.level == 2) {
+                            ImGui::PushID(block.id.c_str());
+                            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                            if (ImGui::Selectable(plainText(block.items.front()).c_str(), manualView_.section == block.id)) {
+                                manualGo(c, block.id, true);
+                            }
+                            ImGui::PopStyleColor();
+                            ImGui::PopID();
+                        }
+                    }
+                    ImGui::Unindent(14.0f);
+                }
+                ImGui::PopID();
             }
-            ImGui::PopID();
         }
     }
     if (currentLanguage() != Language::German && currentLanguage() != Language::English) {

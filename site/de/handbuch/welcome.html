@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Willkommen bei NyrexVJ - NyrexVJ-Handbuch</title>
-<meta name="description" content="NyrexVJ ist ein Programm für Live-Visuals. Du spielst generative Clips, 3D-Modelle, Videos und eigene Shader auf Layern ab, legst Effekte darüber, lässt alles auf deine...">
+<meta name="description" content="Dieses Kapitel sagt, was NyrexVJ ist, listet auf, was du damit machen kannst, und zeigt, wo jeder Teil erklärt wird. Es verrät dir auch, wie du dieses Handbuch liest und...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="alternate" hreflang="en" href="../../manual/welcome.html">
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
@@ -32,13 +34,15 @@
 <aside class="toc" aria-label="Inhalt">
 <h4>Erste Schritte</h4><ul>
 <li><a href="welcome.html" aria-current="page">Willkommen bei NyrexVJ</a>
-<ul><li><a href="#what-is">Was NyrexVJ ist</a></li><li><a href="#what-you-can-do">Was du damit machen kannst</a></li><li><a href="#how-to-use">So benutzt du dieses Handbuch</a></li><li><a href="#conventions">Schreibweisen in diesem Handbuch</a></li></ul>
+<ul><li><a href="#what-is">Was NyrexVJ ist</a></li><li><a href="#what-you-can-do">Was du damit machen kannst</a></li><li><a href="#what-tried">Was ausprobiert wurde</a></li><li><a href="#how-to-use">So benutzt du dieses Handbuch</a></li><li><a href="#conventions">Schreibweisen in diesem Handbuch</a></li></ul>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
 <li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
 </li>
 </ul>
 <h4>Visuals spielen</h4><ul>
@@ -126,13 +130,15 @@
 <main id="main" class="doc">
 <details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
 <li><a href="welcome.html" aria-current="page">Willkommen bei NyrexVJ</a>
-<ul><li><a href="#what-is">Was NyrexVJ ist</a></li><li><a href="#what-you-can-do">Was du damit machen kannst</a></li><li><a href="#how-to-use">So benutzt du dieses Handbuch</a></li><li><a href="#conventions">Schreibweisen in diesem Handbuch</a></li></ul>
+<ul><li><a href="#what-is">Was NyrexVJ ist</a></li><li><a href="#what-you-can-do">Was du damit machen kannst</a></li><li><a href="#what-tried">Was ausprobiert wurde</a></li><li><a href="#how-to-use">So benutzt du dieses Handbuch</a></li><li><a href="#conventions">Schreibweisen in diesem Handbuch</a></li></ul>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
 <li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
 </li>
 </ul>
 <h4>Visuals spielen</h4><ul>
@@ -217,21 +223,27 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
 <h1>Willkommen bei NyrexVJ</h1>
-<p class="meta">Kapitel 1 von 38 &middot; 2 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#what-is">Was NyrexVJ ist</a><a href="#what-you-can-do">Was du damit machen kannst</a><a href="#how-to-use">So benutzt du dieses Handbuch</a><a href="#conventions">Schreibweisen in diesem Handbuch</a></nav>
+<p class="meta">Kapitel 1 von 39 &middot; 5 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#what-is">Was NyrexVJ ist</a><a href="#what-you-can-do">Was du damit machen kannst</a><a href="#what-tried">Was ausprobiert wurde</a><a href="#how-to-use">So benutzt du dieses Handbuch</a><a href="#conventions">Schreibweisen in diesem Handbuch</a></nav>
+<p>Dieses Kapitel sagt, was NyrexVJ ist, listet auf, was du damit machen kannst, und zeigt, wo jeder Teil erklärt wird. Es verrät dir auch, wie du dieses Handbuch liest und was ausprobiert wurde und was nicht.</p>
 <h2 id="what-is"><a class="anchor" href="#what-is" aria-label="Link">#</a>Was NyrexVJ ist</h2>
-<p>NyrexVJ ist ein Programm für Live-Visuals. Du spielst generative Clips, 3D-Modelle, Videos und eigene Shader auf Layern ab, legst Effekte darüber, lässt alles auf deine Musik reagieren und schickst das fertige Bild an OBS, einen Projektor oder einen Bildschirm. Es ist für VRChat-Events und Partys gemacht und so klein, dass es in einer Sekunde startet: eine Datei, kein Installer, keine Game-Engine.</p>
-<p>Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung bekannt vor: oben quer das Clip-Raster mit den Deck-Knöpfen und der Transportleiste direkt darunter und darunter eine Reihe mit Ausgabe über Vorschau links, dann den Bereichen Master und Layer, dann Clip und Trigger und rechts dem Browser, in dessen Reiterleiste auch das Audio-Fenster, der Master-Pegel, der Audio-Eingang und die Verbindungen liegen.</p>
+<p>NyrexVJ ist ein Programm für Live-Visuals. Du spielst generative Clips, 3D-Szenen, Videos und eigene Shader auf Layern ab, legst Effekte darüber, lässt alles auf deine Musik reagieren und schickst das fertige Bild an OBS, einen Projektor oder einen Bildschirm. Es ist für VRChat-Events und Partys gemacht und so klein, dass es in einer Sekunde startet: eine Datei, kein Installer, keine Game-Engine.</p>
+<p>Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung bekannt vor. Das Deck-Fenster mit dem Clip-Raster füllt etwas mehr als die obere Hälfte. Direkt unter dem Raster liegen die Deck-Knöpfe und die Transportleiste. Die untere Hälfte hat links Ausgabe über Vorschau, dann die Tabs Master und Ebene, dann die Tabs Clip und Trigger. Rechts liegt ein Block aus Tabs: Browser, Audio, Master-Pegel, Audio-Eingang, Netzwerk, MIDI und OSC. Die Menüleiste ist ganz oben und die Statusleiste ganz unten. Jedes Fenster ist in <a href="tour.html">Das Fenster im Überblick</a> benannt.</p>
 <h2 id="what-you-can-do"><a class="anchor" href="#what-you-can-do" aria-label="Link">#</a>Was du damit machen kannst</h2>
-<ul><li>Clips aus einem Raster mit 8 Spalten und 4 Layern abspielen, dazu 16 Decks mit weichen Übergängen zwischen den Decks.</li><li>Layer, Master und jeden Effektwert auf Bass, Mitten, Höhen, Pegel oder Kick deiner Musik reagieren lassen, oder auf Makros, LFOs und den Beat.</li><li>Mehr als 50 eingebaute Clips und mehr als 70 Effekte nutzen, dazu eigene Shader, Bilder, Videos, glTF-Modelle und 3D-Szenen, die du selbst baust.</li><li>Eigene Effekte aus Nodes bauen, ohne Code zu schreiben.</li><li>Das Bild per Spout an OBS schicken, per NDI an andere Computer, an bis zu vier Ausgabefenster mit Mapping und Kantenüberblendung und in eine Videodatei.</li><li>Die Show mit einem MIDI-Controller, OSC, einer Webseite auf dem Handy oder einem Skript steuern und mit einer Zeitleiste und Timecode automatisieren.</li><li>Bühnenlicht per DMX über Art-Net steuern, dazu ein VRSL-Streifen im Video und VRChat-Avatar-Parameter.</li></ul>
+<ul><li>Clips aus einem Raster mit 8 Spalten und 4 Layern abspielen, bis zu 16 Decks anlegen und mit 15 Übergängen zwischen ihnen gleiten. Siehe <a href="clip-grid.html">Das Clip-Raster</a>, <a href="decks.html">Decks und Übergänge</a> und <a href="layers.html">Layer und Mischmodi</a>.</li><li>Aus 92 eingebauten Effekten und 92 eingebauten Clips wählen: 43 Generatoren, 7 3D-Szenen, 9 Partikel-Clips, 20 Live-Eingänge und 13 Routing- und Feedback-Clips. Siehe <a href="effects.html">Effekte</a> und <a href="library.html">Die Bibliothek</a>.</li><li>Eigene Bilder und Videos, eigene Shader (GLSL, Shadertoy und ISF), glTF-Modelle und Text-Clips abspielen. Siehe <a href="video.html">Video- und Bild-Clips</a>, <a href="shaders.html">Deine eigenen Shader</a>, <a href="models.html">3D-Modelle</a> und <a href="generators.html">Text, Partikel und Effektketten</a>.</li><li>Im Clip Creator 3D-Szenen bauen und mehrere Layer in eine gemeinsame 3D-Welt legen, damit sich ihre Objekte gegenseitig verdecken. Siehe <a href="creator.html">Der Clip Creator</a> und <a href="creator.html#shared-worlds">Gemeinsame 3D-Welten</a>.</li><li>Eigene Effekte aus Nodes bauen, ohne Code zu schreiben. Siehe <a href="nodes.html">Der Node-Effekt-Editor</a>.</li><li>Layer, Master und jeden Effektwert auf Bass, Mitten, Höhen, Pegel oder Kick deiner Musik reagieren lassen, oder auf Makros, LFOs und den Beat. Siehe <a href="audio.html">Audio und Musik</a> und <a href="modulation.html">Makros, LFOs und das Beat-Raster</a>.</li><li>Das Bild anderer Programme, von Kameras, Capture-Karten und Netzwerk-Streams zeigen: Spout, NDI, RTSP, SRT und UDP. Siehe <a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>.</li><li>Das Bild per Spout an OBS schicken, per NDI, SRT oder RTSP an andere Computer, an bis zu vier Ausgabefenster mit Mapping und Kantenüberblendung und in eine Videodatei. Siehe <a href="outputs.html">Ausgänge, Mapping und OBS</a>, <a href="live-sources.html#network-output">Netzwerk-Ausgabe: SRT und RTSP</a> und <a href="recording.html">Aufnahme</a>.</li><li>Eine Show in ihrem eigenen Tempo Bild für Bild in eine Videodatei rendern, mit einer Warteschlange für mehrere Aufträge. Siehe <a href="recording.html#record-offline">Offline-Render</a>.</li><li>Die Show mit einem MIDI-Controller, OSC, einer Webseite auf dem Handy oder einem Skript steuern. Siehe <a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>.</li><li>Einem DJ oder einer Uhr folgen: MIDI-Clock, Timecode, Pro DJ Link, StageLinq, Ableton Link und Mixxx. Eine Show auf mehreren Computern laufen lassen, mit einem Reserve-PC, der übernimmt, und gemeinsam an einem Projekt arbeiten. Siehe <a href="sync.html">Show-Sync und Timecode</a>.</li><li>Die Show mit Keyframes auf einer Zeitleiste, mit Ereignis-Automatisierung und mit DJ-Show-Automatisierung automatisieren. Siehe <a href="timeline.html">Die Show-Zeitleiste</a>.</li><li>Bühnenlicht per DMX über Art-Net steuern, dazu ein VRSL-Streifen im Video und VRChat-Avatar-Parameter, und LED-Pixel-Mapping und einen Bühnen-Simulator nutzen. Siehe <a href="stage.html">Bühne: DMX, VRSL und VRChat</a>.</li><li>Plugins für neue Modulationsquellen, Bildquellen und Effekte hinzufügen und ein Plugin in einem eigenen Prozess laufen lassen, damit ein Absturz die Show nicht mitreißt. Siehe <a href="plugins.html">Plugins</a> und <a href="plugins.html#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a>.</li><li>Looks als Presets speichern, eine ganze Show als Show-Paket auf einen anderen Computer bringen, Community-Pakete teilen und mit ResoPort eine Resolume-Komposition importieren. Siehe <a href="presets.html">Presets und Sitzungen</a>.</li><li>Einen Farblook aus einer LUT-Datei nutzen, HDR-Videos abspielen und die Farbe jeder Anzeige einrichten. Siehe <a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>.</li><li>Die Oberfläche in acht Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe <a href="languages.html">Sprachen</a> und <a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>.</li></ul>
+<h2 id="what-tried"><a class="anchor" href="#what-tried" aria-label="Link">#</a>Was ausprobiert wurde</h2>
+<p>NyrexVJ wird hauptsächlich unter Linux gebaut und getestet, und viele Bildprüfungen liefen auf Software-OpenGL ohne Grafikkarte. Die Hardware ist die Schwachstelle. Grafikkarten, Projektoren, DMX-Geräte, DJ-Geräte, NDI- und SDI-Karten, VRChat und Handys wurden nie ausprobiert. Niemand hat gesehen, dass NyrexVJ.exe in einem Test startet und zeichnet, Windows ist also der am wenigsten geprüfte Teil. Jedes Kapitel sagt in einfachen Worten, wo das eine Rolle spielt. Die Liste der offenen Grenzen steht in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">docs/KNOWN_ISSUES.md</a>.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Steht in einem Kapitel "nicht probiert", hat noch niemand diesen Teil mit dem echten Gerät, Programm oder System laufen lassen. Behandle ihn als neu, wenn du dich bei einer Show darauf verlässt.</p></aside>
 <h2 id="how-to-use"><a class="anchor" href="#how-to-use" aria-label="Link">#</a>So benutzt du dieses Handbuch</h2>
 <p>Du liest gerade das Handbuch-Fenster des Programms. Öffne es jederzeit mit <code>F1</code> oder über das Menü Hilfe, Handbuch. Links steht die Kapitelliste, rechts der Text. Klick auf ein blau unterstrichenes Wort, um zu einem anderen Kapitel oder Abschnitt zu springen, und geh mit Zurück über dem Text wieder zurück. Das Suchfeld oben in der Liste findet Kapitel, in denen alle eingegebenen Wörter vorkommen, und <code>Strg+F</code> setzt den Cursor dorthin.</p>
 <p>Derselbe Text steht mit Bildern auf der Webseite. Das Handbuch gibt es auf Deutsch und auf Englisch. Das Programm zeigt die deutsche Fassung, wenn die Sprache Deutsch ist, und für alle anderen Sprachen die englische.</p>
+<p>Du weißt nicht, wo du anfangen sollst? <a href="first-show.html">Deine erste Show in fünf Minuten</a> bringt dich vom ersten Start zu einem Look, den du gespeichert hast. <a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a> hat kurze Anleitungen für die Aufgaben, nach denen am häufigsten gefragt wird. Das <a href="glossary.html">Glossar</a> erklärt Wörter wie Genlock, LTC, NDI oder LUT.</p>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Lies zuerst <a href="first-show.html">Deine erste Show in fünf Minuten</a>. Alles danach ist Nachschlagewerk, das du in beliebiger Reihenfolge lesen kannst.</p></aside>
 <figure class="shot"><a href="../../assets/manual/de/manual-window.webp"><img src="../../assets/manual/de/manual-window.webp" width="1042" height="704" loading="lazy" alt="Das Handbuch-Fenster mit dem Inhalt links und einem Kapitel rechts"></a><figcaption>Das Handbuch-Fenster mit dem Inhalt links und einem Kapitel rechts</figcaption></figure>
 <h2 id="conventions"><a class="anchor" href="#conventions" aria-label="Link">#</a>Schreibweisen in diesem Handbuch</h2>
 <p>Menüpfade stehen als Menü, Eintrag, zum Beispiel heißt Einstellungen, Audio die Seite Audio im Einstellungsfenster. Schaltflächen, Regler und Tabs stehen so, wie sie auf dem Bildschirm erscheinen. Tasten stehen in Code-Schrift, zum Beispiel <code>Strg+Umschalt+R</code>. Ein Wert in Code-Schrift ist etwas, das du eintippst, oder ein Dateiname.</p>
 <p>Die Hinweise in diesem Handbuch gibt es in drei Arten. Ein Tipp erleichtert die Arbeit, ein Hinweis ergänzt ein Detail, und eine Warnung sagt dir, was dich eine Show kosten kann.</p>
+<p>Clip- und Effektnamen bleiben in jeder Sprache englisch, weil sie Namen und keine Sätze sind. Die Namen im deutschen Handbuch folgen der deutschen Oberfläche Wort für Wort.</p>
 <nav class="pager" aria-label="Pager"><span></span><a class="next" href="install.html"><small>Weiter</small><span>Installation und erster Start</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>

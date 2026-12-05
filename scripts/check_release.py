@@ -50,8 +50,8 @@ def version_tuple(text):
 
 
 CHANGE_LABELS = {
-    "CHANGELOG.md": ("New", "Change", "Removed", "Fix", "Note"),
-    "CHANGELOG.de.md": ("Neu", "\u00c4nderung", "Entfernt", "Fix", "Hinweis"),
+    "CHANGELOG.md": ("New", "Change", "Fix", "Removed", "Note"),
+    "CHANGELOG.de.md": ("Neu", "\u00c4nderung", "Fix", "Entfernt", "Hinweis"),
 }
 
 
@@ -60,7 +60,7 @@ def changelog_kinds(text, labels):
     version = None
     pattern = re.compile(r"^- (%s): \S" % "|".join(re.escape(label) for label in labels))
     for line in text.splitlines():
-        heading = re.match(r"^## (\d+\.\d+\.\d+) - ", line)
+        heading = re.match(r"^## (\d+\.\d+\.\d+)(?: - |\s*$)", line)
         if heading:
             version = heading.group(1)
             kinds[version] = []
@@ -80,6 +80,13 @@ def check_change_labels(root):
             for number, kind in enumerate(items, 1):
                 if kind is None:
                     problems.append("%s: line %d of version %s does not start with one of %s followed by a colon" % (path, number, version, ", ".join(labels)))
+                    break
+    for path, kinds in parsed.items():
+        for version, items in kinds.items():
+            ranks = [kind for kind in items if kind is not None]
+            for number in range(1, len(ranks)):
+                if ranks[number - 1] > ranks[number]:
+                    problems.append("%s: version %s line %d comes after a line of a later kind; the order is New, Change, Fix, Removed, Note" % (path, version, number + 1))
                     break
     english = parsed["CHANGELOG.md"]
     german = parsed["CHANGELOG.de.md"]

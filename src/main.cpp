@@ -42,6 +42,7 @@
 #include "core/settings.hpp"
 #include "render/gpu_health.hpp"
 #include "render/spout_input.hpp"
+#include "render/window_icon.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "app/theme.hpp"
 
@@ -731,6 +732,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    nvj::applyWindowIcon(window);
     glfwMakeContextCurrent(window);
     glfwSwapInterval(options.frames > 0 ? 0 : 1);
 

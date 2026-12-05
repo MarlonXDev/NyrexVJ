@@ -14,6 +14,9 @@
 #define NVJ_MANUAL_FIXTURES "tests/data"
 #endif
 
+extern const unsigned long long nvjManualEnSize;
+extern const unsigned long long nvjManualDeSize;
+
 namespace {
 
 std::string readFile(const std::string& path) {
@@ -277,6 +280,8 @@ void testRealManuals() {
     checkRealManual(english, "en");
     checkRealManual(german, "de");
     CHECK(&english != &german);
+    CHECK(nvjManualEnSize + 30000u < nvj::kMaxManualBytes);
+    CHECK(nvjManualDeSize + 30000u < nvj::kMaxManualBytes);
     CHECK(english.chapters.size() == german.chapters.size());
     const std::size_t count = std::min(english.chapters.size(), german.chapters.size());
     for (std::size_t i = 0; i < count; ++i) {

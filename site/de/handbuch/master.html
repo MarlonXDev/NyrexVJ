@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Das Master-Fenster - NyrexVJ-Handbuch</title>
-<meta name="description" content="Pegel oben ist die Helligkeit des fertigen Bildes von 0 bis 1, ein Master-Fader. Blackout macht das ganze Bild auf einen Schlag schwarz und wieder zurück, auch mit der...">
+<meta name="description" content="Das Master-Fenster enthält die Regler, die auf das ganze Bild eines Decks wirken: den Pegel und Blackout, die Größe des Bildes, den Crossfader und die Layer-Gruppen...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="alternate" hreflang="en" href="../../manual/master.html">
 <link rel="stylesheet" href="../../assets/style.css">
 </head>
@@ -39,6 +41,8 @@
 </li>
 <li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
 </li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -56,7 +60,7 @@
 <li><a href="presets.html">Presets und Sitzungen</a>
 </li>
 <li><a href="master.html" aria-current="page">Das Master-Fenster</a>
-<ul><li><a href="#level-blackout">Pegel und Blackout</a></li><li><a href="#resolution">Auflösung</a></li><li><a href="#master-sections">Farbkorrektur, Reaktionen und Effekte</a></li></ul>
+<ul><li><a href="#level-blackout">Pegel und Blackout</a></li><li><a href="#resolution">Auflösung</a></li><li><a href="#master-sections">Farbkorrektur, Reaktionen und Effekte</a></li><li><a href="#master-mixer">Mixer</a></li><li><a href="#master-groups">Gruppen</a></li><li><a href="#master-react">Reaktionen, Makros und LFOs</a></li><li><a href="#master-fx-transform">Master-Effekte und Transformation</a></li></ul>
 </li>
 </ul>
 <h4>Musik und Bewegung</h4><ul>
@@ -133,6 +137,8 @@
 </li>
 <li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
 </li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -150,7 +156,7 @@
 <li><a href="presets.html">Presets und Sitzungen</a>
 </li>
 <li><a href="master.html" aria-current="page">Das Master-Fenster</a>
-<ul><li><a href="#level-blackout">Pegel und Blackout</a></li><li><a href="#resolution">Auflösung</a></li><li><a href="#master-sections">Farbkorrektur, Reaktionen und Effekte</a></li></ul>
+<ul><li><a href="#level-blackout">Pegel und Blackout</a></li><li><a href="#resolution">Auflösung</a></li><li><a href="#master-sections">Farbkorrektur, Reaktionen und Effekte</a></li><li><a href="#master-mixer">Mixer</a></li><li><a href="#master-groups">Gruppen</a></li><li><a href="#master-react">Reaktionen, Makros und LFOs</a></li><li><a href="#master-fx-transform">Master-Effekte und Transformation</a></li></ul>
 </li>
 </ul>
 <h4>Musik und Bewegung</h4><ul>
@@ -217,15 +223,37 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
 <h1>Das Master-Fenster</h1>
-<p class="meta">Kapitel 12 von 38 &middot; 1 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#level-blackout">Pegel und Blackout</a><a href="#resolution">Auflösung</a><a href="#master-sections">Farbkorrektur, Reaktionen und Effekte</a></nav>
+<p class="meta">Kapitel 13 von 39 &middot; 6 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#level-blackout">Pegel und Blackout</a><a href="#resolution">Auflösung</a><a href="#master-sections">Farbkorrektur, Reaktionen und Effekte</a><a href="#master-mixer">Mixer</a><a href="#master-groups">Gruppen</a><a href="#master-react">Reaktionen, Makros und LFOs</a><a href="#master-fx-transform">Master-Effekte und Transformation</a></nav>
+<p>Das Master-Fenster enthält die Regler, die auf das ganze Bild eines Decks wirken: den Pegel und Blackout, die Größe des Bildes, den Crossfader und die Layer-Gruppen, eine Farbkorrektur, Audio-Reaktionen, Makros und LFOs, die Master-Effekte und eine Transformation.</p>
 <h2 id="level-blackout"><a class="anchor" href="#level-blackout" aria-label="Link">#</a>Pegel und Blackout</h2>
 <p>Pegel oben ist die Helligkeit des fertigen Bildes von 0 bis 1, ein Master-Fader. Blackout macht das ganze Bild auf einen Schlag schwarz und wieder zurück, auch mit der Taste <code>B</code>. Er ist die Notbremse deiner Show und auch per MIDI und OSC erreichbar.</p>
+<p>Pegel, Farbkorrektur und Blackout wirken zuletzt, nach den Master-Effekten. Das Programm zeichnet weiter, solange Blackout an ist, Clips und Rückkopplungsspuren laufen also weiter, und das Bild ist wieder da, wo du es verlassen hast, wenn du Blackout ausschaltest.</p>
+<p>Dieselben beiden Regler gibt es an weiteren Stellen, und es sind dieselben Werte:</p>
+<ul><li>Der Fader <strong>V</strong> und der Knopf <strong>B</strong> im Block <strong>Komp</strong> der Layer-Leiste, siehe <a href="clip-grid.html#composition-strip">Der Composition-Block</a>. Im Menü dieses Blocks heißt der Knopf Alles umgehen.</li><li>Das Fenster <strong>Master-Pegel</strong> der unteren Leiste: ein Regler Pegel, der Wert in dB (das Wort -inf bei Pegel 0) und ein Knopf Blackout.</li><li>Die Regler-IDs <code>master/level</code> und <code>master/blackout</code>, für MIDI, OSC, die Weboberfläche, die Zeitleiste und den Ereignisgraph.</li></ul>
+<p>Auch der Fader <strong>M</strong> im Block Komp wird mit dem Master gespeichert. Er multipliziert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, 1,0 ändert nichts.</p>
 <figure class="shot"><a href="../../assets/manual/de/master-window.webp"><img src="../../assets/manual/de/master-window.webp" width="388" height="417" loading="lazy" alt="Das Master-Fenster mit Pegel, Blackout, Auflösung und der Farbkorrektur"></a><figcaption>Das Master-Fenster mit Pegel, Blackout, Auflösung und der Farbkorrektur</figcaption></figure>
 <h2 id="resolution"><a class="anchor" href="#resolution" aria-label="Link">#</a>Auflösung</h2>
 <p>Die Liste Auflösung legt die Größe des fertigen Bildes fest: 960 x 540, 1280 x 720, 1920 x 1080 (der Standard), 2560 x 1440 oder 3840 x 2160. Eine kleinere Größe schont die Grafikkarte; 3840 x 2160 hat viermal so viele Pixel wie 1920 x 1080 und braucht etwa viermal so viel Grafikspeicher und Füllrate, probiere es also vor einer Show auf deiner Grafikkarte aus. Ein Projekt, das mit 3840 x 2160 gespeichert wurde, öffnet sich in einer älteren Version als 1920 x 1080. Die Ausgabefenster skalieren das Bild auf ihre eigene Größe, die Auflösung hier ist also die Qualität dessen, was gerendert wird.</p>
 <h2 id="master-sections"><a class="anchor" href="#master-sections" aria-label="Link">#</a>Farbkorrektur, Reaktionen und Effekte</h2>
-<p>Der Bereich Farbkorrektur hat Farbton, Sättigung, Helligkeit und Kontrast für das ganze Bild und Farbkorrektur zurücksetzen. Audio-Reaktivität funktioniert wie die Slots eines Layers. Der Bereich Makros und LFOs enthält die acht Makro-Regler und vier LFOs, siehe <a href="modulation.html">Makros, LFOs und das Beat-Raster</a>. Effekte sind die vier Master-Effekt-Slots, siehe <a href="effects.html">Effekte</a>.</p>
+<p>Unter Pegel, Blackout und Auflösung hat das Fenster sieben Bereiche. Klick auf eine Überschrift, um sie zu öffnen oder zu schließen. Audio-Reaktivität und Effekte sind offen, wenn du das Fenster zum ersten Mal siehst.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Bereich</th><th scope="col">Anfangs offen</th><th scope="col">Was drin ist</th></tr></thead><tbody><tr><td>Mixer</td><td>nein</td><td>Der Crossfader zwischen Bus A und Bus B, sein Verlauf und der Monitor</td></tr><tr><td>Gruppen</td><td>nein</td><td>Gruppe 1 und Gruppe 2 mit je einem Bus, Deckkraft, Mischmodus, Bypass und vier Effekt-Slots</td></tr><tr><td>Farbkorrektur</td><td>nein</td><td>Farbton, Sättigung, Helligkeit und Kontrast für das ganze Bild und Farbkorrektur zurücksetzen</td></tr><tr><td>Audio-Reaktivität</td><td>ja</td><td>Zwei Slots, die den Master-Pegel oder die Farbkorrektur mit der Musik bewegen</td></tr><tr><td>Makros und LFOs</td><td>nein</td><td>Die acht Makro-Regler und die vier LFOs</td></tr><tr><td>Effekte</td><td>ja</td><td>Die vier Master-Effekt-Slots</td></tr><tr><td>Transformation</td><td>nein</td><td>Das ganze Bild verschieben, skalieren und drehen</td></tr></tbody></table></div>
+<p>Pegel, Farbkorrektur, Audio-Reaktivität, Effekte, Transformation und die Gruppen werden mit dem Deck gespeichert, jedes Deck hat also seine eigenen. Die Auflösung, der Crossfader sowie Makros und LFOs sind in jedem Deck dieselben.</p>
+<p>Die Bereiche, die mehr Platz brauchen, werden unten einzeln beschrieben.</p>
+<h2 id="master-mixer"><a class="anchor" href="#master-mixer" aria-label="Link">#</a>Mixer</h2>
+<p>Der Bereich Mixer blendet zwei Gruppen von Layern gegeneinander. Lege Layer im Layer-Fenster auf Bus A oder Bus B, siehe <a href="layers.html#crossfader-mixer">Busse, Gruppen und der Crossfader</a>.</p>
+<ul><li><strong>Crossfader</strong> ist ein Regler von 0 bis 1 und startet bei 0,5. Links ist nur Bus A zu sehen, rechts nur Bus B. Layer auf dem neutralen Bus bleiben unberührt. Die Knöpfe <strong>Zu A</strong> und <strong>Zu B</strong> setzen ihn sofort auf 0 oder auf 1.</li><li><strong>Verlauf</strong> hat vier Möglichkeiten: Linear, Konstante Leistung, Beide in der Mitte und Harter Schnitt. Linear steht an erster Stelle und ist der Standard.</li><li><strong>Neutrale Ebenen unter A und B</strong> schiebt die neutralen Layer von über der Mischung unter sie.</li><li><strong>Monitor</strong> zeigt drei kleine Bilder, A, B und Mischung. Sie werden nur gezeichnet, solange der Haken gesetzt ist. Solange die Mischung nicht gebraucht wird, weil kein Layer auf Bus A oder B liegt, fordert dich der Bereich stattdessen auf, Ebenen zuzuweisen.</li></ul>
+<p>Die Position und der Verlauf gehören zur ganzen Komposition und ändern sich nicht, wenn du das Deck wechselst. Ein Deck-Übergang und der Crossfader sind getrennte Dinge.</p>
+<h2 id="master-groups"><a class="anchor" href="#master-groups" aria-label="Link">#</a>Gruppen</h2>
+<p>Gruppe 1 und Gruppe 2 sind eingeklappte Überschriften. Jede Gruppe enthält:</p>
+<ul><li><strong>Bus</strong>: Neutral (der Standard), Bus A oder Bus B. Ein Layer in der Gruppe übernimmt diesen Bus.</li><li><strong>Deckkraft</strong> von 0 bis 1 (Standard 1) und <strong>Mischen</strong>, dieselben 14 Modi wie bei einem Layer, anfangs Normal.</li><li><strong>B</strong>, der Bypass-Knopf. Eine umgangene Gruppe wird übersprungen.</li><li>Vier Effekt-Slots, dasselbe Rack wie im Bereich Effekte. Sie wirken auf die Layer der Gruppe gemeinsam.</li><li>Einen Bereich <strong>Transformation</strong>, derselbe wie unten.</li></ul>
+<p>Ein Layer tritt im Layer-Fenster einer Gruppe bei. Die Gruppen gehören zum Deck, anders als der Crossfader.</p>
+<h2 id="master-react"><a class="anchor" href="#master-react" aria-label="Link">#</a>Reaktionen, Makros und LFOs</h2>
+<p><strong>Audio-Reaktivität</strong> hat zwei Slots. Jeder Slot nimmt eine Quelle, ein Ziel und eine Stärke. Die Quellenliste beginnt mit Aus, dann folgen die Bänder der Musik, die LFOs, die Makros, Beat, Takt und die anderen Quellen, die eingeschaltet sind. Die Stärke geht von 0 bis 1 und startet bei 0,5. Beim Master sind die Ziele <strong>Pegel</strong>, Farbton, Helligkeit und Sättigung. Skalierung und Geschwindigkeit werden hier nicht angeboten. Die Quellen und ihre Bedeutung stehen in <a href="audio.html">Audio und Musik</a> und <a href="modulation.html">Makros, LFOs und das Beat-Raster</a>.</p>
+<p><strong>Makros und LFOs</strong> hat zwei Teile. Die acht Makros, Makro 1 bis Makro 8, sind Regler von 0 bis 1, und Makros zurücksetzen setzt sie auf 0. Ein Makro tut nichts, bis du es als Quelle eines Reaktions-Slots wählst, beim Master, bei einem Layer oder in einem Effekt. Die vier LFOs haben je eine Form (Sinus, Dreieck, Sägezahn, Rechteck, Zufall oder Weicher Zufall), eine Rate (von 1/4 Schlag bis 32 Schläge, anfangs 4 Schläge), eine Phase von 0 bis 1 und einen kleinen Balken, der den Wert im Moment zeigt. Die Zeile darunter erinnert daran, dass die Quellen Beat und Takt innerhalb eines Schlags bzw. eines Takts von 0 auf 1 steigen. Makros und LFOs sind in jedem Deck dieselben.</p>
+<h2 id="master-fx-transform"><a class="anchor" href="#master-fx-transform" aria-label="Link">#</a>Master-Effekte und Transformation</h2>
+<p>Die vier Master-Effekt-Slots wirken auf die fertige Mischung des Decks, nach den Layern und vor Pegel und Farbkorrektur. Es ist dasselbe Rack wie bei den Layer-Effekten, mit denselben Reglern für Deckkraft, Mischen und Tonreaktion je Effekt, siehe <a href="effects.html#slots">Effekt-Slots</a>.</p>
+<p>Der Bereich Transformation verschiebt, skaliert und dreht das ganze Bild vor den Master-Effekten. Er hat Position X und Y (minus 200 bis 200 Prozent des Bildes), Skalierung (0,05 bis 8, mit Skalierung koppeln, um die Proportionen zu halten), Drehung (minus 360 bis 360 Grad), Anker X und Y (0 bis 1, der Punkt, um den sich das Bild dreht) und Transformation zurücksetzen. Eine Anpassung gibt es hier nicht, die gehört zur Clip-Transformation. Mehr unter <a href="layers.html#transform">Bilder verschieben, skalieren und drehen</a>.</p>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Nutze die Master-Effekte für Dinge, die immer an sein sollen, wie einen leichten Bloom oder eine Vignette, und die Layer-Effekte für die Looks, die du während der Show wechselst.</p></aside>
 <nav class="pager" aria-label="Pager"><a class="prev" href="presets.html"><small>Zurück</small><span>Presets und Sitzungen</span></a><a class="next" href="audio.html"><small>Weiter</small><span>Audio und Musik</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>

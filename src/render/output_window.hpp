@@ -53,6 +53,8 @@ public:
     int refreshRate() const { return refreshHz_; }
     void updateRefreshRate();
     void setFullscreen(bool fullscreen, int monitorIndex);
+    bool takeFullscreenRequest();
+    int monitorIndexUnderWindow() const;
     bool displayLost() const { return displayLost_; }
     void waitForDisplay();
     void reconcileDisplay(bool wantFullscreen, int resolvedIndex);
@@ -153,6 +155,7 @@ private:
     std::chrono::steady_clock::time_point ndiRetryAt_{};
     bool pendingSwap_ = false;
     bool fullscreen_ = false;
+    bool fullscreenRequested_ = false;
     bool displayLost_ = false;
     int monitorIndex_ = 0;
     int refreshHz_ = 0;

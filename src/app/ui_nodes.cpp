@@ -1908,52 +1908,55 @@ void App::drawNodeEditor() {
 
     ImGui::SameLine();
     ImGui::BeginChild("##nodeside", ImVec2(0.0f, canvasSize.y), ImGuiChildFlags_Borders);
-    ui::sectionHeader(tr("Effect controls"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("Control 1 to 4 nodes read these values. A control without a label is not shown in the effect."));
-    ImGui::PopTextWrapPos();
-    for (int i = 0; i < kGraphControls; ++i) {
-        ImGui::PushID(i);
-        GraphControl& control = s.graph.controls[static_cast<size_t>(i)];
-        ImGui::Text("%s %d", tr("Control"), i + 1);
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        inputLabel("##label", control.label, kMaxGraphLabel, tr("Label"));
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ui::sliderFloat("##default", &control.value, 0.0f, 1.0f, "%.2f");
-        ImGui::SetItemTooltip("%s", tr("Default value of the control"));
-        ImGui::PopID();
-    }
-    const GraphNode* picked = s.graph.find(s.selected);
-    const NodeSpec* pickedSpec = picked ? findNodeSpec(picked->type) : nullptr;
-    if (pickedSpec) {
-        ui::sectionHeader(tr("Selected node"));
-        ImGui::Text("%s", pickedSpec->title);
-        ImGui::TextDisabled("%s", pickedSpec->category);
-        if (pickedSpec->reads > 0) {
-            ImGui::TextDisabled("%s %d", tr("Texture reads:"), pickedSpec->reads);
+    if (ui::section(tr("Effect controls"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Control 1 to 4 nodes read these values. A control without a label is not shown in the effect."));
+        ImGui::PopTextWrapPos();
+        for (int i = 0; i < kGraphControls; ++i) {
+            ImGui::PushID(i);
+            GraphControl& control = s.graph.controls[static_cast<size_t>(i)];
+            ImGui::Text("%s %d", tr("Control"), i + 1);
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            inputLabel("##label", control.label, kMaxGraphLabel, tr("Label"));
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ui::sliderFloat("##default", &control.value, 0.0f, 1.0f, "%.2f");
+            ImGui::SetItemTooltip("%s", tr("Default value of the control"));
+            ImGui::PopID();
+        }
+        const GraphNode* picked = s.graph.find(s.selected);
+        const NodeSpec* pickedSpec = picked ? findNodeSpec(picked->type) : nullptr;
+        if (pickedSpec) {
+            if (ui::section(tr("Selected node"))) {
+                ImGui::Text("%s", pickedSpec->title);
+                ImGui::TextDisabled("%s", pickedSpec->category);
+                if (pickedSpec->reads > 0) {
+                    ImGui::TextDisabled("%s %d", tr("Texture reads:"), pickedSpec->reads);
+                }
+            }
         }
     }
-    ui::sectionHeader(tr("Zoom"));
-    const ImVec2 zoomCentre(s.canvasSize.x * 0.5f, s.canvasSize.y * 0.5f);
-    if (ImGui::SmallButton("-##zoomOut")) {
-        applyZoom(s, zoomCentre, s.zoom / 1.1f);
+    if (ui::section(tr("Zoom"))) {
+        const ImVec2 zoomCentre(s.canvasSize.x * 0.5f, s.canvasSize.y * 0.5f);
+        if (ImGui::SmallButton("-##zoomOut")) {
+            applyZoom(s, zoomCentre, s.zoom / 1.1f);
+        }
+        ImGui::SetItemTooltip("%s", tr("Zoom out"));
+        ImGui::SameLine();
+        ImGui::Text("%d%%", static_cast<int>(std::lround(s.zoom * 100.0f)));
+        ImGui::SameLine();
+        if (ImGui::SmallButton("+##zoomIn")) {
+            applyZoom(s, zoomCentre, s.zoom * 1.1f);
+        }
+        ImGui::SetItemTooltip("%s", tr("Zoom in"));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("Reset", "nodeZoomReset"))) {
+            applyZoom(s, zoomCentre, 1.0f);
+        }
+        ImGui::SetItemTooltip("%s", tr("Back to 100 %"));
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled(tr("Ctrl + mouse wheel zooms the view. The keys %s and %s zoom out and in, %s resets the zoom."), editorShortcutText(shortcuts::Action::NodeZoomOut).c_str(), editorShortcutText(shortcuts::Action::NodeZoomIn).c_str(), editorShortcutText(shortcuts::Action::NodeZoomReset).c_str());
+        ImGui::PopTextWrapPos();
     }
-    ImGui::SetItemTooltip("%s", tr("Zoom out"));
-    ImGui::SameLine();
-    ImGui::Text("%d%%", static_cast<int>(std::lround(s.zoom * 100.0f)));
-    ImGui::SameLine();
-    if (ImGui::SmallButton("+##zoomIn")) {
-        applyZoom(s, zoomCentre, s.zoom * 1.1f);
-    }
-    ImGui::SetItemTooltip("%s", tr("Zoom in"));
-    ImGui::SameLine();
-    if (ImGui::SmallButton(trId("Reset", "nodeZoomReset"))) {
-        applyZoom(s, zoomCentre, 1.0f);
-    }
-    ImGui::SetItemTooltip("%s", tr("Back to 100 %"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled(tr("Ctrl + mouse wheel zooms the view. The keys %s and %s zoom out and in, %s resets the zoom."), editorShortcutText(shortcuts::Action::NodeZoomOut).c_str(), editorShortcutText(shortcuts::Action::NodeZoomIn).c_str(), editorShortcutText(shortcuts::Action::NodeZoomReset).c_str());
-    ImGui::PopTextWrapPos();
     ui::sectionHeader(tr("Mouse and keys"));
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Right click: add a node or a comment. Drag from a pin: connect. Drag a connected input away: remove the link. Double click or Ctrl+click a value to type it. Ctrl+click or Shift+drag on empty space: select several. Delete: remove. Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D: copy, cut, paste, duplicate. Ctrl+G: group. Middle mouse or empty space: move the view."));
@@ -2007,6 +2010,7 @@ void App::drawNodeEditor() {
             }
         }
     }
+
     if (!s.syncName.empty() || s.syncTransitions) {
         syncNodeEffects(s.syncName);
         s.syncName.clear();

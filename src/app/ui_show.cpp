@@ -582,202 +582,205 @@ void App::drawShowImport() {
     if (d.checked && d.importPlan.ok) {
         const show::Manifest& manifest = d.importPlan.manifest;
         ImGui::Spacing();
-        ui::sectionHeader(manifest.name.empty() ? tr("Show package") : manifest.name.c_str());
-        if (!manifest.created.empty()) {
-            ImGui::TextDisabled("%s", (manifest.appVersion.empty() ? withText(tr("Made %s"), manifest.created) : withTwoTexts(tr("Made %s with NyrexVJ %s"), manifest.created, manifest.appVersion)).c_str());
-        }
-        if (!manifest.notes.empty()) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextUnformatted(manifest.notes.c_str());
-            ImGui::PopTextWrapPos();
-        }
-        for (const show::Warning& warning : d.importPlan.warnings) {
-            ImGui::TextColored(kWarn, "%s", warningText(warning).c_str());
-        }
-        if (!d.inspection.warnings.empty()) {
-            ImGui::TextColored(kWarn, "%s", withCount(tr("%zu entries of a kind this version does not know were ignored."), d.inspection.warnings.size()).c_str());
-        }
-        for (const std::string& live : manifest.live) {
-            ImGui::TextDisabled("%s", (std::string(tr("Uses a live source: ")) + live).c_str());
-        }
+        if (ui::section(manifest.name.empty() ? tr("Show package") : manifest.name.c_str())) {
+            if (!manifest.created.empty()) {
+                ImGui::TextDisabled("%s", (manifest.appVersion.empty() ? withText(tr("Made %s"), manifest.created) : withTwoTexts(tr("Made %s with NyrexVJ %s"), manifest.created, manifest.appVersion)).c_str());
+            }
+            if (!manifest.notes.empty()) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextUnformatted(manifest.notes.c_str());
+                ImGui::PopTextWrapPos();
+            }
+            for (const show::Warning& warning : d.importPlan.warnings) {
+                ImGui::TextColored(kWarn, "%s", warningText(warning).c_str());
+            }
+            if (!d.inspection.warnings.empty()) {
+                ImGui::TextColored(kWarn, "%s", withCount(tr("%zu entries of a kind this version does not know were ignored."), d.inspection.warnings.size()).c_str());
+            }
+            for (const std::string& live : manifest.live) {
+                ImGui::TextDisabled("%s", (std::string(tr("Uses a live source: ")) + live).c_str());
+            }
 
-        ImGui::BeginDisabled(busy);
-        int policy = d.policy;
-        ImGui::TextUnformatted(tr("If a file with the same name is already here:"));
-        bool changed = false;
-        changed |= ImGui::RadioButton(tr("Keep mine"), &policy, 0);
-        ImGui::SameLine();
-        changed |= ImGui::RadioButton(tr("Keep both"), &policy, 1);
-        ImGui::SameLine();
-        changed |= ImGui::RadioButton(tr("Replace mine, save it first"), &policy, 2);
-        d.policy = policy;
-        changed |= ImGui::Checkbox(tr("Also replace my cue list"), &d.applyCues);
-        ImGui::SameLine();
-        changed |= ImGui::Checkbox(tr("Also replace my timeline"), &d.applyTimeline);
-        ImGui::EndDisabled();
-        if (changed) {
-            d.replan = true;
-        }
-        if (d.applyCues || d.applyTimeline) {
-            ImGui::TextDisabled("%s", tr("A replaced cue list or timeline is used after the next start of NyrexVJ."));
-        }
-
-        if (ImGui::BeginTable("##showEntries", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, ui::px(190.0f)))) {
-            ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(96.0f));
-            ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch, 1.2f);
-            ImGui::TableSetupColumn(tr("Size"), ImGuiTableColumnFlags_WidthFixed, ui::px(74.0f));
-            ImGui::TableSetupColumn(tr("What happens"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
-            ImGui::TableSetupScrollFreeze(0, 1);
-            ImGui::TableHeadersRow();
-            for (const show::ImportEntry& entry : d.importPlan.entries) {
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::TextUnformatted(kindLabel(entry.item.kind));
-                ImGui::TableSetColumnIndex(1);
-                ImGui::TextUnformatted(entry.item.name.c_str());
-                if (!entry.item.license.empty() && ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", (std::string(tr("Source or licence: ")) + entry.item.license).c_str());
-                }
-                if (!entry.item.license.empty()) {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("(%s)", entry.item.license.c_str());
-                }
-                ImGui::TableSetColumnIndex(2);
-                ImGui::TextUnformatted(sizeText(entry.item.size).c_str());
-                ImGui::TableSetColumnIndex(3);
-                const bool warn = entry.state == show::State::NotIncluded || entry.state == show::State::Blocked || (entry.state == show::State::Different && entry.action == show::Action::Skip);
-                ImGui::TextColored(warn ? kWarn : ImGui::GetStyleColorVec4(ImGuiCol_Text), "%s", actionText(entry).c_str());
-            }
-            ImGui::EndTable();
-        }
-        {
-            const size_t copies = d.importPlan.count(show::Action::Copy) + d.importPlan.count(show::Action::CopyRenamed) + d.importPlan.count(show::Action::ReplaceFile);
-            char line[400];
-            std::snprintf(line, sizeof(line), tr("%zu files will be copied, %s in total, %s free"), copies, sizeText(d.importPlan.copyBytes).c_str(), sizeText(d.importPlan.freeBytes).c_str());
-            ImGui::TextUnformatted(line);
-        }
-        if (!d.importPlan.enoughSpace) {
-            ImGui::TextColored(kBad, "%s", tr("There is not enough free space for this show."));
-        }
-        if (!d.importPlan.unresolved.empty()) {
-            ImGui::TextColored(kWarn, "%s", withCount(tr("%zu clips or effects of the show will be missing after the import. They stay empty, nothing is replaced behind your back:"), d.importPlan.unresolved.size()).c_str());
-            size_t shown = 0;
-            for (const std::string& name : d.importPlan.unresolved) {
-                if (++shown > 12) {
-                    ImGui::TextDisabled("...");
-                    break;
-                }
-                ImGui::BulletText("%s", name.c_str());
-            }
-        }
-
-        ImGui::BeginDisabled(busy || !d.importPlan.enoughSpace);
-        if (ImGui::Button(tr("Import"))) {
-            const fs::path package = pathFromUtf8(d.packagePath);
-            const show::ImportPlan plan = d.importPlan;
-            const show::Layout layout = show::Layout::standard();
-            const std::string stamp = localStamp();
-            d.importMessage.clear();
-            d.hasResult = false;
-            startShowJob(ShowJobKind::Apply, [package, plan, layout, stamp](ShowJobResult& result, const show::ProgressFn& progress) {
-                result.imported = show::applyImport(package, plan, layout, stamp, progress);
-            });
-        }
-        ImGui::EndDisabled();
-        drawShowProgress();
-
-        if (d.hasResult) {
-            ImGui::Spacing();
-            ui::sectionHeader(tr("Imported"));
-            ImGui::TextUnformatted(withCount(tr("%zu files added"), d.imported.copied).c_str());
-            if (d.imported.renamed > 0) {
-                ImGui::TextUnformatted(withCount(tr("%zu added under a new name"), d.imported.renamed).c_str());
-            }
-            if (d.imported.replaced > 0) {
-                ImGui::TextUnformatted(withCount(tr("%zu replaced, your old files are saved"), d.imported.replaced).c_str());
-            }
-            if (d.imported.kept > 0) {
-                ImGui::TextUnformatted(withCount(tr("%zu of your files kept as they were"), d.imported.kept).c_str());
-            }
-            if (!d.imported.backupFolder.empty()) {
-                if (ImGui::Button(tr("Open the folder with the saved files"))) {
-                    platform::openFolder(pathText(d.imported.backupFolder));
-                }
-            }
-            if (!d.imported.compositionJson.empty()) {
-                if (ImGui::Button(tr("Open the show"))) {
-                    Composition comp;
-                    std::string error;
-                    std::vector<std::string> warnings;
-                    if (compositionFromJson(d.imported.compositionJson, comp, error, &warnings)) {
-                        loadComposition(comp, warnings.empty() ? std::string(tr("The show was opened")) : withCount(tr("The show was opened, %zu things in it are missing"), warnings.size()));
-                    } else {
-                        toast(trMessage(error));
-                    }
-                }
-            }
-        }
-
-        const bool anyMissing = d.importPlan.count(show::State::NotIncluded) > 0;
-        if (anyMissing) {
-            ImGui::Spacing();
-            ui::sectionHeader(tr("Find missing files"));
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", tr("Some files are not in the package. Point to a folder where they might be, for example the original media drive. Files are only taken when they are the same as the ones the package knew."));
-            ImGui::PopTextWrapPos();
             ImGui::BeginDisabled(busy);
-            const char* searchLabel = tr("Search the folder");
-            const float searchWidth = ImGui::CalcTextSize(searchLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-            ImGui::SetNextItemWidth(-(searchWidth + ImGui::GetStyle().ItemSpacing.x));
-            ImGui::InputText("##showRepairFolder", d.repairFolder, sizeof(d.repairFolder));
+            int policy = d.policy;
+            ImGui::TextUnformatted(tr("If a file with the same name is already here:"));
+            bool changed = false;
+            changed |= ImGui::RadioButton(tr("Keep mine"), &policy, 0);
             ImGui::SameLine();
-            if (ImGui::Button(searchLabel) && d.repairFolder[0] != '\0') {
+            changed |= ImGui::RadioButton(tr("Keep both"), &policy, 1);
+            ImGui::SameLine();
+            changed |= ImGui::RadioButton(tr("Replace mine, save it first"), &policy, 2);
+            d.policy = policy;
+            changed |= ImGui::Checkbox(tr("Also replace my cue list"), &d.applyCues);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox(tr("Also replace my timeline"), &d.applyTimeline);
+            ImGui::EndDisabled();
+            if (changed) {
+                d.replan = true;
+            }
+            if (d.applyCues || d.applyTimeline) {
+                ImGui::TextDisabled("%s", tr("A replaced cue list or timeline is used after the next start of NyrexVJ."));
+            }
+
+            if (ImGui::BeginTable("##showEntries", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV, ImVec2(0.0f, ui::px(190.0f)))) {
+                ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(96.0f));
+                ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch, 1.2f);
+                ImGui::TableSetupColumn(tr("Size"), ImGuiTableColumnFlags_WidthFixed, ui::px(74.0f));
+                ImGui::TableSetupColumn(tr("What happens"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
+                ImGui::TableSetupScrollFreeze(0, 1);
+                ImGui::TableHeadersRow();
+                for (const show::ImportEntry& entry : d.importPlan.entries) {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::TextUnformatted(kindLabel(entry.item.kind));
+                    ImGui::TableSetColumnIndex(1);
+                    ImGui::TextUnformatted(entry.item.name.c_str());
+                    if (!entry.item.license.empty() && ImGui::IsItemHovered()) {
+                        ImGui::SetTooltip("%s", (std::string(tr("Source or licence: ")) + entry.item.license).c_str());
+                    }
+                    if (!entry.item.license.empty()) {
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("(%s)", entry.item.license.c_str());
+                    }
+                    ImGui::TableSetColumnIndex(2);
+                    ImGui::TextUnformatted(sizeText(entry.item.size).c_str());
+                    ImGui::TableSetColumnIndex(3);
+                    const bool warn = entry.state == show::State::NotIncluded || entry.state == show::State::Blocked || (entry.state == show::State::Different && entry.action == show::Action::Skip);
+                    ImGui::TextColored(warn ? kWarn : ImGui::GetStyleColorVec4(ImGuiCol_Text), "%s", actionText(entry).c_str());
+                }
+                ImGui::EndTable();
+            }
+            {
+                const size_t copies = d.importPlan.count(show::Action::Copy) + d.importPlan.count(show::Action::CopyRenamed) + d.importPlan.count(show::Action::ReplaceFile);
+                char line[400];
+                std::snprintf(line, sizeof(line), tr("%zu files will be copied, %s in total, %s free"), copies, sizeText(d.importPlan.copyBytes).c_str(), sizeText(d.importPlan.freeBytes).c_str());
+                ImGui::TextUnformatted(line);
+            }
+            if (!d.importPlan.enoughSpace) {
+                ImGui::TextColored(kBad, "%s", tr("There is not enough free space for this show."));
+            }
+            if (!d.importPlan.unresolved.empty()) {
+                ImGui::TextColored(kWarn, "%s", withCount(tr("%zu clips or effects of the show will be missing after the import. They stay empty, nothing is replaced behind your back:"), d.importPlan.unresolved.size()).c_str());
+                size_t shown = 0;
+                for (const std::string& name : d.importPlan.unresolved) {
+                    if (++shown > 12) {
+                        ImGui::TextDisabled("...");
+                        break;
+                    }
+                    ImGui::BulletText("%s", name.c_str());
+                }
+            }
+
+            ImGui::BeginDisabled(busy || !d.importPlan.enoughSpace);
+            if (ImGui::Button(tr("Import"))) {
+                const fs::path package = pathFromUtf8(d.packagePath);
                 const show::ImportPlan plan = d.importPlan;
-                const fs::path folder = pathFromUtf8(d.repairFolder);
-                d.repairMessage.clear();
-                startShowJob(ShowJobKind::Scan, [plan, folder](ShowJobResult& result, const show::ProgressFn& progress) {
-                    result.scan = show::findMissingFiles(plan, folder, progress);
+                const show::Layout layout = show::Layout::standard();
+                const std::string stamp = localStamp();
+                d.importMessage.clear();
+                d.hasResult = false;
+                startShowJob(ShowJobKind::Apply, [package, plan, layout, stamp](ShowJobResult& result, const show::ProgressFn& progress) {
+                    result.imported = show::applyImport(package, plan, layout, stamp, progress);
                 });
             }
             ImGui::EndDisabled();
-            if (d.scanned) {
-                if (d.scan.candidates.empty()) {
-                    ImGui::TextDisabled("%s", tr("Nothing matching was found."));
-                }
-                if (d.scan.truncated) {
-                    ImGui::TextColored(kWarn, "%s", tr("The folder has very many files, only the first ones were searched."));
-                }
-                for (size_t i = 0; i < d.scan.candidates.size(); ++i) {
-                    const show::RepairCandidate& candidate = d.scan.candidates[i];
-                    bool accept = d.repairAccept[i] != 0;
-                    const std::string label = d.importPlan.entries[candidate.entry].item.name + "##repair" + std::to_string(i);
-                    if (ImGui::Checkbox(label.c_str(), &accept)) {
-                        d.repairAccept[i] = accept ? 1 : 0;
+            drawShowProgress();
+
+            if (d.hasResult) {
+                ImGui::Spacing();
+                if (ui::section(tr("Imported"))) {
+                    ImGui::TextUnformatted(withCount(tr("%zu files added"), d.imported.copied).c_str());
+                    if (d.imported.renamed > 0) {
+                        ImGui::TextUnformatted(withCount(tr("%zu added under a new name"), d.imported.renamed).c_str());
                     }
-                    ImGui::SameLine();
-                    ImGui::TextColored(candidate.verified ? kGood : kWarn, "%s", candidate.verified ? tr("same file, checked") : tr("same name, content cannot be checked"));
-                    ImGui::TextDisabled("    %s", pathText(candidate.found).c_str());
-                }
-                if (!d.scan.candidates.empty()) {
-                    ImGui::BeginDisabled(busy);
-                    if (ImGui::Button(tr("Copy the ticked files"))) {
-                        std::vector<show::RepairCandidate> accepted;
-                        for (size_t i = 0; i < d.scan.candidates.size(); ++i) {
-                            if (d.repairAccept[i]) {
-                                accepted.push_back(d.scan.candidates[i]);
+                    if (d.imported.replaced > 0) {
+                        ImGui::TextUnformatted(withCount(tr("%zu replaced, your old files are saved"), d.imported.replaced).c_str());
+                    }
+                    if (d.imported.kept > 0) {
+                        ImGui::TextUnformatted(withCount(tr("%zu of your files kept as they were"), d.imported.kept).c_str());
+                    }
+                    if (!d.imported.backupFolder.empty()) {
+                        if (ImGui::Button(tr("Open the folder with the saved files"))) {
+                            platform::openFolder(pathText(d.imported.backupFolder));
+                        }
+                    }
+                    if (!d.imported.compositionJson.empty()) {
+                        if (ImGui::Button(tr("Open the show"))) {
+                            Composition comp;
+                            std::string error;
+                            std::vector<std::string> warnings;
+                            if (compositionFromJson(d.imported.compositionJson, comp, error, &warnings)) {
+                                loadComposition(comp, warnings.empty() ? std::string(tr("The show was opened")) : withCount(tr("The show was opened, %zu things in it are missing"), warnings.size()));
+                            } else {
+                                toast(trMessage(error));
                             }
                         }
+                    }
+                }
+            }
+
+            const bool anyMissing = d.importPlan.count(show::State::NotIncluded) > 0;
+            if (anyMissing) {
+                ImGui::Spacing();
+                if (ui::section(tr("Find missing files"))) {
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextDisabled("%s", tr("Some files are not in the package. Point to a folder where they might be, for example the original media drive. Files are only taken when they are the same as the ones the package knew."));
+                    ImGui::PopTextWrapPos();
+                    ImGui::BeginDisabled(busy);
+                    const char* searchLabel = tr("Search the folder");
+                    const float searchWidth = ImGui::CalcTextSize(searchLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+                    ImGui::SetNextItemWidth(-(searchWidth + ImGui::GetStyle().ItemSpacing.x));
+                    ImGui::InputText("##showRepairFolder", d.repairFolder, sizeof(d.repairFolder));
+                    ImGui::SameLine();
+                    if (ImGui::Button(searchLabel) && d.repairFolder[0] != '\0') {
                         const show::ImportPlan plan = d.importPlan;
+                        const fs::path folder = pathFromUtf8(d.repairFolder);
                         d.repairMessage.clear();
-                        startShowJob(ShowJobKind::Repair, [plan, accepted](ShowJobResult& result, const show::ProgressFn& progress) {
-                            result.repairOk = show::applyRepair(plan, accepted, result.repaired, result.error, progress);
+                        startShowJob(ShowJobKind::Scan, [plan, folder](ShowJobResult& result, const show::ProgressFn& progress) {
+                            result.scan = show::findMissingFiles(plan, folder, progress);
                         });
                     }
                     ImGui::EndDisabled();
+                    if (d.scanned) {
+                        if (d.scan.candidates.empty()) {
+                            ImGui::TextDisabled("%s", tr("Nothing matching was found."));
+                        }
+                        if (d.scan.truncated) {
+                            ImGui::TextColored(kWarn, "%s", tr("The folder has very many files, only the first ones were searched."));
+                        }
+                        for (size_t i = 0; i < d.scan.candidates.size(); ++i) {
+                            const show::RepairCandidate& candidate = d.scan.candidates[i];
+                            bool accept = d.repairAccept[i] != 0;
+                            const std::string label = d.importPlan.entries[candidate.entry].item.name + "##repair" + std::to_string(i);
+                            if (ImGui::Checkbox(label.c_str(), &accept)) {
+                                d.repairAccept[i] = accept ? 1 : 0;
+                            }
+                            ImGui::SameLine();
+                            ImGui::TextColored(candidate.verified ? kGood : kWarn, "%s", candidate.verified ? tr("same file, checked") : tr("same name, content cannot be checked"));
+                            ImGui::TextDisabled("    %s", pathText(candidate.found).c_str());
+                        }
+                        if (!d.scan.candidates.empty()) {
+                            ImGui::BeginDisabled(busy);
+                            if (ImGui::Button(tr("Copy the ticked files"))) {
+                                std::vector<show::RepairCandidate> accepted;
+                                for (size_t i = 0; i < d.scan.candidates.size(); ++i) {
+                                    if (d.repairAccept[i]) {
+                                        accepted.push_back(d.scan.candidates[i]);
+                                    }
+                                }
+                                const show::ImportPlan plan = d.importPlan;
+                                d.repairMessage.clear();
+                                startShowJob(ShowJobKind::Repair, [plan, accepted](ShowJobResult& result, const show::ProgressFn& progress) {
+                                    result.repairOk = show::applyRepair(plan, accepted, result.repaired, result.error, progress);
+                                });
+                            }
+                            ImGui::EndDisabled();
+                        }
+                    }
+                    if (!d.repairMessage.empty()) {
+                        ImGui::TextUnformatted(d.repairMessage.c_str());
+                    }
                 }
-            }
-            if (!d.repairMessage.empty()) {
-                ImGui::TextUnformatted(d.repairMessage.c_str());
             }
         }
     }

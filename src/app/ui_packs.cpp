@@ -472,138 +472,140 @@ void App::drawPackInstall() {
     const show::Manifest& manifest = plan.manifest;
     const show::PackMeta& meta = manifest.meta;
     ImGui::Spacing();
-    ui::sectionHeader((manifest.name + "  " + meta.version).c_str());
-    if (d.previewTexture != 0) {
-        const float width = std::min(260.0f, ImGui::GetContentRegionAvail().x);
-        const float height = width * static_cast<float>(d.previewHeight) / static_cast<float>(std::max(1, d.previewWidth));
-        ImGui::Image(ui::texId(d.previewTexture), ImVec2(width, std::min(height, 200.0f)));
-    }
-    if (!meta.author.empty()) {
-        ImGui::TextUnformatted(with1(tr("By %s"), meta.author).c_str());
-    }
-    if (!meta.description.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextUnformatted(meta.description.c_str());
-        ImGui::PopTextWrapPos();
-    }
-    ImGui::TextDisabled("%s", with1(tr("Id: %s"), meta.id).c_str());
-    ImGui::TextDisabled("%s", with1(tr("Licence: %s"), meta.license.empty() ? std::string(tr("not stated")) : meta.license).c_str());
-    if (!meta.homepage.empty()) {
-        ImGui::TextDisabled("%s", with1(tr("Homepage: %s"), meta.homepage).c_str());
-    }
-    if (!meta.minApp.empty() || !meta.maxApp.empty()) {
-        const std::string range = meta.minApp.empty() ? std::string("-") : meta.minApp;
-        ImGui::TextDisabled("%s", with2(tr("Works with NyrexVJ: %s to %s"), range, meta.maxApp.empty() ? std::string(tr("newest")) : meta.maxApp).c_str());
-    }
-    for (const show::PackDependency& dependency : meta.dependencies) {
-        ImGui::TextDisabled("%s", (dependency.min.empty() ? with1(tr("Needs the package: %s"), dependency.id) : with2(tr("Needs the package: %s (version %s or newer)"), dependency.id, dependency.min)).c_str());
-    }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", with1(tr("Fingerprint of the file (SHA-256): %s"), plan.packageSha256).c_str());
-    ImGui::TextDisabled("%s", tr("If the author published a fingerprint, it should be the same. Different means the file is not the one the author made."));
-    ImGui::PopTextWrapPos();
-    if (!d.licenseText.empty() && ImGui::TreeNode(tr("Licence text"))) {
-        ImGui::BeginChild("##packLicense", ImVec2(0.0f, ImGui::GetTextLineHeight() * 8.0f), ImGuiChildFlags_Borders);
-        ImGui::TextUnformatted(d.licenseText.c_str());
-        ImGui::EndChild();
-        ImGui::TreePop();
-    }
-    if (!d.inspection.warnings.empty()) {
-        ImGui::TextColored(kWarn, "%s", withCount(tr("%zu entries of a kind this version does not know were ignored."), d.inspection.warnings.size()).c_str());
-    }
-
-    ImGui::Spacing();
-    ui::sectionHeader(tr("What will happen"));
-    for (const pack::Finding& finding : plan.findings) {
-        ImVec4 color = severityColor(finding.severity);
-        if (finding.severity == pack::Severity::Consent && finding.accepted) {
-            color = kGood;
+    if (ui::section((manifest.name + "  " + meta.version).c_str())) {
+        if (d.previewTexture != 0) {
+            const float width = std::min(260.0f, ImGui::GetContentRegionAvail().x);
+            const float height = width * static_cast<float>(d.previewHeight) / static_cast<float>(std::max(1, d.previewWidth));
+            ImGui::Image(ui::texId(d.previewTexture), ImVec2(width, std::min(height, 200.0f)));
+        }
+        if (!meta.author.empty()) {
+            ImGui::TextUnformatted(with1(tr("By %s"), meta.author).c_str());
+        }
+        if (!meta.description.empty()) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextUnformatted(meta.description.c_str());
+            ImGui::PopTextWrapPos();
+        }
+        ImGui::TextDisabled("%s", with1(tr("Id: %s"), meta.id).c_str());
+        ImGui::TextDisabled("%s", with1(tr("Licence: %s"), meta.license.empty() ? std::string(tr("not stated")) : meta.license).c_str());
+        if (!meta.homepage.empty()) {
+            ImGui::TextDisabled("%s", with1(tr("Homepage: %s"), meta.homepage).c_str());
+        }
+        if (!meta.minApp.empty() || !meta.maxApp.empty()) {
+            const std::string range = meta.minApp.empty() ? std::string("-") : meta.minApp;
+            ImGui::TextDisabled("%s", with2(tr("Works with NyrexVJ: %s to %s"), range, meta.maxApp.empty() ? std::string(tr("newest")) : meta.maxApp).c_str());
+        }
+        for (const show::PackDependency& dependency : meta.dependencies) {
+            ImGui::TextDisabled("%s", (dependency.min.empty() ? with1(tr("Needs the package: %s"), dependency.id) : with2(tr("Needs the package: %s (version %s or newer)"), dependency.id, dependency.min)).c_str());
         }
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(color, "%s", findingText(finding).c_str());
+        ImGui::TextDisabled("%s", with1(tr("Fingerprint of the file (SHA-256): %s"), plan.packageSha256).c_str());
+        ImGui::TextDisabled("%s", tr("If the author published a fingerprint, it should be the same. Different means the file is not the one the author made."));
         ImGui::PopTextWrapPos();
-    }
-    if (!plan.enoughSpace) {
-        ImGui::TextColored(kBad, "%s", tr("There is not enough free space for this package"));
-    }
-    if (plan.findings.empty() && plan.enoughSpace) {
-        ImGui::TextColored(kGood, "%s", tr("Nothing stands in the way."));
-    }
-
-    if (ImGui::BeginTable("##packFiles", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(110.0f));
-        ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(tr("Result"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableHeadersRow();
-        for (const pack::FileEntry& entry : plan.files) {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(kindLabel(entry.item.kind));
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(entry.item.name.c_str());
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(stateText(entry, d.conflict).c_str());
+        if (!d.licenseText.empty() && ImGui::TreeNode(tr("Licence text"))) {
+            ImGui::BeginChild("##packLicense", ImVec2(0.0f, ImGui::GetTextLineHeight() * 8.0f), ImGuiChildFlags_Borders);
+            ImGui::TextUnformatted(d.licenseText.c_str());
+            ImGui::EndChild();
+            ImGui::TreePop();
         }
-        ImGui::EndTable();
-    }
+        if (!d.inspection.warnings.empty()) {
+            ImGui::TextColored(kWarn, "%s", withCount(tr("%zu entries of a kind this version does not know were ignored."), d.inspection.warnings.size()).c_str());
+        }
 
-    if (plan.count(pack::FileState::Conflict) > 0) {
         ImGui::Spacing();
-        ImGui::TextUnformatted(tr("You already have files with the same names but different content:"));
-        bool changed = false;
-        changed |= ImGui::RadioButton(tr("Do not install until I decide"), &d.conflict, 0);
-        changed |= ImGui::RadioButton(tr("Keep my files, install the rest"), &d.conflict, 1);
-        changed |= ImGui::RadioButton(tr("Replace my files, mine are saved first"), &d.conflict, 2);
-        if (changed) {
-            d.replan = true;
-        }
     }
-    for (const pack::Finding& finding : plan.findings) {
-        if (finding.severity != pack::Severity::Consent) {
-            continue;
-        }
-        if (finding.issue == pack::Issue::NativePlugin) {
-            if (ImGui::Checkbox(tr("I trust the author and want to install this plugin"), &d.acceptPlugin)) {
-                d.replan = true;
+    if (ui::section(tr("What will happen"))) {
+        for (const pack::Finding& finding : plan.findings) {
+            ImVec4 color = severityColor(finding.severity);
+            if (finding.severity == pack::Severity::Consent && finding.accepted) {
+                color = kGood;
             }
-        } else if (finding.issue == pack::Issue::Downgrade) {
-            if (ImGui::Checkbox(tr("Install the older version anyway"), &d.allowDowngrade)) {
-                d.replan = true;
-            }
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(color, "%s", findingText(finding).c_str());
+            ImGui::PopTextWrapPos();
         }
-    }
+        if (!plan.enoughSpace) {
+            ImGui::TextColored(kBad, "%s", tr("There is not enough free space for this package"));
+        }
+        if (plan.findings.empty() && plan.enoughSpace) {
+            ImGui::TextColored(kGood, "%s", tr("Nothing stands in the way."));
+        }
 
-    ImGui::Spacing();
-    ImGui::BeginDisabled(busy || !plan.ready());
-    if (ImGui::Button(plan.update ? tr("Update package") : tr("Install package"), ImVec2(ui::px(200.0f), 0.0f))) {
-        const fs::path package = pathFromUtf8(d.packagePath);
-        const pack::InstallPlan copy = plan;
-        const pack::Layout layout = pack::Layout::standard();
-        const std::string stamp = localStamp();
-        d.installMessage.clear();
-        startPackJob(PackJobKind::Install, [package, copy, layout, stamp](PackJobResult& result, const show::ProgressFn& progress) {
-            result.installed = pack::applyInstall(package, copy, layout, stamp, progress);
-        });
-    }
-    ImGui::EndDisabled();
-    if (d.hasResult) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(kGood, "%s", withCount(tr("Done. %zu files were added or updated."), d.installed.written + d.installed.updated).c_str());
-        if (d.installed.removed > 0) {
-            ImGui::TextDisabled("%s", withCount(tr("%zu old files of the package were moved to the backup."), d.installed.removed).c_str());
+        if (ImGui::BeginTable("##packFiles", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn(tr("Kind"), ImGuiTableColumnFlags_WidthFixed, ui::px(110.0f));
+            ImGui::TableSetupColumn(tr("File"), ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn(tr("Result"), ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableHeadersRow();
+            for (const pack::FileEntry& entry : plan.files) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(kindLabel(entry.item.kind));
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(entry.item.name.c_str());
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(stateText(entry, d.conflict).c_str());
+            }
+            ImGui::EndTable();
         }
-        if (d.installed.keptModified > 0) {
-            ImGui::TextDisabled("%s", withCount(tr("%zu old files stay because you changed them."), d.installed.keptModified).c_str());
+
+        if (plan.count(pack::FileState::Conflict) > 0) {
+            ImGui::Spacing();
+            ImGui::TextUnformatted(tr("You already have files with the same names but different content:"));
+            bool changed = false;
+            changed |= ImGui::RadioButton(tr("Do not install until I decide"), &d.conflict, 0);
+            changed |= ImGui::RadioButton(tr("Keep my files, install the rest"), &d.conflict, 1);
+            changed |= ImGui::RadioButton(tr("Replace my files, mine are saved first"), &d.conflict, 2);
+            if (changed) {
+                d.replan = true;
+            }
         }
-        if (d.installed.pluginInstalled) {
-            ImGui::TextColored(kWarn, "%s", with1(tr("The plugin '%s' is installed but switched off. You can switch it on in the plugin settings if you trust it."), d.installed.pluginId).c_str());
+        for (const pack::Finding& finding : plan.findings) {
+            if (finding.severity != pack::Severity::Consent) {
+                continue;
+            }
+            if (finding.issue == pack::Issue::NativePlugin) {
+                if (ImGui::Checkbox(tr("I trust the author and want to install this plugin"), &d.acceptPlugin)) {
+                    d.replan = true;
+                }
+            } else if (finding.issue == pack::Issue::Downgrade) {
+                if (ImGui::Checkbox(tr("Install the older version anyway"), &d.allowDowngrade)) {
+                    d.replan = true;
+                }
+            }
         }
-        if (!d.installed.backupFolder.empty()) {
-            ImGui::TextDisabled("%s", with1(tr("Replaced files were saved in %s"), pathText(d.installed.backupFolder)).c_str());
+
+        ImGui::Spacing();
+        ImGui::BeginDisabled(busy || !plan.ready());
+        if (ImGui::Button(plan.update ? tr("Update package") : tr("Install package"), ImVec2(ui::px(200.0f), 0.0f))) {
+            const fs::path package = pathFromUtf8(d.packagePath);
+            const pack::InstallPlan copy = plan;
+            const pack::Layout layout = pack::Layout::standard();
+            const std::string stamp = localStamp();
+            d.installMessage.clear();
+            startPackJob(PackJobKind::Install, [package, copy, layout, stamp](PackJobResult& result, const show::ProgressFn& progress) {
+                result.installed = pack::applyInstall(package, copy, layout, stamp, progress);
+            });
         }
-        ImGui::PopTextWrapPos();
-        if (d.installed.pluginInstalled && ImGui::Button(tr("Open plugin settings"))) {
-            openSettings(SettingsPlugins);
+        ImGui::EndDisabled();
+        if (d.hasResult) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(kGood, "%s", withCount(tr("Done. %zu files were added or updated."), d.installed.written + d.installed.updated).c_str());
+            if (d.installed.removed > 0) {
+                ImGui::TextDisabled("%s", withCount(tr("%zu old files of the package were moved to the backup."), d.installed.removed).c_str());
+            }
+            if (d.installed.keptModified > 0) {
+                ImGui::TextDisabled("%s", withCount(tr("%zu old files stay because you changed them."), d.installed.keptModified).c_str());
+            }
+            if (d.installed.pluginInstalled) {
+                ImGui::TextColored(kWarn, "%s", with1(tr("The plugin '%s' is installed but switched off. You can switch it on in the plugin settings if you trust it."), d.installed.pluginId).c_str());
+            }
+            if (!d.installed.backupFolder.empty()) {
+                ImGui::TextDisabled("%s", with1(tr("Replaced files were saved in %s"), pathText(d.installed.backupFolder)).c_str());
+            }
+            ImGui::PopTextWrapPos();
+            if (d.installed.pluginInstalled && ImGui::Button(tr("Open plugin settings"))) {
+                openSettings(SettingsPlugins);
+            }
         }
     }
 }
@@ -655,89 +657,90 @@ void App::drawPackInstalled() {
     }
     const pack::Record& record = *selected;
     ImGui::Spacing();
-    ui::sectionHeader(record.name.c_str());
-    ImGui::TextDisabled("%s", with1(tr("Id: %s"), record.id).c_str());
-    ImGui::TextUnformatted(with1(tr("Version %s"), record.version).c_str());
-    if (!record.author.empty()) {
-        ImGui::TextUnformatted(with1(tr("By %s"), record.author).c_str());
-    }
-    ImGui::TextDisabled("%s", with1(tr("Licence: %s"), record.license.empty() ? std::string(tr("not stated")) : record.license).c_str());
-    ImGui::TextDisabled("%s", with2(tr("Installed %s with NyrexVJ %s"), record.installedAt, record.appVersion).c_str());
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", with1(tr("Fingerprint of the file (SHA-256): %s"), record.packageSha256).c_str());
-    ImGui::PopTextWrapPos();
-    if (!record.pluginId.empty()) {
-        ImGui::TextColored(kWarn, "%s", with1(tr("Contains the plugin '%s'"), record.pluginId).c_str());
-    }
-    for (const show::PackDependency& dependency : record.dependencies) {
-        ImGui::TextDisabled("%s", (dependency.min.empty() ? with1(tr("Needs the package: %s"), dependency.id) : with2(tr("Needs the package: %s (version %s or newer)"), dependency.id, dependency.min)).c_str());
-    }
-    if (ImGui::TreeNode(tr("Installed files"))) {
-        for (const pack::RecordFile& file : record.files) {
-            ImGui::TextUnformatted((std::string(kindLabel(file.kind)) + ": " + file.name).c_str());
+    if (ui::section(record.name.c_str())) {
+        ImGui::TextDisabled("%s", with1(tr("Id: %s"), record.id).c_str());
+        ImGui::TextUnformatted(with1(tr("Version %s"), record.version).c_str());
+        if (!record.author.empty()) {
+            ImGui::TextUnformatted(with1(tr("By %s"), record.author).c_str());
         }
-        for (const pack::RecordFile& file : record.skipped) {
-            ImGui::TextDisabled("%s", with1(tr("Not installed, you kept your own: %s"), file.name).c_str());
+        ImGui::TextDisabled("%s", with1(tr("Licence: %s"), record.license.empty() ? std::string(tr("not stated")) : record.license).c_str());
+        ImGui::TextDisabled("%s", with2(tr("Installed %s with NyrexVJ %s"), record.installedAt, record.appVersion).c_str());
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", with1(tr("Fingerprint of the file (SHA-256): %s"), record.packageSha256).c_str());
+        ImGui::PopTextWrapPos();
+        if (!record.pluginId.empty()) {
+            ImGui::TextColored(kWarn, "%s", with1(tr("Contains the plugin '%s'"), record.pluginId).c_str());
         }
-        ImGui::TreePop();
-    }
-    if (d.installedLicenseFor != record.id) {
-        d.installedLicenseFor = record.id;
-        d.installedLicense.clear();
-        std::error_code ec;
-        const fs::path license = pack::Layout::standard().licensePath(record.id);
-        if (fs::is_regular_file(license, ec) && fs::file_size(license, ec) <= 64 * 1024) {
-            std::ifstream in(license, std::ios::binary);
-            d.installedLicense.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        for (const show::PackDependency& dependency : record.dependencies) {
+            ImGui::TextDisabled("%s", (dependency.min.empty() ? with1(tr("Needs the package: %s"), dependency.id) : with2(tr("Needs the package: %s (version %s or newer)"), dependency.id, dependency.min)).c_str());
         }
-    }
-    if (!d.installedLicense.empty() && ImGui::TreeNode(tr("Licence text"))) {
-        ImGui::BeginChild("##packInstalledLicense", ImVec2(0.0f, ImGui::GetTextLineHeight() * 8.0f), ImGuiChildFlags_Borders);
-        ImGui::TextUnformatted(d.installedLicense.c_str());
-        ImGui::EndChild();
-        ImGui::TreePop();
-    }
+        if (ImGui::TreeNode(tr("Installed files"))) {
+            for (const pack::RecordFile& file : record.files) {
+                ImGui::TextUnformatted((std::string(kindLabel(file.kind)) + ": " + file.name).c_str());
+            }
+            for (const pack::RecordFile& file : record.skipped) {
+                ImGui::TextDisabled("%s", with1(tr("Not installed, you kept your own: %s"), file.name).c_str());
+            }
+            ImGui::TreePop();
+        }
+        if (d.installedLicenseFor != record.id) {
+            d.installedLicenseFor = record.id;
+            d.installedLicense.clear();
+            std::error_code ec;
+            const fs::path license = pack::Layout::standard().licensePath(record.id);
+            if (fs::is_regular_file(license, ec) && fs::file_size(license, ec) <= 64 * 1024) {
+                std::ifstream in(license, std::ios::binary);
+                d.installedLicense.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+            }
+        }
+        if (!d.installedLicense.empty() && ImGui::TreeNode(tr("Licence text"))) {
+            ImGui::BeginChild("##packInstalledLicense", ImVec2(0.0f, ImGui::GetTextLineHeight() * 8.0f), ImGuiChildFlags_Borders);
+            ImGui::TextUnformatted(d.installedLicense.c_str());
+            ImGui::EndChild();
+            ImGui::TreePop();
+        }
 
-    ImGui::Spacing();
-    if (d.removalPlanned && d.removal.record.id == record.id) {
-        for (const pack::Finding& finding : d.removal.findings) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextColored(severityColor(finding.severity), "%s", findingText(finding).c_str());
-            ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        if (d.removalPlanned && d.removal.record.id == record.id) {
+            for (const pack::Finding& finding : d.removal.findings) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextColored(severityColor(finding.severity), "%s", findingText(finding).c_str());
+                ImGui::PopTextWrapPos();
+            }
+            ImGui::TextUnformatted(withCount(tr("%zu files will be moved to the backup folder."), d.removal.count(pack::RemoveState::Remove)).c_str());
+            ImGui::BeginDisabled(busy || d.removal.blocked());
+            if (ImGui::Button(tr("Remove package"), ImVec2(ui::px(200.0f), 0.0f))) {
+                const pack::Layout layout = pack::Layout::standard();
+                const pack::RemovePlan plan = d.removal;
+                const std::string stamp = localStamp();
+                startPackJob(PackJobKind::Remove, [layout, plan, stamp](PackJobResult& result, const show::ProgressFn&) {
+                    result.removed = pack::applyRemove(layout, plan, stamp);
+                });
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Keep it"))) {
+                d.removalPlanned = false;
+            }
+        } else {
+            ImGui::BeginDisabled(busy);
+            if (ImGui::Button(tr("Remove..."), ImVec2(ui::px(200.0f), 0.0f))) {
+                const pack::Layout layout = pack::Layout::standard();
+                const std::string id = record.id;
+                d.removeMessage.clear();
+                startPackJob(PackJobKind::PlanRemove, [layout, id](PackJobResult& result, const show::ProgressFn&) {
+                    result.removal = pack::planRemove(layout, id);
+                });
+            }
+            ImGui::EndDisabled();
         }
-        ImGui::TextUnformatted(withCount(tr("%zu files will be moved to the backup folder."), d.removal.count(pack::RemoveState::Remove)).c_str());
-        ImGui::BeginDisabled(busy || d.removal.blocked());
-        if (ImGui::Button(tr("Remove package"), ImVec2(ui::px(200.0f), 0.0f))) {
-            const pack::Layout layout = pack::Layout::standard();
-            const pack::RemovePlan plan = d.removal;
-            const std::string stamp = localStamp();
-            startPackJob(PackJobKind::Remove, [layout, plan, stamp](PackJobResult& result, const show::ProgressFn&) {
-                result.removed = pack::applyRemove(layout, plan, stamp);
-            });
-        }
-        ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button(tr("Keep it"))) {
-            d.removalPlanned = false;
+        if (ImGui::Button(tr("Open backup folder"))) {
+            const fs::path folder = pack::Layout::standard().backups;
+            std::error_code ec;
+            fs::create_directories(folder, ec);
+            platform::openFolder(pathText(folder));
         }
-    } else {
-        ImGui::BeginDisabled(busy);
-        if (ImGui::Button(tr("Remove..."), ImVec2(ui::px(200.0f), 0.0f))) {
-            const pack::Layout layout = pack::Layout::standard();
-            const std::string id = record.id;
-            d.removeMessage.clear();
-            startPackJob(PackJobKind::PlanRemove, [layout, id](PackJobResult& result, const show::ProgressFn&) {
-                result.removal = pack::planRemove(layout, id);
-            });
-        }
-        ImGui::EndDisabled();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Open backup folder"))) {
-        const fs::path folder = pack::Layout::standard().backups;
-        std::error_code ec;
-        fs::create_directories(folder, ec);
-        platform::openFolder(pathText(folder));
     }
 }
 

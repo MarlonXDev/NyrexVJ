@@ -9,3 +9,6 @@ dist/
 *.ini
 !tests/data/compat/*.ini
 CMakeUserPresets.json
+
+__pycache__/
+*.pyc

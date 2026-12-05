@@ -199,68 +199,6 @@ def build_release(repo, version, run, workdir):
     return assets, notes
 
 
-def release_command(repo, version, notes, assets, target=None):
-    command = ["release", "create", "v" + version, "-R", repo]
-    if target:
-        command += ["--target", target]
-    command += ["--title", "NyrexVJ " + version, "--notes-file", str(notes), "--prerelease"]
-    return command + list(assets)
-
-
-def ref_command(method, repo, ref, sha=None):
-    if method == "DELETE":
-        return ["api", "-X", "DELETE", "repos/%s/git/%s" % (repo, ref)]
-    return ["api", "-X", "POST", "repos/%s/git/refs" % repo, "-f", "ref=refs/" + ref, "-f", "sha=" + sha]
-
-
-def tree_of(repo, sha):
-    result = gh(["api", "repos/%s/git/commits/%s" % (repo, sha), "--jq", ".tree.sha"], repo, check=False)
-    return result.stdout.strip() if result.returncode == 0 else ""
-
-
-def make_archive_commit(repo, version, sha, tree):
-    message = "NyrexVJ %s (archive of commit %s)" % (version, sha[:7])
-    result = gh(["api", "-X", "POST", "repos/%s/git/commits" % repo, "-f", "message=" + message, "-f", "tree=" + tree, "-f", "parents[]=" + sha, "--jq", ".sha"], repo, check=False)
-    if result.returncode != 0:
-        return "", result.stderr.strip()
-    return result.stdout.strip(), ""
-
-
-def release_on_new_tag(repo, version, sha, notes, assets, problems, label):
-    tag = "tags/v" + version
-    made_tag = gh(ref_command("POST", repo, tag, sha), repo, check=False)
-    if made_tag.returncode != 0:
-        problems.append("%s: %s" % (label, made_tag.stderr.strip()))
-        return False
-    with_tag = gh(release_command(repo, version, notes, assets), repo, check=False)
-    if with_tag.returncode == 0:
-        return True
-    problems.append("%s: %s" % (label, with_tag.stderr.strip()))
-    gh(ref_command("DELETE", repo, tag), repo, check=False)
-    return False
-
-
-def publish_release(repo, version, sha, notes, assets):
-    problems = []
-    direct = gh(release_command(repo, version, notes, assets, sha), repo, check=False)
-    if direct.returncode == 0:
-        return "commit as target"
-    problems.append("commit as target: " + direct.stderr.strip())
-    if release_on_new_tag(repo, version, sha, notes, assets, problems, "tag on the commit"):
-        return "tag on the commit"
-    tree = tree_of(repo, sha)
-    if tree:
-        archive_commit, error = make_archive_commit(repo, version, sha, tree)
-        if archive_commit:
-            if release_on_new_tag(repo, version, archive_commit, notes, assets, problems, "tag on an archive commit"):
-                return "tag on an archive commit"
-        else:
-            problems.append("archive commit: " + error)
-    else:
-        problems.append("archive commit: the tree of the commit is not readable")
-    raise RuntimeError("gh release create v%s failed: %s" % (version, " | ".join(problems)))
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Create one prerelease per finished version from the CI builds")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "MarlonXDev/NyrexVJ"))
@@ -313,11 +251,14 @@ def main(argv=None):
                 continue
             try:
                 assets, notes = build_release(args.repo, version, chosen, workdir)
-                how = publish_release(args.repo, version, chosen["sha"], notes, assets)
-                print("v%s: created from run %s, commit %s (%s, %s)" % (version, chosen["run_id"], chosen["sha"][:7], label, how))
+                gh(["release", "create", "v" + version, "-R", args.repo, "--target", chosen["sha"], "--title", "NyrexVJ " + version, "--notes-file", str(notes), "--prerelease"] + assets, args.repo)
+                print("v%s: created from run %s, commit %s (%s)" % (version, chosen["run_id"], chosen["sha"][:7], label))
                 created += 1
             except (RuntimeError, ValueError) as error:
-                print("v%s: %s" % (version, error))
+                hint = ""
+                if "Resource not accessible by integration" in str(error):
+                    hint = " (GitHub refuses a new tag on this commit for the workflow token: push the tag v%s with git, then run this again)" % version
+                print("v%s: %s%s" % (version, error, hint))
                 failed += 1
     print("Created %d, failed %d" % (created, failed))
     return 1 if failed and not args.dry_run else 0

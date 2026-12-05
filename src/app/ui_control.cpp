@@ -324,14 +324,26 @@ void App::drawNetworkAccessSection() {
     input.sync = {netSync_.running() && netSync_.role() == netsync::Role::Master, settings_.netSyncAllowRemote, netSync_.localPort()};
     input.osc = {control_.oscListening(), settings_.oscAllowRemote, settings_.oscPort};
     input.dmx = {control_.dmxListening(), settings_.dmxInAllowRemote, settings_.dmxInPort};
+    input.tunnel = {tunnel_.role() == TunnelRole::Host && tunnel_.state() == TunnelState::Running, true, tunnel_.localPort()};
     const std::vector<exposure::Entry> entries = exposure::reachableFromOthers(input);
-    if (entries.empty()) {
+    std::vector<exposure::Entry> plain;
+    bool viaCloudflare = false;
+    for (const exposure::Entry& entry : entries) {
+        if (entry.channel == exposure::Channel::CollaborationTunnel) {
+            viaCloudflare = true;
+        } else {
+            plain.push_back(entry);
+        }
+    }
+    if (plain.empty() && !viaCloudflare) {
         ImGui::TextWrapped("%s", tr("Nothing that is checked here accepts connections from other computers right now. Checked: web interface, collaboration, network sync, OSC input and DMX input."));
         return;
     }
     const ImVec4 warn(1.0f, 0.65f, 0.2f, 1.0f);
-    ImGui::TextColored(warn, "%s", tr("These parts of NyrexVJ accept connections from other computers, and none of them is encrypted:"));
-    for (const exposure::Entry& entry : entries) {
+    if (!plain.empty()) {
+        ImGui::TextColored(warn, "%s", tr("These parts of NyrexVJ accept connections from other computers, and none of them is encrypted:"));
+    }
+    for (const exposure::Entry& entry : plain) {
         const char* name = tr("Web interface");
         switch (entry.channel) {
         case exposure::Channel::WebInterface:
@@ -349,6 +361,8 @@ void App::drawNetworkAccessSection() {
         case exposure::Channel::DmxInput:
             name = tr("DMX input");
             break;
+        case exposure::Channel::CollaborationTunnel:
+            break;
         }
         const char* protection = tr("no password, anyone on the network can send to it");
         if (entry.protection == exposure::Protection::Token) {
@@ -358,7 +372,13 @@ void App::drawNetworkAccessSection() {
         }
         ImGui::BulletText("%s, %s %d: %s", name, tr("Port"), entry.port, protection);
     }
-    ImGui::TextWrapped("%s", tr("NyrexVJ has no TLS of its own. Use a network you trust, a VPN, an SSH tunnel or a TLS proxy in front of it."));
+    if (!plain.empty()) {
+        ImGui::TextWrapped("%s", tr("NyrexVJ has no TLS of its own. Use a network you trust, a VPN, an SSH tunnel or a TLS proxy in front of it."));
+    }
+    if (viaCloudflare) {
+        ImGui::TextColored(warn, "%s", tr("A public address is open through Cloudflare. The traffic is encrypted on the way, but Cloudflare can read it:"));
+        ImGui::BulletText("%s, %s: %s", tr("Collaboration"), tunnel_.address().c_str(), tr("needs a key, messages are signed"));
+    }
 }
 
 void App::drawApiSection() {

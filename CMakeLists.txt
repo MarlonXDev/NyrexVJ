@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.116.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.117.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -305,6 +305,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/failover.cpp
     src/core/run_conditions.cpp
     src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
+    src/control/tunnel_logic.cpp src/control/tunnel_setup.cpp src/control/tunnel_system.cpp src/control/ws_bridge.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
     src/core/redact.cpp
@@ -450,11 +451,11 @@ set(NYREXVJ_CORE_SOURCES
 )
 
 if(WIN32)
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/media/gpu_adapters_win.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/core/child_process_win.cpp src/media/gpu_adapters_win.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/media/gpu_adapters_linux.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_linux.cpp)
 else()
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_other.cpp src/media/gpu_adapters_other.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_other.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 endif()
 
 add_library(nvj_core STATIC ${NYREXVJ_CORE_SOURCES})
@@ -782,6 +783,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_collab_net_tests PRIVATE nvj_core)
     target_include_directories(nvj_collab_net_tests PRIVATE tests)
     add_test(NAME nvj_collab_net_tests COMMAND nvj_collab_net_tests)
+    add_executable(nvj_tunnel_tests tests/test_tunnel.cpp)
+    target_link_libraries(nvj_tunnel_tests PRIVATE nvj_core)
+    target_include_directories(nvj_tunnel_tests PRIVATE tests)
+    add_test(NAME nvj_tunnel_tests COMMAND nvj_tunnel_tests)
     add_executable(nvj_collab_security_tests tests/test_collab_security.cpp)
     target_link_libraries(nvj_collab_security_tests PRIVATE nvj_core)
     target_include_directories(nvj_collab_security_tests PRIVATE tests)

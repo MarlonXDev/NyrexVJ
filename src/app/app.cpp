@@ -499,6 +499,7 @@ void App::shutdown() {
     bindShortcutTable(nullptr, nullptr);
     frameGuard_.stop();
     offline_.shutdown();
+    tunnel_.close();
     collab_.shutdown(steadyNowSeconds());
     failover_.shutdown();
     netSync_.shutdown(steadyNowSeconds());
@@ -987,6 +988,7 @@ void App::frame(double dt, bool drawUi) {
     failoverEnv.snapshotAge = snapshotAt_ >= 0.0 ? std::max(steadyNowSeconds() - snapshotAt_, 0.0) : -1.0;
     failover_.update(steadyNowSeconds(), dt, failoverEnv);
     collab_.update(steadyNowSeconds(), offlineBusy);
+    updateTunnel(steadyNowSeconds());
     if (!offlineBusy) {
         netSync_.update(dt, steadyNowSeconds());
     }

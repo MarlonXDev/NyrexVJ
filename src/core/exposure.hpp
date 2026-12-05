@@ -5,7 +5,7 @@
 namespace nvj {
 namespace exposure {
 
-enum class Channel { WebInterface, Collaboration, NetworkSync, OscInput, DmxInput };
+enum class Channel { WebInterface, Collaboration, NetworkSync, OscInput, DmxInput, CollaborationTunnel };
 enum class Protection { None, Token, SignedFrames };
 
 struct Listener {
@@ -21,6 +21,7 @@ struct Input {
     Listener sync;
     Listener osc;
     Listener dmx;
+    Listener tunnel;
 };
 
 struct Entry {

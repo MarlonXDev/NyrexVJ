@@ -5720,6 +5720,19 @@
       "test": "A-UNREAL-6",
       "command": "ctest -R nvj_unreal_session_tests (stack limit 1 MB)",
       "notes": "7,313 checks passed, 0 failed; no Unreal Engine, the glue that calls the session is not compiled"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-05",
+      "build": "0.117.0 (main 17f71bc plus the working tree of the Cloudflare tunnel, ADR 0146, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores, Xvfb, Mesa llvmpipe (software OpenGL), no graphics card, no real display, loopback 127.0.0.1 only, no second computer, no Windows, no Cloudflare",
+      "area": "live-collaboration",
+      "test": "A-COL-12",
+      "command": "ctest -R nvj_tunnel_tests",
+      "notes": "211 checks, 0 failed; the real collaboration host and guest ran through the bridge and a stand-in for cloudflared that is the test program itself; the real cloudflared and the real Cloudflare network took no part; the Windows files were only checked for syntax with mingw-w64"
     }
   ]
 }

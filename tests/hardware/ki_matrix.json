@@ -3980,7 +3980,8 @@
         "ctest": [
           "nvj_collab_net_tests",
           "nvj_collab_security_tests",
-          "nvj_collab_tests"
+          "nvj_collab_tests",
+          "nvj_tunnel_tests"
         ],
         "scripts": [
           "scripts/test_collab_tls.py",
@@ -3992,6 +3993,7 @@
         "automated": [
           "A-COL-1",
           "A-COL-11",
+          "A-COL-12",
           "A-COL-3",
           "A-COL-8",
           "A-COL-9",
@@ -4017,14 +4019,15 @@
         "references": [
           "ADR 0125",
           "ADR 0141",
+          "ADR 0146",
           "docs/COLLAB.md"
         ],
         "automatedResults": {
-          "tests": 6,
-          "withPassed": 6,
+          "tests": 7,
+          "withPassed": 7,
           "withFailed": 0,
-          "latestDate": "2026-12-04",
-          "latestBuild": "0.108.0 (working tree of the collaboration and WebSocket security work, ADR 0125, release build, no release)"
+          "latestDate": "2026-12-05",
+          "latestBuild": "0.117.0 (main 17f71bc plus the working tree of the Cloudflare tunnel, ADR 0146, release build)"
         },
         "hardwareResults": {
           "tests": 0,

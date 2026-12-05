@@ -37,6 +37,7 @@
 #include "app/djshow_ui.hpp"
 #include "app/offline_system.hpp"
 #include "app/collab_system.hpp"
+#include "control/tunnel_system.hpp"
 #include "control/dj_show_system.hpp"
 #include "control/stage_sim_store.hpp"
 #include "render/stage_sim_view.hpp"
@@ -181,6 +182,7 @@ public:
     DjShowSystem& djShow() { return djShow_; }
     OfflineSystem& offline() { return offline_; }
     CollabSystem& collab() { return collab_; }
+    TunnelSystem& tunnel() { return tunnel_; }
     void configureCollab();
     void setCollabEnabled(bool enabled) { settings_.collabEnabled = enabled; configureCollab(); }
     OfflineContext offlineContext() const;
@@ -422,6 +424,9 @@ private:
     void drawCollabChanges();
     void drawCollabPeople();
     void drawCollabUsers();
+    void drawCollabTunnelHost(double now);
+    void drawCollabTunnelDownload();
+    void updateTunnel(double now);
     void updatePixelMap(double dt);
     void drawTimeline();
     void drawManual();
@@ -691,6 +696,9 @@ private:
     std::string collabShownInvite_;
     std::string collabShownFor_;
     std::string collabImportText_;
+    TunnelSystem tunnel_;
+    bool tunnelConsent_ = false;
+    std::string tunnelMessage_;
     offline::JobSpec offlineDraft_;
     char offlineName_[96] = "Offline render";
     char offlineFolder_[512] = {};

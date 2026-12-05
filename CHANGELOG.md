@@ -2,6 +2,13 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.117.0 - 2026-12-05
+- New: Output, Collaboration..., Session has a new section, Public address through Cloudflare. While you host, Open the public address starts the helper program cloudflared, which gets an address like `https://some-words.trycloudflare.com` from Cloudflare, so guests can join over the internet without a port on your router. Every guest still needs their own invitation. Nothing is opened until you press the button, and the address closes when hosting ends or NyrexVJ closes.
+- New: a guest types the Cloudflare address into Address of the host under Join a session. NyrexVJ then joins through cloudflared on the guest's own computer, and the Join button waits until cloudflared is there.
+- New: cloudflared is not part of NyrexVJ. After you tick the agreement, Download cloudflared fetches it once (Windows and Linux 64 bit, version 2026.10.7, from github.com/cloudflare/cloudflared) and checks it against a fixed SHA-256 checksum before it is used. The environment variable `NYREXVJ_CLOUDFLARED` points to a copy of your own instead.
+- New: the section Network access lists an open public address on a line of its own and says that the traffic is encrypted on the way but that Cloudflare can read it.
+- Note: a Cloudflare quick tunnel comes without a guarantee, the address is new every time, and all guests appear to come from the host computer, so a few wrong invitations lock everybody out for a minute. `docs/COLLAB.md` describes the tunnel and what it does not protect.
+
 ## 0.116.0 - 2026-12-05
 - New: View, Windows switches each of the 10 main windows (Deck, Output, Preview, Clip, Master, Layer, Audio, Browser, Trigger, Status) off and on with a check mark, and Show all windows brings them all back. A window that is switched off is not drawn and its neighbours use the place; the program keeps running as before. The choice is saved with the layout and with every workspace, so a workspace remembers which windows were on. The windows still have no close button.
 - New: numbers can be typed. In the sliders, double-click the number or the bar, then type and press `Enter` (`Esc` cancels); hovering the number reminds you. The fields that are dragged take a typed number with a click without moving. The M, A and V faders of the layer strip have Enter a value... in their right-click menu.

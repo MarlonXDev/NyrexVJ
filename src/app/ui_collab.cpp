@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "control/tunnel_logic.hpp"
 #include "core/collab_doc.hpp"
 #include "core/i18n.hpp"
 #include "core/settings.hpp"
@@ -48,6 +49,12 @@ void valueRow(const char* label, const std::string& value, const ImVec4* color =
     if (color != nullptr) {
         ImGui::PopStyleColor();
     }
+}
+
+void wrappedColored(const ImVec4& color, const char* text) {
+    ImGui::PushStyleColor(ImGuiCol_Text, color);
+    ImGui::TextWrapped("%s", text);
+    ImGui::PopStyleColor();
 }
 
 std::string shortValue(const collab::Json& value, bool missing) {
@@ -206,6 +213,13 @@ void App::drawCollabSession() {
                 }
             }
             valueRow(tr("Changes in the project"), std::to_string(collab_.seq()));
+            if (tunnel_.role() == TunnelRole::Guest) {
+                const bool failed = tunnel_.state() == TunnelState::Failed;
+                valueRow(tr("Cloudflare tunnel"), failed ? tr("Failed") : tr("Open for guests"), failed ? &kBad : &kGood);
+                if (failed) {
+                    wrappedColored(kBad, tunnel_.problem().c_str());
+                }
+            }
             if (!collab_.error().empty()) {
                 ImGui::TextColored(kBad, "%s", trMessage(collab_.error()).c_str());
             }
@@ -213,6 +227,9 @@ void App::drawCollabSession() {
                 collab_.leave(now);
                 collabMessage_.clear();
             }
+        }
+        if (collab_.mode() == CollabMode::Host) {
+            drawCollabTunnelHost(now);
         }
         return;
     }
@@ -231,25 +248,150 @@ void App::drawCollabSession() {
     if (ui::section(tr("Join a session"))) {
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ImGui::InputText(tr("Address of the host"), collabAddress_, sizeof(collabAddress_));
+        std::string tunnelHost;
+        const bool throughTunnel = tunnel::normalizeHost(collabAddress_, tunnelHost);
+        if (throughTunnel) {
+            ImGui::TextWrapped("%s", tr("This is a Cloudflare address. NyrexVJ joins through the helper program cloudflared, which has to be on this computer."));
+            drawCollabTunnelDownload();
+        }
         ImGui::SetNextItemWidth(ui::px(420.0f));
         ImGui::InputText(tr("Your invitation"), collabInvite_, sizeof(collabInvite_), ImGuiInputTextFlags_Password);
         ImGui::SetItemTooltip("%s", tr("The host gives you this text. It works like a password, so keep it to yourself."));
         ImGui::Checkbox(tr("Take the shared project into my show"), &collabTakeShared_);
         ImGui::SetItemTooltip("%s", tr("On: your decks that are not live are replaced by the shared ones. Off: your own project stays and you decide what to share."));
+        std::string packSource;
+        ImGui::BeginDisabled(throughTunnel && (!tunnel_.packReady(packSource) || tunnel_.downloading()));
         if (ui::accentButton(tr("Join"), false)) {
             std::string error;
-            if (collab_.join(collabAddress_, settings_.collabPort, collabInvite_, collabTakeShared_, now, error)) {
+            bool joined = false;
+            if (throughTunnel) {
+                int localPort = 0;
+                joined = tunnel_.openGuest(collabAddress_, now, localPort, error);
+                if (joined) {
+                    joined = collab_.join("127.0.0.1", localPort, collabInvite_, collabTakeShared_, now, error);
+                    if (!joined) {
+                        tunnel_.close();
+                    }
+                }
+            } else {
+                joined = collab_.join(collabAddress_, settings_.collabPort, collabInvite_, collabTakeShared_, now, error);
+                if (joined) {
+                    settings_.collabHost = collabAddress_;
+                    saveSettings(settings_);
+                }
+            }
+            if (joined) {
                 collabMessage_.clear();
-                settings_.collabHost = collabAddress_;
-                saveSettings(settings_);
             } else {
                 collabMessage_ = trMessage(error);
             }
         }
+        ImGui::EndDisabled();
         if (!collabMessage_.empty()) {
             ImGui::SameLine();
             ImGui::TextColored(kBad, "%s", collabMessage_.c_str());
         }
+    }
+}
+
+void App::updateTunnel(double now) {
+    const bool hostEnded = tunnel_.role() == TunnelRole::Host && collab_.mode() != CollabMode::Host;
+    const bool guestEnded = tunnel_.role() == TunnelRole::Guest && collab_.mode() != CollabMode::Guest;
+    if (hostEnded || guestEnded) {
+        tunnel_.close();
+    }
+    tunnel_.update(now);
+}
+
+void App::drawCollabTunnelDownload() {
+    std::string source;
+    if (tunnel_.packReady(source)) {
+        wrappedColored(kGood, tr("cloudflared is on this computer."));
+        return;
+    }
+    if (!tunnel_.packAvailableForThisSystem()) {
+        wrappedColored(kWarn, tr("There is no ready made cloudflared for this system. You can set the path of your own copy in the environment variable NYREXVJ_CLOUDFLARED."));
+        return;
+    }
+    const bool busy = tunnel_.downloading();
+    const tunnel::SetupState setup = tunnel_.downloadState();
+    wrappedColored(kWarn, tr("The helper program cloudflared is not on this computer yet."));
+    ImGui::Checkbox(trId("I agree that NyrexVJ connects to github.com once to download cloudflared", "tunnelConsent"), &tunnelConsent_);
+    ImGui::SetItemTooltip("%s", tr("Nothing is downloaded before you agree and press the button. The file comes from the official cloudflare/cloudflared releases on GitHub and is checked against a fixed checksum before it is used. Nothing from this computer is sent."));
+    ImGui::BeginDisabled(!tunnelConsent_ || busy);
+    if (ImGui::Button(trId("Download cloudflared", "tunnelDownload"))) {
+        tunnel_.startDownload();
+    }
+    ImGui::EndDisabled();
+    if (busy) {
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Cancel", "tunnelCancel"))) {
+            tunnel_.cancelDownload();
+        }
+        const float fraction = setup.total > 0 ? static_cast<float>(static_cast<double>(setup.received) / static_cast<double>(setup.total)) : 0.0f;
+        ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(ui::px(260.0f), ui::px(12.0f)), "");
+    }
+    if (!setup.message.empty() && setup.stage != tunnel::SetupStage::Done) {
+        ImGui::TextDisabled("%s", trMessage(setup.message).c_str());
+    }
+    if (!setup.detail.empty() && setup.stage != tunnel::SetupStage::Done) {
+        ImGui::TextDisabled("%s", setup.detail.c_str());
+    }
+}
+
+void App::drawCollabTunnelHost(double now) {
+    if (!ui::section(tr("Public address through Cloudflare"))) {
+        return;
+    }
+    ImGui::TextWrapped("%s", tr("Lets people join over the internet without opening a port on your router. NyrexVJ starts the helper program cloudflared, which gets a temporary address from Cloudflare. Anyone who has the address can try to connect, but still needs their own invitation."));
+    wrappedColored(kWarn, tr("The traffic is encrypted on the way, but Cloudflare can read it. The address is new every time and the connection can stop at any moment, Cloudflare gives no guarantee for it. Everyone who joins this way appears to come from this computer, so wrong invitations can lock out the others for a minute."));
+    if (tunnel_.role() != TunnelRole::Host) {
+        drawCollabTunnelDownload();
+        std::string source;
+        ImGui::BeginDisabled(!tunnel_.packReady(source) || tunnel_.downloading());
+        if (ui::accentButton(tr("Open the public address"), false)) {
+            std::string error;
+            if (tunnel_.openHost(collab_.port(), now, error)) {
+                tunnelMessage_.clear();
+            } else {
+                tunnelMessage_ = trMessage(error);
+            }
+        }
+        ImGui::EndDisabled();
+        if (!tunnelMessage_.empty()) {
+            ImGui::SameLine();
+            wrappedColored(kBad, tunnelMessage_.c_str());
+        }
+        return;
+    }
+    const TunnelState state = tunnel_.state();
+    const char* stateText = tr("Waiting for Cloudflare to give an address");
+    const ImVec4* stateColor = &kWarn;
+    if (state == TunnelState::Running) {
+        stateText = tr("Open for guests");
+        stateColor = &kGood;
+    } else if (state == TunnelState::Failed) {
+        stateText = tr("Failed");
+        stateColor = &kBad;
+    }
+    valueRow(tr("State"), stateText, stateColor);
+    if (state == TunnelState::Running) {
+        rowLabel(tr("Public address"));
+        ImGui::TextUnformatted(tunnel_.address().c_str());
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Copy", "tunnelCopy"))) {
+            ImGui::SetClipboardText(tunnel_.address().c_str());
+        }
+        ImGui::TextDisabled("%s", tr("Guests type this address under Join a session and use their own invitation. They need cloudflared on their computer too."));
+        const tunnel::BridgeStats stats = tunnel_.bridgeStats();
+        valueRow(tr("Connections through the tunnel"), std::to_string(stats.active) + " / " + std::to_string(stats.relayed));
+    }
+    if (state == TunnelState::Failed) {
+        wrappedColored(kBad, tunnel_.problem().c_str());
+    }
+    if (ui::accentButton(tr("Close the public address"), false)) {
+        tunnel_.close();
+        tunnelMessage_.clear();
     }
 }
 

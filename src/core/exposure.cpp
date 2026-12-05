@@ -16,6 +16,7 @@ void add(std::vector<Entry>& out, const Listener& listener, Channel channel, Pro
     entry.port = listener.port;
     entry.protection = protection;
     entry.webSocket = webSocket;
+    entry.encrypted = channel == Channel::CollaborationTunnel;
     out.push_back(entry);
 }
 
@@ -28,6 +29,7 @@ std::vector<Entry> reachableFromOthers(const Input& input) {
     add(out, input.sync, Channel::NetworkSync, Protection::SignedFrames, false);
     add(out, input.osc, Channel::OscInput, Protection::None, false);
     add(out, input.dmx, Channel::DmxInput, Protection::None, false);
+    add(out, input.tunnel, Channel::CollaborationTunnel, Protection::SignedFrames, false);
     return out;
 }
 

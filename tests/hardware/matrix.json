@@ -6064,6 +6064,12 @@
           "kind": "script",
           "command": "python3 -B scripts/test_collab_tls.py --collab-binary build/nvj_collab_serve --app-binary build/NyrexVJ",
           "note": "a TLS stand-in written in Python (a self made certificate, TLS 1.3) in front of nvj_collab_serve and of the real program on loopback: sign in, an edit and the project through TLS, a capture of the wire that holds neither the text of an edit nor the user id nor the token (and the same capture without TLS that holds them), an untrusted certificate, a wrong name and the plain protocol on the TLS port that are not served, HTTPS and wss:// with the Host and Origin rewrite of the nginx example of docs/API.md, a page of another site refused, and the shared address behind a proxy; exits with 77 when a prerequisite is missing; not nginx, not Caddy, not stunnel, not a browser, not a second computer, not Windows"
+        },
+        {
+          "id": "A-COL-12",
+          "kind": "ctest",
+          "name": "nvj_tunnel_tests",
+          "note": "the Cloudflare tunnel up to the edge of Cloudflare: the address rules and the parsing of the output, the trusted address and the fixed hash of the packages, the download with a fake fetcher (hash, size, cancel, an address that is not trusted), the bridge with real sockets (the page, refusals, 100 KB in both directions, ping, close, text and oversized messages, the limit on connections, a closed collaboration port), the child program, the failures of the tunnel and a whole session through a stand-in for cloudflared"
         }
       ],
       "manual": [
@@ -6136,6 +6142,22 @@
           ],
           "measure": "Whether the list matches what is open, whether the texts fit the window and are understood, and whether a real browser page of a listed origin can read the answers and open the stream",
           "criteria": "Proposed: the list names exactly the parts that are open, with the port and what protects them, no text is cut off in any language, and a browser page of a listed origin works while one of an unlisted origin does not."
+        },
+        {
+          "id": "M-COL-6",
+          "title": "Collaboration through a Cloudflare quick tunnel with the real cloudflared, on Windows and on Linux",
+          "needs": "Two computers with NyrexVJ on different networks (no VPN between them), internet access on both, a PC with Windows 10 or 11 and a Linux computer, and a person at each",
+          "steps": [
+            "On the host start hosting, open the section Public address through Cloudflare, tick the agreement and press Download cloudflared. Note the time, the size of the file in the folder tunnel and whether the checksum is accepted.",
+            "Press Open the public address and note how long the address takes to appear, and copy it.",
+            "On the guest type the address into Address of the host under Join a session, tick the agreement, download cloudflared, type the invitation and press Join. Note whether the guest comes online and how long it takes.",
+            "Change a value on each side and check that it arrives, drag a slider for 30 seconds and note the delay and the frame time of the host.",
+            "Join with a wrong invitation five times and check that the host locks everybody out for a minute, as the manual says.",
+            "Close the public address on the host and check that the guest says that it lost the connection and that no cloudflared process is left on either computer. End NyrexVJ on the host with the address open and check the same.",
+            "Leave the session open for an hour and note whether the tunnel drops."
+          ],
+          "measure": "Whether the download and the checksum work on both systems, how long the address takes, whether cloudflared access tcp joins a quick tunnel address, the delay of a change, the lockout, what is left running after the address is closed and after the program ends, and how long the tunnel stays up",
+          "criteria": "Proposed: the address appears in under 30 seconds, the guest joins, a change arrives in under a second, no cloudflared process is left on either computer, and a drop of the tunnel is shown as a message and not as a hang. The maintainer sets the real limits."
         }
       ]
     },

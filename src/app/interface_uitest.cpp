@@ -1571,9 +1571,20 @@ void App::buildInterfaceTest() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###collabWindow");
         record("hosting opens the chosen port on this computer only", collab_.mode() == CollabMode::Host && collab_.listening() && collab_.port() == 19042 && !settings_.collabAllowRemote, std::to_string(collab_.port()));
         record("the window keeps working while hosting", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f), window ? describe(window) : "missing");
+        record("hosting opens no public address and downloads nothing by itself", !tunnel_.active() && !tunnel_.downloading() && tunnel_.state() == TunnelState::Off, "");
     });
     shot("collaboration-hosting");
     add([this]() {
+        collab_.leave(steadyNowSeconds());
+        std::snprintf(collabAddress_, sizeof(collabAddress_), "%s", "https://some-words.trycloudflare.com");
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###collabWindow");
+        record("a Cloudflare address in the join field starts no helper program and no download", !tunnel_.active() && !tunnel_.downloading() && !collab_.active(), "");
+        record("the window keeps working with a Cloudflare address typed in", window != nullptr && !window->Hidden && insideMainWindow(window, 2.0f), window ? describe(window) : "missing");
+    });
+    shot("collaboration-cloudflare-join");
+    add([this]() {
+        std::snprintf(collabAddress_, sizeof(collabAddress_), "%s", "127.0.0.1");
         collab_.leave(steadyNowSeconds());
         collabOpen_ = false;
         collabShownInvite_.clear();

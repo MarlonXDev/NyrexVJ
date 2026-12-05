@@ -559,6 +559,15 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 - **Impact:** a show with a Link session below 40 BPM (half time) or above 240 BPM gets no sync from Link. With the bridge the clock falls back to the next source and then to Manual; with the built-in source the beat can run away from the peer while the page says locked.
 - **Workaround:** keep the Link session between 40 and 240 BPM (play half or double time in the other program), tap the tempo or use another source, and do not trust the lock text of the built-in Link source for a peer outside the range. Whether to widen the range, to fold half and double time, or to treat a source without a usable tempo as absent is an open decision of ADR 0138; nothing was changed.
 
+### KI-42 The calmer default layout was only seen on a virtual screen
+
+- **Area:** default window layout, Status window, clip grid without a tab strip, deck tabs
+- **Known by:** [ADR 0100](adr/0100-calmer-default-layout-status-window-and-grid-without-tab-strip.md), `--interface-uitest` and the manual test `M-UI-13`.
+- **What happens:** the new arrangement was drawn and used by the interface test and looked at in screenshots on a virtual screen with software OpenGL at 1600x900. A real screen, display scaling above 100 percent and the Windows build were not used.
+- **Steps:** start with `--reset-layout`, look at the arrangement at your screen size and at a display scale of 125, 150 and 200 percent in Windows, open the Status window and fold its sections (`M-UI-13`).
+- **Impact:** on an unusual screen the Status window may need scrolling, and the grid may leave empty room below the layers. Nothing else is affected: every control of the five old windows is in the Status window.
+- **Workaround:** drag a window to another place, fold a section, or load a saved workspace.
+
 ## Limits of the evidence, not of the program
 
 These are not bugs. They are what the numbers cannot tell you.

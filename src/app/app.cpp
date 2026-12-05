@@ -63,7 +63,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         dropTarget->queueDroppedFiles(list);
     });
     ImGuiIO& io = ImGui::GetIO();
-    iniPath_ = (std::filesystem::path(userDataDir()) / "layout_v8.ini").string();
+    iniPath_ = (std::filesystem::path(userDataDir()) / "layout_v9.ini").string();
     io.IniFilename = iniPath_.c_str();
     registerLayerStripSettings();
     const bool freshSettings = !settingsFileExists();
@@ -1174,11 +1174,7 @@ void App::frame(double dt, bool drawUi) {
     drawAudioWindow();
     drawBrowser();
     drawTrigger();
-    drawStripMaster();
-    drawStripAudio();
-    drawStripNetwork();
-    drawStripMidi();
-    drawStripOsc();
+    drawStatusWindow();
     creatorHasFocus_ = false;
     drawCreator();
     drawNodeEditor();
@@ -1261,7 +1257,7 @@ void App::buildLayout(ImGuiID dock) {
     ImGui::DockBuilderAddNode(dock, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dock, static_cast<ImGuiViewportP*>(ImGui::GetMainViewport())->GetBuildWorkRect().GetSize());
     ImGuiID lower = 0;
-    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.52f, nullptr, &lower);
+    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.49f, nullptr, &lower);
     ImGuiID rest = 0;
     ImGuiID monitors = ImGui::DockBuilderSplitNode(lower, ImGuiDir_Left, 0.31f, nullptr, &rest);
     ImGuiID preview = 0;
@@ -1272,6 +1268,9 @@ void App::buildLayout(ImGuiID dock) {
     ImGuiID clip = ImGui::DockBuilderSplitNode(rest2, ImGuiDir_Left, 0.51f, nullptr, &browser);
 
     ImGui::DockBuilderDockWindow("###deck", upper);
+    if (ImGuiDockNode* deckNode = ImGui::DockBuilderGetNode(upper)) {
+        deckNode->LocalFlags |= ImGuiDockNodeFlags_NoTabBar;
+    }
     ImGui::DockBuilderDockWindow("###output", output);
     ImGui::DockBuilderDockWindow("###preview", preview);
     ImGui::DockBuilderDockWindow("###master", layer);
@@ -1280,11 +1279,7 @@ void App::buildLayout(ImGuiID dock) {
     ImGui::DockBuilderDockWindow("###trigger", clip);
     ImGui::DockBuilderDockWindow("###browser", browser);
     ImGui::DockBuilderDockWindow("###audio", browser);
-    ImGui::DockBuilderDockWindow("###stripMaster", browser);
-    ImGui::DockBuilderDockWindow("###stripAudio", browser);
-    ImGui::DockBuilderDockWindow("###stripNetwork", browser);
-    ImGui::DockBuilderDockWindow("###stripMidi", browser);
-    ImGui::DockBuilderDockWindow("###stripOsc", browser);
+    ImGui::DockBuilderDockWindow("###status", browser);
     tabFocusFrames_ = 3;
     ImGui::DockBuilderFinish(dock);
 }

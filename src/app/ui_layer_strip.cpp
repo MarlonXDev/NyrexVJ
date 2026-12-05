@@ -21,8 +21,9 @@ namespace {
 
 const ImVec4 kBusA(0.20f, 0.68f, 0.88f, 1.0f);
 const ImVec4 kBusB(0.88f, 0.32f, 0.68f, 1.0f);
-const ImVec4 kAudioTint(0.45f, 0.82f, 0.52f, 1.0f);
-const ImVec4 kVideoTint(0.82f, 0.84f, 0.90f, 1.0f);
+const ImVec4 kMasterTint(0.62f, 0.64f, 0.68f, 1.0f);
+const ImVec4 kAudioTint(0.92f, 0.46f, 0.70f, 1.0f);
+const ImVec4 kVideoTint(0.45f, 0.82f, 0.52f, 1.0f);
 const ImVec4 kStopTint(0.90f, 0.35f, 0.30f, 1.0f);
 const ImVec4 kSoloTint(0.95f, 0.82f, 0.25f, 1.0f);
 
@@ -82,8 +83,9 @@ ImGuiSettingsHandler stripHandler;
 bool App::stripFader(const char* id, const char* letter, float* value, float low, float high, const ImVec2& size, const ImVec4& tint, float resetValue, const char* format, const char* tip, const std::string& learnId) {
     ImGui::PushID(id);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const float labelHeight = ImGui::GetFontSize() * 0.9f;
-    const ImVec2 sliderSize(size.x, std::max(8.0f, size.y - labelHeight));
+    const float chipHeight = std::ceil(ImGui::GetFontSize() * 0.95f);
+    const ImVec2 sliderSize(size.x, std::max(8.0f, size.y - chipHeight - 1.0f));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + chipHeight + 1.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 5.0f);
     ImGui::PushStyleColor(ImGuiCol_SliderGrab, tint);
@@ -101,9 +103,11 @@ bool App::stripFader(const char* id, const char* letter, float* value, float low
     ImVec4 fill = tint;
     fill.w = 0.30f;
     draw->AddRectFilled(ImVec2(min.x + 1.0f, top), ImVec2(max.x - 1.0f, max.y - 1.0f), ImGui::GetColorU32(fill));
-    const char* text = letter;
-    const ImVec2 textSize = ImGui::CalcTextSize(text);
-    draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(min.x + (size.x - textSize.x * 0.85f) * 0.5f, max.y + 1.0f), ImGui::GetColorU32(hovered ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImVec4(0.62f, 0.62f, 0.62f, 1.0f)), text);
+    const float shade = hovered ? 0.70f : 0.55f;
+    draw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + chipHeight), ImGui::GetColorU32(ImVec4(tint.x * shade, tint.y * shade, tint.z * shade, 1.0f)), 2.0f);
+    const float letterSize = ImGui::GetFontSize() * 0.85f;
+    const ImVec2 textSize = ImGui::CalcTextSize(letter);
+    draw->AddText(ImGui::GetFont(), letterSize, ImVec2(origin.x + (size.x - textSize.x * 0.85f) * 0.5f, origin.y + (chipHeight - letterSize) * 0.5f), IM_COL32(240, 240, 240, 255), letter);
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + size.y));
     if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
         *value = resetValue;
@@ -164,6 +168,7 @@ void App::drawLayerStrip(int row, float height) {
     bool openMenu = false;
     const float indent = 5.0f;
     const float inner = std::max(40.0f, layout.leftWidth - indent);
+    const float rowStep = style.rowHeight + style.gap;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y));
     ImGui::BeginGroup();
 
@@ -218,7 +223,7 @@ void App::drawLayerStrip(int row, float height) {
 
     const float buttonWidth = std::floor((inner - style.gap * 2.0f) / 3.0f);
     const ImVec2 buttonSize(buttonWidth, style.rowHeight);
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + style.rowHeight + style.gap));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + rowStep));
     if (ImGui::Button("X", buttonSize)) {
         engine_.clearLayer(row);
     }
@@ -243,7 +248,7 @@ void App::drawLayerStrip(int row, float height) {
     }
     ImGui::SetItemTooltip("%s", tr("Solo: shows only the soloed layers"));
 
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + (style.rowHeight + style.gap) * 2.0f));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + rowStep * 2.0f));
     if (!layout.faders) {
         ImGui::SetNextItemWidth(inner);
         ImGui::SliderFloat("##narrowOpacity", &layer.opacity, 0.0f, 1.0f, "");
@@ -252,51 +257,34 @@ void App::drawLayerStrip(int row, float height) {
         }
         ImGui::SetItemTooltip("%s", tr("V: video opacity of this layer"));
     } else {
-    const float busWidth = std::floor(buttonWidth * 1.3f);
-    const float stepWidth = std::floor((inner - busWidth - style.gap * 2.0f) * 0.5f);
-    const int busIndex = static_cast<int>(layer.bus);
-    ImVec4 busTint = ui::kAccent;
-    if (layer.bus == MixBus::A) {
-        busTint = kBusA;
-    } else if (layer.bus == MixBus::B) {
-        busTint = kBusB;
-    }
-    const std::string busLabel = layer.bus == MixBus::Neutral ? "A/B" : layerBusLabel(busIndex);
-    if (tintedButton((busLabel + "##bus").c_str(), busTint, layer.bus != MixBus::Neutral, ImVec2(busWidth, style.rowHeight))) {
-        layer.bus = static_cast<MixBus>(nextLayerBus(busIndex));
-    }
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        openMenu = true;
-    }
-    ImGui::SetItemTooltip("%s", tr("Crossfader bus. Click cycles neutral, A and B. Neutral layers ignore the crossfader."));
-    ImGui::SameLine(0.0f, style.gap);
-    const bool backLit = layer.autopilot.kind == FollowKind::Previous || layer.autopilot.kind == FollowKind::Random;
-    const bool forwardLit = layer.autopilot.kind == FollowKind::Next || layer.autopilot.kind == FollowKind::Random;
-    if (tintedButton("<", ui::kAccent, backLit, ImVec2(stepWidth, style.rowHeight))) {
-        engine_.stepClip(row, -1);
-        selectedLayer_ = row;
-    }
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        openMenu = true;
-    }
-    ImGui::SetItemTooltip("%s", tr("Previous clip of this layer. Lit when the Auto Pilot goes backwards."));
-    ImGui::SameLine(0.0f, style.gap);
-    if (tintedButton(">", ui::kAccent, forwardLit, ImVec2(stepWidth, style.rowHeight))) {
-        engine_.stepClip(row, 1);
-        selectedLayer_ = row;
-    }
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        openMenu = true;
-    }
-    ImGui::SetItemTooltip("%s", tr("Next clip of this layer. Lit when the Auto Pilot goes forwards."));
+        const float stepWidth = std::floor((inner - style.gap) * 0.5f);
+        const bool backLit = layer.autopilot.kind == FollowKind::Previous || layer.autopilot.kind == FollowKind::Random;
+        const bool forwardLit = layer.autopilot.kind == FollowKind::Next || layer.autopilot.kind == FollowKind::Random;
+        if (tintedButton("<", ui::kAccent, backLit, ImVec2(stepWidth, style.rowHeight))) {
+            engine_.stepClip(row, -1);
+            selectedLayer_ = row;
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            openMenu = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Previous clip of this layer. Lit when the Auto Pilot goes backwards."));
+        ImGui::SameLine(0.0f, style.gap);
+        if (tintedButton(">", ui::kAccent, forwardLit, ImVec2(stepWidth, style.rowHeight))) {
+            engine_.stepClip(row, 1);
+            selectedLayer_ = row;
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            openMenu = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Next clip of this layer. Lit when the Auto Pilot goes forwards."));
     }
     ImGui::EndGroup();
 
     if (layout.faders) {
-        const ImVec2 faderSize(layout.master.width, height - 1.0f);
+        const ImVec2 faderSize(layout.master.width, rowStep * 2.0f - style.gap);
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.master.x, origin.y));
         const std::string base = "layer/" + std::to_string(row + 1) + "/";
-        stripFader("M", "M", &layer.mix, 0.0f, 1.0f, faderSize, ui::kAccent, 1.0f, "%.2f", tr("M: audio and video fader of this layer"), base + "mix");
+        stripFader("M", "M", &layer.mix, 0.0f, 1.0f, faderSize, kMasterTint, 1.0f, "%.2f", tr("M: audio and video fader of this layer"), base + "mix");
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.audio.x, origin.y));
         float gain = comp.audioMix.layers[static_cast<size_t>(row)].gainDb;
         if (stripFader("A", "A", &gain, kMinStripDb, kMaxStripDb, faderSize, kAudioTint, 0.0f, "%.1f dB", tr("A: audio fader of this layer"), "sound/layer/" + std::to_string(row + 1) + "/level")) {
@@ -306,8 +294,25 @@ void App::drawLayerStrip(int row, float height) {
         }
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.video.x, origin.y));
         stripFader("V", "V", &layer.opacity, 0.0f, 1.0f, faderSize, kVideoTint, 1.0f, "%.2f", tr("V: video opacity of this layer"), base + "opacity");
-    } else {
-        ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + (style.rowHeight + style.gap) * 2.0f));
+
+        const float busBlock = layout.video.x + layout.video.width - layout.master.x;
+        const ImVec2 busSize(std::floor((busBlock - style.gap) * 0.5f), style.rowHeight);
+        ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.master.x, origin.y + rowStep * 2.0f));
+        if (tintedButton("A##busA", kBusA, layer.bus == MixBus::A, busSize)) {
+            layer.bus = layer.bus == MixBus::A ? MixBus::Neutral : MixBus::A;
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            openMenu = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader bus A. Click again for Neutral. Neutral layers ignore the crossfader."));
+        ImGui::SameLine(0.0f, style.gap);
+        if (tintedButton("B##busB", kBusB, layer.bus == MixBus::B, busSize)) {
+            layer.bus = layer.bus == MixBus::B ? MixBus::Neutral : MixBus::B;
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            openMenu = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader bus B. Click again for Neutral. Neutral layers ignore the crossfader."));
     }
 
     if (openMenu) {
@@ -512,6 +517,7 @@ void App::drawCompositionStrip(float height) {
     bool openTransition = false;
     const float indent = 5.0f;
     const float inner = std::max(40.0f, layout.leftWidth - indent);
+    const float rowStep = style.rowHeight + style.gap;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y));
     ImGui::BeginGroup();
     const float tagWidth = std::ceil(ImGui::CalcTextSize("Comp").x) + 8.0f;
@@ -528,7 +534,7 @@ void App::drawCompositionStrip(float height) {
 
     const float buttonWidth = std::floor((inner - style.gap * 2.0f) / 3.0f);
     const ImVec2 buttonSize(buttonWidth, style.rowHeight);
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + style.rowHeight + style.gap));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + rowStep));
     if (ImGui::Button("X", buttonSize)) {
         for (int l = 0; l < kLayerCount; ++l) {
             engine_.clearLayer(l);
@@ -555,31 +561,51 @@ void App::drawCompositionStrip(float height) {
     }
     ImGui::SetItemTooltip("%s", tr("Global transition settings"));
 
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + (style.rowHeight + style.gap) * 2.0f));
-    if (tintedButton("A", kBusA, comp.crossfader.position <= 0.001f, buttonSize)) {
-        comp.crossfader.position = 0.0f;
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + rowStep * 2.0f));
+    if (layout.faders) {
+        if (ImGui::Button("-", ImVec2(inner, style.rowHeight))) {
+            comp.crossfader.position = 0.5f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader to the center"));
+    } else {
+        if (tintedButton("A", kBusA, comp.crossfader.position <= 0.001f, buttonSize)) {
+            comp.crossfader.position = 0.0f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader fully to bus A"));
+        ImGui::SameLine(0.0f, style.gap);
+        if (ImGui::Button("-", buttonSize)) {
+            comp.crossfader.position = 0.5f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader to the center"));
+        ImGui::SameLine(0.0f, style.gap);
+        if (tintedButton("B##xfB", kBusB, comp.crossfader.position >= 0.999f, buttonSize)) {
+            comp.crossfader.position = 1.0f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader fully to bus B"));
     }
-    ImGui::SetItemTooltip("%s", tr("Crossfader fully to bus A"));
-    ImGui::SameLine(0.0f, style.gap);
-    if (ImGui::Button("-", buttonSize)) {
-        comp.crossfader.position = 0.5f;
-    }
-    ImGui::SetItemTooltip("%s", tr("Crossfader to the center"));
-    ImGui::SameLine(0.0f, style.gap);
-    if (tintedButton("B##xfB", kBusB, comp.crossfader.position >= 0.999f, buttonSize)) {
-        comp.crossfader.position = 1.0f;
-    }
-    ImGui::SetItemTooltip("%s", tr("Crossfader fully to bus B"));
     ImGui::EndGroup();
 
     if (layout.faders) {
-        const ImVec2 faderSize(layout.master.width, height - 1.0f);
+        const ImVec2 faderSize(layout.master.width, rowStep * 2.0f - style.gap);
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.master.x, origin.y));
-        stripFader("M", "M", &comp.master.mix, 0.0f, 1.0f, faderSize, ui::kAccent, 1.0f, "%.2f", tr("M: audio and video fader of the whole composition"), "master/mix");
+        stripFader("M", "M", &comp.master.mix, 0.0f, 1.0f, faderSize, kMasterTint, 1.0f, "%.2f", tr("M: audio and video fader of the whole composition"), "master/mix");
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.audio.x, origin.y));
         stripFader("A", "A", &comp.audioMix.master.gainDb, kMinStripDb, kMaxStripDb, faderSize, kAudioTint, 0.0f, "%.1f dB", tr("A: audio fader of the whole composition"), "sound/master/level");
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.video.x, origin.y));
         stripFader("V", "V", &comp.master.level, 0.0f, 1.0f, faderSize, kVideoTint, 1.0f, "%.2f", tr("V: video level of the whole composition"), "master/level");
+
+        const float busBlock = layout.video.x + layout.video.width - layout.master.x;
+        const ImVec2 busSize(std::floor((busBlock - style.gap) * 0.5f), style.rowHeight);
+        ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.master.x, origin.y + rowStep * 2.0f));
+        if (tintedButton("A##xfA", kBusA, comp.crossfader.position <= 0.001f, busSize)) {
+            comp.crossfader.position = 0.0f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader fully to bus A"));
+        ImGui::SameLine(0.0f, style.gap);
+        if (tintedButton("B##xfB", kBusB, comp.crossfader.position >= 0.999f, busSize)) {
+            comp.crossfader.position = 1.0f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Crossfader fully to bus B"));
     }
 
     if (openMenu) {

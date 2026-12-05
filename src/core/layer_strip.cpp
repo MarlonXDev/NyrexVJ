@@ -87,7 +87,7 @@ StripLayout layoutLayerStrip(const LayerStripState& state, float spacing) {
         return layout;
     }
     layout.faders = true;
-    const float faderWidth = std::round(14.0f * clean.scale);
+    const float faderWidth = std::round(16.0f * clean.scale);
     const float block = faderWidth * 3.0f + gap * 2.0f;
     layout.leftWidth = std::max(40.0f, total - block - gap * 2.0f);
     const float start = layout.leftWidth + gap * 2.0f;

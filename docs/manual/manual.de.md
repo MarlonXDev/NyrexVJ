@@ -8,7 +8,7 @@ Dieses Kapitel sagt, was NyrexVJ ist, listet auf, was du damit machen kannst, un
 
 NyrexVJ ist ein Programm für Live-Visuals. Du spielst generative Clips, 3D-Szenen, Videos und eigene Shader auf Layern ab, legst Effekte darüber, lässt alles auf deine Musik reagieren und schickst das fertige Bild an OBS, einen Projektor oder einen Bildschirm. Es ist für VRChat-Events und Partys gemacht und so klein, dass es in einer Sekunde startet: eine Datei, kein Installer, keine Game-Engine.
 
-Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung bekannt vor. Das Deck-Fenster mit dem Clip-Raster füllt etwas mehr als die obere Hälfte. Direkt unter dem Raster liegen die Deck-Knöpfe und die Transportleiste. Die untere Hälfte hat links Ausgabe über Vorschau, dann die Tabs Master und Ebene, dann die Tabs Clip und Trigger. Rechts liegt ein Block aus Tabs: Browser, Audio, Master-Pegel, Audio-Eingang, Netzwerk, MIDI und OSC. Die Menüleiste ist ganz oben und die Statusleiste ganz unten. Jedes Fenster ist in [Das Fenster im Überblick](#tour) benannt.
+Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung bekannt vor. Das Deck-Fenster mit dem Clip-Raster füllt etwas mehr als die obere Hälfte. Direkt unter dem Raster liegen die Deck-Knöpfe und die Transportleiste. Die untere Hälfte hat links Ausgabe über Vorschau, dann die Tabs Master und Ebene, dann die Tabs Clip und Trigger. Rechts liegt ein Block aus drei Tabs: Browser, Audio und Status. Die Menüleiste ist ganz oben und die Statusleiste ganz unten. Jedes Fenster ist in [Das Fenster im Überblick](#tour) benannt.
 
 ## Was du damit machen kannst {#what-you-can-do}
 
@@ -197,15 +197,11 @@ Alle sind normale Fenster. Du kannst sie ziehen, andocken und als Tabs stapeln. 
 | Trigger | Unten Mitte, Tab neben Clip | Clip-Start, Übergang, Beat-Raster und Tempo |
 | Browser | Rechts, mit den Tabs Presets und Bibliothek | Werks-Looks, deine Presets, Clips, Effekte und Dateien |
 | Audio | Rechts, ein eigener Tab | Spektrum, Anzeigen, erkanntes Tempo und Analyse |
-| Master-Pegel | Rechts, ein eigener Tab | Der Pegel-Regler, der Pegel in dB und Blackout |
-| Audio-Eingang | Rechts, ein eigener Tab | Die Audioquelle und eine Pegelanzeige |
-| Netzwerk | Rechts, ein eigener Tab | Die Schalter für NDI und Spout und der Zustand des Netzwerk-Syncs |
-| MIDI | Rechts, ein eigener Tab | Das MIDI-Gerät, sein Zustand und die letzte Nachricht |
-| OSC | Rechts, ein eigener Tab | Der Schalter zum Empfangen von OSC, sein Zustand und die letzte Nachricht |
+| Status | Rechts, ein eigener Tab | Fünf Abschnitte: Master-Pegel (der Pegel-Regler, der Pegel in dB und Blackout), Audio-Eingang (die Audioquelle und eine Pegelanzeige), Netzwerk (die Schalter für NDI und Spout und der Zustand des Netzwerk-Syncs), MIDI (das Gerät, sein Zustand und die letzte Nachricht) und OSC (der Schalter zum Empfangen, sein Zustand und die letzte Nachricht) |
 
 ## Die Transportleiste {#transport-bar}
 
-Die zwei Zeilen direkt unter dem Clip-Raster enthalten, was du in jedem Moment brauchst. Die erste Zeile hat die Deck-Tabs. Jedes benutzte Deck hat einen Tab mit seinem Namen, das gewählte Deck leuchtet, und ein Plus-Knopf legt das nächste freie Deck an. Ein leeres Deck hat keinen Tab. Die Knöpfe < und > wechseln zum vorherigen und zum nächsten benutzten Deck, und ein Rechtsklick auf einen Tab öffnet Umbenennen..., Aktuelles Deck hierher kopieren, Mit Werks-Look füllen, Deck leeren und Deck entfernen. Passen die Tabs nicht in die Breite des Fensters, werden sie zu einem Knopf, zum Beispiel Deck 3, der die Liste aller 16 Decks öffnet. Im Modus Hoher Kontrast werden die Tabs zu den nummerierten Knöpfen 1 bis 16 hinter dem Wort Decks. Siehe [Mit Decks arbeiten](#decks/deck-menu).
+Die zwei Zeilen direkt unter dem Clip-Raster enthalten, was du in jedem Moment brauchst. Die erste Zeile hat die Deck-Tabs. Jedes benutzte Deck hat einen Tab mit seinem Namen, mindestens 112 Punkte breit mit dem Namen in der Mitte, das gewählte Deck leuchtet, und ein Plus-Knopf legt das nächste freie Deck an. Ein leeres Deck hat keinen Tab. Die Knöpfe < und > wechseln zum vorherigen und zum nächsten benutzten Deck, und ein Rechtsklick auf einen Tab öffnet Umbenennen..., Aktuelles Deck hierher kopieren, Mit Werks-Look füllen, Deck leeren und Deck entfernen. Passen die Tabs nicht in die Breite des Fensters, werden sie zu einem Knopf, zum Beispiel Deck 3, der die Liste aller 16 Decks öffnet. Im Modus Hoher Kontrast werden die Tabs zu den nummerierten Knöpfen 1 bis 16 hinter dem Wort Decks. Siehe [Mit Decks arbeiten](#decks/deck-menu).
 
 Die zweite Zeile hat das BPM-Feld, das von 40 bis 240 geht. Die Knöpfe - und + ändern das Tempo um 1, und /2 und x2 halbieren und verdoppeln es. Tap setzt das Tempo, wenn du im Takt der Musik drückst, und Leertaste macht dasselbe. Neu sync beginnt die Beat-Zählung wieder bei 1. Abspielen lässt die Tempo-Clock und alle Clip-Bewegung laufen, Pause friert sie ein, und Stopp hält an und beginnt die Beat-Zählung wieder bei 1. Die Beat-Anzeige zeigt Beat 3/4 für den Beat im Takt, ein Segment für jeden Beat des Takts und die Position innerhalb des Beats als Phase. In einem breiten Fenster hat die Zeile außerdem Übergang, Beat-Sync und Auto-Wechsel, dieselben Schalter wie im Trigger-Fenster. Eine dünne Linie am unteren Rand des Deck-Fensters zeigt, wie weit ein Deck-Übergang ist. In einem schmalen Fenster fallen diese Teile nacheinander weg: zuerst Übergang, Beat-Sync und Auto-Wechsel, dann die Beat-Anzeige, /2 und x2 und Neu sync. Siehe [Die Transportleiste](#decks/transport-bar).
 
@@ -213,7 +209,7 @@ Die zweite Zeile hat das BPM-Feld, das von 40 bis 240 geht. Die Knöpfe - und + 
 
 ## Das Deck-Fenster {#deck-window}
 
-Das große Fenster oben quer ist das Deck-Fenster. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Tabs und die Transportleiste. Die oberste Zeile hat die Knöpfe Spalte 1 bis Spalte 8, und ein Klick auf einen spielt die ganze Spalte. Layer 4 ist die oberste Zeile des Rasters und Layer 1 die unterste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist), dem Mischmodus, den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), dem Crossfader-Bus, den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V. Über dem obersten Layer sitzt die Kompositionszeile mit den Knöpfen und Fadern für das ganze Bild. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row).
+Das große Fenster oben quer ist das Deck-Fenster. Es hat keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Tabs und die Transportleiste. Die oberste Zeile hat die Knöpfe Spalte 1 bis Spalte 8, und ein Klick auf einen spielt die ganze Spalte. Layer 4 ist die oberste Zeile des Rasters und Layer 1 die unterste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist) und dem Mischmodus in einer Zeile, darunter den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V mit einem farbigen Buchstabenfeld oben (grau, rosa, grün). Unter den Fadern setzen die zwei Knöpfe A und B den Crossfader-Bus; ein Klick auf den leuchtenden stellt wieder Neutral ein. Über dem obersten Layer sitzt die Kompositionszeile mit den Knöpfen und Fadern für das ganze Bild. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row).
 
 Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Farbkorrektur und die anderen) klappen mit einem Klick zu und auf, und die Tabs jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
 
@@ -237,11 +233,11 @@ Das Audio-Fenster ist ein Tab im rechten Block. Es zeigt das Live-Spektrum, die 
 
 Der Browser unten rechts hat zwei eigene Tabs. Presets enthält die Werks-Looks und deine eigenen Looks, und Bibliothek enthält alle Clips, Effekte und Dateien, die du nutzen kannst. Siehe [Presets und Sitzungen](#presets) und [Die Bibliothek](#library).
 
-## Die Reiter neben dem Browser {#bottom-strip}
+## Das Status-Fenster {#status-window}
 
-Die Tab-Leiste des rechten Blocks enthält außer dem Browser und dem Audio-Fenster fünf kleine Fenster, die den Zustand auf einen Blick zeigen. Master-Pegel hat den Pegel-Regler, den Pegel in dB und Blackout. Audio-Eingang hat die Audioquelle und eine Pegelanzeige. Netzwerk hat die Schalter Über NDI senden und Per Spout an OBS senden, den Zustand des Netzwerk-Syncs und einen Knopf Einstellungen öffnen. MIDI zeigt das Gerät, seinen Zustand und die letzte Nachricht. OSC hat den Schalter OSC-Nachrichten empfangen und zeigt seinen Zustand und die letzte Nachricht. Es sind Fenster wie alle anderen, du kannst also einen Tab herausziehen und hinlegen, wohin du willst, zum Beispiel unter die Bilder. Alle Optionen stehen weiterhin unter Einstellungen.
+Die Reiterleiste der rechten Spalte hat drei Reiter: Browser, Audio und Status. Das Status-Fenster zeigt den Zustand auf einen Blick in fünf Abschnitten, die du wie die Bänder in anderen Bereichen einklappen kannst. Master-Pegel hat den Pegel-Regler, den Pegel in dB und Blackout. Audio-Eingang hat die Quelle, Geräte aktualisieren und eine Pegelanzeige. Netzwerk hat die Schalter für NDI und Spout und den Zustand des Netzwerk-Syncs, mit einem Knopf zu dessen Einstellungen; MIDI zeigt das Gerät, seinen Zustand und die letzte Nachricht; OSC hat den Schalter zum Empfangen und zeigt seinen Zustand und die letzte Nachricht. Das Fenster ist ein Fenster wie alle anderen, du kannst also seinen Reiter herausziehen und hinlegen, wohin du willst, zum Beispiel unter die Bilder. Alle Optionen stehen weiterhin unter Einstellungen. Vor 0.104.0 waren diese fünf Abschnitte fünf einzelne Reiter. Die Fensteranordnung wird in einer neuen Datei gespeichert, du siehst die neue Aufteilung also einmal nach dem Update; ein Arbeitsbereich, den du früher gespeichert hast, behält seine alte Aufteilung, und das Status-Fenster schwebt darin, bis du es platzierst.
 
-![Die Reiterleiste neben dem Browser mit den Reitern Audio, Browser, Master-Pegel und Audio-Eingang](bottom-strip.webp)
+![Das Status-Fenster mit den Abschnitten Master-Pegel, Audio-Eingang, Netzwerk, MIDI und OSC](status-window.webp)
 
 ## Die Statusleiste {#status-bar}
 
@@ -383,7 +379,7 @@ Jedes Fenster und jedes Menü in diesen Schritten ist in [Das Fenster im Überbl
 
 1. Starte NyrexVJ. Beim ersten Start ist ein Look namens Neon Club geladen, du siehst also sofort ein Bild. Ein Willkommensfenster öffnet sich darüber. Schließ es, wenn du die Neuigkeiten gelesen hast.
 2. Klick auf eine Zelle im Clip-Raster. Der Clip läuft auf seinem Layer. Mit den Tasten `1` bis `8` startest du ganze Spalten.
-3. Öffne im Block rechts den Tab Audio-Eingang. Öffne die Liste Audioquelle und wähle unter Systemaudio das Gerät, auf dem deine Musik läuft. Starte dein DJ-Programm oder einen Player, öffne dann den Tab Audio und sieh zu, wie sich die Anzeigen Bass, Mitten, Höhen und Pegel bewegen. Keine Musik zur Hand? Wähle in derselben Liste Demo-Signal.
+3. Öffne im Block rechts den Tab Status und sieh dir den Abschnitt Audio-Eingang an. Öffne die Liste Audioquelle und wähle unter Systemaudio das Gerät, auf dem deine Musik läuft. Starte dein DJ-Programm oder einen Player, öffne dann den Tab Audio und sieh zu, wie sich die Anzeigen Bass, Mitten, Höhen und Pegel bewegen. Keine Musik zur Hand? Wähle in derselben Liste Demo-Signal.
 4. Öffne den Tab Bibliothek des Browsers, wechsel zu Effekte und klick auf einen Effekt. Er kommt in den ersten freien Slot des gewählten Layers. Beweg seine Regler und sieh zu, wie sich das Bild verändert.
 5. Öffne das Fenster Ebene. Öffne im Bereich Audio-Reaktivität die erste Liste einer Zeile und wähle Bass, öffne die zweite Liste und wähle Skalierung oder Helligkeit, und zieh dann den Regler nach rechts. Das Bild atmet jetzt mit deiner Kick.
 6. Drück ein paar Mal `Leertaste` im Takt deiner Musik. Das ist das Tap-Tempo. Das BPM-Feld ändert sich, und alles, was dem Beat folgt, folgt jetzt deinem Tempo.
@@ -454,10 +450,10 @@ Ziel: das ganze Bild mit einem Griff auf Schwarz bringen und wieder zurückholen
 
 1. Drück `B`. Das Bild wird schwarz, und das Programm läuft dahinter weiter.
 2. Drück `B` noch einmal. Das Bild ist wieder da, wo du es gelassen hast.
-3. Mit der Maus nimmst du den Knopf Blackout im Tab Master-Pegel oder im Master-Fenster.
+3. Mit der Maus nimmst du den Knopf Blackout im Abschnitt Master-Pegel des Status-Fensters oder im Master-Fenster.
 4. Für ein Pad am Controller ordnest du Blackout zu, wie in [Mit einem MIDI-Controller steuern](#recipes/recipe-midi) gezeigt.
 
-Wenn es nicht klappt: Ein Master-Pegel von 0 ist auch schwarz, sieh also unter Pegel im Tab Master-Pegel nach. Mehr unter [Pegel und Blackout](#master/level-blackout).
+Wenn es nicht klappt: Ein Master-Pegel von 0 ist auch schwarz, sieh also unter Pegel im Abschnitt Master-Pegel des Status-Fensters nach. Mehr unter [Pegel und Blackout](#master/level-blackout).
 
 ## Das Bild auf einen Projektor oder einen zweiten Bildschirm schicken {#recipe-projector}
 
@@ -600,12 +596,11 @@ Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese 
 
 Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Pixel breit. Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
 
-Ein Block hat von oben nach unten:
+Ein Block besteht aus diesen Teilen:
 
-- Das Kürzel **L1** bis **L4**. Ein Klick wählt den Layer, das Layer-Fenster arbeitet dann an ihm, und das Kürzel wird mintgrün. Daneben der Mischmodus des Layers.
-- Die Knöpfe **X** (stoppt den Clip des Layers), **B** (Bypass, blendet den Layer aus und behält seinen Clip) und **S** (Solo, zeigt nur die Layer mit Solo).
-- Den Knopf **A/B** für den Crossfader-Bus: ein Klick geht durch Neutral, A und B. Ein neutraler Layer ignoriert den Crossfader. Dann **<** und **>**, der vorherige und der nächste Clip des Layers in seiner Zeile des Rasters. Spielt auf dem Layer kein Clip, startet **>** den ersten und **<** den letzten Clip. Leere Zellen werden übersprungen, und am Ende der Zeile springt der Schritt ans andere Ende. Die beiden Knöpfe leuchten, solange der Auto Pilot des Layers rückwärts oder vorwärts läuft.
-- Drei senkrechte Fader. **M** bewegt Ton und Bild zusammen: er multipliziert die Deckkraft des Layers und die Lautstärke seines Tons, 1,0 ändert nichts. **A** ist die Lautstärke des Tons des Layers, von stumm bis +12 dB, derselbe Fader wie im Audio-Fenster. **V** ist die Deckkraft des Layers. Doppelklick auf einen Fader setzt ihn zurück.
+- Drei senkrechte Fader rechts im Block, jeder mit einem farbigen Buchstabenfeld oben: **M** (grau) bewegt Ton und Bild zusammen: er multipliziert die Deckkraft des Layers und die Lautstärke seines Tons, 1,0 ändert nichts. **A** (rosa) ist die Lautstärke des Tons des Layers, von stumm bis +12 dB, dieselbe Lautstärke wie im Audio-Fenster. **V** (grün) ist die Deckkraft des Layers. Doppelklick auf einen Fader setzt ihn zurück. Unter den drei Fadern sitzen zwei Knöpfe, **A** und **B**: sie legen den Layer auf Crossfader-Bus A oder Bus B. Ein Klick auf den leuchtenden Knopf geht zurück auf Neutral. Ein neutraler Layer ignoriert den Crossfader.
+- Links von den Fadern: das Kürzel **L1** bis **L4** mit dem Mischmodus des Layers daneben, darunter die Knöpfe **X** (stoppt den Clip des Layers), **B** (Bypass, blendet den Layer aus und behält seinen Clip) und **S** (Solo, zeigt nur die Layer mit Solo). Ein Klick auf das Kürzel wählt den Layer, das Layer-Fenster arbeitet dann an ihm, und das Kürzel wird mintgrün.
+- **<** und **>** in der untersten Zeile: der vorherige und der nächste Clip des Layers in seiner Zeile des Rasters. Spielt auf dem Layer kein Clip, startet **>** den ersten und **<** den letzten Clip. Leere Zellen werden übersprungen, und am Ende der Zeile springt der Schritt ans andere Ende. Die beiden Knöpfe leuchten, solange der Auto Pilot des Layers rückwärts oder vorwärts läuft.
 
 Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er ist im Bypass oder er hat Solo. Fahre über das Kürzel, um Mischmodus, Bus, Auto Pilot und Übergang zu sehen. **Rechtsklick** auf den Block, das Kürzel, einen Knopf oder einen Fader öffnet das Menü des Layers:
 
@@ -619,7 +614,7 @@ Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er
 
 ### Der Composition-Block {#composition-strip}
 
-Der Block über den Layern trägt das Kürzel **Komp** und enthält die Regler der ganzen Komposition: einen Regler für den **Crossfader** zwischen Bus A und Bus B und darunter die Knöpfe A, - (Mitte) und B, den Knopf **X** (stoppt alle Clips), den Knopf **B** (alles umgehen: schwärzt den Ausgang und lässt jeden Clip weiterlaufen), den Knopf **T** (die Übergangseinstellungen zwischen Decks: Typ, Beat-Sync, Schläge oder Sekunden) und die Fader **M**, **A** und **V**. M skaliert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, A ist der Master-Pegel des Tons und V der Master-Pegel des Bilds. Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.
+Der Block über den Layern trägt das Kürzel **Komp** und enthält die Regler der ganzen Komposition: die Fader **M**, **A** und **V** mit ihren Buchstabenfeldern oben, einen Regler für den **Crossfader** zwischen Bus A und Bus B, die Knöpfe **A** und **B** unter den Fadern (Crossfader ganz auf Bus A oder auf Bus B), den Knopf **-** (Crossfader in die Mitte), den Knopf **X** (stoppt alle Clips), den Knopf **B** (alles umgehen: schwärzt den Ausgang und lässt jeden Clip weiterlaufen) und den Knopf **T** (die Übergangseinstellungen zwischen Decks: Typ, Beat-Sync, Schläge oder Sekunden). M skaliert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, A ist der Master-Pegel des Tons und V der Master-Pegel des Bilds. Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.
 
 ### Größe, Breite und Speichern {#layer-strip-settings}
 
@@ -1533,7 +1528,7 @@ Pegel, Farbkorrektur und Blackout wirken zuletzt, nach den Master-Effekten. Das 
 Dieselben beiden Regler gibt es an weiteren Stellen, und es sind dieselben Werte:
 
 - Der Fader **V** und der Knopf **B** im Block **Komp** der Layer-Leiste, siehe [Der Composition-Block](#clip-grid/composition-strip). Im Menü dieses Blocks heißt der Knopf Alles umgehen.
-- Das Fenster **Master-Pegel** der unteren Leiste: ein Regler Pegel, der Wert in dB (das Wort -inf bei Pegel 0) und ein Knopf Blackout.
+- Der Abschnitt **Master-Pegel** des Status-Fensters: ein Regler Pegel, der Wert in dB (das Wort -inf bei Pegel 0) und ein Knopf Blackout.
 - Die Regler-IDs `master/level` und `master/blackout`, für MIDI, OSC, die Weboberfläche, die Zeitleiste und den Ereignisgraph.
 
 Auch der Fader **M** im Block Komp wird mit dem Master gespeichert. Er multipliziert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, 1,0 ändert nichts.
@@ -1603,7 +1598,7 @@ Der Bereich Transformation verschiebt, skaliert und dreht das ganze Bild vor den
 
 ## Eine Quelle wählen {#sources}
 
-Wähle die Quelle im Fenster Audio-Eingang unten, oder unter Einstellungen, Audio, oder im Menü Audio.
+Wähle die Quelle im Abschnitt Audio-Eingang des Status-Fensters, oder unter Einstellungen, Audio, oder im Menü Audio.
 
 | Quelle | Worauf sie hört |
 | --- | --- |
@@ -1612,13 +1607,13 @@ Wähle die Quelle im Fenster Audio-Eingang unten, oder unter Einstellungen, Audi
 | Demo-Signal | Ein eingebauter Beat, damit du Looks ohne Musik bauen kannst |
 | Aus | Nichts. Clips und Effekte folgen stattdessen dem BPM-Takt |
 
-Das Audio-Fenster ist ein Reiter in der Reiterleiste des Browsers. Es zeigt das Live-Spektrum, die Anzeigen für Bass, Mitten, Höhen und Pegel, die Beat-Erkennung und ein erkanntes Tempo. Liefert das gewählte Gerät einige Sekunden lang keinen Ton, sagen das das Fenster Audio-Eingang und die Statusleiste und schlagen vor, etwas abzuspielen oder eine andere Quelle zu wählen.
+Das Audio-Fenster ist ein Reiter in der Reiterleiste des Browsers. Es zeigt das Live-Spektrum, die Anzeigen für Bass, Mitten, Höhen und Pegel, die Beat-Erkennung und ein erkanntes Tempo. Liefert das gewählte Gerät einige Sekunden lang keinen Ton, sagen das das Status-Fenster und die Statusleiste und schlagen vor, etwas abzuspielen oder eine andere Quelle zu wählen.
 
 ![Das Audio-Fenster mit Spektrum und den Anzeigen für Bass, Mitten, Höhen und Pegel](audio-tab.webp)
 
 ## Geräte auf jedem System {#devices}
 
-Dieselbe Liste erscheint im Fenster Audio-Eingang, unter Einstellungen, Audio und im Menü Audio. Ein Eintrag heißt Systemaudio: Name für das, was ein Gerät abspielt, und Eingang: Name für das, was es aufnimmt. Geräte aktualisieren im Menü Audio sucht neu, zum Beispiel nachdem du ein Interface angesteckt hast. Ein Gerät, das du gewählt hast, kommt beim nächsten Start wieder; ist es dann nicht da, schreibt NyrexVJ das ins Log und verbindet es nicht. Das Demo-Signal ist ein eingebauter Beat, der dem Tempo im BPM-Feld folgt. Es macht keinen Ton und wird nicht gemerkt. Starte mit `--audio-demo`, wenn du es jedes Mal haben willst, siehe [Die Befehlszeile](#cli/cli-common).
+Dieselbe Liste erscheint im Abschnitt Audio-Eingang des Status-Fensters, unter Einstellungen, Audio und im Menü Audio. Ein Eintrag heißt Systemaudio: Name für das, was ein Gerät abspielt, und Eingang: Name für das, was es aufnimmt. Geräte aktualisieren im Menü Audio sucht neu, zum Beispiel nachdem du ein Interface angesteckt hast. Ein Gerät, das du gewählt hast, kommt beim nächsten Start wieder; ist es dann nicht da, schreibt NyrexVJ das ins Log und verbindet es nicht. Das Demo-Signal ist ein eingebauter Beat, der dem Tempo im BPM-Feld folgt. Es macht keinen Ton und wird nicht gemerkt. Starte mit `--audio-demo`, wenn du es jedes Mal haben willst, siehe [Die Befehlszeile](#cli/cli-common).
 
 - **Windows.** Jedes Wiedergabegerät steht als Systemaudio in der Liste und wird mit WASAPI-Loopback aufgenommen, du kannst also hören, was dieses Gerät abspielt, ohne ein Kabel. Jedes Aufnahmegerät steht als Eingang in der Liste.
 - **Linux.** NyrexVJ nimmt über PulseAudio oder PipeWire auf. Die Bibliotheken `libpulse-simple.so.0` und `libpulse.so.0` lädt es erst zur Laufzeit, das Programm startet also auch ohne sie. Die Liste beginnt mit Default input und System audio (default output), danach kommen die anderen Quellen des Systems. Eine Quelle, deren Name auf `.monitor` endet, zählt als Systemaudio, jede andere als Eingang. Diese Namen bleiben auch in einer deutschen Oberfläche englisch. Fehlt eine Bibliothek oder läuft kein Sound-Server, lautet die Meldung: "PulseAudio is not available (libpulse-simple.so.0 not found). Install PulseAudio or PipeWire with its PulseAudio server." Die Umgebungsvariable `NYREXVJ_PULSE_LIB` kann die Bibliotheksdatei nennen, die stattdessen benutzt wird.
@@ -1738,8 +1733,8 @@ Manche Clips zeichnen den echten Ton: Bars, Equalizer, Spectrum Circle, Oscillos
 
 ## Wenn etwas nicht geht {#audio-problems}
 
-- **Die Anzeigen bewegen sich nicht.** Nach etwa drei Sekunden Stille auf einem Gerät sagt das Fenster Audio-Eingang: "Auf diesem Gerät kommt kein Ton an. Spiele etwas über diesen Ausgang ab oder wähle eine andere Quelle." und die Statusleiste zeigt in Orange Audio: Kein Signal. Bei Systemaudio spiel etwas genau über diesen Ausgang ab, nicht über einen anderen. Bei einem Eingang prüf den Pegel des Eingangs im System und ob er stummgeschaltet ist. Wähl dann Demo-Signal: Bewegen sich die Anzeigen dort, ist das Programm in Ordnung und das Gerät die Ursache.
-- **Das Gerät ist weg.** Das Fenster Audio-Eingang sagt "Das Audiogerät ist nicht mehr verfügbar." für Eingang 1 und "Warte auf das Gerät. Es verbindet sich von selbst wieder." für die anderen. Ist Verlorene Geräte wieder verbinden an, versucht NyrexVJ es erneut, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input).
+- **Die Anzeigen bewegen sich nicht.** Nach etwa drei Sekunden Stille auf einem Gerät sagt der Abschnitt Audio-Eingang des Status-Fensters: "Auf diesem Gerät kommt kein Ton an. Spiele etwas über diesen Ausgang ab oder wähle eine andere Quelle." und die Statusleiste zeigt in Orange Audio: Kein Signal. Bei Systemaudio spiel etwas genau über diesen Ausgang ab, nicht über einen anderen. Bei einem Eingang prüf den Pegel des Eingangs im System und ob er stummgeschaltet ist. Wähl dann Demo-Signal: Bewegen sich die Anzeigen dort, ist das Programm in Ordnung und das Gerät die Ursache.
+- **Das Gerät ist weg.** Der Abschnitt Audio-Eingang des Status-Fensters sagt "Das Audiogerät ist nicht mehr verfügbar." für Eingang 1 und "Warte auf das Gerät. Es verbindet sich von selbst wieder." für die anderen. Ist Verlorene Geräte wieder verbinden an, versucht NyrexVJ es erneut, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input).
 - **Beim Tempo steht Warte auf den Beat....** Klassisch braucht mindestens sieben Kicks, bevor es ein Tempo nennt, und nur, wenn es sich zur Hälfte sicher ist. Musik ohne klare Kick im tiefen Bass oder nur mit einem weichen Pad bekommt vielleicht nie eines. Probier Verbessert, heb die Beat-Schwelle an oder tappe das Tempo.
 - **Das Tempo ist halb oder doppelt.** Die Analyse sucht zwischen etwa 80 und 180 BPM. Drück /2 oder x2 neben dem BPM-Feld.
 - **In jedem Geräusch wird ein Beat gefunden.** Senk die Beat-Schwelle.
@@ -5163,9 +5158,9 @@ Das Menü Ansicht steht zwischen Bearbeiten und Ausgabe. Es hat alles aus diesem
 
 ## Die Fenster und wo sie sitzen {#default-layout}
 
-NyrexVJ hat 14 Hauptfenster: Deck, Ausgabe, Vorschau, Master, Ebene, Clip, Trigger, Browser, Audio, Master-Pegel, Audio-Eingang, Netzwerk, MIDI und OSC. [Jedes Fenster und wo es startet](#tour/all-windows) zeigt, wo jedes beim ersten Start, nach Ansicht, Fensteranordnung zurücksetzen und nach einer beschädigten Anordnungsdatei sitzt. Das Deck-Fenster nimmt etwas mehr als die halbe Höhe ein, über die ganze Breite. Die Statusleiste unten ist eine Leiste und kein Fenster; du kannst sie mit Ansicht, Statusleiste anzeigen verstecken.
+NyrexVJ hat 10 Hauptfenster: Deck, Ausgabe, Vorschau, Master, Ebene, Clip, Trigger, Browser, Audio und Status. [Jedes Fenster und wo es startet](#tour/all-windows) zeigt, wo jedes beim ersten Start, nach Ansicht, Fensteranordnung zurücksetzen und nach einer beschädigten Anordnungsdatei sitzt. Das Deck-Fenster nimmt etwas mehr als die halbe Höhe ein, über die ganze Breite. Die Statusleiste unten ist eine Leiste und kein Fenster; du kannst sie mit Ansicht, Statusleiste anzeigen verstecken.
 
-Die 14 Hauptfenster haben keinen Schließen-Knopf und lassen sich nicht schließen. Die Hauptfenster lassen sich an ihrer Titelleiste ziehen. Lass eines am Rand eines anderen Fensters los, um es daneben zu setzen, in der Mitte eines Fensters, um es dort zu einem Tab zu machen, oder an einer freien Stelle, damit es schwebt. NyrexVJ merkt sich die Anordnung in `layout_v8.ini` im Datenordner. Ist ein Fenster verloren oder die Anordnung durcheinander, setzt Ansicht, Fensteranordnung zurücksetzen alle 14 wieder ein.
+Die 10 Hauptfenster haben keinen Schließen-Knopf und lassen sich nicht schließen. Die Hauptfenster lassen sich an ihrer Titelleiste ziehen. Lass eines am Rand eines anderen Fensters los, um es daneben zu setzen, in der Mitte eines Fensters, um es dort zu einem Tab zu machen, oder an einer freien Stelle, damit es schwebt. NyrexVJ merkt sich die Anordnung in `layout_v9.ini` im Datenordner. Ist ein Fenster verloren oder die Anordnung durcheinander, setzt Ansicht, Fensteranordnung zurücksetzen alle 14 wieder ein.
 
 Die Mehrfenster-Option der Oberflächenbibliothek ist eingeschaltet, deshalb lässt sich ein Fenster auch aus dem Hauptfenster herausziehen. Das auf einem zweiten echten Bildschirm zu tun, wurde nicht ausprobiert.
 
@@ -5339,7 +5334,7 @@ Ein Stromausfall oder eine Änderung von Hand kann eine Datei unlesbar machen. B
 
 | Datei | Was bei einer Beschädigung geschieht |
 | --- | --- |
-| `layout_v8.ini` (die Fensteranordnung) | Sie wird in `layout_v8.ini.bad` umbenannt und die Standardanordnung wird aufgebaut. Eine Anordnung mit Fensterpositionen weit außerhalb jedes Bildschirms gilt als beschädigt. |
+| `layout_v9.ini` (die Fensteranordnung) | Sie wird in `layout_v9.ini.bad` umbenannt und die Standardanordnung wird aufgebaut. Eine Anordnung mit Fensterpositionen weit außerhalb jedes Bildschirms gilt als beschädigt. |
 | `settings.json` | Sie wird in `settings.json.bad` umbenannt und die Standardwerte gelten. Ein einzelner Wert außerhalb seines Bereichs macht die Datei nicht beschädigt; dieser Wert wird in seinen Bereich geholt. |
 | `shortcuts.json` | Sie wird in `shortcuts.json.bad` umbenannt und die Standardkürzel gelten. Eine Datei, die eine neuere Version von NyrexVJ geschrieben hat, bleibt unberührt, und die Standardkürzel gelten. Änderst du danach ein Kürzel, wird zuerst eine Kopie der neueren Datei als `shortcuts.json.bad` behalten. |
 
@@ -5667,7 +5662,7 @@ Zwei Dinge liegen neben der Programmdatei und nicht im Datenordner. FFmpeg wird 
 | `nyrexvj.previous.log` | Das Log des Laufs davor |
 | `shortcuts.json` | Deine Tastenkürzel, siehe [Eigene Tastenkürzel](#interface/own-shortcuts) |
 | `shortcut-presets` | Deine eigenen Kürzel-Presets |
-| `layout_v8.ini` | Die Fensteranordnung des Hauptfensters |
+| `layout_v9.ini` | Die Fensteranordnung des Hauptfensters |
 | `workspaces` | Deine gespeicherten Arbeitsbereiche, je eine `.ini`-Datei |
 | `midi_profiles` | Deine Controller-Profile |
 | `dmxinput.json` | Die Zuordnungen des DMX-Eingangs |
@@ -5701,7 +5696,7 @@ Die meisten Dateien sind JSON, einfacher Text, den jeder Texteditor öffnet. Sch
 | `settings.json`, `controls.json`, `cues.json`, `timeline.json`, `events.json`, `shortcuts.json`, `dmxinput.json`, `pixelmap.json` | Möglich, bei geschlossenem NyrexVJ. Ein falscher Wert wird begrenzt oder durch seinen Standard ersetzt, eine kaputte Datei wird beiseitegelegt |
 | Presets, Venues, Controller-Profile, Kürzel-Presets, Slice-Layouts, `texts`, `particles`, `chains`, `nodes` | Möglich, bei geschlossenem NyrexVJ. Eine Datei mit einer neueren Versionsnummer wird abgelehnt |
 | `shaders`, `languages` | Zum Bearbeiten gedacht. Shader-Dateien werden neu geladen, während NyrexVJ läuft, siehe [Shader](#shaders) |
-| `workspaces`, `layout_v8.ini` | Möglich, aber sinnlos. Speichere einen Arbeitsbereich im Programm oder nutze Fensteranordnung zurücksetzen |
+| `workspaces`, `layout_v9.ini` | Möglich, aber sinnlos. Speichere einen Arbeitsbereich im Programm oder nutze Fensteranordnung zurücksetzen |
 | `autosave.json`, `recovery`, `show_backups`, `package_backups`, `packages` | Nicht von Hand. Nutze das Wiederherstellungsfenster und die Fenster für Import und Pakete |
 | `stream_secrets.json`, `api_token`, `netsync_key`, `collab_users.json` | Nicht von Hand. Sie enthalten Geheimnisse, und das Programm prüft sie. Nutze die Schaltflächen in den Einstellungen, um neue zu erzeugen |
 | `plugins/config.json`, `plugins/disabled.json` | Nicht von Hand. Nutze Einstellungen, Plugins |
@@ -5795,7 +5790,7 @@ Prüf zuerst die einfachen Dinge. Ist Blackout an, die Taste `B` schaltet ihn um
 
 ## Die Visuals reagieren nicht auf die Musik {#no-reaction}
 
-Wähl im Fenster Audio-Eingang eine Audioquelle. Die Anzeigen müssen sich bewegen. Tun sie das nicht, sagt das Fenster, dass auf diesem Gerät kein Ton ankommt. Spiel etwas auf dem gewählten Ausgang ab oder wähl eine andere Quelle. Prüf dann, dass ein Layer, der Master oder ein Effekt ein Band mit einer Stärke über null hat. Ohne Quelle folgen die Clips dem BPM-Takt. Sagt das Fenster Das Audiogerät ist nicht mehr verfügbar, wurde das Gerät abgezogen oder von einem anderen Programm belegt, wähl es also noch einmal. Das Demosignal zeigt, ob die Clips überhaupt reagieren. Siehe [Audio und Musik](#audio).
+Wähl im Abschnitt Audio-Eingang des Status-Fensters eine Audioquelle. Die Anzeigen müssen sich bewegen. Tun sie das nicht, sagt das Fenster, dass auf diesem Gerät kein Ton ankommt. Spiel etwas auf dem gewählten Ausgang ab oder wähl eine andere Quelle. Prüf dann, dass ein Layer, der Master oder ein Effekt ein Band mit einer Stärke über null hat. Ohne Quelle folgen die Clips dem BPM-Takt. Sagt das Fenster Das Audiogerät ist nicht mehr verfügbar, wurde das Gerät abgezogen oder von einem anderen Programm belegt, wähl es also noch einmal. Das Demosignal zeigt, ob die Clips überhaupt reagieren. Siehe [Audio und Musik](#audio).
 
 ## OBS zeigt nichts {#obs-nothing}
 
@@ -5977,7 +5972,7 @@ Diese Optionen ändern, wie die Show startet. Die meisten gelten nur für diesen
 | `--no-plugins` | Plugins für diesen Lauf abschalten |
 | `--welcome` und `--no-welcome` | Das Willkommensfenster erzwingen oder überspringen |
 | `--gpu-particles [0\|1]` | Die experimentellen GPU-Partikel einschalten (ohne Wert oder 1) oder ausschalten (0). Die Einstellung bleibt erhalten wie jede Änderung in den Einstellungen |
-| `--reset-layout` | Die gespeicherte Fensteranordnung als `layout_v8.ini.bad` beiseitelegen und die Standardanordnung aufbauen, für ein Fenster, das sich nicht mehr bedienen lässt |
+| `--reset-layout` | Die gespeicherte Fensteranordnung als `layout_v9.ini.bad` beiseitelegen und die Standardanordnung aufbauen, für ein Fenster, das sich nicht mehr bedienen lässt |
 | `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück |
 | `--check-shaders` | Jeden Shader kompilieren und mit Code 1 beenden, wenn einer scheitert |
 | `--crash-test` | Eine Sekunde nach dem Start absichtlich abstürzen, um die Absturzwiederherstellung auszuprobieren. Nie in einer Show nutzen |
@@ -5994,7 +5989,7 @@ Diese Optionen öffnen beim Start ein Fenster oder eine Seite. Sie sind praktisc
 | `--output-pattern` | Auf allen Ausgängen das Testbild zeigen |
 | `--select-output N` | In den Ausgabe-Einstellungen den Tab von Ausgang N (1 bis 4) zeigen |
 | `--settings IDX` | Die Einstellungen auf Seite IDX öffnen, ab 0 gezählt in der Reihenfolge der Seitenliste: 0 Allgemein, 1 Aussehen, 2 Audio, 3 Ausgabe, 4 Aufnahme, 5 Steuerung, 6 Bühne, 7 Sync, 8 Updates, 9 Tastenkürzel, 10 Leistung, 11 Plugins, 12 Info |
-| `--tab IDX` | Einen Tab oder ein Fenster nach vorn holen: 0 Presets, 1 Bibliothek, 2 das Audio-Fenster, 3 das Master-Fenster |
+| `--tab IDX` | Einen Tab oder ein Fenster nach vorn holen: 0 Presets, 1 Bibliothek, 2 das Audio-Fenster, 3 das Master-Fenster, 4 das Status-Fenster |
 | `--trigger-tab` | Das Trigger-Fenster nach vorn holen |
 | `--select-layer N` | Layer N (1 bis 4) auswählen |
 | `--library-mode N` | Die Bibliothek auf Seite N starten: 0 Clips, 1 Effekte, 2 Dateien |

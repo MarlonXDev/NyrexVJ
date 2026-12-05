@@ -54,7 +54,7 @@ namespace sc = shortcuts;
 
 constexpr int kMaxFrames = 20000;
 
-const char* const kPanels[] = {"###deck", "###output", "###preview", "###master", "###clip", "###browser", "###trigger", "###audio", "###stripMaster", "###stripAudio", "###stripNetwork", "###stripMidi", "###stripOsc"};
+const char* const kPanels[] = {"###deck", "###output", "###preview", "###master", "###clip", "###browser", "###trigger", "###audio", "###status"};
 constexpr size_t kPanelCount = sizeof(kPanels) / sizeof(kPanels[0]);
 
 struct Rects {
@@ -386,6 +386,14 @@ void App::buildInterfaceTest() {
         const ImGuiWindow* clip = ImGui::FindWindowByName("###clip");
         record("Master and Layer are tabs of one panel", layer && master && layer->DockId == master->DockId && master->DockId != 0, master ? "dock " + std::to_string(master->DockId) : "missing");
         record("the Clip panel sits to the right of Layer and Master", clip && master && clip->DockId != master->DockId && clip->Pos.x >= master->Pos.x + master->Size.x - 2.0f, clip ? describe(clip) : "missing");
+        const ImGuiWindow* gridWindow = ImGui::FindWindowByName("###deck");
+        record("the clip grid has no tab strip of its own", gridWindow && gridWindow->DockNode && (gridWindow->DockNode->LocalFlags & ImGuiDockNodeFlags_NoTabBar) != 0 && gridWindow->DockNode->Windows.Size == 1, gridWindow && gridWindow->DockNode ? "flags " + std::to_string(gridWindow->DockNode->LocalFlags) + ", windows " + std::to_string(gridWindow->DockNode->Windows.Size) : "missing");
+        const ImGuiWindow* browserWindow = ImGui::FindWindowByName("###browser");
+        const ImGuiWindow* audioWindow = ImGui::FindWindowByName("###audio");
+        const ImGuiWindow* statusWindow = ImGui::FindWindowByName("###status");
+        record("the right column has three tabs: Browser, Audio and Status", browserWindow && audioWindow && statusWindow && browserWindow->DockId != 0 && audioWindow->DockId == browserWindow->DockId && statusWindow->DockId == browserWindow->DockId && browserWindow->DockNode && browserWindow->DockNode->Windows.Size == 3, browserWindow && browserWindow->DockNode ? std::to_string(browserWindow->DockNode->Windows.Size) + " windows" : "missing");
+        record("the five old strip windows are gone", ImGui::FindWindowByName("###stripMaster") == nullptr && ImGui::FindWindowByName("###stripAudio") == nullptr && ImGui::FindWindowByName("###stripNetwork") == nullptr && ImGui::FindWindowByName("###stripMidi") == nullptr && ImGui::FindWindowByName("###stripOsc") == nullptr, "");
+        record("the Status window holds the five sections one below the other", statusWindow && statusWindow->ContentSize.y > ImGui::GetFrameHeight() * 10.0f, statusWindow ? "content height " + std::to_string(statusWindow->ContentSize.y) : "missing");
         *baseFrame = measuredFrameHeight();
         *basePadding = ImGui::GetStyle().FramePadding.y;
         ImGuiWindow* deck = ImGui::FindWindowByName("###deck");
@@ -1767,13 +1775,13 @@ void App::buildInterfaceTest() {
     }, 4);
 
     add([]() {
-        ImGui::SetWindowFocus("###stripMaster");
+        ImGui::SetWindowFocus("###status");
     }, 4);
     add([this]() {
-        const ImGuiWindow* strip = ImGui::FindWindowByName("###stripMaster");
+        const ImGuiWindow* strip = ImGui::FindWindowByName("###status");
         if (strip) {
             const float label = std::clamp((strip->ContentRegionRect.GetWidth()) * 0.36f, ui::px(56.0f), ui::px(150.0f));
-            zoomMouse_ = ImVec2(strip->ContentRegionRect.Min.x + label + ui::px(140.0f), strip->ContentRegionRect.Min.y + ImGui::GetFrameHeight() * 0.5f);
+            zoomMouse_ = ImVec2(strip->ContentRegionRect.Min.x + label + ui::px(140.0f), strip->ContentRegionRect.Min.y + ImGui::GetFrameHeight() * 1.5f + ImGui::GetStyle().ItemSpacing.y);
             ImGui::GetIO().AddMousePosEvent(zoomMouse_.x, zoomMouse_.y);
         }
     }, 4);
@@ -1797,11 +1805,11 @@ void App::buildInterfaceTest() {
     });
     add([this]() {
         engine_.comp.master.level = 0.5f;
-        const ImGuiWindow* strip = ImGui::FindWindowByName("###stripMaster");
+        const ImGuiWindow* strip = ImGui::FindWindowByName("###status");
         if (strip) {
             const float label = std::clamp((strip->ContentRegionRect.GetWidth()) * 0.36f, ui::px(56.0f), ui::px(150.0f));
             const float valueWidth = std::max(ui::px(52.0f), ImGui::CalcTextSize("0.50").x + ui::px(14.0f));
-            zoomMouse_ = ImVec2(strip->ContentRegionRect.Min.x + label + valueWidth + ui::px(33.0f), strip->ContentRegionRect.Min.y + ImGui::GetFrameHeight() * 0.5f);
+            zoomMouse_ = ImVec2(strip->ContentRegionRect.Min.x + label + valueWidth + ui::px(33.0f), strip->ContentRegionRect.Min.y + ImGui::GetFrameHeight() * 1.5f + ImGui::GetStyle().ItemSpacing.y);
             ImGui::GetIO().AddMousePosEvent(zoomMouse_.x, zoomMouse_.y);
         }
     }, 4);

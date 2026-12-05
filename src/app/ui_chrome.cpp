@@ -348,11 +348,33 @@ void App::drawAudioWindow() {
     ImGui::End();
 }
 
-void App::drawStripMaster() {
-    if (!ImGui::Begin(trId("Master level", "stripMaster"))) {
+void App::drawStatusWindow() {
+    if (focusTab_ == 4) {
+        ImGui::SetNextWindowFocus();
+    }
+    if (!ImGui::Begin(trId("Status", "status"))) {
         ImGui::End();
         return;
     }
+    if (ui::collapsingHeader(trId("Master level", "statusMasterLevel"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawStatusMaster();
+    }
+    if (ui::collapsingHeader(trId("Audio input", "statusAudioInput"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawStatusAudio();
+    }
+    if (ui::collapsingHeader(trId("Network", "statusNetwork"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawStatusNetwork();
+    }
+    if (ui::collapsingHeader("MIDI###statusMidi", ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawStatusMidi();
+    }
+    if (ui::collapsingHeader("OSC###statusOsc", ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawStatusOsc();
+    }
+    ImGui::End();
+}
+
+void App::drawStatusMaster() {
     Composition& comp = engine_.comp;
     ui::sliderFloat(trId("Level", "stripLevel"), &comp.master.level, 0.0f, 1.0f, "%.2f");
     ui::fieldLabel("dB");
@@ -363,26 +385,16 @@ void App::drawStripMaster() {
     }
     ui::fieldLabel(tr("Blackout"));
     ui::toggleButton(trId("Blackout", "stripBlackout"), engine_.blackout);
-    ImGui::End();
 }
 
-void App::drawStripAudio() {
-    if (!ImGui::Begin(trId("Audio input", "stripAudio"))) {
-        ImGui::End();
-        return;
-    }
+void App::drawStatusAudio() {
     drawAudioSource();
     if (audioHub_.mainFeatures().active) {
         meterRow(tr("Level"), engine_.audio().level);
     }
-    ImGui::End();
 }
 
-void App::drawStripNetwork() {
-    if (!ImGui::Begin(trId("Network", "stripNetwork"))) {
-        ImGui::End();
-        return;
-    }
+void App::drawStatusNetwork() {
     ui::fieldLabel("NDI");
     if (NdiSender::available()) {
         bool active = ndi_.active();
@@ -433,14 +445,9 @@ void App::drawStripNetwork() {
     if (ImGui::SmallButton(trId("Open settings", "stripNetworkSettings"))) {
         openSettings(SettingsSync);
     }
-    ImGui::End();
 }
 
-void App::drawStripMidi() {
-    if (!ImGui::Begin("MIDI###stripMidi")) {
-        ImGui::End();
-        return;
-    }
+void App::drawStatusMidi() {
     const std::vector<std::string>& devices = control_.midiDevices();
     ui::fieldLabel(tr("Device"));
     const std::string current = settings_.midiDevice.empty() ? std::string(tr("None")) : settings_.midiDevice;
@@ -472,14 +479,9 @@ void App::drawStripMidi() {
     if (!control_.lastMidi().empty()) {
         ImGui::TextDisabled("%s: %s", tr("Last message"), control_.lastMidi().c_str());
     }
-    ImGui::End();
 }
 
-void App::drawStripOsc() {
-    if (!ImGui::Begin("OSC###stripOsc")) {
-        ImGui::End();
-        return;
-    }
+void App::drawStatusOsc() {
     if (ImGui::Checkbox(trId("Receive OSC messages", "stripOscEnable"), &settings_.oscEnabled)) {
         saveSettings(settings_);
     }
@@ -498,7 +500,6 @@ void App::drawStripOsc() {
             ImGui::TextDisabled("%s: %s", tr("Last message"), control_.lastOsc().c_str());
         }
     }
-    ImGui::End();
 }
 
 }

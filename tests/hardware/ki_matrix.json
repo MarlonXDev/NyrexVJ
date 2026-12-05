@@ -4056,7 +4056,7 @@
     {
       "number": 67,
       "id": "KI-67",
-      "title": "Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 90 effects fill the transparent area, translucent objects that cut through each other are exact only with the weighted choice and then only approximately, and the live outputs show a transparent scene over black",
+      "title": "Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 92 effects fill the transparent area, translucent objects that cut through each other are exact only with the weighted choice and then only approximately, and the live outputs show a transparent scene over black",
       "section": "Open",
       "area": "3D scenes, effects, alpha, outputs",
       "status": "open",
@@ -4066,7 +4066,8 @@
       "fixedAt": null,
       "addedAt": "0.110.0",
       "changedAt": [
-        "0.112.0"
+        "0.112.0",
+        "0.113.0"
       ],
       "tests": {
         "ctest": [
@@ -4109,7 +4110,7 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.112.0",
+        "version": "0.113.0",
         "versionSource": "history",
         "date": "2026-12-05",
         "references": [

@@ -2,6 +2,7 @@
 
 #include "update/update_logic.hpp"
 
+#include <cctype>
 #include <sstream>
 
 extern const unsigned char nvjChangelogEn[];
@@ -24,8 +25,60 @@ std::string trim(const std::string& text) {
 
 }
 
+ChangelogItem parseChangelogItem(const std::string& line) {
+    struct Label {
+        const char* word;
+        ChangeKind kind;
+    };
+    static const Label labels[] = {
+        {"New", ChangeKind::New},
+        {"Neu", ChangeKind::New},
+        {"Change", ChangeKind::Change},
+        {"\xC3\x84nderung", ChangeKind::Change},
+        {"Removed", ChangeKind::Removed},
+        {"Entfernt", ChangeKind::Removed},
+        {"Fix", ChangeKind::Fix},
+        {"Note", ChangeKind::Note},
+        {"Hinweis", ChangeKind::Note},
+    };
+    ChangelogItem item;
+    item.text = trim(line);
+    for (const Label& label : labels) {
+        const std::string prefix = std::string(label.word) + ":";
+        if (item.text.compare(0, prefix.size(), prefix) == 0) {
+            item.kind = label.kind;
+            item.text = trim(item.text.substr(prefix.size()));
+            break;
+        }
+    }
+    return item;
+}
+
+std::vector<ChangelogItem> parseChangelogItems(const std::string& markdown) {
+    std::vector<ChangelogItem> items;
+    std::vector<std::string> lines;
+    std::istringstream stream(markdown);
+    std::string line;
+    while (std::getline(stream, line)) {
+        std::string clean = trim(line);
+        if (clean.rfind("#", 0) == 0 && !lines.empty()) {
+            break;
+        }
+        if (clean.rfind("- ", 0) == 0) {
+            lines.push_back(trim(clean.substr(2)));
+        } else if (!lines.empty() && !clean.empty() && clean.rfind("#", 0) != 0 && (line.front() == ' ' || line.front() == '\t')) {
+            lines.back() += " " + clean;
+        }
+    }
+    for (const std::string& text : lines) {
+        items.push_back(parseChangelogItem(text));
+    }
+    return items;
+}
+
 std::vector<ChangelogEntry> parseChangelog(const std::string& markdown) {
     std::vector<ChangelogEntry> entries;
+    std::vector<std::vector<std::string>> bullets;
     std::istringstream stream(markdown);
     std::string line;
     while (std::getline(stream, line)) {
@@ -47,13 +100,102 @@ std::vector<ChangelogEntry> parseChangelog(const std::string& markdown) {
                 entry.version.pop_back();
             }
             entries.push_back(entry);
+            bullets.emplace_back();
         } else if (!entries.empty() && clean.rfind("- ", 0) == 0) {
-            entries.back().items.push_back(trim(clean.substr(2)));
-        } else if (!entries.empty() && !clean.empty() && clean.rfind("#", 0) != 0 && !entries.back().items.empty()) {
-            entries.back().items.back() += " " + clean;
+            bullets.back().push_back(trim(clean.substr(2)));
+        } else if (!entries.empty() && !clean.empty() && clean.rfind("#", 0) != 0 && !bullets.back().empty()) {
+            bullets.back().back() += " " + clean;
+        }
+    }
+    for (size_t i = 0; i < entries.size(); ++i) {
+        for (const std::string& text : bullets[i]) {
+            entries[i].items.push_back(parseChangelogItem(text));
         }
     }
     return entries;
+}
+
+const char* changelogKindLabel(ChangeKind kind, bool german) {
+    switch (kind) {
+    case ChangeKind::New:
+        return german ? "Neu" : "New";
+    case ChangeKind::Change:
+        return german ? "\xC3\x84nderung" : "Change";
+    case ChangeKind::Removed:
+        return german ? "Entfernt" : "Removed";
+    case ChangeKind::Fix:
+        return "Fix";
+    case ChangeKind::Note:
+        return german ? "Hinweis" : "Note";
+    case ChangeKind::None:
+        break;
+    }
+    return "";
+}
+
+const char* changelogKindMeaning(ChangeKind kind, bool german) {
+    switch (kind) {
+    case ChangeKind::New:
+        return german ? "etwas Neues" : "something added";
+    case ChangeKind::Change:
+        return german ? "funktioniert jetzt anders" : "works differently now";
+    case ChangeKind::Removed:
+        return german ? "herausgenommen" : "taken out";
+    case ChangeKind::Fix:
+        return german ? "ein behobener Fehler" : "an error that was corrected";
+    case ChangeKind::Note:
+        return german ? "Grenzen, Tests, Dokumente" : "limits, tests, documents";
+    case ChangeKind::None:
+        break;
+    }
+    return "";
+}
+
+std::string stripItalicMarks(const std::string& text) {
+    auto isWord = [](char c) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        return std::isalnum(u) != 0 || u >= 0x80;
+    };
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        const char c = text[i];
+        if (c == '`') {
+            const size_t close = text.find('`', i + 1);
+            if (close == std::string::npos) {
+                out.append(text, i, std::string::npos);
+                break;
+            }
+            out.append(text, i, close - i + 1);
+            i = close + 1;
+            continue;
+        }
+        if (c == '*' && i + 1 < text.size() && text[i + 1] == '*') {
+            const size_t close = text.find("**", i + 2);
+            if (close == std::string::npos) {
+                out.append(text, i, std::string::npos);
+                break;
+            }
+            out.append(text, i, close + 2 - i);
+            i = close + 2;
+            continue;
+        }
+        if (c == '*' && i + 1 < text.size() && text[i + 1] != ' ' && (i == 0 || !isWord(text[i - 1]))) {
+            size_t close = i + 1;
+            while (close < text.size() && text[close] != '*' && text[close] != '`') {
+                ++close;
+            }
+            const bool closes = close < text.size() && text[close] == '*' && close > i + 1 && text[close - 1] != ' ' && (close + 1 >= text.size() || !isWord(text[close + 1])) && !(close + 1 < text.size() && text[close + 1] == '*');
+            if (closes) {
+                out.append(text, i + 1, close - i - 1);
+                i = close + 1;
+                continue;
+            }
+        }
+        out.push_back(c);
+        ++i;
+    }
+    return out;
 }
 
 const std::vector<ChangelogEntry>& changelog(bool german) {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/manual.hpp"
+
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -17,5 +19,7 @@ struct ManualView {
     std::vector<std::pair<size_t, std::string>> history;
     std::string clicked;
 };
+
+float drawRichText(const ManualText& text, float width, std::string& clicked);
 
 }

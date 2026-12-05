@@ -52,7 +52,7 @@ Audioaufnahme läuft über PulseAudio oder PipeWire, MIDI über ALSA, und Videoc
 
 ## Der erste Start {#first-start}
 
-Beim ersten Start zeigt NyrexVJ das Willkommensfenster mit einem kurzen Schnellstart und der Liste dessen, was neu ist. Dort kannst du die Sprache ändern. Nach jedem Update erscheint das Willkommensfenster wieder mit den Änderungen der neuen Version. Später öffnest du es über Hilfe, Was ist neu.
+Beim ersten Start zeigt NyrexVJ das Willkommensfenster mit einem kurzen Schnellstart und der Liste dessen, was neu ist. Dort kannst du die Sprache ändern. Nach jedem Update erscheint das Willkommensfenster wieder mit den Änderungen der neuen Version. Später öffnest du es über Hilfe, Was ist neu. Jede Zeile der Liste beginnt mit ihrer Art in Farbe: **Neu** in Grün, **Änderung** in Gelb, **Entfernt** in Hellrot, **Fix** in Blau und **Hinweis** in Grau; eine Legende über der Liste sagt, was jede bedeutet. Die Update-Hinweise einer neuen Version nutzen dieselben Farben.
 
 NyrexVJ legt beim ersten Start seinen Datenordner an. Darin liegen deine Einstellungen, Presets, deine eigenen Shader und Modelle, Aufnahmen und das Log. [Dateien und der Datenordner](#files) listet alles auf.
 

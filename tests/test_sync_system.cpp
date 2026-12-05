@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "control/sync_system.hpp"
 #include "ltc_signal.hpp"
+#include "udp_ports.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -271,7 +272,9 @@ void testDjLinkConfig() {
     nvj::SyncConfig config;
     config.mode = nvj::SyncMode::Auto;
     config.djLink = true;
-    config.djPort = 52895;
+    const int freePort = firstFreeUdpPort<nvj::DjLinkInput>(52895, 53895);
+    CHECK(freePort != 0);
+    config.djPort = freePort;
     rig.system.configure(config);
     CHECK(rig.system.djLinkListening());
     CHECK(rig.system.djLinkError().empty());

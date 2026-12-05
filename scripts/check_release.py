@@ -49,6 +49,53 @@ def version_tuple(text):
     return tuple(int(part) for part in text.split("."))
 
 
+CHANGE_LABELS = {
+    "CHANGELOG.md": ("New", "Change", "Removed", "Fix", "Note"),
+    "CHANGELOG.de.md": ("Neu", "\u00c4nderung", "Entfernt", "Fix", "Hinweis"),
+}
+
+
+def changelog_kinds(text, labels):
+    kinds = {}
+    version = None
+    pattern = re.compile(r"^- (%s): \S" % "|".join(re.escape(label) for label in labels))
+    for line in text.splitlines():
+        heading = re.match(r"^## (\d+\.\d+\.\d+) - ", line)
+        if heading:
+            version = heading.group(1)
+            kinds[version] = []
+        elif version and line.startswith("- "):
+            found = pattern.match(line)
+            kinds[version].append(labels.index(found.group(1)) if found else None)
+    return kinds
+
+
+def check_change_labels(root):
+    problems = []
+    parsed = {}
+    for path, labels in CHANGE_LABELS.items():
+        kinds = changelog_kinds(read(root, path), labels)
+        parsed[path] = kinds
+        for version, items in kinds.items():
+            for number, kind in enumerate(items, 1):
+                if kind is None:
+                    problems.append("%s: line %d of version %s does not start with one of %s followed by a colon" % (path, number, version, ", ".join(labels)))
+                    break
+    english = parsed["CHANGELOG.md"]
+    german = parsed["CHANGELOG.de.md"]
+    for version in english:
+        if version not in german:
+            continue
+        if len(english[version]) != len(german[version]):
+            problems.append("version %s has %d lines in CHANGELOG.md and %d in CHANGELOG.de.md" % (version, len(english[version]), len(german[version])))
+            continue
+        for number, (a, b) in enumerate(zip(english[version], german[version]), 1):
+            if a != b:
+                problems.append("version %s line %d has another kind in CHANGELOG.md and CHANGELOG.de.md" % (version, number))
+                break
+    return problems
+
+
 def check_versions(root):
     problems = []
     version = cmake_version(root)
@@ -71,6 +118,7 @@ def check_versions(root):
         ordered = [version_tuple(item) for item in headings]
         if ordered != sorted(ordered, reverse=True):
             problems.append(path + ": the entries are not in descending order")
+    problems.extend(check_change_labels(root))
     english = re.findall(r"^## (\d+\.\d+\.\d+) - ", read(root, "CHANGELOG.md"), re.MULTILINE)
     german = re.findall(r"^## (\d+\.\d+\.\d+) - ", read(root, "CHANGELOG.de.md"), re.MULTILINE)
     if english != german:

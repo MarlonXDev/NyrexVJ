@@ -325,7 +325,7 @@ void testSocket() {
     input.poll(tracker);
     CHECK(input.datagrams() == 0);
     int port = 0;
-    for (int candidate = 52891; candidate < 52910 && port == 0; ++candidate) {
+    for (int candidate = 52891; candidate < 53891 && port == 0; ++candidate) {
         if (input.start(candidate, error)) {
             port = candidate;
         }

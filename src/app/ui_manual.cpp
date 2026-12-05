@@ -326,6 +326,10 @@ void tableBlock(const ManualBlock& block, float width, size_t index, std::string
 
 }
 
+float drawRichText(const ManualText& text, float width, std::string& clicked) {
+    return paragraph(text, width, clicked);
+}
+
 void App::openManual(const std::string& target) {
     manualOpen_ = true;
     manualFocus_ = true;

@@ -1,5 +1,6 @@
 #include "core/composition.hpp"
 #include "core/i18n.hpp"
+#include "core/manual.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "update/changelog.hpp"
@@ -281,10 +282,84 @@ void testChangelogs() {
         CHECK(english[i].date == german[i].date);
         CHECK(!english[i].items.empty());
         CHECK(english[i].items.size() == german[i].items.size());
+        for (size_t k = 0; k < english[i].items.size() && k < german[i].items.size(); ++k) {
+            CHECK(english[i].items[k].kind != nvj::ChangeKind::None);
+            CHECK(german[i].items[k].kind != nvj::ChangeKind::None);
+            CHECK(english[i].items[k].kind == german[i].items[k].kind);
+            CHECK(!english[i].items[k].text.empty());
+            CHECK(!german[i].items[k].text.empty());
+        }
     }
     for (size_t i = 1; i < english.size(); ++i) {
         CHECK(nvj::isNewerVersion(english[i - 1].version, english[i].version));
     }
+}
+
+void testChangelogItems() {
+    using nvj::ChangeKind;
+    CHECK(nvj::parseChangelogItem("New: a clip").kind == ChangeKind::New);
+    CHECK(nvj::parseChangelogItem("New: a clip").text == "a clip");
+    CHECK(nvj::parseChangelogItem("Neu: ein Clip").kind == ChangeKind::New);
+    CHECK(nvj::parseChangelogItem("Change: a limit").kind == ChangeKind::Change);
+    CHECK(nvj::parseChangelogItem("\xC3\x84nderung: eine Grenze").kind == ChangeKind::Change);
+    CHECK(nvj::parseChangelogItem("Removed: a button").kind == ChangeKind::Removed);
+    CHECK(nvj::parseChangelogItem("Entfernt: ein Knopf").kind == ChangeKind::Removed);
+    CHECK(nvj::parseChangelogItem("Fix: a crash").kind == ChangeKind::Fix);
+    CHECK(nvj::parseChangelogItem("Note: tests").kind == ChangeKind::Note);
+    CHECK(nvj::parseChangelogItem("Hinweis: Tests").kind == ChangeKind::Note);
+    CHECK(nvj::parseChangelogItem("Newer things: not a label").kind == ChangeKind::None);
+    CHECK(nvj::parseChangelogItem("Newer things: not a label").text == "Newer things: not a label");
+    CHECK(nvj::parseChangelogItem("new: lower case is no label").kind == ChangeKind::None);
+    CHECK(nvj::parseChangelogItem("").kind == ChangeKind::None);
+    CHECK(nvj::parseChangelogItem("Fix:").text.empty());
+
+    const std::vector<nvj::ChangelogItem> notes = nvj::parseChangelogItems("# Title\n\nintro text\n- New: first\n  continued here\n- Fix: second\n- plain\n## 0.1.0\n");
+    CHECK(notes.size() == 3);
+    CHECK(notes.size() == 3 && notes[0].kind == ChangeKind::New && notes[0].text == "first continued here");
+    CHECK(notes.size() == 3 && notes[1].kind == ChangeKind::Fix && notes[1].text == "second");
+    CHECK(notes.size() == 3 && notes[2].kind == ChangeKind::None && notes[2].text == "plain");
+    const std::vector<nvj::ChangelogItem> released = nvj::parseChangelogItems("- New: a\n- Fix: b\n\n### Test evidence of this build\n\n> banner text\n- not an item\n");
+    CHECK(released.size() == 2);
+    CHECK(released.size() == 2 && released[1].kind == ChangeKind::Fix && released[1].text == "b");
+    const std::vector<nvj::ChangelogItem> glued = nvj::parseChangelogItems("- New: a\n\nloose text after the list\n");
+    CHECK(glued.size() == 1 && glued[0].text == "a");
+    CHECK(nvj::parseChangelogItems("").empty());
+    CHECK(nvj::parseChangelogItems("NyrexVJ 1.0.0").empty());
+
+    for (const ChangeKind kind : {ChangeKind::New, ChangeKind::Change, ChangeKind::Removed, ChangeKind::Fix, ChangeKind::Note}) {
+        CHECK(std::string(nvj::changelogKindLabel(kind, false)).size() > 0);
+        CHECK(std::string(nvj::changelogKindLabel(kind, true)).size() > 0);
+        CHECK(std::string(nvj::changelogKindMeaning(kind, false)).size() > 0);
+        CHECK(std::string(nvj::changelogKindMeaning(kind, true)).size() > 0);
+        CHECK(nvj::parseChangelogItem(std::string(nvj::changelogKindLabel(kind, false)) + ": x").kind == kind);
+        CHECK(nvj::parseChangelogItem(std::string(nvj::changelogKindLabel(kind, true)) + ": x").kind == kind);
+    }
+    CHECK(std::string(nvj::changelogKindLabel(ChangeKind::None, false)).empty());
+
+    CHECK(nvj::stripItalicMarks("a *Loaded* b") == "a Loaded b");
+    CHECK(nvj::stripItalicMarks("(it used to end in *Loaded*)") == "(it used to end in Loaded)");
+    CHECK(nvj::stripItalicMarks("**bold** and *it*") == "**bold** and it");
+    CHECK(nvj::stripItalicMarks("`src/core/venue_setup.*` stays") == "`src/core/venue_setup.*` stays");
+    CHECK(nvj::stripItalicMarks("5 * 3 * 2") == "5 * 3 * 2");
+    CHECK(nvj::stripItalicMarks("a*b*c") == "a*b*c");
+    CHECK(nvj::stripItalicMarks("*alone") == "*alone");
+    CHECK(nvj::stripItalicMarks("two *one* and *two*.") == "two one and two.");
+    CHECK(nvj::stripItalicMarks("") == "");
+    CHECK(nvj::stripItalicMarks("*Pro Objekt sortiert, stabile Reihenfolge*") == "Pro Objekt sortiert, stabile Reihenfolge");
+    CHECK(nvj::stripItalicMarks("**unclosed bold") == "**unclosed bold");
+    CHECK(nvj::stripItalicMarks("`unclosed code *x*") == "`unclosed code *x*");
+
+    const nvj::ManualText spans = nvj::parseInline(nvj::stripItalicMarks("**Not built:** the *Picture* and `code` [ADR](docs/adr/0001.md)."));
+    bool bold = false;
+    bool code = false;
+    bool link = false;
+    for (const nvj::ManualSpan& span : spans) {
+        bold = bold || (span.style == nvj::SpanStyle::Bold && span.text == "Not built:");
+        code = code || (span.style == nvj::SpanStyle::Code && span.text == "code");
+        link = link || (span.style == nvj::SpanStyle::Link && span.target == "docs/adr/0001.md");
+    }
+    CHECK(bold && code && link);
+    CHECK(nvj::plainText(spans).find('*') == std::string::npos);
 }
 
 void testWelcome() {
@@ -328,6 +403,7 @@ int main() {
     testUserLanguages();
     testNameTables();
     testChangelogs();
+    testChangelogItems();
     testWelcome();
     testLibraries();
     return testing::finish();

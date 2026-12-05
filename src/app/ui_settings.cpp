@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/theme.hpp"
+#include "app/ui_changelog.hpp"
 #include "app/ui_common.hpp"
 #include "core/frame_pacer.hpp"
 #include "core/log.hpp"
@@ -460,8 +461,15 @@ void App::drawUpdateSection() {
         }
     }
     if (update.state == UpdateState::Available && !update.release.notes.empty()) {
-        ImGui::BeginChild("notes", ImVec2(0.0f, ui::px(130.0f)), ImGuiChildFlags_Borders);
-        ImGui::TextWrapped("%s", update.release.notes.c_str());
+        ImGui::BeginChild("notes", ImVec2(0.0f, ui::px(170.0f)), ImGuiChildFlags_Borders);
+        const std::vector<ChangelogItem> noteItems = parseChangelogItems(update.release.notes);
+        if (noteItems.empty()) {
+            ImGui::TextWrapped("%s", update.release.notes.c_str());
+        } else {
+            drawChangelogLegend(false);
+            ImGui::Spacing();
+            drawChangelogItems(noteItems, false);
+        }
         ImGui::EndChild();
     }
 }

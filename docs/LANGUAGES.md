@@ -19,7 +19,7 @@ Words that mean one thing in the interface were translated the same way everywhe
 
 Choose the language under Settings, General, under Help, Language or on the welcome screen. The choice is saved. `--lang CODE` starts the program in one language for a single run.
 
-What is translated: every button, label, tooltip and message of the interface, including the error messages that come from the updater, the audio and MIDI code and the preset loader. What stays English on purpose: clip and effect names (they match what other VJ programs call them), the changelog on the welcome screen (only German has its own changelog), the log file and the OSC addresses. The note under the language list in Settings names all built-in languages and is the only text that was changed in German, Spanish and French when the new languages came.
+What is translated: every button, label, tooltip and message of the interface, including the error messages that come from the updater, the audio and MIDI code and the preset loader. What stays English on purpose: clip and effect names (they match what other VJ programs call them), the changelog on the welcome screen with its colour legend and the kind words in front of each line (only German has its own changelog, every other language shows the English one), the log file and the OSC addresses. The note under the language list in Settings names all built-in languages and is the only text that was changed in German, Spanish and French when the new languages came.
 
 ## Japanese and the font
 

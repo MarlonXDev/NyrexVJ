@@ -342,7 +342,7 @@ void testSocket() {
     nvj::DjLinkTracker tracker;
     input.poll(tracker);
     int port = 0;
-    for (int candidate = 52871; candidate < 52890 && port == 0; ++candidate) {
+    for (int candidate = 52871; candidate < 53871 && port == 0; ++candidate) {
         if (input.start(candidate, error)) {
             port = candidate;
         }

@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/ui_changelog.hpp"
 #include "app/ui_common.hpp"
 #include "platform/platform.hpp"
 #include "update/changelog.hpp"
@@ -62,9 +63,12 @@ void App::drawWelcome() {
 
     ImGui::Spacing();
     ui::sectionHeader(tr("What's new"));
+    const bool germanNotes = currentLanguage() == Language::German;
+    drawChangelogLegend(germanNotes);
+    ImGui::Spacing();
     const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2.0f;
     ImGui::BeginChild("##welcomeNotes", ImVec2(0.0f, -footer), ImGuiChildFlags_Borders);
-    const std::vector<ChangelogEntry>& entries = changelog(currentLanguage() == Language::German);
+    const std::vector<ChangelogEntry>& entries = changelog(germanNotes);
     for (size_t e = 0; e < entries.size(); ++e) {
         const ChangelogEntry& entry = entries[e];
         const bool isNew = !welcomeFirstRun_ && isNewerVersion(entry.version, welcomeSince_);
@@ -85,10 +89,7 @@ void App::drawWelcome() {
             ImGui::PopStyleColor();
         }
         if (open) {
-            for (const std::string& item : entry.items) {
-                ImGui::Bullet();
-                ImGui::TextWrapped("%s", item.c_str());
-            }
+            drawChangelogItems(entry.items, germanNotes);
             ImGui::Spacing();
         }
     }

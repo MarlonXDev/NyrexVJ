@@ -52,7 +52,7 @@ Audio capture works through PulseAudio or PipeWire, MIDI through ALSA, and video
 
 ## The first start {#first-start}
 
-On the first start NyrexVJ shows the welcome window with a short quick start and the list of what is new. You can change the language there. After every update the welcome window appears again with the changes of the new version. Open it later with Help, What's new.
+On the first start NyrexVJ shows the welcome window with a short quick start and the list of what is new. You can change the language there. After every update the welcome window appears again with the changes of the new version. Open it later with Help, What's new. Every line of the list starts with its kind in colour: **New** in green, **Change** in yellow, **Removed** in light red, **Fix** in blue and **Note** in grey; a legend above the list says what each one means. The update notes of a new release use the same colours.
 
 NyrexVJ creates its data folder on the first start. It holds your settings, presets, your own shaders and models, recordings and the log. [Files and the data folder](#files) lists everything in it.
 

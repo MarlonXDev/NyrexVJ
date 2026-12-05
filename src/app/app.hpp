@@ -88,10 +88,6 @@ struct GLFWwindow;
 
 namespace nvj {
 
-// The interface size is locked at 100 percent so that every text and button fits; only the scale that the operating system sets for the screen (for example 125 or 200 percent in Windows) is followed, automatically. Everything for changing the size by hand is still in the program (slider, menu items, shortcuts); set this to false to bring it back.
-inline constexpr bool kInterfaceScaleLocked = true;
-
-
 enum SettingsPage {
     SettingsGeneral = 0,
     SettingsAppearance,

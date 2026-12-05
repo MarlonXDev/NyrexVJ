@@ -785,7 +785,6 @@ const Translation kItalian[] = {
     {"3D scenes loaded", "Scene 3D caricate"},
     {"Load", "Carica"},
     {"Render load", "Carico"},
-    {"The interface follows the scale that your operating system sets for this screen.", "L'interfaccia segue la scala che il sistema operativo imposta per questo schermo."},
     {"Layers on air", "Livelli attivi"},
     {"Effect passes", "Passaggi degli effetti"},
     {"Render passes per frame", "Passaggi di rendering per frame"},

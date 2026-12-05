@@ -785,7 +785,6 @@ const Translation kDutch[] = {
     {"3D scenes loaded", "3D-scènes geladen"},
     {"Load", "Laden"},
     {"Render load", "Belasting"},
-    {"The interface follows the scale that your operating system sets for this screen.", "De interface volgt de schaal die je besturingssysteem voor dit scherm instelt."},
     {"Layers on air", "Actieve lagen"},
     {"Effect passes", "Effectpasses"},
     {"Render passes per frame", "Renderpasses per frame"},

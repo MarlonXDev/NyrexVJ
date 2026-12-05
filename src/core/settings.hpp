@@ -70,7 +70,7 @@ struct Settings {
     int renderQuality = 0;
     bool showTimings = true;
     float uiScale = 1.0f;
-    bool uiAutoScale = false;
+    bool uiAutoScale = true;
     std::string uiContrast = "standard";
     bool uiKeyboardNav = false;
     bool uiRememberWindowPosition = false;

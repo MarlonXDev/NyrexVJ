@@ -2229,12 +2229,12 @@ void App::buildInterfaceTest() {
     add([this]() { settings_.uiScale = 1.0f; uiScaleEdit_ = 1.0f; }, 3);
     press(ImGuiKey_Equal, true, false);
     add(nullptr, 3, nullptr, [this, record]() {
-        record("Ctrl+= changes the interface size by 10 percent points unless it is locked", std::fabs(settings_.uiScale - (kInterfaceScaleLocked ? 1.0f : 1.1f)) < 0.001f, std::to_string(settings_.uiScale));
+        record("Ctrl+= makes the interface larger by 10 percent points", std::fabs(settings_.uiScale - 1.1f) < 0.001f, std::to_string(settings_.uiScale));
     });
     press(ImGuiKey_Minus, true, false);
     press(ImGuiKey_Minus, true, false);
     add(nullptr, 3, nullptr, [this, record]() {
-        record("Ctrl+- twice makes it smaller unless the size is locked", std::fabs(settings_.uiScale - (kInterfaceScaleLocked ? 1.0f : 0.9f)) < 0.001f, std::to_string(settings_.uiScale));
+        record("Ctrl+- twice makes it smaller", std::fabs(settings_.uiScale - 0.9f) < 0.001f, std::to_string(settings_.uiScale));
     });
     press(ImGuiKey_0, true, false);
     add(nullptr, 3, nullptr, [this, record]() {

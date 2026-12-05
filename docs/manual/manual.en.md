@@ -65,7 +65,7 @@ Get `NyrexVJ.exe` from the [Releases page](https://github.com/MarlonXDev/NyrexVJ
 
 The release also contains `NyrexVJ-windows-x64.zip` with the program, the changelogs and the readmes, and `SHA256SUMS.txt`, see [Check your download](#install/install-checksums).
 
-The size of the interface follows the scale that Windows sets for the screen (in Windows under System, Display, Scale: 100, 125, 150, 200 percent and so on) by itself, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. There is no slider for the size. Settings, Appearance, Scale only shows the scale that is used.
+The size of the interface follows the scale that Windows sets for the screen (in Windows under System, Display, Scale: 100, 125, 150, 200 percent and so on) by itself, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. If that is still too small or too large for you, Settings, Appearance, Scale has the slider Interface size on top of it (also `Ctrl+=`, `Ctrl+-` and `Ctrl+0`), and the box Match the display scale can be switched off.
 
 > Note: The Windows program is built and its automated tests pass on a build server, but nobody has watched `NyrexVJ.exe` start and draw on a real Windows PC in the project's tests yet. Everything that exists only on Windows, for example Spout, the Windows updater and the hot plugging of screens, is therefore marked as not tried. docs/KNOWN_ISSUES.md has the full list of open limits.
 
@@ -155,7 +155,7 @@ Settings, Updates has the options. Channel offers Latest build (every commit), w
 
 On Linux the updater replaces the running `NyrexVJ-linux-x64` file in place and needs `libcurl.so.4`. Without it the page says that automatic updates are not available on this system. The updater of Windows was not tried.
 
-There is no automatic way back. The updater swaps the program file and does not keep the old one. To go back to an earlier version, download that release from the Releases page again. An update does not touch your data folder, but an older version reads files written by a newer one only as far as it knows them.
+You can go back to an older version and forward again: Settings, Updates, Versions. Press Load version list. The list starts with the newest build, then every finished version from the newest to the oldest, and the version that runs now is marked current. Pick one and press the button below it: Go back to version with the number, Switch to version with the number, or Install the newest build. NyrexVJ first copies `settings.json` to `settings.before-<version>.json` in the data folder, so your settings can be put back by hand. If the copy fails, nothing is switched. The program file is then replaced as in an update, and Restart now starts the chosen version. When you go back, the automatic update checks are switched off, because the older version would otherwise update itself to the newest again at once. To get the newest version again, switch the checks on under Updates, press Check now, or pick the newest build in the list of a newer version. An update does not touch your data folder, but an older version reads files written by a newer one only as far as it knows them. Every version has a release on the Releases page of GitHub with the program, the checksums and the changelog; the list reads those releases and installs a version only when its SHA-256 sum matches.
 
 > Tip: For a show choose Stable releases and update at home, a day before, not in the venue. Latest build changes with every commit.
 
@@ -172,7 +172,7 @@ The menu bar at the top has nine entries. The table gives the gist of each one. 
 | --- | --- |
 | File | Starting empty, saving a look as a preset, show packages, the ResoPort import, community packages, the data folder and Quit |
 | Edit | Undo, Redo, Copy and Paste |
-| View | Workspaces, resetting the window layout, High contrast, Keyboard navigation and the status bar |
+| View | Workspaces, resetting the window layout, interface size, High contrast, Keyboard navigation and the status bar |
 | Output | Output windows and fullscreen, mapping, routing, hot standby, pixel mapping, the stage tools, recording, network output, offline render, collaboration, Spout and NDI |
 | Audio | The audio source |
 | Timeline | Running the show timeline, showing and placing it, and the windows that go with it |
@@ -4921,7 +4921,7 @@ There is no Apply or Save button. A change works at once and NyrexVJ writes it t
 | Page | What you find |
 | --- | --- |
 | General | Language, restore the last session, open the output window on start, decks |
-| Appearance | Theme colour, contrast, keyboard navigation, status bar, reset the window layout and your workspaces (also export and import) |
+| Appearance | Theme colour, interface size and display scale, contrast, keyboard navigation, status bar, reset the window layout and your workspaces (also export and import) |
 | Audio | Audio source, gain, smoothing, beat sensitivity, sync BPM to audio |
 | Output | Quality and resolution, Spout, NDI, up to four output windows with slices, mapping, blending, venue setups and frame lock |
 | Recording | Format, size, frame rate, quality, sound, folder and the record buttons |
@@ -4955,7 +4955,7 @@ The translations other than English and German are machine assisted and not revi
 
 ## Appearance {#settings-appearance}
 
-The theme colour changes the accent of the whole interface, and nothing else. There are eleven themes: Arena (the default, a dark teal), Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold, Mono. All of them have the look of Resolume Arena: neutral greys, flat corners and the sans-serif font of the system. A setup that used Studio before 0.60.0 is moved to Arena once. High contrast keeps its own bright outlines. The same page holds high contrast, keyboard navigation, the reset of the window layout and the workspaces; see [Interface, workspaces and accessibility](#interface). The size of the interface is fixed at 100 percent and has no setting, see [Interface size](#interface/interface-size).
+The theme colour changes the accent of the whole interface, and nothing else. There are eleven themes: Arena (the default, a dark teal), Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold, Mono. All of them have the look of Resolume Arena: neutral greys, flat corners and the sans-serif font of the system. A setup that used Studio before 0.60.0 is moved to Arena once. High contrast keeps its own bright outlines. The same page holds high contrast, keyboard navigation, the reset of the window layout and the workspaces; see [Interface, workspaces and accessibility](#interface). The interface size and the display scale are on the same page, see [Interface size and display scale](#interface/interface-size).
 
 | Option | What it does | Default and range |
 | --- | --- | --- |
@@ -5088,6 +5088,7 @@ Update channel and automatic updates. Details are in [Updates](#install/updates-
 | Check for updates on start | Looks for a new version when NyrexVJ starts | On |
 | Download updates automatically | Needs the check. The new version is prepared in the background, and you decide when to restart | On |
 | Check now, Download and install, Restart now, Open download page | The buttons for the status that is shown, with the release notes | |
+| Versions | The list of all versions with the buttons Load version list, Go back to version, Switch to version and Install the newest build, see [Updates](#install/updates-intro) | Nothing is loaded before you press Load version list |
 
 An update card also appears at the top right when one is available, downloading or installed, and Later puts it away.
 
@@ -5138,7 +5139,7 @@ Version and links. It shows the version and the build number, What's new, GitHub
 
 # Interface, workspaces and accessibility {#interface}
 
-This chapter is about the program around your clips: the windows on the screen and where they sit, workspaces that you can save and send to others, the look and the colour themes, the fixed size of the interface, contrast and keyboard use, your own shortcuts, the Recover your work window after a crash and what to do when a layout or settings file is damaged. It also says what does not work for people who need more than this, and what has not been tried on real screens.
+This chapter is about the program around your clips: the windows on the screen and where they sit, workspaces that you can save and send to others, the look and the colour themes, the size of the interface, contrast and keyboard use, your own shortcuts, the Recover your work window after a crash and what to do when a layout or settings file is damaged. It also says what does not work for people who need more than this, and what has not been tried on real screens.
 
 ## Tool windows {#tool-windows}
 
@@ -5152,6 +5153,7 @@ The View menu sits between Edit and Output. It holds everything in this chapter 
 | --- | --- |
 | Workspaces | Lists your saved workspaces, lets you save the current layout under a name and opens the place where you manage them |
 | Reset window layout | Puts the main windows back into the default arrangement, see [The windows and where they sit](#interface/default-layout) |
+| Larger interface, Smaller interface, Normal interface size | Change the size of the whole interface in steps of ten percentage points (`Ctrl+=`, `Ctrl+-`, `Ctrl+0`) |
 | High contrast | Switches the high contrast look on or off |
 | Keyboard navigation | Lets you move between controls with the keyboard |
 | Show status bar | Shows or hides the bar at the bottom |
@@ -5198,11 +5200,16 @@ To use a file you received, drop it onto the NyrexVJ window, or enter its path i
 - The file is checked like a saved workspace before it is added. A file that is not a layout, is damaged, is larger than 256 KB or comes from a newer version of NyrexVJ is refused with a message and nothing is added. You can keep up to 32 workspaces; at that limit an import asks you to delete one first.
 - A layout holds only the arrangement and the window size it was saved at, no clips, no paths and no settings, so it is safe to send. If your friend's screen has another size, docked panels keep their proportions.
 
-## Interface size {#interface-size}
+## Interface size and display scale {#interface-size}
 
-The interface is drawn at a fixed size of 100 percent. There is no setting for it: Settings, Appearance has no size slider, the View menu has no entries for a larger or smaller interface, and Settings, Shortcuts lists no keys for it. The size is locked because other sizes broke some texts.
+Settings, Appearance, Scale has two controls.
 
-NyrexVJ also does not follow the scale that your operating system sets for a display. On a screen with a very high resolution, such as a 4K monitor, the interface therefore looks small. A larger main window gives the windows more room and does not make the text bigger.
+- **Interface size** is a slider from 0.70 to 2.50 (70 to 250 percent). It scales the text, the space around it, the rounded corners, the scrollbars and the windows that open at a fixed size. A window never opens larger than the main window. Reset puts it back to 1.00. The View menu and `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same in steps.
+- **Match the display scale** is on by default. NyrexVJ then follows the scale that your operating system sets for the screen the window is on (125 percent is 1.25), on top of the slider, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. The current display scale is shown next to the box. Untick the box to see the interface at the size of the slider alone.
+
+Both settings are saved. At first the slider is at 1.00 and the display scale is followed, so a screen with 200 percent in Windows shows the interface twice as large without any setting.
+
+The two settings work together, and together they have a limit: the Interface size times the display scale cannot go above 4.00. If you set the slider to 2.50 on a screen with a display scale of 200 percent, NyrexVJ uses 2.00 for the slider in that run, so that the windows stay usable. The value of the slider that you chose stays saved and is not changed. The display scale itself is taken from 0.75 to 4.00.
 
 ## Window size and position {#window-size}
 
@@ -5264,6 +5271,7 @@ Settings, Shortcuts lists the actions with their keys in groups: the main window
 | Start or stop recording | `Ctrl+Shift+R` |
 | Open the manual | `F1` |
 | Next deck, Previous deck | `Page Down`, `Page Up` |
+| Larger interface, Smaller interface, Normal interface size | `Ctrl+=`, `Ctrl+-`, `Ctrl+0` |
 
 - A combination that another action already uses is refused and the message names that action. Nothing is taken away silently.
 - These cannot be assigned: the number keys `1` to `8` (they trigger columns and, with `Ctrl`, switch decks), `Ctrl+Shift+Z` (always redo) and `Alt+F4`. Those keys keep working as written in [Keyboard shortcuts and mouse](#shortcuts).
@@ -5343,13 +5351,13 @@ A message tells you what happened and stays for about twelve seconds. A `setting
 If you can no longer use the window at all, start NyrexVJ with an option from a command prompt:
 
 - `NyrexVJ --reset-layout` sets the layout file aside and builds the default layout. Your shortcuts and interface settings stay.
-- `NyrexVJ --reset-interface` does the same and also sets the shortcuts file aside and resets contrast, keyboard navigation and the remembered window size and position. Your theme and all other settings stay.
+- `NyrexVJ --reset-interface` does the same and also sets the shortcuts file aside and resets interface size, display scale, contrast, keyboard navigation and the remembered window size and position. Your theme and all other settings stay.
 
 ## What this does not cover {#accessibility-limits}
 
 - **Screen readers do not work with NyrexVJ.** The interface library draws everything itself and does not offer the information that a screen reader needs, so there is nothing to switch on. This is listed as a known issue. The web interface in a browser is made of ordinary page controls and some of them have labels, but nobody has checked it with a screen reader, so it is not offered as an accessible way to run the program.
 - The size of the focus ring cannot be changed.
-- The size of the interface is fixed, see [Interface size](#interface/interface-size). Inside NyrexVJ there is no way to make the text larger.
+- Settings, Control, Community packages, the library and Show package follow the interface size completely. A few other windows and buttons still have a fixed size in pixels and do not grow with it. They stay usable, but they look small next to larger text.
 - Touch input has not been looked at.
 - All checks so far ran in a window on a virtual screen, among them 2560x1080 and 3440x1440. A real 4K screen, a display with a system scale above 100 percent, an ultrawide monitor, a small laptop screen and working with the keyboard alone have not been tried on real equipment. The same goes for pulling a window out onto a second screen and for the system fonts of Windows. The test plan lists the display checks as manual tests.
 
@@ -5374,6 +5382,7 @@ These are the keys as delivered. Most of them can be changed in Settings, Shortc
 | `Ctrl+C`, `Ctrl+V` | Copy and paste a cell, a layer or an effect |
 | `Ctrl+,` | Open Settings |
 | `Ctrl+Shift+R` | Start or stop recording |
+| `Ctrl+=`, `Ctrl+-`, `Ctrl+0` | Larger interface, smaller interface, normal interface size |
 | `F1` | Open or close this manual |
 | `F11` | Fullscreen for the output windows |
 | `Esc` | Close the tool window in front, such as Settings, when no field is active. In an output window it leaves fullscreen |
@@ -5851,7 +5860,8 @@ For MIDI, pick the device under Device and check that the controller is not used
 | What you see | Likely cause | What to do |
 | --- | --- | --- |
 | Automatic updates are not available on this system | On Linux the updater needs `libcurl.so.4` | Install libcurl, or use Open download page and install by hand. |
-| You want the old version back | The updater keeps no old file | Download that release again. Your data folder stays as it is, but an older version reads files of a newer one only as far as it knows them. |
+| You want the old version back | A new version has a problem | Settings, Updates, Versions: Load version list, pick the version, Go back to version, Restart now. Your settings are copied first. Your data folder stays as it is, but an older version reads files of a newer one only as far as it knows them. |
+| The version list is empty or says that GitHub refused the request | Too many requests in a short time, or no connection | Try again later. Without the list use Open download page and take the release by hand. |
 
 The updater of Windows was not tried. See [Updates](#install/updates-intro).
 
@@ -5973,7 +5983,7 @@ These options change how the show starts. Most apply for this run only.
 | `--welcome` and `--no-welcome` | Force or skip the welcome screen |
 | `--gpu-particles [0\|1]` | Switch the experimental GPU particles on (no value or 1) or off (0). The setting is kept like any change in Settings |
 | `--reset-layout` | Set the saved window layout aside as `layout_v9.ini.bad` and build the default layout, for a window that can no longer be used |
-| `--reset-interface` | Like `--reset-layout`, and also set the shortcuts file aside and reset contrast, keyboard navigation and the remembered window size and position |
+| `--reset-interface` | Like `--reset-layout`, and also set the shortcuts file aside and reset interface size, display scale, contrast, keyboard navigation and the remembered window size and position |
 | `--check-shaders` | Compile every shader and exit with code 1 if one fails |
 | `--crash-test` | Crash on purpose one second after the start, to try the crash recovery. Never use it in a show |
 

@@ -164,7 +164,7 @@ class Suite:
         bad = os.path.join(folder, "layout_v9.ini.bad")
         after = load_json(os.path.join(folder, "settings.json")) or {}
         self.record("--reset-layout sets the layout aside", code == 0 and os.path.isfile(bad) and read(bad) == GOOD_LAYOUT, "exit %d" % code)
-        self.record("--reset-layout keeps shortcuts and the fixed interface size", read(os.path.join(folder, "shortcuts.json")) == good and abs(after.get("uiScale", 1.0) - 1.0) < 0.001, "uiScale %s" % after.get("uiScale"))
+        self.record("--reset-layout keeps shortcuts and interface size", read(os.path.join(folder, "shortcuts.json")) == good and abs(after.get("uiScale", 1.0) - 1.5) < 0.001, "uiScale %s" % after.get("uiScale"))
 
     def case_reset_interface(self):
         folder = self.folder()

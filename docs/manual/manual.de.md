@@ -65,7 +65,7 @@ Lade `NyrexVJ.exe` von der [Releases-Seite](https://github.com/MarlonXDev/NyrexV
 
 Das Release enthält außerdem `NyrexVJ-windows-x64.zip` mit dem Programm, den Changelogs und den Readmes sowie `SHA256SUMS.txt`, siehe [Prüfe deinen Download](#install/install-checksums).
 
-Die Größe der Oberfläche folgt von selbst der Skalierung, die Windows für den Bildschirm einstellt (in Windows unter System, Anzeige, Skalierung: 100, 125, 150, 200 Prozent und so weiter), und sie folgt einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird so viel größer, wie die Skalierung sagt, damit Texte und Knöpfe ihren Platz behalten. Einen Regler für die Größe gibt es nicht. Einstellungen, Aussehen, Skalierung zeigt nur die verwendete Skalierung.
+Die Größe der Oberfläche folgt von selbst der Skalierung, die Windows für den Bildschirm einstellt (in Windows unter System, Anzeige, Skalierung: 100, 125, 150, 200 Prozent und so weiter), und sie folgt einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird so viel größer, wie die Skalierung sagt, damit Texte und Knöpfe ihren Platz behalten. Ist das dir noch zu klein oder zu groß, hat Einstellungen, Aussehen, Skalierung zusätzlich den Regler Oberflächengröße (auch `Strg+=`, `Strg+-` und `Strg+0`), und das Kästchen Bildschirmskalierung übernehmen lässt sich ausschalten.
 
 > Hinweis: Das Windows-Programm wird gebaut und seine automatischen Tests laufen auf einem Build-Server durch, aber niemand hat in den Tests des Projekts gesehen, dass `NyrexVJ.exe` auf einem echten Windows-PC startet und zeichnet. Alles, was es nur unter Windows gibt, zum Beispiel Spout, der Windows-Updater und das Anstecken von Bildschirmen im Betrieb, gilt deshalb als nicht ausprobiert. docs/KNOWN_ISSUES.md hat die vollständige Liste der offenen Grenzen.
 
@@ -155,7 +155,7 @@ Einstellungen, Updates hat die Optionen. Kanal bietet Neuester Build (jeder Comm
 
 Unter Linux ersetzt der Updater die laufende Datei `NyrexVJ-linux-x64` an Ort und Stelle und braucht `libcurl.so.4`. Ohne sie sagt die Seite, dass automatische Updates auf diesem System nicht verfügbar sind. Der Updater von Windows wurde nicht ausprobiert.
 
-Einen automatischen Weg zurück gibt es nicht. Der Updater tauscht die Programmdatei aus und behält die alte nicht. Um zu einer früheren Version zurückzugehen, lade dieses Release noch einmal von der Releases-Seite herunter. Ein Update rührt deinen Datenordner nicht an, aber eine ältere Version liest Dateien, die eine neuere geschrieben hat, nur so weit, wie sie sie kennt.
+Du kannst auf eine ältere Version zurückgehen und später wieder vor: Einstellungen, Updates, Versionen. Drücke Versionsliste laden. Die Liste beginnt mit dem neuesten Build, danach folgt jede fertige Version von der neuesten zur ältesten, und die Version, die gerade läuft, ist als aktuell markiert. Wähle eine aus und drücke den Knopf darunter: Zurück auf Version mit der Nummer, Auf Version mit der Nummer wechseln oder Neuesten Build installieren. NyrexVJ kopiert vorher `settings.json` nach `settings.before-<Version>.json` im Datenordner, damit du deine Einstellungen von Hand zurückholen kannst. Schlägt die Kopie fehl, wird nichts gewechselt. Danach wird die Programmdatei wie bei einem Update ausgetauscht, und Jetzt neu starten startet die gewählte Version. Gehst du zurück, wird die automatische Update-Suche ausgeschaltet, weil sich die ältere Version sonst sofort wieder auf die neueste aktualisieren würde. Um wieder die neueste Version zu bekommen, schalte die Suche unter Updates wieder ein, drücke Jetzt prüfen oder wähle in der Liste den neuesten Build. Ein Update berührt deinen Datenordner nicht, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt. Jede Version hat ein Release auf der Releases-Seite von GitHub mit dem Programm, den Prüfsummen und dem Änderungsprotokoll; die Liste liest diese Releases und installiert eine Version nur, wenn ihre SHA-256-Summe stimmt.
 
 > Tipp: Wähle für eine Show Stabile Releases und aktualisiere zu Hause, einen Tag vorher, nicht im Veranstaltungsort. Neuester Build ändert sich mit jedem Commit.
 
@@ -172,7 +172,7 @@ Die Menüleiste oben hat neun Einträge. Die Tabelle gibt den Kern jedes Eintrag
 | --- | --- |
 | Datei | Leer anfangen, einen Look als Preset speichern, Show-Pakete, der ResoPort-Import, Community-Pakete, der Datenordner und Beenden |
 | Bearbeiten | Rückgängig, Wiederherstellen, Kopieren und Einfügen |
-| Ansicht | Arbeitsbereiche, die Fensteranordnung zurücksetzen, Hoher Kontrast, Tastaturbedienung und die Statusleiste |
+| Ansicht | Arbeitsbereiche, die Fensteranordnung zurücksetzen, Oberflächengröße, Hoher Kontrast, Tastaturbedienung und die Statusleiste |
 | Ausgabe | Ausgabefenster und Vollbild, Mapping, Routing, Hot-Standby, Pixel-Mapping, die Bühnenwerkzeuge, Aufnahme, Netzwerk-Ausgabe, Offline-Render, Zusammenarbeit, Spout und NDI |
 | Audio | Die Audioquelle |
 | Zeitleiste | Die Show-Zeitleiste ausführen, anzeigen und platzieren, und die Fenster, die dazugehören |
@@ -4921,7 +4921,7 @@ Es gibt keine Schaltfläche Übernehmen oder Speichern. Eine Änderung wirkt sof
 | Seite | Was du findest |
 | --- | --- |
 | Allgemein | Sprache, letzte Sitzung wiederherstellen, Ausgabefenster beim Start öffnen, Decks |
-| Aussehen | Farbthema, Kontrast, Tastaturbedienung, Statusleiste, Fensteranordnung zurücksetzen und deine Arbeitsbereiche (auch exportieren und importieren) |
+| Aussehen | Farbthema, Oberflächengröße und Bildschirmskalierung, Kontrast, Tastaturbedienung, Statusleiste, Fensteranordnung zurücksetzen und deine Arbeitsbereiche (auch exportieren und importieren) |
 | Audio | Audioquelle, Verstärkung, Glättung, Beat-Schwelle, BPM mit Audio synchronisieren |
 | Ausgabe | Qualität und Auflösung, Spout, NDI, bis zu vier Ausgabefenster mit Slices, Mapping, Überblendung, Venue-Setups und Frame-Lock |
 | Aufnahme | Format, Größe, Bildrate, Qualität, Ton, Ordner und die Aufnahme-Schaltflächen |
@@ -4955,7 +4955,7 @@ Die Übersetzungen außer Englisch und Deutsch sind maschinell unterstützt und 
 
 ## Aussehen {#settings-appearance}
 
-Das Farbthema ändert den Akzent der ganzen Oberfläche und sonst nichts. Es gibt elf Themen: Arena (der Standard, ein dunkles Türkisgrün), Studio, Orange, Blau, Rot, Grün, Lila, Pink, Cyan, Gold und Mono. Alle haben das Aussehen von Resolume Arena: neutrale Grautöne, flache Ecken und die Sans-Serif-Schrift des Systems. Eine Einrichtung, die vor 0.60.0 Studio benutzt hat, wird einmal auf Arena umgestellt. Hoher Kontrast behält seine eigenen hellen Umrandungen. Dieselbe Seite hat den hohen Kontrast, die Tastaturbedienung, das Zurücksetzen der Fensteranordnung und die Arbeitsbereiche; siehe [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface). Die Größe der Oberfläche ist fest auf 100 Prozent gesetzt und hat keine Einstellung, siehe [Oberflächengröße](#interface/interface-size).
+Das Farbthema ändert den Akzent der ganzen Oberfläche und sonst nichts. Es gibt elf Themen: Arena (der Standard, ein dunkles Türkisgrün), Studio, Orange, Blau, Rot, Grün, Lila, Pink, Cyan, Gold und Mono. Alle haben das Aussehen von Resolume Arena: neutrale Grautöne, flache Ecken und die Sans-Serif-Schrift des Systems. Eine Einrichtung, die vor 0.60.0 Studio benutzt hat, wird einmal auf Arena umgestellt. Hoher Kontrast behält seine eigenen hellen Umrandungen. Dieselbe Seite hat den hohen Kontrast, die Tastaturbedienung, das Zurücksetzen der Fensteranordnung und die Arbeitsbereiche; siehe [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface). Die Oberflächengröße und die Bildschirmskalierung stehen auf derselben Seite, siehe [Oberflächengröße und Bildschirmskalierung](#interface/interface-size).
 
 | Option | Was sie tut | Standard und Bereich |
 | --- | --- | --- |
@@ -5088,6 +5088,7 @@ Update-Kanal und automatische Updates. Einzelheiten stehen unter [Updates](#inst
 | Beim Start nach Updates suchen | Sucht nach einer neuen Version, wenn NyrexVJ startet | An |
 | Updates automatisch herunterladen | Braucht die Prüfung. Die neue Version wird im Hintergrund vorbereitet, und du entscheidest, wann du neu startest | An |
 | Jetzt prüfen, Herunterladen und installieren, Jetzt neu starten, Download-Seite öffnen | Die Schaltflächen zum angezeigten Status, mit den Release-Notizen | |
+| Versionen | Die Liste aller Versionen mit den Schaltflächen Versionsliste laden, Zurück auf Version, Auf Version wechseln und Neuesten Build installieren, siehe [Updates](#install/updates-intro) | Vor dem Druck auf Versionsliste laden wird nichts geladen |
 
 Eine Update-Karte erscheint außerdem oben rechts, wenn eines verfügbar ist, geladen wird oder installiert ist, und Später legt sie weg.
 
@@ -5138,7 +5139,7 @@ Version und Links. Sie zeigt die Version und die Build-Nummer, Was ist neu, GitH
 
 # Oberfläche, Arbeitsbereiche und Barrierefreiheit {#interface}
 
-Dieses Kapitel handelt vom Programm rund um deine Clips: die Fenster auf dem Bildschirm und wo sie sitzen, Arbeitsbereiche, die du speichern und an andere schicken kannst, das Aussehen und die Farbthemen, die feste Größe der Oberfläche, Kontrast und Tastaturbedienung, deine eigenen Tastenkürzel, das Fenster Arbeit wiederherstellen nach einem Absturz und was du tun kannst, wenn eine Anordnungs- oder Einstellungsdatei beschädigt ist. Es sagt auch, was für Menschen nicht funktioniert, die mehr brauchen, und was auf echten Bildschirmen nicht ausprobiert wurde.
+Dieses Kapitel handelt vom Programm rund um deine Clips: die Fenster auf dem Bildschirm und wo sie sitzen, Arbeitsbereiche, die du speichern und an andere schicken kannst, das Aussehen und die Farbthemen, die Größe der Oberfläche, Kontrast und Tastaturbedienung, deine eigenen Tastenkürzel, das Fenster Arbeit wiederherstellen nach einem Absturz und was du tun kannst, wenn eine Anordnungs- oder Einstellungsdatei beschädigt ist. Es sagt auch, was für Menschen nicht funktioniert, die mehr brauchen, und was auf echten Bildschirmen nicht ausprobiert wurde.
 
 ## Werkzeugfenster {#tool-windows}
 
@@ -5152,6 +5153,7 @@ Das Menü Ansicht steht zwischen Bearbeiten und Ausgabe. Es hat alles aus diesem
 | --- | --- |
 | Arbeitsbereiche | Listet deine gespeicherten Arbeitsbereiche, speichert die aktuelle Anordnung unter einem Namen und öffnet den Ort, an dem du sie verwaltest |
 | Fensteranordnung zurücksetzen | Stellt die Hauptfenster wieder in der Standardanordnung auf, siehe [Die Fenster und wo sie sitzen](#interface/default-layout) |
+| Größere Oberfläche, Kleinere Oberfläche, Normale Oberflächengröße | Ändern die Größe der ganzen Oberfläche in Schritten von zehn Prozentpunkten (`Strg+=`, `Strg+-`, `Strg+0`) |
 | Hoher Kontrast | Schaltet den Look mit hohem Kontrast an oder aus |
 | Tastaturbedienung | Lässt dich mit der Tastatur zwischen den Bedienelementen wechseln |
 | Statusleiste anzeigen | Zeigt oder versteckt die Leiste unten |
@@ -5198,11 +5200,16 @@ Um eine erhaltene Datei zu benutzen, ziehst du sie auf das NyrexVJ-Fenster oder 
 - Die Datei wird wie ein gespeicherter Arbeitsbereich geprüft, bevor sie hinzukommt. Eine Datei, die kein Layout ist, beschädigt ist, größer als 256 KB ist oder von einer neueren NyrexVJ-Version stammt, wird mit einer Meldung abgelehnt, und nichts wird hinzugefügt. Du kannst bis zu 32 Arbeitsbereiche behalten; an dieser Grenze bittet dich ein Import, zuerst einen zu löschen.
 - Ein Layout enthält nur die Anordnung und die Fenstergröße, bei der es gespeichert wurde, keine Clips, keine Pfade und keine Einstellungen, daher kannst du es bedenkenlos schicken. Hat der Bildschirm deines Freundes eine andere Größe, behalten angedockte Fenster ihre Proportionen.
 
-## Oberflächengröße {#interface-size}
+## Oberflächengröße und Bildschirmskalierung {#interface-size}
 
-Die Oberfläche wird in fester Größe von 100 Prozent gezeichnet. Dafür gibt es keine Einstellung: Einstellungen, Aussehen hat keinen Größenregler, das Menü Ansicht hat keine Einträge für eine größere oder kleinere Oberfläche, und Einstellungen, Tastenkürzel führt keine Tasten dafür auf. Die Größe ist gesperrt, weil bei anderen Größen manche Texte nicht mehr richtig dargestellt wurden.
+Einstellungen, Aussehen, Skalierung hat zwei Bedienelemente.
 
-NyrexVJ folgt auch nicht der Skalierung, die dein Betriebssystem für einen Bildschirm einstellt. Auf einem Bildschirm mit sehr hoher Auflösung, etwa einem 4K-Monitor, wirkt die Oberfläche deshalb klein. Ein größeres Hauptfenster gibt den Fenstern mehr Platz und macht den Text nicht größer.
+- **Oberflächengröße** ist ein Regler von 0,70 bis 2,50 (70 bis 250 Prozent). Er skaliert den Text, den Abstand darum, die abgerundeten Ecken, die Scrollbalken und die Fenster, die in fester Größe aufgehen. Ein Fenster geht nie größer auf als das Hauptfenster. Zurücksetzen stellt 1,00 wieder her. Das Menü Ansicht und `Strg+=`, `Strg+-` und `Strg+0` tun dasselbe in Schritten.
+- **Bildschirmskalierung übernehmen** ist standardmäßig an. NyrexVJ folgt dann der Skalierung, die dein Betriebssystem für den Bildschirm des Fensters einstellt (125 Prozent sind 1,25), zusätzlich zum Regler, und es folgt auch einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird um so viel größer gemacht, wie die Skalierung sagt, damit Texte und Knöpfe ihren Platz behalten. Die aktuelle Bildschirmskalierung steht neben dem Kästchen. Nimm den Haken weg, um die Oberfläche nur in der Größe des Reglers zu sehen.
+
+Beide Einstellungen werden gespeichert. Am Anfang steht der Regler auf 1,00 und die Bildschirmskalierung wird übernommen, ein Bildschirm mit 200 Prozent in Windows zeigt die Oberfläche also ohne jede Einstellung doppelt so groß.
+
+Die beiden Einstellungen wirken zusammen, und zusammen haben sie eine Grenze: Oberflächengröße mal Bildschirmskalierung kann nicht über 4,00 gehen. Stellst du den Regler auf 2,50 an einem Bildschirm mit 200 Prozent Skalierung, nimmt NyrexVJ in diesem Lauf 2,00 für den Regler, damit die Fenster benutzbar bleiben. Der Wert, den du am Regler gewählt hast, bleibt gespeichert und wird nicht verändert. Die Bildschirmskalierung selbst wird von 0,75 bis 4,00 übernommen.
 
 ## Fenstergröße und Fensterposition {#window-size}
 
@@ -5264,6 +5271,7 @@ Einstellungen, Tastenkürzel listet die Aktionen mit ihren Tasten in Gruppen: zu
 | Aufnahme starten oder beenden | `Strg+Umschalt+R` |
 | Handbuch öffnen | `F1` |
 | Nächstes Deck, Vorheriges Deck | `Bild ab`, `Bild auf` |
+| Größere Oberfläche, Kleinere Oberfläche, Normale Oberflächengröße | `Strg+=`, `Strg+-`, `Strg+0` |
 
 - Eine Kombination, die schon eine andere Aktion benutzt, wird abgelehnt, und die Meldung nennt diese Aktion. Es wird nichts stillschweigend weggenommen.
 - Nicht vergeben lassen sich die Zifferntasten `1` bis `8` (sie starten Spalten und wechseln mit `Strg` die Decks), `Strg+Umschalt+Z` (immer Wiederherstellen) und `Alt+F4`. Diese Tasten funktionieren weiter, wie unter [Tastenkürzel und Maus](#shortcuts) steht.
@@ -5343,13 +5351,13 @@ Eine Meldung sagt dir, was geschehen ist, und bleibt etwa zwölf Sekunden stehen
 Wenn du das Fenster gar nicht mehr bedienen kannst, starte NyrexVJ aus einer Eingabeaufforderung mit einer Option:
 
 - `NyrexVJ --reset-layout` legt die Anordnungsdatei beiseite und baut die Standardanordnung. Deine Tastenkürzel und Oberflächeneinstellungen bleiben.
-- `NyrexVJ --reset-interface` tut dasselbe, legt außerdem die Kürzeldatei beiseite und setzt Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück. Dein Thema und alle anderen Einstellungen bleiben.
+- `NyrexVJ --reset-interface` tut dasselbe, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück. Dein Thema und alle anderen Einstellungen bleiben.
 
 ## Was davon nicht abgedeckt ist {#accessibility-limits}
 
 - **Screenreader funktionieren mit NyrexVJ nicht.** Die Oberflächenbibliothek zeichnet alles selbst und liefert nicht die Informationen, die ein Screenreader braucht, also gibt es nichts zum Einschalten. Es steht als bekanntes Problem in der Liste. Die Weboberfläche im Browser besteht aus gewöhnlichen Seitenelementen, und einige davon haben Beschriftungen, aber niemand hat sie mit einem Screenreader geprüft, deshalb wird sie nicht als barrierefreier Weg zur Bedienung des Programms angeboten.
 - Die Größe des Fokusrings lässt sich nicht ändern.
-- Die Größe der Oberfläche ist fest, siehe [Oberflächengröße](#interface/interface-size). In NyrexVJ selbst gibt es keine Möglichkeit, den Text größer zu machen.
+- Einstellungen, Steuerung, Community-Pakete, die Bibliothek und Show-Paket folgen der Oberflächengröße vollständig. Ein paar andere Fenster und Schaltflächen haben noch eine feste Größe in Pixeln und wachsen nicht mit. Sie bleiben benutzbar, wirken aber neben größerem Text klein.
 - Touch-Bedienung wurde nicht angesehen.
 - Alle bisherigen Prüfungen liefen in einem Fenster auf einem virtuellen Bildschirm, darunter 2560x1080 und 3440x1440. Ein echter 4K-Bildschirm, ein Display mit einer Systemskalierung über 100 Prozent, ein Ultrawide-Monitor, ein kleiner Laptop-Bildschirm und das Arbeiten nur mit der Tastatur wurden auf echter Ausrüstung nicht ausprobiert. Dasselbe gilt für das Herausziehen eines Fensters auf einen zweiten Bildschirm und für die Systemschriften von Windows. Der Testplan führt die Anzeigeprüfungen als manuelle Tests.
 
@@ -5374,6 +5382,7 @@ Das sind die Tasten, wie sie ausgeliefert werden. Die meisten lassen sich unter 
 | `Strg+C`, `Strg+V` | Eine Zelle, eine Ebene oder einen Effekt kopieren und einfügen |
 | `Strg+,` | Einstellungen öffnen |
 | `Strg+Umschalt+R` | Aufnahme starten oder beenden |
+| `Strg+=`, `Strg+-`, `Strg+0` | Größere Oberfläche, kleinere Oberfläche, normale Oberflächengröße |
 | `F1` | Dieses Handbuch öffnen oder schließen |
 | `F11` | Vollbild für die Ausgabefenster |
 | `Esc` | Das Werkzeugfenster im Vordergrund schließen, zum Beispiel die Einstellungen, wenn kein Feld aktiv ist. In einem Ausgabefenster verlässt es den Vollbildmodus |
@@ -5851,7 +5860,8 @@ Wähl bei MIDI das Gerät unter Gerät und prüf, dass der Controller nicht von 
 | Was du siehst | Wahrscheinliche Ursache | Was du tun kannst |
 | --- | --- | --- |
 | Automatische Updates sind auf diesem System nicht verfügbar | Unter Linux braucht der Updater `libcurl.so.4` | Installiere libcurl, oder nutz Download-Seite öffnen und installiere von Hand. |
-| Du willst die alte Version zurück | Der Updater behält keine alte Datei | Lade dieses Release noch einmal herunter. Dein Datenordner bleibt, wie er ist, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt. |
+| Du willst die alte Version zurück | Eine neue Version hat ein Problem | Einstellungen, Updates, Versionen: Versionsliste laden, Version wählen, Zurück auf Version, Jetzt neu starten. Deine Einstellungen werden vorher kopiert. Dein Datenordner bleibt, wie er ist, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt. |
+| Die Versionsliste ist leer oder sagt, dass GitHub die Anfrage abgelehnt hat | Zu viele Anfragen in kurzer Zeit oder keine Verbindung | Versuch es später noch einmal. Ohne die Liste nutz Download-Seite öffnen und nimm das Release von Hand. |
 
 Der Updater für Windows wurde nicht probiert. Siehe [Updates](#install/updates-intro).
 
@@ -5973,7 +5983,7 @@ Diese Optionen ändern, wie die Show startet. Die meisten gelten nur für diesen
 | `--welcome` und `--no-welcome` | Das Willkommensfenster erzwingen oder überspringen |
 | `--gpu-particles [0\|1]` | Die experimentellen GPU-Partikel einschalten (ohne Wert oder 1) oder ausschalten (0). Die Einstellung bleibt erhalten wie jede Änderung in den Einstellungen |
 | `--reset-layout` | Die gespeicherte Fensteranordnung als `layout_v9.ini.bad` beiseitelegen und die Standardanordnung aufbauen, für ein Fenster, das sich nicht mehr bedienen lässt |
-| `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück |
+| `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück |
 | `--check-shaders` | Jeden Shader kompilieren und mit Code 1 beenden, wenn einer scheitert |
 | `--crash-test` | Eine Sekunde nach dem Start absichtlich abstürzen, um die Absturzwiederherstellung auszuprobieren. Nie in einer Show nutzen |
 

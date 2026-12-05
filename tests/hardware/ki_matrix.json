@@ -4,21 +4,20 @@
   "source": "docs/KNOWN_ISSUES.md",
   "pageCheckedAtVersion": "0.50.0",
   "counts": {
-    "total": 56,
+    "total": 57,
     "byStatus": {
-      "open": 40,
+      "open": 41,
       "partly-fixed": 11,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
     },
     "withoutTest": 4,
-    "withoutOwner": 56,
-    "needHardware": 48,
+    "withoutOwner": 57,
+    "needHardware": 49,
     "warnings": 4
   },
   "numbersNotInUse": [
-    "42",
     "47",
     "50-52",
     "54-56",
@@ -3041,6 +3040,66 @@
         },
         "hardwareResults": {
           "tests": 3,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 42,
+      "id": "KI-42",
+      "title": "The calmer default layout was only seen on a virtual screen",
+      "section": "Open",
+      "area": "default window layout, Status window, clip grid without a tab strip, deck tabs",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--interface-uitest"
+        ],
+        "automated": [],
+        "manual": [
+          "M-UI-13"
+        ]
+      },
+      "hardware": {
+        "tags": [
+          "display",
+          "windows"
+        ],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with this build and a screen of 1920x1080 or more; a MIDI device, an audio source and an OSC client are useful"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.50.0",
+        "versionSource": "page",
+        "date": "2026-11-25",
+        "references": [
+          "ADR 0100"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 1,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null

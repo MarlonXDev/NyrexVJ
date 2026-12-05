@@ -267,7 +267,7 @@ bool loadSettings(Settings& settings) {
         return std::clamp(it->get<float>(), low, high);
     };
     result.uiScale = number("uiScale", 1.0f, 0.7f, 2.5f);
-    result.uiAutoScale = boolean("uiAutoScale", false);
+    result.uiAutoScale = boolean("uiAutoScale", true);
     result.uiKeyboardNav = boolean("uiKeyboardNav", false);
     result.uiRememberWindowPosition = boolean("uiRememberWindowPosition", false);
     result.windowMaximized = boolean("windowMaximized", false);
@@ -868,8 +868,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["diagMemoryPercent"] = std::clamp(settings.diagMemoryPercent, 50, 99);
     doc["renderQuality"] = settings.renderQuality;
     doc["uiScale"] = std::clamp(settings.uiScale, 0.7f, 2.5f);
-    if (settings.uiAutoScale) {
-        doc["uiAutoScale"] = true;
+    if (!settings.uiAutoScale) {
+        doc["uiAutoScale"] = false;
     }
     if (settings.uiContrast == "high") {
         doc["uiContrast"] = "high";

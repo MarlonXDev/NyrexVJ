@@ -240,9 +240,6 @@ void App::rememberWindowGeometry(const windowgeo::State& state) {
 }
 
 void App::changeInterfaceScale(int direction) {
-    if (kInterfaceScaleLocked) {
-        return;
-    }
     float value = settings_.uiScale;
     if (direction == 0) {
         value = 1.0f;
@@ -414,20 +411,18 @@ void App::drawViewMenu() {
         if (ImGui::MenuItem(tr("Reset window layout"))) {
             resetWindowLayout();
         }
-        if (!kInterfaceScaleLocked) {
-            ImGui::Separator();
-            const std::string larger = shortcuts::format(shortcuts_.get(shortcuts::Action::InterfaceLarger));
-            const std::string smaller = shortcuts::format(shortcuts_.get(shortcuts::Action::InterfaceSmaller));
-            const std::string normal = shortcuts::format(shortcuts_.get(shortcuts::Action::InterfaceReset));
-            if (ImGui::MenuItem(tr("Larger interface"), larger.c_str(), false, settings_.uiScale < kMaxScale - 0.001f)) {
-                changeInterfaceScale(1);
-            }
-            if (ImGui::MenuItem(tr("Smaller interface"), smaller.c_str(), false, settings_.uiScale > kMinScale + 0.001f)) {
-                changeInterfaceScale(-1);
-            }
-            if (ImGui::MenuItem(tr("Normal interface size"), normal.c_str())) {
-                changeInterfaceScale(0);
-            }
+        ImGui::Separator();
+        const std::string larger = shortcuts::format(shortcuts_.get(shortcuts::Action::InterfaceLarger));
+        const std::string smaller = shortcuts::format(shortcuts_.get(shortcuts::Action::InterfaceSmaller));
+        const std::string normal = shortcuts::format(shortcuts_.get(shortcuts::Action::InterfaceReset));
+        if (ImGui::MenuItem(tr("Larger interface"), larger.c_str(), false, settings_.uiScale < kMaxScale - 0.001f)) {
+            changeInterfaceScale(1);
+        }
+        if (ImGui::MenuItem(tr("Smaller interface"), smaller.c_str(), false, settings_.uiScale > kMinScale + 0.001f)) {
+            changeInterfaceScale(-1);
+        }
+        if (ImGui::MenuItem(tr("Normal interface size"), normal.c_str())) {
+            changeInterfaceScale(0);
         }
         ImGui::Separator();
         bool high = settings_.uiContrast == "high";
@@ -559,11 +554,7 @@ void App::drawWorkspacePanel() {
 
 void App::drawInterfaceOptions() {
     const float em = ImGui::GetFontSize();
-    if (kInterfaceScaleLocked && ui::section(tr("Scale"))) {
-        ImGui::TextDisabled("%s: %d%%", tr("Display scale"), static_cast<int>(std::lround(dpiScale_ * 100.0f)));
-        ImGui::SetItemTooltip("%s", tr("The interface follows the scale that your operating system sets for this screen."));
-    }
-    if (!kInterfaceScaleLocked && ui::section(tr("Scale"))) {
+    if (ui::section(tr("Scale"))) {
         ImGui::SetNextItemWidth(em * 18.0f);
         ui::sliderFloat(trId("Interface size", "optScale"), &uiScaleEdit_, kMinScale, kMaxScale, "%.2f");
         if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -770,9 +761,6 @@ void App::drawShortcutsPage() {
         ImGui::TableSetupColumn("##shortcutButtons", ImGuiTableColumnFlags_WidthStretch, 1.5f);
         ImGui::TableHeadersRow();
         for (const shortcuts::Action action : shortcuts::actionsIn(scope)) {
-            if (kInterfaceScaleLocked && (action == shortcuts::Action::InterfaceLarger || action == shortcuts::Action::InterfaceSmaller || action == shortcuts::Action::InterfaceReset)) {
-                continue;
-            }
             const int i = static_cast<int>(action);
             ImGui::PushID(i);
             ImGui::TableNextRow();

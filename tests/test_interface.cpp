@@ -1334,7 +1334,7 @@ void testInterfaceSettings() {
     useDataDir(dir);
 
     nvj::Settings defaults;
-    CHECK(!defaults.uiAutoScale);
+    CHECK(defaults.uiAutoScale);
     CHECK(defaults.uiContrast == "standard");
     CHECK(!defaults.uiKeyboardNav);
     CHECK(defaults.uiScale == 1.0f);
@@ -1347,14 +1347,14 @@ void testInterfaceSettings() {
 
     nvj::Settings custom;
     custom.uiScale = 2.25f;
-    custom.uiAutoScale = true;
+    custom.uiAutoScale = false;
     custom.uiContrast = "high";
     custom.uiKeyboardNav = true;
     CHECK(nvj::saveSettings(custom));
     nvj::Settings back;
     CHECK(nvj::loadSettings(back));
     CHECK(back.uiScale == 2.25f);
-    CHECK(back.uiAutoScale);
+    CHECK(!back.uiAutoScale);
     CHECK(back.uiContrast == "high");
     CHECK(back.uiKeyboardNav);
 
@@ -1370,14 +1370,14 @@ void testInterfaceSettings() {
     CHECK(nvj::loadSettings(odd));
     CHECK(odd.uiScale == 0.7f);
     CHECK(odd.uiContrast == "standard");
-    CHECK(!odd.uiAutoScale);
+    CHECK(odd.uiAutoScale);
     CHECK(!odd.uiKeyboardNav);
 
     writeAll(dir / "settings.json", "{\"uiScale\": 1.5}");
     nvj::Settings older;
     CHECK(nvj::loadSettings(older));
     CHECK(older.uiScale == 1.5f);
-    CHECK(!older.uiAutoScale);
+    CHECK(older.uiAutoScale);
     CHECK(older.uiContrast == "standard");
     CHECK(!older.uiKeyboardNav);
 }

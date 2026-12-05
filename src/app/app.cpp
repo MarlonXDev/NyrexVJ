@@ -73,13 +73,9 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     if (freshSettings) {
         applyNewInstallDefaults(settings_);
     }
-    if (kInterfaceScaleLocked) {
-        settings_.uiScale = 1.0f;
-        settings_.uiAutoScale = true;
-    }
     if (options.resetInterface) {
         settings_.uiScale = 1.0f;
-        settings_.uiAutoScale = kInterfaceScaleLocked;
+        settings_.uiAutoScale = true;
         settings_.uiContrast = "standard";
         settings_.uiKeyboardNav = false;
         settings_.uiRememberWindowPosition = false;

@@ -785,7 +785,6 @@ const Translation kGerman[] = {
     {"3D scenes loaded", "Geladene 3D-Szenen"},
     {"Load", "Laden"},
     {"Render load", "Last"},
-    {"The interface follows the scale that your operating system sets for this screen.", "Die Oberfläche folgt der Skalierung, die dein Betriebssystem für diesen Bildschirm einstellt."},
     {"Layers on air", "Ebenen im Bild"},
     {"Effect passes", "Effekt-Durchläufe"},
     {"Render passes per frame", "Render-Durchläufe pro Bild"},

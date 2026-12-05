@@ -597,11 +597,13 @@ void App::drawVersionSection() {
             }
         }
         ImGui::EndDisabled();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
         if (older) {
-            ImGui::TextDisabled("%s", tr("An older version may not know settings, scenes or files that a newer version saved. Your settings are copied to a backup file first, and automatic update checks are switched off so that the older version stays."));
+            ImGui::TextWrapped("%s", tr("An older version may not know settings, scenes or files that a newer version saved. Your settings are copied to a backup file first, and automatic update checks are switched off so that the older version stays."));
         } else {
-            ImGui::TextDisabled("%s", tr("Your settings are copied to a backup file first."));
+            ImGui::TextWrapped("%s", tr("Your settings are copied to a backup file first."));
         }
+        ImGui::PopStyleColor();
     }
 
     if (!versionNote_.empty()) {

@@ -785,7 +785,6 @@ const Translation kJapanese[] = {
     {"3D scenes loaded", "読み込み済み3Dシーン"},
     {"Load", "読み込む"},
     {"Render load", "負荷"},
-    {"The interface follows the scale that your operating system sets for this screen.", "インターフェースは、お使いのOSがこの画面に設定している拡大率に従います。"},
     {"Layers on air", "出力中のレイヤー"},
     {"Effect passes", "エフェクトパス"},
     {"Render passes per frame", "フレームあたりのレンダーパス"},

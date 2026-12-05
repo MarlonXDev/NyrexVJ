@@ -213,32 +213,51 @@ def ref_command(method, repo, ref, sha=None):
     return ["api", "-X", "POST", "repos/%s/git/refs" % repo, "-f", "ref=refs/" + ref, "-f", "sha=" + sha]
 
 
-def publish_release(repo, version, sha, notes, assets):
+def tree_of(repo, sha):
+    result = gh(["api", "repos/%s/git/commits/%s" % (repo, sha), "--jq", ".tree.sha"], repo, check=False)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def make_archive_commit(repo, version, sha, tree):
+    message = "NyrexVJ %s (archive of commit %s)" % (version, sha[:7])
+    result = gh(["api", "-X", "POST", "repos/%s/git/commits" % repo, "-f", "message=" + message, "-f", "tree=" + tree, "-f", "parents[]=" + sha, "--jq", ".sha"], repo, check=False)
+    if result.returncode != 0:
+        return "", result.stderr.strip()
+    return result.stdout.strip(), ""
+
+
+def release_on_new_tag(repo, version, sha, notes, assets, problems, label):
     tag = "tags/v" + version
+    made_tag = gh(ref_command("POST", repo, tag, sha), repo, check=False)
+    if made_tag.returncode != 0:
+        problems.append("%s: %s" % (label, made_tag.stderr.strip()))
+        return False
+    with_tag = gh(release_command(repo, version, notes, assets), repo, check=False)
+    if with_tag.returncode == 0:
+        return True
+    problems.append("%s: %s" % (label, with_tag.stderr.strip()))
+    gh(ref_command("DELETE", repo, tag), repo, check=False)
+    return False
+
+
+def publish_release(repo, version, sha, notes, assets):
     problems = []
     direct = gh(release_command(repo, version, notes, assets, sha), repo, check=False)
     if direct.returncode == 0:
         return "commit as target"
     problems.append("commit as target: " + direct.stderr.strip())
-    made_tag = gh(ref_command("POST", repo, tag, sha), repo, check=False)
-    if made_tag.returncode == 0:
-        with_tag = gh(release_command(repo, version, notes, assets), repo, check=False)
-        if with_tag.returncode == 0:
-            return "tag created first"
-        problems.append("tag created first: " + with_tag.stderr.strip())
-        gh(ref_command("DELETE", repo, tag), repo, check=False)
+    if release_on_new_tag(repo, version, sha, notes, assets, problems, "tag on the commit"):
+        return "tag on the commit"
+    tree = tree_of(repo, sha)
+    if tree:
+        archive_commit, error = make_archive_commit(repo, version, sha, tree)
+        if archive_commit:
+            if release_on_new_tag(repo, version, archive_commit, notes, assets, problems, "tag on an archive commit"):
+                return "tag on an archive commit"
+        else:
+            problems.append("archive commit: " + error)
     else:
-        problems.append("tag created first: " + made_tag.stderr.strip())
-    branch = "heads/archive-v" + version
-    made_branch = gh(ref_command("POST", repo, branch, sha), repo, check=False)
-    if made_branch.returncode == 0:
-        with_branch = gh(release_command(repo, version, notes, assets, sha), repo, check=False)
-        gh(ref_command("DELETE", repo, branch), repo, check=False)
-        if with_branch.returncode == 0:
-            return "temporary branch"
-        problems.append("temporary branch: " + with_branch.stderr.strip())
-    else:
-        problems.append("temporary branch: " + made_branch.stderr.strip())
+        problems.append("archive commit: the tree of the commit is not readable")
     raise RuntimeError("gh release create v%s failed: %s" % (version, " | ".join(problems)))
 
 

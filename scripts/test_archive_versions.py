@@ -95,36 +95,45 @@ class PlanTests(unittest.TestCase):
 
 
 class FakeGitHub:
-    def __init__(self, target_needs_branch=False, target_refused=False, tag_refused=False, plain_refused=False, branch_refused=False):
-        self.target_needs_branch = target_needs_branch
+    def __init__(self, target_refused=False, tag_refused=False, plain_refused_on=(), archive_refused=False, tree=True):
         self.target_refused = target_refused
         self.tag_refused = tag_refused
-        self.plain_refused = plain_refused
-        self.branch_refused = branch_refused
-        self.refs = set()
+        self.plain_refused_on = set(plain_refused_on)
+        self.archive_refused = archive_refused
+        self.tree = tree
+        self.refs = {}
         self.calls = []
 
     def refuse(self, text):
         return mock.Mock(returncode=1, stdout="", stderr="HTTP 403: " + text)
 
+    def done(self, text=""):
+        return mock.Mock(returncode=0, stdout=text, stderr="")
+
     def __call__(self, args, repo, check=True):
         self.calls.append(list(args))
         if args[0] == "release":
             if "--target" in args:
-                if self.target_refused or (self.target_needs_branch and "heads/archive-v0.105.0" not in self.refs):
-                    return self.refuse("target")
-            elif self.plain_refused or "tags/v0.105.0" not in self.refs:
+                return self.refuse("target") if self.target_refused else self.done()
+            tag = args[2]
+            if "tags/" + tag not in self.refs or self.refs["tags/" + tag] in self.plain_refused_on:
                 return self.refuse("plain")
-        elif "DELETE" in args:
-            self.refs.discard(args[-1].split("/git/", 1)[1])
-        else:
-            ref = [item for item in args if item.startswith("ref=refs/")][0][len("ref=refs/"):]
-            if ref.startswith("tags/") and self.tag_refused:
-                return self.refuse("tag")
-            if ref.startswith("heads/") and self.branch_refused:
-                return self.refuse("branch")
-            self.refs.add(ref)
-        return mock.Mock(returncode=0, stdout="", stderr="")
+            return self.done()
+        if "DELETE" in args:
+            self.refs.pop(args[-1].split("/git/", 1)[1], None)
+            return self.done()
+        if args[1] == "-X" and args[3].endswith("/git/commits"):
+            return self.refuse("commit") if self.archive_refused else self.done("def456\n")
+        if "--jq" in args and ".tree.sha" in args:
+            return self.done("tree999\n") if self.tree else self.refuse("tree")
+        ref = [item for item in args if item.startswith("ref=refs/")][0][len("ref=refs/"):]
+        sha = [item for item in args if item.startswith("sha=")][0][len("sha="):]
+        if sha == "abc123" and self.tag_refused:
+            return self.refuse("tag")
+        if sha == "def456" and self.archive_refused:
+            return self.refuse("archive tag")
+        self.refs[ref] = sha
+        return self.done()
 
 
 class PublishReleaseTests(unittest.TestCase):
@@ -142,35 +151,43 @@ class PublishReleaseTests(unittest.TestCase):
         self.assertIn("--prerelease", call)
         self.assertEqual(call[-2:], ["a.exe", "SHA256SUMS.txt"])
 
-    def test_tag_is_created_first_when_the_commit_is_refused(self):
+    def test_tag_on_the_commit_when_the_commit_is_refused_as_target(self):
         fake = FakeGitHub(target_refused=True)
-        self.assertEqual(self.publish(fake), "tag created first")
+        self.assertEqual(self.publish(fake), "tag on the commit")
         self.assertEqual(len(fake.calls), 3)
         self.assertIn("ref=refs/tags/v0.105.0", fake.calls[1])
         self.assertIn("sha=abc123", fake.calls[1])
         self.assertNotIn("--target", fake.calls[2])
-        self.assertIn("tags/v0.105.0", fake.refs)
+        self.assertEqual(fake.refs, {"tags/v0.105.0": "abc123"})
 
-    def test_temporary_branch_is_used_and_removed(self):
-        fake = FakeGitHub(target_needs_branch=True, tag_refused=True)
-        self.assertEqual(self.publish(fake), "temporary branch")
-        self.assertEqual(fake.refs, set())
-        self.assertIn(["api", "-X", "DELETE", "repos/o/r/git/heads/archive-v0.105.0"], fake.calls)
+    def test_archive_commit_with_the_same_tree_when_the_commit_gets_no_tag(self):
+        fake = FakeGitHub(target_refused=True, tag_refused=True)
+        self.assertEqual(self.publish(fake), "tag on an archive commit")
+        self.assertEqual(fake.refs, {"tags/v0.105.0": "def456"})
+        commit_call = [call for call in fake.calls if call[:2] == ["api", "-X"] and call[3].endswith("/git/commits")][0]
+        self.assertIn("tree=tree999", commit_call)
+        self.assertIn("parents[]=abc123", commit_call)
 
     def test_tag_is_removed_again_when_the_release_still_fails(self):
-        fake = FakeGitHub(target_needs_branch=True, plain_refused=True)
-        self.assertEqual(self.publish(fake), "temporary branch")
-        self.assertEqual(fake.refs, set())
+        fake = FakeGitHub(target_refused=True, plain_refused_on={"abc123"})
+        self.assertEqual(self.publish(fake), "tag on an archive commit")
         self.assertIn(["api", "-X", "DELETE", "repos/o/r/git/tags/v0.105.0"], fake.calls)
+        self.assertEqual(fake.refs, {"tags/v0.105.0": "def456"})
 
-    def test_every_refusal_is_reported(self):
-        fake = FakeGitHub(target_refused=True, tag_refused=True, branch_refused=True)
+    def test_every_refusal_is_reported_and_nothing_is_left_behind(self):
+        fake = FakeGitHub(target_refused=True, tag_refused=True, archive_refused=True)
         with self.assertRaises(RuntimeError) as caught:
             self.publish(fake)
         message = str(caught.exception)
-        for part in ("commit as target", "tag created first", "temporary branch", "target", "tag", "branch"):
+        for part in ("commit as target", "tag on the commit", "archive commit", "HTTP 403"):
             self.assertIn(part, message)
-        self.assertEqual(fake.refs, set())
+        self.assertEqual(fake.refs, {})
+
+    def test_unreadable_tree_is_reported(self):
+        fake = FakeGitHub(target_refused=True, tag_refused=True, tree=False)
+        with self.assertRaises(RuntimeError) as caught:
+            self.publish(fake)
+        self.assertIn("tree of the commit is not readable", str(caught.exception))
 
 
 class BuildReleaseTests(unittest.TestCase):

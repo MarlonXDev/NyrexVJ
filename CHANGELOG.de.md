@@ -2,6 +2,9 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.119.1 - 2026-12-07
+- Änderung: Eine Oberflächengröße, die unter der für den Bildschirm empfohlenen Größe gespeichert war, zum Beispiel 80 Prozent aus einer früheren Version, wird beim ersten Start dieser Version einmal auf die empfohlene Größe angehoben. Eine Größe auf oder über der empfohlenen bleibt, ebenso eine kleinere Größe, die du danach selbst wählst.
+
 ## 0.119.0 - 2026-12-06
 - Neu: beim ersten Start wird die Oberflächengröße passend zum Bildschirm gewählt. Die Höhe des Bildschirms, geteilt durch die Bildschirmskalierung, wird mit 860 verglichen: bis dahin bleibt die Größe bei 100 Prozent, ein Bildschirm mit 1080 Punkten bekommt 125 Prozent, einer mit 1440 Punkten 165 Prozent, und 200 Prozent ist das Höchste. Das erste Fenster wird um denselben Betrag größer gemacht. Einstellungen, Aussehen, Skalierung zeigt die empfohlene Größe unter dem Regler, und Zurücksetzen, Ansicht, Normale Oberflächengröße (`Strg+0`) und `--reset-interface` stellen die Oberfläche darauf zurück.
 - Neu: Die Versionsliste unter Einstellungen, Updates, Versionen ist eine eigene Liste mit großen Zeilen statt einer kleinen Auswahl. Fünf oder sechs Versionen sind gleichzeitig zu sehen, die benutzte Version ist markiert, und der Knopf, der zur gewählten Version zurück- oder vorwärtsgeht, ist größer.

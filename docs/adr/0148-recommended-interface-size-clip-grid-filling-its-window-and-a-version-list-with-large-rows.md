@@ -1,6 +1,6 @@
 # ADR 0148: A recommended interface size per screen, a clip grid that fills its window and a version list with large rows
 
-- **Status:** Accepted (0.119.0). Checked on Linux with software rendering at 100, 125, 150 and 200 percent; not seen on a real 1440p or 4K screen, on Windows or on macOS.
+- **Status:** Accepted (0.119.0); point 2 was changed by [ADR 0149](0149-interface-sizes-below-the-recommended-size-are-raised-once.md). Checked on Linux with software rendering at 100, 125, 150 and 200 percent; not seen on a real 1440p or 4K screen, on Windows or on macOS.
 - **Date:** 2026-12-06
 - **Owners:** Maintainers (pending assignment)
 - **Related:** [ADR 0145](0145-switching-main-windows-off-and-on-and-typing-numbers-into-sliders.md), [ADR 0147](0147-eight-more-interface-languages-fonts-per-script-and-the-website-in-sixteen-languages.md)

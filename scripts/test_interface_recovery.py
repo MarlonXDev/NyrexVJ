@@ -118,6 +118,20 @@ class Suite:
         scale = after.get("uiScale", 1.0)
         self.record("a negative interface size is limited", code == 0 and 0.699 <= scale <= 2.501, "exit %d, uiScale %s" % (code, scale))
 
+    def case_interface_size_migration(self):
+        cases = (
+            ("an interface size below the recommended size is raised once", {"uiScale": 0.8, "design": 3}, 1.0, 2.0),
+            ("an interface size above the recommended size is kept", {"uiScale": 2.0, "design": 3}, 2.0, 2.0),
+            ("a smaller size chosen after the change is kept", {"uiScale": 0.8, "design": 4}, 0.8, 0.8),
+        )
+        for name, settings, low, high in cases:
+            folder = self.folder()
+            write(os.path.join(folder, "settings.json"), json.dumps(settings))
+            code, _ = self.start(folder)
+            after = load_json(os.path.join(folder, "settings.json")) or {}
+            scale = after.get("uiScale", 1.0)
+            self.record(name, code == 0 and low - 0.001 <= scale <= high + 0.001 and after.get("design") == 4, "exit %d, uiScale %s, design %s" % (code, scale, after.get("design")))
+
     def case_damaged_shortcuts(self):
         folder = self.folder()
         broken = "{ \"version\": 1, \"bindings\": ["
@@ -158,7 +172,7 @@ class Suite:
         folder = self.folder()
         good = json.dumps({"version": 1, "bindings": {"blackout": "Ctrl+K"}}, indent=2) + "\n"
         write(os.path.join(folder, "shortcuts.json"), good)
-        write(os.path.join(folder, "settings.json"), json.dumps({"uiScale": 1.5}))
+        write(os.path.join(folder, "settings.json"), json.dumps({"uiScale": 1.5, "design": 4}))
         write(os.path.join(folder, "layout_v9.ini"), GOOD_LAYOUT)
         code, _ = self.start(folder, ["--reset-layout"])
         bad = os.path.join(folder, "layout_v9.ini.bad")
@@ -209,6 +223,7 @@ class Suite:
         self.case_good_layout_kept()
         self.case_damaged_settings()
         self.case_scale_limits()
+        self.case_interface_size_migration()
         self.case_damaged_shortcuts()
         self.case_newer_shortcuts()
         self.case_valid_shortcuts_kept()

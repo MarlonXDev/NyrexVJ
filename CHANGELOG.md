@@ -2,6 +2,9 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.119.1 - 2026-12-07
+- Change: an interface size that was saved below the recommended size for the screen, for example 80 percent from an earlier version, is raised once to the recommended size at the first start of this version. A size at or above the recommended size stays, and so does a smaller size that you choose afterwards.
+
 ## 0.119.0 - 2026-12-06
 - New: at the first start the interface size is chosen to fit the screen. The height of the screen, divided by the display scale, is compared with 860: up to that the size stays 100 percent, a screen with 1080 points gets 125 percent, one with 1440 points 165 percent, and 200 percent is the most. The first window is made larger by the same amount. Settings, Appearance, Scale shows the recommended size below the slider, and Reset, View, Normal interface size (`Ctrl+0`) and `--reset-interface` put the interface back to it.
 - New: the version list under Settings, Updates, Versions is a list of its own with large rows instead of a small drop-down. Five or six versions are visible at once, the version in use is marked, and the button that goes back or forward to the chosen version is larger.

@@ -17,7 +17,8 @@ def unescape(text):
 
 
 ENTRY = re.compile(r'\{"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\}')
-LANGUAGE_FILES = {"de": "src/core/i18n_de.cpp", "es": "src/core/i18n_es.cpp", "fr": "src/core/i18n_fr.cpp", "it": "src/core/i18n_it.cpp", "pt": "src/core/i18n_pt.cpp", "nl": "src/core/i18n_nl.cpp", "ja": "src/core/i18n_ja.cpp"}
+LANGUAGE_FILES = {"de": "src/core/i18n_de.cpp", "es": "src/core/i18n_es.cpp", "fr": "src/core/i18n_fr.cpp", "it": "src/core/i18n_it.cpp", "pt": "src/core/i18n_pt.cpp", "nl": "src/core/i18n_nl.cpp", "ja": "src/core/i18n_ja.cpp", "pl": "src/core/i18n_pl.cpp", "ru": "src/core/i18n_ru.cpp", "tr": "src/core/i18n_tr.cpp", "sv": "src/core/i18n_sv.cpp", "cs": "src/core/i18n_cs.cpp", "da": "src/core/i18n_da.cpp", "ko": "src/core/i18n_ko.cpp", "zh": "src/core/i18n_zh.cpp"}
+LATIN1_ONLY = ("es", "fr", "it", "pt", "nl", "sv", "da")
 SPECIFIER = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]")
 
 
@@ -49,7 +50,7 @@ def check_languages():
                 problems.append("%s: empty text for %r" % (code, key))
             if key.endswith(" ") != value.endswith(" ") or key.startswith(" ") != value.startswith(" "):
                 problems.append("%s: edge spaces differ for %r" % (code, key))
-            if code not in ("de", "ja") and any(ord(ch) > 255 for ch in value):
+            if code in LATIN1_ONLY and any(ord(ch) > 255 for ch in value):
                 problems.append("%s: character outside Latin-1 in %r" % (code, key))
             if sorted(SPECIFIER.findall(key)) != sorted(SPECIFIER.findall(value)) and key != "Slowest 5%":
                 problems.append("%s: format specifiers differ for %r" % (code, key))

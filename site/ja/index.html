@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - VRChatのイベントやパーティー向けライブビジュアル</title>
+<meta name="description" content="NyrexVJは、ライブビジュアル用の無料のオープンソースVJプログラムです。ネイティブのC++とOpenGLで動作し、プログラムファイルはWindows用とLinux用にそれぞれ1つだけ。詳しいマニュアルも内蔵しています。">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="ナビゲーション">
+<a href="index.html" aria-current="page">概要</a>
+<a href="../manual/index.html">マニュアル</a>
+<a href="download.html">ダウンロード</a>
+<a href="docs.html">ドキュメント</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">変更履歴</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="ja">日本語</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="index.html" hreflang="ja" lang="ja" aria-current="true">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">無料・オープンソース &middot; WindowsとLinux</span>
+<h1><span class="grad">VRChatイベント</span>やパーティーのためのライブビジュアル</h1>
+<p class="lead">NyrexVJは、Resolume Arenaの流れをくむ無料のVJプログラムです。ジェネラティブクリップ、動画、3Dシーンをレイヤーで再生し、その上にエフェクトを重ね、音楽に合わせて動かして、映像をOBS、ネットワーク、またはフルスクリーンの出力ウィンドウに送れます。ネイティブのC++とOpenGLで動作し、ゲームエンジンは使いません。プログラムファイルはWindows用とLinux用にそれぞれ1つだけです。</p>
+<div class="actions">
+<a class="btn big" href="download.html">ダウンロード</a>
+<a class="btn big alt" href="../manual/index.html">マニュアルを読む</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHubでソースコードを見る &rarr;</a>
+</div>
+<p class="small">MITライセンス、無料、アカウント不要、広告なし。開発版はNightlyリリースとして公開しているため、荒削りな部分があります。</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="クリップグリッド、デッキボタン、プレビュー、マスターウィンドウ、クリップウィンドウ、ブラウザーが並ぶNyrexVJのメインウィンドウ"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>ジェネラティブクリップ</span></li>
+<li><b>92</b><span>エフェクト</span></li>
+<li><b>16</b><span>デッキ、15種類のトランジション</span></li>
+<li><b>68</b><span>自作エフェクト用のノード</span></li>
+<li><b>16</b><span>インターフェース言語</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>使い方</h2>
+<p class="lead">最初の起動から大画面に映像が出るまで、3つのステップです。マニュアルの案内に沿えば、5分で進められます。</p>
+<ol class="steps">
+<li><h3>クリップを再生する</h3><p>クリップグリッドのセルをクリックするか、キー1〜8を押すと、列まるごと開始できます。各デッキにはレイヤーが4つ、列が8つあり、16個のデッキの間をなめらかに切り替えられます。</p></li>
+<li><h3>エフェクトと音楽を加える</h3><p>ライブラリでエフェクトをクリックし、オーディオソースを選ぶと、低音、中音、高音、キックでどのスライダーでも動かせます。スペースキーでテンポをタップできます。</p></li>
+<li><h3>外へ送り出す</h3><p>WindowsではSpoutでOBSに映像を渡し、NDIで送り、SRTでストリーミングし、プロジェクター向けにフルスクリーンの出力ウィンドウを開けます。</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">5分で最初のショー &rarr;</a><a class="btn alt" href="../manual/recipes.html">ステップごとの手順: よくある作業 &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>できること</h2>
+<p class="lead">駆け足のツアーです。各カードは、その機能を説明するマニュアルの章にリンクしています。</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="ジェネラティブクリップを表示したクリップグリッド"><div class="body"><h3>クリップとエフェクト</h3><p>ジェネラティブクリップ43種類(フラクタル、レイマーチングによる3Dシーン、ネオンジオメトリ、レーザー、スペクトラムビジュアル)、パーティクルクリップ9種類、エフェクト92種類を収録。グリッチやガラスからフィードバックトレイルまで揃っています。自作のシェーダーファイル(Shadertoyのものも可)やISFファイルも読み込めます。</p><a class="more" href="../manual/shaders.html">自作シェーダー &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="光る球体を表示したClip Creator"><div class="body"><h3>3Dモデルとシーン</h3><p>.glbや.gltfのモデルを他のクリップと同じように再生できます。Clip Creatorでは、図形、モデル、ライト、カメラからシーンを組み立て、持ち運べる.nyxclipファイルとして保存できます。シーンの背景は透明にでき、複数のレイヤーで1つの3D空間を共有することもできます。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="接続されたノードのグラフを表示したノードエフェクトエディター"><div class="body"><h3>ノードで作るエフェクト</h3><p>ノードエディターで自分だけのエフェクトを作れます。68種類のノード(映像、オーディオ、ビート、数学、色、歪み、ノイズ、図形)のグラフが1つのシェーダーになり、エフェクトは共有できる小さなファイルです。ノードでデッキのトランジションも作れます。</p><a class="more" href="../manual/nodes.html">ノードエフェクトエディター &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="スペクトラムとレベルメーターを表示したオーディオウィンドウ"><div class="body"><h3>音楽とライブコントロール</h3><p>レイヤーとエフェクトは、システムオーディオ、マイク、ライン入力に追従します。入力は同時に最大4つまで使えます。MIDIコントローラー、OSC、スマートフォンのWebページ、REST APIとWebSocketストリームを通じた自作プログラムから、ショーを操作できます。</p><a class="more" href="../manual/audio.html">オーディオと音楽 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="スライスとNDIを表示した出力設定"><div class="body"><h3>出力とプロジェクター</h3><p>出力ウィンドウは最大4つ。スライス、ポリゴンマスク、色補正、プロジェクションマッピング、ワープ、エッジブレンディングに対応します。Spout(Windows)、NDI、SRT、RTSPの出力と録画も内蔵しています。実際のプロジェクターは、まだ試していません。</p><a class="more" href="../manual/outputs.html">出力、マッピング、OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="レーンとキーフレームを表示したショータイムライン"><div class="body"><h3>ショータイムライン</h3><p>キーフレームでスライダーやスイッチを自動化し、LTCやMTCタイムコードに追従して、キューを実行します。ルールでイベントに反応させたり、DJショー自動化で曲に合わせてキューセットを再生したりできます。すべて任意で、オンにするまでオフのままです。</p><a class="more" href="../manual/timeline.html">ショータイムライン &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="ビートクロックとそのソース、位相誤差を表示した設定の同期ページ"><div class="body"><h3>ビートクロックと複数のPC</h3><p>1つのビートクロックが、タップ、オーディオ、MIDIクロック、タイムコード、Pro DJ Link、Mixxx、Ableton Linkに追従します。複数のPCで1台のマスターに追従したり、2台目のPCを待機させて引き継がせたり、複数人で1つのプロジェクトを一緒に編集したりできます。これらは初期状態ではオフで、テストは1台のコンピューター上でのみ行っており、実際のネットワークでは試していません。</p><a class="more" href="../manual/sync.html">ショー同期とタイムコード &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Art-Net出力と映像内のDMXストリップを表示した設定のステージページ"><div class="body"><h3>ステージ照明とVRChat</h3><p>Art-Netを送信し、VRSL向けにDMXストリップを映像に描き込み、アバターパラメーターをVRChatに送り、LEDマトリクスを駆動できます。ツールキットが設定をチェックし、ステージシミュレーターでプロジェクターや壁の映る位置を確認できます。実際の照明、LED機器、本物のVRChatワールドでは、一切試していません。</p><a class="more" href="../manual/stage.html">ステージ: DMX、VRSL、VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="エクスポートタブを表示したショーパッケージウィンドウ"><div class="body"><h3>パッケージとResolumeインポート</h3><p>ショーと使用するすべてのファイルを1つの.nyxshowファイルにまとめたり、プリセット、シェーダー、ノードエフェクトを含むコミュニティパッケージをインストールしたり、ResoPortでResolumeのコンポジションを取り込んだりできます。「インポート」または「インストール」を押すまで、何も変わりません。</p><a class="more" href="../manual/presets.html">プリセット、パッケージ、ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>VRChatと並べて動かせる設計</h2>
+<p>グラフィックスカードを使い切ってしまうVJプログラムは、パーティー用のコンピューターでは役に立ちません。NyrexVJは軽く動くように作られていて、時間がどこにかかっているかも確認できます。</p>
+<ul class="checks">
+<li>不透明度をゼロまで下げたレイヤーは描画されません。オプションのレイヤー解像度で、画素数を減らしてフレーム時間を節約できます。</li>
+<li>HAP動画は圧縮したままグラフィックスカードに渡され、それ以外の動画はハードウェアデコードを使えます。ハードウェアデコードは、実際のグラフィックスカードではまだ動かしたことがありません。</li>
+<li>パフォーマンスページでは、どのクリップやエフェクトに時間がかかっているかが分かります。オプションのメモリバジェットで、再生していないクリップを解放できます。</li>
+<li>Art-Net、VRSL向けDMXストリップ、OSC経由のVRChatアバターパラメーターを備えています。実際の機器や本物のVRChatワールドでは、まだテストしていません。</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">マニュアルのパフォーマンス &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="フレーム時間とメモリを表示した設定のパフォーマンスページ">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="左に目次、右に章を表示した、NyrexVJ内のユーザーマニュアルウィンドウ">
+<div>
+<h2>プログラムの一部になっているマニュアル</h2>
+<p>NyrexVJでF1キーを押すと、マニュアルが専用ウィンドウで開きます。目次、検索、章どうしのリンクがあります。インストールと起動の方法、各ウィンドウや設定の場所、ショーの進め方、うまく動かないときの対処を説明しています。「ステップごとの手順: よくある作業」の章では、日常的な作業を1クリックずつ順に案内します。</p>
+<p>同じ内容をこのWebサイトにも英語とドイツ語で掲載しているので、ダウンロードする前に読めます。</p>
+<div class="actions"><a class="btn" href="../manual/index.html">マニュアルを開く</a><a class="btn alt" href="../manual/recipes.html">ステップごとの手順</a><a class="btn alt" href="../manual/all.html">すべてを1ページに</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>一晩中使えるように作りました</h2>
+<p class="lead">NyrexVJは最初のマニュアルのころから大きく成長しました。新しい機能の多くはオンにするまで有効にならず、実験的と表示されているものもあります。自動テストは、コンピューターで作った映像と、Linux上のソフトウェアレンダラーで実行しています。実際のグラフィックスカード、プロジェクター、カメラ、DMXフィクスチャ、NDIカードやSDIカード、VRChat、Windowsでのテスト実行は、まだ記録されていません。そのため、「一度も試していません」と書かれている項目は、文字どおりの意味です。まだ解決していない点は、<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">互換性のページ</a>、<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">テスト計画</a>、<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">既知の問題</a>で確認できます。</p>
+<div class="feat">
+<div><h3>ビートに合わせて開始</h3><p>再生開始を、次のビート、小節、2小節後、4小節後まで待たせられます(初期状態ではオフ)。お気に入りの登録、タグの追加、あるクリップを全デッキのすべてのセルで一度に差し替える操作も、取り消せる1ステップで行えます。<a href="../manual/clip-grid.html#quantize">ビートに合わせて開始</a></p></div>
+<div><h3>フォローアクションとオートパイロット</h3><p>クリップごとに、レイヤーが次に何をいつ再生するかを指定できます。次のクリップ、ランダムなクリップ、番号を指定したクリップを、クリップの終了後、数ビート後、数フレーム後に再生でき、繰り返しは最大64回です。レイヤーのオートパイロットは、レイヤー内のすべてのクリップに対して同じことを行います。<a href="../manual/clip-window.html#clip-transport">フォローアクションとトランスポート</a></p></div>
+<div><h3>クロスフェーダー、バス、グループ</h3><p>レイヤーをバスAまたはBに割り当ててクロスフェーダー(カーブは4種類)でミックスしたり、独自の不透明度、ブレンドモード、4つのエフェクトスロットを持つ2つのグループのどちらかにレイヤーを入れたりできます。使うまでは何も変わりません。<a href="../manual/layers.html#crossfader-mixer">バス、グループ、クロスフェーダー</a></p></div>
+<div><h3>移動、拡大縮小、回転</h3><p>すべてのクリップ、レイヤー、グループ、マスターを、プレビュー内のギズモで移動、拡大縮小、回転できます。TransformとSlice Transformはエフェクトとしてチェーンの好きな位置に置くこともでき、Smooth Transformは新しい値へなめらかに移ります。<a href="../manual/layers.html#transform">映像の移動、拡大縮小、回転</a></p></div>
+<div><h3>ダッシュボード</h3><p>8つのマクロを名前付きのノブにできます。1つのノブで最大16個のコントロールを動かせ、それぞれに範囲、方向、カーブを設定できます。手で動かした値が常に優先されます。<a href="../manual/modulation.html#dashboard">ダッシュボード</a></p></div>
+<div><h3>元に戻す、やり直し、クリップボード</h3><p>Ctrl+Zで、スライダー、クリップ、エフェクト、グループ、デッキに対する最大64回分の変更をさかのぼれます。セル、レイヤー、エフェクトはテキストとしてコピーして貼り付けられます。元に戻す操作でクリップが開始・停止することはなく、履歴はプログラムを閉じると消えます。<a href="../manual/presets.html#undo">元に戻す・やり直し</a> &middot; <a href="../manual/presets.html#clipboard">コピーと貼り付け</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>エフェクト、クリップ、シェーダー</h2>
+<p class="lead">新しいエフェクトと、自作するための新しい方法です。</p>
+<div class="feat">
+<div><h3>フィードバックエフェクト</h3><p>Time Echo、Motion Smear、Feedback Transform、Accumulate、Slit Scanは少し前の映像を保持します。時間は実際の秒数で指定するため、毎秒30フレームでも144フレームでも残像の長さは変わりません。TrailsとHue Feedbackは、時間によるフェードをオンにしない限り、従来どおりフレームごとのフェードのままです。メモリバジェットにより、グラフィックスメモリを使い果たさずに済みます。測定はソフトウェアレンダラー上のみです。<a href="../manual/effects.html#feedback-effects">フィードバックエフェクト</a></p></div>
+<div><h3>Chroma KeyとEdge Mask<span class="badge">新着</span></h3><p>Chroma Keyは、指定した色相の周辺の色を透明にし、Edge Maskはエッジのある部分だけ映像を残します。Chroma Keyにはスピル除去もエッジの整理機能もなく、そのオプションをResolumeのChroma Keyと比較してはいません。計算結果との照合はソフトウェアレンダラー上で行ったもので、グラフィックスカードでは確認していません。<a href="../manual/effects.html#chroma-key-edge-mask">Chroma KeyとEdge Mask</a></p></div>
+<div><h3>自作のトランジション</h3><p>シェーダーファイル、ISFファイル、ノードのグラフを、15種類の内蔵トランジションと並べてデッキのトランジションとして使えます。ファイルに誤りがある場合は、切り替えに内蔵のトランジションが使われ、理由が表示されます。<a href="../manual/decks.html#custom-transitions">自作のトランジション</a> &middot; <a href="../manual/nodes.html#nodes-transitions">ノードで作るトランジション</a></p></div>
+<div><h3>ノードエディターのワークフロー</h3><p>ノードをまとめて自分だけのノードにしたり、背後にコメントを置いたり、検索や整列をしたり、エフェクト間でコピーして貼り付けたりできます。同じキャンバスで、イベントルールとジオメトリグラフも表示します。シェーダーを作る前にグラフ全体が検証され、ファイルにシェーダーコードを含めることはできません。<a href="../manual/nodes.html#nodes-groups">グループ、コメント、コピーと貼り付け</a></p></div>
+<div><h3>テキスト、パーティクル、チェーン</h3><p>テキストクリップを書いたり、パーティクルクリップを再生したり、レイヤーの4つのエフェクトをチェーンとして保存したりできます。実験的なモードでは、グラフィックスカード上で最大1,048,576個のパーティクルを動かし、動かせない場合はプロセッサに切り替わります。<a href="../manual/generators.html">テキスト、パーティクル、チェーン</a></p></div>
+<div><h3>シェーダーエディタ</h3><p>行番号、色分け、出力に影響しないライブプレビューを使ってシェーダーを編集できます。コンパイルメッセージは隣に表示され、出発点となるテンプレートが4つ用意されています。<a href="../manual/shaders.html#shader-editor">シェーダーエディタ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D、動画、サウンド</h2>
+<p class="lead">3Dシーン、動画ファイル、カメラの映像と、それに付随する音です。</p>
+<div class="feat">
+<div><h3>共有3Dワールド</h3><p>複数のレイヤーを1つの深度バッファを持つ1つの空間に描画できるため、異なるレイヤーのオブジェクトは重なる部分で互いを隠します。各レイヤーは独自のシーン、エフェクト、不透明度を保ちます。半透明の面は、自分のレイヤー内にある背後のものとだけブレンドされます。<a href="../manual/creator.html#shared-worlds">共有3Dワールド</a></p></div>
+<div><h3>カメラワーク</h3><p>1つのシーンにカメラは最大8台まで置けます。ビートに合わせてカメラを切り替えたり、次のカメラへなめらかに移動したり、カメラをロールさせたり、音楽でズーム、オービット、チルトを動かしたりできます。カメラのオービット、チルト、画角は、MIDI、OSC、タイムラインから操作できます。これは仮想カメラで、NyrexVJは実際のカメラには追従しません。<a href="../manual/creator.html#creator-cameras">カメラと空</a></p></div>
+<div><h3>透明な3Dシーン<span class="badge">新着</span></h3><p>背景なしでシーンを描画して、下にある映像の上に重ねられます。半透明のオブジェクトの並べ替え方も選べます。92種類のエフェクトのうち48種類は透明な部分を塗りつぶすので、それらは下のレイヤーかマスターに置いてください。Spout、NDI、出力ウィンドウ、ライブ録画では何もない部分が黒で表示され、透明のまま残せるのはオフラインレンダリングだけです。<a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>3Dマテリアルに反応する音楽</h3><p>音楽は、3Dシーン内のマテリアルのサイズやライトだけでなく、色、粗さ、テクスチャ、表面も動かせます。最初からオンで、設定のパフォーマンスでオフにできます。<a href="../manual/creator.html#creator-objects">オブジェクト、マテリアル、アニメーション</a></p></div>
+<div><h3>ジオメトリグラフ</h3><p>内蔵の形を選ぶ代わりに、数ステップで3D形状を組み立てられます。基本の形から始めて、細分化し、ざらつかせ、ひねり、円形やグリッド状に繰り返し(最大1,024個のコピー)、音楽で膨らませます。これは独立したグラフで、エフェクトのノードエディターとは別のものです。<a href="../manual/creator.html#geometry-graphs">ジオメトリグラフ</a></p></div>
+<div><h3>複数のオーディオ入力</h3><p>入力は同時に最大4つまで使えます。たとえばDJミキサー、マイク、システムオーディオです。1つの入力、またはミックスがショーを動かし、各入力には独自の低音、中音、高音、レベル、キックのソースもあります。切断されたデバイスは自動的に戻ります。テストは模擬デバイスで行っており、実際の複数のデバイスでは試していません。<a href="../manual/audio.html#multi-input">複数の入力とミックス</a></p></div>
+<div><h3>クリップのサウンド</h3><p>動画やオーディオファイルの音をNyrexVJで再生できます。レイヤー、2つのグループ、マスター用のミキサー、リミッター、グループとマスターに使えるコンプレッサー、ディレイ、リバーブを備えています。初期状態ではオフです。音は録画やオフラインレンダリングには含まれず、エフェクトを実際のサウンドデバイスで聴いて確かめた人はまだいません。<a href="../manual/video.html#clip-sound">クリップのサウンド</a></p></div>
+<div><h3>メディアマネージャー</h3><p>ファイルが見つからなくなったクリップを一覧表示して、あらためてファイルにリンクし直せます。重複ファイルの検出、プロジェクトのメディアを1つのフォルダー(USBメモリ用)へコピーする操作、最大8つの追加メディアフォルダーの読み込みにも対応します。ファイルを削除したり移動したりすることは決してありません。<a href="../manual/video.html#media-manager">メディアマネージャー</a></p></div>
+<div><h3>動画のデコード</h3><p>デコーダー(自動、ハードウェア優先、ソフトウェア)と、デコードに使うグラフィックスカードを選べます。ボタンでハードウェアデコードをテストでき、ビデオモニターにはデコード時間とアップロード時間が表示されます。「動画経路レポートをコピー」を押すと、再生中のすべての動画の経路が、不具合報告用にクリップボードへコピーされます。ハードウェアデコードは、実際のグラフィックスカードではまだ動かしたことがありません。<a href="../manual/video.html#decoder">ビデオデコーダーの選び方</a></p></div>
+<div><h3>色、HDR、リニアライト</h3><p>.cube形式のLUT、HDR動画用のトーンマッピング(Dolby VisionとHDR10+は検出のみ)、出力ごとの色域と伝達関数の設定、レイヤーを16ビット浮動小数点でブレンドする実験的なリニアライトモードを備えています。NyrexVJから出力される映像は8ビットのSDRのままで、HDR出力はありません。確認はコンピューター上のモデルとの照合で行っており、実際のHDRディスプレイでは確認していません。<a href="../manual/color.html">色</a></p></div>
+<div><h3>オプティカルフロー</h3><p>実験的な機能で、初期状態ではオフです。動画の中間フレームを生成し、フレーム間の動きからモーションブラーを加えます。グラフィックスメモリの上限内で動作します。<a href="../manual/video.html#video-flow">よりなめらかな動き</a></p></div>
+<div><h3>人物の検出</h3><p>実験的な機能で、初期状態ではオフです。カメラ、NDI、ストリームの映像から人物を見つけます。誰もいない状態のシーンとの比較、または小さなAIモデル(U2-Net-P、4.4 MB)を使います。モデルは同意したあとに1回だけダウンロードします。プログラムにモデルは含まれていません。マスクエフェクトが2つ(Person Keyと、本当に透明になるPerson Cutout)と、何でも動かせる6つの数値が使えます。テストはコンピューターで作った映像でのみ行いました。<a href="../manual/live-sources.html#person-detection">人物検出</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>複数のPCと複数の人</h2>
+<p class="lead">ショーを複数のコンピューターで動かしたり、他の人と共有して一緒に作ったりするための方法です。</p>
+<div class="feat">
+<div><h3>ネットワーク同期</h3><p>最大8台のPCで1台のマスターに追従します(初期状態ではオフ、キーで署名され、暗号化はされず、メディアは送信されません)。追従するのはビート、テンポ、ショーの状態で、ハードウェアのフレームロックではないため、2つの出力に約1フレームのずれが生じることがあります。テストは1台のコンピューター上で行っており、実際のネットワークでは試していません。<a href="../manual/sync.html#sync-network">ネットワーク同期</a></p></div>
+<div><h3>ホットスタンバイ</h3><p>2台目のPCを黒い映像で待機させ、手動で、またはチェックを入れておけば自動で引き継がせることができます。NyrexVJはケーブルやプロジェクターを切り替えないので、プロジェクターの手前にあるビデオスイッチャーも切り替える必要があります。<a href="../manual/sync.html#sync-failover">ホットスタンバイ</a></p></div>
+<div><h3>共同作業</h3><p>2人以上が、それぞれのコンピューターから1つのプロジェクトを編集できます。ライブ中でないデッキへの変更はすぐに届き、ライブ中の部分への変更は、取り込むまで待機します。競合は上書きされず、一覧表示されます。初期状態ではオフで、暗号化はされず、テストは1台のコンピューター上のプログラム同士でのみ行いました。<a href="../manual/sync.html#sync-collab">共同作業</a></p></div>
+<div><h3>ショーパッケージ</h3><p>ショーと、使用しているすべてのファイルを、別のコンピューター用に1つの.nyxshowファイルにまとめます。開くときはまずドライランが行われ、「インポート」を押すまで何も変わりません。<a href="../manual/presets.html#show-packages">ショーパッケージ</a></p></div>
+<div><h3>コミュニティパッケージ</h3><p>.nyxpackファイルには、プリセット、シェーダー、ノードエフェクト、マスク、会場設定を収められます。競合は最初に一覧表示され、プラグインは、作者を信頼するにチェックを入れた場合にのみ、オフの状態でコピーされます。<a href="../manual/presets.html#community-packages">コミュニティパッケージ</a></p></div>
+<div><h3>Resolumeからのインポート</h3><p>ResoPortはResolumeのコンポジション(.avc)を読み込み、メディアクリップをレイヤーと列の位置のまま、さらにレイヤーの不透明度、ブレンドモード、デッキ名を引き継ぎます。何かを変更する前に、引き継がれたものと引き継がれなかったものがレポートで示され、「元に戻す」を1回行えば、元のコンポジションに戻ります。エフェクト、ジェネレーター、オートメーションは一覧表示されるだけで、インポートされません。2つの実際のResolumeファイルをもとに作られており、本番のショーでは一度も動かしていません。<a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>プラグイン</h3><p>プラグインは、1.xのすべてのバージョンで安定している小さなCインターフェースを通じて、モジュレーションソース、画像ソース、同期ソース、ビデオエフェクトを追加します。プラグインは独立したプロセスで動かせるため、クラッシュしてもショーは止まりません。ネイティブコードでありサンドボックスではなく、有効にするまでオフです。<a href="../manual/plugins.html">プラグイン</a></p></div>
+<div><h3>Webページ、WebSocket、ネットワークアクセス</h3><p>Webページ、REST API、自作アプリ向けのWebSocketストリームは、初期状態ではオフです。設定のコントロールには、他のコンピューターからの接続をいま受け付けているすべての部分が、ポートと保護の方法とともに一覧表示されます。いずれも暗号化はされません。<a href="../manual/control.html#web">Webインターフェース</a></p></div>
+<div><h3>ワークスペースとアクセシビリティ</h3><p>ウィンドウの配置を保存して友人に渡したり、ショートカットを変更したり、インターフェースを0.7〜2.5倍に拡大縮小したり、ハイコントラストとキーボード操作をオンにしたりできます。スクリーンリーダーにはまだ対応していません。<a href="../manual/interface.html">インターフェースとアクセシビリティ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>ステージ、DJ機器、VRChat</h2>
+<p class="lead">照明、LEDウォール、DJセット、VRChatワールド向けの機能です。ここにあるものはすべて、1台のコンピューター上の模擬デバイスとプログラムでテストしたもので、実際の照明、LED機器、DJ機器、VRChatでは試していません。</p>
+<div class="feat">
+<div><h3>Art-Net、VRSL、VRChat</h3><p>Art-Netの送信、VRSL向けに映像へのDMXストリップの描き込み、OSC経由でのVRChatへのアバターパラメーター送信を、すべて同じコントロールから行えます。ストリップのチャンネル順は、実際のVRSLワールドとの照合をまだ行っていません。<a href="../manual/stage.html">ステージ: DMX、VRSL、VRChat</a></p></div>
+<div><h3>VRChatステージツールキット</h3><p>送信内容を確認するためのウィンドウです。Art-Net、ストリップ、VRChatの状態、ストリップの図、さらに多くのテストパターン、Art-Netノードが応答するかを問い合わせるボタン、VRChatが送ってくる内容を表示するリスナー、環境ごとのプロファイルを備えています。第2の出力が増えることはありません。<a href="../manual/stage.html#vrchat-toolkit">VRChatステージツールキット</a></p></div>
+<div><h3>LEDピクセルマッピング</h3><p>出力映像を、Art-Net経由でLEDマトリクス、ストリップ、リングに送れます。フィクスチャは最大16台まで使え、それぞれにパッチとフィクスチャタイプ、ガンマ、電力制限、配線確認用のテストパターンを設定できます。オフラインのテストモードでは、何も送信せずにレイアウトを作成できます。<a href="../manual/stage.html#pixelmap">LEDピクセルマッピング</a></p></div>
+<div><h3>ステージシミュレーター</h3><p>プロジェクター、投影面、プラットフォーム、LEDウォールがどこに映るかを表示する3Dの部屋です。どのプロジェクターも届かない領域のチェックもできます。実際の明るさは表示されず、実在の部屋との比較も行っていません。<a href="../manual/stage.html#stagesim">ステージシミュレーター</a></p></div>
+<div><h3>3Dマッピング</h3><p>壁や柱をメートル単位で定義し、部屋に仮想プロジェクターを置いて、ポイントを手作業で合わせてキャリブレーションします。カメラによるキャリブレーションは実装されていません。<a href="../manual/outputs.html#spatial">面への3Dマッピング</a></p></div>
+<div><h3>イベント自動化</h3><p>ルールは、起きたこと(ビート、小節、値が上限を超えた、タイムコードの喪失など)に反応して、ディレイ、ゲート、カウンターを使いながらあらゆるコントロールを動かします。ドライランでは、何も動かさずに、ルールが行う内容を一覧表示します。<a href="../manual/timeline.html#timeline-events">イベント自動化</a></p></div>
+<div><h3>DJショー自動化</h3><p>曲ごとに、独自のトリガー(MIDIノート、OSCメッセージ、タイムコードの範囲)と、曲の頭からビートクロックに合わせて再生されるキューセットを設定できます。NyrexVJは曲を判別しないため、曲が始まるのは、あなたまたはトリガーが指示したときだけです。<a href="../manual/timeline.html#timeline-dj-show">DJショー自動化</a></p></div>
+<div><h3>DJソフトウェアとプレーヤー</h3><p>小さなスクリプトでMixxxのデッキに、ブリッジプログラムでAbleton Linkに、Pro DJ Linkプレーヤーのビートや同期プラグインに追従できます。公式のダウンロード版にはLinkが組み込まれていません。Denon StageLinqの機器は一覧表示されるだけで、同期ソースにはなりません。<a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine連携</h3><p>Unreal Engine用の実験的なプラグインで、NyrexVJのOSC出力をBlueprintsとC++から読み取り、接続状態と往復時間も確認できます。Unreal Engine側の部分は、まだ一度もコンパイルしていません。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal EngineとNyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>外へ送り出す、安全に使う</h2>
+<p class="lead">NyrexVJから映像を出す方法と、ショーで問題が起きたときにプログラムが知らせてくれる内容です。</p>
+<div class="feat">
+<div><h3>ネットワーク出力</h3><p>メインの映像をSRTで、またはRTSPサーバーへ送れます(初期状態ではオフで、自動では開始されず、音声なし)。自動で再接続し、ショーを遅くすることはありません。NyrexVJ自体はRTSPサーバーではなく、SDI出力もなく、テストは1台のコンピューター上でFFmpegとテスト用サーバーを相手にしたときのみです。<a href="../manual/live-sources.html#network-output">ネットワーク出力</a></p></div>
+<div><h3>ネットワークストリーム入力</h3><p>4つのクリップで、RTSP、SRT、UDPのストリームを受け取れます(初期状態ではオフで、対応するのはこの3つのプロトコルだけ)。インストールされているランタイムのNDIバージョンが表示されますが、実際のNDIランタイムをテストで読み込んだことはありません。<a href="../manual/live-sources.html#network-streams">ネットワークストリーム</a></p></div>
+<div><h3>オフラインレンダリング</h3><p>ショーを、独自のペースで1フレームずつ動画ファイルにレンダリングするため、同じコンピューターなら同じショーから同じ映像が2回得られます。キューには最大64件のジョブを入れられ、ジョブは透明部分を保てます(ProRes 4444、HAP Alpha、FFV1、VP9)。許可するまでオフで、本番中の使用には向きません。<a href="../manual/recording.html#record-offline">オフラインレンダリング</a></p></div>
+<div><h3>ビデオルーティング</h3><p>別のレイヤー、複数のレイヤー、またはマスターをレイヤーの中で再生したり、レイヤーを1フレーム遅れでフィードバックさせたり、1つのレイヤーだけをSpout、NDI、録画に送ったりできます。<a href="../manual/outputs.html#video-routing">ビデオルーティング</a></p></div>
+<div><h3>フレームロックとジェンロック</h3><p>ソフトウェアのフレームロックは、すべての出力ウィンドウを続けて切り替え、各出力は0〜8フレーム遅らせられます。ハードウェアのジェンロックは使いません。設定には「非アクティブ」と表示され、理由も示されます。同期ボードでは何も試していません。<a href="../manual/outputs.html#frame-lock">フレームロックと遅延</a></p></div>
+<div><h3>グラフィックスメモリと警告</h3><p>パフォーマンスページでは、測定したグラフィックスメモリと推定のグラフィックスメモリを分けて表示し、最も遅かったフレームを示し、フレームの遅延、フレーム落ち、メモリ、アップロードについて警告します。オプションのメモリバジェットで、再生していないクリップを解放できます。<a href="../manual/performance.html#perf-memory">グラフィックスメモリ</a></p></div>
+<div><h3>ライブチェック</h3><p>どちらも初期状態ではオフの2つのスイッチがあります。1つは出力映像が黒くなったり固まったりしていないか、レンダースレッドが止まっていないかを監視し、もう1つはコンピューターのメモリが少なくなると警告します。メッセージとログの1行で知らせるだけで、自分から何かを実行することはありません。ディスプレイが外れた場合、その出力は別の画面に移されず、ウィンドウ内で待機します。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">ライブの信頼性</a></p></div>
+<div><h3>安全なファイル保存</h3><p>プリセット、設定、データフォルダー内のその他のファイルは、いったん一時ファイルに書き込んでから名前を変更するため、途中でプログラムが止まっても、古いファイルは完全な状態で残ります(停電は対象外です)。新しいバージョンのファイルは、何かが上書きする前に別の場所へコピーされ、破損したファイルは上書きされずに脇へ退避されます。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">保存ファイルとそのバージョン</a></p></div>
+<div><h3>「新機能」ウィンドウ<span class="badge">新着</span></h3><p>アップデートのあと、「新機能」ウィンドウにすべての変更が種類ごとの色分けで表示されます。New は緑、Change は黄色、Fix は青、Removed は薄い赤、Note は灰色で、一覧の上に凡例があります。アップデートのお知らせにも同じ色を使っています。<a href="../manual/install.html#first-start">初回起動</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>ほかにもたくさん</h2>
+<div class="feat">
+<div><h3>MIDI、OSC、Webページ</h3><p>ワンクリックでノブを学習させたり、コントローラーのパッドやフェーダーにフィードバックを返したり、OSCでリモート操作したり、スマートフォン用のブラウザーページやスクリプト用のREST APIも使えます。</p></div>
+<div><h3>1つのビートクロック</h3><p>タップ、オーディオ、LTCやMTCタイムコード、MIDIクロック、上記のDJソースに追従し、キューリストが適切なタイミングで実行されます。</p></div>
+<div><h3>録画</h3><p>最終的な映像を、H.264、HEVC、ProRes、HAPなどの形式で最大4Kまで録画できます。音声はオーディオ入力から収録します。FFmpegライブラリが必要です。</p></div>
+<div><h3>ライブソース</h3><p>Unreal Engine、TouchDesigner、ゲームの映像をSpout経由で、またNDIストリーム、Webカメラ、キャプチャーカードの映像を表示できます。NDIには無料のNDIランタイムが必要で、実際のNDIランタイム、カメラ、キャプチャーカードはまだ試していません。</p></div>
+<div><h3>プリセットとセッション</h3><p>出発点になる工場出荷時のルック、自作のプリセット、自動で保存されてクラッシュ後も復元されるセッションがあります。</p></div>
+<div><h3>16言語</h3><p>英語、ドイツ語、スペイン語、フランス語、イタリア語、ポルトガル語、オランダ語、日本語、ポーランド語、ロシア語、トルコ語、スウェーデン語、チェコ語、デンマーク語、韓国語、中国語に加えて、小さな.jsonファイルで自分の言語も追加できます。ドイツ語以外の翻訳は機械の助けを借りて作成したもので、ネイティブスピーカーによる確認は受けていません。マニュアルは英語とドイツ語で用意されています。</p></div>
+<div><h3>11種類のカラーテーマ</h3><p>インターフェース全体を、Arena、Studio、オレンジ、ブルー、レッド、グリーン、パープル、ピンク、シアン、ゴールド、モノの間で切り替えられます。</p></div>
+<div><h3>自動アップデート</h3><p>プログラムは起動時にGitHubを確認し、新しいビルドのSHA-256サムを検証したうえで、「今すぐ再起動」か「あとで」を選べます。</p></div>
+<div><h3>オープンソース</h3><p>MITライセンス。コード、ロードマップ、その背景にある意思決定はGitHubで公開しており、IssueやPull Requestも歓迎します。</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>よくある質問</h2>
+<div class="faq">
+<details><summary>NyrexVJは本当に無料ですか?</summary><p>はい。MITライセンスのオープンソースで、アカウント不要、広告なし、トラッキングなしです。</p></details>
+<details><summary>どのシステムで動きますか?</summary><p>Windowsでは単一の.exeファイル、Linux(x64)では単一ファイルまたはアーカイブで動作します。Linuxにはglibc 2.35以降、X11またはXWaylandのセッション、OpenGL 3.3に対応したグラフィックスドライバーが必要です。macOS用のビルドはありません。どちらのビルドも、変更のたびに継続的ビルドで作成されていますが、Windowsや実際のグラフィックスカードでのテスト実行はまだ記録されていません。詳しくは<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">互換性のページ</a>をご覧ください。</p></details>
+<details><summary>VRChatで使えますか?</summary><p>はい。映像をOBSに送るか出力ウィンドウを録画し、必要に応じてステージページのVRChatパラメーターとステージツールキットも使えます。実際のVRChatワールドの中では、まだ何も試していません。</p></details>
+<details><summary>インターネット接続は必要ですか?</summary><p>アップデートの確認と、ボタンを押した場合の動画用FFmpegライブラリや人物検出用の小さなAIモデルのダウンロードにだけ必要です。それ以外はすべてオフラインで動作します。</p></details>
+<details><summary>WindowsでSmartScreenの警告が表示されます。これは正常ですか?</summary><p>はい、プログラムにコード署名がないためです。「詳細情報」を選び、「実行」を選んでください。各ビルドにはSHA-256のリストがあり、プログラムはアップデート時に自分で照合します。</p></details>
+<details><summary>ヘルプはどこで受けられますか?</summary><p>まずはマニュアルの<a href="../manual/troubleshooting.html">トラブルシューティングの章</a>をご覧ください。不具合の報告やアイデアは、<a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>でIssueを作成してください。</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>今夜から試してみましょう</h2>
+<p class="lead center">ファイルは1つ、インストーラーもアカウントも不要です。ダウンロードしてF1キーを押せば、5分で使い始められます。</p>
+<div class="actions center"><a class="btn big" href="download.html">NyrexVJをダウンロード</a><a class="btn big alt" href="../manual/first-show.html">最初のショー</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>ソフトウェア</h4><ul><li><a href="index.html">概要</a></li><li><a href="download.html">ダウンロード</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">変更履歴</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">リリース</a></li></ul></div>
+<div><h4>学ぶ</h4><ul><li><a href="../manual/index.html">マニュアル</a></li><li><a href="../manual/first-show.html">最初のショー</a></li><li><a href="../manual/troubleshooting.html">トラブルシューティング</a></li><li><a href="../manual/shortcuts.html">キーボードとマウス</a></li></ul></div>
+<div><h4>プロジェクト</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">ロードマップ</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">コントリビュート</a></li></ul></div>
+<div><h4>NyrexVJについて</h4><ul><li><a href="privacy.html">プライバシー</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MITライセンス</a></li><li><a href="docs.html">すべてのドキュメント</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJは独立したオープンソースプロジェクトです。Resolumeとは提携しておらず、Resolumeによる承認やスポンサーも受けていません。Resolume、Arena、Avenueは、それぞれの所有者の名称です。</p>
+</div>
+</footer>
+</body>
+</html>

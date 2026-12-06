@@ -158,6 +158,67 @@ img {
   color: var(--white);
 }
 
+.nav .langmenu {
+  position: relative;
+}
+
+.nav .langmenu summary {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.nav .langmenu summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav .langmenu summary::after {
+  content: " \25BE";
+}
+
+.nav .langmenu summary:hover,
+.nav .langmenu[open] summary {
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+.nav .langmenu ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  min-width: 180px;
+  max-height: 70vh;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.nav .langmenu li a {
+  display: block;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.nav .langmenu li a:hover,
+.nav .langmenu li a[aria-current="true"] {
+  background: var(--panel-2);
+  color: var(--white);
+}
+
 main {
   display: block;
 }
@@ -1237,7 +1298,12 @@ tbody td:first-child {
   }
 
   .top {
-    position: static;
+    position: relative;
+  }
+
+  .nav .langmenu ul {
+    right: auto;
+    left: 0;
   }
 
   .top-in {

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.117.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.118.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -186,6 +186,14 @@ set(NYREXVJ_CORE_SOURCES
     src/core/i18n_pt.cpp
     src/core/i18n_nl.cpp
     src/core/i18n_ja.cpp
+    src/core/i18n_pl.cpp
+    src/core/i18n_ru.cpp
+    src/core/i18n_tr.cpp
+    src/core/i18n_sv.cpp
+    src/core/i18n_cs.cpp
+    src/core/i18n_da.cpp
+    src/core/i18n_ko.cpp
+    src/core/i18n_zh.cpp
     src/audio/audio_analyzer.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - live visuals voor VRChat-evenementen en -feesten</title>
+<meta name="description" content="NyrexVJ is een gratis, open source VJ-programma voor live visuals. Native C++ en OpenGL, één programmabestand voor Windows en één voor Linux, met een volledige handleiding ingebouwd.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Naar de inhoud</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigatie">
+<a href="index.html" aria-current="page">Overzicht</a>
+<a href="../manual/index.html">Handleiding</a>
+<a href="download.html">Download</a>
+<a href="docs.html">Docs</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="nl">Nederlands</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="index.html" hreflang="nl" lang="nl" aria-current="true">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Gratis en open source &middot; Windows en Linux</span>
+<h1>Live visuals voor <span class="grad">VRChat-evenementen</span> en feesten</h1>
+<p class="lead">NyrexVJ is een gratis VJ-programma in de geest van Resolume Arena. Het speelt generatieve clips, video's en 3D-scènes af op lagen, legt er effecten bovenop, volgt je muziek en stuurt het beeld naar OBS, over het netwerk of naar een uitvoervenster op volledig scherm. Native C++ en OpenGL, geen game-engine, één programmabestand voor Windows en één voor Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Download</a>
+<a class="btn big alt" href="../manual/index.html">Lees de handleiding</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Broncode op GitHub &rarr;</a>
+</div>
+<p class="small">MIT-licentie, gratis, geen account, geen advertenties. Ontwikkelbuilds verschijnen als Nightly-release, dus verwacht wat ruwe kantjes.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Het hoofdvenster van NyrexVJ met het clipraster, de deckknoppen, het voorbeeld, de master- en clipvensters en de browser"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>generatieve clips</span></li>
+<li><b>92</b><span>effecten</span></li>
+<li><b>16</b><span>decks, 15 overgangen</span></li>
+<li><b>68</b><span>nodes voor je eigen effecten</span></li>
+<li><b>16</b><span>interfacetalen</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Zo werkt het</h2>
+<p class="lead">Drie stappen van de eerste start tot beeld op het grote scherm. De handleiding loopt het in vijf minuten met je door.</p>
+<ol class="steps">
+<li><h3>Speel clips af</h3><p>Klik op een cel in het clipraster of druk op de toetsen 1 tot 8 om een hele kolom te starten. Elk deck heeft vier lagen en acht kolommen, en je kunt soepel schakelen tussen 16 decks.</p></li>
+<li><h3>Voeg effecten en muziek toe</h3><p>Klik op een effect in de Bibliotheek, kies een audiobron en laat Bas, Midden, Hoog en Kick elke schuifregelaar bewegen. Tik het tempo met de spatiebalk.</p></li>
+<li><h3>Stuur het naar buiten</h3><p>Geef het beeld met Spout door aan OBS op Windows, stuur het via NDI, stream het via SRT of open uitvoervensters op volledig scherm voor projectoren.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Je eerste show in vijf minuten &rarr;</a><a class="btn alt" href="../manual/recipes.html">Stap voor stap: veelvoorkomende taken &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Wat het kan</h2>
+<p class="lead">Een korte rondleiding. Elke kaart verwijst naar het hoofdstuk van de handleiding dat het uitlegt.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Het clipraster met generatieve clips"><div class="body"><h3>Clips en effecten</h3><p>43 generatieve clips (fractals, raymarched 3D-scènes, neongeometrie, lasers, spectrumvisuals), 9 deeltjesclips en 92 effecten, van glitch en glas tot feedbacksporen. Voeg je eigen shaderbestanden toe, ook van Shadertoy, of ISF-bestanden.</p><a class="more" href="../manual/shaders.html">Je eigen shaders &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="De Clip Creator met een gloeiende bol"><div class="body"><h3>3D-modellen en scènes</h3><p>Speel .glb- en .gltf-modellen af als elke andere clip, of bouw in de Clip Creator scènes van vormen, modellen, lampen en camera's en sla ze op als draagbare .nyxclip-bestanden. Een scène kan een transparante achtergrond hebben, en lagen kunnen één 3D-wereld delen.</p><a class="more" href="../manual/creator.html">De Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="De node-effecteditor met een graaf van verbonden nodes"><div class="body"><h3>Effecten van nodes</h3><p>Bouw je eigen effecten in een nodeeditor. Een graaf van 68 nodes (beeld, audio, beat, wiskunde, kleur, vervorming, ruis, vormen) wordt één shader, en effecten zijn kleine bestanden die je kunt delen. Met nodes bouw je ook je eigen deckovergangen.</p><a class="more" href="../manual/nodes.html">De node-effecteditor &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Het Audio-venster met spectrum en niveaumeters"><div class="body"><h3>Muziek en live bediening</h3><p>Lagen en effecten volgen systeemaudio, een microfoon of een line-in, en tot vier ingangen kunnen tegelijk draaien. Bedien de show met een MIDI-controller, via OSC, vanaf een webpagina op je telefoon of vanuit je eigen programma via een REST API en een WebSocket-stream.</p><a class="more" href="../manual/audio.html">Audio en muziek &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="De uitvoerinstellingen met slices en NDI"><div class="body"><h3>Uitvoer en projectoren</h3><p>Tot vier uitvoervensters met slices, veelhoekmaskers, kleurcorrectie, projection mapping, warping en randovergang. Spout (Windows), NDI, SRT en RTSP als uitvoer en opname zijn ingebouwd. Er is nog geen echte projector uitgeprobeerd.</p><a class="more" href="../manual/outputs.html">Uitvoer, mapping en OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="De show-tijdlijn met sporen en keyframes"><div class="body"><h3>Show-tijdlijn</h3><p>Automatiseer schuifregelaars en schakelaars met keyframes, volg LTC- of MTC-timecode en vuur cues af. Regels kunnen op gebeurtenissen reageren, en DJ-showautomatisering speelt cuesets af langs een nummer. Alles is optioneel en staat uit tot je het aanzet.</p><a class="more" href="../manual/timeline.html">De show-tijdlijn &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="De Sync-pagina van de instellingen met de beatklok, de bron en de faseafwijking"><div class="body"><h3>Beatklok en meerdere pc's</h3><p>Eén beatklok volgt tap-tempo, audio, MIDI-klok, timecode, Pro DJ Link, Mixxx of Ableton Link. Meerdere pc's kunnen één master volgen, een tweede pc kan klaarstaan om het over te nemen, en mensen kunnen samen één project bewerken. Dit staat standaard uit en is getest op één computer, niet op een echt netwerk.</p><a class="more" href="../manual/sync.html">Showsync en timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="De pagina Podium van de instellingen met Art-Net-uitvoer en de DMX-strook in de video"><div class="body"><h3>Podiumlichten en VRChat</h3><p>Verstuur Art-Net, teken een DMX-strook in de video voor VRSL, stuur avatarparameters naar VRChat en stuur LED-matrices aan. Een toolkit controleert je setup en een podiumsimulator laat zien waar projectoren en wanden terechtkomen. Niets hiervan is uitgeprobeerd met echte lampen, LED-hardware of een echte VRChat-wereld.</p><a class="more" href="../manual/stage.html">Podium: DMX, VRSL en VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Het venster Showpakket met het tabblad Exporteren"><div class="body"><h3>Pakketten en Resolume-import</h3><p>Verpak een show met alle bestanden die hij gebruikt in één .nyxshow-bestand, installeer communitypakketten met presets, shaders en node-effecten, of importeer een Resolume-compositie met ResoPort. Er verandert niets voordat je op Importeren of Installeren drukt.</p><a class="more" href="../manual/presets.html">Presets, pakketten en ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Gemaakt om naast VRChat te draaien</h2>
+<p>Een VJ-programma dat de hele videokaart opeet, heb je niets aan op een feestcomputer. NyrexVJ is gebouwd om licht te blijven en laat je zien waar de tijd heen gaat.</p>
+<ul class="checks">
+<li>Lagen die tot nul zijn uitgefaded worden niet getekend, en met een optionele laagresolutie ruil je pixels in voor frametijd.</li>
+<li>HAP-video's gaan gecomprimeerd naar de videokaart, andere video's kunnen hardwaredecodering gebruiken. Hardwaredecodering is nooit op een echte videokaart gedraaid.</li>
+<li>De pagina Prestaties laat zien welke clip of welk effect de tijd kost, en een optioneel geheugenbudget geeft clips vrij die niet worden afgespeeld.</li>
+<li>Art-Net, een DMX-strook voor VRSL en VRChat-avatarparameters via OSC zijn inbegrepen. Ze zijn nog niet getest met echte hardware of een echte VRChat-wereld.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Prestaties in de handleiding &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="De pagina Prestaties van de instellingen met frametijden en geheugen">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Het handleidingvenster in NyrexVJ met links de inhoud en rechts het hoofdstuk">
+<div>
+<h2>Een handleiding die deel uitmaakt van het programma</h2>
+<p>Druk in NyrexVJ op F1 en de handleiding opent in een eigen venster, met een inhoudsopgave, zoeken en verwijzingen tussen hoofdstukken. Hij legt uit hoe je installeert en start, waar elk venster en elke instelling zit, hoe je een show speelt en wat je doet als iets niet werkt. Het hoofdstuk Stap voor stap: veelvoorkomende taken loopt alledaagse taken klik voor klik met je door.</p>
+<p>Dezelfde tekst staat op deze website, in het Engels en in het Duits, zodat je hem kunt lezen voordat je iets downloadt.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Open de handleiding</a><a class="btn alt" href="../manual/recipes.html">Stap voor stap</a><a class="btn alt" href="../manual/all.html">Alles op één pagina</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Gebouwd voor een hele nacht</h2>
+<p class="lead">NyrexVJ is sinds de eerste handleiding flink gegroeid. De meeste nieuwere onderdelen staan uit tot je ze aanzet, en sommige zijn als experimenteel gemarkeerd. De automatische tests draaien met door de computer gemaakte beelden en een software-renderer op Linux. Er is nog geen testrun op een echte videokaart, een echte projector, een camera, een DMX-fixture, een NDI- of SDI-kaart, VRChat of Windows vastgelegd, dus waar bij een onderdeel staat dat het nooit is uitgeprobeerd, bedoelen we precies dat. De <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibiliteitspagina</a>, het <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">testplan</a> en de <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">bekende problemen</a> laten zien wat nog openstaat.</p>
+<div class="feat">
+<div><h3>Starten op de beat</h3><p>Houd een start vast tot de volgende beat, maat, twee of vier maten (standaard uit). Markeer favorieten, voeg tags toe en vervang één clip in elke cel van elk deck in één stap die je kunt terugdraaien. <a href="../manual/clip-grid.html#quantize">Starten op de beat</a></p></div>
+<div><h3>Vervolgacties en autopilot</h3><p>Een clip kan bepalen wat de laag daarna afspeelt en wanneer: de volgende, een willekeurige of een genummerde clip, nadat de clip is afgelopen, na een aantal beats of na een aantal frames, met tot 64 herhalingen. De laagautopilot doet hetzelfde voor elke clip van een laag. <a href="../manual/clip-window.html#clip-transport">Vervolgacties en transport</a></p></div>
+<div><h3>Crossfader, bussen en groepen</h3><p>Zet lagen op bus A of B en mix ze met een crossfader (vier curves), of zet lagen in een van twee groepen met een eigen dekking, overvloeimodus en vier effectslots. Er verandert niets tot je het gebruikt. <a href="../manual/layers.html#crossfader-mixer">Bussen, groepen en de crossfader</a></p></div>
+<div><h3>Verplaatsen, schalen en draaien</h3><p>Elke clip, laag, groep en de master kan worden verplaatst, geschaald en gedraaid, met een gizmo in het voorbeeld. Transform en Slice Transform zijn ook effecten die je overal in een keten kunt zetten, en Smooth Transform glijdt naar nieuwe waarden. <a href="../manual/layers.html#transform">Beelden verplaatsen, schalen en draaien</a></p></div>
+<div><h3>Dashboard</h3><p>Maak van de acht macro's knoppen met een naam. Eén knop beweegt tot 16 bedieningen, elk met een eigen bereik, richting en curve, en wat je met de hand beweegt wint altijd. <a href="../manual/modulation.html#dashboard">Dashboard</a></p></div>
+<div><h3>Ongedaan maken, opnieuw en klembord</h3><p>Ctrl+Z gaat tot 64 wijzigingen terug in schuifregelaars, clips, effecten, groepen en decks. Kopieer en plak cellen, lagen en effecten als tekst. Ongedaan maken start of stopt nooit een clip, en de geschiedenis wordt vergeten als je het programma sluit. <a href="../manual/presets.html#undo">Ongedaan maken en opnieuw</a> &middot; <a href="../manual/presets.html#clipboard">Kopiëren en plakken</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Effecten, clips en shaders</h2>
+<p class="lead">Nieuwere effecten, en meer manieren om je eigen te maken.</p>
+<div class="feat">
+<div><h3>Feedbackeffecten</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate en Slit Scan bewaren het beeld van een moment geleden, en hun tijden zijn echte seconden, dus een spoor duurt bij 30 even lang als bij 144 frames per seconde. Trails en Hue Feedback houden hun oude fade per frame, tenzij je de fade op tijd aanzet. Een geheugenbudget voorkomt dat ze het videogeheugen opeten. Alleen gemeten op een software-renderer. <a href="../manual/effects.html#feedback-effects">Feedbackeffecten</a></p></div>
+<div><h3>Chroma Key en Edge Mask<span class="badge">Nieuw</span></h3><p>Chroma Key maakt de kleuren rond een tint transparant, Edge Mask houdt het beeld alleen waar het randen heeft. Chroma Key heeft geen spill-verwijdering en geen randopschoning, en de opties zijn niet vergeleken met de Chroma Key van Resolume. Gecontroleerd aan de hand van een berekening op een software-renderer, niet op een videokaart. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key en Edge Mask</a></p></div>
+<div><h3>Je eigen overgangen</h3><p>Een shaderbestand, een ISF-bestand of een graaf van nodes wordt een deckovergang, naast de 15 ingebouwde. Als je bestand een fout bevat, gebruikt de wissel een ingebouwde overgang en zegt waarom. <a href="../manual/decks.html#custom-transitions">Je eigen overgangen</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Overgangen van nodes</a></p></div>
+<div><h3>Werkwijze in de nodeeditor</h3><p>Groepeer nodes tot je eigen nodes, zet opmerkingen erachter, zoek, rangschik, en kopieer en plak tussen effecten. Hetzelfde canvas toont de gebeurtenisregels en de geometriegraaf. Een graaf wordt als geheel gecontroleerd voordat er een shader van wordt gemaakt, en een bestand kan geen shadercode bevatten. <a href="../manual/nodes.html#nodes-groups">Groepen, opmerkingen, kopiëren en plakken</a></p></div>
+<div><h3>Tekst, deeltjes en ketens</h3><p>Schrijf tekstclips, speel deeltjesclips af en bewaar de vier effecten van een laag als keten. Een experimentele modus draait tot 1.048.576 deeltjes op de videokaart en valt terug op de processor als dat niet lukt. <a href="../manual/generators.html">Tekst, deeltjes en ketens</a></p></div>
+<div><h3>Shadereditor</h3><p>Bewerk een shader met regelnummers, kleuren en een live voorbeeld dat de uitvoer nooit raakt, met de compilatiemeldingen ernaast en vier sjablonen om mee te beginnen. <a href="../manual/shaders.html#shader-editor">De shadereditor</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video en geluid</h2>
+<p class="lead">Beelden uit 3D-scènes, videobestanden en camera's, en het geluid dat erbij hoort.</p>
+<div class="feat">
+<div><h3>Gedeelde 3D-werelden</h3><p>Lagen kunnen in één ruimte tekenen met één dieptebuffer, zodat objecten van verschillende lagen elkaar verbergen waar ze overlappen. Elke laag houdt zijn eigen scène, effecten en dekking. Een doorschijnend oppervlak vermengt zich alleen met wat erachter ligt binnen zijn eigen laag. <a href="../manual/creator.html#shared-worlds">Gedeelde 3D-werelden</a></p></div>
+<div><h3>Camerabewegingen</h3><p>Een scène bevat tot acht camera's. Knip er op de beat tussen of glij naar de volgende, rol de camera en laat de muziek zoom, orbit en kanteling bewegen. Orbit, kanteling en beeldhoek van de camera zijn bedieningen voor MIDI, OSC en de tijdlijn. Het is een virtuele camera, NyrexVJ volgt geen echte. <a href="../manual/creator.html#creator-cameras">Camera's en lucht</a></p></div>
+<div><h3>Transparante 3D-scènes<span class="badge">Nieuw</span></h3><p>Teken een scène zonder achtergrond zodat hij over de video eronder ligt, en kies hoe doorschijnende objecten worden gesorteerd. 48 van de 92 effecten vullen het transparante gebied, dus zet die op een laag eronder of op de master. Spout, NDI, het uitvoervenster en een live-opname tonen het lege gebied als zwart, alleen een offline render kan de transparantie behouden. <a href="../manual/creator.html">De Clip Creator</a></p></div>
+<div><h3>Muziek op 3D-materialen</h3><p>De muziek kan de kleur, ruwheid, textuur en het oppervlak van een materiaal in een 3D-scène bewegen, niet alleen de grootte en het licht. Het staat bij de start aan en kan worden uitgezet bij Instellingen, Prestaties. <a href="../manual/creator.html#creator-objects">Objecten, materialen en animatie</a></p></div>
+<div><h3>Geometriegrafen</h3><p>Bouw in een paar stappen een 3D-vorm in plaats van een ingebouwde te kiezen: begin met een vorm, verdeel hem verder, maak hem ruw, draai hem, herhaal hem in een ring of een raster (tot 1.024 kopieën) en laat de muziek hem opzwellen. Het is een graaf op zich, niet de nodeeditor voor effecten. <a href="../manual/creator.html#geometry-graphs">Geometriegrafen</a></p></div>
+<div><h3>Meerdere audio-ingangen</h3><p>Tot vier ingangen draaien tegelijk, bijvoorbeeld de DJ-mixer, een microfoon en de systeemaudio. Eén ingang, of de mix, stuurt de show aan, en elke ingang heeft ook zijn eigen bronnen voor Bas, Midden, Hoog, Niveau en Kick. Verloren apparaten komen vanzelf terug. Getest met gesimuleerde apparaten, niet met meerdere echte. <a href="../manual/audio.html#multi-input">Meer ingangen en een mix</a></p></div>
+<div><h3>Clipgeluid</h3><p>Video's en audiobestanden kunnen hun geluid via NyrexVJ afspelen, met een mixer voor de lagen, twee groepen en de master, een limiter, en een compressor, delay en reverb op de groepen en de master. Het staat standaard uit. Het geluid maakt geen deel uit van opnames en offline renders, en niemand heeft naar de effecten geluisterd op een echt geluidsapparaat. <a href="../manual/video.html#clip-sound">Clipgeluid</a></p></div>
+<div><h3>Mediabeheer</h3><p>Toont clips waarvan het bestand weg is en koppelt ze opnieuw aan een bestand, vindt dubbele bestanden, kopieert de media van een project naar één map (voor een USB-stick) en leest tot acht extra mediamappen. Het verwijdert of verplaatst nooit een bestand. <a href="../manual/video.html#media-manager">Mediabeheer</a></p></div>
+<div><h3>Videodecodering</h3><p>Kies de decoder (automatisch, hardware voorkeur of software forceren) en welke videokaart decodeert. Een knop test hardwaredecodering, de videomonitor toont decodeer- en uploadtijden, en Videoroute-rapport kopiëren zet het pad van elke afspelende video op het klembord voor een bugmelding. Hardwaredecodering is nooit op een echte videokaart gedraaid. <a href="../manual/video.html#decoder">De videodecoder kiezen</a></p></div>
+<div><h3>Kleur, HDR en lineair licht</h3><p>Een .cube-LUT, tone mapping voor HDR-video's (Dolby Vision en HDR10+ worden alleen herkend), een gamut- en transferinstelling per uitvoer en een experimentele lineair-lichtmodus die de lagen mengt in 16-bit float. Het beeld dat NyrexVJ verlaat blijft 8 bit en SDR, er is geen HDR-uitvoer. Gecontroleerd aan de hand van een computermodel, niet op een echt HDR-scherm. <a href="../manual/color.html">Kleur</a></p></div>
+<div><h3>Optische flow</h3><p>Experimenteel en standaard uit: maakt tussenbeelden voor video's en voegt bewegingsonscherpte toe op basis van de beweging tussen frames, binnen een limiet voor videogeheugen. <a href="../manual/video.html#video-flow">Vloeiendere beweging</a></p></div>
+<div><h3>Personen herkennen</h3><p>Experimenteel en standaard uit: vindt personen in een camera-, NDI- of streambeeld, door het te vergelijken met de lege scène of met een klein AI-model (U2-Net-P, 4,4 MB) dat je eenmalig downloadt nadat je akkoord bent gegaan. Er zit geen model in het programma. Je krijgt twee maskereffecten (Person Key en Person Cutout, dat echt transparant is) en zes getallen die alles kunnen aansturen. Alleen uitgeprobeerd met door de computer gemaakte beelden. <a href="../manual/live-sources.html#person-detection">Personenherkenning</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Meerdere pc's en meerdere mensen</h2>
+<p class="lead">Manieren om een show op meer dan één computer te draaien, en om er samen met anderen een te delen en te bouwen.</p>
+<div class="feat">
+<div><h3>Netwerksynchronisatie</h3><p>Volg één master met tot acht pc's (standaard uit, ondertekend met een sleutel, niet versleuteld, media worden nooit verstuurd). Het volgt beat, tempo en showstatus en is geen hardware-framelock, dus twee uitvoeren kunnen ongeveer één frame verschillen. Getest op één computer, niet op een echt netwerk. <a href="../manual/sync.html#sync-network">Netwerksynchronisatie</a></p></div>
+<div><h3>Hot standby</h3><p>Een tweede pc kan met een zwart beeld klaarstaan en het met de hand overnemen of, als je dat aanvinkt, vanzelf. NyrexVJ schakelt geen kabels of projectoren voor je om, dus een videoswitcher voor de projectoren moet meebewegen. <a href="../manual/sync.html#sync-failover">Hot standby</a></p></div>
+<div><h3>Samenwerking</h3><p>Twee of meer mensen bewerken één project vanaf hun eigen computer. Wijzigingen in een deck dat niet live is komen meteen aan, wijzigingen in het live deel wachten tot jij ze overneemt, en botsingen worden getoond in plaats van overschreven. Standaard uit, niet versleuteld, alleen uitgeprobeerd tussen programma's op één computer. <a href="../manual/sync.html#sync-collab">Samenwerking</a></p></div>
+<div><h3>Showpakketten</h3><p>Verpak een show met alle bestanden die hij gebruikt in één .nyxshow-bestand voor een andere computer. Het openen van zo'n bestand is eerst een proefrun, en er verandert niets tot je op Importeren drukt. <a href="../manual/presets.html#show-packages">Showpakketten</a></p></div>
+<div><h3>Communitypakketten</h3><p>Een .nyxpack-bestand brengt presets, shaders, node-effecten, maskers en locatie-instellingen mee. Conflicten worden eerst getoond, en een plug-in wordt pas gekopieerd, uitgeschakeld, nadat je hebt aangevinkt dat je de maker vertrouwt. <a href="../manual/presets.html#community-packages">Communitypakketten</a></p></div>
+<div><h3>Importeren uit Resolume</h3><p>ResoPort leest een Resolume-compositie (.avc) en neemt mediaclips over op hun laag en kolom, de laagdekking en overvloeimodus en de decknamen. Een rapport vermeldt wat wel en niet is overgenomen voordat er iets verandert, en met één keer Ongedaan maken is de oude compositie terug. Effecten, generators en automatisering worden vermeld, niet geïmporteerd. Het is geschreven aan de hand van twee echte Resolume-bestanden en nooit gedraaid op een echte show. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Plug-ins</h3><p>Een plug-in voegt modulatiebronnen, beeldbronnen, syncbronnen en videoeffecten toe via een kleine C-interface die stabiel blijft voor elke 1.x-versie. Een plug-in kan in een eigen proces draaien, zodat een crash de show niet beëindigt. Het is native code, geen sandbox, en staat uit tot je het inschakelt. <a href="../manual/plugins.html">Plug-ins</a></p></div>
+<div><h3>Webpagina, WebSocket en netwerktoegang</h3><p>De webpagina, de REST API en een WebSocket-stream voor je eigen apps staan standaard uit. Instellingen, Besturing toont elk onderdeel dat nu verbindingen van andere computers accepteert, met zijn poort en wat het beschermt. Niets hiervan is versleuteld. <a href="../manual/control.html#web">De webinterface</a></p></div>
+<div><h3>Werkruimtes en toegankelijkheid</h3><p>Sla vensterindelingen op en geef ze aan een vriend, pas je sneltoetsen aan, schaal de interface van 0,7 tot 2,5 en zet hoog contrast en toetsenbordnavigatie aan. Schermlezers werken nog niet. <a href="../manual/interface.html">Interface en toegankelijkheid</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Podium, DJ-apparatuur en VRChat</h2>
+<p class="lead">Voor lichten, LED-wanden, DJ-sets en VRChat-werelden. Alles hier is getest met gesimuleerde apparaten en programma's op één computer, niet met echte lampen, LED-hardware, DJ-apparatuur of VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL en VRChat</h3><p>Verstuur Art-Net, teken een DMX-strook in de video voor VRSL en stuur avatarparameters via OSC naar VRChat, allemaal met dezelfde bedieningen. De kanaalvolgorde van de strook is nog niet gecontroleerd in een echte VRSL-wereld. <a href="../manual/stage.html">Podium: DMX, VRSL en VRChat</a></p></div>
+<div><h3>VRChat-podiumtoolkit</h3><p>Een venster dat controleert wat je verstuurt: de status van Art-Net, de strook en VRChat, een tekening van de strook, meer testpatronen, een knop die een Art-Net-node vraagt of hij antwoordt, een luisteraar die toont wat VRChat verstuurt, en profielen voor je setups. Het voegt geen tweede uitvoer toe. <a href="../manual/stage.html#vrchat-toolkit">VRChat-podiumtoolkit</a></p></div>
+<div><h3>LED-pixelmapping</h3><p>Stuur het uitvoerbeeld via Art-Net naar LED-matrices, -strips en -ringen, met tot 16 fixtures, een patch en een fixturetype voor elk, gamma, een vermogenslimiet en testpatronen voor de bedrading. Een offline testmodus bouwt een indeling zonder iets te versturen. <a href="../manual/stage.html#pixelmap">LED-pixelmapping</a></p></div>
+<div><h3>Podiumsimulator</h3><p>Een 3D-ruimte die laat zien waar je projectoren, projectieoppervlakken, platforms en LED-wanden terechtkomen, met een controle op gebieden die geen enkele projector bereikt. Hij toont geen echte helderheid en is niet vergeleken met een echte ruimte. <a href="../manual/stage.html#stagesim">Podiumsimulator</a></p></div>
+<div><h3>3D-mapping</h3><p>Beschrijf wanden en pilaren in meters, zet een virtuele projector in de ruimte en kalibreer met de hand met punten. Kalibratie met een camera is niet gebouwd. <a href="../manual/outputs.html#spatial">3D-mapping op oppervlakken</a></p></div>
+<div><h3>Gebeurtenisautomatisering</h3><p>Regels reageren op iets wat gebeurt (een beat, een maat, een waarde boven een grens, timecode kwijt) en bewegen elke bediening, met vertragingen, poorten en tellers. Een proefrun toont wat de regels zouden doen zonder iets te bewegen. <a href="../manual/timeline.html#timeline-events">Gebeurtenisautomatisering</a></p></div>
+<div><h3>DJ-showautomatisering</h3><p>Geef elk nummer een eigen trigger (een MIDI-noot, een OSC-bericht of een timecodevenster) en een cueset die op de beatklok afspeelt vanaf het begin van het nummer. NyrexVJ herkent geen nummers, dus een nummer start alleen als jij of je trigger dat zegt. <a href="../manual/timeline.html#timeline-dj-show">DJ-showautomatisering</a></p></div>
+<div><h3>DJ-software en spelers</h3><p>Volg een Mixxx-deck via een klein script, Ableton Link via een brugprogramma, de beats van Pro DJ Link-spelers of een syncplug-in. De officiële downloads hebben geen ingebouwde Link. Denon StageLinq-apparaten worden alleen weergegeven, ze zijn geen syncbron. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine-koppeling</h3><p>Een experimentele plug-in voor Unreal Engine leest de OSC-uitvoer van NyrexVJ in Blueprints en C++, met verbindingsstatus en round-triptijd. Het Unreal Engine-gedeelte is nog nooit gecompileerd. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine en NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Naar buiten sturen en veilig houden</h2>
+<p class="lead">Manieren om het beeld uit NyrexVJ te krijgen, en wat het programma je vertelt als een show misgaat.</p>
+<div class="feat">
+<div><h3>Netwerkuitvoer</h3><p>Verstuur het hoofdbeeld via SRT of naar een RTSP-server (standaard uit, start nooit vanzelf, geen geluid). Het verbindt zichzelf opnieuw en vertraagt de show nooit. NyrexVJ is geen RTSP-server, SDI heeft geen uitvoer, en het is alleen uitgeprobeerd tegen FFmpeg en een testserver op één computer. <a href="../manual/live-sources.html#network-output">Netwerkuitvoer</a></p></div>
+<div><h3>Netwerkstreams als invoer</h3><p>Vier clips nemen een RTSP-, SRT- of UDP-stream aan (standaard uit, alleen deze drie protocollen). De NDI-versie van de geïnstalleerde runtime wordt getoond, en de echte NDI-runtime is nooit in een test geladen. <a href="../manual/live-sources.html#network-streams">Netwerkstreams</a></p></div>
+<div><h3>Offline renderen</h3><p>Render de show frame voor frame naar een videobestand, op zijn eigen tempo, zodat dezelfde show op dezelfde computer twee keer dezelfde beelden geeft. Een wachtrij bevat tot 64 taken, en een taak kan transparantie behouden (ProRes 4444, HAP Alpha, FFV1 of VP9). Uit tot je het toestaat, en niet bedoeld voor gebruik tijdens een optreden. <a href="../manual/recording.html#record-offline">Offline renderen</a></p></div>
+<div><h3>Videorouting</h3><p>Speel een andere laag, meerdere lagen of de master af binnen een laag, voed een laag een frame te laat terug en stuur één enkele laag via Spout, NDI of opname. <a href="../manual/outputs.html#video-routing">Videorouting</a></p></div>
+<div><h3>Framelock en genlock</h3><p>Een software-framelock wisselt alle uitvoervensters direct na elkaar, en elke uitvoer kan 0 tot 8 frames worden vertraagd. Een hardware-genlock wordt niet gebruikt: de instellingen zeggen Niet actief en geven de reden. Er is niets uitgeprobeerd op een syncboard. <a href="../manual/outputs.html#frame-lock">Framelock en vertraging</a></p></div>
+<div><h3>Videogeheugen en waarschuwingen</h3><p>De pagina Prestaties houdt gemeten en geschat videogeheugen uit elkaar, toont de langzaamste frames en waarschuwt voor trage frames, gedropte frames, geheugen en uploads. Een optioneel geheugenbudget geeft clips vrij die niet worden afgespeeld. <a href="../manual/performance.html#perf-memory">Videogeheugen</a></p></div>
+<div><h3>Live controles</h3><p>Twee schakelaars, allebei standaard uit: de ene bewaakt het uitvoerbeeld op zwarte en bevroren beelden en een vastgelopen renderthread, de andere waarschuwt wanneer het geheugen van de computer bijna op is. Ze melden het met een bericht en een logregel en handelen nooit zelf. Een beeldscherm dat wegvalt laat zijn uitvoer in een venster wachten in plaats van hem naar een ander scherm te verplaatsen. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Live betrouwbaarheid</a></p></div>
+<div><h3>Veilige bestanden</h3><p>Presets, instellingen en de andere bestanden in de gegevensmap worden naar een tijdelijk bestand geschreven en hernoemd, zodat een programma dat halverwege stopt het oude bestand compleet laat (een stroomstoring valt hier niet onder). Een bestand van een nieuwere versie wordt apart gekopieerd voordat iets het overschrijft, en een beschadigd bestand wordt apart gezet, niet overschreven. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Opgeslagen bestanden en hun versies</a></p></div>
+<div><h3>Het venster Wat is er nieuw<span class="badge">Nieuw</span></h3><p>Na een update toont het venster Wat is er nieuw elke wijziging met haar soort in kleur: Nieuw in groen, Wijziging in geel, Fix in blauw, Verwijderd in lichtrood en Opmerking in grijs, met een legenda boven de lijst. De updatenotities gebruiken dezelfde kleuren. <a href="../manual/install.html#first-start">De eerste start</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>En nog veel meer</h2>
+<div class="feat">
+<div><h3>MIDI, OSC en een webpagina</h3><p>Leer een knop met één klik aan, krijg feedback op de pads en faders van je controller, afstandsbediening via OSC, een browserpagina voor je telefoon en een REST API voor scripts.</p></div>
+<div><h3>Eén beatklok</h3><p>Hij volgt tap-tempo, de audio, LTC- of MTC-timecode, MIDI-klok en de hierboven genoemde DJ-bronnen, en een cuelijst vuurt op het juiste moment af.</p></div>
+<div><h3>Opname</h3><p>Neem het eindbeeld op naar H.264, HEVC, ProRes, HAP en meer, tot 4K, met geluid van je audio-ingang. Hiervoor zijn de FFmpeg-bibliotheken nodig.</p></div>
+<div><h3>Live bronnen</h3><p>Toon het beeld van Unreal Engine, TouchDesigner of een game via Spout, en NDI-streams, webcams of capturekaarten. NDI heeft de gratis NDI-runtime nodig, en er is nog geen echte NDI-runtime, camera of capturekaart uitgeprobeerd.</p></div>
+<div><h3>Presets en sessies</h3><p>Fabrieks-looks om mee te beginnen, je eigen presets en een sessie die automatisch wordt opgeslagen en na een crash terugkomt.</p></div>
+<div><h3>Zestien talen</h3><p>Engels, Duits, Spaans, Frans, Italiaans, Portugees, Nederlands, Japans, Pools, Russisch, Turks, Zweeds, Tsjechisch, Deens, Koreaans en Chinees, plus je eigen taal als klein .json-bestand. Behalve het Duits zijn de vertalingen gemaakt met machinehulp en niet nagekeken door moedertaalsprekers. De handleiding bestaat in het Engels en het Duits.</p></div>
+<div><h3>Elf kleurthema's</h3><p>Schakel de hele interface om tussen Arena, Studio, Oranje, Blauw, Rood, Groen, Paars, Roze, Cyaan, Goud en Mono.</p></div>
+<div><h3>Zelfupdatend</h3><p>Het programma controleert GitHub bij het starten, verifieert de SHA-256-som van een nieuwe build en biedt Nu herstarten of Later aan.</p></div>
+<div><h3>Open source</h3><p>MIT-licentie. De code, de roadmap en de beslissingen erachter staan op GitHub, en issues en pull requests zijn welkom.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Vragen</h2>
+<div class="faq">
+<details><summary>Is NyrexVJ echt gratis?</summary><p>Ja. Het is open source onder de MIT-licentie, zonder account, zonder advertenties en zonder tracking.</p></details>
+<details><summary>Op welke systemen draait het?</summary><p>Op Windows als één .exe-bestand, en op Linux (x64) als één bestand of een archief. Linux heeft glibc 2.35 of nieuwer nodig, een X11- of XWayland-sessie en een grafisch stuurprogramma met OpenGL 3.3. Er zijn geen builds voor macOS. Beide builds worden voor elke wijziging door de continue build gemaakt, maar er is nog geen testrun op Windows of op een echte videokaart vastgelegd, zie de <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibiliteitspagina</a>.</p></details>
+<details><summary>Werkt het met VRChat?</summary><p>Ja. Stuur het beeld naar OBS of neem het uitvoervenster op, en gebruik als je wilt de VRChat-parameters en de podiumtoolkit op de pagina Podium. Er is nog niets uitgeprobeerd in een echte VRChat-wereld.</p></details>
+<details><summary>Heb ik internet nodig?</summary><p>Alleen om te controleren op updates en, als je op de knop drukt, om de FFmpeg-bibliotheken voor video of het kleine AI-model voor personenherkenning te downloaden. Al het andere werkt offline.</p></details>
+<details><summary>Windows toont een SmartScreen-waarschuwing. Is dat normaal?</summary><p>Ja, omdat het programma niet is ondertekend met een codehandtekening. Kies Meer info en dan Toch uitvoeren. Elke build heeft een SHA-256-lijst, en het programma controleert die zelf bij het updaten.</p></details>
+<details><summary>Waar krijg ik hulp?</summary><p>Begin met het <a href="../manual/troubleshooting.html">hoofdstuk over probleemoplossing</a> van de handleiding. Voor bugs en ideeën open je een issue op <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Probeer het vanavond</h2>
+<p class="lead center">Eén bestand, geen installatieprogramma, geen account. Download het, druk op F1 en je speelt binnen vijf minuten.</p>
+<div class="actions center"><a class="btn big" href="download.html">NyrexVJ downloaden</a><a class="btn big alt" href="../manual/first-show.html">Je eerste show</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="index.html">Overzicht</a></li><li><a href="download.html">Download</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Leren</h4><ul><li><a href="../manual/index.html">Handleiding</a></li><li><a href="../manual/first-show.html">Je eerste show</a></li><li><a href="../manual/troubleshooting.html">Probleemoplossing</a></li><li><a href="../manual/shortcuts.html">Toetsenbord en muis</a></li></ul></div>
+<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Bijdragen</a></li></ul></div>
+<div><h4>Over</h4><ul><li><a href="privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-licentie</a></li><li><a href="docs.html">Alle documenten</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ is een onafhankelijk open source project. Het is niet verbonden aan, goedgekeurd door of gesponsord door Resolume. Resolume, Arena en Avenue zijn namen van hun respectieve eigenaar.</p>
+</div>
+</footer>
+</body>
+</html>

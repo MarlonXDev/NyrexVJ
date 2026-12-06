@@ -28,7 +28,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 - Add plugins for new modulation sources, image sources and effects, and run a plugin in its own process so that a crash does not take the show down. See [Plugins](#plugins) and [Running a plugin in its own process](#plugins/plugin-process).
 - Save looks as presets, move a whole show to another computer as a show package, share community packages and import a Resolume composition with ResoPort. See [Presets and sessions](#presets).
 - Use a colour look from a LUT file, play HDR videos and set up the colour of each display. See [Colour: LUTs, HDR videos and the display](#color).
-- Use the interface in eight languages, with workspaces, a high contrast mode and keyboard navigation. See [Languages](#languages) and [Interface, workspaces and accessibility](#interface).
+- Use the interface in sixteen languages, with workspaces, a high contrast mode and keyboard navigation. See [Languages](#languages) and [Interface, workspaces and accessibility](#interface).
 
 ## What has been tried {#what-tried}
 
@@ -4947,14 +4947,14 @@ Language, start-up behaviour and decks.
 
 | Option | What it does | Default and range |
 | --- | --- | --- |
-| Language | The language of the interface. English, German, Spanish, French, Italian, Portuguese, Dutch, Japanese, and every file in the languages folder | English. Changes at once |
+| Language | The language of the interface. English, German, Spanish, French, Italian, Portuguese, Dutch, Japanese, Polish, Russian, Turkish, Swedish, Czech, Danish, Korean, Chinese, and every file in the languages folder | English. Changes at once |
 | Open languages folder | Opens the folder for your own `.json` language files | Button |
 | Export translation template | Writes `template.json` into the languages folder, to copy, give a code and a name and translate | Button |
 | Reload languages | Reads the language files again, after you added or changed one | Button |
 | Restore last session on start | Opens the decks and layers exactly as you left them | On |
 | Open the output window on start | Opens the output window when NyrexVJ starts. It does not apply when you start with `--no-update-check` or `--frames` | Off |
 
-The translations other than English and German are machine assisted and not reviewed by native speakers, and Japanese needs a system font with Japanese characters. How to write your own language is in [Languages](#languages). The page ends with a note that you can set up to 16 decks, see [Decks](#decks).
+The translations other than English and German are machine assisted and not reviewed by native speakers, and Japanese, Korean, Chinese, Russian, Polish, Czech and Turkish need a system font with their letters. How to write your own language is in [Languages](#languages). The page ends with a note that you can set up to 16 decks, see [Decks](#decks).
 
 ## Appearance {#settings-appearance}
 
@@ -5977,7 +5977,7 @@ These options change how the show starts. Most apply for this run only.
 | `--transition-seconds S` | Length of that transition in seconds |
 | `--resolution IDX` | Picture resolution by its place in the list of Settings, Output, Quality: 0 is 960 x 540, 1 is 1280 x 720, 2 is 1920 x 1080, 3 is 2560 x 1440, 4 is 3840 x 2160 |
 | `--quality 0\|1\|2\|3` | Layer resolution for this run: 0 Full quality, 1 Balanced, 2 Performance, 3 Automatic |
-| `--lang CODE` | Start in this language: en, de, es, fr, it, pt, nl, ja or the code of a language file |
+| `--lang CODE` | Start in this language: en, de, es, fr, it, pt, nl, ja, pl, ru, tr, sv, cs, da, ko, zh or the code of a language file |
 | `--audio-demo` | Use the demo audio signal |
 | `--osc-port N` | Listen for OSC on port N even if OSC is switched off in the settings |
 | `--ndi NAME` | Start the NDI sender with this name |
@@ -6153,7 +6153,7 @@ This chapter lists the languages NyrexVJ speaks, shows how to switch between the
 
 ## Built-in languages {#lang-built-in}
 
-NyrexVJ has eight interface languages built in. English is the default.
+NyrexVJ has sixteen interface languages built in. English is the default.
 
 | Code | Language | How the texts were made |
 | --- | --- | --- |
@@ -6165,8 +6165,16 @@ NyrexVJ has eight interface languages built in. English is the default.
 | `pt` | Português | Machine assisted, not reviewed by a native speaker |
 | `nl` | Nederlands | Machine assisted, not reviewed by a native speaker |
 | `ja` | Japanese | Machine assisted, not reviewed by a native speaker, needs a system font |
+| `pl` | Polski | Machine assisted, not reviewed by a native speaker, needs a system font with the letters |
+| `ru` | Russian | Machine assisted, not reviewed by a native speaker, needs a system font with the letters |
+| `tr` | Türkçe | Machine assisted, not reviewed by a native speaker, needs a system font with the letters |
+| `sv` | Svenska | Machine assisted, not reviewed by a native speaker |
+| `cs` | Czech | Machine assisted, not reviewed by a native speaker, needs a system font with the letters |
+| `da` | Dansk | Machine assisted, not reviewed by a native speaker |
+| `ko` | Korean | Machine assisted, not reviewed by a native speaker, needs a system font |
+| `zh` | Chinese (simplified) | Machine assisted, not reviewed by a native speaker, needs a system font |
 
-Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and have not been reviewed by native speakers yet. Wrong or awkward wording is a bug. Corrections are welcome on [NyrexVJ on GitHub](https://github.com/MarlonXDev/NyrexVJ), as a pull request or as an issue with the text and the better translation.
+All languages except English and German were translated with machine help and have not been reviewed by native speakers yet. Wrong or awkward wording is a bug. Corrections are welcome on [NyrexVJ on GitHub](https://github.com/MarlonXDev/NyrexVJ), as a pull request or as an issue with the text and the better translation.
 
 ## Choosing the language {#lang-choose}
 
@@ -6178,7 +6186,7 @@ You can change the language in three places. The change applies at once and is s
 
 To start in one language for a single run, add `--lang` and a code, for example `--lang de`. See [Start options](#cli/cli-common).
 
-The manual follows the interface. With a German interface you see the German manual, with every other language the English one, and the manual window adds a line under the contents that says so. The web page of the web interface chooses its language by itself from the language of your browser, out of the same eight languages, see [The web interface](#control/web).
+The manual follows the interface. With a German interface you see the German manual, with every other language the English one, and the manual window adds a line under the contents that says so. The web page of the web interface chooses its language by itself from the language of your browser, out of the same sixteen languages, see [The web interface](#control/web).
 
 ## What always stays English {#lang-english}
 
@@ -6189,32 +6197,44 @@ Every button, label, tooltip and message of the interface is translated, includi
 - The changelog in the welcome window with every language except German, and the notes of an update in Settings, Updates with every language including German.
 - The log file and the messages written to it.
 - OSC addresses and control names such as `layer/1/opacity`.
-- The warning in Settings, General that no Japanese font was found.
+- The warning in Settings, General that no system font was found for the language.
 - This manual, which exists in English and German only.
 
-## Japanese {#japanese}
+## Japanese, Korean, Chinese and the extra letters {#japanese}
 
-Japanese needs a Japanese font on the computer, because the built-in font has Latin letters only. NyrexVJ looks for a font at a short list of fixed places. On Windows it tries Yu Gothic, Meiryo and MS Gothic in the Fonts folder of Windows. On Linux it tries Noto Sans CJK, IPAGothic and Takao Gothic in the usual system font folders, so a font that you installed only into your home folder is not found. NyrexVJ adds the font to its own font only for the characters that are missing, so Latin text keeps its look. Nothing is bundled and nothing is downloaded.
+The built-in font has the letters up to U+00FF only. Russian, Polish, Czech and Turkish need more letters than that, and Japanese, Korean and Chinese need their own characters. All of them use a font that is already on the computer. Nothing is bundled and nothing is downloaded.
 
-The language list shows the name in Japanese letters once such a font is loaded and Japanese before that. Without a font the Japanese text cannot be shown, and Settings, General says in English that no Japanese system font was found and that you can install Yu Gothic or Noto Sans CJK JP.
+**Russian, Polish, Czech and Turkish.** NyrexVJ uses the system font of the interface (on Windows Segoe UI, Tahoma or Arial, on macOS Arial or Helvetica, on Linux DejaVu Sans, Liberation Sans or Noto Sans). With one of these languages it uses that font also when High contrast is on, which otherwise uses the built-in font. If none of these fonts is found, Settings, General says in English that no system font with the letters of the language was found.
+
+**Japanese, Korean and Chinese.** NyrexVJ looks for a font at a short list of fixed places and adds it to its own font only for the characters that are missing, so Latin text keeps its look.
+
+| Language | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Japanese | Yu Gothic, Meiryo, MS Gothic | Hiragino | Noto Sans CJK (Japanese), IPAGothic, Takao Gothic |
+| Korean | Malgun Gothic, Gulim, Batang | Apple SD Gothic Neo, Apple Gothic | Noto Sans CJK (Korean), NanumGothic, UnDotum |
+| Chinese | Microsoft YaHei, SimSun, SimHei, DengXian | PingFang, Heiti, Hiragino Sans GB | Noto Sans CJK (Simplified Chinese), WenQuanYi |
+
+The fonts are looked for in the Fonts folder of Windows and in the usual system font folders of Linux, so a font that you installed only into your home folder is not found. Without a font the text of the language cannot be shown, and Settings, General says in English that no system font was found.
+
+The language list shows the name in its own letters once the font is available (Русский, Čeština, 日本語, 한국어, 简体中文) and the English name before that. A font is loaded the first time you choose a language that needs it. If you switch between Japanese, Korean and Chinese in one run, characters that the three share keep the shape of the language you chose first in that run. Restart to get the shapes of the language you chose last.
 
 ## Your own language {#own-language}
 
 A language is a `.json` file in the `languages` folder of the data folder. You can start small: a text that you leave out stays English.
 
 1. In Settings, General press Export translation template. It writes `template.json` into the `languages` folder. Open languages folder shows it.
-2. Copy `template.json` to a new name, for example `svenska.json`, and change the code and the name. Translate the texts you want, as in the example.
+2. Copy `template.json` to a new name, for example `suomi.json`, and change the code and the name. Translate the texts you want, as in the example.
 3. Press Reload languages. It tells you how many languages it loaded and the first problem it found, if there was one.
-4. Choose the new language in one of the language lists, or start with `--lang sv`.
+4. Choose the new language in one of the language lists, or start with `--lang fi`.
 
 ```json
 {
-  "code": "sv",
-  "name": "Svenska",
+  "code": "fi",
+  "name": "Suomi",
   "translations": {
-    "Save": "Spara",
-    "Layer ": "Lager ",
-    "Update available: ": "Uppdatering tillgänglig: "
+    "Save": "Tallenna",
+    "Layer ": "Taso ",
+    "Update available: ": "Päivitys saatavilla: "
   }
 }
 ```
@@ -6223,7 +6243,7 @@ A language is a `.json` file in the `languages` folder of the data folder. You c
 - The English text on the left must match exactly. Only the text on the right changes.
 - A key that ends in a space, such as `"Layer "`, is the first part of a message that goes on with a name or a number. NyrexVJ puts the space back if you forget it. Keep placeholders such as `%d` and `%.2f` unchanged.
 - Each text is plain text with at most 1000 characters. Empty values and values that are not text are ignored.
-- The built-in font has the letters up to U+00FF only, which is enough for English, German, Spanish, French, Italian, Portuguese, Dutch and the Nordic languages. Texts and names with other characters, for example Cyrillic, Greek or Asian scripts, are skipped, and Reload languages says how many. The Japanese system font is not used for your own files.
+- The built-in font has the letters up to U+00FF only, which is enough for English, German, Spanish, French, Italian, Portuguese, Dutch and the Nordic languages. Texts and names with other characters, for example Cyrillic, Greek or Asian scripts, are skipped, and Reload languages says how many. The built-in languages with other letters (Russian, Polish, Czech, Turkish, Japanese, Korean and Chinese) are not affected by this limit, and the system fonts they use are not used for your own files.
 - A file can be at most 1 MiB, there is room for 16 language files, and a file that is not valid JSON or lacks `code`, `name` or `translations` is skipped. NyrexVJ reads at most 4000 texts from one file.
 - The template itself loads as a language called My language until you change its code and name or move it out of the folder.
 

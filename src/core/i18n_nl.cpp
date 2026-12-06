@@ -1018,7 +1018,7 @@ const Translation kDutch[] = {
     {"All sections must use the same style: either void main() or mainImage", "Alle secties moeten dezelfde stijl gebruiken: void main() of mainImage"},
     {"Code before the first section marker counts as common code and cannot be combined with a common section", "Code vóór de eerste sectiemarkering telt als gemeenschappelijke code en kan niet met een common-sectie worden gecombineerd"},
     {"A shader can use at most 4 different images or videos", "Een shader kan maximaal 4 verschillende afbeeldingen of video's gebruiken"},
-    {"Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "Spaans, Frans, Italiaans, Portugees, Nederlands en Japans zijn vertaald met hulp van machinevertaling en nog niet gecontroleerd door moedertaalsprekers. Correcties zijn welkom op GitHub."},
+    {"All languages except English and German were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "Alle talen behalve Engels en Duits zijn vertaald met hulp van machinevertaling en nog niet gecontroleerd door moedertaalsprekers. Correcties zijn welkom op GitHub."},
     {"Open languages folder", "Talenmap openen"},
     {"Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format.", "Je eigen talen: zet .json-bestanden in deze map en druk op Talen opnieuw laden. docs/LANGUAGES.md legt het formaat uit."},
     {"Export translation template", "Vertaalsjabloon exporteren"},

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - wizualizacje na żywo dla eventów i imprez w VRChat</title>
+<meta name="description" content="NyrexVJ to darmowy program VJ z otwartym kodem do wizualizacji na żywo. Natywny C++ i OpenGL, jeden plik programu dla Windows i jeden dla Linux, z pełnym podręcznikiem w środku.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Przejdź do treści</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Nawigacja">
+<a href="index.html" aria-current="page">Przegląd</a>
+<a href="../manual/index.html">Podręcznik</a>
+<a href="download.html">Pobierz</a>
+<a href="docs.html">Dokumentacja</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Lista zmian</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="pl">Polski</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="index.html" hreflang="pl" lang="pl" aria-current="true">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Darmowy, z otwartym kodem &middot; Windows i Linux</span>
+<h1>Wizualizacje na żywo dla <span class="grad">eventów w VRChat</span> i imprez</h1>
+<p class="lead">NyrexVJ to darmowy program VJ w duchu Resolume Arena. Odtwarza klipy generatywne, wideo i sceny 3D na warstwach, nakłada na nie efekty, podąża za muzyką i wysyła obraz do OBS, przez sieć lub do okna wyjścia na pełnym ekranie. Natywny C++ i OpenGL, bez silnika gier, jeden plik programu dla Windows i jeden dla Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Pobierz</a>
+<a class="btn big alt" href="../manual/index.html">Przeczytaj podręcznik</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Kod źródłowy na GitHubie &rarr;</a>
+</div>
+<p class="small">Licencja MIT, bezpłatnie, bez konta, bez reklam. Wersje rozwojowe są publikowane jako wydanie Nightly, więc możliwe są niedociągnięcia.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Główne okno NyrexVJ z siatką klipów, przyciskami decków, podglądem, oknami mastera i klipu oraz przeglądarką"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>klipy generatywne</span></li>
+<li><b>92</b><span>efekty</span></li>
+<li><b>16</b><span>decków, 15 przejść</span></li>
+<li><b>68</b><span>węzłów do własnych efektów</span></li>
+<li><b>16</b><span>języków interfejsu</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Jak to działa</h2>
+<p class="lead">Trzy kroki od pierwszego uruchomienia do obrazu na dużym ekranie. Podręcznik przeprowadzi przez to w pięć minut.</p>
+<ol class="steps">
+<li><h3>Odtwarzaj klipy</h3><p>Kliknij komórkę w siatce klipów albo naciśnij klawisze od 1 do 8, aby uruchomić całą kolumnę. Każdy deck ma cztery warstwy i osiem kolumn, a między 16 deckami można płynnie przechodzić.</p></li>
+<li><h3>Dodaj efekty i muzykę</h3><p>Kliknij efekt w Bibliotece, wybierz źródło audio i pozwól, by Bas, Średnie, Wysokie i Kick poruszały dowolnym suwakiem. Wystukaj tempo spacją.</p></li>
+<li><h3>Wyślij obraz dalej</h3><p>Przekaż obraz do OBS przez Spout w Windows, wyślij go przez NDI, streamuj przez SRT albo otwórz okna wyjścia na pełnym ekranie dla projektorów.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Pierwszy pokaz w pięć minut &rarr;</a><a class="btn alt" href="../manual/recipes.html">Krok po kroku: typowe zadania &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Co potrafi</h2>
+<p class="lead">Krótki przegląd. Każda karta prowadzi do rozdziału podręcznika, który ją wyjaśnia.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Siatka klipów z klipami generatywnymi"><div class="body"><h3>Klipy i efekty</h3><p>43 klipy generatywne (fraktale, sceny 3D renderowane metodą raymarchingu, neonowa geometria, lasery, wizualizacje widma), 9 klipów cząstek i 92 efekty, od glitchu i szkła po smugi feedbacku. Wrzuć własne pliki shaderów, także ze Shadertoy, albo pliki ISF.</p><a class="more" href="../manual/shaders.html">Własne shadery &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator ze świecącą kulą"><div class="body"><h3>Modele i sceny 3D</h3><p>Odtwarzaj modele .glb i .gltf jak każdy klip albo buduj sceny z kształtów, modeli, świateł i kamer w Clip Creator i zapisuj je jako przenośne pliki .nyxclip. Scena może mieć przezroczyste tło, a warstwy mogą dzielić jeden świat 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Edytor efektów węzłowych z grafem połączonych węzłów"><div class="body"><h3>Efekty z węzłów</h3><p>Buduj własne efekty w edytorze węzłów. Graf złożony z 68 węzłów (obraz, audio, beat, matematyka, kolor, zniekształcenia, szum, kształty) staje się jednym shaderem, a efekty to małe pliki, którymi można się dzielić. Z węzłów powstają też własne przejścia między deckami.</p><a class="more" href="../manual/nodes.html">Edytor efektów węzłowych &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Okno Audio z widmem i miernikami poziomu"><div class="body"><h3>Muzyka i sterowanie na żywo</h3><p>Warstwy i efekty podążają za dźwiękiem systemowym, mikrofonem lub wejściem liniowym, a jednocześnie może działać do czterech wejść. Steruj pokazem z kontrolera MIDI, przez OSC, ze strony internetowej na telefonie albo z własnego programu przez REST API i stream WebSocket.</p><a class="more" href="../manual/audio.html">Audio i muzyka &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Ustawienia wyjść z wycinkami i NDI"><div class="body"><h3>Wyjścia i projektory</h3><p>Do czterech okien wyjścia z wycinkami, maskami wielokątnymi, korekcją kolorów, mapowaniem projekcji, deformacją i wtapianiem krawędzi. Wyjście Spout (Windows), NDI, SRT i RTSP oraz nagrywanie są wbudowane. Nie wypróbowano jeszcze żadnego prawdziwego projektora.</p><a class="more" href="../manual/outputs.html">Wyjścia, mapowanie i OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Oś czasu pokazu ze ścieżkami i klatkami kluczowymi"><div class="body"><h3>Oś czasu pokazu</h3><p>Automatyzuj suwaki i przełączniki za pomocą klatek kluczowych, podążaj za timecodem LTC lub MTC i wyzwalaj cue. Reguły mogą reagować na zdarzenia, a automatyzacja pokazu DJ odtwarza zestawy cue w trakcie utworu. Wszystko jest opcjonalne i wyłączone, dopóki nie zostanie włączone.</p><a class="more" href="../manual/timeline.html">Oś czasu pokazu &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Strona Sync w ustawieniach z zegarem beatu, jego źródłem i błędem fazy"><div class="body"><h3>Zegar beatu i kilka komputerów</h3><p>Jeden zegar beatu podąża za wystukiwaniem, audio, zegarem MIDI, timecodem, Pro DJ Link, Mixxx lub Ableton Link. Kilka komputerów może podążać za jednym masterem, drugi komputer może czekać w gotowości, by przejąć pokaz, a kilka osób może razem edytować jeden projekt. Te funkcje są domyślnie wyłączone i zostały przetestowane na jednym komputerze, a nie w prawdziwej sieci.</p><a class="more" href="../manual/sync.html">Synchronizacja pokazu i timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Strona Estrada w ustawieniach z wyjściem Art-Net i paskiem DMX w obrazie"><div class="body"><h3>Światła sceniczne i VRChat</h3><p>Wysyłaj Art-Net, rysuj pasek DMX w obrazie dla VRSL, wysyłaj parametry awatarów do VRChat i steruj matrycami LED. Zestaw narzędzi sprawdza konfigurację, a symulator estrady pokazuje, gdzie w przestrzeni znajdą się projektory i ściany. Nic z tego nie zostało wypróbowane z prawdziwymi światłami, sprzętem LED ani prawdziwym światem VRChat.</p><a class="more" href="../manual/stage.html">Estrada: DMX, VRSL i VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Okno Pakiet pokazu z kartą Eksport"><div class="body"><h3>Pakiety i import z Resolume</h3><p>Spakuj pokaz i wszystkie używane przez niego pliki w jeden plik .nyxshow, instaluj pakiety społeczności z presetami, shaderami i efektami węzłowymi albo importuj kompozycję Resolume za pomocą ResoPort. Nic się nie zmienia przed kliknięciem Importuj lub Zainstaluj.</p><a class="more" href="../manual/presets.html">Presety, pakiety i ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Stworzony do pracy obok VRChat</h2>
+<p>Program VJ, który pochłania całą kartę graficzną, nie sprawdzi się na imprezowym komputerze. NyrexVJ jest zbudowany tak, aby był lekki, i pokazuje, na co schodzi czas.</p>
+<ul class="checks">
+<li>Warstwy ściemnione do zera nie są rysowane, a opcjonalna rozdzielczość warstwy zamienia piksele na krótszy czas klatki.</li>
+<li>Wideo HAP trafia do karty graficznej w postaci skompresowanej, a inne wideo może korzystać ze sprzętowego dekodowania. Sprzętowe dekodowanie nigdy nie zostało uruchomione na prawdziwej karcie graficznej.</li>
+<li>Strona Wydajność pokazuje, który klip lub efekt zabiera czas, a opcjonalny budżet pamięci zwalnia klipy, które nie są odtwarzane.</li>
+<li>W zestawie są Art-Net, pasek DMX dla VRSL i parametry awatarów VRChat przez OSC. Nie zostały jeszcze przetestowane z prawdziwym sprzętem ani prawdziwym światem VRChat.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Wydajność w podręczniku &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Strona Wydajność w ustawieniach z czasami klatek i pamięcią">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Okno podręcznika użytkownika w NyrexVJ ze spisem treści po lewej i rozdziałem po prawej">
+<div>
+<h2>Podręcznik, który jest częścią programu</h2>
+<p>Naciśnij F1 w NyrexVJ, a podręcznik otworzy się we własnym oknie, ze spisem treści, wyszukiwarką i odnośnikami między rozdziałami. Wyjaśnia, jak zainstalować i uruchomić program, gdzie jest każde okno i ustawienie, jak odtwarzać pokaz i co robić, gdy coś nie działa. Rozdział Krok po kroku: typowe zadania przeprowadza przez codzienne czynności klik po kliku.</p>
+<p>Ten sam tekst znajduje się na tej stronie, po angielsku i po niemiecku, więc można go przeczytać jeszcze przed pobraniem czegokolwiek.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Otwórz podręcznik</a><a class="btn alt" href="../manual/recipes.html">Krok po kroku</a><a class="btn alt" href="../manual/all.html">Wszystko na jednej stronie</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Zbudowany na całą noc</h2>
+<p class="lead">NyrexVJ bardzo się rozrósł od czasu pierwszego podręcznika. Większość nowszych elementów jest wyłączona, dopóki nie zostaną włączone, a niektóre są oznaczone jako eksperymentalne. Testy automatyczne działają na obrazach wygenerowanych przez komputer i rendererze programowym w systemie Linux. Nie zapisano jeszcze żadnego testu na prawdziwej karcie graficznej, prawdziwym projektorze, kamerze, fixturze DMX, karcie NDI lub SDI, w VRChat ani w Windows, więc tam, gdzie wpis mówi, że czegoś nigdy nie wypróbowano, znaczy to dokładnie to. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Strona zgodności</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">plan testów</a> i <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">znane problemy</a> mówią, co nadal jest otwarte.</p>
+<div class="feat">
+<div><h3>Start równo z beatem</h3><p>Opóźnij uruchomienie do następnego beatu, taktu, dwóch lub czterech taktów (domyślnie wyłączone). Oznaczaj ulubione, dodawaj tagi i podmień jeden klip w każdej komórce każdego decka w jednym kroku z możliwością cofnięcia. <a href="../manual/clip-grid.html#quantize">Start równo z beatem</a></p></div>
+<div><h3>Akcje następcze i autopilot</h3><p>Klip może określić, co warstwa odtworzy dalej i kiedy: następny, losowy lub numerowany klip, po zakończeniu klipu, po kilku beatach albo po kilku klatkach, z maksymalnie 64 powtórzeniami. Autopilot warstwy robi to samo dla każdego klipu warstwy. <a href="../manual/clip-window.html#clip-transport">Akcje następcze i transport</a></p></div>
+<div><h3>Crossfader, busy i grupy</h3><p>Przypisz warstwy do busa A lub B i miksuj je crossfaderem (cztery krzywe) albo umieść warstwy w jednej z dwóch grup, które mają własne krycie, tryb mieszania i cztery sloty efektów. Dopóki funkcja nie jest używana, nic się nie zmienia. <a href="../manual/layers.html#crossfader-mixer">Busy, grupy i crossfader</a></p></div>
+<div><h3>Przesuwanie, skalowanie i obracanie</h3><p>Każdy klip, warstwę, grupę i mastera można przesuwać, skalować i obracać za pomocą gizma w podglądzie. Transform i Slice Transform to także efekty, które można umieścić w dowolnym miejscu łańcucha, a Smooth Transform płynnie przechodzi do nowych wartości. <a href="../manual/layers.html#transform">Przesuwanie, skalowanie i obracanie obrazu</a></p></div>
+<div><h3>Dashboard</h3><p>Zamień osiem makr w nazwane pokrętła. Jedno pokrętło porusza do 16 regulatorów, każdy z własnym zakresem, kierunkiem i krzywą, a ręczna zmiana zawsze ma pierwszeństwo. <a href="../manual/modulation.html#dashboard">Dashboard</a></p></div>
+<div><h3>Cofnij, ponów i schowek</h3><p>Ctrl+Z cofa do 64 zmian suwaków, klipów, efektów, grup i decków. Kopiuj i wklejaj komórki, warstwy i efekty jako tekst. Cofnięcie nigdy nie uruchamia ani nie zatrzymuje klipu, a historia jest kasowana po zamknięciu programu. <a href="../manual/presets.html#undo">Cofanie i ponawianie</a> &middot; <a href="../manual/presets.html#clipboard">Kopiowanie i wklejanie</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Efekty, klipy i shadery</h2>
+<p class="lead">Nowsze efekty i więcej sposobów na tworzenie własnych.</p>
+<div class="feat">
+<div><h3>Efekty feedbacku</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate i Slit Scan zachowują obraz sprzed chwili, a ich czasy są podawane w prawdziwych sekundach, więc smuga trwa tak samo długo przy 30 jak przy 144 klatkach na sekundę. Trails i Hue Feedback zachowują dawne wygaszanie na klatkę, dopóki nie zostanie włączone wygaszanie według czasu. Budżet pamięci chroni je przed zjadaniem pamięci graficznej. Zmierzone tylko na rendererze programowym. <a href="../manual/effects.html#feedback-effects">Efekty feedbacku</a></p></div>
+<div><h3>Chroma Key i Edge Mask<span class="badge">Nowość</span></h3><p>Chroma Key czyni przezroczystymi kolory w pobliżu wybranego odcienia, a Edge Mask zostawia obraz tylko tam, gdzie są krawędzie. Chroma Key nie ma usuwania spillu ani czyszczenia krawędzi, a jego opcje nie zostały porównane z Chroma Key z Resolume. Sprawdzone na podstawie obliczeń na rendererze programowym, nie na karcie graficznej. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key i Edge Mask</a></p></div>
+<div><h3>Własne przejścia</h3><p>Plik shadera, plik ISF lub graf węzłów staje się przejściem między deckami, obok 15 wbudowanych. Jeśli w pliku jest błąd, przełączenie używa wbudowanego przejścia i podaje przyczynę. <a href="../manual/decks.html#custom-transitions">Własne przejścia</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Przejścia z węzłów</a></p></div>
+<div><h3>Praca w edytorze węzłów</h3><p>Grupuj węzły we własne węzły, umieszczaj za nimi komentarze, wyszukuj, porządkuj oraz kopiuj i wklejaj między efektami. To samo płótno pokazuje reguły zdarzeń i graf geometrii. Graf jest sprawdzany jako całość, zanim powstanie shader, a plik nie może zawierać kodu shadera. <a href="../manual/nodes.html#nodes-groups">Grupy, komentarze, kopiowanie i wklejanie</a></p></div>
+<div><h3>Tekst, cząstki i łańcuchy</h3><p>Twórz klipy tekstowe, odtwarzaj klipy cząstek i zapisuj cztery efekty warstwy jako łańcuch. Tryb eksperymentalny uruchamia do 1 048 576 cząstek na karcie graficznej, a gdy się nie da, wraca do procesora. <a href="../manual/generators.html">Tekst, cząstki i łańcuchy</a></p></div>
+<div><h3>Edytor shaderów</h3><p>Edytuj shader z numerami wierszy, kolorowaniem składni i podglądem na żywo, który nigdy nie wpływa na wyjście, z komunikatami kompilacji obok i czterema szablonami na start. <a href="../manual/shaders.html#shader-editor">Edytor shaderów</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, wideo i dźwięk</h2>
+<p class="lead">Obrazy ze scen 3D, plików wideo i kamer oraz towarzyszący im dźwięk.</p>
+<div class="feat">
+<div><h3>Wspólne światy 3D</h3><p>Warstwy mogą rysować w jednej przestrzeni z jednym buforem głębi, więc obiekty z różnych warstw zasłaniają się nawzajem tam, gdzie się nakładają. Każda warstwa zachowuje własną scenę, efekty i krycie. Półprzezroczysta powierzchnia miesza się tylko z tym, co jest za nią w jej własnej warstwie. <a href="../manual/creator.html#shared-worlds">Wspólne światy 3D</a></p></div>
+<div><h3>Ruchy kamery</h3><p>Scena może mieć do ośmiu kamer. Przełączaj się między nimi na beat albo płynnie przechodź do następnej, obracaj kamerę wokół osi widzenia i pozwól, by muzyka poruszała zoomem, orbitą i pochyleniem. Orbita, pochylenie i pole widzenia kamery są regulatorami dla MIDI, OSC i osi czasu. To kamera wirtualna, NyrexVJ nie śledzi prawdziwej. <a href="../manual/creator.html#creator-cameras">Kamery i niebo</a></p></div>
+<div><h3>Przezroczyste sceny 3D<span class="badge">Nowość</span></h3><p>Rysuj scenę bez tła, aby leżała na wideo pod spodem, i wybieraj sposób sortowania obiektów półprzezroczystych. 48 z 92 efektów wypełnia przezroczysty obszar, więc umieszczaj je na warstwie poniżej lub na masterze. Spout, NDI, okno wyjścia i nagranie na żywo pokazują pusty obszar jako czarny, przezroczystość zachowa tylko render offline. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Muzyka na materiałach 3D</h3><p>Muzyka może poruszać kolorem, chropowatością, teksturą i powierzchnią materiału w scenie 3D, a nie tylko jego rozmiarem i światłem. Jest włączona na starcie i można ją wyłączyć (Ustawienia, Wydajność). <a href="../manual/creator.html#creator-objects">Obiekty, materiały i animacja</a></p></div>
+<div><h3>Grafy geometrii</h3><p>Buduj kształt 3D w kilku krokach zamiast wybierać wbudowany: zacznij od bryły, podziel ją, nadaj jej chropowatość, skręć, powtórz w pierścieniu lub siatce (do 1024 kopii) i pozwól, by muzyka ją pęczniała. To osobny graf, a nie edytor efektów węzłowych. <a href="../manual/creator.html#geometry-graphs">Grafy geometrii</a></p></div>
+<div><h3>Kilka wejść audio</h3><p>Jednocześnie działa do czterech wejść, na przykład mikser DJ, mikrofon i dźwięk systemowy. Pokazem steruje jedno wejście albo miks, a każde wejście ma też własne źródła Bas, Średnie, Wysokie, Poziom i Kick. Utracone urządzenia wracają same. Przetestowano z urządzeniami symulowanymi, a nie z kilkoma prawdziwymi. <a href="../manual/audio.html#multi-input">Więcej wejść i miks</a></p></div>
+<div><h3>Dźwięk klipów</h3><p>Wideo i pliki audio mogą odtwarzać swój dźwięk przez NyrexVJ, z mikserem dla warstw, dwóch grup i mastera, limiterem oraz kompresorem, opóźnieniem i pogłosem na grupach i masterze. Domyślnie jest wyłączone. Dźwięk nie jest częścią nagrań ani renderów offline, a efektów nikt nie odsłuchiwał na prawdziwym urządzeniu dźwiękowym. <a href="../manual/video.html#clip-sound">Dźwięk klipów</a></p></div>
+<div><h3>Menedżer mediów</h3><p>Wyświetla klipy, których pliku już nie ma, i ponownie łączy je z plikiem, znajduje zduplikowane pliki, kopiuje media projektu do jednego folderu (na pendrive USB) i odczytuje do ośmiu dodatkowych folderów z mediami. Nigdy nie usuwa ani nie przenosi plików. <a href="../manual/video.html#media-manager">Menedżer mediów</a></p></div>
+<div><h3>Dekodowanie wideo</h3><p>Wybierz dekoder (automatyczny, preferowany sprzętowy lub programowy) oraz kartę graficzną, która dekoduje. Przycisk testuje dekodowanie sprzętowe, monitor wideo pokazuje czasy dekodowania i przesyłania, a Kopiuj raport o ścieżce wideo kopiuje do schowka ścieżkę każdego odtwarzanego wideo na potrzeby zgłoszenia błędu. Dekodowanie sprzętowe nigdy nie zostało uruchomione na prawdziwej karcie graficznej. <a href="../manual/video.html#decoder">Wybór dekodera wideo</a></p></div>
+<div><h3>Kolor, HDR i światło liniowe</h3><p>LUT .cube, tone mapping dla wideo HDR (Dolby Vision i HDR10+ są tylko wykrywane), ustawienie gamutu i transferu dla każdego wyjścia oraz eksperymentalny tryb światła liniowego, który miesza warstwy w 16-bitowych liczbach zmiennoprzecinkowych. Obraz opuszczający NyrexVJ pozostaje 8-bitowy i SDR, nie ma wyjścia HDR. Sprawdzone na modelu komputerowym, nie na prawdziwym ekranie HDR. <a href="../manual/color.html">Kolor</a></p></div>
+<div><h3>Przepływ optyczny</h3><p>Eksperymentalne i domyślnie wyłączone: tworzy klatki pośrednie dla wideo i dodaje rozmycie ruchu na podstawie ruchu między klatkami, w granicach limitu pamięci graficznej. <a href="../manual/video.html#video-flow">Płynniejszy ruch</a></p></div>
+<div><h3>Wykrywanie osób</h3><p>Eksperymentalne i domyślnie wyłączone: wykrywa osoby w obrazie z kamery, NDI lub streamu, porównując go z pustą sceną albo za pomocą małego modelu AI (U2-Net-P, 4,4 MB), który pobiera się jednorazowo, po wyrażeniu zgody. Żaden model nie jest dołączony do programu. Dostępne są dwa efekty maski (Person Key i Person Cutout, który jest naprawdę przezroczysty) oraz sześć wartości liczbowych, które mogą sterować czymkolwiek. Wypróbowane tylko na obrazach wygenerowanych komputerowo. <a href="../manual/live-sources.html#person-detection">Wykrywanie osób</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Kilka komputerów i kilka osób</h2>
+<p class="lead">Sposoby prowadzenia pokazu na więcej niż jednym komputerze oraz udostępniania go i wspólnego budowania z innymi.</p>
+<div class="feat">
+<div><h3>Synchronizacja sieciowa</h3><p>Za jednym masterem może podążać do ośmiu komputerów (domyślnie wyłączone, podpisane kluczem, niezaszyfrowane, media nigdy nie są wysyłane). Śledzi beat, tempo i stan pokazu i nie jest sprzętowym frame lockiem, więc dwa wyjścia mogą różnić się o około jedną klatkę. Przetestowane na jednym komputerze, nie w prawdziwej sieci. <a href="../manual/sync.html#sync-network">Synchronizacja sieciowa</a></p></div>
+<div><h3>Hot standby</h3><p>Drugi komputer może czekać w gotowości z czarnym obrazem i przejąć pokaz ręcznie lub, jeśli zaznaczona jest odpowiednia opcja, samoczynnie. NyrexVJ nie przełącza kabli ani projektorów, więc przełącznik wideo przed projektorami musi podążać za tą zmianą. <a href="../manual/sync.html#sync-failover">Hot standby</a></p></div>
+<div><h3>Współpraca</h3><p>Dwie lub więcej osób edytuje jeden projekt z własnych komputerów. Zmiany w decku, który nie jest na żywo, docierają od razu, zmiany w części na żywo czekają, aż zostaną przyjęte, a konflikty są wypisywane zamiast nadpisywane. Domyślnie wyłączone, niezaszyfrowane, wypróbowane tylko między programami na jednym komputerze. <a href="../manual/sync.html#sync-collab">Współpraca</a></p></div>
+<div><h3>Pakiety pokazu</h3><p>Spakuj pokaz i każdy używany przez niego plik w jeden plik .nyxshow dla innego komputera. Otwarcie takiego pliku to najpierw próba na sucho i nic się nie zmienia przed kliknięciem Importuj. <a href="../manual/presets.html#show-packages">Pakiety pokazu</a></p></div>
+<div><h3>Pakiety społeczności</h3><p>Plik .nyxpack przynosi presety, shadery, efekty węzłowe, maski i konfiguracje miejsc. Konflikty są najpierw wypisywane, a wtyczka jest tylko kopiowana, w stanie wyłączonym, po zaznaczeniu, że autor jest zaufany. <a href="../manual/presets.html#community-packages">Pakiety społeczności</a></p></div>
+<div><h3>Import z Resolume</h3><p>ResoPort odczytuje kompozycję Resolume (.avc) i przejmuje klipy medialne wraz z ich warstwą i kolumną, krycie i tryb mieszania warstw oraz nazwy decków. Raport podaje, co zostało, a co nie zostało przejęte, zanim cokolwiek się zmieni, a jedno Cofnij przywraca starą kompozycję. Efekty, generatory i automatyzacja są wypisywane, ale nie importowane. Powstał na podstawie dwóch prawdziwych plików Resolume i nigdy nie był uruchomiony na prawdziwym pokazie. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Wtyczki</h3><p>Wtyczka dodaje źródła modulacji, źródła obrazu, źródła synchronizacji i efekty wideo przez mały interfejs C, który jest stabilny w każdej wersji 1.x. Wtyczka może działać we własnym procesie, więc awaria nie kończy pokazu. To kod natywny, a nie piaskownica, i jest wyłączona, dopóki nie zostanie włączona. <a href="../manual/plugins.html">Wtyczki</a></p></div>
+<div><h3>Strona internetowa, WebSocket i dostęp przez sieć</h3><p>Strona internetowa, REST API i stream WebSocket dla własnych aplikacji są domyślnie wyłączone. Strona Sterowanie w ustawieniach wymienia każdy element, który w danej chwili przyjmuje połączenia z innych komputerów, wraz z jego portem i tym, co go chroni. Nic z tego nie jest szyfrowane. <a href="../manual/control.html#web">Interfejs webowy</a></p></div>
+<div><h3>Przestrzenie robocze i dostępność</h3><p>Zapisuj układy okien i przekazuj je znajomym, zmieniaj skróty, skaluj interfejs od 0,7 do 2,5 oraz włączaj wysoki kontrast i nawigację klawiaturą. Czytniki ekranu jeszcze nie działają. <a href="../manual/interface.html">Interfejs i dostępność</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Estrada, sprzęt DJ i VRChat</h2>
+<p class="lead">Dla świateł, ścian LED, setów DJ i światów VRChat. Wszystko tutaj przetestowano z symulowanymi urządzeniami i programami na jednym komputerze, a nie z prawdziwymi światłami, sprzętem LED, sprzętem DJ ani VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL i VRChat</h3><p>Wysyłaj Art-Net, rysuj pasek DMX w obrazie dla VRSL i wysyłaj parametry awatarów do VRChat przez OSC, wszystko z tych samych regulatorów. Kolejność kanałów paska nie została jeszcze sprawdzona w prawdziwym świecie VRSL. <a href="../manual/stage.html">Estrada: DMX, VRSL i VRChat</a></p></div>
+<div><h3>Zestaw narzędzi estrady VRChat</h3><p>Okno, które sprawdza, co jest wysyłane: stan Art-Net, paska i VRChat, rysunek paska, więcej wzorców testowych, przycisk, który pyta węzeł Art-Net, czy odpowiada, nasłuch pokazujący, co wysyła VRChat, oraz profile dla konfiguracji. Nie dodaje drugiego wyjścia. <a href="../manual/stage.html#vrchat-toolkit">Zestaw narzędzi estrady VRChat</a></p></div>
+<div><h3>Mapowanie pikseli LED</h3><p>Wysyłaj obraz wyjściowy do matryc, pasków i pierścieni LED przez Art-Net, z maksymalnie 16 fixturami, patchem i typem fixtury dla każdej, gammą, limitem mocy i wzorcami testowymi do sprawdzania okablowania. Tryb testowy offline buduje układ bez wysyłania czegokolwiek. <a href="../manual/stage.html#pixelmap">Mapowanie pikseli LED</a></p></div>
+<div><h3>Symulator estrady</h3><p>Pomieszczenie 3D pokazujące, gdzie w przestrzeni znajdą się projektory, powierzchnie projekcji, podesty i ściany LED, ze sprawdzaniem obszarów, do których nie dociera żaden projektor. Nie pokazuje rzeczywistej jasności i nie zostało porównane z prawdziwym pomieszczeniem. <a href="../manual/stage.html#stagesim">Symulator estrady</a></p></div>
+<div><h3>Mapowanie 3D</h3><p>Opisz ściany i filary w metrach, umieść w pomieszczeniu wirtualny projektor i kalibruj ręcznie za pomocą punktów. Kalibracja za pomocą kamery nie jest zaimplementowana. <a href="../manual/outputs.html#spatial">Mapowanie 3D na powierzchnie</a></p></div>
+<div><h3>Automatyzacja zdarzeń</h3><p>Reguły reagują na coś, co się dzieje (beat, takt, wartość powyżej limitu, utrata timecode) i poruszają dowolnym regulatorem, z opóźnieniami, bramkami i licznikami. Próba na sucho wypisuje, co zrobiłyby reguły, bez ruszania czegokolwiek. <a href="../manual/timeline.html#timeline-events">Automatyzacja zdarzeń</a></p></div>
+<div><h3>Automatyzacja pokazu DJ</h3><p>Przypisz każdemu utworowi własny wyzwalacz (nutę MIDI, komunikat OSC lub okno timecode) oraz zestaw cue odtwarzany według zegara beatu od początku utworu. NyrexVJ nie rozpoznaje utworów, więc utwór startuje tylko wtedy, gdy tak zdecyduje użytkownik lub jego wyzwalacz. <a href="../manual/timeline.html#timeline-dj-show">Automatyzacja pokazu DJ</a></p></div>
+<div><h3>Oprogramowanie i odtwarzacze DJ</h3><p>Podążaj za deckiem Mixxx przez mały skrypt, za Ableton Link przez program-most, za beatami odtwarzaczy Pro DJ Link lub przez wtyczkę synchronizacji. Oficjalne pliki do pobrania nie mają wbudowanego Link. Urządzenia Denon StageLinq są tylko wyświetlane na liście i nie są źródłem synchronizacji. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Połączenie z Unreal Engine</h3><p>Eksperymentalna wtyczka do Unreal Engine odczytuje wyjście OSC programu NyrexVJ w Blueprints i C++, ze statusem połączenia i czasem odpowiedzi (round trip). Jej część dla Unreal Engine nigdy jeszcze nie została skompilowana. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine i NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Wysyłanie obrazu i bezpieczeństwo</h2>
+<p class="lead">Sposoby wyprowadzenia obrazu z NyrexVJ oraz to, co program komunikuje, gdy pokaz idzie źle.</p>
+<div class="feat">
+<div><h3>Wyjście sieciowe</h3><p>Wysyłaj główny obraz przez SRT lub do serwera RTSP (domyślnie wyłączone, nigdy nie startuje samo, bez dźwięku). Łączy się ponownie samo i nigdy nie spowalnia pokazu. NyrexVJ nie jest serwerem RTSP, nie ma wyjścia SDI, a całość wypróbowano tylko z FFmpeg i serwerem testowym na jednym komputerze. <a href="../manual/live-sources.html#network-output">Wyjście sieciowe</a></p></div>
+<div><h3>Streamy sieciowe na wejściu</h3><p>Cztery klipy przyjmują stream RTSP, SRT lub UDP (domyślnie wyłączone, tylko te trzy protokoły). Wyświetlana jest wersja NDI zainstalowanego środowiska uruchomieniowego, a prawdziwe środowisko NDI nigdy nie zostało załadowane w teście. <a href="../manual/live-sources.html#network-streams">Streamy sieciowe</a></p></div>
+<div><h3>Render offline</h3><p>Renderuj pokaz do pliku wideo klatka po klatce, we własnym tempie, aby ten sam pokaz dawał te same obrazy dwukrotnie na tym samym komputerze. Kolejka mieści do 64 zadań, a zadanie może zachować przezroczystość (ProRes 4444, HAP Alpha, FFV1 lub VP9). Wyłączone, dopóki nie zostanie dozwolone, i nie do użytku podczas występu. <a href="../manual/recording.html#record-offline">Render offline</a></p></div>
+<div><h3>Routing wideo</h3><p>Odtwarzaj inną warstwę, kilka warstw lub mastera wewnątrz warstwy, podawaj warstwę z powrotem z opóźnieniem jednej klatki i wysyłaj pojedynczą warstwę przez Spout, NDI lub nagrywanie. <a href="../manual/outputs.html#video-routing">Routing wideo</a></p></div>
+<div><h3>Frame lock i genlock</h3><p>Programowy frame lock przełącza wszystkie okna wyjścia jedno tuż po drugim, a każde wyjście można opóźnić o 0 do 8 klatek. Sprzętowy genlock nie jest używany: ustawienia pokazują Nieaktywne i podają przyczynę. Nic nie zostało wypróbowane na karcie synchronizacji. <a href="../manual/outputs.html#frame-lock">Frame lock i opóźnienie</a></p></div>
+<div><h3>Pamięć graficzna i ostrzeżenia</h3><p>Strona Wydajność rozdziela pamięć graficzną mierzoną i szacowaną, pokazuje najwolniejsze klatki i ostrzega o wolnych klatkach, pominiętych klatkach, pamięci i przesyłaniu. Opcjonalny budżet pamięci zwalnia klipy, które nie są odtwarzane. <a href="../manual/performance.html#perf-memory">Pamięć graficzna</a></p></div>
+<div><h3>Kontrole na żywo</h3><p>Dwa przełączniki, oba domyślnie wyłączone: jeden obserwuje obraz wyjściowy pod kątem czerni, zamrożonego obrazu i zawieszonego wątku renderowania, drugi ostrzega, gdy kończy się pamięć komputera. Informują komunikatem i wpisem w dzienniku i nigdy nie działają samodzielnie. Ekran, który zniknie, zostawia swoje wyjście czekające w oknie, zamiast przenosić je na inny ekran. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Niezawodność na żywo</a></p></div>
+<div><h3>Bezpieczne pliki</h3><p>Presety, ustawienia i inne pliki w folderze danych są zapisywane do pliku tymczasowego, a następnie zmieniana jest jego nazwa, więc program, który zatrzyma się w trakcie, zostawia stary plik w całości (odcięcie zasilania nie jest objęte). Plik z nowszej wersji jest kopiowany na bok, zanim cokolwiek go nadpisze, a uszkodzony plik jest odkładany, a nie nadpisywany. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Zapisane pliki i ich wersje</a></p></div>
+<div><h3>Okno Co nowego<span class="badge">Nowość</span></h3><p>Po aktualizacji okno Co nowego wyświetla każdą zmianę wraz z jej rodzajem w kolorze: Nowe na zielono, Zmiana na żółto, Poprawka na niebiesko, Usunięto na jasnoczerwono i Uwaga na szaro, z legendą nad listą. Notatki aktualizacji używają tych samych kolorów. <a href="../manual/install.html#first-start">Pierwsze uruchomienie</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>I dużo więcej</h2>
+<div class="feat">
+<div><h3>MIDI, OSC i strona internetowa</h3><p>Naucz pokrętło jednym kliknięciem, otrzymuj informacje zwrotne na padach i faderach kontrolera, steruj zdalnie przez OSC, korzystaj ze strony w przeglądarce dla telefonu i z REST API dla skryptów.</p></div>
+<div><h3>Jeden zegar beatu</h3><p>Podąża za wystukiwaniem, audio, timecodem LTC lub MTC, zegarem MIDI i opisanymi wyżej źródłami DJ, a lista cue odpala się we właściwym momencie.</p></div>
+<div><h3>Nagrywanie</h3><p>Nagrywaj końcowy obraz do H.264, HEVC, ProRes, HAP i innych, do 4K, z dźwiękiem z wejścia audio. Wymaga bibliotek FFmpeg.</p></div>
+<div><h3>Źródła na żywo</h3><p>Pokazuj obraz z Unreal Engine, TouchDesigner lub gry przez Spout oraz streamy NDI, kamery internetowe lub karty przechwytujące. NDI wymaga darmowego środowiska uruchomieniowego NDI, a żadne prawdziwe środowisko NDI, kamera ani karta przechwytująca nie zostały jeszcze wypróbowane.</p></div>
+<div><h3>Presety i sesje</h3><p>Fabryczne looki na start, własne presety oraz sesja, która zapisuje się automatycznie i wraca po awarii.</p></div>
+<div><h3>Szesnaście języków</h3><p>Angielski, niemiecki, hiszpański, francuski, włoski, portugalski, niderlandzki, japoński, polski, rosyjski, turecki, szwedzki, czeski, duński, koreański i chiński, a do tego własny język jako mały plik .json. Poza niemieckim tłumaczenia powstały z pomocą maszyny i nie zostały sprawdzone przez rodzimych użytkowników języka. Podręcznik istnieje po angielsku i niemiecku.</p></div>
+<div><h3>Jedenaście motywów kolorystycznych</h3><p>Przełączaj cały interfejs między motywami Arena, Studio, Pomarańczowy, Niebieski, Czerwony, Zielony, Fioletowy, Różowy, Cyjan, Złoty i Mono.</p></div>
+<div><h3>Samoaktualizacja</h3><p>Program sprawdza GitHub przy starcie, weryfikuje sumę SHA-256 nowej wersji i proponuje Uruchom ponownie teraz lub Później.</p></div>
+<div><h3>Otwarty kod</h3><p>Licencja MIT. Kod, plan rozwoju i stojące za nim decyzje są na GitHubie, a zgłoszenia i pull requesty są mile widziane.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Pytania</h2>
+<div class="faq">
+<details><summary>Czy NyrexVJ naprawdę jest darmowy?</summary><p>Tak. Ma otwarty kod na licencji MIT, bez konta, bez reklam i bez śledzenia.</p></details>
+<details><summary>Na jakich systemach działa?</summary><p>W Windows jako pojedynczy plik .exe oraz w Linux (x64) jako pojedynczy plik lub archiwum. Linux wymaga glibc 2.35 lub nowszej, sesji X11 lub XWayland i sterownika graficznego z OpenGL 3.3. Wersji dla macOS nie ma. Obie wersje są budowane przez automatyczny proces budowania przy każdej zmianie, ale nie zapisano jeszcze żadnego testu w Windows ani na prawdziwej karcie graficznej, zobacz <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">stronę zgodności</a>.</p></details>
+<details><summary>Czy działa z VRChat?</summary><p>Tak. Wyślij obraz do OBS lub nagraj okno wyjścia i, jeśli chcesz, użyj parametrów VRChat oraz zestawu narzędzi estrady na stronie Estrada. Nic nie zostało jeszcze wypróbowane w prawdziwym świecie VRChat.</p></details>
+<details><summary>Czy potrzebny jest internet?</summary><p>Tylko do sprawdzania aktualizacji oraz, po naciśnięciu przycisku, do pobrania bibliotek FFmpeg dla wideo lub małego modelu AI do wykrywania osób. Wszystko inne działa offline.</p></details>
+<details><summary>Windows pokazuje ostrzeżenie SmartScreen. Czy to normalne?</summary><p>Tak, ponieważ program nie jest podpisany certyfikatem kodu. Wybierz Więcej informacji, a potem Uruchom mimo to. Każda wersja ma listę SHA-256, a program sam ją sprawdza podczas aktualizacji.</p></details>
+<details><summary>Gdzie uzyskać pomoc?</summary><p>Zacznij od <a href="../manual/troubleshooting.html">rozdziału o rozwiązywaniu problemów</a> w podręczniku. W sprawie błędów i pomysłów otwórz zgłoszenie na <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubie</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Wypróbuj jeszcze dziś wieczorem</h2>
+<p class="lead center">Jeden plik, bez instalatora, bez konta. Pobierz go, naciśnij F1 i po pięciu minutach już odtwarzasz klipy.</p>
+<div class="actions center"><a class="btn big" href="download.html">Pobierz NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Pierwszy pokaz</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Oprogramowanie</h4><ul><li><a href="index.html">Przegląd</a></li><li><a href="download.html">Pobierz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Lista zmian</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Wydania</a></li></ul></div>
+<div><h4>Nauka</h4><ul><li><a href="../manual/index.html">Podręcznik</a></li><li><a href="../manual/first-show.html">Pierwszy pokaz</a></li><li><a href="../manual/troubleshooting.html">Rozwiązywanie problemów</a></li><li><a href="../manual/shortcuts.html">Klawiatura i mysz</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Zgłoszenia</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Plan rozwoju</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Współtworzenie</a></li></ul></div>
+<div><h4>O projekcie</h4><ul><li><a href="privacy.html">Prywatność</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencja MIT</a></li><li><a href="docs.html">Wszystkie dokumenty</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ jest niezależnym projektem open source. Nie jest powiązany z Resolume, przez nie popierany ani sponsorowany. Resolume, Arena i Avenue to nazwy należące do ich właściciela.</p>
+</div>
+</footer>
+</body>
+</html>

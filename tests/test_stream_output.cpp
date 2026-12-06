@@ -284,7 +284,7 @@ void testSdiStatusIsHonest() {
     withDecklink.decklinkFormat = true;
     CHECK(std::string(describeSdi(withDecklink).detail).find("no SDI path") != std::string::npos);
     CHECK(std::string(describeSdi(withDecklink).detail).find("not been tested") != std::string::npos);
-    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese}) {
+    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese, nvj::Language::Polish, nvj::Language::Russian, nvj::Language::Turkish, nvj::Language::Swedish, nvj::Language::Czech, nvj::Language::Danish, nvj::Language::Korean, nvj::Language::Chinese}) {
         nvj::setLanguage(language);
         for (const SdiProbe* probe : {&missing, &plain, &withDecklink}) {
             const SdiStatus status = describeSdi(*probe);

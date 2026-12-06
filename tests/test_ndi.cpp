@@ -44,7 +44,7 @@ void testMissingLibrary() {
     CHECK(!sender.sendRgbaBottomUp(pixel, 1, 1));
     CHECK(sender.connections() == 0);
     const std::string english = nvj::NdiSender::loadError();
-    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese}) {
+    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese, nvj::Language::Polish, nvj::Language::Russian, nvj::Language::Turkish, nvj::Language::Swedish, nvj::Language::Czech, nvj::Language::Danish, nvj::Language::Korean, nvj::Language::Chinese}) {
         nvj::setLanguage(language);
         const std::string shown = nvj::trMessage(english);
         CHECK(shown != english);

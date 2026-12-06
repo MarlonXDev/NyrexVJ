@@ -13,9 +13,27 @@ enum class Language {
     Portuguese = 5,
     Dutch = 6,
     Japanese = 7,
+    Polish = 8,
+    Russian = 9,
+    Turkish = 10,
+    Swedish = 11,
+    Czech = 12,
+    Danish = 13,
+    Korean = 14,
+    Chinese = 15,
 };
 
-constexpr int kBuiltInLanguageCount = 8;
+constexpr int kBuiltInLanguageCount = 16;
+
+enum class FontScript {
+    Latin1 = 0,
+    Extended = 1,
+    Japanese = 2,
+    Korean = 3,
+    Chinese = 4,
+};
+
+constexpr int kFontScriptCount = 5;
 
 void setLanguage(Language language);
 Language currentLanguage();
@@ -24,9 +42,11 @@ const char* languageCode(Language language);
 const char* languageLabel(Language language);
 Language languageFromCode(const std::string& code);
 bool isUserLanguage(Language language);
-void setNativeLabelsAvailable(bool available);
-bool nativeLabelsAvailable();
+void setScriptAvailable(FontScript script, bool available);
+bool scriptAvailable(FontScript script);
+FontScript languageScript(Language language);
 bool languageNeedsCjkFont(Language language);
+bool languageNeedsUnicodeFont(Language language);
 
 const char* tr(const char* english);
 const char* trId(const char* english, const char* id);
@@ -44,6 +64,14 @@ const Translation* italianTable(int& count);
 const Translation* portugueseTable(int& count);
 const Translation* dutchTable(int& count);
 const Translation* japaneseTable(int& count);
+const Translation* polishTable(int& count);
+const Translation* russianTable(int& count);
+const Translation* turkishTable(int& count);
+const Translation* swedishTable(int& count);
+const Translation* czechTable(int& count);
+const Translation* danishTable(int& count);
+const Translation* koreanTable(int& count);
+const Translation* chineseTable(int& count);
 const Translation* builtInTable(Language language, int& count);
 
 struct UserLanguageReport {

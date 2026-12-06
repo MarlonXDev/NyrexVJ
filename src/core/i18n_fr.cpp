@@ -1018,7 +1018,7 @@ const Translation kFrench[] = {
     {"All sections must use the same style: either void main() or mainImage", "Toutes les sections doivent utiliser le même style : void main() ou mainImage"},
     {"Code before the first section marker counts as common code and cannot be combined with a common section", "Le code avant le premier marqueur de section compte comme code commun et ne peut pas être combiné avec une section common"},
     {"A shader can use at most 4 different images or videos", "Un shader peut utiliser au maximum 4 images ou vidéos différentes"},
-    {"Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "L'espagnol, le français, l'italien, le portugais, le néerlandais et le japonais ont été traduits avec une aide automatique et n'ont pas encore été relus par des locuteurs natifs. Les corrections sont les bienvenues sur GitHub."},
+    {"All languages except English and German were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "Toutes les langues sauf l'anglais et l'allemand ont été traduites avec une aide automatique et n'ont pas encore été relues par des locuteurs natifs. Les corrections sont les bienvenues sur GitHub."},
     {"Open languages folder", "Ouvrir le dossier des langues"},
     {"Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format.", "Vos propres langues : placez des fichiers .json dans ce dossier et appuyez sur Recharger les langues. docs/LANGUAGES.md explique le format."},
     {"Export translation template", "Exporter le modèle de traduction"},

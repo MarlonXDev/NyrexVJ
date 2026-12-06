@@ -1018,7 +1018,7 @@ const Translation kGerman[] = {
     {"All sections must use the same style: either void main() or mainImage", "Alle Abschnitte müssen denselben Stil verwenden: entweder void main() oder mainImage"},
     {"Code before the first section marker counts as common code and cannot be combined with a common section", "Code vor der ersten Abschnittsmarke zählt als gemeinsamer Code und lässt sich nicht mit einem common-Abschnitt kombinieren"},
     {"A shader can use at most 4 different images or videos", "Ein Shader kann höchstens 4 verschiedene Bilder oder Videos verwenden"},
-    {"Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch und Japanisch wurden mit maschineller Hilfe übersetzt und noch nicht von Muttersprachlern geprüft. Korrekturen sind auf GitHub willkommen."},
+    {"All languages except English and German were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "Alle Sprachen außer Englisch und Deutsch wurden mit maschineller Hilfe übersetzt und noch nicht von Muttersprachlern geprüft. Korrekturen sind auf GitHub willkommen."},
     {"Open languages folder", "Sprachordner öffnen"},
     {"Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format.", "Eigene Sprachen: Lege .json-Dateien in diesen Ordner und drücke Sprachen neu laden. docs/LANGUAGES.md erklärt das Format."},
     {"Export translation template", "Übersetzungsvorlage exportieren"},

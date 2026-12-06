@@ -869,7 +869,8 @@ private:
     std::set<std::string> hiddenWindows_;
     float dpiOverride_ = 0.0f;
     bool fontCheckPending_ = false;
-    bool cjkTried_ = false;
+    bool scriptTried_[kFontScriptCount] = {};
+    bool wantsSansFont() const;
     bool rescanModels_ = false;
     bool assetsDirty_ = true;
     std::vector<AssetFile> assetModels_;

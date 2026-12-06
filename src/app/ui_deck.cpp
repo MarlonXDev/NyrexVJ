@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/deck_bar_probe.hpp"
 #include "app/ui_common.hpp"
 #include "core/modulation.hpp"
 #include "core/novelty.hpp"
@@ -66,26 +67,35 @@ void App::drawDeckBar() {
     const bool namedTabs = ui::kFlatLook;
     int firstFree = -1;
     float tabsWidth = 0.0f;
+    int tabCount = 0;
     for (int d = 0; d < kDeckCount; ++d) {
         const bool used = comp.deckUsed[static_cast<size_t>(d)];
         if (!used && d != comp.activeDeck) {
             firstFree = firstFree < 0 ? d : firstFree;
             continue;
         }
-        tabsWidth += std::max(ui::px(112.0f), ImGui::CalcTextSize(deckDisplayName(comp, d).c_str()).x + ui::px(26.0f)) + ui::px(4.0f);
+        tabsWidth += std::max(ui::px(112.0f), ImGui::CalcTextSize(deckDisplayName(comp, d).c_str()).x + ui::px(26.0f)) + 4.0f;
+        ++tabCount;
     }
     if (!namedTabs) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", tr("Decks"));
     }
-    const bool compact = namedTabs ? tabsWidth + ui::px(200.0f) > ImGui::GetContentRegionAvail().x : ImGui::GetContentRegionAvail().x < ui::px(1480.0f);
+    const float tabRoom = ImGui::GetContentRegionAvail().x - ui::px(200.0f);
+    const float shrunkTab = tabCount > 0 ? (tabRoom - 4.0f * static_cast<float>(tabCount)) / static_cast<float>(tabCount) : 0.0f;
+    const bool shrink = namedTabs && tabsWidth > tabRoom;
+    const bool numbered = shrink && shrunkTab < ui::px(52.0f) && static_cast<float>(tabCount) * (ui::px(34.0f) + 4.0f) <= tabRoom;
+    const bool compact = namedTabs ? shrink && shrunkTab < ui::px(52.0f) && !numbered : ImGui::GetContentRegionAvail().x < ui::px(1480.0f);
     bool firstTab = true;
+    int drawnTabs = 0;
+    float narrowestTab = 1.0e9f;
+    bool plusDrawn = false;
     auto drawDeckButton = [&](int d, bool inPicker) {
         ImGui::PushID(d);
         const bool used = comp.deckUsed[static_cast<size_t>(d)];
         const bool active = d == comp.activeDeck;
         const bool outgoing = engine_.transitioning() && engine_.transitionSource() == d && !active;
-        const bool tab = namedTabs && !inPicker;
+        const bool tab = namedTabs && !inPicker && !numbered;
         int colors = 0;
         if (active) {
             ImGui::PushStyleColor(ImGuiCol_Button, tab ? ui::kAccentHover : ui::kAccent);
@@ -104,7 +114,14 @@ void App::drawDeckBar() {
             colors = 1;
         }
         const std::string label = tab ? deckDisplayName(comp, d) : std::to_string(d + 1);
-        const float width = tab ? std::max(ui::px(112.0f), ImGui::CalcTextSize(label.c_str()).x + ui::px(26.0f)) : buttonWidth;
+        float width = tab ? std::max(ui::px(112.0f), ImGui::CalcTextSize(label.c_str()).x + ui::px(26.0f)) : (numbered && !inPicker ? ui::px(34.0f) : buttonWidth);
+        if (tab && shrink) {
+            width = std::min(width, shrunkTab);
+        }
+        if (!inPicker) {
+            ++drawnTabs;
+            narrowestTab = std::min(narrowestTab, width);
+        }
         if (ImGui::Button(label.c_str(), ImVec2(width, 0.0f))) {
             switchDeckTo(d);
             if (inPicker) {
@@ -160,6 +177,7 @@ void App::drawDeckBar() {
         }
         if (namedTabs && firstFree >= 0) {
             ImGui::SameLine(0.0f, 4.0f);
+            plusDrawn = true;
             if (ImGui::Button("+##newDeck", ImVec2(ui::px(28.0f), 0.0f))) {
                 switchDeckTo(firstFree);
             }
@@ -182,6 +200,17 @@ void App::drawDeckBar() {
             }
             ImGui::EndPopup();
         }
+        if (namedTabs && firstFree >= 0) {
+            ImGui::SameLine(0.0f, 4.0f);
+            plusDrawn = true;
+            if (ImGui::Button("+##newDeck", ImVec2(ui::px(28.0f), 0.0f))) {
+                switchDeckTo(firstFree);
+            }
+            ImGui::SetItemTooltip("%s", tr("Empty. Click to start a new deck here"));
+        }
+    }
+    if (interfaceTest_.active) {
+        g_deckBarProbe = {drawnTabs, compact, plusDrawn, narrowestTab, numbered};
     }
 
     if (renameRequested_) {

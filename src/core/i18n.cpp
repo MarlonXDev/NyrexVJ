@@ -34,22 +34,30 @@ struct LanguageData {
 struct BuiltInInfo {
     const char* code;
     const char* label;
+    const char* nativeLabel;
+    FontScript script;
 };
 
 constexpr BuiltInInfo kBuiltIn[kBuiltInLanguageCount] = {
-    {"en", "English"},
-    {"de", "Deutsch"},
-    {"es", "Espa\xC3\xB1ol"},
-    {"fr", "Fran\xC3\xA7""ais"},
-    {"it", "Italiano"},
-    {"pt", "Portugu\xC3\xAA""s"},
-    {"nl", "Nederlands"},
-    {"ja", "Japanese"},
+    {"en", "English", nullptr, FontScript::Latin1},
+    {"de", "Deutsch", nullptr, FontScript::Latin1},
+    {"es", "Espa\xC3\xB1ol", nullptr, FontScript::Latin1},
+    {"fr", "Fran\xC3\xA7""ais", nullptr, FontScript::Latin1},
+    {"it", "Italiano", nullptr, FontScript::Latin1},
+    {"pt", "Portugu\xC3\xAA""s", nullptr, FontScript::Latin1},
+    {"nl", "Nederlands", nullptr, FontScript::Latin1},
+    {"ja", "Japanese", "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E", FontScript::Japanese},
+    {"pl", "Polski", nullptr, FontScript::Extended},
+    {"ru", "Russian", "\xD0\xA0\xD1\x83\xD1\x81\xD1\x81\xD0\xBA\xD0\xB8\xD0\xB9", FontScript::Extended},
+    {"tr", "T\xC3\xBCrk\xC3\xA7""e", nullptr, FontScript::Extended},
+    {"sv", "Svenska", nullptr, FontScript::Latin1},
+    {"cs", "Czech", "\xC4\x8C""e\xC5\xA1tina", FontScript::Extended},
+    {"da", "Dansk", nullptr, FontScript::Latin1},
+    {"ko", "Korean", "\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4", FontScript::Korean},
+    {"zh", "Chinese", "\xE7\xAE\x80\xE4\xBD\x93\xE4\xB8\xAD\xE6\x96\x87", FontScript::Chinese},
 };
 
-constexpr const char* kJapaneseNativeLabel = "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E";
-
-bool gNativeLabels = false;
+bool gScriptAvailable[kFontScriptCount] = {true, false, false, false, false};
 
 Language gLanguage = Language::English;
 LanguageData* gActive = nullptr;
@@ -169,24 +177,41 @@ const char* languageCode(Language language) {
     return data ? data->code.c_str() : kBuiltIn[0].code;
 }
 
-void setNativeLabelsAvailable(bool available) {
-    gNativeLabels = available;
+void setScriptAvailable(FontScript script, bool available) {
+    const int index = static_cast<int>(script);
+    if (index > 0 && index < kFontScriptCount) {
+        gScriptAvailable[index] = available;
+    }
 }
 
-bool nativeLabelsAvailable() {
-    return gNativeLabels;
+bool scriptAvailable(FontScript script) {
+    const int index = static_cast<int>(script);
+    return index >= 0 && index < kFontScriptCount && gScriptAvailable[index];
+}
+
+FontScript languageScript(Language language) {
+    const int index = static_cast<int>(language);
+    if (index >= 0 && index < kBuiltInLanguageCount) {
+        return kBuiltIn[index].script;
+    }
+    return FontScript::Latin1;
 }
 
 bool languageNeedsCjkFont(Language language) {
-    return language == Language::Japanese;
+    const FontScript script = languageScript(language);
+    return script == FontScript::Japanese || script == FontScript::Korean || script == FontScript::Chinese;
+}
+
+bool languageNeedsUnicodeFont(Language language) {
+    return languageScript(language) != FontScript::Latin1;
 }
 
 const char* languageLabel(Language language) {
     const int index = static_cast<int>(language);
-    if (language == Language::Japanese && gNativeLabels) {
-        return kJapaneseNativeLabel;
-    }
     if (index >= 0 && index < kBuiltInLanguageCount) {
+        if (kBuiltIn[index].nativeLabel && scriptAvailable(kBuiltIn[index].script)) {
+            return kBuiltIn[index].nativeLabel;
+        }
         return kBuiltIn[index].label;
     }
     LanguageData* data = dataFor(language);
@@ -219,6 +244,22 @@ const Translation* builtInTable(Language language, int& count) {
         return dutchTable(count);
     case Language::Japanese:
         return japaneseTable(count);
+    case Language::Polish:
+        return polishTable(count);
+    case Language::Russian:
+        return russianTable(count);
+    case Language::Turkish:
+        return turkishTable(count);
+    case Language::Swedish:
+        return swedishTable(count);
+    case Language::Czech:
+        return czechTable(count);
+    case Language::Danish:
+        return danishTable(count);
+    case Language::Korean:
+        return koreanTable(count);
+    case Language::Chinese:
+        return chineseTable(count);
     default:
         count = 0;
         return nullptr;

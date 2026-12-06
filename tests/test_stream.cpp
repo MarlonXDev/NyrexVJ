@@ -1121,7 +1121,7 @@ void testSrtHintsAreTranslated() {
         explainSrtOpenFailure(secured.srt, raw, true, 4.0),
         parseUrl("srt://host:9000?mode=rendezvous").error,
     };
-    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese}) {
+    for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese, nvj::Language::Polish, nvj::Language::Russian, nvj::Language::Turkish, nvj::Language::Swedish, nvj::Language::Czech, nvj::Language::Danish, nvj::Language::Korean, nvj::Language::Chinese}) {
         nvj::setLanguage(language);
         std::string seen[5];
         for (int i = 0; i < 5; ++i) {

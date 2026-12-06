@@ -1018,7 +1018,7 @@ const Translation kJapanese[] = {
     {"All sections must use the same style: either void main() or mainImage", "すべてのセクションで同じ形式(void main() または mainImage)を使う必要があります"},
     {"Code before the first section marker counts as common code and cannot be combined with a common section", "最初のセクションマーカーより前のコードは共通コードとして扱われ、commonセクションとは併用できません"},
     {"A shader can use at most 4 different images or videos", "1つのシェーダーで使える画像・動画は最大4種類です"},
-    {"Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "スペイン語、フランス語、イタリア語、ポルトガル語、オランダ語、日本語は機械翻訳の支援を受けて翻訳されており、ネイティブスピーカーによる確認はまだ行われていません。訂正は GitHub で歓迎します。"},
+    {"All languages except English and German were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub.", "英語とドイツ語以外のすべての言語は機械翻訳の支援を受けて翻訳されており、ネイティブスピーカーによる確認はまだ行われていません。訂正は GitHub で歓迎します。"},
     {"Open languages folder", "言語フォルダーを開く"},
     {"Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format.", "自作の言語: .json ファイルをこのフォルダーに入れて「言語を再読み込み」を押してください。形式は docs/LANGUAGES.md に説明があります。"},
     {"Export translation template", "翻訳テンプレートを書き出す"},

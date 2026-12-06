@@ -30,6 +30,15 @@ bool latinOnly(const std::string& text) {
     return true;
 }
 
+bool hasNonAscii(const std::string& text) {
+    for (char c : text) {
+        if (static_cast<unsigned char>(c) >= 0x80) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int percentCount(const std::string& text) {
     int total = 0;
     for (char c : text) {
@@ -50,6 +59,7 @@ void testTable() {
         int count = 0;
         const nvj::Translation* table = nvj::builtInTable(static_cast<nvj::Language>(l), count);
         CHECK(count == germanCount);
+        int nonAscii = 0;
         std::set<std::string> seen;
         for (int i = 0; i < count; ++i) {
             const std::string english = table[i].english;
@@ -60,8 +70,13 @@ void testTable() {
             CHECK(germanKeys.count(english) == 1);
             CHECK(english.back() == ' ' ? text.back() == ' ' : text.back() != ' ');
             CHECK(english.front() == ' ' ? text.front() == ' ' : text.front() != ' ');
-            CHECK(l == static_cast<int>(nvj::Language::Japanese) || latinOnly(text));
+            CHECK(nvj::languageScript(static_cast<nvj::Language>(l)) != nvj::FontScript::Latin1 || latinOnly(text));
             CHECK(english == "Slowest 5%" || percentCount(english) == percentCount(text));
+            nonAscii += hasNonAscii(text) ? 1 : 0;
+        }
+        const nvj::FontScript script = nvj::languageScript(static_cast<nvj::Language>(l));
+        if (script == nvj::FontScript::Japanese || script == nvj::FontScript::Korean || script == nvj::FontScript::Chinese || l == static_cast<int>(nvj::Language::Russian)) {
+            CHECK(nonAscii * 10 > count * 8);
         }
     }
 }
@@ -122,6 +137,54 @@ void testLookup() {
     CHECK(nvj::trMessage("Update available: v1.0.0") == "アップデートがあります: v1.0.0");
     CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "GitHubに接続できませんでした: HTTP 404");
     CHECK(nvj::trMessage("").empty());
+
+    nvj::setLanguage(nvj::Language::Polish);
+    CHECK(std::string(nvj::tr("Save")) == "Zapisz");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Zapisz###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "Dostępna aktualizacja: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "Brak połączenia z GitHub: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Russian);
+    CHECK(std::string(nvj::tr("Save")) == "Сохранить");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Сохранить###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "Доступно обновление: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "Не удалось связаться с GitHub: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Turkish);
+    CHECK(std::string(nvj::tr("Save")) == "Kaydet");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Kaydet###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "Güncelleme mevcut: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "GitHub'a ulaşılamadı: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Swedish);
+    CHECK(std::string(nvj::tr("Save")) == "Spara");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Spara###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "Uppdatering tillgänglig: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "Kunde inte nå GitHub: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Czech);
+    CHECK(std::string(nvj::tr("Save")) == "Uložit");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Uložit###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "Dostupná aktualizace: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "GitHub není dostupný: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Danish);
+    CHECK(std::string(nvj::tr("Save")) == "Gem");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Gem###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "Opdatering tilgængelig: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "GitHub kunne ikke nås: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Korean);
+    CHECK(std::string(nvj::tr("Save")) == "저장");
+    CHECK(std::string(nvj::trId("Save", "x")) == "저장###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "업데이트 사용 가능: v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "GitHub에 연결할 수 없습니다: HTTP 404");
+
+    nvj::setLanguage(nvj::Language::Chinese);
+    CHECK(std::string(nvj::tr("Save")) == "保存");
+    CHECK(std::string(nvj::trId("Save", "x")) == "保存###x");
+    CHECK(nvj::trMessage("Update available: v1.0.0") == "有可用更新： v1.0.0");
+    CHECK(nvj::trMessage("Could not reach GitHub: HTTP 404") == "无法连接到 GitHub： HTTP 404");
     nvj::setLanguage(nvj::Language::English);
 }
 
@@ -134,6 +197,14 @@ void testLanguageCodes() {
     CHECK(nvj::languageFromCode("pt") == nvj::Language::Portuguese);
     CHECK(nvj::languageFromCode("nl") == nvj::Language::Dutch);
     CHECK(nvj::languageFromCode("ja") == nvj::Language::Japanese);
+    CHECK(nvj::languageFromCode("pl") == nvj::Language::Polish);
+    CHECK(nvj::languageFromCode("ru") == nvj::Language::Russian);
+    CHECK(nvj::languageFromCode("tr") == nvj::Language::Turkish);
+    CHECK(nvj::languageFromCode("sv") == nvj::Language::Swedish);
+    CHECK(nvj::languageFromCode("cs") == nvj::Language::Czech);
+    CHECK(nvj::languageFromCode("da") == nvj::Language::Danish);
+    CHECK(nvj::languageFromCode("ko") == nvj::Language::Korean);
+    CHECK(nvj::languageFromCode("zh") == nvj::Language::Chinese);
     CHECK(nvj::languageFromCode("") == nvj::Language::English);
     CHECK(nvj::languageFromCode("xx") == nvj::Language::English);
     CHECK(std::string(nvj::languageCode(nvj::Language::German)) == "de");
@@ -145,13 +216,52 @@ void testLanguageCodes() {
     CHECK(std::string(nvj::languageLabel(nvj::Language::Italian)) == "Italiano");
     CHECK(std::string(nvj::languageLabel(nvj::Language::Portuguese)) == "Português");
     CHECK(std::string(nvj::languageLabel(nvj::Language::Dutch)) == "Nederlands");
-    CHECK(!nvj::nativeLabelsAvailable());
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Polish)) == "Polski");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Turkish)) == "Türkçe");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Swedish)) == "Svenska");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Danish)) == "Dansk");
+    CHECK(nvj::scriptAvailable(nvj::FontScript::Latin1));
+    CHECK(!nvj::scriptAvailable(nvj::FontScript::Extended));
+    CHECK(!nvj::scriptAvailable(nvj::FontScript::Japanese));
+    CHECK(!nvj::scriptAvailable(nvj::FontScript::Korean));
+    CHECK(!nvj::scriptAvailable(nvj::FontScript::Chinese));
     CHECK(std::string(nvj::languageLabel(nvj::Language::Japanese)) == "Japanese");
-    nvj::setNativeLabelsAvailable(true);
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Russian)) == "Russian");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Czech)) == "Czech");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Korean)) == "Korean");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Chinese)) == "Chinese");
+    nvj::setScriptAvailable(nvj::FontScript::Japanese, true);
+    nvj::setScriptAvailable(nvj::FontScript::Extended, true);
+    nvj::setScriptAvailable(nvj::FontScript::Korean, true);
+    nvj::setScriptAvailable(nvj::FontScript::Chinese, true);
     CHECK(std::string(nvj::languageLabel(nvj::Language::Japanese)) == "日本語");
-    nvj::setNativeLabelsAvailable(false);
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Russian)) == "Русский");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Czech)) == "Čeština");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Korean)) == "한국어");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Chinese)) == "简体中文");
+    CHECK(std::string(nvj::languageLabel(nvj::Language::Polish)) == "Polski");
+    nvj::setScriptAvailable(nvj::FontScript::Japanese, false);
+    nvj::setScriptAvailable(nvj::FontScript::Extended, false);
+    nvj::setScriptAvailable(nvj::FontScript::Korean, false);
+    nvj::setScriptAvailable(nvj::FontScript::Chinese, false);
+    nvj::setScriptAvailable(nvj::FontScript::Latin1, false);
+    CHECK(nvj::scriptAvailable(nvj::FontScript::Latin1));
     CHECK(nvj::languageNeedsCjkFont(nvj::Language::Japanese));
+    CHECK(nvj::languageNeedsCjkFont(nvj::Language::Korean));
+    CHECK(nvj::languageNeedsCjkFont(nvj::Language::Chinese));
     CHECK(!nvj::languageNeedsCjkFont(nvj::Language::Italian));
+    CHECK(!nvj::languageNeedsCjkFont(nvj::Language::Russian));
+    CHECK(nvj::languageNeedsUnicodeFont(nvj::Language::Russian));
+    CHECK(nvj::languageNeedsUnicodeFont(nvj::Language::Polish));
+    CHECK(nvj::languageNeedsUnicodeFont(nvj::Language::Czech));
+    CHECK(nvj::languageNeedsUnicodeFont(nvj::Language::Turkish));
+    CHECK(nvj::languageNeedsUnicodeFont(nvj::Language::Japanese));
+    CHECK(!nvj::languageNeedsUnicodeFont(nvj::Language::Danish));
+    CHECK(!nvj::languageNeedsUnicodeFont(nvj::Language::Swedish));
+    CHECK(!nvj::languageNeedsUnicodeFont(nvj::Language::German));
+    CHECK(nvj::languageScript(nvj::Language::Korean) == nvj::FontScript::Korean);
+    CHECK(nvj::languageScript(nvj::Language::Chinese) == nvj::FontScript::Chinese);
+    CHECK(nvj::languageScript(nvj::Language::English) == nvj::FontScript::Latin1);
     CHECK(nvj::languageCount() >= nvj::kBuiltInLanguageCount);
     for (int i = 0; i < nvj::languageCount(); ++i) {
         const nvj::Language language = static_cast<nvj::Language>(i);
@@ -180,14 +290,14 @@ void testUserLanguages() {
     std::string error;
     CHECK(!nvj::parseUserLanguage("not json", code, name, error));
     CHECK(!nvj::parseUserLanguage("[]", code, name, error));
-    CHECK(!nvj::parseUserLanguage(R"({"name":"Svenska","translations":{}})", code, name, error));
-    CHECK(!nvj::parseUserLanguage(R"({"code":"SV","name":"Svenska","translations":{}})", code, name, error));
-    CHECK(!nvj::parseUserLanguage(R"({"code":"sv","name":"","translations":{}})", code, name, error));
-    CHECK(!nvj::parseUserLanguage(R"({"code":"sv","name":"Svenska"})", code, name, error));
-    CHECK(nvj::parseUserLanguage(R"({"code":"sv","name":"Svenska","translations":{}})", code, name, error));
-    CHECK(code == "sv" && name == "Svenska");
+    CHECK(!nvj::parseUserLanguage(R"({"name":"Suomi","translations":{}})", code, name, error));
+    CHECK(!nvj::parseUserLanguage(R"({"code":"FI","name":"Suomi","translations":{}})", code, name, error));
+    CHECK(!nvj::parseUserLanguage(R"({"code":"fi","name":"","translations":{}})", code, name, error));
+    CHECK(!nvj::parseUserLanguage(R"({"code":"fi","name":"Suomi"})", code, name, error));
+    CHECK(nvj::parseUserLanguage(R"({"code":"fi","name":"Suomi","translations":{}})", code, name, error));
+    CHECK(code == "fi" && name == "Suomi");
 
-    writeFile(folder / "svenska.json", R"({"code":"sv","name":"Svenska","translations":{"Save":"Spara","Saved preset: ":"Preset sparad:","Close":"Stäng","Open":"","Stop":"停止","Count":5}})");
+    writeFile(folder / "suomi.json", R"({"code":"fi","name":"Suomi","translations":{"Save":"Tallenna","Saved preset: ":"Esiasetus tallennettu:","Close":"Sulje","Open":"","Stop":"停止","Count":5}})");
     writeFile(folder / "broken.json", "{ nope");
     writeFile(folder / "clash.json", R"({"code":"de","name":"Doppelt","translations":{"Save":"x"}})");
     writeFile(folder / "notes.txt", "ignored");
@@ -199,35 +309,35 @@ void testUserLanguages() {
     CHECK(!report.firstProblem.empty());
     CHECK(nvj::languageCount() == nvj::kBuiltInLanguageCount + 1);
 
-    const nvj::Language swedish = nvj::languageFromCode("sv");
-    CHECK(static_cast<int>(swedish) == nvj::kBuiltInLanguageCount);
-    CHECK(nvj::isUserLanguage(swedish));
+    const nvj::Language finnish = nvj::languageFromCode("fi");
+    CHECK(static_cast<int>(finnish) == nvj::kBuiltInLanguageCount);
+    CHECK(nvj::isUserLanguage(finnish));
     CHECK(!nvj::isUserLanguage(nvj::Language::French));
-    CHECK(std::string(nvj::languageCode(swedish)) == "sv");
-    CHECK(std::string(nvj::languageLabel(swedish)) == "Svenska");
+    CHECK(std::string(nvj::languageCode(finnish)) == "fi");
+    CHECK(std::string(nvj::languageLabel(finnish)) == "Suomi");
 
-    nvj::setLanguage(swedish);
-    CHECK(nvj::currentLanguage() == swedish);
-    CHECK(std::string(nvj::tr("Save")) == "Spara");
-    CHECK(std::string(nvj::tr("Close")) == "Stäng");
+    nvj::setLanguage(finnish);
+    CHECK(nvj::currentLanguage() == finnish);
+    CHECK(std::string(nvj::tr("Save")) == "Tallenna");
+    CHECK(std::string(nvj::tr("Close")) == "Sulje");
     CHECK(std::string(nvj::tr("Open")) == "Open");
     CHECK(std::string(nvj::tr("Stop")) == "Stop");
     CHECK(std::string(nvj::tr("Count")) == "Count");
     CHECK(std::string(nvj::tr("Unknown text")) == "Unknown text");
-    CHECK(nvj::trMessage("Saved preset: demo") == "Preset sparad: demo");
-    CHECK(std::string(nvj::trId("Save", "x")) == "Spara###x");
+    CHECK(nvj::trMessage("Saved preset: demo") == "Esiasetus tallennettu: demo");
+    CHECK(std::string(nvj::trId("Save", "x")) == "Tallenna###x");
 
     const nvj::UserLanguageReport again = nvj::loadUserLanguages(folder.string());
     CHECK(again.loaded == 1);
-    CHECK(nvj::currentLanguage() == swedish);
-    CHECK(std::string(nvj::tr("Save")) == "Spara");
+    CHECK(nvj::currentLanguage() == finnish);
+    CHECK(std::string(nvj::tr("Save")) == "Tallenna");
 
-    std::filesystem::remove(folder / "svenska.json");
+    std::filesystem::remove(folder / "suomi.json");
     const nvj::UserLanguageReport gone = nvj::loadUserLanguages(folder.string());
     CHECK(gone.loaded == 0);
     CHECK(nvj::currentLanguage() == nvj::Language::English);
     CHECK(std::string(nvj::tr("Save")) == "Save");
-    CHECK(nvj::languageFromCode("sv") == nvj::Language::English);
+    CHECK(nvj::languageFromCode("fi") == nvj::Language::English);
 
     nvj::setLanguage(nvj::Language::German);
     nvj::loadUserLanguages(folder.string());

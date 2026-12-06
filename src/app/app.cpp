@@ -751,21 +751,32 @@ void App::saveCurrentPreset() {
     toast(std::string(tr("Saved preset: ")) + name);
 }
 
+bool App::wantsSansFont() const {
+    return settings_.uiContrast != "high" || languageScript(currentLanguage()) == FontScript::Extended;
+}
+
 void App::applyPendingFonts() {
     if (!fontCheckPending_) {
         return;
     }
     fontCheckPending_ = false;
-    if (!languageNeedsCjkFont(currentLanguage()) || cjkTried_) {
+    useSansFont(wantsSansFont());
+    const Language language = currentLanguage();
+    if (!languageNeedsCjkFont(language)) {
         return;
     }
-    cjkTried_ = true;
-    const std::string path = findCjkFontPath();
-    if (!path.empty() && mergeCjkFont(path)) {
-        setNativeLabelsAvailable(true);
-        logLine("Japanese font merged: " + path);
+    const FontScript script = languageScript(language);
+    bool& tried = scriptTried_[static_cast<int>(script)];
+    if (tried) {
+        return;
+    }
+    tried = true;
+    const FontFile font = findCjkFont(script);
+    if (!font.path.empty() && mergeCjkFont(font)) {
+        setScriptAvailable(script, true);
+        logLine(std::string("Font merged for ") + languageCode(language) + ": " + font.path);
     } else {
-        logLine("No Japanese system font found");
+        logLine(std::string("No system font found for ") + languageCode(language));
     }
 }
 

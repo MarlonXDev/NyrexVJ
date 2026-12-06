@@ -212,7 +212,7 @@ void App::updateInterfaceStyle() {
         style.FontScaleMain = scale;
         style.FontScaleDpi = dpi;
         applyTheme(themeIndex(settings_.theme), options);
-        useSansFont(!high);
+        useSansFont(wantsSansFont());
         appliedSizeScale_ = sizeScale;
         appliedHighContrast_ = high;
         appliedTheme_ = settings_.theme;

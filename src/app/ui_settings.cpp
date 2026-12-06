@@ -260,11 +260,14 @@ void App::drawSettingsPage(int page) {
                 }
                 ImGui::EndCombo();
             }
-            if (languageNeedsCjkFont(currentLanguage()) && cjkTried_ && !nativeLabelsAvailable()) {
-                ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.30f, 1.0f), "%s", "No Japanese system font was found. Install one, for example Yu Gothic or Noto Sans CJK JP, to see the Japanese text.");
+            const FontScript script = languageScript(currentLanguage());
+            if (languageNeedsCjkFont(currentLanguage()) && scriptTried_[static_cast<int>(script)] && !scriptAvailable(script)) {
+                ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.30f, 1.0f), "%s", "No system font for this language was found. Install one, for example Noto Sans CJK, to see the text of this language.");
+            } else if (script == FontScript::Extended && !scriptAvailable(script)) {
+                ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.30f, 1.0f), "%s", "No system font with the letters of this language was found. Install one, for example DejaVu Sans or Noto Sans, to see the text of this language.");
             }
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-            ImGui::TextWrapped("%s", tr("Spanish, French, Italian, Portuguese, Dutch and Japanese were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub."));
+            ImGui::TextWrapped("%s", tr("All languages except English and German were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub."));
             ImGui::PopStyleColor();
             if (ImGui::SmallButton(tr("Open languages folder"))) {
                 std::error_code languageError;

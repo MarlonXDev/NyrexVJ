@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 import argparse
 import html
+import json
 import posixpath
 import re
 import struct
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import site_languages
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -742,7 +747,7 @@ def page_path(lang, key):
     raise KeyError(key)
 
 
-def chrome_header(lang, current_file, active):
+def chrome_header(lang, current_file, active, menu=None):
     c = CHROME[lang]
     items = []
     for key, label in c["nav"]:
@@ -752,8 +757,11 @@ def chrome_header(lang, current_file, active):
     items.append(f'<a href="{EXTERNAL["changelog"]}" target="_blank" rel="noopener noreferrer">{c["changelog"]}</a>')
     items.append(f'<a href="{EXTERNAL["github"]}" target="_blank" rel="noopener noreferrer">{c["github"]}</a>')
     other = "de" if lang == "en" else "en"
-    switch = current_switch(lang, current_file)
-    items.append(f'<a class="lang" href="{rel_url(current_file, switch)}" hreflang="{other}" lang="{other}">{c["switch"]}</a>')
+    if menu is not None:
+        items.append(menu)
+    else:
+        switch = current_switch(lang, current_file)
+        items.append(f'<a class="lang" href="{rel_url(current_file, switch)}" hreflang="{other}" lang="{other}">{c["switch"]}</a>')
     home = rel_url(current_file, page_path(lang, "index"))
     icon = rel_url(current_file, "assets/icon.png")
     return (
@@ -1045,6 +1053,7 @@ HAND_PAGES = {
 
 def hand_pages(problems):
     files = {}
+    bases = {}
     for name, (lang, key) in HAND_PAGES.items():
         path = SITE / name
         if not path.is_file():
@@ -1054,10 +1063,22 @@ def hand_pages(problems):
         if not HEADER_RE.search(text) or not FOOTER_RE.search(text):
             problems.add(f"{name}: header or footer block not found")
             continue
-        text = HEADER_RE.sub(lambda m: chrome_header(lang, name, key), text, count=1)
-        text = FOOTER_RE.sub(lambda m: chrome_footer(lang, name), text, count=1)
-        files[name] = text
-    return files
+        menu = site_languages.menu_html(lang, name, key)
+        shown = HEADER_RE.sub(lambda m: chrome_header(lang, name, key, menu), text, count=1)
+        shown = FOOTER_RE.sub(lambda m: chrome_footer(lang, name), shown, count=1)
+        files[name] = site_languages.set_alternates(shown, lang, name, key)
+        if lang == "en":
+            base = HEADER_RE.sub(lambda m: chrome_header(lang, name, key, site_languages.MENU_MARK), text, count=1)
+            bases[key] = FOOTER_RE.sub(lambda m: chrome_footer(lang, name), base, count=1)
+    if len(bases) == len(site_languages.PAGES):
+        for code in site_languages.TRANSLATED:
+            table = site_languages.load_table(code, problems)
+            used = set()
+            for key in site_languages.PAGES:
+                files[site_languages.page_file(code, key)] = site_languages.translate_page(bases[key], code, key, table, problems)
+            for english in site_languages.unused_entries(code, table, list(bases.values())):
+                problems.add(f"scripts/site_translations/{code}.json: entry no page uses: {english[:60]!r}")
+    return files, bases
 
 
 ID_RE = re.compile(r'\sid="([^"]+)"')
@@ -1140,12 +1161,17 @@ def golden_check(problems):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--segments")
     args = parser.parse_args()
     problems = Problems()
     golden_check(problems)
     generated, images, manuals = generate(problems)
     pages = dict(generated)
-    pages.update(hand_pages(problems))
+    hand, bases = hand_pages(problems)
+    pages.update(hand)
+    if args.segments:
+        Path(args.segments).write_text(json.dumps(site_languages.segments_of(list(bases.values())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+        return 0
     manual_dirs = [TEXT["en"]["dir"] + "/", TEXT["de"]["dir"] + "/"]
     existing = {p.relative_to(SITE).as_posix() for d in manual_dirs for p in (SITE / d).glob("*.html")} if all((SITE / d).is_dir() for d in manual_dirs) else set()
     stale = sorted(existing - set(generated))

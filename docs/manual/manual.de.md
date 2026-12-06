@@ -28,7 +28,7 @@ Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung
 - Plugins für neue Modulationsquellen, Bildquellen und Effekte hinzufügen und ein Plugin in einem eigenen Prozess laufen lassen, damit ein Absturz die Show nicht mitreißt. Siehe [Plugins](#plugins) und [Ein Plugin in einem eigenen Prozess ausführen](#plugins/plugin-process).
 - Looks als Presets speichern, eine ganze Show als Show-Paket auf einen anderen Computer bringen, Community-Pakete teilen und mit ResoPort eine Resolume-Komposition importieren. Siehe [Presets und Sitzungen](#presets).
 - Einen Farblook aus einer LUT-Datei nutzen, HDR-Videos abspielen und die Farbe jeder Anzeige einrichten. Siehe [Farbe: LUTs, HDR-Videos und die Anzeige](#color).
-- Die Oberfläche in acht Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe [Sprachen](#languages) und [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface).
+- Die Oberfläche in sechzehn Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe [Sprachen](#languages) und [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface).
 
 ## Was ausprobiert wurde {#what-tried}
 
@@ -4947,14 +4947,14 @@ Sprache, Startverhalten und Decks.
 
 | Option | Was sie tut | Standard und Bereich |
 | --- | --- | --- |
-| Sprache | Die Sprache der Oberfläche. Englisch, Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch, Japanisch und jede Datei im Sprachordner | Englisch. Wirkt sofort |
+| Sprache | Die Sprache der Oberfläche. Englisch, Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch, Japanisch, Polnisch, Russisch, Türkisch, Schwedisch, Tschechisch, Dänisch, Koreanisch, Chinesisch und jede Datei im Sprachordner | Englisch. Wirkt sofort |
 | Sprachordner öffnen | Öffnet den Ordner für deine eigenen `.json`-Sprachdateien | Schaltfläche |
 | Übersetzungsvorlage exportieren | Schreibt `template.json` in den Sprachordner, zum Kopieren, mit einem Code und einem Namen versehen und übersetzen | Schaltfläche |
 | Sprachen neu laden | Liest die Sprachdateien neu ein, nachdem du eine hinzugefügt oder geändert hast | Schaltfläche |
 | Letzte Sitzung beim Start wiederherstellen | Öffnet die Decks und Layer genau so, wie du sie verlassen hast | An |
 | Ausgabefenster beim Start öffnen | Öffnet das Ausgabefenster, wenn NyrexVJ startet. Es gilt nicht, wenn du mit `--no-update-check` oder `--frames` startest | Aus |
 
-Die Übersetzungen außer Englisch und Deutsch sind maschinell unterstützt und nicht von Muttersprachlern geprüft, und Japanisch braucht eine Systemschrift mit japanischen Zeichen. Wie du eine eigene Sprache schreibst, steht in [Sprachen](#languages). Die Seite endet mit einem Hinweis, dass du bis zu 16 Decks einrichten kannst, siehe [Decks](#decks).
+Die Übersetzungen außer Englisch und Deutsch sind maschinell unterstützt und nicht von Muttersprachlern geprüft, und Japanisch, Koreanisch, Chinesisch, Russisch, Polnisch, Tschechisch und Türkisch brauchen eine Systemschrift mit ihren Buchstaben. Wie du eine eigene Sprache schreibst, steht in [Sprachen](#languages). Die Seite endet mit einem Hinweis, dass du bis zu 16 Decks einrichten kannst, siehe [Decks](#decks).
 
 ## Aussehen {#settings-appearance}
 
@@ -5977,7 +5977,7 @@ Diese Optionen ändern, wie die Show startet. Die meisten gelten nur für diesen
 | `--transition-seconds S` | Länge dieses Übergangs in Sekunden |
 | `--resolution IDX` | Bildauflösung nach ihrem Platz in der Liste unter Einstellungen, Ausgabe, Qualität: 0 ist 960 x 540, 1 ist 1280 x 720, 2 ist 1920 x 1080, 3 ist 2560 x 1440, 4 ist 3840 x 2160 |
 | `--quality 0\|1\|2\|3` | Layer-Auflösung für diesen Lauf: 0 Volle Qualität, 1 Ausgewogen, 2 Leistung, 3 Automatisch |
-| `--lang CODE` | In dieser Sprache starten: en, de, es, fr, it, pt, nl, ja oder der Code einer Sprachdatei |
+| `--lang CODE` | In dieser Sprache starten: en, de, es, fr, it, pt, nl, ja, pl, ru, tr, sv, cs, da, ko, zh oder der Code einer Sprachdatei |
 | `--audio-demo` | Das Demo-Audiosignal nutzen |
 | `--osc-port N` | Auf OSC an Port N hören, auch wenn OSC in den Einstellungen aus ist |
 | `--ndi NAME` | Den NDI-Sender mit diesem Namen starten |
@@ -6153,7 +6153,7 @@ Dieses Kapitel listet die Sprachen auf, die NyrexVJ spricht, zeigt, wie du zwisc
 
 ## Eingebaute Sprachen {#lang-built-in}
 
-NyrexVJ hat acht Oberflächensprachen eingebaut. Englisch ist die Standardsprache.
+NyrexVJ hat sechzehn Oberflächensprachen eingebaut. Englisch ist die Standardsprache.
 
 | Code | Sprache | Wie die Texte entstanden sind |
 | --- | --- | --- |
@@ -6165,8 +6165,16 @@ NyrexVJ hat acht Oberflächensprachen eingebaut. Englisch ist die Standardsprach
 | `pt` | Português | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft |
 | `nl` | Nederlands | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft |
 | `ja` | Japanese | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift |
+| `pl` | Polski | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift mit den Buchstaben |
+| `ru` | Russian | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift mit den Buchstaben |
+| `tr` | Türkçe | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift mit den Buchstaben |
+| `sv` | Svenska | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft |
+| `cs` | Czech | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift mit den Buchstaben |
+| `da` | Dansk | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft |
+| `ko` | Korean | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift |
+| `zh` | Chinese (simplified) | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift |
 
-Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch und Japanisch wurden mit maschineller Hilfe übersetzt und noch nicht von Muttersprachlern geprüft. Falsche oder holprige Formulierungen sind ein Fehler. Korrekturen sind auf [NyrexVJ auf GitHub](https://github.com/MarlonXDev/NyrexVJ) willkommen, als Pull Request oder als Issue mit dem Text und der besseren Übersetzung.
+Alle Sprachen außer Englisch und Deutsch wurden mit maschineller Hilfe übersetzt und noch nicht von Muttersprachlern geprüft. Falsche oder holprige Formulierungen sind ein Fehler. Korrekturen sind auf [NyrexVJ auf GitHub](https://github.com/MarlonXDev/NyrexVJ) willkommen, als Pull Request oder als Issue mit dem Text und der besseren Übersetzung.
 
 ## Die Sprache wählen {#lang-choose}
 
@@ -6178,7 +6186,7 @@ Du kannst die Sprache an drei Stellen ändern. Die Änderung gilt sofort und wir
 
 Um nur für einen Lauf in einer Sprache zu starten, hänge `--lang` und einen Code an, zum Beispiel `--lang de`. Siehe [Startoptionen](#cli/cli-common).
 
-Das Handbuch folgt der Oberfläche. Bei deutscher Oberfläche siehst du das deutsche Handbuch, bei jeder anderen Sprache das englische, und das Handbuch-Fenster setzt eine Zeile unter das Inhaltsverzeichnis, die das sagt. Die Webseite der Web-Oberfläche wählt ihre Sprache von selbst nach der Sprache deines Browsers, aus denselben acht Sprachen, siehe [Die Web-Oberfläche](#control/web).
+Das Handbuch folgt der Oberfläche. Bei deutscher Oberfläche siehst du das deutsche Handbuch, bei jeder anderen Sprache das englische, und das Handbuch-Fenster setzt eine Zeile unter das Inhaltsverzeichnis, die das sagt. Die Webseite der Web-Oberfläche wählt ihre Sprache von selbst nach der Sprache deines Browsers, aus denselben sechzehn Sprachen, siehe [Die Web-Oberfläche](#control/web).
 
 ## Was immer englisch bleibt {#lang-english}
 
@@ -6189,32 +6197,44 @@ Jede Schaltfläche, jede Beschriftung, jeder Tooltip und jede Meldung der Oberfl
 - Das Changelog im Willkommensfenster bei jeder Sprache außer Deutsch, und die Hinweise eines Updates unter Einstellungen, Updates bei jeder Sprache, auch bei Deutsch.
 - Die Log-Datei und die Meldungen darin.
 - OSC-Adressen und Regler-Namen wie `layer/1/opacity`.
-- Die Warnung unter Einstellungen, Allgemein, dass keine japanische Schrift gefunden wurde.
+- Die Warnung unter Einstellungen, Allgemein, dass für die Sprache keine Systemschrift gefunden wurde.
 - Dieses Handbuch, das es nur auf Englisch und Deutsch gibt.
 
-## Japanisch {#japanese}
+## Japanisch, Koreanisch, Chinesisch und die zusätzlichen Buchstaben {#japanese}
 
-Japanisch braucht eine japanische Schrift auf dem Computer, weil die eingebaute Schrift nur lateinische Buchstaben hat. NyrexVJ sucht eine Schrift an einer kurzen Liste fester Orte. Unter Windows probiert es Yu Gothic, Meiryo und MS Gothic im Ordner Fonts von Windows. Unter Linux probiert es Noto Sans CJK, IPAGothic und Takao Gothic in den üblichen Schriftordnern des Systems, eine Schrift, die du nur in deinen Home-Ordner installiert hast, wird also nicht gefunden. NyrexVJ fügt die Schrift seiner eigenen nur für die fehlenden Zeichen hinzu, lateinischer Text behält also sein Aussehen. Es wird nichts mitgeliefert und nichts heruntergeladen.
+Die eingebaute Schrift hat nur die Buchstaben bis U+00FF. Russisch, Polnisch, Tschechisch und Türkisch brauchen mehr Buchstaben, und Japanisch, Koreanisch und Chinesisch brauchen ihre eigenen Zeichen. Alle benutzen eine Schrift, die schon auf dem Computer ist. Es wird nichts mitgeliefert und nichts heruntergeladen.
 
-Die Sprachliste zeigt den Namen in japanischen Buchstaben, sobald so eine Schrift geladen ist, und davor Japanese. Ohne Schrift lässt sich der japanische Text nicht anzeigen, und Einstellungen, Allgemein sagt auf Englisch, dass keine japanische Systemschrift gefunden wurde und dass du Yu Gothic oder Noto Sans CJK JP installieren kannst.
+**Russisch, Polnisch, Tschechisch und Türkisch.** NyrexVJ benutzt die Systemschrift der Oberfläche (unter Windows Segoe UI, Tahoma oder Arial, unter macOS Arial oder Helvetica, unter Linux DejaVu Sans, Liberation Sans oder Noto Sans). Bei einer dieser Sprachen benutzt es diese Schrift auch bei eingeschaltetem Hochkontrast, der sonst die eingebaute Schrift nimmt. Wird keine dieser Schriften gefunden, sagt Einstellungen, Allgemein auf Englisch, dass keine Systemschrift mit den Buchstaben der Sprache gefunden wurde.
+
+**Japanisch, Koreanisch und Chinesisch.** NyrexVJ sucht eine Schrift an einer kurzen Liste fester Orte und fügt sie seiner eigenen nur für die fehlenden Zeichen hinzu, lateinischer Text behält also sein Aussehen.
+
+| Sprache | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Japanisch | Yu Gothic, Meiryo, MS Gothic | Hiragino | Noto Sans CJK (Japanisch), IPAGothic, Takao Gothic |
+| Koreanisch | Malgun Gothic, Gulim, Batang | Apple SD Gothic Neo, Apple Gothic | Noto Sans CJK (Koreanisch), NanumGothic, UnDotum |
+| Chinesisch | Microsoft YaHei, SimSun, SimHei, DengXian | PingFang, Heiti, Hiragino Sans GB | Noto Sans CJK (Vereinfachtes Chinesisch), WenQuanYi |
+
+Die Schriften werden im Ordner Fonts von Windows und in den üblichen Schriftordnern von Linux gesucht, eine Schrift, die du nur in deinen Home-Ordner installiert hast, wird also nicht gefunden. Ohne Schrift lässt sich der Text der Sprache nicht anzeigen, und Einstellungen, Allgemein sagt auf Englisch, dass keine Systemschrift gefunden wurde.
+
+Die Sprachliste zeigt den Namen in seinen eigenen Buchstaben, sobald die Schrift da ist (Русский, Čeština, 日本語, 한국어, 简体中文), und davor den englischen Namen. Eine Schrift wird geladen, wenn du zum ersten Mal eine Sprache wählst, die sie braucht. Wechselst du in einem Lauf zwischen Japanisch, Koreanisch und Chinesisch, behalten Zeichen, die alle drei teilen, die Form der Sprache, die du in diesem Lauf zuerst gewählt hast. Starte neu, um die Formen der zuletzt gewählten Sprache zu bekommen.
 
 ## Deine eigene Sprache {#own-language}
 
 Eine Sprache ist eine `.json`-Datei im Ordner `languages` des Datenordners. Du kannst klein anfangen: Ein Text, den du auslässt, bleibt englisch.
 
 1. Drücke unter Einstellungen, Allgemein auf Übersetzungsvorlage exportieren. Das schreibt `template.json` in den Ordner `languages`. Sprachordner öffnen zeigt ihn.
-2. Kopiere `template.json` unter einem neuen Namen, zum Beispiel `svenska.json`, und ändere den Code und den Namen. Übersetze die Texte, die du willst, wie im Beispiel.
+2. Kopiere `template.json` unter einem neuen Namen, zum Beispiel `suomi.json`, und ändere den Code und den Namen. Übersetze die Texte, die du willst, wie im Beispiel.
 3. Drücke Sprachen neu laden. Es sagt dir, wie viele Sprachen es geladen hat und welches das erste Problem war, falls es eins gab.
-4. Wähle die neue Sprache in einer der Sprachlisten, oder starte mit `--lang sv`.
+4. Wähle die neue Sprache in einer der Sprachlisten, oder starte mit `--lang fi`.
 
 ```json
 {
-  "code": "sv",
-  "name": "Svenska",
+  "code": "fi",
+  "name": "Suomi",
   "translations": {
-    "Save": "Spara",
-    "Layer ": "Lager ",
-    "Update available: ": "Uppdatering tillgänglig: "
+    "Save": "Tallenna",
+    "Layer ": "Taso ",
+    "Update available: ": "Päivitys saatavilla: "
   }
 }
 ```
@@ -6223,7 +6243,7 @@ Eine Sprache ist eine `.json`-Datei im Ordner `languages` des Datenordners. Du k
 - Der englische Text links muss genau stimmen. Nur der Text rechts ändert sich.
 - Ein Schlüssel, der mit einem Leerzeichen endet, etwa `"Layer "`, ist der erste Teil einer Meldung, die mit einem Namen oder einer Zahl weitergeht. NyrexVJ setzt das Leerzeichen wieder ein, falls du es vergisst. Lass Platzhalter wie `%d` und `%.2f` unverändert.
 - Jeder Text ist einfacher Text mit höchstens 1000 Zeichen. Leere Werte und Werte, die kein Text sind, werden ignoriert.
-- Die eingebaute Schrift hat nur die Buchstaben bis U+00FF, das reicht für Englisch, Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch und die nordischen Sprachen. Texte und Namen mit anderen Zeichen, zum Beispiel Kyrillisch, Griechisch oder asiatischen Schriften, werden übersprungen, und Sprachen neu laden sagt, wie viele. Die japanische Systemschrift wird für deine eigenen Dateien nicht benutzt.
+- Die eingebaute Schrift hat nur die Buchstaben bis U+00FF, das reicht für Englisch, Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch und die nordischen Sprachen. Texte und Namen mit anderen Zeichen, zum Beispiel Kyrillisch, Griechisch oder asiatischen Schriften, werden übersprungen, und Sprachen neu laden sagt, wie viele. Die eingebauten Sprachen mit anderen Buchstaben (Russisch, Polnisch, Tschechisch, Türkisch, Japanisch, Koreanisch und Chinesisch) sind von dieser Grenze nicht betroffen, und die Systemschriften, die sie benutzen, werden für deine eigenen Dateien nicht benutzt.
 - Eine Datei darf höchstens 1 MiB groß sein, es ist Platz für 16 Sprachdateien, und eine Datei, die kein gültiges JSON ist oder `code`, `name` oder `translations` nicht hat, wird übersprungen. NyrexVJ liest höchstens 4000 Texte aus einer Datei.
 - Die Vorlage selbst wird als Sprache namens My language geladen, bis du ihren Code und Namen änderst oder sie aus dem Ordner nimmst.
 

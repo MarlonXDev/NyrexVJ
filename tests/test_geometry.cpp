@@ -1185,7 +1185,7 @@ void testMessagesTranslated() {
     take(evaluateGeometryGraph(noOutput));
     CHECK(messages.size() >= 10);
 
-    for (const Language language : {Language::German, Language::Spanish, Language::French, Language::Italian, Language::Portuguese, Language::Dutch, Language::Japanese}) {
+    for (const Language language : {Language::German, Language::Spanish, Language::French, Language::Italian, Language::Portuguese, Language::Dutch, Language::Japanese, Language::Polish, Language::Russian, Language::Turkish, Language::Swedish, Language::Czech, Language::Danish, Language::Korean, Language::Chinese}) {
         setLanguage(language);
         bool allTranslated = true;
         for (const std::string& m : messages) {

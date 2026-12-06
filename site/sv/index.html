@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - livevisuals för VRChat-event och fester</title>
+<meta name="description" content="NyrexVJ är ett gratis VJ-program med öppen källkod för livevisuals. Nativt C++ och OpenGL, en programfil för Windows och en för Linux, med en fullständig manual inbyggd.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Hoppa till innehållet</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigering">
+<a href="index.html" aria-current="page">Översikt</a>
+<a href="../manual/index.html">Manual</a>
+<a href="download.html">Ladda ner</a>
+<a href="docs.html">Dokument</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Ändringslogg</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="sv">Svenska</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="index.html" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Gratis och med öppen källkod &middot; Windows och Linux</span>
+<h1>Livevisuals för <span class="grad">VRChat-event</span> och fester</h1>
+<p class="lead">NyrexVJ är ett gratis VJ-program i samma anda som Resolume Arena. Det spelar generativa klipp, videor och 3D-scener på lager, lägger effekter ovanpå, följer din musik och skickar bilden till OBS, över nätverket eller till ett utgångsfönster i helskärm. Nativt C++ och OpenGL, ingen spelmotor, en programfil för Windows och en för Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Ladda ner</a>
+<a class="btn big alt" href="../manual/index.html">Läs manualen</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Källkod på GitHub &rarr;</a>
+</div>
+<p class="small">MIT-licens, gratis, inget konto, inga annonser. Utvecklingsbuilds publiceras som Nightly-utgåvan, så räkna med skavanker.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Huvudfönstret i NyrexVJ med klippnätet, deckknapparna, förhandsvisningen, master- och klippfönstren och browsern"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>generativa klipp</span></li>
+<li><b>92</b><span>effekter</span></li>
+<li><b>16</b><span>deck, 15 övergångar</span></li>
+<li><b>68</b><span>nodes för egna effekter</span></li>
+<li><b>16</b><span>gränssnittsspråk</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Så fungerar det</h2>
+<p class="lead">Tre steg från första start till en bild på storbilden. Manualen guidar dig genom det på fem minuter.</p>
+<ol class="steps">
+<li><h3>Spela klipp</h3><p>Klicka på en cell i klippnätet eller tryck på tangenterna 1 till 8 för att starta en hel kolumn. Varje deck har fyra lager och åtta kolumner, och du kan glida mellan 16 deck.</p></li>
+<li><h3>Lägg till effekter och musik</h3><p>Klicka på en effekt i Biblioteket, välj en ljudkälla och låt Bas, Mellan, Diskant och Kick styra vilket reglage som helst. Tappa in tempot med mellanslag.</p></li>
+<li><h3>Skicka ut bilden</h3><p>Lämna över bilden till OBS med Spout i Windows, skicka den via NDI, streama den över SRT eller öppna utgångsfönster i helskärm för projektorer.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Din första show på fem minuter &rarr;</a><a class="btn alt" href="../manual/recipes.html">Steg för steg: vanliga uppgifter &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Vad det kan göra</h2>
+<p class="lead">En kort rundtur. Varje kort länkar till det kapitel i manualen som förklarar det.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klippnätet med generativa klipp"><div class="body"><h3>Klipp och effekter</h3><p>43 generativa klipp (fraktaler, raymarchade 3D-scener, neongeometri, lasrar, spektrumvisualiseringar), 9 partikelklipp och 92 effekter, från glitch och glas till feedbackspår. Lägg in dina egna shaderfiler, även från Shadertoy, eller ISF-filer.</p><a class="more" href="../manual/shaders.html">Dina egna shaders &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator med en glödande sfär"><div class="body"><h3>3D-modeller och scener</h3><p>Spela .glb- och .gltf-modeller som vilket klipp som helst, eller bygg scener av former, modeller, ljus och kameror i Clip Creator och spara dem som portabla .nyxclip-filer. En scen kan ha transparent bakgrund, och lager kan dela en 3D-värld.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Node-effektredigeraren med en graf av sammankopplade nodes"><div class="body"><h3>Effekter av nodes</h3><p>Bygg dina egna effekter i en node-redigerare. En graf med 68 nodes (bild, ljud, beat, matematik, färg, distorsion, brus, former) blir en enda shader, och effekter är små filer som du kan dela. Nodes bygger också dina egna deckövergångar.</p><a class="more" href="../manual/nodes.html">Node-effektredigeraren &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Ljudfönstret med spektrum och nivåmätare"><div class="body"><h3>Musik och livestyrning</h3><p>Lager och effekter följer systemljudet, en mikrofon eller en line-in, och upp till fyra ingångar kan köras samtidigt. Styr showen från en MIDI-kontroller, över OSC, från en webbsida på telefonen eller från ditt eget program via ett REST API och en WebSocket-stream.</p><a class="more" href="../manual/audio.html">Ljud och musik &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Utgångsinställningarna med slices och NDI"><div class="body"><h3>Utgångar och projektorer</h3><p>Upp till fyra utgångsfönster med slices, polygonmasker, färgkorrigering, projektionsmappning, förvrängning och kantblandning. Utgång och inspelning via Spout (Windows), NDI, SRT och RTSP finns inbyggt. Ingen riktig projektor har provats ännu.</p><a class="more" href="../manual/outputs.html">Utgångar, mappning och OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Show-tidslinjen med spår och keyframes"><div class="body"><h3>Show-tidslinje</h3><p>Automatisera reglage och brytare med keyframes, följ LTC- eller MTC-timecode och utlös cues. Regler kan reagera på händelser, och DJ-showautomation spelar cue-set längs en låt. Allt det här är valfritt och av tills du slår på det.</p><a class="more" href="../manual/timeline.html">Show-tidslinjen &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Sidan Synk i inställningarna med beatklockan, dess källa och fasfelet"><div class="body"><h3>Beatklocka och flera datorer</h3><p>En beatklocka följer tap-tempo, ljud, MIDI-klocka, timecode, Pro DJ Link, Mixxx eller Ableton Link. Flera datorer kan följa en master, en andra dator kan stå beredd att ta över, och flera personer kan redigera ett projekt tillsammans. Det här är av som standard och har testats på en dator, inte på ett riktigt nätverk.</p><a class="more" href="../manual/sync.html">Showsynk och timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Sidan Scen i inställningarna med Art-Net-utgång och DMX-remsan i videon"><div class="body"><h3>Scenljus och VRChat</h3><p>Skicka Art-Net, rita en DMX-remsa i videon för VRSL, skicka avatarparametrar till VRChat och styr LED-matriser. Ett verktyg kontrollerar din setup och en scensimulator visar var projektorer och väggar hamnar. Inget av det har provats med riktiga ljus, LED-hårdvara eller en riktig VRChat-värld.</p><a class="more" href="../manual/stage.html">Scen: DMX, VRSL och VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Fönstret Showpaket med fliken Exportera"><div class="body"><h3>Paket och Resolume-import</h3><p>Packa en show och alla filer den använder i en enda .nyxshow-fil, installera community-paket med förinställningar, shaders och node-effekter, eller importera en Resolume-komposition med ResoPort. Inget ändras förrän du trycker på Importera eller Installera.</p><a class="more" href="../manual/presets.html">Förinställningar, paket och ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Gjort för att köra bredvid VRChat</h2>
+<p>Ett VJ-program som äter upp hela grafikkortet är oanvändbart på en festdator. NyrexVJ är byggt för att vara lätt, och det visar var tiden går.</p>
+<ul class="checks">
+<li>Lager som tonats ner till noll ritas inte, och en valfri lagerupplösning byter pixlar mot bildtid.</li>
+<li>HAP-videor går komprimerade till grafikkortet, andra videor kan använda hårdvaruavkodning. Hårdvaruavkodning har aldrig körts på ett riktigt grafikkort.</li>
+<li>Sidan Prestanda visar vilket klipp eller vilken effekt som tar tid, och en valfri minnesbudget frigör klipp som inte spelas.</li>
+<li>Art-Net, en DMX-remsa för VRSL och VRChat-avatarparametrar över OSC ingår. De är ännu inte testade med riktig hårdvara eller en riktig VRChat-värld.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Prestanda i manualen &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Sidan Prestanda i inställningarna med bildtider och minne">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Användarmanualens fönster i NyrexVJ med innehållsförteckningen till vänster och kapitlet till höger">
+<div>
+<h2>En manual som är en del av programmet</h2>
+<p>Tryck på F1 i NyrexVJ så öppnas manualen i ett eget fönster, med innehållsförteckning, sökning och länkar mellan kapitlen. Den förklarar hur du installerar och startar, var varje fönster och inställning finns, hur du spelar en show och vad du gör när något inte fungerar. Kapitlet Steg för steg: vanliga uppgifter går igenom vardagliga uppgifter ett klick i taget.</p>
+<p>Samma text finns på den här webbplatsen, på engelska och tyska, så att du kan läsa den innan du laddar ner något.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Öppna manualen</a><a class="btn alt" href="../manual/recipes.html">Steg för steg</a><a class="btn alt" href="../manual/all.html">Allt på en sida</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Byggt för en hel kväll</h2>
+<p class="lead">NyrexVJ har vuxit mycket sedan den första manualen. De flesta av de nyare delarna är av tills du slår på dem, och några är markerade som experimentella. De automatiska testerna körs med datorgenererade bilder och en mjukvarurenderare i Linux. Ingen testkörning på ett riktigt grafikkort, en riktig projektor, en kamera, en DMX-fixture, ett NDI- eller SDI-kort, VRChat eller Windows är registrerad ännu, så där en post säger att något aldrig har provats betyder det precis det. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Kompatibilitetssidan</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">testplanen</a> och <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">kända problem</a> visar vad som fortfarande är öppet.</p>
+<div class="feat">
+<div><h3>Starta på beaten</h3><p>Vänta med en start tills nästa beat, takt, två eller fyra takter (av som standard). Markera favoriter, lägg till taggar och byt ut ett klipp i varje cell i varje deck i ett enda steg som går att ångra. <a href="../manual/clip-grid.html#quantize">Starta på beaten</a></p></div>
+<div><h3>Följdåtgärder och autopilot</h3><p>Ett klipp kan bestämma vad lagret spelar härnäst och när: nästa klipp, ett slumpmässigt eller ett numrerat klipp, när klippet tar slut, efter några beats eller efter några bildrutor, med upp till 64 upprepningar. Lagerautopiloten gör samma sak för varje klipp i ett lager. <a href="../manual/clip-window.html#clip-transport">Följdåtgärder och transport</a></p></div>
+<div><h3>Crossfader, bussar och grupper</h3><p>Lägg lager på buss A eller B och mixa dem med en crossfader (fyra kurvor), eller lägg lager i en av två grupper som har egen opacitet, eget blandningsläge och fyra effektplatser. Inget ändras förrän du använder det. <a href="../manual/layers.html#crossfader-mixer">Bussar, grupper och crossfadern</a></p></div>
+<div><h3>Flytta, skala och rotera</h3><p>Varje klipp, lager, grupp och mastern kan flyttas, skalas och roteras, med en gizmo i förhandsvisningen. Transform och Slice Transform är också effekter som du kan lägga var som helst i en kedja, och Smooth Transform glider till nya värden. <a href="../manual/layers.html#transform">Flytta, skala och rotera bilder</a></p></div>
+<div><h3>Dashboard</h3><p>Gör de åtta makrona till namngivna rattar. En ratt styr upp till 16 reglage, vart och ett med eget omfång, egen riktning och egen kurva, och det du flyttar för hand har alltid företräde. <a href="../manual/modulation.html#dashboard">Dashboard</a></p></div>
+<div><h3>Ångra, gör om och urklipp</h3><p>Ctrl+Z går tillbaka genom upp till 64 ändringar av reglage, klipp, effekter, grupper och deck. Kopiera och klistra in celler, lager och effekter som text. Ångra startar eller stoppar aldrig ett klipp, och historiken glöms när du stänger programmet. <a href="../manual/presets.html#undo">Ångra och gör om</a> &middot; <a href="../manual/presets.html#clipboard">Kopiera och klistra in</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Effekter, klipp och shaders</h2>
+<p class="lead">Nyare effekter, och fler sätt att göra dina egna.</p>
+<div class="feat">
+<div><h3>Feedbackeffekter</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate och Slit Scan behåller bilden från en stund sedan, och deras tider är riktiga sekunder, så ett spår varar lika länge vid 30 som vid 144 bilder per sekund. Trails och Hue Feedback behåller sin gamla avtoning per bildruta om du inte slår på avtoning efter tid. En minnesbudget hindrar dem från att äta upp grafikminnet. Uppmätt bara på en mjukvarurenderare. <a href="../manual/effects.html#feedback-effects">Feedbackeffekter</a></p></div>
+<div><h3>Chroma Key och Edge Mask<span class="badge">Ny</span></h3><p>Chroma Key gör färgerna runt en nyans transparenta, Edge Mask behåller bilden bara där den har kanter. Chroma Key har ingen borttagning av färgspill och ingen kantrensning, och dess alternativ har inte jämförts med Chroma Key i Resolume. Kontrollerad mot en beräkning på en mjukvarurenderare, inte på ett grafikkort. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key och Edge Mask</a></p></div>
+<div><h3>Egna övergångar</h3><p>En shaderfil, en ISF-fil eller en graf av nodes blir en deckövergång, vid sidan av de 15 inbyggda. Om din fil har ett fel använder bytet en inbyggd övergång och säger varför. <a href="../manual/decks.html#custom-transitions">Egna övergångar</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Övergångar från nodes</a></p></div>
+<div><h3>Arbetsflöde i node-editorn</h3><p>Gruppera nodes till dina egna nodes, lägg kommentarer bakom dem, sök, ordna, och kopiera och klistra in mellan effekter. Samma rityta visar händelsereglerna och geometrigrafen. En graf kontrolleras som helhet innan en shader skapas, och en fil kan inte innehålla shaderkod. <a href="../manual/nodes.html#nodes-groups">Grupper, kommentarer, kopiera och klistra in</a></p></div>
+<div><h3>Text, partiklar och kedjor</h3><p>Skriv textklipp, spela partikelklipp och spara de fyra effekterna i ett lager som en kedja. Ett experimentellt läge kör upp till 1 048 576 partiklar på grafikkortet och faller tillbaka på processorn när det inte går. <a href="../manual/generators.html">Text, partiklar och kedjor</a></p></div>
+<div><h3>Shader-editor</h3><p>Redigera en shader med radnummer, färger och en liveförhandsvisning som aldrig rör utgången, med kompileringsmeddelandena bredvid och fyra mallar att utgå från. <a href="../manual/shaders.html#shader-editor">Shader-editorn</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video och ljud</h2>
+<p class="lead">Bilder från 3D-scener, videofiler och kameror, och ljudet som hör till dem.</p>
+<div class="feat">
+<div><h3>Delade 3D-världar</h3><p>Lager kan rita i ett gemensamt rum med en djupbuffert, så att objekt från olika lager skymmer varandra där de överlappar. Varje lager behåller sin egen scen, sina egna effekter och sin egen opacitet. En halvgenomskinlig yta blandas bara med det som finns bakom den inom sitt eget lager. <a href="../manual/creator.html#shared-worlds">Delade 3D-världar</a></p></div>
+<div><h3>Kamerarörelser</h3><p>En scen rymmer upp till åtta kameror. Växla mellan dem på beaten eller glid över till nästa, rulla kameran och låt musiken styra zoom, kretsning och lutning. Kamerans kretsning, lutning och synfält är reglage för MIDI, OSC och tidslinjen. Det är en virtuell kamera, NyrexVJ följer ingen riktig. <a href="../manual/creator.html#creator-cameras">Kameror och himmel</a></p></div>
+<div><h3>Transparenta 3D-scener<span class="badge">Ny</span></h3><p>Rita en scen utan bakgrund så att den ligger över videon under den, och välj hur halvgenomskinliga objekt sorteras. 48 av de 92 effekterna fyller det transparenta området, så lägg dem på ett lager under eller på mastern. Spout, NDI, utgångsfönstret och en liveinspelning visar det tomma området som svart, bara en offlinerendering kan behålla transparensen. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Musik på 3D-material</h3><p>Musiken kan styra färg, råhet, textur och yta hos ett material i en 3D-scen, inte bara dess storlek och ljus. Det är på från start och kan stängas av under Inställningar, Prestanda. <a href="../manual/creator.html#creator-objects">Objekt, material och animation</a></p></div>
+<div><h3>Geometrigrafer</h3><p>Bygg en 3D-form i några få steg i stället för att välja en inbyggd: börja med en form, dela upp den, gör den skrovlig, vrid den, upprepa den i en ring eller ett rutnät (upp till 1024 kopior) och låt musiken svälla ut den. Det är en egen graf, inte node-effektredigeraren. <a href="../manual/creator.html#geometry-graphs">Geometrigrafer</a></p></div>
+<div><h3>Flera ljudingångar</h3><p>Upp till fyra ingångar kan köras samtidigt, till exempel DJ-mixern, en mikrofon och systemljudet. En ingång, eller mixen, styr showen, och varje ingång har också egna källor för Bas, Mellan, Diskant, Nivå och Kick. Förlorade enheter kommer tillbaka av sig själva. Testat med simulerade enheter, inte med flera riktiga. <a href="../manual/audio.html#multi-input">Fler ingångar och en mix</a></p></div>
+<div><h3>Klippljud</h3><p>Videor och ljudfiler kan spela sitt ljud genom NyrexVJ, med en mixer för lagren, två grupper och mastern, en limiter, samt en kompressor, fördröjning och reverb på grupperna och mastern. Det är av som standard. Ljudet ingår inte i inspelningar och offlinerenderingar, och ingen har lyssnat på effekterna på en riktig ljudenhet. <a href="../manual/video.html#clip-sound">Klippljud</a></p></div>
+<div><h3>Mediehanterare</h3><p>Listar klipp vars fil har försvunnit och länkar dem till en fil igen, hittar dubbletter, kopierar ett projekts media till en mapp (för ett USB-minne) och läser upp till åtta extra mediemappar. Den tar aldrig bort eller flyttar en fil. <a href="../manual/video.html#media-manager">Mediehanterare</a></p></div>
+<div><h3>Videoavkodning</h3><p>Välj avkodare (automatisk, hårdvara föredras eller mjukvara) och vilket grafikkort som avkodar. En knapp testar hårdvaruavkodning, videomonitorn visar avkodnings- och uppladdningstider, och Kopiera rapport om videovägen lägger sökvägen till varje spelande video i urklipp för en felrapport. Hårdvaruavkodning har aldrig körts på ett riktigt grafikkort. <a href="../manual/video.html#decoder">Välja videoavkodare</a></p></div>
+<div><h3>Färg, HDR och linjärt ljus</h3><p>En .cube-LUT, tonmappning för HDR-videor (Dolby Vision och HDR10+ upptäcks bara), en gamut- och transferinställning för varje utgång och ett experimentellt läge för linjärt ljus som blandar lagren i 16-bitars flyttal. Bilden som lämnar NyrexVJ förblir 8 bitar och SDR, det finns ingen HDR-utgång. Kontrollerat mot en datormodell, inte på en riktig HDR-skärm. <a href="../manual/color.html">Färg</a></p></div>
+<div><h3>Optiskt flöde</h3><p>Experimentellt och av som standard: skapar mellanbilder för videor och lägger till rörelseoskärpa utifrån rörelsen mellan bildrutor, inom en gräns för grafikminnet. <a href="../manual/video.html#video-flow">Mjukare rörelse</a></p></div>
+<div><h3>Hitta personer</h3><p>Experimentellt och av som standard: hittar personer i en kamera-, NDI- eller streambild, antingen genom att jämföra den med den tomma scenen eller med en liten AI-modell (U2-Net-P, 4,4 MB) som du laddar ner en gång, efter att du har godkänt det. Ingen modell ingår i programmet. Du får två maskeffekter (Person Key och Person Cutout, som är riktigt transparent) och sex värden som kan styra vad som helst. Provat bara med datorgenererade bilder. <a href="../manual/live-sources.html#person-detection">Personigenkänning</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Flera datorer och flera personer</h2>
+<p class="lead">Sätt att köra en show på mer än en dator, och att dela och bygga en tillsammans med andra.</p>
+<div class="feat">
+<div><h3>Nätverkssynk</h3><p>Följ en master med upp till åtta datorer (av som standard, signerat med en nyckel, inte krypterat, media skickas aldrig). Den följer beat, tempo och showläge och är ingen hårdvaru-frame-lock, så två utgångar kan skilja sig åt med ungefär en bildruta. Testat på en dator, inte på ett riktigt nätverk. <a href="../manual/sync.html#sync-network">Nätverkssynk</a></p></div>
+<div><h3>Hot standby</h3><p>En andra dator kan stå beredd med en svart bild och ta över för hand eller, om du kryssar i det, av sig själv. NyrexVJ växlar inte kablar eller projektorer åt dig, så en videoswitch framför projektorerna måste följa med. <a href="../manual/sync.html#sync-failover">Hot standby</a></p></div>
+<div><h3>Samarbete</h3><p>Två eller fler personer redigerar ett projekt från sina egna datorer. Ändringar i ett deck som inte är live kommer fram direkt, ändringar i den live-delen väntar tills du tar emot dem, och krockar listas i stället för att skrivas över. Av som standard, inte krypterat, bara provat mellan program på en dator. <a href="../manual/sync.html#sync-collab">Samarbete</a></p></div>
+<div><h3>Showpaket</h3><p>Packa en show och alla filer den använder i en enda .nyxshow-fil för en annan dator. Att öppna en är först en provkörning, och inget ändras förrän du trycker på Importera. <a href="../manual/presets.html#show-packages">Showpaket</a></p></div>
+<div><h3>Community-paket</h3><p>En .nyxpack-fil innehåller förinställningar, shaders, node-effekter, masker och venue-setups. Konflikter listas först, och ett plugin kopieras bara, avstängt, efter att du har kryssat i att du litar på upphovspersonen. <a href="../manual/presets.html#community-packages">Community-paket</a></p></div>
+<div><h3>Import från Resolume</h3><p>ResoPort läser en Resolume-komposition (.avc) och tar över medieklipp på deras lager och kolumn, lagrens opacitet och blandningsläge samt decknamn. En rapport anger vad som togs över och inte togs över innan något ändras, och ett enda Ångra tar tillbaka den gamla kompositionen. Effekter, generatorer och automation listas, men importeras inte. Den skrevs utifrån två riktiga Resolume-filer och har aldrig körts på en riktig show. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Plugins</h3><p>Ett plugin lägger till moduleringskällor, bildkällor, synkkällor och videoeffekter via ett litet C-gränssnitt som är stabilt för varje 1.x-version. Ett plugin kan köras i en egen process, så en krasch avslutar inte showen. Det är nativ kod, ingen sandlåda, och av tills du aktiverar det. <a href="../manual/plugins.html">Plugins</a></p></div>
+<div><h3>Webbsida, WebSocket och nätverksåtkomst</h3><p>Webbsidan, REST API:t och en WebSocket-stream för dina egna appar är av som standard. Inställningar, Styrning listar varje del som just nu tar emot anslutningar från andra datorer, med port och vad som skyddar den. Inget av det är krypterat. <a href="../manual/control.html#web">Webbgränssnittet</a></p></div>
+<div><h3>Arbetsytor och tillgänglighet</h3><p>Spara fönsterlayouter och ge dem till en vän, ändra dina kortkommandon, skala gränssnittet från 0,7 till 2,5 och slå på hög kontrast och tangentbordsnavigering. Skärmläsare fungerar inte än. <a href="../manual/interface.html">Gränssnitt och tillgänglighet</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Scen, DJ-utrustning och VRChat</h2>
+<p class="lead">För ljus, LED-väggar, DJ-set och VRChat-världar. Allt här har testats med simulerade enheter och program på en dator, inte med riktiga ljus, LED-hårdvara, DJ-utrustning eller VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL och VRChat</h3><p>Skicka Art-Net, rita en DMX-remsa i videon för VRSL och skicka avatarparametrar till VRChat över OSC, allt från samma reglage. Remsans kanalordning är ännu inte kontrollerad mot en riktig VRSL-värld. <a href="../manual/stage.html">Scen: DMX, VRSL och VRChat</a></p></div>
+<div><h3>VRChat-scenverktyg</h3><p>Ett fönster som kontrollerar det du skickar: status för Art-Net, remsan och VRChat, en bild av remsan, fler testmönster, en knapp som frågar en Art-Net-nod om den svarar, en lyssnare som visar vad VRChat skickar och profiler för dina setups. Det lägger inte till någon andra utgång. <a href="../manual/stage.html#vrchat-toolkit">VRChat-scenverktyg</a></p></div>
+<div><h3>LED-pixelmappning</h3><p>Skicka utgångsbilden till LED-matriser, remsor och ringar över Art-Net, med upp till 16 fixtures, en patch och en fixturetyp för var och en, gamma, en effektgräns och testmönster för kabeldragningen. Ett offlinetestläge bygger en layout utan att skicka något. <a href="../manual/stage.html#pixelmap">LED-pixelmappning</a></p></div>
+<div><h3>Scensimulator</h3><p>Ett 3D-rum som visar var dina projektorer, projektionsytor, plattformar och LED-väggar hamnar, med en kontroll av områden som ingen projektor når. Det visar ingen verklig ljusstyrka och har inte jämförts med ett riktigt rum. <a href="../manual/stage.html#stagesim">Scensimulator</a></p></div>
+<div><h3>3D-mappning</h3><p>Beskriv väggar och pelare i meter, ställ en virtuell projektor i rummet och kalibrera med punkter för hand. Kalibrering med kamera är inte byggd. <a href="../manual/outputs.html#spatial">3D-mappning på ytor</a></p></div>
+<div><h3>Händelseautomation</h3><p>Regler reagerar på något som händer (en beat, en takt, ett värde över en gräns, förlorad timecode) och styr vilket reglage som helst, med fördröjningar, gates och räknare. En provkörning listar vad reglerna skulle göra utan att flytta något. <a href="../manual/timeline.html#timeline-events">Händelseautomation</a></p></div>
+<div><h3>DJ-showautomation</h3><p>Ge varje låt en egen utlösare (en MIDI-not, ett OSC-meddelande eller ett timecode-fönster) och ett cue-set som spelas på beatklockan från låtens start. NyrexVJ känner inte igen spår, så en låt startar bara när du eller din utlösare säger det. <a href="../manual/timeline.html#timeline-dj-show">DJ-showautomation</a></p></div>
+<div><h3>DJ-programvara och spelare</h3><p>Följ ett Mixxx-deck genom ett litet skript, Ableton Link genom ett bryggprogram, beaten från Pro DJ Link-spelare eller ett synkplugin. De officiella nedladdningarna har ingen inbyggd Link. Denon StageLinq-enheter listas bara, de är ingen synkkälla. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Koppling till Unreal Engine</h3><p>Ett experimentellt plugin för Unreal Engine läser NyrexVJ:s OSC-utgång i Blueprints och C++, med anslutningsstatus och rundturstid. Dess Unreal Engine-del har aldrig kompilerats ännu. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine och NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Skicka ut bilden och hålla showen säker</h2>
+<p class="lead">Sätt att få ut bilden ur NyrexVJ, och vad programmet säger när en show går fel.</p>
+<div class="feat">
+<div><h3>Nätverksutgång</h3><p>Skicka huvudbilden över SRT eller till en RTSP-server (av som standard, startar aldrig av sig själv, inget ljud). Den återansluter på egen hand och bromsar aldrig showen. NyrexVJ är ingen RTSP-server, SDI har ingen utgång, och det har bara provats mot FFmpeg och en testserver på en dator. <a href="../manual/live-sources.html#network-output">Nätverksutgång</a></p></div>
+<div><h3>Nätverksstreams in</h3><p>Fyra klipp tar emot en RTSP-, SRT- eller UDP-stream (av som standard, bara dessa tre protokoll). NDI-versionen av den installerade runtimen visas, och den riktiga NDI-runtimen har aldrig lästs in i ett test. <a href="../manual/live-sources.html#network-streams">Nätverksstreams</a></p></div>
+<div><h3>Offlinerendering</h3><p>Rendera showen till en videofil bildruta för bildruta, i sin egen takt, så att samma show ger samma bilder två gånger på samma dator. En kö rymmer upp till 64 jobb, och ett jobb kan behålla transparens (ProRes 4444, HAP Alpha, FFV1 eller VP9). Av tills du tillåter det, och inte avsedd att användas under en föreställning. <a href="../manual/recording.html#record-offline">Offlinerendering</a></p></div>
+<div><h3>Videorouting</h3><p>Spela ett annat lager, flera lager eller mastern inuti ett lager, mata tillbaka ett lager en bildruta för sent och skicka ett enskilt lager över Spout, NDI eller inspelning. <a href="../manual/outputs.html#video-routing">Videorouting</a></p></div>
+<div><h3>Frame-lock och genlock</h3><p>En mjukvaru-frame-lock växlar alla utgångsfönster direkt efter varandra, och varje utgång kan fördröjas med 0 till 8 bildrutor. Ingen hårdvarugenlock används: inställningarna säger Inte aktiv och anger skälet. Inget har provats på ett synkkort. <a href="../manual/outputs.html#frame-lock">Frame-lock och fördröjning</a></p></div>
+<div><h3>Grafikminne och varningar</h3><p>Sidan Prestanda skiljer mätt och uppskattat grafikminne åt, visar de långsammaste bildrutorna och varnar för långsamma bildrutor, tappade bildrutor, minne och uppladdningar. En valfri minnesbudget frigör klipp som inte spelas. <a href="../manual/performance.html#perf-memory">Grafikminne</a></p></div>
+<div><h3>Livekontroller</h3><p>Två brytare, båda av som standard: den ena bevakar utgångsbilden efter svarta och frusna bilder och en fastnad renderingstråd, den andra varnar när datorns minne börjar ta slut. De talar om det med ett meddelande och en loggrad och agerar aldrig på egen hand. En skärm som försvinner lämnar sin utgång väntande i ett fönster i stället för att flytta den till en annan skärm. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Tillförlitlighet live</a></p></div>
+<div><h3>Säkra filer</h3><p>Förinställningar, inställningar och de andra filerna i datamappen skrivs till en tillfällig fil som sedan döps om, så ett program som stannar mitt i lämnar den gamla filen hel (ett strömavbrott täcks inte). En fil från en nyare version kopieras åt sidan innan något skriver över den, och en skadad fil läggs åt sidan, inte skrivs över. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Sparade filer och deras versioner</a></p></div>
+<div><h3>Fönstret Nyheter<span class="badge">Ny</span></h3><p>Efter en uppdatering listar fönstret Nyheter varje ändring med sin sort i färg: Ny i grönt, Ändring i gult, Fix i blått, Borttaget i ljusrött och Obs i grått, med en teckenförklaring ovanför listan. Uppdateringsnotiserna använder samma färger. <a href="../manual/install.html#first-start">Första starten</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Och mycket mer</h2>
+<div class="feat">
+<div><h3>MIDI, OSC och en webbsida</h3><p>Lär in en ratt med ett enda klick, få feedback på pads och faders på din kontroller, fjärrstyrning över OSC, en webbsida för telefonen och ett REST API för skript.</p></div>
+<div><h3>En beatklocka</h3><p>Den följer tap-tempo, ljudet, LTC- eller MTC-timecode, MIDI-klocka och DJ-källorna ovan, och en cue-lista utlöses i rätt ögonblick.</p></div>
+<div><h3>Inspelning</h3><p>Spela in den färdiga bilden till H.264, HEVC, ProRes, HAP med flera, upp till 4K, med ljud från din ljudingång. Det kräver FFmpeg-biblioteken.</p></div>
+<div><h3>Livekällor</h3><p>Visa bilden från Unreal Engine, TouchDesigner eller ett spel via Spout, samt NDI-streams, webbkameror eller capture-kort. NDI kräver den kostnadsfria NDI-runtimen, och ingen riktig NDI-runtime, kamera eller capture-kort har provats ännu.</p></div>
+<div><h3>Förinställningar och sessioner</h3><p>Färdiga looks att utgå från, dina egna förinställningar och en session som sparas automatiskt och kommer tillbaka efter en krasch.</p></div>
+<div><h3>Sexton språk</h3><p>Engelska, tyska, spanska, franska, italienska, portugisiska, nederländska, japanska, polska, ryska, turkiska, svenska, tjeckiska, danska, koreanska och kinesiska, plus ditt eget språk som en liten .json-fil. Förutom tyskan har översättningarna gjorts med maskinhjälp och inte granskats av personer med språket som modersmål. Manualen finns på engelska och tyska.</p></div>
+<div><h3>Elva färgteman</h3><p>Byt hela gränssnittet mellan Arena, Studio, Orange, Blå, Röd, Grön, Lila, Rosa, Cyan, Guld och Mono.</p></div>
+<div><h3>Uppdaterar sig själv</h3><p>Programmet kontrollerar GitHub vid start, verifierar SHA-256-summan för en ny build och erbjuder Starta om nu eller Senare.</p></div>
+<div><h3>Öppen källkod</h3><p>MIT-licens. Koden, färdplanen och besluten bakom den finns på GitHub, och issues och pull requests är välkomna.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Frågor</h2>
+<div class="faq">
+<details><summary>Är NyrexVJ verkligen gratis?</summary><p>Ja. Det har öppen källkod under MIT-licensen, utan konto, utan annonser och utan spårning.</p></details>
+<details><summary>Vilka system fungerar det på?</summary><p>På Windows som en enda .exe-fil och på Linux (x64) som en enda fil eller ett arkiv. Linux kräver glibc 2.35 eller nyare, en X11- eller XWayland-session och en grafikdrivrutin med OpenGL 3.3. Det finns inga builds för macOS. Båda buildarna skapas av den kontinuerliga buildprocessen för varje ändring, men ingen testkörning på Windows eller på ett riktigt grafikkort är registrerad ännu, se <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">kompatibilitetssidan</a>.</p></details>
+<details><summary>Fungerar det med VRChat?</summary><p>Ja. Skicka bilden till OBS eller spela in utgångsfönstret, och använd VRChat-parametrarna och scenverktyget på sidan Scen om du vill. Inget har provats i en riktig VRChat-värld ännu.</p></details>
+<details><summary>Behöver jag internet?</summary><p>Bara för att leta efter uppdateringar och, om du trycker på knappen, för att ladda ner FFmpeg-biblioteken för video eller den lilla AI-modellen för personigenkänning. Allt annat fungerar offline.</p></details>
+<details><summary>Windows visar en SmartScreen-varning. Är det normalt?</summary><p>Ja, eftersom programmet inte är kodsignerat. Välj Mer information och sedan Kör ändå. Varje build har en SHA-256-lista, och programmet kontrollerar den själv när det uppdateras.</p></details>
+<details><summary>Var får jag hjälp?</summary><p>Börja med <a href="../manual/troubleshooting.html">kapitlet om felsökning</a> i manualen. För buggar och idéer, öppna ett issue på <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Testa det redan i kväll</h2>
+<p class="lead center">En fil, inget installationsprogram, inget konto. Ladda ner den, tryck på F1 så spelar du om fem minuter.</p>
+<div class="actions center"><a class="btn big" href="download.html">Ladda ner NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Din första show</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Programvara</h4><ul><li><a href="index.html">Översikt</a></li><li><a href="download.html">Ladda ner</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Ändringslogg</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Utgåvor</a></li></ul></div>
+<div><h4>Lär dig</h4><ul><li><a href="../manual/index.html">Manual</a></li><li><a href="../manual/first-show.html">Din första show</a></li><li><a href="../manual/troubleshooting.html">Felsökning</a></li><li><a href="../manual/shortcuts.html">Tangentbord och mus</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Färdplan</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Bidra</a></li></ul></div>
+<div><h4>Om</h4><ul><li><a href="privacy.html">Integritet</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-licens</a></li><li><a href="docs.html">Alla dokument</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ är ett oberoende projekt med öppen källkod. Det är inte knutet till, godkänt av eller sponsrat av Resolume. Resolume, Arena och Avenue är namn som tillhör sin respektive ägare.</p>
+</div>
+</footer>
+</body>
+</html>

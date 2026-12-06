@@ -166,7 +166,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   await page.close();
 }
 
-for (const lang of ["es", "fr", "it", "pt", "nl", "ja"]) {
+for (const lang of ["es", "fr", "it", "pt", "nl", "ja", "pl", "ru", "tr", "sv", "cs", "da", "ko", "zh"]) {
   const { page, problems } = await open(lang);
   await page.goto(base + "/#token=" + token, { waitUntil: "load" });
   await wait(900);

@@ -1290,7 +1290,7 @@ void testPageAssets() {
 void testPageLanguages() {
     const json all = json::parse(pageLanguageJson(), nullptr, false);
     CHECK(!all.is_discarded() && all.is_object());
-    const std::vector<std::string> expected = {"en", "de", "es", "fr", "it", "pt", "nl", "ja"};
+    const std::vector<std::string> expected = {"en", "de", "es", "fr", "it", "pt", "nl", "ja", "pl", "ru", "tr", "sv", "cs", "da", "ko", "zh"};
     CHECK(all.size() == expected.size());
     for (const std::string& code : expected) {
         CHECK(all.contains(code) && all[code].is_object());

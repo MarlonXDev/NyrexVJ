@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/deck_bar_probe.hpp"
 #include "app/id_audit.hpp"
 #include "app/node_editor.hpp"
 #include "app/theme.hpp"
@@ -3017,7 +3018,13 @@ void App::buildInterfaceTest() {
         return false;
     };
     const auto checkEffectList = [this, &add, &shot, record, popupSamples, sampleEffectPopup](const std::string& label) {
-        add(nullptr, 8);
+        add([this]() {
+            effectComboProbe_ = {};
+            ImGuiWindow* master = ImGui::FindWindowByName("###master");
+            if (master) {
+                ImGui::SetScrollY(master, master->ScrollMax.y);
+            }
+        }, 8);
         add([this]() {
             const EffectComboProbe& probe = effectComboProbe_;
             ImGui::GetIO().AddMousePosEvent(probe.x + probe.width * 0.5f, probe.y + probe.height * 0.5f);
@@ -3063,7 +3070,13 @@ void App::buildInterfaceTest() {
             }
             record("typing in the search of the effect list keeps its right edge and keeps it inside the window" + label, popupSamples->size() >= 6 && right - left < 0.6f && !ownWindow && inside, std::to_string(popupSamples->size()) + " frames, right edge between " + std::to_string(left) + " and " + std::to_string(right));
         });
-        add([]() { ImGui::ClosePopupToLevel(0, false); }, 4, nullptr, [record, label]() {
+        add([]() {
+            ImGui::ClosePopupToLevel(0, false);
+            ImGuiWindow* master = ImGui::FindWindowByName("###master");
+            if (master) {
+                ImGui::SetScrollY(master, 0.0f);
+            }
+        }, 4, nullptr, [record, label]() {
             const ImGuiWindow* popup = ImGui::FindWindowByName("##Combo_00");
             record("the effect list is closed again after the check" + label, !popup || !popup->Active, popup && popup->Active ? "open" : "closed");
         });
@@ -3082,6 +3095,75 @@ void App::buildInterfaceTest() {
     }, 10);
     checkEffectList(" at double size");
     add([this]() {
+        settings_.uiScale = 1.0f;
+        uiScaleEdit_ = 1.0f;
+        resetWindowLayout();
+    }, 10);
+    const auto deckSnapshot = std::make_shared<std::array<bool, kDeckCount>>();
+    add([this, deckSnapshot]() {
+        for (int d = 0; d < kDeckCount; ++d) {
+            (*deckSnapshot)[static_cast<size_t>(d)] = engine_.comp.deckUsed[static_cast<size_t>(d)];
+            engine_.comp.deckUsed[static_cast<size_t>(d)] = d < 9;
+        }
+        settings_.uiScale = 1.5f;
+        uiScaleEdit_ = 1.5f;
+        resetWindowLayout();
+    }, 12, nullptr, [this, record]() {
+        const DeckBarProbe probe = g_deckBarProbe;
+        record("with nine decks at one and a half times the size the deck bar shows every deck as a tab and keeps the plus button", probe.tabs == 9 && !probe.compact && probe.plus && probe.narrowest >= ui::px(52.0f) - 0.6f, std::to_string(probe.tabs) + " tabs, " + std::string(probe.compact ? "compact" : "tabs") + ", " + std::string(probe.plus ? "plus" : "no plus") + ", narrowest " + std::to_string(probe.narrowest));
+    });
+    shot("deck-bar-nine-150");
+    add([this]() {
+        for (int d = 0; d < kDeckCount; ++d) {
+            engine_.comp.deckUsed[static_cast<size_t>(d)] = d < 14;
+        }
+        settings_.uiScale = 2.0f;
+        uiScaleEdit_ = 2.0f;
+        resetWindowLayout();
+    }, 12, nullptr, [this, record]() {
+        const DeckBarProbe probe = g_deckBarProbe;
+        record("with fourteen decks at double size the plus button is still there, in the tabs or beside the deck picker", probe.plus && (probe.compact || probe.tabs == 14), std::to_string(probe.tabs) + " tabs, " + std::string(probe.compact ? "compact" : "tabs") + ", " + std::string(probe.plus ? "plus" : "no plus"));
+    });
+    shot("deck-bar-fourteen-200");
+    add([this]() {
+        for (int d = 0; d < kDeckCount; ++d) {
+            engine_.comp.deckUsed[static_cast<size_t>(d)] = d < 8;
+        }
+        settings_.uiScale = 2.0f;
+        uiScaleEdit_ = 2.0f;
+        resetWindowLayout();
+    }, 12, nullptr, [record]() {
+        const DeckBarProbe probe = g_deckBarProbe;
+        record("with eight decks at double size every deck stays visible as its own button next to the plus button", probe.tabs == 8 && !probe.compact && probe.plus, std::to_string(probe.tabs) + " buttons, " + std::string(probe.numbered ? "numbers" : (probe.compact ? "compact" : "names")) + ", " + std::string(probe.plus ? "plus" : "no plus"));
+    });
+    shot("deck-bar-eight-200");
+    resizeTo(900, 600);
+    add([this]() {
+        for (int d = 0; d < kDeckCount; ++d) {
+            engine_.comp.deckUsed[static_cast<size_t>(d)] = d < 15;
+        }
+    }, 12, nullptr, [record]() {
+        const DeckBarProbe probe = g_deckBarProbe;
+        record("in a narrow window with fifteen decks the deck bar falls back to the deck picker and still offers the plus button", probe.compact && probe.plus, std::string(probe.compact ? "picker" : (probe.numbered ? "numbers" : "names")) + ", " + std::string(probe.plus ? "plus" : "no plus"));
+    });
+    shot("deck-bar-narrow-200");
+    resizeTo(1600, 900);
+    add([this]() {
+        for (int d = 0; d < kDeckCount; ++d) {
+            engine_.comp.deckUsed[static_cast<size_t>(d)] = d < 1;
+        }
+        settings_.uiScale = 2.0f;
+        uiScaleEdit_ = 2.0f;
+        resetWindowLayout();
+    }, 12, nullptr, [record]() {
+        const DeckBarProbe probe = g_deckBarProbe;
+        record("with one deck at double size the deck bar still offers the plus button", probe.plus, std::to_string(probe.tabs) + " tabs, " + std::string(probe.compact ? "compact" : "tabs") + ", " + std::string(probe.plus ? "plus" : "no plus"));
+    });
+    shot("deck-bar-one-200");
+    add([this, deckSnapshot]() {
+        for (int d = 0; d < kDeckCount; ++d) {
+            engine_.comp.deckUsed[static_cast<size_t>(d)] = (*deckSnapshot)[static_cast<size_t>(d)];
+        }
         settings_.uiScale = 1.0f;
         uiScaleEdit_ = 1.0f;
         resetWindowLayout();

@@ -5114,6 +5114,7 @@ const Translation kChinese[] = {
     {"Wait until the download has finished.", "请等待下载完成。"},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "请输入主机提供的地址，例如 https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "在此电脑上未找到空闲端口。"},
+    {"Recommended for this screen: %d%%", "此屏幕的推荐值：%d%%"},
 };
 
 }

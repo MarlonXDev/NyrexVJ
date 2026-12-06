@@ -75,8 +75,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         applyNewInstallDefaults(settings_);
     }
     if (options.resetInterface) {
-        settings_.uiScale = 1.0f;
         settings_.uiAutoScale = true;
+        settings_.uiScale = recommendedInterfaceScale();
         settings_.uiContrast = "standard";
         settings_.uiKeyboardNav = false;
         settings_.uiRememberWindowPosition = false;
@@ -98,6 +98,13 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         settings_.design = 2;
         if (settings_.theme == "studio") {
             settings_.theme = "arena";
+        }
+        saveSettings(settings_);
+    }
+    if (settings_.design < 3) {
+        settings_.design = 3;
+        if (!options.keepInterfaceScale && std::fabs(settings_.uiScale - 1.0f) < 0.001f) {
+            settings_.uiScale = recommendedInterfaceScale();
         }
         saveSettings(settings_);
     }
@@ -1287,7 +1294,7 @@ void App::buildLayout(ImGuiID dock) {
     ImGui::DockBuilderAddNode(dock, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dock, static_cast<ImGuiViewportP*>(ImGui::GetMainViewport())->GetBuildWorkRect().GetSize());
     ImGuiID lower = 0;
-    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.49f, nullptr, &lower);
+    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.56f, nullptr, &lower);
     ImGuiID rest = 0;
     ImGuiID monitors = ImGui::DockBuilderSplitNode(lower, ImGuiDir_Left, 0.31f, nullptr, &rest);
     ImGuiID preview = 0;

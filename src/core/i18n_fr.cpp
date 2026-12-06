@@ -5114,6 +5114,7 @@ const Translation kFrench[] = {
     {"Wait until the download has finished.", "Attendez la fin du téléchargement."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Saisissez l'adresse que l'hôte vous donne, par exemple https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Aucun port libre n'a été trouvé sur cet ordinateur."},
+    {"Recommended for this screen: %d%%", "Recommandé pour cet écran : %d%%"},
 };
 
 }

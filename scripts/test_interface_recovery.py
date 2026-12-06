@@ -169,12 +169,12 @@ class Suite:
     def case_reset_interface(self):
         folder = self.folder()
         write(os.path.join(folder, "shortcuts.json"), json.dumps({"version": 1, "bindings": {"blackout": "Ctrl+K"}}))
-        write(os.path.join(folder, "settings.json"), json.dumps({"uiScale": 2.0, "uiContrast": "high", "uiAutoScale": True, "uiKeyboardNav": True, "theme": "Blue"}))
+        write(os.path.join(folder, "settings.json"), json.dumps({"uiScale": 2.2, "uiContrast": "high", "uiAutoScale": True, "uiKeyboardNav": True, "theme": "Blue"}))
         write(os.path.join(folder, "layout_v9.ini"), GOOD_LAYOUT)
         code, _ = self.start(folder, ["--reset-interface"])
         after = load_json(os.path.join(folder, "settings.json")) or {}
         self.record("--reset-interface sets layout and shortcuts aside", code == 0 and os.path.isfile(os.path.join(folder, "layout_v9.ini.bad")) and os.path.isfile(os.path.join(folder, "shortcuts.json.bad")), "exit %d" % code)
-        self.record("--reset-interface restores size, contrast and keyboard options", abs(after.get("uiScale", 1.0) - 1.0) < 0.001 and after.get("uiContrast", "standard") == "standard" and not after.get("uiAutoScale", False) and not after.get("uiKeyboardNav", False), json.dumps({k: after.get(k) for k in ("uiScale", "uiContrast", "uiAutoScale", "uiKeyboardNav")}))
+        self.record("--reset-interface restores the recommended size, contrast and keyboard options", 0.999 <= after.get("uiScale", 1.0) <= 2.001 and after.get("uiContrast", "standard") == "standard" and not after.get("uiAutoScale", False) and not after.get("uiKeyboardNav", False), json.dumps({k: after.get(k) for k in ("uiScale", "uiContrast", "uiAutoScale", "uiKeyboardNav")}))
         self.record("--reset-interface keeps the other settings", after.get("theme") == "Blue", "theme %s" % after.get("theme"))
 
     def case_damaged_workspaces(self):

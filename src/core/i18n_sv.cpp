@@ -5114,6 +5114,7 @@ const Translation kSwedish[] = {
     {"Wait until the download has finished.", "Vänta tills nedladdningen är klar."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Skriv den adress som värden ger dig, till exempel https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Ingen ledig port hittades på den här datorn."},
+    {"Recommended for this screen: %d%%", "Rekommenderat för den här skärmen: %d%%"},
 };
 
 }

@@ -157,6 +157,7 @@ struct StartOptions {
     bool noPlugins = false;
     bool resetLayout = false;
     bool resetInterface = false;
+    bool keepInterfaceScale = false;
 };
 
 class App {
@@ -228,6 +229,7 @@ private:
     void showAllWindows();
     void registerWindowVisibilitySettings();
     void changeInterfaceScale(int direction);
+    float recommendedInterfaceScale() const;
     void drawViewMenu();
     void drawWorkspacePanel();
     void drawShortcutsPage();

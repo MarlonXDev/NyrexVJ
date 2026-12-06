@@ -251,9 +251,8 @@ void App::drawDeck() {
     }
     const std::vector<ClipDef>& library = clipLibrary();
     Composition& comp = engine_.comp;
-    const float cellW = 108.0f;
-    const float cellH = 61.0f;
     const bool flat = ui::kFlatLook;
+    const float unit = ui::scale();
     ImGuiTableFlags flags = ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoSavedSettings;
     if (!flat) {
         flags |= ImGuiTableFlags_BordersInnerV;
@@ -261,10 +260,40 @@ void App::drawDeck() {
 
     const ImGuiStyle& deckStyle = ImGui::GetStyle();
     const float transportHeight = (ImGui::GetFrameHeight() + deckStyle.ItemSpacing.y) * 2.0f + deckStyle.ItemSpacing.y;
-    const ImVec2 tableSize(0.0f, std::max(80.0f, ImGui::GetContentRegionAvail().y - transportHeight));
+    const ImVec2 tableSize(0.0f, std::max(80.0f * unit, ImGui::GetContentRegionAvail().y - transportHeight));
+
+    const float cellPadX = flat ? 1.5f * unit : deckStyle.CellPadding.x;
+    const float cellPadY = flat ? 1.5f * unit : deckStyle.CellPadding.y;
+    const float columnExtra = flat ? 0.0f : 8.0f * unit;
+    const float stripWidth = layerStripWidth(layerStrip_, unit);
+    const float spaceForCells = ImGui::GetContentRegionAvail().x - deckStyle.ScrollbarSize - stripWidth - cellPadX * 2.0f;
+    float cellW = std::floor(spaceForCells / static_cast<float>(kColumnCount)) - cellPadX * 2.0f - columnExtra;
+    cellW = std::clamp(cellW, 92.0f * unit, 320.0f * unit);
+    const float labelH = std::ceil(ImGui::GetFontSize() * 1.45f);
+    const float headerH = std::ceil(ImGui::GetFrameHeight() * 1.2f);
+    const float stripMinH = 3.0f * (std::ceil(ImGui::GetFontSize() * layerStrip_.scale) + 3.0f * unit) + 4.0f * unit;
+    float cellH = std::floor(cellW * 9.0f / 16.0f) + labelH;
+    {
+        const int extraRows = layerStrip_.showComposition ? 1 : 0;
+        const float room = tableSize.y - headerH - deckStyle.ScrollbarSize - cellPadY * 2.0f * static_cast<float>(1 + extraRows + kLayerCount);
+        const float compWanted = stripMinH;
+        const float fitH = std::floor((room - (extraRows > 0 ? compWanted : 0.0f)) / static_cast<float>(kLayerCount));
+        if (fitH < cellH) {
+            cellH = std::max({fitH, labelH + std::max(cellW / 2.4f, 36.0f * unit), stripMinH});
+        }
+    }
+    const float thumbH = cellH - labelH;
+    const float compH = stripMinH;
+    g_deckGridProbe.cellW = cellW;
+    g_deckGridProbe.cellH = cellH;
+    g_deckGridProbe.labelH = labelH;
+    g_deckGridProbe.headerH = headerH;
+    g_deckGridProbe.compH = compH;
+    g_deckGridProbe.firstLeft = 0.0f;
+    g_deckGridProbe.lastRight = 0.0f;
 
     if (flat) {
-        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(1.5f, 1.5f));
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(cellPadX, cellPadY));
     }
     const bool deckTable = ImGui::BeginTable("deck", kColumnCount + 1, flags, tableSize);
     if (flat) {
@@ -272,10 +301,9 @@ void App::drawDeck() {
     }
     if (deckTable) {
         ImGui::TableSetupScrollFreeze(1, 1);
-        const float stripWidth = layerStripWidth(layerStrip_);
         ImGui::TableSetupColumn("##layers", ImGuiTableColumnFlags_WidthFixed, stripWidth);
         for (int c = 0; c < kColumnCount; ++c) {
-            ImGui::TableSetupColumn(("##column" + std::to_string(c)).c_str(), ImGuiTableColumnFlags_WidthFixed, flat ? cellW : cellW + 8.0f);
+            ImGui::TableSetupColumn(("##column" + std::to_string(c)).c_str(), ImGuiTableColumnFlags_WidthFixed, cellW + columnExtra);
         }
 
         ImGui::TableSetColumnWidth(0, stripWidth);
@@ -306,7 +334,7 @@ void App::drawDeck() {
                     ++headerColors;
                 }
             }
-            if (ImGui::Button(label.c_str(), ImVec2(cellW, 0.0f))) {
+            if (ImGui::Button(label.c_str(), ImVec2(cellW, headerH))) {
                 engine_.requestTriggerColumn(c);
                 selectedColumn_ = c;
             }
@@ -323,19 +351,19 @@ void App::drawDeck() {
         }
 
         if (layerStrip_.showComposition) {
-            ImGui::TableNextRow(ImGuiTableRowFlags_None, flat ? cellH : 84.0f);
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, compH);
             ImGui::TableSetColumnIndex(0);
-            drawCompositionStrip(flat ? cellH : 84.0f);
+            drawCompositionStrip(compH);
         }
 
         for (int row = kLayerCount - 1; row >= 0; --row) {
             Layer& layer = comp.layers[static_cast<size_t>(row)];
-            ImGui::TableNextRow(ImGuiTableRowFlags_None, flat ? cellH : 84.0f);
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, cellH);
             ImGui::TableSetColumnIndex(0);
             if (row == selectedLayer_) {
                 ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg, ImGui::GetColorU32(ui::kSelectionBg));
             }
-            drawLayerStrip(row, flat ? cellH : 84.0f);
+            drawLayerStrip(row, cellH);
 
             for (int c = 0; c < kColumnCount; ++c) {
                 ImGui::TableSetColumnIndex(c + 1);
@@ -344,6 +372,12 @@ void App::drawDeck() {
                 bool active = layer.activeColumn == c;
                 ImVec2 pos = ImGui::GetCursorScreenPos();
                 ImVec2 size(cellW, cellH);
+                if (c == 0) {
+                    g_deckGridProbe.firstLeft = pos.x;
+                }
+                if (c == kColumnCount - 1) {
+                    g_deckGridProbe.lastRight = std::max(g_deckGridProbe.lastRight, pos.x + size.x);
+                }
                 const bool clicked = ImGui::InvisibleButton("cell", size);
                 const bool rangeClick = clicked && ImGui::GetIO().KeyShift;
                 if (rangeClick) {
@@ -403,19 +437,34 @@ void App::drawDeck() {
                 if (clip >= 0) {
                     GLuint texture = (active && engine_.layerLive(row)) ? engine_.layerPreview(row) : engine_.clipThumbnail(clip);
                     ImU32 tint = (active && !engine_.layerLive(row)) ? IM_COL32(110, 110, 110, 255) : IM_COL32_WHITE;
-                    draw->AddImage(ui::texId(texture), pos, max, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), tint);
-                    draw->AddRectFilled(ImVec2(pos.x, max.y - 16.0f), max, flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170));
-                    draw->PushClipRect(pos, max, true);
+                    const ImVec2 thumbMax(max.x, max.y - labelH);
+                    const float sourceAspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+                    const float boxAspect = size.x / std::max(1.0f, thumbH);
+                    ImVec2 uvMin(0.0f, 1.0f);
+                    ImVec2 uvMax(1.0f, 0.0f);
+                    if (boxAspect > sourceAspect * 1.001f) {
+                        const float visible = sourceAspect / boxAspect;
+                        uvMin.y = 0.5f + visible * 0.5f;
+                        uvMax.y = 0.5f - visible * 0.5f;
+                    } else if (boxAspect < sourceAspect / 1.001f) {
+                        const float visible = boxAspect / sourceAspect;
+                        uvMin.x = 0.5f - visible * 0.5f;
+                        uvMax.x = 0.5f + visible * 0.5f;
+                    }
+                    draw->AddImage(ui::texId(texture), pos, thumbMax, uvMin, uvMax, tint);
+                    const ImU32 barColor = active ? ImGui::GetColorU32(flat ? ui::kAccentHover : ui::kAccent) : (flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170));
+                    draw->AddRectFilled(ImVec2(pos.x, thumbMax.y), max, barColor);
+                    draw->PushClipRect(ImVec2(pos.x, thumbMax.y), max, true);
                     const std::string& cellLabel = layer.labelFor(static_cast<size_t>(c), library[static_cast<size_t>(clip)].name);
-                    draw->AddText(ImVec2(pos.x + 4.0f, max.y - 15.0f), IM_COL32(235, 235, 235, 255), cellLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : cellLabel.c_str());
+                    draw->AddText(ImVec2(pos.x + 5.0f * unit, thumbMax.y + (labelH - ImGui::GetFontSize()) * 0.5f), active ? ImGui::GetColorU32(ui::kBlack) : IM_COL32(235, 235, 235, 255), cellLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : cellLabel.c_str());
                     draw->PopClipRect();
                 } else {
                     draw->AddRectFilled(pos, max, flat ? IM_COL32(27, 26, 25, 255) : IM_COL32(19, 19, 22, 255));
                 }
                 if (clip >= 0 && library[static_cast<size_t>(clip)].missing) {
-                    draw->AddRectFilled(pos, ImVec2(max.x, pos.y + 16.0f), IM_COL32(150, 40, 35, 220));
+                    draw->AddRectFilled(pos, ImVec2(max.x, pos.y + labelH), IM_COL32(150, 40, 35, 220));
                     draw->PushClipRect(pos, max, true);
-                    draw->AddText(ImVec2(pos.x + 4.0f, pos.y + 1.0f), IM_COL32(255, 235, 230, 255), tr("File missing"));
+                    draw->AddText(ImVec2(pos.x + 5.0f * unit, pos.y + (labelH - ImGui::GetFontSize()) * 0.5f), IM_COL32(255, 235, 230, 255), tr("File missing"));
                     draw->PopClipRect();
                 }
                 if (cellSelection_.size() >= 2 && cellSelection_.contains(row, c)) {
@@ -423,11 +472,11 @@ void App::drawDeck() {
                     draw->AddRect(ImVec2(pos.x + 1.0f, pos.y + 1.0f), ImVec2(max.x - 1.0f, max.y - 1.0f), IM_COL32(90, 170, 255, 255), 0.0f, 0, 2.0f);
                 }
                 if (row == selectedLayer_ && c == selectedColumn_) {
-                    draw->AddTriangleFilled(pos, ImVec2(pos.x + 19.0f, pos.y), ImVec2(pos.x, pos.y + 19.0f), IM_COL32(0, 0, 0, 230));
-                    draw->AddTriangleFilled(pos, ImVec2(pos.x + 14.0f, pos.y), ImVec2(pos.x, pos.y + 14.0f), ImGui::GetColorU32(ui::kAccentHover));
+                    draw->AddTriangleFilled(pos, ImVec2(pos.x + 19.0f * unit, pos.y), ImVec2(pos.x, pos.y + 19.0f * unit), IM_COL32(0, 0, 0, 230));
+                    draw->AddTriangleFilled(pos, ImVec2(pos.x + 14.0f * unit, pos.y), ImVec2(pos.x, pos.y + 14.0f * unit), ImGui::GetColorU32(ui::kAccentHover));
                 }
                 if (active) {
-                    draw->AddRect(pos, max, ImGui::GetColorU32(flat ? ui::kAccentHover : ui::kAccent), 0.0f, 0, 2.5f);
+                    draw->AddRect(pos, max, ImGui::GetColorU32(flat ? ui::kAccentHover : ui::kAccent), 0.0f, 0, 2.5f * std::max(1.0f, unit));
                 } else if (hovered) {
                     draw->AddRect(pos, max, IM_COL32(200, 200, 210, 255), 0.0f, 0, 1.5f);
                 } else if (!flat) {

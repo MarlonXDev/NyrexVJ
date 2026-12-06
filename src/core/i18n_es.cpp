@@ -5114,6 +5114,7 @@ const Translation kSpanish[] = {
     {"Wait until the download has finished.", "Espera a que termine la descarga."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Escribe la dirección que te da el anfitrión, por ejemplo https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "No se encontró ningún puerto libre en este ordenador."},
+    {"Recommended for this screen: %d%%", "Recomendado para esta pantalla: %d%%"},
 };
 
 }

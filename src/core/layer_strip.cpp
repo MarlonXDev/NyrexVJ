@@ -47,9 +47,10 @@ LayerStripState sanitizeLayerStrip(const LayerStripState& state) {
     return out;
 }
 
-float layerStripWidth(const LayerStripState& state) {
+float layerStripWidth(const LayerStripState& state, float unit) {
     const LayerStripState clean = sanitizeLayerStrip(state);
-    return clean.collapsed ? kLayerStripCollapsedWidth * clean.scale : clean.width * clean.scale;
+    const float factor = std::clamp(finiteOr(unit, 1.0f), 0.25f, 8.0f);
+    return (clean.collapsed ? kLayerStripCollapsedWidth * clean.scale : clean.width * clean.scale) * factor;
 }
 
 bool applyLayerStripSetting(LayerStripState& state, const std::string& key, const std::string& value) {
@@ -77,19 +78,20 @@ std::string formatLayerStrip(const LayerStripState& state) {
     return buffer;
 }
 
-StripLayout layoutLayerStrip(const LayerStripState& state, float spacing) {
+StripLayout layoutLayerStrip(const LayerStripState& state, float spacing, float unit) {
     const LayerStripState clean = sanitizeLayerStrip(state);
     StripLayout layout;
-    const float total = clean.width * clean.scale;
+    const float factor = std::clamp(finiteOr(unit, 1.0f), 0.25f, 8.0f);
+    const float total = clean.width * clean.scale * factor;
     const float gap = std::max(0.0f, finiteOr(spacing, 2.0f));
     if (clean.collapsed) {
-        layout.leftWidth = kLayerStripCollapsedWidth * clean.scale;
+        layout.leftWidth = kLayerStripCollapsedWidth * clean.scale * factor;
         return layout;
     }
     layout.faders = true;
-    const float faderWidth = std::round(16.0f * clean.scale);
+    const float faderWidth = std::round(16.0f * clean.scale * factor);
     const float block = faderWidth * 3.0f + gap * 2.0f;
-    layout.leftWidth = std::max(40.0f, total - block - gap * 2.0f);
+    layout.leftWidth = std::max(40.0f * factor, total - block - gap * 2.0f);
     const float start = layout.leftWidth + gap * 2.0f;
     layout.master = {start, faderWidth};
     layout.audio = {start + faderWidth + gap, faderWidth};

@@ -12,4 +12,20 @@ struct DeckBarProbe {
 
 inline DeckBarProbe g_deckBarProbe;
 
+struct DeckGridProbe {
+    float cellW = 0.0f;
+    float cellH = 0.0f;
+    float labelH = 0.0f;
+    float headerH = 0.0f;
+    float compH = 0.0f;
+    float firstLeft = 0.0f;
+    float lastRight = 0.0f;
+    float stripRow = 0.0f;
+    float stripFont = 0.0f;
+    float compRow = 0.0f;
+    float compFont = 0.0f;
+};
+
+inline DeckGridProbe g_deckGridProbe;
+
 }

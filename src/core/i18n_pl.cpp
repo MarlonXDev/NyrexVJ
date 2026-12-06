@@ -5114,6 +5114,7 @@ const Translation kPolish[] = {
     {"Wait until the download has finished.", "Poczekaj, aż pobieranie się zakończy."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Wpisz adres, który dostajesz od gospodarza, na przykład https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Na tym komputerze nie znaleziono wolnego portu."},
+    {"Recommended for this screen: %d%%", "Zalecane dla tego ekranu: %d%%"},
 };
 
 }

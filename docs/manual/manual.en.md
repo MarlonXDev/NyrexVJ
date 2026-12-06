@@ -65,7 +65,7 @@ Get `NyrexVJ.exe` from the [Releases page](https://github.com/MarlonXDev/NyrexVJ
 
 The release also contains `NyrexVJ-windows-x64.zip` with the program, the changelogs and the readmes, and `SHA256SUMS.txt`, see [Check your download](#install/install-checksums).
 
-The size of the interface follows the scale that Windows sets for the screen (in Windows under System, Display, Scale: 100, 125, 150, 200 percent and so on) by itself, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. If that is still too small or too large for you, Settings, Appearance, Scale has the slider Interface size on top of it (also `Ctrl+=`, `Ctrl+-` and `Ctrl+0`), and the box Match the display scale can be switched off.
+The size of the interface follows the scale that Windows sets for the screen (in Windows under System, Display, Scale: 100, 125, 150, 200 percent and so on) by itself, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale and the recommended size say, so that texts and buttons keep their room. If that is still too small or too large for you, Settings, Appearance, Scale has the slider Interface size on top of it (also `Ctrl+=`, `Ctrl+-` and `Ctrl+0`), and the box Match the display scale can be switched off.
 
 > Note: The Windows program is built and its automated tests pass on a build server, but nobody has watched `NyrexVJ.exe` start and draw on a real Windows PC in the project's tests yet. Everything that exists only on Windows, for example Spout, the Windows updater and the hot plugging of screens, is therefore marked as not tried. docs/KNOWN_ISSUES.md has the full list of open limits.
 
@@ -595,7 +595,7 @@ Follow actions store a column of their layer. A move does not change those numbe
 
 ## The layer strip next to the grid {#layer-row}
 
-Left of the clip grid there is a narrow strip with the controls of every layer, about 144 pixels wide at first. Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
+Left of the clip grid there is a narrow strip with the controls of every layer, about 176 points wide at first (larger with the interface size). Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
 
 A block is made of these parts:
 
@@ -5208,22 +5208,22 @@ To use a file you received, drop it onto the NyrexVJ window, or enter its path i
 
 Settings, Appearance, Scale has two controls.
 
-- **Interface size** is a slider from 0.70 to 2.50 (70 to 250 percent). It scales the text, the space around it, the rounded corners, the scrollbars and the windows that open at a fixed size. A window never opens larger than the main window. Reset puts it back to 1.00. The View menu and `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same in steps.
+- **Interface size** is a slider from 0.70 to 2.50 (70 to 250 percent). It scales the text, the space around it, the rounded corners, the scrollbars and the windows that open at a fixed size. A window never opens larger than the main window. Reset puts it back to the recommended size for the screen, which is shown below the slider. The View menu and `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same in steps.
 - **Match the display scale** is on by default. NyrexVJ then follows the scale that your operating system sets for the screen the window is on (125 percent is 1.25), on top of the slider, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. The current display scale is shown next to the box. Untick the box to see the interface at the size of the slider alone.
 
-Both settings are saved. At first the slider is at 1.00 and the display scale is followed, so a screen with 200 percent in Windows shows the interface twice as large without any setting.
+Both settings are saved. At the first start the slider is set to the size that fits the screen. The height of the screen, divided by the display scale, is compared with 860: up to 860 the slider stays at 1.00, a screen of 1080 points gets 1.25, one of 1440 points gets 1.65, and 2.00 is the most. The display scale is followed on top of that, so a 4K screen with 200 percent in Windows (1080 points high) gets 1.25 on top of the 200 percent. Before 0.119.0 the slider started at 1.00 on every screen. When the slider was still at 1.00, the first start of 0.119.0 sets it to the recommended size once; a value that you chose yourself stays as it was.
 
 The two settings work together, and together they have a limit: the Interface size times the display scale cannot go above 4.00. If you set the slider to 2.50 on a screen with a display scale of 200 percent, NyrexVJ uses 2.00 for the slider in that run, so that the windows stay usable. The value of the slider that you chose stays saved and is not changed. The display scale itself is taken from 0.75 to 4.00.
 
 ## Window size and position {#window-size}
 
-NyrexVJ remembers the size of its main window and whether it was maximized, and opens the next time the same way. The default is 1600 by 900 and not maximized; as long as the window has that size nothing is saved.
+NyrexVJ remembers the size of its main window and whether it was maximized, and opens the next time the same way. The default is 1600 by 900, made larger by the display scale and the recommended size and fitted to the screen, and not maximized; as long as the window has that size nothing is saved.
 
 Settings, Appearance, Window has one option, **Remember the window position**. It is off by default. When it is on, the window also opens where you left it; when it is off, the system chooses the place and only the size is kept.
 
 Whatever was saved, the window is brought back onto a screen that is connected. If it is larger than the usable part of that screen (the screen without the task bar), it is made smaller. If it would be partly or completely outside, it is moved inside. A position on a screen that you have unplugged is dropped, and the window opens where the system puts it. A saved size that is nonsense (below 640 by 360 or far too large) is ignored. A window that is minimized does not change what is saved.
 
-`NyrexVJ --reset-interface` forgets the saved size, the position and the maximized state as well.
+`NyrexVJ --reset-interface` forgets the saved size, the position and the maximized state as well, and puts the interface size back to the recommended size.
 
 ## Look and colour {#look-themes}
 

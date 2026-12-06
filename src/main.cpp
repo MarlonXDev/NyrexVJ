@@ -32,6 +32,7 @@
 #include "app/scene_selftest.hpp"
 #include "app/shader_selftest.hpp"
 #include "control/netsync_show.hpp"
+#include "core/ui_scale.hpp"
 #include "core/frame_pacer.hpp"
 #include "core/frame_stats.hpp"
 #include "core/library_kind.hpp"
@@ -482,9 +483,11 @@ Options parseOptions(int argc, char** argv) {
             }
         } else if (arg == "--shader-editor-uitest") {
             options.shaderEditorUiTest = true;
+            options.start.keepInterfaceScale = true;
             options.start.shaderEditor = true;
         } else if (arg == "--interface-uitest") {
             options.interfaceUiTest = true;
+            options.start.keepInterfaceScale = true;
         } else if (arg == "--id-audit") {
             options.idAudit = true;
         } else if (arg == "--reset-layout") {
@@ -615,10 +618,15 @@ nvj::windowgeo::State restoredWindowState(bool ignoreSaved) {
     }
     float scaleX = 1.0f;
     float scaleY = 1.0f;
+    float recommended = 1.0f;
     if (GLFWmonitor* primary = glfwGetPrimaryMonitor()) {
         glfwGetMonitorContentScale(primary, &scaleX, &scaleY);
+        const GLFWvidmode* mode = glfwGetVideoMode(primary);
+        if (mode != nullptr) {
+            recommended = nvj::uiscale::recommended(static_cast<float>(mode->height), scaleY);
+        }
     }
-    state = nvj::windowgeo::scaleDefaultSize(state, scaleX);
+    state = nvj::windowgeo::scaleDefaultSize(state, scaleX * recommended);
     return nvj::windowgeo::fit(state, areas);
 }
 

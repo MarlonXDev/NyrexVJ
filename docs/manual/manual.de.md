@@ -65,7 +65,7 @@ Lade `NyrexVJ.exe` von der [Releases-Seite](https://github.com/MarlonXDev/NyrexV
 
 Das Release enthält außerdem `NyrexVJ-windows-x64.zip` mit dem Programm, den Changelogs und den Readmes sowie `SHA256SUMS.txt`, siehe [Prüfe deinen Download](#install/install-checksums).
 
-Die Größe der Oberfläche folgt von selbst der Skalierung, die Windows für den Bildschirm einstellt (in Windows unter System, Anzeige, Skalierung: 100, 125, 150, 200 Prozent und so weiter), und sie folgt einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird so viel größer, wie die Skalierung sagt, damit Texte und Knöpfe ihren Platz behalten. Ist das dir noch zu klein oder zu groß, hat Einstellungen, Aussehen, Skalierung zusätzlich den Regler Oberflächengröße (auch `Strg+=`, `Strg+-` und `Strg+0`), und das Kästchen Bildschirmskalierung übernehmen lässt sich ausschalten.
+Die Größe der Oberfläche folgt von selbst der Skalierung, die Windows für den Bildschirm einstellt (in Windows unter System, Anzeige, Skalierung: 100, 125, 150, 200 Prozent und so weiter), und sie folgt einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird so viel größer, wie die Skalierung und die empfohlene Größe sagen, damit Texte und Knöpfe ihren Platz behalten. Ist das dir noch zu klein oder zu groß, hat Einstellungen, Aussehen, Skalierung zusätzlich den Regler Oberflächengröße (auch `Strg+=`, `Strg+-` und `Strg+0`), und das Kästchen Bildschirmskalierung übernehmen lässt sich ausschalten.
 
 > Hinweis: Das Windows-Programm wird gebaut und seine automatischen Tests laufen auf einem Build-Server durch, aber niemand hat in den Tests des Projekts gesehen, dass `NyrexVJ.exe` auf einem echten Windows-PC startet und zeichnet. Alles, was es nur unter Windows gibt, zum Beispiel Spout, der Windows-Updater und das Anstecken von Bildschirmen im Betrieb, gilt deshalb als nicht ausprobiert. docs/KNOWN_ISSUES.md hat die vollständige Liste der offenen Grenzen.
 
@@ -595,7 +595,7 @@ Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese 
 
 ## Die Layer-Leiste neben dem Raster {#layer-row}
 
-Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Pixel breit. Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
+Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 176 Punkte breit (größer mit der Oberflächengröße). Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
 
 Ein Block besteht aus diesen Teilen:
 
@@ -5208,22 +5208,22 @@ Um eine erhaltene Datei zu benutzen, ziehst du sie auf das NyrexVJ-Fenster oder 
 
 Einstellungen, Aussehen, Skalierung hat zwei Bedienelemente.
 
-- **Oberflächengröße** ist ein Regler von 0,70 bis 2,50 (70 bis 250 Prozent). Er skaliert den Text, den Abstand darum, die abgerundeten Ecken, die Scrollbalken und die Fenster, die in fester Größe aufgehen. Ein Fenster geht nie größer auf als das Hauptfenster. Zurücksetzen stellt 1,00 wieder her. Das Menü Ansicht und `Strg+=`, `Strg+-` und `Strg+0` tun dasselbe in Schritten.
-- **Bildschirmskalierung übernehmen** ist standardmäßig an. NyrexVJ folgt dann der Skalierung, die dein Betriebssystem für den Bildschirm des Fensters einstellt (125 Prozent sind 1,25), zusätzlich zum Regler, und es folgt auch einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird um so viel größer gemacht, wie die Skalierung sagt, damit Texte und Knöpfe ihren Platz behalten. Die aktuelle Bildschirmskalierung steht neben dem Kästchen. Nimm den Haken weg, um die Oberfläche nur in der Größe des Reglers zu sehen.
+- **Oberflächengröße** ist ein Regler von 0,70 bis 2,50 (70 bis 250 Prozent). Er skaliert den Text, den Abstand darum, die abgerundeten Ecken, die Scrollbalken und die Fenster, die in fester Größe aufgehen. Ein Fenster geht nie größer auf als das Hauptfenster. Zurücksetzen stellt die empfohlene Größe für den Bildschirm wieder her, sie steht unter dem Regler. Das Menü Ansicht und `Strg+=`, `Strg+-` und `Strg+0` tun dasselbe in Schritten.
+- **Bildschirmskalierung übernehmen** ist standardmäßig an. NyrexVJ folgt dann der Skalierung, die dein Betriebssystem für den Bildschirm des Fensters einstellt (125 Prozent sind 1,25), zusätzlich zum Regler, und es folgt auch einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird um so viel größer gemacht, wie die Skalierung und die empfohlene Größe sagen, damit Texte und Knöpfe ihren Platz behalten. Die aktuelle Bildschirmskalierung steht neben dem Kästchen. Nimm den Haken weg, um die Oberfläche nur in der Größe des Reglers zu sehen.
 
-Beide Einstellungen werden gespeichert. Am Anfang steht der Regler auf 1,00 und die Bildschirmskalierung wird übernommen, ein Bildschirm mit 200 Prozent in Windows zeigt die Oberfläche also ohne jede Einstellung doppelt so groß.
+Beide Einstellungen werden gespeichert. Beim ersten Start wird der Regler auf die Größe gestellt, die zum Bildschirm passt. Die Höhe des Bildschirms, geteilt durch die Bildschirmskalierung, wird mit 860 verglichen: bis 860 bleibt der Regler bei 1,00, ein Bildschirm mit 1080 Punkten bekommt 1,25, einer mit 1440 Punkten 1,65, und 2,00 ist das Höchste. Die Bildschirmskalierung wird zusätzlich übernommen, ein 4K-Bildschirm mit 200 Prozent in Windows (1080 Punkte hoch) bekommt also 1,25 zusätzlich zu den 200 Prozent. Vor 0.119.0 stand der Regler auf jedem Bildschirm zuerst auf 1,00. War der Regler noch auf 1,00, stellt der erste Start von 0.119.0 ihn einmal auf die empfohlene Größe; ein Wert, den du selbst gewählt hast, bleibt, wie er war.
 
 Die beiden Einstellungen wirken zusammen, und zusammen haben sie eine Grenze: Oberflächengröße mal Bildschirmskalierung kann nicht über 4,00 gehen. Stellst du den Regler auf 2,50 an einem Bildschirm mit 200 Prozent Skalierung, nimmt NyrexVJ in diesem Lauf 2,00 für den Regler, damit die Fenster benutzbar bleiben. Der Wert, den du am Regler gewählt hast, bleibt gespeichert und wird nicht verändert. Die Bildschirmskalierung selbst wird von 0,75 bis 4,00 übernommen.
 
 ## Fenstergröße und Fensterposition {#window-size}
 
-NyrexVJ merkt sich die Größe seines Hauptfensters und ob es maximiert war, und öffnet beim nächsten Mal genauso. Standard sind 1600 mal 900 ohne Maximieren; solange das Fenster diese Größe hat, wird nichts gespeichert.
+NyrexVJ merkt sich die Größe seines Hauptfensters und ob es maximiert war, und öffnet beim nächsten Mal genauso. Standard sind 1600 mal 900, größer gemacht um die Bildschirmskalierung und die empfohlene Größe und an den Bildschirm angepasst, ohne Maximieren; solange das Fenster diese Größe hat, wird nichts gespeichert.
 
 Einstellungen, Aussehen, Fenster hat eine Option, **Fensterposition merken**. Sie ist standardmäßig aus. Ist sie an, öffnet sich das Fenster auch dort, wo du es verlassen hast; ist sie aus, wählt das System den Platz und nur die Größe bleibt erhalten.
 
 Was auch immer gespeichert wurde: Das Fenster wird immer auf einen angeschlossenen Bildschirm zurückgeholt. Ist es größer als der nutzbare Teil dieses Bildschirms (der Bildschirm ohne Taskleiste), wird es kleiner gemacht. Läge es teilweise oder ganz außerhalb, wird es nach innen verschoben. Eine Position auf einem Bildschirm, den du abgesteckt hast, wird verworfen, und das Fenster öffnet sich dort, wo das System es hinsetzt. Eine gespeicherte Größe, die Unsinn ist (unter 640 mal 360 oder viel zu groß), wird ignoriert. Ein Fenster, das minimiert ist, ändert nichts an dem, was gespeichert wird.
 
-`NyrexVJ --reset-interface` vergisst auch die gespeicherte Größe, die Position und den Zustand maximiert.
+`NyrexVJ --reset-interface` vergisst auch die gespeicherte Größe, die Position und den Zustand maximiert und stellt die Oberflächengröße auf die empfohlene Größe.
 
 ## Aussehen und Farbe {#look-themes}
 

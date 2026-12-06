@@ -5114,6 +5114,7 @@ const Translation kCzech[] = {
     {"Wait until the download has finished.", "Počkejte, až se stahování dokončí."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Zadejte adresu, kterou vám dá hostitel, například https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Na tomto počítači nebyl nalezen žádný volný port."},
+    {"Recommended for this screen: %d%%", "Doporučeno pro tuto obrazovku: %d%%"},
 };
 
 }

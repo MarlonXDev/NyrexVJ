@@ -5,7 +5,7 @@
 namespace nvj {
 
 constexpr float kLayerStripMinWidth = 100.0f;
-constexpr float kLayerStripDefaultWidth = 144.0f;
+constexpr float kLayerStripDefaultWidth = 176.0f;
 constexpr float kLayerStripMaxWidth = 240.0f;
 constexpr float kLayerStripCollapsedWidth = 58.0f;
 constexpr float kLayerStripMinScale = 0.8f;
@@ -20,7 +20,7 @@ struct LayerStripState {
 };
 
 LayerStripState sanitizeLayerStrip(const LayerStripState& state);
-float layerStripWidth(const LayerStripState& state);
+float layerStripWidth(const LayerStripState& state, float unit = 1.0f);
 bool applyLayerStripSetting(LayerStripState& state, const std::string& key, const std::string& value);
 std::string formatLayerStrip(const LayerStripState& state);
 
@@ -37,7 +37,7 @@ struct StripLayout {
     bool faders = false;
 };
 
-StripLayout layoutLayerStrip(const LayerStripState& state, float spacing);
+StripLayout layoutLayerStrip(const LayerStripState& state, float spacing, float unit = 1.0f);
 
 const char* layerBusLabel(int bus);
 int nextLayerBus(int bus);

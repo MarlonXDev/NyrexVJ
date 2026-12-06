@@ -303,9 +303,12 @@ void testLayerFade() {
 void testLayerStrip() {
     LayerStripState state;
     CHECK(state.width == kLayerStripDefaultWidth);
-    CHECK(state.width >= 130.0f && state.width <= 150.0f);
+    CHECK(state.width >= 160.0f && state.width <= 190.0f);
     CHECK(!state.collapsed && state.showComposition && state.scale == 1.0f);
     CHECK(layerStripWidth(state) == kLayerStripDefaultWidth);
+    CHECK(layerStripWidth(state, 1.5f) == kLayerStripDefaultWidth * 1.5f);
+    CHECK(layerStripWidth(state, std::numeric_limits<float>::quiet_NaN()) == kLayerStripDefaultWidth);
+    CHECK(layerStripWidth(state, 99.0f) == kLayerStripDefaultWidth * 8.0f);
 
     LayerStripState wide;
     wide.width = 900.0f;
@@ -375,6 +378,11 @@ void testLayerStrip() {
     CHECK(narrow.leftWidth >= 40.0f);
     const StripLayout folded = layoutLayerStrip(collapsed, 2.0f);
     CHECK(!folded.faders && folded.leftWidth == kLayerStripCollapsedWidth * 1.25f);
+    const StripLayout big = layoutLayerStrip(LayerStripState{}, 3.0f, 1.5f);
+    CHECK(big.faders && big.video.x + big.video.width <= kLayerStripDefaultWidth * 1.5f + 0.5f);
+    CHECK(big.master.width >= layout.master.width * 1.4f && big.leftWidth > layout.leftWidth * 1.3f);
+    const StripLayout bigFolded = layoutLayerStrip(collapsed, 3.0f, 2.0f);
+    CHECK(!bigFolded.faders && bigFolded.leftWidth == kLayerStripCollapsedWidth * 1.25f * 2.0f);
     const StripLayout oddGap = layoutLayerStrip(LayerStripState{}, std::numeric_limits<float>::quiet_NaN());
     CHECK(oddGap.faders && std::isfinite(oddGap.video.x));
 

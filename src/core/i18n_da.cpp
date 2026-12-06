@@ -5114,6 +5114,7 @@ const Translation kDanish[] = {
     {"Wait until the download has finished.", "Vent, til downloaden er færdig."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Skriv den adresse, som værten giver dig, for eksempel https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Der blev ikke fundet nogen ledig port på denne computer."},
+    {"Recommended for this screen: %d%%", "Anbefalet til denne skærm: %d%%"},
 };
 
 }

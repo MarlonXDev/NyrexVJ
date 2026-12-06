@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/deck_bar_probe.hpp"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -29,14 +30,15 @@ const ImVec4 kSoloTint(0.95f, 0.82f, 0.25f, 1.0f);
 
 struct StripStyle {
     float scale = 1.0f;
+    float unit = 1.0f;
     float gap = 2.0f;
     float rowHeight = 18.0f;
 };
 
 void pushStripStyle(const StripStyle& style) {
-    ImGui::PushFont(nullptr, ImGui::GetFontSize() * style.scale);
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * style.scale);
     const float pad = std::max(0.0f, (style.rowHeight - ImGui::GetFontSize()) * 0.5f);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f, pad));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f * style.unit, pad));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(style.gap, style.gap));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 2.0f);
 }
@@ -84,10 +86,10 @@ bool App::stripFader(const char* id, const char* letter, float* value, float low
     ImGui::PushID(id);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const float chipHeight = std::ceil(ImGui::GetFontSize() * 0.95f);
-    const ImVec2 sliderSize(size.x, std::max(8.0f, size.y - chipHeight - 1.0f));
+    const ImVec2 sliderSize(size.x, std::max(ui::px(8.0f), size.y - chipHeight - 1.0f));
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + chipHeight + 1.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 5.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ui::px(5.0f));
     ImGui::PushStyleColor(ImGuiCol_SliderGrab, tint);
     ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, ImVec4(std::min(1.0f, tint.x + 0.15f), std::min(1.0f, tint.y + 0.15f), std::min(1.0f, tint.z + 0.15f), 1.0f));
     bool changed = ImGui::VSliderFloat("##fader", sliderSize, value, low, high, "", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput);
@@ -170,8 +172,10 @@ void App::drawLayerStrip(int row, float height) {
     const LayerStripState strip = sanitizeLayerStrip(layerStrip_);
     StripStyle style;
     style.scale = strip.scale;
-    style.rowHeight = std::max(14.0f, std::floor((height - style.gap * 2.0f) / 3.0f));
-    const StripLayout layout = layoutLayerStrip(strip, style.gap);
+    style.unit = ui::scale();
+    style.gap = 2.0f * style.unit;
+    style.rowHeight = std::max(std::ceil(ImGui::GetFontSize() * style.scale) + 3.0f * style.unit, std::floor((height - style.gap * 2.0f) / 3.0f));
+    const StripLayout layout = layoutLayerStrip(strip, style.gap, style.unit);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const bool live = engine_.layerLive(row);
     const bool selected = row == selectedLayer_;
@@ -185,19 +189,21 @@ void App::drawLayerStrip(int row, float height) {
     } else if (live) {
         edge = ImGui::GetColorU32(ui::kAccent);
     }
-    draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f, origin.y + height), edge);
+    draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f * style.unit, origin.y + height), edge);
 
     pushStripStyle(style);
+    g_deckGridProbe.stripRow = style.rowHeight;
+    g_deckGridProbe.stripFont = ImGui::GetFontSize();
     ImGui::PushID(row);
     bool openMenu = false;
-    const float indent = 5.0f;
-    const float inner = std::max(40.0f, layout.leftWidth - indent);
+    const float indent = 5.0f * style.unit;
+    const float inner = std::max(40.0f * style.unit, layout.leftWidth - indent);
     const float rowStep = style.rowHeight + style.gap;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y));
     ImGui::BeginGroup();
 
     const std::string tag = "L" + std::to_string(row + 1);
-    const float tagWidth = layout.faders ? std::ceil(ImGui::CalcTextSize("L4").x) + 8.0f : inner;
+    const float tagWidth = layout.faders ? std::ceil(ImGui::CalcTextSize("L4").x) + 8.0f * style.unit : inner;
     if (selected) {
         ImGui::PushStyleColor(ImGuiCol_Header, ui::kAccentHover);
         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ui::kAccentHover);
@@ -349,7 +355,7 @@ void App::drawLayerStrip(int row, float height) {
     ImGui::PopID();
     popStripStyle();
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + height));
-    ImGui::Dummy(ImVec2(layerStripWidth(strip) - 4.0f, 0.0f));
+    ImGui::Dummy(ImVec2(layerStripWidth(strip, style.unit) - 4.0f * style.unit, 0.0f));
 }
 
 void App::drawLayerStripMenu(int row) {
@@ -529,22 +535,26 @@ void App::drawCompositionStrip(float height) {
     const LayerStripState strip = sanitizeLayerStrip(layerStrip_);
     StripStyle style;
     style.scale = strip.scale;
-    style.rowHeight = std::max(14.0f, std::floor((height - style.gap * 2.0f) / 3.0f));
-    const StripLayout layout = layoutLayerStrip(strip, style.gap);
+    style.unit = ui::scale();
+    style.gap = 2.0f * style.unit;
+    style.rowHeight = std::max(std::ceil(ImGui::GetFontSize() * style.scale) + 3.0f * style.unit, std::floor((height - style.gap * 2.0f) / 3.0f));
+    const StripLayout layout = layoutLayerStrip(strip, style.gap, style.unit);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f, origin.y + height), engine_.blackout ? ImGui::GetColorU32(kStopTint) : ImGui::GetColorU32(ImVec4(0.45f, 0.45f, 0.45f, 1.0f)));
+    draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f * style.unit, origin.y + height), engine_.blackout ? ImGui::GetColorU32(kStopTint) : ImGui::GetColorU32(ImVec4(0.45f, 0.45f, 0.45f, 1.0f)));
 
     pushStripStyle(style);
+    g_deckGridProbe.compRow = style.rowHeight;
+    g_deckGridProbe.compFont = ImGui::GetFontSize();
     ImGui::PushID("composition");
     bool openMenu = false;
     bool openTransition = false;
-    const float indent = 5.0f;
-    const float inner = std::max(40.0f, layout.leftWidth - indent);
+    const float indent = 5.0f * style.unit;
+    const float inner = std::max(40.0f * style.unit, layout.leftWidth - indent);
     const float rowStep = style.rowHeight + style.gap;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y));
     ImGui::BeginGroup();
-    const float tagWidth = std::ceil(ImGui::CalcTextSize("Comp").x) + 8.0f;
+    const float tagWidth = std::ceil(ImGui::CalcTextSize("Comp").x) + 8.0f * style.unit;
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", tr("Comp"));
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
@@ -649,7 +659,7 @@ void App::drawCompositionStrip(float height) {
     ImGui::PopID();
     popStripStyle();
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + height));
-    ImGui::Dummy(ImVec2(layerStripWidth(strip) - 4.0f, 0.0f));
+    ImGui::Dummy(ImVec2(layerStripWidth(strip, style.unit) - 4.0f * style.unit, 0.0f));
 }
 
 void App::drawLayerStripOptions() {

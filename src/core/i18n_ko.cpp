@@ -5114,6 +5114,7 @@ const Translation kKorean[] = {
     {"Wait until the download has finished.", "다운로드가 끝날 때까지 기다리세요."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "호스트가 알려 준 주소를 입력하세요. 예: https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "이 컴퓨터에서 사용 가능한 포트를 찾을 수 없었습니다."},
+    {"Recommended for this screen: %d%%", "이 화면에 권장: %d%%"},
 };
 
 }

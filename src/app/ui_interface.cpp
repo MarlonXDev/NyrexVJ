@@ -240,10 +240,49 @@ void App::rememberWindowGeometry(const windowgeo::State& state) {
     settings_.windowY = state.y;
 }
 
+float App::recommendedInterfaceScale() const {
+    GLFWmonitor* monitor = nullptr;
+    if (window_ != nullptr) {
+        monitor = glfwGetWindowMonitor(window_);
+        if (monitor == nullptr) {
+            int x = 0;
+            int y = 0;
+            int width = 0;
+            int height = 0;
+            glfwGetWindowPos(window_, &x, &y);
+            glfwGetWindowSize(window_, &width, &height);
+            const int centerX = x + width / 2;
+            const int centerY = y + height / 2;
+            int count = 0;
+            GLFWmonitor** monitors = glfwGetMonitors(&count);
+            for (int i = 0; monitors != nullptr && i < count && monitor == nullptr; ++i) {
+                int left = 0;
+                int top = 0;
+                glfwGetMonitorPos(monitors[i], &left, &top);
+                const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
+                if (mode != nullptr && centerX >= left && centerX < left + mode->width && centerY >= top && centerY < top + mode->height) {
+                    monitor = monitors[i];
+                }
+            }
+        }
+    }
+    if (monitor == nullptr) {
+        monitor = glfwGetPrimaryMonitor();
+    }
+    if (monitor == nullptr) {
+        return 1.0f;
+    }
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
+    glfwGetMonitorContentScale(monitor, &scaleX, &scaleY);
+    return uiscale::recommended(mode != nullptr ? static_cast<float>(mode->height) : 0.0f, settings_.uiAutoScale ? scaleY : 1.0f);
+}
+
 void App::changeInterfaceScale(int direction) {
     float value = settings_.uiScale;
     if (direction == 0) {
-        value = 1.0f;
+        value = recommendedInterfaceScale();
     } else {
         value = std::round((value + 0.1f * static_cast<float>(direction)) * 100.0f) / 100.0f;
     }
@@ -676,10 +715,11 @@ void App::drawInterfaceOptions() {
         }
         ImGui::SameLine();
         if (ImGui::SmallButton(trId("Reset", "optScaleReset"))) {
-            uiScaleEdit_ = 1.0f;
-            settings_.uiScale = 1.0f;
+            uiScaleEdit_ = recommendedInterfaceScale();
+            settings_.uiScale = uiScaleEdit_;
             saveSettings(settings_);
         }
+        ImGui::TextDisabled(tr("Recommended for this screen: %d%%"), static_cast<int>(std::lround(recommendedInterfaceScale() * 100.0f)));
         if (ImGui::Checkbox(trId("Match the display scale", "optAutoScale"), &settings_.uiAutoScale)) {
             saveSettings(settings_);
         }

@@ -5114,6 +5114,7 @@ const Translation kDutch[] = {
     {"Wait until the download has finished.", "Wacht tot de download klaar is."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Typ het adres dat de host je geeft, bijvoorbeeld https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Er is geen vrije poort gevonden op deze computer."},
+    {"Recommended for this screen: %d%%", "Aanbevolen voor dit scherm: %d%%"},
 };
 
 }

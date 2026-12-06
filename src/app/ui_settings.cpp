@@ -145,7 +145,7 @@ void App::drawSettingsWindow() {
         return;
     }
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ui::setNextWindowSize(ImVec2(std::min(880.0f, viewport->Size.x - 40.0f), std::min(580.0f, viewport->Size.y - 60.0f)), ImGuiCond_Appearing);
+    ui::setNextWindowSize(ImVec2(1000.0f, 680.0f), ImGuiCond_Appearing);
     ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ui::setNextWindowSizeConstraints(ImVec2(560.0f, 340.0f), ImVec2(FLT_MAX, FLT_MAX));
     if (settingsFocus_) {
@@ -157,15 +157,15 @@ void App::drawSettingsWindow() {
         return;
     }
 
-    ImGui::BeginChild("settingsNav", ImVec2(ui::px(180.0f), 0.0f), ImGuiChildFlags_Borders);
+    ImGui::BeginChild("settingsNav", ImVec2(ui::px(200.0f), 0.0f), ImGuiChildFlags_Borders);
     for (int i = 0; i < SettingsPageCount; ++i) {
         ImGui::PushID(i);
         const ImVec2 itemPos = ImGui::GetCursorScreenPos();
-        if (ImGui::Selectable(settingsPageTitle(i), settingsPage_ == i, 0, ImVec2(0.0f, ui::px(30.0f)))) {
+        if (ImGui::Selectable(settingsPageTitle(i), settingsPage_ == i, 0, ImVec2(0.0f, ui::px(34.0f)))) {
             settingsPage_ = i;
         }
         if (settingsPage_ == i) {
-            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(itemPos.x - ui::px(2.0f), itemPos.y), ImVec2(itemPos.x + ui::px(2.0f), itemPos.y + ui::px(30.0f)), ImGui::GetColorU32(ui::kAccent));
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(itemPos.x - ui::px(2.0f), itemPos.y), ImVec2(itemPos.x + ui::px(2.0f), itemPos.y + ui::px(34.0f)), ImGui::GetColorU32(ui::kAccent));
         }
         ImGui::PopID();
     }
@@ -550,18 +550,35 @@ void App::drawVersionSection() {
             versionPickTag_ = picked->tag;
         }
 
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ui::beginCombo("##versionPick", labelOf(*picked).c_str())) {
-            for (const ReleaseInfo& release : list.releases) {
-                if (ImGui::Selectable(labelOf(release).c_str(), release.tag == versionPickTag_)) {
-                    versionPickTag_ = release.tag;
-                }
+        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.1f);
+        const float rowHeight = std::ceil(ImGui::GetFontSize() * 1.5f);
+        const int shownRows = std::clamp(static_cast<int>(list.releases.size()), 3, 6);
+        const float listHeight = (rowHeight + ImGui::GetStyle().ItemSpacing.y) * static_cast<float>(shownRows) - ImGui::GetStyle().ItemSpacing.y + ImGui::GetStyle().WindowPadding.y * 2.0f;
+        ImGui::BeginChild("versionList", ImVec2(0.0f, listHeight), ImGuiChildFlags_Borders);
+        ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
+        for (const ReleaseInfo& release : list.releases) {
+            ImGui::PushID(release.tag.c_str());
+            const bool current = isCurrent(release);
+            if (current) {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetColorU32(ui::kAccentHover));
             }
-            ImGui::EndCombo();
+            if (ImGui::Selectable(labelOf(release).c_str(), release.tag == versionPickTag_, 0, ImVec2(0.0f, rowHeight))) {
+                versionPickTag_ = release.tag;
+            }
+            if (current) {
+                ImGui::PopStyleColor();
+            }
+            if (release.tag == versionPickTag_ && ImGui::IsWindowAppearing()) {
+                ImGui::SetScrollHereY(0.5f);
+            }
+            ImGui::PopID();
         }
+        ImGui::PopStyleVar();
+        ImGui::EndChild();
+        ImGui::PopFont();
 
         if (!isNightly(*picked) && !picked->notes.empty()) {
-            ImGui::BeginChild("versionNotes", ImVec2(0.0f, ui::px(150.0f)), ImGuiChildFlags_Borders);
+            ImGui::BeginChild("versionNotes", ImVec2(0.0f, ui::px(230.0f)), ImGuiChildFlags_Borders);
             const std::vector<ChangelogItem> noteItems = parseChangelogItems(picked->notes);
             if (noteItems.empty()) {
                 ImGui::TextWrapped("%s", picked->notes.c_str());
@@ -580,7 +597,10 @@ void App::drawVersionSection() {
         }
         const std::string buttonLabel = std::string(buffer) + "###verSwitch";
         ImGui::BeginDisabled(updater_.busy() || isCurrent(*picked));
-        if (ImGui::Button(buttonLabel.c_str())) {
+        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.1f);
+        const bool switchPressed = ImGui::Button(buttonLabel.c_str(), ImVec2(std::max(ui::px(260.0f), ImGui::CalcTextSize(buffer).x + ImGui::GetStyle().FramePadding.x * 4.0f), std::ceil(ImGui::GetFontSize() * 2.0f)));
+        ImGui::PopFont();
+        if (switchPressed) {
             std::string backupName;
             const std::string backupLabel = isNightly(*picked) ? std::string("newest") : versionToString(current.version);
             if (!backupSettingsForVersion(backupLabel, backupName)) {

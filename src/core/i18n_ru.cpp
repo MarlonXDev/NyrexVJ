@@ -5114,6 +5114,7 @@ const Translation kRussian[] = {
     {"Wait until the download has finished.", "Дождитесь окончания скачивания."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Введите адрес, который вам дал хост, например https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "На этом компьютере не найден свободный порт."},
+    {"Recommended for this screen: %d%%", "Рекомендуется для этого экрана: %d%%"},
 };
 
 }

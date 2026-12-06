@@ -5114,6 +5114,7 @@ const Translation kJapanese[] = {
     {"Wait until the download has finished.", "ダウンロードが終わるまでお待ちください。"},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "ホストから受け取ったアドレスを入力してください。例: https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "このコンピューターで空きポートが見つかりませんでした。"},
+    {"Recommended for this screen: %d%%", "この画面での推奨: %d%%"},
 };
 
 }

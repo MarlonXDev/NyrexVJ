@@ -400,7 +400,7 @@ void App::buildInterfaceTest() {
         ImGuiWindow* deck = ImGui::FindWindowByName("###deck");
         const ImGuiTable* grid = deck ? ImGui::TableFindByID(deck->GetID("deck")) : nullptr;
         const float pitch = grid && grid->ColumnsCount > 3 ? grid->Columns[3].MinX - grid->Columns[2].MinX : 0.0f;
-        record("the clip grid keeps three pixels between two tiles", std::fabs(pitch - 111.0f) < 0.6f, "tile pitch " + std::to_string(pitch));
+        record("the clip grid keeps three pixels between two tiles", std::fabs(pitch - (g_deckGridProbe.cellW + 3.0f * ui::scale())) < 0.6f, "tile pitch " + std::to_string(pitch) + ", tile " + std::to_string(g_deckGridProbe.cellW));
         float narrowest = 1000.0f;
         int tabsSeen = 0;
         for (const ImGuiWindow* window : {master, layer, clip}) {
@@ -457,7 +457,7 @@ void App::buildInterfaceTest() {
     };
     add(nullptr, 6, nullptr, [this, record, stripColumn]() {
         const float width = stripColumn();
-        record("The layer strip next to the clip matrix is 130 to 150 pixels wide by default", width >= 130.0f && width <= 150.0f, std::to_string(width) + " px");
+        record("The layer strip next to the clip matrix is 160 to 190 pixels wide by default", width >= 160.0f && width <= 190.0f, std::to_string(width) + " px");
     });
     add([this]() {
         layerStrip_.collapsed = true;
@@ -2329,7 +2329,7 @@ void App::buildInterfaceTest() {
     });
     press(ImGuiKey_0, true, false);
     add(nullptr, 3, nullptr, [this, record]() {
-        record("Ctrl+0 brings it back to 100 percent", std::fabs(settings_.uiScale - 1.0f) < 0.001f, std::to_string(settings_.uiScale));
+        record("Ctrl+0 brings it back to the recommended size for the screen", std::fabs(settings_.uiScale - recommendedInterfaceScale()) < 0.001f, std::to_string(settings_.uiScale) + " against " + std::to_string(recommendedInterfaceScale()));
     });
 
     for (const float scale : {1.25f, 1.5f, 2.0f}) {
@@ -3160,6 +3160,37 @@ void App::buildInterfaceTest() {
         record("with one deck at double size the deck bar still offers the plus button", probe.plus, std::to_string(probe.tabs) + " tabs, " + std::string(probe.compact ? "compact" : "tabs") + ", " + std::string(probe.plus ? "plus" : "no plus"));
     });
     shot("deck-bar-one-200");
+    const struct GridCase {
+        float scale;
+        const char* label;
+        const char* shotName;
+    } gridCases[] = {
+        {1.0f, " at the normal size", "deck-grid-100"},
+        {1.25f, " at one and a quarter times the size", "deck-grid-125"},
+        {1.5f, " at one and a half times the size", "deck-grid-150"},
+        {2.0f, " at double size", "deck-grid-200"},
+    };
+    for (const GridCase& gridCase : gridCases) {
+        const float gridScale = gridCase.scale;
+        const std::string gridLabel = gridCase.label;
+        add([this, gridScale]() {
+            settings_.uiScale = gridScale;
+            uiScaleEdit_ = gridScale;
+            resetWindowLayout();
+        }, 12, nullptr, [this, record, gridLabel]() {
+            const DeckGridProbe probe = g_deckGridProbe;
+            const ImGuiWindow* deck = ImGui::FindWindowByName("###deck");
+            const float right = deck ? deck->Pos.x + deck->Size.x : 0.0f;
+            const bool atMinimum = probe.cellW <= ui::px(92.0f) + 0.6f;
+            record("the clip cells keep their minimum width" + gridLabel, probe.cellW >= ui::px(92.0f) - 0.6f, "cell " + std::to_string(probe.cellW));
+            record("the clip grid fills the width of the deck window" + gridLabel, deck && probe.lastRight > 0.0f && (atMinimum || (probe.lastRight <= right + 0.5f && right - probe.lastRight <= ui::px(40.0f))), "grid ends at " + std::to_string(probe.lastRight) + " of " + std::to_string(right));
+            record("each clip cell has room for a picture above its name" + gridLabel, probe.cellH - probe.labelH >= ui::px(30.0f) - 0.6f && probe.labelH >= ImGui::GetFontSize(), "cell " + std::to_string(probe.cellH) + ", name bar " + std::to_string(probe.labelH));
+            const float expectedFont = ImGui::GetStyle().FontSizeBase * ui::scale() * layerStrip_.scale;
+            record("the text of the layer strip uses the interface size once" + gridLabel, std::fabs(probe.stripFont - expectedFont) < 0.6f && std::fabs(probe.compFont - expectedFont) < 0.6f, "strip font " + std::to_string(probe.stripFont) + ", comp font " + std::to_string(probe.compFont) + ", expected " + std::to_string(expectedFont));
+            record("the rows of the layer strip are as tall as their text" + gridLabel, probe.stripRow >= probe.stripFont && probe.compRow >= probe.compFont, "rows " + std::to_string(probe.stripRow) + " and " + std::to_string(probe.compRow));
+        });
+        shot(gridCase.shotName);
+    }
     add([this, deckSnapshot]() {
         for (int d = 0; d < kDeckCount; ++d) {
             engine_.comp.deckUsed[static_cast<size_t>(d)] = (*deckSnapshot)[static_cast<size_t>(d)];

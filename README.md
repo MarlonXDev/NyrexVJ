@@ -16,7 +16,7 @@
 
 NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 92 effects and 26 ready-made looks, so you can play right away.
 
-> Status: v0.118.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
+> Status: v0.119.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
 
 ## Download
 

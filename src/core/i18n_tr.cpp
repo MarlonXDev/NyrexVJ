@@ -5114,6 +5114,7 @@ const Translation kTurkish[] = {
     {"Wait until the download has finished.", "İndirme bitene kadar bekleyin."},
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Ev sahibinin size verdiği adresi yazın, örneğin https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Bu bilgisayarda boş port bulunamadı."},
+    {"Recommended for this screen: %d%%", "Bu ekran için önerilen: %d%%"},
 };
 
 }

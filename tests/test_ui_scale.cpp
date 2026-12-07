@@ -80,20 +80,21 @@ void testRecommendedScale() {
     using nvj::uiscale::recommended;
     CHECK(recommended(720.0f, 1.0f) == 1.0f);
     CHECK(recommended(768.0f, 1.0f) == 1.0f);
-    CHECK(recommended(900.0f, 1.0f) == 1.05f);
-    CHECK(recommended(1080.0f, 1.0f) == 1.25f);
-    CHECK(recommended(1200.0f, 1.0f) == 1.4f);
-    CHECK(recommended(1440.0f, 1.0f) == 1.65f);
+    CHECK(recommended(900.0f, 1.0f) == 1.0f);
+    CHECK(recommended(1080.0f, 1.0f) == 1.0f);
+    CHECK(recommended(1200.0f, 1.0f) == 1.1f);
+    CHECK(recommended(1440.0f, 1.0f) == 1.35f);
     CHECK(recommended(2160.0f, 1.0f) == 2.0f);
     CHECK(recommended(4320.0f, 1.0f) == 2.0f);
-    CHECK(recommended(2160.0f, 2.0f) == 1.25f);
-    CHECK(recommended(2160.0f, 1.5f) == 1.65f);
+    CHECK(recommended(2160.0f, 2.0f) == 1.0f);
+    CHECK(recommended(2160.0f, 1.5f) == 1.35f);
     CHECK(recommended(1080.0f, 1.25f) == 1.0f);
     CHECK(recommended(0.0f, 1.0f) == 1.0f);
     CHECK(recommended(-5.0f, 1.0f) == 1.0f);
     CHECK(recommended(std::numeric_limits<float>::quiet_NaN(), 1.0f) == 1.0f);
-    CHECK(recommended(1080.0f, 0.0f) == 1.25f);
-    CHECK(recommended(1080.0f, std::numeric_limits<float>::quiet_NaN()) == 1.25f);
+    CHECK(recommended(1080.0f, 0.0f) == 1.0f);
+    CHECK(recommended(1080.0f, std::numeric_limits<float>::quiet_NaN()) == 1.0f);
+    CHECK(recommended(1620.0f, 1.0f) == 1.5f);
     for (float height = 480.0f; height <= 4320.0f; height += 60.0f) {
         for (float display = 0.75f; display <= 4.0f; display += 0.25f) {
             const float value = recommended(height, display);

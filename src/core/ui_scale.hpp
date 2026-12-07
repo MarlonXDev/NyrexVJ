@@ -10,7 +10,7 @@ constexpr float kLargestUser = 2.5f;
 constexpr float kSmallestDisplay = 0.75f;
 constexpr float kLargestDisplay = 4.0f;
 constexpr float kLargestTotal = 4.0f;
-constexpr float kRecommendedBaseHeight = 860.0f;
+constexpr float kRecommendedBaseHeight = 1080.0f;
 constexpr float kLargestRecommended = 2.0f;
 
 struct Applied {

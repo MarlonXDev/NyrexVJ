@@ -2,6 +2,11 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.119.2 - 2026-12-07
+- Change: the recommended interface size is 100 percent up to a screen height of 1080 points and grows above that: 1200 points get 110 percent, 1440 points 135 percent, 1620 points 150 percent, and 200 percent is the most. Before, the height was compared with 860 and a screen with 1080 points got 125 percent.
+- Change: an interface size that was saved by version 0.119.0 or 0.119.1 is set once to the recommended size at the first start of this version, because it was chosen for text that was about 50 percent too large. A size saved before 0.119.0 stays unless it is below the recommended size, and a size that you choose afterwards stays.
+- Fix: since version 0.118.0 the text started at 20 points instead of 13, so at an interface size of 100 percent everything was about 50 percent larger than in the versions before and the lists and panels showed less. The text starts at 13 points again, and 100 percent looks as it did before.
+
 ## 0.119.1 - 2026-12-07
 - Change: an interface size that was saved below the recommended size for the screen, for example 80 percent from an earlier version, is raised once to the recommended size at the first start of this version. A size at or above the recommended size stays, and so does a smaller size that you choose afterwards.
 

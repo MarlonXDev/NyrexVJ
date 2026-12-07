@@ -93,6 +93,8 @@ std::vector<std::string> sansCandidates() {
     return paths;
 }
 
+constexpr float kBaseFontSize = 13.0f;
+
 ImFont* sansFont = nullptr;
 std::vector<FontFile> mergedFonts;
 
@@ -133,7 +135,7 @@ bool useSansFont(bool enable) {
             io.Fonts->AddFontDefault();
         }
         ImFontConfig config;
-        sansFont = io.Fonts->AddFontFromFileTTF(path.c_str(), 0.0f, &config);
+        sansFont = io.Fonts->AddFontFromFileTTF(path.c_str(), kBaseFontSize, &config);
         if (!sansFont) {
             setScriptAvailable(FontScript::Extended, false);
             return false;

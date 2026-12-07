@@ -1,6 +1,6 @@
 # ADR 0149: Interface sizes below the recommended size are raised once
 
-- **Status:** Accepted (0.119.1). Checked on Linux with software rendering; not seen on Windows with a real screen after the update.
+- **Status:** Accepted (0.119.1); point 1 was changed by [ADR 0150](0150-text-starts-at-13-points-again-and-the-recommended-size-starts-at-1080-points.md). Checked on Linux with software rendering; not seen on Windows with a real screen after the update.
 - **Date:** 2026-12-07
 - **Owners:** Maintainers (pending assignment)
 - **Related:** [ADR 0148](0148-recommended-interface-size-clip-grid-filling-its-window-and-a-version-list-with-large-rows.md)

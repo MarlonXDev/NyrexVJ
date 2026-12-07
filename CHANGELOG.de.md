@@ -2,6 +2,11 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.119.2 - 2026-12-07
+- Änderung: Die empfohlene Oberflächengröße ist bis zu einer Bildschirmhöhe von 1080 Punkten 100 Prozent und wächst darüber: 1200 Punkte bekommen 110 Prozent, 1440 Punkte 135 Prozent, 1620 Punkte 150 Prozent, und 200 Prozent ist das Höchste. Vorher wurde die Höhe mit 860 verglichen, und ein Bildschirm mit 1080 Punkten bekam 125 Prozent.
+- Änderung: Eine Oberflächengröße, die von Version 0.119.0 oder 0.119.1 gespeichert wurde, wird beim ersten Start dieser Version einmal auf die empfohlene Größe gestellt, weil sie für einen etwa 50 Prozent zu großen Text gewählt war. Eine Größe, die vor 0.119.0 gespeichert wurde, bleibt, außer sie liegt unter der empfohlenen Größe, und eine Größe, die du danach selbst wählst, bleibt.
+- Fix: Seit Version 0.118.0 begann der Text bei 20 statt 13 Punkten, sodass bei einer Oberflächengröße von 100 Prozent alles etwa 50 Prozent größer war als in den Versionen davor und die Listen und Fenster weniger zeigten. Der Text beginnt wieder bei 13 Punkten, und 100 Prozent sieht aus wie früher.
+
 ## 0.119.1 - 2026-12-07
 - Änderung: Eine Oberflächengröße, die unter der für den Bildschirm empfohlenen Größe gespeichert war, zum Beispiel 80 Prozent aus einer früheren Version, wird beim ersten Start dieser Version einmal auf die empfohlene Größe angehoben. Eine Größe auf oder über der empfohlenen bleibt, ebenso eine kleinere Größe, die du danach selbst wählst.
 

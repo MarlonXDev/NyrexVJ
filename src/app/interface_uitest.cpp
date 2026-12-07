@@ -2330,6 +2330,7 @@ void App::buildInterfaceTest() {
     press(ImGuiKey_0, true, false);
     add(nullptr, 3, nullptr, [this, record]() {
         record("Ctrl+0 brings it back to the recommended size for the screen", std::fabs(settings_.uiScale - recommendedInterfaceScale()) < 0.001f, std::to_string(settings_.uiScale) + " against " + std::to_string(recommendedInterfaceScale()));
+        record("the text starts at the base size of 13 points", std::fabs(ImGui::GetStyle().FontSizeBase - 13.0f) < 0.01f, std::to_string(ImGui::GetStyle().FontSizeBase));
     });
 
     for (const float scale : {1.25f, 1.5f, 2.0f}) {

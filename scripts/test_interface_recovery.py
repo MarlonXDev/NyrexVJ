@@ -120,9 +120,10 @@ class Suite:
 
     def case_interface_size_migration(self):
         cases = (
-            ("an interface size below the recommended size is raised once", {"uiScale": 0.8, "design": 3}, 1.0, 2.0),
-            ("an interface size above the recommended size is kept", {"uiScale": 2.0, "design": 3}, 2.0, 2.0),
-            ("a smaller size chosen after the change is kept", {"uiScale": 0.8, "design": 4}, 0.8, 0.8),
+            ("an interface size below the recommended size is raised once", {"uiScale": 0.8, "design": 2}, 1.0, 2.0),
+            ("an interface size above the recommended size from before 0.119.0 is kept", {"uiScale": 2.0, "design": 2}, 2.0, 2.0),
+            ("a size saved by 0.119.0 or 0.119.1 is set to the recommended size once", {"uiScale": 2.4, "design": 4}, 1.0, 2.0),
+            ("a smaller size chosen after the change is kept", {"uiScale": 0.8, "design": 5}, 0.8, 0.8),
         )
         for name, settings, low, high in cases:
             folder = self.folder()
@@ -130,7 +131,7 @@ class Suite:
             code, _ = self.start(folder)
             after = load_json(os.path.join(folder, "settings.json")) or {}
             scale = after.get("uiScale", 1.0)
-            self.record(name, code == 0 and low - 0.001 <= scale <= high + 0.001 and after.get("design") == 4, "exit %d, uiScale %s, design %s" % (code, scale, after.get("design")))
+            self.record(name, code == 0 and low - 0.001 <= scale <= high + 0.001 and after.get("design") == 5, "exit %d, uiScale %s, design %s" % (code, scale, after.get("design")))
 
     def case_damaged_shortcuts(self):
         folder = self.folder()
@@ -172,7 +173,7 @@ class Suite:
         folder = self.folder()
         good = json.dumps({"version": 1, "bindings": {"blackout": "Ctrl+K"}}, indent=2) + "\n"
         write(os.path.join(folder, "shortcuts.json"), good)
-        write(os.path.join(folder, "settings.json"), json.dumps({"uiScale": 1.5, "design": 4}))
+        write(os.path.join(folder, "settings.json"), json.dumps({"uiScale": 1.5, "design": 5}))
         write(os.path.join(folder, "layout_v9.ini"), GOOD_LAYOUT)
         code, _ = self.start(folder, ["--reset-layout"])
         bad = os.path.join(folder, "layout_v9.ini.bad")

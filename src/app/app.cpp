@@ -101,11 +101,12 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         }
         saveSettings(settings_);
     }
-    if (settings_.design < 4) {
-        settings_.design = 4;
+    if (settings_.design < 5) {
+        const int from = settings_.design;
+        settings_.design = 5;
         if (!options.keepInterfaceScale) {
             const float recommended = recommendedInterfaceScale();
-            if (settings_.uiScale < recommended - 0.001f) {
+            if (from >= 3 || settings_.uiScale < recommended - 0.001f) {
                 settings_.uiScale = recommended;
             }
         }

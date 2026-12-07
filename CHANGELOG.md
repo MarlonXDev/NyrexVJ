@@ -2,6 +2,9 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.119.4 - 2026-12-07
+- Change: the faders M, A and V in the layer strip are longer. They reach from the top of the block down to the buttons A and B, and the coloured letter is now the handle of the fader that moves with the value instead of a label above it.
+
 ## 0.119.3 - 2026-12-07
 - Change: the clip grid has the small tiles of the versions before 0.119.0 again: 108 by 61 points at an interface size of 100 percent, times the interface size, whatever the width of the window. The name of a clip sits on a bar at the lower edge of its picture, the column buttons have the normal button height, and the composition row is as tall as a layer row.
 - Change: the layer strip is 144 points wide at the start again instead of 176.

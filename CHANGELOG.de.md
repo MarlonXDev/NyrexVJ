@@ -2,6 +2,9 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.119.4 - 2026-12-07
+- Änderung: Die Fader M, A und V in der Layer-Leiste sind länger. Sie reichen vom oberen Rand des Blocks bis zu den Knöpfen A und B, und der farbige Buchstabe ist jetzt der Griff des Faders, der mit dem Wert mitfährt, statt eines Schilds darüber.
+
 ## 0.119.3 - 2026-12-07
 - Änderung: Das Clip-Raster hat wieder die kleinen Kacheln der Versionen vor 0.119.0: bei einer Oberflächengröße von 100 Prozent 108 mal 61 Punkte, mal die Oberflächengröße, egal wie breit das Fenster ist. Der Name eines Clips steht auf einer Leiste am unteren Rand seines Bildes, die Spaltenknöpfe haben die normale Knopfhöhe, und die Kompositionszeile ist so hoch wie eine Layer-Zeile.
 - Änderung: Die Layer-Leiste ist am Anfang wieder 144 Punkte breit statt 176.

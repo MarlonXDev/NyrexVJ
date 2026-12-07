@@ -266,24 +266,13 @@ void App::drawDeck() {
     const float cellPadY = flat ? 1.5f * unit : deckStyle.CellPadding.y;
     const float columnExtra = flat ? 0.0f : 8.0f * unit;
     const float stripWidth = layerStripWidth(layerStrip_, unit);
-    const float spaceForCells = ImGui::GetContentRegionAvail().x - deckStyle.ScrollbarSize - stripWidth - cellPadX * 2.0f;
-    float cellW = std::floor(spaceForCells / static_cast<float>(kColumnCount)) - cellPadX * 2.0f - columnExtra;
-    cellW = std::clamp(cellW, 92.0f * unit, 320.0f * unit);
-    const float labelH = std::ceil(ImGui::GetFontSize() * 1.45f);
-    const float headerH = std::ceil(ImGui::GetFrameHeight() * 1.2f);
-    const float stripMinH = 3.0f * (std::ceil(ImGui::GetFontSize() * layerStrip_.scale) + 3.0f * unit) + 4.0f * unit;
-    float cellH = std::floor(cellW * 9.0f / 16.0f) + labelH;
-    {
-        const int extraRows = layerStrip_.showComposition ? 1 : 0;
-        const float room = tableSize.y - headerH - deckStyle.ScrollbarSize - cellPadY * 2.0f * static_cast<float>(1 + extraRows + kLayerCount);
-        const float compWanted = stripMinH;
-        const float fitH = std::floor((room - (extraRows > 0 ? compWanted : 0.0f)) / static_cast<float>(kLayerCount));
-        if (fitH < cellH) {
-            cellH = std::max({fitH, labelH + std::max(cellW / 2.4f, 36.0f * unit), stripMinH});
-        }
-    }
-    const float thumbH = cellH - labelH;
-    const float compH = stripMinH;
+    const float cellW = std::round(108.0f * unit);
+    const float cellH = std::round(61.0f * unit);
+    const float rowH = flat ? cellH : std::round(84.0f * unit);
+    const float labelH = std::ceil(ImGui::GetFontSize() * 1.25f);
+    const float headerH = ImGui::GetFrameHeight();
+    const float thumbH = cellH;
+    const float compH = rowH;
     g_deckGridProbe.cellW = cellW;
     g_deckGridProbe.cellH = cellH;
     g_deckGridProbe.labelH = labelH;
@@ -358,12 +347,12 @@ void App::drawDeck() {
 
         for (int row = kLayerCount - 1; row >= 0; --row) {
             Layer& layer = comp.layers[static_cast<size_t>(row)];
-            ImGui::TableNextRow(ImGuiTableRowFlags_None, cellH);
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, rowH);
             ImGui::TableSetColumnIndex(0);
             if (row == selectedLayer_) {
                 ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg, ImGui::GetColorU32(ui::kSelectionBg));
             }
-            drawLayerStrip(row, cellH);
+            drawLayerStrip(row, rowH);
 
             for (int c = 0; c < kColumnCount; ++c) {
                 ImGui::TableSetColumnIndex(c + 1);
@@ -437,7 +426,8 @@ void App::drawDeck() {
                 if (clip >= 0) {
                     GLuint texture = (active && engine_.layerLive(row)) ? engine_.layerPreview(row) : engine_.clipThumbnail(clip);
                     ImU32 tint = (active && !engine_.layerLive(row)) ? IM_COL32(110, 110, 110, 255) : IM_COL32_WHITE;
-                    const ImVec2 thumbMax(max.x, max.y - labelH);
+                    const ImVec2 thumbMax = max;
+                    const float barTop = max.y - labelH;
                     const float sourceAspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
                     const float boxAspect = size.x / std::max(1.0f, thumbH);
                     ImVec2 uvMin(0.0f, 1.0f);
@@ -452,11 +442,11 @@ void App::drawDeck() {
                         uvMax.x = 0.5f + visible * 0.5f;
                     }
                     draw->AddImage(ui::texId(texture), pos, thumbMax, uvMin, uvMax, tint);
-                    const ImU32 barColor = active ? ImGui::GetColorU32(flat ? ui::kAccentHover : ui::kAccent) : (flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170));
-                    draw->AddRectFilled(ImVec2(pos.x, thumbMax.y), max, barColor);
-                    draw->PushClipRect(ImVec2(pos.x, thumbMax.y), max, true);
+                    const ImU32 barColor = flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170);
+                    draw->AddRectFilled(ImVec2(pos.x, barTop), max, barColor);
+                    draw->PushClipRect(ImVec2(pos.x, barTop), max, true);
                     const std::string& cellLabel = layer.labelFor(static_cast<size_t>(c), library[static_cast<size_t>(clip)].name);
-                    draw->AddText(ImVec2(pos.x + 5.0f * unit, thumbMax.y + (labelH - ImGui::GetFontSize()) * 0.5f), active ? ImGui::GetColorU32(ui::kBlack) : IM_COL32(235, 235, 235, 255), cellLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : cellLabel.c_str());
+                    draw->AddText(ImVec2(pos.x + 5.0f * unit, barTop + (labelH - ImGui::GetFontSize()) * 0.5f), IM_COL32(235, 235, 235, 255), cellLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : cellLabel.c_str());
                     draw->PopClipRect();
                 } else {
                     draw->AddRectFilled(pos, max, flat ? IM_COL32(27, 26, 25, 255) : IM_COL32(19, 19, 22, 255));

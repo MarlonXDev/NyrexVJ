@@ -595,7 +595,7 @@ Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese 
 
 ## Die Layer-Leiste neben dem Raster {#layer-row}
 
-Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 176 Punkte breit (größer mit der Oberflächengröße). Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
+Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Punkte breit (größer mit der Oberflächengröße). Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
 
 Ein Block besteht aus diesen Teilen:
 

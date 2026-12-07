@@ -5,7 +5,7 @@
 namespace nvj {
 
 constexpr float kLayerStripMinWidth = 100.0f;
-constexpr float kLayerStripDefaultWidth = 176.0f;
+constexpr float kLayerStripDefaultWidth = 144.0f;
 constexpr float kLayerStripMaxWidth = 240.0f;
 constexpr float kLayerStripCollapsedWidth = 58.0f;
 constexpr float kLayerStripMinScale = 0.8f;

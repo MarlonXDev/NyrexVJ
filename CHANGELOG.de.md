@@ -2,6 +2,11 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.119.3 - 2026-12-07
+- Änderung: Das Clip-Raster hat wieder die kleinen Kacheln der Versionen vor 0.119.0: bei einer Oberflächengröße von 100 Prozent 108 mal 61 Punkte, mal die Oberflächengröße, egal wie breit das Fenster ist. Der Name eines Clips steht auf einer Leiste am unteren Rand seines Bildes, die Spaltenknöpfe haben die normale Knopfhöhe, und die Kompositionszeile ist so hoch wie eine Layer-Zeile.
+- Änderung: Die Layer-Leiste ist am Anfang wieder 144 Punkte breit statt 176.
+- Änderung: In der Standardanordnung der Fenster nimmt das Clip-Raster wieder 49 Prozent der Höhe ein statt 56. Ansicht, Fensteranordnung zurücksetzen wendet das auf eine vorhandene Anordnung an.
+
 ## 0.119.2 - 2026-12-07
 - Änderung: Die empfohlene Oberflächengröße ist bis zu einer Bildschirmhöhe von 1080 Punkten 100 Prozent und wächst darüber: 1200 Punkte bekommen 110 Prozent, 1440 Punkte 135 Prozent, 1620 Punkte 150 Prozent, und 200 Prozent ist das Höchste. Vorher wurde die Höhe mit 860 verglichen, und ein Bildschirm mit 1080 Punkten bekam 125 Prozent.
 - Änderung: Eine Oberflächengröße, die von Version 0.119.0 oder 0.119.1 gespeichert wurde, wird beim ersten Start dieser Version einmal auf die empfohlene Größe gestellt, weil sie für einen etwa 50 Prozent zu großen Text gewählt war. Eine Größe, die vor 0.119.0 gespeichert wurde, bleibt, außer sie liegt unter der empfohlenen Größe, und eine Größe, die du danach selbst wählst, bleibt.

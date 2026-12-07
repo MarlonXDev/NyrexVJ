@@ -303,7 +303,7 @@ void testLayerFade() {
 void testLayerStrip() {
     LayerStripState state;
     CHECK(state.width == kLayerStripDefaultWidth);
-    CHECK(state.width >= 160.0f && state.width <= 190.0f);
+    CHECK(state.width >= 130.0f && state.width <= 160.0f);
     CHECK(!state.collapsed && state.showComposition && state.scale == 1.0f);
     CHECK(layerStripWidth(state) == kLayerStripDefaultWidth);
     CHECK(layerStripWidth(state, 1.5f) == kLayerStripDefaultWidth * 1.5f);

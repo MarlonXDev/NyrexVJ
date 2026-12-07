@@ -595,7 +595,7 @@ Follow actions store a column of their layer. A move does not change those numbe
 
 ## The layer strip next to the grid {#layer-row}
 
-Left of the clip grid there is a narrow strip with the controls of every layer, about 176 points wide at first (larger with the interface size). Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
+Left of the clip grid there is a narrow strip with the controls of every layer, about 144 points wide at first (larger with the interface size). Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
 
 A block is made of these parts:
 

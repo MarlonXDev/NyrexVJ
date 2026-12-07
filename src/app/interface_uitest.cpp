@@ -457,7 +457,7 @@ void App::buildInterfaceTest() {
     };
     add(nullptr, 6, nullptr, [this, record, stripColumn]() {
         const float width = stripColumn();
-        record("The layer strip next to the clip matrix is 160 to 190 pixels wide by default", width >= 160.0f && width <= 190.0f, std::to_string(width) + " px");
+        record("The layer strip next to the clip matrix is 130 to 160 pixels wide by default", width >= 130.0f && width <= 160.0f, std::to_string(width) + " px");
     });
     add([this]() {
         layerStrip_.collapsed = true;
@@ -3180,12 +3180,8 @@ void App::buildInterfaceTest() {
             resetWindowLayout();
         }, 12, nullptr, [this, record, gridLabel]() {
             const DeckGridProbe probe = g_deckGridProbe;
-            const ImGuiWindow* deck = ImGui::FindWindowByName("###deck");
-            const float right = deck ? deck->Pos.x + deck->Size.x : 0.0f;
-            const bool atMinimum = probe.cellW <= ui::px(92.0f) + 0.6f;
-            record("the clip cells keep their minimum width" + gridLabel, probe.cellW >= ui::px(92.0f) - 0.6f, "cell " + std::to_string(probe.cellW));
-            record("the clip grid fills the width of the deck window" + gridLabel, deck && probe.lastRight > 0.0f && (atMinimum || (probe.lastRight <= right + 0.5f && right - probe.lastRight <= ui::px(40.0f))), "grid ends at " + std::to_string(probe.lastRight) + " of " + std::to_string(right));
-            record("each clip cell has room for a picture above its name" + gridLabel, probe.cellH - probe.labelH >= ui::px(30.0f) - 0.6f && probe.labelH >= ImGui::GetFontSize(), "cell " + std::to_string(probe.cellH) + ", name bar " + std::to_string(probe.labelH));
+            record("the clip tiles are 108 by 61 points times the interface size" + gridLabel, std::fabs(probe.cellW - std::round(108.0f * ui::scale())) < 0.6f && std::fabs(probe.cellH - std::round(61.0f * ui::scale())) < 0.6f, "tile " + std::to_string(probe.cellW) + " by " + std::to_string(probe.cellH));
+            record("the name bar sits on the lower part of each clip picture" + gridLabel, probe.labelH >= ImGui::GetFontSize() && probe.labelH <= probe.cellH * 0.5f, "tile " + std::to_string(probe.cellH) + ", name bar " + std::to_string(probe.labelH));
             const float expectedFont = ImGui::GetStyle().FontSizeBase * ui::scale() * layerStrip_.scale;
             record("the text of the layer strip uses the interface size once" + gridLabel, std::fabs(probe.stripFont - expectedFont) < 0.6f && std::fabs(probe.compFont - expectedFont) < 0.6f, "strip font " + std::to_string(probe.stripFont) + ", comp font " + std::to_string(probe.compFont) + ", expected " + std::to_string(expectedFont));
             record("the rows of the layer strip are as tall as their text" + gridLabel, probe.stripRow >= probe.stripFont && probe.compRow >= probe.compFont, "rows " + std::to_string(probe.stripRow) + " and " + std::to_string(probe.compRow));

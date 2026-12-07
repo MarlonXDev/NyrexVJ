@@ -2,6 +2,11 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.119.3 - 2026-12-07
+- Change: the clip grid has the small tiles of the versions before 0.119.0 again: 108 by 61 points at an interface size of 100 percent, times the interface size, whatever the width of the window. The name of a clip sits on a bar at the lower edge of its picture, the column buttons have the normal button height, and the composition row is as tall as a layer row.
+- Change: the layer strip is 144 points wide at the start again instead of 176.
+- Change: in the default window layout the clip grid takes 49 percent of the height again instead of 56. View, Reset window layout applies it to a layout you already have.
+
 ## 0.119.2 - 2026-12-07
 - Change: the recommended interface size is 100 percent up to a screen height of 1080 points and grows above that: 1200 points get 110 percent, 1440 points 135 percent, 1620 points 150 percent, and 200 percent is the most. Before, the height was compared with 860 and a screen with 1080 points got 125 percent.
 - Change: an interface size that was saved by version 0.119.0 or 0.119.1 is set once to the recommended size at the first start of this version, because it was chosen for text that was about 50 percent too large. A size saved before 0.119.0 stays unless it is below the recommended size, and a size that you choose afterwards stays.

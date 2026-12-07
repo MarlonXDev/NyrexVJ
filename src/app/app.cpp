@@ -1298,7 +1298,7 @@ void App::buildLayout(ImGuiID dock) {
     ImGui::DockBuilderAddNode(dock, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dock, static_cast<ImGuiViewportP*>(ImGui::GetMainViewport())->GetBuildWorkRect().GetSize());
     ImGuiID lower = 0;
-    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.56f, nullptr, &lower);
+    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.49f, nullptr, &lower);
     ImGuiID rest = 0;
     ImGuiID monitors = ImGui::DockBuilderSplitNode(lower, ImGuiDir_Left, 0.31f, nullptr, &rest);
     ImGuiID preview = 0;

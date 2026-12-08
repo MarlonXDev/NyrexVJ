@@ -181,6 +181,8 @@ struct Settings {
     int linkQuantum = 4;
     bool linkSendTempo = false;
     bool linkStartStop = false;
+    bool linkBridgeEnabled = false;
+    std::string linkBridgeConsent;
     bool stageLinqEnabled = false;
     bool mixxxEnabled = false;
     std::string mixxxDevice;

@@ -2959,9 +2959,9 @@
     {
       "number": 41,
       "id": "KI-41",
-      "title": "The sync plugin interface and the Link bridge ran only against the Link SDK and process peers on one computer, never against a real application, a real network or Windows",
+      "title": "The sync plugin interface and the Link bridge ran only against the Link SDK and process peers on one computer, never against a real application, a real network or a real Windows PC",
       "section": "Open",
-      "area": "plugins (API 1.2), Settings, Sync, Plugin sync, the Link bridge (`integrations/link-bridge`, `plugins/link-bridge-adapter`)",
+      "area": "plugins (API 1.2), Settings, Sync, Plugin sync, the Link bridge (https://github.com/MarlonXDev/nyrexvj-link-bridge, `plugins/link-bridge-adapter`, `src/control/link_bridge_setup.*`, `src/app/ui_link_bridge.cpp`)",
       "status": "open",
       "statusSource": "text",
       "statusBasis": "no marker of a fix or a change in the title",
@@ -2976,6 +2976,7 @@
         "ctest": [
           "nvj_dj_sync_tests",
           "nvj_link_bridge_isolated_tests",
+          "nvj_link_bridge_setup_tests",
           "nvj_link_bridge_tests",
           "nvj_plugin_peer_tests",
           "nvj_plugin_sync_tests",
@@ -3011,7 +3012,7 @@
         ],
         "tagsSource": "text",
         "needs": [
-          "A Windows PC with a NyrexVJ build with the tests switched on (for the adapter), your own clone of the Ableton Link SDK to build the bridge from integrations/link-bridge (the bridge has never been compiled on Windows), Ableton Live with Link switched on, music with a clear beat, and a way to see both beat counters or to record both screens",
+          "A Windows PC with NyrexVJ 0.120.0 or newer and internet access for the download of the bridge, Ableton Live with Link switched on, music with a clear beat, and a way to see both beat counters or to record both screens",
           "A sync plugin built for a real peer (Ableton Link through an adapter and a separate bridge, Mixxx, a DAW or a hardware source), the peer running on a computer in the same network, and this build",
           "Two computers on one network (cable and Wi-Fi if possible) or a computer and a phone with a Link application, NyrexVJ with the adapter and the bridge on one of them, music with a clear beat, and a way to see both beat counters or to record both screens"
         ]
@@ -3046,7 +3047,13 @@
         },
         "confirmedBy": null
       },
-      "findings": []
+      "findings": [
+        {
+          "level": "info",
+          "code": "not-in-matrix",
+          "text": "named in the entry but not in tests/hardware/matrix.json: ctest nvj_link_bridge_setup_tests"
+        }
+      ]
     },
     {
       "number": 42,

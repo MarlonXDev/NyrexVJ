@@ -533,6 +533,11 @@ bool loadSettings(Settings& settings) {
     }
     result.linkSendTempo = boolean("linkSendTempo", false);
     result.linkStartStop = boolean("linkStartStop", false);
+    result.linkBridgeEnabled = boolean("linkBridgeEnabled", false);
+    auto linkBridgeConsent = doc.find("linkBridgeConsent");
+    if (linkBridgeConsent != doc.end() && linkBridgeConsent->is_string() && linkBridgeConsent->get<std::string>().size() <= 64) {
+        result.linkBridgeConsent = linkBridgeConsent->get<std::string>();
+    }
     result.stageLinqEnabled = boolean("stageLinqEnabled", false);
     result.mixxxEnabled = boolean("mixxxEnabled", false);
     auto mixxxDevice = doc.find("mixxxDevice");
@@ -1053,6 +1058,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["linkQuantum"] = settings.linkQuantum;
     doc["linkSendTempo"] = settings.linkSendTempo;
     doc["linkStartStop"] = settings.linkStartStop;
+    doc["linkBridgeEnabled"] = settings.linkBridgeEnabled;
+    doc["linkBridgeConsent"] = settings.linkBridgeConsent;
     doc["stageLinqEnabled"] = settings.stageLinqEnabled;
     doc["mixxxEnabled"] = settings.mixxxEnabled;
     doc["mixxxDevice"] = settings.mixxxDevice;

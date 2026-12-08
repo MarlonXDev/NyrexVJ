@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.119.4 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.120.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -313,7 +313,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/failover.cpp
     src/core/run_conditions.cpp
     src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
-    src/control/tunnel_logic.cpp src/control/tunnel_setup.cpp src/control/tunnel_system.cpp src/control/ws_bridge.cpp
+    src/control/link_bridge_gpl.cpp src/control/link_bridge_runner.cpp src/control/link_bridge_setup.cpp src/control/tunnel_logic.cpp src/control/tunnel_setup.cpp src/control/tunnel_system.cpp src/control/ws_bridge.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp
     src/core/redact.cpp
@@ -644,6 +644,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/offline_system.cpp
     src/app/collab_system.cpp
     src/app/ui_collab.cpp
+    src/app/ui_link_bridge.cpp
     src/app/ui_sync.cpp
 
     src/app/ui_timeline.cpp
@@ -676,6 +677,23 @@ if(WIN32)
     target_link_libraries(NyrexVJ PRIVATE spout_gl)
 endif()
 target_compile_definitions(NyrexVJ PRIVATE GLFW_INCLUDE_NONE)
+
+add_library(nyrexvj_link_bridge_adapter MODULE plugins/link-bridge-adapter/link_bridge_adapter.c)
+target_include_directories(nyrexvj_link_bridge_adapter PRIVATE plugins/link-bridge-adapter plugins/include)
+set_target_properties(nyrexvj_link_bridge_adapter PROPERTIES PREFIX "" OUTPUT_NAME nyrexvj_link_bridge C_STANDARD 99 C_VISIBILITY_PRESET hidden LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/plugins/nyrexvj-link-bridge>" RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/plugins/nyrexvj-link-bridge>")
+if(WIN32)
+    target_link_libraries(nyrexvj_link_bridge_adapter PRIVATE ws2_32)
+else()
+    target_link_libraries(nyrexvj_link_bridge_adapter PRIVATE Threads::Threads m)
+endif()
+add_custom_command(TARGET nyrexvj_link_bridge_adapter POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/plugins/link-bridge-adapter/plugin.json $<TARGET_FILE_DIR:nyrexvj_link_bridge_adapter>/plugin.json)
+set(NYREXVJ_LINK_ADAPTER_BLOB ${CMAKE_BINARY_DIR}/generated/link_adapter_blob.cpp)
+add_custom_command(OUTPUT ${NYREXVJ_LINK_ADAPTER_BLOB}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/generated
+    COMMAND ${CMAKE_COMMAND} -DINPUT=$<TARGET_FILE:nyrexvj_link_bridge_adapter> -DMANIFEST=${CMAKE_SOURCE_DIR}/plugins/link-bridge-adapter/plugin.json -DOUTPUT=${NYREXVJ_LINK_ADAPTER_BLOB} -P ${CMAKE_SOURCE_DIR}/cmake/embed_link_adapter.cmake
+    DEPENDS nyrexvj_link_bridge_adapter ${CMAKE_SOURCE_DIR}/plugins/link-bridge-adapter/plugin.json ${CMAKE_SOURCE_DIR}/cmake/embed_link_adapter.cmake
+    VERBATIM)
+target_sources(NyrexVJ PRIVATE ${NYREXVJ_LINK_ADAPTER_BLOB})
 
 if(MSVC)
     target_compile_options(NyrexVJ PRIVATE /W3 /utf-8)
@@ -795,6 +813,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_tunnel_tests PRIVATE nvj_core)
     target_include_directories(nvj_tunnel_tests PRIVATE tests)
     add_test(NAME nvj_tunnel_tests COMMAND nvj_tunnel_tests)
+    add_executable(nvj_link_bridge_setup_tests tests/test_link_bridge_setup.cpp)
+    target_link_libraries(nvj_link_bridge_setup_tests PRIVATE nvj_core)
+    target_include_directories(nvj_link_bridge_setup_tests PRIVATE tests)
+    add_test(NAME nvj_link_bridge_setup_tests COMMAND nvj_link_bridge_setup_tests)
     add_executable(nvj_collab_security_tests tests/test_collab_security.cpp)
     target_link_libraries(nvj_collab_security_tests PRIVATE nvj_core)
     target_include_directories(nvj_collab_security_tests PRIVATE tests)
@@ -1431,14 +1453,6 @@ if(NYREXVJ_BUILD_TESTS)
         add_test(NAME nvj_plugin_peer_tests COMMAND nvj_plugin_peer_tests)
         set_tests_properties(nvj_plugin_peer_tests PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
     endif()
-    nyrexvj_plugin_module(nyrexvj_link_bridge_adapter plugins/link-bridge-adapter/link_bridge_adapter.c nyrexvj_link_bridge ${CMAKE_BINARY_DIR}/plugins/nyrexvj-link-bridge)
-    target_include_directories(nyrexvj_link_bridge_adapter PRIVATE plugins/link-bridge-adapter plugins/include)
-    if(WIN32)
-        target_link_libraries(nyrexvj_link_bridge_adapter PRIVATE ws2_32)
-    else()
-        target_link_libraries(nyrexvj_link_bridge_adapter PRIVATE Threads::Threads)
-    endif()
-    add_custom_command(TARGET nyrexvj_link_bridge_adapter POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/plugins/link-bridge-adapter/plugin.json $<TARGET_FILE_DIR:nyrexvj_link_bridge_adapter>/plugin.json)
     add_executable(nvj_link_bridge_tests tests/test_link_bridge.cpp)
     target_link_libraries(nvj_link_bridge_tests PRIVATE nvj_core)
     target_include_directories(nvj_link_bridge_tests PRIVATE tests plugins/link-bridge-adapter plugins/include)

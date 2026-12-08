@@ -5115,6 +5115,21 @@ const Translation kKorean[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "호스트가 알려 준 주소를 입력하세요. 예: https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "이 컴퓨터에서 사용 가능한 포트를 찾을 수 없었습니다."},
     {"Recommended for this screen: %d%%", "이 화면에 권장: %d%%"},
+    {"Downloading the Link bridge", "Link 브리지 다운로드 중"},
+    {"Unpacking the Link bridge", "Link 브리지 압축 해제 중"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link는 별도 프로그램인 Link 브리지로 GNU GPL에 따라 제공됩니다. NyrexVJ는 요청할 때만 다운로드하며 먼저 라이선스를 보여 줍니다."},
+    {"There is no ready made Link bridge for this system.", "이 시스템용으로 준비된 Link 브리지가 없습니다."},
+    {"Install Ableton Link...", "Ableton Link 설치..."},
+    {"Use Ableton Link", "Ableton Link 사용"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "Link 브리지를 시작하고 이를 통해 Link 세션의 템포와 비트를 따릅니다. 플러그인 동기화 블록에서 보내기를 켜지 않으면 다른 앱에 아무것도 보내지 않습니다."},
+    {"Link bridge", "Link 브리지"},
+    {"Source and license", "소스와 라이선스"},
+    {"Remove the Link bridge", "Link 브리지 제거"},
+    {"Ableton Link: license", "Ableton Link: 라이선스"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Link 브리지는 Ableton AG의 Ableton Link SDK를 포함한 별도 프로그램입니다. GNU General Public License 버전 2 이상으로 라이선스됩니다. NyrexVJ 자체는 MIT 라이선스를 유지합니다."},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link는 Ableton AG의 상표입니다. Link 브리지는 Ableton과 관련이 없습니다."},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "Link 브리지에 대한 GNU GPL v2 이상에 동의합니다"},
+    {"Accept and install", "동의하고 설치"},
 };
 
 }

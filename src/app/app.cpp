@@ -159,6 +159,12 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
             crashTestAt_ = 1.0;
         }
         recordPluginCrashes(dataDir, previous_.crashReport, static_cast<long long>(std::time(nullptr)));
+        if (!options.noPlugins && !settings_.linkBridgeConsent.empty() && !linkbridge::locate(linkbridge::installFolder(dataDir), linkBridgeVersion_).empty()) {
+            std::string adapterError;
+            if (!installLinkBridgeAdapter(adapterError)) {
+                linkBridgeError_ = adapterError;
+            }
+        }
         plugins_ = std::make_unique<PluginHost>(dataDir, !options.noPlugins);
         engine_.setPluginHost(plugins_.get());
     }
@@ -511,6 +517,7 @@ void App::shutdown() {
     frameGuard_.stop();
     offline_.shutdown();
     tunnel_.close();
+    shutdownLinkBridge();
     collab_.shutdown(steadyNowSeconds());
     failover_.shutdown();
     netSync_.shutdown(steadyNowSeconds());
@@ -867,6 +874,7 @@ void App::updateSync(double dt) {
     config.mixxxDeck = settings_.mixxxDeck;
     config.ltcDevice = settings_.ltcDevice;
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
+    updateLinkBridge(steadyNowSeconds());
     updatePluginSync(config, steadyNowSeconds());
     sync_.configure(config);
     std::vector<MidiMessage> midi;

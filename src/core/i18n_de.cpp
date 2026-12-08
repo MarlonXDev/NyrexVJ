@@ -5115,6 +5115,21 @@ const Translation kGerman[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Gib die Adresse ein, die du vom Gastgeber bekommst, zum Beispiel https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Auf diesem Computer wurde kein freier Port gefunden."},
     {"Recommended for this screen: %d%%", "Empfohlen für diesen Bildschirm: %d%%"},
+    {"Downloading the Link bridge", "Link-Brücke wird heruntergeladen"},
+    {"Unpacking the Link bridge", "Link-Brücke wird entpackt"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link kommt als eigenes Programm, die Link-Brücke, unter der GNU GPL. NyrexVJ lädt sie nur herunter, wenn du es willst, und zeigt vorher ihre Lizenz."},
+    {"There is no ready made Link bridge for this system.", "Für dieses System gibt es keine fertige Link-Brücke."},
+    {"Install Ableton Link...", "Ableton Link installieren..."},
+    {"Use Ableton Link", "Ableton Link benutzen"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "Startet die Link-Brücke und folgt über sie dem Tempo und Beat der Link-Sitzung. An die anderen Apps wird nichts gesendet, außer du schaltest das Senden im Block Plugin-Sync ein."},
+    {"Link bridge", "Link-Brücke"},
+    {"Source and license", "Quellcode und Lizenz"},
+    {"Remove the Link bridge", "Link-Brücke entfernen"},
+    {"Ableton Link: license", "Ableton Link: Lizenz"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Die Link-Brücke ist ein eigenes Programm, das das Ableton-Link-SDK von Ableton AG enthält. Sie steht unter der GNU General Public License Version 2 oder später. NyrexVJ selbst bleibt unter der MIT-Lizenz."},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link ist eine Marke der Ableton AG. Die Link-Brücke ist nicht mit Ableton verbunden."},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "Ich akzeptiere die GNU GPL v2 oder später für die Link-Brücke"},
+    {"Accept and install", "Akzeptieren und installieren"},
 };
 
 }

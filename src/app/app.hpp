@@ -37,6 +37,8 @@
 #include "app/djshow_ui.hpp"
 #include "app/offline_system.hpp"
 #include "app/collab_system.hpp"
+#include "control/link_bridge_runner.hpp"
+#include "control/link_bridge_setup.hpp"
 #include "control/tunnel_system.hpp"
 #include "control/dj_show_system.hpp"
 #include "control/stage_sim_store.hpp"
@@ -403,6 +405,15 @@ private:
     void drawSyncDjLinkSection();
     void drawSyncStageLinqSection();
     void drawSyncLinkSection();
+    void drawSyncLinkBridge();
+    void drawLinkBridgeConsent();
+    void updateLinkBridge(double now);
+    void shutdownLinkBridge();
+    void startLinkBridgeInstall();
+    void selectLinkBridgeSource();
+    void releaseLinkBridgeSource();
+    bool installLinkBridgeAdapter(std::string& error);
+    std::filesystem::path linkBridgeFolder() const;
     void drawSyncMixxxSection();
     void drawSyncPluginSection();
     void drawSyncNetworkSection();
@@ -1066,6 +1077,21 @@ private:
     bool settingsFocus_ = false;
     int settingsPage_ = 0;
     bool mixxxDevicesReady_ = false;
+    std::unique_ptr<linkbridge::Setup> linkBridgeSetup_;
+    linkbridge::Runner linkBridgeRunner_;
+    std::filesystem::path linkBridgeProgram_;
+    std::string linkBridgeVersion_;
+    std::string linkBridgeArguments_;
+    std::string linkBridgeError_;
+    bool linkBridgeConsentChecked_ = false;
+    bool linkBridgeConsentVisible_ = false;
+    int linkBridgeConsentCommand_ = 0;
+    bool linkBridgeSelectPending_ = false;
+    double linkBridgeCheckedAt_ = 0.0;
+    double linkBridgeRetryAt_ = 0.0;
+    double linkBridgeStartedAt_ = 0.0;
+    int linkBridgeFailures_ = 0;
+    int linkBridgeRescans_ = 0;
     std::shared_ptr<SyncProvider> pluginSyncProvider_;
     std::string pluginSyncOpenKey_;
     std::string pluginSyncFailedKey_;

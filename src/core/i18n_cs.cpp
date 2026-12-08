@@ -5115,6 +5115,21 @@ const Translation kCzech[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Zadejte adresu, kterou vám dá hostitel, například https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Na tomto počítači nebyl nalezen žádný volný port."},
     {"Recommended for this screen: %d%%", "Doporučeno pro tuto obrazovku: %d%%"},
+    {"Downloading the Link bridge", "Stahuje se Link bridge"},
+    {"Unpacking the Link bridge", "Rozbaluje se Link bridge"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link je samostatný program, Link bridge, pod licencí GNU GPL. NyrexVJ ho stáhne jen na tvůj pokyn a nejdřív ukáže jeho licenci."},
+    {"There is no ready made Link bridge for this system.", "Pro tento systém není hotový Link bridge."},
+    {"Install Ableton Link...", "Nainstalovat Ableton Link..."},
+    {"Use Ableton Link", "Používat Ableton Link"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "Spustí Link bridge a přes něj sleduje tempo a doby Link relace. Ostatním aplikacím se nic neposílá, dokud nezapneš odesílání v bloku Synchronizace pluginem."},
+    {"Link bridge", "Link bridge"},
+    {"Source and license", "Zdrojový kód a licence"},
+    {"Remove the Link bridge", "Odstranit Link bridge"},
+    {"Ableton Link: license", "Ableton Link: licence"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Link bridge je samostatný program, který obsahuje Ableton Link SDK od Ableton AG. Je licencován pod GNU General Public License verze 2 nebo novější. NyrexVJ sám zůstává pod licencí MIT."},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link je ochranná známka Ableton AG. Link bridge není s Abletonem spojen."},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "Přijímám GNU GPL v2 nebo novější pro Link bridge"},
+    {"Accept and install", "Přijmout a nainstalovat"},
 };
 
 }

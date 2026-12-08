@@ -2,6 +2,12 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.120.0 - 2026-12-08
+- Neu: Ableton Link in den offiziellen Downloads über die Link-Brücke. Einstellungen, Sync, Ableton Link, Ableton Link installieren... zeigt die GNU GPL der Brücke und lädt sie erst herunter, wenn du sie akzeptierst. NyrexVJ prüft die Datei mit einer eingebauten Prüfsumme, startet die Brücke im Hintergrund, schaltet ihren Adapter ein und folgt der Link-Sitzung. Ableton Link benutzen schaltet sie ein und aus, Link-Brücke entfernen löscht sie.
+- Änderung: Die Link-Brücke liegt in einem eigenen Repository, https://github.com/MarlonXDev/nyrexvj-link-bridge, unter der GPL v2 oder später, mit fertigen Programmen für Windows und Linux.
+- Änderung: Der Adapter der Link-Brücke ist in NyrexVJ eingebaut und wird bei Bedarf in den Plugin-Ordner geschrieben.
+- Entfernt: der Ordner `integrations/link-bridge`. Sein Code liegt im neuen Repository.
+
 ## 0.119.4 - 2026-12-07
 - Änderung: Die Fader M, A und V in der Layer-Leiste sind länger. Sie reichen vom oberen Rand des Blocks bis zu den Knöpfen A und B, und der farbige Buchstabe ist jetzt der Griff des Faders, der mit dem Wert mitfährt, statt eines Schilds darüber.
 

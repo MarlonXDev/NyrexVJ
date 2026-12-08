@@ -503,17 +503,14 @@ void App::drawSyncStageLinqSection() {
 
 void App::drawSyncLinkSection() {
     auto persist = [this]() { saveSettings(settings_); };
-    const bool built = sync_.linkBuilt();
-    ImGui::BeginDisabled(!built);
+    if (!sync_.linkBuilt()) {
+        drawSyncLinkBridge();
+        return;
+    }
     if (ImGui::Checkbox(trId("Follow Ableton Link", "linkEnable"), &settings_.linkEnabled)) {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Joins a Link session in your local network and follows its tempo and beat. Link finds other apps with multicast UDP. Off by default. Nothing is sent to the other apps unless you turn on one of the two options below."));
-    ImGui::EndDisabled();
-    if (!built) {
-        warnText(tr("This build does not contain Ableton Link. The Link SDK is GPL, so the official builds leave it out. The manual shows how to build it yourself."));
-        return;
-    }
 
     ImGui::BeginDisabled(!settings_.linkEnabled);
     rowLabel(tr("Beats per bar"));

@@ -5115,6 +5115,21 @@ const Translation kTurkish[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Ev sahibinin size verdiği adresi yazın, örneğin https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Bu bilgisayarda boş port bulunamadı."},
     {"Recommended for this screen: %d%%", "Bu ekran için önerilen: %d%%"},
+    {"Downloading the Link bridge", "Link köprüsü indiriliyor"},
+    {"Unpacking the Link bridge", "Link köprüsü açılıyor"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link, GNU GPL altında ayrı bir program olan Link köprüsü olarak gelir. NyrexVJ onu yalnızca sen istediğinde indirir ve önce lisansını gösterir."},
+    {"There is no ready made Link bridge for this system.", "Bu sistem için hazır bir Link köprüsü yok."},
+    {"Install Ableton Link...", "Ableton Link'i yükle..."},
+    {"Use Ableton Link", "Ableton Link kullan"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "Link köprüsünü başlatır ve onun üzerinden Link oturumunun temposunu ve vuruşunu izler. Eklenti senkronu bloğunda göndermeyi açmadıkça diğer uygulamalara hiçbir şey gönderilmez."},
+    {"Link bridge", "Link köprüsü"},
+    {"Source and license", "Kaynak kodu ve lisans"},
+    {"Remove the Link bridge", "Link köprüsünü kaldır"},
+    {"Ableton Link: license", "Ableton Link: lisans"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Link köprüsü, Ableton AG'nin Ableton Link SDK'sını içeren ayrı bir programdır. GNU General Public License sürüm 2 veya sonrası ile lisanslanmıştır. NyrexVJ'nin kendisi MIT lisansı altında kalır."},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link, Ableton AG'nin ticari markasıdır. Link köprüsünün Ableton ile bir bağı yoktur."},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "Link köprüsü için GNU GPL v2 veya sonrasını kabul ediyorum"},
+    {"Accept and install", "Kabul et ve yükle"},
 };
 
 }

@@ -4075,7 +4075,7 @@ Tick Listen for StageLinq devices to see which Denon DJ devices are on your netw
 
 ## Ableton Link {#ableton-link}
 
-Ableton Link keeps tempo and beat in time between programs in the same network, for example a DJ program or a music program that has Link. It needs a build of NyrexVJ that contains the Link SDK. The official downloads do not, because the SDK is licensed under the GPL (see the end of this section). In a build without it the checkbox is switched off and the page says so.
+Ableton Link keeps tempo and beat in time between programs in the same network, for example a DJ program or a music program that has Link. It needs a build of NyrexVJ that contains the Link SDK. The official downloads do not, because the SDK is licensed under the GPL (see the end of this section). In a build without it the page offers the Link bridge instead, see [The Link bridge](#sync/link-bridge).
 
 Tick Follow Ableton Link to join the Link session of your network. NyrexVJ then follows the tempo and the position inside the bar, and every other Link program in the network can see this PC. Link counts as a source only while at least one other program is connected, and the page shows No peers until one is. In Automatic, Link is used before MIDI clock and audio, and after Network, Pro DJ Link and timecode. Beats per bar is the length of the bar in the session; set the same number as in the other program (4 is the usual one) so that the bar start matches.
 
@@ -4087,15 +4087,17 @@ To build NyrexVJ with Link, clone the SDK yourself (`git clone --recurse-submodu
 
 ## The Link bridge {#link-bridge}
 
-The official NyrexVJ downloads have no Link SDK inside, because the SDK is GPL and NyrexVJ is MIT. The Link bridge is a second way to follow Link. It is a small separate program, `nyrexvj-link-bridge`, that contains the SDK and joins the Link session, and an adapter plugin that carries its data into NyrexVJ as a sync plugin. The bridge is GPL version 2 or later. The adapter is MIT and has no Link code. Neither is in the release files, and NyrexVJ never starts the bridge. You build both yourself, and the steps are in docs/LINK_BRIDGE.md.
+The official NyrexVJ downloads have no Link SDK inside, because the SDK is GPL and NyrexVJ is MIT. Instead NyrexVJ can download the Link bridge on request: a small separate program, `nyrexvj-link-bridge`, that contains the SDK and joins the Link session. It is licensed under the GNU GPL version 2 or later and has its own repository with the full source, https://github.com/MarlonXDev/nyrexvj-link-bridge. NyrexVJ reads its data through an adapter that is built into NyrexVJ, is MIT and has no Link code.
 
-- **Where it listens.** The bridge listens on `127.0.0.1` port 20812 only, over TCP and for one client at a time. There is no password, so every program on the same computer can connect. Start it before or after NyrexVJ, the adapter tries again after 0.2, 0.4, 0.8 and 1.6 seconds and then every 2 seconds. The port is set with `--port` (1024 to 65535) and in the plugin manager as Bridge port.
-- **In NyrexVJ.** Tick Enable for Ableton Link bridge in Settings, Plugins. Then choose its source under Plugin sync in Settings, Sync and set the clock source to Automatic or Plugin sync, see [Plugin sync](#sync/plugin-sync).
-- **Listening only.** The bridge joins the session, which other Link programs can see, and sends nothing to it. Start it with `--allow-tempo` to let NyrexVJ change the tempo of the session, and with `--start-stop` to share play and pause. Both are off by default. For anything to go back to Link, the bridge option and the matching option on the Plugin sync page must both be on.
-- **Other options.** `--quantum N` sets the beats per bar until NyrexVJ says otherwise (1 to 16, 4 at the start). `--tempo BPM` is the tempo if the bridge starts a new session (20 to 999, 120 at the start). In a session that already runs, the tempo of the session counts.
-- **One Link peer.** A NyrexVJ build with the Link SDK inside and the bridge would be two Link peers on one computer. The clock follows only one of them, and while both are on, neither sends tempo or play and pause.
+- **Install.** Settings, Sync, Ableton Link, Install Ableton Link.... A window shows the full GPL text, the version and where the file comes from. Only after you tick I accept the GNU GPL v2 or later for the Link bridge and press Accept and install does NyrexVJ download the bridge (about 220 KB) from the releases of that repository. The file is checked against a checksum that is built into NyrexVJ, so a changed or damaged file is refused. It goes into the folder `link-bridge` of the data folder.
+- **Use.** After the download Use Ableton Link is on. NyrexVJ starts the bridge in the background, writes the adapter into the plugins folder, switches it on and chooses it under Plugin sync, unless another sync plugin is chosen already. The clock follows it with the clock source Automatic or Plugin sync, see [Plugin sync](#sync/plugin-sync). When NyrexVJ closes, the bridge closes too. Untick Use Ableton Link to stop it.
+- **Listening only.** The bridge joins the session, which other Link programs can see, and sends nothing to it. Send my tempo to the plugin and Share play and pause on the Plugin sync block let NyrexVJ change the tempo or start and stop the session; NyrexVJ then restarts the bridge with the matching options. Both are off by default.
+- **Where it listens.** The bridge listens on `127.0.0.1` port 20812 only, for one client at a time. There is no password, so every program on the same computer can connect. If another program uses the port, the page shows that the bridge stopped.
+- **Remove.** Remove the Link bridge deletes its folder and switches the adapter off. Source and license opens the source of exactly this version.
+- **By hand.** The bridge can also be built from its repository and started by hand with `--port`, `--quantum`, `--tempo`, `--allow-tempo` and `--start-stop`, as its README describes.
+- **One Link peer.** A NyrexVJ build with the Link SDK inside and the bridge would be two Link peers on one computer. A build with the SDK inside does not offer the download. If both run anyway, the clock follows only one of them, and neither sends tempo or play and pause.
 
-> Note: the bridge was tried on Linux, with the Link SDK itself as the other peer, once in a test program and once at 0.111.0 with real peers from the same SDK on one computer. It was never tried with Ableton Live or another Link program, with two computers or a real network, or on Windows, where it was never even compiled. Check it at the venue before you rely on it.
+> Note: on Linux the download from GitHub with the checksum, the start by NyrexVJ and a real Link peer of the SDK on the same computer were tried, and the clock followed its tempo. The bridge was built in the CI of its repository on Windows, where its tests passed with two real Link instances, but NyrexVJ with the bridge was not tried on a real Windows PC, with Ableton Live or another Link program, or with two computers. Check it at the venue before you rely on it.
 
 ## Mixxx {#mixxx}
 
@@ -4789,7 +4791,7 @@ A sync source connects NyrexVJ to something with its own clock, such as another 
 - Send my tempo to the plugin and Share play and pause are off by default. They pass the tempo and the play state of NyrexVJ on, and only when the plugin says it can take them.
 - A plugin written before API 1.2 has no sync source. Choosing one of its sources for the clock is refused, and the message names the kind of the source.
 
-An adapter for Ableton Link through a separate bridge program exists, see docs/LINK_BRIDGE.md. Do not run it together with the built-in Link source: both stop sending while both are on.
+An adapter for Ableton Link through a separate bridge program exists and is installed from Settings, Sync, see [The Link bridge](#sync/link-bridge) and docs/LINK_BRIDGE.md. Do not run it together with the built-in Link source: both stop sending while both are on.
 
 > Note: Sync plugins never talked to a real peer. They were run on Linux against simulated sessions, test programs on the same computer and the Link SDK as the only peer. Nobody tried them with Ableton Live, another computer, a DJ program or Windows. The example sync plugin is a simulation.
 
@@ -5074,7 +5076,7 @@ Beat clock, timecode, DJ players and cues. [Sync, tempo and DJ gear](#sync) expl
 | Timecode | The LTC input device, and MTC. When both run, LTC wins | |
 | Listen for Pro DJ Link beats | Listens on UDP port 50001. Follow player takes Automatic or Player 1 to 6 | Off |
 | Listen for StageLinq devices | Listens for Denon devices | Off |
-| Follow Ableton Link | Beats per bar (1 to 16), Send my tempo to Link and Share play and pause. The official builds leave Link out | Off, 4 beats |
+| Follow Ableton Link | Beats per bar (1 to 16), Send my tempo to Link and Share play and pause. The official builds leave Link out and offer Install Ableton Link... and Use Ableton Link for the Link bridge | Off, 4 beats |
 | Follow Mixxx | The device, the Deck (Automatic or 1 to 4) and Copy diagnostics | Off |
 | Network sync | Role (Off, Master or Follower), a name, the address of the master, Port (1024 to 65535), Allow other PCs in the network, what to follow (the controls, decks and clips, beat, tempo and timecode) and the key | Off, port 9030 |
 | Cue list | Run cues switches the cue list on or off | On |

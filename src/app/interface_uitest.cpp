@@ -2127,6 +2127,23 @@ void App::buildInterfaceTest() {
         record("Ableton Link is off after opening the page and nothing is sent", sync_.linkStatus() == LinkStatus::Off && sync_.link().tempoSent() == 0 && sync_.link().transportSent() == 0, std::to_string(static_cast<int>(sync_.linkStatus())));
     });
     shot("settings-sync-link");
+    if (!sync_.linkBuilt()) {
+        add([this]() {
+            settings_.linkBridgeConsent.clear();
+            settings_.linkBridgeEnabled = false;
+        }, 4, nullptr, [this, record]() {
+            record("without Link in the build the Ableton Link block offers the Link bridge, and nothing is downloaded or started", !linkBridgeSetup_ && !linkBridgeRunner_.started() && !linkBridgeConsentVisible_, linkBridgeProgram_.empty() ? "not installed" : "installed");
+        });
+        add([this]() { linkBridgeConsentCommand_ = 1; }, 8, nullptr, [this, record]() {
+            const std::string text = linkbridge::gplText();
+            record("Install Ableton Link opens the license window with the full GPL text", linkBridgeConsentVisible_ && text.find("Version 2, June 1991") != std::string::npos, linkBridgeConsentVisible_ ? "open" : "closed");
+            record("the license window does not install anything before the box is ticked and Accept is pressed", !linkBridgeConsentChecked_ && !linkBridgeSetup_ && settings_.linkBridgeConsent.empty() && !linkBridgeRunner_.started(), settings_.linkBridgeConsent);
+        });
+        shot("settings-sync-link-bridge-license");
+        add([this]() { linkBridgeConsentCommand_ = 2; }, 6, nullptr, [this, record]() {
+            record("closing the license window leaves the Link bridge not installed and not accepted", !linkBridgeConsentVisible_ && !linkBridgeSetup_ && settings_.linkBridgeConsent.empty(), linkBridgeConsentVisible_ ? "open" : "closed");
+        });
+    }
     add([this]() { settings_.linkEnabled = true; }, 6, nullptr, [this, record]() {
         const LinkStatus status = sync_.linkStatus();
         const bool expected = sync_.linkBuilt() ? (status == LinkStatus::Alone || status == LinkStatus::Connected) : status == LinkStatus::Unavailable;

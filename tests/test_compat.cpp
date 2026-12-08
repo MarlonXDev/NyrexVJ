@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.102.0";
+const char* const kSettingsNewest = "0.120.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -119,6 +119,8 @@ nvj::Settings makeSettings() {
     settings.clipAudioOffsetMs = 35.0f;
     settings.stageLinqEnabled = true;
     settings.videoGpu = "fixture-graphics-card";
+    settings.linkBridgeEnabled = true;
+    settings.linkBridgeConsent = "GPL-2.0-or-later 1.0.0";
     return settings;
 }
 
@@ -264,7 +266,17 @@ void testSettings() {
     CHECK(loaded.clipAudio && loaded.clipAudioDevice == "fixture-sound-output" && loaded.clipAudioOffsetMs == 35.0f);
     CHECK(loaded.stageLinqEnabled);
     CHECK(loaded.videoGpu == "fixture-graphics-card");
+    CHECK(loaded.linkBridgeEnabled && loaded.linkBridgeConsent == "GPL-2.0-or-later 1.0.0");
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    useDataDir(scratch);
+    const std::string fromHundredTwo = readText(compatDirectory() / "settings_v0.102.0.json");
+    CHECK(!fromHundredTwo.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredTwo));
+    nvj::Settings hundredTwo;
+    CHECK(nvj::loadSettings(hundredTwo));
+    CHECK(hundredTwo.videoGpu == "fixture-graphics-card");
+    CHECK(!hundredTwo.linkBridgeEnabled && hundredTwo.linkBridgeConsent.empty());
 
     useDataDir(scratch);
     const std::string fromHundredOne = readText(compatDirectory() / "settings_v0.101.0.json");

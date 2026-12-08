@@ -5115,6 +5115,21 @@ const Translation kChinese[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "请输入主机提供的地址，例如 https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "在此电脑上未找到空闲端口。"},
     {"Recommended for this screen: %d%%", "此屏幕的推荐值：%d%%"},
+    {"Downloading the Link bridge", "正在下载 Link 桥"},
+    {"Unpacking the Link bridge", "正在解压 Link 桥"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link 以单独的程序 Link 桥的形式提供，采用 GNU GPL 许可。NyrexVJ 只在你要求时下载它，并先显示其许可证。"},
+    {"There is no ready made Link bridge for this system.", "此系统没有现成的 Link 桥。"},
+    {"Install Ableton Link...", "安装 Ableton Link..."},
+    {"Use Ableton Link", "使用 Ableton Link"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "启动 Link 桥并通过它跟随 Link 会话的速度和节拍。除非你在插件同步区块中打开发送，否则不会向其他应用发送任何内容。"},
+    {"Link bridge", "Link 桥"},
+    {"Source and license", "源代码和许可证"},
+    {"Remove the Link bridge", "移除 Link 桥"},
+    {"Ableton Link: license", "Ableton Link：许可证"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Link 桥是一个单独的程序，包含 Ableton AG 的 Ableton Link SDK。它采用 GNU General Public License 第 2 版或更高版本许可。NyrexVJ 本身仍采用 MIT 许可证。"},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link 是 Ableton AG 的商标。Link 桥与 Ableton 无关联。"},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "我接受 Link 桥的 GNU GPL v2 或更高版本"},
+    {"Accept and install", "接受并安装"},
 };
 
 }

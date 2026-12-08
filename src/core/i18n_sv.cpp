@@ -5115,6 +5115,21 @@ const Translation kSwedish[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Skriv den adress som värden ger dig, till exempel https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "Ingen ledig port hittades på den här datorn."},
     {"Recommended for this screen: %d%%", "Rekommenderat för den här skärmen: %d%%"},
+    {"Downloading the Link bridge", "Laddar ner Link-bryggan"},
+    {"Unpacking the Link bridge", "Packar upp Link-bryggan"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link kommer som ett separat program, Link-bryggan, under GNU GPL. NyrexVJ laddar bara ner den när du ber om det och visar först dess licens."},
+    {"There is no ready made Link bridge for this system.", "Det finns ingen färdig Link-brygga för det här systemet."},
+    {"Install Ableton Link...", "Installera Ableton Link..."},
+    {"Use Ableton Link", "Använd Ableton Link"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "Startar Link-bryggan och följer via den tempot och takten i Link-sessionen. Inget skickas till de andra apparna om du inte slår på sändning i blocket Plugin-synk."},
+    {"Link bridge", "Link-brygga"},
+    {"Source and license", "Källkod och licens"},
+    {"Remove the Link bridge", "Ta bort Link-bryggan"},
+    {"Ableton Link: license", "Ableton Link: licens"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Link-bryggan är ett separat program som innehåller Ableton Link SDK från Ableton AG. Den är licensierad under GNU General Public License version 2 eller senare. NyrexVJ själv förblir under MIT-licensen."},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link är ett varumärke som tillhör Ableton AG. Link-bryggan är inte knuten till Ableton."},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "Jag godkänner GNU GPL v2 eller senare för Link-bryggan"},
+    {"Accept and install", "Godkänn och installera"},
 };
 
 }

@@ -5115,6 +5115,21 @@ const Translation kRussian[] = {
     {"Type the address that the host gives you, for example https://some-words.trycloudflare.com", "Введите адрес, который вам дал хост, например https://some-words.trycloudflare.com"},
     {"No free port was found on this computer.", "На этом компьютере не найден свободный порт."},
     {"Recommended for this screen: %d%%", "Рекомендуется для этого экрана: %d%%"},
+    {"Downloading the Link bridge", "Загрузка моста Link"},
+    {"Unpacking the Link bridge", "Распаковка моста Link"},
+    {"Ableton Link comes as a separate program, the Link bridge, under the GNU GPL. NyrexVJ downloads it only when you ask and shows its license first.", "Ableton Link поставляется отдельной программой, мостом Link, под лицензией GNU GPL. NyrexVJ загружает его только по вашему запросу и сначала показывает лицензию."},
+    {"There is no ready made Link bridge for this system.", "Для этой системы нет готового моста Link."},
+    {"Install Ableton Link...", "Установить Ableton Link..."},
+    {"Use Ableton Link", "Использовать Ableton Link"},
+    {"Starts the Link bridge and follows the tempo and beat of the Link session through it. Nothing is sent to the other apps unless you turn on sending in the Plugin sync block.", "Запускает мост Link и через него следует за темпом и долями сессии Link. Другим приложениям ничего не отправляется, пока вы не включите отправку в блоке Синхронизация плагином."},
+    {"Link bridge", "Мост Link"},
+    {"Source and license", "Исходный код и лицензия"},
+    {"Remove the Link bridge", "Удалить мост Link"},
+    {"Ableton Link: license", "Ableton Link: лицензия"},
+    {"The Link bridge is a separate program that contains the Ableton Link SDK of Ableton AG. It is licensed under the GNU General Public License version 2 or later. NyrexVJ itself stays under the MIT license.", "Мост Link — отдельная программа, содержащая Ableton Link SDK от Ableton AG. Она распространяется по лицензии GNU General Public License версии 2 или новее. Сам NyrexVJ остаётся под лицензией MIT."},
+    {"Ableton Link is a trademark of Ableton AG. The Link bridge is not affiliated with Ableton.", "Ableton Link — товарный знак Ableton AG. Мост Link не связан с Ableton."},
+    {"I accept the GNU GPL v2 or later for the Link bridge", "Я принимаю GNU GPL v2 или новее для моста Link"},
+    {"Accept and install", "Принять и установить"},
 };
 
 }

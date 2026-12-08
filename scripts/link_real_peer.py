@@ -14,7 +14,7 @@ import time
 EXIT_SKIP = 77
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BRIDGE_PROJECT = os.path.join(ROOT, "integrations", "link-bridge")
+BRIDGE_REPOSITORY = "https://github.com/MarlonXDev/nyrexvj-link-bridge"
 SOURCE_PLUGIN = 8
 STATUS_NAMES = {0: "offline", 1: "connecting", 2: "alone", 3: "active"}
 
@@ -101,8 +101,17 @@ def free_port():
     return port
 
 
-def find_sdk(args):
-    sdk = args.sdk or os.environ.get("NYREXVJ_LINK_SDK")
+def find_bridge_source(args):
+    source = args.bridge_source or os.environ.get("NYREXVJ_LINK_BRIDGE_SOURCE")
+    if not source:
+        skip("no source of the Link bridge (set NYREXVJ_LINK_BRIDGE_SOURCE or --bridge-source to a clone of %s made with --recurse-submodules; it is GPL code and not part of this repository)" % BRIDGE_REPOSITORY)
+    if not os.path.isfile(os.path.join(source, "CMakeLists.txt")) or not os.path.isfile(os.path.join(source, "src", "bridge_server.cpp")):
+        skip("%s is not a clone of %s" % (source, BRIDGE_REPOSITORY))
+    return source
+
+
+def find_sdk(args, source):
+    sdk = args.sdk or os.environ.get("NYREXVJ_LINK_SDK") or os.path.join(source, "external", "link")
     if not sdk:
         skip("no Link SDK (set NYREXVJ_LINK_SDK or --sdk to a clone of https://github.com/Ableton/link made with --recurse-submodules; it is GPL code and never part of this repository)")
     if not os.path.isfile(os.path.join(sdk, "AbletonLinkConfig.cmake")) or not os.path.isfile(os.path.join(sdk, "modules", "asio-standalone", "asio", "include", "asio.hpp")):
@@ -118,7 +127,7 @@ def find_tests_binary(args):
     skip("nvj_link_bridge_tests is not built (cmake --build build --target nvj_link_bridge_tests, or pass --tests)")
 
 
-def build_bridge(sdk, args, workdir):
+def build_bridge(sdk, source, args, workdir):
     if args.bridge_build:
         folder = args.bridge_build
     else:
@@ -132,7 +141,7 @@ def build_bridge(sdk, args, workdir):
         if not (shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")):
             skip("no C++ compiler")
         print("building the bridge and the peer program against %s (GPL code, built in %s only)" % (sdk, folder))
-        done = subprocess.run(["cmake", "-S", BRIDGE_PROJECT, "-B", folder] + generator + ["-DCMAKE_BUILD_TYPE=Release", "-DLINK_SDK_DIR=" + sdk], capture_output=True, text=True)
+        done = subprocess.run(["cmake", "-S", source, "-B", folder] + generator + ["-DCMAKE_BUILD_TYPE=Release", "-DLINK_SDK_DIR=" + sdk], capture_output=True, text=True)
         if done.returncode != 0:
             skip("cmake failed: %s" % done.stdout[-300:] + done.stderr[-300:])
         done = subprocess.run(["cmake", "--build", folder, "--target", "nyrexvj-link-bridge", "link_peer_script"], capture_output=True, text=True)
@@ -529,19 +538,21 @@ def discovery_probe(bridge_binary, peer_binary, env, folder):
 
 def main():
     parser = argparse.ArgumentParser(description="Runs the Link bridge against real Ableton Link peers built from the public SDK")
-    parser.add_argument("--sdk", help="folder of a clone of the Ableton Link SDK (or NYREXVJ_LINK_SDK)")
+    parser.add_argument("--bridge-source", help="folder of a clone of the nyrexvj-link-bridge repository (or NYREXVJ_LINK_BRIDGE_SOURCE)")
+    parser.add_argument("--sdk", help="folder of a clone of the Ableton Link SDK (or NYREXVJ_LINK_SDK; default: external/link of the bridge clone)")
     parser.add_argument("--tests", help="path of nvj_link_bridge_tests (or NYREXVJ_LINK_TESTS)")
-    parser.add_argument("--bridge-build", help="an existing build folder of integrations/link-bridge")
+    parser.add_argument("--bridge-build", help="an existing build folder of the bridge clone")
     parser.add_argument("--report-out", help="write the measured numbers as JSON")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--only", choices=["all", "quick"], default="all")
     args = parser.parse_args()
     if not sys.platform.startswith("linux"):
         skip("only Linux is supported")
-    sdk = find_sdk(args)
+    source = find_bridge_source(args)
+    sdk = find_sdk(args, source)
     tests = find_tests_binary(args)
     workdir = tempfile.mkdtemp(prefix="nvj_link_real_")
-    bridge_binary, peer_binary = build_bridge(sdk, args, workdir)
+    bridge_binary, peer_binary = build_bridge(sdk, source, args, workdir)
     env = dict(os.environ)
     env["TMPDIR"] = os.path.join(workdir, "tmp")
     os.makedirs(env["TMPDIR"], exist_ok=True)

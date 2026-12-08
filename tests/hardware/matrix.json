@@ -8229,15 +8229,15 @@
         "plugins/link-bridge-adapter/link_bridge_adapter.c",
         "plugins/link-bridge-adapter/nyrexvj_link_ipc.h",
         "plugins/link-bridge-adapter/plugin.json",
-        "integrations/link-bridge/CMakeLists.txt",
-        "integrations/link-bridge/src/bridge_server.cpp",
-        "integrations/link-bridge/src/ableton_backend.cpp",
-        "integrations/link-bridge/src/main.cpp",
+        "src/control/link_bridge_setup.cpp",
+        "src/control/link_bridge_runner.cpp",
+        "src/app/ui_link_bridge.cpp",
+        "cmake/embed_link_adapter.cmake",
         "src/control/sync_system.cpp",
         "src/app/ui_sync.cpp",
         "tests/test_link_bridge.cpp",
-        "scripts/link_real_peer.py",
-        "integrations/link-bridge/test/peer_script.cpp"
+        "tests/test_link_bridge_setup.cpp",
+        "scripts/link_real_peer.py"
       ],
       "automated": [
         {
@@ -8268,15 +8268,15 @@
       "manual": [
         {
           "id": "M-LB-1",
-          "title": "Ableton Live on one Windows computer through the Link bridge: building the bridge, following tempo and phase, start and stop, nothing sent by default, and a bridge that is stopped and started again",
-          "needs": "A Windows PC with a NyrexVJ build with the tests switched on (for the adapter), your own clone of the Ableton Link SDK to build the bridge from integrations/link-bridge (the bridge has never been compiled on Windows), Ableton Live with Link switched on, music with a clear beat, and a way to see both beat counters or to record both screens",
+          "title": "Ableton Live on one Windows computer through the Link bridge: installing it from Settings, Sync, following tempo and phase, start and stop, nothing sent by default, and a bridge that is stopped and started again",
+          "needs": "A Windows PC with NyrexVJ 0.120.0 or newer and internet access for the download of the bridge, Ableton Live with Link switched on, music with a clear beat, and a way to see both beat counters or to record both screens",
           "steps": [
-            "Build the bridge on Windows and run ctest in its build folder. Note every compile error and which tests pass, fail or skip (the test with two Link instances skips with exit code 77 when they do not find each other).",
-            "Start nyrexvj-link-bridge without options and note whether Windows asks for network access. Copy the adapter plugin folder into the plugins folder, tick Enable for Ableton Link bridge, choose it in Settings, Sync, Plugin sync and set the clock source to Automatic. Switch Link on in Live. Note the time until the page says Connected with one other participant.",
+            "In Settings, Sync, Ableton Link press Install Ableton Link..., check that the window shows the GPL text and that Accept and install stays off until the box is ticked, then accept. Note how long the download takes, whether Windows or a virus scanner asks about nyrexvj-link-bridge.exe or network access, and whether Use Ableton Link is on afterwards.",
+            "Check that Settings, Plugins shows Ableton Link bridge switched on and that Plugin sync has it chosen, with the clock source Automatic. Switch Link on in Live. Note the time until the page says Connected with one other participant.",
             "Change the tempo in Live from 90 to 150 BPM in steps and by a jump. Note how long NyrexVJ needs to show the new tempo and how the picture behaves.",
             "Record both beat counters side by side for ten minutes and read the phase error. Change the Latency offset until the pictures sit on the beat of the sound. Set Beats per bar to 3 in NyrexVJ and 4 in Live and note what happens to the bar start.",
-            "With the bridge started without options, switch on Send my tempo to the plugin and Share play and pause in NyrexVJ, set the clock source to Manual, change the BPM and press Pause and Play, and note whether anything arrives in Live. Then restart the bridge with --allow-tempo --start-stop, repeat, stop and start Live, and note whether each side follows the other and whether they ever answer each other in a loop.",
-            "Close the bridge while the show runs. Note when the page says Offline, which source takes over and what the picture does. Start the bridge again without restarting NyrexVJ and note how long the return takes. Then close Live and note what the page shows.",
+            "With Send my tempo to the plugin and Share play and pause off, set the clock source to Manual, change the BPM and press Pause and Play, and note that nothing arrives in Live. Then switch both on (NyrexVJ restarts the bridge with --allow-tempo --start-stop), repeat, stop and start Live, and note whether each side follows the other and whether they ever answer each other in a loop.",
+            "End nyrexvj-link-bridge.exe in the Task Manager while the show runs. Note when the page says Offline, which source takes over, what the picture does and how long NyrexVJ needs to start the bridge again by itself. Then close Live and note what the page shows. Close NyrexVJ and check in the Task Manager that the bridge has ended too.",
             "Start a second copy of the bridge on the same port while the first one runs and note that the second one stops with an error about the port and that the first one keeps running."
           ],
           "measure": "Build errors on Windows, the time to connect, the time to follow a tempo change, the phase error against Live over ten minutes, the time until a stopped bridge is noticed and until it returns, and whether any message reached Live that the options above do not allow",

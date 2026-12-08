@@ -2,7 +2,7 @@
 
 This page says what exists for archive files in ResoPort, what does not, and what a reader of the other ResoPort pages should not conclude from it. It belongs to [ADR 0108](adr/0108-resoport-safe-archive-unpacking-without-a-pack-format.md), [RESOPORT.md](RESOPORT.md) and the known issue KI-48 in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). It was written on 2026-12-03 for the main branch after 0.105.0 and extended on 2026-12-04 for 0.111.0 by [ADR 0135](adr/0135-resoport-notice-and-listing-for-pack-avc2-and-archives-without-import.md): the notice, the listing and the sections on media and Windows are new.
 
-**In one sentence.** NyrexVJ has a unit (`src/core/resoport_pack.*`) that unpacks a plain `.zip`, `.tar` or `.tar.xz` archive into a protected staging folder, but the **import does not use it**, and **no `.pack` or `.avc2` format is read, because no description of one and no real file exists**. Since 0.111.0 the import dialog, the file drop and the command line **say so** when they are given such a file, and a **listing** shows what the file holds without importing anything.
+**In one sentence.** NyrexVJ has a unit (`src/core/resoport_pack.*`) that unpacks a plain `.zip`, `.tar` or `.tar.xz` archive into a protected staging folder, and **since 0.121.0 the import uses it** for an archive with that name and exactly one `.avc` ([ADR 0163](adr/0163-resoport-imports-plain-archives-through-the-staging-folder.md)), but **no `.pack` or `.avc2` format is read, because no description of one and no real file exists**. Since 0.111.0 the import dialog, the file drop and the command line **say so** when they are given such a file, and a **listing** shows what the file holds without importing anything.
 
 ## What exists and what does not
 
@@ -14,7 +14,7 @@ This page says what exists for archive files in ResoPort, what does not, and wha
 | A notice for `.pack`, `.avc2` and archives in the import dialog, on the file drop and for a file name on the command line | Built at 0.111.0 | file name, container from the first bytes only, why nothing is imported, what to do; nothing is read as a composition and nothing is changed |
 | A listing of the container and the entries of such a file, without importing (`--resoport-inspect FILE` and the button in the notice) | Built at 0.111.0 | zip from its directory without unpacking, tar and tar.xz through the staging folder that is removed again; the same limits as the unpacking |
 | Recognising a container by its first bytes (zip, tar, xz, XML, gzip, bzip2, 7z, rar, zstd, SQLite, empty) | Built at 0.111.0 | `sniffSignature`; only the zip, tar and xz containers can be listed |
-| Importing from an archive (dialog, file drop, command line) | **Not connected** | the import still reads `.avc` files only; the interface to attach is in ADR 0108 |
+| Importing from an archive (dialog, file drop, command line) | Built at 0.121.0 | `unpackForImport`: only a file named `.zip`, `.tar`, `.tar.xz` or `.txz` whose first bytes fit, with exactly one `.avc`; staging parent `resoport-import-staging` in the data folder; the `.avc` goes through the normal check, the archive root is the first media folder, the import copies the media into the library, and the staging folder goes with the check result. Tested on made-up archives (`nvj_resoport_pack_tests`, and an import through the window in the interface test, section `resoport-notice`) |
 | Reading a Resolume `.pack` | **Not built, not verifiable** | see below |
 | The word "complete" for any pack import | **Not allowed** | there is no pack import |
 
@@ -147,7 +147,7 @@ Every limit is a field of `Limits`; nothing is read from the settings yet.
 
 ## The staging folder
 
-`unpack` makes `<parent>/pack-<16 hex digits>/` with a marker file `.nyrexvj-pack-staging` and the files in `files/`. The caller gives the parent (the plan is `resoport-staging` in the data folder).
+`unpack` makes `<parent>/pack-<16 hex digits>/` with a marker file `.nyrexvj-pack-staging` and the files in `files/`. The caller gives the parent: the listing uses `resoport-staging` and, since 0.121.0, the import uses `resoport-import-staging` in the data folder, so the clean-up of one never touches a folder of the other.
 - On **success** the result holds the folder through a shared pointer. The folder is removed when the last copy of the result is gone, so the dialog keeps the result until the import is finished or replaced.
 - On **any failure or cancel** the folder is removed before the function returns, and the result holds no folder.
 - `cleanupStaging(parent, age)` removes folders left by a crash: only names of exactly the form above, only real folders (never a symbolic link), only with the marker file, and only older than `age`. Use an age of an hour or more at start-up; age 0 removes every one and is for a moment when no import can be running.

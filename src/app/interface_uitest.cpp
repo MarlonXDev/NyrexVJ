@@ -514,6 +514,32 @@ void App::buildInterfaceTest() {
     add([this]() {
         showAllWindows();
     }, 4);
+    auto statusDock = std::make_shared<ImGuiID>(0);
+    add([this, statusDock]() {
+        const ImGuiWindow* status = ImGui::FindWindowByName("###status");
+        *statusDock = status ? status->DockId : 0;
+        size_t size = 0;
+        const char* data = ImGui::SaveIniSettingsToMemory(&size);
+        std::string text(data ? data : "", data ? size : 0);
+        const size_t at = text.find("[Window][status]");
+        if (at != std::string::npos) {
+            text.replace(at, std::string("[Window][status]").size(), "[Window][stripMaster]");
+        }
+        const ImVec2 view = ImGui::GetMainViewport()->Size;
+        workspace::save(userDataDir(), "uitest-pre104", text, static_cast<int>(view.x), static_cast<int>(view.y), "NyrexVJ 0.103.0");
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###status")) {
+            ImGui::DockContextQueueUndockWindow(ImGui::GetCurrentContext(), window);
+        }
+    }, 4, nullptr, [statusDock, record]() {
+        const ImGuiWindow* status = ImGui::FindWindowByName("###status");
+        record("The Status window floats before a workspace from before 0.104.0 is loaded", *statusDock != 0 && status && status->DockId == 0, status ? (status->DockId == 0 ? "floating" : "docked") : "missing");
+    });
+    add([this]() {
+        requestWorkspace("uitest-pre104");
+    }, 6, nullptr, [statusDock, record]() {
+        const ImGuiWindow* status = ImGui::FindWindowByName("###status");
+        record("A workspace from before 0.104.0 docks the Status window where Master level was", status && *statusDock != 0 && status->DockId == *statusDock, status ? (status->DockId == *statusDock ? "docked at the old place" : (status->DockId == 0 ? "floating" : "docked elsewhere")) : "missing");
+    });
     add([this]() {
         setWindowShown("master", false);
         setWindowShown("status", false);
@@ -2715,6 +2741,27 @@ void App::buildInterfaceTest() {
         std::ofstream(*noticeDir / "Other.avc2", std::ios::binary) << "<?xml version=\"1.0\"?>\n<Composition name=\"x\"/>\n";
         std::ofstream(*noticeDir / "plain.zip", std::ios::binary) << tinyZip({{"show.avc", composition}});
         std::ofstream(*noticeDir / "disguised.avc", std::ios::binary) << tinyZip({{"show.avc", composition}});
+        std::ofstream(*noticeDir / "escape.zip", std::ios::binary) << tinyZip({{"../escape.avc", composition}});
+        std::vector<unsigned char> pixels(8 * 8 * 3, 0);
+        for (size_t i = 1; i < pixels.size(); i += 3) {
+            pixels[i] = 200;
+        }
+        const fs::path picture = *noticeDir / "picture.png";
+        stbi_write_png(pathToUtf8(picture).c_str(), 8, 8, 3, pixels.data(), 24);
+        std::ifstream pictureFile(picture, std::ios::binary);
+        const std::string pictureBytes((std::istreambuf_iterator<char>(pictureFile)), std::istreambuf_iterator<char>());
+        pictureFile.close();
+        std::error_code removeEc;
+        fs::remove(picture, removeEc);
+        const std::string archived = "<?xml version='1.0' encoding='utf-8'?>\n"
+            "<Composition name=\"Archive Import\" numDecks=\"1\" numLayers=\"1\" numColumns=\"2\">\n"
+            "<versionInfo name=\"Resolume Arena\" majorVersion=\"7\" minorVersion=\"22\" />\n"
+            "<CompositionInfo name=\"Archive Import\" width=\"1280\" height=\"720\" />\n"
+            "<Layer layerIndex=\"0\"><VideoTrack /></Layer>\n"
+            "<Deck><Params><Param name=\"Name\" value=\"Packed\" /></Params>\n"
+            "<Clip layerIndex=\"0\" columnIndex=\"0\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\Elsewhere\\Archive Green.png\" /></PrimarySource></VideoTrack></Clip>\n"
+            "</Deck></Composition>\n";
+        std::ofstream(*noticeDir / "import.zip", std::ios::binary) << tinyZip({{"Media/Archive Green.png", pictureBytes}, {"Show/import.avc", archived}});
         *noticeCompName = engine_.comp.name;
         queueDroppedFiles({pathToUtf8(*noticeDir / "Show.pack")});
     }, 300, [this]() { return resoPort_.noticeShown; }, [this, record, noticeCompName]() {
@@ -2743,20 +2790,64 @@ void App::buildInterfaceTest() {
     }, 300, [this]() { return resoPort_.noticeShown && resoPort_.notice.fileName == "Other.avc2"; }, [this, record]() {
         record("a new check clears the old list and names the next file", resoPort_.noticeShown && resoPort_.listLines.empty() && resoPort_.notice.signature == resoport_pack::Signature::Xml && resoPort_.notice.notice == resoport_pack::NoticeKind::UnverifiedName && resoPort_.notice.firstElement == "Composition", resoPort_.notice.fileName + ", " + resoport_pack::signatureKey(resoPort_.notice.signature));
     });
+    const auto archiveStaging = std::make_shared<fs::path>();
     add([this, noticeDir]() {
         queueDroppedFiles({pathToUtf8(*noticeDir / "plain.zip")});
-    }, 300, [this]() { return resoPort_.noticeShown && resoPort_.notice.fileName == "plain.zip"; }, [this, record]() {
-        record("dropping a plain archive on the window gives the archive notice and no import", resoPort_.noticeShown && resoPort_.notice.notice == resoport_pack::NoticeKind::Archive && !resoPort_.checked && resoPort_.message.empty(), resoPort_.notice.fileName);
+    }, 300, [this]() { return !resoPort_.checkJob.valid() && resoPort_.check.file.find("plain.zip") != std::string::npos; }, [this, record, noticeCompName, archiveStaging]() {
+        const bool staged = resoPort_.check.archiveStaging && resoPort_.check.archiveStaging->active() && fs::is_directory(resoPort_.check.archiveStaging->root());
+        if (staged) {
+            *archiveStaging = resoPort_.check.archiveStaging->directory();
+        }
+        record("dropping a zip with one composition unpacks it into a staging folder and checks that composition without importing it", resoPort_.checked && !resoPort_.noticeShown && resoPort_.check.archiveComposition == "show.avc" && staged && !resoPort_.hasImported && engine_.comp.name == *noticeCompName, resoPort_.check.archiveComposition + (staged ? ", staged" : ", not staged") + ", " + resoPort_.message);
     });
     add([this, noticeDir]() {
         queueDroppedFiles({pathToUtf8(*noticeDir / "disguised.avc")});
-    }, 300, [this]() { return resoPort_.noticeShown && resoPort_.notice.fileName == "disguised.avc"; }, [this, record]() {
-        record("a file named .avc whose first bytes are an archive gets the archive notice instead of a parse error", resoPort_.noticeShown && resoPort_.notice.notice == resoport_pack::NoticeKind::Archive && resoPort_.notice.signature == resoport_pack::Signature::Zip && resoPort_.message.empty(), resoPort_.notice.fileName);
+    }, 300, [this]() { return !resoPort_.checkJob.valid() && resoPort_.noticeShown && resoPort_.notice.fileName == "disguised.avc"; }, [this, record, archiveStaging]() {
+        std::error_code ec;
+        record("a file named .avc whose first bytes are a zip gets the archive notice and is not unpacked", resoPort_.noticeShown && resoPort_.notice.notice == resoport_pack::NoticeKind::Archive && resoPort_.notice.signature == resoport_pack::Signature::Zip && !resoPort_.checked && resoPort_.message.empty() && !resoPort_.check.archiveStaging, resoPort_.notice.fileName);
+        record("checking another file removes the staging folder of the archive checked before", !archiveStaging->empty() && !fs::exists(*archiveStaging, ec), pathToUtf8(*archiveStaging));
+    });
+    add([this, noticeDir]() {
+        queueDroppedFiles({pathToUtf8(*noticeDir / "escape.zip")});
+    }, 300, [this]() { return !resoPort_.checkJob.valid() && resoPort_.check.file.find("escape.zip") != std::string::npos; }, [this, record, noticeCompName, noticeDir]() {
+        std::error_code ec;
+        const fs::path staging = fs::path(userDataDir()) / "resoport-import-staging";
+        size_t left = 0;
+        for (auto it = fs::directory_iterator(staging, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+            ++left;
+        }
+        record("a zip with a path that leaves its folder is refused as a whole, says why and leaves no staging folder", !resoPort_.checked && !resoPort_.message.empty() && !resoPort_.check.archiveError.empty() && left == 0 && engine_.comp.name == *noticeCompName && !fs::exists(*noticeDir / ".." / "escape.avc", ec), resoPort_.check.archiveError + ", " + std::to_string(left) + " left");
     });
     add([this, noticeDir]() {
         queueDroppedFiles({pathToUtf8(*noticeDir / "gone.pack")});
     }, 300, [this]() { return !resoPort_.checkJob.valid() && !resoPort_.noticeShown && !resoPort_.message.empty(); }, [this, record]() {
         record("a .pack path that does not exist says so and shows no format notice", !resoPort_.noticeShown && resoPort_.message == tr("The file does not exist"), resoPort_.message);
+    });
+    const auto importStaging = std::make_shared<fs::path>();
+    add([this, noticeDir]() {
+        queueDroppedFiles({pathToUtf8(*noticeDir / "import.zip")});
+    }, 400, [this]() { return !resoPort_.checkJob.valid() && resoPort_.check.file.find("import.zip") != std::string::npos; }, [this, record, importStaging]() {
+        const resoport::Report& r = resoPort_.preview;
+        if (resoPort_.check.archiveStaging) {
+            *importStaging = resoPort_.check.archiveStaging->directory();
+        }
+        record("a zip with a composition and its media is checked and finds the media inside the archive", resoPort_.checked && resoPort_.check.document.name == "Archive Import" && resoPort_.check.archiveComposition == "Show/import.avc" && r.clipsImported == 1 && r.clipsMissing == 0, std::to_string(r.clipsImported) + " found, " + std::to_string(r.clipsMissing) + " missing, " + resoPort_.message);
+    });
+    add([this]() {
+        startResoPortImport();
+    }, 600, [this]() { return !resoPort_.importJob.valid() && (resoPort_.messageGood || !resoPort_.message.empty()); }, [this, record]() {
+        const Composition& comp = engine_.comp;
+        const int clip = clipIndexByName(imageClipName("Archive Green"));
+        std::error_code ec;
+        record("importing from the archive copies the media into the library and builds the composition", resoPort_.messageGood && resoPort_.hasImported && comp.name == "Archive Import" && clip >= 0 && comp.layers[0].cells[0] == clip && fs::exists(pathFromUtf8(mediaDirectory()) / "Archive Green.png", ec), comp.name + ", clip " + std::to_string(clip) + ", " + resoPort_.message);
+    });
+    add([this]() {
+        restoreResoPort();
+        resoPort_.check = ResoPortCheck{};
+        resoPort_.checked = false;
+    }, 6, nullptr, [this, record, importStaging, noticeCompName]() {
+        std::error_code ec;
+        record("after the import the composition from before can be restored and dropping the check removes the unpacked archive", engine_.comp.name == *noticeCompName && !importStaging->empty() && !fs::exists(*importStaging, ec), engine_.comp.name + ", " + pathToUtf8(*importStaging));
     });
     add([this, noticeDir]() {
         resoPort_.open = false;

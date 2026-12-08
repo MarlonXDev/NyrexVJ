@@ -239,7 +239,12 @@ void testNavigationKeysStayWithTheFocusRing() {
     CHECK(navigation(sc::Binding{"Left", false, false, false}, false));
     CHECK(navigation(sc::Binding{"Delete", false, false, false}, true));
     CHECK(navigation(sc::Binding{"Backspace", false, false, false}, true));
-    CHECK(navigation(sc::Binding{"Home", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"Home", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"End", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"PageDown", false, false, false}, true));
+    CHECK(!navigation(sc::Binding{"PageUp", false, false, false}, true));
+    CHECK(navigation(sc::Binding{"PageDown", false, false, false}, false));
+    CHECK(navigation(sc::Binding{"PageDown", true, false, false}, true));
     CHECK(navigation(sc::Binding{"Space", true, false, false}, true));
     CHECK(navigation(sc::Binding{"Left", true, false, false}, true));
     io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;

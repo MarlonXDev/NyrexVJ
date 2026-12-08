@@ -1382,8 +1382,114 @@ void testInterfaceSettings() {
     CHECK(!older.uiKeyboardNav);
 }
 
+const char* kOldLayout =
+    "[Window][deck]\n"
+    "Pos=0,23\n"
+    "Size=1600,466\n"
+    "Collapsed=0\n"
+    "DockId=0x00000001,0\n"
+    "\n"
+    "[Window][Netzwerk###stripNetwork]\n"
+    "Pos=1200,600\n"
+    "Size=400,300\n"
+    "Collapsed=0\n"
+    "DockId=0x00000004,3\n"
+    "\n"
+    "[Window][Master level###stripMaster]\r\n"
+    "Pos=1200,600\r\n"
+    "Size=400,300\r\n"
+    "Collapsed=0\r\n"
+    "DockId=0x00000004,1\r\n"
+    "\n"
+    "[Docking][Data]\n"
+    "DockSpace ID=0x00000009 Window=0x1BBC0F80 Pos=0,23 Size=1600,877 Split=Y\n"
+    "  DockNode ID=0x00000001 Parent=0x00000009 SizeRef=1600,466\n"
+    "  DockNode ID=0x00000004 Parent=0x00000009 SizeRef=1600,409 Selected=0x12345678\n";
+
+void testLayoutMigration() {
+    const ws::Migration migrated = ws::migrateLayout(kOldLayout);
+    CHECK(migrated.changes == 1);
+    CHECK(migrated.statusFrom == "stripMaster");
+    CHECK(migrated.layout.find("[Window][Status###status]\nPos=1200,600\nSize=400,300\nCollapsed=0\nDockId=0x00000004,1\n") != std::string::npos);
+    CHECK(migrated.layout.find("###stripMaster]") != std::string::npos);
+    CHECK(migrated.layout.find('\r') == std::string::npos);
+    CHECK(ws::inspectLayout(migrated.layout).ok);
+    CHECK(ws::inspectLayout(migrated.layout).windows == ws::inspectLayout(kOldLayout).windows + 1);
+    const ws::Migration again = ws::migrateLayout(migrated.layout);
+    CHECK(again.changes == 0 && again.layout == migrated.layout);
+    const ws::Migration current = ws::migrateLayout(kLayout);
+    CHECK(current.changes == 0 && current.layout == kLayout);
+    const std::string onlyOsc = "[Window][stripOsc]\nPos=5,6\nSize=7,8\nCollapsed=1\n";
+    const ws::Migration osc = ws::migrateLayout(onlyOsc);
+    CHECK(osc.changes == 1 && osc.statusFrom == "stripOsc");
+    CHECK(osc.layout.find("[Window][status]\nPos=5,6\nSize=7,8\nCollapsed=1\n") != std::string::npos);
+    CHECK(ws::migrateLayout(osc.layout).changes == 0);
+    CHECK(ws::migrateLayout("[Window][Status###status]\nPos=1,1\n[Window][stripMaster]\nPos=2,2\n").changes == 0);
+    CHECK(ws::migrateLayout("").changes == 0);
+    CHECK(ws::migrateLayout("[Window][stripMasterX]\nPos=1,1\n").changes == 0);
+}
+
+void testKeepOlderLayout() {
+    const fs::path dir = scratch("keep");
+    CHECK(!ws::keepOlderLayout(dir, "NyrexVJ 0.121.0").kept);
+    writeAll(dir / "layout_v8.ini", kOldLayout);
+    writeAll(dir / "layout_v7.ini", kLayout);
+    const ws::Kept kept = ws::keepOlderLayout(dir, "NyrexVJ 0.121.0");
+    CHECK(kept.kept && kept.from == "layout_v8.ini" && kept.changes == 1 && kept.error.empty());
+    std::string layout;
+    ws::Header header;
+    CHECK(ws::load(dir, ws::kKeptLayoutName, layout, &header).ok);
+    CHECK(layout.find("###status]") != std::string::npos);
+    CHECK(header.app == "NyrexVJ 0.121.0 (layout_v8.ini)");
+    CHECK(header.width == 0 && header.height == 0);
+    CHECK(fs::exists(dir / "layout_v8.ini"));
+    CHECK(!ws::keepOlderLayout(dir, "NyrexVJ 0.121.0").kept);
+    const fs::path fresh = scratch("keepcurrent");
+    writeAll(fresh / "layout_v8.ini", kOldLayout);
+    writeAll(fresh / ws::kLayoutFile, kLayout);
+    CHECK(!ws::keepOlderLayout(fresh, "NyrexVJ 0.121.0").kept);
+    CHECK(ws::list(fresh).empty());
+    const fs::path damaged = scratch("keepdamaged");
+    writeAll(damaged / "layout_v7.ini", std::string("[Window][x]\nPos=1,1\n\x01\n"));
+    const ws::Kept bad = ws::keepOlderLayout(damaged, "NyrexVJ 0.121.0");
+    CHECK(!bad.kept && bad.from == "layout_v7.ini" && !bad.error.empty());
+    CHECK(ws::list(damaged).empty());
+}
+
+void testFixedKeysAndNavigation() {
+    CHECK(!sc::reservedReason(sc::Binding{"F", true, false, false}, sc::Scope::Global).empty());
+    CHECK(sc::reservedReason(sc::Binding{"F", true, true, false}, sc::Scope::Global).empty());
+    CHECK(sc::reservedReason(sc::Binding{"F", true, false, false}, sc::Scope::Node).empty());
+    CHECK(sc::reservedReason(sc::Binding{"F", false, false, false}, sc::Scope::Graph).empty());
+    sc::Table table;
+    CHECK(!table.set(sc::Action::Fullscreen, sc::Binding{"F", true, false, false}).ok);
+    sc::Table loaded;
+    const sc::LoadResult result = loaded.fromJson("{\"version\":1,\"bindings\":{\"fullscreen\":\"Ctrl+F\"}}");
+    CHECK(result.state == sc::LoadState::Loaded);
+    CHECK(loaded.get(sc::Action::Fullscreen) == sc::defaultBinding(sc::Action::Fullscreen));
+    CHECK(!result.notes.empty());
+    for (int i = 0; i < sc::kActionCount; ++i) {
+        const sc::Action action = static_cast<sc::Action>(i);
+        CHECK(sc::reservedReason(sc::defaultBinding(action), sc::scopeOf(action)).empty());
+    }
+    for (const char* key : {"Space", "Enter", "Tab", "Left", "Right", "Up", "Down", "PageUp", "PageDown", "Home", "End"}) {
+        CHECK(sc::usedByKeyboardNavigation(sc::Binding{key, false, false, false}));
+        CHECK(!sc::usedByKeyboardNavigation(sc::Binding{key, true, false, false}));
+        CHECK(!sc::usedByKeyboardNavigation(sc::Binding{key, false, false, true}));
+    }
+    CHECK(!sc::usedByKeyboardNavigation(sc::Binding{"Space", false, true, false}));
+    CHECK(sc::usedByKeyboardNavigation(sc::Binding{"PageDown", false, true, false}));
+    CHECK(!sc::usedByKeyboardNavigation(sc::Binding{"B", false, false, false}));
+    CHECK(!sc::usedByKeyboardNavigation(sc::Binding{"Delete", false, false, false}));
+    CHECK(sc::usedByKeyboardNavigation(sc::defaultBinding(sc::Action::NextDeck)));
+    CHECK(sc::usedByKeyboardNavigation(sc::defaultBinding(sc::Action::PreviousDeck)));
+}
+
 int main() {
     testInterfaceSettings();
+    testLayoutMigration();
+    testKeepOlderLayout();
+    testFixedKeysAndNavigation();
     testNames();
     testReservedAndKeys();
     testLayoutCheck();

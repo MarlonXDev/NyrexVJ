@@ -63,7 +63,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         dropTarget->queueDroppedFiles(list);
     });
     ImGuiIO& io = ImGui::GetIO();
-    iniPath_ = (std::filesystem::path(userDataDir()) / "layout_v9.ini").string();
+    iniPath_ = (std::filesystem::path(userDataDir()) / workspace::kLayoutFile).string();
     io.IniFilename = iniPath_.c_str();
     registerLayerStripSettings();
     registerWindowVisibilitySettings();

@@ -2238,6 +2238,69 @@ void testKeys() {
 
 }
 
+void testUnpackForImport() {
+    const std::string xml = "<?xml version='1.0'?><Composition name=\"x\"/>";
+    const Bytes clip = filler(2048, 7);
+    const Bytes zip = buildZip({folder("Media/"), stored("Media/a.mov", clip), stored("show/comp.avc", xml)});
+    Case c = makeCase("import_zip", "show.zip", zip);
+    {
+        rp::ArchiveImport imported = rp::unpackForImport(c.archive, c.staging, rp::Options());
+        CHECK(imported.unpacked.ok);
+        CHECK(imported.compositionName == "show/comp.avc");
+        CHECK(fs::is_regular_file(imported.composition));
+        CHECK(readBytes(imported.composition) == bytesOf(xml));
+        CHECK(readBytes(imported.unpacked.root() / "Media/a.mov") == clip);
+        CHECK(imported.composition.lexically_relative(imported.unpacked.root()).generic_string() == "show/comp.avc");
+    }
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_tar", "show.tar", buildTar({{"Media/a.mov", "mov"}, {"show.avc", xml}}));
+    {
+        rp::ArchiveImport imported = rp::unpackForImport(c.archive, c.staging, rp::Options());
+        CHECK(imported.unpacked.ok && imported.compositionName == "show.avc" && fs::is_regular_file(imported.composition));
+    }
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_two", "two.zip", buildZip({stored("a.avc", xml), stored("b.avc", xml)}));
+    rp::ArchiveImport two = rp::unpackForImport(c.archive, c.staging, rp::Options());
+    CHECK(failedWith(two.unpacked, rp::ErrorKind::SeveralCompositions) && two.composition.empty());
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_none", "none.zip", buildZip({stored("Media/a.mov", clip)}));
+    rp::ArchiveImport none = rp::unpackForImport(c.archive, c.staging, rp::Options());
+    CHECK(failedWith(none.unpacked, rp::ErrorKind::NoComposition));
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_traversal", "bad.zip", buildZip({stored("../evil.avc", xml)}));
+    rp::ArchiveImport bad = rp::unpackForImport(c.archive, c.staging, rp::Options());
+    CHECK(failedWith(bad.unpacked, rp::ErrorKind::UnsafePath));
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_pack", "show.pack", zip);
+    rp::ArchiveImport pack = rp::unpackForImport(c.archive, c.staging, rp::Options());
+    CHECK(!pack.unpacked.ok && pack.unpacked.error == rp::ErrorKind::UnverifiedFormat && !pack.unpacked.staging);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_avc2", "show.avc2", zip);
+    CHECK(rp::unpackForImport(c.archive, c.staging, rp::Options()).unpacked.error == rp::ErrorKind::UnverifiedFormat);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_gzip", "show.tar.gz", Bytes{0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0, 3});
+    rp::ArchiveImport gzip = rp::unpackForImport(c.archive, c.staging, rp::Options());
+    CHECK(!gzip.unpacked.ok && gzip.unpacked.error == rp::ErrorKind::Unsupported);
+    CHECK(nothingLeft(c));
+
+    c = makeCase("import_plain_avc", "show.avc", bytesOf(xml));
+    CHECK(rp::unpackForImport(c.archive, c.staging, rp::Options()).unpacked.error == rp::ErrorKind::Unsupported);
+
+    c = makeCase("import_zip_named_avc", "show.avc", zip);
+    CHECK(rp::unpackForImport(c.archive, c.staging, rp::Options()).unpacked.error == rp::ErrorKind::Unsupported);
+    CHECK(nothingLeft(c));
+
+    CHECK(rp::importableContainer(rp::Container::Zip) && rp::importableContainer(rp::Container::Tar) && rp::importableContainer(rp::Container::TarXz));
+    CHECK(!rp::importableContainer(rp::Container::Xml) && !rp::importableContainer(rp::Container::Unknown));
+}
+
 int main() {
     std::error_code ec;
     fs::remove_all(scratchRoot(), ec);
@@ -2258,6 +2321,7 @@ int main() {
     testStaging();
     testUnpackBlockedParent();
     testFinderOnStaging();
+    testUnpackForImport();
     testFuzz();
     testSignatures();
     testExamineFile();

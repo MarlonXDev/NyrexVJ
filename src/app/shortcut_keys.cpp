@@ -104,16 +104,6 @@ bool keyPressedFor(const std::string& name, bool repeat) {
     return name == "Enter" && ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, repeat);
 }
 
-bool usedByNavigation(const shortcuts::Binding& binding) {
-    if (binding.ctrl || binding.alt) {
-        return false;
-    }
-    if (binding.key == "Space") {
-        return !binding.shift;
-    }
-    return binding.key == "Enter" || binding.key == "Tab" || binding.key == "Left" || binding.key == "Right" || binding.key == "Up" || binding.key == "Down";
-}
-
 }
 
 bool bindingPressed(const shortcuts::Binding& binding, bool repeat) {
@@ -121,7 +111,7 @@ bool bindingPressed(const shortcuts::Binding& binding, bool repeat) {
         return false;
     }
     const ImGuiIO& io = ImGui::GetIO();
-    if ((io.ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) != 0 && io.NavActive && io.NavVisible && usedByNavigation(binding)) {
+    if ((io.ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) != 0 && io.NavActive && io.NavVisible && shortcuts::usedByKeyboardNavigation(binding)) {
         return false;
     }
     return binding.ctrl == io.KeyCtrl && binding.shift == io.KeyShift && binding.alt == io.KeyAlt;

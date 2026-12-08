@@ -406,6 +406,122 @@ Result save(const fs::path& dataDir, const std::string& name, const std::string&
     return result;
 }
 
+namespace {
+
+std::string windowId(const std::string& header) {
+    const std::string prefix = "[Window][";
+    if (header.rfind(prefix, 0) != 0 || header.back() != ']') {
+        return std::string();
+    }
+    const std::string name = header.substr(prefix.size(), header.size() - prefix.size() - 1);
+    const size_t mark = name.rfind("###");
+    return mark == std::string::npos ? name : name.substr(mark + 3);
+}
+
+}
+
+Migration migrateLayout(const std::string& layout) {
+    Migration out;
+    out.layout = layout;
+    std::vector<std::string> lines;
+    std::istringstream stream(layout);
+    std::string raw;
+    while (std::getline(stream, raw)) {
+        if (!raw.empty() && raw.back() == '\r') {
+            raw.pop_back();
+        }
+        lines.push_back(raw);
+    }
+    static const char* const older[] = {"stripMaster", "stripAudio", "stripNetwork", "stripMidi", "stripOsc"};
+    int bestRank = 99;
+    size_t bestStart = 0;
+    size_t bestEnd = 0;
+    bool bestMarked = false;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string line = trim(lines[i]);
+        if (line.empty() || line[0] != '[') {
+            continue;
+        }
+        const std::string id = windowId(line);
+        if (id == "status") {
+            return out;
+        }
+        for (int rank = 0; rank < 5; ++rank) {
+            if (id == older[rank] && rank < bestRank) {
+                size_t end = i + 1;
+                while (end < lines.size() && (trim(lines[end]).empty() || trim(lines[end])[0] != '[')) {
+                    ++end;
+                }
+                bestRank = rank;
+                bestStart = i;
+                bestEnd = end;
+                bestMarked = line.find("###") != std::string::npos;
+            }
+        }
+    }
+    if (bestRank == 99) {
+        return out;
+    }
+    std::vector<std::string> section;
+    section.push_back(bestMarked ? "[Window][Status###status]" : "[Window][status]");
+    for (size_t i = bestStart + 1; i < bestEnd; ++i) {
+        const std::string line = trim(lines[i]);
+        if (!line.empty()) {
+            section.push_back(line);
+        }
+    }
+    section.push_back(std::string());
+    lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(bestEnd), section.begin(), section.end());
+    std::string text;
+    for (const std::string& line : lines) {
+        text += line;
+        text += '\n';
+    }
+    out.layout = text;
+    out.changes = 1;
+    out.statusFrom = older[bestRank];
+    return out;
+}
+
+const std::vector<std::string>& olderLayoutFiles() {
+    static const std::vector<std::string> names = {"layout_v8.ini", "layout_v7.ini", "layout_v6.ini"};
+    return names;
+}
+
+Kept keepOlderLayout(const fs::path& dataDir, const std::string& app) {
+    Kept kept;
+    std::error_code ec;
+    if (fs::exists(dataDir / kLayoutFile, ec)) {
+        return kept;
+    }
+    for (const std::string& name : olderLayoutFiles()) {
+        const fs::path path = dataDir / name;
+        if (!fs::is_regular_file(path, ec)) {
+            continue;
+        }
+        const std::vector<Entry> entries = list(dataDir);
+        if (findEntry(entries, kKeptLayoutName) != nullptr) {
+            return kept;
+        }
+        kept.from = name;
+        std::string text;
+        if (!readText(path, kMaxFileBytes + 1024, text)) {
+            kept.error = "The older layout file could not be read";
+            return kept;
+        }
+        const Migration migration = migrateLayout(text);
+        const Result saved = save(dataDir, kKeptLayoutName, migration.layout, 0, 0, app + " (" + name + ")");
+        if (!saved.ok) {
+            kept.error = saved.error;
+            return kept;
+        }
+        kept.kept = true;
+        kept.changes = migration.changes;
+        return kept;
+    }
+    return kept;
+}
+
 Result load(const fs::path& dataDir, const std::string& name, std::string& layout, Header* header) {
     Result result;
     const std::vector<Entry> entries = list(dataDir);

@@ -36,6 +36,7 @@ constexpr int kShortcutsNewer = 8;
 constexpr int kInterfaceReset = 16;
 constexpr int kLayoutReset = 32;
 constexpr int kSettingsNewer = 64;
+constexpr int kKeptOlderLayout = 128;
 
 constexpr float kMinScale = 0.7f;
 constexpr float kMaxScale = 2.5f;
@@ -92,6 +93,18 @@ void App::recoverInterfaceFiles(const StartOptions& options) {
             workspace::quarantine(shortcutFile);
         }
         recoveryFlags_ |= kInterfaceReset;
+    }
+
+    if (!options.resetLayout && !options.resetInterface && layoutFile.filename() == workspace::kLayoutFile) {
+        const workspace::Kept kept = workspace::keepOlderLayout(dataDir, std::string("NyrexVJ ") + NYREXVJ_VERSION);
+        if (kept.kept) {
+            logLine("The window layout of " + kept.from + " was kept as the workspace " + workspace::kKeptLayoutName + (kept.changes > 0 ? ", with the Status window placed where its older windows were" : std::string()));
+            keptLayoutFrom_ = kept.from;
+            recoveryFlags_ |= kKeptOlderLayout;
+            workspacesStale_ = true;
+        } else if (!kept.error.empty()) {
+            logLine("The window layout of " + kept.from + " could not be kept as a workspace: " + kept.error);
+        }
     }
 
     std::error_code ec;
@@ -315,7 +328,11 @@ void App::applyPendingWorkspace() {
             workspaceMessage_ = translatedReason(result.error);
             toast(workspaceMessage_);
         } else {
-            ImGui::LoadIniSettingsFromMemory(layout.c_str(), layout.size());
+            const workspace::Migration migration = workspace::migrateLayout(layout);
+            if (migration.changes > 0) {
+                logLine("Workspace " + name + " is from an older version: the Status window takes the place of " + migration.statusFrom);
+            }
+            ImGui::LoadIniSettingsFromMemory(migration.layout.c_str(), migration.layout.size());
             needsLayout_ = false;
             const ImVec2 size = ImGui::GetMainViewport()->Size;
             const bool differs = header.width > 0 && header.height > 0 && (std::abs(header.width - static_cast<int>(size.x)) > 40 || std::abs(header.height - static_cast<int>(size.y)) > 40);
@@ -345,6 +362,9 @@ void App::applyPendingWorkspace() {
         }
         if (recoveryFlags_ & kSettingsNewer) {
             add(fillTwo(tr("settings.json was written by NyrexVJ %s, which is newer than this version. A copy was kept as %s. Settings that this version does not know are lost when it saves."), settingsNewerSaved_, settingsNewerBackup_).c_str());
+        }
+        if (recoveryFlags_ & kKeptOlderLayout) {
+            add(fillTwo(tr("The window arrangement of the older version (%s) was kept as the workspace %s. You find it under View, Workspaces."), keptLayoutFrom_, workspace::kKeptLayoutName).c_str());
         }
         if (recoveryFlags_ & kRecoveredShortcuts) {
             add(tr("shortcuts.json was damaged. A copy was kept as shortcuts.json.bad and the default shortcuts are used."));

@@ -200,9 +200,9 @@ void drawFormatNotice(ResoPortDialog& d, bool busy) {
         if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
             ImGui::TextUnformatted(tr(".pack and .avc2 files are not supported. Their format is not documented and has never been checked against a real file, so NyrexVJ does not guess what is inside."));
         } else {
-            ImGui::TextUnformatted(tr("Archives are not imported. NyrexVJ can check a plain archive, but the import does not read one yet."));
+            ImGui::TextUnformatted(tr("Only archives named .zip, .tar, .tar.xz or .txz whose content fits the name are imported. This file is not one of them, so NyrexVJ does not unpack it."));
         }
-        ImGui::TextUnformatted(tr("To use the content now, open the composition in Resolume and save it as an .avc file, or unpack the archive with another program, and import the .avc file. Nothing was imported or changed."));
+        ImGui::TextUnformatted(tr("To use the content now, open the composition in Resolume and save it as an .avc file, or unpack the archive with another program or into a zip, and import that. Nothing was imported or changed."));
         if (exam.notice == resoport_pack::NoticeKind::UnverifiedName) {
             ImGui::TextDisabled("%s", tr("To ask for support of this file type, list the contents and send the list to the maintainers. It holds names and sizes only, no media. Read it before you send it."));
         }
@@ -358,15 +358,34 @@ void App::startResoPortCheck() {
         result.file = file;
         result.folder = folderText;
         try {
+            std::string documentFile = file;
+            std::vector<std::string> searchFolders = folders;
             const resoport_pack::FileExam exam = resoport_pack::examineFile(pathFromUtf8(file));
-            if (exam.readable && exam.notice != resoport_pack::NoticeKind::None) {
+            if (resoport_pack::importableArchive(exam, resoport_pack::detectContainer(pathFromUtf8(file)))) {
+                const std::filesystem::path staging = pathFromUtf8(userDataDir()) / "resoport-import-staging";
+                resoport_pack::cleanupStaging(staging, std::chrono::hours(1));
+                resoport_pack::Options options;
+                options.cancel = &progress->cancel;
+                resoport_pack::ArchiveImport unpacked = resoport_pack::unpackForImport(pathFromUtf8(file), staging, options);
+                if (!unpacked.unpacked.ok) {
+                    result.cancelled = unpacked.unpacked.cancelled;
+                    result.archiveError = unpacked.unpacked.message.empty() ? resoport_pack::describe(unpacked.unpacked.error) : unpacked.unpacked.message;
+                    result.error = "The archive was not unpacked";
+                    progress->stage.store(static_cast<int>(resoport::Stage::Done));
+                    return result;
+                }
+                result.archiveStaging = unpacked.unpacked.staging;
+                result.archiveComposition = unpacked.compositionName;
+                documentFile = pathToUtf8(unpacked.composition);
+                searchFolders.insert(searchFolders.begin(), pathToUtf8(unpacked.unpacked.root()));
+            } else if (exam.readable && exam.notice != resoport_pack::NoticeKind::None) {
                 result.exam = exam;
                 result.refusedFormat = true;
                 result.error = "Not a composition file";
                 progress->stage.store(static_cast<int>(resoport::Stage::Done));
                 return result;
             }
-            result.ok = resoport::loadDocument(file, result.document, result.error);
+            result.ok = resoport::loadDocument(documentFile, result.document, result.error);
             if (result.ok && progress->cancel.load()) {
                 result.ok = false;
                 result.cancelled = true;
@@ -374,7 +393,7 @@ void App::startResoPortCheck() {
             if (result.ok) {
                 sha256FileHex(pathFromUtf8(file), result.sha256);
                 progress->stage.store(static_cast<int>(resoport::Stage::Searching));
-                resoport::MediaFinder finder(file, folders);
+                resoport::MediaFinder finder(documentFile, searchFolders);
                 finder.setCancel(&progress->cancel);
                 result.resolved = resoport::resolveClips(result.document, finder);
                 result.linksSkipped = finder.linksSkipped();
@@ -470,7 +489,7 @@ void App::startResoPortReport(bool afterImport) {
     const resoport::Report report = d.preview;
     std::unordered_map<std::string, std::string> library;
     resoport::ReportContext context;
-    context.sourceFile = d.check.file;
+    context.sourceFile = d.check.archiveComposition.empty() ? d.check.file : d.check.file + " (" + d.check.archiveComposition + ")";
     context.sourceSha256 = d.check.sha256;
     context.stamp = resoport::stampNow();
     context.linksSkipped = d.check.linksSkipped;
@@ -539,6 +558,10 @@ void App::serviceResoPort() {
         } else if (d.check.cancelled) {
             d.message = tr("Cancelled. Nothing was changed.");
             d.messageGood = false;
+        } else if (!d.check.archiveError.empty()) {
+            d.message = std::string(tr("The archive cannot be imported, nothing was changed.")) + "\n" + trMessage(d.check.archiveError);
+            d.messageGood = false;
+            logLine("ResoPort did not import an archive: " + d.check.archiveError);
         } else {
             d.message = d.check.error == "The file does not exist" ? std::string(tr("The file does not exist")) : std::string(tr("This file cannot be read as a Resolume composition")) + " (" + d.check.error + ")";
             d.messageGood = false;
@@ -1049,6 +1072,11 @@ void App::drawResoPort() {
             }
         } else {
             ImGui::TextDisabled("%s", tr("Merging keeps the tempo and the picture size of the open composition."));
+        }
+        if (!d.check.archiveComposition.empty()) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", formatted(tr("From the archive: %s. It was unpacked into a temporary folder; the media that are imported are copied into the library, and the folder is removed when you check another file or close NyrexVJ."), d.check.archiveComposition.c_str()).c_str());
+            ImGui::PopTextWrapPos();
         }
         if (d.check.linksSkipped > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d links to media files were ignored"), d.check.linksSkipped).c_str());

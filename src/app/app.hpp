@@ -876,6 +876,7 @@ private:
     int recoveryFlags_ = 0;
     std::string settingsNewerSaved_;
     std::string settingsNewerBackup_;
+    std::string keptLayoutFrom_;
     std::string workspaceDeleteArmed_;
     char workspaceImportPath_[1024] = {};
     char workspaceExportFolder_[1024] = {};

@@ -161,6 +161,17 @@ std::vector<std::string> findCompositions(const std::filesystem::path& root);
 Result inspect(const std::filesystem::path& archive, const std::filesystem::path& stagingParent, const Options& options);
 Result unpack(const std::filesystem::path& archive, const std::filesystem::path& stagingParent, const Options& options);
 
+bool importableContainer(Container container);
+bool importableArchive(const FileExam& exam, Container container);
+
+struct ArchiveImport {
+    Result unpacked;
+    std::filesystem::path composition;
+    std::string compositionName;
+};
+
+ArchiveImport unpackForImport(const std::filesystem::path& archive, const std::filesystem::path& stagingParent, const Options& options);
+
 Investigation investigate(const std::filesystem::path& file, const std::filesystem::path& stagingParent, const Options& options);
 std::string formatInvestigation(const Investigation& investigation, size_t maxEntries = 400);
 int inspectCommand(const std::filesystem::path& file, const std::filesystem::path& stagingParent, std::FILE* out);

@@ -1493,7 +1493,7 @@ A report is saved after every import and by Save report. The reports are files n
 
 **Check a file from the command line.** `NyrexVJ --resoport-check "show.avc"` reads the file, looks for its media next to it (add `--resoport-media "folder"` for every other folder), writes the same two report files as an import (to `--resoport-out "folder"` if you give one) and prints the counts and the list of conflicts. It imports nothing. Exit code 0 means that the report was written, 1 that the file could not be read. It was run on Linux, and on Windows a command prompt may show nothing, but the report files are written either way. docs/RESOPORT_MEASUREMENT.md has the steps and a report sheet for running your own show through it.
 
-**Pack files, avc2 files and archives.** ResoPort reads `.avc` files only, up to 192 MiB. A file that ends in `.pack` or `.avc2`, or a `.zip`, `.tar` or `.tar.xz` archive, is not imported, because the format of the first two is not documented and nobody has checked it against a real file. The ResoPort window says so, shows what kind of container the first bytes of the file show and what to do, and changes nothing. To use the content, save the composition from Resolume as an `.avc` file, or unpack the archive with another program. List the contents (nothing is imported), or `NyrexVJ --resoport-inspect FILE`, prints the files inside with their sizes. Read the list before you send it to anyone, because folder names can show a client or a venue.
+**Pack files, avc2 files and archives.** ResoPort reads `.avc` files up to 192 MiB, and since 0.121.0 also an archive named `.zip`, `.tar`, `.tar.xz` or `.txz` whose content fits the name and that holds exactly one `.avc`. Such an archive is unpacked into a temporary folder in the data folder (`resoport-import-staging`) with the same rules as the listing: a path that leaves the folder, a link, a device name, more than 20,000 entries, more than 1 GiB unpacked, a file that compresses more than 200 to 1 or too little free disk space stops the whole archive and nothing is unpacked. The `.avc` inside is then checked like a file of its own, and the media are searched in the whole archive first. When you import, the media are copied into the library as always, so nothing points into the temporary folder; the folder is removed when you check another file or close NyrexVJ, and one left by a crash is removed after an hour. An archive with no `.avc` or with several is refused with that reason. A file that ends in `.pack` or `.avc2` is never unpacked, even when it is a zip, because the format is not documented and nobody has checked it against a real file; neither is an archive of another kind (7z, rar, gzip alone) or an archive with another name. The ResoPort window then says so, shows what kind of container the first bytes of the file show and what to do, and changes nothing. To use such a file, save the composition from Resolume as an `.avc` file, or unpack it with another program. List the contents (nothing is imported), or `NyrexVJ --resoport-inspect FILE`, prints the files inside with their sizes. Read the list before you send it to anyone, because folder names can show a client or a venue.
 
 > Note: ResoPort was written from two real Resolume files (Arena 7.22.4 and a file made by a script that names 7.29.0), a few sample files of Arena 7.22 and test files. It was not tried on a large show composition, on other versions of Resolume or on Windows. Check the result before you rely on it, and tell the maintainers what it got wrong.
 
@@ -5216,6 +5216,8 @@ To save one, choose View, Workspaces, Save current layout as..., type a name and
 - Saving under a name that exists replaces that workspace. Upper and lower case count as the same name.
 - The files are plain text, one per workspace, in the folder `workspaces` of the data folder, for example `workspaces/Projector night.ini`. You can copy one to another PC. The first lines say which program and which window size it was saved at.
 - A file that is damaged, too large or made by a newer version of NyrexVJ is listed as Damaged with the reason and cannot be loaded. The program never deletes or changes it.
+- A workspace saved before version 0.104.0 has the five small windows Master level, Audio input, Network, MIDI and OSC instead of the Status window. When you load it, the Status window takes the place of the first of them (Master level, if it is there), so it does not float. The file itself is not changed.
+- After an update that starts a new window arrangement, the arrangement you had before is kept as the workspace **Before the update** (from `layout_v8.ini`, `layout_v7.ini` or `layout_v6.ini`, the newest one found), and a message says so. Load it from View, Workspaces to get your old arrangement back. The old file stays where it is.
 - Docked panels keep their proportions when you load a workspace into a window of another size. Floating windows keep the position they were saved at. If one ends up out of reach, Reset window layout brings the main panels back.
 
 ### Giving a workspace to a friend {#workspaces-share}
@@ -5281,6 +5283,7 @@ Keyboard navigation is off by default. Settings, Appearance, Keyboard (or View, 
 - The control that has the keyboard focus gets a visible ring. The ring appears when you use the keyboard and disappears when you click with the mouse.
 - `Esc` leaves the control.
 - While a control has the focus, `Space` presses it. Without a focused control `Space` taps the tempo as before.
+- `Page Up`, `Page Down`, `Home` and `End` scroll the window with the focus while the ring is visible. Then they do not switch the deck (Next deck and Previous deck are on `Page Down` and `Page Up`); click with the mouse or press `Esc` and they switch decks again.
 
 The thickness of the ring cannot be changed; its colour can (it is the accent colour, and yellow in high contrast).
 
@@ -5319,7 +5322,8 @@ The keys inside the editors work while that editor is in front. These are their 
 - `Delete` and `Backspace` are two actions (the second key of each pair), so you can move one and keep the other.
 - The keys of an editor must match the modifiers exactly: with `Ctrl` held, `Delete` does not delete.
 - In the shader editor a key needs `Ctrl` or a function key, because every other key types text. The keys that edit text (`Ctrl+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, the arrow keys, `Home`, `End`, `Tab`) cannot be changed.
-- If you turned on keyboard navigation, a bare `Space`, `Enter`, `Tab` or arrow key goes to the navigation while its focus ring is visible and does not run a shortcut.
+- If you turned on keyboard navigation, a bare `Space`, `Enter`, `Tab`, arrow key, `Page Up`, `Page Down`, `Home` or `End` goes to the navigation while its focus ring is visible and does not run a shortcut.
+- A few keys are fixed and cannot be given to an action of the main window: the number keys 1 to 8 (with and without `Ctrl`), `Ctrl+Shift+Z` (redo), `Alt+F4` and `Ctrl+F`, which searches in the manual. A shortcuts file that gives one of them to an action is read with the default key for that action, and a message says which.
 - A shortcuts file from an older version has no editor keys and uses the defaults. Where it already gave a key of the main window that is a default of an editor action (for example `F` for Fullscreen, which `Fit to view` in the graph uses), the main window keeps it and the editor action has no key until you set one.
 - The help texts of the node editor and pixel mapping name the default keys and say so when you changed one.
 - The modifier keys must match exactly. `B` does not fire while `Ctrl` is held, and `Ctrl+K` does not fire with `Shift` as well. Before version 0.51.0 some keys, for example `B` and `Space`, also fired with `Ctrl` held.
@@ -5425,7 +5429,7 @@ Some keys belong to a window and not to the main window.
 - In this manual `F1` opens and closes it, and `Ctrl+F` jumps to the search field.
 - Undo, Redo, Copy and Paste are off while the Clip Creator, the node editor or the timeline has the focus. Each of them has its own keys there. Tap tempo is off in the timeline, where `Space` plays and pauses.
 - The number keys `1` to `8` trigger a column. With `Ctrl` they switch to deck 1 to 8 and with `Ctrl+Shift` to deck 9 to 16. These keys and `Ctrl+Shift+Z` for redo cannot be changed.
-- With Keyboard navigation on (Settings, Appearance), a bare `Space`, `Enter`, `Tab` or arrow key goes to the navigation while its focus ring is visible, and does not run a shortcut. See [Keyboard navigation](#interface/keyboard-nav).
+- With Keyboard navigation on (Settings, Appearance), a bare `Space`, `Enter`, `Tab`, arrow key, `Page Up`, `Page Down`, `Home` or `End` goes to the navigation while its focus ring is visible, and does not run a shortcut. See [Keyboard navigation](#interface/keyboard-nav).
 
 ## Keys in the editors {#keys-editors}
 

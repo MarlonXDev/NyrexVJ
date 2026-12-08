@@ -50,6 +50,27 @@ bool reservedName(const std::string& name);
 std::string nameKey(const std::string& name);
 
 Check inspectLayout(const std::string& text);
+
+constexpr const char* kLayoutFile = "layout_v9.ini";
+constexpr const char* kKeptLayoutName = "Before the update";
+
+struct Migration {
+    std::string layout;
+    int changes = 0;
+    std::string statusFrom;
+};
+
+Migration migrateLayout(const std::string& layout);
+const std::vector<std::string>& olderLayoutFiles();
+
+struct Kept {
+    bool kept = false;
+    std::string from;
+    std::string error;
+    int changes = 0;
+};
+
+Kept keepOlderLayout(const std::filesystem::path& dataDir, const std::string& app);
 std::string compose(const std::string& layout, int width, int height, const std::string& app);
 Check inspectFile(const std::string& text, Header* header = nullptr);
 

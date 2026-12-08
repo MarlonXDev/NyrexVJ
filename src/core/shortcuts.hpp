@@ -169,6 +169,7 @@ std::string format(const Binding& binding);
 bool parse(const std::string& text, Binding& out, std::string& error);
 Binding defaultBinding(Action action);
 std::string reservedReason(const Binding& binding, Scope scope = Scope::Global);
+bool usedByKeyboardNavigation(const Binding& binding);
 
 class Table {
 public:

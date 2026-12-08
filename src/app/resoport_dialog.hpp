@@ -38,6 +38,9 @@ struct ResoPortCheck {
     std::vector<std::string> externalFolders;
     resoport_pack::FileExam exam;
     bool refusedFormat = false;
+    std::shared_ptr<resoport_pack::Staging> archiveStaging;
+    std::string archiveComposition;
+    std::string archiveError;
 };
 
 struct ResoPortImport {

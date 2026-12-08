@@ -454,6 +454,9 @@ std::string reservedReason(const Binding& binding, Scope scope) {
     if (binding.key == "F4" && binding.alt && !binding.ctrl && !binding.shift) {
         return "Alt+F4 closes the window";
     }
+    if (scope == Scope::Global && binding.key == "F" && binding.ctrl && !binding.shift && !binding.alt) {
+        return "Ctrl+F searches in the manual";
+    }
     if (scope == Scope::Shader) {
         const bool functionKey = binding.key.size() >= 2 && binding.key[0] == 'F';
         if (!functionKey && (!binding.ctrl || binding.alt)) {
@@ -469,6 +472,22 @@ std::string reservedReason(const Binding& binding, Scope scope) {
         }
     }
     return std::string();
+}
+
+bool usedByKeyboardNavigation(const Binding& binding) {
+    if (binding.ctrl || binding.alt) {
+        return false;
+    }
+    if (binding.key == "Space") {
+        return !binding.shift;
+    }
+    static const char* const keys[] = {"Enter", "Tab", "Left", "Right", "Up", "Down", "PageUp", "PageDown", "Home", "End"};
+    for (const char* key : keys) {
+        if (binding.key == key) {
+            return true;
+        }
+    }
+    return false;
 }
 
 const ScopeInfo& scopeInfo(Scope scope) {

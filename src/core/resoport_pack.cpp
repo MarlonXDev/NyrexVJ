@@ -1588,6 +1588,53 @@ void listThroughStaging(const fs::path& file, const fs::path& stagingParent, con
 
 }
 
+bool importableContainer(Container container) {
+    return container == Container::Zip || container == Container::Tar || container == Container::TarXz;
+}
+
+bool importableArchive(const FileExam& exam, Container container) {
+    return exam.readable && exam.notice == NoticeKind::Archive && exam.extension == Extension::Archive && importableContainer(container);
+}
+
+ArchiveImport unpackForImport(const fs::path& archive, const fs::path& stagingParent, const Options& userOptions) {
+    ArchiveImport out;
+    const FileExam exam = examineFile(archive);
+    if (!importableArchive(exam, detectContainer(archive))) {
+        out.unpacked.error = exam.extension == Extension::Unverified ? ErrorKind::UnverifiedFormat : ErrorKind::Unsupported;
+        out.unpacked.message = describe(out.unpacked.error);
+        return out;
+    }
+    Options options = userOptions;
+    options.requireComposition = true;
+    out.unpacked = unpack(archive, stagingParent, options);
+    if (!out.unpacked.ok) {
+        out.unpacked.staging.reset();
+        return out;
+    }
+    if (out.unpacked.compositions.size() != 1 || !out.unpacked.staging) {
+        out.unpacked.ok = false;
+        out.unpacked.error = ErrorKind::Internal;
+        out.unpacked.message = describe(ErrorKind::Internal);
+        out.unpacked.staging.reset();
+        return out;
+    }
+    const fs::path root = out.unpacked.root();
+    const fs::path file = (root / fs::path(out.unpacked.compositions[0])).lexically_normal();
+    const fs::path relative = file.lexically_relative(root.lexically_normal());
+    std::error_code ec;
+    const fs::file_status status = fs::symlink_status(file, ec);
+    if (ec || !fs::is_regular_file(status) || relative.empty() || *relative.begin() == "..") {
+        out.unpacked.ok = false;
+        out.unpacked.error = ErrorKind::UnsafePath;
+        out.unpacked.message = describe(ErrorKind::UnsafePath);
+        out.unpacked.staging.reset();
+        return out;
+    }
+    out.composition = file;
+    out.compositionName = out.unpacked.compositions[0];
+    return out;
+}
+
 Investigation investigate(const fs::path& file, const fs::path& stagingParent, const Options& userOptions) {
     Investigation out;
     Options options = userOptions;

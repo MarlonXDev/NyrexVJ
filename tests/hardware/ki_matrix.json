@@ -3471,7 +3471,7 @@
     {
       "number": 48,
       "id": "KI-48",
-      "title": "ResoPort says that a .pack or .avc2 file is not supported and can list what is inside a plain archive, but it reads no pack, imports from no archive, and nothing ran on Windows or on a real pack",
+      "title": "ResoPort says that a .pack or .avc2 file is not supported, imports from a plain zip, tar or tar.xz with one composition since 0.121.0, but it reads no pack and nothing ran on Windows, on a real pack or on an archive that Resolume wrote",
       "section": "Open",
       "area": "ResoPort (Resolume import), `src/core/resoport_pack.*`, the ResoPort window, the file drop, the command line",
       "status": "open",
@@ -3481,7 +3481,8 @@
       "fixedAt": null,
       "addedAt": "0.106.0",
       "changedAt": [
-        "0.111.0"
+        "0.111.0",
+        "0.121.0"
       ],
       "tests": {
         "ctest": [
@@ -3567,9 +3568,9 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.111.0",
+        "version": "0.121.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": null,
         "references": [
           "ADR 0108",
           "ADR 0135",

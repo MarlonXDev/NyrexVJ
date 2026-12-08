@@ -848,6 +848,22 @@
           ],
           "measure": "pathKind, decoder, backend, copyRoute, copiesPerPicture, decodeMs, uploadMs, latencyMs, dropped, late, fallbackReason and the match of decoding card and drawing card per cell; cards, driver versions and operating systems",
           "criteria": "Proposed, not limits: the video plays on hardware-readback or on the processor with a reason; with two cards of one vendor the match may say cannot be told but must not say the same card for two different cards; no cell says gpu-frame or zero copy; every cell that was not run stays not run."
+        },
+        {
+          "id": "M-FF-12",
+          "title": "Hardware pictures kept on an NVIDIA card on Windows",
+          "needs": "A Windows PC with an NVIDIA card that also draws the program, the FFmpeg build of the release, an 8 bit H.264 or HEVC clip at 1080p and one at 4K, and a 10 bit HEVC clip",
+          "steps": [
+            "Set Settings, Performance, Video decoder to Prefer hardware and switch on Keep hardware pictures on the graphics card (experimental).",
+            "Play the 1080p clip for a minute and read Path, Copy route, Copies per picture, Copies inside the graphics card and Pictures that stayed on the graphics card in the tooltip of the video.",
+            "Switch the option off, play the same clip again, and compare the picture side by side with a screenshot of the first run: colours, edges, upright or upside down, levels of black and white.",
+            "Repeat with the 4K clip and note the frame time with and without the option.",
+            "Play the 10 bit clip with the option on and check that it says the copy route with the reason gpu-frame-format.",
+            "Switch on optical flow for the 1080p clip with the option on and check that it plays and that Pictures that stayed on the graphics card stops counting.",
+            "Click Copy video path report for each run and keep the text."
+          ],
+          "measure": "pathKind, copyRoute, copiesPerPicture, cardCopies, gpuFrames, gpuFrameNote, dropped, the frame time with and without the option, the card, the driver version and the operating system",
+          "criteria": "Proposed, not limits: with the option on the 8 bit clips report gpu-frame and gpu-interop with 1.0 copies per picture and the same picture as the copy route; any failure shows a reason and the clip keeps playing on the copy route; nothing is called zero copy; the 10 bit clip and the clip with optical flow stay on the copy route."
         }
       ]
     },

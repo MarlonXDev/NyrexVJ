@@ -1036,6 +1036,7 @@ void App::frame(double dt, bool drawUi) {
         updateKnobs(dt);
         serviceLiveBrowse();
         engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert, settings_.videoGpu);
+        engine_.setVideoZeroCopy(settings_.videoZeroCopy);
         applyColorSettings();
         {
             flow::Settings flowSettings;

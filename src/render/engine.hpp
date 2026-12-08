@@ -358,6 +358,8 @@ public:
     int shaderPlaygroundWidth() const { return playground_.target.width; }
     int shaderPlaygroundHeight() const { return playground_.target.height; }
     void setVideoSettings(VideoDecodeMode mode, bool hapDirect, bool gpuConversion = true, const std::string& gpu = "auto");
+    void setVideoZeroCopy(bool on);
+    bool videoZeroCopy() const { return zeroCopy_; }
     VideoDecodeMode videoDecodeMode() const { return videoMode_; }
     bool hapDirect() const { return hapDirect_; }
     bool gpuConversion() const { return gpuConversion_; }
@@ -868,6 +870,7 @@ private:
     flow::Settings flowSettings_;
     bool hapDirect_ = true;
     bool gpuConversion_ = true;
+    bool zeroCopy_ = false;
     std::string videoGpuChoice_ = "auto";
     std::vector<std::unique_ptr<MediaPlayer>> media_;
     std::vector<std::unique_ptr<GeneratorPlayer>> generators_;

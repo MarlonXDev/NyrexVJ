@@ -1,4 +1,5 @@
 #include "media/video_decoder.hpp"
+#include "media/d3d11_frames.hpp"
 
 #include "core/log.hpp"
 #include "core/video_color.hpp"
@@ -24,6 +25,8 @@ const char* decodePathName(DecodePath path) {
         return "hap-gpu";
     case DecodePath::HapCpu:
         return "hap-cpu";
+    case DecodePath::HardwareGpuFrame:
+        return "hardware-gpu-frame";
     default:
         return "none";
     }
@@ -305,6 +308,13 @@ struct VideoDecoder::Impl {
     HdrStreamInfo hdrShared;
     std::atomic<double> downloadMs{0.0};
     std::atomic<unsigned long long> downloads{0};
+    D3D11FrameConverter gpuConverter;
+    std::shared_ptr<std::atomic<bool>> gpuRefused = std::make_shared<std::atomic<bool>>(false);
+    std::atomic<unsigned long long> gpuFrameCount{0};
+    std::atomic<bool> gpuStopped{false};
+    std::atomic<bool> gpuAllowed{true};
+    bool gpuPlanned = false;
+    std::string gpuNote;
     std::atomic<unsigned long long> downloadBytes{0};
     std::atomic<unsigned long long> cpuConversions{0};
     std::chrono::steady_clock::time_point openedAt = std::chrono::steady_clock::now();
@@ -593,7 +603,52 @@ struct VideoDecoder::Impl {
         downloadMs.store(previous <= 0.0 ? ms : previous * 0.9 + ms * 0.1);
     }
 
+    void stopGpuFrames(const std::string& why) {
+        if (gpuStopped.exchange(true)) {
+            return;
+        }
+        std::lock_guard<std::mutex> lock(mutex);
+        gpuNote = why;
+    }
+
+    bool produceGpuFrame(double absolute) {
+        if (!hardwareActive || !gpuPlanned || !options.zeroCopy || !gpuAllowed.load() || collecting || gpuStopped.load() || frame->format != AV_PIX_FMT_D3D11) {
+            return false;
+        }
+        if (gpuRefused->load()) {
+            stopGpuFrames("OpenGL could not take the picture, the pictures are copied through memory again");
+            return false;
+        }
+        std::shared_ptr<GpuSurface> surface;
+        std::string why;
+        if (!gpuConverter.convert(*frame, surface, why)) {
+            if (why != "all picture textures are still in use") {
+                stopGpuFrames(why);
+            }
+            return false;
+        }
+        surface->refused = gpuRefused;
+        transferCode.store(static_cast<int>(frame->color_trc));
+        primariesCode.store(static_cast<int>(frame->color_primaries));
+        matrixCode.store(static_cast<int>(frame->colorspace));
+        colorSeen.store(true);
+        auto out = std::make_shared<VideoFrame>();
+        out->width = frame->width;
+        out->height = frame->height;
+        out->layout = VideoLayout::GpuSurface;
+        out->planeCount = 0;
+        out->owner = surface->slot;
+        out->surface = std::move(surface);
+        gpuFrameCount.fetch_add(1);
+        announce("d3d11 (the picture stays on the graphics card)");
+        push(std::move(out), absolute);
+        return true;
+    }
+
     void produce(double absolute) {
+        if (produceGpuFrame(absolute)) {
+            return;
+        }
         AVFrame* source = frame;
         AVFrame* download = nullptr;
         if (hardwareActive && isHardwareFrame(frame->format, hardware.format)) {
@@ -1192,6 +1247,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     query.streamHasAlpha = d.info.hasAlpha;
     query.mode = options.mode;
     query.gpu = options.gpu;
+    query.gpuFrameBuilt = kGpuFrameBuilt && D3D11FrameConverter::built() && options.zeroCopy;
     CompressedFormat tagged = CompressedFormat::None;
     if (d.info.codec == "hap") {
         query.hap.optionOn = options.hapDirect;
@@ -1222,6 +1278,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     const VideoPathChoice choice = chooseVideoPath(query);
     d.status.pathCode = choice.code;
     d.status.pathReason = choice.reason;
+    d.gpuPlanned = choice.kind == PathKind::GpuFrame;
 
     if (d.info.codec == "hap") {
         if (choice.kind == PathKind::HapCompressed) {
@@ -1376,6 +1433,14 @@ VideoStatus VideoDecoder::status() const {
     result.readErrors = d.readErrors.load();
     result.decodeMs = d.decodeMs.load();
     result.hardwareDownloads = d.downloads.load();
+    result.gpuFrames = d.gpuFrameCount.load();
+    if (result.path == DecodePath::Hardware && result.gpuFrames > 0 && !d.gpuStopped.load()) {
+        result.path = DecodePath::HardwareGpuFrame;
+    }
+    {
+        std::lock_guard<std::mutex> lock(d.mutex);
+        result.gpuFrameNote = d.gpuNote;
+    }
     result.downloadMs = d.downloadMs.load();
     result.downloadBytes = d.downloadBytes.load();
     result.cpuConversions = d.cpuConversions.load();
@@ -1444,6 +1509,12 @@ std::shared_ptr<const VideoFrame> VideoDecoder::frameAt(double seconds) {
 void VideoDecoder::setExact(bool exact) {
     if (impl_) {
         impl_->exact.store(exact);
+    }
+}
+
+void VideoDecoder::setGpuFramesAllowed(bool allowed) {
+    if (impl_) {
+        impl_->gpuAllowed.store(allowed);
     }
 }
 
@@ -1585,6 +1656,8 @@ std::shared_ptr<const VideoFrame> VideoDecoder::frameAt(double) {
 }
 
 void VideoDecoder::setExact(bool) {}
+
+void VideoDecoder::setGpuFramesAllowed(bool) {}
 
 unsigned long long VideoDecoder::exactMisses() const {
     return 0ull;

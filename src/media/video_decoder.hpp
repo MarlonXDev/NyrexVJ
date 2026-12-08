@@ -52,6 +52,7 @@ public:
     VideoStatus status() const;
     std::shared_ptr<const VideoFrame> frameAt(double seconds);
     void setExact(bool exact);
+    void setGpuFramesAllowed(bool allowed);
     unsigned long long exactMisses() const;
     std::vector<std::shared_ptr<const VideoFrame>> peekAhead(size_t count) const;
     void setRange(double in, double out);

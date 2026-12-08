@@ -296,6 +296,25 @@ void testCopyAccounts() {
         CHECK(status.presented == 0 && status.copiesPerPicture == 0.0);
         CHECK(status.hardwareDownloads == 5);
     }
+    {
+        nvj::VideoStatus status;
+        status.path = nvj::DecodePath::HardwareGpuFrame;
+        status.copyRoute = nvj::copyRouteFor(status.path);
+        status.decoded = 60;
+        nvj::UploadLedger ledger;
+        nvj::UploadWork work;
+        work.conversionPasses = 1;
+        work.cardCopies = 1;
+        for (int i = 0; i < 60; ++i) {
+            ledger.record(work, 0.2, 0);
+        }
+        nvj::applyUploadStats(status, ledger.stats());
+        CHECK(status.copyRoute == nvj::CopyRoute::GpuInterop);
+        CHECK(std::string(nvj::copyRouteName(status.copyRoute)) == "gpu-interop");
+        CHECK(status.cardCopies == 60 && status.stagingCopies == 0 && status.textureUploads == 0 && status.hardwareDownloads == 0);
+        CHECK(std::abs(status.copiesPerPicture - 1.0) < 1.0e-9);
+        CHECK(nvj::copiesCounted(status) == 60);
+    }
     for (const nvj::DecodePath path : {nvj::DecodePath::Software, nvj::DecodePath::Hardware, nvj::DecodePath::HapGpu, nvj::DecodePath::HapCpu}) {
         for (const unsigned long long pictures : {1ull, 2ull, 17ull, 400ull}) {
             nvj::VideoStatus status;

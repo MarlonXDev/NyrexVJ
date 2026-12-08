@@ -100,7 +100,11 @@ void testNamesAndPlatforms() {
         CHECK(text.find("interop") == std::string::npos);
         CHECK(std::string(nvj::pathKindText(kind)).size() > 5);
     }
+#ifdef _WIN32
+    CHECK(nvj::kGpuFrameBuilt);
+#else
     CHECK(!nvj::kGpuFrameBuilt);
+#endif
     CHECK(std::string(nvj::adapterMatchName(nvj::AdapterMatch::Same)) == "same");
     CHECK(std::string(nvj::adapterMatchName(nvj::AdapterMatch::Different)) == "different");
     CHECK(std::string(nvj::adapterMatchName(nvj::AdapterMatch::Unknown)) == "unknown");
@@ -330,13 +334,13 @@ void testGpuFrameRulesAreRefusedUnlessEverythingMatches() {
     };
     std::vector<Row> rows;
     rows.push_back({"same NVIDIA card, D3D11VA, NV12", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::GpuFrame, "gpu-frame"});
-    rows.push_back({"same NVIDIA card, D3D11VA, P010", frameQuery(PathPlatform::Windows, "hevc", "yuv420p10le", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::GpuFrame, "gpu-frame"});
+    rows.push_back({"10 bit P010 stays on the copy path", frameQuery(PathPlatform::Windows, "hevc", "yuv420p10le", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "gpu-frame-format"});
     rows.push_back({"hybrid laptop, Intel draws, NVIDIA decodes", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {intelGraphics(0), rtx4080(1)}, drawing("Intel", "Intel(R) UHD Graphics 770")), nvj::PathKind::HardwareReadback, "adapter-mismatch"});
     rows.push_back({"the drawing card is not known", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {rtx4080()}, drawing()), nvj::PathKind::HardwareReadback, "adapter-unknown"});
     rows.push_back({"two identical cards", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {rtx4080(0), rtx4080(1)}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "adapter-unknown"});
     rows.push_back({"a software renderer draws", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {rtx4080()}, drawing("Mesa", "llvmpipe (LLVM 15.0.7, 256 bits)")), nvj::PathKind::HardwareReadback, "adapter-mismatch"});
-    rows.push_back({"4:2:2 is not NV12 or P010", frameQuery(PathPlatform::Windows, "hevc", "yuv422p10le", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "gpu-frame-format"});
-    rows.push_back({"12 bit is not NV12 or P010", frameQuery(PathPlatform::Windows, "hevc", "yuv420p12le", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "gpu-frame-format"});
+    rows.push_back({"4:2:2 is not NV12", frameQuery(PathPlatform::Windows, "hevc", "yuv422p10le", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "gpu-frame-format"});
+    rows.push_back({"12 bit is not NV12", frameQuery(PathPlatform::Windows, "hevc", "yuv420p12le", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "gpu-frame-format"});
     rows.push_back({"AMD on Windows has no route", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {radeon()}, drawing("AMD", "AMD Radeon RX 7900 XT")), nvj::PathKind::HardwareReadback, "gpu-frame-no-route"});
     rows.push_back({"Intel on Windows has no route", frameQuery(PathPlatform::Windows, "h264", "yuv420p", {intelGraphics()}, drawing("Intel", "Intel(R) UHD Graphics 770")), nvj::PathKind::HardwareReadback, "gpu-frame-no-route"});
     rows.push_back({"NVIDIA on Linux has no route", frameQuery(PathPlatform::Linux, "h264", "yuv420p", {rtx4080()}, drawsOnNvidia()), nvj::PathKind::HardwareReadback, "gpu-frame-no-route"});
@@ -505,7 +509,7 @@ void testReportTextAndJson() {
     const std::string text = nvj::videoPathReportText("0.109.0", "Linux", drawing("Mesa", "llvmpipe (LLVM 15.0.7, 256 bits)"), {{"clip one", report}});
     CHECK(text.find("NyrexVJ video path report, version 0.109.0, Linux") != std::string::npos);
     CHECK(text.find("a software renderer: the numbers say nothing about a graphics card") != std::string::npos);
-    CHECK(text.find("Zero copy hand-over to OpenGL built: no") != std::string::npos);
+    CHECK(text.find("Hand-over to OpenGL on the graphics card built (one copy inside the card, not zero copy): no") != std::string::npos);
     CHECK(text.find("Clip: clip one") != std::string::npos);
     CHECK(text.find("Why this path: Automatic keeps pictures under 1280 x 720 on the processor") != std::string::npos);
     CHECK(text.find("[small-picture]") != std::string::npos);

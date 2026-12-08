@@ -161,6 +161,7 @@ bool loadSettings(Settings& settings) {
         result.videoGpu = videoGpu->get<std::string>();
     }
     result.hapDirect = boolean("hapDirect", true);
+    result.videoZeroCopy = boolean("videoZeroCopy", false);
     result.videoGpuConvert = boolean("videoGpuConvert", true);
     result.prewarmNext = boolean("prewarmNext", true);
     result.generatorClips = boolean("generatorClips", true);
@@ -823,6 +824,7 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["videoDecoder"] = settings.videoDecoder;
     doc["videoGpu"] = settings.videoGpu.empty() ? std::string("auto") : settings.videoGpu;
     doc["hapDirect"] = settings.hapDirect;
+    doc["videoZeroCopy"] = settings.videoZeroCopy;
     doc["videoGpuConvert"] = settings.videoGpuConvert;
     doc["prewarmNext"] = settings.prewarmNext;
     doc["generatorClips"] = settings.generatorClips;

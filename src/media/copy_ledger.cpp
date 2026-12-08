@@ -44,6 +44,8 @@ const char* copyRouteName(CopyRoute route) {
         return "cpu-download";
     case CopyRoute::CpuDecode:
         return "cpu-decode";
+    case CopyRoute::GpuInterop:
+        return "gpu-interop";
     default:
         return "none";
     }
@@ -57,6 +59,8 @@ CopyRoute copyRouteFor(DecodePath path) {
     case DecodePath::HapGpu:
     case DecodePath::HapCpu:
         return CopyRoute::CpuDecode;
+    case DecodePath::HardwareGpuFrame:
+        return CopyRoute::GpuInterop;
     default:
         return CopyRoute::None;
     }
@@ -78,6 +82,7 @@ void UploadLedger::record(const UploadWork& work, double presentMs, unsigned lon
     stats_.stagingCopies += work.stagingCopies;
     stats_.textureUploads += work.textureUploads;
     stats_.conversionPasses += work.conversionPasses;
+    stats_.cardCopies += work.cardCopies;
     ++stats_.frames;
 }
 
@@ -87,7 +92,7 @@ void UploadLedger::reset() {
 }
 
 unsigned long long copiesCounted(const VideoStatus& status) {
-    return status.hardwareDownloads + status.stagingCopies + status.textureUploads;
+    return status.hardwareDownloads + status.stagingCopies + status.textureUploads + status.cardCopies;
 }
 
 void applyUploadStats(VideoStatus& status, const UploadStats& upload) {
@@ -95,6 +100,7 @@ void applyUploadStats(VideoStatus& status, const UploadStats& upload) {
     status.stagingCopies = upload.stagingCopies;
     status.textureUploads = upload.textureUploads;
     status.conversionPasses = upload.conversionPasses;
+    status.cardCopies = upload.cardCopies;
     status.uploadBytes = upload.uploadBytes;
     status.stagingMs = upload.stagingMs;
     status.copiesPerPicture = 0.0;
@@ -102,7 +108,7 @@ void applyUploadStats(VideoStatus& status, const UploadStats& upload) {
         return;
     }
     const double presented = static_cast<double>(upload.frames);
-    double perPicture = static_cast<double>(upload.stagingCopies + upload.textureUploads) / presented;
+    double perPicture = static_cast<double>(upload.stagingCopies + upload.textureUploads + upload.cardCopies) / presented;
     if (status.decoded > 0) {
         perPicture += static_cast<double>(status.hardwareDownloads) / static_cast<double>(status.decoded);
     }

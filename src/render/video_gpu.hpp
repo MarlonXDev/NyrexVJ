@@ -1,5 +1,6 @@
 #pragma once
 
+#include "render/gl_dx_interop.hpp"
 #include "core/color_model.hpp"
 #include "core/frame_stats.hpp"
 #include "media/copy_ledger.hpp"
@@ -32,7 +33,7 @@ struct VideoMemory {
     unsigned long long total() const { return output + planes + compressed + staging; }
 };
 
-enum class UploadRoute { None, CpuRgba, GpuConvert, CompressedDirect };
+enum class UploadRoute { None, CpuRgba, GpuConvert, CompressedDirect, GpuFrame };
 
 unsigned long long streamedUploadBytes();
 
@@ -123,6 +124,7 @@ private:
     bool presentRgba(const VideoFrame& frame);
     bool presentCompressed(const VideoFrame& frame);
     bool presentYuv(const VideoFrame& frame);
+    bool presentSurface(const VideoFrame& frame);
     void ensureTexture(Texture& texture, GLenum internalFormat, int width, int height, GLenum format, GLenum type, unsigned long long bytesPerTexel);
     void destroyTexture(Texture& texture);
     void ensureFramebuffer();
@@ -149,6 +151,11 @@ private:
     UploadWork work_;
     UploadRoute route_ = UploadRoute::None;
     std::vector<unsigned char> scratch_;
+    DxInterop interop_;
+    std::string surfaceError_;
+
+public:
+    const std::string& surfaceError() const { return surfaceError_; }
 };
 
 }

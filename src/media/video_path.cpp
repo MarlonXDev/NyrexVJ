@@ -61,10 +61,10 @@ std::string megabytes(unsigned long long bytes) {
 
 const char* gpuFrameReason(const std::string& code) {
     if (code == "gpu-frame-not-built") {
-        return "a hand-over of the decoded picture to OpenGL is not built in this program";
+        return "the hand-over of the decoded picture to OpenGL is not built in this program, or it is switched off (Settings, Performance, Keep hardware pictures on the graphics card)";
     }
     if (code == "gpu-frame-format") {
-        return "only NV12 and P010 pictures are handed over, this stream gives another format";
+        return "only 8 bit NV12 pictures are handed over, this stream gives another format (P010 and 10 bit stay on the copy through memory)";
     }
     if (code == "gpu-frame-no-route") {
         return "no hand-over route exists for this interface and graphics card";
@@ -322,7 +322,7 @@ VideoPathChoice chooseVideoPath(const VideoPathQuery& query) {
     choice.adapter = matchAdapters(firstCard, query.renderer, query.adapters);
     if (!query.gpuFrameBuilt) {
         choice.gpuFrameCode = "gpu-frame-not-built";
-    } else if (choice.format != HardwareFormat::Nv12 && choice.format != HardwareFormat::P010) {
+    } else if (choice.format != HardwareFormat::Nv12) {
         choice.gpuFrameCode = "gpu-frame-format";
     } else if (firstCard == nullptr || !gpuFrameRouteExists(query.platform, choice.firstBackend, firstCard->vendorId)) {
         choice.gpuFrameCode = "gpu-frame-no-route";
@@ -344,6 +344,8 @@ PathKind pathKindOf(DecodePath path) {
     switch (path) {
     case DecodePath::Hardware:
         return PathKind::HardwareReadback;
+    case DecodePath::HardwareGpuFrame:
+        return PathKind::GpuFrame;
     case DecodePath::HapGpu:
         return PathKind::HapCompressed;
     case DecodePath::Software:
@@ -423,7 +425,7 @@ VideoPathReport makeVideoPathReport(const VideoStatus& status, const UploadStats
         report.adapterText = "no graphics card decodes this video";
     }
     report.zeroCopy = false;
-    report.zeroCopyText = report.kind == PathKind::GpuFrame ? "not claimed, a copy inside the graphics card can remain" : "no, every picture is copied through memory";
+    report.zeroCopyText = report.kind == PathKind::GpuFrame ? "no, one copy inside the graphics card remains" : "no, every picture is copied through memory";
     return report;
 }
 
@@ -572,7 +574,7 @@ std::string videoPathReportText(const std::string& version, const std::string& p
         text += ", a software renderer: the numbers say nothing about a graphics card";
     }
     text += "\n";
-    text += std::string("Zero copy hand-over to OpenGL built: ") + (kGpuFrameBuilt ? "yes" : "no") + "\n";
+    text += std::string("Hand-over to OpenGL on the graphics card built (one copy inside the card, not zero copy): ") + (kGpuFrameBuilt ? "yes" : "no") + "\n";
     if (clips.empty()) {
         text += "No video is loaded.\n";
     }

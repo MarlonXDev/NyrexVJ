@@ -19,7 +19,11 @@ enum class AdapterMatch { Same, Different, Unknown };
 
 enum class HardwareFormat { Unknown, Nv12, P010, Other };
 
+#ifdef _WIN32
+constexpr bool kGpuFrameBuilt = true;
+#else
 constexpr bool kGpuFrameBuilt = false;
+#endif
 
 struct RendererIdentity {
     std::string vendor;
@@ -45,7 +49,7 @@ struct VideoPathQuery {
     std::vector<GpuAdapter> adapters;
     HapSituation hap;
     RendererIdentity renderer;
-    bool gpuFrameBuilt = kGpuFrameBuilt;
+    bool gpuFrameBuilt = false;
 };
 
 struct VideoPathChoice {

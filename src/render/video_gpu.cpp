@@ -144,6 +144,8 @@ const char* uploadRouteName(UploadRoute route) {
         return "gpu convert";
     case UploadRoute::CompressedDirect:
         return "compressed direct";
+    case UploadRoute::GpuFrame:
+        return "gpu frame";
     default:
         return "none";
     }
@@ -297,6 +299,7 @@ void VideoUploader::destroyTexture(Texture& texture) {
 }
 
 void VideoUploader::release() {
+    interop_.release();
     destroyTexture(output_);
     for (Texture& plane : planes_) {
         destroyTexture(plane);
@@ -453,6 +456,9 @@ bool VideoUploader::present(const VideoFrame& frame) {
     case VideoLayout::Compressed:
         ok = presentCompressed(frame);
         break;
+    case VideoLayout::GpuSurface:
+        ok = presentSurface(frame);
+        break;
     default:
         ok = presentYuv(frame);
         break;
@@ -497,6 +503,38 @@ bool VideoUploader::presentRgba(const VideoFrame& frame) {
     scaleY_ = 1.0f;
     ycocg_ = false;
     route_ = UploadRoute::CpuRgba;
+    return true;
+}
+
+bool VideoUploader::presentSurface(const VideoFrame& frame) {
+    if (!frame.surface) {
+        return false;
+    }
+    const GpuSurface& surface = *frame.surface;
+    if (surface.width <= 0 || surface.height <= 0) {
+        return false;
+    }
+    if (compressedAllocated_) {
+        destroyTexture(output_);
+        compressedAllocated_ = false;
+    }
+    ensureTexture(output_, GL_RGBA8, surface.width, surface.height, GL_RGBA, GL_UNSIGNED_BYTE, 4);
+    std::string error;
+    if (!interop_.copyInto(surface, output_.id, error)) {
+        surfaceError_ = error;
+        if (surface.refused) {
+            surface.refused->store(true);
+        }
+        return false;
+    }
+    width_ = surface.width;
+    height_ = surface.height;
+    scaleX_ = 1.0f;
+    scaleY_ = 1.0f;
+    ycocg_ = false;
+    work_.conversionPasses = 1;
+    work_.cardCopies = 1;
+    route_ = UploadRoute::GpuFrame;
     return true;
 }
 

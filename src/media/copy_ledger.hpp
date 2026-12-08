@@ -23,12 +23,14 @@ struct UploadStats {
     unsigned long long stagingCopies = 0;
     unsigned long long textureUploads = 0;
     unsigned long long conversionPasses = 0;
+    unsigned long long cardCopies = 0;
 };
 
 struct UploadWork {
     unsigned long long stagingCopies = 0;
     unsigned long long textureUploads = 0;
     unsigned long long conversionPasses = 0;
+    unsigned long long cardCopies = 0;
     double stagingMs = 0.0;
 };
 

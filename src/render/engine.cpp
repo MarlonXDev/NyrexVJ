@@ -673,7 +673,25 @@ VideoOptions Engine::videoOptions() const {
     options.gpuConversion = gpuConversion_ && videoGpu_.caps().conversion;
     options.compressedTextures = videoGpu_.caps().compressedTextures;
     options.hapDirect = hapDirect_ && videoGpu_.caps().compressedTextures;
+    options.zeroCopy = zeroCopy_;
     return options;
+}
+
+void Engine::setVideoZeroCopy(bool on) {
+    if (on == zeroCopy_) {
+        return;
+    }
+    zeroCopy_ = on;
+    const VideoOptions options = videoOptions();
+    for (std::unique_ptr<MediaPlayer>& player : media_) {
+        if (!player || !player->isVideo()) {
+            continue;
+        }
+        player->setVideoOptions(options);
+        if (player->state() != MediaState::Idle) {
+            player->release();
+        }
+    }
 }
 
 std::vector<const MediaPlayer*> Engine::activeVideos() const {

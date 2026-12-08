@@ -38,6 +38,7 @@ struct Settings {
     std::string videoDecoder = "auto";
     std::string videoGpu = "auto";
     bool hapDirect = true;
+    bool videoZeroCopy = false;
     bool videoGpuConvert = true;
     bool prewarmNext = true;
     bool generatorClips = true;

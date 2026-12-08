@@ -382,6 +382,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/person_worker.cpp
     src/media/person_model_setup.cpp
     src/media/video_decoder.cpp
+    src/media/d3d11_frames.cpp
     src/media/video_recorder.cpp
     src/media/sdi_probe.cpp
     src/media/video_hardware.cpp
@@ -467,6 +468,9 @@ else()
 endif()
 
 add_library(nvj_core STATIC ${NYREXVJ_CORE_SOURCES})
+if(WIN32)
+    target_link_libraries(nvj_core PUBLIC d3d11)
+endif()
 if(NOT WIN32)
     target_link_libraries(nvj_core PUBLIC ${CMAKE_DL_LIBS})
 endif()
@@ -652,6 +656,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/scene_player.cpp
     src/render/media_player.cpp
     src/render/video_gpu.cpp
+    src/render/gl_dx_interop.cpp
     src/render/shader_playground.cpp
     src/render/live_input.cpp
     src/render/stb_impl.cpp

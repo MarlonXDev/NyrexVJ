@@ -3118,7 +3118,7 @@
     {
       "number": 43,
       "id": "KI-43",
-      "title": "Zero-copy hardware video is not built, and the new copy counters never ran on a graphics card",
+      "title": "Zero copy is not built; since 0.121.0 an opt-in Windows route keeps NVIDIA hardware pictures on the card with one copy inside it, and neither that route nor the copy counters ever ran on a graphics card",
       "section": "Open",
       "area": "hardware video decoding and upload (Settings, Performance, Video playback and Videos; `--bench-video`)",
       "status": "open",
@@ -3149,6 +3149,7 @@
         "manual": [
           "M-FF-10",
           "M-FF-11",
+          "M-FF-12",
           "M-FF-2",
           "M-FF-8",
           "M-FF-9"
@@ -3156,7 +3157,8 @@
       },
       "hardware": {
         "tags": [
-          "graphics-card"
+          "graphics-card",
+          "windows"
         ],
         "tagsSource": "text",
         "needs": [
@@ -3164,6 +3166,7 @@
           "A PC with an AMD card and a PC with an Intel card (Windows, or Linux with a working VA-API driver), the same H.264 and HEVC test clips at 1080p and 4K as in M-FF-8",
           "A Windows PC with an NVIDIA GeForce RTX 4080 and a current driver, a full FFmpeg with libx264, libx265 and libsvtav1 to make the 18 clips, a 144 Hz display for the 144 frames per second cells, and a way to record processor, graphics card and video memory use",
           "A Windows PC with an NVIDIA RTX card whose driver offers NVDEC and Direct3D 11 decoding, H.264 and HEVC test clips at 1080p and 4K in the media folder, and nvidia-smi or the Task Manager to read the video memory in use",
+          "A Windows PC with an NVIDIA card that also draws the program, the FFmpeg build of the release, an 8 bit H.264 or HEVC clip at 1080p and one at 4K, and a 10 bit HEVC clip",
           "A graphics card with a hardware decoder, H.264 and HEVC test clips at 1080p and 4K in the media folder, a way to record processor, graphics card and video memory use (for example the performance monitor of the operating system), VRChat for the last run"
         ]
       },
@@ -3177,6 +3180,7 @@
           "ADR 0076",
           "ADR 0102",
           "ADR 0132",
+          "ADR 0154",
           "docs/MEDIA.md"
         ],
         "automatedResults": {
@@ -3187,7 +3191,7 @@
           "latestBuild": "0.109.0 (main 7fc0557 plus the working tree of prompt 02 of block 6, ADR 0132, release build)"
         },
         "hardwareResults": {
-          "tests": 5,
+          "tests": 6,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
@@ -4125,7 +4129,7 @@
     {
       "number": 67,
       "id": "KI-67",
-      "title": "Most layer effects are not alpha aware: on a 3D layer with a transparent background 48 of 92 effects fill the transparent area, translucent objects that cut through each other are exact only with the weighted choice and then only approximately, and the live outputs show a transparent scene over black",
+      "title": "On a transparent 3D layer 17 of 92 effects still put light or copies of the object into the empty area (48 before 0.121.0), translucent objects that cut through each other are exact only with the weighted choice and then only approximately, and the live outputs show a transparent scene over black",
       "section": "Open",
       "area": "3D scenes, effects, alpha, outputs",
       "status": "open",
@@ -4184,7 +4188,7 @@
         "date": "2026-12-05",
         "references": [
           "ADR 0129",
-          "ADR 0143",
+          "ADR 0153",
           "docs/SCENE3D.md",
           "docs/templates/3d-transparency-gpu-log.md"
         ],

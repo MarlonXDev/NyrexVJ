@@ -1,5 +1,6 @@
 #pragma once
 
+#include "media/gpu_surface.hpp"
 #include "core/hdr_metadata.hpp"
 
 #include <array>
@@ -10,15 +11,15 @@
 
 namespace nvj {
 
-enum class VideoLayout { Rgba, Planar, SemiPlanar, Compressed, PackedUyvy };
+enum class VideoLayout { Rgba, Planar, SemiPlanar, Compressed, PackedUyvy, GpuSurface };
 
 enum class CompressedFormat { None, Dxt1, Dxt5, YcoCgDxt5 };
 
 enum class VideoDecodeMode { Auto, PreferHardware, ForceSoftware };
 
-enum class DecodePath { None, Software, Hardware, HapGpu, HapCpu };
+enum class DecodePath { None, Software, Hardware, HapGpu, HapCpu, HardwareGpuFrame };
 
-enum class CopyRoute { None, CpuDownload, CpuDecode };
+enum class CopyRoute { None, CpuDownload, CpuDecode, GpuInterop };
 
 struct VideoPlane {
     const uint8_t* data = nullptr;
@@ -51,6 +52,7 @@ struct VideoFrame {
     HdrStreamInfo hdr;
     bool hasAlpha = false;
     std::shared_ptr<void> owner;
+    std::shared_ptr<GpuSurface> surface;
 };
 
 struct VideoOptions {
@@ -60,6 +62,7 @@ struct VideoOptions {
     bool gpuConversion = true;
     bool hapDirect = true;
     bool compressedTextures = true;
+    bool zeroCopy = false;
     std::string hardwareFailure;
 };
 
@@ -91,6 +94,8 @@ struct VideoStatus {
     double firstPictureMs = 0.0;
     double downloadMs = 0.0;
     unsigned long long hardwareDownloads = 0;
+    unsigned long long gpuFrames = 0;
+    std::string gpuFrameNote;
     unsigned long long downloadBytes = 0;
     unsigned long long cpuConversions = 0;
     CopyRoute copyRoute = CopyRoute::None;
@@ -98,6 +103,7 @@ struct VideoStatus {
     unsigned long long stagingCopies = 0;
     unsigned long long textureUploads = 0;
     unsigned long long conversionPasses = 0;
+    unsigned long long cardCopies = 0;
     unsigned long long uploadBytes = 0;
     double stagingMs = 0.0;
     double copiesPerPicture = 0.0;

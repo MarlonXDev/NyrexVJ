@@ -29,6 +29,9 @@ void MediaPlayer::setFlowSettings(const flow::Settings& settings) {
         return;
     }
     flowSettings_ = next;
+    if (decoder_) {
+        decoder_->setGpuFramesAllowed(next.mode == flow::Mode::Off);
+    }
     if (next.mode == flow::Mode::Off) {
         flowTexture_ = 0;
         lastFrame_ = 0;
@@ -162,6 +165,9 @@ void MediaPlayer::retireConverted(const std::string& reason) {
 
 void MediaPlayer::installDecoder(std::unique_ptr<VideoDecoder> decoder) {
     decoder_ = std::move(decoder);
+    if (decoder_) {
+        decoder_->setGpuFramesAllowed(flowSettings_.mode == flow::Mode::Off);
+    }
     if (uploader_) {
         uploader_->resetStats();
     }

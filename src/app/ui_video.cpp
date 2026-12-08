@@ -4,6 +4,7 @@
 #include "app/ui_hdr.hpp"
 #include "app/ui_video_path.hpp"
 #include "media/video_hardware.hpp"
+#include "media/video_path.hpp"
 
 #include <imgui.h>
 
@@ -41,6 +42,8 @@ const char* decodePathLabel(DecodePath path) {
         return tr("HAP, compressed upload");
     case DecodePath::HapCpu:
         return tr("HAP, processor fallback");
+    case DecodePath::HardwareGpuFrame:
+        return tr("Hardware, picture stays on the graphics card");
     default:
         return "-";
     }
@@ -54,13 +57,15 @@ const char* uploadRouteLabel(UploadRoute route) {
         return tr("Colours converted on the graphics card");
     case UploadRoute::CompressedDirect:
         return tr("Compressed texture, no conversion");
+    case UploadRoute::GpuFrame:
+        return tr("Copied on the graphics card, no upload");
     default:
         return "-";
     }
 }
 
 std::string backendText(const VideoStatus& status) {
-    if (status.path == DecodePath::Hardware && !status.backend.empty()) {
+    if ((status.path == DecodePath::Hardware || status.path == DecodePath::HardwareGpuFrame) && !status.backend.empty()) {
         return hardwareBackendLabel(status.backend) + (status.card.empty() ? std::string() : ", " + status.card);
     }
     return std::string();
@@ -182,6 +187,16 @@ void App::drawVideoSettings() {
             ImGui::TextColored(kWarn, "%s", tr("This graphics card cannot take compressed textures, HAP videos use the processor."));
         }
 
+        ImGui::BeginDisabled(!kGpuFrameBuilt);
+        if (ImGui::Checkbox(trId("Keep hardware pictures on the graphics card (experimental)", "optZeroCopy"), &settings_.videoZeroCopy)) {
+            persist();
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Windows with Direct3D 11 decoding and NVIDIA only. An 8 bit picture that the graphics card decodes is turned into colours and handed to OpenGL on the card, without the copy through memory. Any problem switches the video back to the copy through memory. Off by default because it was not tried on a real graphics card."));
+        if (!kGpuFrameBuilt) {
+            ImGui::TextDisabled("%s", tr("Only built for Windows."));
+        }
+
         if (caps.detected) {
             ImGui::TextDisabled("%s: %s", tr("Colour conversion on the graphics card"), caps.conversion ? tr("available") : tr("not available"));
             ImGui::TextDisabled("%s: %s", tr("Compressed textures (HAP)"), caps.compressedTextures ? tr("available") : tr("not available"));
@@ -300,6 +315,12 @@ void App::drawVideoMonitor() {
                     if (status.cpuConversions > 0) {
                         ImGui::Text("%s: %llu", tr("Processor conversions"), status.cpuConversions);
                     }
+                    if (status.gpuFrames > 0) {
+                        ImGui::Text("%s: %llu", tr("Pictures that stayed on the graphics card"), status.gpuFrames);
+                    }
+                    if (!status.gpuFrameNote.empty()) {
+                        ImGui::TextWrapped("%s: %s", tr("Why the copy through memory is used again"), status.gpuFrameNote.c_str());
+                    }
                     if (status.copyRoute != CopyRoute::None && status.presented > 0) {
                         ImGui::Text("%s: %s", tr("Copy route"), copyRouteName(status.copyRoute));
                         ImGui::Text("%s: %.1f", tr("Copies per picture"), status.copiesPerPicture);
@@ -308,7 +329,12 @@ void App::drawVideoMonitor() {
                         if (status.conversionPasses > 0) {
                             ImGui::Text("%s: %llu", tr("Conversion passes on the graphics card"), status.conversionPasses);
                         }
-                        ImGui::TextDisabled("%s", tr("Every picture is copied through memory, there is no zero copy path."));
+                        if (status.copyRoute == CopyRoute::GpuInterop) {
+                            ImGui::Text("%s: %llu", tr("Copies inside the graphics card"), status.cardCopies);
+                            ImGui::TextDisabled("%s", tr("The picture stays on the graphics card. One copy inside the card remains, so this is not zero copy."));
+                        } else {
+                            ImGui::TextDisabled("%s", tr("Every picture is copied through memory, there is no zero copy path."));
+                        }
                     }
                     if (status.vramMeasured) {
                         ImGui::Text("%s: %s", tr("Video memory change while opening"), signedMegabytes(status.vramOpenDeltaBytes).c_str());

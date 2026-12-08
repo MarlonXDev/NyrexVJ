@@ -320,6 +320,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/exposure.cpp
     src/core/stream_secrets.cpp
     src/core/stream_output.cpp
+    src/core/sdi_format.cpp
     src/core/stream_clock.cpp
     src/core/stoppable_thread.cpp
     src/core/ndi_receiver.cpp
@@ -385,6 +386,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/d3d11_frames.cpp
     src/media/video_recorder.cpp
     src/media/sdi_probe.cpp
+    src/media/sdi_output.cpp
     src/media/video_hardware.cpp
     src/media/copy_ledger.cpp
     src/media/video_path.cpp
@@ -633,6 +635,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/app_frame_watch.cpp
     src/render/output_manager.cpp
     src/render/ndi_output.cpp
+    src/render/sdi_readback.cpp
     src/render/pixel_sampler.cpp
     src/render/stage_sim_view.cpp
     src/render/recorder.cpp

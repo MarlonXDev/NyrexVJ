@@ -22,8 +22,8 @@ python3 scripts/check_test_matrix.py --write  rewrites TESTING.md, COMPATIBILITY
 
 | Status | Entries |
 | --- | ---: |
-| open | 40 |
-| partly fixed | 12 |
+| open | 39 |
+| partly fixed | 13 |
 | fixed, unconfirmed | 5 |
 | confirmed | 0 |
 | unclear | 0 |
@@ -64,7 +64,7 @@ Numbers not in use: 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 | KI-28 | Hardware frame lock and genlock are not used, and nothing about them or about the clock sync of two computers ... | open | ctest nvj_beat_clock_tests, nvj_failover_tests, nvj_frame_lock_tests, nvj_frame_pacing_tests (+8); script test_genlock_evaluate.py; option --gpu-diag-selftest, --output-selftest; manual M-GENLOCK-1, M-GENLOCK-2, M-GENLOCK-3, M-GENLOCK-4, M-GENLOCK-5, M-GENLOCK-6 (+5) | display, graphics-card, second-computer, windows |  | 0.112.0, 2026-12-05; ADR 0051, ADR 0140, docs/GENLOCK.md (+1); automated 18 of 18 tests have a result |
 | KI-29 | The Unreal plugin has never been compiled on any engine version, platform or compiler, and no picture round ... | open | ctest nvj_control_tests, nvj_unreal_core_tests, nvj_unreal_link_tests, nvj_unreal_session_tests; script check_unreal_plugin.py, test_unreal_link.py; manual M-UNREAL-1, M-UNREAL-2, M-UNREAL-3, M-UNREAL-4, M-UNREAL-5, M-UNREAL-6 | external-software, graphics-card, windows |  | 0.112.0, 2026-12-05; ADR 0139, docs/TESTING.md, docs/UNREAL.md; automated 11 of 11 tests have a result |
 | KI-30 | The AI model finds the most prominent object, not people, and it was only run on one Linux machine with ... | open | ctest nvj_person_model_tests; manual M-PERSON-5, M-PERSON-6, M-PERSON-7 | camera, external-software, graphics-card, windows |  | 0.109.0, 2026-12-04; ADR 0086, docs/PERSON.md, docs/TESTING.md; automated 1 of 1 tests have a result |
-| KI-31 | The network output was only run against FFmpeg and a test server on one computer, SDI has no output and NDI ... | open | ctest nvj_stream_output_tests; script test_srt_peers.py, test_stream_output.py; manual M-STREAMOUT-1, M-STREAMOUT-2, M-STREAMOUT-3, M-STREAMOUT-4, M-STREAMOUT-5, M-STREAMOUT-6 | graphics-card, second-computer |  | 0.112.0, 2026-12-05; ADR 0087, ADR 0139, docs/STREAMS.md (+2); automated 4 of 4 tests have a result |
+| KI-31 | The network output was only run against FFmpeg and a test server on one computer, the SDI output (since ... | partly fixed | ctest nvj_stream_output_tests; script test_srt_peers.py, test_stream_output.py; manual M-STREAMOUT-1, M-STREAMOUT-2, M-STREAMOUT-3, M-STREAMOUT-4, M-STREAMOUT-5, M-STREAMOUT-6 | display, graphics-card, second-computer |  | 0.112.0, 2026-12-05; ADR 0087, ADR 0139, ADR 0159 (+3); automated 4 of 4 tests have a result |
 | KI-32 | Linear light composition changes the look, covers only the layers of a deck, and was measured on a software ... | open | option --color-selftest | display, graphics-card |  | 0.110.0, 2026-12-04; ADR 0088, ADR 0111, ADR 0133 (+1) |
 | KI-33 | Trails and Hue Feedback fade by a number per frame unless a switch is on, so their trails are four times ... | open | option --shader-selftest; manual M-FBK-2 | graphics-card |  | 0.112.0, 2026-12-05; ADR 0118, ADR 0128, ADR 0143 (+2) |
 | KI-34 | Undo covers the composition only and is forgotten when the program closes (a moved feedback effect starts ... | partly fixed | ctest nvj_edit_history_tests; option --output-selftest, --shader-selftest | none found |  | 0.109.0, 2026-12-04; ADR 0090, ADR 0118, ADR 0126 (+1); automated 1 of 1 tests have a result |

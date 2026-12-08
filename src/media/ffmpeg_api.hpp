@@ -116,6 +116,7 @@ struct FfmpegDeviceInfoList {
 struct FfmpegDeviceApi {
     void (*registerAll)() = nullptr;
     int (*listInputSources)(const AVInputFormat*, const char*, AVDictionary*, FfmpegDeviceInfoList**) = nullptr;
+    int (*listOutputSinks)(const AVOutputFormat*, const char*, AVDictionary*, FfmpegDeviceInfoList**) = nullptr;
     void (*freeList)(FfmpegDeviceInfoList**) = nullptr;
 };
 

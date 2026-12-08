@@ -3,7 +3,14 @@
 #include "core/i18n.hpp"
 #include "core/stream_output.hpp"
 #include "media/sdi_probe.hpp"
+#include "core/sdi_format.hpp"
+#include "media/sdi_output.hpp"
 
+#include <vector>
+#include <cmath>
+#include <chrono>
+#include <thread>
+#include <set>
 #include <string>
 
 namespace {
@@ -267,10 +274,9 @@ void testSdiStatusIsHonest() {
             probe.ffmpegLoaded = loaded;
             probe.decklinkFormat = loaded && decklink;
             const SdiStatus status = describeSdi(probe);
-            CHECK(!status.outputAvailable);
-            CHECK(std::string(status.headline) == "No SDI output in this version");
+            CHECK(status.outputAvailable == (loaded && decklink));
+            CHECK(std::string(status.headline).rfind(loaded && decklink ? "SDI output through DeckLink" : "No SDI output", 0) == 0);
             CHECK(std::string(status.detail).size() > 10);
-            CHECK(std::string(status.headline).find("available") == std::string::npos);
             CHECK(std::string(status.detail).find("connected") == std::string::npos);
         }
     }
@@ -282,8 +288,8 @@ void testSdiStatusIsHonest() {
     SdiProbe withDecklink;
     withDecklink.ffmpegLoaded = true;
     withDecklink.decklinkFormat = true;
-    CHECK(std::string(describeSdi(withDecklink).detail).find("no SDI path") != std::string::npos);
     CHECK(std::string(describeSdi(withDecklink).detail).find("not been tested") != std::string::npos);
+    CHECK(std::string(describeSdi(withDecklink).detail).find("sound is not sent") != std::string::npos);
     for (const nvj::Language language : {nvj::Language::German, nvj::Language::Spanish, nvj::Language::French, nvj::Language::Italian, nvj::Language::Portuguese, nvj::Language::Dutch, nvj::Language::Japanese, nvj::Language::Polish, nvj::Language::Russian, nvj::Language::Turkish, nvj::Language::Swedish, nvj::Language::Czech, nvj::Language::Danish, nvj::Language::Korean, nvj::Language::Chinese}) {
         nvj::setLanguage(language);
         for (const SdiProbe* probe : {&missing, &plain, &withDecklink}) {
@@ -295,9 +301,79 @@ void testSdiStatusIsHonest() {
     nvj::setLanguage(nvj::Language::English);
 }
 
+void testSdiModesAndPixels() {
+    CHECK(nvj::sdi::kModeCount == 14);
+    std::set<std::string> ids;
+    for (int i = 0; i < nvj::sdi::kModeCount; ++i) {
+        const nvj::sdi::Mode& mode = nvj::sdi::modeAt(i);
+        CHECK(ids.insert(mode.id).second);
+        CHECK(nvj::sdi::modeIndex(mode.id) == i);
+        CHECK(mode.width % 2 == 0 && mode.height > 0 && mode.rateNum > 0 && mode.rateDen > 0);
+    }
+    CHECK(nvj::sdi::modeIndex("nonsense") == -1);
+    CHECK(std::fabs(nvj::sdi::modeFps(nvj::sdi::modeAt(nvj::sdi::modeIndex("1080i50"))) - 50.0) < 1e-9);
+    CHECK(std::fabs(nvj::sdi::modeFps(nvj::sdi::modeAt(nvj::sdi::modeIndex("1080p5994"))) - 59.94) < 0.001);
+    const std::uint8_t rgba[16] = {255, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255};
+    std::uint8_t uyvy[8] = {};
+    nvj::sdi::rgbaToUyvy(rgba, 4, 1, 16, false, uyvy, 8);
+    CHECK(uyvy[1] == 235 && uyvy[3] == 16);
+    CHECK(std::abs(uyvy[0] - 128) <= 1 && std::abs(uyvy[2] - 128) <= 1);
+    CHECK(std::abs(uyvy[5] - 63) <= 1 && std::abs(uyvy[7] - 63) <= 1);
+    CHECK(std::abs(uyvy[4] - 102) <= 1 && std::abs(uyvy[6] - 240) <= 1);
+    const std::uint8_t column[16] = {255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255};
+    std::uint8_t flipped[8] = {};
+    nvj::sdi::rgbaToUyvy(column, 2, 2, 8, true, flipped, 4);
+    CHECK(flipped[1] == 16 && flipped[5] == 235);
+}
+
+void testSdiSenderWithoutACard() {
+    nvj::SdiOutputSender sender;
+    std::string error;
+    {
+        nvj::SdiOutputSender probe;
+        if (!probe.start("probe", 0, error, "null") && error.find("FFmpeg") != std::string::npos) {
+            std::printf("SDI sender test skipped: %s\n", error.c_str());
+            return;
+        }
+        probe.stop();
+        error.clear();
+    }
+    CHECK(!sender.start("", 0, error) && !error.empty());
+    CHECK(!sender.start("test", 99, error));
+    const int mode = nvj::sdi::modeIndex("720p50");
+    CHECK(sender.start("test", mode, error, "null"));
+    const std::vector<std::uint8_t> frame(1280u * 720u * 4u, 128);
+    const std::vector<std::uint8_t> small(320u * 180u * 4u, 200);
+    for (int i = 0; i < 20; ++i) {
+        sender.submitRgbaBottomUp(i < 10 ? frame.data() : small.data(), i < 10 ? 1280 : 320, i < 10 ? 720 : 180);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    const nvj::SdiOutputStatus running = sender.status();
+    std::printf("SDI sender on the null muxer: %s, %llu written, %llu repeated, %llu skipped, scaled %d, error '%s'\n", nvj::sdiStateName(running.state), running.framesWritten, running.framesRepeated, running.framesDropped, running.scaled ? 1 : 0, running.error.c_str());
+    CHECK(running.state == nvj::SdiState::Running);
+    CHECK(running.framesWritten >= 10);
+    CHECK(running.scaled);
+    CHECK(running.mode == std::string("720p 50"));
+    sender.stop();
+    CHECK(sender.status().state == nvj::SdiState::Off);
+    CHECK(!sender.running());
+    nvj::SdiOutputSender missing;
+    CHECK(missing.start("test", mode, error, "no-such-muxer"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    const nvj::SdiOutputStatus lost = missing.status();
+    CHECK(lost.state == nvj::SdiState::Lost && lost.error.find("no-such-muxer") != std::string::npos);
+    missing.stop();
+    const nvj::SdiDevices devices = nvj::listSdiDevices();
+    std::printf("SDI devices: available %d, %zu devices, '%s'\n", devices.available ? 1 : 0, devices.devices.size(), devices.problem.c_str());
+    CHECK(devices.available || !devices.problem.empty());
+}
+
 int main() {
     testRefusals();
     testSdiStatusIsHonest();
+    testSdiModesAndPixels();
+    testSdiSenderWithoutACard();
     testSrtCaller();
     testSrtListener();
     testSrtSecretOptions();

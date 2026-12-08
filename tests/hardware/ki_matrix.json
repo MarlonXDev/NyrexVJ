@@ -6,8 +6,8 @@
   "counts": {
     "total": 57,
     "byStatus": {
-      "open": 40,
-      "partly-fixed": 12,
+      "open": 39,
+      "partly-fixed": 13,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
@@ -2199,12 +2199,12 @@
     {
       "number": 31,
       "id": "KI-31",
-      "title": "The network output was only run against FFmpeg and a test server on one computer, SDI has no output and NDI was never run with the real runtime",
+      "title": "The network output was only run against FFmpeg and a test server on one computer, the SDI output (since 0.121.0) was never run with a DeckLink FFmpeg or a card, and NDI was never run with the real runtime",
       "section": "Open",
       "area": "network output, NDI, SDI",
-      "status": "open",
+      "status": "partly-fixed",
       "statusSource": "text",
-      "statusBasis": "no marker of a fix or a change in the title",
+      "statusBasis": "the title names a change or a date since which it is better",
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.93.0",
@@ -2238,6 +2238,7 @@
       },
       "hardware": {
         "tags": [
+          "display",
           "graphics-card",
           "second-computer"
         ],
@@ -2260,6 +2261,7 @@
         "references": [
           "ADR 0087",
           "ADR 0139",
+          "ADR 0159",
           "docs/STREAMS.md",
           "docs/STREAM_OUTPUT.md",
           "docs/TESTING.md"

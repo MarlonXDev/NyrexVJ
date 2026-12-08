@@ -15,6 +15,8 @@ SdiProbe probeSdi() {
         return probe;
     }
     probe.ffmpegLoaded = true;
+    std::string deviceProblem;
+    ffmpegDeviceApi(deviceProblem);
     AVFormatContext* context = nullptr;
     const int created = api->avformat_alloc_output_context2(&context, nullptr, "decklink", "NyrexVJ");
     if (created >= 0 && context != nullptr) {

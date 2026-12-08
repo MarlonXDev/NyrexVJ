@@ -74,6 +74,7 @@
 #include "render/output_manager.hpp"
 #include "render/output_window.hpp"
 #include "render/ndi_output.hpp"
+#include "render/sdi_readback.hpp"
 #include "render/recorder.hpp"
 #include "render/spout_output.hpp"
 #include "update/updater.hpp"
@@ -839,6 +840,12 @@ private:
     AudioSystem& audio_ = audioHub_.input(0);
     SpoutOutput spout_;
     NdiOutput ndi_;
+    SdiOutput sdi_;
+    SdiDevices sdiDevices_;
+    bool sdiListed_ = false;
+    int sdiDevice_ = -1;
+    int sdiMode_ = 3;
+    std::string sdiError_;
     Recorder recorder_;
     Recorder streamOut_;
     GLFWwindow* window_ = nullptr;

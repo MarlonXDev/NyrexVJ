@@ -411,6 +411,71 @@ void App::drawVideoIoStatus() {
         static const SdiStatus sdi = describeSdi(probeSdi());
         ImGui::TextColored(kWarn, "%s", tr(sdi.headline));
         ImGui::TextDisabled("%s", tr(sdi.detail));
+        if (sdi.outputAvailable) {
+            if (!sdiListed_ || ImGui::SmallButton(tr("Look for SDI devices"))) {
+                sdiDevices_ = listSdiDevices();
+                sdiListed_ = true;
+                if (sdiDevice_ >= static_cast<int>(sdiDevices_.devices.size())) {
+                    sdiDevice_ = -1;
+                }
+                if (sdiDevice_ < 0 && !sdiDevices_.devices.empty()) {
+                    sdiDevice_ = 0;
+                }
+            }
+            if (!sdiDevices_.problem.empty()) {
+                ImGui::TextColored(kWarn, "%s", sdiDevices_.problem.c_str());
+            }
+            const bool running = sdi_.active();
+            ImGui::BeginDisabled(running);
+            const char* deviceLabel = sdiDevice_ >= 0 && sdiDevice_ < static_cast<int>(sdiDevices_.devices.size()) ? sdiDevices_.devices[static_cast<size_t>(sdiDevice_)].description.c_str() : tr("No device");
+            ImGui::SetNextItemWidth(260.0f);
+            if (ui::beginCombo(tr("SDI device"), deviceLabel)) {
+                for (size_t i = 0; i < sdiDevices_.devices.size(); ++i) {
+                    if (ImGui::Selectable(sdiDevices_.devices[i].description.c_str(), static_cast<int>(i) == sdiDevice_)) {
+                        sdiDevice_ = static_cast<int>(i);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetNextItemWidth(260.0f);
+            if (ui::beginCombo(tr("SDI mode"), sdi::modeAt(sdiMode_).label)) {
+                for (int i = 0; i < sdi::kModeCount; ++i) {
+                    if (ImGui::Selectable(sdi::modeAt(i).label, i == sdiMode_)) {
+                        sdiMode_ = i;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("The picture is scaled to the size of the mode when it differs. The card has to offer the mode; if it does not, the output says so and tries again every two seconds."));
+            ImGui::EndDisabled();
+            if (!running) {
+                ImGui::BeginDisabled(sdiDevice_ < 0);
+                if (ImGui::Button(tr("Start SDI output"))) {
+                    sdiError_.clear();
+                    if (!sdi_.start(sdiDevices_.devices[static_cast<size_t>(sdiDevice_)].name, sdiMode_, sdiError_)) {
+                        logLine("SDI output could not start: " + sdiError_);
+                    }
+                }
+                ImGui::EndDisabled();
+            } else if (ImGui::Button(tr("Stop SDI output"))) {
+                sdi_.stop();
+            }
+            if (!sdiError_.empty()) {
+                ImGui::TextColored(kWarn, "%s", sdiError_.c_str());
+            }
+            if (running) {
+                const SdiOutputStatus st = sdi_.status();
+                ImGui::TextDisabled("%s: %s, %s, %s", tr("SDI"), st.device.c_str(), st.mode.c_str(), tr(sdiStateName(st.state)));
+                ImGui::TextDisabled(tr("Pictures sent %llu, repeated %llu, skipped %llu, tries again %llu"), st.framesWritten, st.framesRepeated, st.framesDropped, st.reconnects);
+                ImGui::TextDisabled("%s", tr("8 bit 4:2:2, Rec. 709, limited range, SDR. No sound over SDI."));
+                if (st.scaled) {
+                    ImGui::TextDisabled("%s", tr("The picture is scaled to the size of the mode."));
+                }
+                if (!st.error.empty()) {
+                    ImGui::TextColored(kWarn, "%s", st.error.c_str());
+                }
+            }
+        }
         ImGui::PopTextWrapPos();
     }
 }

@@ -256,6 +256,7 @@ const FfmpegDeviceApi* ffmpegDeviceApi(std::string& problem) {
             api.registerAll = reinterpret_cast<decltype(api.registerAll)>(symbol(handle, "avdevice_register_all"));
             api.listInputSources = reinterpret_cast<decltype(api.listInputSources)>(symbol(handle, "avdevice_list_input_sources"));
             api.freeList = reinterpret_cast<decltype(api.freeList)>(symbol(handle, "avdevice_free_list_devices"));
+            api.listOutputSinks = reinterpret_cast<decltype(api.listOutputSinks)>(symbol(handle, "avdevice_list_output_sinks"));
             if (api.registerAll == nullptr || api.listInputSources == nullptr || api.freeList == nullptr) {
                 error = "the functions of " + libraryFile(library) + " are missing";
             } else {

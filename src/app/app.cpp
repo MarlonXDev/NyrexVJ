@@ -546,6 +546,7 @@ void App::shutdown() {
     }
     spout_.stop();
     ndi_.stop();
+    sdi_.stop();
     oscOut_.stop();
     stage_.stop();
     pixels_.stop();
@@ -1135,6 +1136,9 @@ void App::frame(double dt, bool drawUi) {
         }
         if (streamOut_.recording()) {
             streamOut_.capture(engine_.outputTexture(), engine_.width(), engine_.height(), steadyNowSeconds());
+        }
+        if (sdi_.active()) {
+            sdi_.send(engine_.outputTexture(), engine_.width(), engine_.height());
         }
         serviceRecording();
         serviceStreamOut();

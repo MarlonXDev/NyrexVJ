@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.120.0";
+const char* const kSettingsNewest = "0.121.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -268,6 +268,20 @@ void testSettings() {
     CHECK(loaded.videoGpu == "fixture-graphics-card");
     CHECK(loaded.linkBridgeEnabled && loaded.linkBridgeConsent == "GPL-2.0-or-later 1.0.0");
     CHECK(parsed(settingsText(scratch)) == parsed(text));
+
+    CHECK(!loaded.videoZeroCopy && !loaded.hardwareSwapGroup && !loaded.swapGroupBarrier);
+    CHECK(loaded.collabTls && loaded.collabTlsCert.empty() && loaded.collabTlsKey.empty() && !loaded.collabJoinTls);
+
+    useDataDir(scratch);
+    const std::string fromHundredTwenty = readText(compatDirectory() / "settings_v0.120.0.json");
+    CHECK(!fromHundredTwenty.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredTwenty));
+    nvj::Settings hundredTwenty;
+    CHECK(nvj::loadSettings(hundredTwenty));
+    CHECK(hundredTwenty.linkBridgeEnabled && hundredTwenty.linkBridgeConsent == "GPL-2.0-or-later 1.0.0");
+    CHECK(hundredTwenty.videoGpu == "fixture-graphics-card");
+    CHECK(!hundredTwenty.videoZeroCopy && !hundredTwenty.hardwareSwapGroup && !hundredTwenty.swapGroupBarrier);
+    CHECK(hundredTwenty.collabTls && !hundredTwenty.collabJoinTls);
 
     useDataDir(scratch);
     const std::string fromHundredTwo = readText(compatDirectory() / "settings_v0.102.0.json");

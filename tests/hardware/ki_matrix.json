@@ -2010,7 +2010,7 @@
       "evidence": {
         "version": "0.121.0",
         "versionSource": "history",
-        "date": null,
+        "date": "2026-12-08",
         "references": [
           "ADR 0051",
           "ADR 0140",
@@ -2113,7 +2113,7 @@
       "evidence": {
         "version": "0.121.0",
         "versionSource": "history",
-        "date": null,
+        "date": "2026-12-08",
         "references": [
           "ADR 0139",
           "docs/TESTING.md",
@@ -3570,7 +3570,7 @@
       "evidence": {
         "version": "0.121.0",
         "versionSource": "history",
-        "date": null,
+        "date": "2026-12-08",
         "references": [
           "ADR 0108",
           "ADR 0135",
@@ -4054,7 +4054,7 @@
       "evidence": {
         "version": "0.121.0",
         "versionSource": "history",
-        "date": null,
+        "date": "2026-12-08",
         "references": [
           "ADR 0125",
           "ADR 0141",

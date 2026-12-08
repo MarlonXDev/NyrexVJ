@@ -514,7 +514,7 @@ void printDifferences(const nlohmann::json& expected, const nlohmann::json& actu
 }
 
 void testFrozenNetworkSettingsRoundTrip() {
-    const std::string frozen = readText(compatDirectory() / "settings_network_v0.120.0.json");
+    const std::string frozen = readText(compatDirectory() / "settings_network_v0.121.0.json");
     const std::string frozenSecrets = readText(compatDirectory() / "stream_secrets_v0.111.0.json");
     CHECK(!frozen.empty() && !frozenSecrets.empty());
     const nlohmann::json expected = parsed(frozen);
@@ -532,6 +532,11 @@ void testFrozenNetworkSettingsRoundTrip() {
     nvj::Settings fromHundredEleven = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.111.0.json")), ok);
     CHECK(ok);
     CHECK(fromHundredEleven.apiAllowRemote && !fromHundredEleven.linkBridgeEnabled && fromHundredEleven.linkBridgeConsent.empty());
+    nvj::Settings fromHundredTwenty = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.120.0.json")), ok);
+    CHECK(ok);
+    CHECK(fromHundredTwenty.collabEnabled && fromHundredTwenty.collabAllowRemote && fromHundredTwenty.collabTls && !fromHundredTwenty.collabJoinTls);
+    CHECK(fromHundredTwenty.collabTlsCert.empty() && fromHundredTwenty.collabTlsKey.empty());
+    CHECK(!fromHundredTwenty.videoZeroCopy && !fromHundredTwenty.hardwareSwapGroup && !fromHundredTwenty.swapGroupBarrier);
     CHECK(withoutSecrets.apiAllowRemote && withoutSecrets.apiWebSocket && withoutSecrets.collabAllowRemote && withoutSecrets.netSyncAllowRemote && withoutSecrets.oscAllowRemote && withoutSecrets.dmxInAllowRemote);
     CHECK(withoutSecrets.streamListenAnyAddress);
     CHECK(withoutSecrets.apiAllowedOrigins.empty());
@@ -624,8 +629,8 @@ int writeFixtures(const fs::path& target) {
         return 1;
     }
     fs::create_directories(target, ec);
-    fs::copy_file(dir / "settings.json", target / "settings_network_v0.120.0.json", fs::copy_options::overwrite_existing, ec);
-    fs::copy_file(dir / "stream_secrets.json", target / "stream_secrets_v0.120.0.json", fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(dir / "settings.json", target / "settings_network_v0.121.0.json", fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(dir / "stream_secrets.json", target / "stream_secrets_v0.121.0.json", fs::copy_options::overwrite_existing, ec);
     fs::remove_all(dir, ec);
     return ec ? 1 : 0;
 }

@@ -2985,11 +2985,15 @@ void App::buildInterfaceTest() {
         std::error_code ec;
         std::string reportText;
         const fs::path folder = fs::path(userDataDir()) / "resoport-reports";
+        fs::path newest;
         for (const auto& entry : fs::directory_iterator(folder, ec)) {
-            if (entry.path().extension() == ".txt") {
-                std::ifstream in(entry.path(), std::ios::binary);
-                reportText.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (entry.path().extension() == ".txt" && (newest.empty() || entry.path().filename().string() > newest.filename().string())) {
+                newest = entry.path();
             }
+        }
+        if (!newest.empty()) {
+            std::ifstream in(newest, std::ios::binary);
+            reportText.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         }
         record("ResoPort writes a report with every cell and what was not taken over", resoPort_.reportGood && reportText.find("What was taken over and what was not") != std::string::npos && reportText.find("gone.mp4") != std::string::npos && reportText.find("generator, not imported") != std::string::npos, resoPort_.reportMessage);
         saveShot("resoport-report");

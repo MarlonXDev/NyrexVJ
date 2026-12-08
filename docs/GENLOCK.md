@@ -2,7 +2,7 @@
 
 This page says what NyrexVJ does about professional graphics sync hardware (since 0.57.0), what it does not do, and why. It was written for prompt 12 ("Optional: Hardware Genlock"), issue [#130](https://github.com/MarlonXDev/NyrexVJ/issues/130), decision record [ADR 0051](adr/0051-hardware-sync-status.md).
 
-**Short version.** NyrexVJ detects whether the graphics driver lists the swap group extensions and shows that in Settings, Output, below the frame lock. It does not use them. It does not join a swap group, does not bind a barrier, and changes no driver setting. The software frame lock ([SYNC.md](SYNC.md), [OUTPUTS.md](OUTPUTS.md)) is the only frame lock that runs, on every machine. Nothing here was run on a sync board, a professional graphics card or any real hardware.
+**Short version.** NyrexVJ detects whether the graphics driver lists the swap group extensions and shows that in Settings, Output, below the frame lock. Since 0.121.0 it can put the first open output window into hardware swap group 1 and bind it to barrier 1, when **Join a hardware swap group** is turned on (off by default, [ADR 0160](adr/0160-an-opt-in-hardware-swap-group-for-the-first-output-window.md)). It changes no driver setting and does not control a genlock. Everywhere else the software frame lock ([SYNC.md](SYNC.md), [OUTPUTS.md](OUTPUTS.md)) keeps the outputs together. Nothing here was run on a sync board, a professional graphics card or any real hardware.
 
 After 0.111.0 the line in Settings, Output reads `Genlock: Not active` and always gives the reason, so a missing hardware lock is never left to guesswork and a success is never shown: there is no state in which the program says "active". Section "What the program shows" lists the six reasons; sections "Several computers: the drift bench", "Frame pacing and different display rates" and "Measurement protocol for real sync hardware" cover the rest of this page's work, and say what was simulated and what is still not run.
 
@@ -233,7 +233,21 @@ In [TESTING.md](TESTING.md) cells G1 to G3 are `M-GENLOCK-6`, G4 and G5 are `M-G
 
 **Result so far for every cell: not run.**
 
-## Decisions for the maintainer before anything joins a swap group
+## Joining a swap group (0.121.0)
+
+The questions below were answered for 0.121.0 in [ADR 0160](adr/0160-an-opt-in-hardware-swap-group-for-the-first-output-window.md):
+
+- **Built, as an explicit switch that is off by default** (question 1). Settings, Output, Frame lock: **Join a hardware swap group** and **Bind the group to the barrier of the sync board**.
+- **Swap design** (question 2): only the first open output window joins, so a group never holds two windows that NyrexVJ swaps one after the other. The other windows keep the software frame lock.
+- **Driver queries** (question 5): the extension must be in the driver's list before any function is loaded; then `QueryMaxSwapGroupsNV`, the join and bind calls and, about once a second, `QueryFrameCountNV` decide the state. The barrier is called running only when the counter goes up.
+- **Swap interval** (question 6): the joined window uses interval 1, the others keep 0. The output loop then follows that window's screen.
+- **Moving between screens** (question 7): the window leaves and joins again when it goes fullscreen, back to a window, or to another screen through the program; before it closes it leaves the group and the barrier. Moving a window by hand while it is windowed is not noticed.
+- **GLX signatures** (question 8): read in the Khronos text of `GLX_NV_swap_group` and `WGL_NV_swap_group` for this change. Wayland and EGL do not offer the functions and the page says so.
+- **`WGL_I3D_genlock`** (question 4) stays unused, and the licence questions (9) stay open because no vendor tool or library is used.
+
+The page now shows three lines apart: **Frame pacing** (software frame lock or none), **Swap sync** (the driver's group, with or without barrier and whether its frame counter runs, or none) and **Genlock** (not controlled by NyrexVJ). Whether the board follows a house sync is only shown in the driver's own tool. The test on real hardware is `M-GENLOCK-9`.
+
+## Decisions for the maintainer before anything joins a swap group (up to 0.120.0)
 
 The use of a swap group or barrier is **not built**. [ADR 0051](adr/0051-hardware-sync-status.md) says it needs these decisions first; this page repeats them because they decide whether the next step exists at all. Until they are answered, no swap group, barrier or genlock function is loaded or called, and no setting for it exists.
 
@@ -250,7 +264,7 @@ Questions found while checking the code for this step, which belong to the same 
 8. **The GLX signatures** (`glXJoinSwapGroupNV` and the others) were not read, only the WGL text. Wayland and EGL list none of the names.
 9. **Licences.** `nvidia-settings` and NV-CONTROL for the lock state were not checked; part of `nvidia-settings` is probably GPL, which is not verified. NVAPI was not looked at either.
 
-## Why joining is not built
+## Why joining was not built up to 0.120.0
 
 The prompt asks for detection, status and integration "where appropriate". Detection and status are built. The integration is held back, on purpose:
 
@@ -278,6 +292,8 @@ Automated (run for this change, Linux, 2 cores, no graphics card, Mesa llvmpipe,
 | `NyrexVJ --fresh --no-update-check --no-welcome --gpu-diag-selftest` (again) | five more checks: the genlock line says `Not active` with the reason that fits the driver, the real query for the names says readable exactly when the window system is not Wayland, reading again gives the start-up answer, a read without a graphics context gives `Not checked` with the warning, and the context is current again afterwards. 25 checks passed, 1 failed: `the driver readout is plausible`, because Mesa 25.2.8 llvmpipe lists `GL_NVX_gpu_memory_info` and reports 0.0 MB free. That check and the code behind it were not changed by this work |
 | `python3 scripts/test_genlock_evaluate.py` (stdlib `unittest`, 13 tests) | the evaluation script on made-up data: counters in step, a constant offset, 59.94 against 60 Hz slipping, a counter that wraps at 4096, three screens, bad input and files, the beat error of a steady follower, a follower that runs away, a known clock offset that removes a constant error, paused frames and gaps, no overlap, report files. The CI Linux job does not run it yet |
 | `python3 scripts/check_i18n.py` | every new text has a translation in all seven tables |
+| `nvj_swap_group_tests` (`ctest`, no OpenGL, 0.121.0) | the names of the swap group states, the three lines for frame pacing, swap sync and genlock in every state: no hardware swap sync without a join, a barrier whose counter was not read yet, does not run or runs, genlock never claimed, and the rule for a running counter |
+| `NyrexVJ --output-selftest` (0.121.0) | with the swap group turned on, the first output asks the real driver: under Xvfb with llvmpipe the state is not offered because the driver does not list `GLX_NV_swap_group`, the output keeps drawing with the software frame lock, and turning it off leaves the state off. 633 checks, 0 failed |
 
 None of this proves that a sync board works. The mapping from extension names to states is covered; whether real drivers list what the table above says is not.
 
@@ -291,9 +307,9 @@ None of this proves that a sync board works. The mapping from extension names to
 - Wayland or EGL on a real session: the status `detection impossible` follows the window system and the context API that GLFW reports, and was tested with made-up answers; no Wayland or EGL session was started here.
 - A driver that makes the read fail: the error path was tested with made-up answers only, a real error could not be provoked.
 - Everything in the measurement protocol, the long-term runs of 1 h and 8 h on two real computers, and the drift bench against real quartz clocks and a real network.
-- Anything that would need a vendor extension or `#ifdef _WIN32`: calls of `WGL_NV_swap_group`, `GLX_NV_swap_group` and `WGL_I3D_genlock`, swap barriers and a read of the lock state from the driver. None of it was written, because it could not be run or checked; see [ADR 0140](adr/0140-genlock-status-reasons-drift-bench-and-measurement-protocol.md).
+- The calls of `WGL_NV_swap_group` and `GLX_NV_swap_group` that 0.121.0 adds: the join, the barrier, the frame counter, leaving before close and joining again after fullscreen. They were only compiled for Windows with MinGW and run on Linux with a driver that does not list the extension, so only the refusal path ran. `WGL_I3D_genlock` and a read of the lock state of the board are still not written.
 - Output windows on another graphics card than the main window. Only the main window's context is asked.
-- A switch to join a swap group, and any use of `WGL_I3D_genlock` (timing control).
+- More than one output window in a swap group, and any use of `WGL_I3D_genlock` (timing control).
 - The refresh rate and swap timing table on real screens: two screens with different refresh rates, a screen that is plugged out, Windows (the read of the screen mode was only run on Linux under X11, on Xvfb with a made-up 75 Hz mode, where it read 75; without that mode Xvfb reports 0), a screen mode that changes while the program runs, the choice of the screen for a window that lies on two screens, and the numbers next to the sync bars filmed with a camera (`M-GENLOCK-5`). The test machine renders on the processor, so no number of the table says anything about a real graphics card.
 
 ## Sources

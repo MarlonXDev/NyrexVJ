@@ -1910,7 +1910,7 @@
     {
       "number": 28,
       "id": "KI-28",
-      "title": "Hardware frame lock and genlock are not used, and nothing about them or about the clock sync of two computers was run on real hardware",
+      "title": "The hardware swap group is opt-in for one output window, genlock is not controlled, and nothing about them or about the clock sync of two computers was run on real hardware",
       "section": "Open",
       "area": "outputs, frame lock, network sync",
       "status": "open",
@@ -1921,7 +1921,8 @@
       "addedAt": "0.57.0",
       "changedAt": [
         "0.107.0",
-        "0.112.0"
+        "0.112.0",
+        "0.121.0"
       ],
       "tests": {
         "ctest": [
@@ -1935,6 +1936,7 @@
           "nvj_netsync_show_tests",
           "nvj_netsync_tests",
           "nvj_netsync_transport_tests",
+          "nvj_swap_group_tests",
           "nvj_sync_system_tests",
           "nvj_timecode_tests"
         ],
@@ -1974,6 +1976,7 @@
           "M-GENLOCK-6",
           "M-GENLOCK-7",
           "M-GENLOCK-8",
+          "M-GENLOCK-9",
           "M-MS-1",
           "M-MS-5",
           "M-MS-6"
@@ -1995,6 +1998,7 @@
           "A Windows PC with a professional card, the release build, two displays or projectors",
           "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables and the driver's tool for frame lock and genlock, optionally a house sync signal",
           "A professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), the cables, the driver's own tool for frame lock and genlock, two screens or projectors, a camera, and for G5 a house sync signal at 59.94 and at 60 Hz",
+          "A professional graphics card with a sync board set up in the driver's tool, two or more screens, for the barrier a second computer with a sync board on the same sync network, a camera, Windows and if possible Linux with X11",
           "The same machine and card under Windows and under Linux, a Linux session on Wayland, and if one can be found a driver or a remote session in which the query of the extension names fails",
           "Two computers with NyrexVJ in a wired network and, for N2, over wireless; the clocks of both set by NTP or PTP; a way to measure their remaining offset (chronyc tracking on Linux, w32tm /stripchart /computer:OTHER /samples:30 /dataonly on Windows); for N3 a screen with 59.94 Hz and one with 60 Hz; up to 8 hours with nothing else touching the machines",
           "Two computers with NyrexVJ in the same network (a wired switch, then Wi-Fi), the same version on both, the same media files (a show package) and a firewall you can open for UDP port 9030",
@@ -2004,9 +2008,9 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.112.0",
+        "version": "0.121.0",
         "versionSource": "history",
-        "date": "2026-12-05",
+        "date": null,
         "references": [
           "ADR 0051",
           "ADR 0140",
@@ -2021,14 +2025,20 @@
           "latestBuild": "0.111.0 (main 575df40 plus the working tree of prompt 11 of block 8, ADR 0140, release build)"
         },
         "hardwareResults": {
-          "tests": 11,
+          "tests": 12,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null
         },
         "confirmedBy": null
       },
-      "findings": []
+      "findings": [
+        {
+          "level": "info",
+          "code": "not-in-matrix",
+          "text": "named in the entry but not in tests/hardware/matrix.json: ctest nvj_swap_group_tests"
+        }
+      ]
     },
     {
       "number": 29,

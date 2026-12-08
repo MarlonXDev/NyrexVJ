@@ -154,8 +154,8 @@ void testListedButNotUsed() {
     const nvj::GenlockReport report = nvj::describeGenlock(status, true);
     CHECK(report.reason == nvj::GenlockReason::ExtensionsNotUsed);
     CHECK(report.state == "Not active");
-    CHECK(contains(report.because, "does not use them"));
-    CHECK(contains(report.because, "joins no swap group"));
+    CHECK(contains(report.because, "only when it is turned on"));
+    CHECK(contains(report.because, "changes no driver setting"));
     CHECK(report.extensions == "WGL_NV_swap_group, WGL_I3D_genlock");
     CHECK(!report.warning);
     CHECK(!contains(report.because, "locked"));

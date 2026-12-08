@@ -369,6 +369,35 @@ bool OutputManager::depthAvailable(int index) const {
     return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].depthAvailable();
 }
 
+void OutputManager::setSwapGroup(bool wanted, bool barrier) {
+    bool first = true;
+    for (OutputWindow& window : windows_) {
+        const bool chosen = wanted && first && window.isOpen();
+        window.setSwapGroup(chosen, barrier);
+        if (window.isOpen()) {
+            first = false;
+        }
+    }
+    swapWanted_ = wanted;
+}
+
+SwapGroupStatus OutputManager::swapGroup() const {
+    for (int i = 0; i < kMaxOutputs; ++i) {
+        const OutputWindow& window = windows_[static_cast<size_t>(i)];
+        if (window.isOpen()) {
+            SwapGroupStatus status = window.swapGroupStatus();
+            status.output = i;
+            if (!swapWanted_) {
+                status.state = SwapGroupState::Off;
+            }
+            return status;
+        }
+    }
+    SwapGroupStatus none;
+    none.state = swapWanted_ ? SwapGroupState::NoWindow : SwapGroupState::Off;
+    return none;
+}
+
 bool OutputManager::tenBitRequested(int index) const {
     return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].tenBitRequested();
 }

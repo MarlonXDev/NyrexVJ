@@ -53,6 +53,8 @@ public:
     bool depthAvailable(int index) const;
     const DisplayPath* displayPath(int index) const;
     bool tenBitRequested(int index) const;
+    void setSwapGroup(bool wanted, bool barrier);
+    SwapGroupStatus swapGroup() const;
     bool tenBitRefused(int index) const;
     void render(GLuint texture, int width, int height);
     bool capture(int index, GLuint texture, int width, int height, OutputCapture& out);
@@ -75,6 +77,7 @@ public:
     size_t historyBytes() const { return history_.gpuBytes(); }
 
 private:
+    bool swapWanted_ = false;
     static bool valid(int index) { return index >= 0 && index < kMaxOutputs; }
     void reconcileDisplays();
     DisplayClaims claimsNow(const std::vector<MonitorInfo>& monitors) const;

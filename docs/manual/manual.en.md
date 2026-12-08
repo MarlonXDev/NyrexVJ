@@ -4322,20 +4322,29 @@ The folder `integrations/unreal/NyrexVJ` holds an experimental Unreal plugin wit
 
 ## Hardware frame lock and genlock {#genlock}
 
-NyrexVJ does not do genlock, and it says so. In Settings, Output, below the frame lock, the line Genlock always reads Not active and gives the reason in words. There is no state in which it says that a hardware lock is on. The reasons are:
+NyrexVJ does not control a genlock, and it says so. In Settings, Output, below the frame lock, the line Genlock always reads Not active and gives the reason in words. There is no state in which it says that a genlock is on. The reasons are:
 
 - The graphics driver was not asked, because no graphics context was available at the start.
 - It cannot be detected here, because Wayland and EGL do not list the swap group extensions.
 - Reading the graphics driver failed, and the text of the error is shown.
 - This computer draws with a software renderer, so there is no sync hardware to use.
 - The driver lists no swap group or genlock extension, which is normal for most graphics cards.
-- The driver lists swap group extensions, but NyrexVJ does not use them: it joins no swap group and changes no driver setting.
+- The driver lists swap group extensions. NyrexVJ joins a swap group only when it is turned on below, and changes no driver setting.
 
 Below that the line Driver extensions names what the driver reports, and one more line says whether the software frame lock is on. NyrexVJ cannot see a sync board or a lock. A genlock needs a professional graphics card with a sync board, cables and a setup in the driver's own control panel, and what a lock does with the outputs that NyrexVJ draws comes from that setup and not from NyrexVJ. The only lock that runs, on every computer, is the software frame lock: it draws all outputs and then swaps them one after the other. It is not a genlock, see [Frame lock and delay](#outputs/frame-lock).
 
+With a professional graphics card and a sync board you can turn on **Join a hardware swap group**. It is off by default. Then the first open output window joins swap group 1 of the driver (on Windows and on Linux with X11, not on Wayland) and waits for the vertical blank of its screen. **Bind the group to the barrier of the sync board** also ties it to the other computers on the same sync network; turn it on on every computer that should swap together. Only this one window joins, the other outputs stay on the software frame lock. Below the switches four lines show what the driver answered:
+
+- **Swap group:** off, not offered by this graphics driver, the driver offers no swap group, no output window is open, joined, joined with barrier, or failed. An orange line gives the reason when the driver refused something.
+- **Frame pacing:** whether the software frame lock draws all outputs first and then swaps them.
+- **Swap sync:** whether the driver swaps the joined window in its group, with or without barrier, and whether the frame counter of the barrier goes up. NyrexVJ reads it about once a second.
+- **Genlock:** not controlled by NyrexVJ. Whether the board follows a house sync is set and shown in the driver's own tool.
+
+If anything is refused, the software frame lock carries on and the log says why. The joined window leaves the group before it closes and joins again when it goes fullscreen or to another screen through NyrexVJ.
+
 Two screens with different refresh rates slip against each other whatever the program does, because the outputs are not tied to the vertical blank. As a calculation and not a measurement, 60 and 59.94 Hz slip by about 3.6 pictures a minute, so a picture is repeated or lost about every 17 seconds. 60 and 75 Hz slip by 900 a minute. The table Refresh rate and swap timing in Settings, Output warns when the screens report different rates. The test pattern Sync bars shows a frame counter on every open output, so you can film the screens and compare the numbers.
 
-> Warning: Hardware frame lock was never tried on a sync board, a professional graphics card, two computers or Windows. Joining a swap group is held back until the maintainer approves it and real hardware exists. For several computers, the network sync follows beat and show state, but each PC still draws at its own frame time.
+> Warning: Hardware frame lock was never tried on a sync board, a professional graphics card, two computers or Windows. Joining a swap group and the barrier were never run on hardware that offers them. For several computers, the network sync follows beat and show state, but each PC still draws at its own frame time.
 
 ## The measurement protocol {#measurements}
 
@@ -5812,7 +5821,7 @@ Check the simple things first. Is Blackout on, the key `B` toggles it? Is the Ma
 | --- | --- | --- |
 | Could not open the output window | The system refused the window. The log says Could not create the output window | Read the log and open the output again. |
 | Output display missing in the status bar, Display missing on the output page | The screen or projector of an output is not connected or sits at another place | Connect it again. The output waits in a window and goes fullscreen again when the display is back. With two identical displays and only one connected, one output waits and Two outputs are on the same display can appear. Unplugging a real display or projector was never tried. |
-| Tearing or repeated frames on some outputs | The outputs sit on screens with different refresh rates, and the software frame lock cannot keep them in step. Hardware frame lock and genlock are not used | Use screens with the same refresh rate for outputs that must run together. |
+| Tearing or repeated frames on some outputs | The outputs sit on screens with different refresh rates, and the software frame lock cannot keep them in step. NyrexVJ does not control a genlock | Use screens with the same refresh rate for outputs that must run together. |
 | Surfaces of a 3D mapping hide each other in the wrong order | The output window got no depth buffer from the driver and draws the surfaces in list order. The 3D mapping block shows an orange line and the log says so | Put the surfaces in order from back to front. No driver was seen to give a window without a depth buffer. |
 | The picture stays black or still after the graphics driver restarted | A driver reset, for example a Windows driver timeout | Restart NyrexVJ and continue from the autosave. Next time Detect graphics driver resets and Watch the output picture can restart or report it, see [Frame rate and budget](#performance/perf-frame). A reset on a real graphics card was never provoked. |
 

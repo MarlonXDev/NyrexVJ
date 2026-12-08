@@ -353,6 +353,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
     src/core/hardware_sync.cpp
+    src/core/swap_group.cpp
     src/core/genlock_status.cpp
     src/core/render_policy.cpp
     src/core/graph_plan.cpp
@@ -628,6 +629,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/person_session.cpp
     src/render/texture_history.cpp
     src/render/hardware_sync_probe.cpp
+    src/render/swap_group_link.cpp
     src/render/display_probe.cpp
     src/render/gpu_health.cpp
     src/render/frame_probe.cpp
@@ -990,6 +992,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_genlock_status_tests PRIVATE nvj_core)
     target_include_directories(nvj_genlock_status_tests PRIVATE tests)
     add_test(NAME nvj_genlock_status_tests COMMAND nvj_genlock_status_tests)
+
+    add_executable(nvj_swap_group_tests tests/test_swap_group.cpp)
+    target_link_libraries(nvj_swap_group_tests PRIVATE nvj_core)
+    target_include_directories(nvj_swap_group_tests PRIVATE tests)
+    add_test(NAME nvj_swap_group_tests COMMAND nvj_swap_group_tests)
     add_executable(nvj_soak_tests tests/test_soak.cpp)
     target_link_libraries(nvj_soak_tests PRIVATE nvj_core)
     target_include_directories(nvj_soak_tests PRIVATE tests)

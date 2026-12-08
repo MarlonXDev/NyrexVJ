@@ -223,6 +223,8 @@ struct Settings {
     std::string djShowSet;
     std::string pixelMapMode = "off";
     bool outputFrameLock = true;
+    bool hardwareSwapGroup = false;
+    bool swapGroupBarrier = false;
     std::string senderSpout = "master";
     std::string senderNdi = "master";
     std::string senderRecord = "master";

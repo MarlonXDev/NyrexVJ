@@ -1026,6 +1026,7 @@ void App::frame(double dt, bool drawUi) {
     if (offlineBusy) {
         offline_.service();
         outputs_.setFrameLock(settings_.outputFrameLock);
+        outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
         serviceFrameWatch(dt, false);
     } else {
@@ -1143,6 +1144,7 @@ void App::frame(double dt, bool drawUi) {
         serviceRecording();
         serviceStreamOut();
         outputs_.setFrameLock(settings_.outputFrameLock);
+        outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
         serviceFrameWatch(dt, true);
     }

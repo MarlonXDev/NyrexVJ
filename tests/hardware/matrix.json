@@ -4334,6 +4334,20 @@
           ],
           "measure": "For each system: the reason shown, the extension names, and whether they match what the driver's own information lists",
           "criteria": "Proposed: every system shows Not active with a reason that is true for it, and nowhere does the line claim a lock or availability. The maintainer sets the real limit after the first runs."
+        },
+        {
+          "id": "M-GENLOCK-9",
+          "title": "Joining a hardware swap group and its barrier from NyrexVJ (0.121.0)",
+          "needs": "A professional graphics card with a sync board set up in the driver's tool, two or more screens, for the barrier a second computer with a sync board on the same sync network, a camera, Windows and if possible Linux with X11",
+          "steps": [
+            "Open one or more outputs, turn on Join a hardware swap group in Settings, Output, Frame lock, and read the lines Swap group, Frame pacing, Swap sync and Genlock and the log.",
+            "Turn on Bind the group to the barrier of the sync board on every computer and check after a few seconds that the line says the frame counter of the barrier runs.",
+            "Film the Sync bars of the first output of both computers for 5 minutes and evaluate them with python3 scripts/genlock_evaluate.py bars file.csv --json bars.json.",
+            "Switch the first output to fullscreen and back (F11), move it to another screen, close and open it, turn the switch off and on, and watch the state and the log each time.",
+            "Repeat on a consumer graphics card and check that the line says not offered and the outputs keep running."
+          ],
+          "measure": "The state and the reason in every step, the frame counter, the verdict of the evaluation, whether the output loop ever stalled, the frame rate with and without the group",
+          "criteria": "Proposed: joined or joined with barrier appears only on the card with the sync board, the frame counter runs only while the barrier works, the output never stalls while joining, leaving or after fullscreen, and every refusal names a reason and keeps the software frame lock. The maintainer sets the real limit after the first runs."
         }
       ]
     },

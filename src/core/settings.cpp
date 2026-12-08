@@ -709,6 +709,8 @@ bool loadSettings(Settings& settings) {
     }
     result.pixelMapMode = choice("pixelMapMode", {"off", "offline", "live"}, "off");
     result.outputFrameLock = boolean("outputFrameLock", true);
+    result.hardwareSwapGroup = boolean("hardwareSwapGroup", false);
+    result.swapGroupBarrier = boolean("swapGroupBarrier", false);
     const auto senderChoice = [&doc](const char* key) {
         auto it = doc.find(key);
         routing::Source parsed;
@@ -1131,6 +1133,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
         doc["pixelMapMode"] = settings.pixelMapMode;
     }
     doc["outputFrameLock"] = settings.outputFrameLock;
+    doc["hardwareSwapGroup"] = settings.hardwareSwapGroup;
+    doc["swapGroupBarrier"] = settings.swapGroupBarrier;
     if (settings.senderSpout != "master") {
         doc["senderSpout"] = settings.senderSpout;
     }

@@ -1,5 +1,6 @@
 #include "app/output_selftest.hpp"
 
+#include "core/swap_group.hpp"
 #include "core/color_model.hpp"
 #include "core/display_path.hpp"
 #include "core/dynlib.hpp"
@@ -576,6 +577,27 @@ void caseFrameLock(Runner& run) {
     logLine(std::string("Output self test hardware frame lock: ") + hardwareSyncStateName(hardware.state) + ", graphics " + graphicsVendorName(hardware.vendor) + ", driver lists " + (hardware.names.empty() ? std::string("nothing") : joinExtensionNames(hardware.names)));
     run.condition("hardware frame lock status is read from the driver", hardware.state != HardwareSyncState::Unknown);
     run.condition("the software frame lock stays on whatever the driver offers", run.manager().frameLock());
+
+    bool listed = false;
+    for (const std::string& name : hardware.names) {
+        listed = listed || name.find("NV_swap_group") != std::string::npos;
+    }
+    run.manager().setSwapGroup(true, true);
+    for (int i = 0; i < 3; ++i) {
+        run.render();
+    }
+    const SwapGroupStatus group = run.manager().swapGroup();
+    logLine(std::string("Output self test swap group: ") + swapGroupStateName(group.state) + (group.reason.empty() ? std::string() : ", " + group.reason));
+    run.condition("the swap group state comes from the driver for the first output", group.state != SwapGroupState::Off && group.state != SwapGroupState::NoWindow && group.output == 0);
+    run.condition("without the swap group extension the output stays on the software frame lock", listed || (group.state == SwapGroupState::NotOffered && !describeSyncKinds(true, group).hardwareSwapSync));
+    run.manager().resetSkew();
+    for (int i = 0; i < 10; ++i) {
+        run.render();
+    }
+    run.condition("the output keeps drawing with the swap group turned on", run.manager().timing().timing(0).active && run.manager().frameLock());
+    run.manager().setSwapGroup(false, false);
+    run.render();
+    run.condition("turning the swap group off leaves it", run.manager().swapGroup().state == SwapGroupState::Off);
 }
 
 Rgb sourceAt(float fx, float fy) {

@@ -75,7 +75,7 @@ GenlockReport describeGenlock(const HardwareSyncStatus& status, bool softwareFra
         report.because = tr("The graphics driver lists no swap group or genlock extension, so this graphics card offers no hardware frame lock.");
         break;
     case GenlockReason::ExtensionsNotUsed:
-        report.because = tr("The driver lists swap group extensions, but NyrexVJ does not use them: it joins no swap group and changes no driver setting.");
+        report.because = tr("The driver lists swap group extensions. NyrexVJ joins a swap group only when it is turned on below, and changes no driver setting.");
         break;
     }
     report.extensions = joinExtensionNames(status.names);

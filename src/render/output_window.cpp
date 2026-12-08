@@ -378,6 +378,8 @@ void OutputWindow::close() {
     }
     GLFWwindow* previous = glfwGetCurrentContext();
     glfwMakeContextCurrent(window_);
+    swapLink_.leave(window_);
+    swapStatus_ = SwapGroupStatus{};
     destroyResources();
     glfwMakeContextCurrent(previous == window_ ? nullptr : previous);
     glfwDestroyWindow(window_);
@@ -882,6 +884,44 @@ void OutputWindow::render(GLuint texture, int textureWidth, int textureHeight, c
     }
 }
 
+void OutputWindow::serviceSwapGroup() {
+    GLFWmonitor* monitor = glfwGetWindowMonitor(window_);
+    if (swapLink_.joined() && (!swapWanted_ || monitor != swapMonitor_)) {
+        swapLink_.leave(window_);
+        glfwSwapInterval(0);
+        swapStatus_ = SwapGroupStatus{};
+    }
+    if (!swapWanted_) {
+        swapStatus_.state = SwapGroupState::Off;
+        return;
+    }
+    if (!swapLink_.joined()) {
+        if (swapStatus_.state == SwapGroupState::NotOffered || swapStatus_.state == SwapGroupState::NoGroups || swapStatus_.state == SwapGroupState::Failed) {
+            return;
+        }
+        swapMonitor_ = monitor;
+        if (swapLink_.join(window_, swapBarrier_, swapStatus_)) {
+            glfwSwapInterval(1);
+            swapLastCount_ = 0;
+            swapTicks_ = 0;
+            logLine("Output " + std::to_string(index_ + 1) + " joined hardware swap group " + std::to_string(swapStatus_.group) + (swapStatus_.barrier != 0 ? " with barrier " + std::to_string(swapStatus_.barrier) : std::string()));
+        } else {
+            logLine("Output " + std::to_string(index_ + 1) + " did not join a hardware swap group: " + swapStatus_.reason + ", the software frame lock is used");
+        }
+        return;
+    }
+    if (++swapTicks_ >= 60) {
+        swapTicks_ = 0;
+        unsigned long long count = 0;
+        if (swapLink_.readCounter(window_, count)) {
+            swapStatus_.counterRunning = swapStatus_.counterRead && swapGroupCounterAdvanced(swapLastCount_, count);
+            swapStatus_.counterRead = true;
+            swapStatus_.frameCount = count;
+            swapLastCount_ = count;
+        }
+    }
+}
+
 void OutputWindow::swap(bool restoreContext) {
     if (!window_ || !pendingSwap_) {
         return;
@@ -1005,6 +1045,7 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
     GLFWwindow* previous = glfwGetCurrentContext();
     glFlush();
     glfwMakeContextCurrent(window_);
+    serviceSwapGroup();
 
     int frameWidth = 0;
     int frameHeight = 0;

@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/display_path.hpp"
 #include "core/genlock_status.hpp"
+#include "core/swap_group.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
@@ -1436,7 +1437,7 @@ void App::drawOutputControls() {
         ImGui::TextDisabled("%s", tr("Genlock"));
         ImGui::SameLine();
         ImGui::TextUnformatted(genlock.state.c_str());
-        ImGui::SetItemTooltip("%s", tr("Hardware frame lock and genlock need a professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), cables and a setup in the driver's control panel. This line only shows whether the driver lists the swap group extensions. It cannot tell whether a board is connected or locked. NyrexVJ does not join swap groups and changes no driver setting; the software frame lock above runs either way."));
+        ImGui::SetItemTooltip("%s", tr("Hardware frame lock and genlock need a professional graphics card with a sync board (for example NVIDIA Quadro Sync or AMD FirePro S400), cables and a setup in the driver's control panel. This line only shows whether the driver lists the swap group extensions. It cannot tell whether a board is connected or locked. NyrexVJ changes no driver setting; the software frame lock above runs either way."));
         ImGui::PushTextWrapPos(0.0f);
         if (genlock.warning) {
             ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", genlock.because.c_str());
@@ -1447,6 +1448,49 @@ void App::drawOutputControls() {
             ImGui::TextDisabled("%s: %s", tr("Driver extensions"), genlock.extensions.c_str());
         }
         ImGui::TextDisabled("%s", genlock.software.c_str());
+        ImGui::PopTextWrapPos();
+
+        bool group = settings_.hardwareSwapGroup;
+        if (ImGui::Checkbox(trId("Join a hardware swap group", "swapGroup"), &group)) {
+            settings_.hardwareSwapGroup = group;
+            outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Puts the first open output window into swap group 1 of the graphics driver (WGL_NV_swap_group on Windows, GLX_NV_swap_group on Linux with X11) and turns on vertical sync for that window. Only one window joins, because several windows of one program in one group can stall each other. Needs a professional graphics card with a sync board that is set up in the driver. If the driver refuses, the software frame lock is used."));
+        ImGui::BeginDisabled(!settings_.hardwareSwapGroup);
+        bool barrier = settings_.swapGroupBarrier;
+        if (ImGui::Checkbox(trId("Bind the group to the barrier of the sync board", "swapBarrier"), &barrier)) {
+            settings_.swapGroupBarrier = barrier;
+            outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Binds swap group 1 to barrier 1, so the swaps wait for the other computers connected to the same sync network. Turn it on on every computer that should swap together."));
+        ImGui::EndDisabled();
+        const SwapGroupStatus swapGroup = outputs_.swapGroup();
+        const SyncKinds kinds = describeSyncKinds(settings_.outputFrameLock, swapGroup);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", tr("Swap group"));
+        ImGui::SameLine();
+        ImGui::TextUnformatted(tr(swapGroupStateName(swapGroup.state)));
+        ImGui::PushTextWrapPos(0.0f);
+        if (!swapGroup.reason.empty()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr(swapGroup.reason.c_str()));
+        }
+        if (swapGroup.state == SwapGroupState::Joined || swapGroup.state == SwapGroupState::Bound) {
+            ImGui::TextDisabled(tr("Output %d, group %u, barrier %u, the driver offers %u groups and %u barriers"), swapGroup.output + 1, swapGroup.group, swapGroup.barrier, swapGroup.maxGroups, swapGroup.maxBarriers);
+            if (swapGroup.counterRead) {
+                ImGui::TextDisabled(tr("Frame counter of the barrier: %llu"), swapGroup.frameCount);
+            } else {
+                ImGui::TextDisabled("%s", tr("Frame counter of the barrier: not read yet or not offered"));
+            }
+        }
+        ImGui::TextUnformatted(tr(kinds.pacing));
+        if (kinds.hardwareSwapSync) {
+            ImGui::TextUnformatted(tr(kinds.swapSync));
+        } else {
+            ImGui::TextDisabled("%s", tr(kinds.swapSync));
+        }
+        ImGui::TextDisabled("%s", tr(kinds.genlock));
         ImGui::PopTextWrapPos();
     }
 

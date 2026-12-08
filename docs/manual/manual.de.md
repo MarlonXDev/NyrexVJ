@@ -4322,20 +4322,29 @@ Der Ordner `integrations/unreal/NyrexVJ` enthält ein experimentelles Unreal-Plu
 
 ## Hardware-Frame-Lock und Genlock {#genlock}
 
-NyrexVJ macht kein Genlock, und es sagt das auch. In Einstellungen, Ausgabe liest die Zeile Genlock unter dem Frame-Lock immer Nicht aktiv und nennt den Grund in Worten. Es gibt keinen Zustand, in dem sie sagt, ein Hardware-Lock sei an. Die Gründe sind:
+NyrexVJ steuert kein Genlock, und es sagt das auch. In Einstellungen, Ausgabe liest die Zeile Genlock unter dem Frame-Lock immer Nicht aktiv und nennt den Grund in Worten. Es gibt keinen Zustand, in dem sie sagt, ein Genlock sei an. Die Gründe sind:
 
 - Der Grafiktreiber wurde nicht gefragt, weil beim Start kein Grafikkontext zur Verfügung stand.
 - Hier lässt sich das nicht feststellen, weil Wayland und EGL die Swap-Group-Erweiterungen nicht auflisten.
 - Das Lesen des Grafiktreibers ist fehlgeschlagen, und der Text des Fehlers wird gezeigt.
 - Dieser Computer zeichnet mit einem Software-Renderer, es gibt also keine Sync-Hardware, die genutzt werden könnte.
 - Der Treiber listet keine Swap-Group- oder Genlock-Erweiterung auf, was bei den meisten Grafikkarten normal ist.
-- Der Treiber listet Swap-Group-Erweiterungen auf, aber NyrexVJ nutzt sie nicht: Es tritt keiner Swap Group bei und ändert keine Treibereinstellung.
+- Der Treiber listet Swap-Group-Erweiterungen auf. NyrexVJ tritt einer Swap Group nur bei, wenn das unten eingeschaltet ist, und ändert keine Treibereinstellung.
 
 Darunter nennt die Zeile Treiber-Erweiterungen, was der Treiber meldet, und eine weitere Zeile sagt, ob der Software-Frame-Lock an ist. NyrexVJ kann weder eine Sync-Karte noch einen Lock sehen. Ein Genlock braucht eine professionelle Grafikkarte mit einer Sync-Karte, Kabel und eine Einrichtung im eigenen Treiber-Bedienfeld, und was ein Lock mit den Ausgaben macht, die NyrexVJ zeichnet, kommt von dieser Einrichtung und nicht von NyrexVJ. Der einzige Lock, der läuft, auf jedem Computer, ist der Software-Frame-Lock: Er zeichnet alle Ausgaben und tauscht sie dann hintereinander. Er ist kein Genlock, siehe [Frame-Lock und Verzögerung](#outputs/frame-lock).
 
+Mit einer professionellen Grafikkarte und einer Sync-Karte kannst du **Einer Hardware-Swap-Group beitreten** einschalten. Standardmäßig ist es aus. Dann tritt das erste offene Ausgabefenster der Swap Group 1 des Treibers bei (unter Windows und unter Linux mit X11, nicht unter Wayland) und wartet auf die vertikale Austastlücke seines Bildschirms. **Die Gruppe an die Barriere der Sync-Karte binden** verbindet sie zusätzlich mit den anderen Rechnern im selben Sync-Netz; schalte es auf jedem Rechner ein, der mittauschen soll. Nur dieses eine Fenster tritt bei, die anderen Ausgaben bleiben beim Software-Frame-Lock. Unter den Schaltern zeigen vier Zeilen, was der Treiber geantwortet hat:
+
+- **Swap Group:** aus, von diesem Grafiktreiber nicht angeboten, der Treiber bietet keine Swap Group, kein Ausgabefenster offen, beigetreten, mit Barriere beigetreten oder fehlgeschlagen. Eine orange Zeile nennt den Grund, wenn der Treiber etwas abgelehnt hat.
+- **Bildtakt:** ob der Software-Frame-Lock erst alle Ausgaben zeichnet und sie dann tauscht.
+- **Swap-Sync:** ob der Treiber das beigetretene Fenster in seiner Gruppe tauscht, mit oder ohne Barriere, und ob der Bildzähler der Barriere hochzählt. NyrexVJ liest ihn etwa einmal pro Sekunde.
+- **Genlock:** wird nicht von NyrexVJ gesteuert. Ob die Karte einem Haustakt folgt, stellst du im eigenen Werkzeug des Treibers ein und siehst es dort.
+
+Wird etwas abgelehnt, läuft der Software-Frame-Lock weiter, und das Protokoll sagt, warum. Das beigetretene Fenster verlässt die Gruppe, bevor es schließt, und tritt neu bei, wenn es über NyrexVJ in den Vollbildmodus oder auf einen anderen Bildschirm wechselt.
+
 Zwei Bildschirme mit unterschiedlichen Bildwiederholraten driften gegeneinander, egal was das Programm tut, weil die Ausgaben nicht an die vertikale Austastlücke gebunden sind. Als Rechnung und nicht als Messung: 60 und 59,94 Hz driften um etwa 3,6 Bilder pro Minute auseinander, ein Bild wird also etwa alle 17 Sekunden wiederholt oder verloren. 60 und 75 Hz driften um 900 pro Minute. Die Tabelle Bildwiederholrate und Swap-Zeiten in Einstellungen, Ausgabe warnt, wenn die Bildschirme unterschiedliche Raten melden. Das Testmuster Sync-Balken zeigt auf jeder offenen Ausgabe einen Bildzähler, damit du die Bildschirme filmen und die Zahlen vergleichen kannst.
 
-> Warnung: Hardware-Frame-Lock wurde nie auf einer Sync-Karte, einer professionellen Grafikkarte, zwei Rechnern oder unter Windows ausprobiert. Der Beitritt zu einer Swap Group ist zurückgestellt, bis der Maintainer zustimmt und echte Hardware da ist. Bei mehreren Rechnern folgt der Netzwerk-Sync Beat und Show-Zustand, aber jeder PC zeichnet weiter in seiner eigenen Bildzeit.
+> Warnung: Hardware-Frame-Lock wurde nie auf einer Sync-Karte, einer professionellen Grafikkarte, zwei Rechnern oder unter Windows ausprobiert. Beitritt zur Swap Group und Barriere liefen nie auf Hardware, die sie anbietet. Bei mehreren Rechnern folgt der Netzwerk-Sync Beat und Show-Zustand, aber jeder PC zeichnet weiter in seiner eigenen Bildzeit.
 
 ## Das Messprotokoll {#measurements}
 
@@ -5812,7 +5821,7 @@ Prüf zuerst die einfachen Dinge. Ist Blackout an, die Taste `B` schaltet ihn um
 | --- | --- | --- |
 | Das Ausgabefenster konnte nicht geöffnet werden | Das System hat das Fenster verweigert. Das Log sagt Could not create the output window | Lies das Log und öffne die Ausgabe noch einmal. |
 | Ausgabe-Bildschirm fehlt in der Statusleiste, Bildschirm fehlt auf der Ausgabeseite | Der Bildschirm oder Projektor einer Ausgabe ist nicht angeschlossen oder liegt an einer anderen Stelle | Schließ ihn wieder an. Die Ausgabe wartet in einem Fenster und geht wieder in den Vollbildmodus, wenn der Bildschirm zurück ist. Bei zwei gleichen Bildschirmen und nur einem angeschlossenen wartet eine Ausgabe, und Zwei Ausgaben liegen auf derselben Anzeige kann erscheinen. Einen echten Bildschirm oder Projektor abzuziehen wurde nie probiert. |
-| Tearing oder wiederholte Bilder auf manchen Ausgaben | Die Ausgaben liegen auf Bildschirmen mit unterschiedlicher Bildwiederholrate, und der Software-Frame-Lock kann sie nicht im Takt halten. Hardware-Frame-Lock und Genlock werden nicht benutzt | Nimm Bildschirme mit gleicher Bildwiederholrate für Ausgaben, die zusammen laufen müssen. |
+| Tearing oder wiederholte Bilder auf manchen Ausgaben | Die Ausgaben liegen auf Bildschirmen mit unterschiedlicher Bildwiederholrate, und der Software-Frame-Lock kann sie nicht im Takt halten. NyrexVJ steuert kein Genlock | Nimm Bildschirme mit gleicher Bildwiederholrate für Ausgaben, die zusammen laufen müssen. |
 | Flächen eines 3D-Mappings verdecken sich in falscher Reihenfolge | Das Ausgabefenster hat vom Treiber keinen Tiefenpuffer bekommen und zeichnet die Flächen in Listenreihenfolge. Der Block 3D-Mapping zeigt eine orange Zeile, und das Log sagt es | Bring die Flächen von hinten nach vorn in Reihenfolge. Es wurde kein Treiber gesehen, der einem Fenster keinen Tiefenpuffer gibt. |
 | Das Bild bleibt schwarz oder steht, nachdem der Grafiktreiber neu gestartet ist | Ein Treiber-Reset, zum Beispiel eine Zeitüberschreitung des Treibers unter Windows | Starte NyrexVJ neu und mach mit dem Autosave weiter. Beim nächsten Mal können Grafiktreiber-Resets erkennen und Ausgabebild überwachen es neu starten oder melden, siehe [Bildrate und Budget](#performance/perf-frame). Ein Reset auf einer echten Grafikkarte wurde nie ausgelöst. |
 

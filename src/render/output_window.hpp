@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/display_path.hpp"
+#include "render/swap_group_link.hpp"
 #include "core/monitor_id.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
@@ -19,6 +20,7 @@
 #include <vector>
 
 struct GLFWwindow;
+struct GLFWmonitor;
 
 namespace nvj {
 
@@ -46,6 +48,11 @@ public:
 
     bool open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit = false);
     bool tenBitRequested() const { return tenBitRequested_; }
+    void setSwapGroup(bool wanted, bool barrier) {
+        swapWanted_ = wanted;
+        swapBarrier_ = barrier;
+    }
+    const SwapGroupStatus& swapGroupStatus() const { return swapStatus_; }
     bool tenBitRefused() const { return tenBitRefused_; }
     void close();
     bool isOpen() const { return window_ != nullptr; }
@@ -121,6 +128,14 @@ private:
     void leaveFullscreen();
     bool createResources();
     DisplayPath displayPath_;
+    SwapGroupLink swapLink_;
+    SwapGroupStatus swapStatus_;
+    bool swapWanted_ = false;
+    bool swapBarrier_ = false;
+    GLFWmonitor* swapMonitor_ = nullptr;
+    unsigned long long swapLastCount_ = 0;
+    int swapTicks_ = 0;
+    void serviceSwapGroup();
     bool tenBitRequested_ = false;
     bool tenBitRefused_ = false;
     void destroyResources();

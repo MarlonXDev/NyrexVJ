@@ -4432,7 +4432,7 @@
           "steps": [
             "Copy integrations/unreal/NyrexVJ to <Project>/Plugins/NyrexVJ in a C++ project and generate the project files.",
             "Build the Development Editor target for Win64 and keep the full compiler output.",
-            "Build the standalone package with RunUAT.bat BuildPlugin -Plugin=<repo>/integrations/unreal/NyrexVJ/NyrexVJ.uplugin -Package=<out>/NyrexVJ -TargetPlatforms=Win64 and keep the output.",
+            "Build the standalone package with python3 scripts/package_unreal_plugin.py build --ue-root <engine folder> --out <out> --platforms Win64 --tester <name>, which runs RunUAT BuildPlugin on a staged copy, and keep the log and build-record.json it writes.",
             "Repeat for each engine version, and note the engine version number, the compiler and the date."
           ],
           "measure": "per engine version: whether both builds succeed, the number of errors and warnings, and each error with file and line",

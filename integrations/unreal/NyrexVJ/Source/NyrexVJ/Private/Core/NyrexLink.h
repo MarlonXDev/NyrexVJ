@@ -81,6 +81,7 @@ struct LatencyStats {
     std::uint32_t received = 0;
     std::uint32_t lost = 0;
     std::uint32_t ignored = 0;
+    std::uint32_t notSent = 0;
     std::size_t samples = 0;
     double lastMs = 0.0;
     double averageMs = 0.0;
@@ -98,6 +99,7 @@ public:
     bool due(double now, double intervalSeconds) const;
     std::int32_t beginPing(double now);
     bool onPong(std::int32_t id, double now);
+    bool cancelPing(std::int32_t id);
     void expire(double now);
     void reset();
     LatencyStats stats() const;
@@ -119,6 +121,7 @@ private:
     std::uint32_t received_ = 0;
     std::uint32_t lost_ = 0;
     std::uint32_t ignored_ = 0;
+    std::uint32_t notSent_ = 0;
     double last_ = 0.0;
 };
 

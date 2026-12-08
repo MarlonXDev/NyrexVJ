@@ -21,6 +21,12 @@ public:
 
 	bool TryBeginPing(double IntervalSeconds, int32& OutId);
 
+	void CancelPing(int32 Id);
+
+	bool HostAnswersPing() const;
+
+	float ReadSpectrumBand(int32 Index) const;
+
 	NyrexCore::LinkStats ReadLinkStats() const;
 
 	NyrexCore::LatencyStats ReadLatencyStats() const;

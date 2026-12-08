@@ -1,5 +1,7 @@
 #include "NyrexSession.h"
 
+#include "NyrexContract.h"
+
 #include <utility>
 
 namespace NyrexCore {
@@ -82,11 +84,19 @@ SessionUpdate Session::update(double now) {
 }
 
 bool Session::tryBeginPing(double now, double intervalSeconds, std::int32_t& id) {
-    if (!connected_ || !latency_.due(now, intervalSeconds)) {
+    if (!connected_ || !hostAnswersPing() || !latency_.due(now, intervalSeconds)) {
         return false;
     }
     id = latency_.beginPing(now);
     return id > 0;
+}
+
+bool Session::cancelPing(std::int32_t id) {
+    return latency_.cancelPing(id);
+}
+
+bool Session::hostAnswersPing() const {
+    return connected_ && NyrexCore::hostAnswersPing(state_.appVersion);
 }
 
 void Session::resetLatency() {

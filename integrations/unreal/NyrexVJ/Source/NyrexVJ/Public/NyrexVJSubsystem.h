@@ -31,6 +31,12 @@ struct FNyrexLinkStatus
 	ENyrexLinkState State = ENyrexLinkState::Stopped;
 
 	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
+	bool bAvailable = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
+	bool bHostAnswersPing = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
 	int32 Connections = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
@@ -74,6 +80,9 @@ struct FNyrexLinkStatus
 
 	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
 	int32 PingsLost = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "NyrexVJ|Link")
+	int32 PingsNotSent = 0;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FNyrexBeatSignature, int32, BeatNumber, int32, BeatInBar);
@@ -100,6 +109,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "NyrexVJ|Connection")
 	bool IsConnected() const;
+
+	UFUNCTION(BlueprintPure, Category = "NyrexVJ|Connection")
+	bool IsAvailable() const;
+
+	UFUNCTION(BlueprintPure, Category = "NyrexVJ|Connection")
+	FString GetAvailabilityText() const;
 
 	UFUNCTION(BlueprintPure, Category = "NyrexVJ|Connection")
 	ENyrexLinkState GetLinkState() const;
@@ -203,7 +218,7 @@ private:
 	void CloseSendSocket();
 	void CloseListenSocket();
 	void RetryListening(double Now);
-	void SendPing(int32 Id);
+	bool SendPing(int32 Id);
 	bool SendBytes(const std::vector<std::uint8_t>& Bytes);
 
 	TSharedPtr<FNyrexVJRuntime> Runtime;
@@ -218,4 +233,6 @@ private:
 	double NextListenAttemptSeconds = 0.0;
 	FString ControlHost;
 	int32 ControlPort = 0;
+	uint8 Availability = 0;
+	bool bUnavailableLogged = false;
 };

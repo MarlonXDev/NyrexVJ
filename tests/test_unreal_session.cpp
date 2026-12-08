@@ -1,5 +1,6 @@
 #include "check.hpp"
 
+#include "Core/NyrexContract.h"
 #include "Core/NyrexSession.h"
 #include "control/control_system.hpp"
 #include "control/osc.hpp"
@@ -477,6 +478,73 @@ void testTheRealSenderThroughTheSession() {
 
 }
 
+void testTheHostVersion() {
+    using NyrexCore::parseHostVersion;
+    CHECK(parseHostVersion("0.120.0").valid && parseHostVersion("0.120.0").minor == 120);
+    CHECK(parseHostVersion("0.121.0-dev").valid && parseHostVersion("0.121.0-dev").patch == 0);
+    CHECK(parseHostVersion("1.2").valid && parseHostVersion("1.2").major == 1 && parseHostVersion("1.2").patch == 0);
+    CHECK(parseHostVersion("0.58.0+abc").valid);
+    CHECK(!parseHostVersion("").valid);
+    CHECK(!parseHostVersion("test").valid);
+    CHECK(!parseHostVersion("1").valid);
+    CHECK(!parseHostVersion("1.x").valid);
+    CHECK(!parseHostVersion("1.2.3x").valid);
+    CHECK(!parseHostVersion("99999999.1").valid);
+    CHECK(NyrexCore::hostAnswersPing("0.58.0"));
+    CHECK(NyrexCore::hostAnswersPing("0.120.0"));
+    CHECK(NyrexCore::hostAnswersPing("1.0.0"));
+    CHECK(!NyrexCore::hostAnswersPing("0.57.9"));
+    CHECK(!NyrexCore::hostAnswersPing("0.40.0"));
+    CHECK(NyrexCore::hostAnswersPing("unknown"));
+    CHECK(NyrexCore::hostAnswersPing(""));
+}
+
+void testAnOldHostGetsNoPings() {
+    Session session;
+    session.setListening(true, 0.0);
+    feed(session, hello(1, "0.57.0"), 1.0);
+    session.update(1.0);
+    CHECK(session.connected());
+    CHECK(!session.hostAnswersPing());
+    std::int32_t id = 0;
+    CHECK(!session.tryBeginPing(5.0, 1.0, id));
+    CHECK(session.latencyStats().sent == 0 && session.latencyStats().lost == 0);
+    feed(session, hello(1, "0.58.0"), 6.0);
+    session.update(6.0);
+    CHECK(session.hostAnswersPing());
+    CHECK(session.tryBeginPing(7.0, 1.0, id) && id > 0);
+}
+
+void testAPingThatWasNotSentIsNotLost() {
+    Session session;
+    session.setListening(true, 0.0);
+    feed(session, hello(), 1.0);
+    session.update(1.0);
+    std::int32_t id = 0;
+    CHECK(session.tryBeginPing(1.0, 1.0, id));
+    CHECK(session.latencyStats().sent == 1);
+    CHECK(session.cancelPing(id));
+    CHECK(!session.cancelPing(id));
+    CHECK(!session.cancelPing(id + 1000));
+    session.update(5.0);
+    const NyrexCore::LatencyStats stats = session.latencyStats();
+    CHECK(stats.sent == 0 && stats.lost == 0 && stats.notSent == 1);
+    session.resetLatency();
+    CHECK(session.latencyStats().notSent == 0);
+}
+
+void testAvailability() {
+    using NyrexCore::Availability;
+    CHECK(NyrexCore::decideAvailability(false, false, true) == Availability::Available);
+    CHECK(NyrexCore::decideAvailability(true, false, true) == Availability::DedicatedServer);
+    CHECK(NyrexCore::decideAvailability(true, true, true) == Availability::Available);
+    CHECK(NyrexCore::decideAvailability(false, false, false) == Availability::NoSocketSubsystem);
+    CHECK(NyrexCore::decideAvailability(true, false, false) == Availability::DedicatedServer);
+    CHECK(std::string(NyrexCore::availabilityText(Availability::Available)) == "Available.");
+    CHECK(std::string(NyrexCore::availabilityText(Availability::DedicatedServer)).find("dedicated server") != std::string::npos);
+    CHECK(std::string(NyrexCore::availabilityText(Availability::NoSocketSubsystem)).find("socket subsystem") != std::string::npos);
+}
+
 int main() {
     testNothingHappensBeforeListening();
     testEventOrderAndConnectedOnce();
@@ -492,5 +560,9 @@ int main() {
     testResettingTheLatencyKeepsTheLink();
     testBadInputAndBadClocks();
     testTheRealSenderThroughTheSession();
+    testTheHostVersion();
+    testAnOldHostGetsNoPings();
+    testAPingThatWasNotSentIsNotLost();
+    testAvailability();
     return testing::finish();
 }

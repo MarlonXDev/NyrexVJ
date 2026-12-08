@@ -35,6 +35,8 @@ public:
     void onPacket(const std::uint8_t* data, std::size_t size, double now);
     SessionUpdate update(double now);
     bool tryBeginPing(double now, double intervalSeconds, std::int32_t& id);
+    bool cancelPing(std::int32_t id);
+    bool hostAnswersPing() const;
     void resetLatency();
 
     bool connected() const { return connected_; }

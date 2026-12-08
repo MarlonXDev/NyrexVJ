@@ -118,7 +118,7 @@ class Uplugin(Case):
         self.assertProblem("beta and experimental")
 
     def test_a_bad_version_name(self):
-        edit(self.folder, PLUGIN + "/NyrexVJ.uplugin", '"VersionName": "0.2.0"', '"VersionName": "two"')
+        edit(self.folder, PLUGIN + "/NyrexVJ.uplugin", '"VersionName": "0.3.0"', '"VersionName": "two"')
         self.assertProblem("VersionName must look like")
 
     def test_an_engine_version_is_only_a_note(self):
@@ -224,8 +224,16 @@ class Dependencies(Case):
         self.assertClean()
 
     def test_the_private_dependency_of_a_public_header_is_a_note_not_a_failure(self):
+        build = SRC + "/NyrexVJ.Build.cs"
+        edit(self.folder, build, '"Engine",\n\t\t\t"DeveloperSettings"', '"Engine"')
+        edit(self.folder, build, '"Networking"\n', '"Networking",\n\t\t\t"DeveloperSettings"\n')
         report = self.run_check()
+        self.assertEqual(report.problems, [])
         self.assertTrue(any("DeveloperSettings" in item and "private dependency" in item for item in report.notes))
+
+    def test_the_public_dependency_of_the_settings_gives_no_note(self):
+        report = self.run_check()
+        self.assertFalse(any("private dependency" in item for item in report.notes))
 
 
 class CorePurity(Case):
@@ -414,9 +422,9 @@ class Numbers(Case):
 
 class Versions(Case):
     def test_the_plugin_version_in_the_readme_and_the_interfaces(self):
-        edit(self.folder, PLUGIN + "/NyrexVJ.uplugin", '"VersionName": "0.2.0"', '"VersionName": "0.3.0"')
-        self.assertProblem("README.md: says version 0.2.0 but the .uplugin has 0.3.0")
-        self.assertProblem("INTERFACES.md: the Unreal plugin row names 0.2.0 but the .uplugin has 0.3.0")
+        edit(self.folder, PLUGIN + "/NyrexVJ.uplugin", '"VersionName": "0.3.0"', '"VersionName": "0.4.0"')
+        self.assertProblem("README.md: says version 0.3.0 but the .uplugin has 0.4.0")
+        self.assertProblem("INTERFACES.md: the Unreal plugin row names 0.3.0 but the .uplugin has 0.4.0")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Receive")
 	bool bAutoStart = true;
 
+	UPROPERTY(Config, EditAnywhere, Category = "Receive")
+	bool bRunOnDedicatedServer = false;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Receive", meta = (ClampMin = "1", ClampMax = "65535"))
 	int32 ListenPort = 9011;
 

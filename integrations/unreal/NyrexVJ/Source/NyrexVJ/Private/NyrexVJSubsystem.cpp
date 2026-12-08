@@ -1,12 +1,14 @@
 #include "NyrexVJSubsystem.h"
 
 #include "Common/UdpSocketBuilder.h"
+#include "CoreGlobals.h"
 #include "Common/UdpSocketReceiver.h"
 #include "Interfaces/IPv4/IPv4Address.h"
 #include "Interfaces/IPv4/IPv4Endpoint.h"
 #include "Sockets.h"
 #include "SocketSubsystem.h"
 
+#include "Core/NyrexContract.h"
 #include "Core/NyrexLink.h"
 #include "Core/NyrexOsc.h"
 #include "Core/NyrexSession.h"
@@ -56,6 +58,15 @@ void UNyrexVJSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	ControlHost = Settings->ControlHost;
 	ControlPort = Settings->ControlPort;
 
+	const NyrexCore::Availability State = NyrexCore::decideAvailability(IsRunningDedicatedServer(), Settings->bRunOnDedicatedServer, ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM) != nullptr);
+	Availability = static_cast<uint8>(State);
+	if (State != NyrexCore::Availability::Available)
+	{
+		bUnavailableLogged = true;
+		UE_LOG(LogNyrexVJ, Log, TEXT("%s"), UTF8_TO_TCHAR(NyrexCore::availabilityText(State)));
+		return;
+	}
+
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UNyrexVJSubsystem::TickSubsystem));
 
 	if (Settings->bAutoStart)
@@ -66,8 +77,11 @@ void UNyrexVJSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UNyrexVJSubsystem::Deinitialize()
 {
-	FTSTicker::GetCoreTicker().RemoveTicker(TickHandle);
-	TickHandle.Reset();
+	if (TickHandle.IsValid())
+	{
+		FTSTicker::GetCoreTicker().RemoveTicker(TickHandle);
+		TickHandle.Reset();
+	}
 
 	StopListening();
 	CloseSendSocket();
@@ -80,6 +94,15 @@ bool UNyrexVJSubsystem::StartListening(int32 Port)
 {
 	if (!Runtime.IsValid())
 	{
+		return false;
+	}
+	if (!IsAvailable())
+	{
+		if (!bUnavailableLogged)
+		{
+			bUnavailableLogged = true;
+			UE_LOG(LogNyrexVJ, Warning, TEXT("%s"), *GetAvailabilityText());
+		}
 		return false;
 	}
 	if (Port <= 0)
@@ -172,6 +195,16 @@ bool UNyrexVJSubsystem::IsConnected() const
 	return Runtime.IsValid() && Runtime->IsConnected();
 }
 
+bool UNyrexVJSubsystem::IsAvailable() const
+{
+	return Availability == static_cast<uint8>(NyrexCore::Availability::Available);
+}
+
+FString UNyrexVJSubsystem::GetAvailabilityText() const
+{
+	return FString(UTF8_TO_TCHAR(NyrexCore::availabilityText(static_cast<NyrexCore::Availability>(Availability))));
+}
+
 ENyrexLinkState UNyrexVJSubsystem::GetLinkState() const
 {
 	return GetLinkStatus().State;
@@ -180,10 +213,12 @@ ENyrexLinkState UNyrexVJSubsystem::GetLinkState() const
 FNyrexLinkStatus UNyrexVJSubsystem::GetLinkStatus() const
 {
 	FNyrexLinkStatus Status;
+	Status.bAvailable = IsAvailable();
 	if (!Runtime.IsValid())
 	{
 		return Status;
 	}
+	Status.bHostAnswersPing = Runtime->HostAnswersPing();
 	const NyrexCore::LinkStats Link = Runtime->ReadLinkStats();
 	const NyrexCore::LatencyStats Latency = Runtime->ReadLatencyStats();
 	Status.State = static_cast<ENyrexLinkState>(static_cast<uint8>(Link.state));
@@ -202,6 +237,7 @@ FNyrexLinkStatus UNyrexVJSubsystem::GetLinkStatus() const
 	Status.LatencyP99Ms = static_cast<float>(Latency.p99Ms);
 	Status.PingsSent = static_cast<int32>(Latency.sent);
 	Status.PingsLost = static_cast<int32>(Latency.lost);
+	Status.PingsNotSent = static_cast<int32>(Latency.notSent);
 	return Status;
 }
 
@@ -266,11 +302,7 @@ TArray<float> UNyrexVJSubsystem::GetSpectrum() const
 
 float UNyrexVJSubsystem::GetSpectrumBand(int32 Index) const
 {
-	if (Index < 0 || Index >= NyrexCore::kSpectrumBands)
-	{
-		return 0.0f;
-	}
-	return GetSpectrum()[Index];
+	return Runtime.IsValid() ? Runtime->ReadSpectrumBand(Index) : 0.0f;
 }
 
 int32 UNyrexVJSubsystem::GetOnsetCount() const
@@ -394,9 +426,9 @@ bool UNyrexVJSubsystem::TickSubsystem(float DeltaTime)
 	RetryListening(Now);
 	const UNyrexVJSettings* Settings = GetDefault<UNyrexVJSettings>();
 	int32 PingId = 0;
-	if (Update.connected && Settings->bMeasureLatency && Runtime->TryBeginPing(Settings->PingIntervalSeconds, PingId))
+	if (Update.connected && Settings->bMeasureLatency && Runtime->TryBeginPing(Settings->PingIntervalSeconds, PingId) && !SendPing(PingId))
 	{
-		SendPing(PingId);
+		Runtime->CancelPing(PingId);
 	}
 
 	if (Update.unsupportedSchema != 0)
@@ -434,13 +466,10 @@ void UNyrexVJSubsystem::RetryListening(double Now)
 	StartListening(WantedListenPort);
 }
 
-void UNyrexVJSubsystem::SendPing(int32 Id)
+bool UNyrexVJSubsystem::SendPing(int32 Id)
 {
 	std::vector<std::uint8_t> Bytes;
-	if (NyrexCore::encodePing(static_cast<std::int32_t>(Id), Bytes))
-	{
-		SendBytes(Bytes);
-	}
+	return NyrexCore::encodePing(static_cast<std::int32_t>(Id), Bytes) && SendBytes(Bytes);
 }
 
 bool UNyrexVJSubsystem::SendControlMessage(const FString& Address, bool bWithValue, float Value)
@@ -499,6 +528,7 @@ bool UNyrexVJSubsystem::SendBytes(const std::vector<std::uint8_t>& Bytes)
 		{
 			return false;
 		}
+		SendSocket->SetNonBlocking(true);
 	}
 
 	const TSharedRef<FInternetAddr> Target = FIPv4Endpoint(Ip, static_cast<uint16>(ControlPort)).ToInternetAddr();

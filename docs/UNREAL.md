@@ -28,8 +28,10 @@ Rows marked new at 0.107.0 were added in that version. State words: **existing**
 | Plugin Unreal glue: subsystem, sockets, ticker, settings, Blueprint nodes, Build.cs | partial | `Source/NyrexVJ/Public`, `Source/NyrexVJ/Private` | **Never compiled** with Unreal Engine. See the reading notes below. |
 | Static consistency check of the plugin folder | existing, new at 0.107.0 | `scripts/check_unreal_plugin.py`, `scripts/test_check_unreal_plugin.py` | Reads files only and compiles nothing. The table that maps Unreal headers to modules was written from public documentation and is not checked against an engine. |
 | Retry when the listen port is busy | existing since 0.58.0 in the glue | `UNyrexVJSubsystem::RetryListening` | Not compiled, not run. |
-| Build of the plugin with the engine tools | not verified | command below, matrix below | Never run. Every cell of the build matrix says not built. |
-| Supported Unreal Engine versions | not found | | No version was ever built. A proposal and the empty build matrix are below. |
+| Build of the plugin with the engine tools | not verified, script new at 0.121.0 | `scripts/package_unreal_plugin.py build`, matrix below | The script stages the plugin, runs `RunUAT BuildPlugin` and writes a build record. It was only run against a fake engine folder (`scripts/test_package_unreal_plugin.py`). Every cell of the build matrix says not built. |
+| Install and deploy layout | existing, new at 0.121.0 | `scripts/package_unreal_plugin.py stage`, `Config/FilterPlugin.ini`, `LICENSE` | A copy with only the plugin files and a source zip with fixed times; the copy can carry an `EngineVersion`. Never opened by an engine. |
+| Supported Unreal Engine versions | intended range, new at 0.121.0 | `NyrexVJ.uplugin` (`PlatformAllowList`), plugin README | Unreal Engine 5.0 and newer on Win64, Linux and Mac. No version was ever built. |
+| Host and plugin contract (version of NyrexVJ that answers pings, availability) | existing as plain C++, new at 0.121.0 | `Private/Core/NyrexContract.*`, `nvj_unreal_session_tests` | The Unreal side that calls it was not compiled. |
 | Packaged game with the plugin | not verified | | Never built. |
 | Example client without Unreal | existing since 0.58.0 | `integrations/unreal/examples/nyrex_monitor.py`, `scripts/test_unreal_link.py` | Python, not Blueprint. |
 | Texture transport inside the plugin | not found, not a part of it | the plugin carries no pictures, the route is Spout above | A Spout sender inside Unreal was never tried. |
@@ -106,27 +108,51 @@ Sending from Unreal to NyrexVJ works the other way round: in NyrexVJ tick Receiv
 
 Sending to another computer: type its IPv4 address into the Address field. Only IPv4 addresses and `localhost` are accepted, there is no name lookup, no discovery and no authentication. Use it in a network you trust.
 
+## Host and plugin contract (0.121.0)
+What the plugin relies on from NyrexVJ, and what it does when that is missing. The decisions are in [ADR 0161](adr/0161-unreal-plugin-package-script-targets-and-host-contract.md).
+
+| Case | What the plugin does |
+| --- | --- |
+| `hello` with schema 1 | Connected, data is read. |
+| `hello` with another schema | Incompatible, the data is ignored, one warning in the log. |
+| `hello` of a NyrexVJ before 0.58.0 (read from the version text) | Connected, but no pings are sent, because such a version cannot answer; `Host Answers Ping` is false, nothing is counted as lost. A version text it cannot read counts as current. |
+| A ping that could not be handed to the network | Not counted as sent or lost, counted as `Pings Not Sent`. |
+| A dedicated server (unless **Run On Dedicated Server** is on) | Not available: no port is opened, no ticker runs, `Is Available` is false, `Get Availability Text` says why, one log line. |
+| No socket subsystem on the platform | Not available, as above. |
+| The listen port is held by another program | Stopped, tries again every few seconds (unchanged). |
+
+The rules for the version and the availability are plain C++ in `Private/Core/NyrexContract.*` and tested in `nvj_unreal_session_tests`. The Unreal code that calls them, the new status fields and the non-blocking send socket were not compiled.
+
 ## Reading notes (not verified)
 These came up while reading the glue code for the review behind `scripts/check_unreal_plugin.py`. None of them was run or measured, and none is a confirmed fault. They are listed so that whoever first builds the plugin knows where to look.
-- **Several game instances.** The subsystem has no `ShouldCreateSubsystem` and `Auto Start` is on by default. A dedicated server and every Play In Editor client of a multi-client session would each try to open UDP 9011. The first one gets it, the others retry every 3 seconds and log once.
-- **Send socket.** The socket for pings and controls is created without switching it to non-blocking, and it is used on the game thread. A send to loopback normally returns at once; what it does on a full buffer or with a firewall was not tried.
-- **Ping counting.** `TryBeginPing` counts a ping as sent before the packet is handed to the socket. If the send fails, the ping stays counted and shows up as lost after 2 seconds.
-- **Spectrum band.** `GetSpectrumBand` copies all 32 bands into a new array on every call, so a Blueprint that reads every band each tick allocates once per band.
+- **Several game instances.** `Auto Start` is on by default. Since 0.121.0 a dedicated server does not listen unless Run On Dedicated Server is on, but every Play In Editor client of a multi-client session still tries to open UDP 9011. The first one gets it, the others retry every 3 seconds and log once.
+- **Send socket.** Since 0.121.0 the socket for pings and controls is switched to non-blocking after it is created, so a full buffer makes the send fail instead of waiting on the game thread. Not tried.
+- **Ping counting.** Fixed at 0.121.0: a ping whose send fails is taken back and counted as not sent instead of lost.
+- **Spectrum band.** Fixed at 0.121.0: `GetSpectrumBand` reads one band without building an array.
 - **Standard library in an Unreal module.** The core uses `std::vector`, `std::string` and `std::unordered_map`. Unreal modules are compiled with exceptions off by default, which these containers allow, but compiler warnings are possible. Unknown without a build.
 - **Unreal API names.** `FTSTicker`, `FUdpSocketReceiver`, `FIPv4Endpoint::ToInternetAddr`, `UDeveloperSettings`, the delegate macros and the module names in Build.cs come from the author's memory of the public documentation and were not compared with the engine headers.
-- **Public header, private module.** `Public/NyrexVJSettings.h` includes a header of the `DeveloperSettings` module, which Build.cs lists only as a private dependency. Another module that includes this header would need that module itself. (Reported as a note by the check script.)
+- **Public header, private module.** Fixed at 0.121.0: `DeveloperSettings` is now a public dependency in Build.cs, because `Public/NyrexVJSettings.h` includes one of its headers. The check script reports no note any more.
 - **Node names.** The plugin README writes the Blueprint nodes as the function names split into words (`Get NyrexVJ Version`). The editor may split names with capital letter runs differently (for example `Nyrex VJ`). Only the editor shows it.
 
 ## Build the plugin (commands not verified)
 These commands were taken from public descriptions and were **never run**, because no Unreal Engine was available. They show the usual shape; change the paths to your installation.
+
+Since 0.121.0 the script `scripts/package_unreal_plugin.py` does the same with fewer mistakes:
+
+- `python3 scripts/package_unreal_plugin.py stage --out <folder> [--engine-version 5.5]` copies only the files the plugin needs (the `.uplugin`, README, `LICENSE`, `Config/FilterPlugin.ini` and the `.h`, `.cpp` and `.cs` files of `Source`) to `<folder>/NyrexVJ` and writes `NyrexVJ-UnrealPlugin-<version>[-UE<x.y>]-source.zip` with one top folder and fixed file times, so two runs give the same bytes. With `--engine-version` the copy gets an `EngineVersion` entry (5.x only); the folder in the repository never gets one and is never changed. This is the install layout: put `NyrexVJ` into `<Project>/Plugins/` or the engine's `Engine/Plugins/Marketplace/`.
+- `python3 scripts/package_unreal_plugin.py build --ue-root <engine folder> --out <folder> --platforms Win64+Linux --tester <name>` reads `Engine/Build/Build.version`, refuses anything that is not Unreal Engine 5, stages the plugin with that engine version, runs `RunUAT BuildPlugin -Plugin=<copy> -Package=<folder>/package/NyrexVJ -TargetPlatforms=...`, writes the whole output to a log and writes `build-record.json` with the fields a build record must hold (below): the engine version, changelist and branch, the system, the command, the date, the tester, the exit code, the number of error and warning lines and the first 50 error lines. A build counts as `built` only with exit code 0 and no error line. Arguments after `--` go to RunUAT unchanged.
+- `Config/FilterPlugin.ini` keeps the README and the licence in what `BuildPlugin` packages.
+
+The script was only run against a fake engine folder whose `RunUAT.sh` prints made-up compiler lines (`scripts/test_package_unreal_plugin.py`, 16 tests, in the Linux CI job). Whether the real RunUAT accepts the arguments exactly like this is not known.
 
 - Inside a C++ project: copy the folder to `<Project>/Plugins/NyrexVJ`, right click the `.uproject` file, Generate Visual Studio project files, open the solution, build the Development Editor target for Win64.
 - As a standalone plugin package (the form people use to check that a plugin compiles on its own): `"<UE_ROOT>/Engine/Build/BatchFiles/RunUAT.bat" BuildPlugin -Plugin="<repo>/integrations/unreal/NyrexVJ/NyrexVJ.uplugin" -Package="<out>/NyrexVJ" -TargetPlatforms=Win64`. The result is a folder that can be copied into any project of that engine version.
 
 ### Engine versions (a proposal, not a claim)
 - No engine version was ever tried. The plugin uses `FTSTicker`, which the current engine documentation lists and which the 4.26 and 4.27 documentation shows as `FTicker`, so it cannot be expected to compile before 5.0.
+- Since 0.121.0 the intended targets are written down: Unreal Engine 5.0 and newer on Win64, Linux and Mac. The module carries `"PlatformAllowList": ["Win64", "Linux", "Mac"]` in `NyrexVJ.uplugin`, so other platforms do not try to build it, and the package script refuses an engine that is not 5.x. Until a row of the matrix below is filled in, no version in that range is supported in fact.
 - Proposal for the maintainer: name **the newest stable engine release and the one before it** as the target, and write down in the plugin README each version that someone has actually built, with their name and the date. Until a version is built it stays "target, not verified". The uplugin file deliberately has no `EngineVersion` entry, so nothing is blocked.
-- Packaged builds on other platforms (Linux, Mac, mobile, consoles) are not considered: the plugin has no platform list and uses the engine's socket subsystem, but nothing was tried.
+- Mobile platforms and consoles are not considered and are left out by the platform list. Packaged builds on Linux and Mac are intended but were never tried.
 
 ### Build matrix (nothing built)
 Every cell says **not built**, because no Unreal Engine was available and nothing was compiled, linked or packaged. The table is the form in which a result is kept; a cell changes only when a person ran that build and kept the compiler output. A version is called supported only when the editor build and the package build both finish without errors.
@@ -230,6 +256,6 @@ Rules a receiver can rely on:
 
 ## Open points
 - A test with a real Unreal sender on Windows, including DirectX 12 projects, and measured latency and frame pacing in a real project. The picture round trip is the manual test `M-UNREAL-6`, not run.
-- A first compile and run of the plugin with Unreal Engine, including the glue that was rewritten to call the session core, then the list of supported engine versions, a build of the plugin package with the engine tools and a packaged game. Packaged builds on other platforms are not considered. See [ADR 0009](adr/0009-unreal-plugin.md) and [ADR 0052](adr/0052-unreal-link-status-and-latency.md).
+- A first compile and run of the plugin with Unreal Engine, including the glue that was rewritten to call the session core and the parts added at 0.121.0 (availability, status fields, the non-blocking send socket), then a filled row of the build matrix for each version in the intended range, a run of `scripts/package_unreal_plugin.py build` against a real engine and a packaged game. Mobile platforms and consoles are not considered. See [ADR 0009](adr/0009-unreal-plugin.md) and [ADR 0052](adr/0052-unreal-link-status-and-latency.md).
 - Discovery of NyrexVJ on the network and a live parameter list that changes while running are not part of schema 1.
 - Sender alpha, NDI as a network alternative and a choice of the graphics adapter are not part of this version.

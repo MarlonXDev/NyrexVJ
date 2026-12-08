@@ -62,6 +62,7 @@ INCLUDE_MODULES = {
     "Interfaces/IPv4/IPv4Address.h": "Networking",
     "Interfaces/IPv4/IPv4Endpoint.h": "Networking",
     "Sockets.h": "Sockets",
+    "CoreGlobals.h": "Core",
     "SocketSubsystem.h": "Sockets",
     "IPAddress.h": "Sockets",
 }
@@ -465,11 +466,12 @@ def check_settings(report, root, name, readme, guide):
     def expect(label, phrase):
         report.check(phrase in line_of(label), README + ": the line for " + label + " must contain " + phrase)
 
-    expected = {"bAutoStart", "ListenPort", "ControlHost", "ControlPort", "bMeasureLatency", "PingIntervalSeconds", "ListenRetrySeconds"}
+    expected = {"bAutoStart", "bRunOnDedicatedServer", "ListenPort", "ControlHost", "ControlPort", "bMeasureLatency", "PingIntervalSeconds", "ListenRetrySeconds"}
     report.check(set(properties) == expected, "NyrexVJSettings.h: the settings are " + ", ".join(sorted(properties)) + " but this check documents " + ", ".join(sorted(expected)))
     if not expected <= set(properties):
         return
     expect("Auto Start", "(default " + ("on" if properties["bAutoStart"][0] == "true" else "off") + ")")
+    expect("Run On Dedicated Server", "(default " + ("on" if properties["bRunOnDedicatedServer"][0] == "true" else "off") + ")")
     expect("Listen Port", "(default " + properties["ListenPort"][0] + ")")
     expect("Control Host", "(default `" + properties["ControlHost"][0] + "` and `" + properties["ControlPort"][0] + "`")
     expect("Measure Latency", "(default " + ("on" if properties["bMeasureLatency"][0] == "true" else "off") + ")")

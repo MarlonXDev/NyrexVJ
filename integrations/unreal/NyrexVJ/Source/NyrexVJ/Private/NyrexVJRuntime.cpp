@@ -35,6 +35,28 @@ bool FNyrexVJRuntime::TryBeginPing(double IntervalSeconds, int32& OutId)
 	return bBegun;
 }
 
+void FNyrexVJRuntime::CancelPing(int32 Id)
+{
+	FScopeLock Lock(&Mutex);
+	Session.cancelPing(static_cast<std::int32_t>(Id));
+}
+
+bool FNyrexVJRuntime::HostAnswersPing() const
+{
+	FScopeLock Lock(&Mutex);
+	return Session.hostAnswersPing();
+}
+
+float FNyrexVJRuntime::ReadSpectrumBand(int32 Index) const
+{
+	if (Index < 0 || Index >= NyrexCore::kSpectrumBands)
+	{
+		return 0.0f;
+	}
+	FScopeLock Lock(&Mutex);
+	return Session.spectrum()[static_cast<std::size_t>(Index)];
+}
+
 NyrexCore::LinkStats FNyrexVJRuntime::ReadLinkStats() const
 {
 	FScopeLock Lock(&Mutex);

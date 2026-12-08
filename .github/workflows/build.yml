@@ -362,6 +362,7 @@ jobs:
           test -s "$RUNNER_TEMP/failover-two.json"
           python3 scripts/check_unreal_plugin.py
           python3 scripts/test_check_unreal_plugin.py
+          python3 scripts/test_package_unreal_plugin.py
           python3 scripts/test_unreal_link.py build/NyrexVJ --output "$RUNNER_TEMP/unreal-link.json"
           test -s "$RUNNER_TEMP/unreal-link.json"
           build/NyrexVJ --scene-selftest tests/data/models

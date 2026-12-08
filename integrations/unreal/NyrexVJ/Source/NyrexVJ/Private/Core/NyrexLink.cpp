@@ -196,6 +196,21 @@ std::int32_t LatencyTracker::beginPing(double now) {
     return id;
 }
 
+bool LatencyTracker::cancelPing(std::int32_t id) {
+    for (std::size_t i = 0; i < pending_.size(); ++i) {
+        if (pending_[i].id != id) {
+            continue;
+        }
+        pending_.erase(pending_.begin() + static_cast<std::ptrdiff_t>(i));
+        if (sent_ > 0) {
+            --sent_;
+        }
+        ++notSent_;
+        return true;
+    }
+    return false;
+}
+
 bool LatencyTracker::onPong(std::int32_t id, double now) {
     if (!usable(now)) {
         return false;
@@ -248,6 +263,7 @@ void LatencyTracker::reset() {
     received_ = 0;
     lost_ = 0;
     ignored_ = 0;
+    notSent_ = 0;
     last_ = 0.0;
 }
 
@@ -257,6 +273,7 @@ LatencyStats LatencyTracker::stats() const {
     out.received = received_;
     out.lost = lost_;
     out.ignored = ignored_;
+    out.notSent = notSent_;
     out.samples = window_.size();
     if (window_.empty()) {
         return out;

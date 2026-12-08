@@ -2054,7 +2054,8 @@
       "addedAt": "0.58.0",
       "changedAt": [
         "0.107.0",
-        "0.112.0"
+        "0.112.0",
+        "0.121.0"
       ],
       "tests": {
         "ctest": [
@@ -2065,6 +2066,7 @@
         ],
         "scripts": [
           "scripts/check_unreal_plugin.py",
+          "scripts/test_package_unreal_plugin.py",
           "scripts/test_unreal_link.py"
         ],
         "options": [],
@@ -2109,9 +2111,9 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.112.0",
+        "version": "0.121.0",
         "versionSource": "history",
-        "date": "2026-12-05",
+        "date": null,
         "references": [
           "ADR 0139",
           "docs/TESTING.md",
@@ -2132,7 +2134,13 @@
         },
         "confirmedBy": null
       },
-      "findings": []
+      "findings": [
+        {
+          "level": "info",
+          "code": "not-in-matrix",
+          "text": "named in the entry but not in tests/hardware/matrix.json: script scripts/test_package_unreal_plugin.py"
+        }
+      ]
     },
     {
       "number": 30,

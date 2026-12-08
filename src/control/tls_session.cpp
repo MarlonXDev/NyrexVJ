@@ -4,7 +4,6 @@
 #include <chrono>
 #include <cctype>
 #include <fstream>
-#include <mutex>
 #include <random>
 #include <system_error>
 #include <vector>
@@ -145,7 +144,7 @@ struct Api {
 };
 
 template <typename T>
-bool bind(const Library& library, const char* name, T& target, std::string& missing) {
+bool bindSymbol(const Library& library, const char* name, T& target, std::string& missing) {
     target = reinterpret_cast<T>(library.symbol(name));
     if (target == nullptr && missing.empty()) {
         missing = name;
@@ -162,91 +161,94 @@ bool openFirst(Library& library, const std::vector<const char*>& names) {
     return false;
 }
 
-Api& api() {
-    static Api state;
-    static std::once_flag once;
-    std::call_once(once, []() {
-        Api& a = state;
+void loadApi(Api& a) {
 #ifdef _WIN32
-        const std::vector<const char*> cryptoNames = {"libcrypto-3-x64.dll", "libcrypto-3.dll"};
-        const std::vector<const char*> sslNames = {"libssl-3-x64.dll", "libssl-3.dll"};
+    const std::vector<const char*> cryptoNames = {"libcrypto-3-x64.dll", "libcrypto-3.dll"};
+    const std::vector<const char*> sslNames = {"libssl-3-x64.dll", "libssl-3.dll"};
 #else
-        const std::vector<const char*> cryptoNames = {"libcrypto.so.3"};
-        const std::vector<const char*> sslNames = {"libssl.so.3"};
+    const std::vector<const char*> cryptoNames = {"libcrypto.so.3"};
+    const std::vector<const char*> sslNames = {"libssl.so.3"};
 #endif
-        if (!openFirst(a.crypto, cryptoNames) || !openFirst(a.ssl, sslNames)) {
-            a.reason = "OpenSSL 3 was not found on this computer";
-            return;
-        }
-        std::string missing;
-        bind(a.crypto, "BIO_s_mem", a.BIO_s_mem, missing);
-        bind(a.crypto, "BIO_new", a.BIO_new, missing);
-        bind(a.crypto, "BIO_free", a.BIO_free, missing);
-        bind(a.crypto, "BIO_read", a.BIO_read, missing);
-        bind(a.crypto, "BIO_write", a.BIO_write, missing);
-        bind(a.crypto, "BIO_ctrl", a.BIO_ctrl, missing);
-        bind(a.crypto, "ERR_get_error", a.ERR_get_error, missing);
-        bind(a.crypto, "ERR_error_string_n", a.ERR_error_string_n, missing);
-        bind(a.crypto, "ERR_clear_error", a.ERR_clear_error, missing);
-        bind(a.crypto, "EVP_sha256", a.EVP_sha256, missing);
-        bind(a.crypto, "X509_digest", a.X509_digest, missing);
-        bind(a.crypto, "X509_free", a.X509_free, missing);
-        bind(a.crypto, "X509_verify_cert_error_string", a.X509_verify_cert_error_string, missing);
-        bind(a.crypto, "EVP_PKEY_CTX_new_from_name", a.EVP_PKEY_CTX_new_from_name, missing);
-        bind(a.crypto, "EVP_PKEY_keygen_init", a.EVP_PKEY_keygen_init, missing);
-        bind(a.crypto, "EVP_PKEY_CTX_set_group_name", a.EVP_PKEY_CTX_set_group_name, missing);
-        bind(a.crypto, "EVP_PKEY_generate", a.EVP_PKEY_generate, missing);
-        bind(a.crypto, "EVP_PKEY_CTX_free", a.EVP_PKEY_CTX_free, missing);
-        bind(a.crypto, "EVP_PKEY_free", a.EVP_PKEY_free, missing);
-        bind(a.crypto, "X509_new", a.X509_new, missing);
-        bind(a.crypto, "X509_set_version", a.X509_set_version, missing);
-        bind(a.crypto, "X509_get_serialNumber", a.X509_get_serialNumber, missing);
-        bind(a.crypto, "ASN1_INTEGER_set", a.ASN1_INTEGER_set, missing);
-        bind(a.crypto, "X509_gmtime_adj", a.X509_gmtime_adj, missing);
-        bind(a.crypto, "X509_getm_notBefore", a.X509_getm_notBefore, missing);
-        bind(a.crypto, "X509_getm_notAfter", a.X509_getm_notAfter, missing);
-        bind(a.crypto, "X509_set_pubkey", a.X509_set_pubkey, missing);
-        bind(a.crypto, "X509_get_subject_name", a.X509_get_subject_name, missing);
-        bind(a.crypto, "X509_NAME_add_entry_by_txt", a.X509_NAME_add_entry_by_txt, missing);
-        bind(a.crypto, "X509_set_issuer_name", a.X509_set_issuer_name, missing);
-        bind(a.crypto, "X509_sign", a.X509_sign, missing);
-        bind(a.crypto, "PEM_write_bio_X509", a.PEM_write_bio_X509, missing);
-        bind(a.crypto, "PEM_write_bio_PrivateKey", a.PEM_write_bio_PrivateKey, missing);
-        bind(a.crypto, "OpenSSL_version", a.OpenSSL_version, missing);
-        bind(a.ssl, "TLS_server_method", a.TLS_server_method, missing);
-        bind(a.ssl, "TLS_client_method", a.TLS_client_method, missing);
-        bind(a.ssl, "SSL_CTX_new", a.SSL_CTX_new, missing);
-        bind(a.ssl, "SSL_CTX_free", a.SSL_CTX_free, missing);
-        bind(a.ssl, "SSL_CTX_ctrl", a.SSL_CTX_ctrl, missing);
-        bind(a.ssl, "SSL_CTX_use_certificate_chain_file", a.SSL_CTX_use_certificate_chain_file, missing);
-        bind(a.ssl, "SSL_CTX_use_PrivateKey_file", a.SSL_CTX_use_PrivateKey_file, missing);
-        bind(a.ssl, "SSL_CTX_check_private_key", a.SSL_CTX_check_private_key, missing);
-        bind(a.ssl, "SSL_CTX_get0_certificate", a.SSL_CTX_get0_certificate, missing);
-        bind(a.ssl, "SSL_CTX_set_verify", a.SSL_CTX_set_verify, missing);
-        bind(a.ssl, "SSL_CTX_set_default_verify_paths", a.SSL_CTX_set_default_verify_paths, missing);
-        bind(a.ssl, "SSL_new", a.SSL_new, missing);
-        bind(a.ssl, "SSL_free", a.SSL_free, missing);
-        bind(a.ssl, "SSL_set_bio", a.SSL_set_bio, missing);
-        bind(a.ssl, "SSL_set_accept_state", a.SSL_set_accept_state, missing);
-        bind(a.ssl, "SSL_set_connect_state", a.SSL_set_connect_state, missing);
-        bind(a.ssl, "SSL_do_handshake", a.SSL_do_handshake, missing);
-        bind(a.ssl, "SSL_read", a.SSL_read, missing);
-        bind(a.ssl, "SSL_write", a.SSL_write, missing);
-        bind(a.ssl, "SSL_get_error", a.SSL_get_error, missing);
-        bind(a.ssl, "SSL_is_init_finished", a.SSL_is_init_finished, missing);
-        bind(a.ssl, "SSL_get1_peer_certificate", a.SSL_get1_peer_certificate, missing);
-        bind(a.ssl, "SSL_ctrl", a.SSL_ctrl, missing);
-        bind(a.ssl, "SSL_set1_host", a.SSL_set1_host, missing);
-        bind(a.ssl, "SSL_get_verify_result", a.SSL_get_verify_result, missing);
-        bind(a.ssl, "SSL_get_version", a.SSL_get_version, missing);
-        bind(a.ssl, "SSL_get_current_cipher", a.SSL_get_current_cipher, missing);
-        bind(a.ssl, "SSL_CIPHER_get_name", a.SSL_CIPHER_get_name, missing);
-        if (!missing.empty()) {
-            a.reason = "The OpenSSL on this computer has no " + missing + ", OpenSSL 3 is needed";
-            return;
-        }
-        a.loaded = true;
-    });
+    if (!openFirst(a.crypto, cryptoNames) || !openFirst(a.ssl, sslNames)) {
+        a.reason = "OpenSSL 3 was not found on this computer";
+        return;
+    }
+    std::string missing;
+    bindSymbol(a.crypto, "BIO_s_mem", a.BIO_s_mem, missing);
+    bindSymbol(a.crypto, "BIO_new", a.BIO_new, missing);
+    bindSymbol(a.crypto, "BIO_free", a.BIO_free, missing);
+    bindSymbol(a.crypto, "BIO_read", a.BIO_read, missing);
+    bindSymbol(a.crypto, "BIO_write", a.BIO_write, missing);
+    bindSymbol(a.crypto, "BIO_ctrl", a.BIO_ctrl, missing);
+    bindSymbol(a.crypto, "ERR_get_error", a.ERR_get_error, missing);
+    bindSymbol(a.crypto, "ERR_error_string_n", a.ERR_error_string_n, missing);
+    bindSymbol(a.crypto, "ERR_clear_error", a.ERR_clear_error, missing);
+    bindSymbol(a.crypto, "EVP_sha256", a.EVP_sha256, missing);
+    bindSymbol(a.crypto, "X509_digest", a.X509_digest, missing);
+    bindSymbol(a.crypto, "X509_free", a.X509_free, missing);
+    bindSymbol(a.crypto, "X509_verify_cert_error_string", a.X509_verify_cert_error_string, missing);
+    bindSymbol(a.crypto, "EVP_PKEY_CTX_new_from_name", a.EVP_PKEY_CTX_new_from_name, missing);
+    bindSymbol(a.crypto, "EVP_PKEY_keygen_init", a.EVP_PKEY_keygen_init, missing);
+    bindSymbol(a.crypto, "EVP_PKEY_CTX_set_group_name", a.EVP_PKEY_CTX_set_group_name, missing);
+    bindSymbol(a.crypto, "EVP_PKEY_generate", a.EVP_PKEY_generate, missing);
+    bindSymbol(a.crypto, "EVP_PKEY_CTX_free", a.EVP_PKEY_CTX_free, missing);
+    bindSymbol(a.crypto, "EVP_PKEY_free", a.EVP_PKEY_free, missing);
+    bindSymbol(a.crypto, "X509_new", a.X509_new, missing);
+    bindSymbol(a.crypto, "X509_set_version", a.X509_set_version, missing);
+    bindSymbol(a.crypto, "X509_get_serialNumber", a.X509_get_serialNumber, missing);
+    bindSymbol(a.crypto, "ASN1_INTEGER_set", a.ASN1_INTEGER_set, missing);
+    bindSymbol(a.crypto, "X509_gmtime_adj", a.X509_gmtime_adj, missing);
+    bindSymbol(a.crypto, "X509_getm_notBefore", a.X509_getm_notBefore, missing);
+    bindSymbol(a.crypto, "X509_getm_notAfter", a.X509_getm_notAfter, missing);
+    bindSymbol(a.crypto, "X509_set_pubkey", a.X509_set_pubkey, missing);
+    bindSymbol(a.crypto, "X509_get_subject_name", a.X509_get_subject_name, missing);
+    bindSymbol(a.crypto, "X509_NAME_add_entry_by_txt", a.X509_NAME_add_entry_by_txt, missing);
+    bindSymbol(a.crypto, "X509_set_issuer_name", a.X509_set_issuer_name, missing);
+    bindSymbol(a.crypto, "X509_sign", a.X509_sign, missing);
+    bindSymbol(a.crypto, "PEM_write_bio_X509", a.PEM_write_bio_X509, missing);
+    bindSymbol(a.crypto, "PEM_write_bio_PrivateKey", a.PEM_write_bio_PrivateKey, missing);
+    bindSymbol(a.crypto, "OpenSSL_version", a.OpenSSL_version, missing);
+    bindSymbol(a.ssl, "TLS_server_method", a.TLS_server_method, missing);
+    bindSymbol(a.ssl, "TLS_client_method", a.TLS_client_method, missing);
+    bindSymbol(a.ssl, "SSL_CTX_new", a.SSL_CTX_new, missing);
+    bindSymbol(a.ssl, "SSL_CTX_free", a.SSL_CTX_free, missing);
+    bindSymbol(a.ssl, "SSL_CTX_ctrl", a.SSL_CTX_ctrl, missing);
+    bindSymbol(a.ssl, "SSL_CTX_use_certificate_chain_file", a.SSL_CTX_use_certificate_chain_file, missing);
+    bindSymbol(a.ssl, "SSL_CTX_use_PrivateKey_file", a.SSL_CTX_use_PrivateKey_file, missing);
+    bindSymbol(a.ssl, "SSL_CTX_check_private_key", a.SSL_CTX_check_private_key, missing);
+    bindSymbol(a.ssl, "SSL_CTX_get0_certificate", a.SSL_CTX_get0_certificate, missing);
+    bindSymbol(a.ssl, "SSL_CTX_set_verify", a.SSL_CTX_set_verify, missing);
+    bindSymbol(a.ssl, "SSL_CTX_set_default_verify_paths", a.SSL_CTX_set_default_verify_paths, missing);
+    bindSymbol(a.ssl, "SSL_new", a.SSL_new, missing);
+    bindSymbol(a.ssl, "SSL_free", a.SSL_free, missing);
+    bindSymbol(a.ssl, "SSL_set_bio", a.SSL_set_bio, missing);
+    bindSymbol(a.ssl, "SSL_set_accept_state", a.SSL_set_accept_state, missing);
+    bindSymbol(a.ssl, "SSL_set_connect_state", a.SSL_set_connect_state, missing);
+    bindSymbol(a.ssl, "SSL_do_handshake", a.SSL_do_handshake, missing);
+    bindSymbol(a.ssl, "SSL_read", a.SSL_read, missing);
+    bindSymbol(a.ssl, "SSL_write", a.SSL_write, missing);
+    bindSymbol(a.ssl, "SSL_get_error", a.SSL_get_error, missing);
+    bindSymbol(a.ssl, "SSL_is_init_finished", a.SSL_is_init_finished, missing);
+    bindSymbol(a.ssl, "SSL_get1_peer_certificate", a.SSL_get1_peer_certificate, missing);
+    bindSymbol(a.ssl, "SSL_ctrl", a.SSL_ctrl, missing);
+    bindSymbol(a.ssl, "SSL_set1_host", a.SSL_set1_host, missing);
+    bindSymbol(a.ssl, "SSL_get_verify_result", a.SSL_get_verify_result, missing);
+    bindSymbol(a.ssl, "SSL_get_version", a.SSL_get_version, missing);
+    bindSymbol(a.ssl, "SSL_get_current_cipher", a.SSL_get_current_cipher, missing);
+    bindSymbol(a.ssl, "SSL_CIPHER_get_name", a.SSL_CIPHER_get_name, missing);
+    if (!missing.empty()) {
+        a.reason = "The OpenSSL on this computer has no " + missing + ", OpenSSL 3 is needed";
+        return;
+    }
+    a.loaded = true;
+}
+
+Api& api() {
+    static Api state = []() {
+        Api loaded;
+        loadApi(loaded);
+        return loaded;
+    }();
     return state;
 }
 

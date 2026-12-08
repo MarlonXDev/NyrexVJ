@@ -331,7 +331,7 @@ void testSdiSenderWithoutACard() {
     std::string error;
     {
         nvj::SdiOutputSender probe;
-        if (!probe.start("probe", 0, error, "null") && error.find("FFmpeg") != std::string::npos) {
+        if (!probe.start("probe", 0, error, "null") && (error.find("FFmpeg") != std::string::npos || error.find("without video support") != std::string::npos)) {
             std::printf("SDI sender test skipped: %s\n", error.c_str());
             return;
         }

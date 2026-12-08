@@ -965,7 +965,7 @@
     {
       "number": 15,
       "id": "KI-15",
-      "title": "There is no 10 bit or HDR output",
+      "title": "There is no HDR output that the system knows about; since 0.121.0 an output window can write a PQ or HLG signal and ask for 10 bits, without metadata and never tried on a real screen",
       "section": "Open",
       "area": "colour, outputs, recording",
       "status": "open",
@@ -1005,6 +1005,7 @@
         "references": [
           "ADR 0111",
           "ADR 0133",
+          "ADR 0157",
           "docs/COLOR.md",
           "docs/HDR_DISPLAY_MEASUREMENT.md"
         ],

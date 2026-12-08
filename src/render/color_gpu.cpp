@@ -30,7 +30,29 @@ float cmLinearToDisplay(float l, int mode) {
     return l <= 0.0031308 ? 12.92 * l : 1.055 * pow(l, 1.0 / 2.4) - 0.055;
 }
 
+float cmNitsToPq(float nits) {
+    float y = clamp(nits / 10000.0, 0.0, 1.0);
+    float p = pow(y, 2610.0 / 16384.0);
+    return pow((3424.0 / 4096.0 + 2413.0 / 128.0 * p) / (1.0 + 2392.0 / 128.0 * p), 2523.0 / 32.0);
+}
+
+float cmHlgOetf(float e) {
+    e = clamp(e, 0.0, 1.0);
+    return e <= 1.0 / 12.0 ? sqrt(3.0 * e) : 0.17883277 * log(12.0 * e - 0.28466892) + 0.55991073;
+}
+
 vec3 cmLinearToDisplay(vec3 l, int mode) {
+    if (mode == 4) {
+        vec3 c = clamp(l, 0.0, 1.0) * 203.0;
+        return vec3(cmNitsToPq(c.r), cmNitsToPq(c.g), cmNitsToPq(c.b));
+    }
+    if (mode == 5) {
+        vec3 d = clamp(l, 0.0, 1.0) * (203.0 / 1000.0);
+        float y = dot(d, vec3(0.2627, 0.6780, 0.0593));
+        float s = y > 0.0 ? pow(y, (1.0 - 1.2) / 1.2) : 0.0;
+        vec3 e = d * s;
+        return vec3(cmHlgOetf(e.r), cmHlgOetf(e.g), cmHlgOetf(e.b));
+    }
     return vec3(cmLinearToDisplay(l.r, mode), cmLinearToDisplay(l.g, mode), cmLinearToDisplay(l.b, mode));
 }
 )glsl";

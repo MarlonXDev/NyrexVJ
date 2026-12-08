@@ -177,9 +177,31 @@ int displayTransferIndex(Transfer transfer) {
         return 2;
     case Transfer::Gamma26:
         return 3;
+    case Transfer::Pq:
+        return 4;
+    case Transfer::Hlg:
+        return 5;
     default:
         return 0;
     }
+}
+
+bool isOutputTransfer(Transfer transfer) {
+    return isDisplayTransfer(transfer) || isHdrSignal(transfer);
+}
+
+bool isHdrSignal(Transfer transfer) {
+    return transfer == Transfer::Pq || transfer == Transfer::Hlg;
+}
+
+Transfer outputTransferAt(int index) {
+    if (index == 4) {
+        return Transfer::Pq;
+    }
+    if (index == 5) {
+        return Transfer::Hlg;
+    }
+    return displayTransferAt(index);
 }
 
 const char* toneMapperName(ToneMapper mapper) {
@@ -557,7 +579,7 @@ Color3 hdrToSdr(const Color3& encoded, const HdrToSdr& params) {
 }
 
 DisplayColor sanitized(DisplayColor display) {
-    if (!isDisplayTransfer(display.transfer)) {
+    if (!isOutputTransfer(display.transfer)) {
         display.transfer = Transfer::Srgb;
     }
     return display;
@@ -577,7 +599,37 @@ Color3 workingToDisplay(const Color3& encoded, const DisplayColor& input) {
         linear[i] = sdrToLinear(Transfer::Srgb, encoded[i]);
     }
     const Color3 converted = applyMatrix(displayMatrix(display), linear);
+    if (display.transfer == Transfer::Pq) {
+        return linearToPqSignal(converted);
+    }
+    if (display.transfer == Transfer::Hlg) {
+        return linearToHlgSignal(converted);
+    }
     return {linearToSdr(display.transfer, converted[0]), linearToSdr(display.transfer, converted[1]), linearToSdr(display.transfer, converted[2])};
+}
+
+Color3 linearToPqSignal(const Color3& linear) {
+    Color3 out{};
+    for (size_t i = 0; i < 3; ++i) {
+        out[i] = nitsToPq(std::clamp(linear[i], 0.0, 1.0) * kOutputReferenceWhiteNits);
+    }
+    return out;
+}
+
+Color3 linearToHlgSignal(const Color3& linear) {
+    const double gamma = hlgSystemGamma(kOutputHlgPeakNits);
+    Color3 display{};
+    for (size_t i = 0; i < 3; ++i) {
+        display[i] = std::clamp(linear[i], 0.0, 1.0) * kOutputReferenceWhiteNits / kOutputHlgPeakNits;
+    }
+    const Color3 luma = lumaCoefficients(Primaries::Rec2020);
+    const double y = luma[0] * display[0] + luma[1] * display[1] + luma[2] * display[2];
+    const double scale = y > 0.0 ? std::pow(y, (1.0 - gamma) / gamma) : 0.0;
+    Color3 out{};
+    for (size_t i = 0; i < 3; ++i) {
+        out[i] = hlgOetf(display[i] * scale);
+    }
+    return out;
 }
 
 }

@@ -1201,6 +1201,9 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
     if (!sanitized(spec.display).isDefault()) {
         doc["display"] = {{"gamut", primariesName(spec.display.gamut)}, {"transfer", transferName(sanitized(spec.display).transfer)}};
     }
+    if (spec.tenBit) {
+        doc["tenBit"] = true;
+    }
     if (spec.ndi || !spec.ndiName.empty()) {
         doc["ndi"] = {{"enabled", spec.ndi}, {"name", spec.ndiName}};
     }
@@ -1413,6 +1416,11 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
             result.display.transfer = transferFromName(transfer->get<std::string>(), Transfer::Srgb);
         }
         result.display = sanitized(result.display);
+    }
+    result.tenBit = false;
+    auto tenBit = doc.find("tenBit");
+    if (tenBit != doc.end() && tenBit->is_boolean()) {
+        result.tenBit = tenBit->get<bool>();
     }
     result.ndi = false;
     result.ndiName.clear();

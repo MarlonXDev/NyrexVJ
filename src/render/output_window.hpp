@@ -44,7 +44,9 @@ public:
     OutputWindow& operator=(const OutputWindow&) = delete;
     ~OutputWindow();
 
-    bool open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen);
+    bool open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit = false);
+    bool tenBitRequested() const { return tenBitRequested_; }
+    bool tenBitRefused() const { return tenBitRefused_; }
     void close();
     bool isOpen() const { return window_ != nullptr; }
     bool isFullscreen() const { return fullscreen_; }
@@ -119,6 +121,8 @@ private:
     void leaveFullscreen();
     bool createResources();
     DisplayPath displayPath_;
+    bool tenBitRequested_ = false;
+    bool tenBitRefused_ = false;
     void destroyResources();
     bool ensureSlice(SliceGpu& slice);
     void releaseSlice(SliceGpu& slice);

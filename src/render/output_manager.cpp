@@ -95,7 +95,7 @@ bool OutputManager::open(int index, GLFWwindow* share) {
     const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
     const DisplayClaims claims = claimsNow(monitors);
     const MonitorResolution resolution = claims.resolved[static_cast<size_t>(index)];
-    if (!windows_[static_cast<size_t>(index)].open(share, index, resolution.index, spec.fullscreen)) {
+    if (!windows_[static_cast<size_t>(index)].open(share, index, resolution.index, spec.fullscreen, spec.tenBit)) {
         return false;
     }
     if (resolution.found()) {
@@ -367,6 +367,14 @@ bool OutputManager::markers(int index) const {
 
 bool OutputManager::depthAvailable(int index) const {
     return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].depthAvailable();
+}
+
+bool OutputManager::tenBitRequested(int index) const {
+    return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].tenBitRequested();
+}
+
+bool OutputManager::tenBitRefused(int index) const {
+    return valid(index) && windows_[static_cast<size_t>(index)].isOpen() && windows_[static_cast<size_t>(index)].tenBitRefused();
 }
 
 const DisplayPath* OutputManager::displayPath(int index) const {

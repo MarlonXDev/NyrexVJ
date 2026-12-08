@@ -790,7 +790,7 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
     }
     if (ui::section(tr("Display of this output"))) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("Tells NyrexVJ what this screen or projector expects. The default is sRGB with Rec.709 colours and changes nothing. Other settings convert the picture for this output only, the signal stays 8 bit and SDR."));
+        ImGui::TextDisabled("%s", tr("Tells NyrexVJ what this screen or projector expects. The default is sRGB with Rec.709 colours and changes nothing. Other settings convert the picture for this output only. PQ and HLG write an HDR signal into this window, the operating system and the screen are not told about it."));
         ImGui::PopTextWrapPos();
         ImGui::PushID("outputDisplay");
         ImGui::TextUnformatted(tr("Colour gamut"));
@@ -810,15 +810,25 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
         ImGui::SameLine(110.0f);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##transfer", tr(transferLabel(spec.display.transfer)))) {
-            for (int i = 0; i < kDisplayTransferCount; ++i) {
-                const Transfer choice = displayTransferAt(i);
+            for (int i = 0; i < kOutputTransferCount; ++i) {
+                const Transfer choice = outputTransferAt(i);
                 if (ImGui::Selectable(tr(transferLabel(choice)), choice == spec.display.transfer)) {
+                    if (isHdrSignal(choice) && !isHdrSignal(spec.display.transfer)) {
+                        spec.display.gamut = Primaries::Rec2020;
+                    }
                     spec.display.transfer = choice;
                 }
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("%s", tr("The brightness curve of the screen. Most monitors use sRGB, many video projectors and TVs use gamma 2.4."));
+        ImGui::SetItemTooltip("%s", tr("The brightness curve of the screen. Most monitors use sRGB, many video projectors and TVs use gamma 2.4. PQ and HLG are HDR signals: SDR white is placed at 203 nits (BT.2408). Use them only for a screen, LED processor or capture device that is set by hand to take PQ or HLG on this input."));
+        if (ImGui::Checkbox(tr("Ask for 10 bits per channel"), &spec.tenBit) && outputs_.isOpen(index)) {
+            const bool full = outputs_.isFullscreen(index);
+            outputs_.close(index);
+            spec.fullscreen = full;
+            outputs_.open(index, window_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Opens the window of this output with a 10 bit frame buffer if the driver offers one. The picture of NyrexVJ stays 8 bit; 10 bits help the PQ and HLG curves and the display conversion to show fewer bands. The window is opened again when you change this."));
         ImGui::PopID();
         ImGui::BeginDisabled(spec.display.isDefault());
         if (ImGui::SmallButton(tr("Reset display"))) {
@@ -829,7 +839,33 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
         const DisplayPath* path = outputs_.displayPath(index);
         if (path != nullptr) {
             ImGui::TextDisabled("%s: %s, %s", tr("Window format"), describeDisplayDepth(*path).c_str(), tr(displayPathVerdict(*path)));
-            ImGui::SetItemTooltip("%s", tr("What the graphics card reports for the window of this output when it was opened. It does not tell what the screen, the cable or the projector shows. Real 10 bit or HDR output is not built, see docs/COLOR.md."));
+            ImGui::SetItemTooltip("%s", tr("What the graphics card reports for the window of this output when it was opened. It does not tell what the screen, the cable or the projector shows."));
+            if (outputs_.tenBitRefused(index)) {
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("10 bits were asked for, the driver refused the window, it was made with 8 bits"));
+            } else if (outputs_.tenBitRequested(index) && path->depthMeasured && path->red < 10) {
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("10 bits were asked for, the driver gave fewer"));
+            }
+        }
+        {
+            const DisplayColor shown = sanitized(spec.display);
+            const bool hdr = isHdrSignal(shown.transfer);
+            const int bits = path != nullptr && path->depthMeasured ? path->red : 0;
+            const std::string bitsText = bits > 0 ? std::to_string(bits) + " " + tr("bit") : std::string(tr("bit depth not known"));
+            if (hdr) {
+                ImGui::TextDisabled("%s: %s, %s, %s", tr("Signal of this window"), tr(transferLabel(shown.transfer)), tr(primariesLabel(shown.gamut)), bitsText.c_str());
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("No HDR metadata is sent. Windows, Linux and the screen are not told that this is an HDR signal, so the screen or device has to be set to PQ or HLG by hand."));
+                if (bits > 0 && bits < 10) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("An HDR curve in 8 bits shows bands in soft gradients. Ask for 10 bits per channel."));
+                }
+                if (spec.ndi) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("The NDI of this output sends this window as 8 bit SDR video, so it carries the HDR curve without saying so."));
+                }
+            } else {
+                ImGui::TextDisabled("%s: %s, %s, %s, %s", tr("Signal of this window"), tr("SDR"), tr(transferLabel(shown.transfer)), tr(primariesLabel(shown.gamut)), bitsText.c_str());
+            }
+            ImGui::TextDisabled("%s", tr("Spout, the main NDI output and recordings stay 8 bit SDR with sRGB and Rec.709 colours, the display setting of a window does not reach them."));
+        }
+        if (path != nullptr) {
             ImGui::TextDisabled("%s: %s", tr("Driver offers"), describeDisplayExtensions(*path).c_str());
             ImGui::SetItemTooltip("%s", tr("Extensions that the driver lists. A listed extension is not proof that a 10 bit or HDR picture reaches the screen."));
         }

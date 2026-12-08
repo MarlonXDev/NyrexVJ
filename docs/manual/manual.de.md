@@ -3297,7 +3297,7 @@ Die Überblendbreite stellst du pro Kante ein: Links, Rechts, Oben und Unten. St
 
 Jeder Slice hat seine eigene Farbkorrektur, und das ganze Ausgangsbild auch: Verstärkung für Rot, Grün und Blau, Sättigung, Kontrast, Gamma und Schwarzanhebung. Damit gleichst du Projektoren unterschiedlichen Alters an.
 
-Farbe dieses Ausgangs hat diese Bereiche: Verstärkung für Rot, Grün und Blau 0 bis 150 %, Sättigung 0 bis 200 %, Kontrast 25 bis 200 %, Gamma 0,4 bis 2,5 und Schwarzanhebung 0 bis 30 %. Farbe zurücksetzen geht zurück zu den Standardwerten. Farbe dieser Slice wird zuerst angewendet und danach die Farbe des Ausgangs, die beiden addieren sich also. Auf das Testbild wirkt keine von beiden. Anzeige dieses Ausgangs sagt NyrexVJ, welchen Farbraum und welche Übertragungskurve der Bildschirm oder Projektor erwartet, siehe [Die Anzeige eines Ausgangs](#color/color-display). Das Signal bleibt 8 Bit und SDR.
+Farbe dieses Ausgangs hat diese Bereiche: Verstärkung für Rot, Grün und Blau 0 bis 150 %, Sättigung 0 bis 200 %, Kontrast 25 bis 200 %, Gamma 0,4 bis 2,5 und Schwarzanhebung 0 bis 30 %. Farbe zurücksetzen geht zurück zu den Standardwerten. Farbe dieser Slice wird zuerst angewendet und danach die Farbe des Ausgangs, die beiden addieren sich also. Auf das Testbild wirkt keine von beiden. Anzeige dieses Ausgangs sagt NyrexVJ, welchen Farbraum und welche Übertragungskurve der Bildschirm oder Projektor erwartet, siehe [Die Anzeige eines Ausgangs](#color/color-display). Das Bild von NyrexVJ bleibt 8 Bit SDR; ein Ausgabefenster kann ein PQ- oder HLG-Signal schreiben und 10 Bit anfordern.
 
 ## Mehrere Projektoren auf einmal {#arrange}
 
@@ -3510,18 +3510,23 @@ Zwei weitere Dinge können auf den Bildern einer Datei stehen. Beide zeigen sich
 
 ## Die Anzeige eines Ausgangs {#color-display}
 
-Öffne unter Einstellungen, Ausgabe den Tab des Ausgangs. Anzeige dieses Ausgangs sagt NyrexVJ, was der Bildschirm oder Projektor an diesem Ausgang erwartet. Der Abschnitt steht unter Farbe dieses Ausgangs und hat zwei Regler und eine Schaltfläche.
+Öffne unter Einstellungen, Ausgabe den Tab des Ausgangs. Anzeige dieses Ausgangs sagt NyrexVJ, was der Bildschirm oder Projektor an diesem Ausgang erwartet. Der Abschnitt steht unter Farbe dieses Ausgangs und hat zwei Regler, ein Häkchen und eine Schaltfläche.
 
 | Regler | Auswahl | Anfangs |
 | --- | --- | --- |
 | Farbraum | Rec. 709, Display P3, Rec. 2020 | Rec. 709, dasselbe wie sRGB |
-| Übertragungskurve | sRGB, Gamma 2.2, Gamma 2.4, Gamma 2.6 | sRGB |
+| Übertragungskurve | sRGB, Gamma 2.2, Gamma 2.4, Gamma 2.6, PQ, HLG | sRGB |
+| 10 Bit pro Kanal anfordern | an oder aus | aus |
 
 Mit den Standardwerten passiert gar nichts. Mit anderen Werten wird nur das Bild dieses Ausgangs umgerechnet. Es wird mit der sRGB-Kurve decodiert, in linearem Licht von Rec. 709 in die gewählten Farben umgerechnet und mit der gewählten Kurve wieder codiert. Das geschieht nach der Farbkorrektur von Slice und Ausgang und vor Kantenüberblendung, Helligkeit und Schwarzwert, bei einem flachen und einem 3D-gemappten Ausgang gleichermaßen. Das Testbild und die Sync-Balken werden nicht umgerechnet. Die NDI-Quelle dieses Ausgangs zeigt das umgerechnete Bild, weil sie den Ausgang so überträgt, wie das Fenster ihn zeigt.
 
 Wähle eine Einstellung nur, wenn Bildschirm oder Projektor wirklich so eingestellt ist, zum Beispiel ein Projektor im Display-P3-Modus. Eine falsche Einstellung macht Farben matt oder zu kräftig. Anzeige zurücksetzen bringt die Standardwerte zurück und ist grau, solange sie eingestellt sind. Die Einstellung steht im Venue-Setup und nur dann, wenn sie nicht der Standard ist, siehe [Venue-Setups](#outputs/venues).
 
-Das Signal bleibt 8 Bit und SDR, das ist also keine HDR-Ausgabe. Die Umrechnung setzt voraus, dass das Bild auf einem Rec.-709-sRGB-Bildschirm stimmt. Es gibt keine Auswahl für PQ oder HLG, und NyrexVJ liest weder das Farbprofil noch die EDID eines Bildschirms, du stellst es also von Hand ein.
+Das Bild von NyrexVJ selbst bleibt 8 Bit SDR. Die Umrechnung setzt voraus, dass es auf einem Rec.-709-sRGB-Bildschirm stimmt. NyrexVJ liest weder das Farbprofil noch die EDID eines Bildschirms, du stellst es also von Hand ein.
+
+**PQ und HLG (seit 0.121.0).** Diese beiden Kurven machen das Fenster dieses Ausgangs zu einem HDR-Signal. Wählst du eine davon, wird auch der Farbraum auf Rec. 2020 gestellt. SDR-Weiß liegt bei 203 Nits, wie BT.2408 empfiehlt: Mit PQ wird Weiß ein Signal von etwa 58 %, mit HLG etwa 75 % (HLG geht von einem 1000-Nits-Bildschirm aus). NyrexVJ kann dem Betriebssystem oder dem Bildschirm nicht sagen, dass das Signal HDR ist: Es werden keine HDR-Metadaten gesendet, und Windows und Linux behandeln das Fenster wie jedes andere. Nimm PQ oder HLG nur für einen Bildschirm, einen LED-Prozessor oder ein Aufnahmegerät, das du an diesem Eingang von Hand auf PQ oder HLG stellst. Auf einem normalen Desktop sieht das Bild blass aus. Das Testbild bleibt SDR.
+
+**10 Bit pro Kanal.** 10 Bit pro Kanal anfordern öffnet das Fenster dieses Ausgangs neu mit einem 10-Bit-Framebuffer, wenn der Treiber einen hergibt. Unter den Reglern zeigt die Seite, was das Fenster wirklich bekommen hat (Fensterformat und Signal dieses Fensters), und warnt, wenn 10 Bit angefordert und weniger geliefert wurden oder wenn eine HDR-Kurve in 8 Bit läuft, was in weichen Verläufen Stufen zeigt. Das NDI dieses Ausgangs sendet weiter 8-Bit-SDR-Video, mit PQ oder HLG trägt es also die HDR-Kurve, ohne es zu sagen, und auch davor warnt die Seite. Spout, die Haupt-NDI-Ausgabe und Aufnahmen sind immer 8 Bit SDR mit sRGB und Rec.-709-Farben.
 
 > Tipp: Die meisten Monitore nutzen sRGB. Viele Beamer und Fernseher nutzen Gamma 2.4. Sieh dir das Bild nach jeder Änderung auf dem echten Bildschirm an.
 
@@ -3545,7 +3550,7 @@ Das lineare Licht ist eine Einstellung des Programms und nicht der Show. Ein Pre
 
 Einstellungen, Leistung, Farbe endet mit Format des Hauptbilds. Das ist, was die Grafikkarte für das Hauptbild meldet, zum Beispiel 8/8/8/8 Bit. Auf der Ausgabe-Seite der Einstellungen zeigt jeder Ausgang das Format seines Fensters als Fensterformat, gefolgt von einem Urteil, und eine Zeile Treiber bietet mit den Erweiterungen, die der Treiber für Pixelformate, Float-Formate, sRGB-Framebuffer und Farbräume auflistet.
 
-Das Urteil ist eines von unbekannt, 8 Bit, 10-Bit-Bild gemeldet oder Float-Bild gemeldet. Es ist nur eine Messung des Fensters beim Öffnen. Es sagt nicht, was Kabel, Bildschirm oder Projektor damit machen, und eine aufgelistete Erweiterung ist kein Beweis, dass ein 10-Bit- oder HDR-Bild den Bildschirm erreicht. NyrexVJ verlangt vom System kein 10-Bit-, Float- oder HDR-Fenster. In den Tests bekam ein verstecktes Fenster, das 10 Bit pro Kanal verlangte, auf dem virtuellen Bildschirm trotzdem 8/8/8/8.
+Das Urteil ist eines von unbekannt, 8 Bit, 10-Bit-Bild gemeldet oder Float-Bild gemeldet. Es ist nur eine Messung des Fensters beim Öffnen. Es sagt nicht, was Kabel, Bildschirm oder Projektor damit machen, und eine aufgelistete Erweiterung ist kein Beweis, dass ein 10-Bit- oder HDR-Bild den Bildschirm erreicht. NyrexVJ verlangt ein 10-Bit-Fenster nur, wenn bei einem Ausgang 10 Bit pro Kanal anfordern an ist, und nie ein Float- oder HDR-Fenster. In den Tests bekam ein Fenster, das 10 Bit pro Kanal verlangte, auf dem virtuellen Bildschirm trotzdem 8/8/8/8.
 
 ## Was Farbmanagement nicht kann {#color-limits}
 

@@ -14,6 +14,9 @@ enum class ToneMapper { Shoulder, Filmic };
 
 constexpr int kPrimariesCount = 3;
 constexpr int kDisplayTransferCount = 4;
+constexpr int kOutputTransferCount = 6;
+constexpr double kOutputReferenceWhiteNits = 203.0;
+constexpr double kOutputHlgPeakNits = 1000.0;
 constexpr int kToneMapperCount = 2;
 
 constexpr double kPqPeakNits = 10000.0;
@@ -31,6 +34,9 @@ const char* transferLabel(Transfer transfer);
 Transfer transferFromName(const std::string& name, Transfer fallback);
 bool isDisplayTransfer(Transfer transfer);
 Transfer displayTransferAt(int index);
+bool isOutputTransfer(Transfer transfer);
+bool isHdrSignal(Transfer transfer);
+Transfer outputTransferAt(int index);
 int displayTransferIndex(Transfer transfer);
 
 const char* toneMapperName(ToneMapper mapper);
@@ -98,5 +104,7 @@ struct DisplayColor {
 DisplayColor sanitized(DisplayColor display);
 Matrix3 displayMatrix(const DisplayColor& display);
 Color3 workingToDisplay(const Color3& encoded, const DisplayColor& display);
+Color3 linearToPqSignal(const Color3& linear);
+Color3 linearToHlgSignal(const Color3& linear);
 
 }

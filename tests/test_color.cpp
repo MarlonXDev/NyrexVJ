@@ -67,6 +67,38 @@ void testNames() {
     CHECK(!isDisplayTransfer(Transfer::Pq));
     CHECK(!isDisplayTransfer(Transfer::Hlg));
     CHECK(!isDisplayTransfer(Transfer::Linear));
+    for (int i = 0; i < kOutputTransferCount; ++i) {
+        CHECK(isOutputTransfer(outputTransferAt(i)));
+        CHECK(displayTransferIndex(outputTransferAt(i)) == i);
+    }
+    CHECK(outputTransferAt(4) == Transfer::Pq && outputTransferAt(5) == Transfer::Hlg);
+    CHECK(isHdrSignal(Transfer::Pq) && isHdrSignal(Transfer::Hlg) && !isHdrSignal(Transfer::Srgb) && !isHdrSignal(Transfer::Gamma24));
+    CHECK(!isOutputTransfer(Transfer::Linear));
+    CHECK(sanitized(DisplayColor{Primaries::Rec2020, Transfer::Pq}).transfer == Transfer::Pq);
+    CHECK(sanitized(DisplayColor{Primaries::Rec2020, Transfer::Hlg}).transfer == Transfer::Hlg);
+    CHECK(sanitized(DisplayColor{Primaries::Rec2020, Transfer::Linear}).transfer == Transfer::Srgb);
+    {
+        const DisplayColor pq{Primaries::Rec2020, Transfer::Pq};
+        const Color3 white = workingToDisplay({1.0, 1.0, 1.0}, pq);
+        CHECK(near(white[0], nitsToPq(203.0), 1e-9) && near(white[0], 0.5807, 2e-4) && near(white[1], white[0], 1e-6) && near(white[2], white[0], 1e-6));
+        CHECK(nearColor(workingToDisplay({0.0, 0.0, 0.0}, pq), {0.0, 0.0, 0.0}, 1e-6));
+        const DisplayColor hlg{Primaries::Rec2020, Transfer::Hlg};
+        const Color3 hwhite = workingToDisplay({1.0, 1.0, 1.0}, hlg);
+        CHECK(near(hwhite[0], 0.75, 2e-3) && near(hwhite[1], hwhite[0], 1e-6) && near(hwhite[2], hwhite[0], 1e-6));
+        CHECK(nearColor(workingToDisplay({0.0, 0.0, 0.0}, hlg), {0.0, 0.0, 0.0}, 1e-9));
+        double lastPq = -1.0;
+        double lastHlg = -1.0;
+        for (int i = 0; i <= 20; ++i) {
+            const double g = i / 20.0;
+            const double p = workingToDisplay({g, g, g}, pq)[0];
+            const double h = workingToDisplay({g, g, g}, hlg)[0];
+            CHECK(p > lastPq - 1e-12 && h > lastHlg - 1e-12 && p <= 0.5808 && h <= 0.7501);
+            lastPq = p;
+            lastHlg = h;
+        }
+        const Color3 red709 = workingToDisplay({1.0, 0.0, 0.0}, pq);
+        CHECK(red709[0] < white[0] && red709[1] > 0.0 && red709[2] > 0.0);
+    }
 }
 
 void testMatrices() {
@@ -407,7 +439,7 @@ void testDisplayColor() {
     const Color3 mid = workingToDisplay({0.5, 0.5, 0.5}, g24);
     CHECK(near(mid[0], std::pow(sdrToLinear(Transfer::Srgb, 0.5), 1.0 / 2.4), 1e-12));
     CHECK(mid[0] > 0.5);
-    const DisplayColor weird = sanitized(DisplayColor{Primaries::Rec2020, Transfer::Pq});
+    const DisplayColor weird = sanitized(DisplayColor{Primaries::Rec2020, Transfer::Linear});
     CHECK(weird.transfer == Transfer::Srgb && weird.gamut == Primaries::Rec2020);
     CHECK(!weird.isDefault());
     const Matrix3 identity = displayMatrix(standard);
@@ -676,6 +708,18 @@ void testOutputJson() {
     CHECK(outputFromJson(doc, back));
     CHECK(back.display == spec.display);
     CHECK(outputToJson(back) == doc);
+    CHECK(!plainDoc.contains("tenBit") && !back.tenBit);
+    OutputSpec hdr = defaultOutputSpec(1);
+    hdr.display = {Primaries::Rec2020, Transfer::Pq};
+    hdr.tenBit = true;
+    const nlohmann::json hdrDoc = outputToJson(hdr);
+    CHECK(hdrDoc["display"]["transfer"] == "pq" && hdrDoc["display"]["gamut"] == "rec2020" && hdrDoc["tenBit"] == true);
+    OutputSpec hdrBack = defaultOutputSpec(1);
+    CHECK(outputFromJson(hdrDoc, hdrBack));
+    CHECK(hdrBack.display == hdr.display && hdrBack.tenBit);
+    hdr.display.transfer = Transfer::Hlg;
+    OutputSpec hlgBack = defaultOutputSpec(1);
+    CHECK(outputFromJson(outputToJson(hdr), hlgBack) && hlgBack.display.transfer == Transfer::Hlg);
 
     nlohmann::json broken = doc;
     broken["display"]["gamut"] = "nonsense";

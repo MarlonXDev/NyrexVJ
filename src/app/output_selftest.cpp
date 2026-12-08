@@ -1140,6 +1140,16 @@ void caseSpatialBasics(Runner& run) {
     if (windowPath != nullptr) {
         logLine("Output self test: window format " + describeDisplayDepth(*windowPath) + ", " + displayPathVerdict(*windowPath) + ", driver offers " + describeDisplayExtensions(*windowPath));
     }
+    run.condition("an output window that did not ask for 10 bits says so", !run.manager().tenBitRequested(0) && !run.manager().tenBitRefused(0));
+    run.specs()[1].tenBit = true;
+    const bool tenBitOpened = run.openSecond();
+    const DisplayPath* tenBitPath = run.manager().displayPath(1);
+    run.condition("an output window that asks for 10 bits opens and reports the depth it really got", tenBitOpened && run.manager().tenBitRequested(1) && tenBitPath != nullptr && tenBitPath->depthMeasured && tenBitPath->red >= 8);
+    if (tenBitPath != nullptr) {
+        logLine(std::string("Output self test: window that asked for 10 bits got ") + describeDisplayDepth(*tenBitPath) + (run.manager().tenBitRefused(1) ? ", the 10 bit window was refused and made with 8 bits" : ""));
+    }
+    run.closeSecond();
+    run.specs()[1].tenBit = false;
 
     SpatialMapping half = spatial;
     half.projector.pose.position.z = 2.0f * kSpatialDistance;
@@ -1432,7 +1442,7 @@ void caseDisplay(Runner& run) {
         const char* name;
         DisplayColor display;
     };
-    const std::array<Choice, 8> choices = {{
+    const std::array<Choice, 10> choices = {{
         {"gamma 2.2", {Primaries::Rec709, Transfer::Gamma22}},
         {"gamma 2.4", {Primaries::Rec709, Transfer::Gamma24}},
         {"gamma 2.6", {Primaries::Rec709, Transfer::Gamma26}},
@@ -1441,6 +1451,8 @@ void caseDisplay(Runner& run) {
         {"Display P3 with gamma 2.4", {Primaries::DisplayP3, Transfer::Gamma24}},
         {"Rec.2020 with gamma 2.6", {Primaries::Rec2020, Transfer::Gamma26}},
         {"Rec.709 with sRGB curve", {Primaries::Rec709, Transfer::Srgb}},
+        {"Rec.2020 with PQ", {Primaries::Rec2020, Transfer::Pq}},
+        {"Rec.2020 with HLG", {Primaries::Rec2020, Transfer::Hlg}},
     }};
     const std::array<Rgb, 5> sources = {{{128, 128, 128}, {200, 120, 40}, {40, 150, 160}, {230, 220, 200}, {20, 60, 240}}};
     int worstSeen = 0;

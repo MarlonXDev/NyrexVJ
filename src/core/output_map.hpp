@@ -117,6 +117,7 @@ struct OutputSpec {
     std::uint32_t nextSliceId = kFirstExtraSliceId;
     OutputColor color;
     DisplayColor display;
+    bool tenBit = false;
     std::vector<OutputSlice> slices;
     bool ndi = false;
     std::string ndiName;

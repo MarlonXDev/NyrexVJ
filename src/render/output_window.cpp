@@ -270,7 +270,7 @@ std::vector<MonitorInfo> OutputWindow::monitors() {
     return list;
 }
 
-bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen) {
+bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit) {
     if (window_) {
         return true;
     }
@@ -284,7 +284,26 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
     glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
     glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
+    tenBitRequested_ = tenBit;
+    tenBitRefused_ = false;
+    if (tenBit) {
+        glfwWindowHint(GLFW_RED_BITS, 10);
+        glfwWindowHint(GLFW_GREEN_BITS, 10);
+        glfwWindowHint(GLFW_BLUE_BITS, 10);
+        glfwWindowHint(GLFW_ALPHA_BITS, 2);
+    }
     window_ = glfwCreateWindow(windowedWidth_, windowedHeight_, title.c_str(), nullptr, share);
+    if (tenBit) {
+        glfwWindowHint(GLFW_RED_BITS, 8);
+        glfwWindowHint(GLFW_GREEN_BITS, 8);
+        glfwWindowHint(GLFW_BLUE_BITS, 8);
+        glfwWindowHint(GLFW_ALPHA_BITS, 8);
+        if (!window_) {
+            logLine("The output window could not be made with 10 bits per channel, it is made with 8 bits");
+            tenBitRefused_ = true;
+            window_ = glfwCreateWindow(windowedWidth_, windowedHeight_, title.c_str(), nullptr, share);
+        }
+    }
     if (!window_) {
         logLine("Could not create the output window");
         return false;

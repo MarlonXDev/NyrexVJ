@@ -3297,7 +3297,7 @@ The blend width is set per edge: Left, Right, Top and Bottom. Set the same overl
 
 Every slice has its own colour correction and so has the whole output: gain for red, green and blue, saturation, contrast, gamma and black lift. Use it to match projectors of different age.
 
-Colour of this output has these ranges: Red, Green and Blue gain 0 to 150 %, Saturation 0 to 200 %, Contrast 25 to 200 %, Gamma 0.4 to 2.5 and Black lift 0 to 30 %. Reset colour goes back to the defaults. Colour of this slice is applied first and then the colour of the output, so the two add up. Neither is applied to the test pattern. Display of this output tells NyrexVJ which colour gamut and transfer curve the screen or projector expects, see [The display of an output](#color/color-display). The signal stays 8 bit and SDR.
+Colour of this output has these ranges: Red, Green and Blue gain 0 to 150 %, Saturation 0 to 200 %, Contrast 25 to 200 %, Gamma 0.4 to 2.5 and Black lift 0 to 30 %. Reset colour goes back to the defaults. Colour of this slice is applied first and then the colour of the output, so the two add up. Neither is applied to the test pattern. Display of this output tells NyrexVJ which colour gamut and transfer curve the screen or projector expects, see [The display of an output](#color/color-display). The picture of NyrexVJ stays 8 bit SDR; an output window can write a PQ or HLG signal and ask for 10 bits.
 
 ## Several projectors at once {#arrange}
 
@@ -3510,18 +3510,23 @@ Two more things can be found on the frames of a file. Both show as a note and ne
 
 ## The display of an output {#color-display}
 
-In Settings, Output, open the tab of the output. Display of this output tells NyrexVJ what the screen or projector on that output expects. It sits below Colour of this output and has two controls and a button.
+In Settings, Output, open the tab of the output. Display of this output tells NyrexVJ what the screen or projector on that output expects. It sits below Colour of this output and has two controls, a checkbox and a button.
 
 | Control | Choices | At first |
 | --- | --- | --- |
 | Colour gamut | Rec. 709, Display P3, Rec. 2020 | Rec. 709, the same as sRGB |
-| Transfer | sRGB, Gamma 2.2, Gamma 2.4, Gamma 2.6 | sRGB |
+| Transfer | sRGB, Gamma 2.2, Gamma 2.4, Gamma 2.6, PQ, HLG | sRGB |
+| Ask for 10 bits per channel | on or off | off |
 
 With the defaults nothing is done at all. With other values the picture of that output alone is converted. It is decoded with the sRGB curve, converted from Rec. 709 to the chosen colours in linear light and encoded with the chosen curve. This happens after the colour correction of the slice and the output and before the edge blending, brightness and black level, for a flat output and a 3D mapped one alike. The test pattern and the sync bars are not converted. The NDI source of that output shows the converted picture, because it carries the output as the window shows it.
 
 Choose a setting only if the screen or projector really is set to it, for example a projector in a Display P3 mode. A wrong setting makes colours dull or too strong. Reset display returns to the defaults and is greyed out while the defaults are set. The setting is saved in the venue setup and only when it is not the default, see [Venue setups](#outputs/venues).
 
-The signal stays 8 bit and SDR, so this is not an HDR output. The conversion assumes that the picture is right on a Rec. 709 sRGB screen. There is no PQ or HLG choice, and NyrexVJ does not read the colour profile or the EDID of a screen, so you set it by hand.
+The picture of NyrexVJ itself stays 8 bit SDR. The conversion assumes that it is right on a Rec. 709 sRGB screen. NyrexVJ does not read the colour profile or the EDID of a screen, so you set it by hand.
+
+**PQ and HLG (since 0.121.0).** These two curves turn the window of that output into an HDR signal. Picking one of them also sets the colour gamut to Rec. 2020. SDR white is placed at 203 nits as BT.2408 recommends: with PQ white becomes a signal of about 58 %, with HLG about 75 % (HLG assumes a 1000 nit screen). NyrexVJ cannot tell the operating system or the screen that the signal is HDR: no HDR metadata is sent, and Windows and Linux treat the window like any other. Use PQ or HLG only for a screen, an LED processor or a capture device that you set by hand to take PQ or HLG on that input. On a normal desktop the picture looks pale. The test pattern stays SDR.
+
+**10 bits per channel.** Ask for 10 bits per channel opens the window of that output again with a 10 bit frame buffer if the driver gives one. Below the controls the page says what the window really got (Window format and Signal of this window) and warns when 10 bits were asked for and fewer were given, or when an HDR curve runs in 8 bits, which shows bands in soft gradients. The NDI of that output still sends 8 bit SDR video, so with PQ or HLG it carries the HDR curve without saying so, and the page warns about that too. Spout, the main NDI output and recordings are always 8 bit SDR with sRGB and Rec. 709 colours.
 
 > Tip: Most monitors use sRGB. Many video projectors and TVs use gamma 2.4. Look at the picture on the real screen after you change a setting.
 
@@ -3545,7 +3550,7 @@ Linear light is a setting of the program and not of the show. A preset, a show p
 
 Settings, Performance, Colour ends with Main picture format. It is what the graphics card reports for the main picture, for example 8/8/8/8 bit. On the Output page of Settings every output shows the format of its window as Window format, followed by a verdict, and a line Driver offers with the extensions that the driver lists for pixel formats, float formats, sRGB frame buffers and colour spaces.
 
-The verdict is one of unknown, 8 bit, 10 bit picture reported or float picture reported. It is only a measurement of the window when it was opened. It does not tell what the cable, the screen or the projector does with it, and a listed extension is not proof that a 10 bit or HDR picture reaches the screen. NyrexVJ does not ask the system for a 10 bit, float or HDR window. In the tests a hidden window that asked for 10 bits per channel still got 8/8/8/8 on the virtual screen.
+The verdict is one of unknown, 8 bit, 10 bit picture reported or float picture reported. It is only a measurement of the window when it was opened. It does not tell what the cable, the screen or the projector does with it, and a listed extension is not proof that a 10 bit or HDR picture reaches the screen. NyrexVJ asks for a 10 bit window only when Ask for 10 bits per channel is on for an output, and never for a float or HDR window. In the tests a window that asked for 10 bits per channel still got 8/8/8/8 on the virtual screen.
 
 ## What colour management does not do {#color-limits}
 

@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #define NYREXVJ_PLUGIN_API_MAJOR 1u
-#define NYREXVJ_PLUGIN_API_MINOR 3u
+#define NYREXVJ_PLUGIN_API_MINOR 4u
 
 #define NYREXVJ_PLUGIN_ENTRY_NAME "nyrexvj_plugin_entry"
 
@@ -22,6 +22,9 @@ extern "C" {
 #define NYREXVJ_PLUGIN_MAX_PARAMETERS_V12 16u
 #define NYREXVJ_PLUGIN_MAX_ENUM_VALUES 8u
 #define NYREXVJ_PLUGIN_MAX_STRING 64u
+
+#define NYREXVJ_PLUGIN_MAX_GPU_PASSES 4u
+#define NYREXVJ_PLUGIN_MAX_GPU_SOURCE 16384u
 
 #define NYREXVJ_CAP_SOURCE_MODULATION "source.modulation"
 #define NYREXVJ_CAP_SOURCE_FRAME "source.frame"
@@ -37,6 +40,7 @@ extern "C" {
 #define NYREXVJ_CAP_SOURCES_DYNAMIC "sources.dynamic"
 #define NYREXVJ_CAP_EFFECT_VIDEO "effect.video"
 #define NYREXVJ_CAP_FRAME_PROCESS "frame.process"
+#define NYREXVJ_CAP_EFFECT_GPU_PASSES "effect.gpu.passes"
 
 #if defined(_WIN32)
 #define NYREXVJ_PLUGIN_EXPORT __declspec(dllexport)
@@ -61,6 +65,8 @@ typedef enum NvjSourceKind {
 } NvjSourceKind;
 
 #define NVJ_PIXEL_RGBA8_STRAIGHT 1u
+
+#define NVJ_GPU_PASS_FEEDBACK 0x01u
 
 typedef enum NvjParameterType {
     NVJ_PARAM_FLOAT = 1,
@@ -213,6 +219,19 @@ typedef struct NvjEffectFrame {
     uint8_t* output;
 } NvjEffectFrame;
 
+typedef struct NvjGpuPass {
+    uint32_t size;
+    const char* fragment;
+    float scale;
+    uint32_t flags;
+} NvjGpuPass;
+
+typedef struct NvjGpuEffect {
+    uint32_t size;
+    uint32_t pass_count;
+    NvjGpuPass passes[NYREXVJ_PLUGIN_MAX_GPU_PASSES];
+} NvjGpuEffect;
+
 typedef struct NvjPlugin {
     uint32_t size;
     uint32_t api_major;
@@ -230,6 +249,7 @@ typedef struct NvjPlugin {
     int32_t (*set_parameter)(void* instance, uint32_t parameter_index, const NvjValue* value);
     int32_t (*sync_update)(void* instance, const NvjSyncRequest* request, NvjSyncState* state);
     int32_t (*process_frame)(void* instance, NvjEffectFrame* frame);
+    int32_t (*describe_gpu_effect)(uint32_t source_index, NvjGpuEffect* out);
 } NvjPlugin;
 
 typedef int32_t (*NvjEntryFn)(const NvjHost* host, NvjPlugin* plugin);

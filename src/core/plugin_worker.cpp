@@ -186,7 +186,7 @@ private:
             try {
                 if (plugintable::openPlugin(pathFromText(hello_.library), table_, library_, raw_, error, kind)) {
                     api_ = raw_.value;
-                    ok = plugintable::readPluginTable(api_, description_, error, kind, &manifest);
+                    ok = plugintable::readPluginTable(api_, description_, error, kind, &manifest, false);
                 }
             } catch (...) {
                 ok = false;

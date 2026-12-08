@@ -29,6 +29,8 @@ size_t abi_v1_2_count(void);
 const AbiEntry* abi_v1_2_entry(size_t index);
 size_t abi_v1_3_count(void);
 const AbiEntry* abi_v1_3_entry(size_t index);
+size_t abi_v1_4_count(void);
+const AbiEntry* abi_v1_4_entry(size_t index);
 size_t abi_current_count(void);
 const AbiEntry* abi_current_entry(size_t index);
 }
@@ -719,10 +721,38 @@ void testAbiLayout() {
             CHECK(found->second.size == item.second.size);
         }
     }
-    if (kPluginApiMinor == 3) {
-        CHECK(released.size() == after.size());
+    CHECK(released.size() < after.size());
+    std::map<std::string, AbiEntry> gpu;
+    for (size_t i = 0; i < abi_v1_4_count(); ++i) {
+        const AbiEntry* entry = abi_v1_4_entry(i);
+        gpu[entry->name] = *entry;
+    }
+    CHECK(gpu.size() > released.size());
+    for (const auto& item : released) {
+        const auto found = gpu.find(item.first);
+        CHECK(found != gpu.end());
+        if (found == gpu.end()) {
+            continue;
+        }
+        if (item.first == "NvjPlugin sizeof") {
+            CHECK(found->second.offset > item.second.offset);
+            continue;
+        }
+        CHECK(found->second.offset == item.second.offset);
+        CHECK(found->second.size == item.second.size);
+    }
+    for (const auto& item : gpu) {
+        const auto found = after.find(item.first);
+        CHECK(found != after.end());
+        if (found != after.end()) {
+            CHECK(found->second.offset == item.second.offset);
+            CHECK(found->second.size == item.second.size);
+        }
+    }
+    if (kPluginApiMinor == 4) {
+        CHECK(gpu.size() == after.size());
     } else {
-        CHECK(released.size() <= after.size());
+        CHECK(gpu.size() <= after.size());
     }
     if (sizeof(void*) == 8) {
         CHECK(released["NvjPlugin sizeof"].offset == 120);
@@ -757,7 +787,10 @@ void testAbiLayout() {
         CHECK(after["NvjHost.has_capability"].offset == 56);
         CHECK(after["NvjHost.get_limits"].offset == 64);
         CHECK(after["NvjHost.set_error"].offset == 72);
-        CHECK(after["NvjPlugin sizeof"].offset == 120);
+        CHECK(after["NvjPlugin sizeof"].offset == 128);
+        CHECK(after["NvjPlugin.describe_gpu_effect"].offset == 120);
+        CHECK(after["NvjGpuEffect sizeof"].offset == 8 + 4 * 24);
+        CHECK(after["NvjGpuPass.fragment"].offset == 8);
         CHECK(before["NvjPlugin sizeof"].offset == 88);
         CHECK(after["NvjPlugin.process_frame"].offset == 112);
         CHECK(after["NvjEffectFrame sizeof"].offset == 56);
@@ -794,7 +827,7 @@ void testAbiLayout() {
 
 void testCapabilityList() {
     const std::vector<std::string>& list = pluginHostCapabilities();
-    CHECK(list.size() == 14);
+    CHECK(list.size() == 15);
     CHECK(pluginHostHasCapability("effect.video") && pluginHostHasCapability("frame.process"));
     CHECK(std::string(NYREXVJ_CAP_EFFECT_VIDEO) == "effect.video" && std::string(NYREXVJ_CAP_FRAME_PROCESS) == "frame.process");
     for (const std::string& name : list) {
@@ -4508,7 +4541,7 @@ void effectLoadChecks() {
         const PluginSourceDesc& source = info->sources[0];
         CHECK(source.kind == kPluginSourceKindEffect && source.typed && source.params.size() == 5 && source.key == "test-effect/mix");
         CHECK(pluginEffectiveCategory(*info) == "effect.video");
-        CHECK(info->entry.manifest.category == "effect.video" && info->entry.manifest.apiMinor == 3);
+        CHECK(info->entry.manifest.category == "effect.video" && info->entry.manifest.apiMinor == kPluginApiMinor);
     }
     std::string error;
     CHECK(host.openFrameSource("test-effect/mix", error) == nullptr);
@@ -4535,8 +4568,8 @@ void effectManifestChecks() {
         const char* message;
     };
     const Case cases[] = {
-        {"nocategory", "\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", 3, "effect.video"},
-        {"wrongcategory", "\"category\":\"control.input\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", 3, "control.input"},
+        {"nocategory", "\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", kPluginApiMinor, "effect.video"},
+        {"wrongcategory", "\"category\":\"control.input\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", kPluginApiMinor, "control.input"},
         {"oldminor", "\"category\":\"effect.video\",\"requires\":[\"effect.video\",\"frame.process\",\"parameters.typed\"],", 2, "1.3"},
     };
     for (const Case& item : cases) {
@@ -5039,12 +5072,100 @@ void exampleEffectRound(bool boxed) {
     CHECK(host.waitForThreads(3.0) == 0);
 }
 
+void gpuEffectRound(bool boxed) {
+    const fs::path dir = freshDir(boxed ? "example_gpu_effect_boxed" : "example_gpu_effect_plain");
+    const fs::path folder = pluginsFolder(dir) / "example-gpu-effect";
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    fs::copy_file(NVJ_PLUGIN_EXAMPLE_GPU_EFFECT, folder / fs::path(NVJ_PLUGIN_EXAMPLE_GPU_EFFECT).filename(), fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(fs::path(NVJ_PLUGIN_EXAMPLE_GPU_EFFECT).parent_path() / "plugin.json", folder / "plugin.json", fs::copy_options::overwrite_existing, ec);
+    enablePlugins(dir, {"nyrexvj-example-gpu-effect"});
+    if (boxed) {
+        isolate(dir, {"nyrexvj-example-gpu-effect"});
+    }
+    PluginHost host(dir, true, workerLimits());
+    CHECK(waitFor(host, [&]() { return stateOf(host, "nyrexvj-example-gpu-effect") == PluginState::Loaded; }, 8.0));
+    const PluginInfo* info = host.find("nyrexvj-example-gpu-effect");
+    CHECK(info != nullptr && info->sources.size() == 1);
+    if (info == nullptr || info->sources.size() != 1) {
+        return;
+    }
+    const PluginSourceDesc& source = info->sources[0];
+    CHECK(source.kind == kPluginSourceKindEffect && source.params.size() == 2);
+    const std::vector<std::string> used = pluginUsedCapabilities(*info);
+    const bool usesGpu = std::find(used.begin(), used.end(), std::string(NYREXVJ_CAP_EFFECT_GPU_PASSES)) != used.end();
+    if (boxed) {
+        CHECK(source.gpuPasses.empty() && contains(source.gpuNote, "process of its own"));
+        CHECK(!usesGpu);
+    } else {
+        CHECK(source.gpuPasses.size() == 1 && source.gpuNote.empty());
+        if (source.gpuPasses.size() == 1) {
+            CHECK(source.gpuPasses[0].feedback && source.gpuPasses[0].scale == 1.0f && contains(source.gpuPasses[0].fragment, "vec4 pass(vec2 uv)"));
+        }
+        CHECK(usesGpu);
+    }
+    std::string error;
+    std::unique_ptr<PluginEffect> effect = host.openEffect("nyrexvj-example-gpu-effect/split", error);
+    CHECK(effect != nullptr);
+    if (!effect) {
+        return;
+    }
+    const int width = 24;
+    const int height = 10;
+    const std::vector<uint8_t> input = testPicture(width, height, 7, false);
+    PluginEffectResult result;
+    bool got = false;
+    for (int i = 0; i < 400 && !got; ++i) {
+        if (effect->wantsInput()) {
+            effect->submit(input.data(), width, height);
+        }
+        got = effect->take(result);
+        if (!got) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }
+    CHECK(got && result.width == width && result.height == height && result.pixels.size() == input.size());
+    effect->stop();
+}
+
+void testGpuEffectContract() {
+    CHECK(pluginHostHasCapability(NYREXVJ_CAP_EFFECT_GPU_PASSES));
+    CHECK(std::string(NYREXVJ_CAP_EFFECT_GPU_PASSES) == "effect.gpu.passes");
+    std::vector<PluginGpuPass> passes(1);
+    passes[0].fragment = "vec4 pass(vec2 uv) { return texture(uPrevious, uv); }";
+    std::string problem;
+    CHECK(validateGpuPasses(passes, problem));
+    CHECK(!validateGpuPasses({}, problem));
+    std::vector<PluginGpuPass> many(NYREXVJ_PLUGIN_MAX_GPU_PASSES + 1, passes[0]);
+    CHECK(!validateGpuPasses(many, problem));
+    std::vector<PluginGpuPass> bad = passes;
+    bad[0].fragment = "vec4 other(vec2 uv) { return vec4(1.0); }";
+    CHECK(!validateGpuPasses(bad, problem) && contains(problem, "pass(vec2 uv)"));
+    bad = passes;
+    bad[0].fragment = "#version 450\n" + passes[0].fragment;
+    CHECK(!validateGpuPasses(bad, problem) && contains(problem, "#version"));
+    bad = passes;
+    bad[0].fragment += "\xc3\xa9";
+    CHECK(!validateGpuPasses(bad, problem) && contains(problem, "ASCII"));
+    bad = passes;
+    bad[0].scale = 0.05f;
+    CHECK(!validateGpuPasses(bad, problem) && contains(problem, "scale"));
+    bad = passes;
+    bad[0].scale = std::nanf("");
+    CHECK(!validateGpuPasses(bad, problem));
+    bad = passes;
+    bad[0].fragment = std::string(NYREXVJ_PLUGIN_MAX_GPU_SOURCE + 1, ' ') + "pass(";
+    CHECK(!validateGpuPasses(bad, problem));
+    gpuEffectRound(false);
+    gpuEffectRound(true);
+}
+
 void testExampleEffectPlugin() {
     std::string text;
     CHECK(readWholeFile(NVJ_PLUGIN_EXAMPLE_EFFECT_MANIFEST, text));
     const PluginEntry shipped = parseManifest(text, fs::path(NVJ_PLUGIN_EXAMPLE_EFFECT_MANIFEST).parent_path(), 1, kPluginApiMinor, "linux-x64");
     CHECK(shipped.manifest.id == "nyrexvj-example-effect" && shipped.manifest.category == "effect.video");
-    CHECK(shipped.manifest.apiMajor == 1 && shipped.manifest.apiMinor == 3 && shipped.manifest.apiMinor == kPluginApiMinor);
+    CHECK(shipped.manifest.apiMajor == 1 && shipped.manifest.apiMinor == 4 && shipped.manifest.apiMinor == kPluginApiMinor);
     CHECK(shipped.manifest.library == "nyrexvj_example_effect.so");
     CHECK(shipped.problem == PluginProblem::MissingLibrary || shipped.usable());
     exampleEffectRound(false);
@@ -5230,12 +5351,12 @@ void testEffectLibraryEntries() {
 
 void testVersionMatrixCurrentHost() {
     const fs::path dir = dummyPluginFolder("matrix_current");
-    CHECK(kPluginApiMajor == 1 && kPluginApiMinor == 3);
+    CHECK(kPluginApiMajor == 1 && kPluginApiMinor == 4);
     struct Row {
         unsigned minor;
         PluginProblem expected;
     };
-    const Row rows[] = {{0, PluginProblem::None}, {1, PluginProblem::None}, {2, PluginProblem::None}, {3, PluginProblem::None}, {4, PluginProblem::NewerMinor}, {65535, PluginProblem::NewerMinor}};
+    const Row rows[] = {{0, PluginProblem::None}, {1, PluginProblem::None}, {2, PluginProblem::None}, {3, PluginProblem::None}, {4, PluginProblem::None}, {5, PluginProblem::NewerMinor}, {65535, PluginProblem::NewerMinor}};
     for (const Row& row : rows) {
         const PluginEntry entry = parseManifest(manifestWith("matrix", 1, row.minor, ""), dir, kPluginApiMajor, kPluginApiMinor, "linux-x64");
         CHECK(entry.problem == row.expected);
@@ -5335,11 +5456,13 @@ void testFutureCapabilityNames() {
     CHECK(table.has_capability(nullptr, "host.log") == 0);
     CHECK(table.has_capability(table.context, std::string(300, 'a').c_str()) == 0);
     CHECK(table.has_capability(table.context, "isolation.process") == 0);
+    CHECK(table.has_capability(table.context, "effect.gpu.passes") == 1);
     context.isolated = true;
     CHECK(table.has_capability(table.context, "isolation.process") == 1);
     CHECK(table.has_capability(table.context, "effect.gpu") == 0);
+    CHECK(table.has_capability(table.context, "effect.gpu.passes") == 0);
     const std::vector<std::string>& list = pluginHostCapabilities();
-    CHECK(list.size() == 14);
+    CHECK(list.size() == 15);
     for (const char* name : future) {
         CHECK(std::find(list.begin(), list.end(), name) == list.end());
     }
@@ -5663,6 +5786,7 @@ int main(int argc, char** argv) {
     testEffectLimits();
     testEffectRandomPictures();
     testExampleEffectPlugin();
+    testGpuEffectContract();
     testCompat12Plugins();
     testCompat13EffectPlugin();
     testUsedCapabilities();

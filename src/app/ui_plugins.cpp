@@ -449,6 +449,23 @@ void App::drawPluginEffectRow(const PluginSourceDesc& source) {
             ImGui::SetItemTooltip("%s", tr("A picture is dropped while the plugin is still busy with the one before, and the effect then repeats its last result."));
         }
     }
+    if (use.gpuOffered) {
+        if (use.gpuRunning > 0) {
+            if (use.gpuTimed) {
+                ImGui::TextDisabled(tr("Runs on the graphics card: %.2f ms, at most %.2f ms"), use.gpuMs, use.gpuMsMax);
+            } else {
+                ImGui::TextDisabled("%s", tr("Runs on the graphics card"));
+            }
+            ImGui::SetItemTooltip("%s", tr("The plugin described shader passes and NyrexVJ draws them in its own frame, without delay. If the passes take longer than 6 ms three frames in a row, or do not compile, the effect goes back to the processor."));
+        } else {
+            ImGui::TextDisabled("%s", tr("Can run on the graphics card"));
+        }
+    }
+    if (!use.gpuError.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
+        ImGui::TextWrapped("%s", use.gpuError.c_str());
+        ImGui::PopStyleColor();
+    }
     if (!use.error.empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
         ImGui::TextWrapped("%s", trMessage(use.error).c_str());

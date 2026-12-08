@@ -4,7 +4,7 @@
   "id": "test-net-sync",
   "name": "Loopback Peer Sync",
   "pluginVersion": "1.0.0",
-  "api": { "major": 1, "minor": 3 },
+  "api": { "major": 1, "minor": 4 },
   "category": "sync.provider",
   "requires": ["source.sync", "parameters.typed"],
   "library": {

@@ -206,5 +206,8 @@ NYREXVJ_PLUGIN_EXPORT int32_t nyrexvj_plugin_entry(const NvjHost* host, NvjPlugi
     plugin->set_parameter = set_parameter;
     plugin->sync_update = NULL;
     plugin->process_frame = process_frame;
+#ifdef NYREXVJ_CAP_EFFECT_GPU_PASSES
+    plugin->describe_gpu_effect = NULL;
+#endif
     return NVJ_OK;
 }

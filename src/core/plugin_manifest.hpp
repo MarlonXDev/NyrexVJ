@@ -8,7 +8,7 @@
 namespace nvj {
 
 constexpr unsigned kPluginApiMajor = 1;
-constexpr unsigned kPluginApiMinor = 3;
+constexpr unsigned kPluginApiMinor = 4;
 constexpr size_t kMaxPluginFolders = 16;
 constexpr size_t kMaxManifestBytes = 16 * 1024;
 constexpr size_t kMaxPluginIdLength = 32;

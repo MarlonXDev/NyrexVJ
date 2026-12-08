@@ -186,7 +186,8 @@ const std::vector<std::string>& pluginHostCapabilities() {
         NYREXVJ_CAP_PARAMETERS_TYPED,
         NYREXVJ_CAP_SOURCES_DYNAMIC,
         NYREXVJ_CAP_EFFECT_VIDEO,
-        NYREXVJ_CAP_FRAME_PROCESS};
+        NYREXVJ_CAP_FRAME_PROCESS,
+        NYREXVJ_CAP_EFFECT_GPU_PASSES};
     return list;
 }
 

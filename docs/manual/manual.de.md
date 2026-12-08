@@ -2402,7 +2402,7 @@ Was du heute stattdessen für einen Video-Effekt benutzen kannst:
 | --- | --- | --- |
 | Eine Shader-Datei mit `#pragma nyrexvj filter` oder ein ISF-Filter | Der Grafikkarte | In der Effektliste, als ISF: Dateiname |
 | Ein Node-Effekt | Der Grafikkarte | In der Effektliste, als Node: Name |
-| Ein Plugin der Kategorie effect.video | Dem Prozessor, das Ergebnis kommt also ein bis drei Bilder zu spät | In der Effektliste, siehe [Video-Effekte](#plugins/plugin-effects) |
+| Ein Plugin der Kategorie effect.video | Dem Prozessor, das Ergebnis kommt also ein bis drei Bilder zu spät; mit Shader-Durchgängen (API 1.4, in NyrexVJ selbst) der Grafikkarte, ohne Verzögerung | In der Effektliste, siehe [Video-Effekte](#plugins/plugin-effects) |
 
 > Hinweis: Shader-Dateien, ISF-Filter und Node-Effekte laufen auf der Grafikkarte und brauchen kein Plugin. Ein Plugin-Video-Effekt ist nie auf einer Grafikkarte gelaufen. Wie spät er ist und was er auf einer echten Karte kostet, ist nicht bekannt.
 
@@ -4810,7 +4810,9 @@ Ein Video-Effekt nimmt das Bild seines Effekt-Slots auf dem Prozessor, veränder
 - Der Offline-Render führt keine Plugin-Effekte aus. Das Bild geht durch, weil ein Render jedes Mal dieselben Bilder liefern muss.
 - Ein Aufruf, der länger als 100 ms dauert, lässt das Plugin für die Sitzung fehlschlagen.
 
-> Hinweis: Video-Effekte liefen nie auf einer Grafikkarte. Die gemessene Verzögerung von zwei Bildern stammt von einem Software-Renderer unter Linux. Wie spät der Effekt auf einer echten Karte ist und was er dort kostet, ist nicht bekannt. Lies vor einer Show die Zeile Verzögerung im Bild, und nimm einen eingebauten Effekt oder einen [ISF](#shaders/isf)-Effekt, wo das Timing genau stimmen muss.
+Seit NyrexVJ 0.121.0 kann ein Plugin der API 1.4 NyrexVJ für seinen Effekt auch Shader-Durchgänge geben. NyrexVJ zeichnet sie selbst auf der Grafikkarte, deshalb kommt der Effekt nicht zu spät. Die Seite zeigt dann Läuft auf der Grafikkarte mit der Zeit der Durchgänge, oder Kann auf der Grafikkarte laufen, solange der Effekt nicht benutzt wird. Der Effekt geht zurück auf den Prozessor, wenn ein Durchgang nicht kompiliert oder die Durchgänge drei Bilder hintereinander länger als 6 ms brauchen, und die Seite sagt warum. Ein Plugin im eigenen Prozess läuft immer auf dem Prozessor. Das Beispiel ist plugins/example-gpu-effect (Colour Split).
+
+> Hinweis: Video-Effekte liefen nie auf einer Grafikkarte, weder auf dem Prozessorweg noch mit Shader-Durchgängen. Die gemessene Verzögerung von zwei Bildern und die 25 ms der Beispiel-Durchgänge stammen von einem Software-Renderer unter Linux. Wie spät der Effekt auf einer echten Karte ist und was er dort kostet, ist nicht bekannt. Lies vor einer Show die Zeile Verzögerung im Bild, und nimm einen eingebauten Effekt oder einen [ISF](#shaders/isf)-Effekt, wo das Timing genau stimmen muss.
 
 ## Sicherheit {#plugin-safety}
 

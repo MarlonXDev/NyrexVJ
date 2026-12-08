@@ -49,6 +49,8 @@
 
 namespace nvj {
 
+struct PluginSourceDesc;
+
 struct ShaderPlaygroundStatus {
     bool active = false;
     bool hasWorking = false;
@@ -105,6 +107,13 @@ struct PluginEffectUse {
     double delayFramesMean = 0.0;
     double delayMs = 0.0;
     double delayMsMax = 0.0;
+    bool gpuOffered = false;
+    int gpuRunning = 0;
+    unsigned long long gpuFrames = 0;
+    double gpuMs = 0.0;
+    double gpuMsMax = 0.0;
+    bool gpuTimed = false;
+    std::string gpuError;
 };
 
 struct PluginGlObjects {
@@ -928,6 +937,7 @@ private:
     std::string liveExcluded_;
     PluginHost* plugins_ = nullptr;
     struct PluginFx;
+    bool stepPluginGpu(PluginFx& fx, const PluginSourceDesc& source, const RenderTarget& in, const std::array<float, kParamCount>& params, GLuint& texture);
     std::map<const void*, std::shared_ptr<PluginFx>> pluginFx_;
     CameraMode liveMode_;
     unsigned long long frameId_ = 0;

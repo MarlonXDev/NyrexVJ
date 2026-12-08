@@ -10,6 +10,7 @@
 #include "core/node_transition.hpp"
 #include "core/node_graph.hpp"
 #include "core/plugin_host.hpp"
+#include "core/hardware_sync.hpp"
 #include "scene3d/procedural.hpp"
 #include "scene3d/scene_pack.hpp"
 
@@ -2804,6 +2805,57 @@ struct Engine::PluginFx {
     std::string error;
     std::string loggedError;
     PluginEffectResult result;
+    struct GpuPass {
+        GLuint program = 0;
+        RenderTarget target;
+        GLint input = -1;
+        GLint previous = -1;
+        GLint feedback = -1;
+        GLint param = -1;
+        GLint time = -1;
+        GLint delta = -1;
+        GLint resolution = -1;
+        GLint audio = -1;
+        GLint kick = -1;
+        GLint beat = -1;
+    };
+    std::vector<GpuPass> gpu;
+    RenderTarget gpuFeedback;
+    bool gpuBuilt = false;
+    bool gpuFailed = false;
+    bool gpuNeedsFeedback = false;
+    std::string gpuError;
+    std::array<GLuint, 2> gpuQuery{};
+    bool gpuQueryPending = false;
+    int gpuOverBudget = 0;
+    double gpuMs = 0.0;
+    double gpuMsMax = 0.0;
+    bool gpuTimed = false;
+    unsigned long long gpuFrames = 0;
+
+    void destroyGpu() {
+        for (GpuPass& pass : gpu) {
+            if (pass.program) {
+                glDeleteProgram(pass.program);
+                pass.program = 0;
+            }
+            if (pass.target.fbo) {
+                pass.target.destroy();
+                ledgerDeleted(pluginGlLedger().textures);
+            }
+        }
+        gpu.clear();
+        if (gpuFeedback.fbo) {
+            gpuFeedback.destroy();
+            ledgerDeleted(pluginGlLedger().textures);
+        }
+        if (gpuQuery[0]) {
+            glDeleteQueries(2, gpuQuery.data());
+            gpuQuery = {};
+        }
+        gpuQueryPending = false;
+        gpuBuilt = false;
+    }
 
     void dropReadbacks() {
         for (size_t i = 0; i < kRing; ++i) {
@@ -2849,6 +2901,10 @@ struct Engine::PluginFx {
             effect.reset();
         }
         destroyGl();
+        destroyGpu();
+        gpuFailed = false;
+        gpuError.clear();
+        gpuOverBudget = 0;
         submitted = 0;
         handed.fill(Handed{});
     }
@@ -2858,6 +2914,41 @@ namespace {
 
 constexpr unsigned long long kPluginEffectIdleFrames = 240;
 constexpr double kPluginEffectRetrySeconds = 2.0;
+constexpr double kPluginGpuBudgetMs = 6.0;
+constexpr int kPluginGpuOverBudgetFrames = 3;
+
+const char* kPluginGpuHeader = R"glsl(#version 330 core
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uInput;
+uniform sampler2D uPrevious;
+uniform sampler2D uFeedback;
+uniform vec4 uParam;
+uniform float uTime;
+uniform float uDelta;
+uniform vec2 uResolution;
+uniform vec4 uAudio;
+uniform float uKick;
+uniform float uBeat;
+#line 1
+)glsl";
+
+const char* kPluginGpuFooter = R"glsl(
+void main() {
+    vec4 o = clamp(pass(vUv), 0.0, 1.0);
+    fragColor = vec4(min(o.rgb, vec3(o.a)), o.a);
+}
+)glsl";
+
+bool softwareRendererInUse() {
+    static int known = -1;
+    if (known < 0) {
+        const char* vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
+        const char* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+        known = isSoftwareRenderer(vendor != nullptr ? vendor : "", renderer != nullptr ? renderer : "") ? 1 : 0;
+    }
+    return known == 1;
+}
 
 }
 
@@ -2926,14 +3017,168 @@ PluginEffectUse Engine::pluginEffectUse(const std::string& key) const {
                 use.error = fx.error;
             }
         }
+        if (fx.gpuBuilt && !fx.gpuFailed) {
+            ++use.gpuRunning;
+        }
+        use.gpuFrames += fx.gpuFrames;
+        use.gpuMs = std::max(use.gpuMs, fx.gpuMs);
+        use.gpuMsMax = std::max(use.gpuMsMax, fx.gpuMsMax);
+        use.gpuTimed = use.gpuTimed || fx.gpuTimed;
+        if (!fx.gpuError.empty() && use.gpuError.empty()) {
+            use.gpuError = fx.gpuError;
+        }
+    }
+    if (plugins_ != nullptr) {
+        const PluginSourceDesc* source = plugins_->findSource(key);
+        use.gpuOffered = source != nullptr && !source->gpuPasses.empty();
+        if (use.gpuError.empty() && source != nullptr && source->gpuPasses.empty()) {
+            use.gpuError = source->gpuNote;
+        }
     }
     use.delayFramesMean = use.measured > 0 ? static_cast<double>(delaySum) / static_cast<double>(use.measured) : 0.0;
     return use;
 }
 
+bool Engine::stepPluginGpu(PluginFx& fx, const PluginSourceDesc& source, const RenderTarget& in, const std::array<float, kParamCount>& params, GLuint& texture) {
+    const auto fail = [&fx](const std::string& why) {
+        fx.gpuFailed = true;
+        fx.gpuError = why;
+        fx.destroyGpu();
+        logLine("Plugin effect " + fx.key + " leaves the graphics card: " + why);
+        return false;
+    };
+    if (!fx.gpuBuilt) {
+        fx.destroyGpu();
+        fx.gpuNeedsFeedback = false;
+        for (size_t p = 0; p < source.gpuPasses.size(); ++p) {
+            const PluginGpuPass& pass = source.gpuPasses[p];
+            std::string error;
+            PluginFx::GpuPass built;
+            built.program = buildProgram(clipVertexSource(), std::string(kPluginGpuHeader) + pass.fragment + kPluginGpuFooter, &error);
+            if (built.program == 0) {
+                fx.gpu.push_back(built);
+                return fail("pass " + std::to_string(p + 1) + " does not compile: " + error.substr(0, 400));
+            }
+            built.input = glGetUniformLocation(built.program, "uInput");
+            built.previous = glGetUniformLocation(built.program, "uPrevious");
+            built.feedback = glGetUniformLocation(built.program, "uFeedback");
+            built.param = glGetUniformLocation(built.program, "uParam");
+            built.time = glGetUniformLocation(built.program, "uTime");
+            built.delta = glGetUniformLocation(built.program, "uDelta");
+            built.resolution = glGetUniformLocation(built.program, "uResolution");
+            built.audio = glGetUniformLocation(built.program, "uAudio");
+            built.kick = glGetUniformLocation(built.program, "uKick");
+            built.beat = glGetUniformLocation(built.program, "uBeat");
+            fx.gpuNeedsFeedback = fx.gpuNeedsFeedback || pass.feedback;
+            fx.gpu.push_back(built);
+        }
+        glGenQueries(2, fx.gpuQuery.data());
+        fx.gpuBuilt = true;
+        fx.gpuError.clear();
+    }
+    if (fx.gpuQueryPending) {
+        GLint available = 0;
+        glGetQueryObjectiv(fx.gpuQuery[1], GL_QUERY_RESULT_AVAILABLE, &available);
+        if (available) {
+            GLuint64 begin = 0;
+            GLuint64 end = 0;
+            glGetQueryObjectui64v(fx.gpuQuery[0], GL_QUERY_RESULT, &begin);
+            glGetQueryObjectui64v(fx.gpuQuery[1], GL_QUERY_RESULT, &end);
+            fx.gpuQueryPending = false;
+            fx.gpuMs = end > begin ? static_cast<double>(end - begin) / 1.0e6 : 0.0;
+            fx.gpuMsMax = std::max(fx.gpuMsMax, fx.gpuMs);
+            fx.gpuTimed = true;
+            if (!softwareRendererInUse()) {
+                fx.gpuOverBudget = fx.gpuMs > kPluginGpuBudgetMs ? fx.gpuOverBudget + 1 : 0;
+                if (fx.gpuOverBudget >= kPluginGpuOverBudgetFrames) {
+                    char text[160];
+                    std::snprintf(text, sizeof(text), "the passes took %.1f ms on the graphics card %d frames in a row, more than %.0f ms", fx.gpuMs, kPluginGpuOverBudgetFrames, kPluginGpuBudgetMs);
+                    return fail(text);
+                }
+            }
+        }
+    }
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+    const bool timing = !fx.gpuQueryPending && fx.gpuQuery[0] != 0;
+    if (timing) {
+        glQueryCounter(fx.gpuQuery[0], GL_TIMESTAMP);
+    }
+    glDisable(GL_BLEND);
+    const RenderTarget* previous = &in;
+    for (size_t p = 0; p < fx.gpu.size(); ++p) {
+        PluginFx::GpuPass& pass = fx.gpu[p];
+        const float scale = source.gpuPasses[p].scale;
+        const int width = std::max(1, static_cast<int>(std::lround(static_cast<double>(in.width) * scale)));
+        const int height = std::max(1, static_cast<int>(std::lround(static_cast<double>(in.height) * scale)));
+        if (pass.target.width != width || pass.target.height != height) {
+            if (pass.target.fbo) {
+                pass.target.destroy();
+                ledgerDeleted(pluginGlLedger().textures);
+            }
+            if (!pass.target.create(width, height)) {
+                glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+                return fail("a texture of " + std::to_string(width) + " x " + std::to_string(height) + " could not be made");
+            }
+            ledgerCreated(pluginGlLedger().textures);
+        }
+        pass.target.bind();
+        glUseProgram(pass.program);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, in.texture);
+        glUniform1i(pass.input, 0);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, previous->texture);
+        glUniform1i(pass.previous, 1);
+        glActiveTexture(GL_TEXTURE5);
+        glBindTexture(GL_TEXTURE_2D, fx.gpuFeedback.fbo ? fx.gpuFeedback.texture : blackTexture_);
+        glUniform1i(pass.feedback, 5);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform4f(pass.param, params[0], params[1], params[2], params[3]);
+        glUniform1f(pass.time, static_cast<float>(std::fmod(time_, 1024.0)));
+        glUniform1f(pass.delta, static_cast<float>(frameDelta_));
+        glUniform2f(pass.resolution, static_cast<float>(width), static_cast<float>(height));
+        glUniform4f(pass.audio, audio_.bass, audio_.mid, audio_.high, audio_.level);
+        glUniform1f(pass.kick, audio_.kick);
+        glUniform1f(pass.beat, static_cast<float>(beat_));
+        triangle_.draw();
+        previous = &pass.target;
+    }
+    const RenderTarget& last = fx.gpu.back().target;
+    if (fx.gpuNeedsFeedback) {
+        if (fx.gpuFeedback.width != last.width || fx.gpuFeedback.height != last.height) {
+            if (fx.gpuFeedback.fbo) {
+                fx.gpuFeedback.destroy();
+                ledgerDeleted(pluginGlLedger().textures);
+            }
+            if (fx.gpuFeedback.create(last.width, last.height)) {
+                ledgerCreated(pluginGlLedger().textures);
+                fx.gpuFeedback.bind();
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+            }
+        }
+        if (fx.gpuFeedback.fbo) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, last.fbo);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fx.gpuFeedback.fbo);
+            glBlitFramebuffer(0, 0, last.width, last.height, 0, 0, last.width, last.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        }
+    }
+    if (timing) {
+        glQueryCounter(fx.gpuQuery[1], GL_TIMESTAMP);
+        fx.gpuQueryPending = true;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    ++fx.gpuFrames;
+    ++fx.delivered;
+    ++fx.shown;
+    texture = last.texture;
+    return true;
+}
+
 bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const RenderTarget& in, const std::array<float, kParamCount>& params, GLuint& texture) {
     texture = 0;
-    if (plugins_ == nullptr || offline_ || in.width <= 0 || in.height <= 0 || effectIndex >= effectLibrary().size()) {
+    if (plugins_ == nullptr || in.width <= 0 || in.height <= 0 || effectIndex >= effectLibrary().size()) {
         return false;
     }
     const std::string& key = effectLibrary()[effectIndex].pluginKey;
@@ -2948,6 +3193,24 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
         fx.key = key;
         fx.error.clear();
         fx.retryAt = 0.0;
+    }
+    const PluginSourceDesc* source = plugins_->findSource(key);
+    if (source != nullptr && !source->gpuPasses.empty() && !fx.gpuFailed) {
+        if (fx.effect) {
+            fx.effect->stop();
+            fx.effect.reset();
+            fx.destroyGl();
+        }
+        if (stepPluginGpu(fx, *source, in, params, texture)) {
+            fx.error.clear();
+            return true;
+        }
+        if (!fx.gpuFailed) {
+            return false;
+        }
+    }
+    if (offline_) {
+        return false;
     }
     if (in.width > kPluginEffectMaxWidth || in.height > kPluginEffectMaxHeight) {
         fx.error = "The picture is larger than 1920 x 1080. The effect is skipped";

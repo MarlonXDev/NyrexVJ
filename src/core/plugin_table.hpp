@@ -134,6 +134,8 @@ struct RawSource {
     std::array<std::string, kPluginParameters> parameterNames;
     bool typed = false;
     std::vector<PluginParamDesc> params;
+    std::vector<PluginGpuPass> gpuPasses;
+    std::string gpuNote;
 };
 
 struct RawDescription {
@@ -152,7 +154,7 @@ bool readValue(const NvjValue& value, PluginValue& out);
 
 bool openPlugin(const std::filesystem::path& path, NvjHost& table, DynamicLibrary& library, Guarded<NvjPlugin>& raw, std::string& error, PluginErrorKind& kind);
 
-bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& error, PluginErrorKind& kind, const PluginManifest* manifest = nullptr);
+bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& error, PluginErrorKind& kind, const PluginManifest* manifest = nullptr, bool readGpu = true);
 
 bool checkDescription(const RawDescription& description, const PluginManifest& manifest, std::vector<PluginSourceDesc>& sources, std::string& error, PluginErrorKind& kind);
 

@@ -313,6 +313,9 @@ int32_t hostHasCapability(void* context, const char* name) {
     if (host->isolated && text == kCapabilityIsolationProcess) {
         return 1;
     }
+    if (host->isolated && text == NYREXVJ_CAP_EFFECT_GPU_PASSES) {
+        return 0;
+    }
     return pluginHostHasCapability(text) ? 1 : 0;
 }
 
@@ -526,7 +529,51 @@ bool readValue(const NvjValue& value, PluginValue& out) {
     return true;
 }
 
-bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& error, PluginErrorKind& kind, const PluginManifest* manifest) {
+bool readGpuEffect(const NvjPlugin& api, uint32_t sourceIndex, RawSource& source) {
+    Guarded<NvjGpuEffect> box;
+    NvjGpuEffect& effect = box.value;
+    effect.size = sizeof(NvjGpuEffect);
+    for (NvjGpuPass& pass : effect.passes) {
+        pass.size = sizeof(NvjGpuPass);
+        pass.scale = 1.0f;
+    }
+    const int32_t answer = api.describe_gpu_effect(sourceIndex, &effect);
+    if (!box.intact()) {
+        source.gpuNote = "describe_gpu_effect wrote behind the description, the effect runs on the processor";
+        return false;
+    }
+    if (answer != NVJ_OK) {
+        source.gpuNote = "the plugin offers no graphics card passes for this effect, it runs on the processor";
+        return false;
+    }
+    if (effect.pass_count == 0 || effect.pass_count > NYREXVJ_PLUGIN_MAX_GPU_PASSES) {
+        source.gpuNote = "describe_gpu_effect gave " + std::to_string(effect.pass_count) + " passes (1 to " + std::to_string(NYREXVJ_PLUGIN_MAX_GPU_PASSES) + " are allowed), the effect runs on the processor";
+        return false;
+    }
+    std::vector<PluginGpuPass> passes;
+    for (uint32_t p = 0; p < effect.pass_count; ++p) {
+        const NvjGpuPass& raw = effect.passes[p];
+        PluginGpuPass pass;
+        const std::string text = boundedString(raw.fragment, NYREXVJ_PLUGIN_MAX_GPU_SOURCE + 1);
+        pass.fragment = text;
+        pass.scale = raw.scale;
+        pass.feedback = (raw.flags & NVJ_GPU_PASS_FEEDBACK) != 0;
+        if ((raw.flags & ~NVJ_GPU_PASS_FEEDBACK) != 0) {
+            source.gpuNote = "pass " + std::to_string(p + 1) + " uses flags this NyrexVJ does not know, the effect runs on the processor";
+            return false;
+        }
+        passes.push_back(std::move(pass));
+    }
+    std::string problem;
+    if (!validateGpuPasses(passes, problem)) {
+        source.gpuNote = problem + ", the effect runs on the processor";
+        return false;
+    }
+    source.gpuPasses = std::move(passes);
+    return true;
+}
+
+bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& error, PluginErrorKind& kind, const PluginManifest* manifest, bool readGpu) {
     kind = PluginErrorKind::Load;
     if (api.size < offsetof(NvjPlugin, source_count) + sizeof(uint32_t)) {
         error = "the plugin table is too small";
@@ -560,6 +607,7 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
     const bool hasSetter = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, set_parameter) && api.set_parameter != nullptr;
     const bool hasSync = extended && NYREXVJ_HAS_FIELD(&api, NvjPlugin, sync_update) && api.sync_update != nullptr;
     const bool hasProcess = effectKinds && NYREXVJ_HAS_FIELD(&api, NvjPlugin, process_frame) && api.process_frame != nullptr;
+    const bool hasGpu = api.api_minor >= 4 && NYREXVJ_HAS_FIELD(&api, NvjPlugin, describe_gpu_effect) && api.describe_gpu_effect != nullptr;
     for (uint32_t i = 0; i < api.source_count; ++i) {
         Guarded<NvjSourceInfo> infoBox;
         NvjSourceInfo& info = infoBox.value;
@@ -601,6 +649,11 @@ bool readPluginTable(const NvjPlugin& api, RawDescription& out, std::string& err
             if (!hasProcess) {
                 error = "source " + source.id + " is a video effect but the plugin has no process_frame function";
                 return false;
+            }
+            if (hasGpu && readGpu) {
+                readGpuEffect(api, i, source);
+            } else if (hasGpu) {
+                source.gpuNote = "the plugin runs in a process of its own, graphics card passes are only used for plugins in the program; the effect runs on the processor";
             }
         } else {
             error = "source " + source.id + " has an unknown kind";
@@ -693,6 +746,15 @@ bool checkDescription(const RawDescription& description, const PluginManifest& m
         }
         desc.parameterCount = static_cast<int>(raw.parameterCount);
         desc.typed = raw.typed;
+        if (desc.kind == kPluginSourceKindEffect && description.apiMinor >= 4) {
+            std::string problem;
+            if (raw.gpuPasses.empty() || validateGpuPasses(raw.gpuPasses, problem)) {
+                desc.gpuPasses = raw.gpuPasses;
+                desc.gpuNote = raw.gpuNote;
+            } else {
+                desc.gpuNote = problem + ", the effect runs on the processor";
+            }
+        }
         if (raw.typed) {
             for (const PluginParamDesc& param : raw.params) {
                 std::string problem;

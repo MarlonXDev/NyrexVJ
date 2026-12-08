@@ -2402,7 +2402,7 @@ What you can use today instead, for a video effect:
 | --- | --- | --- |
 | A shader file with `#pragma nyrexvj filter`, or an ISF filter | The graphics card | The effect list, as ISF: file name |
 | A node effect | The graphics card | The effect list, as Node: name |
-| A plugin of the category effect.video | The processor, so the result is late by one to three frames | The effect list, see [Video effects](#plugins/plugin-effects) |
+| A plugin of the category effect.video | The processor, so the result is late by one to three frames; with shader passes (API 1.4, in NyrexVJ itself) the graphics card, without delay | The effect list, see [Video effects](#plugins/plugin-effects) |
 
 > Note: Shader files, ISF filters and node effects run on the graphics card and need no plugin. A plugin video effect has never run on a graphics card. How late it is and what it costs on a real card is not known.
 
@@ -4810,7 +4810,9 @@ A video effect takes the picture of its effect slot on the processor, changes it
 - The offline render does not run plugin effects. The picture passes through, because a render has to give the same pictures every time.
 - A call that takes longer than 100 ms fails the plugin for the session.
 
-> Note: Video effects never ran on a graphics card. The measured delay of two frames comes from a software renderer on Linux. How late the effect is on a real card and what it costs there is not known. Read the line Delay on screen before a show, and use a built-in effect or an [ISF](#shaders/isf) effect where the timing has to be exact.
+Since NyrexVJ 0.121.0 a plugin of API 1.4 can also hand NyrexVJ shader passes for its effect. NyrexVJ draws them itself on the graphics card, so the effect is not late. The page then says Runs on the graphics card with the time of the passes, or Can run on the graphics card before the effect is used. The effect goes back to the processor when a pass does not compile or when the passes take longer than 6 ms three frames in a row, and the page says why. A plugin in its own process always runs on the processor. The example is plugins/example-gpu-effect (Colour Split).
+
+> Note: Video effects never ran on a graphics card, neither on the processor path nor with shader passes. The measured delay of two frames and the 25 ms of the example passes come from a software renderer on Linux. How late the effect is on a real card and what it costs there is not known. Read the line Delay on screen before a show, and use a built-in effect or an [ISF](#shaders/isf) effect where the timing has to be exact.
 
 ## Safety {#plugin-safety}
 

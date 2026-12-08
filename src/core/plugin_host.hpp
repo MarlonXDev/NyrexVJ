@@ -62,6 +62,14 @@ struct PluginLimits {
     double workerSlack = kPluginIsolatedSlack;
 };
 
+struct PluginGpuPass {
+    std::string fragment;
+    float scale = 1.0f;
+    bool feedback = false;
+};
+
+bool validateGpuPasses(const std::vector<PluginGpuPass>& passes, std::string& problem);
+
 struct PluginSourceDesc {
     std::string id;
     std::string name;
@@ -71,6 +79,8 @@ struct PluginSourceDesc {
     std::array<std::string, kPluginParameters> parameterNames;
     bool typed = false;
     std::vector<PluginParamDesc> params;
+    std::vector<PluginGpuPass> gpuPasses;
+    std::string gpuNote;
 };
 
 struct PluginInfo {

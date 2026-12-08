@@ -1355,6 +1355,12 @@ void loadMainIsolated(std::shared_ptr<LoadJob> job) {
                             kind = failure.kind;
                         } else {
                             ok = checkDescription(reply.description, job->manifest, job->sources, error, kind);
+                            for (PluginSourceDesc& source : job->sources) {
+                                if (source.kind == kPluginSourceKindEffect && reply.description.apiMinor >= 4) {
+                                    source.gpuPasses.clear();
+                                    source.gpuNote = "the plugin runs in a process of its own, graphics card passes are only used for plugins in the program; the effect runs on the processor";
+                                }
+                            }
                         }
                     }
                     break;
@@ -2363,6 +2369,7 @@ std::vector<std::string> pluginUsedCapabilities(const PluginInfo& info) {
     bool frame = false;
     bool sync = false;
     bool effect = false;
+    bool gpu = false;
     bool typed = false;
     bool large = info.sources.size() > static_cast<size_t>(NYREXVJ_PLUGIN_MAX_SOURCES);
     for (const PluginSourceDesc& source : info.sources) {
@@ -2370,6 +2377,7 @@ std::vector<std::string> pluginUsedCapabilities(const PluginInfo& info) {
         frame = frame || source.kind == kPluginSourceKindFrame;
         sync = sync || source.kind == kPluginSourceKindSync;
         effect = effect || source.kind == kPluginSourceKindEffect;
+        gpu = gpu || !source.gpuPasses.empty();
         typed = typed || source.typed;
         large = large || (source.typed && source.params.size() > static_cast<size_t>(NYREXVJ_PLUGIN_MAX_PARAMETERS));
     }
@@ -2394,7 +2402,44 @@ std::vector<std::string> pluginUsedCapabilities(const PluginInfo& info) {
         used.push_back(NYREXVJ_CAP_EFFECT_VIDEO);
         used.push_back(NYREXVJ_CAP_FRAME_PROCESS);
     }
+    if (gpu) {
+        used.push_back(NYREXVJ_CAP_EFFECT_GPU_PASSES);
+    }
     return used;
+}
+
+bool validateGpuPasses(const std::vector<PluginGpuPass>& passes, std::string& problem) {
+    if (passes.empty() || passes.size() > NYREXVJ_PLUGIN_MAX_GPU_PASSES) {
+        problem = "a graphics card effect needs 1 to " + std::to_string(NYREXVJ_PLUGIN_MAX_GPU_PASSES) + " passes";
+        return false;
+    }
+    for (size_t p = 0; p < passes.size(); ++p) {
+        const PluginGpuPass& pass = passes[p];
+        const std::string name = "pass " + std::to_string(p + 1);
+        if (pass.fragment.empty() || pass.fragment.size() > NYREXVJ_PLUGIN_MAX_GPU_SOURCE) {
+            problem = name + " has no shader text or more than " + std::to_string(NYREXVJ_PLUGIN_MAX_GPU_SOURCE) + " bytes";
+            return false;
+        }
+        for (unsigned char c : pass.fragment) {
+            if (c != '\n' && c != '\r' && c != '\t' && (c < 0x20 || c > 0x7e)) {
+                problem = name + " has a character outside of printable ASCII";
+                return false;
+            }
+        }
+        if (pass.fragment.find("pass(") == std::string::npos) {
+            problem = name + " has no function vec4 pass(vec2 uv)";
+            return false;
+        }
+        if (pass.fragment.find("#version") != std::string::npos || pass.fragment.find("#extension") != std::string::npos) {
+            problem = name + " has a #version or #extension line, the program writes these";
+            return false;
+        }
+        if (!(pass.scale >= 0.125f && pass.scale <= 1.0f)) {
+            problem = name + " has a scale outside of 0.125 to 1";
+            return false;
+        }
+    }
+    return true;
 }
 
 const char* pluginSyncStatusName(uint32_t status) {

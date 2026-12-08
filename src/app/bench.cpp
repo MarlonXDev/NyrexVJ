@@ -2594,8 +2594,10 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                 const bool haveBypassed = grab(bypassed);
                 const double bypassDifference = haveBypassed ? difference(baseline, bypassed) : 255.0;
                 const double bypassTolerance = 1.5;
-                effectOk = haveBaseline && haveRepeat && baselineSpread < bypassTolerance && firstDifference < bypassTolerance && use.frames >= 6 && use.error.empty() && use.instances == 1 && haveProcessed && processedDifference > 12.0 && bypassDifference < bypassTolerance && restartOk && use.isolated == isolated;
-                const bool delayOk = use.measured >= 3 && use.delayFramesMean >= 1.0 && use.delayFramesMean <= 60.0 && use.handed <= use.reads && use.frames <= use.handed && use.measured <= use.frames && use.repeated <= use.shown;
+                const bool gpuPath = use.gpuRunning > 0;
+                effectOk = haveBaseline && haveRepeat && baselineSpread < bypassTolerance && (gpuPath || firstDifference < bypassTolerance) && use.frames >= 6 && use.error.empty() && use.instances == 1 && haveProcessed && processedDifference > 12.0 && bypassDifference < bypassTolerance && restartOk && use.isolated == isolated;
+                const bool delayOk = gpuPath ? (use.gpuFrames >= 6 && use.gpuError.empty() && use.measured == 0) : (use.measured >= 3 && use.delayFramesMean >= 1.0 && use.delayFramesMean <= 60.0 && use.handed <= use.reads && use.frames <= use.handed && use.measured <= use.frames && use.repeated <= use.shown);
+                item["gpu"] = {{"offered", use.gpuOffered}, {"running", gpuPath}, {"frames", use.gpuFrames}, {"msLast", use.gpuMs}, {"msMax", use.gpuMsMax}, {"timed", use.gpuTimed}, {"note", use.gpuError}, {"firstFrameChanged", firstDifference >= bypassTolerance}};
                 const char* const delayVendorText = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
                 const char* const delayRendererText = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
                 const std::string delayRenderer = delayRendererText != nullptr ? delayRendererText : "";

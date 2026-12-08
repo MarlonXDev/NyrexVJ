@@ -133,6 +133,11 @@ vec3 fbFetch(vec2 q) {
     return texture(uPrev, q).rgb * inside.x * inside.y;
 }
 
+float fbFetchA(vec2 q) {
+    vec2 inside = step(vec2(0.0), q) * step(q, vec2(1.0));
+    return texture(uPrev, q).a * inside.x * inside.y;
+}
+
 uint fbPcg(uint v) {
     uint state = v * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
@@ -167,14 +172,26 @@ vec3 fbSettle(vec3 c, float rate) {
 )glsl";
 
 const char* kEffectFooter = R"glsl(
+uniform int uAlphaMode;
+uniform sampler2D uAlphaSource;
 vec4 effect(vec2 uv, vec4 p);
 void main() {
     vec4 e = effect(vUv, uParams);
-    vec4 s = texture(uTex, vUv);
+    vec4 s = uAlphaMode == 2 ? texture(uAlphaSource, vUv) : texture(uTex, vUv);
     float alpha = s.a >= 0.999 ? 1.0 : clamp(max(s.a, max(e.r, max(e.g, e.b))), 0.0, 1.0);
     vec4 o = vec4(e.rgb, alpha);
+    if (uAlphaMode == 1) {
+        float a = clamp(e.a, 0.0, 1.0);
+        o = vec4(min(clamp(e.rgb, 0.0, 1.0), vec3(a)), a);
+    } else if (uAlphaMode == 2) {
+        float a = clamp(e.a, 0.0, 1.0);
+        o = vec4(clamp(e.rgb, 0.0, 1.0) * a, a);
+    }
     if (uFxBlend != 0) {
         o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
+        if (uAlphaMode != 0) {
+            o.rgb = min(o.rgb, vec3(o.a));
+        }
     }
     fragColor = uMix >= 0.999 ? o : mix(s, o, clamp(uMix, 0.0, 1.0));
 }
@@ -199,6 +216,32 @@ vec4 effect(vec2 uv, vec4 p) {
     return uPluginReady > 0.5 ? texture(uPlugin, uv) : texture(uTex, uv);
 }
 )glsl";
+
+void assignAlphaKinds(std::vector<EffectDef>& fx) {
+    static const char* const kBody[] = {
+        "Mirror", "Kaleidoscope", "Pixelate", "Blur", "Zoom Pulse", "Rotate", "Wave Warp", "Swirl", "Tile", "Slice Shift", "Ripple",
+        "Polar Coordinates", "Flow Displace", "Camera Shake", "Spectrum Warp", "Mirror Fold", "Perspective Plane", "Tunnel Map", "Radial Blur",
+        "VHS", "Shockwave", "Infinite Zoom", "Color Echo", "Pixel Smear", "Prism", "Sphere Map", "Cube Spin", "Floor Reflect", "Crystal Tunnel",
+        "Frame Tunnel", "Crystal Facets", "Glass Orb", "Wormhole", "Carousel", "Parallax Stack", "Kaleido Neon", "Mandala Fold", "Chrome Liquid",
+        "Image Terrain", "Shatter", "Frosted Glass", "Prism Glass", "Time Echo", "Motion Smear", "Feedback Transform",
+    };
+    static const char* const kColor[] = {"Invert", "Duotone", "Film Grain", "Posterize", "Hue Cycle", "Solarize", "Dither"};
+    for (EffectDef& def : fx) {
+        if (def.writesAlpha || def.transformKind != 0) {
+            continue;
+        }
+        for (const char* name : kBody) {
+            if (def.name == name) {
+                def.alphaKind = kEffectAlphaBody;
+            }
+        }
+        for (const char* name : kColor) {
+            if (def.name == name) {
+                def.alphaKind = kEffectAlphaColor;
+            }
+        }
+    }
+}
 
 std::vector<EffectDef> buildLibrary() {
     std::vector<EffectDef> fx;
@@ -447,11 +490,12 @@ vec4 effect(vec2 uv, vec4 p) {
 vec4 effect(vec2 uv, vec4 p) {
     vec2 c = (uv - 0.5) * vec2(uAspect, 1.0);
     float d = mix(-0.15, 0.35, p.x) - c.y;
-    if (d <= 0.001) return vec4(0.0, 0.0, 0.0, 1.0);
+    if (d <= 0.001) return vec4(0.0);
     float z = 0.25 * pow(2.0, mix(-1.0, 1.5, p.y)) / d;
     vec2 t = vec2(c.x * z + 0.5, z + uTime * (p.z - 0.5) * 2.0);
     float fog = ss(0.0, mix(0.05, 0.5, p.w), d);
-    return vec4(texture(uTex, mrep(t)).rgb * fog, 1.0);
+    vec4 s4 = texture(uTex, mrep(t));
+    return vec4(s4.rgb * fog, s4.a * fog);
 }
 )glsl", true, false});
 
@@ -464,7 +508,8 @@ vec4 effect(vec2 uv, vec4 p) {
     float z = 0.25 * pow(2.0, mix(-1.0, 1.0, p.y)) / r + uTime * (p.z - 0.5) * 3.0;
     vec2 t = vec2(a * 0.5 * seg + z * (p.w - 0.5) * 0.5 + 0.5, z);
     float fog = ss(0.0, 0.35, r);
-    return vec4(texture(uTex, mrep(t)).rgb * fog, 1.0);
+    vec4 s4 = texture(uTex, mrep(t));
+    return vec4(s4.rgb * fog, s4.a * fog);
 }
 )glsl", true, false});
 
@@ -515,6 +560,7 @@ vec4 effect(vec2 uv, vec4 p) {
     appendSmoothTransformEffect(fx);
     appendPersonCutoutEffect(fx);
     appendKeyEffects(fx);
+    assignAlphaKinds(fx);
     return fx;
 }
 

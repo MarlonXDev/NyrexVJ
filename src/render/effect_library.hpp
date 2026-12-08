@@ -16,6 +16,10 @@ constexpr int kTransformEffect = 1;
 constexpr int kSliceTransformEffect = 2;
 constexpr int kSmoothTransformEffect = 3;
 
+constexpr int kEffectAlphaLegacy = 0;
+constexpr int kEffectAlphaBody = 1;
+constexpr int kEffectAlphaColor = 2;
+
 struct EffectDef {
     std::string name;
     std::array<const char*, kParamCount> paramNames;
@@ -27,6 +31,7 @@ struct EffectDef {
     bool isIsf = false;
     bool usesMacros = false;
     bool writesAlpha = false;
+    int alphaKind = 0;
     int transformKind = 0;
     int graphSlot = -1;
     int textureReads = 0;

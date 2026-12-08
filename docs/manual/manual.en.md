@@ -997,7 +997,7 @@ Under the sliders of a slot you find a band list, a mode and a target. Pick Bass
 
 A layer can have transparent areas, for example a 3D scene with Transparent background or a picture with an alpha channel. Most effects do not know about transparency, and that matters when you put one on such a layer.
 
-> Note: Of the 92 effects, 41 keep a transparent area transparent and 48 paint colour into it, so the layers below are covered there. Three effects cut with their own alpha. If a transparent layer must stay transparent, use one of the 41 or put the effect on a layer below or on the master.
+> Note: on a layer whose source has alpha (a 3D scene with Transparent background, a video with alpha) the effects keep the transparent area transparent where they can: warps, mirrors, tunnels and blurs move the object together with its alpha, colour effects such as Invert or Duotone change only the object. 17 of the 92 effects still put something into the empty area: the light effects Glow, Light Rays, Anamorphic Streak, Star Burst, Oscilloscope, Line Art and Hyperspace on purpose, and Radial Blur, Shockwave, Infinite Zoom, Color Echo, Prism, Glass Orb, Shatter, Time Echo, Feedback Transform and Slit Scan, which repeat or smear the object there. Three effects cut with their own alpha. On an opaque layer nothing changed.
 
 The end of every effect works like this: where the layer is fully opaque, the result is opaque. Where it is not, the result keeps the larger of the old alpha and the brightest colour channel of what the effect drew. So an effect that makes colour where the layer is empty also makes it visible there, and an effect that leaves black there leaves it transparent.
 
@@ -3711,7 +3711,7 @@ With Transparent background the engine clears with alpha 0, and the last step wr
 - The blend modes from Subtract on.
 - Deck transitions.
 - The master colour grade.
-- Master effects, which pass alpha only as far as each effect does, and layer effects, which are not alpha aware.
+- Master and group effects, which pass alpha only as far as each effect does, and the light effects of a layer, which throw light into the empty area.
 
 Live Spout, NDI, the output windows and the live recording are not changed. A transparent scene is seen over black there.
 
@@ -5886,7 +5886,7 @@ Plugin video effects were never run on a graphics card. See [Plugins](#plugins).
 | What you see | Likely cause | What to do |
 | --- | --- | --- |
 | A model does not load | The file is damaged, too large or uses an unsupported feature | The tooltip of the clip and the log name the reason. See [Limits that protect the show](#models/model-limits). |
-| The video below a transparent 3D layer disappears when you add an effect | 48 of the 92 effects fill the empty area of the layer with colour | Put the effect on a layer below or on the master chain, or use one of the 41 effects that keep the transparent area. |
+| The video below a transparent 3D layer disappears when you add an effect | a light effect (Glow, Light Rays and others) throws light into the empty area, or a smear or echo effect repeats the object there | Put the effect on a layer below or on the master chain, or use an effect that keeps the transparent area. |
 
 ## Sync and timeline {#trouble-sync}
 

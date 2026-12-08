@@ -997,7 +997,7 @@ Unter den Reglern eines Slots findest du eine Band-Liste, einen Modus und ein Zi
 
 Ein Layer kann transparente Flächen haben, zum Beispiel eine 3D-Szene mit Transparenter Hintergrund oder ein Bild mit Alphakanal. Die meisten Effekte wissen nichts von Transparenz, und das zählt, wenn du einen auf so einen Layer legst.
 
-> Hinweis: Von den 92 Effekten behalten 41 eine transparente Fläche transparent, und 48 malen Farbe hinein, sodass die Ebenen darunter dort verdeckt werden. Drei Effekte schneiden mit ihrem eigenen Alpha. Wenn ein transparenter Layer transparent bleiben soll, nimm einen der 41 oder leg den Effekt auf einen Layer darunter oder auf den Master.
+> Hinweis: Auf einem Layer, dessen Quelle Alpha hat (eine 3D-Szene mit Transparenter Hintergrund, ein Video mit Alpha), halten die Effekte die transparente Fläche transparent, wo sie können: Verzerrungen, Spiegel, Tunnel und Unschärfen bewegen das Objekt mitsamt seinem Alpha, Farbeffekte wie Invert oder Duotone ändern nur das Objekt. 17 der 92 Effekte bringen weiter etwas in die leere Fläche: die Licht-Effekte Glow, Light Rays, Anamorphic Streak, Star Burst, Oscilloscope, Line Art und Hyperspace mit Absicht, und Radial Blur, Shockwave, Infinite Zoom, Color Echo, Prism, Glass Orb, Shatter, Time Echo, Feedback Transform und Slit Scan, die das Objekt dort wiederholen oder verschmieren. Drei Effekte schneiden mit ihrem eigenen Alpha. Auf einem deckenden Layer hat sich nichts geändert.
 
 Das Ende jedes Effekts arbeitet so: Wo der Layer voll deckend ist, ist das Ergebnis deckend. Wo nicht, behält das Ergebnis den größeren Wert aus dem alten Alpha und dem hellsten Farbkanal dessen, was der Effekt gezeichnet hat. Ein Effekt, der Farbe erzeugt, wo der Layer leer ist, macht diese Stelle also auch sichtbar, und ein Effekt, der dort Schwarz lässt, lässt sie transparent.
 
@@ -3711,7 +3711,7 @@ Mit Transparenter Hintergrund löscht die Engine mit Alpha 0, und der letzte Sch
 - Die Mischmodi ab Subtract.
 - Deck-Übergänge.
 - Die Farbkorrektur des Masters.
-- Master-Effekte, die Alpha nur so weit durchreichen wie jeder Effekt, und Ebenen-Effekte, die Alpha nicht kennen.
+- Master- und Gruppen-Effekte, die Alpha nur so weit durchreichen wie jeder Effekt, und die Licht-Effekte eines Layers, die Licht in die leere Fläche werfen.
 
 Live-Spout, NDI, die Ausgabefenster und die Live-Aufnahme bleiben unverändert. Eine transparente Szene sieht man dort über Schwarz.
 
@@ -5886,7 +5886,7 @@ Plugin-Videoeffekte liefen nie auf einer Grafikkarte. Siehe [Plugins](#plugins).
 | Was du siehst | Wahrscheinliche Ursache | Was du tun kannst |
 | --- | --- | --- |
 | Ein Modell lädt nicht | Die Datei ist beschädigt, zu groß oder nutzt eine nicht unterstützte Funktion | Der Tooltip des Clips und das Log nennen den Grund. Siehe [Grenzen, die die Show schützen](#models/model-limits). |
-| Das Video unter einem transparenten 3D-Layer verschwindet, wenn du einen Effekt hinzufügst | 48 der 92 Effekte füllen den leeren Bereich des Layers mit Farbe | Leg den Effekt auf einen Layer darunter oder in die Master-Kette, oder nimm einen der 41 Effekte, die den transparenten Bereich behalten. |
+| Das Video unter einem transparenten 3D-Layer verschwindet, wenn du einen Effekt hinzufügst | ein Licht-Effekt (Glow, Light Rays und andere) wirft Licht in die leere Fläche, oder ein Schmier- oder Echo-Effekt wiederholt das Objekt dort | Leg den Effekt auf einen Layer darunter oder in die Master-Kette, oder nimm einen Effekt, der den transparenten Bereich behält. |
 
 ## Sync und Zeitleiste {#trouble-sync}
 

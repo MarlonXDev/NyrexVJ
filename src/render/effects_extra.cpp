@@ -8,15 +8,15 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 c = vec2(p.y, p.z);
     vec2 d = uv - c;
     float amt = p.x * 0.35 * (1.0 + p.w * 2.0 * exp(-fract(uBeat) * 5.0));
-    vec3 acc = vec3(0.0);
+    vec4 acc = vec4(0.0);
     float w = 0.0;
     for (int i = 0; i < 20; ++i) {
         float t = float(i) / 19.0;
         float wt = 1.0 - t * 0.6;
-        acc += texture(uTex, c + d * (1.0 - amt * t)).rgb * wt;
+        acc += texture(uTex, c + d * (1.0 - amt * t)) * wt;
         w += wt;
     }
-    return vec4(acc / w, 1.0);
+    return vec4(acc.rgb / w, acc.a / w);
 }
 )glsl", false, false});
 
@@ -57,15 +57,18 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 q = vec2(uv.x + sh, uv.y);
     float bleed = p.z * 0.012;
     vec3 c;
-    c.r = texture(uTex, vec2(q.x + bleed, q.y)).r;
-    c.g = texture(uTex, q).g;
-    c.b = texture(uTex, vec2(q.x - bleed, q.y)).b;
+    vec4 sr = texture(uTex, vec2(q.x + bleed, q.y));
+    vec4 sg = texture(uTex, q);
+    vec4 sb = texture(uTex, vec2(q.x - bleed, q.y));
+    c.r = sr.r;
+    c.g = sg.g;
+    c.b = sb.b;
     float n = hash21(uv * uRes + t);
     c = mix(c, vec3(n), p.y * 0.25 * (0.4 + track));
     float l = luma(c);
     c = mix(vec3(l), c, 0.8);
     c *= 0.9 + 0.1 * sin(uv.y * uRes.y * 1.5);
-    return vec4(c, 1.0);
+    return vec4(c, max(sg.a, max(sr.a, sb.a)));
 }
 )glsl", false, false});
 
@@ -151,9 +154,10 @@ vec4 effect(vec2 uv, vec4 p) {
     float k = exp(-d * d / (w * w)) * (1.0 - ph);
     vec2 dir = c / max(r, 0.0001);
     vec2 q = c - dir * k * p.x * 0.2;
-    vec3 col = texture(uTex, clamp(q / vec2(uAspect, 1.0) + 0.5, 0.0, 1.0)).rgb;
+    vec4 s4 = texture(uTex, clamp(q / vec2(uAspect, 1.0) + 0.5, 0.0, 1.0));
+    vec3 col = s4.rgb;
     col += k * p.x * 0.15;
-    return vec4(col, 1.0);
+    return vec4(col, s4.a);
 }
 )glsl", false, false});
 
@@ -187,7 +191,7 @@ vec4 effect(vec2 uv, vec4 p) {
     float t = uTime * mix(0.0, 0.6, p.x);
     float spin = (p.z - 0.5) * 0.6;
     int n = int(mix(2.0, 5.0, p.y) + 0.5);
-    vec3 acc = vec3(0.0);
+    vec4 acc = vec4(0.0);
     float wsum = 0.0;
     for (int i = 0; i < 5; ++i) {
         if (i >= n) break;
@@ -195,10 +199,10 @@ vec4 effect(vec2 uv, vec4 p) {
         float s = pow(2.0, ph * 3.0);
         vec2 q = rot(spin * ph * 3.0) * c / s;
         float w = pow(sin(ph * PI), mix(0.5, 3.0, p.w));
-        acc += texture(uTex, mrep(q / vec2(uAspect, 1.0) + 0.5)).rgb * w;
+        acc += texture(uTex, mrep(q / vec2(uAspect, 1.0) + 0.5)) * w;
         wsum += w;
     }
-    return vec4(acc / max(wsum, 0.001), 1.0);
+    return vec4(acc.rgb / max(wsum, 0.001), acc.a / max(wsum, 0.001));
 }
 )glsl", false, false});
 
@@ -317,15 +321,19 @@ vec4 effect(vec2 uv, vec4 p) {
     int n = int(mix(2.0, 6.0, p.x) + 0.5);
     float a = p.z * 6.28318;
     vec2 dir = vec2(cos(a), sin(a)) * vec2(1.0 / uAspect, 1.0) * mix(0.005, 0.05, p.y);
-    vec3 acc = texture(uTex, uv).rgb;
+    vec4 base4 = texture(uTex, uv);
+    vec3 acc = base4.rgb;
+    float accA = base4.a;
     for (int i = 1; i < 6; ++i) {
         if (i >= n) break;
         float f = float(i);
-        vec3 s = texture(uTex, mrep(uv + dir * f)).rgb;
+        vec4 s4 = texture(uTex, mrep(uv + dir * f));
+        vec3 s = s4.rgb;
         s = hueShift(s, p.w * 0.25 * f);
         acc = max(acc, s * (1.0 - f / float(n)));
+        accA = max(accA, s4.a * (1.0 - f / float(n)));
     }
-    return vec4(acc, 1.0);
+    return vec4(acc, accA);
 }
 )glsl", false, false});
 
@@ -358,19 +366,23 @@ vec4 effect(vec2 uv, vec4 p) {
     float a = p.y * 6.28318;
     vec2 dir = vec2(cos(a), sin(a)) * vec2(1.0 / uAspect, 1.0);
     float len = p.x * 0.25 * (1.0 + p.w * 1.5 * exp(-fract(uBeat) * 4.0));
-    vec3 best = texture(uTex, uv).rgb;
+    vec4 start = texture(uTex, uv);
+    vec3 best = start.rgb;
+    float bestA = start.a;
     float bl = luma(best);
     for (int i = 1; i <= 24; ++i) {
         float t = float(i) / 24.0;
-        vec3 s = texture(uTex, mrep(uv - dir * len * t)).rgb;
+        vec4 s4 = texture(uTex, mrep(uv - dir * len * t));
+        vec3 s = s4.rgb;
         float raw = luma(s);
         float l = raw * (1.0 - t);
         if (l > bl && raw > p.z) {
             best = s * (1.0 - t * 0.5);
+            bestA = s4.a * (1.0 - t * 0.5);
             bl = l;
         }
     }
-    return vec4(best, 1.0);
+    return vec4(best, bestA);
 }
 )glsl", false, false});
 
@@ -431,14 +443,17 @@ vec4 effect(vec2 uv, vec4 p) {
     int n = int(mix(3.0, 8.0, p.x) + 0.5);
     float r = mix(0.01, 0.08, p.y) * (1.0 + exp(-fract(uBeat) * 4.0) * p.w);
     vec3 acc = vec3(0.0);
+    float accA = 0.0;
     for (int i = 0; i < 8; ++i) {
         if (i >= n) break;
         float f = float(i) / float(n);
         float a = f * 6.28318 + uTime * (p.z - 0.5) * 2.0;
         vec2 o = vec2(cos(a), sin(a)) * r * vec2(1.0 / uAspect, 1.0);
-        acc += texture(uTex, mrep(uv + o)).rgb * hc(f);
+        vec4 s4 = texture(uTex, mrep(uv + o));
+        acc += s4.rgb * hc(f);
+        accA = max(accA, s4.a);
     }
-    return vec4(acc * 2.0 / float(n), 1.0);
+    return vec4(acc * 2.0 / float(n), accA);
 }
 )glsl", false, false});
 
@@ -451,7 +466,7 @@ vec4 effect(vec2 uv, vec4 p) {
     float b = dot(ro, rd);
     float cc = dot(ro, ro) - R * R;
     float h = b * b - cc;
-    if (h < 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+    if (h < 0.0) return vec4(0.0);
     float t = -b - sqrt(h);
     vec3 pos = ro + rd * t;
     vec3 nn = normalize(pos);
@@ -459,10 +474,11 @@ vec4 effect(vec2 uv, vec4 p) {
     n.xz = rot(p.y * 6.28318 + uTime * (p.z - 0.5) * 2.0) * n.xz;
     float u = atan(n.z, n.x) / (2.0 * PI) + 0.5;
     float v = asin(clamp(n.y, -1.0, 1.0)) / PI + 0.5;
-    vec3 col = texture(uTex, vec2(u, v)).rgb;
+    vec4 s4 = texture(uTex, vec2(u, v));
+    vec3 col = s4.rgb;
     float diff = mix(1.0, 0.25 + 0.75 * max(dot(nn, normalize(vec3(-0.5, 0.6, -0.7))), 0.0), p.w);
     float rim = pow(1.0 - max(dot(nn, -rd), 0.0), 3.0) * p.w * 0.6;
-    return vec4(col * diff + rim, 1.0);
+    return vec4(col * diff + rim, s4.a);
 }
 )glsl", true, false});
 
@@ -485,7 +501,7 @@ vec4 effect(vec2 uv, vec4 p) {
     vec3 tmax = max(t1, t2);
     float tn = max(max(tmin.x, tmin.y), tmin.z);
     float tf = min(min(tmax.x, tmax.y), tmax.z);
-    if (tn > tf || tf < 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+    if (tn > tf || tf < 0.0) return vec4(0.0);
     vec3 pos = ro + rd * tn;
     vec3 ap = abs(pos) / s;
     vec2 fuv;
@@ -501,10 +517,11 @@ vec4 effect(vec2 uv, vec4 p) {
         shade = 0.65;
     }
     fuv = fuv / s * 0.5 + 0.5;
-    vec3 col = texture(uTex, clamp(fuv, 0.0, 1.0)).rgb * shade;
+    vec4 s4 = texture(uTex, clamp(fuv, 0.0, 1.0));
+    vec3 col = s4.rgb * shade;
     float e = ss(0.93, 0.99, max(abs(fuv.x - 0.5), abs(fuv.y - 0.5)) * 2.0);
     col = mix(col, hc(uTime * 0.1), e * p.w * 0.8);
-    return vec4(col, 1.0);
+    return vec4(col, mix(s4.a, 1.0, e * p.w * 0.8));
 }
 )glsl", true, false});
 
@@ -539,20 +556,25 @@ vec4 effect(vec2 uv, vec4 p) {
     float hz = mix(0.35, 0.75, p.x);
     float k = 1.0 / max(1.0 - hz, 0.05);
     vec3 col;
+    float colA;
     if (uv.y >= hz) {
-        col = texture(uTex, clamp(vec2(uv.x, (uv.y - hz) * k), 0.0, 1.0)).rgb;
+        vec4 s4 = texture(uTex, clamp(vec2(uv.x, (uv.y - hz) * k), 0.0, 1.0));
+        col = s4.rgb;
+        colA = s4.a;
     } else {
         float d = hz - uv.y;
         float rp = sin(d * 60.0 + uTime * 2.0 + uv.x * 8.0) * 0.004 * p.z * (0.3 + d * 4.0);
         vec2 q = vec2(uv.x + rp, d * k);
         float bl = d * p.w * 0.05;
-        vec3 acc = texture(uTex, clamp(q + vec2(bl, 0.0), 0.0, 1.0)).rgb;
-        acc += texture(uTex, clamp(q - vec2(bl, 0.0), 0.0, 1.0)).rgb;
-        acc += texture(uTex, clamp(q + vec2(0.0, bl), 0.0, 1.0)).rgb;
-        acc += texture(uTex, clamp(q - vec2(0.0, bl), 0.0, 1.0)).rgb;
-        col = acc * 0.25 * (1.0 - ss(0.0, mix(0.15, 1.0, p.y), d)) * 0.85;
+        vec4 acc = texture(uTex, clamp(q + vec2(bl, 0.0), 0.0, 1.0));
+        acc += texture(uTex, clamp(q - vec2(bl, 0.0), 0.0, 1.0));
+        acc += texture(uTex, clamp(q + vec2(0.0, bl), 0.0, 1.0));
+        acc += texture(uTex, clamp(q - vec2(0.0, bl), 0.0, 1.0));
+        float fade = 0.25 * (1.0 - ss(0.0, mix(0.15, 1.0, p.y), d)) * 0.85;
+        col = acc.rgb * 0.25 * (1.0 - ss(0.0, mix(0.15, 1.0, p.y), d)) * 0.85;
+        colA = acc.a * fade;
     }
-    return vec4(col, 1.0);
+    return vec4(col, colA);
 }
 )glsl", true, false});
 
@@ -635,14 +657,15 @@ vec4 effect(vec2 uv, vec4 p) {
     float rp = max(r * cos(la), 0.002);
     float z = 0.22 * mix(0.5, 1.8, p.y) / rp + uTime * (p.z - 0.5) * 4.0 + uKick * 0.3;
     float u = tan(la) * 0.5 + 0.5 + id * 0.37;
-    vec3 col = texture(uTex, mrep(vec2(u, z * 0.5))).rgb;
+    vec4 s4 = texture(uTex, mrep(vec2(u, z * 0.5)));
+    vec3 col = s4.rgb;
     float band = 0.7 + 0.3 * sin(z * 5.0);
     float cell = 0.55 + 0.45 * hash21(vec2(id, floor(z * 1.5)));
     float fog = ss(0.0, 0.45, rp);
     float edge = ss(0.93, 1.0, abs(la) / (seg * 0.5));
     vec3 tint = mix(vec3(1.0), col / max(max(col.r, max(col.g, col.b)), 0.001), 0.5);
     vec3 outc = col * band * cell * fog + tint * edge * p.w * fog * 0.9;
-    return vec4(outc, 1.0);
+    return vec4(outc, clamp(max(s4.a * fog, edge * p.w * fog * 0.9 * s4.a), 0.0, 1.0));
 }
 )glsl", true, false});
 
@@ -668,6 +691,7 @@ vec4 effect(vec2 uv, vec4 p) {
     float n = floor(mix(4.0, 10.0, p.x) + 0.5);
     float phase = fract(uTime * mix(0.0, 0.7, p.y) + floor(uBeat) * 0.0);
     vec3 col = vec3(0.0);
+    float colA = 0.0;
     for (int i = 0; i < 11; ++i) {
         if (float(i) > n) {
             break;
@@ -680,10 +704,12 @@ vec4 effect(vec2 uv, vec4 p) {
             float fade = ss(n - 0.5, n - 3.0, level) * exp(-max(level, 0.0) * 0.12);
             float edgeDist = min(min(t.x, 1.0 - t.x), min(t.y, 1.0 - t.y));
             float edge = ss(0.03, 0.0, edgeDist);
-            col = texture(uTex, t).rgb * fade + vec3(edge) * p.w * fade * 0.9;
+            vec4 s4 = texture(uTex, t);
+            col = s4.rgb * fade + vec3(edge) * p.w * fade * 0.9;
+            colA = clamp(s4.a * fade + edge * p.w * fade * 0.9, 0.0, 1.0);
         }
     }
-    return vec4(col, 1.0);
+    return vec4(col, colA);
 }
 )glsl", true, false});
 
@@ -714,10 +740,11 @@ vec4 effect(vec2 uv, vec4 p) {
     }
     vec2 h = vec2(hash21(best + 3.1), hash21(best + 9.7)) * 2.0 - 1.0;
     vec2 q = uv + h * p.y * 0.12;
-    vec3 col = texture(uTex, mrep(q)).rgb;
+    vec4 s4 = texture(uTex, mrep(q));
+    vec3 col = s4.rgb;
     float lit = 0.5 + 0.6 * dot(normalize(vec3(h, 0.8)), normalize(vec3(-0.4, 0.5, 0.8)));
     float line = 1.0 - ss(0.0, 0.1, d2 - d1);
-    return vec4(col * lit + vec3(line) * p.z * 0.9, 1.0);
+    return vec4(col * lit + vec3(line) * p.z * 0.9, s4.a);
 }
 )glsl", true, false});
 
@@ -746,9 +773,10 @@ vec4 effect(vec2 uv, vec4 p) {
     float R = mix(0.12, 0.46, p.x);
     vec2 d = c - center;
     float r = length(d);
-    vec3 base = texture(uTex, uv).rgb;
+    vec4 base4 = texture(uTex, uv);
+    vec3 base = base4.rgb;
     if (r > R * 1.4) {
-        return vec4(base, 1.0);
+        return vec4(base, base4.a);
     }
     float shadow = ss(R * 1.4, R, r) * 0.4;
     float z = sqrt(max(R * R - r * r, 0.0)) / R;
@@ -758,14 +786,18 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 qr = (center + d * (k * (1.0 + disp))) / vec2(uAspect, 1.0) + 0.5;
     vec2 qg = (center + d * k) / vec2(uAspect, 1.0) + 0.5;
     vec2 qb = (center + d * (k * (1.0 - disp))) / vec2(uAspect, 1.0) + 0.5;
-    vec3 col = vec3(texture(uTex, mrep(qr)).r, texture(uTex, mrep(qg)).g, texture(uTex, mrep(qb)).b);
+    vec4 gr = texture(uTex, mrep(qr));
+    vec4 gg = texture(uTex, mrep(qg));
+    vec4 gb = texture(uTex, mrep(qb));
+    vec3 col = vec3(gr.r, gg.g, gb.b);
     float fresnel = pow(1.0 - z, 3.0);
     float spec = pow(max(dot(n, normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 40.0) * p.w * 1.5;
     float spec2 = pow(max(dot(n, normalize(vec3(0.5, -0.5, 0.7))), 0.0), 30.0) * p.w * 0.4;
     vec3 glass = col * (0.8 + 0.3 * z) + fresnel * 0.35 * p.w + vec3(spec + spec2);
     float inside = ss(R, R - 0.006, r);
     vec3 outside = base * (1.0 - shadow);
-    return vec4(mix(outside, glass, inside), 1.0);
+    float glassA = clamp(max(max(gr.a, max(gg.a, gb.a)), fresnel * 0.35 * p.w + spec + spec2), 0.0, 1.0);
+    return vec4(mix(outside, glass, inside), mix(base4.a, glassA, inside));
 }
 )glsl", true, false});
 
@@ -776,12 +808,13 @@ vec4 effect(vec2 uv, vec4 p) {
     float a = atan(c.y, c.x);
     float z = mix(0.3, 1.5, p.y) / pow(r, 0.7) + uTime * (p.z - 0.5) * 3.0 + uKick * 0.25;
     float spiral = a / (2.0 * PI) * 2.0 + z * (p.x - 0.5) * 1.2;
-    vec3 col = texture(uTex, mrep(vec2(spiral, z * 0.5))).rgb;
+    vec4 s4 = texture(uTex, mrep(vec2(spiral, z * 0.5)));
+    vec3 col = s4.rgb;
     float fog = ss(0.0, 0.55, r);
     float throat = exp(-r * 5.0) * p.w;
     vec3 glow = hc(uTime * 0.05 + z * 0.02) * throat * 1.6;
     float rim = pow(ss(0.55, 1.4, r), 2.0) * 0.35;
-    return vec4(col * fog * (1.0 - rim) + glow, 1.0);
+    return vec4(col * fog * (1.0 - rim) + glow, clamp(s4.a * fog * (1.0 - rim) + max(glow.r, max(glow.g, glow.b)), 0.0, 1.0));
 }
 )glsl", true, false});
 
@@ -803,6 +836,7 @@ vec4 effect(vec2 uv, vec4 p) {
     float cc = dot(ro.xz, ro.xz) - R * R;
     float disc = b * b - a * cc;
     vec3 col = vec3(0.0);
+    float colA = 0.0;
     if (disc > 0.0) {
         float sq = sqrt(disc);
         for (int k = 0; k < 2; ++k) {
@@ -816,12 +850,14 @@ vec4 effect(vec2 uv, vec4 p) {
                     vec2 t2 = vec2(k == 0 ? 1.0 - x : x, pos.y / (2.0 * H) + 0.5);
                     float edge = ss(0.0, 0.03, min(min(t2.x, 1.0 - t2.x), min(t2.y, 1.0 - t2.y)));
                     float shade = k == 0 ? 0.4 : 1.0;
-                    col = texture(uTex, t2).rgb * shade * (0.55 + 0.45 * edge);
+                    vec4 s4 = texture(uTex, t2);
+                    col = s4.rgb * shade * (0.55 + 0.45 * edge);
+                    colA = s4.a;
                 }
             }
         }
     }
-    return vec4(col, 1.0);
+    return vec4(col, colA);
 }
 )glsl", true, false});
 
@@ -851,6 +887,8 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 sway = vec2(sin(uTime * 0.6), cos(uTime * 0.45)) * mix(0.0, 0.08, p.z) * (1.0 + uKick);
     vec3 col = vec3(0.0);
     vec3 glow = vec3(0.0);
+    float colA = 0.0;
+    float glowA = 0.0;
     for (int i = 0; i < 8; ++i) {
         if (float(i) >= n) {
             break;
@@ -860,13 +898,16 @@ vec4 effect(vec2 uv, vec4 p) {
         vec2 t = (uv - 0.5) / s + 0.5 - sway * (1.0 - z) * 2.0;
         if (t.x >= 0.0 && t.x <= 1.0 && t.y >= 0.0 && t.y <= 1.0) {
             float weight = mix(1.0, 0.3, z * p.w * 2.0);
-            vec3 pane = texture(uTex, t).rgb * weight;
+            vec4 pane4 = texture(uTex, t);
+            vec3 pane = pane4.rgb * weight;
             float edge = ss(0.02, 0.0, min(min(t.x, 1.0 - t.x), min(t.y, 1.0 - t.y)));
             col = max(col, pane);
             glow += pane * 0.05 + vec3(edge) * 0.12 * weight;
+            colA = max(colA, pane4.a * weight);
+            glowA += pane4.a * weight * 0.05 + edge * 0.12 * weight;
         }
     }
-    return vec4(col + glow, 1.0);
+    return vec4(col + glow, clamp(colA + glowA, 0.0, 1.0));
 }
 )glsl", true, false});
 
@@ -887,7 +928,8 @@ vec4 effect(vec2 uv, vec4 p) {
     float gx = (tr + br) - (tl + bl);
     float gy = (bl + br) - (tl + tr);
     float e = sqrt(gx * gx + gy * gy);
-    vec3 base = texture(uTex, mrep(st)).rgb;
+    vec4 base4 = texture(uTex, mrep(st));
+    vec3 base = base4.rgb;
     float l = luma(base);
     float f = fract(l * 7.0 + uTime * 0.12);
     float iso = ss(0.09, 0.0, min(f, 1.0 - f));
@@ -896,7 +938,7 @@ vec4 effect(vec2 uv, vec4 p) {
     vec3 neon = hc(p.z + l * 1.1 + r * 0.5 + a * 0.2 + uTime * 0.04);
     float core = exp(-r * 4.0) * (0.4 + uKick);
     vec3 outc = base * base * 0.35 + neon * line * (1.3 + uKick * 1.2) + neon * core * 0.5;
-    return vec4(outc, 1.0);
+    return vec4(outc, base4.a);
 }
 )glsl", false, false});
 
@@ -906,6 +948,7 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 c = (uv - 0.5) * asp * 2.2;
     float it = floor(mix(3.0, 9.0, p.x) + 0.5);
     vec3 acc = vec3(0.0);
+    float accA = 0.0;
     float tot = 0.0;
     float depth = 0.0;
     for (int i = 0; i < 9; ++i) {
@@ -917,11 +960,14 @@ vec4 effect(vec2 uv, vec4 p) {
         c *= 1.22;
         vec2 st = c / (asp * 2.2) + 0.5;
         float w = exp(-float(i) * 0.14);
-        acc += texture(uTex, mrep(st)).rgb * w;
+        vec4 s4 = texture(uTex, mrep(st));
+        acc += s4.rgb * w;
+        accA += s4.a * w;
         tot += w;
         depth += length(c) * w;
     }
     acc /= tot;
+    accA /= tot;
     depth /= tot;
     float l = luma(acc);
     float f = fract(l * 6.0 + depth * 0.8 - uTime * 0.1);
@@ -929,7 +975,7 @@ vec4 effect(vec2 uv, vec4 p) {
     vec3 neon = hc(l * 1.4 + depth * 0.35 + uTime * 0.03);
     vec3 outc = acc * acc * 0.8 + neon * l * l * p.w * 1.6 + neon * iso * (0.5 + p.w);
     outc *= 1.0 + uKick * 0.4;
-    return vec4(outc, 1.0);
+    return vec4(outc, accA);
 }
 )glsl", false, false});
 
@@ -1037,10 +1083,11 @@ vec4 effect(vec2 uv, vec4 p) {
     vec3 env = mix(vec3(0.02, 0.025, 0.05), vec3(0.7, 0.82, 1.0), sky) + vec3(1.0, 0.75, 0.5) * band * 0.9 + vec3(1.0) * box * 0.8;
     vec3 tint = hc(r.x * 0.4 + r.y * 0.3 + p.y + uTime * 0.03);
     vec3 chrome = mix(env, env * tint * 1.7, p.y * 0.85);
-    vec3 src = texture(uTex, q).rgb;
+    vec4 src4 = texture(uTex, q);
+    vec3 src = src4.rgb;
     float spec = pow(max(dot(r, normalize(vec3(0.4, 0.6, 0.7))), 0.0), mix(8.0, 70.0, p.z));
     vec3 outc = chrome * (0.5 + 0.9 * p.z) + spec * 0.9 + src * 0.1;
-    return vec4(outc, 1.0);
+    return vec4(outc, src4.a);
 }
 )glsl", true, false});
 
@@ -1077,10 +1124,12 @@ vec4 effect(vec2 uv, vec4 p) {
     float fogk = mix(0.28, 0.04, p.w);
     vec3 horizonCol = hc(0.85 + uTime * 0.02);
     vec3 col;
+    float colA = 0.0;
     if (hit > 0.0) {
         vec3 pos = ro + rd * hit;
         vec2 g = pos.xz * 0.45 + vec2(0.5, 0.5 + fly);
-        vec3 src = texture(uTex, mrep(g)).rgb;
+        vec4 src4 = texture(uTex, mrep(g));
+        vec3 src = src4.rgb;
         vec2 e = vec2(0.012, 0.0);
         float h0 = luma(src);
         float hx = luma(texture(uTex, mrep(g + e.xy)).rgb) - luma(texture(uTex, mrep(g - e.xy)).rgb);
@@ -1090,12 +1139,13 @@ vec4 effect(vec2 uv, vec4 p) {
         col = src * (0.35 + 1.1 * dif) + hc(h0 * 0.8 + 0.1) * pow(h0, 3.0) * 0.5;
         float fog = exp(-hit * fogk);
         col = mix(horizonCol * 0.25, col, fog);
+        colA = src4.a * fog;
     } else {
         float hz = exp(-pow((rd.y + 0.02) * 12.0, 2.0));
         float up = ss(0.0, 0.5, rd.y);
         col = mix(horizonCol * 0.25, vec3(0.02, 0.02, 0.06), up) + horizonCol * hz * 0.6;
     }
-    return vec4(col, 1.0);
+    return vec4(col, colA);
 }
 )glsl", true, false});
 
@@ -1182,12 +1232,13 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 off = dir * burst * (0.25 + 0.75 * hsh) * 0.35;
     float ang = (hsh - 0.5) * p.w * 5.0 * burst;
     vec2 q = center + rot(ang) * (c - center) - off;
-    vec3 col = texture(uTex, mrep(q / asp + 0.5)).rgb * (0.7 + 0.35 * hsh);
+    vec4 s4 = texture(uTex, mrep(q / asp + 0.5));
+    vec3 col = s4.rgb * (0.7 + 0.35 * hsh);
     float edge = ss(0.07, 0.0, d2);
     vec3 neon = hc(hsh + uTime * 0.05);
     col += neon * edge * p.z * (0.9 + burst * 2.0);
     col += neon * 0.12 * burst * hsh;
-    return vec4(col, 1.0);
+    return vec4(col, s4.a);
 }
 )glsl", false, false});
 
@@ -1231,7 +1282,7 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 cell = floor(uv * uRes * 0.5);
     vec2 jitter = fgHash(cell + floor(uTime * 2.0)) - 0.5;
     float turn = hash21(cell) * 6.28318;
-    vec3 acc = vec3(0.0);
+    vec4 acc = vec4(0.0);
     float weight = 0.0;
     for (int i = 0; i < 28; ++i) {
         float f = (float(i) + 0.5) / 28.0;
@@ -1240,15 +1291,15 @@ vec4 effect(vec2 uv, vec4 p) {
         vec2 o = vec2(cos(a), sin(a)) * r * radius * vec2(1.0 / uAspect, 1.0);
         vec2 g = jitter * p.y * 0.012 * (0.4 + r) * vec2(1.0 / uAspect, 1.0);
         float w = 1.0 - 0.5 * r;
-        acc += texture(uTex, mrep(uv + o + g)).rgb * w;
+        acc += texture(uTex, mrep(uv + o + g)) * w;
         weight += w;
     }
-    vec3 col = acc / weight;
+    vec3 col = acc.rgb / weight;
     float frost = vn(uv * uRes * 0.35 + uTime * 0.2);
     col += (frost - 0.5) * p.y * 0.06;
     float lift = p.z * 0.35;
     col = mix(col, vec3(luma(col) * 0.6 + 0.55), lift * 0.5) + vec3(lift * 0.12);
-    return vec4(col, 1.0);
+    return vec4(col, acc.a / weight);
 }
 )glsl", false, false});
 
@@ -1286,14 +1337,17 @@ vec4 effect(vec2 uv, vec4 p) {
     float refr = mix(0.004, 0.06, p.y);
     vec2 o = (dir * refr + (center - q) * refr * 0.35) * vec2(1.0 / uAspect, 1.0);
     float disp = p.z * 0.9;
-    vec3 col = vec3(texture(uTex, mrep(uv + o * (1.0 + disp))).r, texture(uTex, mrep(uv + o)).g, texture(uTex, mrep(uv + o * (1.0 - disp))).b);
+    vec4 pr = texture(uTex, mrep(uv + o * (1.0 + disp)));
+    vec4 pg = texture(uTex, mrep(uv + o));
+    vec4 pb = texture(uTex, mrep(uv + o * (1.0 - disp)));
+    vec3 col = vec3(pr.r, pg.g, pb.b);
     float tone = 0.82 + 0.3 * hash21(id + 3.0);
     float rim = 1.0 - ss(0.0, 0.07, d2 - d1);
     vec3 spark = hc(hash21(id) + uTime * 0.05);
     col = col * tone + rim * p.w * 0.9 * pulse * mix(vec3(1.0), spark, 0.45);
     float glint = pow(max(dot(normalize(vec3(dir, 0.8)), normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 18.0);
     col += glint * p.w * 0.25;
-    return vec4(col, 1.0);
+    return vec4(col, max(pg.a, max(pr.a, pb.a)));
 }
 )glsl", false, false});
     appendFeedbackEffects(fx);

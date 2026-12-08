@@ -15,7 +15,8 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 ry = vec2(0.0, r);
     vec3 prev = fbFetch(q) * 0.4 + (fbFetch(q + rx) + fbFetch(q - rx) + fbFetch(q + ry) + fbFetch(q - ry)) * 0.15;
     prev *= fbKeep(life);
-    return vec4(fbRound(max(cur.rgb, prev)), cur.a);
+    float prevA = (fbFetchA(q) * 0.4 + (fbFetchA(q + rx) + fbFetchA(q - rx) + fbFetchA(q + ry) + fbFetchA(q - ry)) * 0.15) * fbKeep(life);
+    return vec4(fbRound(max(cur.rgb, prev)), max(cur.a, prevA));
 }
 )glsl", false, true});
 
@@ -29,7 +30,9 @@ vec4 effect(vec2 uv, vec4 p) {
     float k = fbKeep(life);
     vec3 acc = mix(cur.rgb, prev, k);
     acc = acc + (cur.rgb - acc) * p.w * 0.5;
-    return vec4(fbRound(acc), cur.a);
+    float accA = mix(cur.a, fbFetchA(clamp(uv - shift, 0.0, 1.0)), k);
+    accA = accA + (cur.a - accA) * p.w * 0.5;
+    return vec4(fbRound(acc), accA);
 }
 )glsl", false, true});
 
@@ -46,7 +49,7 @@ vec4 effect(vec2 uv, vec4 p) {
     c = rot(ang) * (c * z) + drift;
     vec3 prev = fbFetch(c / vec2(uAspect, 1.0) + 0.5) * fbKeep(life);
     vec3 outc = max(cur.rgb, prev);
-    return vec4(fbRound(outc), cur.a);
+    return vec4(fbRound(outc), max(cur.a, fbFetchA(c / vec2(uAspect, 1.0) + 0.5) * fbKeep(life)));
 }
 )glsl", false, true});
 

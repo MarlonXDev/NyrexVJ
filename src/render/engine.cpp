@@ -2253,6 +2253,8 @@ bool Engine::ensureEffect(size_t index) {
     effect.personFit = glGetUniformLocation(program, "uPersonFit");
     effect.pluginTex = def.isPlugin ? glGetUniformLocation(program, "uPlugin") : -1;
     effect.pluginReady = def.isPlugin ? glGetUniformLocation(program, "uPluginReady") : -1;
+    effect.alphaMode = glGetUniformLocation(program, "uAlphaMode");
+    effect.alphaSource = glGetUniformLocation(program, "uAlphaSource");
     effect.usesPrevious = def.usesPrevious;
     return true;
 }
@@ -2336,6 +2338,11 @@ void Engine::shutdown() {
     chainPreviewB_.destroy();
     for (RenderTarget& target : chainPreviewFeedback_) {
         target.destroy();
+    }
+    alphaScratch_.destroy();
+    if (unpremultiplyProgram_) {
+        glDeleteProgram(unpremultiplyProgram_);
+        unpremultiplyProgram_ = 0;
     }
     for (SpoutInput& slot : spoutSlots_) {
         slot.release();
@@ -4565,6 +4572,19 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, co
     }
 }
 
+bool Engine::layerSourceHasAlpha(int clipIndex) const {
+    if (clipIndex < 0 || static_cast<size_t>(clipIndex) >= scenes_.size()) {
+        return false;
+    }
+    if (scenes_[static_cast<size_t>(clipIndex)]) {
+        return sceneRenderer_.lastDrawAlpha();
+    }
+    if (static_cast<size_t>(clipIndex) < media_.size() && media_[static_cast<size_t>(clipIndex)]) {
+        return media_[static_cast<size_t>(clipIndex)]->videoInfo().hasAlpha;
+    }
+    return false;
+}
+
 void Engine::requestPreview(int layer, int column) {
     previewLayer_ = std::clamp(layer, 0, kLayerCount - 1);
     previewColumn_ = std::clamp(column, 0, kColumnCount - 1);
@@ -4618,7 +4638,9 @@ void Engine::renderPreview() {
     RenderTarget* previewOut = &previewB_;
     applyTransform(layer.clipTransform[previewCell], previewIn, previewOut);
     applyTransform(layer.transform, previewIn, previewOut);
+    chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
     previewResult_ = runChain(layer.fx, previewFeedback_.data(), previewFeedbackUsed_.data(), previewIn, previewOut, 0, -1);
+    chainAlphaAware_ = false;
     for (size_t k = 0; k < previewFeedback_.size(); ++k) {
         if (previewFeedback_[k].fbo && !previewFeedbackUsed_[k]) {
             releaseFeedback(previewFeedback_[k]);
@@ -4703,6 +4725,11 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
 
         if (effect.usesPrevious && !feedback[s].fbo && acquireFeedback(feedback[s], source->width, source->height)) {
             feedback[s].effect = slot.effect;
+            if (chainAlphaAware_ && effectLibrary()[static_cast<size_t>(slot.effect)].alphaKind != kEffectAlphaLegacy) {
+                feedback[s].bind();
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+            }
         }
 
         GLuint pluginTexture = 0;
@@ -4711,12 +4738,29 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             pluginReady = stepPluginEffect(static_cast<size_t>(slot.effect), &feedback[s], *in, params, pluginTexture);
         }
 
+        int alphaMode = 0;
+        if (chainAlphaAware_ && effect.alphaMode >= 0) {
+            alphaMode = effectLibrary()[static_cast<size_t>(slot.effect)].alphaKind;
+            if (alphaMode == kEffectAlphaColor && !unpremultiplyInto(*in)) {
+                alphaMode = kEffectAlphaBody;
+            }
+        }
+
         out->bind();
         glDisable(GL_BLEND);
         glUseProgram(effect.id);
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, in->texture);
+        glBindTexture(GL_TEXTURE_2D, alphaMode == kEffectAlphaColor ? alphaScratch_.texture : in->texture);
         glUniform1i(effect.tex, 0);
+        if (effect.alphaMode >= 0) {
+            glUniform1i(effect.alphaMode, alphaMode);
+        }
+        if (alphaMode == kEffectAlphaColor && effect.alphaSource >= 0) {
+            glActiveTexture(GL_TEXTURE6);
+            glBindTexture(GL_TEXTURE_2D, in->texture);
+            glUniform1i(effect.alphaSource, 6);
+            glActiveTexture(GL_TEXTURE0);
+        }
         if (effect.usesPrevious) {
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, feedback[s].texture ? feedback[s].texture : blackTexture_);
@@ -4768,6 +4812,11 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             glActiveTexture(GL_TEXTURE0);
         }
         triangle_.draw();
+        if (alphaMode == kEffectAlphaColor) {
+            glActiveTexture(GL_TEXTURE6);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glActiveTexture(GL_TEXTURE0);
+        }
         if (personBound) {
             glActiveTexture(GL_TEXTURE3);
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -4794,6 +4843,39 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         std::swap(in, out);
     }
     return in;
+}
+
+bool Engine::unpremultiplyInto(const RenderTarget& source) {
+    if (!unpremultiplyProgram_) {
+        static const char* kUnpremultiplyBody = R"glsl(
+uniform sampler2D uTex;
+void main() {
+    vec4 c = texture(uTex, vUv);
+    fragColor = c.a > 0.0 ? vec4(clamp(c.rgb / c.a, 0.0, 1.0), c.a) : vec4(0.0);
+}
+)glsl";
+        std::string error;
+        unpremultiplyProgram_ = buildProgram(clipVertexSource(), std::string(kPassHeader) + kUnpremultiplyBody, &error);
+        if (!unpremultiplyProgram_) {
+            logLine("Unpremultiply shader failed: " + error);
+            return false;
+        }
+        unpremultiplyTex_ = glGetUniformLocation(unpremultiplyProgram_, "uTex");
+    }
+    if (alphaScratch_.width != source.width || alphaScratch_.height != source.height || !alphaScratch_.fbo) {
+        alphaScratch_.destroy();
+        if (!alphaScratch_.create(source.width, source.height)) {
+            return false;
+        }
+    }
+    alphaScratch_.bind();
+    glDisable(GL_BLEND);
+    glUseProgram(unpremultiplyProgram_);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, source.texture);
+    glUniform1i(unpremultiplyTex_, 0);
+    triangle_.draw();
+    return true;
 }
 
 RenderTarget* Engine::runPlanEffect(size_t effectIndex, int stateKey, const EffectSlot& slot, const std::array<float, kParamCount>& params, float mixAmount, RenderTarget* in, RenderTarget* out) {
@@ -4910,7 +4992,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         applyTransform(layer.clipTransform[activeColumn], scopeIn, scopeOut);
         applyTransform(layer.transform, scopeIn, scopeOut);
 
+        chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
         RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
+        chainAlphaAware_ = false;
         if (updatePreviews && !hidden) {
             result = applyLayerFade(l, clipIndex, layer, result, result == chainSource ? chainScratch : chainSource);
         }

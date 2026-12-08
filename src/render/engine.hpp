@@ -524,6 +524,8 @@ private:
         GLint personFit = -1;
         GLint pluginTex = -1;
         GLint pluginReady = -1;
+        GLint alphaMode = -1;
+        GLint alphaSource = -1;
         bool usesPrevious = false;
         std::vector<PassProgram> passes;
         std::shared_ptr<const ShaderPlan> plan;
@@ -739,6 +741,8 @@ private:
     void finishPlaygroundBuild(bool success, const std::string& errors);
     void drawPlayground();
     void destroyPlaygroundBuild();
+    bool unpremultiplyInto(const RenderTarget& source);
+    bool layerSourceHasAlpha(int clipIndex) const;
     RenderTarget* runPlanEffect(size_t effectIndex, int stateKey, const EffectSlot& slot, const std::array<float, kParamCount>& params, float mixAmount, RenderTarget* in, RenderTarget* out);
     bool allocateShaderState(ShaderPassState& state, size_t clipIndex, const ShaderPlan& plan, int width, int height, std::string& error, std::string& note);
     void drawShaderInstance(size_t clipIndex, int instance, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale, double clock, const RenderTarget& target, const ShaderValues& stored);
@@ -888,6 +892,10 @@ private:
     double chainPreviewClock_ = 0.0;
     int chainPreviewClip_ = -2;
     RenderTarget chainPreviewA_;
+    RenderTarget alphaScratch_;
+    GLuint unpremultiplyProgram_ = 0;
+    GLint unpremultiplyTex_ = -1;
+    bool chainAlphaAware_ = false;
     RenderTarget chainPreviewB_;
     std::array<FeedbackTarget, kEffectSlots> chainPreviewFeedback_;
     std::array<bool, kEffectSlots> chainPreviewFeedbackUsed_{};

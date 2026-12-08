@@ -21,6 +21,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -1791,6 +1792,7 @@ void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
     const Composition saved = engine.comp;
     int sceneClip = -1;
     int videoClip = -1;
+    int solidClip = -1;
     {
         TempData data("nyrexvj_alpha3d_selftest");
         ScenePack pack;
@@ -1800,6 +1802,9 @@ void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
         ScenePack halfPack = pack;
         halfPack.doc.background.opacity = 0.5f;
         wrote = wrote && writeScenePackFile(data.root() / "clips" / "alpha_fg_half.nyxclip", halfPack, error);
+        ScenePack solidPack = pack;
+        solidPack.doc = quadDoc({makeQuad({-0.3f, 0.0f, 0.0f}, {0.1f, 0.8f, 0.2f}), makeQuad({0.3f, 0.1f, 0.4f}, {0.9f, 0.15f, 0.1f}, 0.5f)}, false);
+        wrote = wrote && writeScenePackFile(data.root() / "clips" / "alpha_fg_solid.nyxclip", solidPack, error);
         {
             std::ofstream shader(data.root() / "shaders" / "alpha_bg.glsl", std::ios::binary | std::ios::trunc);
             shader << kMovingVideo;
@@ -1808,6 +1813,7 @@ void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
         engine.syncLibrary();
         sceneClip = clipIndexByName(packClipName("alpha_fg"));
         const int halfClip = clipIndexByName(packClipName("alpha_fg_half"));
+        solidClip = clipIndexByName(packClipName("alpha_fg_solid"));
         videoClip = clipIndexByName(shaderClipName("alpha_bg"));
         check.expect("alpha engine: the scene packs with a transparent background and the moving video clip are in the library", wrote && sceneClip >= 0 && halfClip >= 0 && videoClip >= 0, "packs " + std::string(wrote ? "written" : error) + ", scene clips " + std::to_string(sceneClip) + "/" + std::to_string(halfClip) + ", video clip " + std::to_string(videoClip));
         if (wrote && sceneClip >= 0 && videoClip >= 0) {
@@ -1921,6 +1927,8 @@ void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
                 std::vector<std::string> fills;
                 std::vector<std::string> eats;
                 std::vector<std::string> both;
+                std::vector<std::pair<std::string, double>> againstBlack;
+                std::vector<std::string> colourAtZero;
                 for (const int index : effects) {
                     Composition show = makeShow(-1, sceneClip, 1.0f);
                     setEffect(show.layers[1].fx[0], index);
@@ -1930,23 +1938,79 @@ void runAlphaEngineChecks(Engine& engine, Checker& check, json& report) {
                     }
                     size_t filled = 0;
                     size_t eaten = 0;
+                    size_t colourWithoutAlpha = 0;
                     for (size_t i = 0; i < fg.count(); ++i) {
                         const unsigned char was = fg.pixels[i * 4u + 3u];
                         const unsigned char now = result.pixels[i * 4u + 3u];
                         filled += was == 0 && now > 8 ? 1 : 0;
                         eaten += was == 255 && now < 247 ? 1 : 0;
+                        const unsigned char brightest = std::max(result.pixels[i * 4u], std::max(result.pixels[i * 4u + 1u], result.pixels[i * 4u + 2u]));
+                        colourWithoutAlpha += now == 0 && brightest > 16 ? 1 : 0;
+                    }
+                    double premultipliedWorstMean = -1.0;
+                    static const char* const kAddsOwnPicture[] = {"Shockwave", "Crystal Tunnel", "Sphere Map", "VHS", "Prism Glass", "Frosted Glass", "Crystal Facets", "Mandala Fold", "Shatter", "Image Terrain", "Kaleido Neon", "Chrome Liquid"};
+                    bool addsOwnPicture = false;
+                    for (const char* own : kAddsOwnPicture) {
+                        addsOwnPicture = addsOwnPicture || effectLibrary()[static_cast<size_t>(index)].name == own;
+                    }
+                    if (solidClip >= 0 && !addsOwnPicture && effectLibrary()[static_cast<size_t>(index)].alphaKind == kEffectAlphaBody) {
+                        Composition black = makeShow(-1, solidClip, 1.0f);
+                        setEffect(black.layers[1].fx[0], index);
+                        const OutputFrame overBlack = renderShow(engine, black, false, 6);
+                        if (overBlack.ok && overBlack.count() == result.count()) {
+                            double sum = 0.0;
+                            for (size_t i = 0; i < result.count(); ++i) {
+                                const double a = result.pixels[i * 4u + 3u] / 255.0;
+                                for (size_t c = 0; c < 3; ++c) {
+                                    sum += std::abs(result.pixels[i * 4u + c] * a - overBlack.pixels[i * 4u + c]);
+                                }
+                            }
+                            premultipliedWorstMean = sum / static_cast<double>(result.count() * 3u);
+                        }
+                    }
+                    unsigned long long opaqueHash = 0;
+                    if (videoClip >= 0) {
+                        Composition opaque = makeShow(videoClip, -1, 1.0f);
+                        setEffect(opaque.layers[0].fx[0], index);
+                        const OutputFrame solid = renderShow(engine, opaque, false, 6);
+                        if (solid.ok) {
+                            opaqueHash = 1469598103934665603ull;
+                            for (size_t i = 0; i < solid.count() * 4u; ++i) {
+                                opaqueHash = (opaqueHash ^ solid.pixels[i]) * 1099511628211ull;
+                            }
+                        }
                     }
                     const double filledShare = baseEmpty > 0 ? static_cast<double>(filled) / static_cast<double>(baseEmpty) : 0.0;
                     const double eatenShare = baseSolid > 0 ? static_cast<double>(eaten) / static_cast<double>(baseSolid) : 0.0;
                     const std::string& name = effectLibrary()[static_cast<size_t>(index)].name;
-                    audit[name] = {{"filled", filledShare}, {"eaten", eatenShare}};
+                    char hashText[17];
+                    std::snprintf(hashText, sizeof(hashText), "%016llx", opaqueHash);
+                    audit[name] = {{"filled", filledShare}, {"eaten", eatenShare}, {"colourWithoutAlpha", colourWithoutAlpha}, {"opaqueHash", hashText}, {"alphaKind", effectLibrary()[static_cast<size_t>(index)].alphaKind}};
+                    if (premultipliedWorstMean >= 0.0) {
+                        audit[name]["againstBlackMean"] = premultipliedWorstMean;
+                        againstBlack.push_back({name, premultipliedWorstMean});
+                    }
+                    if (effectLibrary()[static_cast<size_t>(index)].alphaKind != kEffectAlphaLegacy && colourWithoutAlpha > 0) {
+                        colourAtZero.push_back(name);
+                    }
                     const bool fillsAlpha = filledShare >= 0.02;
                     const bool eatsAlpha = eatenShare >= 0.02;
                     (fillsAlpha && eatsAlpha ? both : (fillsAlpha ? fills : (eatsAlpha ? eats : keeps))).push_back(name);
                 }
                 const size_t measured = keeps.size() + fills.size() + eats.size() + both.size();
                 const auto listed = [](const std::vector<std::string>& names, const char* name) { return std::find(names.begin(), names.end(), name) != names.end(); };
-                check.expect("alpha engine: the effect audit measured every effect on a 3D layer with a transparent background and tells effects that keep alpha from effects that fill it", measured > 20 && measured == effects.size() && baseEmpty > 1000 && baseSolid > 500 && listed(keeps, "Posterize") && listed(fills, "Invert"), "measured " + std::to_string(measured) + " of " + std::to_string(effects.size()) + ", picture without effect: empty " + std::to_string(baseEmpty) + ", opaque " + std::to_string(baseSolid));
+                check.expect("alpha engine: the effect audit measured every effect on a 3D layer with a transparent background and tells effects that keep alpha from effects that fill it", measured > 20 && measured == effects.size() && baseEmpty > 1000 && baseSolid > 500 && listed(keeps, "Posterize") && listed(keeps, "Invert") && listed(fills, "Glow"), "measured " + std::to_string(measured) + " of " + std::to_string(effects.size()) + ", picture without effect: empty " + std::to_string(baseEmpty) + ", opaque " + std::to_string(baseSolid));
+                double worstAgainstBlack = 0.0;
+                std::string worstName;
+                for (const auto& item : againstBlack) {
+                    if (item.second > worstAgainstBlack) {
+                        worstAgainstBlack = item.second;
+                        worstName = item.first;
+                    }
+                }
+                check.expect("alpha engine: no alpha aware effect paints colour where its alpha is 0", colourAtZero.empty(), colourAtZero.empty() ? std::string("none") : colourAtZero.front() + " and " + std::to_string(colourAtZero.size() - 1) + " more");
+                check.expect("alpha engine: every spatial effect that adds no picture of its own gives on a transparent 3D layer the same premultiplied colour as on the same scene over black, within 0.5 of 255 on average", againstBlack.size() >= 30 && worstAgainstBlack <= 0.5, std::to_string(againstBlack.size()) + " effects, worst mean " + number(worstAgainstBlack) + " (" + worstName + ")");
+                out["effectAudit"]["againstBlackWorst"] = {{"effect", worstName}, {"mean", worstAgainstBlack}};
                 out["effectAudit"]["measured"] = measured;
                 out["effectAudit"]["keepAlpha"] = keeps;
                 out["effectAudit"]["fillTransparentArea"] = fills;

@@ -53,7 +53,7 @@ The two `mixer.*` rows are not new: the opacity and the blend mode of layers and
 7. **Limits.** At most 16,384 owners with values and 8,192 listed values per report; the total is counted and the report says how many are listed.
 
 ## The option for approximate values
-The import dialog has the option **Also take over position and scale values that are only approximate** (off by default; it is not remembered). It decides about the two `approximate` rows and nothing else.
+The import dialog has the option **Also take over values that are only approximate (position, scale, text clips)** (off by default; it is not remembered). On this page it decides about the two `approximate` rows and nothing else. Since 0.121.0 it also turns text generators into text clips, see [RESOPORT_AUTOMATION.md](RESOPORT_AUTOMATION.md).
 
 With the option off, no transform value of the file is written into the composition. With it on:
 - **Position X** becomes `x = value / width of the Resolume composition`, limited to plus or minus 200 percent of the picture, the most NyrexVJ allows.

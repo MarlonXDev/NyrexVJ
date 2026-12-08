@@ -24,6 +24,7 @@ constexpr int kMaxSearchDepth = 6;
 constexpr size_t kMaxListed = 12;
 constexpr size_t kMaxReportNames = 4096;
 constexpr size_t kMaxCandidates = 16;
+constexpr size_t kMaxImportedText = 4096;
 constexpr size_t kMaxExternalFolders = 256;
 constexpr size_t kMaxRecordedPath = 4096;
 constexpr size_t kMaxTrackedPaths = 4096;
@@ -63,7 +64,13 @@ struct ClipInfo {
     std::string path;
     SourceKind source = SourceKind::Other;
     int xmlNode = -1;
+    std::string generatorType;
+    std::string text;
+    bool textFound = false;
+    std::vector<std::string> generatorParams;
 };
+
+bool isTextGenerator(const std::string& type);
 
 struct LayerInfo {
     int index = 0;
@@ -216,7 +223,7 @@ private:
     const std::atomic<bool>* cancel_ = nullptr;
 };
 
-enum class CellState { Imported, Missing, Unsupported, Generator, Router, Other, Outside, Ambiguous, External, Deselected, Collided };
+enum class CellState { Imported, Missing, Unsupported, Generator, Router, Other, Outside, Ambiguous, External, Deselected, Collided, TextClip };
 
 struct CellResult {
     std::string id;
@@ -230,6 +237,8 @@ struct CellResult {
     std::string name;
     std::string recordedPath;
     std::string file;
+    std::string text;
+    std::vector<std::string> notTakenOver;
 };
 
 enum class Fidelity { Exact, Approximate, NotSupported };
@@ -250,6 +259,8 @@ struct Report {
     int clipsMissing = 0;
     int clipsUnsupported = 0;
     int clipsGenerator = 0;
+    int clipsText = 0;
+    int textClipsHeldBack = 0;
     int clipsRouter = 0;
     int clipsOther = 0;
     int clipsAmbiguous = 0;
@@ -320,6 +331,7 @@ struct BuildOptions {
     std::function<std::string(int clipIndex)> clipNameAt;
     bool applyApproximate = false;
     const std::vector<EffectRow>* effectRows = nullptr;
+    std::function<int(const ClipInfo& clip)> textClipFor;
 };
 
 nvj::Composition buildComposition(const Document& doc, const std::vector<ResolvedClip>& resolved, const std::function<int(const std::string& file)>& clipIndexFor, Report& report);

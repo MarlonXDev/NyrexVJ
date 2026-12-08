@@ -831,6 +831,29 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
                     }
                 } else if (type == "GeneratorVideoSource") {
                     clip.source = SourceKind::Generator;
+                    for (int pass : xml.nodes[static_cast<size_t>(source)].children) {
+                        if (xml.nodes[static_cast<size_t>(pass)].tag == "RenderPass" && attr(xml, pass, "baseType") == "Generator") {
+                            clip.generatorType = attr(xml, pass, "type");
+                            if (isTextGenerator(clip.generatorType)) {
+                                const int passParams = childWithTag(xml, pass, "Params");
+                                if (passParams >= 0) {
+                                    for (int param : xml.nodes[static_cast<size_t>(passParams)].children) {
+                                        const std::string& paramName = attr(xml, param, "name");
+                                        if (xml.nodes[static_cast<size_t>(param)].tag == "ParamText" && paramName == "Text" && !clip.textFound) {
+                                            const std::string* value = xml.nodes[static_cast<size_t>(param)].attribute("value");
+                                            if (value != nullptr) {
+                                                clip.text = value->size() > kMaxImportedText ? value->substr(0, kMaxImportedText) : *value;
+                                                clip.textFound = true;
+                                            }
+                                        } else if (!paramName.empty() && clip.generatorParams.size() < 32) {
+                                            clip.generatorParams.push_back(paramName);
+                                        }
+                                    }
+                                }
+                            }
+                            break;
+                        }
+                    }
                 } else if (type == "CompositionRouterVideoSource") {
                     clip.source = SourceKind::Router;
                 }
@@ -1595,6 +1618,10 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             cell.recordedPath = clip.path.size() > 260 ? clip.path.substr(0, 260) : clip.path;
             cell.file = file;
             cell.placeholder = placeholder;
+            if (state == CellState::TextClip) {
+                cell.text = clip.text.size() > 200 ? clip.text.substr(0, 200) : clip.text;
+                cell.notTakenOver = clip.generatorParams;
+            }
             if (item != nullptr) {
                 cell.how = item->how;
                 if (state == CellState::Ambiguous) {
@@ -1651,6 +1678,33 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             continue;
         }
         if (clip.source == SourceKind::Generator) {
+            const bool textClip = isTextGenerator(clip.generatorType) && clip.textFound && !clip.text.empty();
+            const bool inGrid = clip.layer >= 0 && clip.layer < kLayerCount && clip.column >= 0 && clip.column < kColumnCount;
+            const std::tuple<int, int, int> position(clip.deck, clip.layer, clip.column);
+            if (textClip && !options.applyApproximate) {
+                ++report.textClipsHeldBack;
+                addCell(clip, CellState::Generator, std::string(), nullptr, false);
+                continue;
+            }
+            if (textClip && inGrid && taken.count(position) == 0) {
+                if (!options.textClipFor) {
+                    ++report.clipsText;
+                    addCell(clip, CellState::TextClip, std::string(), nullptr, false);
+                    continue;
+                }
+                const int index = options.textClipFor(clip);
+                if (index >= 0) {
+                    Layer& layer = decks[static_cast<size_t>(clip.deck)].layers[static_cast<size_t>(clip.layer)];
+                    taken.insert(position);
+                    layer.setCell(static_cast<size_t>(clip.column), index);
+                    label(layer, static_cast<size_t>(clip.column), clip, index);
+                    ++deckCells[static_cast<size_t>(clip.deck)];
+                    ++report.clipsText;
+                    addCell(clip, CellState::TextClip, std::string(), nullptr, false);
+                    fieldBuild.clipPlaced[i] = 1;
+                    continue;
+                }
+            }
             ++report.clipsGenerator;
             addCell(clip, CellState::Generator, std::string(), nullptr, false);
             continue;
@@ -1826,6 +1880,10 @@ const char* fidelityName(Fidelity fidelity) {
     return "not supported";
 }
 
+bool isTextGenerator(const std::string& type) {
+    return type == "BlockTextGenerator" || type == "TextGenerator";
+}
+
 const char* cellStateName(CellState state) {
     switch (state) {
     case CellState::Imported:
@@ -1850,6 +1908,8 @@ const char* cellStateName(CellState state) {
         return "deck not chosen for the import";
     case CellState::Collided:
         return "same cell as an earlier clip, not placed";
+    case CellState::TextClip:
+        return "text generator, taken over as a text clip with its text only";
     }
     return "unknown";
 }
@@ -1899,6 +1959,8 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("media clips", Fidelity::NotSupported, report.clipsUnsupported, "the file type cannot be played by NyrexVJ");
     add("media clips", Fidelity::NotSupported, report.clipsSkippedPosition, "the cell lies outside the 4 layers and 8 columns");
     add("generator clips", Fidelity::NotSupported, report.clipsGenerator, "no verified counterpart, the parameters of a Resolume generator are not known");
+    add("text generator clips", Fidelity::Approximate, report.clipsText, "taken over as a text clip with the text of the file; the font, size, position, rotation, colour and outline of the Resolume text are not verified, the text clip uses the defaults of NyrexVJ");
+    add("text generator clips", Fidelity::NotSupported, report.textClipsHeldBack, "the text would become a text clip, which only happens when approximate values are switched on");
     add("router clips", Fidelity::NotSupported, report.clipsRouter, "a composition router has no counterpart in a file import");
     add("other clip sources", Fidelity::NotSupported, report.clipsOther, "the kind of source is not known");
     appendEffectClasses(doc, report, out);
@@ -2028,6 +2090,8 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
     counts["clipsMissing"] = report.clipsMissing;
     counts["clipsUnsupported"] = report.clipsUnsupported;
     counts["clipsGenerator"] = report.clipsGenerator;
+    counts["clipsText"] = report.clipsText;
+    counts["textClipsHeldBack"] = report.textClipsHeldBack;
     counts["clipsRouter"] = report.clipsRouter;
     counts["clipsOther"] = report.clipsOther;
     counts["clipsOutside"] = report.clipsSkippedPosition;
@@ -2064,6 +2128,11 @@ std::string reportJson(const Document& doc, const Report& report, const ReportCo
         entry["state"] = cellStateName(cell.state);
         entry["name"] = cell.name;
         entry["recordedPath"] = cell.recordedPath;
+        if (cell.state == CellState::TextClip) {
+            entry["text"] = cell.text;
+            entry["generator"] = "text";
+            entry["notTakenOver"] = cell.notTakenOver;
+        }
         if (cell.placeholder) {
             entry["placeholder"] = true;
         }
@@ -2213,6 +2282,15 @@ std::string reportText(const Document& doc, const Report& report, const ReportCo
         }
         if (cell.placeholder) {
             out += ", kept as a missing clip";
+        }
+        if (cell.state == CellState::TextClip) {
+            out += ", text '" + cell.text + "'";
+            if (!cell.notTakenOver.empty()) {
+                out += "; not taken over:";
+                for (size_t k = 0; k < cell.notTakenOver.size(); ++k) {
+                    out += (k == 0 ? " " : ", ") + cell.notTakenOver[k];
+                }
+            }
         }
         for (const std::string& candidate : cell.candidates) {
             out += "\n    candidate " + candidate;

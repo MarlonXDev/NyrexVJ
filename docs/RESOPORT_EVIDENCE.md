@@ -20,8 +20,8 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 <!-- evidence-counts:begin -->
 | What | Number |
 | --- | --- |
-| entries | 81 |
-| cite a line of the file 7.22.4 | 43 |
+| entries | 82 |
+| cite a line of the file 7.22.4 | 44 |
 | cite a line of the file 7.29.0 | 3 |
 | cite no line (nothing in any real file) | 35 |
 | of those, taken over by their name only (the blend modes that no real file shows) | 14 |
@@ -98,7 +98,8 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 | automation, generator and composition setting | `envelope.play_mode` | `PlayMode` | - | not supported | 7.22.4:1111 |
 | automation, generator and composition setting | `generator.wire` | `WireGenerator` | - | not supported | 7.22.4:811 |
 | automation, generator and composition setting | `generator.ffgl` | `FFGLGenerator` | - | not supported | 7.29.0:28 |
-| automation, generator and composition setting | `generator.other` | `TextGenerator` | - | not supported | 7.22.4:1058 |
+| automation, generator and composition setting | `generator.text_block` | `BlockTextGenerator` | - | approximate | 7.22.4:712 |
+| automation, generator and composition setting | `generator.text` | `TextGenerator` | - | approximate | 7.22.4:1058 |
 | automation, generator and composition setting | `clip.trigger_cell` | `Clip` | - | exact | 7.22.4:389 |
 | automation, generator and composition setting | `composition.identity` | `Composition` | - | exact | 7.22.4:2 |
 | automation, generator and composition setting | `composition.layer_groups` | `layerGroup` | - | exact | 7.22.4:198 |

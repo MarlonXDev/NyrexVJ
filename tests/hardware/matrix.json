@@ -4614,7 +4614,7 @@
           "id": "A-RP-12",
           "kind": "ctest",
           "name": "nvj_resoport_evidence_tests",
-          "note": "the 81 entries of the evidence index (mapping, effect type, effect setting, automation and blend mode rows) against docs/RESOPORT_EVIDENCE.md and against the two real files: the SHA-256 of both files against the page and the README, the licence files, every cited line read from the real file and checked for its tag, name and unique type id, an entry that cites none never exact, the blend names that no file shows (14) the only approximate entries without a line, every blend mixer name of both files (Alpha, Add) covered by a row, the table of blend modes against blendModeFor, and the report of made-up compositions that count blend modes taken over by name only; no real show composition and no picture from Resolume"
+          "note": "the 82 entries of the evidence index (mapping, effect type, effect setting, automation and blend mode rows) against docs/RESOPORT_EVIDENCE.md and against the two real files: the SHA-256 of both files against the page and the README, the licence files, every cited line read from the real file and checked for its tag, name and unique type id, an entry that cites none never exact, the blend names that no file shows (14) the only approximate entries without a line, every blend mixer name of both files (Alpha, Add) covered by a row, the table of blend modes against blendModeFor, and the report of made-up compositions that count blend modes taken over by name only; no real show composition and no picture from Resolume"
         },
         {
           "id": "A-RP-13",

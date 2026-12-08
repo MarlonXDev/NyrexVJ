@@ -55,9 +55,9 @@ It belongs to [ADR 0109](adr/0109-resoport-effect-lists-are-read-and-reported-an
 9. **Limits.** At most 4,096 effects with at most 64 parameters each are listed, the total is counted and the report says how many are listed.
 
 ## The option for approximate values
-The import dialog has the option **Also take over position and scale values that are only approximate** (off by default; it is not remembered). Its label names position and scale because those are the only values it switches today. It would also decide about an effect type whose row is `approximate`. The settings `effect.order`, `effect.mixer_type` and `param.range` are not switched by it: they apply to every effect that a row allows.
+The import dialog has the option **Also take over values that are only approximate (position, scale, text clips)** (off by default; it is not remembered). Its label names what it switches today: Position X and Scale, and since 0.121.0 the text generators that become text clips. It would also decide about an effect type whose row is `approximate`. The settings `effect.order`, `effect.mixer_type` and `param.range` are not switched by it: they apply to every effect that a row allows.
 
-With the shipped table the option changes nothing for effects, because no effect type has a row that maps. The label has to be reworded in the same change that adds the first such row.
+With the shipped table the option changes nothing for effects, because no effect type has a row that maps. The label has to name effects in the same change that adds the first such row.
 
 ## What the report shows
 - **JSON.** The key `effectMapping` holds the counts, the total, the number listed and one entry per effect with its owner, its position, its type, its parameters, its mixer, its outcome and the reason. `version` stays 1, and the older key `effects` is unchanged.

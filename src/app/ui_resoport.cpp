@@ -6,6 +6,8 @@
 #include "core/resoport_apply.hpp"
 #include "core/resoport_conflicts.hpp"
 #include "core/sha256.hpp"
+#include "core/generator_files.hpp"
+#include "core/text_doc.hpp"
 #include "media/media_image.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
@@ -614,6 +616,34 @@ void App::serviceResoPort() {
     if (!staged.backupName.empty()) {
         refreshUserPresets();
     }
+    int noRoomText = 0;
+    const std::vector<bool> textDecks = resoPortSelection(noRoomText);
+    std::map<std::string, std::string> textStems;
+    if (d.approximate) {
+        std::vector<std::string> takenStems = text::listTextDocs();
+        for (const resoport::ClipInfo& clip : d.check.document.clips) {
+            if (clip.source != resoport::SourceKind::Generator || !resoport::isTextGenerator(clip.generatorType) || !clip.textFound || clip.text.empty()) {
+                continue;
+            }
+            if (clip.deck < 0 || static_cast<size_t>(clip.deck) >= textDecks.size() || !textDecks[static_cast<size_t>(clip.deck)]) {
+                continue;
+            }
+            if (clip.layer < 0 || clip.layer >= kLayerCount || clip.column < 0 || clip.column >= kColumnCount) {
+                continue;
+            }
+            const std::string stem = gen::uniqueName("Resolume " + (clip.name.empty() ? std::string("Text") : clip.name), takenStems);
+            text::TextDoc doc;
+            doc.text = clip.text;
+            std::string error;
+            if (text::saveTextDoc(stem, doc, error)) {
+                takenStems.push_back(stem);
+                textStems[clip.id] = stem;
+                staged.created.push_back(pathToUtf8(text::textDocPath(stem)));
+            } else {
+                d.failures.push_back({resoport::FailureKind::Copy, clip.name, error});
+            }
+        }
+    }
     rescanLibrary();
     engine_.syncLibrary();
     assetsDirty_ = true;
@@ -635,6 +665,10 @@ void App::serviceResoPort() {
     options.applyApproximate = d.approximate;
     options.placeholderFor = placeholderClip;
     options.clipNameAt = libraryNameAt;
+    options.textClipFor = [this, &textStems](const resoport::ClipInfo& clip) {
+        const auto found = textStems.find(clip.id);
+        return found == textStems.end() ? -1 : clipIndexByName(textClipName(found->second));
+    };
     resoport::Report report;
     const std::shared_ptr<Composition> comp = std::make_shared<Composition>(resoport::buildComposition(d.check.document, d.check.resolved, [&indexes](const std::string& file) {
         const auto found = indexes.find(file);
@@ -887,6 +921,12 @@ void App::drawResoPort() {
         if (r.clipsGenerator > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d generator clips are not imported"), r.clipsGenerator).c_str());
         }
+        if (r.clipsText > 0) {
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d text generators become text clips with their text only, size, colour and position are not taken over"), r.clipsText).c_str());
+        }
+        if (r.textClipsHeldBack > 0) {
+            ImGui::TextDisabled("%s", formatted(tr("%d text generators are not taken over because approximate values are off"), r.textClipsHeldBack).c_str());
+        }
         if (r.clipsRouter + r.clipsOther > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d clips from other sources are not imported"), r.clipsRouter + r.clipsOther).c_str());
         }
@@ -988,13 +1028,13 @@ void App::drawResoPort() {
             }
             ImGui::TreePop();
         }
-        if (fields.switchedOff + fields.heldBack + fields.applied > 0) {
+        if (fields.switchedOff + fields.heldBack + fields.applied > 0 || r.clipsText + r.textClipsHeldBack > 0) {
             ImGui::BeginDisabled(busy);
-            if (ImGui::Checkbox(tr("Also take over position and scale values that are only approximate"), &d.approximate)) {
+            if (ImGui::Checkbox(tr("Also take over values that are only approximate (position, scale, text clips)"), &d.approximate)) {
                 d.previewDirty = true;
             }
             ImGui::EndDisabled();
-            ImGui::TextDisabled("%s", tr("Off by default. Only Position X and Scale are taken over, and only where Position Y, rotation and anchors of the same transform are not set. What these values are measured against in Resolume is not verified, so the picture may not match."));
+            ImGui::TextDisabled("%s", tr("Off by default. Only Position X and Scale are taken over, and only where Position Y, rotation and anchors of the same transform are not set. Text generators become text clips with their text only. What these values are measured against in Resolume is not verified, so the picture may not match."));
         }
         for (const std::string& name : r.unknownBlends) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("Blend mode %s is unknown, Normal is used"), name.c_str()).c_str());

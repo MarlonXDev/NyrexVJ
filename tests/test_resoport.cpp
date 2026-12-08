@@ -844,7 +844,7 @@ void testRealFiles() {
     CHECK(built->layers[0].blend == nvj::BlendAdd && built->layers[1].opacity == 0.5f);
     CHECK(built->groups[0].blend == nvj::BlendNormal && built->groups[0].opacity == 1.0f);
     CHECK(report.groupsTaken == 1 && report.groupsSkipped == 0 && report.layersGrouped == 1 && report.layersGroupLost == 0);
-    CHECK(report.clipsMissing == 4 && report.clipsGenerator == 3 && report.clipsRouter == 1 && report.cellsTotal == 8);
+    CHECK(report.clipsMissing == 4 && report.clipsGenerator == 1 && report.textClipsHeldBack == 2 && report.clipsRouter == 1 && report.cellsTotal == 8);
     const std::vector<Classification> classes = classify(old, report);
     CHECK(hasClass(classes, "layer groups (membership, blend mode, opacity)", Fidelity::Exact, 1));
     bool tempoReason = false;
@@ -1486,6 +1486,78 @@ void testStagingTransaction() {
 
 }
 
+void testTextGeneratorsBecomeTextClips() {
+    Document old;
+    std::string error;
+    CHECK(loadDocument(text(realFilesDir() / "arena-7.22.4-groups-transform-text.avc"), old, error));
+    std::vector<const ClipInfo*> texts;
+    for (const ClipInfo& clip : old.clips) {
+        if (clip.source == SourceKind::Generator && isTextGenerator(clip.generatorType)) {
+            texts.push_back(&clip);
+        }
+    }
+    CHECK(texts.size() == 2);
+    if (texts.size() == 2) {
+        CHECK(texts[0]->generatorType == "BlockTextGenerator" && texts[0]->name == "Text Block" && texts[0]->textFound && texts[0]->text == "Resolume");
+        CHECK(texts[1]->generatorType == "TextGenerator" && texts[1]->name == "Text Animator" && texts[1]->textFound && texts[1]->text == "Resolume");
+        CHECK(std::find(texts[0]->generatorParams.begin(), texts[0]->generatorParams.end(), "Size") != texts[0]->generatorParams.end());
+        CHECK(std::find(texts[0]->generatorParams.begin(), texts[0]->generatorParams.end(), "Text") == texts[0]->generatorParams.end());
+    }
+    for (const ClipInfo& clip : old.clips) {
+        if (clip.source == SourceKind::Generator && !isTextGenerator(clip.generatorType)) {
+            CHECK(clip.generatorType == "WireGenerator" && !clip.textFound);
+        }
+    }
+    const std::vector<ResolvedClip> resolved(old.clips.size());
+    const auto noFile = [](const std::string&) { return -1; };
+    {
+        Report report;
+        buildComposition(old, resolved, noFile, report, BuildOptions{});
+        CHECK(report.textClipsHeldBack == 2 && report.clipsText == 0 && report.clipsGenerator == 1);
+    }
+    {
+        Report report;
+        BuildOptions options;
+        options.applyApproximate = true;
+        buildComposition(old, resolved, noFile, report, options);
+        CHECK(report.clipsText == 2 && report.textClipsHeldBack == 0 && report.clipsGenerator == 1);
+    }
+    {
+        Report report;
+        BuildOptions options;
+        options.applyApproximate = true;
+        std::vector<std::string> asked;
+        options.textClipFor = [&asked](const ClipInfo& clip) {
+            asked.push_back(clip.text);
+            return 7;
+        };
+        const nvj::Composition comp = buildComposition(old, resolved, noFile, report, options);
+        CHECK(asked.size() == 2 && report.clipsText == 2);
+        CHECK(comp.decks[0].layers[1].cells[1] == 7 && comp.decks[0].layers[1].cells[3] == 7);
+        int textCells = 0;
+        for (const CellResult& cell : report.cells) {
+            if (cell.state == CellState::TextClip) {
+                ++textCells;
+                CHECK(cell.text == "Resolume" && !cell.notTakenOver.empty());
+            }
+        }
+        CHECK(textCells == 2);
+        const std::string json = reportJson(old, report, ReportContext{});
+        CHECK(json.find("\"clipsText\": 2") != std::string::npos);
+        CHECK(json.find("text generator, taken over as a text clip with its text only") != std::string::npos);
+        const std::string textReport = reportText(old, report, ReportContext{});
+        CHECK(textReport.find("text 'Resolume'; not taken over: Color, Size") != std::string::npos);
+    }
+    {
+        Report report;
+        BuildOptions options;
+        options.applyApproximate = true;
+        options.textClipFor = [](const ClipInfo&) { return -1; };
+        buildComposition(old, resolved, noFile, report, options);
+        CHECK(report.clipsText == 0 && report.clipsGenerator == 3);
+    }
+}
+
 int main() {
     testXml();
     testRobustness();
@@ -1513,5 +1585,6 @@ int main() {
     testAdapters();
     testChunkedCopy();
     testStagingTransaction();
+    testTextGeneratorsBecomeTextClips();
     return testing::finish();
 }

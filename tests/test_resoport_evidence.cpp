@@ -114,7 +114,7 @@ void testEveryEntryAgainstItsLine() {
     const std::vector<EvidenceEntry> entries = evidenceEntries();
     const size_t expected = mappingRows().size() + blendRows().size() + effectRows().size() + effectSettingRows().size() + automationRows().size();
     CHECK(entries.size() == expected);
-    CHECK(entries.size() == 23 + 16 + 5 + 8 + 29);
+    CHECK(entries.size() == 23 + 16 + 5 + 8 + 30);
 
     std::set<std::string> ids;
     int cited = 0;

@@ -20,6 +20,7 @@ const char* const kStateImported = "imported";
 const char* const kStateRead = "read, not taken over";
 const char* const kStateConverted = "read, not converted";
 const char* const kStateAbsent = "not in either file";
+const char* const kStateText = "text taken over when approximate values are on";
 
 const std::vector<AutomationRow>& table() {
     static const std::vector<AutomationRow> rows = {
@@ -35,8 +36,10 @@ const std::vector<AutomationRow>& table() {
          "a Wire patch has no documented format and the file holds the parameters of the generator (some with a key) and its animation settings and no patch, so there is nothing to convert; the clip is a generator clip and is not imported", ""},
         {"generator.ffgl", "FFGLGenerator", "VideoSource/RenderPass[FFGLGenerator]@type,uniqueTypeId and FFGLPlugin@uniqueId", "-", MapAccuracy::NotSupported, kStateConverted, "7.29.0:28",
          "an FFGL plugin from another program; NyrexVJ has no FFGL host, so the plugin is named and nothing runs in its place; the clip is a generator clip and is not imported", ""},
-        {"generator.other", "TextGenerator", "VideoSource/RenderPass[...Generator]@type,uniqueTypeId", "-", MapAccuracy::NotSupported, kStateConverted, "7.22.4:1058",
-         "a built-in generator of Resolume (text, block text); NyrexVJ has text as a clip source, but the units of Resolume text are not verified; the clip is a generator clip and is not imported", ""},
+        {"generator.text_block", "BlockTextGenerator", "VideoSource/RenderPass[BlockTextGenerator]/Params/ParamText[Text]@value", "a text clip with the same text", MapAccuracy::Approximate, kStateText, "7.22.4:712",
+         "the text is a string in the file and is taken over as it is; the font, size, position, rotation, colour and outline of Resolume text are not verified and are listed, the text clip uses the defaults of NyrexVJ; only with the option for approximate values, otherwise the clip is a generator clip and is not imported", ""},
+        {"generator.text", "TextGenerator", "VideoSource/RenderPass[TextGenerator]/Params/ParamText[Text]@value", "a text clip with the same text", MapAccuracy::Approximate, kStateText, "7.22.4:1058",
+         "the text is a string in the file and is taken over as it is; the size, position, spacing, colours, glow and opacity of the Resolume text animator are not verified and are listed, the text clip uses the defaults of NyrexVJ; only with the option for approximate values, otherwise the clip is a generator clip and is not imported", ""},
         {"clip.trigger_cell", "Clip", "Deck/Clip@layerIndex,columnIndex", "the cell of the same deck, layer and column", MapAccuracy::Exact, kStateImported, "7.22.4:389",
          "the place of a clip is its trigger cell; the trigger mode and the launch quantize have no field in the files (RESOPORT_MAPPING.md)", ""},
         {"composition.identity", "Composition", "Composition@name,numDecks,numLayers,numColumns and CompositionInfo@width,height", "name, decks and picture size", MapAccuracy::Exact, kStateImported, "7.22.4:2",
@@ -552,7 +555,7 @@ std::vector<std::string> automationTableLines() {
 std::vector<std::string> automationTableProblems(const std::vector<AutomationRow>& rows) {
     std::vector<std::string> problems;
     std::set<std::string> ids;
-    const std::set<std::string> states = {kStateImported, kStateRead, kStateConverted, kStateAbsent};
+    const std::set<std::string> states = {kStateImported, kStateRead, kStateConverted, kStateAbsent, kStateText};
     for (const AutomationRow& row : rows) {
         const std::string id = row.id;
         const std::string evidence = row.evidence;
@@ -564,7 +567,7 @@ std::vector<std::string> automationTableProblems(const std::vector<AutomationRow
             problems.push_back(id + ": no reason");
         }
         if (states.count(state) == 0) {
-            problems.push_back(id + ": the state is not one of the four");
+            problems.push_back(id + ": the state is not one of the five");
         }
         const bool none = evidence == "none";
         if (!none && !parseEvidence(evidence).valid) {
@@ -590,6 +593,9 @@ std::vector<std::string> automationTableProblems(const std::vector<AutomationRow
         }
         if (state == kStateImported && row.accuracy == MapAccuracy::NotSupported) {
             problems.push_back(id + ": imported and not supported contradict each other");
+        }
+        if ((state == kStateText) != (row.accuracy == MapAccuracy::Approximate)) {
+            problems.push_back(id + ": approximate belongs to the text that is taken over with approximate values only");
         }
     }
     return problems;

@@ -201,7 +201,7 @@ std::vector<std::string> noneRowIds() {
 
 void testRows() {
     const std::vector<AutomationRow>& rows = automationRows();
-    CHECK(rows.size() == 29);
+    CHECK(rows.size() == 30);
     CHECK(automationTableProblems(rows).empty());
 
     std::map<std::string, int> states;
@@ -211,13 +211,18 @@ void testRows() {
         if (row.accuracy == MapAccuracy::Exact) {
             exact.insert(row.id);
         }
-        CHECK(row.accuracy != MapAccuracy::Approximate);
+        CHECK(row.accuracy != MapAccuracy::Approximate || std::string(row.state) == "text taken over when approximate values are on");
     }
-    CHECK(states["imported"] == 3 && states["read, not taken over"] == 13 && states["read, not converted"] == 3 && states["not in either file"] == 10);
+    CHECK(states["imported"] == 3 && states["read, not taken over"] == 13 && states["read, not converted"] == 2 && states["not in either file"] == 10 && states["text taken over when approximate values are on"] == 2);
     CHECK(exact == std::set<std::string>({"clip.trigger_cell", "composition.identity", "composition.layer_groups"}));
     CHECK(noneRowIds().size() == 10);
 
-    for (const char* id : {"envelope.points", "envelope.duration", "envelope.phase", "envelope.play_mode", "generator.wire", "generator.ffgl", "generator.other"}) {
+    for (const char* id : {"generator.text_block", "generator.text"}) {
+        CHECK(automationRow(id).accuracy == MapAccuracy::Approximate);
+    }
+    CHECK(std::string(automationRow("generator.text_block").evidence) == "7.22.4:712");
+    CHECK(std::string(automationRow("generator.text").evidence) == "7.22.4:1058");
+    for (const char* id : {"envelope.points", "envelope.duration", "envelope.phase", "envelope.play_mode", "generator.wire", "generator.ffgl"}) {
         CHECK(automationRow(id).accuracy == MapAccuracy::NotSupported);
         CHECK(std::string(automationRow(id).id) == id);
     }
@@ -241,7 +246,9 @@ void testRows() {
     CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r[0].xmlName = ""; }).empty());
     CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r[0].accuracy = MapAccuracy::Exact; }).empty());
     CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r.back().evidence = "7.22.4:5"; }).empty());
-    CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r[7].accuracy = MapAccuracy::NotSupported; }).empty());
+    CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r[8].accuracy = MapAccuracy::NotSupported; }).empty());
+    CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r[0].accuracy = MapAccuracy::Approximate; }).empty());
+    CHECK(!problemsAfter([](std::vector<AutomationRow>& r) { r[6].accuracy = MapAccuracy::NotSupported; }).empty());
     CHECK(problemsAfter([](std::vector<AutomationRow>&) {}).empty());
 }
 
@@ -334,7 +341,7 @@ void testEvidenceGuard() {
         }
         ++checked;
     }
-    CHECK(checked == 19);
+    CHECK(checked == 20);
 
     for (const AutomationRow& row : automationRows()) {
         if (std::string(row.evidence) != "none") {
@@ -825,7 +832,7 @@ void testBuildUnchangedAndDeterministic() {
         CHECK(automationText(plain.doc, plain.report) == automationText(again.doc, again.report));
     }
     const Built old = buildFile(kOld);
-    CHECK(old.report.clipsGenerator == 3);
+    CHECK(old.report.clipsGenerator == 1 && old.report.textClipsHeldBack == 2);
     const Built made = buildFile(kMade);
     CHECK(made.report.clipsGenerator == 13);
 

@@ -509,7 +509,7 @@ void testReportTextAndJson() {
     const std::string text = nvj::videoPathReportText("0.109.0", "Linux", drawing("Mesa", "llvmpipe (LLVM 15.0.7, 256 bits)"), {{"clip one", report}});
     CHECK(text.find("NyrexVJ video path report, version 0.109.0, Linux") != std::string::npos);
     CHECK(text.find("a software renderer: the numbers say nothing about a graphics card") != std::string::npos);
-    CHECK(text.find("Hand-over to OpenGL on the graphics card built (one copy inside the card, not zero copy): no") != std::string::npos);
+    CHECK(text.find(std::string("Hand-over to OpenGL on the graphics card built (one copy inside the card, not zero copy): ") + (nvj::kGpuFrameBuilt ? "yes" : "no")) != std::string::npos);
     CHECK(text.find("Clip: clip one") != std::string::npos);
     CHECK(text.find("Why this path: Automatic keeps pictures under 1280 x 720 on the processor") != std::string::npos);
     CHECK(text.find("[small-picture]") != std::string::npos);

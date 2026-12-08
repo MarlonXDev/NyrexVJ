@@ -19,6 +19,7 @@ constexpr double kMinLoopLength = 0.05;
 constexpr double kTimelineMaxStep = kCueMaxStep;
 constexpr float kOverrideTolerance = 0.004f;
 constexpr float kWriteTolerance = 0.0001f;
+constexpr double kMaxLaneLead = 1.0;
 
 enum class KeyShape { Hold = 0, Linear = 1, Smooth = 2 };
 
@@ -110,6 +111,10 @@ public:
     virtual bool read(const std::string& target, float& value) const = 0;
     virtual bool write(const std::string& target, float value) = 0;
     virtual void fire(const Cue& cue) = 0;
+    virtual double leadSeconds(const std::string& target) const {
+        (void)target;
+        return 0.0;
+    }
 };
 
 enum class TimelineState { Off, Waiting, Stopped, Paused, Playing, Following, LostHolding, LostRunning };

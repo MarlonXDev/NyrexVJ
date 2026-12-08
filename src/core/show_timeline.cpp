@@ -586,14 +586,19 @@ void TimelineRunner::driveLanes(const ShowTimeline& timeline, TimelineHost& host
             continue;
         }
         const bool toggle = kind == LaneKind::Toggle;
-        float wanted = evaluateKeys(lane.keys, position_, toggle);
+        const double lead = advancing_ ? std::clamp(host.leadSeconds(lane.target), 0.0, kMaxLaneLead) : 0.0;
+        double at = position_ + lead;
+        if (lead > 0.0 && timeline.loop.usable() && position_ < timeline.loop.end && at >= timeline.loop.end) {
+            at = timeline.loop.start + std::fmod(at - timeline.loop.end, timeline.loop.end - timeline.loop.start);
+        }
+        float wanted = evaluateKeys(lane.keys, at, toggle);
         if (toggle) {
             wanted = wanted >= 0.5f ? 1.0f : 0.0f;
         }
         float current = 0.0f;
         const bool haveCurrent = host.read(lane.target, current);
         if (runtime.overridden) {
-            if (config_.override == OverridePolicy::NextSegment && keySegment(lane.keys, position_) != runtime.segment) {
+            if (config_.override == OverridePolicy::NextSegment && keySegment(lane.keys, at) != runtime.segment) {
                 runtime.overridden = false;
                 runtime.hasWritten = false;
             } else {
@@ -603,7 +608,7 @@ void TimelineRunner::driveLanes(const ShowTimeline& timeline, TimelineHost& host
         }
         if (runtime.hasWritten && haveCurrent && std::fabs(current - runtime.lastRead) > kOverrideTolerance) {
             runtime.overridden = true;
-            runtime.segment = keySegment(lane.keys, position_);
+            runtime.segment = keySegment(lane.keys, at);
             runtime.status = LaneStatus::Overridden;
             ++overrides_;
             continue;

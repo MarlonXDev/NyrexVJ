@@ -158,6 +158,12 @@ void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kC
     mixer_.publish(control);
 }
 
+double ClipAudioDriver::heardDelaySeconds() const {
+    const double device = useFixedLatency_ ? fixedLatency_ : outputLatency();
+    const double total = device + offset_ + static_cast<double>(ClipAudioMixer::latencyFramesFor(mix_)) / static_cast<double>(mixer_.rate());
+    return std::isfinite(total) ? std::max(0.0, total) : 0.0;
+}
+
 bool ClipAudioDriver::scheduleFx(int bus, AudioFxParam param, float unit, std::uint64_t frame) {
     AudioFxEvent event;
     if (!audioFxEventFromUnit(bus, param, unit, frame, event)) {

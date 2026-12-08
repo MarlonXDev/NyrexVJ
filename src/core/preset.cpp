@@ -353,6 +353,9 @@ json audioFxChainToJson(const AudioFxChainSettings& chain) {
             target[info.key] = value;
         }
     }
+    if (chain.order != 0) {
+        node["order"] = audioFxOrderName(chain.order);
+    }
     return node;
 }
 
@@ -371,6 +374,8 @@ AudioFxChainSettings audioFxChainFromJson(const json& node) {
             setAudioFxParam(chain, param, readNumber(source, info.key, info.fallback, info.low, info.high));
         }
     }
+    const int order = audioFxOrderFromName(readString(node, "order"));
+    chain.order = static_cast<std::uint8_t>(order > 0 ? order : 0);
     return chain;
 }
 

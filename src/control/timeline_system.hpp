@@ -8,15 +8,17 @@ namespace nvj {
 
 class ControlTimelineHost final : public TimelineHost {
 public:
-    explicit ControlTimelineHost(ControlSystem& control) : control_(control) {}
+    explicit ControlTimelineHost(ControlSystem& control, double soundLead = 0.0) : control_(control), soundLead_(soundLead) {}
 
     LaneKind laneKind(const std::string& target) const override;
     bool read(const std::string& target, float& value) const override;
     bool write(const std::string& target, float value) override;
     void fire(const Cue& cue) override;
+    double leadSeconds(const std::string& target) const override;
 
 private:
     ControlSystem& control_;
+    double soundLead_ = 0.0;
 };
 
 TimelineInputs timelineInputs(const SyncSystem& sync, double clock, bool running);
@@ -27,7 +29,7 @@ public:
     ~TimelineSystem();
 
     void configure(const TimelineConfig& config);
-    void update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control);
+    void update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control, double soundLead = 0.0);
 
     ShowTimeline& timeline() { return timeline_; }
     const ShowTimeline& timeline() const { return timeline_; }

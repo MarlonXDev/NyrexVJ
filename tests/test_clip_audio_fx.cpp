@@ -1854,6 +1854,81 @@ void testPreset() {
 
 }
 
+void testOrder() {
+    CHECK(kAudioFxOrderCount == 6);
+    for (int i = 0; i < kAudioFxOrderCount; ++i) {
+        CHECK(audioFxOrderFromName(audioFxOrderName(i)) == i);
+        std::array<int, 3> steps = audioFxOrderSteps(i);
+        std::sort(steps.begin(), steps.end());
+        CHECK(steps == (std::array<int, 3>{0, 1, 2}));
+    }
+    CHECK(audioFxOrderFromName("nonsense") == -1);
+    AudioFxChainSettings wild;
+    wild.order = 200;
+    CHECK(sanitisedFxChain(wild).order == 0);
+    const std::vector<float> tone = sineStereo(330.0, 48000.0, 48000, 0.5f);
+    AudioFxChainSettings s;
+    s.compressor.enabled = true;
+    s.compressor.thresholdDb = -30.0f;
+    s.compressor.ratio = 8.0f;
+    s.delay.enabled = true;
+    s.delay.mix = 0.6f;
+    s.reverb.enabled = true;
+    s.reverb.mix = 0.6f;
+    AudioFxChain first;
+    first.setSettings(s, true);
+    std::vector<float> a = tone;
+    processInBlocks(first, a, 480);
+    s.order = 5;
+    AudioFxChain last;
+    last.setSettings(s, true);
+    std::vector<float> b = tone;
+    processInBlocks(last, b, 480);
+    double difference = 0.0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        difference = std::max(difference, static_cast<double>(std::fabs(a[i] - b[i])));
+    }
+    CHECK(difference > 0.01);
+    s.order = 0;
+    AudioFxChain switching;
+    switching.setSettings(s, true);
+    AudioFxChain steadyChain;
+    steadyChain.setSettings(s, true);
+    std::vector<float> out = tone;
+    std::vector<float> steady = tone;
+    const size_t at = 24000;
+    size_t done = 0;
+    while (done < tone.size() / 2) {
+        if (done == at) {
+            AudioFxChainSettings other = s;
+            other.order = 3;
+            switching.setSettings(other, false);
+        }
+        const size_t n = std::min<size_t>(480, tone.size() / 2 - done);
+        switching.process(out.data() + done * 2, n);
+        steadyChain.process(steady.data() + done * 2, n);
+        done += n;
+    }
+    const double calm = std::max(maxStep(steady, 12000, at - 100), maxStep(tone, 12000, at - 100));
+    const double swap = maxStep(out, at - 5, at + 4000);
+    std::printf("order change: steady step %.4f, around the change %.4f\n", calm, swap);
+    CHECK(swap <= calm * 1.5 + 0.002);
+    CHECK(allFinite(out));
+    CHECK(switching.settings().order == 3);
+    std::unique_ptr<Composition> ordered = std::make_unique<Composition>();
+    ordered->audioMix.fx.groups[1].order = 4;
+    ordered->audioMix.fx.groups[1].reverb.enabled = true;
+    const std::string text = compositionToJson(*ordered);
+    CHECK(text.find("reverb-compressor-delay") != std::string::npos);
+    std::unique_ptr<Composition> back = std::make_unique<Composition>();
+    std::vector<std::string> warnings;
+    CHECK(loads(text, *back, warnings) && warnings.empty());
+    CHECK(back->audioMix.fx.groups[1].order == 4 && back->audioMix.fx.groups[0].order == 0 && back->audioMix.fx.master.order == 0);
+    std::unique_ptr<Composition> plain = std::make_unique<Composition>();
+    plain->audioMix.fx.master.reverb.enabled = true;
+    CHECK(compositionToJson(*plain).find("\"order\"") == std::string::npos);
+}
+
 int main(int argc, char** argv) {
     if (argc >= 3 && std::string(argv[1]) == "--write-fixtures") {
         const std::filesystem::path folder = argv[2];
@@ -1876,5 +1951,6 @@ int main(int argc, char** argv) {
     testFollowerLatency();
     testDriverPath();
     testPreset();
+    testOrder();
     return testing::finish();
 }

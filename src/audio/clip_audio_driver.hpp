@@ -71,6 +71,7 @@ public:
     LayerAudioStatus status(int layer) const;
     MixerStats mixerStats() const { return mixer_.stats(); }
     std::uint64_t audioClockFrames() const { return mixer_.audioClockFrames(); }
+    double heardDelaySeconds() const;
     bool scheduleFx(int bus, AudioFxParam param, float unit, std::uint64_t frame);
     bool scheduleFxAfter(int bus, AudioFxParam param, float unit, double seconds);
     ClipAudioMixer& mixer() { return mixer_; }

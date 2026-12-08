@@ -97,10 +97,20 @@ void fxCheckbox(const char* label, bool* value, int bus, AudioFxParam param, con
 
 void drawFxChain(AudioFxChainSettings& chain, float reductionDb, int bus, const LearnFunction& learn) {
     const bool open = ui::collapsingHeader((std::string(tr("Effects")) + "###soundFx").c_str());
-    ImGui::SetItemTooltip("%s", tr("The effects run in this order: compressor, delay, reverb. Dry/Wet 0 leaves the sound as it is, 1 plays only the effect. The effects add no delay."));
+    ImGui::SetItemTooltip("%s", tr("The effects run in the order chosen below, compressor, delay, reverb at first. Dry/Wet 0 leaves the sound as it is, 1 plays only the effect. The effects add no delay."));
     if (!open) {
         return;
     }
+    ImGui::SetNextItemWidth(220.0f);
+    if (ui::beginCombo(tr("Order"), tr(audioFxOrderLabel(chain.order)))) {
+        for (int i = 0; i < kAudioFxOrderCount; ++i) {
+            if (ImGui::Selectable(tr(audioFxOrderLabel(i)), chain.order == i)) {
+                chain.order = static_cast<std::uint8_t>(i);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("The order of the three effects in this chain. A change fades the effects out over 15 ms, swaps them and fades them in again, so it does not click."));
     fxCheckbox(tr("Bypass"), &chain.bypass, bus, AudioFxParam::Bypass, learn);
     ImGui::SetItemTooltip("%s", tr("Plays the sound without the effects. The switch fades over 15 ms, so it does not click."));
 

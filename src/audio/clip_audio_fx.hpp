@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -71,8 +72,16 @@ struct ReverbSettings {
     bool operator==(const ReverbSettings&) const = default;
 };
 
+constexpr int kAudioFxOrderCount = 6;
+
+const char* audioFxOrderName(int order);
+const char* audioFxOrderLabel(int order);
+int audioFxOrderFromName(const std::string& name);
+std::array<int, 3> audioFxOrderSteps(int order);
+
 struct AudioFxChainSettings {
     bool bypass = false;
+    std::uint8_t order = 0;
     CompressorSettings compressor;
     DelaySettings delay;
     ReverbSettings reverb;

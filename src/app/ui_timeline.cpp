@@ -242,7 +242,8 @@ void App::updateTimeline(double dt) {
     config.override = overridePolicyFromName(settings_.timelineOverride);
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
     timeline_.configure(config);
-    timeline_.update(dt, timelineInputs(sync_, engine_.beatClock().time(), !engine_.paused), sync_, control_);
+    const double soundLead = clipAudio_.running() && clipAudio_.outputOpen() ? clipAudio_.driver().heardDelaySeconds() : 0.0;
+    timeline_.update(dt, timelineInputs(sync_, engine_.beatClock().time(), !engine_.paused), sync_, control_, soundLead);
 }
 
 void App::drawTimelineToolbar() {

@@ -646,8 +646,33 @@ bool setAudioFxParam(AudioFxChainSettings& chain, AudioFxParam param, float valu
     return true;
 }
 
+const char* audioFxOrderName(int order) {
+    static const char* const names[kAudioFxOrderCount] = {"compressor-delay-reverb", "compressor-reverb-delay", "delay-compressor-reverb", "delay-reverb-compressor", "reverb-compressor-delay", "reverb-delay-compressor"};
+    return order >= 0 && order < kAudioFxOrderCount ? names[order] : names[0];
+}
+
+const char* audioFxOrderLabel(int order) {
+    static const char* const labels[kAudioFxOrderCount] = {"Compressor, Delay, Reverb", "Compressor, Reverb, Delay", "Delay, Compressor, Reverb", "Delay, Reverb, Compressor", "Reverb, Compressor, Delay", "Reverb, Delay, Compressor"};
+    return order >= 0 && order < kAudioFxOrderCount ? labels[order] : labels[0];
+}
+
+int audioFxOrderFromName(const std::string& name) {
+    for (int i = 0; i < kAudioFxOrderCount; ++i) {
+        if (name == audioFxOrderName(i)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+std::array<int, 3> audioFxOrderSteps(int order) {
+    static const std::array<std::array<int, 3>, kAudioFxOrderCount> steps = {{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}};
+    return order >= 0 && order < kAudioFxOrderCount ? steps[static_cast<size_t>(order)] : steps[0];
+}
+
 AudioFxChainSettings sanitisedFxChain(const AudioFxChainSettings& chain) {
     AudioFxChainSettings result;
+    result.order = chain.order < kAudioFxOrderCount ? chain.order : 0;
     for (int i = 0; i < kAudioFxParamCount; ++i) {
         const AudioFxParam param = static_cast<AudioFxParam>(i);
         const float value = audioFxParamValue(chain, param);
@@ -726,9 +751,10 @@ struct AudioFxChain::Impl {
     std::vector<float> dry;
     float bypassLevel = 1.0f;
     float bypassStep = 0.0f;
+    std::uint8_t activeOrder = 0;
 
     float bypassTarget() const {
-        return settings.bypass ? 0.0f : 1.0f;
+        return settings.bypass || settings.order != activeOrder ? 0.0f : 1.0f;
     }
 
     void configure(bool snap) {
@@ -736,6 +762,7 @@ struct AudioFxChain::Impl {
         delay.configure(settings.delay, snap);
         reverb.configure(settings.reverb, snap);
         if (snap) {
+            activeOrder = settings.order;
             bypassLevel = bypassTarget();
         }
     }
@@ -757,9 +784,18 @@ struct AudioFxChain::Impl {
             }
         }
         std::memcpy(dry.data(), stereo, frames * 2 * sizeof(float));
-        compressor.process(stereo, frames);
-        delay.process(stereo, frames);
-        reverb.process(stereo, frames);
+        if (settings.order != activeOrder && bypassLevel <= 0.0f) {
+            activeOrder = settings.order;
+        }
+        for (const int step : audioFxOrderSteps(activeOrder)) {
+            if (step == 0) {
+                compressor.process(stereo, frames);
+            } else if (step == 1) {
+                delay.process(stereo, frames);
+            } else {
+                reverb.process(stereo, frames);
+            }
+        }
         bool damaged = false;
         for (size_t i = 0; i < frames * 2; ++i) {
             if (!std::isfinite(stereo[i])) {
@@ -864,6 +900,7 @@ void AudioFxChain::process(float* stereo, size_t frames) {
         return;
     }
     if (!s.active()) {
+        s.activeOrder = s.settings.order;
         s.bypassLevel = s.bypassTarget();
         return;
     }

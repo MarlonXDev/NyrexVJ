@@ -51,6 +51,8 @@ struct LaneHost final : nvj::TimelineHost {
         return true;
     }
     void fire(const nvj::Cue& cue) override { fired.push_back(cue); }
+    double lead = 0.0;
+    double leadSeconds(const std::string& target) const override { return target.rfind("sound/", 0) == 0 ? lead : 0.0; }
 
     int count(double seconds) const {
         int total = 0;
@@ -1471,6 +1473,48 @@ void testCost() {
     CHECK(microseconds < 5000.0);
 }
 
+void testSoundLanesReadAhead() {
+    nvj::ShowTimeline timeline;
+    const int sound = nvj::addLane(timeline, "sound/master/fx/delay/mix");
+    const int picture = nvj::addLane(timeline, "layer/1/opacity");
+    for (const int lane : {sound, picture}) {
+        nvj::insertKey(timeline, static_cast<size_t>(lane), nvj::Keyframe{0.0, 0.0f, nvj::KeyShape::Linear});
+        nvj::insertKey(timeline, static_cast<size_t>(lane), nvj::Keyframe{10.0, 1.0f, nvj::KeyShape::Linear});
+    }
+    LaneHost host;
+    host.kinds["sound/master/fx/delay/mix"] = nvj::LaneKind::Continuous;
+    host.kinds["layer/1/opacity"] = nvj::LaneKind::Continuous;
+    host.lead = 0.25;
+    nvj::TimelineConfig config;
+    config.enabled = true;
+    config.source = nvj::TimelineSourceChoice::Transport;
+    nvj::TimelineRunner runner;
+    runner.configure(config);
+    runner.play();
+    nvj::TimelineInputs inputs;
+    for (int i = 0; i <= 120; ++i) {
+        inputs.clock = i / 60.0;
+        runner.update(inputs, timeline, {}, host);
+    }
+    const double position = runner.position();
+    CHECK(position > 1.9 && position < 2.1);
+    CHECK(near(host.values["layer/1/opacity"], position / 10.0, 2e-3));
+    CHECK(near(host.values["sound/master/fx/delay/mix"], (position + 0.25) / 10.0, 2e-3));
+    runner.pause();
+    inputs.clock += 1.0 / 60.0;
+    runner.update(inputs, timeline, {}, host);
+    inputs.clock += 1.0 / 60.0;
+    runner.update(inputs, timeline, {}, host);
+    CHECK(near(host.values["sound/master/fx/delay/mix"], runner.position() / 10.0, 2e-3));
+    host.lead = 5.0;
+    runner.play();
+    for (int i = 0; i < 3; ++i) {
+        inputs.clock += 1.0 / 60.0;
+        runner.update(inputs, timeline, {}, host);
+    }
+    CHECK(near(host.values["sound/master/fx/delay/mix"], (runner.position() + nvj::kMaxLaneLead) / 10.0, 3e-3));
+}
+
 int main() {
     const std::filesystem::path dataDir = std::filesystem::temp_directory_path() / "nvj_timeline_test_data";
     std::error_code ec;
@@ -1502,6 +1546,7 @@ int main() {
     testSystemWithSimulatedSources();
     testPersistence();
     testCost();
+    testSoundLanesReadAhead();
     testRandomOperations();
     return testing::finish();
 }

@@ -22,8 +22,8 @@ python3 scripts/check_test_matrix.py --write  rewrites TESTING.md, COMPATIBILITY
 
 | Status | Entries |
 | --- | ---: |
-| open | 41 |
-| partly fixed | 11 |
+| open | 40 |
+| partly fixed | 12 |
 | fixed, unconfirmed | 5 |
 | confirmed | 0 |
 | unclear | 0 |
@@ -84,7 +84,7 @@ Numbers not in use: 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 | KI-49 | Dolby Vision and HDR10+ are only detected and reported, not played back, and the colour tags were checked ... | partly fixed | ctest nvj_color_reference_tests, nvj_hdr_meta_tests; option --color-selftest | camera, external-software |  | 0.110.0, 2026-12-04; docs/COLOR.md; automated 2 of 2 tests have a result |
 | KI-53 | SRT encryption: a wrong passphrase now gets a hint when the program calls and nothing when it listens, and an ... | open | ctest nvj_stream_tests; script test_srt_peers.py, test_stream_input.py, test_stream_output.py; manual M-STREAM-8 | none found |  | 0.112.0, 2026-12-05; ADR 0139, docs/STREAMS.md, docs/STREAM_OUTPUT.md; automated 7 of 7 tests have a result |
 | KI-57 | Slit Scan is only sharp with a feedback picture of the full size, which the default budget gives up to eight ... | open | option --shader-selftest; manual M-KEY-3 | graphics-card |  | 0.112.0, 2026-12-05; ADR 0119, ADR 0143, docs/TESTING.md |
-| KI-58 | The audio effects were never heard on a sound device, a change by automation is heard about one output delay ... | open | ctest nvj_clip_audio_control_tests, nvj_clip_audio_fx_tests, nvj_clip_audio_tests; manual M-CA-3, M-CA-4 | audio-device, graphics-card |  | 0.111.0, 2026-12-04; ADR 0092, ADR 0120, ADR 0137 (+2); automated 3 of 3 tests have a result |
+| KI-58 | The audio effects were never heard on a sound device, a change by a hand control is heard about one output ... | partly fixed | ctest nvj_clip_audio_control_tests, nvj_clip_audio_fx_tests, nvj_clip_audio_tests, nvj_timeline_tests; manual M-CA-3, M-CA-4 | audio-device, graphics-card |  | 0.111.0, 2026-12-04; ADR 0092, ADR 0120, ADR 0137 (+3); automated 4 of 4 tests have a result |
 | KI-60 | In the Events window the global Undo, Redo, Copy and Paste keys also fire | open | none | none found |  | 0.108.0, 2026-12-04; ADR 0122 |
 | KI-61 | No baseline run and no regression limit: a release that got slower is not stopped by the gates | open | script check_release.py, release_gate.py, test_release_gate.py; manual M-KIM-1, M-KIM-2 | graphics-card |  | 0.110.0, 2026-12-04; ADR 0123, ADR 0131; automated 3 of 3 tests have a result |
 | KI-63 | Collaboration is not encrypted, its limits are per address and per person, and it was only run between ... | open | ctest nvj_collab_net_tests, nvj_collab_security_tests, nvj_collab_tests, nvj_tunnel_tests; script test_collab_tls.py, test_collab_wire.py; option --collab-selftest | external-software, second-computer, windows |  | 0.112.0, 2026-12-05; ADR 0125, ADR 0141, ADR 0146 (+1); automated 7 of 7 tests have a result |

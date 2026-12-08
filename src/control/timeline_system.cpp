@@ -45,6 +45,10 @@ bool ControlTimelineHost::write(const std::string& target, float value) {
     return control_.fireTarget(target, value);
 }
 
+double ControlTimelineHost::leadSeconds(const std::string& target) const {
+    return target.rfind("sound/", 0) == 0 && std::isfinite(soundLead_) ? std::max(0.0, soundLead_) : 0.0;
+}
+
 void ControlTimelineHost::fire(const Cue& cue) {
     const WriteScope scope(control_, WriteSource::Timeline);
     control_.fireTarget(cue.target, cue.value);
@@ -71,9 +75,9 @@ void TimelineSystem::configure(const TimelineConfig& config) {
     runner_.configure(config);
 }
 
-void TimelineSystem::update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control) {
+void TimelineSystem::update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control, double soundLead) {
     if (runner_.config().enabled) {
-        ControlTimelineHost host(control);
+        ControlTimelineHost host(control, soundLead);
         runner_.update(inputs, timeline_, sync.cues(), host);
     }
     if (dirty_) {

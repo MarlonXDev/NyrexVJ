@@ -6,8 +6,8 @@
   "counts": {
     "total": 57,
     "byStatus": {
-      "open": 41,
-      "partly-fixed": 11,
+      "open": 40,
+      "partly-fixed": 12,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
@@ -3776,12 +3776,12 @@
     {
       "number": 58,
       "id": "KI-58",
-      "title": "The audio effects were never heard on a sound device, a change by automation is heard about one output delay after the picture, and an older program drops them",
+      "title": "The audio effects were never heard on a sound device, a change by a hand control is heard about one output delay after it is made (Show timeline lanes are read ahead since 0.121.0), and an older program drops them",
       "section": "Open",
       "area": "clip sound effects (`src/audio/clip_audio_fx.*`, `src/audio/clip_audio_mixer.*`, `src/audio/clip_audio_driver.*`, `src/control/control_targets.*`, `src/core/edit_history.*`, `src/app/ui_clip_audio.cpp`, `audio.fx` in `src/core/preset.cpp`)",
-      "status": "open",
+      "status": "partly-fixed",
       "statusSource": "text",
-      "statusBasis": "no marker of a fix or a change in the title",
+      "statusBasis": "the title names a change or a date since which it is better",
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.108.0",
@@ -3792,14 +3792,16 @@
         "ctest": [
           "nvj_clip_audio_control_tests",
           "nvj_clip_audio_fx_tests",
-          "nvj_clip_audio_tests"
+          "nvj_clip_audio_tests",
+          "nvj_timeline_tests"
         ],
         "scripts": [],
         "options": [],
         "automated": [
           "A-CA-1",
           "A-CA-6",
-          "A-CA-7"
+          "A-CA-7",
+          "A-TL-1"
         ],
         "manual": [
           "M-CA-3",
@@ -3827,12 +3829,13 @@
           "ADR 0092",
           "ADR 0120",
           "ADR 0137",
+          "ADR 0158",
           "docs/CLIP_AUDIO.md",
           "docs/RELEASE.md"
         ],
         "automatedResults": {
-          "tests": 3,
-          "withPassed": 3,
+          "tests": 4,
+          "withPassed": 4,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.107.0 (working tree of the audio effects work, no release build)"

@@ -312,7 +312,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/beat_clock.cpp
     src/core/failover.cpp
     src/core/run_conditions.cpp
-    src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp
+    src/core/netsync.cpp src/control/netsync_key.cpp src/control/netsync_show.cpp src/control/netsync_transport.cpp src/control/collab_net.cpp src/control/tls_session.cpp
     src/control/link_bridge_gpl.cpp src/control/link_bridge_runner.cpp src/control/link_bridge_setup.cpp src/control/tunnel_logic.cpp src/control/tunnel_setup.cpp src/control/tunnel_system.cpp src/control/ws_bridge.cpp
     src/core/ndi_runtime.cpp
     src/core/stream_url.cpp

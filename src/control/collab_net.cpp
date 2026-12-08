@@ -1,6 +1,7 @@
 #include "control/collab_net.hpp"
 
 #include "control/tcp_socket.hpp"
+#include "control/tls_session.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -43,6 +44,15 @@ struct Conn {
     bool connecting = false;
     std::string host;
     int port = 0;
+
+    bool serverSide = false;
+    bool sniffed = false;
+    std::shared_ptr<tls::Context> clientTls;
+    std::unique_ptr<tls::Session> tls;
+    std::string cipherOut;
+    size_t cipherOffset = 0;
+    bool securityPublished = false;
+    Security security;
 };
 
 struct Net::State {
@@ -60,8 +70,15 @@ struct Net::State {
     std::atomic<std::uint64_t> dropped{0};
     std::atomic<std::uint64_t> connectFailures{0};
     std::string error;
+    std::string tlsError;
     int port = 0;
     bool remote = false;
+    std::shared_ptr<tls::Context> serverTls;
+    std::weak_ptr<Conn> lastClient;
+    std::atomic<std::uint64_t> tlsSessions{0};
+    std::atomic<std::uint64_t> tlsFailures{0};
+    std::atomic<std::uint64_t> plainLocal{0};
+    std::atomic<std::uint64_t> plainRefused{0};
 };
 
 namespace {
@@ -125,6 +142,74 @@ void markDead(Conn& conn) {
     conn.outboxBytes = 0;
 }
 
+void publishSecurity(Net::State& state, Conn& conn) {
+    if (!conn.tls) {
+        return;
+    }
+    const tls::State now = conn.tls->state();
+    if (now == tls::State::Handshake) {
+        return;
+    }
+    bool first = false;
+    {
+        std::lock_guard<std::mutex> lock(conn.mutex);
+        if (conn.securityPublished && !(now == tls::State::Failed && !conn.security.failed)) {
+            return;
+        }
+        first = !conn.securityPublished;
+        conn.securityPublished = true;
+        conn.security.tls = true;
+        conn.security.established = now == tls::State::Established;
+        conn.security.failed = now == tls::State::Failed;
+        conn.security.protocol = conn.tls->protocol();
+        conn.security.cipher = conn.tls->cipher();
+        conn.security.fingerprint = conn.tls->peerFingerprint();
+        conn.security.error = conn.tls->error();
+    }
+    if (now == tls::State::Established && first) {
+        ++state.tlsSessions;
+    } else if (now == tls::State::Failed) {
+        ++state.tlsFailures;
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.tlsError = conn.tls->error();
+    }
+}
+
+bool takeRaw(Net::State& state, Conn& conn, const char* data, size_t size) {
+    if (conn.serverSide && state.serverTls && !conn.sniffed) {
+        conn.sniffed = true;
+        if (tls::looksLikeTlsHello(data, size)) {
+            std::string error;
+            conn.tls = tls::Session::server(state.serverTls, error);
+            if (!conn.tls) {
+                std::lock_guard<std::mutex> lock(state.mutex);
+                state.tlsError = error;
+                return false;
+            }
+        } else if (plainAllowed(true, conn.address)) {
+            ++state.plainLocal;
+        } else {
+            ++state.plainRefused;
+            return false;
+        }
+    }
+    if (!conn.tls) {
+        conn.readBuffer.append(data, size);
+        return true;
+    }
+    const bool fed = conn.tls->feed(data, size);
+    char plain[kReadChunk];
+    while (fed) {
+        const int got = conn.tls->read(plain, static_cast<int>(sizeof(plain)));
+        if (got <= 0) {
+            break;
+        }
+        conn.readBuffer.append(plain, static_cast<size_t>(got));
+    }
+    publishSecurity(state, conn);
+    return conn.tls->state() != tls::State::Failed && conn.tls->state() != tls::State::Closed;
+}
+
 bool readConn(Net::State& state, Conn& conn) {
     char buffer[kReadChunk];
     bool closed = false;
@@ -138,7 +223,9 @@ bool readConn(Net::State& state, Conn& conn) {
             break;
         }
         state.bytesIn += static_cast<std::uint64_t>(got);
-        conn.readBuffer.append(buffer, static_cast<size_t>(got));
+        if (!takeRaw(state, conn, buffer, static_cast<size_t>(got))) {
+            return false;
+        }
     }
     while (conn.readBuffer.size() >= 4) {
         const unsigned char* head = reinterpret_cast<const unsigned char*>(conn.readBuffer.data());
@@ -180,6 +267,41 @@ bool writeConn(Net::State& state, Conn& conn) {
             ++state.framesOut;
         }
     }
+    if (conn.tls) {
+        if (conn.tls->established() && conn.writeOffset < conn.writeBuffer.size()) {
+            if (!conn.tls->write(conn.writeBuffer.data() + conn.writeOffset, conn.writeBuffer.size() - conn.writeOffset)) {
+                publishSecurity(state, conn);
+                return false;
+            }
+            conn.writeOffset = conn.writeBuffer.size();
+        }
+        if (conn.cipherOffset >= conn.cipherOut.size()) {
+            conn.cipherOut.clear();
+            conn.cipherOffset = 0;
+        }
+        char cipher[kReadChunk];
+        while (conn.cipherOut.size() < kWriteChunk * 2) {
+            const int got = conn.tls->takeCipher(cipher, static_cast<int>(sizeof(cipher)));
+            if (got <= 0) {
+                break;
+            }
+            conn.cipherOut.append(cipher, static_cast<size_t>(got));
+        }
+        while (conn.cipherOffset < conn.cipherOut.size()) {
+            const size_t remaining = conn.cipherOut.size() - conn.cipherOffset;
+            const int chunk = static_cast<int>(std::min<size_t>(remaining, 1 << 20));
+            const int sent = conn.socket->send(conn.cipherOut.data() + conn.cipherOffset, chunk);
+            if (sent < 0) {
+                return false;
+            }
+            if (sent == 0) {
+                break;
+            }
+            conn.cipherOffset += static_cast<size_t>(sent);
+            state.bytesOut += static_cast<std::uint64_t>(sent);
+        }
+        return conn.tls->state() != tls::State::Failed;
+    }
     while (conn.writeOffset < conn.writeBuffer.size()) {
         const size_t remaining = conn.writeBuffer.size() - conn.writeOffset;
         const int chunk = static_cast<int>(std::min<size_t>(remaining, 1 << 20));
@@ -197,7 +319,10 @@ bool writeConn(Net::State& state, Conn& conn) {
 }
 
 bool pendingOutput(Conn& conn) {
-    if (conn.writeOffset < conn.writeBuffer.size()) {
+    if (conn.tls && (conn.cipherOffset < conn.cipherOut.size() || conn.tls->pendingCipher() > 0)) {
+        return true;
+    }
+    if (conn.writeOffset < conn.writeBuffer.size() && (!conn.tls || conn.tls->established())) {
         return true;
     }
     std::lock_guard<std::mutex> lock(conn.mutex);
@@ -211,8 +336,10 @@ void connectJobs(Net::State& state, const std::vector<std::shared_ptr<Conn>>& li
         }
         std::string host;
         int port = 0;
+        std::shared_ptr<tls::Context> clientTls;
         {
             std::lock_guard<std::mutex> lock(conn->mutex);
+            clientTls = conn->clientTls;
             if (!conn->connecting || conn->dead) {
                 continue;
             }
@@ -226,6 +353,14 @@ void connectJobs(Net::State& state, const std::vector<std::shared_ptr<Conn>>& li
         }
         std::string error;
         std::unique_ptr<TcpConnection> socket = tcpConnect(host, port, kConnectTimeoutMs, error);
+        std::unique_ptr<tls::Session> session;
+        if (socket && clientTls) {
+            session = tls::Session::client(clientTls, host, error);
+            if (!session) {
+                socket->close();
+                socket.reset();
+            }
+        }
         const bool failed = !socket;
         {
             std::lock_guard<std::mutex> lock(conn->mutex);
@@ -235,6 +370,8 @@ void connectJobs(Net::State& state, const std::vector<std::shared_ptr<Conn>>& li
             } else {
                 conn->address = socket->peer().address;
                 conn->socket = std::move(socket);
+                conn->tls = std::move(session);
+                conn->security.tls = conn->tls != nullptr;
             }
         }
         if (failed) {
@@ -342,6 +479,7 @@ void run(std::shared_ptr<Net::State> state) {
                 auto conn = std::make_shared<Conn>();
                 conn->address = socket->peer().address;
                 conn->socket = std::move(socket);
+                conn->serverSide = true;
                 state->conns.push_back(conn);
                 state->accepted.push_back(conn);
                 ++state->acceptedCount;
@@ -411,7 +549,15 @@ void Net::ensureWorker() {
     running_ = true;
 }
 
+bool plainAllowed(bool tlsRequired, std::uint32_t address) {
+    return !tlsRequired || (address >> 24) == 127u;
+}
+
 bool Net::listen(int port, bool allowRemote, std::string& error) {
+    return listen(port, allowRemote, nullptr, error);
+}
+
+bool Net::listen(int port, bool allowRemote, std::shared_ptr<tls::Context> tls, std::string& error) {
     if (state_->listener != nullptr) {
         error = "Collaboration is already listening";
         return false;
@@ -424,19 +570,24 @@ bool Net::listen(int port, bool allowRemote, std::string& error) {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->port = listener->port();
         state_->remote = allowRemote;
+        state_->serverTls = std::move(tls);
+        state_->tlsError.clear();
         state_->listener = std::move(listener);
     }
     ensureWorker();
     return true;
 }
 
-std::unique_ptr<Link> Net::connect(const std::string& host, int port) {
+std::unique_ptr<Link> Net::connect(const std::string& host, int port, std::shared_ptr<tls::Context> tls) {
     auto conn = std::make_shared<Conn>();
     conn->connecting = true;
     conn->host = host;
     conn->port = port;
+    conn->clientTls = std::move(tls);
+    conn->security.tls = conn->clientTls != nullptr;
     {
         std::lock_guard<std::mutex> lock(state_->mutex);
+        state_->lastClient = conn;
         if (state_->conns.size() >= kMaxConnections) {
             conn->connecting = false;
             conn->dead = true;
@@ -476,6 +627,30 @@ void Net::stop() {
     }
     state_->port = 0;
     state_->accepted.clear();
+    state_->serverTls.reset();
+}
+
+Security Net::clientSecurity() const {
+    std::shared_ptr<Conn> conn;
+    {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        conn = state_->lastClient.lock();
+    }
+    if (!conn) {
+        return Security{};
+    }
+    std::lock_guard<std::mutex> lock(conn->mutex);
+    return conn->security;
+}
+
+bool Net::tlsListening() const {
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    return state_->listener != nullptr && state_->listener->isOpen() && state_->serverTls != nullptr;
+}
+
+std::string Net::lastTlsError() const {
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    return state_->tlsError;
 }
 
 bool Net::listening() const {
@@ -513,6 +688,10 @@ NetStats Net::stats() const {
     stats.refused = state_->refused;
     stats.dropped = state_->dropped;
     stats.connectFailures = state_->connectFailures;
+    stats.tlsSessions = state_->tlsSessions;
+    stats.tlsFailures = state_->tlsFailures;
+    stats.plainLocal = state_->plainLocal;
+    stats.plainRefused = state_->plainRefused;
     return stats;
 }
 

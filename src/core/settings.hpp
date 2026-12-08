@@ -220,6 +220,10 @@ struct Settings {
     std::string collabName;
     bool collabAutoShare = false;
     bool collabProtectLive = true;
+    bool collabTls = true;
+    std::string collabTlsCert;
+    std::string collabTlsKey;
+    bool collabJoinTls = false;
     std::string djShowSet;
     std::string pixelMapMode = "off";
     bool outputFrameLock = true;

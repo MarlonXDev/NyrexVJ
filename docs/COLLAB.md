@@ -107,9 +107,21 @@ A guest that was refused (a wrong invitation, an incompatible version, a full se
 
 ## Network sharing and remote access
 
+**Built-in TLS (0.121.0).** **Encrypt the connection with TLS** is on by default ([ADR 0164](adr/0164-built-in-tls-for-collaboration-with-the-certificate-fingerprint-in-the-invitation.md)). When you host, NyrexVJ uses OpenSSL 3 from this computer (it is loaded while the program runs and is not part of NyrexVJ: on Linux `libssl.so.3`, on Windows `libssl-3-x64.dll` next to the program or on the `PATH`). It makes a certificate of its own for this computer (an ECDSA P-256 key and a self-signed certificate for 825 days in the folder `collab-tls` of the data folder, the key readable by you only on Linux and macOS), or uses the PEM files you give in **Certificate file** and **Key file**. Then:
+
+- every guest from **another computer** must use TLS 1.2 or newer; a plain connection from another address is closed before it is read;
+- a program on **this computer** may still join without TLS, so local sessions and older tools keep working;
+- every invitation carries the SHA-256 fingerprint of the certificate after `-tls-`, and the guest checks exactly that fingerprint, so it talks only to this computer even with a self-signed certificate. The invitation stays a secret because of the key in it; the fingerprint alone is not secret;
+- a guest whose invitation has no fingerprint can tick **Use TLS even when the invitation has no fingerprint**, for a host behind a TLS proxy whose certificate this computer trusts and that fits the address (checked against the certificates of the operating system);
+- the page shows **Connection**: Encrypted with TLS (host, with the fingerprint and how many connections used TLS, came from this computer without it, were refused or failed), Encrypted with TLSv1.3 (guest, only after the handshake and the check of the certificate), Setting up encryption, Encryption failed with the reason, or Not encrypted. It never says encrypted before the handshake is done.
+
+If OpenSSL 3 is not found, hosting still works without encryption and the page says so; joining with an invitation that carries a fingerprint is then refused with that reason. If your own certificate or key cannot be read, or they do not belong together, hosting does not start and says why. The HMAC proof and the signed frames stay the same inside TLS. Through a Cloudflare tunnel a guest with such an invitation talks TLS with the host from end to end, so Cloudflare cannot read the project either.
+
+An invitation with a fingerprint cannot be read by a version before 0.121.0. Turn TLS off on the host if a guest still uses an older version, or let the guest join through a VPN or a tunnel.
+
 **Same room or same network.** Tick **Allow other computers to join**, press **Start hosting** and tell the guest the IPv4 address of the host computer (the operating system shows it in its network settings) and the port. The operating system may ask whether to allow the program; allow it for private networks only, or open the TCP port in the firewall for your own network. NyrexVJ does not open a firewall port, does not forward a port on a router and does not announce itself (no mDNS, no UPnP). Everybody who can reach the port can try an invitation, and everybody who can read that network can read the project, because nothing is encrypted.
 
-**Do not forward the port on a router to the internet.** The invitation protects who may join, but the project and every change travel in clear text, and the lockout (5 wrong attempts a minute per address) is no defence against a person who has the time. Use one of the following instead.
+**Do not forward the port on a router to the internet without TLS.** Without the built-in TLS the invitation protects who may join, but the project and every change travel in clear text, and the lockout (5 wrong attempts a minute per address) is no defence against a person who has the time. Use one of the following instead.
 
 - **A VPN** that both computers are in (a VPN you run or trust). The host keeps **Allow other computers to join** on and uses the address that the VPN gives it, or it stays off and the VPN is the only door.
 - **An SSH tunnel.** The host keeps **Allow other computers to join** off, so the program listens on this computer only, and runs an SSH server. The guest opens the tunnel and joins itself:
@@ -119,7 +131,7 @@ ssh -N -L 9040:127.0.0.1:9040 you@host.example.org
 ```
 
   Then the guest joins the address `127.0.0.1` with the port 9040 (the port in the guest's own settings is the one the tunnel uses on its side; if the host chose another port, use that number on both sides of the `-L`). The SSH connection is then the only thing that reaches the network and carries the encryption and the login of SSH.
-- **A TLS wrapper at both ends.** The collaboration protocol is its own framing over TCP and not HTTP, and the program has no TLS in the host or in the guest, so encryption needs a wrapper at both ends: a TLS terminator on the host computer that forwards to the port of the program (which then keeps **Allow other computers to join** off and listens on this computer only), and a TLS client on the guest computer that listens on `127.0.0.1` and that the guest joins in place of the address of the host. `scripts/test_collab_tls.py` tests exactly this arrangement with two stand-ins written in Python (a terminator with a certificate that the script makes with `openssl`, and a client that does what the wrapper on the guest side does) against the real `nvj_collab_serve`: the sign in with the HMAC proof, an edit and the project that comes back go through TLS 1.3; a capture of the bytes between the two ends holds neither the text of the edit nor the user id nor the session (the same capture without TLS holds all three); a client that does not trust the certificate, one that asks for another name and one that speaks the plain protocol to the TLS port are not served and the host sees none of them. A wrapper that was not written for this test was not run. A sample for `stunnel`, written from its manual page and **never started here**:
+- **A TLS wrapper at both ends** (before 0.121.0 the only way to TLS, now for a host that keeps the built-in TLS off). The collaboration protocol is its own framing over TCP and not HTTP, so this needs a wrapper at both ends: a TLS terminator on the host computer that forwards to the port of the program (which then keeps **Allow other computers to join** off and listens on this computer only), and a TLS client on the guest computer that listens on `127.0.0.1` and that the guest joins in place of the address of the host. `scripts/test_collab_tls.py` tests exactly this arrangement with two stand-ins written in Python (a terminator with a certificate that the script makes with `openssl`, and a client that does what the wrapper on the guest side does) against the real `nvj_collab_serve`: the sign in with the HMAC proof, an edit and the project that comes back go through TLS 1.3; a capture of the bytes between the two ends holds neither the text of the edit nor the user id nor the session (the same capture without TLS holds all three); a client that does not trust the certificate, one that asks for another name and one that speaks the plain protocol to the TLS port are not served and the host sees none of them. A wrapper that was not written for this test was not run. A sample for `stunnel`, written from its manual page and **never started here**:
 
 ```
 [collab-host]
@@ -180,6 +192,9 @@ All settings are in **Output, Collaboration...** and in `settings.json`; each is
 | `collabName` | empty | Your name in the session (the host's name for the owner). |
 | `collabAutoShare` | off | Share your changes without pressing the button. |
 | `collabProtectLive` | on | Keep the live deck as it is. |
+| `collabTls` | on | Use the built-in TLS when hosting (0.121.0). Written only when off. |
+| `collabTlsCert`, `collabTlsKey` | empty | PEM files of your own certificate and key. Empty means the certificate NyrexVJ made in `collab-tls`. |
+| `collabJoinTls` | off | As a guest, use TLS and the certificates of the system when the invitation has no fingerprint. |
 
 Whether you host or join is not stored: after a restart you are in no session.
 

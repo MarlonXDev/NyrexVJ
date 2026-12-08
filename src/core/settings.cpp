@@ -703,6 +703,16 @@ bool loadSettings(Settings& settings) {
     }
     result.collabAutoShare = boolean("collabAutoShare", false);
     result.collabProtectLive = boolean("collabProtectLive", true);
+    result.collabTls = boolean("collabTls", true);
+    const auto collabTlsCert = doc.find("collabTlsCert");
+    if (collabTlsCert != doc.end() && collabTlsCert->is_string()) {
+        result.collabTlsCert = collabTlsCert->get<std::string>().substr(0, 1024);
+    }
+    const auto collabTlsKey = doc.find("collabTlsKey");
+    if (collabTlsKey != doc.end() && collabTlsKey->is_string()) {
+        result.collabTlsKey = collabTlsKey->get<std::string>().substr(0, 1024);
+    }
+    result.collabJoinTls = boolean("collabJoinTls", false);
     auto djShowSet = doc.find("djShowSet");
     if (djShowSet != doc.end() && djShowSet->is_string()) {
         result.djShowSet = djShowSet->get<std::string>().substr(0, 48);
@@ -1125,6 +1135,18 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (!settings.collabProtectLive) {
         doc["collabProtectLive"] = false;
+    }
+    if (!settings.collabTls) {
+        doc["collabTls"] = false;
+    }
+    if (!settings.collabTlsCert.empty()) {
+        doc["collabTlsCert"] = settings.collabTlsCert;
+    }
+    if (!settings.collabTlsKey.empty()) {
+        doc["collabTlsKey"] = settings.collabTlsKey;
+    }
+    if (settings.collabJoinTls) {
+        doc["collabJoinTls"] = true;
     }
     if (!settings.djShowSet.empty()) {
         doc["djShowSet"] = settings.djShowSet;

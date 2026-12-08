@@ -35,7 +35,9 @@ public:
     bool fromJson(const std::string& text, std::string& error);
 
     static std::string inviteText(const UserRecord& user);
+    static std::string inviteText(const UserRecord& user, const std::string& tlsFingerprint);
     static bool parseInvite(const std::string& text, std::string& id, Key& key);
+    static bool parseInvite(const std::string& text, std::string& id, Key& key, std::string& tlsFingerprint);
     static std::string cleanName(const std::string& name);
 
 private:

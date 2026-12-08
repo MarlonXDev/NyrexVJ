@@ -12,6 +12,7 @@ namespace {
 constexpr const char* kUsersFormat = "nyrexvj-collab-users";
 constexpr int kUsersVersion = 1;
 constexpr const char* kInvitePrefix = "nvjc1-";
+constexpr const char* kInviteTlsMark = "-tls-";
 
 bool keyIsZero(const Key& key) {
     return std::all_of(key.begin(), key.end(), [](std::uint8_t value) { return value == 0; });
@@ -187,11 +188,39 @@ std::string UserTable::inviteText(const UserRecord& user) {
     return std::string(kInvitePrefix) + user.id + "-" + hexEncode(user.key.data(), user.key.size());
 }
 
+std::string UserTable::inviteText(const UserRecord& user, const std::string& tlsFingerprint) {
+    std::string text = inviteText(user);
+    if (tlsFingerprint.size() == 64) {
+        text += std::string(kInviteTlsMark) + tlsFingerprint;
+    }
+    return text;
+}
+
 bool UserTable::parseInvite(const std::string& text, std::string& id, Key& key) {
+    std::string fingerprint;
+    return parseInvite(text, id, key, fingerprint);
+}
+
+bool UserTable::parseInvite(const std::string& text, std::string& id, Key& key, std::string& tlsFingerprint) {
     std::string cleaned;
     for (const char c : text) {
         if (std::isspace(static_cast<unsigned char>(c)) == 0) {
             cleaned.push_back(c);
+        }
+    }
+    std::string pin;
+    const size_t mark = cleaned.find(kInviteTlsMark);
+    if (mark != std::string::npos) {
+        pin = cleaned.substr(mark + std::char_traits<char>::length(kInviteTlsMark));
+        cleaned.erase(mark);
+        if (pin.size() != 64) {
+            return false;
+        }
+        for (char& c : pin) {
+            if (std::isxdigit(static_cast<unsigned char>(c)) == 0) {
+                return false;
+            }
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         }
     }
     const size_t prefix = std::char_traits<char>::length(kInvitePrefix);
@@ -213,6 +242,7 @@ bool UserTable::parseInvite(const std::string& text, std::string& id, Key& key) 
     }
     id = userId;
     key = parsed;
+    tlsFingerprint = pin;
     return true;
 }
 

@@ -167,6 +167,33 @@ std::string CollabSystem::stateText() const {
     return "Not in a session";
 }
 
+bool CollabSystem::prepareIdentity(std::string& error) const {
+    const std::string wanted = settings_.tlsCert + "\n" + settings_.tlsKey;
+    if (identityReady_ && identityFor_ == wanted) {
+        return true;
+    }
+    identityReady_ = false;
+    tls::Identity identity;
+    bool ok = false;
+    if (!settings_.tlsCert.empty() || !settings_.tlsKey.empty()) {
+        if (settings_.tlsCert.empty() || settings_.tlsKey.empty()) {
+            error = "Give both the certificate file and the key file, or leave both empty";
+            return false;
+        }
+        const auto utf8Path = [](const std::string& text) { return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(text.data()), text.size())); };
+        ok = tls::loadIdentity(utf8Path(settings_.tlsCert), utf8Path(settings_.tlsKey), identity, error);
+    } else {
+        ok = tls::ownIdentity(std::filesystem::path(userDataDir()) / "collab-tls", "NyrexVJ " + ownerName(settings_), identity, error);
+    }
+    if (!ok) {
+        return false;
+    }
+    identity_ = identity;
+    identityFor_ = wanted;
+    identityReady_ = true;
+    return true;
+}
+
 bool CollabSystem::startHost(double now, std::string& error) {
     if (!settings_.enabled) {
         error = "Collaboration is switched off in the settings";
@@ -182,7 +209,29 @@ bool CollabSystem::startHost(double now, std::string& error) {
         host_.reset();
         return false;
     }
-    if (!net_.listen(settings_.port, settings_.allowRemote, error)) {
+    std::shared_ptr<tls::Context> serverTls;
+    tlsProblem_.clear();
+    if (settings_.tls) {
+        std::string reason;
+        if (!tls::available(&reason)) {
+            tlsProblem_ = reason;
+            logLine("Collaboration TLS is not available: " + reason + ", the session is not encrypted");
+        } else {
+            std::string tlsError;
+            if (!prepareIdentity(tlsError)) {
+                host_.reset();
+                error = "TLS could not be set up: " + tlsError;
+                return false;
+            }
+            serverTls = tls::serverContext(identity_, tlsError);
+            if (!serverTls) {
+                host_.reset();
+                error = "TLS could not be set up: " + tlsError;
+                return false;
+            }
+        }
+    }
+    if (!net_.listen(settings_.port, settings_.allowRemote, serverTls, error)) {
         host_.reset();
         return false;
     }
@@ -191,7 +240,7 @@ bool CollabSystem::startHost(double now, std::string& error) {
     bridge_.join(engine_.comp, sync_.cues(), host_->project().root(), collab::JoinMode::Host);
     mode_ = CollabMode::Host;
     error_.clear();
-    logLine("Collaboration hosting started on port " + std::to_string(net_.port()) + (settings_.allowRemote ? " for other computers" : " on this computer only"));
+    logLine("Collaboration hosting started on port " + std::to_string(net_.port()) + (settings_.allowRemote ? " for other computers" : " on this computer only") + (serverTls ? ", TLS with certificate " + tls::fingerprintText(identity_.fingerprint) : std::string(", not encrypted")));
     return true;
 }
 
@@ -202,13 +251,26 @@ bool CollabSystem::join(const std::string& address, int port, const std::string&
     }
     std::string id;
     collab::Key key{};
-    if (!collab::UserTable::parseInvite(invite, id, key)) {
+    std::string pin;
+    if (!collab::UserTable::parseInvite(invite, id, key, pin)) {
         error = "The invitation is not valid";
         return false;
     }
     if (address.empty() || port < 1 || port > 65535) {
         error = "The address is not valid";
         return false;
+    }
+    std::shared_ptr<tls::Context> clientTls;
+    if (!pin.empty() || settings_.joinTls) {
+        std::string reason;
+        if (!tls::available(&reason)) {
+            error = "This connection needs TLS, but " + reason;
+            return false;
+        }
+        clientTls = tls::clientContext(pin, error);
+        if (!clientTls) {
+            return false;
+        }
     }
     leave(now);
     hideKey(key);
@@ -224,10 +286,12 @@ bool CollabSystem::join(const std::string& address, int port, const std::string&
     joinPending_ = true;
     retryDelay_ = kRetryFirst;
     retryAt_ = now + retryDelay_;
-    client_->connect(net_.connect(address_, guestPort_), now);
+    guestTls_ = clientTls;
+    guestPinned_ = !pin.empty();
+    client_->connect(net_.connect(address_, guestPort_, guestTls_), now);
     mode_ = CollabMode::Guest;
     error_.clear();
-    logLine("Collaboration joining " + address_ + ":" + std::to_string(guestPort_));
+    logLine("Collaboration joining " + address_ + ":" + std::to_string(guestPort_) + (guestTls_ ? (guestPinned_ ? " with TLS, certificate from the invitation" : " with TLS, certificate checked by this computer") : std::string(" without encryption")));
     return true;
 }
 
@@ -255,6 +319,8 @@ void CollabSystem::leave(double now) {
     mode_ = CollabMode::Off;
     joinPending_ = false;
     lastOutgoing_ = 0;
+    guestTls_.reset();
+    guestPinned_ = false;
     logLine("Collaboration session ended");
 }
 
@@ -296,7 +362,7 @@ void CollabSystem::update(double now, bool freezeShow) {
     } else if (mode_ == CollabMode::Guest && client_) {
         client_->update(now);
         if (client_->state() == collab::Client::State::Lost && now >= retryAt_) {
-            client_->connect(net_.connect(address_, guestPort_), now);
+            client_->connect(net_.connect(address_, guestPort_, guestTls_), now);
             retryDelay_ = std::min(retryDelay_ * 2.0, kRetryLimit);
             retryAt_ = now + retryDelay_;
         } else if (client_->online()) {
@@ -382,7 +448,14 @@ void CollabSystem::kickUser(const std::string& id, double now) {
 
 std::string CollabSystem::inviteFor(const std::string& id) const {
     const collab::UserRecord* user = users_.find(id);
-    return user != nullptr ? collab::UserTable::inviteText(*user) : std::string();
+    if (user == nullptr) {
+        return std::string();
+    }
+    std::string error;
+    if (settings_.tls && tls::available() && prepareIdentity(error)) {
+        return collab::UserTable::inviteText(*user, identity_.fingerprint);
+    }
+    return collab::UserTable::inviteText(*user);
 }
 
 bool CollabSystem::importUsers(const std::string& text, std::string& error) {

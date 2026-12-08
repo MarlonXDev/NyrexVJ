@@ -1,6 +1,7 @@
 #pragma once
 
 #include "control/collab_net.hpp"
+#include "control/tls_session.hpp"
 #include "control/sync_system.hpp"
 #include "core/collab_bridge.hpp"
 #include "core/collab_session.hpp"
@@ -26,6 +27,10 @@ struct CollabSettings {
     std::string name;
     bool autoShare = false;
     bool protectLive = true;
+    bool tls = true;
+    std::string tlsCert;
+    std::string tlsKey;
+    bool joinTls = false;
     bool operator==(const CollabSettings&) const = default;
 };
 
@@ -87,6 +92,13 @@ public:
     bool setUserRole(const std::string& id, collab::Role role);
     void kickUser(const std::string& id, double now);
     std::string inviteFor(const std::string& id) const;
+    bool hostEncrypted() const { return net_.tlsListening(); }
+    std::string tlsFingerprint() const { return identityReady_ ? identity_.fingerprint : std::string(); }
+    const tls::Identity& tlsIdentity() const { return identity_; }
+    const std::string& tlsProblem() const { return tlsProblem_; }
+    collab::Security guestSecurity() const { return net_.clientSecurity(); }
+    bool guestUsesTls() const { return guestTls_ != nullptr; }
+    bool guestPinned() const { return guestPinned_; }
     bool importUsers(const std::string& text, std::string& error);
     std::string usersPath() const;
     void setUsersPath(const std::string& path) { usersPathOverride_ = path; }
@@ -99,6 +111,7 @@ private:
     void pump(double now);
     void harvest(double now);
     void stopNetwork();
+    bool prepareIdentity(std::string& error) const;
 
     Engine& engine_;
     SyncSystem& sync_;
@@ -121,6 +134,12 @@ private:
     size_t lastOutgoing_ = 0;
     bool usersLoaded_ = false;
     std::string usersPathOverride_;
+    mutable tls::Identity identity_;
+    mutable bool identityReady_ = false;
+    mutable std::string identityFor_;
+    std::string tlsProblem_;
+    std::shared_ptr<tls::Context> guestTls_;
+    bool guestPinned_ = false;
 };
 
 }

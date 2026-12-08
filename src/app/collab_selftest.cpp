@@ -133,11 +133,22 @@ struct Guest {
 
     Guest() : bridge(collab::systemRandom(), config()) {}
 
+    std::shared_ptr<tls::Context> tlsContext;
+
     bool open(const std::string& invite, collab::JoinMode joinMode, double now) {
         std::string id;
         collab::Key key{};
-        if (!collab::UserTable::parseInvite(invite, id, key)) {
+        std::string pin;
+        if (!collab::UserTable::parseInvite(invite, id, key, pin)) {
             return false;
+        }
+        tlsContext.reset();
+        if (!pin.empty()) {
+            std::string error;
+            tlsContext = tls::clientContext(pin, error);
+            if (!tlsContext) {
+                return false;
+            }
         }
         collab::ClientConfig clientConfig;
         clientConfig.userId = id;
@@ -148,7 +159,7 @@ struct Guest {
         joinPending = true;
         joinedAt = -1.0;
         startedAt = now;
-        client->connect(net.connect("127.0.0.1", port), now);
+        client->connect(net.connect("127.0.0.1", port, tlsContext), now);
         return true;
     }
 
@@ -160,7 +171,7 @@ struct Guest {
 
     void reconnect(double now) {
         if (client) {
-            client->connect(net.connect("127.0.0.1", port), now);
+            client->connect(net.connect("127.0.0.1", port, tlsContext), now);
         }
     }
 
@@ -360,6 +371,11 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
     const bool g1Ready = rig.run(6.0, [&] { return g1.ready(); });
     const double joinSeconds = nowSeconds() - joinBegin;
     report.check(g1Ready && g1.client->role() == collab::Role::Editor && g1.client->mayEdit(), "an editor joins and may change the project");
+    if (tls::available()) {
+        const collab::Security security = g1.net.clientSecurity();
+        report.check(host.hostEncrypted() && benInvite.find("-tls-" + host.tlsFingerprint()) != std::string::npos, "with TLS on the host listens with TLS and the invitation carries the certificate fingerprint");
+        report.check(security.tls && security.established && tls::fingerprintsEqual(security.fingerprint, host.tlsFingerprint()), "the guest joins encrypted and the certificate matches the invitation");
+    }
     out["join"] = {{"secondsToOnline", joinSeconds}, {"projectBytes", host.host() != nullptr ? host.host()->project().bytes() : 0}, {"decks", kDecks}};
 
     rig.run(3.0, [&] { return g1.bridge.status().held > 0 || g1.comp.deckNames[9] == "Deck 9"; });
@@ -445,7 +461,9 @@ int runCollabSelfTest(App& app, const std::string& outputPath) {
     }
     {
         std::string bad = benInvite;
-        bad.back() = bad.back() == '0' ? '1' : '0';
+        const size_t tlsMark = bad.find("-tls-");
+        char& keyChar = bad[(tlsMark == std::string::npos ? bad.size() : tlsMark) - 1];
+        keyChar = keyChar == '0' ? '1' : '0';
         g3.open(bad, collab::JoinMode::TakeShared, nowSeconds());
         const bool refused = rig.run(5.0, [&] { return g3.client->state() == collab::Client::State::Rejected; });
         report.check(refused && !g3.client->online() && host.stats().authFailures >= 1, "a wrong invitation is refused");

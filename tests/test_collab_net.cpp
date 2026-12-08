@@ -2,10 +2,13 @@
 
 #include "control/collab_net.hpp"
 #include "control/tcp_socket.hpp"
+#include "control/tls_session.hpp"
 #include "core/collab_session.hpp"
 
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <thread>
@@ -53,14 +56,14 @@ struct Session {
     Net hostNet;
     int port = 0;
 
-    explicit Session(size_t padding = 0, const HostConfig& config = HostConfig()) {
+    explicit Session(size_t padding = 0, const HostConfig& config = HostConfig(), std::shared_ptr<nvj::tls::Context> tls = nullptr) {
         std::string error;
         const RandomSource random = seeded(3);
         users.add("Ada", Role::Editor, random, ada, error);
         users.add("Bo", Role::Viewer, random, bo, error);
         host = std::make_unique<Host>(config, users, seeded(8));
         host->start(sampleRoot(padding), error);
-        CHECK(hostNet.listen(0, false, error));
+        CHECK(hostNet.listen(0, false, tls, error));
         port = hostNet.port();
     }
 
@@ -399,6 +402,100 @@ void testOutboxLimit() {
 
 }
 
+void testTls() {
+    CHECK(plainAllowed(false, 0x0a000001u));
+    CHECK(plainAllowed(true, 0x7f000001u));
+    CHECK(plainAllowed(true, 0x7f123456u));
+    CHECK(!plainAllowed(true, 0x0a000001u));
+    CHECK(!plainAllowed(true, 0xc0a80105u));
+    CHECK(nvj::tls::looksLikeTlsHello("\x16\x03\x01", 3));
+    CHECK(!nvj::tls::looksLikeTlsHello("\x00\x00\x01", 3));
+    CHECK(nvj::tls::fingerprintHex("AB:cd") .empty());
+    const std::string hex(64, 'a');
+    CHECK(nvj::tls::fingerprintHex(nvj::tls::fingerprintText(hex)) == hex);
+    CHECK(nvj::tls::fingerprintText(hex).size() == 95);
+    CHECK(nvj::tls::fingerprintsEqual(hex, nvj::tls::fingerprintText(hex)));
+    CHECK(!nvj::tls::fingerprintsEqual(hex, std::string(64, 'b')));
+    std::string reason;
+    if (!nvj::tls::available(&reason)) {
+        std::printf("TLS part not run: %s\n", reason.c_str());
+        return;
+    }
+    std::printf("TLS with %s\n", nvj::tls::libraryVersion().c_str());
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path dir = fs::temp_directory_path() / "nvj_collab_tls_test";
+    fs::remove_all(dir, ec);
+    std::string error;
+    nvj::tls::Identity identity;
+    CHECK(nvj::tls::ownIdentity(dir, "NyrexVJ test", identity, error));
+    CHECK(identity.fingerprint.size() == 64 && identity.generated);
+    CHECK(fs::is_regular_file(dir / "cert.pem") && fs::is_regular_file(dir / "key.pem"));
+#ifndef _WIN32
+    CHECK((fs::status(dir / "key.pem").permissions() & (fs::perms::group_all | fs::perms::others_all)) == fs::perms::none);
+#endif
+    nvj::tls::Identity again;
+    CHECK(nvj::tls::ownIdentity(dir, "NyrexVJ test", again, error) && again.fingerprint == identity.fingerprint);
+    nvj::tls::Identity broken;
+    CHECK(!nvj::tls::loadIdentity(dir / "cert.pem", dir / "missing.pem", broken, error) && !error.empty());
+    const std::shared_ptr<nvj::tls::Context> server = nvj::tls::serverContext(identity, error);
+    CHECK(server != nullptr);
+    if (!server) {
+        return;
+    }
+    Session session(0, HostConfig(), server);
+    CHECK(session.hostNet.tlsListening());
+
+    Net pinnedNet;
+    const std::shared_ptr<nvj::tls::Context> pinned = nvj::tls::clientContext(nvj::tls::fingerprintText(identity.fingerprint), error);
+    CHECK(pinned != nullptr);
+    auto client = makeClient(session.ada, 21);
+    client->connect(pinnedNet.connect("127.0.0.1", session.port, pinned), clockSeconds());
+    CHECK(waitFor(session, {client.get()}, [&]() { return client->online(); }));
+    CHECK(client->project().root() == session.host->project().root());
+    CHECK(client->submit({setOp("decks/0/layers/1/opacity", 0.25)}, Policy::Force, clockSeconds()));
+    CHECK(waitFor(session, {client.get()}, [&]() { const Json* value = session.host->project().find("decks/0/layers/1/opacity"); return value != nullptr && *value == 0.25; }));
+    const Security secure = pinnedNet.clientSecurity();
+    CHECK(secure.tls && secure.established && !secure.failed);
+    CHECK(nvj::tls::fingerprintsEqual(secure.fingerprint, identity.fingerprint));
+    CHECK(secure.protocol == "TLSv1.3" || secure.protocol == "TLSv1.2");
+    CHECK(!secure.cipher.empty());
+    CHECK(session.hostNet.stats().tlsSessions >= 1);
+
+    Net wrongNet;
+    const std::shared_ptr<nvj::tls::Context> wrongPin = nvj::tls::clientContext(std::string(64, 'c'), error);
+    auto wrong = makeClient(session.bo, 22);
+    wrong->connect(wrongNet.connect("127.0.0.1", session.port, wrongPin), clockSeconds());
+    CHECK(waitFor(session, {wrong.get()}, [&]() { return wrongNet.clientSecurity().failed; }, 6.0));
+    CHECK(!wrong->online());
+    CHECK(wrongNet.clientSecurity().error.find("does not match the invitation") != std::string::npos);
+
+    Net trustNet;
+    const std::shared_ptr<nvj::tls::Context> trusting = nvj::tls::clientContext(std::string(), error);
+    CHECK(trusting != nullptr);
+    auto trust = makeClient(session.bo, 23);
+    trust->connect(trustNet.connect("127.0.0.1", session.port, trusting), clockSeconds());
+    CHECK(waitFor(session, {trust.get()}, [&]() { return trustNet.clientSecurity().failed; }, 6.0));
+    CHECK(!trust->online());
+    CHECK(trustNet.clientSecurity().error.find("not trusted") != std::string::npos);
+
+    Net plainNet;
+    auto plain = makeClient(session.bo, 24);
+    plain->connect(plainNet.connect("127.0.0.1", session.port), clockSeconds());
+    CHECK(waitFor(session, {plain.get()}, [&]() { return plain->online(); }));
+    CHECK(!plainNet.clientSecurity().tls);
+    CHECK(session.hostNet.stats().plainLocal >= 1);
+    CHECK(session.hostNet.stats().plainRefused == 0);
+
+    Session plainHost;
+    Net mismatchNet;
+    auto mismatch = makeClient(plainHost.ada, 25);
+    mismatch->connect(mismatchNet.connect("127.0.0.1", plainHost.port, pinned), clockSeconds());
+    CHECK(waitFor(plainHost, {mismatch.get()}, [&]() { return mismatchNet.clientSecurity().failed || mismatch->state() == Client::State::Lost; }, 6.0));
+    CHECK(!mismatch->online());
+    fs::remove_all(dir, ec);
+}
+
 int main() {
     testListenAndHandshake();
     testTwoClientsAndBroadcast();
@@ -411,5 +508,6 @@ int main() {
     testNetLimits();
     testInboxLimit();
     testOutboxLimit();
+    testTls();
     return testing::finish();
 }

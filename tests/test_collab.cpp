@@ -1514,6 +1514,17 @@ void testUserTable() {
     CHECK(!UserTable::parseInvite(invite.substr(1), parsedId, parsedKey));
     CHECK(!UserTable::parseInvite("nvjc2" + invite.substr(5), parsedId, parsedKey));
     CHECK(!UserTable::parseInvite(invite + "0", parsedId, parsedKey));
+    const std::string pin(64, 'e');
+    const std::string tlsInvite = UserTable::inviteText(user, pin);
+    CHECK(tlsInvite == invite + "-tls-" + pin);
+    CHECK(UserTable::inviteText(user, std::string("short")) == invite);
+    std::string parsedPin;
+    CHECK(UserTable::parseInvite(tlsInvite, parsedId, parsedKey, parsedPin) && parsedId == user.id && parsedKey == user.key && parsedPin == pin);
+    CHECK(UserTable::parseInvite(invite, parsedId, parsedKey, parsedPin) && parsedPin.empty());
+    CHECK(UserTable::parseInvite(invite + "-tls-" + std::string(64, 'E'), parsedId, parsedKey, parsedPin) && parsedPin == std::string(64, 'e'));
+    CHECK(!UserTable::parseInvite(invite + "-tls-" + std::string(63, 'e'), parsedId, parsedKey, parsedPin));
+    CHECK(!UserTable::parseInvite(invite + "-tls-" + std::string(64, 'g'), parsedId, parsedKey, parsedPin));
+    CHECK(UserTable::parseInvite(tlsInvite, parsedId, parsedKey) && parsedId == user.id);
     std::string badHex = invite;
     badHex[badHex.size() - 1] = 'z';
     CHECK(!UserTable::parseInvite(badHex, parsedId, parsedKey));

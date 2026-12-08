@@ -1,4 +1,5 @@
 #include "control/collab_net.hpp"
+#include "control/tls_session.hpp"
 #include "core/collab_session.hpp"
 
 #include <atomic>
@@ -73,6 +74,7 @@ int main(int argc, char** argv) {
     int port = 0;
     bool remote = false;
     double seconds = 180.0;
+    std::string tlsFolder;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--port" && i + 1 < argc) {
@@ -81,6 +83,8 @@ int main(int argc, char** argv) {
             seconds = std::atof(argv[++i]);
         } else if (arg == "--remote") {
             remote = true;
+        } else if (arg == "--tls" && i + 1 < argc) {
+            tlsFolder = argv[++i];
         } else {
             std::fprintf(stderr, "unknown option %s\n", arg.c_str());
             return 2;
@@ -103,12 +107,20 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "host: %s\n", error.c_str());
         return 1;
     }
+    std::shared_ptr<nvj::tls::Context> serverTls;
+    nvj::tls::Identity identity;
+    if (!tlsFolder.empty()) {
+        if (!nvj::tls::ownIdentity(tlsFolder, "NyrexVJ serve", identity, error) || !(serverTls = nvj::tls::serverContext(identity, error))) {
+            std::fprintf(stderr, "tls: %s\n", error.c_str());
+            return 1;
+        }
+    }
     Net net;
-    if (!net.listen(port, remote, error)) {
+    if (!net.listen(port, remote, serverTls, error)) {
         std::fprintf(stderr, "listen: %s\n", error.c_str());
         return 1;
     }
-    print(Json{{"ready", true}, {"port", net.port()}, {"remote", net.remote()}, {"session", host.sessionId()}, {"users", Json{{"ada", userJson(ada)}, {"bo", userJson(bo)}, {"cy", userJson(cy)}}}});
+    print(Json{{"ready", true}, {"port", net.port()}, {"remote", net.remote()}, {"tls", serverTls != nullptr}, {"tlsFingerprint", identity.fingerprint}, {"session", host.sessionId()}, {"users", Json{{"ada", userJson(ada)}, {"bo", userJson(bo)}, {"cy", userJson(cy)}}}});
 
     std::atomic<bool> quit{false};
     std::atomic<bool> wantStats{false};
@@ -138,7 +150,7 @@ int main(int argc, char** argv) {
         if (wantStats.exchange(false)) {
             const SessionStats& stats = host.stats();
             const NetStats netStats = net.stats();
-            print(Json{{"stats", Json{{"accepted", stats.accepted}, {"rejected", stats.rejected}, {"authFailures", stats.authFailures}, {"malformed", stats.malformed}, {"rateLimited", stats.rateLimited}, {"opsApplied", stats.opsApplied}, {"opsRefused", stats.opsRefused}, {"resyncs", stats.resyncs}, {"framesIn", stats.framesIn}, {"framesOut", stats.framesOut}, {"links", host.linkCount()}, {"online", host.onlineCount()}, {"seq", host.seq()}, {"netAccepted", netStats.accepted}, {"netRefused", netStats.refused}, {"netDropped", netStats.dropped}}}, {"doc", host.project().root()}});
+            print(Json{{"stats", Json{{"accepted", stats.accepted}, {"rejected", stats.rejected}, {"authFailures", stats.authFailures}, {"malformed", stats.malformed}, {"rateLimited", stats.rateLimited}, {"opsApplied", stats.opsApplied}, {"opsRefused", stats.opsRefused}, {"resyncs", stats.resyncs}, {"framesIn", stats.framesIn}, {"framesOut", stats.framesOut}, {"links", host.linkCount()}, {"online", host.onlineCount()}, {"seq", host.seq()}, {"netAccepted", netStats.accepted}, {"netRefused", netStats.refused}, {"netDropped", netStats.dropped}, {"tlsSessions", netStats.tlsSessions}, {"tlsFailures", netStats.tlsFailures}, {"plainLocal", netStats.plainLocal}, {"plainRefused", netStats.plainRefused}}}, {"doc", host.project().root()}});
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }

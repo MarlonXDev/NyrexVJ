@@ -4001,7 +4001,7 @@
     {
       "number": 63,
       "id": "KI-63",
-      "title": "Collaboration is not encrypted, its limits are per address and per person, and it was only run between programs on one computer and through a stand-in for a TLS wrapper",
+      "title": "Collaboration has built-in TLS only with OpenSSL 3 on the computer, its limits are per address and per person, and it was only run on one Linux computer",
       "section": "Open",
       "area": "collaboration, security",
       "status": "open",
@@ -4011,7 +4011,8 @@
       "fixedAt": null,
       "addedAt": "0.109.0",
       "changedAt": [
-        "0.112.0"
+        "0.112.0",
+        "0.121.0"
       ],
       "tests": {
         "ctest": [
@@ -4021,6 +4022,7 @@
           "nvj_tunnel_tests"
         ],
         "scripts": [
+          "scripts/test_collab_builtin_tls.py",
           "scripts/test_collab_tls.py",
           "scripts/test_collab_wire.py"
         ],
@@ -4050,13 +4052,14 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.112.0",
+        "version": "0.121.0",
         "versionSource": "history",
-        "date": "2026-12-05",
+        "date": null,
         "references": [
           "ADR 0125",
           "ADR 0141",
           "ADR 0146",
+          "ADR 0164",
           "docs/COLLAB.md"
         ],
         "automatedResults": {
@@ -4074,7 +4077,13 @@
         },
         "confirmedBy": null
       },
-      "findings": []
+      "findings": [
+        {
+          "level": "info",
+          "code": "not-in-matrix",
+          "text": "named in the entry but not in tests/hardware/matrix.json: script scripts/test_collab_builtin_tls.py"
+        }
+      ]
     },
     {
       "number": 66,

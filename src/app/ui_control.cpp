@@ -328,14 +328,17 @@ void App::drawNetworkAccessSection() {
     const std::vector<exposure::Entry> entries = exposure::reachableFromOthers(input);
     std::vector<exposure::Entry> plain;
     bool viaCloudflare = false;
+    bool collabEncrypted = false;
     for (const exposure::Entry& entry : entries) {
         if (entry.channel == exposure::Channel::CollaborationTunnel) {
             viaCloudflare = true;
+        } else if (entry.channel == exposure::Channel::Collaboration && collab_.hostEncrypted()) {
+            collabEncrypted = true;
         } else {
             plain.push_back(entry);
         }
     }
-    if (plain.empty() && !viaCloudflare) {
+    if (plain.empty() && !viaCloudflare && !collabEncrypted) {
         ImGui::TextWrapped("%s", tr("Nothing that is checked here accepts connections from other computers right now. Checked: web interface, collaboration, network sync, OSC input and DMX input."));
         return;
     }
@@ -373,10 +376,18 @@ void App::drawNetworkAccessSection() {
         ImGui::BulletText("%s, %s %d: %s", name, tr("Port"), entry.port, protection);
     }
     if (!plain.empty()) {
-        ImGui::TextWrapped("%s", tr("NyrexVJ has no TLS of its own. Use a network you trust, a VPN, an SSH tunnel or a TLS proxy in front of it."));
+        ImGui::TextWrapped("%s", tr("These parts have no TLS of their own. Use a network you trust, a VPN, an SSH tunnel or a TLS proxy in front of them."));
+    }
+    if (collabEncrypted) {
+        ImGui::TextWrapped("%s", tr("This part accepts connections from other computers only with TLS:"));
+        ImGui::BulletText("%s, %s %d: %s", tr("Collaboration"), tr("Port"), collab_.port(), tr("TLS with the certificate in the invitations, needs a key, messages are signed"));
     }
     if (viaCloudflare) {
-        ImGui::TextColored(warn, "%s", tr("A public address is open through Cloudflare. The traffic is encrypted on the way, but Cloudflare can read it:"));
+        if (collab_.hostEncrypted()) {
+            ImGui::TextWrapped("%s", tr("A public address is open through Cloudflare. Guests whose invitation carries the certificate fingerprint talk TLS with this computer through it, so Cloudflare cannot read the project:"));
+        } else {
+            ImGui::TextColored(warn, "%s", tr("A public address is open through Cloudflare. The traffic is encrypted on the way, but Cloudflare can read it:"));
+        }
         ImGui::BulletText("%s, %s: %s", tr("Collaboration"), tunnel_.address().c_str(), tr("needs a key, messages are signed"));
     }
 }

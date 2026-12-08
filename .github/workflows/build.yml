@@ -316,6 +316,7 @@ jobs:
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-collab" build/NyrexVJ --fresh --no-update-check --no-welcome --collab-selftest --bench-out "$RUNNER_TEMP/collab.json"
           test -s "$RUNNER_TEMP/collab.json"
           python3 -B scripts/test_collab_wire.py build/nvj_collab_serve --output "$RUNNER_TEMP/collab-wire.json"
+          python3 -B scripts/test_collab_builtin_tls.py build/nvj_collab_serve --output "$RUNNER_TEMP/collab-builtin-tls.json"
           test -s "$RUNNER_TEMP/collab-wire.json"
           python3 -B scripts/test_collab_ws.py build/NyrexVJ --output "$RUNNER_TEMP/collab-ws.json"
           test -s "$RUNNER_TEMP/collab-ws.json"

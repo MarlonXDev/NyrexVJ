@@ -11,12 +11,22 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdarg>
 #include <cstdio>
 #include <string>
 
 namespace nvj {
 
 namespace {
+
+std::string formatted(const char* format, ...) {
+    char buffer[640];
+    va_list arguments;
+    va_start(arguments, format);
+    std::vsnprintf(buffer, sizeof(buffer), format, arguments);
+    va_end(arguments);
+    return buffer;
+}
 
 const ImVec4 kGood(0.45f, 0.85f, 0.45f, 1.0f);
 const ImVec4 kBad(1.0f, 0.4f, 0.35f, 1.0f);
@@ -145,6 +155,10 @@ void App::configureCollab() {
     config.name = settings_.collabName;
     config.autoShare = settings_.collabAutoShare;
     config.protectLive = settings_.collabProtectLive;
+    config.tls = settings_.collabTls;
+    config.tlsCert = settings_.collabTlsCert;
+    config.tlsKey = settings_.collabTlsKey;
+    config.joinTls = settings_.collabJoinTls;
     collab_.configure(config);
 }
 
@@ -175,10 +189,47 @@ void App::drawCollabSession() {
             saveSettings(settings_);
         }
         ImGui::SetItemTooltip("%s", tr("Off by default. Then only programs on this computer can join. Everyone who joins still needs their own invitation."));
+        bool encrypt = settings_.collabTls;
+        if (ImGui::Checkbox(tr("Encrypt the connection with TLS"), &encrypt)) {
+            settings_.collabTls = encrypt;
+            configureCollab();
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("On by default. When you host, guests from other computers must use TLS, and the invitations carry the fingerprint of the certificate, so a guest only talks to this computer. Programs on this computer may still join without TLS. Needs OpenSSL 3 on this computer."));
+        if (settings_.collabTls) {
+            char cert[512] = {};
+            char key[512] = {};
+            std::snprintf(cert, sizeof(cert), "%s", settings_.collabTlsCert.c_str());
+            std::snprintf(key, sizeof(key), "%s", settings_.collabTlsKey.c_str());
+            ImGui::SetNextItemWidth(ui::px(360.0f));
+            if (ImGui::InputText(tr("Certificate file (optional)"), cert, sizeof(cert))) {
+                settings_.collabTlsCert = cert;
+                configureCollab();
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                saveSettings(settings_);
+            }
+            ImGui::SetItemTooltip("%s", tr("A PEM file with the certificate, for example from your own certificate authority. Leave both fields empty and NyrexVJ makes a certificate of its own for this computer."));
+            ImGui::SetNextItemWidth(ui::px(360.0f));
+            if (ImGui::InputText(tr("Key file (optional)"), key, sizeof(key))) {
+                settings_.collabTlsKey = key;
+                configureCollab();
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                saveSettings(settings_);
+            }
+            ImGui::SetItemTooltip("%s", tr("The PEM file with the private key of the certificate. Keep it to yourself: whoever has it can pretend to be this computer."));
+            std::string reason;
+            if (!tls::available(&reason)) {
+                ImGui::TextColored(kWarn, "%s", formatted(tr("TLS is not available: %s. Sessions are not encrypted."), trMessage(reason).c_str()).c_str());
+            }
+        }
         ImGui::EndDisabled();
         if (settings_.collabAllowRemote) {
             ImGui::TextColored(kWarn, "%s", tr("Other computers on the network can reach this port. Only share invitations with people you trust."));
-            ImGui::TextColored(kWarn, "%s", tr("The connection is not encrypted. Anyone who can read that network can read the project, so use a network you trust or a VPN."));
+            if (!settings_.collabTls || !tls::available()) {
+                ImGui::TextColored(kWarn, "%s", tr("The connection is not encrypted. Anyone who can read that network can read the project, so use a network you trust or a VPN."));
+            }
         }
         bool share = settings_.collabAutoShare;
         if (ImGui::Checkbox(tr("Share my changes automatically"), &share)) {
@@ -210,6 +261,39 @@ void App::drawCollabSession() {
                 const collab::RejectInfo& reject = collab_.client()->rejection();
                 if (collab_.client()->state() == collab::Client::State::Rejected && reject.valid) {
                     ImGui::TextColored(kBad, "%s", trMessage(reject.text).c_str());
+                }
+            }
+            if (collab_.mode() == CollabMode::Host) {
+                if (collab_.hostEncrypted()) {
+                    valueRow(tr("Connection"), tr("Encrypted with TLS"), &kGood);
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextDisabled("%s", tr("Guests from other computers must use TLS. Programs on this computer may also join without it."));
+                    ImGui::TextDisabled("%s", formatted(tr("Certificate fingerprint (SHA-256): %s"), tls::fingerprintText(collab_.tlsFingerprint()).c_str()).c_str());
+                    ImGui::TextDisabled("%s", collab_.tlsIdentity().generated ? tr("The certificate was made by NyrexVJ for this computer. The invitations carry its fingerprint.") : tr("Your own certificate is used. The invitations carry its fingerprint."));
+                    const collab::NetStats net = collab_.netStats();
+                    ImGui::TextDisabled("%s", formatted(tr("TLS connections: %llu, without TLS from this computer: %llu, refused without TLS: %llu, failed handshakes: %llu"), static_cast<unsigned long long>(net.tlsSessions), static_cast<unsigned long long>(net.plainLocal), static_cast<unsigned long long>(net.plainRefused), static_cast<unsigned long long>(net.tlsFailures)).c_str());
+                    ImGui::PopTextWrapPos();
+                } else {
+                    valueRow(tr("Connection"), tr("Not encrypted"), collab_.listeningForOthers() ? &kWarn : nullptr);
+                    if (!collab_.tlsProblem().empty()) {
+                        wrappedColored(kWarn, formatted(tr("TLS is not available: %s. Sessions are not encrypted."), trMessage(collab_.tlsProblem()).c_str()).c_str());
+                    }
+                }
+            } else if (collab_.client() != nullptr) {
+                const collab::Security security = collab_.guestSecurity();
+                if (!collab_.guestUsesTls()) {
+                    valueRow(tr("Connection"), tr("Not encrypted"), &kWarn);
+                } else if (security.failed) {
+                    valueRow(tr("Connection"), tr("Encryption failed"), &kBad);
+                    wrappedColored(kBad, trMessage(security.error).c_str());
+                } else if (security.established) {
+                    valueRow(tr("Connection"), formatted(tr("Encrypted with %s"), security.protocol.c_str()), &kGood);
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextDisabled("%s", collab_.guestPinned() ? tr("The certificate of the host matches the fingerprint in the invitation.") : tr("The certificate of the host is trusted by this computer and fits the address."));
+                    ImGui::TextDisabled("%s", formatted(tr("Certificate fingerprint (SHA-256): %s"), tls::fingerprintText(security.fingerprint).c_str()).c_str());
+                    ImGui::PopTextWrapPos();
+                } else {
+                    valueRow(tr("Connection"), tr("Setting up encryption"), &kWarn);
                 }
             }
             valueRow(tr("Changes in the project"), std::to_string(collab_.seq()));
@@ -257,6 +341,13 @@ void App::drawCollabSession() {
         ImGui::SetNextItemWidth(ui::px(420.0f));
         ImGui::InputText(tr("Your invitation"), collabInvite_, sizeof(collabInvite_), ImGuiInputTextFlags_Password);
         ImGui::SetItemTooltip("%s", tr("The host gives you this text. It works like a password, so keep it to yourself."));
+        bool joinTls = settings_.collabJoinTls;
+        if (ImGui::Checkbox(tr("Use TLS even when the invitation has no fingerprint"), &joinTls)) {
+            settings_.collabJoinTls = joinTls;
+            configureCollab();
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("For a host behind a TLS proxy with a certificate that this computer trusts, for example one for a domain name. An invitation with a fingerprint always uses TLS and checks that fingerprint instead."));
         ImGui::Checkbox(tr("Take the shared project into my show"), &collabTakeShared_);
         ImGui::SetItemTooltip("%s", tr("On: your decks that are not live are replaced by the shared ones. Off: your own project stays and you decide what to share."));
         std::string packSource;
@@ -344,7 +435,11 @@ void App::drawCollabTunnelHost(double now) {
         return;
     }
     ImGui::TextWrapped("%s", tr("Lets people join over the internet without opening a port on your router. NyrexVJ starts the helper program cloudflared, which gets a temporary address from Cloudflare. Anyone who has the address can try to connect, but still needs their own invitation."));
-    wrappedColored(kWarn, tr("The traffic is encrypted on the way, but Cloudflare can read it. The address is new every time and the connection can stop at any moment, Cloudflare gives no guarantee for it. Everyone who joins this way appears to come from this computer, so wrong invitations can lock out the others for a minute."));
+    if (settings_.collabTls && tls::available()) {
+        wrappedColored(kWarn, tr("With TLS on, guests whose invitation carries the certificate fingerprint talk TLS with this computer through the tunnel, so Cloudflare cannot read the project. The address is new every time and the connection can stop at any moment, Cloudflare gives no guarantee for it. Everyone who joins this way appears to come from this computer, so wrong invitations can lock out the others for a minute."));
+    } else {
+        wrappedColored(kWarn, tr("The traffic is encrypted on the way, but Cloudflare can read it. The address is new every time and the connection can stop at any moment, Cloudflare gives no guarantee for it. Everyone who joins this way appears to come from this computer, so wrong invitations can lock out the others for a minute."));
+    }
     if (tunnel_.role() != TunnelRole::Host) {
         drawCollabTunnelDownload();
         std::string source;

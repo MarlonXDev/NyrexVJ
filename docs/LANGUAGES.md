@@ -1,8 +1,8 @@
 # Languages
 
-NyrexVJ ships with sixteen fully translated interface languages, 23 partly translated ones and can load more from files you write yourself.
+NyrexVJ ships with 39 fully translated interface languages and can load more from files you write yourself.
 
-The 23 partly translated languages (uk, el, hu, ro, fi, nb, sk, sl, hr, sr, bg, lt, lv, et, ca, id, ms, vi, fil, zh-tw, af, sw, is) live in `src/core/i18n_extra.cpp`. Each has the same set of the most visible texts (menus, welcome window, Settings, common buttons and messages); everything else falls back to English and the language list marks them as partly translated. They were translated with AI and say so in the interface, like every language except English and German. Arabic, Hebrew, Persian, Hindi and Thai are left out because Dear ImGui draws neither right to left nor joined scripts. `scripts/check_i18n.py` checks that every extra language has the same keys.
+The 23 languages added in 0.122.0 (uk, el, hu, ro, fi, nb, sk, sl, hr, sr, bg, lt, lv, et, ca, id, ms, vi, fil, zh-tw, af, sw, is) were partly translated at first and are complete since 0.124.0. Their tables live in one file each, `src/core/i18n_x_<code>.cpp` (`zh_tw` for zh-tw), and `src/core/i18n_extra.cpp` holds their names, codes and fonts. They were translated with AI and say so in the interface, like every language except English and German; no native speaker has checked them. A language with fewer texts than the German table is marked as partly translated in the language list. Arabic, Hebrew, Persian, Hindi and Thai are left out because Dear ImGui draws neither right to left nor joined scripts. `scripts/check_i18n.py` checks that every extra language has every key of the German table, the same format specifiers and edge spaces, and only Latin-1 letters where the language uses the built-in font. The website has the same 39 languages; its texts are in `scripts/site_translations/<code>.json`.
 
 | Code | Language | Source |
 | --- | --- | --- |

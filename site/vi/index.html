@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - visual trực tiếp cho sự kiện và tiệc trong VRChat</title>
+<meta name="description" content="NyrexVJ là chương trình VJ miễn phí, mã nguồn mở cho visual trực tiếp. C++ và OpenGL gốc, một tệp chương trình cho Windows và một cho Linux, kèm hướng dẫn sử dụng đầy đủ tích hợp sẵn.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Chuyển tới nội dung</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Điều hướng">
+<a href="index.html" aria-current="page">Tổng quan</a>
+<a href="../manual/index.html">Hướng dẫn</a>
+<a href="download.html">Tải về</a>
+<a href="docs.html">Tài liệu</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Nhật ký thay đổi</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="vi">Tiếng Việt</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="index.html" hreflang="vi" lang="vi" aria-current="true">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Miễn phí và mã nguồn mở &middot; Windows và Linux</span>
+<h1>Visual trực tiếp cho <span class="grad">sự kiện VRChat</span> và tiệc</h1>
+<p class="lead">NyrexVJ là chương trình VJ miễn phí theo tinh thần của Resolume Arena. Nó phát clip tạo sinh, video và cảnh 3D trên các lớp, xếp chồng hiệu ứng lên trên, theo nhạc của bạn và gửi hình tới OBS, qua mạng hoặc tới cửa sổ đầu ra toàn màn hình. C++ và OpenGL gốc, không dùng game engine, một tệp chương trình cho Windows và một cho Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Tải về</a>
+<a class="btn big alt" href="../manual/index.html">Đọc hướng dẫn sử dụng</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Mã nguồn trên GitHub &rarr;</a>
+</div>
+<p class="small">Giấy phép MIT, miễn phí, không cần tài khoản, không quảng cáo. Các bản dựng phát triển được phát hành dưới tên Nightly, nên có thể còn chỗ chưa hoàn thiện.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Cửa sổ chính của NyrexVJ với lưới clip, các nút deck, bản xem trước, cửa sổ master và clip cùng trình duyệt"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>clip tạo sinh</span></li>
+<li><b>92</b><span>hiệu ứng</span></li>
+<li><b>16</b><span>deck, 15 chuyển cảnh</span></li>
+<li><b>68</b><span>nút cho hiệu ứng của riêng bạn</span></li>
+<li><b>16</b><span>ngôn ngữ giao diện</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Cách hoạt động</h2>
+<p class="lead">Ba bước từ lần khởi động đầu tiên tới hình trên màn hình lớn. Hướng dẫn sử dụng dẫn bạn qua trong năm phút.</p>
+<ol class="steps">
+<li><h3>Phát clip</h3><p>Nhấp vào một ô trong lưới clip hoặc nhấn phím 1 đến 8 để bắt đầu cả một cột. Mỗi deck có bốn lớp và tám cột, và bạn có thể lướt giữa 16 deck.</p></li>
+<li><h3>Thêm hiệu ứng và nhạc</h3><p>Nhấp vào một hiệu ứng trong Thư viện, chọn nguồn âm thanh và để Bass, Trung, Cao và Kick di chuyển bất kỳ thanh trượt nào. Tap nhịp độ bằng phím cách.</p></li>
+<li><h3>Gửi ra ngoài</h3><p>Chuyển hình tới OBS bằng Spout trên Windows, gửi qua NDI, stream qua SRT, hoặc mở cửa sổ đầu ra toàn màn hình cho máy chiếu.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Show đầu tiên của bạn trong năm phút &rarr;</a><a class="btn alt" href="../manual/recipes.html">Từng bước: các công việc thường gặp &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Nó làm được gì</h2>
+<p class="lead">Một chuyến tham quan ngắn. Mỗi thẻ liên kết tới chương của hướng dẫn sử dụng giải thích nó.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Lưới clip với các clip tạo sinh"><div class="body"><h3>Clip và hiệu ứng</h3><p>43 clip tạo sinh (fractal, cảnh 3D raymarch, hình học neon, laser, visual phổ), 9 clip hạt và 100 hiệu ứng, từ glitch và thủy tinh tới vệt phản hồi. Thả vào tệp shader của riêng bạn, kể cả từ Shadertoy, hoặc tệp ISF.</p><a class="more" href="../manual/shaders.html">Shader của riêng bạn &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator với một quả cầu phát sáng"><div class="body"><h3>Mô hình và cảnh 3D</h3><p>Phát mô hình .glb và .gltf như mọi clip, hoặc dựng cảnh từ hình khối, mô hình, đèn và camera trong Clip Creator và lưu chúng thành tệp .nyxclip mang đi được. Một cảnh có thể có nền trong suốt, và các lớp có thể dùng chung một thế giới 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Trình sửa hiệu ứng nút với một đồ thị các nút đã kết nối"><div class="body"><h3>Hiệu ứng từ nút</h3><p>Tự tạo hiệu ứng trong trình sửa nút. Một đồ thị gồm 68 nút (hình, âm thanh, nhịp, toán học, màu, biến dạng, nhiễu, hình dạng) trở thành một shader, và hiệu ứng là các tệp nhỏ mà bạn có thể chia sẻ. Nút cũng dựng được chuyển cảnh deck của riêng bạn.</p><a class="more" href="../manual/nodes.html">Trình sửa hiệu ứng nút &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Cửa sổ Âm thanh với phổ và đồng hồ mức"><div class="body"><h3>Nhạc và điều khiển trực tiếp</h3><p>Lớp và hiệu ứng theo âm thanh hệ thống, micro hoặc line-in, và tối đa bốn đầu vào có thể chạy cùng lúc. Điều khiển show từ bộ điều khiển MIDI, qua OSC, từ một trang web trên điện thoại hoặc từ chương trình của riêng bạn qua REST API và luồng WebSocket.</p><a class="more" href="../manual/audio.html">Âm thanh và nhạc &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Cài đặt đầu ra với lát và NDI"><div class="body"><h3>Đầu ra và máy chiếu</h3><p>Tối đa bốn cửa sổ đầu ra với lát, mặt nạ đa giác, chỉnh màu, projection mapping, uốn hình và hòa trộn cạnh. Đầu ra Spout (Windows), NDI, SRT và RTSP cùng ghi hình được tích hợp sẵn. Chưa thử với máy chiếu thật nào.</p><a class="more" href="../manual/outputs.html">Đầu ra, ánh xạ và OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Dòng thời gian show với làn và keyframe"><div class="body"><h3>Dòng thời gian show</h3><p>Tự động hóa thanh trượt và công tắc bằng keyframe, theo timecode LTC hoặc MTC và kích hoạt cue. Quy tắc có thể phản ứng với sự kiện, và tự động hóa show DJ phát các bộ cue theo một bài nhạc. Tất cả đều tùy chọn và tắt cho tới khi bạn bật.</p><a class="more" href="../manual/timeline.html">Dòng thời gian show &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Trang Đồng bộ trong cài đặt với đồng hồ nhịp, nguồn của nó và sai lệch pha"><div class="body"><h3>Đồng hồ nhịp và nhiều PC</h3><p>Một đồng hồ nhịp theo tap, âm thanh, MIDI clock, timecode, Pro DJ Link, Mixxx hoặc Ableton Link. Nhiều PC có thể theo một master, một PC thứ hai có thể dự phòng để tiếp quản, và nhiều người có thể cùng sửa một dự án. Các tính năng này mặc định tắt và mới được thử trên một máy tính, chưa thử trên mạng thật.</p><a class="more" href="../manual/sync.html">Đồng bộ show và timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Trang Sân khấu trong cài đặt với đầu ra Art-Net và dải DMX trong video"><div class="body"><h3>Đèn sân khấu và VRChat</h3><p>Gửi Art-Net, vẽ dải DMX vào video cho VRSL, gửi tham số avatar tới VRChat và điều khiển ma trận LED. Một bộ công cụ kiểm tra thiết lập của bạn và một trình mô phỏng sân khấu cho thấy máy chiếu và tường rơi vào đâu. Chưa có phần nào được thử với đèn thật, phần cứng LED hay một world VRChat thật.</p><a class="more" href="../manual/stage.html">Sân khấu: DMX, VRSL và VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Cửa sổ Gói show với thẻ Xuất"><div class="body"><h3>Gói và nhập từ Resolume</h3><p>Đóng gói một show cùng mọi tệp nó dùng vào một tệp .nyxshow, cài gói cộng đồng với preset, shader và hiệu ứng nút, hoặc nhập một bố cục Resolume bằng ResoPort. Không có gì thay đổi trước khi bạn nhấn Nhập hoặc Cài.</p><a class="more" href="../manual/presets.html">Preset, gói và ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Được làm để chạy cạnh VRChat</h2>
+<p>Một chương trình VJ ngốn hết card đồ họa thì vô dụng trên máy tính dùng cho tiệc. NyrexVJ được làm để luôn nhẹ, và nó cho bạn thấy thời gian đi đâu.</p>
+<ul class="checks">
+<li>Lớp đã kéo về không sẽ không được vẽ, và độ phân giải lớp tùy chọn đổi bớt pixel lấy thời gian khung hình.</li>
+<li>Video HAP được gửi tới card đồ họa ở dạng nén, các video khác có thể dùng giải mã phần cứng. Giải mã phần cứng chưa bao giờ được chạy trên card đồ họa thật.</li>
+<li>Trang Hiệu năng cho thấy clip hay hiệu ứng nào tốn thời gian, và một ngân sách bộ nhớ tùy chọn giải phóng các clip không đang phát.</li>
+<li>Có sẵn Art-Net, dải DMX cho VRSL và tham số avatar VRChat qua OSC. Chúng chưa được thử với phần cứng thật hay một world VRChat thật.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Hiệu năng trong hướng dẫn sử dụng &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Trang hiệu năng trong cài đặt với thời gian khung hình và bộ nhớ">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Cửa sổ hướng dẫn sử dụng bên trong NyrexVJ với mục lục ở bên trái và chương ở bên phải">
+<div>
+<h2>Hướng dẫn sử dụng là một phần của chương trình</h2>
+<p>Nhấn F1 trong NyrexVJ và hướng dẫn sử dụng mở trong cửa sổ riêng, có mục lục, tìm kiếm và liên kết giữa các chương. Nó giải thích cách cài đặt và khởi động, mỗi cửa sổ và cài đặt nằm ở đâu, cách chạy một show và phải làm gì khi có gì đó không hoạt động. Chương Từng bước: các công việc thường gặp dẫn bạn qua các tác vụ hằng ngày từng cú nhấp một.</p>
+<p>Cùng nội dung đó có trên trang web này, bằng tiếng Anh và tiếng Đức, để bạn có thể đọc trước khi tải bất cứ thứ gì.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Mở hướng dẫn sử dụng</a><a class="btn alt" href="../manual/recipes.html">Từng bước</a><a class="btn alt" href="../manual/all.html">Mọi thứ trên một trang</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Được làm cho cả một đêm</h2>
+<p class="lead">NyrexVJ đã phát triển rất nhiều kể từ bản hướng dẫn đầu tiên. Phần lớn các phần mới hơn đều tắt cho tới khi bạn bật, và một số được đánh dấu thử nghiệm. Các bài kiểm thử tự động chạy với hình do máy tạo và trình kết xuất phần mềm trên Linux. Chưa có lần chạy thử nào trên card đồ họa thật, máy chiếu thật, camera, thiết bị DMX, card NDI hay SDI, VRChat hoặc Windows được ghi lại, nên khi một mục nói rằng nó chưa bao giờ được thử, thì đúng là như vậy. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Trang tương thích</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">kế hoạch kiểm thử</a> và <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">các vấn đề đã biết</a> cho biết những gì vẫn còn mở.</p>
+<div class="feat">
+<div><h3>Bắt đầu đúng nhịp</h3><p>Giữ một lần khởi chạy tới nhịp, ô nhịp, hai hoặc bốn ô nhịp tiếp theo (mặc định tắt). Đánh dấu yêu thích, thêm thẻ và thay một clip trong mọi ô của mọi deck trong một bước có thể hoàn tác. <a href="../manual/clip-grid.html#quantize">Bắt đầu đúng nhịp</a></p></div>
+<div><h3>Hành động tiếp theo và tự lái</h3><p>Một clip có thể nói lớp sẽ phát gì tiếp theo và khi nào: clip tiếp theo, một clip ngẫu nhiên hoặc clip theo số, sau khi clip kết thúc, sau vài nhịp hoặc sau vài khung hình, với tối đa 64 lần lặp. Tự lái lớp làm điều tương tự cho mọi clip của một lớp. <a href="../manual/clip-window.html#clip-transport">Hành động tiếp theo và điều khiển phát</a></p></div>
+<div><h3>Crossfader, bus và nhóm</h3><p>Đặt lớp lên bus A hoặc B và trộn chúng bằng crossfader (bốn đường cong), hoặc đặt lớp vào một trong hai nhóm có độ mờ đục, chế độ pha trộn và bốn khe hiệu ứng riêng. Không có gì thay đổi cho tới khi bạn dùng nó. <a href="../manual/layers.html#crossfader-mixer">Bus, nhóm và crossfader</a></p></div>
+<div><h3>Di chuyển, co giãn và xoay</h3><p>Mọi clip, lớp, nhóm và master đều có thể được di chuyển, co giãn và xoay, với một gizmo trong bản xem trước. Transform và Slice Transform cũng là hiệu ứng bạn có thể đặt ở bất kỳ đâu trong chuỗi, và Smooth Transform lướt tới giá trị mới. <a href="../manual/layers.html#transform">Di chuyển, co giãn và xoay hình</a></p></div>
+<div><h3>Bảng điều khiển</h3><p>Biến tám macro thành các núm có tên. Một núm di chuyển tối đa 16 điều khiển, mỗi điều khiển có phạm vi, hướng và đường cong riêng, và những gì bạn di chuyển thủ công luôn thắng. <a href="../manual/modulation.html#dashboard">Bảng điều khiển</a></p></div>
+<div><h3>Hoàn tác, làm lại và bộ nhớ tạm</h3><p>Ctrl+Z lùi lại tối đa 64 thay đổi đối với thanh trượt, clip, hiệu ứng, nhóm và deck. Sao chép và dán ô, lớp và hiệu ứng dưới dạng văn bản. Hoàn tác không bao giờ bắt đầu hay dừng một clip, và lịch sử bị quên khi bạn đóng chương trình. <a href="../manual/presets.html#undo">Hoàn tác và làm lại</a> &middot; <a href="../manual/presets.html#clipboard">Sao chép và dán</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Hiệu ứng, clip và shader</h2>
+<p class="lead">Hiệu ứng mới hơn, và nhiều cách hơn để tự tạo.</p>
+<div class="feat">
+<div><h3>Hiệu ứng phản hồi</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate và Slit Scan giữ hình của một khoảnh khắc trước, và thời gian của chúng là giây thật, nên một vệt kéo dài như nhau ở 30 và 144 khung hình mỗi giây. Trails và Hue Feedback giữ kiểu mờ dần theo khung hình cũ trừ khi bạn bật mờ dần theo thời gian. Một ngân sách bộ nhớ ngăn chúng ngốn bộ nhớ đồ họa. Chỉ mới đo trên trình kết xuất phần mềm. <a href="../manual/effects.html#feedback-effects">Hiệu ứng phản hồi</a></p></div>
+<div><h3>Chroma Key và Edge Mask<span class="badge">Mới</span></h3><p>Chroma Key làm trong suốt các màu quanh một sắc màu, Edge Mask chỉ giữ hình ở nơi có cạnh. Chroma Key không có khử loang màu và không làm sạch cạnh, và các tùy chọn của nó chưa được so sánh với Chroma Key của Resolume. Đã kiểm tra với một phép tính trên trình kết xuất phần mềm, chưa trên card đồ họa. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key và Edge Mask</a></p></div>
+<div><h3>Chuyển cảnh của riêng bạn</h3><p>Một tệp shader, một tệp ISF hoặc một đồ thị nút trở thành chuyển cảnh deck, bên cạnh 15 chuyển cảnh có sẵn. Nếu tệp của bạn có lỗi, việc chuyển dùng một chuyển cảnh có sẵn và nói lý do. <a href="../manual/decks.html#custom-transitions">Chuyển cảnh của riêng bạn</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Chuyển cảnh từ nút</a></p></div>
+<div><h3>Quy trình làm việc với trình sửa nút</h3><p>Nhóm các nút thành nút của riêng bạn, đặt bình luận phía sau chúng, tìm kiếm, sắp xếp, sao chép và dán giữa các hiệu ứng. Cùng khung vẽ đó hiển thị quy tắc sự kiện và đồ thị hình học. Một đồ thị được kiểm tra toàn bộ trước khi tạo shader, và một tệp không thể chứa mã shader. <a href="../manual/nodes.html#nodes-groups">Nhóm, bình luận, sao chép và dán</a></p></div>
+<div><h3>Chữ, hạt và chuỗi</h3><p>Viết clip chữ, phát clip hạt và lưu bốn hiệu ứng của một lớp thành một chuỗi. Một chế độ thử nghiệm chạy tới 1.048.576 hạt trên card đồ họa và quay về bộ xử lý khi không làm được. <a href="../manual/generators.html">Chữ, hạt và chuỗi</a></p></div>
+<div><h3>Trình sửa shader</h3><p>Sửa shader với số dòng, màu và bản xem trước trực tiếp không bao giờ động tới đầu ra, với thông báo biên dịch bên cạnh và bốn mẫu để bắt đầu. <a href="../manual/shaders.html#shader-editor">Trình sửa shader</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video và âm thanh</h2>
+<p class="lead">Hình từ cảnh 3D, tệp video và camera, cùng âm thanh đi kèm.</p>
+<div class="feat">
+<div><h3>Thế giới 3D chung</h3><p>Các lớp có thể vẽ vào một không gian với một bộ đệm độ sâu, nên vật thể của các lớp khác nhau che nhau ở chỗ chồng lấn. Mỗi lớp giữ cảnh, hiệu ứng và độ mờ đục riêng. Một bề mặt trong mờ chỉ hòa trộn với những gì ở phía sau nó trong chính lớp của nó. <a href="../manual/creator.html#shared-worlds">Thế giới 3D chung</a></p></div>
+<div><h3>Chuyển động camera</h3><p>Một cảnh chứa tối đa tám camera. Cắt giữa chúng theo nhịp hoặc lướt sang camera tiếp theo, lăn camera, và để nhạc điều khiển thu phóng, quay quanh và nghiêng. Quay quanh, nghiêng và trường nhìn của camera là các điều khiển cho MIDI, OSC và dòng thời gian. Đây là camera ảo, NyrexVJ không theo camera thật. <a href="../manual/creator.html#creator-cameras">Camera và bầu trời</a></p></div>
+<div><h3>Cảnh 3D trong suốt<span class="badge">Mới</span></h3><p>Vẽ một cảnh không có nền để nó nằm trên video bên dưới, và chọn cách sắp xếp vật thể trong mờ. 48 trong 92 hiệu ứng lấp đầy vùng trong suốt, nên hãy đặt chúng trên một lớp bên dưới hoặc trên master. Spout, NDI, cửa sổ đầu ra và bản ghi trực tiếp hiện vùng trống thành màu đen, chỉ kết xuất ngoại tuyến mới giữ được độ trong suốt. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Nhạc trên vật liệu 3D</h3><p>Nhạc có thể thay đổi màu, độ nhám, texture và bề mặt của một vật liệu trong cảnh 3D, không chỉ kích thước và ánh sáng. Nó bật từ đầu và có thể tắt trong Cài đặt, Hiệu năng. <a href="../manual/creator.html#creator-objects">Vật thể, vật liệu và hoạt ảnh</a></p></div>
+<div><h3>Đồ thị hình học</h3><p>Dựng một hình 3D trong vài bước thay vì chọn hình có sẵn: bắt đầu với một hình, chia nhỏ, làm nhám, xoắn, lặp nó thành vòng hoặc lưới (tối đa 1.024 bản sao) và để nhạc làm nó phồng lên. Đây là một đồ thị riêng, không phải trình sửa hiệu ứng nút. <a href="../manual/creator.html#geometry-graphs">Đồ thị hình học</a></p></div>
+<div><h3>Nhiều đầu vào âm thanh</h3><p>Tối đa bốn đầu vào chạy cùng lúc, ví dụ bàn trộn DJ, micro và âm thanh hệ thống. Một đầu vào, hoặc bản trộn, điều khiển show, và mỗi đầu vào cũng có nguồn Bass, Trung, Cao, Mức và Kick riêng. Thiết bị bị mất tự kết nối lại. Đã thử với thiết bị mô phỏng, chưa thử với nhiều thiết bị thật. <a href="../manual/audio.html#multi-input">Thêm đầu vào và bản trộn</a></p></div>
+<div><h3>Âm thanh clip</h3><p>Video và tệp âm thanh có thể phát âm thanh qua NyrexVJ, với bộ trộn cho các lớp, hai nhóm và master, một limiter, cùng compressor, delay và reverb trên các nhóm và master. Mặc định tắt. Âm thanh không có trong bản ghi và kết xuất ngoại tuyến, và chưa ai nghe các hiệu ứng trên thiết bị âm thanh thật. <a href="../manual/video.html#clip-sound">Âm thanh clip</a></p></div>
+<div><h3>Trình quản lý media</h3><p>Liệt kê các clip bị mất tệp và liên kết lại chúng với tệp, tìm tệp trùng lặp, sao chép media của một dự án vào một thư mục (cho USB) và đọc tối đa tám thư mục media bổ sung. Nó không bao giờ xóa hay di chuyển tệp. <a href="../manual/video.html#media-manager">Trình quản lý media</a></p></div>
+<div><h3>Giải mã video</h3><p>Chọn bộ giải mã (tự động, ưu tiên phần cứng hoặc phần mềm) và card đồ họa nào giải mã. Một nút thử giải mã phần cứng, màn hình video hiện thời gian giải mã và tải lên, và Sao chép báo cáo đường đi video đưa đường đi của mọi video đang phát vào bộ nhớ tạm cho báo cáo lỗi. Giải mã phần cứng chưa bao giờ được chạy trên card đồ họa thật. <a href="../manual/video.html#decoder">Chọn bộ giải mã video</a></p></div>
+<div><h3>Màu, HDR và ánh sáng tuyến tính</h3><p>LUT .cube, tone mapping cho video HDR (Dolby Vision và HDR10+ chỉ được phát hiện), cài đặt gam màu và hàm truyền cho từng đầu ra và một chế độ ánh sáng tuyến tính thử nghiệm pha trộn các lớp ở float 16 bit. Hình rời khỏi NyrexVJ vẫn là 8 bit và SDR, không có đầu ra HDR. Đã kiểm tra với một mô hình máy tính, chưa trên màn hình HDR thật. <a href="../manual/color.html">Màu</a></p></div>
+<div><h3>Luồng quang học</h3><p>Thử nghiệm và mặc định tắt: tạo hình trung gian cho video và thêm nhòe chuyển động từ chuyển động giữa các khung hình, trong giới hạn bộ nhớ đồ họa. <a href="../manual/video.html#video-flow">Chuyển động mượt hơn</a></p></div>
+<div><h3>Tìm người</h3><p>Thử nghiệm và mặc định tắt: tìm người trong hình từ camera, NDI hoặc luồng, bằng cách so sánh với cảnh trống hoặc bằng một mô hình AI nhỏ (U2-Net-P, 4,4 MB) mà bạn tải về một lần, sau khi đồng ý. Chương trình không kèm theo mô hình nào. Bạn có hai hiệu ứng mặt nạ (Person Key và Person Cutout, thực sự trong suốt) và sáu con số có thể điều khiển bất cứ thứ gì. Chỉ mới thử với hình do máy tạo. <a href="../manual/live-sources.html#person-detection">Phát hiện người</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Nhiều PC và nhiều người</h2>
+<p class="lead">Các cách chạy một show trên nhiều máy tính, và chia sẻ, cùng dựng show với người khác.</p>
+<div class="feat">
+<div><h3>Đồng bộ mạng</h3><p>Theo một master với tối đa tám PC (mặc định tắt, được ký bằng khóa, không mã hóa, media không bao giờ được gửi). Nó theo nhịp, nhịp độ và trạng thái show và không phải khóa khung hình phần cứng, nên hai đầu ra có thể lệch nhau khoảng một khung hình. Đã thử trên một máy tính, chưa trên mạng thật. <a href="../manual/sync.html#sync-network">Đồng bộ mạng</a></p></div>
+<div><h3>Dự phòng nóng</h3><p>Một PC thứ hai có thể dự phòng với hình đen và tiếp quản thủ công hoặc, nếu bạn đánh dấu, tự động. NyrexVJ không chuyển cáp hay máy chiếu cho bạn, nên một bộ chuyển video trước máy chiếu phải chuyển theo. <a href="../manual/sync.html#sync-failover">Dự phòng nóng</a></p></div>
+<div><h3>Cộng tác</h3><p>Hai người trở lên sửa một dự án từ máy tính riêng. Thay đổi đối với deck không trực tiếp đến ngay, thay đổi đối với phần trực tiếp chờ cho tới khi bạn nhận, và xung đột được liệt kê thay vì bị ghi đè. Mặc định tắt, không mã hóa, chỉ mới thử giữa các chương trình trên một máy tính. <a href="../manual/sync.html#sync-collab">Cộng tác</a></p></div>
+<div><h3>Gói show</h3><p>Đóng gói một show cùng mọi tệp nó dùng vào một tệp .nyxshow cho máy tính khác. Mở một gói trước tiên là chạy thử, và không có gì thay đổi cho tới khi bạn nhấn Nhập. <a href="../manual/presets.html#show-packages">Gói show</a></p></div>
+<div><h3>Gói cộng đồng</h3><p>Một tệp .nyxpack mang theo preset, shader, hiệu ứng nút, mặt nạ và thiết lập địa điểm. Xung đột được liệt kê trước, và plugin chỉ được sao chép, ở trạng thái tắt, sau khi bạn đánh dấu rằng bạn tin tưởng tác giả. <a href="../manual/presets.html#community-packages">Gói cộng đồng</a></p></div>
+<div><h3>Nhập từ Resolume</h3><p>ResoPort đọc một bố cục Resolume (.avc) và chuyển sang các clip media ở đúng lớp và cột, độ mờ đục và chế độ pha trộn của lớp và tên deck. Một báo cáo cho biết những gì được và không được chuyển sang trước khi có gì thay đổi, và một lần Hoàn tác đưa bố cục cũ trở lại. Hiệu ứng, bộ tạo và tự động hóa được liệt kê, không được nhập. Nó được viết dựa trên hai tệp Resolume thật và chưa bao giờ chạy trên một show thật. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Plugin</h3><p>Một plugin thêm nguồn điều biến, nguồn hình, nguồn đồng bộ và hiệu ứng video qua một giao diện C nhỏ, ổn định cho mọi phiên bản 1.x. Plugin có thể chạy trong tiến trình riêng, nên một sự cố không làm kết thúc show. Đây là mã gốc, không phải sandbox, và tắt cho tới khi bạn bật. <a href="../manual/plugins.html">Plugin</a></p></div>
+<div><h3>Trang web, WebSocket và truy cập mạng</h3><p>Trang web, REST API và luồng WebSocket cho ứng dụng của riêng bạn đều mặc định tắt. Cài đặt, Điều khiển liệt kê mọi phần đang nhận kết nối từ máy tính khác, cùng cổng và thứ bảo vệ nó. Không phần nào được mã hóa. <a href="../manual/control.html#web">Giao diện web</a></p></div>
+<div><h3>Không gian làm việc và trợ năng</h3><p>Lưu cách sắp xếp cửa sổ và chia sẻ cho bạn bè, đổi phím tắt, co giãn giao diện từ 0,7 đến 2,5, và bật tương phản cao cùng điều hướng bằng bàn phím. Trình đọc màn hình chưa hoạt động. <a href="../manual/interface.html">Giao diện và trợ năng</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Sân khấu, thiết bị DJ và VRChat</h2>
+<p class="lead">Dành cho đèn, tường LED, set DJ và world VRChat. Mọi thứ ở đây đã được thử với thiết bị và chương trình mô phỏng trên một máy tính, chưa với đèn thật, phần cứng LED, thiết bị DJ hay VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL và VRChat</h3><p>Gửi Art-Net, vẽ dải DMX vào video cho VRSL và gửi tham số avatar tới VRChat qua OSC, tất cả từ cùng các điều khiển. Thứ tự kênh của dải chưa được kiểm tra với một world VRSL thật. <a href="../manual/stage.html">Sân khấu: DMX, VRSL và VRChat</a></p></div>
+<div><h3>Công cụ sân khấu VRChat</h3><p>Một cửa sổ kiểm tra những gì bạn gửi: trạng thái của Art-Net, dải và VRChat, hình vẽ của dải, thêm mẫu thử, một nút hỏi node Art-Net xem nó có trả lời không, một bộ nghe hiện những gì VRChat gửi, và hồ sơ cho các thiết lập của bạn. Nó không thêm đầu ra thứ hai. <a href="../manual/stage.html#vrchat-toolkit">Công cụ sân khấu VRChat</a></p></div>
+<div><h3>Ánh xạ pixel LED</h3><p>Gửi hình đầu ra tới ma trận, dải và vòng LED qua Art-Net, với tối đa 16 thiết bị, mỗi thiết bị có patch và loại riêng, gamma, giới hạn công suất và mẫu thử cho việc đi dây. Chế độ kiểm thử ngoại tuyến dựng bố trí mà không gửi gì. <a href="../manual/stage.html#pixelmap">Ánh xạ pixel LED</a></p></div>
+<div><h3>Mô phỏng sân khấu</h3><p>Một căn phòng 3D cho thấy máy chiếu, bề mặt chiếu, bục và tường LED của bạn rơi vào đâu, kèm kiểm tra những vùng không máy chiếu nào phủ tới. Nó không hiện độ sáng thật và chưa được so sánh với một căn phòng thật. <a href="../manual/stage.html#stagesim">Mô phỏng sân khấu</a></p></div>
+<div><h3>Ánh xạ 3D</h3><p>Mô tả tường và cột bằng mét, đặt một máy chiếu ảo trong phòng và hiệu chuẩn thủ công bằng các điểm. Hiệu chuẩn bằng camera chưa được xây dựng. <a href="../manual/outputs.html#spatial">Ánh xạ 3D lên bề mặt</a></p></div>
+<div><h3>Tự động hóa sự kiện</h3><p>Quy tắc phản ứng với những gì xảy ra (một nhịp, một ô nhịp, một giá trị vượt ngưỡng, mất timecode) và di chuyển bất kỳ điều khiển nào, với độ trễ, cổng và bộ đếm. Chạy thử liệt kê những gì quy tắc sẽ làm mà không di chuyển gì. <a href="../manual/timeline.html#timeline-events">Tự động hóa sự kiện</a></p></div>
+<div><h3>Tự động hóa show DJ</h3><p>Gán cho mỗi bài một kích hoạt của riêng bạn (nốt MIDI, tin nhắn OSC hoặc cửa sổ timecode) và một bộ cue phát theo đồng hồ nhịp từ đầu bài. NyrexVJ không nhận dạng bài nhạc, nên một bài chỉ bắt đầu khi bạn hoặc kích hoạt của bạn ra lệnh. <a href="../manual/timeline.html#timeline-dj-show">Tự động hóa show DJ</a></p></div>
+<div><h3>Phần mềm DJ và máy phát</h3><p>Theo một deck Mixxx qua một script nhỏ, Ableton Link qua một chương trình cầu nối, nhịp của máy phát Pro DJ Link hoặc một plugin đồng bộ. Bản tải về chính thức không có Link tích hợp. Thiết bị Denon StageLinq chỉ được liệt kê, chúng không phải nguồn đồng bộ. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Liên kết Unreal Engine</h3><p>Một plugin thử nghiệm cho Unreal Engine đọc đầu ra OSC của NyrexVJ trong Blueprints và C++, với trạng thái kết nối và thời gian khứ hồi. Phần Unreal Engine của nó chưa bao giờ được biên dịch. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine và NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Gửi ra ngoài và giữ an toàn</h2>
+<p class="lead">Các cách đưa hình ra khỏi NyrexVJ, và những gì chương trình báo cho bạn khi show gặp trục trặc.</p>
+<div class="feat">
+<div><h3>Đầu ra mạng</h3><p>Gửi hình chính qua SRT hoặc tới máy chủ RTSP (mặc định tắt, không bao giờ tự bắt đầu, không có âm thanh). Nó tự kết nối lại và không bao giờ làm chậm show. NyrexVJ không phải máy chủ RTSP, SDI không có đầu ra, và nó chỉ mới được thử với FFmpeg và một máy chủ thử trên một máy tính. <a href="../manual/live-sources.html#network-output">Đầu ra mạng</a></p></div>
+<div><h3>Luồng mạng vào</h3><p>Bốn clip nhận luồng RTSP, SRT hoặc UDP (mặc định tắt, chỉ ba giao thức này). Phiên bản NDI của runtime đã cài được hiển thị, và NDI runtime thật chưa bao giờ được tải trong một lần thử. <a href="../manual/live-sources.html#network-streams">Luồng mạng</a></p></div>
+<div><h3>Kết xuất ngoại tuyến</h3><p>Kết xuất show ra tệp video từng khung hình, theo nhịp độ riêng, để cùng một show cho cùng các hình hai lần trên cùng máy tính. Hàng đợi chứa tối đa 64 tác vụ, và một tác vụ có thể giữ độ trong suốt (ProRes 4444, HAP Alpha, FFV1 hoặc VP9). Tắt cho tới khi bạn cho phép, và không dùng trong khi biểu diễn. <a href="../manual/recording.html#record-offline">Kết xuất ngoại tuyến</a></p></div>
+<div><h3>Định tuyến video</h3><p>Phát một lớp khác, nhiều lớp hoặc master bên trong một lớp, đưa một lớp trở lại trễ một khung hình, và gửi riêng một lớp qua Spout, NDI hoặc ghi hình. <a href="../manual/outputs.html#video-routing">Định tuyến video</a></p></div>
+<div><h3>Khóa khung hình và genlock</h3><p>Khóa khung hình phần mềm hoán đổi mọi cửa sổ đầu ra liên tiếp nhau, và mỗi đầu ra có thể được làm trễ từ 0 đến 8 khung hình. Genlock phần cứng không được dùng: cài đặt ghi Không hoạt động và nêu lý do. Chưa có gì được thử trên bo mạch đồng bộ. <a href="../manual/outputs.html#frame-lock">Khóa khung hình và độ trễ</a></p></div>
+<div><h3>Bộ nhớ đồ họa và cảnh báo</h3><p>Trang Hiệu năng tách riêng bộ nhớ đồ họa đo được và ước tính, hiện các khung hình chậm nhất và cảnh báo về khung hình chậm, khung hình bị bỏ, bộ nhớ và tải lên. Một ngân sách bộ nhớ tùy chọn giải phóng các clip không đang phát. <a href="../manual/performance.html#perf-memory">Bộ nhớ đồ họa</a></p></div>
+<div><h3>Kiểm tra trực tiếp</h3><p>Hai công tắc, cả hai mặc định tắt: một cái theo dõi hình đầu ra xem có bị đen, đứng hình hay luồng kết xuất bị kẹt, cái kia cảnh báo khi bộ nhớ của máy tính sắp hết. Chúng báo cho bạn bằng một thông báo và một dòng nhật ký và không bao giờ tự hành động. Một màn hình bị ngắt sẽ để đầu ra của nó chờ trong một cửa sổ thay vì chuyển nó sang màn hình khác. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Độ tin cậy khi biểu diễn</a></p></div>
+<div><h3>Tệp an toàn</h3><p>Preset, cài đặt và các tệp khác trong thư mục dữ liệu được ghi vào một tệp tạm rồi đổi tên, nên một chương trình dừng giữa chừng vẫn để lại tệp cũ đầy đủ (không bao gồm trường hợp mất điện). Tệp từ phiên bản mới hơn được sao chép sang bên trước khi bị ghi đè, và tệp bị hỏng được để sang bên, không bị ghi đè. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Tệp đã lưu và phiên bản của chúng</a></p></div>
+<div><h3>Cửa sổ Có gì mới<span class="badge">Mới</span></h3><p>Sau một bản cập nhật, cửa sổ Có gì mới liệt kê mọi thay đổi với loại của nó theo màu: Mới màu xanh lá, Thay đổi màu vàng, Sửa lỗi màu xanh dương, Đã gỡ màu đỏ nhạt và Ghi chú màu xám, với chú giải phía trên danh sách. Ghi chú cập nhật dùng cùng các màu đó. <a href="../manual/install.html#first-start">Lần khởi động đầu tiên</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Và còn nhiều hơn nữa</h2>
+<div class="feat">
+<div><h3>MIDI, OSC và trang web</h3><p>Học một núm bằng một cú nhấp, nhận phản hồi trên pad và fader của bộ điều khiển, điều khiển từ xa qua OSC, một trang trình duyệt cho điện thoại và REST API cho script.</p></div>
+<div><h3>Một đồng hồ nhịp</h3><p>Nó theo tap, âm thanh, timecode LTC hoặc MTC, MIDI clock và các nguồn DJ ở trên, và một danh sách cue kích hoạt đúng lúc.</p></div>
+<div><h3>Ghi hình</h3><p>Ghi hình cuối cùng ra H.264, HEVC, ProRes, HAP và hơn nữa, tới 4K, với âm thanh từ đầu vào âm thanh của bạn. Cần thư viện FFmpeg.</p></div>
+<div><h3>Nguồn trực tiếp</h3><p>Hiện hình của Unreal Engine, TouchDesigner hoặc một game qua Spout, cùng luồng NDI, webcam hoặc card ghi hình. NDI cần NDI runtime miễn phí, và chưa thử với NDI runtime, camera hay card ghi hình thật nào.</p></div>
+<div><h3>Preset và phiên</h3><p>Look gốc để bắt đầu, preset của riêng bạn, và một phiên được tự động lưu và quay lại sau sự cố.</p></div>
+<div><h3>Mười sáu ngôn ngữ</h3><p>Tiếng Anh, Đức, Tây Ban Nha, Pháp, Ý, Bồ Đào Nha, Hà Lan, Nhật, Ba Lan, Nga, Thổ Nhĩ Kỳ, Thụy Điển, Séc, Đan Mạch, Hàn và Trung, cộng với ngôn ngữ của riêng bạn dưới dạng một tệp .json nhỏ. Ngoài tiếng Đức, các bản dịch được làm với sự hỗ trợ của máy và chưa được người bản ngữ kiểm tra. Hướng dẫn sử dụng có bằng tiếng Anh và tiếng Đức.</p></div>
+<div><h3>Mười một giao diện màu</h3><p>Chuyển toàn bộ giao diện giữa Arena, Studio, Cam, Xanh dương, Đỏ, Xanh lá, Tím, Hồng, Lục lam, Vàng kim và Đơn sắc.</p></div>
+<div><h3>Tự cập nhật</h3><p>Chương trình kiểm tra GitHub khi khởi động, xác minh tổng SHA-256 của bản dựng mới và đề xuất Khởi động lại ngay hoặc Để sau.</p></div>
+<div><h3>Mã nguồn mở</h3><p>Giấy phép MIT. Mã nguồn, lộ trình và các quyết định phía sau đều có trên GitHub, và issue cùng pull request đều được hoan nghênh.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Câu hỏi</h2>
+<div class="faq">
+<details><summary>NyrexVJ có thực sự miễn phí không?</summary><p>Có. Nó là mã nguồn mở theo giấy phép MIT, không cần tài khoản, không quảng cáo và không theo dõi.</p></details>
+<details><summary>Nó chạy trên những hệ thống nào?</summary><p>Trên Windows dưới dạng một tệp .exe duy nhất, và trên Linux (x64) dưới dạng một tệp duy nhất hoặc một tệp nén. Linux cần glibc 2.35 trở lên, một phiên X11 hoặc XWayland và trình điều khiển đồ họa có OpenGL 3.3. Không có bản dựng cho macOS. Cả hai bản dựng đều được tạo bởi hệ thống dựng liên tục cho mọi thay đổi, nhưng chưa có lần chạy thử nào trên Windows hay trên card đồ họa thật được ghi lại, xem <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">trang tương thích</a>.</p></details>
+<details><summary>Nó có hoạt động với VRChat không?</summary><p>Có. Gửi hình tới OBS hoặc ghi cửa sổ đầu ra, và dùng tham số VRChat cùng công cụ sân khấu trên trang Sân khấu nếu bạn muốn. Chưa có gì được thử bên trong một world VRChat thật.</p></details>
+<details><summary>Tôi có cần internet không?</summary><p>Chỉ để kiểm tra cập nhật và, nếu bạn nhấn nút, để tải thư viện FFmpeg cho video hoặc mô hình AI nhỏ cho phát hiện người. Mọi thứ khác đều hoạt động ngoại tuyến.</p></details>
+<details><summary>Windows hiện cảnh báo SmartScreen. Điều đó có bình thường không?</summary><p>Có, vì chương trình không được ký mã. Chọn More info, rồi Run anyway. Mọi bản dựng đều có danh sách SHA-256, và chương trình tự kiểm tra nó khi cập nhật.</p></details>
+<details><summary>Tôi tìm trợ giúp ở đâu?</summary><p>Hãy bắt đầu với <a href="../manual/troubleshooting.html">chương khắc phục sự cố</a> của hướng dẫn sử dụng. Với lỗi và ý tưởng, hãy mở một issue trên <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Thử ngay tối nay</h2>
+<p class="lead center">Một tệp, không trình cài đặt, không tài khoản. Tải về, nhấn F1 và bạn sẽ chơi được trong năm phút.</p>
+<div class="actions center"><a class="btn big" href="download.html">Tải NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Show đầu tiên của bạn</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Phần mềm</h4><ul><li><a href="index.html">Tổng quan</a></li><li><a href="download.html">Tải về</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Nhật ký thay đổi</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Bản phát hành</a></li></ul></div>
+<div><h4>Tìm hiểu</h4><ul><li><a href="../manual/index.html">Hướng dẫn</a></li><li><a href="../manual/first-show.html">Show đầu tiên của bạn</a></li><li><a href="../manual/troubleshooting.html">Khắc phục sự cố</a></li><li><a href="../manual/shortcuts.html">Bàn phím và chuột</a></li></ul></div>
+<div><h4>Dự án</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issue</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Lộ trình</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Đóng góp</a></li></ul></div>
+<div><h4>Giới thiệu</h4><ul><li><a href="privacy.html">Quyền riêng tư</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Giấy phép MIT</a></li><li><a href="docs.html">Mọi tài liệu</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ là một dự án mã nguồn mở độc lập. Nó không liên kết với, không được Resolume xác nhận hay tài trợ. Resolume, Arena và Avenue là tên của chủ sở hữu tương ứng.</p>
+</div>
+</footer>
+</body>
+</html>

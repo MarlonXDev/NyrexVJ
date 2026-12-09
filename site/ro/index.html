@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - vizualuri live pentru evenimente și petreceri în VRChat</title>
+<meta name="description" content="NyrexVJ este un program VJ gratuit și open source pentru vizualuri live. C++ nativ și OpenGL, un singur fișier de program pentru Windows și unul pentru Linux, cu un manual complet încorporat.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Sari la conținut</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigare">
+<a href="index.html" aria-current="page">Prezentare</a>
+<a href="../manual/index.html">Manual</a>
+<a href="download.html">Descărcare</a>
+<a href="docs.html">Documentație</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Jurnal de modificări</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="ro">Română</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="index.html" hreflang="ro" lang="ro" aria-current="true">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Gratuit și open source &middot; Windows și Linux</span>
+<h1>Vizualuri live pentru <span class="grad">evenimente VRChat</span> și petreceri</h1>
+<p class="lead">NyrexVJ este un program VJ gratuit în spiritul Resolume Arena. Redă clipuri generative, videoclipuri și scene 3D pe straturi, adaugă efecte deasupra, urmează muzica ta și trimite imaginea în OBS, prin rețea sau într-o fereastră de ieșire pe ecran complet. C++ nativ și OpenGL, fără motor de joc, un singur fișier de program pentru Windows și unul pentru Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Descărcare</a>
+<a class="btn big alt" href="../manual/index.html">Citește manualul</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Codul sursă pe GitHub &rarr;</a>
+</div>
+<p class="small">Licență MIT, gratuit, fără cont, fără reclame. Build-urile de dezvoltare sunt publicate ca versiunea Nightly, așa că te poți aștepta la mici asperități.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Fereastra principală NyrexVJ cu grila de clipuri, butoanele de deck, previzualizarea, ferestrele master și clip și browserul"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>clipuri generative</span></li>
+<li><b>92</b><span>efecte</span></li>
+<li><b>16</b><span>deck-uri, 15 tranziții</span></li>
+<li><b>68</b><span>noduri pentru propriile efecte</span></li>
+<li><b>16</b><span>limbi ale interfeței</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Cum funcționează</h2>
+<p class="lead">Trei pași de la prima pornire până la o imagine pe ecranul mare. Manualul te ghidează în cinci minute.</p>
+<ol class="steps">
+<li><h3>Redă clipuri</h3><p>Dă clic pe o celulă din grila de clipuri sau apasă tastele 1 - 8 pentru a porni o coloană întreagă. Fiecare deck are patru straturi și opt coloane și poți trece lin între 16 deck-uri.</p></li>
+<li><h3>Adaugă efecte și muzică</h3><p>Dă clic pe un efect din Bibliotecă, alege o sursă audio și lasă Bas, Medii, Înalte și Kick să miște orice glisor. Dă tap la tempo cu bara de spațiu.</p></li>
+<li><h3>Trimite-o mai departe</h3><p>Dă imaginea în OBS cu Spout pe Windows, trimite-o prin NDI, transmite-o prin SRT sau deschide ferestre de ieșire pe ecran complet pentru proiectoare.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Primul tău show în cinci minute &rarr;</a><a class="btn alt" href="../manual/recipes.html">Pas cu pas: sarcini obișnuite &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Ce face</h2>
+<p class="lead">Un tur scurt. Fiecare card trimite la capitolul din manual care îl explică.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Grila de clipuri cu clipuri generative"><div class="body"><h3>Clipuri și efecte</h3><p>43 de clipuri generative (fractali, scene 3D cu raymarching, geometrie neon, lasere, vizualuri de spectru), 9 clipuri de particule și 100 de efecte, de la glitch și sticlă până la dâre de feedback. Adaugă propriile fișiere shader, inclusiv de pe Shadertoy, sau fișiere ISF.</p><a class="more" href="../manual/shaders.html">Shaderele tale &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator cu o sferă strălucitoare"><div class="body"><h3>Modele și scene 3D</h3><p>Redă modele .glb și .gltf ca pe orice clip sau construiește scene din forme, modele, lumini și camere în Clip Creator și salvează-le ca fișiere portabile .nyxclip. O scenă poate avea fundal transparent, iar straturile pot împărți o singură lume 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Editorul de efecte cu noduri cu un graf de noduri conectate"><div class="body"><h3>Efecte din noduri</h3><p>Construiește-ți propriile efecte într-un editor de noduri. Un graf de 68 de noduri (imagine, audio, beat, matematică, culoare, distorsiune, zgomot, forme) devine un singur shader, iar efectele sunt fișiere mici pe care le poți partaja. Nodurile construiesc și propriile tranziții de deck.</p><a class="more" href="../manual/nodes.html">Editorul de efecte cu noduri &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Fereastra Audio cu spectru și indicatoare de nivel"><div class="body"><h3>Muzică și control live</h3><p>Straturile și efectele urmează audio de sistem, un microfon sau un line-in, iar până la patru intrări pot rula deodată. Controlează show-ul de pe un controler MIDI, prin OSC, dintr-o pagină web de pe telefon sau din propriul program printr-un API REST și un stream WebSocket.</p><a class="more" href="../manual/audio.html">Audio și muzică &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Setările de ieșire cu felii și NDI"><div class="body"><h3>Ieșiri și proiectoare</h3><p>Până la patru ferestre de ieșire cu felii, măști poligonale, corecție de culoare, proiecție mapată, deformare și îmbinarea marginilor. Ieșirea Spout (Windows), NDI, SRT și RTSP și înregistrarea sunt încorporate. Încă nu a fost încercat niciun proiector real.</p><a class="more" href="../manual/outputs.html">Ieșiri, mapare și OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Cronologia show-ului cu piste și keyframe-uri"><div class="body"><h3>Cronologia show-ului</h3><p>Automatizează glisoare și comutatoare cu keyframe-uri, urmează timecode LTC sau MTC și declanșează cue-uri. Regulile pot reacționa la evenimente, iar automatizarea show-ului DJ redă seturi de cue-uri de-a lungul unei piese. Totul este opțional și oprit până îl activezi.</p><a class="more" href="../manual/timeline.html">Cronologia show-ului &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Pagina Sincronizare din setări cu ceasul de beat, sursa lui și eroarea de fază"><div class="body"><h3>Ceas de beat și mai multe PC-uri</h3><p>Un singur ceas de beat urmează tap-ul, audio, MIDI clock, timecode, Pro DJ Link, Mixxx sau Ableton Link. Mai multe PC-uri pot urma un master, un al doilea PC poate sta în rezervă pentru a prelua, iar mai multe persoane pot edita împreună un proiect. Acestea sunt oprite implicit și au fost testate pe un singur calculator, nu într-o rețea reală.</p><a class="more" href="../manual/sync.html">Sincronizarea show-ului și timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Pagina Scenă din setări cu ieșirea Art-Net și banda DMX în video"><div class="body"><h3>Lumini de scenă și VRChat</h3><p>Trimite Art-Net, desenează o bandă DMX în video pentru VRSL, trimite parametri de avatar în VRChat și controlează matrici LED. O trusă de unelte îți verifică configurarea, iar un simulator de scenă arată unde ajung proiectoarele și pereții. Nimic din toate acestea nu a fost încercat cu lumini reale, hardware LED sau o lume VRChat reală.</p><a class="more" href="../manual/stage.html">Scenă: DMX, VRSL și VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Fereastra Pachet de show cu fila Export"><div class="body"><h3>Pachete și import din Resolume</h3><p>Împachetează un show și fiecare fișier pe care îl folosește într-un singur fișier .nyxshow, instalează pachete din comunitate cu presetări, shadere și efecte cu noduri sau importă o compoziție Resolume cu ResoPort. Nimic nu se schimbă înainte să apeși Import sau Instalează.</p><a class="more" href="../manual/presets.html">Presetări, pachete și ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Făcut să ruleze lângă VRChat</h2>
+<p>Un program VJ care mănâncă toată placa video nu e de folos pe un calculator de petrecere. NyrexVJ este construit să rămână ușor și îți arată unde se duce timpul.</p>
+<ul class="checks">
+<li>Straturile estompate la zero nu sunt desenate, iar o rezoluție opțională a straturilor schimbă pixeli pe timp de cadru.</li>
+<li>Videoclipurile HAP merg comprimate la placa video, alte videoclipuri pot folosi decodarea hardware. Decodarea hardware nu a fost niciodată rulată pe o placă video reală.</li>
+<li>Pagina Performanță arată ce clip sau efect consumă timpul, iar un buget opțional de memorie eliberează clipurile care nu rulează.</li>
+<li>Art-Net, o bandă DMX pentru VRSL și parametri de avatar VRChat prin OSC sunt incluse. Încă nu sunt testate cu hardware real sau într-o lume VRChat reală.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Performanța în manual &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Pagina de performanță din setări cu timpi de cadru și memorie">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Fereastra manualului de utilizare din NyrexVJ cu cuprinsul în stânga și capitolul în dreapta">
+<div>
+<h2>Un manual care face parte din program</h2>
+<p>Apasă F1 în NyrexVJ și manualul se deschide în propria fereastră, cu cuprins, căutare și legături între capitole. Explică cum se instalează și se pornește, unde se află fiecare fereastră și setare, cum se redă un show și ce faci când ceva nu funcționează. Capitolul Pas cu pas: sarcini obișnuite parcurge sarcinile de zi cu zi clic cu clic.</p>
+<p>Același text este pe acest site, în engleză și în germană, așa că îl poți citi înainte să descarci ceva.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Deschide manualul</a><a class="btn alt" href="../manual/recipes.html">Pas cu pas</a><a class="btn alt" href="../manual/all.html">Totul pe o singură pagină</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Construit pentru o noapte întreagă</h2>
+<p class="lead">NyrexVJ a crescut mult de la primul manual. Majoritatea părților noi sunt oprite până le activezi, iar unele sunt marcate ca experimentale. Testele automate rulează cu imagini generate de calculator și un randator software pe Linux. Încă nu este înregistrat niciun test pe o placă video reală, un proiector real, o cameră, un corp de iluminat DMX, o placă NDI sau SDI, VRChat sau Windows, așa că atunci când o intrare spune că nu a fost niciodată încercată, exact asta înseamnă. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Pagina de compatibilitate</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">planul de testare</a> și <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">problemele cunoscute</a> spun ce este încă deschis.</p>
+<div class="feat">
+<div><h3>Pornire pe beat</h3><p>Amână o pornire până la următorul beat, următoarea măsură, două sau patru măsuri (oprit implicit). Marchează favorite, adaugă etichete și înlocuiește un clip în fiecare celulă din fiecare deck într-un singur pas care poate fi anulat. <a href="../manual/clip-grid.html#quantize">Pornirea pe beat</a></p></div>
+<div><h3>Acțiuni următoare și pilot automat</h3><p>Un clip poate spune ce redă stratul în continuare și când: clipul următor, unul aleator sau unul numerotat, după ce clipul se termină, după câteva beaturi sau după câteva cadre, cu până la 64 de repetări. Pilotul automat al stratului face același lucru pentru fiecare clip al unui strat. <a href="../manual/clip-window.html#clip-transport">Acțiuni următoare și transport</a></p></div>
+<div><h3>Crossfader, magistrale și grupuri</h3><p>Pune straturile pe magistrala A sau B și mixează-le cu un crossfader (patru curbe) sau pune straturile într-unul din două grupuri care au propria opacitate, propriul mod de amestecare și patru sloturi de efecte. Nimic nu se schimbă până nu le folosești. <a href="../manual/layers.html#crossfader-mixer">Magistrale, grupuri și crossfaderul</a></p></div>
+<div><h3>Mută, scalează și rotește</h3><p>Fiecare clip, strat, grup și masterul pot fi mutate, scalate și rotite, cu un gizmo în previzualizare. Transform și Slice Transform sunt și efecte pe care le poți pune oriunde într-un lanț, iar Smooth Transform alunecă spre valori noi. <a href="../manual/layers.html#transform">Mutarea, scalarea și rotirea imaginilor</a></p></div>
+<div><h3>Panou de control</h3><p>Transformă cele opt macro-uri în butoane rotative cu nume. Un buton mișcă până la 16 controale, fiecare cu propriul interval, direcție și curbă, iar ce muți manual câștigă mereu. <a href="../manual/modulation.html#dashboard">Panou de control</a></p></div>
+<div><h3>Anulare, refacere și clipboard</h3><p>Ctrl+Z merge înapoi prin până la 64 de modificări ale glisoarelor, clipurilor, efectelor, grupurilor și deck-urilor. Copiază și lipește celule, straturi și efecte ca text. Anularea nu pornește și nu oprește niciodată un clip, iar istoricul este uitat când închizi programul. <a href="../manual/presets.html#undo">Anulare și refacere</a> &middot; <a href="../manual/presets.html#clipboard">Copiere și lipire</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Efecte, clipuri și shadere</h2>
+<p class="lead">Efecte mai noi și mai multe moduri de a le face pe ale tale.</p>
+<div class="feat">
+<div><h3>Efecte de feedback</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate și Slit Scan păstrează imaginea de acum o clipă, iar timpii lor sunt secunde reale, așa că o dâră durează la fel de mult la 30 ca la 144 de cadre pe secundă. Trails și Hue Feedback își păstrează vechea estompare per cadru dacă nu activezi estomparea în funcție de timp. Un buget de memorie le împiedică să mănânce memoria grafică. Măsurat doar pe un randator software. <a href="../manual/effects.html#feedback-effects">Efecte de feedback</a></p></div>
+<div><h3>Chroma Key și Edge Mask<span class="badge">Nou</span></h3><p>Chroma Key face transparente culorile din jurul unei nuanțe, Edge Mask păstrează imaginea doar acolo unde are margini. Chroma Key nu are eliminare a reflexiilor de culoare și nici curățare a marginilor, iar opțiunile lui nu au fost comparate cu Chroma Key din Resolume. Verificat față de un calcul pe un randator software, nu pe o placă video. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key și Edge Mask</a></p></div>
+<div><h3>Tranzițiile tale</h3><p>Un fișier shader, un fișier ISF sau un graf de noduri devine o tranziție de deck, lângă cele 15 încorporate. Dacă fișierul tău are o greșeală, comutarea folosește o tranziție încorporată și spune de ce. <a href="../manual/decks.html#custom-transitions">Tranzițiile tale</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Tranziții din noduri</a></p></div>
+<div><h3>Lucrul în editorul de noduri</h3><p>Grupează noduri în propriile noduri, pune comentarii în spatele lor, caută, aranjează, copiază și lipește între efecte. Aceeași pânză arată regulile de evenimente și graful de geometrie. Un graf este verificat ca întreg înainte de a se crea un shader, iar un fișier nu poate conține cod shader. <a href="../manual/nodes.html#nodes-groups">Grupuri, comentarii, copiere și lipire</a></p></div>
+<div><h3>Text, particule și lanțuri</h3><p>Scrie clipuri de text, redă clipuri de particule și salvează cele patru efecte ale unui strat ca lanț. Un mod experimental rulează până la 1.048.576 de particule pe placa video și revine la procesor când nu poate. <a href="../manual/generators.html">Text, particule și lanțuri</a></p></div>
+<div><h3>Editor de shadere</h3><p>Editează un shader cu numere de linii, culori și o previzualizare live care nu atinge niciodată ieșirea, cu mesajele de compilare alături și patru șabloane de pornire. <a href="../manual/shaders.html#shader-editor">Editorul de shadere</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video și sunet</h2>
+<p class="lead">Imagini din scene 3D, fișiere video și camere și sunetul care le însoțește.</p>
+<div class="feat">
+<div><h3>Lumi 3D partajate</h3><p>Straturile pot desena într-un singur spațiu cu un singur buffer de adâncime, astfel încât obiectele din straturi diferite se ascund unele pe altele unde se suprapun. Fiecare strat își păstrează propria scenă, efectele și opacitatea. O suprafață translucidă se amestecă doar cu ce se află în spatele ei în propriul strat. <a href="../manual/creator.html#shared-worlds">Lumi 3D partajate</a></p></div>
+<div><h3>Mișcări de cameră</h3><p>O scenă conține până la opt camere. Taie între ele pe beat sau alunecă spre următoarea, rotește camera în ruliu și lasă muzica să miște zoomul, orbita și înclinarea. Orbita, înclinarea și câmpul vizual al camerei sunt controale pentru MIDI, OSC și cronologie. Este o cameră virtuală, NyrexVJ nu urmărește o cameră reală. <a href="../manual/creator.html#creator-cameras">Camere și cer</a></p></div>
+<div><h3>Scene 3D transparente<span class="badge">Nou</span></h3><p>Desenează o scenă fără fundal, ca să stea peste videoclipul de sub ea, și alege cum sunt sortate obiectele translucide. 48 din cele 92 de efecte umplu zona transparentă, așa că pune-le pe un strat de dedesubt sau pe master. Spout, NDI, fereastra de ieșire și o înregistrare live arată zona goală ca negru, doar o randare offline poate păstra transparența. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Muzica pe materiale 3D</h3><p>Muzica poate mișca culoarea, rugozitatea, textura și suprafața unui material dintr-o scenă 3D, nu doar mărimea și lumina lui. Este activă de la început și poate fi oprită în Setări, Performanță. <a href="../manual/creator.html#creator-objects">Obiecte, materiale și animație</a></p></div>
+<div><h3>Grafuri de geometrie</h3><p>Construiește o formă 3D în câțiva pași în loc să alegi una încorporată: pornește de la o formă, subdivide-o, fă-o aspră, răsucește-o, repet-o într-un inel sau o grilă (până la 1.024 de copii) și lasă muzica s-o umfle. Este un graf separat, nu editorul de efecte cu noduri. <a href="../manual/creator.html#geometry-graphs">Grafuri de geometrie</a></p></div>
+<div><h3>Mai multe intrări audio</h3><p>Până la patru intrări rulează deodată, de exemplu mixerul DJ, un microfon și audio de sistem. O intrare, sau mixul, controlează show-ul, iar fiecare intrare are și propriile surse Bas, Medii, Înalte, Nivel și Kick. Dispozitivele pierdute revin singure. Testat cu dispozitive simulate, nu cu mai multe dispozitive reale. <a href="../manual/audio.html#multi-input">Mai multe intrări și un mix</a></p></div>
+<div><h3>Sunetul clipurilor</h3><p>Videoclipurile și fișierele audio își pot reda sunetul prin NyrexVJ, cu un mixer pentru straturi, două grupuri și master, un limitator și un compresor, delay și reverb pe grupuri și pe master. Este oprit implicit. Sunetul nu face parte din înregistrări și randări offline, iar nimeni nu a ascultat efectele pe un dispozitiv de sunet real. <a href="../manual/video.html#clip-sound">Sunetul clipurilor</a></p></div>
+<div><h3>Manager media</h3><p>Listează clipurile al căror fișier a dispărut și le leagă din nou de un fișier, găsește fișiere duplicate, copiază media unui proiect într-un singur folder (pentru un stick USB) și citește până la opt foldere media suplimentare. Nu șterge și nu mută niciodată un fișier. <a href="../manual/video.html#media-manager">Manager media</a></p></div>
+<div><h3>Decodare video</h3><p>Alege decodorul (automat, preferă hardware sau software) și ce placă video decodează. Un buton testează decodarea hardware, monitorul video arată timpii de decodare și încărcare, iar Copiază raportul căii video pune calea fiecărui videoclip redat în clipboard pentru un raport de eroare. Decodarea hardware nu a fost niciodată rulată pe o placă video reală. <a href="../manual/video.html#decoder">Alegerea decodorului video</a></p></div>
+<div><h3>Culoare, HDR și lumină liniară</h3><p>Un LUT .cube, tone mapping pentru videoclipuri HDR (Dolby Vision și HDR10+ sunt doar detectate), o setare de gamă și de transfer pentru fiecare ieșire și un mod experimental de lumină liniară care amestecă straturile în float pe 16 biți. Imaginea care iese din NyrexVJ rămâne pe 8 biți și SDR, nu există ieșire HDR. Verificat față de un model de calculator, nu pe un ecran HDR real. <a href="../manual/color.html">Culoare</a></p></div>
+<div><h3>Flux optic</h3><p>Experimental și oprit implicit: creează imagini intermediare pentru videoclipuri și adaugă neclaritate de mișcare din mișcarea dintre cadre, în limita memoriei grafice. <a href="../manual/video.html#video-flow">Mișcare mai fluidă</a></p></div>
+<div><h3>Găsirea persoanelor</h3><p>Experimental și oprit implicit: găsește persoane într-o imagine de la cameră, NDI sau stream, fie comparând-o cu scena goală, fie cu un mic model AI (U2-Net-P, 4,4 MB) pe care îl descarci o dată, după ce ești de acord. Niciun model nu este inclus în program. Primești două efecte de mască (Person Key și Person Cutout, care este cu adevărat transparent) și șase numere care pot controla orice. Încercat doar cu imagini generate de calculator. <a href="../manual/live-sources.html#person-detection">Detectarea persoanelor</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Mai multe PC-uri și mai multe persoane</h2>
+<p class="lead">Moduri de a rula un show pe mai multe calculatoare și de a-l partaja și construi împreună cu alții.</p>
+<div class="feat">
+<div><h3>Sincronizare în rețea</h3><p>Urmează un master cu până la opt PC-uri (oprit implicit, semnat cu o cheie, necriptat, media nu sunt trimise niciodată). Urmează beatul, tempoul și starea show-ului și nu este o blocare hardware a cadrelor, așa că două ieșiri pot diferi cu aproximativ un cadru. Testat pe un singur calculator, nu într-o rețea reală. <a href="../manual/sync.html#sync-network">Sincronizare în rețea</a></p></div>
+<div><h3>Rezervă activă</h3><p>Un al doilea PC poate sta în rezervă cu imaginea neagră și poate prelua manual sau, dacă bifezi, singur. NyrexVJ nu comută cabluri sau proiectoare pentru tine, așa că un comutator video în fața proiectoarelor trebuie să urmeze. <a href="../manual/sync.html#sync-failover">Rezervă activă</a></p></div>
+<div><h3>Colaborare</h3><p>Două sau mai multe persoane editează un proiect de pe propriile calculatoare. Modificările la un deck care nu este live ajung imediat, modificările la partea live așteaptă până le preiei, iar conflictele sunt listate în loc să fie suprascrise. Oprit implicit, necriptat, încercat doar între programe de pe un singur calculator. <a href="../manual/sync.html#sync-collab">Colaborare</a></p></div>
+<div><h3>Pachete de show</h3><p>Împachetează un show și fiecare fișier pe care îl folosește într-un singur fișier .nyxshow pentru alt calculator. Deschiderea unuia este întâi o simulare, iar nimic nu se schimbă până nu apeși Import. <a href="../manual/presets.html#show-packages">Pachete de show</a></p></div>
+<div><h3>Pachete din comunitate</h3><p>Un fișier .nyxpack aduce presetări, shadere, efecte cu noduri, măști și configurări de locație. Conflictele sunt listate mai întâi, iar un plugin este doar copiat, dezactivat, după ce bifezi că ai încredere în autor. <a href="../manual/presets.html#community-packages">Pachete din comunitate</a></p></div>
+<div><h3>Import din Resolume</h3><p>ResoPort citește o compoziție Resolume (.avc) și preia clipurile media la stratul și coloana lor, opacitatea și modul de amestecare ale straturilor și numele deck-urilor. Un raport spune ce a fost și ce nu a fost preluat înainte să se schimbe ceva, iar o singură anulare aduce înapoi vechea compoziție. Efectele, generatoarele și automatizarea sunt listate, nu importate. A fost scris pe baza a două fișiere Resolume reale și nu a fost niciodată rulat pe un show real. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Pluginuri</h3><p>Un plugin adaugă surse de modulație, surse de imagine, surse de sincronizare și efecte video printr-o mică interfață C care este stabilă pentru fiecare versiune 1.x. Un plugin poate rula în propriul proces, așa că o blocare nu oprește show-ul. Este cod nativ, nu un sandbox, și este oprit până îl activezi. <a href="../manual/plugins.html">Pluginuri</a></p></div>
+<div><h3>Pagină web, WebSocket și acces la rețea</h3><p>Pagina web, API-ul REST și un stream WebSocket pentru propriile aplicații sunt oprite implicit. Setări, Control listează fiecare parte care acceptă acum conexiuni de la alte calculatoare, cu portul ei și ce o protejează. Nimic nu este criptat. <a href="../manual/control.html#web">Interfața web</a></p></div>
+<div><h3>Spații de lucru și accesibilitate</h3><p>Salvează aranjări de ferestre și dă-le unui prieten, schimbă-ți scurtăturile, scalează interfața de la 0,7 la 2,5 și activează contrastul ridicat și navigarea cu tastatura. Cititoarele de ecran nu funcționează încă. <a href="../manual/interface.html">Interfață și accesibilitate</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Scenă, echipament DJ și VRChat</h2>
+<p class="lead">Pentru lumini, pereți LED, seturi DJ și lumi VRChat. Totul de aici a fost testat cu dispozitive și programe simulate pe un singur calculator, nu cu lumini reale, hardware LED, echipament DJ sau VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL și VRChat</h3><p>Trimite Art-Net, desenează o bandă DMX în video pentru VRSL și trimite parametri de avatar în VRChat prin OSC, toate din aceleași controale. Ordinea canalelor benzii nu este încă verificată într-o lume VRSL reală. <a href="../manual/stage.html">Scenă: DMX, VRSL și VRChat</a></p></div>
+<div><h3>Unelte de scenă VRChat</h3><p>O fereastră care verifică ce trimiți: starea Art-Net, a benzii și a VRChat, un desen al benzii, mai multe modele de test, un buton care întreabă un nod Art-Net dacă răspunde, un ascultător care arată ce trimite VRChat și profiluri pentru configurările tale. Nu adaugă o a doua ieșire. <a href="../manual/stage.html#vrchat-toolkit">Unelte de scenă VRChat</a></p></div>
+<div><h3>Mapare pixeli LED</h3><p>Trimite imaginea de ieșire către matrici, benzi și inele LED prin Art-Net, cu până la 16 corpuri de iluminat, un patch și un tip de corp pentru fiecare, gamma, o limită de putere și modele de test pentru cablaj. Un mod de test offline construiește o aranjare fără să trimită nimic. <a href="../manual/stage.html#pixelmap">Mapare pixeli LED</a></p></div>
+<div><h3>Simulator de scenă</h3><p>O cameră 3D care arată unde ajung proiectoarele, suprafețele de proiecție, platformele și pereții LED, cu o verificare a zonelor pe care nu le atinge niciun proiector. Nu arată luminozitatea reală și nu a fost comparat cu o cameră reală. <a href="../manual/stage.html#stagesim">Simulator de scenă</a></p></div>
+<div><h3>Mapare 3D</h3><p>Descrie pereți și stâlpi în metri, pune un proiector virtual în cameră și calibrează manual cu puncte. Calibrarea cu o cameră nu este construită. <a href="../manual/outputs.html#spatial">Mapare 3D pe suprafețe</a></p></div>
+<div><h3>Automatizare evenimente</h3><p>Regulile reacționează la ceva ce se întâmplă (un beat, o măsură, o valoare peste o limită, timecode pierdut) și mișcă orice control, cu întârzieri, porți și contoare. O simulare listează ce ar face regulile fără să miște nimic. <a href="../manual/timeline.html#timeline-events">Automatizare evenimente</a></p></div>
+<div><h3>Automatizare show DJ</h3><p>Dă fiecărei piese un declanșator propriu (o notă MIDI, un mesaj OSC sau o fereastră de timecode) și un set de cue-uri care se redă pe ceasul de beat de la începutul piesei. NyrexVJ nu recunoaște piesele, așa că o piesă pornește doar când spui tu sau declanșatorul tău. <a href="../manual/timeline.html#timeline-dj-show">Automatizare show DJ</a></p></div>
+<div><h3>Software și playere DJ</h3><p>Urmează un deck Mixxx printr-un mic script, Ableton Link printr-un program bridge, beaturile playerelor Pro DJ Link sau un plugin de sincronizare. Descărcările oficiale nu au Link încorporat. Dispozitivele Denon StageLinq sunt doar listate, nu sunt o sursă de sincronizare. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Legătură cu Unreal Engine</h3><p>Un plugin experimental pentru Unreal Engine citește ieșirea OSC a NyrexVJ în Blueprints și C++, cu starea conexiunii și timpul dus-întors. Partea lui pentru Unreal Engine nu a fost încă niciodată compilată. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine și NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Trimiterea și siguranța</h2>
+<p class="lead">Moduri de a scoate imaginea din NyrexVJ și ce îți spune programul când un show merge prost.</p>
+<div class="feat">
+<div><h3>Ieșire în rețea</h3><p>Trimite imaginea principală prin SRT sau către un server RTSP (oprit implicit, nu pornește niciodată singur, fără sunet). Se reconectează singur și nu încetinește niciodată show-ul. NyrexVJ nu este server RTSP, SDI nu are ieșire, și a fost încercat doar cu FFmpeg și un server de test pe un singur calculator. <a href="../manual/live-sources.html#network-output">Ieșire în rețea</a></p></div>
+<div><h3>Stream-uri din rețea la intrare</h3><p>Patru clipuri primesc un stream RTSP, SRT sau UDP (oprit implicit, doar aceste trei protocoale). Versiunea NDI a runtime-ului instalat este afișată, iar NDI Runtime real nu a fost niciodată încărcat într-un test. <a href="../manual/live-sources.html#network-streams">Stream-uri din rețea</a></p></div>
+<div><h3>Randare offline</h3><p>Randează show-ul într-un fișier video cadru cu cadru, în ritmul propriu, astfel încât același show dă aceleași imagini de două ori pe același calculator. O coadă conține până la 64 de joburi, iar un job poate păstra transparența (ProRes 4444, HAP Alpha, FFV1 sau VP9). Oprit până îl permiți și nu este pentru folosire în timpul unei reprezentații. <a href="../manual/recording.html#record-offline">Randare offline</a></p></div>
+<div><h3>Rutare video</h3><p>Redă alt strat, mai multe straturi sau masterul într-un strat, trimite un strat înapoi ca feedback cu un cadru întârziere și trimite un singur strat prin Spout, NDI sau înregistrare. <a href="../manual/outputs.html#video-routing">Rutare video</a></p></div>
+<div><h3>Blocare de cadre și genlock</h3><p>O blocare software a cadrelor comută toate ferestrele de ieșire una imediat după alta, iar fiecare ieșire poate fi întârziată cu 0 până la 8 cadre. Un genlock hardware nu este folosit: setările spun Inactiv și dau motivul. Nimic nu a fost încercat pe o placă de sincronizare. <a href="../manual/outputs.html#frame-lock">Blocare de cadre și întârziere</a></p></div>
+<div><h3>Memorie grafică și avertismente</h3><p>Pagina Performanță ține separat memoria grafică măsurată de cea estimată, arată cele mai lente cadre și avertizează despre cadre lente, cadre pierdute, memorie și încărcări. Un buget opțional de memorie eliberează clipurile care nu rulează. <a href="../manual/performance.html#perf-memory">Memorie grafică</a></p></div>
+<div><h3>Verificări live</h3><p>Două comutatoare, ambele oprite implicit: unul supraveghează imaginea de ieșire pentru imagini negre și înghețate și un fir de randare blocat, celălalt avertizează când memoria calculatorului e pe terminate. Îți spun printr-un mesaj și o linie în jurnal și nu acționează niciodată singure. Un afișaj care dispare își lasă ieșirea să aștepte într-o fereastră în loc să o mute pe alt ecran. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Fiabilitate live</a></p></div>
+<div><h3>Fișiere sigure</h3><p>Presetările, setările și celelalte fișiere din folderul de date sunt scrise într-un fișier temporar și redenumite, astfel încât un program care se oprește la mijloc lasă vechiul fișier complet (o pană de curent nu este acoperită). Un fișier dintr-o versiune mai nouă este copiat deoparte înainte ca ceva să-l suprascrie, iar un fișier deteriorat este pus deoparte, nu suprascris. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Fișierele salvate și versiunile lor</a></p></div>
+<div><h3>Fereastra Ce e nou<span class="badge">Nou</span></h3><p>După o actualizare, fereastra Ce e nou listează fiecare modificare cu tipul ei colorat: Nou în verde, Modificare în galben, Reparație în albastru, Eliminat în roșu deschis și Notă în gri, cu o legendă deasupra listei. Notele de actualizare folosesc aceleași culori. <a href="../manual/install.html#first-start">Prima pornire</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Și mult mai mult</h2>
+<div class="feat">
+<div><h3>MIDI, OSC și o pagină web</h3><p>Învață un buton cu un singur clic, primește feedback pe padurile și faderele controlerului tău, control de la distanță prin OSC, o pagină de browser pentru telefon și un API REST pentru scripturi.</p></div>
+<div><h3>Un singur ceas de beat</h3><p>Urmează tap-ul, audio, timecode LTC sau MTC, MIDI clock și sursele DJ de mai sus, iar o listă de cue-uri declanșează la momentul potrivit.</p></div>
+<div><h3>Înregistrare</h3><p>Înregistrează imaginea finală în H.264, HEVC, ProRes, HAP și altele, până la 4K, cu sunet de la intrarea audio. Are nevoie de bibliotecile FFmpeg.</p></div>
+<div><h3>Surse live</h3><p>Arată imaginea din Unreal Engine, TouchDesigner sau un joc prin Spout, precum și stream-uri NDI, camere web sau plăci de captură. NDI are nevoie de NDI Runtime gratuit, iar până acum nu a fost încercat niciun NDI Runtime real, nicio cameră și nicio placă de captură.</p></div>
+<div><h3>Presetări și sesiuni</h3><p>Look-uri predefinite de la care să pornești, propriile presetări și o sesiune salvată automat care revine după o blocare.</p></div>
+<div><h3>Șaisprezece limbi</h3><p>Engleză, germană, spaniolă, franceză, italiană, portugheză, olandeză, japoneză, poloneză, rusă, turcă, suedeză, cehă, daneză, coreeană și chineză, plus propria ta limbă ca un mic fișier .json. În afară de germană, traducerile au fost făcute cu ajutorul mașinii și nu au fost verificate de vorbitori nativi. Manualul există în engleză și germană.</p></div>
+<div><h3>Unsprezece teme de culoare</h3><p>Comută toată interfața între Arena, Studio, Portocaliu, Albastru, Roșu, Verde, Mov, Roz, Cyan, Auriu și Mono.</p></div>
+<div><h3>Actualizare automată</h3><p>Programul verifică GitHub la pornire, verifică suma SHA-256 a unui build nou și oferă Repornește acum sau Mai târziu.</p></div>
+<div><h3>Open source</h3><p>Licență MIT. Codul, foaia de parcurs și deciziile din spatele lor sunt pe GitHub, iar issue-urile și pull request-urile sunt binevenite.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Întrebări</h2>
+<div class="faq">
+<details><summary>Este NyrexVJ cu adevărat gratuit?</summary><p>Da. Este open source sub licența MIT, fără cont, fără reclame și fără urmărire.</p></details>
+<details><summary>Pe ce sisteme rulează?</summary><p>Pe Windows ca un singur fișier .exe, iar pe Linux (x64) ca un singur fișier sau o arhivă. Linux are nevoie de glibc 2.35 sau mai nou, o sesiune X11 sau XWayland și un driver grafic cu OpenGL 3.3. Nu există build-uri pentru macOS. Ambele build-uri sunt create de build-ul continuu la fiecare modificare, dar încă nu este înregistrat niciun test pe Windows sau pe o placă video reală, vezi <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">pagina de compatibilitate</a>.</p></details>
+<details><summary>Funcționează cu VRChat?</summary><p>Da. Trimite imaginea în OBS sau înregistrează fereastra de ieșire și folosește parametrii VRChat și uneltele de scenă de pe pagina Scenă dacă vrei. Încă nu s-a încercat nimic într-o lume VRChat reală.</p></details>
+<details><summary>Am nevoie de internet?</summary><p>Doar pentru a căuta actualizări și, dacă apeși butonul, pentru a descărca bibliotecile FFmpeg pentru video sau micul model AI pentru detectarea persoanelor. Restul funcționează offline.</p></details>
+<details><summary>Windows arată un avertisment SmartScreen. E normal?</summary><p>Da, pentru că programul nu este semnat digital. Alege More info, apoi Run anyway. Fiecare build are o listă SHA-256, iar programul o verifică singur când se actualizează.</p></details>
+<details><summary>Unde primesc ajutor?</summary><p>Începe cu <a href="../manual/troubleshooting.html">capitolul de depanare</a> din manual. Pentru erori și idei deschide un issue pe <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Încearcă-l diseară</h2>
+<p class="lead center">Un singur fișier, fără instalator, fără cont. Descarcă-l, apasă F1 și în cinci minute cânți.</p>
+<div class="actions center"><a class="btn big" href="download.html">Descarcă NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Primul tău show</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="index.html">Prezentare</a></li><li><a href="download.html">Descărcare</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Jurnal de modificări</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Versiuni publicate</a></li></ul></div>
+<div><h4>Învață</h4><ul><li><a href="../manual/index.html">Manual</a></li><li><a href="../manual/first-show.html">Primul tău show</a></li><li><a href="../manual/troubleshooting.html">Depanare</a></li><li><a href="../manual/shortcuts.html">Tastatură și mouse</a></li></ul></div>
+<div><h4>Proiect</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issue-uri</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Foaie de parcurs</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribuții</a></li></ul></div>
+<div><h4>Despre</h4><ul><li><a href="privacy.html">Confidențialitate</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licență MIT</a></li><li><a href="docs.html">Toate documentele</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ este un proiect open source independent. Nu este afiliat, susținut sau sponsorizat de Resolume. Resolume, Arena și Avenue sunt nume ale proprietarului lor.</p>
+</div>
+</footer>
+</body>
+</html>

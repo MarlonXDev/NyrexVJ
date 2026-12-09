@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - picha hai kwa matukio na sherehe za VRChat</title>
+<meta name="description" content="NyrexVJ ni programu ya VJ ya bure na ya chanzo huria kwa picha hai. C++ asilia na OpenGL, faili moja ya programu kwa Windows na moja kwa Linux, pamoja na mwongozo kamili uliojengwa ndani.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Ruka hadi maudhui</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Urambazaji">
+<a href="index.html" aria-current="page">Muhtasari</a>
+<a href="../manual/index.html">Mwongozo</a>
+<a href="download.html">Pakua</a>
+<a href="docs.html">Nyaraka</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Kumbukumbu ya mabadiliko</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="sw">Kiswahili</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="index.html" hreflang="sw" lang="sw" aria-current="true">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Bure na chanzo huria &middot; Windows na Linux</span>
+<h1>Picha hai kwa <span class="grad">matukio ya VRChat</span> na sherehe</h1>
+<p class="lead">NyrexVJ ni programu ya VJ ya bure kwa roho ya Resolume Arena. Inacheza klipu zinazozalishwa, video na matukio ya 3D kwenye tabaka, inapanga athari juu, inafuata muziki wako na kutuma picha kwa OBS, kupitia mtandao au kwa dirisha la kutoa la skrini nzima. C++ asilia na OpenGL, bila injini ya mchezo, faili moja ya programu kwa Windows na moja kwa Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Pakua</a>
+<a class="btn big alt" href="../manual/index.html">Soma mwongozo</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Msimbo chanzo kwenye GitHub &rarr;</a>
+</div>
+<p class="small">Leseni ya MIT, bila malipo, bila akaunti, bila matangazo. Miundo ya maendeleo inachapishwa kama toleo la Nightly, kwa hiyo tarajia kasoro ndogo.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Dirisha kuu la NyrexVJ lenye gridi ya klipu, vitufe vya deck, hakiki, madirisha ya kuu na klipu na kivinjari"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>klipu zinazozalishwa</span></li>
+<li><b>92</b><span>athari</span></li>
+<li><b>16</b><span>deck, mipito 15</span></li>
+<li><b>68</b><span>nodi kwa athari zako</span></li>
+<li><b>16</b><span>lugha za kiolesura</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Jinsi inavyofanya kazi</h2>
+<p class="lead">Hatua tatu kutoka uanzishaji wa kwanza hadi picha kwenye skrini kubwa. Mwongozo unakuongoza kwa dakika tano.</p>
+<ol class="steps">
+<li><h3>Cheza klipu</h3><p>Bofya kisanduku katika gridi ya klipu au bonyeza funguo 1 hadi 8 kuanzisha safu nzima. Kila deck ina tabaka nne na safu nane, na unaweza kuteleza kati ya deck 16.</p></li>
+<li><h3>Ongeza athari na muziki</h3><p>Bofya athari katika Maktaba, chagua chanzo cha sauti na uache Besi, Kati, Juu na Kick zisogeze kitelezi chochote. Gonga tempo kwa upau wa nafasi.</p></li>
+<li><h3>Itume nje</h3><p>Kabidhi picha kwa OBS kwa Spout kwenye Windows, itume kupitia NDI, itiririshe kupitia SRT, au fungua madirisha ya kutoa ya skrini nzima kwa projekta.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Onyesho lako la kwanza kwa dakika tano &rarr;</a><a class="btn alt" href="../manual/recipes.html">Hatua kwa hatua: kazi za kawaida &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Inachofanya</h2>
+<p class="lead">Ziara fupi. Kila kadi inaunganisha na sura ya mwongozo inayoieleza.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Gridi ya klipu yenye klipu zinazozalishwa"><div class="body"><h3>Klipu na athari</h3><p>Klipu 43 zinazozalishwa (fractal, matukio ya 3D ya raymarching, jiometri ya neon, leza, picha za spektra), klipu 9 za chembe na athari 100, kutoka glitch na kioo hadi mikia ya mrejesho. Weka faili zako za shader, pia kutoka Shadertoy, au faili za ISF.</p><a class="more" href="../manual/shaders.html">Shader zako &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator yenye tufe linalong'aa"><div class="body"><h3>Miundo na matukio ya 3D</h3><p>Cheza miundo ya .glb na .gltf kama klipu yoyote, au jenga matukio kutoka maumbo, miundo, taa na kamera katika Clip Creator na uyahifadhi kama faili za .nyxclip zinazobebeka. Tukio linaweza kuwa na mandharinyuma yanayopitisha mwanga, na tabaka zinaweza kushiriki ulimwengu mmoja wa 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Kihariri cha athari za nodi chenye grafu ya nodi zilizounganishwa"><div class="body"><h3>Athari kutoka nodi</h3><p>Jenga athari zako katika kihariri cha nodi. Grafu ya nodi 68 (picha, sauti, mdundo, hisabati, rangi, upotoshaji, kelele, maumbo) inakuwa shader moja, na athari ni faili ndogo unazoweza kushiriki. Nodi zinajenga mipito yako ya deck pia.</p><a class="more" href="../manual/nodes.html">Kihariri cha athari za nodi &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Dirisha la Sauti lenye spektra na mita za kiwango"><div class="body"><h3>Muziki na udhibiti hai</h3><p>Tabaka na athari zinafuata sauti ya mfumo, maikrofoni au line-in, na hadi maingizo manne yanaweza kuendeshwa kwa pamoja. Dhibiti onyesho kutoka kidhibiti cha MIDI, kupitia OSC, kutoka ukurasa wa wavuti kwenye simu yako au kutoka programu yako kupitia REST API na mtiririko wa WebSocket.</p><a class="more" href="../manual/audio.html">Sauti na muziki &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Mipangilio ya utoaji yenye vipande na NDI"><div class="body"><h3>Matokeo na projekta</h3><p>Hadi madirisha manne ya kutoa yenye vipande, barakoa za poligoni, urekebishaji wa rangi, uwekaji ramani wa makadirio, upindaji na uchanganyaji wa kingo. Utoaji wa Spout (Windows), NDI, SRT na RTSP na kurekodi vimejengwa ndani. Bado hakuna projekta halisi iliyojaribiwa.</p><a class="more" href="../manual/outputs.html">Matokeo, uwekaji ramani na OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Ratiba ya onyesho yenye mistari na keyframe"><div class="body"><h3>Ratiba ya onyesho</h3><p>Endesha vitelezi na swichi kiotomatiki kwa keyframe, fuata timecode ya LTC au MTC na uwashe cue. Kanuni zinaweza kuitikia matukio, na uendeshaji wa onyesho la DJ unacheza seti za cue kando ya wimbo. Yote ni ya hiari na imezimwa hadi uiwashe.</p><a class="more" href="../manual/timeline.html">Ratiba ya onyesho &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Ukurasa wa Usawazishaji wa mipangilio wenye saa ya mdundo, chanzo chake na kosa la awamu"><div class="body"><h3>Saa ya mdundo na PC kadhaa</h3><p>Saa moja ya mdundo inafuata kugonga, sauti, saa ya MIDI, timecode, Pro DJ Link, Mixxx au Ableton Link. PC kadhaa zinaweza kufuata kuu moja, PC ya pili inaweza kusubiri tayari kuchukua nafasi, na watu wanaweza kuhariri mradi mmoja pamoja. Hivi vimezimwa kwa chaguomsingi na vilijaribiwa kwenye kompyuta moja, si kwenye mtandao halisi.</p><a class="more" href="../manual/sync.html">Usawazishaji wa onyesho na timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Ukurasa wa Jukwaa wa mipangilio wenye utoaji wa Art-Net na ukanda wa DMX katika video"><div class="body"><h3>Taa za jukwaa na VRChat</h3><p>Tuma Art-Net, chora ukanda wa DMX kwenye video kwa VRSL, tuma vigezo vya avatar kwa VRChat na uendeshe matriki za LED. Zana zinakagua mpangilio wako na kiigaji cha jukwaa kinaonyesha mahali projekta na kuta zinatua. Hakuna kati ya hivi kilichojaribiwa na taa halisi, maunzi ya LED au ulimwengu halisi wa VRChat.</p><a class="more" href="../manual/stage.html">Jukwaa: DMX, VRSL na VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Dirisha la Kifurushi cha onyesho lenye kichupo cha Hamisha"><div class="body"><h3>Vifurushi na kuleta kutoka Resolume</h3><p>Fungasha onyesho na kila faili inayotumia kuwa faili moja ya .nyxshow, sakinisha vifurushi vya jumuiya vyenye mipangilio tayari, shader na athari za nodi, au leta muundo wa Resolume kwa ResoPort. Hakuna kinachobadilika kabla ya kubonyeza Leta au Sakinisha.</p><a class="more" href="../manual/presets.html">Mipangilio tayari, vifurushi na ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Imetengenezwa kuendeshwa kando ya VRChat</h2>
+<p>Programu ya VJ inayokula kadi nzima ya michoro haifai kwenye kompyuta ya sherehe. NyrexVJ imejengwa kubaki nyepesi, na inakuonyesha muda unaenda wapi.</p>
+<ul class="checks">
+<li>Tabaka zilizofifishwa hadi sifuri hazichorwi, na ubora wa hiari wa tabaka unabadilisha pikseli kwa muda wa fremu.</li>
+<li>Video za HAP zinaenda kwenye kadi ya michoro zikiwa zimebanwa, video nyingine zinaweza kutumia usimbuaji wa maunzi. Usimbuaji wa maunzi haujawahi kuendeshwa kwenye kadi halisi ya michoro.</li>
+<li>Ukurasa wa Utendaji unaonyesha klipu au athari ipi inachukua muda, na bajeti ya hiari ya kumbukumbu inaachilia klipu zisizocheza.</li>
+<li>Art-Net, ukanda wa DMX kwa VRSL na vigezo vya avatar ya VRChat kupitia OSC vimejumuishwa. Bado havijajaribiwa na maunzi halisi au ulimwengu halisi wa VRChat.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Utendaji katika mwongozo &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Ukurasa wa utendaji wa mipangilio wenye nyakati za fremu na kumbukumbu">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Dirisha la mwongozo wa mtumiaji ndani ya NyrexVJ lenye yaliyomo kushoto na sura kulia">
+<div>
+<h2>Mwongozo ambao ni sehemu ya programu</h2>
+<p>Bonyeza F1 katika NyrexVJ na mwongozo unafunguka katika dirisha lake, ukiwa na orodha ya yaliyomo, utafutaji na viungo kati ya sura. Unaeleza jinsi ya kusakinisha na kuanza, kila dirisha na mpangilio uko wapi, jinsi ya kucheza onyesho na nini cha kufanya kitu kisipofanya kazi. Sura Hatua kwa hatua: kazi za kawaida inapitia kazi za kila siku kubofya mmoja baada ya mwingine.</p>
+<p>Maandishi yaleyale yako kwenye tovuti hii, kwa Kiingereza na Kijerumani, ili uweze kuyasoma kabla ya kupakua chochote.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Fungua mwongozo</a><a class="btn alt" href="../manual/recipes.html">Hatua kwa hatua</a><a class="btn alt" href="../manual/all.html">Kila kitu kwenye ukurasa mmoja</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Imejengwa kwa usiku mzima</h2>
+<p class="lead">NyrexVJ imekua sana tangu mwongozo wa kwanza. Sehemu nyingi mpya zimezimwa hadi uziwashe, na baadhi zimewekwa alama kuwa za majaribio. Majaribio ya kiotomatiki yanaendeshwa kwa picha zilizotengenezwa na kompyuta na kionyeshi cha programu kwenye Linux. Bado hakuna jaribio lililorekodiwa kwenye kadi halisi ya michoro, projekta halisi, kamera, kifaa cha DMX, kadi ya NDI au SDI, VRChat au Windows, kwa hiyo ingizo linaposema halijawahi kujaribiwa, ndivyo linavyomaanisha. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Ukurasa wa uoanifu</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">mpango wa majaribio</a> na <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">matatizo yanayojulikana</a> vinaeleza kilicho bado wazi.</p>
+<div class="feat">
+<div><h3>Anza kwenye mdundo</h3><p>Shikilia uanzishaji hadi mdundo unaofuata, bar, bar mbili au nne (imezimwa kwa chaguomsingi). Weka alama ya vipendwa, ongeza lebo na ubadilishe klipu moja katika kila kisanduku cha kila deck kwa hatua moja inayoweza kutenduliwa. <a href="../manual/clip-grid.html#quantize">Kuanza kwenye mdundo</a></p></div>
+<div><h3>Vitendo vya kufuata na rubani otomatiki</h3><p>Klipu inaweza kusema tabaka linacheza nini baadaye na lini: inayofuata, ya nasibu au klipu yenye nambari, baada ya klipu kuisha, baada ya midundo kadhaa au baada ya fremu kadhaa, na hadi marudio 64. Rubani otomatiki wa tabaka anafanya vivyo hivyo kwa kila klipu ya tabaka. <a href="../manual/clip-window.html#clip-transport">Vitendo vya kufuata na usafirishaji</a></p></div>
+<div><h3>Crossfader, basi na makundi</h3><p>Weka tabaka kwenye basi A au B na uzichanganye kwa crossfader (mikunjo minne), au weka tabaka katika moja ya makundi mawili yenye uangavu, hali ya mchanganyiko na nafasi nne za athari zake. Hakuna kinachobadilika hadi uitumie. <a href="../manual/layers.html#crossfader-mixer">Basi, makundi na crossfader</a></p></div>
+<div><h3>Sogeza, badilisha ukubwa na zungusha</h3><p>Kila klipu, tabaka, kundi na kuu vinaweza kusogezwa, kubadilishwa ukubwa na kuzungushwa, kwa gizmo katika hakiki. Transform na Slice Transform pia ni athari unazoweza kuweka popote katika mnyororo, na Smooth Transform inateleza hadi thamani mpya. <a href="../manual/layers.html#transform">Kusogeza, kubadilisha ukubwa na kuzungusha picha</a></p></div>
+<div><h3>Dashibodi</h3><p>Geuza makro nane kuwa vitufe vyenye majina. Kitufe kimoja kinasogeza hadi vidhibiti 16, kila kimoja na masafa, mwelekeo na mkunjo wake, na unachosogeza kwa mkono kinashinda kila mara. <a href="../manual/modulation.html#dashboard">Dashibodi</a></p></div>
+<div><h3>Tendua, rudia na ubao wa kunakili</h3><p>Ctrl+Z inarudi nyuma kupitia hadi mabadiliko 64 ya vitelezi, klipu, athari, makundi na deck. Nakili na ubandike visanduku, tabaka na athari kama maandishi. Tendua haianzishi wala haisimamishi klipu kamwe, na historia inasahaulika unapofunga programu. <a href="../manual/presets.html#undo">Tendua na rudia</a> &middot; <a href="../manual/presets.html#clipboard">Nakili na bandika</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Athari, klipu na shader</h2>
+<p class="lead">Athari mpya zaidi, na njia zaidi za kutengeneza zako.</p>
+<div class="feat">
+<div><h3>Athari za mrejesho</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate na Slit Scan zinabakiza picha ya muda mfupi uliopita, na nyakati zake ni sekunde halisi, kwa hiyo mkia unadumu muda uleule kwa fremu 30 kama kwa 144 kwa sekunde. Trails na Hue Feedback zinabakiza kufifia kwao kwa zamani kwa kila fremu isipokuwa uwashe kufifia kwa muda. Bajeti ya kumbukumbu inazizuia kula kumbukumbu ya michoro. Imepimwa kwenye kionyeshi cha programu tu. <a href="../manual/effects.html#feedback-effects">Athari za mrejesho</a></p></div>
+<div><h3>Chroma Key na Edge Mask<span class="badge">Mpya</span></h3><p>Chroma Key inafanya rangi zinazozunguka hue kupitisha mwanga, Edge Mask inabakiza picha tu pale ilipo na kingo. Chroma Key haina uondoaji wa spill wala usafishaji wa kingo, na chaguo zake hazikulinganishwa na Chroma Key ya Resolume. Imekaguliwa dhidi ya hesabu kwenye kionyeshi cha programu, si kwenye kadi ya michoro. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key na Edge Mask</a></p></div>
+<div><h3>Mipito yako</h3><p>Faili ya shader, faili ya ISF au grafu ya nodi inakuwa mpito wa deck, kando ya ile 15 iliyojengwa ndani. Faili yako ikiwa na kosa, badiliko linatumia mpito uliojengwa ndani na kueleza kwa nini. <a href="../manual/decks.html#custom-transitions">Mipito yako</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Mipito kutoka nodi</a></p></div>
+<div><h3>Mtiririko wa kazi wa kihariri cha nodi</h3><p>Weka nodi katika makundi kuwa nodi zako, weka maoni nyuma yake, tafuta, panga, na unakili na ubandike kati ya athari. Turubai ileile inaonyesha kanuni za matukio na grafu ya jiometri. Grafu inakaguliwa kwa ujumla kabla shader haijatengenezwa, na faili haiwezi kubeba msimbo wa shader. <a href="../manual/nodes.html#nodes-groups">Makundi, maoni, kunakili na kubandika</a></p></div>
+<div><h3>Maandishi, chembe na minyororo</h3><p>Andika klipu za maandishi, cheza klipu za chembe na uhifadhi athari nne za tabaka kama mnyororo. Hali ya majaribio inaendesha hadi chembe 1,048,576 kwenye kadi ya michoro na inarudi kwenye kichakataji isipoweza. <a href="../manual/generators.html">Maandishi, chembe na minyororo</a></p></div>
+<div><h3>Kihariri cha shader</h3><p>Hariri shader kwa nambari za mistari, rangi na hakiki hai isiyogusa utoaji kamwe, pamoja na ujumbe wa ukusanyaji kando yake na violezo vinne vya kuanzia. <a href="../manual/shaders.html#shader-editor">Kihariri cha shader</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video na sauti</h2>
+<p class="lead">Picha kutoka matukio ya 3D, faili za video na kamera, na sauti inayoenda nazo.</p>
+<div class="feat">
+<div><h3>Ulimwengu wa 3D wa pamoja</h3><p>Tabaka zinaweza kuchora katika nafasi moja yenye bafa moja ya kina, kwa hiyo vitu vya tabaka tofauti vinafichana vinapoingiliana. Kila tabaka linabakiza tukio, athari na uangavu wake. Uso unaopitisha mwanga unachanganyika tu na kilicho nyuma yake ndani ya tabaka lake. <a href="../manual/creator.html#shared-worlds">Ulimwengu wa 3D wa pamoja</a></p></div>
+<div><h3>Mwendo wa kamera</h3><p>Tukio linabeba hadi kamera nane. Kata kati yake kwenye mdundo au teleza kuingia inayofuata, zungusha kamera, na uache muziki usogeze ukuzaji, mzunguko na mwinamo. Mzunguko wa kamera, mwinamo na uwanja wa mtazamo ni vidhibiti kwa MIDI, OSC na ratiba ya muda. Ni kamera pepe, NyrexVJ haifuati kamera halisi. <a href="../manual/creator.html#creator-cameras">Kamera na anga</a></p></div>
+<div><h3>Matukio ya 3D yanayopitisha mwanga<span class="badge">Mpya</span></h3><p>Chora tukio bila mandharinyuma ili lilale juu ya video iliyo chini yake, na uchague jinsi vitu vinavyopitisha mwanga vinavyopangwa. Athari 48 kati ya 92 zinajaza eneo linalopitisha mwanga, kwa hiyo ziweke kwenye tabaka lililo chini au kwenye kuu. Spout, NDI, dirisha la kutoa na rekodi hai zinaonyesha eneo tupu kama jeusi, uonyeshaji nje ya mtandao tu ndio unaweza kubakiza uwazi. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Muziki kwenye nyenzo za 3D</h3><p>Muziki unaweza kusogeza rangi, ukwaru, umbile na uso wa nyenzo katika tukio la 3D, si ukubwa na mwanga wake tu. Umewashwa mwanzoni na unaweza kuzimwa katika Mipangilio, Utendaji. <a href="../manual/creator.html#creator-objects">Vitu, nyenzo na uhuishaji</a></p></div>
+<div><h3>Grafu za jiometri</h3><p>Jenga umbo la 3D kwa hatua chache badala ya kuchagua lililojengwa ndani: anza na umbo, ligawanye, lifanye kuwa kwaru, lisokote, lirudie katika pete au gridi (hadi nakala 1,024) na uache muziki ulivimbishe. Ni grafu yake yenyewe, si kihariri cha athari za nodi. <a href="../manual/creator.html#geometry-graphs">Grafu za jiometri</a></p></div>
+<div><h3>Maingizo kadhaa ya sauti</h3><p>Hadi maingizo manne yanaendeshwa kwa pamoja, kwa mfano kichanganyaji cha DJ, maikrofoni na sauti ya mfumo. Ingizo moja, au mchanganyiko, linaendesha onyesho, na kila ingizo pia lina vyanzo vyake vya Besi, Kati, Juu, Kiwango na Kick. Vifaa vilivyopotea vinarudi vyenyewe. Imejaribiwa kwa vifaa vilivyoigwa, si kwa vingi halisi. <a href="../manual/audio.html#multi-input">Maingizo zaidi na mchanganyiko</a></p></div>
+<div><h3>Sauti ya klipu</h3><p>Video na faili za sauti zinaweza kucheza sauti yake kupitia NyrexVJ, kwa kichanganyaji cha tabaka, makundi mawili na kuu, kizuizi, na kibana sauti, ucheleweshaji na mwangwi wa chumba kwenye makundi na kuu. Imezimwa kwa chaguomsingi. Sauti si sehemu ya rekodi na uonyeshaji nje ya mtandao, na hakuna aliyesikiliza athari kwenye kifaa halisi cha sauti. <a href="../manual/video.html#clip-sound">Sauti ya klipu</a></p></div>
+<div><h3>Kidhibiti cha media</h3><p>Kinaorodhesha klipu ambazo faili zake zimepotea na kuziunganisha na faili tena, kinapata faili zilizorudiwa, kinanakili media ya mradi kwenye folda moja (kwa USB stick) na kusoma hadi folda nane za ziada za media. Hakifuti wala kuhamisha faili kamwe. <a href="../manual/video.html#media-manager">Kidhibiti cha media</a></p></div>
+<div><h3>Usimbuaji wa video</h3><p>Chagua kisimbuzi (otomatiki, maunzi yakipendelewa au programu) na kadi ipi ya michoro inasimbua. Kitufe kinajaribu usimbuaji wa maunzi, kifuatiliaji cha video kinaonyesha nyakati za kusimbua na kupakia, na Nakili ripoti ya njia ya video inaweka njia ya kila video inayocheza kwenye ubao wa kunakili kwa ripoti ya hitilafu. Usimbuaji wa maunzi haujawahi kuendeshwa kwenye kadi halisi ya michoro. <a href="../manual/video.html#decoder">Kuchagua kisimbuzi cha video</a></p></div>
+<div><h3>Rangi, HDR na mwanga wa mstari</h3><p>LUT ya .cube, tone mapping kwa video za HDR (Dolby Vision na HDR10+ zinagunduliwa tu), mpangilio wa wigo na uhamisho kwa kila utoaji na hali ya majaribio ya mwanga wa mstari inayochanganya tabaka kwa float ya biti 16. Picha inayotoka NyrexVJ inabaki biti 8 na SDR, hakuna utoaji wa HDR. Imekaguliwa dhidi ya modeli ya kompyuta, si kwenye skrini halisi ya HDR. <a href="../manual/color.html">Rangi</a></p></div>
+<div><h3>Mtiririko wa macho</h3><p>Ya majaribio na imezimwa kwa chaguomsingi: inatengeneza picha za kati kwa video na kuongeza ukungu wa mwendo kutoka mwendo kati ya fremu, ndani ya kikomo cha kumbukumbu ya michoro. <a href="../manual/video.html#video-flow">Mwendo laini zaidi</a></p></div>
+<div><h3>Kupata watu</h3><p>Ya majaribio na imezimwa kwa chaguomsingi: inapata watu katika picha ya kamera, NDI au mtiririko, ama kwa kuilinganisha na tukio tupu au kwa modeli ndogo ya AI (U2-Net-P, MB 4.4) unayopakua mara moja, baada ya kukubali. Hakuna modeli iliyojumuishwa katika programu. Unapata athari mbili za barakoa (Person Key na Person Cutout, ambayo kweli inapitisha mwanga) na nambari sita zinazoweza kuendesha chochote. Imejaribiwa kwa picha zilizotengenezwa na kompyuta tu. <a href="../manual/live-sources.html#person-detection">Ugunduzi wa watu</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>PC kadhaa na watu kadhaa</h2>
+<p class="lead">Njia za kuendesha onyesho kwenye kompyuta zaidi ya moja, na kushiriki na kujenga moja pamoja na wengine.</p>
+<div class="feat">
+<div><h3>Usawazishaji wa mtandao</h3><p>Fuata kuu moja kwa hadi PC nane (imezimwa kwa chaguomsingi, imetiwa sahihi kwa ufunguo, haijasimbwa, media haitumwi kamwe). Inafuata mdundo, tempo na hali ya onyesho na si kufunga fremu kwa maunzi, kwa hiyo matokeo mawili yanaweza kutofautiana kwa takriban fremu moja. Imejaribiwa kwenye kompyuta moja, si kwenye mtandao halisi. <a href="../manual/sync.html#sync-network">Usawazishaji wa mtandao</a></p></div>
+<div><h3>Hifadhi tayari</h3><p>PC ya pili inaweza kusubiri tayari kwa picha nyeusi na kuchukua nafasi kwa mkono au, ukiweka tiki, yenyewe. NyrexVJ haibadilishi nyaya wala projekta kwa ajili yako, kwa hiyo kibadilishaji cha video mbele ya projekta lazima kifuate. <a href="../manual/sync.html#sync-failover">Hifadhi tayari</a></p></div>
+<div><h3>Ushirikiano</h3><p>Watu wawili au zaidi wanahariri mradi mmoja kutoka kompyuta zao. Mabadiliko kwenye deck isiyo hai yanafika mara moja, mabadiliko kwenye sehemu hai yanasubiri hadi uyachukue, na migongano inaorodheshwa badala ya kuandikwa juu. Imezimwa kwa chaguomsingi, haijasimbwa, imejaribiwa tu kati ya programu kwenye kompyuta moja. <a href="../manual/sync.html#sync-collab">Ushirikiano</a></p></div>
+<div><h3>Vifurushi vya onyesho</h3><p>Fungasha onyesho na kila faili inayotumia kuwa faili moja ya .nyxshow kwa kompyuta nyingine. Kufungua kimoja ni jaribio kavu kwanza, na hakuna kinachobadilika hadi ubonyeze Leta. <a href="../manual/presets.html#show-packages">Vifurushi vya onyesho</a></p></div>
+<div><h3>Vifurushi vya jumuiya</h3><p>Faili ya .nyxpack inaleta mipangilio tayari, shader, athari za nodi, barakoa na mipangilio ya kumbi. Migongano inaorodheshwa kwanza, na programu-jalizi inanakiliwa tu, ikiwa imezimwa, baada ya kuweka tiki kwamba unamwamini mwandishi. <a href="../manual/presets.html#community-packages">Vifurushi vya jumuiya</a></p></div>
+<div><h3>Leta kutoka Resolume</h3><p>ResoPort inasoma muundo wa Resolume (.avc) na kuchukua klipu za media kwenye tabaka na safu zake, uangavu wa tabaka na hali ya mchanganyiko na majina ya deck. Ripoti inaeleza nini kilichukuliwa na nini hakikuchukuliwa kabla ya kitu chochote kubadilika, na Tendua moja inarudisha muundo wa zamani. Athari, jenereta na uendeshaji otomatiki vinaorodheshwa, haviletwi. Iliandikwa kutoka faili mbili halisi za Resolume na haijawahi kuendeshwa kwenye onyesho halisi. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Programu-jalizi</h3><p>Programu-jalizi inaongeza vyanzo vya urekebishaji, vyanzo vya picha, vyanzo vya usawazishaji na athari za video kupitia kiolesura kidogo cha C kilicho thabiti kwa kila toleo la 1.x. Programu-jalizi inaweza kuendeshwa katika mchakato wake, kwa hiyo kuanguka hakumalizi onyesho. Ni msimbo asilia, si sandbox, na imezimwa hadi uiwezeshe. <a href="../manual/plugins.html">Programu-jalizi</a></p></div>
+<div><h3>Ukurasa wa wavuti, WebSocket na ufikiaji wa mtandao</h3><p>Ukurasa wa wavuti, REST API na mtiririko wa WebSocket kwa programu zako vimezimwa kwa chaguomsingi. Mipangilio, Udhibiti inaorodhesha kila sehemu inayokubali miunganisho kutoka kompyuta nyingine sasa hivi, pamoja na lango lake na kinachoilinda. Hakuna kilichosimbwa. <a href="../manual/control.html#web">Kiolesura cha wavuti</a></p></div>
+<div><h3>Maeneo ya kazi na ufikivu</h3><p>Hifadhi mipangilio ya madirisha na uimpe rafiki, badilisha njia zako za mkato, badilisha ukubwa wa kiolesura kutoka 0.7 hadi 2.5, na uwashe utofautishaji wa juu na urambazaji kwa kibodi. Visomaji skrini bado havifanyi kazi. <a href="../manual/interface.html">Kiolesura na ufikivu</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Jukwaa, vifaa vya DJ na VRChat</h2>
+<p class="lead">Kwa taa, kuta za LED, seti za DJ na ulimwengu wa VRChat. Kila kitu hapa kilijaribiwa kwa vifaa na programu zilizoigwa kwenye kompyuta moja, si kwa taa halisi, maunzi ya LED, vifaa vya DJ au VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL na VRChat</h3><p>Tuma Art-Net, chora ukanda wa DMX kwenye video kwa VRSL na tuma vigezo vya avatar kwa VRChat kupitia OSC, vyote kutoka vidhibiti vilevile. Mpangilio wa chaneli wa ukanda bado haujakaguliwa dhidi ya ulimwengu halisi wa VRSL. <a href="../manual/stage.html">Jukwaa: DMX, VRSL na VRChat</a></p></div>
+<div><h3>Zana za jukwaa za VRChat</h3><p>Dirisha linalokagua unachotuma: hali ya Art-Net, ukanda na VRChat, mchoro wa ukanda, michoro zaidi ya majaribio, kitufe kinachouliza nodi ya Art-Net kama inajibu, msikilizaji anayeonyesha kile VRChat inachotuma, na wasifu kwa mipangilio yako. Haliongezi utoaji wa pili. <a href="../manual/stage.html#vrchat-toolkit">Zana za jukwaa za VRChat</a></p></div>
+<div><h3>Uwekaji ramani wa pikseli za LED</h3><p>Tuma picha ya utoaji kwa matriki, vipande na pete za LED kupitia Art-Net, kwa hadi vifaa 16, patch na aina ya kifaa kwa kila kimoja, gamma, kikomo cha nguvu na michoro ya majaribio kwa nyaya. Hali ya jaribio nje ya mtandao inajenga mpangilio bila kutuma chochote. <a href="../manual/stage.html#pixelmap">Uwekaji ramani wa pikseli za LED</a></p></div>
+<div><h3>Kiigaji cha jukwaa</h3><p>Chumba cha 3D kinachoonyesha mahali projekta, nyuso za makadirio, majukwaa madogo na kuta za LED zinatua, pamoja na ukaguzi wa maeneo ambayo hakuna projekta inafikia. Hakionyeshi mng'ao halisi na hakikulinganishwa na chumba halisi. <a href="../manual/stage.html#stagesim">Kiigaji cha jukwaa</a></p></div>
+<div><h3>Uwekaji ramani wa 3D</h3><p>Eleza kuta na nguzo kwa mita, weka projekta pepe katika chumba na urekebishe kwa nukta kwa mkono. Urekebishaji kwa kamera haujajengwa. <a href="../manual/outputs.html#spatial">Uwekaji ramani wa 3D juu ya nyuso</a></p></div>
+<div><h3>Uendeshaji wa matukio</h3><p>Kanuni zinaitikia kitu kinachotokea (mdundo, bar, thamani juu ya kikomo, timecode kupotea) na kusogeza kidhibiti chochote, pamoja na ucheleweshaji, malango na vihesabu. Jaribio kavu linaorodhesha kile kanuni zingefanya bila kusogeza chochote. <a href="../manual/timeline.html#timeline-events">Uendeshaji wa matukio</a></p></div>
+<div><h3>Uendeshaji wa onyesho la DJ</h3><p>Ipa kila wimbo kichochezi chako (noti ya MIDI, ujumbe wa OSC au dirisha la timecode) na seti ya cue inayocheza kwenye saa ya mdundo kutoka mwanzo wa wimbo. NyrexVJ haitambui nyimbo, kwa hiyo wimbo unaanza tu wewe au kichochezi chako mnaposema hivyo. <a href="../manual/timeline.html#timeline-dj-show">Uendeshaji wa onyesho la DJ</a></p></div>
+<div><h3>Programu za DJ na vicheza</h3><p>Fuata deck ya Mixxx kupitia hati ndogo, Ableton Link kupitia programu ya daraja, midundo ya vicheza vya Pro DJ Link au programu-jalizi ya usawazishaji. Upakuaji rasmi hauna Link iliyojengwa ndani. Vifaa vya Denon StageLinq vinaorodheshwa tu, si chanzo cha usawazishaji. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Kiungo cha Unreal Engine</h3><p>Programu-jalizi ya majaribio ya Unreal Engine inasoma utoaji wa OSC wa NyrexVJ katika Blueprints na C++, pamoja na hali ya muunganisho na muda wa safari ya kwenda na kurudi. Sehemu yake ya Unreal Engine bado haijawahi kukusanywa. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine na NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Kuitoa nje na kuiweka salama</h2>
+<p class="lead">Njia za kutoa picha kutoka NyrexVJ, na kile programu inachokuambia onyesho likienda vibaya.</p>
+<div class="feat">
+<div><h3>Utoaji wa mtandao</h3><p>Tuma picha kuu kupitia SRT au kwa seva ya RTSP (imezimwa kwa chaguomsingi, haianzi kamwe yenyewe, bila sauti). Inaunganisha upya yenyewe na haipunguzi kamwe kasi ya onyesho. NyrexVJ si seva ya RTSP, SDI haina utoaji, na ilijaribiwa tu dhidi ya FFmpeg na seva ya majaribio kwenye kompyuta moja. <a href="../manual/live-sources.html#network-output">Utoaji wa mtandao</a></p></div>
+<div><h3>Mitiririko ya mtandao inayoingia</h3><p>Klipu nne zinapokea mtiririko wa RTSP, SRT au UDP (imezimwa kwa chaguomsingi, itifaki hizi tatu tu). Toleo la NDI la runtime iliyosakinishwa linaonyeshwa, na NDI runtime halisi haijawahi kupakiwa katika jaribio. <a href="../manual/live-sources.html#network-streams">Mitiririko ya mtandao</a></p></div>
+<div><h3>Uonyeshaji nje ya mtandao</h3><p>Onyesha onyesho kwenye faili ya video fremu kwa fremu, kwa kasi yake, ili onyesho lilelile litoe picha zilezile mara mbili kwenye kompyuta ileile. Foleni inabeba hadi kazi 64, na kazi inaweza kubakiza uwazi (ProRes 4444, HAP Alpha, FFV1 au VP9). Imezimwa hadi uiruhusu, na si kwa matumizi wakati wa onyesho. <a href="../manual/recording.html#record-offline">Uonyeshaji nje ya mtandao</a></p></div>
+<div><h3>Uelekezaji wa video</h3><p>Cheza tabaka jingine, tabaka kadhaa au kuu ndani ya tabaka, rudisha tabaka fremu moja nyuma, na tuma tabaka moja kupitia Spout, NDI au rekodi. <a href="../manual/outputs.html#video-routing">Uelekezaji wa video</a></p></div>
+<div><h3>Kufunga fremu na genlock</h3><p>Kufunga fremu kwa programu kunabadilisha madirisha yote ya kutoa moja baada ya jingine papo hapo, na kila utoaji unaweza kucheleweshwa kwa fremu 0 hadi 8. Genlock ya maunzi haitumiki: mipangilio inasema Haiko amilifu na kutoa sababu. Hakuna kilichojaribiwa kwenye bodi ya usawazishaji. <a href="../manual/outputs.html#frame-lock">Kufunga fremu na ucheleweshaji</a></p></div>
+<div><h3>Kumbukumbu ya michoro na maonyo</h3><p>Ukurasa wa Utendaji unatenganisha kumbukumbu ya michoro iliyopimwa na iliyokadiriwa, unaonyesha fremu za polepole zaidi na kuonya kuhusu fremu za polepole, fremu zilizoachwa, kumbukumbu na upakiaji. Bajeti ya hiari ya kumbukumbu inaachilia klipu zisizocheza. <a href="../manual/performance.html#perf-memory">Kumbukumbu ya michoro</a></p></div>
+<div><h3>Ukaguzi hai</h3><p>Swichi mbili, zote zimezimwa kwa chaguomsingi: moja inatazama picha ya utoaji kwa picha nyeusi na zilizoganda na uzi wa uonyeshaji uliokwama, nyingine inaonya kumbukumbu ya kompyuta ikipungua. Zinakuambia kwa ujumbe na mstari wa kumbukumbu na hazitendi kamwe zenyewe. Skrini inayoondoka inaacha utoaji wake ukisubiri katika dirisha badala ya kuuhamisha kwenda skrini nyingine. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Uaminifu wakati wa onyesho hai</a></p></div>
+<div><h3>Faili salama</h3><p>Mipangilio tayari, mipangilio na faili nyingine katika folda ya data zinaandikwa kwenye faili ya muda na kubadilishwa jina, kwa hiyo programu inayosimama katikati inaacha faili ya zamani ikiwa kamili (kukatika kwa umeme hakujumuishwi). Faili kutoka toleo jipya zaidi inanakiliwa kando kabla ya kitu chochote kuiandika juu, na faili iliyoharibika inawekwa kando, haiandikwi juu. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Faili zilizohifadhiwa na matoleo yake</a></p></div>
+<div><h3>Dirisha la Kipya ni nini<span class="badge">Mpya</span></h3><p>Baada ya sasisho dirisha la Kipya ni nini linaorodhesha kila badiliko pamoja na aina yake kwa rangi: Mpya kwa kijani, Badiliko kwa njano, Marekebisho kwa bluu, Imeondolewa kwa nyekundu hafifu na Kumbuka kwa kijivu, pamoja na ufunguo wa rangi juu ya orodha. Maelezo ya sasisho yanatumia rangi zilezile. <a href="../manual/install.html#first-start">Uanzishaji wa kwanza</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Na mengi zaidi</h2>
+<div class="feat">
+<div><h3>MIDI, OSC na ukurasa wa wavuti</h3><p>Jifunza kitufe kwa kubofya mara moja, pata mrejesho kwenye pedi na fader za kidhibiti chako, udhibiti wa mbali kupitia OSC, ukurasa wa kivinjari kwa simu yako na REST API kwa hati.</p></div>
+<div><h3>Saa moja ya mdundo</h3><p>Inafuata kugonga, sauti, timecode ya LTC au MTC, saa ya MIDI na vyanzo vya DJ vilivyo hapo juu, na orodha ya cue inawasha kwa wakati sahihi.</p></div>
+<div><h3>Kurekodi</h3><p>Rekodi picha ya mwisho kwa H.264, HEVC, ProRes, HAP na zaidi, hadi 4K, pamoja na sauti kutoka ingizo lako la sauti. Inahitaji maktaba za FFmpeg.</p></div>
+<div><h3>Vyanzo hai</h3><p>Onyesha picha ya Unreal Engine, TouchDesigner au mchezo kupitia Spout, na mitiririko ya NDI, kamera za wavuti au kadi za kunasa. NDI inahitaji NDI runtime ya bure, na bado hakuna NDI runtime, kamera au kadi ya kunasa halisi iliyojaribiwa.</p></div>
+<div><h3>Mipangilio tayari na vipindi</h3><p>Mionekano ya kiwandani ya kuanzia, mipangilio tayari yako, na kipindi kinachohifadhiwa kiotomatiki na kurudi baada ya kuanguka.</p></div>
+<div><h3>Lugha kumi na sita</h3><p>Kiingereza, Kijerumani, Kihispania, Kifaransa, Kiitaliano, Kireno, Kiholanzi, Kijapani, Kipolandi, Kirusi, Kituruki, Kiswidi, Kicheki, Kidenmaki, Kikorea na Kichina, pamoja na lugha yako kama faili ndogo ya .json. Isipokuwa Kijerumani, tafsiri zilitengenezwa kwa msaada wa mashine na hazijakaguliwa na wazungumzaji asilia. Mwongozo upo kwa Kiingereza na Kijerumani.</p></div>
+<div><h3>Mandhari kumi na moja ya rangi</h3><p>Badilisha kiolesura kizima kati ya Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold na Mono.</p></div>
+<div><h3>Inajisasisha yenyewe</h3><p>Programu inaangalia GitHub wakati wa kuanza, inathibitisha jumla ya SHA-256 ya muundo mpya na kutoa Anzisha upya sasa au Baadaye.</p></div>
+<div><h3>Chanzo huria</h3><p>Leseni ya MIT. Msimbo, ramani ya njia na maamuzi nyuma yake yako kwenye GitHub, na issues na pull requests zinakaribishwa.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Maswali</h2>
+<div class="faq">
+<details><summary>Je, NyrexVJ ni bure kweli?</summary><p>Ndiyo. Ni chanzo huria chini ya leseni ya MIT, bila akaunti, bila matangazo na bila ufuatiliaji.</p></details>
+<details><summary>Inaendeshwa kwenye mifumo ipi?</summary><p>Kwenye Windows kama faili moja ya .exe, na kwenye Linux (x64) kama faili moja au kumbukumbu iliyobanwa. Linux inahitaji glibc 2.35 au mpya zaidi, kipindi cha X11 au XWayland na kiendeshi cha michoro chenye OpenGL 3.3. Hakuna miundo ya macOS. Miundo yote miwili inatengenezwa na ujenzi endelevu kwa kila badiliko, lakini bado hakuna jaribio lililorekodiwa kwenye Windows au kwenye kadi halisi ya michoro, tazama <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">ukurasa wa uoanifu</a>.</p></details>
+<details><summary>Je, inafanya kazi na VRChat?</summary><p>Ndiyo. Tuma picha kwa OBS au rekodi dirisha la kutoa, na utumie vigezo vya VRChat na zana za jukwaa kwenye ukurasa wa Jukwaa ukipenda. Bado hakuna kilichojaribiwa ndani ya ulimwengu halisi wa VRChat.</p></details>
+<details><summary>Je, ninahitaji intaneti?</summary><p>Tu kuangalia masasisho na, ukibonyeza kitufe, kupakua maktaba za FFmpeg kwa video au modeli ndogo ya AI kwa ugunduzi wa watu. Kila kitu kingine kinafanya kazi nje ya mtandao.</p></details>
+<details><summary>Windows inaonyesha onyo la SmartScreen. Je, hiyo ni kawaida?</summary><p>Ndiyo, kwa sababu programu haijatiwa sahihi ya msimbo. Chagua More info, kisha Run anyway. Kila muundo una orodha ya SHA-256, na programu inaikagua yenyewe inaposasisha.</p></details>
+<details><summary>Ninapata msaada wapi?</summary><p>Anza na <a href="../manual/troubleshooting.html">sura ya utatuzi wa matatizo</a> ya mwongozo. Kwa hitilafu na mawazo fungua issue kwenye <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Ijaribu usiku wa leo</h2>
+<p class="lead center">Faili moja, bila kisakinishi, bila akaunti. Ipakue, bonyeza F1 na unacheza ndani ya dakika tano.</p>
+<div class="actions center"><a class="btn big" href="download.html">Pakua NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Onyesho lako la kwanza</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Programu</h4><ul><li><a href="index.html">Muhtasari</a></li><li><a href="download.html">Pakua</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Kumbukumbu ya mabadiliko</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Matoleo</a></li></ul></div>
+<div><h4>Jifunze</h4><ul><li><a href="../manual/index.html">Mwongozo</a></li><li><a href="../manual/first-show.html">Onyesho lako la kwanza</a></li><li><a href="../manual/troubleshooting.html">Utatuzi wa matatizo</a></li><li><a href="../manual/shortcuts.html">Kibodi na kipanya</a></li></ul></div>
+<div><h4>Mradi</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Ramani ya njia</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Kuchangia</a></li></ul></div>
+<div><h4>Kuhusu</h4><ul><li><a href="privacy.html">Faragha</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Leseni ya MIT</a></li><li><a href="docs.html">Nyaraka zote</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ni mradi huru wa chanzo huria. Haihusiani na, haiungwi mkono na wala haifadhiliwi na Resolume. Resolume, Arena na Avenue ni majina ya mmiliki wao husika.</p>
+</div>
+</footer>
+</body>
+</html>

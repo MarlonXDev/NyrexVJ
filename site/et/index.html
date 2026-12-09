@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - live-visuaalid VRChati üritustele ja pidudele</title>
+<meta name="description" content="NyrexVJ on tasuta avatud lähtekoodiga VJ-programm live-visuaalide jaoks. Natiivne C++ ja OpenGL, üks programmifail Windowsile ja üks Linuxile, koos sisseehitatud täieliku juhendiga.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Mine sisu juurde</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigeerimine">
+<a href="index.html" aria-current="page">Ülevaade</a>
+<a href="../manual/index.html">Juhend</a>
+<a href="download.html">Allalaadimine</a>
+<a href="docs.html">Dokumendid</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Muudatuste logi</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="et">Eesti</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="index.html" hreflang="et" lang="et" aria-current="true">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Tasuta ja avatud lähtekoodiga &middot; Windows ja Linux</span>
+<h1>Live-visuaalid <span class="grad">VRChati üritustele</span> ja pidudele</h1>
+<p class="lead">NyrexVJ on tasuta VJ-programm Resolume Arena vaimus. See esitab kihtidel generatiivseid klippe, videoid ja 3D-stseene, laob nende peale efekte, järgib sinu muusikat ja saadab pildi OBS-i, üle võrgu või täisekraani väljundaknasse. Natiivne C++ ja OpenGL, ilma mängumootorita, üks programmifail Windowsile ja üks Linuxile.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Allalaadimine</a>
+<a class="btn big alt" href="../manual/index.html">Loe juhendit</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Lähtekood GitHubis &rarr;</a>
+</div>
+<p class="small">MIT-litsents, tasuta, kontota, reklaamideta. Arendusbuildid avaldatakse Nightly väljalaskena, seega võib esineda konarusi.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="NyrexVJ peaaken klipiruudustiku, deck-nuppude, eelvaate, masteri ja klipi akende ning brauseriga"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>generatiivset klippi</span></li>
+<li><b>92</b><span>efekti</span></li>
+<li><b>16</b><span>decki, 15 üleminekut</span></li>
+<li><b>68</b><span>sõlme oma efektide jaoks</span></li>
+<li><b>16</b><span>liidese keelt</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Kuidas see töötab</h2>
+<p class="lead">Kolm sammu esimesest käivitusest pildini suurel ekraanil. Juhend juhatab sind sellest viie minutiga läbi.</p>
+<ol class="steps">
+<li><h3>Esita klippe</h3><p>Klõpsa klipiruudustikus lahtril või vajuta klahve 1 kuni 8, et käivitada terve veerg. Igal deckil on neli kihti ja kaheksa veergu ning sa saad 16 decki vahel libiseda.</p></li>
+<li><h3>Lisa efekte ja muusikat</h3><p>Klõpsa Teegis efektil, vali heliallikas ja lase Bassil, Keskmistel, Kõrgetel ja Kickil liigutada mis tahes liugurit. Koputa tempot tühikuklahviga.</p></li>
+<li><h3>Saada see välja</h3><p>Anna pilt Windowsis Spoutiga OBS-ile, saada see NDI kaudu, voogedasta SRT kaudu või ava projektorite jaoks täisekraani väljundaknad.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Sinu esimene show viie minutiga &rarr;</a><a class="btn alt" href="../manual/recipes.html">Samm-sammult: tavalised tööd &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Mida see teeb</h2>
+<p class="lead">Lühike ülevaade. Iga kaart viitab juhendi peatükile, mis seda selgitab.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipiruudustik generatiivsete klippidega"><div class="body"><h3>Klipid ja efektid</h3><p>43 generatiivset klippi (fraktalid, raymarchitud 3D-stseenid, neoongeomeetria, laserid, spektrivisuaalid), 9 osakeste klippi ja 100 efekti, glitchist ja klaasist tagasiside jälgedeni. Lisa oma varjutifailid, ka Shadertoyst, või ISF-failid.</p><a class="more" href="../manual/shaders.html">Sinu oma varjutid &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator helendava keraga"><div class="body"><h3>3D-mudelid ja stseenid</h3><p>Esita .glb- ja .gltf-mudeleid nagu iga klippi või ehita Clip Creatoris stseene kujunditest, mudelitest, valgustitest ja kaameratest ning salvesta need kaasaskantavate .nyxclip-failidena. Stseenil võib olla läbipaistev taust ja kihid võivad jagada üht 3D-maailma.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Sõlmefektide redaktor ühendatud sõlmede graafiga"><div class="body"><h3>Efektid sõlmedest</h3><p>Ehita oma efekte sõlmeredaktoris. 68 sõlmest (pilt, heli, löök, matemaatika, värv, moonutus, müra, kujundid) koosnev graaf muutub üheks varjutiks ja efektid on väikesed failid, mida saad jagada. Sõlmedest saab ehitada ka oma deckide üleminekuid.</p><a class="more" href="../manual/nodes.html">Sõlmefektide redaktor &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Heliaken spektri ja tasememõõturitega"><div class="body"><h3>Muusika ja live-juhtimine</h3><p>Kihid ja efektid järgivad süsteemi heli, mikrofoni või liinisisendit ning korraga võib töötada kuni neli sisendit. Juhi show'd MIDI-kontrollerist, OSC kaudu, telefoni veebilehelt või oma programmist REST API ja WebSocketi voo kaudu.</p><a class="more" href="../manual/audio.html">Heli ja muusika &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Väljundi sätted viilude ja NDI-ga"><div class="body"><h3>Väljundid ja projektorid</h3><p>Kuni neli väljundakent viilude, hulknurkmaskide, värvikorrektsiooni, projektsioonikaardistuse, moonutuse ja servade sulandamisega. Spout (Windows), NDI, SRT ja RTSP väljund ning salvestamine on sisse ehitatud. Päris projektoriga pole veel proovitud.</p><a class="more" href="../manual/outputs.html">Väljundid, kaardistus ja OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Show ajatelg radade ja võtmekaadritega"><div class="body"><h3>Show ajatelg</h3><p>Automatiseeri liugureid ja lüliteid võtmekaadritega, järgi LTC või MTC ajakoodi ja käivita cue'sid. Reeglid saavad sündmustele reageerida ja DJ-show automatiseerimine esitab loo jooksul cue'de komplekte. Kõik see on valikuline ja väljas, kuni selle sisse lülitad.</p><a class="more" href="../manual/timeline.html">Show ajatelg &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Sätete leht Sünkroonimine löögikella, selle allika ja faasiveaga"><div class="body"><h3>Löögikell ja mitu arvutit</h3><p>Üks löögikell järgib koputamist, heli, MIDI-kella, ajakoodi, Pro DJ Linki, Mixxxi või Ableton Linki. Mitu arvutit saab järgida üht masterit, teine arvuti võib olla valmis üle võtma ja inimesed saavad üht projekti koos muuta. Need on vaikimisi väljas ja neid testiti ühes arvutis, mitte päris võrgus.</p><a class="more" href="../manual/sync.html">Show sünk ja ajakood &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Sätete leht Lava Art-Neti väljundi ja DMX-ribaga videos"><div class="body"><h3>Lavavalgus ja VRChat</h3><p>Saada Art-Neti, joonista VRSL-i jaoks videosse DMX-riba, saada VRChatile avatari parameetreid ja juhi LED-maatrikseid. Tööriistakomplekt kontrollib sinu seadistust ja lavasimulaator näitab, kuhu projektorid ja seinad maanduvad. Midagi sellest pole proovitud päris tulede, LED-riistvara ega päris VRChati maailmaga.</p><a class="more" href="../manual/stage.html">Lava: DMX, VRSL ja VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Show-paketi aken vahekaardiga Ekspordi"><div class="body"><h3>Paketid ja Resolume'i import</h3><p>Paki show ja kõik selle kasutatavad failid ühte .nyxshow-faili, paigalda kogukonna pakette eelseadete, varjutite ja sõlmefektidega või impordi ResoPortiga Resolume'i kompositsioon. Midagi ei muutu enne, kui vajutad Impordi või Paigalda.</p><a class="more" href="../manual/presets.html">Eelseaded, paketid ja ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Tehtud töötama VRChati kõrval</h2>
+<p>VJ-programmist, mis sööb ära kogu graafikakaardi, pole peoarvutis kasu. NyrexVJ on ehitatud kergeks jääma ja see näitab sulle, kuhu aeg kulub.</p>
+<ul class="checks">
+<li>Nullini hajutatud kihte ei joonistata ja valikuline kihi eraldusvõime vahetab pikslid kaadriaja vastu.</li>
+<li>HAP-videod lähevad graafikakaardile tihendatult, teised videod saavad kasutada riistvaralist dekodeerimist. Riistvaralist dekodeerimist pole kunagi päris graafikakaardil käitatud.</li>
+<li>Leht Jõudlus näitab, milline klipp või efekt aega võtab, ja valikuline mälueelarve vabastab klipid, mis ei mängi.</li>
+<li>Kaasas on Art-Net, DMX-riba VRSL-i jaoks ja VRChati avatari parameetrid OSC kaudu. Neid pole veel päris riistvara ega päris VRChati maailmaga testitud.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Jõudlus juhendis &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Sätete jõudluse leht kaadriaegade ja mäluga">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Kasutusjuhendi aken NyrexVJ sees, vasakul sisukord ja paremal peatükk">
+<div>
+<h2>Juhend, mis on programmi osa</h2>
+<p>Vajuta NyrexVJ-s F1 ja juhend avaneb oma aknas koos sisukorra, otsingu ja peatükkidevaheliste linkidega. See selgitab, kuidas paigaldada ja käivitada, kus iga aken ja säte asub, kuidas show'd esitada ja mida teha, kui miski ei tööta. Peatükk Samm-sammult: tavalised tööd juhatab igapäevased ülesanded läbi üks klõps korraga.</p>
+<p>Sama tekst on sellel veebisaidil inglise ja saksa keeles, nii et saad seda lugeda enne, kui midagi alla laadid.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Ava juhend</a><a class="btn alt" href="../manual/recipes.html">Samm-sammult</a><a class="btn alt" href="../manual/all.html">Kõik ühel lehel</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Ehitatud terveks ööks</h2>
+<p class="lead">NyrexVJ on esimesest juhendist saati palju kasvanud. Enamik uuemaid osi on väljas, kuni need sisse lülitad, ja mõned on märgitud eksperimentaalseks. Automaattestid töötavad arvuti tehtud piltide ja tarkvararenderdajaga Linuxis. Ühtegi testi päris graafikakaardil, päris projektoriga, kaameraga, DMX-seadmega, NDI- või SDI-kaardiga, VRChatis ega Windowsis pole veel kirja pandud, seega kui kirje ütleb, et seda pole kunagi proovitud, tähendab see just seda. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Ühilduvuse leht</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">testiplaan</a> ja <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">teadaolevad probleemid</a> ütlevad, mis on veel lahtine.</p>
+<div class="feat">
+<div><h3>Alusta löögil</h3><p>Hoia käivitust kinni kuni järgmise löögi, takti, kahe või nelja taktini (vaikimisi väljas). Märgi lemmikuid, lisa silte ja vaheta üks klipp iga decki igas lahtris ühe tagasivõetava sammuga. <a href="../manual/clip-grid.html#quantize">Löögil alustamine</a></p></div>
+<div><h3>Järgtoimingud ja autopiloot</h3><p>Klipp võib öelda, mida kiht järgmisena esitab ja millal: järgmise, juhusliku või nummerdatud klipi, pärast klipi lõppu, pärast mõnda lööki või pärast mõnda kaadrit, kuni 64 kordusega. Kihi autopiloot teeb sama iga kihi klipiga. <a href="../manual/clip-window.html#clip-transport">Järgtoimingud ja transport</a></p></div>
+<div><h3>Crossfader, siinid ja grupid</h3><p>Pane kihid siinile A või B ja sega neid crossfaderiga (neli kõverat) või pane kihid ühte kahest grupist, millel on oma läbipaistmatus, segamisrežiim ja neli efektipesa. Midagi ei muutu enne, kui seda kasutad. <a href="../manual/layers.html#crossfader-mixer">Siinid, grupid ja crossfader</a></p></div>
+<div><h3>Liiguta, skaleeri ja pööra</h3><p>Iga klippi, kihti, gruppi ja masterit saab liigutada, skaleerida ja pöörata, eelvaates oleva juhikuga. Transform ja Slice Transform on ka efektid, mida saad panna ahelas kuhu tahes, ja Smooth Transform libiseb uutele väärtustele. <a href="../manual/layers.html#transform">Piltide liigutamine, skaleerimine ja pööramine</a></p></div>
+<div><h3>Juhtpaneel</h3><p>Muuda kaheksa makrot nimega nuppudeks. Üks nupp liigutab kuni 16 juhtelementi, igaüks oma vahemiku, suuna ja kõveraga, ja see, mida liigutad käsitsi, võidab alati. <a href="../manual/modulation.html#dashboard">Juhtpaneel</a></p></div>
+<div><h3>Tagasivõtmine, uuesti tegemine ja lõikelaud</h3><p>Ctrl+Z liigub tagasi läbi kuni 64 muudatuse liugurites, klippides, efektides, gruppides ja deckides. Kopeeri ja kleebi lahtreid, kihte ja efekte tekstina. Tagasivõtmine ei käivita ega peata kunagi klippi ja ajalugu unustatakse, kui programmi sulged. <a href="../manual/presets.html#undo">Tagasivõtmine ja uuesti tegemine</a> &middot; <a href="../manual/presets.html#clipboard">Kopeerimine ja kleepimine</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Efektid, klipid ja varjutid</h2>
+<p class="lead">Uuemad efektid ja rohkem viise oma efektide tegemiseks.</p>
+<div class="feat">
+<div><h3>Tagasiside efektid</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate ja Slit Scan hoiavad hetk tagasi olnud pilti ja nende ajad on päris sekundid, nii et jälg kestab 30 kaadri juures sekundis sama kaua kui 144 juures. Trails ja Hue Feedback hoiavad oma vana kaadripõhist hajumist, kui sa ei lülita sisse aja järgi hajumist. Mälueelarve hoiab neid graafikamälu ära söömast. Mõõdetud ainult tarkvararenderdajal. <a href="../manual/effects.html#feedback-effects">Tagasiside efektid</a></p></div>
+<div><h3>Chroma Key ja Edge Mask<span class="badge">Uus</span></h3><p>Chroma Key muudab värvitooni ümbruse värvid läbipaistvaks, Edge Mask hoiab pilti ainult seal, kus sellel on servad. Chroma Keyl pole värvilekke eemaldamist ega servade puhastamist ja selle valikuid pole Resolume'i Chroma Keyga võrreldud. Kontrollitud arvutuse vastu tarkvararenderdajal, mitte graafikakaardil. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key ja Edge Mask</a></p></div>
+<div><h3>Sinu oma üleminekud</h3><p>Varjutifail, ISF-fail või sõlmede graaf muutub decki üleminekuks 15 sisseehitatu kõrval. Kui sinu failis on viga, kasutab vahetus sisseehitatud üleminekut ja ütleb, miks. <a href="../manual/decks.html#custom-transitions">Sinu oma üleminekud</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Üleminekud sõlmedest</a></p></div>
+<div><h3>Sõlmeredaktori töövoog</h3><p>Grupeeri sõlmed oma sõlmedeks, pane nende taha kommentaare, otsi, korralda ning kopeeri ja kleebi efektide vahel. Sama lõuend näitab sündmuste reegleid ja geomeetriagraafi. Graafi kontrollitakse tervikuna enne varjuti tegemist ja fail ei saa sisaldada varjutikoodi. <a href="../manual/nodes.html#nodes-groups">Grupid, kommentaarid, kopeerimine ja kleepimine</a></p></div>
+<div><h3>Tekst, osakesed ja ahelad</h3><p>Kirjuta tekstiklippe, esita osakeste klippe ja salvesta kihi neli efekti ahelana. Eksperimentaalne režiim käitab graafikakaardil kuni 1 048 576 osakest ja langeb tagasi protsessorile, kui see ei suuda. <a href="../manual/generators.html">Tekst, osakesed ja ahelad</a></p></div>
+<div><h3>Varjutite redaktor</h3><p>Muuda varjutit reanumbrite, värvide ja live-eelvaatega, mis ei puuduta kunagi väljundit, kõrval kompileerimise teated ja neli malli alustamiseks. <a href="../manual/shaders.html#shader-editor">Varjutite redaktor</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video ja heli</h2>
+<p class="lead">Pildid 3D-stseenidest, videofailidest ja kaameratest ning nendega kaasnev heli.</p>
+<div class="feat">
+<div><h3>Jagatud 3D-maailmad</h3><p>Kihid võivad joonistada ühte ruumi ühe sügavuspuhvriga, nii et erinevate kihtide objektid peidavad kattumiskohtades üksteist. Iga kiht hoiab oma stseeni, efekte ja läbipaistmatust. Poolläbipaistev pind sulandub ainult sellega, mis on selle taga tema enda kihis. <a href="../manual/creator.html#shared-worlds">Jagatud 3D-maailmad</a></p></div>
+<div><h3>Kaamera liikumised</h3><p>Stseenis on kuni kaheksa kaamerat. Lõika nende vahel löögi peale või libise järgmisse, kreeni kaamerat ja lase muusikal liigutada suumi, tiirlemist ja kallet. Kaamera tiirlemine, kalle ja vaateväli on juhtelemendid MIDI, OSC ja ajatelje jaoks. See on virtuaalne kaamera, NyrexVJ ei järgi päris kaamerat. <a href="../manual/creator.html#creator-cameras">Kaamerad ja taevas</a></p></div>
+<div><h3>Läbipaistvad 3D-stseenid<span class="badge">Uus</span></h3><p>Joonista stseen ilma taustata, nii et see asetub allpool oleva video peale, ja vali, kuidas poolläbipaistvad objektid sorditakse. 48 efekti 92-st täidavad läbipaistva ala, seega pane need allolevale kihile või masterile. Spout, NDI, väljundaken ja live-salvestis näitavad tühja ala mustana, ainult võrguta renderdus suudab läbipaistvust säilitada. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Muusika 3D-materjalidel</h3><p>Muusika võib liigutada 3D-stseenis materjali värvi, karedust, tekstuuri ja pinda, mitte ainult selle suurust ja valgust. See on alguses sees ja selle saab välja lülitada jaotises Sätted, Jõudlus. <a href="../manual/creator.html#creator-objects">Objektid, materjalid ja animatsioon</a></p></div>
+<div><h3>Geomeetriagraafid</h3><p>Ehita 3D-kuju mõne sammuga, selle asemel et valida sisseehitatud kuju: alusta kujust, jaota seda, karesta seda, keera seda, korda seda rõngas või ruudustikus (kuni 1024 koopiat) ja lase muusikal seda paisutada. See on omaette graaf, mitte efektide sõlmeredaktor. <a href="../manual/creator.html#geometry-graphs">Geomeetriagraafid</a></p></div>
+<div><h3>Mitu helisisendit</h3><p>Korraga töötab kuni neli sisendit, näiteks DJ-mikser, mikrofon ja süsteemi heli. Üks sisend või segu juhib show'd ja igal sisendil on ka oma Bassi, Keskmiste, Kõrgete, Taseme ja Kicki allikad. Kadunud seadmed tulevad ise tagasi. Testitud simuleeritud seadmetega, mitte mitme päris seadmega. <a href="../manual/audio.html#multi-input">Rohkem sisendeid ja segu</a></p></div>
+<div><h3>Klipi heli</h3><p>Videod ja helifailid saavad esitada oma heli NyrexVJ kaudu, koos mikseriga kihtidele, kahele grupile ja masterile, limiteriga ning kompressori, viivituse ja kajaga gruppidel ja masteril. See on vaikimisi väljas. Heli ei kuulu salvestistesse ega võrguta renderdustesse ja keegi pole efekte päris heliseadmel kuulanud. <a href="../manual/video.html#clip-sound">Klipi heli</a></p></div>
+<div><h3>Meediahaldur</h3><p>Loetleb klipid, mille fail on kadunud, ja lingib need uuesti failiga, leiab korduvad failid, kopeerib projekti meedia ühte kausta (USB-mälupulga jaoks) ja loeb kuni kaheksat lisameediakausta. See ei kustuta ega teisalda kunagi faili. <a href="../manual/video.html#media-manager">Meediahaldur</a></p></div>
+<div><h3>Video dekodeerimine</h3><p>Vali dekooder (automaatne, eelistatud riistvara või tarkvara) ja milline graafikakaart dekodeerib. Nupp testib riistvaralist dekodeerimist, videomonitor näitab dekodeerimise ja üleslaadimise aegu ning Kopeeri videoteekonna aruanne paneb iga mängiva video teekonna veateate jaoks lõikelauale. Riistvaralist dekodeerimist pole kunagi päris graafikakaardil käitatud. <a href="../manual/video.html#decoder">Videodekoodri valimine</a></p></div>
+<div><h3>Värv, HDR ja lineaarne valgus</h3><p>.cube LUT, toonivastendus HDR-videotele (Dolby Vision ja HDR10+ ainult tuvastatakse), värviruumi ja ülekandefunktsiooni säte iga väljundi jaoks ning eksperimentaalne lineaarse valguse režiim, mis segab kihte 16-bitise ujukomaga. NyrexVJ-st väljuv pilt jääb 8-bitiseks ja SDR-iks, HDR-väljundit pole. Kontrollitud arvutimudeli vastu, mitte päris HDR-ekraanil. <a href="../manual/color.html">Värv</a></p></div>
+<div><h3>Optiline voog</h3><p>Eksperimentaalne ja vaikimisi väljas: teeb videotele vahepilte ja lisab kaadritevahelisest liikumisest liikumishägu, graafikamälu piirangu piires. <a href="../manual/video.html#video-flow">Sujuvam liikumine</a></p></div>
+<div><h3>Inimeste leidmine</h3><p>Eksperimentaalne ja vaikimisi väljas: leiab inimesi kaamera, NDI või voo pildist, kas võrreldes seda tühja stseeniga või väikese AI-mudeliga (U2-Net-P, 4,4 MB), mille laadid alla üks kord pärast nõustumist. Programmis pole ühtegi mudelit kaasas. Saad kaks maskiefekti (Person Key ja Person Cutout, mis on päriselt läbipaistev) ja kuus arvu, mis saavad juhtida mida tahes. Proovitud ainult arvuti tehtud piltidega. <a href="../manual/live-sources.html#person-detection">Inimeste tuvastamine</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Mitu arvutit ja mitu inimest</h2>
+<p class="lead">Viisid show'd käitada rohkem kui ühes arvutis ning seda teistega jagada ja koos ehitada.</p>
+<div class="feat">
+<div><h3>Võrgusünk</h3><p>Järgi üht masterit kuni kaheksa arvutiga (vaikimisi väljas, võtmega allkirjastatud, krüpteerimata, meediat ei saadeta kunagi). See järgib lööki, tempot ja show olekut ega ole riistvaraline kaadrilukk, seega kaks väljundit võivad erineda umbes ühe kaadri võrra. Testitud ühes arvutis, mitte päris võrgus. <a href="../manual/sync.html#sync-network">Võrgusünk</a></p></div>
+<div><h3>Kuum varu</h3><p>Teine arvuti võib olla musta pildiga valmis ja üle võtta käsitsi või, kui selle märgid, ise. NyrexVJ ei vaheta sinu eest kaableid ega projektoreid, seega projektorite ees olev videolüliti peab järgima. <a href="../manual/sync.html#sync-failover">Kuum varu</a></p></div>
+<div><h3>Koostöö</h3><p>Kaks või enam inimest muudavad üht projekti oma arvutitest. Muudatused deckile, mis pole live, saabuvad kohe, muudatused live-osale ootavad, kuni need võtad, ja konfliktid loetletakse, mitte ei kirjutata üle. Vaikimisi väljas, krüpteerimata, proovitud ainult ühe arvuti programmide vahel. <a href="../manual/sync.html#sync-collab">Koostöö</a></p></div>
+<div><h3>Show-paketid</h3><p>Paki show ja kõik selle kasutatavad failid teise arvuti jaoks ühte .nyxshow-faili. Selle avamine on esmalt proovikäik ja midagi ei muutu enne, kui vajutad Impordi. <a href="../manual/presets.html#show-packages">Show-paketid</a></p></div>
+<div><h3>Kogukonna paketid</h3><p>.nyxpack-fail toob eelseaded, varjutid, sõlmefektid, maskid ja toimumiskohtade seadistused. Konfliktid loetletakse esmalt ja pistikprogramm kopeeritakse ainult välja lülitatuna, pärast seda kui märgid, et usaldad autorit. <a href="../manual/presets.html#community-packages">Kogukonna paketid</a></p></div>
+<div><h3>Import Resolume'ist</h3><p>ResoPort loeb Resolume'i kompositsiooni (.avc) ja võtab üle meediaklipid nende kihi ja veeru järgi, kihtide läbipaistmatuse ja segamisrežiimi ning deckide nimed. Aruanne ütleb enne mis tahes muudatust, mis võeti üle ja mis mitte, ning üks tagasivõtmine toob vana kompositsiooni tagasi. Efektid, generaatorid ja automatiseerimine loetletakse, kuid neid ei impordita. See kirjutati kahe päris Resolume'i faili põhjal ja seda pole kunagi päris show'ga käitatud. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Pistikprogrammid</h3><p>Pistikprogramm lisab modulatsiooniallikaid, pildiallikaid, sünkroonimisallikaid ja videoefekte väikese C-liidese kaudu, mis on stabiilne iga 1.x versiooni jaoks. Pistikprogramm võib töötada oma protsessis, nii et krahh ei lõpeta show'd. See on natiivne kood, mitte liivakast, ja väljas, kuni selle lubad. <a href="../manual/plugins.html">Pistikprogrammid</a></p></div>
+<div><h3>Veebileht, WebSocket ja võrgujuurdepääs</h3><p>Veebileht, REST API ja WebSocketi voog sinu oma rakendustele on vaikimisi väljas. Sätted, Juhtimine loetleb iga osa, mis praegu teistest arvutitest ühendusi vastu võtab, koos selle pordi ja sellega, mis seda kaitseb. Midagi sellest pole krüpteeritud. <a href="../manual/control.html#web">Veebiliides</a></p></div>
+<div><h3>Tööalad ja ligipääsetavus</h3><p>Salvesta akende paigutusi ja anna neid sõbrale, muuda oma kiirklahve, skaleeri liidest 0,7-st 2,5-ni ning lülita sisse kõrge kontrast ja klaviatuuriga liikumine. Ekraanilugejad veel ei tööta. <a href="../manual/interface.html">Liides ja ligipääsetavus</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Lava, DJ-varustus ja VRChat</h2>
+<p class="lead">Tulede, LED-seinte, DJ-settide ja VRChati maailmade jaoks. Kõike siin testiti simuleeritud seadmete ja programmidega ühes arvutis, mitte päris tulede, LED-riistvara, DJ-varustuse ega VRChatiga.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL ja VRChat</h3><p>Saada Art-Neti, joonista VRSL-i jaoks videosse DMX-riba ja saada VRChatile OSC kaudu avatari parameetreid, kõike samadest juhtelementidest. Riba kanalite järjekorda pole veel päris VRSL-maailma vastu kontrollitud. <a href="../manual/stage.html">Lava: DMX, VRSL ja VRChat</a></p></div>
+<div><h3>VRChati lavatööriistad</h3><p>Aken, mis kontrollib, mida sa saadad: Art-Neti, riba ja VRChati olek, riba joonis, rohkem testmustreid, nupp, mis küsib Art-Neti sõlmelt, kas see vastab, kuulaja, mis näitab, mida VRChat saadab, ja profiilid sinu seadistuste jaoks. See ei lisa teist väljundit. <a href="../manual/stage.html#vrchat-toolkit">VRChati lavatööriistad</a></p></div>
+<div><h3>LED-pikslikaardistus</h3><p>Saada väljundi pilt Art-Neti kaudu LED-maatriksitele, -ribadele ja -rõngastele, kuni 16 seadmega, igaühele patch ja seadmetüüp, gamma, võimsuspiirang ja testmustrid juhtmestuse jaoks. Võrguta testrežiim ehitab paigutuse midagi saatmata. <a href="../manual/stage.html#pixelmap">LED-pikslikaardistus</a></p></div>
+<div><h3>Lavasimulaator</h3><p>3D-ruum, mis näitab, kuhu sinu projektorid, projektsioonipinnad, platvormid ja LED-seinad maanduvad, koos kontrolliga alade kohta, kuhu ükski projektor ei ulatu. See ei näita päris heledust ja seda pole päris ruumiga võrreldud. <a href="../manual/stage.html#stagesim">Lavasimulaator</a></p></div>
+<div><h3>3D-kaardistus</h3><p>Kirjelda seinu ja sambaid meetrites, pane ruumi virtuaalne projektor ja kalibreeri käsitsi punktidega. Kaameraga kalibreerimist pole ehitatud. <a href="../manual/outputs.html#spatial">3D-kaardistus pindadele</a></p></div>
+<div><h3>Sündmuste automatiseerimine</h3><p>Reeglid reageerivad millelegi, mis juhtub (löök, takt, väärtus üle piiri, ajakood kadunud), ja liigutavad mis tahes juhtelementi, viivituste, väravate ja loenduritega. Proovikäik loetleb, mida reeglid teeksid, midagi liigutamata. <a href="../manual/timeline.html#timeline-events">Sündmuste automatiseerimine</a></p></div>
+<div><h3>DJ-show automatiseerimine</h3><p>Anna igale loole oma päästik (MIDI-noot, OSC-sõnum või ajakoodi aken) ja cue'de komplekt, mis mängib löögikella järgi loo algusest. NyrexVJ ei tunne lugusid ära, seega lugu algab ainult siis, kui sina või sinu päästik nii ütleb. <a href="../manual/timeline.html#timeline-dj-show">DJ-show automatiseerimine</a></p></div>
+<div><h3>DJ-tarkvara ja mängijad</h3><p>Järgi Mixxxi decki väikese skripti kaudu, Ableton Linki sillaprogrammi kaudu, Pro DJ Linki mängijate lööke või sünkroonimise pistikprogrammi. Ametlikes allalaadimistes pole sisseehitatud Linki. Denon StageLinqi seadmeid ainult loetletakse, need pole sünkroonimisallikas. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine'i ühendus</h3><p>Eksperimentaalne Unreal Engine'i pistikprogramm loeb NyrexVJ OSC-väljundit Blueprintsis ja C++-is, koos ühenduse oleku ja edasi-tagasi ajaga. Selle Unreal Engine'i osa pole veel kunagi kompileeritud. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine ja NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Väljasaatmine ja turvalisus</h2>
+<p class="lead">Viisid pildi NyrexVJ-st välja saamiseks ja mida programm sulle ütleb, kui show'ga läheb midagi valesti.</p>
+<div class="feat">
+<div><h3>Võrguväljund</h3><p>Saada põhipilt SRT kaudu või RTSP-serverisse (vaikimisi väljas, ei käivitu kunagi ise, heli pole). See ühendub ise uuesti ega aeglusta kunagi show'd. NyrexVJ pole RTSP-server, SDI-l pole väljundit ja seda on proovitud ainult FFmpegi ja testserveri vastu ühes arvutis. <a href="../manual/live-sources.html#network-output">Võrguväljund</a></p></div>
+<div><h3>Sissetulevad võrguvood</h3><p>Neli klippi võtavad vastu RTSP-, SRT- või UDP-voo (vaikimisi väljas, ainult need kolm protokolli). Näidatakse paigaldatud runtime'i NDI versiooni ja päris NDI runtime'i pole testis kunagi laaditud. <a href="../manual/live-sources.html#network-streams">Võrguvood</a></p></div>
+<div><h3>Võrguta renderdus</h3><p>Renderda show videofaili kaader kaadri haaval, omas tempos, nii et sama show annab samas arvutis kaks korda samad pildid. Järjekorras on kuni 64 tööd ja töö võib säilitada läbipaistvuse (ProRes 4444, HAP Alpha, FFV1 või VP9). Väljas, kuni selle lubad, ja mitte esinemise ajal kasutamiseks. <a href="../manual/recording.html#record-offline">Võrguta renderdus</a></p></div>
+<div><h3>Video suunamine</h3><p>Esita kihi sees teist kihti, mitut kihti või masterit, suuna kiht ühe kaadri võrra hiljem tagasi ja saada üks kiht Spouti, NDI või salvestamise kaudu. <a href="../manual/outputs.html#video-routing">Video suunamine</a></p></div>
+<div><h3>Kaadrilukk ja genlock</h3><p>Tarkvaraline kaadrilukk vahetab kõik väljundaknad kohe üksteise järel ja iga väljundit saab viivitada 0 kuni 8 kaadrit. Riistvaralist genlocki ei kasutata: sätted ütlevad Pole aktiivne ja annavad põhjuse. Sünkroonimisplaadiga pole midagi proovitud. <a href="../manual/outputs.html#frame-lock">Kaadrilukk ja viivitus</a></p></div>
+<div><h3>Graafikamälu ja hoiatused</h3><p>Leht Jõudlus hoiab mõõdetud ja hinnangulise graafikamälu lahus, näitab aeglaseimaid kaadreid ja hoiatab aeglaste kaadrite, vahelejäänud kaadrite, mälu ja üleslaadimiste eest. Valikuline mälueelarve vabastab klipid, mis ei mängi. <a href="../manual/performance.html#perf-memory">Graafikamälu</a></p></div>
+<div><h3>Live-kontrollid</h3><p>Kaks lülitit, mõlemad vaikimisi väljas: üks jälgib väljundi pilti musta ja külmunud pildi ning kinni jäänud renderduslõime suhtes, teine hoiatab, kui arvuti mälu hakkab otsa saama. Need ütlevad seda teate ja logireaga ega tegutse kunagi ise. Kaduv ekraan jätab oma väljundi aknasse ootama, selle asemel et see teisele ekraanile viia. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Live-töökindlus</a></p></div>
+<div><h3>Turvalised failid</h3><p>Eelseaded, sätted ja muud andmekausta failid kirjutatakse ajutisse faili ja nimetatakse ümber, nii et keset tööd peatuv programm jätab vana faili terviklikuks (voolukatkestust see ei kata). Uuemast versioonist pärit fail kopeeritakse kõrvale, enne kui miski selle üle kirjutab, ja kahjustatud fail pannakse kõrvale, mitte ei kirjutata üle. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Salvestatud failid ja nende versioonid</a></p></div>
+<div><h3>Aken Mis on uut<span class="badge">Uus</span></h3><p>Pärast uuendust loetleb aken Mis on uut iga muudatuse koos selle liigiga värviliselt: Uus rohelisega, Muudatus kollasega, Parandus sinisega, Eemaldatud helepunasega ja Märkus hallis, loendi kohal legend. Uuenduse märkmed kasutavad samu värve. <a href="../manual/install.html#first-start">Esimene käivitus</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Ja palju muud</h2>
+<div class="feat">
+<div><h3>MIDI, OSC ja veebileht</h3><p>Õpi nuppu ühe klõpsuga, saa tagasisidet oma kontrolleri patjadel ja faderitel, kaugjuhtimine OSC kaudu, brauserileht telefonile ja REST API skriptidele.</p></div>
+<div><h3>Üks löögikell</h3><p>See järgib koputamist, heli, LTC või MTC ajakoodi, MIDI-kella ja ülaltoodud DJ-allikaid ning cue'de loend käivitub õigel ajal.</p></div>
+<div><h3>Salvestamine</h3><p>Salvesta lõplik pilt H.264, HEVC, ProResi, HAP-i ja muusse vormingusse kuni 4K-ni, koos heliga sinu helisisendist. Selleks on vaja FFmpegi teeke.</p></div>
+<div><h3>Live-allikad</h3><p>Näita Unreal Engine'i, TouchDesigneri või mängu pilti Spouti kaudu ning NDI voogusid, veebikaameraid või salvestuskaarte. NDI vajab tasuta NDI runtime'i ja ühtegi päris NDI runtime'i, kaamerat ega salvestuskaarti pole veel proovitud.</p></div>
+<div><h3>Eelseaded ja seansid</h3><p>Tehase välimused alustamiseks, sinu oma eelseaded ja seanss, mis salvestatakse automaatselt ja tuleb pärast krahhi tagasi.</p></div>
+<div><h3>Kuusteist keelt</h3><p>Inglise, saksa, hispaania, prantsuse, itaalia, portugali, hollandi, jaapani, poola, vene, türgi, rootsi, tšehhi, taani, korea ja hiina keel, lisaks sinu oma keel väikese .json-failina. Peale saksa keele on tõlked tehtud masina abil ja emakeelsed kõnelejad pole neid üle vaadanud. Juhend on olemas inglise ja saksa keeles.</p></div>
+<div><h3>Üksteist värviteemat</h3><p>Vaheta kogu liides teemade Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold ja Mono vahel.</p></div>
+<div><h3>Uueneb ise</h3><p>Programm kontrollib käivitamisel GitHubi, kontrollib uue buildi SHA-256 summat ja pakub valikuid Taaskäivita kohe või Hiljem.</p></div>
+<div><h3>Avatud lähtekood</h3><p>MIT-litsents. Kood, teekaart ja selle taga olevad otsused on GitHubis ning issued ja pull requestid on teretulnud.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Küsimused</h2>
+<div class="faq">
+<details><summary>Kas NyrexVJ on tõesti tasuta?</summary><p>Jah. See on avatud lähtekoodiga MIT-litsentsi all, kontota, reklaamideta ja jälgimiseta.</p></details>
+<details><summary>Millistes süsteemides see töötab?</summary><p>Windowsis ühe .exe-failina ja Linuxis (x64) ühe faili või arhiivina. Linux vajab glibc 2.35 või uuemat, X11 või XWaylandi seanssi ja OpenGL 3.3-ga graafikadraiverit. macOS-i jaoks builde pole. Mõlemad buildid teeb pidev build iga muudatuse kohta, kuid ühtegi testi Windowsis ega päris graafikakaardil pole veel kirja pandud, vaata <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">ühilduvuse lehte</a>.</p></details>
+<details><summary>Kas see töötab VRChatiga?</summary><p>Jah. Saada pilt OBS-i või salvesta väljundaken ja kasuta soovi korral VRChati parameetreid ja lavatööriistu lehel Lava. Päris VRChati maailmas pole veel midagi proovitud.</p></details>
+<details><summary>Kas mul on internetti vaja?</summary><p>Ainult uuenduste otsimiseks ja, kui nuppu vajutad, video jaoks FFmpegi teekide või inimeste tuvastamise väikese AI-mudeli allalaadimiseks. Kõik muu töötab võrguühenduseta.</p></details>
+<details><summary>Windows näitab SmartScreeni hoiatust. Kas see on normaalne?</summary><p>Jah, sest programm pole koodiga allkirjastatud. Vali More info, seejärel Run anyway. Igal buildil on SHA-256 loend ja programm kontrollib seda uuendamisel ise.</p></details>
+<details><summary>Kust ma abi saan?</summary><p>Alusta juhendi <a href="../manual/troubleshooting.html">veaotsingu peatükist</a>. Vigade ja ideede jaoks ava issue <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubis</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Proovi täna õhtul</h2>
+<p class="lead center">Üks fail, paigaldajata, kontota. Laadi alla, vajuta F1 ja viie minuti pärast juba mängid.</p>
+<div class="actions center"><a class="btn big" href="download.html">Laadi alla NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Sinu esimene show</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Tarkvara</h4><ul><li><a href="index.html">Ülevaade</a></li><li><a href="download.html">Allalaadimine</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Muudatuste logi</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Väljalasked</a></li></ul></div>
+<div><h4>Õpi</h4><ul><li><a href="../manual/index.html">Juhend</a></li><li><a href="../manual/first-show.html">Sinu esimene show</a></li><li><a href="../manual/troubleshooting.html">Veaotsing</a></li><li><a href="../manual/shortcuts.html">Klaviatuur ja hiir</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issued</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Teekaart</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Kaastöö</a></li></ul></div>
+<div><h4>Teave</h4><ul><li><a href="privacy.html">Privaatsus</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-litsents</a></li><li><a href="docs.html">Kõik dokumendid</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ on sõltumatu avatud lähtekoodiga projekt. See pole Resolume'iga seotud ega Resolume'i poolt heaks kiidetud ega sponsoreeritud. Resolume, Arena ja Avenue on nende vastava omaniku nimed.</p>
+</div>
+</footer>
+</body>
+</html>

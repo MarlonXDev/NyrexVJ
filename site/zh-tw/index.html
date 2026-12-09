@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-tw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - 為 VRChat 活動與派對打造的即時視覺</title>
+<meta name="description" content="NyrexVJ 是免費、開放原始碼的即時視覺 VJ 程式。原生 C++ 和 OpenGL，Windows 和 Linux 各一個程式檔案，並內建完整手冊。">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到內容</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="導覽">
+<a href="index.html" aria-current="page">概覽</a>
+<a href="../manual/index.html">手冊</a>
+<a href="download.html">下載</a>
+<a href="docs.html">文件</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">變更記錄</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="zh-tw">繁體中文</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="index.html" hreflang="zh-tw" lang="zh-tw" aria-current="true">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">免費且開放原始碼 &middot; Windows 和 Linux</span>
+<h1>為 <span class="grad">VRChat 活動</span>與派對打造的即時視覺</h1>
+<p class="lead">NyrexVJ 是一款精神上類似 Resolume Arena 的免費 VJ 程式。它在圖層上播放生成式片段、影片和 3D 場景，在上面疊加效果，跟隨你的音樂，並將畫面送到 OBS、透過網路傳送，或送到全螢幕輸出視窗。原生 C++ 和 OpenGL，沒有遊戲引擎，Windows 和 Linux 各一個程式檔案。</p>
+<div class="actions">
+<a class="btn big" href="download.html">下載</a>
+<a class="btn big alt" href="../manual/index.html">閱讀手冊</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub 上的原始碼 &rarr;</a>
+</div>
+<p class="small">MIT 授權，免費，不需帳號，沒有廣告。開發版本以 Nightly 發行版本發布，因此可能還有不完善之處。</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="NyrexVJ 主視窗，包含片段格、Deck 按鈕、預覽、主控和片段視窗，以及瀏覽器"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>生成式片段</span></li>
+<li><b>92</b><span>效果</span></li>
+<li><b>16</b><span>Deck，15 種轉場</span></li>
+<li><b>68</b><span>用於自製效果的節點</span></li>
+<li><b>16</b><span>介面語言</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>運作方式</h2>
+<p class="lead">從第一次啟動到大螢幕上出現畫面只需三個步驟。手冊會在五分鐘內帶你完成。</p>
+<ol class="steps">
+<li><h3>播放片段</h3><p>點一下片段格中的格子，或按數字鍵 1 到 8 啟動整欄。每個 Deck 有四個圖層和八欄，你可以在 16 個 Deck 之間平滑切換。</p></li>
+<li><h3>加入效果和音樂</h3><p>在資料庫中點一下效果、選擇音訊來源，讓低音、中音、高音和大鼓移動任何滑桿。用空白鍵點按節奏。</p></li>
+<li><h3>送出畫面</h3><p>在 Windows 上用 Spout 將畫面交給 OBS、透過 NDI 傳送、透過 SRT 串流，或為投影機開啟全螢幕輸出視窗。</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">五分鐘完成你的第一場演出 &rarr;</a><a class="btn alt" href="../manual/recipes.html">逐步說明：常見工作 &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>功能介紹</h2>
+<p class="lead">簡短導覽。每張卡片都連結到手冊中說明該功能的章節。</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="含生成式片段的片段格"><div class="body"><h3>片段與效果</h3><p>43 個生成式片段（碎形、光線步進 3D 場景、霓虹幾何、雷射、頻譜視覺）、9 個粒子片段和 100 個效果，從故障、玻璃到回授拖尾。放入你自己的著色器檔案（也可以來自 Shadertoy）或 ISF 檔案。</p><a class="more" href="../manual/shaders.html">你自己的著色器 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator 中的發光球體"><div class="body"><h3>3D 模型與場景</h3><p>像播放任何片段一樣播放 .glb 和 .gltf 模型，或在 Clip Creator 中用形狀、模型、燈光和攝影機建立場景，並儲存為可攜的 .nyxclip 檔案。場景可以有透明背景，圖層也可以共用一個 3D 世界。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="節點效果編輯器，含已連接節點的圖形"><div class="body"><h3>由節點組成的效果</h3><p>在節點編輯器中打造你自己的效果。由 68 種節點（畫面、音訊、節拍、數學、顏色、扭曲、雜訊、形狀）組成的圖形會變成一個著色器，效果則是可以分享的小檔案。節點也能打造你自己的 Deck 轉場。</p><a class="more" href="../manual/nodes.html">節點效果編輯器 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="含頻譜和音量表的音訊視窗"><div class="body"><h3>音樂與即時控制</h3><p>圖層和效果會跟隨系統音訊、麥克風或線路輸入，最多可同時執行四個輸入。可以用 MIDI 控制器、透過 OSC、從手機上的網頁，或透過 REST API 和 WebSocket 串流從你自己的程式控制演出。</p><a class="more" href="../manual/audio.html">音訊與音樂 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="含切片和 NDI 的輸出設定"><div class="body"><h3>輸出與投影機</h3><p>最多四個輸出視窗，具備切片、多邊形遮罩、色彩校正、投影映射、變形和邊緣融合。內建 Spout (Windows)、NDI、SRT 和 RTSP 輸出以及錄製。尚未在真正的投影機上試過。</p><a class="more" href="../manual/outputs.html">輸出、映射與 OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="含軌道和關鍵影格的演出時間軸"><div class="body"><h3>演出時間軸</h3><p>以關鍵影格自動控制滑桿和開關，跟隨 LTC 或 MTC 時間碼並觸發 Cue。規則可以對事件做出反應，DJ 演出自動化則會隨著歌曲播放 Cue 組。這些全部都是選用的，在你開啟之前都是關閉的。</p><a class="more" href="../manual/timeline.html">演出時間軸 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="設定中的同步頁面，含節拍時脈、其來源和相位誤差"><div class="body"><h3>節拍時脈與多台電腦</h3><p>一個節拍時脈可以跟隨點按、音訊、MIDI 時脈、時間碼、Pro DJ Link、Mixxx 或 Ableton Link。多台電腦可以跟隨一台主控端，第二台電腦可以待命接手，多人也能一起編輯同一個專案。這些預設為關閉，且只在一台電腦上測試過，沒有在真實網路上測試。</p><a class="more" href="../manual/sync.html">演出同步與時間碼 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="設定中的舞台頁面，含 Art-Net 輸出和影片中的 DMX 條帶"><div class="body"><h3>舞台燈光與 VRChat</h3><p>傳送 Art-Net、在影片中為 VRSL 繪製 DMX 條帶、將虛擬人偶參數傳送到 VRChat，並驅動 LED 矩陣。工具組會檢查你的設定，舞台模擬器會顯示投影機和牆面落在哪裡。這些都尚未用真實燈光、LED 硬體或真正的 VRChat 世界試過。</p><a class="more" href="../manual/stage.html">舞台：DMX、VRSL 與 VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="演出套件視窗的匯出分頁"><div class="body"><h3>套件與 Resolume 匯入</h3><p>將演出及其使用的每個檔案打包成一個 .nyxshow 檔案、安裝含預設、著色器和節點效果的社群套件，或用 ResoPort 匯入 Resolume 合成。在你按下匯入或安裝之前不會變更任何東西。</p><a class="more" href="../manual/presets.html">預設、套件與 ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>專為與 VRChat 同時執行而打造</h2>
+<p>會吃光整張顯示卡的 VJ 程式在派對電腦上毫無用處。NyrexVJ 的設計目標是保持輕量，並會告訴你時間花在哪裡。</p>
+<ul class="checks">
+<li>淡化到零的圖層不會被繪製，選用的圖層解析度可以用像素換取影格時間。</li>
+<li>HAP 影片會以壓縮形式送到顯示卡，其他影片可以使用硬體解碼。硬體解碼從未在真正的顯示卡上執行過。</li>
+<li>效能頁面會顯示哪個片段或效果耗費時間，選用的記憶體預算會釋放未播放的片段。</li>
+<li>內含 Art-Net、用於 VRSL 的 DMX 條帶，以及透過 OSC 傳送的 VRChat 虛擬人偶參數。它們尚未用真實硬體或真正的 VRChat 世界測試過。</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">手冊中的效能章節 &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="設定中的效能頁面，含影格時間和記憶體">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="NyrexVJ 內的使用手冊視窗，左側是目錄，右側是章節">
+<div>
+<h2>手冊是程式的一部分</h2>
+<p>在 NyrexVJ 中按 F1，手冊就會在自己的視窗中開啟，包含目錄、搜尋和章節之間的連結。它說明如何安裝和啟動、每個視窗和設定在哪裡、如何進行演出，以及出問題時該怎麼辦。「逐步說明：常見工作」章節會一次一個點擊地帶你完成日常工作。</p>
+<p>同樣的內容也在此網站上，有英文和德文版，讓你在下載任何東西之前就能閱讀。</p>
+<div class="actions"><a class="btn" href="../manual/index.html">開啟手冊</a><a class="btn alt" href="../manual/recipes.html">逐步說明</a><a class="btn alt" href="../manual/all.html">全部內容在同一頁</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>為整晚演出而打造</h2>
+<p class="lead">自第一版手冊以來，NyrexVJ 已經成長了許多。大部分較新的功能在你開啟之前都是關閉的，有些標示為實驗性。自動化測試是在 Linux 上以電腦產生的畫面和軟體算繪器執行。目前尚無在真正的顯示卡、投影機、攝影機、DMX 燈具、NDI 或 SDI 卡、VRChat 或 Windows 上的測試記錄，因此當某個項目說它從未試過時，意思就是如此。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">相容性頁面</a>、<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">測試計畫</a>和<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">已知問題</a>說明了尚未解決的部分。</p>
+<div class="feat">
+<div><h3>在節拍上開始</h3><p>將啟動延後到下一拍、下一小節、兩小節或四小節（預設為關閉）。標記我的最愛、加上標籤，並以一個可復原的步驟在每個 Deck 的每個格子中替換片段。<a href="../manual/clip-grid.html#quantize">在節拍上開始</a></p></div>
+<div><h3>後續動作與自動駕駛</h3><p>片段可以指定圖層接下來播放什麼以及何時播放：下一個、隨機或指定編號的片段，在片段結束後、幾拍後或幾個影格後，最多重複 64 次。圖層自動駕駛會為圖層的每個片段做同樣的事。<a href="../manual/clip-window.html#clip-transport">後續動作與播放控制</a></p></div>
+<div><h3>交叉推桿、匯流排與群組</h3><p>將圖層放在匯流排 A 或 B 上並用交叉推桿混合（四種曲線），或將圖層放入兩個群組之一，每個群組都有自己的不透明度、混合模式和四個效果欄位。在你使用之前不會有任何改變。<a href="../manual/layers.html#crossfader-mixer">匯流排、群組與交叉推桿</a></p></div>
+<div><h3>移動、縮放與旋轉</h3><p>每個片段、圖層、群組和主控都可以在預覽中用控制器移動、縮放和旋轉。Transform 和 Slice Transform 也是可以放在效果鏈任何位置的效果，Smooth Transform 則會平滑地移到新數值。<a href="../manual/layers.html#transform">移動、縮放與旋轉畫面</a></p></div>
+<div><h3>儀表板</h3><p>將八個巨集變成具名旋鈕。一個旋鈕最多移動 16 個控制項，每個都有自己的範圍、方向和曲線，且你手動移動的永遠優先。<a href="../manual/modulation.html#dashboard">儀表板</a></p></div>
+<div><h3>復原、重做與剪貼簿</h3><p>Ctrl+Z 可以逐步復原最多 64 個對滑桿、片段、效果、群組和 Deck 的變更。將格子、圖層和效果以文字複製和貼上。復原永遠不會啟動或停止片段，關閉程式時歷程記錄就會被遺忘。<a href="../manual/presets.html#undo">復原與重做</a> &middot; <a href="../manual/presets.html#clipboard">複製與貼上</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>效果、片段與著色器</h2>
+<p class="lead">較新的效果，以及更多自製的方式。</p>
+<div class="feat">
+<div><h3>回授效果</h3><p>Time Echo、Motion Smear、Feedback Transform、Accumulate 和 Slit Scan 會保留片刻之前的畫面，且它們的時間是真實的秒數，因此拖尾在每秒 30 影格和 144 影格時持續的時間相同。除非你開啟依時間淡化，否則 Trails 和 Hue Feedback 會保留原本每個影格的淡化方式。記憶體預算可防止它們吃光顯示記憶體。只在軟體算繪器上測量過。<a href="../manual/effects.html#feedback-effects">回授效果</a></p></div>
+<div><h3>Chroma Key 與 Edge Mask<span class="badge">新</span></h3><p>Chroma Key 會讓某個色相周圍的顏色變透明，Edge Mask 只保留畫面中有邊緣的部分。Chroma Key 沒有溢色去除和邊緣清理，其選項也尚未與 Resolume 的 Chroma Key 比較過。已在軟體算繪器上以計算結果驗證，沒有在顯示卡上驗證。<a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key 與 Edge Mask</a></p></div>
+<div><h3>你自己的轉場</h3><p>著色器檔案、ISF 檔案或節點圖形都可以變成 Deck 轉場，與 15 種內建轉場並列。如果你的檔案有錯誤，切換時會使用內建轉場並說明原因。<a href="../manual/decks.html#custom-transitions">你自己的轉場</a> &middot; <a href="../manual/nodes.html#nodes-transitions">由節點組成的轉場</a></p></div>
+<div><h3>節點編輯器工作流程</h3><p>將節點組成你自己的節點、在後面加上註解、搜尋、排列，並在效果之間複製和貼上。同一個畫布也會顯示事件規則和幾何圖形。圖形在產生著色器之前會整體檢查，且檔案中不能包含著色器程式碼。<a href="../manual/nodes.html#nodes-groups">群組、註解、複製與貼上</a></p></div>
+<div><h3>文字、粒子與效果鏈</h3><p>撰寫文字片段、播放粒子片段，並將圖層的四個效果儲存為效果鏈。實驗性模式可在顯示卡上執行最多 1,048,576 個粒子，無法執行時會改用處理器。<a href="../manual/generators.html">文字、粒子與效果鏈</a></p></div>
+<div><h3>著色器編輯器</h3><p>以行號、色彩標示和永遠不影響輸出的即時預覽編輯著色器，旁邊會顯示編譯訊息，並有四個範本可供開始。<a href="../manual/shaders.html#shader-editor">著色器編輯器</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D、影片與聲音</h2>
+<p class="lead">來自 3D 場景、影片檔案和攝影機的畫面，以及搭配的聲音。</p>
+<div class="feat">
+<div><h3>共用 3D 世界</h3><p>圖層可以用一個深度緩衝區繪製到同一個空間中，因此不同圖層的物件在重疊處會互相遮擋。每個圖層保有自己的場景、效果和不透明度。半透明表面只會與其所在圖層內位於其後方的內容混合。<a href="../manual/creator.html#shared-worlds">共用 3D 世界</a></p></div>
+<div><h3>攝影機移動</h3><p>一個場景最多可有八台攝影機。在節拍上切換它們或平滑滑行到下一台、滾轉攝影機，並讓音樂移動縮放、環繞和傾斜。攝影機環繞、傾斜和視野都是可供 MIDI、OSC 和時間軸使用的控制項。這是虛擬攝影機，NyrexVJ 不會跟隨真實的攝影機。<a href="../manual/creator.html#creator-cameras">攝影機與天空</a></p></div>
+<div><h3>透明 3D 場景<span class="badge">新</span></h3><p>繪製沒有背景的場景，讓它疊在下方的影片上，並選擇半透明物件的排序方式。92 個效果中有 48 個會填滿透明區域，因此請將它們放在下方的圖層或主控上。Spout、NDI、輸出視窗和即時錄製會將空白區域顯示為黑色，只有離線算繪能保留透明度。<a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>音樂驅動 3D 材質</h3><p>音樂可以移動 3D 場景中材質的顏色、粗糙度、紋理和表面，而不只是大小和光線。啟動時為開啟，可以在設定、效能中關閉。<a href="../manual/creator.html#creator-objects">物件、材質與動畫</a></p></div>
+<div><h3>幾何圖形</h3><p>用幾個步驟打造 3D 形狀，而不是選擇內建形狀：從一個形狀開始、細分、加上粗糙感、扭轉、以圓環或格線重複（最多 1,024 個副本），並讓音樂使它膨脹。它是一個獨立的圖形，不是效果節點編輯器。<a href="../manual/creator.html#geometry-graphs">幾何圖形</a></p></div>
+<div><h3>多個音訊輸入</h3><p>最多四個輸入可同時執行，例如 DJ 混音器、麥克風和系統音訊。一個輸入或混合會驅動演出，每個輸入也都有自己的低音、中音、高音、音量和大鼓來源。中斷的裝置會自動恢復。已用模擬裝置測試，沒有用多個真實裝置測試。<a href="../manual/audio.html#multi-input">更多輸入與混合</a></p></div>
+<div><h3>片段聲音</h3><p>影片和音訊檔案可以透過 NyrexVJ 播放聲音，具備用於圖層、兩個群組和主控的混音器、限制器，以及群組和主控上的壓縮器、延遲和殘響。預設為關閉。聲音不會包含在錄製和離線算繪中，也還沒有人在真實的音效裝置上聽過這些效果。<a href="../manual/video.html#clip-sound">片段聲音</a></p></div>
+<div><h3>媒體管理員</h3><p>列出檔案已遺失的片段並重新連結到檔案、找出重複的檔案、將專案的媒體複製到一個資料夾（供 USB 隨身碟使用），並讀取最多八個額外媒體資料夾。它永遠不會刪除或移動檔案。<a href="../manual/video.html#media-manager">媒體管理員</a></p></div>
+<div><h3>影片解碼</h3><p>選擇解碼器（自動、偏好硬體或軟體）以及由哪張顯示卡解碼。有按鈕可測試硬體解碼，影片監看會顯示解碼和上傳時間，「複製影片路徑報告」會將每個播放中影片的路徑放到剪貼簿，供錯誤回報使用。硬體解碼從未在真正的顯示卡上執行過。<a href="../manual/video.html#decoder">選擇影片解碼器</a></p></div>
+<div><h3>色彩、HDR 與線性光</h3><p>.cube LUT、HDR 影片的色調映射（Dolby Vision 和 HDR10+ 只會被偵測）、每個輸出的色域和傳輸設定，以及以 16 位元浮點混合圖層的實驗性線性光模式。離開 NyrexVJ 的畫面仍為 8 位元和 SDR，沒有 HDR 輸出。已以電腦模型驗證，沒有在真正的 HDR 螢幕上驗證。<a href="../manual/color.html">色彩</a></p></div>
+<div><h3>光流</h3><p>實驗性且預設為關閉：在顯示記憶體上限內，為影片產生中間畫面，並依影格之間的移動加入動態模糊。<a href="../manual/video.html#video-flow">更流暢的動作</a></p></div>
+<div><h3>找出人物</h3><p>實驗性且預設為關閉：在攝影機、NDI 或串流畫面中找出人物，方法是與空場景比較，或使用一個你同意後下載一次的小型 AI 模型（U2-Net-P，4.4 MB）。程式中不包含任何模型。你會得到兩個遮罩效果（Person Key 和真正透明的 Person Cutout）以及六個可以驅動任何東西的數值。只用電腦產生的畫面試過。<a href="../manual/live-sources.html#person-detection">人物偵測</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>多台電腦與多人</h2>
+<p class="lead">在多台電腦上進行演出，以及與他人分享和共同打造演出的方式。</p>
+<div class="feat">
+<div><h3>網路同步</h3><p>最多八台電腦可以跟隨一台主控端（預設為關閉，以金鑰簽署，未加密，永遠不傳送媒體）。它跟隨節拍、節奏和演出狀態，不是硬體影格鎖定，因此兩個輸出可能相差約一個影格。只在一台電腦上測試過，沒有在真實網路上測試。<a href="../manual/sync.html#sync-network">網路同步</a></p></div>
+<div><h3>熱備援</h3><p>第二台電腦可以以黑色畫面待命，並手動接手，或在你勾選後自動接手。NyrexVJ 不會為你切換線材或投影機，因此投影機前方的視訊切換器必須跟著切換。<a href="../manual/sync.html#sync-failover">熱備援</a></p></div>
+<div><h3>協作</h3><p>兩個以上的人從各自的電腦編輯同一個專案。對非即時 Deck 的變更會立即到達，對即時部分的變更會等到你接收，衝突會被列出而不是被覆寫。預設為關閉，未加密，只在同一台電腦上的程式之間試過。<a href="../manual/sync.html#sync-collab">協作</a></p></div>
+<div><h3>演出套件</h3><p>將演出及其使用的每個檔案打包成一個 .nyxshow 檔案，供另一台電腦使用。開啟時會先試執行，在你按下匯入之前不會變更任何東西。<a href="../manual/presets.html#show-packages">演出套件</a></p></div>
+<div><h3>社群套件</h3><p>.nyxpack 檔案可帶來預設、著色器、節點效果、遮罩和場地設定。衝突會先列出，外掛程式只有在你勾選信任作者後才會被複製，且保持關閉。<a href="../manual/presets.html#community-packages">社群套件</a></p></div>
+<div><h3>從 Resolume 匯入</h3><p>ResoPort 會讀取 Resolume 合成 (.avc)，並接收媒體片段及其圖層和欄、圖層不透明度和混合模式，以及 Deck 名稱。在任何變更之前，報告會說明接收了什麼、沒有接收什麼，一次復原就能帶回舊的合成。效果、產生器和自動化會被列出，但不會匯入。它是根據兩個真實的 Resolume 檔案撰寫的，從未在真實的演出上執行過。<a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>外掛程式</h3><p>外掛程式透過一個在所有 1.x 版本中都保持穩定的小型 C 介面，新增調變來源、影像來源、同步來源和視訊效果。外掛程式可以在自己的處理程序中執行，因此當機不會結束演出。它是原生程式碼，不是沙箱，在你啟用之前保持關閉。<a href="../manual/plugins.html">外掛程式</a></p></div>
+<div><h3>網頁、WebSocket 與網路存取</h3><p>網頁、REST API 和供你自己的應用程式使用的 WebSocket 串流預設為關閉。設定、控制會列出目前接受來自其他電腦連線的每個部分，以及其連接埠和保護方式。這些都沒有加密。<a href="../manual/control.html#web">網頁介面</a></p></div>
+<div><h3>工作區與無障礙</h3><p>儲存視窗排列並分享給朋友、變更快捷鍵、將介面縮放從 0.7 調到 2.5，並開啟高對比和鍵盤導覽。螢幕閱讀器目前尚無法使用。<a href="../manual/interface.html">介面與無障礙</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>舞台、DJ 設備與 VRChat</h2>
+<p class="lead">適用於燈光、LED 牆、DJ 演出和 VRChat 世界。這裡的一切都只在一台電腦上以模擬的裝置和程式測試過，沒有用真實的燈光、LED 硬體、DJ 設備或 VRChat 測試。</p>
+<div class="feat">
+<div><h3>Art-Net、VRSL 與 VRChat</h3><p>從同一組控制項傳送 Art-Net、在影片中為 VRSL 繪製 DMX 條帶，以及透過 OSC 將虛擬人偶參數傳送到 VRChat。條帶的頻道順序尚未在真正的 VRSL 世界中驗證。<a href="../manual/stage.html">舞台：DMX、VRSL 與 VRChat</a></p></div>
+<div><h3>VRChat 舞台工具</h3><p>一個檢查你所傳送內容的視窗：Art-Net、條帶和 VRChat 的狀態、條帶的圖示、更多測試圖樣、詢問 Art-Net 節點是否回應的按鈕、顯示 VRChat 傳送內容的監聽器，以及你的設定的設定檔。它不會增加第二個輸出。<a href="../manual/stage.html#vrchat-toolkit">VRChat 舞台工具</a></p></div>
+<div><h3>LED 像素映射</h3><p>透過 Art-Net 將輸出畫面傳送到 LED 矩陣、燈條和圓環，最多 16 個燈具，每個都有配接和燈具類型，還有 gamma、電源上限和用於接線的測試圖樣。離線測試模式可以在不傳送任何東西的情況下建立配置。<a href="../manual/stage.html#pixelmap">LED 像素映射</a></p></div>
+<div><h3>舞台模擬器</h3><p>一個 3D 房間，顯示你的投影機、投影表面、平台和 LED 牆落在哪裡，並檢查沒有任何投影機涵蓋的區域。它不會顯示真實的亮度，也沒有與真實房間比較過。<a href="../manual/stage.html#stagesim">舞台模擬器</a></p></div>
+<div><h3>3D 映射</h3><p>以公尺描述牆面和柱子、在房間中放置虛擬投影機，並手動以點進行校準。尚未建立用攝影機校準的功能。<a href="../manual/outputs.html#spatial">3D 映射到表面</a></p></div>
+<div><h3>事件自動化</h3><p>規則會對發生的事（節拍、小節、超過門檻的數值、時間碼中斷）做出反應並移動任何控制項，支援延遲、閘門和計數器。試執行會列出規則會做什麼，而不移動任何東西。<a href="../manual/timeline.html#timeline-events">事件自動化</a></p></div>
+<div><h3>DJ 演出自動化</h3><p>為每首歌指定你自己的觸發（MIDI 音符、OSC 訊息或時間碼區間），以及從歌曲開始依節拍時脈播放的 Cue 組。NyrexVJ 不會辨識曲目，因此只有在你或你的觸發指示時歌曲才會開始。<a href="../manual/timeline.html#timeline-dj-show">DJ 演出自動化</a></p></div>
+<div><h3>DJ 軟體與播放器</h3><p>透過小型腳本跟隨 Mixxx Deck、透過橋接程式跟隨 Ableton Link、跟隨 Pro DJ Link 播放器的節拍或同步外掛程式。官方下載版本沒有內建 Link。Denon StageLinq 裝置只會被列出，不是同步來源。<a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine 連結</h3><p>一個實驗性的 Unreal Engine 外掛程式，可在 Blueprints 和 C++ 中讀取 NyrexVJ 的 OSC 輸出，並提供連線狀態和往返時間。其 Unreal Engine 部分尚未編譯過。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine 與 NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>送出畫面並確保安全</h2>
+<p class="lead">將畫面從 NyrexVJ 送出的方式，以及演出出問題時程式會告訴你什麼。</p>
+<div class="feat">
+<div><h3>網路輸出</h3><p>透過 SRT 或傳送到 RTSP 伺服器送出主畫面（預設為關閉，永遠不會自行啟動，沒有聲音）。它會自動重新連線，永遠不會拖慢演出。NyrexVJ 不是 RTSP 伺服器，SDI 沒有輸出，且只在一台電腦上對 FFmpeg 和測試伺服器試過。<a href="../manual/live-sources.html#network-output">網路輸出</a></p></div>
+<div><h3>網路串流輸入</h3><p>四個片段可接收 RTSP、SRT 或 UDP 串流（預設為關閉，只支援這三種協定）。會顯示已安裝 runtime 的 NDI 版本，真正的 NDI runtime 從未在測試中載入過。<a href="../manual/live-sources.html#network-streams">網路串流</a></p></div>
+<div><h3>離線算繪</h3><p>以自己的步調將演出逐格算繪成影片檔案，讓相同的演出在同一台電腦上兩次產生相同的畫面。佇列最多可容納 64 個工作，工作可以保留透明度（ProRes 4444、HAP Alpha、FFV1 或 VP9）。在你允許之前保持關閉，且不適合在表演期間使用。<a href="../manual/recording.html#record-offline">離線算繪</a></p></div>
+<div><h3>視訊路由</h3><p>在一個圖層中播放另一個圖層、多個圖層或主控、讓圖層延遲一個影格回授，並透過 Spout、NDI 或錄製送出單一圖層。<a href="../manual/outputs.html#video-routing">視訊路由</a></p></div>
+<div><h3>影格鎖定與 genlock</h3><p>軟體影格鎖定會讓所有輸出視窗一個接一個地立即切換，每個輸出可延遲 0 到 8 個影格。不使用硬體 genlock：設定中會顯示未啟用並說明原因。沒有在同步卡上試過任何東西。<a href="../manual/outputs.html#frame-lock">影格鎖定與延遲</a></p></div>
+<div><h3>顯示記憶體與警告</h3><p>效能頁面會將測量和估計的顯示記憶體分開顯示，顯示最慢的影格，並針對慢影格、丟棄影格、記憶體和上傳發出警告。選用的記憶體預算會釋放未播放的片段。<a href="../manual/performance.html#perf-memory">顯示記憶體</a></p></div>
+<div><h3>即時檢查</h3><p>兩個開關，預設都為關閉：一個監看輸出畫面是否變黑、凍結或算繪執行緒卡住，另一個在電腦記憶體不足時發出警告。它們會以訊息和記錄行告訴你，永遠不會自行採取行動。消失的顯示器會讓其輸出在視窗中等待，而不是移到另一個螢幕。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">即時可靠性</a></p></div>
+<div><h3>安全的檔案</h3><p>預設、設定和資料資料夾中的其他檔案會先寫入暫存檔再重新命名，因此程式在中途停止時舊檔案仍會保持完整（不涵蓋停電）。來自較新版本的檔案在被覆寫前會先複製到一旁，損毀的檔案會被放到一旁，而不是被覆寫。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">儲存的檔案及其版本</a></p></div>
+<div><h3>新功能視窗<span class="badge">新</span></h3><p>更新後，新功能視窗會以顏色列出每項變更及其種類：新增為綠色、變更為黃色、修正為藍色、移除為淺紅色、附註為灰色，清單上方有圖例。更新說明也使用相同的顏色。<a href="../manual/install.html#first-start">第一次啟動</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>還有更多</h2>
+<div class="feat">
+<div><h3>MIDI、OSC 與網頁</h3><p>一鍵學習旋鈕、在控制器的打擊墊和推桿上取得回饋、透過 OSC 遠端控制、供手機使用的瀏覽器頁面，以及供腳本使用的 REST API。</p></div>
+<div><h3>一個節拍時脈</h3><p>它跟隨點按、音訊、LTC 或 MTC 時間碼、MIDI 時脈和上述的 DJ 來源，Cue 清單會在正確的時間觸發。</p></div>
+<div><h3>錄製</h3><p>將最終畫面錄製為 H.264、HEVC、ProRes、HAP 等格式，最高 4K，並包含來自音訊輸入的聲音。需要 FFmpeg 函式庫。</p></div>
+<div><h3>即時來源</h3><p>透過 Spout 顯示 Unreal Engine、TouchDesigner 或遊戲的畫面，以及 NDI 串流、網路攝影機或擷取卡。NDI 需要免費的 NDI runtime，目前尚未試過真正的 NDI runtime、攝影機或擷取卡。</p></div>
+<div><h3>預設與工作階段</h3><p>可供開始的原廠視覺、你自己的預設，以及會自動儲存並在當機後恢復的工作階段。</p></div>
+<div><h3>十六種語言</h3><p>英文、德文、西班牙文、法文、義大利文、葡萄牙文、荷蘭文、日文、波蘭文、俄文、土耳其文、瑞典文、捷克文、丹麥文、韓文和中文，另外還能以小型 .json 檔案加入你自己的語言。除了德文以外，翻譯都是以機器輔助完成，尚未經過母語人士審閱。手冊有英文和德文版。</p></div>
+<div><h3>十一種色彩主題</h3><p>在 Arena、Studio、橘色、藍色、紅色、綠色、紫色、粉紅色、青色、金色和 Mono 之間切換整個介面。</p></div>
+<div><h3>自動更新</h3><p>程式在啟動時會檢查 GitHub、驗證新版本的 SHA-256 總和，並提供「立即重新啟動」或「稍後」。</p></div>
+<div><h3>開放原始碼</h3><p>MIT 授權。程式碼、路線圖及其背後的決策都在 GitHub 上，歡迎提出 issue 和 pull request。</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>常見問題</h2>
+<div class="faq">
+<details><summary>NyrexVJ 真的免費嗎？</summary><p>是的。它採用 MIT 授權開放原始碼，不需帳號、沒有廣告、沒有追蹤。</p></details>
+<details><summary>它可以在哪些系統上執行？</summary><p>在 Windows 上是單一 .exe 檔案，在 Linux (x64) 上是單一檔案或壓縮檔。Linux 需要 glibc 2.35 或更新版本、X11 或 XWayland 工作階段，以及支援 OpenGL 3.3 的顯示卡驅動程式。沒有 macOS 版本。兩種版本都會由持續建置為每次變更產生，但目前尚無在 Windows 或真正的顯示卡上的測試記錄，請參閱<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">相容性頁面</a>。</p></details>
+<details><summary>它可以搭配 VRChat 使用嗎？</summary><p>可以。將畫面送到 OBS 或錄製輸出視窗，如果你想要，也可以使用舞台頁面上的 VRChat 參數和舞台工具。目前尚未在真正的 VRChat 世界中試過任何東西。</p></details>
+<details><summary>我需要網際網路嗎？</summary><p>只有在檢查更新時，以及你按下按鈕下載影片用的 FFmpeg 函式庫或人物偵測用的小型 AI 模型時才需要。其他一切都可以離線運作。</p></details>
+<details><summary>Windows 顯示 SmartScreen 警告。這正常嗎？</summary><p>正常，因為程式沒有程式碼簽署。選擇「其他資訊」，然後選擇「仍要執行」。每個版本都有 SHA-256 清單，程式在更新時會自行檢查。</p></details>
+<details><summary>我可以在哪裡取得協助？</summary><p>先從手冊的<a href="../manual/troubleshooting.html">疑難排解章節</a>開始。錯誤回報和想法請在 <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a> 上開 issue。</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>今晚就試試看</h2>
+<p class="lead center">一個檔案，不需安裝程式，不需帳號。下載後按 F1，五分鐘內就能開始演出。</p>
+<div class="actions center"><a class="btn big" href="download.html">下載 NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">你的第一場演出</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>軟體</h4><ul><li><a href="index.html">概覽</a></li><li><a href="download.html">下載</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">變更記錄</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">發行版本</a></li></ul></div>
+<div><h4>學習</h4><ul><li><a href="../manual/index.html">手冊</a></li><li><a href="../manual/first-show.html">你的第一場演出</a></li><li><a href="../manual/troubleshooting.html">疑難排解</a></li><li><a href="../manual/shortcuts.html">鍵盤與滑鼠</a></li></ul></div>
+<div><h4>專案</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">路線圖</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">參與貢獻</a></li></ul></div>
+<div><h4>關於</h4><ul><li><a href="privacy.html">隱私權</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT 授權</a></li><li><a href="docs.html">所有文件</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ 是獨立的開放原始碼專案。它與 Resolume 沒有關聯，也未獲得 Resolume 的認可或贊助。Resolume、Arena 和 Avenue 是其各自擁有者的名稱。</p>
+</div>
+</footer>
+</body>
+</html>

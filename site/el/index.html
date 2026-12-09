@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - ζωντανά visuals για εκδηλώσεις και πάρτι στο VRChat</title>
+<meta name="description" content="Το NyrexVJ είναι ένα δωρεάν πρόγραμμα VJ ανοιχτού κώδικα για ζωντανά visuals. Εγγενές C++ και OpenGL, ένα αρχείο προγράμματος για Windows και ένα για Linux, με πλήρες ενσωματωμένο εγχειρίδιο.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Μετάβαση στο περιεχόμενο</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Πλοήγηση">
+<a href="index.html" aria-current="page">Επισκόπηση</a>
+<a href="../manual/index.html">Εγχειρίδιο</a>
+<a href="download.html">Λήψη</a>
+<a href="docs.html">Τεκμηρίωση</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Αλλαγές</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="el">Ελληνικά</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="index.html" hreflang="el" lang="el" aria-current="true">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Δωρεάν και ανοιχτού κώδικα &middot; Windows και Linux</span>
+<h1>Ζωντανά visuals για <span class="grad">εκδηλώσεις στο VRChat</span> και πάρτι</h1>
+<p class="lead">Το NyrexVJ είναι ένα δωρεάν πρόγραμμα VJ στο πνεύμα του Resolume Arena. Παίζει παραγωγικά κλιπ, βίντεο και 3D σκηνές σε επίπεδα, προσθέτει εφέ από πάνω, ακολουθεί τη μουσική σου και στέλνει την εικόνα στο OBS, μέσω δικτύου ή σε παράθυρο εξόδου πλήρους οθόνης. Εγγενές C++ και OpenGL, χωρίς game engine, ένα αρχείο προγράμματος για Windows και ένα για Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Λήψη</a>
+<a class="btn big alt" href="../manual/index.html">Διάβασε το εγχειρίδιο</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Πηγαίος κώδικας στο GitHub &rarr;</a>
+</div>
+<p class="small">Άδεια MIT, δωρεάν, χωρίς λογαριασμό, χωρίς διαφημίσεις. Τα builds ανάπτυξης δημοσιεύονται ως έκδοση Nightly, οπότε να περιμένεις κάποιες ατέλειες.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Το κύριο παράθυρο του NyrexVJ με το πλέγμα κλιπ, τα κουμπιά deck, την προεπισκόπηση, τα παράθυρα master και κλιπ και τον περιηγητή"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>παραγωγικά κλιπ</span></li>
+<li><b>92</b><span>εφέ</span></li>
+<li><b>16</b><span>decks, 15 μεταβάσεις</span></li>
+<li><b>68</b><span>κόμβοι για τα δικά σου εφέ</span></li>
+<li><b>16</b><span>γλώσσες διεπαφής</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Πώς λειτουργεί</h2>
+<p class="lead">Τρία βήματα από την πρώτη εκκίνηση ως την εικόνα στη μεγάλη οθόνη. Το εγχειρίδιο σε καθοδηγεί σε πέντε λεπτά.</p>
+<ol class="steps">
+<li><h3>Παίξε κλιπ</h3><p>Κάνε κλικ σε ένα κελί στο πλέγμα κλιπ ή πάτα τα πλήκτρα 1 έως 8 για να ξεκινήσει μια ολόκληρη στήλη. Κάθε deck έχει τέσσερα επίπεδα και οκτώ στήλες, και μπορείς να περνάς ομαλά ανάμεσα σε 16 decks.</p></li>
+<li><h3>Πρόσθεσε εφέ και μουσική</h3><p>Κάνε κλικ σε ένα εφέ στη Βιβλιοθήκη, διάλεξε πηγή ήχου και άφησε τα Μπάσα, Μεσαία, Υψηλά και Kick να κινούν οποιοδήποτε ρυθμιστικό. Δώσε τον ρυθμό με tap στο πλήκτρο διαστήματος.</p></li>
+<li><h3>Στείλ' το έξω</h3><p>Δώσε την εικόνα στο OBS με Spout στα Windows, στείλ' την μέσω NDI, κάνε stream μέσω SRT ή άνοιξε παράθυρα εξόδου πλήρους οθόνης για προβολείς.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Το πρώτο σου σόου σε πέντε λεπτά &rarr;</a><a class="btn alt" href="../manual/recipes.html">Βήμα προς βήμα: συνηθισμένες εργασίες &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Τι κάνει</h2>
+<p class="lead">Μια σύντομη περιήγηση. Κάθε κάρτα οδηγεί στο κεφάλαιο του εγχειριδίου που την εξηγεί.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Το πλέγμα κλιπ με παραγωγικά κλιπ"><div class="body"><h3>Κλιπ και εφέ</h3><p>43 παραγωγικά κλιπ (φράκταλ, 3D σκηνές με raymarching, γεωμετρία νέον, λέιζερ, visuals φάσματος), 9 κλιπ σωματιδίων και 100 εφέ, από glitch και γυαλί έως ίχνη ανάδρασης. Πρόσθεσε τα δικά σου αρχεία shader, ακόμα και από το Shadertoy, ή αρχεία ISF.</p><a class="more" href="../manual/shaders.html">Οι δικοί σου shaders &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Το Clip Creator με μια φωτεινή σφαίρα"><div class="body"><h3>Μοντέλα και σκηνές 3D</h3><p>Παίξε μοντέλα .glb και .gltf όπως κάθε κλιπ ή φτιάξε σκηνές από σχήματα, μοντέλα, φώτα και κάμερες στο Clip Creator και αποθήκευσέ τες ως φορητά αρχεία .nyxclip. Μια σκηνή μπορεί να έχει διαφανές φόντο και τα επίπεδα μπορούν να μοιράζονται έναν 3D κόσμο.</p><a class="more" href="../manual/creator.html">Το Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Ο επεξεργαστής εφέ κόμβων με ένα γράφημα συνδεδεμένων κόμβων"><div class="body"><h3>Εφέ από κόμβους</h3><p>Φτιάξε τα δικά σου εφέ σε επεξεργαστή κόμβων. Ένα γράφημα από 68 κόμβους (εικόνα, ήχος, beat, μαθηματικά, χρώμα, παραμόρφωση, θόρυβος, σχήματα) γίνεται ένας shader, και τα εφέ είναι μικρά αρχεία που μπορείς να μοιραστείς. Οι κόμβοι φτιάχνουν και τις δικές σου μεταβάσεις deck.</p><a class="more" href="../manual/nodes.html">Ο επεξεργαστής εφέ κόμβων &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Το παράθυρο Ήχος με φάσμα και μετρητές στάθμης"><div class="body"><h3>Μουσική και ζωντανός έλεγχος</h3><p>Τα επίπεδα και τα εφέ ακολουθούν τον ήχο συστήματος, ένα μικρόφωνο ή ένα line-in, και έως τέσσερις είσοδοι μπορούν να τρέχουν ταυτόχρονα. Χειρίσου το σόου από ελεγκτή MIDI, μέσω OSC, από μια ιστοσελίδα στο κινητό σου ή από το δικό σου πρόγραμμα μέσω REST API και ροής WebSocket.</p><a class="more" href="../manual/audio.html">Ήχος και μουσική &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Οι ρυθμίσεις εξόδου με φέτες και NDI"><div class="body"><h3>Έξοδοι και προβολείς</h3><p>Έως τέσσερα παράθυρα εξόδου με φέτες, μάσκες πολυγώνων, χρωματική διόρθωση, projection mapping, παραμόρφωση και ανάμιξη άκρων. Η έξοδος Spout (Windows), NDI, SRT και RTSP και η εγγραφή είναι ενσωματωμένες. Δεν έχει δοκιμαστεί ακόμα σε πραγματικό προβολέα.</p><a class="more" href="../manual/outputs.html">Έξοδοι, χαρτογράφηση και OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Το χρονολόγιο σόου με λωρίδες και keyframes"><div class="body"><h3>Χρονολόγιο σόου</h3><p>Αυτοματοποίησε ρυθμιστικά και διακόπτες με keyframes, ακολούθησε timecode LTC ή MTC και ενεργοποίησε cues. Κανόνες μπορούν να αντιδρούν σε συμβάντα και ο αυτοματισμός DJ σόου παίζει σύνολα cues μαζί με ένα τραγούδι. Όλα είναι προαιρετικά και ανενεργά μέχρι να τα ενεργοποιήσεις.</p><a class="more" href="../manual/timeline.html">Το χρονολόγιο σόου &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Η σελίδα Συγχρονισμός των ρυθμίσεων με το ρολόι beat, την πηγή του και το σφάλμα φάσης"><div class="body"><h3>Ρολόι beat και πολλοί υπολογιστές</h3><p>Ένα ρολόι beat ακολουθεί tap, ήχο, MIDI clock, timecode, Pro DJ Link, Mixxx ή Ableton Link. Πολλοί υπολογιστές μπορούν να ακολουθούν ένα master, ένας δεύτερος υπολογιστής μπορεί να περιμένει σε ετοιμότητα για ανάληψη και άτομα μπορούν να επεξεργάζονται ένα έργο μαζί. Αυτά είναι ανενεργά από προεπιλογή και δοκιμάστηκαν σε έναν υπολογιστή, όχι σε πραγματικό δίκτυο.</p><a class="more" href="../manual/sync.html">Συγχρονισμός σόου και timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Η σελίδα Σκηνή των ρυθμίσεων με την έξοδο Art-Net και τη λωρίδα DMX στο βίντεο"><div class="body"><h3>Φώτα σκηνής και VRChat</h3><p>Στείλε Art-Net, σχεδίασε μια λωρίδα DMX στο βίντεο για το VRSL, στείλε παραμέτρους avatar στο VRChat και οδήγησε μήτρες LED. Ένα σύνολο εργαλείων ελέγχει τη ρύθμισή σου και ένας προσομοιωτής σκηνής δείχνει πού πέφτουν οι προβολείς και οι τοίχοι. Τίποτα από αυτά δεν δοκιμάστηκε με πραγματικά φώτα, υλικό LED ή πραγματικό κόσμο VRChat.</p><a class="more" href="../manual/stage.html">Σκηνή: DMX, VRSL και VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Το παράθυρο Πακέτο σόου με την καρτέλα Εξαγωγή"><div class="body"><h3>Πακέτα και εισαγωγή Resolume</h3><p>Πακετάρισε ένα σόου και κάθε αρχείο που χρησιμοποιεί σε ένα αρχείο .nyxshow, εγκατάστησε πακέτα κοινότητας με προεπιλογές, shaders και εφέ κόμβων ή εισήγαγε μια σύνθεση Resolume με το ResoPort. Τίποτα δεν αλλάζει πριν πατήσεις Εισαγωγή ή Εγκατάσταση.</p><a class="more" href="../manual/presets.html">Προεπιλογές, πακέτα και ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Φτιαγμένο να τρέχει δίπλα στο VRChat</h2>
+<p>Ένα πρόγραμμα VJ που τρώει όλη την κάρτα γραφικών δεν χρησιμεύει σε υπολογιστή για πάρτι. Το NyrexVJ είναι φτιαγμένο να μένει ελαφρύ και σου δείχνει πού πηγαίνει ο χρόνος.</p>
+<ul class="checks">
+<li>Τα επίπεδα με fader στο μηδέν δεν σχεδιάζονται και μια προαιρετική ανάλυση επιπέδων ανταλλάσσει pixel με χρόνο καρέ.</li>
+<li>Τα βίντεο HAP πηγαίνουν στην κάρτα γραφικών συμπιεσμένα, τα άλλα βίντεο μπορούν να χρησιμοποιούν αποκωδικοποίηση υλικού. Η αποκωδικοποίηση υλικού δεν έχει τρέξει ποτέ σε πραγματική κάρτα γραφικών.</li>
+<li>Η σελίδα Απόδοση δείχνει ποιο κλιπ ή εφέ παίρνει τον χρόνο και ένας προαιρετικός προϋπολογισμός μνήμης αποδεσμεύει κλιπ που δεν παίζουν.</li>
+<li>Περιλαμβάνονται Art-Net, λωρίδα DMX για VRSL και παράμετροι avatar VRChat μέσω OSC. Δεν έχουν δοκιμαστεί ακόμα με πραγματικό υλικό ή πραγματικό κόσμο VRChat.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Απόδοση στο εγχειρίδιο &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Η σελίδα απόδοσης των ρυθμίσεων με χρόνους καρέ και μνήμη">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Το παράθυρο εγχειριδίου μέσα στο NyrexVJ με τα περιεχόμενα αριστερά και το κεφάλαιο δεξιά">
+<div>
+<h2>Ένα εγχειρίδιο που είναι μέρος του προγράμματος</h2>
+<p>Πάτα F1 στο NyrexVJ και το εγχειρίδιο ανοίγει στο δικό του παράθυρο, με λίστα περιεχομένων, αναζήτηση και συνδέσμους ανάμεσα στα κεφάλαια. Εξηγεί πώς να το εγκαταστήσεις και να το ξεκινήσεις, πού βρίσκεται κάθε παράθυρο και ρύθμιση, πώς να παίξεις ένα σόου και τι να κάνεις όταν κάτι δεν λειτουργεί. Το κεφάλαιο Βήμα προς βήμα: συνηθισμένες εργασίες σε καθοδηγεί στις καθημερινές εργασίες ένα κλικ τη φορά.</p>
+<p>Το ίδιο κείμενο υπάρχει σε αυτόν τον ιστότοπο, στα αγγλικά και στα γερμανικά, ώστε να μπορείς να το διαβάσεις πριν κατεβάσεις οτιδήποτε.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Άνοιγμα του εγχειριδίου</a><a class="btn alt" href="../manual/recipes.html">Βήμα προς βήμα</a><a class="btn alt" href="../manual/all.html">Όλα σε μία σελίδα</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Φτιαγμένο για μια ολόκληρη νύχτα</h2>
+<p class="lead">Το NyrexVJ έχει μεγαλώσει πολύ από το πρώτο εγχειρίδιο. Τα περισσότερα νεότερα μέρη είναι ανενεργά μέχρι να τα ενεργοποιήσεις και κάποια είναι σημειωμένα ως πειραματικά. Οι αυτόματες δοκιμές τρέχουν με εικόνες που φτιάχνει ο υπολογιστής και με renderer λογισμικού στο Linux. Δεν έχει καταγραφεί ακόμα καμία δοκιμή σε πραγματική κάρτα γραφικών, πραγματικό προβολέα, κάμερα, φωτιστικό DMX, κάρτα NDI ή SDI, VRChat ή Windows, οπότε όπου μια καταχώριση λέει ότι δεν δοκιμάστηκε ποτέ, αυτό ακριβώς σημαίνει. Η <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">σελίδα συμβατότητας</a>, το <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">σχέδιο δοκιμών</a> και τα <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">γνωστά προβλήματα</a> λένε τι είναι ακόμα ανοιχτό.</p>
+<div class="feat">
+<div><h3>Έναρξη στο beat</h3><p>Κράτα μια έναρξη μέχρι το επόμενο beat, μέτρο, δύο ή τέσσερα μέτρα (ανενεργό από προεπιλογή). Σημείωσε αγαπημένα, πρόσθεσε ετικέτες και άλλαξε ένα κλιπ σε κάθε κελί κάθε deck σε ένα βήμα που αναιρείται. <a href="../manual/clip-grid.html#quantize">Έναρξη στο beat</a></p></div>
+<div><h3>Επόμενες ενέργειες και αυτόματος πιλότος</h3><p>Ένα κλιπ μπορεί να λέει τι παίζει μετά το επίπεδο και πότε: το επόμενο, ένα τυχαίο ή ένα αριθμημένο κλιπ, μετά το τέλος του κλιπ, μετά από κάποια beats ή μετά από κάποια καρέ, με έως 64 επαναλήψεις. Ο αυτόματος πιλότος επιπέδου κάνει το ίδιο για κάθε κλιπ ενός επιπέδου. <a href="../manual/clip-window.html#clip-transport">Επόμενες ενέργειες και μεταφορά</a></p></div>
+<div><h3>Crossfader, δίαυλοι και ομάδες</h3><p>Βάλε επίπεδα στον δίαυλο A ή B και ανάμιξέ τα με crossfader (τέσσερις καμπύλες), ή βάλε επίπεδα σε μία από δύο ομάδες που έχουν δική τους αδιαφάνεια, λειτουργία μίξης και τέσσερις θέσεις εφέ. Τίποτα δεν αλλάζει μέχρι να το χρησιμοποιήσεις. <a href="../manual/layers.html#crossfader-mixer">Δίαυλοι, ομάδες και crossfader</a></p></div>
+<div><h3>Μετακίνηση, κλίμακα και περιστροφή</h3><p>Κάθε κλιπ, επίπεδο, ομάδα και το master μπορούν να μετακινηθούν, να αλλάξουν κλίμακα και να περιστραφούν, με ένα gizmo στην προεπισκόπηση. Τα Transform και Slice Transform είναι επίσης εφέ που μπορείς να βάλεις οπουδήποτε σε μια αλυσίδα, και το Smooth Transform γλιστρά προς νέες τιμές. <a href="../manual/layers.html#transform">Μετακίνηση, κλιμάκωση και περιστροφή εικόνων</a></p></div>
+<div><h3>Πίνακας ελέγχου</h3><p>Κάνε τις οκτώ μακροεντολές ονομασμένα κουμπιά. Ένα κουμπί κινεί έως 16 χειριστήρια, το καθένα με το δικό του εύρος, κατεύθυνση και καμπύλη, και ό,τι κινείς με το χέρι υπερισχύει πάντα. <a href="../manual/modulation.html#dashboard">Πίνακας ελέγχου</a></p></div>
+<div><h3>Αναίρεση, επανάληψη και πρόχειρο</h3><p>Το Ctrl+Z γυρίζει πίσω έως 64 αλλαγές σε ρυθμιστικά, κλιπ, εφέ, ομάδες και decks. Αντίγραψε και επικόλλησε κελιά, επίπεδα και εφέ ως κείμενο. Η αναίρεση δεν ξεκινά και δεν σταματά ποτέ ένα κλιπ, και το ιστορικό ξεχνιέται όταν κλείνεις το πρόγραμμα. <a href="../manual/presets.html#undo">Αναίρεση και επανάληψη</a> &middot; <a href="../manual/presets.html#clipboard">Αντιγραφή και επικόλληση</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Εφέ, κλιπ και shaders</h2>
+<p class="lead">Νεότερα εφέ και περισσότεροι τρόποι να φτιάξεις τα δικά σου.</p>
+<div class="feat">
+<div><h3>Εφέ ανάδρασης</h3><p>Τα Time Echo, Motion Smear, Feedback Transform, Accumulate και Slit Scan κρατούν την εικόνα μιας στιγμής πριν, και οι χρόνοι τους είναι πραγματικά δευτερόλεπτα, οπότε ένα ίχνος διαρκεί το ίδιο στα 30 όσο και στα 144 καρέ ανά δευτερόλεπτο. Τα Trails και Hue Feedback κρατούν το παλιό τους σβήσιμο ανά καρέ εκτός αν ενεργοποιήσεις το σβήσιμο με βάση τον χρόνο. Ένας προϋπολογισμός μνήμης τα εμποδίζει να καταναλώνουν τη μνήμη γραφικών. Μετρήθηκε μόνο σε renderer λογισμικού. <a href="../manual/effects.html#feedback-effects">Εφέ ανάδρασης</a></p></div>
+<div><h3>Chroma Key και Edge Mask<span class="badge">Νέο</span></h3><p>Το Chroma Key κάνει διάφανα τα χρώματα γύρω από μια απόχρωση, το Edge Mask κρατά την εικόνα μόνο εκεί που έχει άκρες. Το Chroma Key δεν έχει αφαίρεση spill ούτε καθαρισμό άκρων, και οι επιλογές του δεν συγκρίθηκαν με το Chroma Key του Resolume. Ελέγχθηκε σε σχέση με υπολογισμό σε renderer λογισμικού, όχι σε κάρτα γραφικών. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key και Edge Mask</a></p></div>
+<div><h3>Οι δικές σου μεταβάσεις</h3><p>Ένα αρχείο shader, ένα αρχείο ISF ή ένα γράφημα κόμβων γίνεται μετάβαση deck, δίπλα στις 15 ενσωματωμένες. Αν το αρχείο σου έχει λάθος, η αλλαγή χρησιμοποιεί μια ενσωματωμένη μετάβαση και λέει γιατί. <a href="../manual/decks.html#custom-transitions">Οι δικές σου μεταβάσεις</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Μεταβάσεις από κόμβους</a></p></div>
+<div><h3>Ροή εργασίας επεξεργαστή κόμβων</h3><p>Ομαδοποίησε κόμβους στους δικούς σου κόμβους, βάλε σχόλια πίσω τους, κάνε αναζήτηση, τακτοποίηση, αντιγραφή και επικόλληση ανάμεσα σε εφέ. Ο ίδιος καμβάς δείχνει τους κανόνες συμβάντων και το γράφημα γεωμετρίας. Ένα γράφημα ελέγχεται ως σύνολο πριν φτιαχτεί shader, και ένα αρχείο δεν μπορεί να περιέχει κώδικα shader. <a href="../manual/nodes.html#nodes-groups">Ομάδες, σχόλια, αντιγραφή και επικόλληση</a></p></div>
+<div><h3>Κείμενο, σωματίδια και αλυσίδες</h3><p>Γράψε κλιπ κειμένου, παίξε κλιπ σωματιδίων και αποθήκευσε τα τέσσερα εφέ ενός επιπέδου ως αλυσίδα. Μια πειραματική λειτουργία τρέχει έως 1.048.576 σωματίδια στην κάρτα γραφικών και επιστρέφει στον επεξεργαστή όταν δεν μπορεί. <a href="../manual/generators.html">Κείμενο, σωματίδια και αλυσίδες</a></p></div>
+<div><h3>Επεξεργαστής shader</h3><p>Επεξεργάσου έναν shader με αριθμούς γραμμών, χρώματα και ζωντανή προεπισκόπηση που δεν αγγίζει ποτέ την έξοδο, με τα μηνύματα μεταγλώττισης δίπλα και τέσσερα πρότυπα για να ξεκινήσεις. <a href="../manual/shaders.html#shader-editor">Ο επεξεργαστής shader</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, βίντεο και ήχος</h2>
+<p class="lead">Εικόνες από 3D σκηνές, αρχεία βίντεο και κάμερες, και ο ήχος που τις συνοδεύει.</p>
+<div class="feat">
+<div><h3>Κοινοί 3D κόσμοι</h3><p>Τα επίπεδα μπορούν να σχεδιάζουν σε έναν χώρο με ένα depth buffer, οπότε τα αντικείμενα διαφορετικών επιπέδων κρύβουν το ένα το άλλο όπου επικαλύπτονται. Κάθε επίπεδο κρατά τη δική του σκηνή, τα εφέ και την αδιαφάνειά του. Μια ημιδιαφανής επιφάνεια αναμιγνύεται μόνο με ό,τι βρίσκεται πίσω της μέσα στο δικό της επίπεδο. <a href="../manual/creator.html#shared-worlds">Κοινοί 3D κόσμοι</a></p></div>
+<div><h3>Κινήσεις κάμερας</h3><p>Μια σκηνή περιέχει έως οκτώ κάμερες. Άλλαζε ανάμεσά τους στο beat ή γλίστρα στην επόμενη, κάνε κύλιση στην κάμερα και άφησε τη μουσική να κινεί ζουμ, τροχιά και κλίση. Η τροχιά, η κλίση και το οπτικό πεδίο της κάμερας είναι χειριστήρια για MIDI, OSC και το χρονολόγιο. Είναι εικονική κάμερα, το NyrexVJ δεν ακολουθεί πραγματική. <a href="../manual/creator.html#creator-cameras">Κάμερες και ουρανός</a></p></div>
+<div><h3>Διαφανείς 3D σκηνές<span class="badge">Νέο</span></h3><p>Σχεδίασε μια σκηνή χωρίς φόντο ώστε να βρίσκεται πάνω από το βίντεο από κάτω και διάλεξε πώς ταξινομούνται τα ημιδιαφανή αντικείμενα. 48 από τα 92 εφέ γεμίζουν τη διαφανή περιοχή, οπότε βάλ' τα σε επίπεδο από κάτω ή στο master. Το Spout, το NDI, το παράθυρο εξόδου και μια ζωντανή εγγραφή δείχνουν την άδεια περιοχή ως μαύρη, μόνο μια απόδοση εκτός σύνδεσης μπορεί να κρατήσει τη διαφάνεια. <a href="../manual/creator.html">Το Clip Creator</a></p></div>
+<div><h3>Μουσική στα υλικά 3D</h3><p>Η μουσική μπορεί να κινεί το χρώμα, την τραχύτητα, την υφή και την επιφάνεια ενός υλικού σε 3D σκηνή, όχι μόνο το μέγεθος και το φως του. Είναι ενεργό στην αρχή και μπορεί να απενεργοποιηθεί στις Ρυθμίσεις, Απόδοση. <a href="../manual/creator.html#creator-objects">Αντικείμενα, υλικά και κίνηση</a></p></div>
+<div><h3>Γραφήματα γεωμετρίας</h3><p>Φτιάξε ένα 3D σχήμα σε λίγα βήματα αντί να διαλέξεις ένα ενσωματωμένο: ξεκίνα με ένα σχήμα, υποδιαίρεσέ το, τράχυνέ το, στρίψ' το, επανάλαβέ το σε δακτύλιο ή πλέγμα (έως 1.024 αντίγραφα) και άφησε τη μουσική να το φουσκώνει. Είναι ξεχωριστό γράφημα, όχι ο επεξεργαστής εφέ κόμβων. <a href="../manual/creator.html#geometry-graphs">Γραφήματα γεωμετρίας</a></p></div>
+<div><h3>Πολλές είσοδοι ήχου</h3><p>Έως τέσσερις είσοδοι τρέχουν ταυτόχρονα, για παράδειγμα η μίκτρια DJ, ένα μικρόφωνο και ο ήχος συστήματος. Μία είσοδος, ή η μίξη, οδηγεί το σόου, και κάθε είσοδος έχει επίσης τις δικές της πηγές Μπάσα, Μεσαία, Υψηλά, Στάθμη και Kick. Οι χαμένες συσκευές επανέρχονται μόνες τους. Δοκιμάστηκε με προσομοιωμένες συσκευές, όχι με πολλές πραγματικές. <a href="../manual/audio.html#multi-input">Περισσότερες είσοδοι και μίξη</a></p></div>
+<div><h3>Ήχος κλιπ</h3><p>Τα βίντεο και τα αρχεία ήχου μπορούν να παίζουν τον ήχο τους μέσω του NyrexVJ, με μίκτη για τα επίπεδα, δύο ομάδες και το master, περιοριστή, και συμπιεστή, καθυστέρηση και αντήχηση στις ομάδες και στο master. Είναι ανενεργό από προεπιλογή. Ο ήχος δεν είναι μέρος των εγγραφών και των αποδόσεων εκτός σύνδεσης, και κανείς δεν έχει ακούσει τα εφέ σε πραγματική συσκευή ήχου. <a href="../manual/video.html#clip-sound">Ήχος κλιπ</a></p></div>
+<div><h3>Διαχείριση πολυμέσων</h3><p>Παραθέτει κλιπ των οποίων το αρχείο χάθηκε και τα συνδέει ξανά με ένα αρχείο, βρίσκει διπλότυπα αρχεία, αντιγράφει τα πολυμέσα ενός έργου σε έναν φάκελο (για USB stick) και διαβάζει έως οκτώ επιπλέον φακέλους πολυμέσων. Δεν διαγράφει και δεν μετακινεί ποτέ αρχείο. <a href="../manual/video.html#media-manager">Διαχείριση πολυμέσων</a></p></div>
+<div><h3>Αποκωδικοποίηση βίντεο</h3><p>Διάλεξε τον αποκωδικοποιητή (αυτόματο, προτίμηση υλικού ή λογισμικό) και ποια κάρτα γραφικών αποκωδικοποιεί. Ένα κουμπί δοκιμάζει την αποκωδικοποίηση υλικού, η παρακολούθηση βίντεο δείχνει χρόνους αποκωδικοποίησης και ανεβάσματος, και η Αντιγραφή αναφοράς διαδρομής βίντεο βάζει τη διαδρομή κάθε βίντεο που παίζει στο πρόχειρο για αναφορά σφάλματος. Η αποκωδικοποίηση υλικού δεν έχει τρέξει ποτέ σε πραγματική κάρτα γραφικών. <a href="../manual/video.html#decoder">Επιλογή του αποκωδικοποιητή βίντεο</a></p></div>
+<div><h3>Χρώμα, HDR και γραμμικό φως</h3><p>Ένα LUT .cube, tone mapping για βίντεο HDR (τα Dolby Vision και HDR10+ μόνο ανιχνεύονται), ρύθμιση γκάμας και μεταφοράς για κάθε έξοδο και μια πειραματική λειτουργία γραμμικού φωτός που αναμιγνύει τα επίπεδα σε 16 bit float. Η εικόνα που βγαίνει από το NyrexVJ μένει 8 bit και SDR, δεν υπάρχει έξοδος HDR. Ελέγχθηκε με μοντέλο υπολογιστή, όχι σε πραγματική οθόνη HDR. <a href="../manual/color.html">Χρώμα</a></p></div>
+<div><h3>Οπτική ροή</h3><p>Πειραματικό και ανενεργό από προεπιλογή: φτιάχνει ενδιάμεσες εικόνες για βίντεο και προσθέτει θόλωμα κίνησης από την κίνηση ανάμεσα στα καρέ, μέσα σε ένα όριο μνήμης γραφικών. <a href="../manual/video.html#video-flow">Πιο ομαλή κίνηση</a></p></div>
+<div><h3>Εύρεση ατόμων</h3><p>Πειραματικό και ανενεργό από προεπιλογή: βρίσκει άτομα σε εικόνα κάμερας, NDI ή stream, είτε συγκρίνοντάς την με την άδεια σκηνή είτε με ένα μικρό μοντέλο AI (U2-Net-P, 4,4 MB) που κατεβάζεις μία φορά, αφού συμφωνήσεις. Κανένα μοντέλο δεν περιλαμβάνεται στο πρόγραμμα. Παίρνεις δύο εφέ μάσκας (Person Key και Person Cutout, που είναι πραγματικά διαφανές) και έξι αριθμούς που μπορούν να οδηγούν οτιδήποτε. Δοκιμάστηκε μόνο με εικόνες που φτιάχνει ο υπολογιστής. <a href="../manual/live-sources.html#person-detection">Ανίχνευση ατόμων</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Πολλοί υπολογιστές και πολλά άτομα</h2>
+<p class="lead">Τρόποι να τρέξεις ένα σόου σε περισσότερους από έναν υπολογιστές και να το μοιραστείς και να το φτιάξεις μαζί με άλλους.</p>
+<div class="feat">
+<div><h3>Συγχρονισμός δικτύου</h3><p>Ακολούθησε ένα master με έως οκτώ υπολογιστές (ανενεργό από προεπιλογή, υπογεγραμμένο με κλειδί, μη κρυπτογραφημένο, τα πολυμέσα δεν στέλνονται ποτέ). Ακολουθεί beat, ρυθμό και κατάσταση σόου και δεν είναι κλείδωμα καρέ υλικού, οπότε δύο έξοδοι μπορεί να διαφέρουν κατά περίπου ένα καρέ. Δοκιμάστηκε σε έναν υπολογιστή, όχι σε πραγματικό δίκτυο. <a href="../manual/sync.html#sync-network">Συγχρονισμός δικτύου</a></p></div>
+<div><h3>Εφεδρεία σε ετοιμότητα</h3><p>Ένας δεύτερος υπολογιστής μπορεί να περιμένει με μαύρη εικόνα και να αναλάβει χειροκίνητα ή, αν το τσεκάρεις, μόνος του. Το NyrexVJ δεν αλλάζει καλώδια ή προβολείς για σένα, οπότε ένας μεταγωγέας βίντεο μπροστά από τους προβολείς πρέπει να ακολουθήσει. <a href="../manual/sync.html#sync-failover">Εφεδρεία σε ετοιμότητα</a></p></div>
+<div><h3>Συνεργασία</h3><p>Δύο ή περισσότερα άτομα επεξεργάζονται ένα έργο από τους δικούς τους υπολογιστές. Οι αλλαγές σε ένα deck που δεν είναι ζωντανό φτάνουν αμέσως, οι αλλαγές στο ζωντανό μέρος περιμένουν μέχρι να τις φέρεις, και οι συγκρούσεις παρατίθενται αντί να αντικατασταθούν. Ανενεργό από προεπιλογή, μη κρυπτογραφημένο, δοκιμάστηκε μόνο ανάμεσα σε προγράμματα σε έναν υπολογιστή. <a href="../manual/sync.html#sync-collab">Συνεργασία</a></p></div>
+<div><h3>Πακέτα σόου</h3><p>Πακετάρισε ένα σόου και κάθε αρχείο που χρησιμοποιεί σε ένα αρχείο .nyxshow για άλλον υπολογιστή. Το άνοιγμα ενός είναι πρώτα δοκιμαστική εκτέλεση και τίποτα δεν αλλάζει μέχρι να πατήσεις Εισαγωγή. <a href="../manual/presets.html#show-packages">Πακέτα σόου</a></p></div>
+<div><h3>Πακέτα κοινότητας</h3><p>Ένα αρχείο .nyxpack φέρνει προεπιλογές, shaders, εφέ κόμβων, μάσκες και ρυθμίσεις χώρων. Οι συγκρούσεις παρατίθενται πρώτα και ένα πρόσθετο αντιγράφεται μόνο, απενεργοποιημένο, αφού τσεκάρεις ότι εμπιστεύεσαι τον δημιουργό. <a href="../manual/presets.html#community-packages">Πακέτα κοινότητας</a></p></div>
+<div><h3>Εισαγωγή από Resolume</h3><p>Το ResoPort διαβάζει μια σύνθεση Resolume (.avc) και μεταφέρει τα κλιπ πολυμέσων στο επίπεδο και τη στήλη τους, την αδιαφάνεια και τη λειτουργία μίξης των επιπέδων και τα ονόματα των decks. Μια αναφορά λέει τι μεταφέρθηκε και τι όχι πριν αλλάξει οτιδήποτε, και μία Αναίρεση επαναφέρει την παλιά σύνθεση. Τα εφέ, οι γεννήτριες και οι αυτοματισμοί παρατίθενται, δεν εισάγονται. Γράφτηκε με βάση δύο πραγματικά αρχεία Resolume και δεν έχει τρέξει ποτέ σε πραγματικό σόου. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Πρόσθετα</h3><p>Ένα πρόσθετο προσθέτει πηγές διαμόρφωσης, πηγές εικόνας, πηγές συγχρονισμού και εφέ βίντεο μέσω μιας μικρής διεπαφής C που είναι σταθερή για κάθε έκδοση 1.x. Ένα πρόσθετο μπορεί να τρέχει σε δική του διεργασία, ώστε μια κατάρρευση να μη σταματά το σόου. Είναι εγγενής κώδικας, όχι sandbox, και είναι ανενεργό μέχρι να το ενεργοποιήσεις. <a href="../manual/plugins.html">Πρόσθετα</a></p></div>
+<div><h3>Ιστοσελίδα, WebSocket και πρόσβαση δικτύου</h3><p>Η ιστοσελίδα, το REST API και μια ροή WebSocket για τις δικές σου εφαρμογές είναι ανενεργά από προεπιλογή. Οι Ρυθμίσεις, Έλεγχος παραθέτουν κάθε μέρος που δέχεται συνδέσεις από άλλους υπολογιστές αυτή τη στιγμή, με τη θύρα του και το τι το προστατεύει. Τίποτα από αυτά δεν είναι κρυπτογραφημένο. <a href="../manual/control.html#web">Η διεπαφή web</a></p></div>
+<div><h3>Χώροι εργασίας και προσβασιμότητα</h3><p>Αποθήκευσε διατάξεις παραθύρων και δώσ' τες σε έναν φίλο, άλλαξε τις συντομεύσεις σου, κλιμάκωσε τη διεπαφή από 0,7 έως 2,5 και ενεργοποίησε υψηλή αντίθεση και πλοήγηση με πληκτρολόγιο. Οι αναγνώστες οθόνης δεν λειτουργούν ακόμα. <a href="../manual/interface.html">Διεπαφή και προσβασιμότητα</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Σκηνή, εξοπλισμός DJ και VRChat</h2>
+<p class="lead">Για φώτα, τοίχους LED, DJ sets και κόσμους VRChat. Όλα εδώ δοκιμάστηκαν με προσομοιωμένες συσκευές και προγράμματα σε έναν υπολογιστή, όχι με πραγματικά φώτα, υλικό LED, εξοπλισμό DJ ή VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL και VRChat</h3><p>Στείλε Art-Net, σχεδίασε μια λωρίδα DMX στο βίντεο για το VRSL και στείλε παραμέτρους avatar στο VRChat μέσω OSC, όλα από τα ίδια χειριστήρια. Η σειρά καναλιών της λωρίδας δεν έχει ελεγχθεί ακόμα σε πραγματικό κόσμο VRSL. <a href="../manual/stage.html">Σκηνή: DMX, VRSL και VRChat</a></p></div>
+<div><h3>Εργαλεία σκηνής VRChat</h3><p>Ένα παράθυρο που ελέγχει τι στέλνεις: την κατάσταση του Art-Net, της λωρίδας και του VRChat, ένα σχέδιο της λωρίδας, περισσότερα δοκιμαστικά μοτίβα, ένα κουμπί που ρωτά έναν κόμβο Art-Net αν απαντά, έναν ακροατή που δείχνει τι στέλνει το VRChat και προφίλ για τις ρυθμίσεις σου. Δεν προσθέτει δεύτερη έξοδο. <a href="../manual/stage.html#vrchat-toolkit">Εργαλεία σκηνής VRChat</a></p></div>
+<div><h3>Χαρτογράφηση pixel LED</h3><p>Στείλε την εικόνα εξόδου σε μήτρες, λωρίδες και δακτυλίους LED μέσω Art-Net, με έως 16 φωτιστικά, patch και τύπο φωτιστικού για το καθένα, γάμμα, όριο ισχύος και δοκιμαστικά μοτίβα για την καλωδίωση. Μια λειτουργία δοκιμής εκτός σύνδεσης φτιάχνει μια διάταξη χωρίς να στέλνει τίποτα. <a href="../manual/stage.html#pixelmap">Χαρτογράφηση pixel LED</a></p></div>
+<div><h3>Προσομοιωτής σκηνής</h3><p>Ένας 3D χώρος που δείχνει πού πέφτουν οι προβολείς, οι επιφάνειες προβολής, οι πλατφόρμες και οι τοίχοι LED σου, με έλεγχο για περιοχές που δεν φτάνει κανένας προβολέας. Δεν δείχνει πραγματική φωτεινότητα και δεν συγκρίθηκε με πραγματικό χώρο. <a href="../manual/stage.html#stagesim">Προσομοιωτής σκηνής</a></p></div>
+<div><h3>3D χαρτογράφηση</h3><p>Περίγραψε τοίχους και κολόνες σε μέτρα, βάλε έναν εικονικό προβολέα στον χώρο και βαθμονόμησε με σημεία χειροκίνητα. Βαθμονόμηση με κάμερα δεν υπάρχει. <a href="../manual/outputs.html#spatial">3D χαρτογράφηση σε επιφάνειες</a></p></div>
+<div><h3>Αυτοματισμός συμβάντων</h3><p>Οι κανόνες αντιδρούν σε κάτι που συμβαίνει (ένα beat, ένα μέτρο, μια τιμή πάνω από ένα όριο, απώλεια timecode) και κινούν οποιοδήποτε χειριστήριο, με καθυστερήσεις, πύλες και μετρητές. Μια δοκιμαστική εκτέλεση παραθέτει τι θα έκαναν οι κανόνες χωρίς να κινεί τίποτα. <a href="../manual/timeline.html#timeline-events">Αυτοματισμός συμβάντων</a></p></div>
+<div><h3>Αυτοματισμός DJ σόου</h3><p>Δώσε σε κάθε τραγούδι μια δική σου ενεργοποίηση (μια νότα MIDI, ένα μήνυμα OSC ή ένα παράθυρο timecode) και ένα σύνολο cues που παίζει στο ρολόι beat από την αρχή του τραγουδιού. Το NyrexVJ δεν αναγνωρίζει κομμάτια, οπότε ένα τραγούδι ξεκινά μόνο όταν το πεις εσύ ή η ενεργοποίησή σου. <a href="../manual/timeline.html#timeline-dj-show">Αυτοματισμός DJ σόου</a></p></div>
+<div><h3>Λογισμικό DJ και players</h3><p>Ακολούθησε ένα deck του Mixxx μέσω ενός μικρού script, το Ableton Link μέσω ενός προγράμματος γέφυρας, τα beats των players Pro DJ Link ή ένα πρόσθετο συγχρονισμού. Οι επίσημες λήψεις δεν έχουν ενσωματωμένο Link. Οι συσκευές Denon StageLinq απλώς παρατίθενται, δεν είναι πηγή συγχρονισμού. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Σύνδεση με Unreal Engine</h3><p>Ένα πειραματικό πρόσθετο για το Unreal Engine διαβάζει την έξοδο OSC του NyrexVJ σε Blueprints και C++, με κατάσταση σύνδεσης και χρόνο μετ' επιστροφής. Το μέρος του για το Unreal Engine δεν έχει μεταγλωττιστεί ακόμα ποτέ. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine και NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Αποστολή προς τα έξω και ασφάλεια</h2>
+<p class="lead">Τρόποι να βγάλεις την εικόνα από το NyrexVJ και τι σου λέει το πρόγραμμα όταν ένα σόου πάει στραβά.</p>
+<div class="feat">
+<div><h3>Έξοδος δικτύου</h3><p>Στείλε την κύρια εικόνα μέσω SRT ή σε διακομιστή RTSP (ανενεργό από προεπιλογή, δεν ξεκινά ποτέ μόνο του, χωρίς ήχο). Επανασυνδέεται μόνο του και δεν επιβραδύνει ποτέ το σόου. Το NyrexVJ δεν είναι διακομιστής RTSP, το SDI δεν έχει έξοδο, και δοκιμάστηκε μόνο με FFmpeg και δοκιμαστικό διακομιστή σε έναν υπολογιστή. <a href="../manual/live-sources.html#network-output">Έξοδος δικτύου</a></p></div>
+<div><h3>Εισερχόμενα streams δικτύου</h3><p>Τέσσερα κλιπ δέχονται stream RTSP, SRT ή UDP (ανενεργό από προεπιλογή, μόνο αυτά τα τρία πρωτόκολλα). Εμφανίζεται η έκδοση NDI του εγκατεστημένου runtime, και το πραγματικό NDI runtime δεν φορτώθηκε ποτέ σε δοκιμή. <a href="../manual/live-sources.html#network-streams">Streams δικτύου</a></p></div>
+<div><h3>Απόδοση εκτός σύνδεσης</h3><p>Απόδωσε το σόου σε αρχείο βίντεο καρέ προς καρέ, με τον δικό του ρυθμό, ώστε το ίδιο σόου να δίνει τις ίδιες εικόνες δύο φορές στον ίδιο υπολογιστή. Μια ουρά χωρά έως 64 εργασίες και μια εργασία μπορεί να κρατήσει διαφάνεια (ProRes 4444, HAP Alpha, FFV1 ή VP9). Ανενεργό μέχρι να το επιτρέψεις και όχι για χρήση κατά τη διάρκεια εμφάνισης. <a href="../manual/recording.html#record-offline">Απόδοση εκτός σύνδεσης</a></p></div>
+<div><h3>Δρομολόγηση βίντεο</h3><p>Παίξε ένα άλλο επίπεδο, πολλά επίπεδα ή το master μέσα σε ένα επίπεδο, δώσε ανάδραση σε ένα επίπεδο με καθυστέρηση ενός καρέ και στείλε ένα μεμονωμένο επίπεδο μέσω Spout, NDI ή εγγραφής. <a href="../manual/outputs.html#video-routing">Δρομολόγηση βίντεο</a></p></div>
+<div><h3>Κλείδωμα καρέ και genlock</h3><p>Ένα κλείδωμα καρέ λογισμικού εναλλάσσει όλα τα παράθυρα εξόδου το ένα αμέσως μετά το άλλο, και κάθε έξοδος μπορεί να καθυστερήσει κατά 0 έως 8 καρέ. Genlock υλικού δεν χρησιμοποιείται: οι ρυθμίσεις λένε Μη ενεργό και δίνουν τον λόγο. Τίποτα δεν δοκιμάστηκε σε κάρτα συγχρονισμού. <a href="../manual/outputs.html#frame-lock">Κλείδωμα καρέ και καθυστέρηση</a></p></div>
+<div><h3>Μνήμη γραφικών και προειδοποιήσεις</h3><p>Η σελίδα Απόδοση κρατά χωριστά τη μετρημένη και την εκτιμώμενη μνήμη γραφικών, δείχνει τα πιο αργά καρέ και προειδοποιεί για αργά καρέ, χαμένα καρέ, μνήμη και ανεβάσματα. Ένας προαιρετικός προϋπολογισμός μνήμης αποδεσμεύει κλιπ που δεν παίζουν. <a href="../manual/performance.html#perf-memory">Μνήμη γραφικών</a></p></div>
+<div><h3>Ζωντανοί έλεγχοι</h3><p>Δύο διακόπτες, και οι δύο ανενεργοί από προεπιλογή: ο ένας παρακολουθεί την εικόνα εξόδου για μαύρες και παγωμένες εικόνες και κολλημένο νήμα απόδοσης, ο άλλος προειδοποιεί όταν η μνήμη του υπολογιστή λιγοστεύει. Σε ενημερώνουν με ένα μήνυμα και μια γραμμή καταγραφής και δεν ενεργούν ποτέ μόνοι τους. Μια οθόνη που χάνεται αφήνει την έξοδό της να περιμένει σε ένα παράθυρο αντί να τη μετακινήσει σε άλλη οθόνη. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Αξιοπιστία στο live</a></p></div>
+<div><h3>Ασφαλή αρχεία</h3><p>Οι προεπιλογές, οι ρυθμίσεις και τα άλλα αρχεία στον φάκελο δεδομένων γράφονται σε προσωρινό αρχείο και μετονομάζονται, ώστε ένα πρόγραμμα που σταματά στη μέση να αφήνει το παλιό αρχείο ολόκληρο (μια διακοπή ρεύματος δεν καλύπτεται). Ένα αρχείο από νεότερη έκδοση αντιγράφεται στην άκρη πριν το αντικαταστήσει οτιδήποτε, και ένα κατεστραμμένο αρχείο μπαίνει στην άκρη, δεν αντικαθίσταται. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Αποθηκευμένα αρχεία και οι εκδόσεις τους</a></p></div>
+<div><h3>Το παράθυρο Τι νέο υπάρχει<span class="badge">Νέο</span></h3><p>Μετά από μια ενημέρωση, το παράθυρο Τι νέο υπάρχει παραθέτει κάθε αλλαγή με το είδος της σε χρώμα: Νέο σε πράσινο, Αλλαγή σε κίτρινο, Διόρθωση σε μπλε, Αφαιρέθηκε σε ανοιχτό κόκκινο και Σημείωση σε γκρι, με υπόμνημα πάνω από τη λίστα. Οι σημειώσεις ενημέρωσης χρησιμοποιούν τα ίδια χρώματα. <a href="../manual/install.html#first-start">Η πρώτη εκκίνηση</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Και πολλά ακόμα</h2>
+<div class="feat">
+<div><h3>MIDI, OSC και ιστοσελίδα</h3><p>Μάθε ένα κουμπί με ένα κλικ, πάρε ανάδραση στα pads και τα faders του ελεγκτή σου, τηλεχειρισμός μέσω OSC, μια σελίδα browser για το κινητό σου και ένα REST API για scripts.</p></div>
+<div><h3>Ένα ρολόι beat</h3><p>Ακολουθεί tap, τον ήχο, timecode LTC ή MTC, MIDI clock και τις παραπάνω πηγές DJ, και μια λίστα cues ενεργοποιείται την κατάλληλη στιγμή.</p></div>
+<div><h3>Εγγραφή</h3><p>Εγγραφή της τελικής εικόνας σε H.264, HEVC, ProRes, HAP και άλλα, έως 4K, με ήχο από την είσοδο ήχου σου. Χρειάζεται τις βιβλιοθήκες FFmpeg.</p></div>
+<div><h3>Ζωντανές πηγές</h3><p>Δείξε την εικόνα του Unreal Engine, του TouchDesigner ή ενός παιχνιδιού μέσω Spout, καθώς και streams NDI, κάμερες web ή κάρτες σύλληψης. Το NDI χρειάζεται το δωρεάν NDI runtime, και δεν έχει δοκιμαστεί ακόμα πραγματικό NDI runtime, κάμερα ή κάρτα σύλληψης.</p></div>
+<div><h3>Προεπιλογές και συνεδρίες</h3><p>Εργοστασιακές ματιές για να ξεκινήσεις, οι δικές σου προεπιλογές και μια συνεδρία που αποθηκεύεται αυτόματα και επανέρχεται μετά από κατάρρευση.</p></div>
+<div><h3>Δεκαέξι γλώσσες</h3><p>Αγγλικά, γερμανικά, ισπανικά, γαλλικά, ιταλικά, πορτογαλικά, ολλανδικά, ιαπωνικά, πολωνικά, ρωσικά, τουρκικά, σουηδικά, τσεχικά, δανικά, κορεατικά και κινεζικά, συν τη δική σου γλώσσα ως ένα μικρό αρχείο .json. Εκτός από τα γερμανικά, οι μεταφράσεις έγιναν με τη βοήθεια μηχανής και δεν έχουν ελεγχθεί από φυσικούς ομιλητές. Το εγχειρίδιο υπάρχει στα αγγλικά και στα γερμανικά.</p></div>
+<div><h3>Έντεκα χρωματικά θέματα</h3><p>Άλλαξε όλη τη διεπαφή ανάμεσα σε Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold και Mono.</p></div>
+<div><h3>Αυτόματη ενημέρωση</h3><p>Το πρόγραμμα ελέγχει το GitHub κατά την εκκίνηση, επαληθεύει το άθροισμα SHA-256 ενός νέου build και προσφέρει Επανεκκίνηση τώρα ή Αργότερα.</p></div>
+<div><h3>Ανοιχτός κώδικας</h3><p>Άδεια MIT. Ο κώδικας, ο οδικός χάρτης και οι αποφάσεις πίσω τους βρίσκονται στο GitHub, και τα issues και τα pull requests είναι ευπρόσδεκτα.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Ερωτήσεις</h2>
+<div class="faq">
+<details><summary>Είναι το NyrexVJ πραγματικά δωρεάν;</summary><p>Ναι. Είναι ανοιχτού κώδικα με την άδεια MIT, χωρίς λογαριασμό, χωρίς διαφημίσεις και χωρίς παρακολούθηση.</p></details>
+<details><summary>Σε ποια συστήματα τρέχει;</summary><p>Στα Windows ως ένα μόνο αρχείο .exe και στο Linux (x64) ως ένα μόνο αρχείο ή αρχείο συμπίεσης. Το Linux χρειάζεται glibc 2.35 ή νεότερο, συνεδρία X11 ή XWayland και οδηγό γραφικών με OpenGL 3.3. Δεν υπάρχουν builds για macOS. Και τα δύο builds φτιάχνονται από το συνεχές build για κάθε αλλαγή, αλλά δεν έχει καταγραφεί ακόμα καμία δοκιμή σε Windows ή σε πραγματική κάρτα γραφικών, δες τη <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">σελίδα συμβατότητας</a>.</p></details>
+<details><summary>Λειτουργεί με το VRChat;</summary><p>Ναι. Στείλε την εικόνα στο OBS ή κατάγραψε το παράθυρο εξόδου και χρησιμοποίησε τις παραμέτρους VRChat και τα εργαλεία σκηνής στη σελίδα Σκηνή αν θέλεις. Δεν έχει δοκιμαστεί ακόμα τίποτα μέσα σε πραγματικό κόσμο VRChat.</p></details>
+<details><summary>Χρειάζομαι διαδίκτυο;</summary><p>Μόνο για έλεγχο ενημερώσεων και, αν πατήσεις το κουμπί, για λήψη των βιβλιοθηκών FFmpeg για βίντεο ή του μικρού μοντέλου AI για ανίχνευση ατόμων. Όλα τα άλλα λειτουργούν εκτός σύνδεσης.</p></details>
+<details><summary>Τα Windows δείχνουν προειδοποίηση SmartScreen. Είναι φυσιολογικό;</summary><p>Ναι, επειδή το πρόγραμμα δεν έχει ψηφιακή υπογραφή κώδικα. Διάλεξε Περισσότερες πληροφορίες και μετά Εκτέλεση ούτως ή άλλως. Κάθε build έχει μια λίστα SHA-256 και το πρόγραμμα την ελέγχει μόνο του όταν ενημερώνεται.</p></details>
+<details><summary>Πού βρίσκω βοήθεια;</summary><p>Ξεκίνα με το <a href="../manual/troubleshooting.html">κεφάλαιο αντιμετώπισης προβλημάτων</a> του εγχειριδίου. Για σφάλματα και ιδέες άνοιξε ένα issue στο <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Δοκίμασέ το απόψε</h2>
+<p class="lead center">Ένα αρχείο, χωρίς πρόγραμμα εγκατάστασης, χωρίς λογαριασμό. Κατέβασέ το, πάτα F1 και σε πέντε λεπτά παίζεις.</p>
+<div class="actions center"><a class="btn big" href="download.html">Λήψη NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Το πρώτο σου σόου</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Λογισμικό</h4><ul><li><a href="index.html">Επισκόπηση</a></li><li><a href="download.html">Λήψη</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Αλλαγές</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Εκδόσεις</a></li></ul></div>
+<div><h4>Μάθηση</h4><ul><li><a href="../manual/index.html">Εγχειρίδιο</a></li><li><a href="../manual/first-show.html">Το πρώτο σου σόου</a></li><li><a href="../manual/troubleshooting.html">Αντιμετώπιση προβλημάτων</a></li><li><a href="../manual/shortcuts.html">Πληκτρολόγιο και ποντίκι</a></li></ul></div>
+<div><h4>Έργο</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Οδικός χάρτης</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Συνεισφορά</a></li></ul></div>
+<div><h4>Σχετικά</h4><ul><li><a href="privacy.html">Απόρρητο</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Άδεια MIT</a></li><li><a href="docs.html">Όλα τα έγγραφα</a></li></ul></div>
+</div>
+<p class="fine">Το NyrexVJ είναι ανεξάρτητο έργο ανοιχτού κώδικα. Δεν σχετίζεται με το Resolume, ούτε υποστηρίζεται ή χρηματοδοτείται από αυτό. Τα Resolume, Arena και Avenue είναι ονόματα του αντίστοιχου κατόχου τους.</p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - visual live untuk acara dan pesta VRChat</title>
+<meta name="description" content="NyrexVJ adalah program VJ gratis dan open source untuk visual live. C++ native dan OpenGL, satu file program untuk Windows dan satu untuk Linux, dengan panduan lengkap di dalamnya.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Lompat ke konten</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigasi">
+<a href="index.html" aria-current="page">Ikhtisar</a>
+<a href="../manual/index.html">Panduan</a>
+<a href="download.html">Unduh</a>
+<a href="docs.html">Dokumen</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="id">Bahasa Indonesia</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="index.html" hreflang="id" lang="id" aria-current="true">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Gratis dan open source &middot; Windows dan Linux</span>
+<h1>Visual live untuk <span class="grad">acara VRChat</span> dan pesta</h1>
+<p class="lead">NyrexVJ adalah program VJ gratis yang terinspirasi Resolume Arena. Program ini memutar klip generatif, video, dan adegan 3D di layer, menumpuk efek di atasnya, mengikuti musikmu, dan mengirim gambarnya ke OBS, lewat jaringan, atau ke jendela output layar penuh. C++ native dan OpenGL, tanpa game engine, satu file program untuk Windows dan satu untuk Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Unduh</a>
+<a class="btn big alt" href="../manual/index.html">Baca panduan</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Kode sumber di GitHub &rarr;</a>
+</div>
+<p class="small">Lisensi MIT, gratis, tanpa akun, tanpa iklan. Build pengembangan dipublikasikan sebagai rilis Nightly, jadi masih ada bagian yang kasar.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Jendela utama NyrexVJ dengan kisi klip, tombol deck, pratinjau, jendela master dan klip, serta browser"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>klip generatif</span></li>
+<li><b>92</b><span>efek</span></li>
+<li><b>16</b><span>deck, 15 transisi</span></li>
+<li><b>68</b><span>node untuk efek buatanmu</span></li>
+<li><b>16</b><span>bahasa antarmuka</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Cara kerjanya</h2>
+<p class="lead">Tiga langkah dari mulai pertama sampai gambar di layar besar. Panduan memandumu dalam lima menit.</p>
+<ol class="steps">
+<li><h3>Putar klip</h3><p>Klik sel di kisi klip atau tekan tombol 1 sampai 8 untuk memulai satu kolom penuh. Setiap deck punya empat layer dan delapan kolom, dan kamu bisa meluncur di antara 16 deck.</p></li>
+<li><h3>Tambah efek dan musik</h3><p>Klik efek di Pustaka, pilih sumber audio, dan biarkan Bass, Mid, High, dan Kick menggerakkan slider mana pun. Ketuk tempo dengan tombol spasi.</p></li>
+<li><h3>Kirim keluar</h3><p>Serahkan gambar ke OBS dengan Spout di Windows, kirim lewat NDI, stream lewat SRT, atau buka jendela output layar penuh untuk proyektor.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Pertunjukan pertamamu dalam lima menit &rarr;</a><a class="btn alt" href="../manual/recipes.html">Langkah demi langkah: tugas umum &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Apa yang dilakukannya</h2>
+<p class="lead">Tur singkat. Setiap kartu menautkan ke bab panduan yang menjelaskannya.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Kisi klip dengan klip generatif"><div class="body"><h3>Klip dan efek</h3><p>43 klip generatif (fraktal, adegan 3D raymarching, geometri neon, laser, visual spektrum), 9 klip partikel, dan 100 efek, dari glitch dan kaca sampai jejak umpan balik. Masukkan file shader buatanmu, juga dari Shadertoy, atau file ISF.</p><a class="more" href="../manual/shaders.html">Shader buatanmu &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator dengan bola bercahaya"><div class="body"><h3>Model dan adegan 3D</h3><p>Putar model .glb dan .gltf seperti klip biasa, atau bangun adegan dari bentuk, model, lampu, dan kamera di Clip Creator lalu simpan sebagai file .nyxclip yang portabel. Adegan bisa punya latar belakang transparan, dan layer bisa berbagi satu dunia 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Editor efek node dengan graf node yang saling terhubung"><div class="body"><h3>Efek dari node</h3><p>Bangun efek sendiri di editor node. Graf dari 68 node (gambar, audio, ketukan, matematika, warna, distorsi, derau, bentuk) menjadi satu shader, dan efek adalah file kecil yang bisa kamu bagikan. Node juga bisa membangun transisi deck buatanmu.</p><a class="more" href="../manual/nodes.html">Editor efek node &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Jendela Audio dengan spektrum dan meter level"><div class="body"><h3>Musik dan kontrol live</h3><p>Layer dan efek mengikuti audio sistem, mikrofon, atau line-in, dan hingga empat input bisa berjalan sekaligus. Kendalikan pertunjukan dari controller MIDI, lewat OSC, dari halaman web di ponselmu, atau dari programmu sendiri lewat REST API dan stream WebSocket.</p><a class="more" href="../manual/audio.html">Audio dan musik &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Pengaturan output dengan slice dan NDI"><div class="body"><h3>Output dan proyektor</h3><p>Hingga empat jendela output dengan slice, masker poligon, koreksi warna, projection mapping, warping, dan edge blending. Output Spout (Windows), NDI, SRT, dan RTSP serta perekaman sudah tersedia. Belum ada proyektor sungguhan yang dicoba.</p><a class="more" href="../manual/outputs.html">Output, pemetaan, dan OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Linimasa pertunjukan dengan lajur dan keyframe"><div class="body"><h3>Linimasa pertunjukan</h3><p>Otomasi slider dan sakelar dengan keyframe, ikuti timecode LTC atau MTC, dan tembakkan cue. Aturan bisa bereaksi pada kejadian, dan otomasi pertunjukan DJ memutar set cue sepanjang lagu. Semuanya opsional dan mati sampai kamu menyalakannya.</p><a class="more" href="../manual/timeline.html">Linimasa pertunjukan &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Halaman Sinkronisasi di pengaturan dengan jam ketukan, sumbernya, dan galat fase"><div class="body"><h3>Jam ketukan dan beberapa PC</h3><p>Satu jam ketukan mengikuti ketukan tangan, audio, MIDI clock, timecode, Pro DJ Link, Mixxx, atau Ableton Link. Beberapa PC bisa mengikuti satu master, PC kedua bisa siaga untuk mengambil alih, dan beberapa orang bisa mengedit satu proyek bersama. Fitur ini bawaannya mati dan diuji di satu komputer, bukan di jaringan sungguhan.</p><a class="more" href="../manual/sync.html">Sinkron pertunjukan dan timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Halaman Panggung di pengaturan dengan output Art-Net dan strip DMX di video"><div class="body"><h3>Lampu panggung dan VRChat</h3><p>Kirim Art-Net, gambar strip DMX ke video untuk VRSL, kirim parameter avatar ke VRChat, dan kendalikan matriks LED. Sebuah toolkit memeriksa pengaturanmu dan simulator panggung menunjukkan ke mana proyektor dan dinding jatuh. Belum ada yang dicoba dengan lampu sungguhan, hardware LED, atau world VRChat sungguhan.</p><a class="more" href="../manual/stage.html">Panggung: DMX, VRSL, dan VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Jendela Paket pertunjukan dengan tab Ekspor"><div class="body"><h3>Paket dan impor Resolume</h3><p>Kemas pertunjukan beserta setiap file yang dipakainya ke satu file .nyxshow, pasang paket komunitas berisi preset, shader, dan efek node, atau impor komposisi Resolume dengan ResoPort. Tidak ada yang berubah sebelum kamu menekan Impor atau Pasang.</p><a class="more" href="../manual/presets.html">Preset, paket, dan ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Dibuat untuk berjalan di samping VRChat</h2>
+<p>Program VJ yang menghabiskan seluruh kartu grafis tidak berguna di komputer pesta. NyrexVJ dibuat agar tetap ringan, dan menunjukkan ke mana waktunya terpakai.</p>
+<ul class="checks">
+<li>Layer yang diturunkan ke nol tidak digambar, dan resolusi layer opsional menukar piksel dengan waktu bingkai.</li>
+<li>Video HAP dikirim ke kartu grafis dalam keadaan terkompresi, video lain bisa memakai dekode hardware. Dekode hardware belum pernah dijalankan di kartu grafis sungguhan.</li>
+<li>Halaman Performa menunjukkan klip atau efek mana yang memakan waktu, dan anggaran memori opsional melepas klip yang tidak diputar.</li>
+<li>Art-Net, strip DMX untuk VRSL, dan parameter avatar VRChat lewat OSC sudah termasuk. Belum diuji dengan hardware sungguhan atau world VRChat sungguhan.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Performa di panduan &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Halaman performa di pengaturan dengan waktu bingkai dan memori">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Jendela panduan pengguna di dalam NyrexVJ dengan daftar isi di kiri dan bab di kanan">
+<div>
+<h2>Panduan yang menjadi bagian dari program</h2>
+<p>Tekan F1 di NyrexVJ dan panduan terbuka di jendelanya sendiri, dengan daftar isi, pencarian, dan tautan antar bab. Panduan menjelaskan cara memasang dan memulai, letak setiap jendela dan pengaturan, cara memainkan pertunjukan, dan apa yang harus dilakukan jika ada yang tidak berfungsi. Bab Langkah demi langkah: tugas umum memandu tugas sehari-hari satu klik demi satu klik.</p>
+<p>Teks yang sama ada di situs ini, dalam bahasa Inggris dan Jerman, jadi kamu bisa membacanya sebelum mengunduh apa pun.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Buka panduan</a><a class="btn alt" href="../manual/recipes.html">Langkah demi langkah</a><a class="btn alt" href="../manual/all.html">Semua dalam satu halaman</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Dibuat untuk semalam suntuk</h2>
+<p class="lead">NyrexVJ sudah berkembang pesat sejak panduan pertama. Kebanyakan bagian yang lebih baru mati sampai kamu menyalakannya, dan beberapa ditandai eksperimental. Tes otomatis berjalan dengan gambar buatan komputer dan renderer software di Linux. Belum ada uji coba yang tercatat di kartu grafis sungguhan, proyektor sungguhan, kamera, fixture DMX, kartu NDI atau SDI, VRChat, atau Windows, jadi jika sebuah entri mengatakan belum pernah dicoba, memang itulah maksudnya. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Halaman kompatibilitas</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">rencana uji</a>, dan <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">masalah yang diketahui</a> menyebutkan apa yang masih terbuka.</p>
+<div class="feat">
+<div><h3>Mulai tepat pada ketukan</h3><p>Tahan peluncuran sampai ketukan, birama, dua atau empat birama berikutnya (bawaannya mati). Tandai favorit, tambahkan tag, dan ganti satu klip di setiap sel setiap deck dalam satu langkah yang bisa diurungkan. <a href="../manual/clip-grid.html#quantize">Mulai tepat pada ketukan</a></p></div>
+<div><h3>Aksi lanjutan dan autopilot</h3><p>Klip bisa menentukan apa yang diputar layer berikutnya dan kapan: klip berikutnya, acak, atau bernomor, setelah klip berakhir, setelah beberapa ketukan, atau setelah beberapa bingkai, dengan hingga 64 pengulangan. Autopilot layer melakukan hal yang sama untuk setiap klip di sebuah layer. <a href="../manual/clip-window.html#clip-transport">Aksi lanjutan dan transport</a></p></div>
+<div><h3>Crossfader, bus, dan grup</h3><p>Taruh layer di bus A atau B dan campur dengan crossfader (empat kurva), atau taruh layer di salah satu dari dua grup yang punya opasitas, mode campuran, dan empat slot efek sendiri. Tidak ada yang berubah sampai kamu memakainya. <a href="../manual/layers.html#crossfader-mixer">Bus, grup, dan crossfader</a></p></div>
+<div><h3>Geser, skalakan, dan putar</h3><p>Setiap klip, layer, grup, dan master bisa digeser, diskalakan, dan diputar, dengan gizmo di pratinjau. Transform dan Slice Transform juga efek yang bisa kamu taruh di mana saja dalam rantai, dan Smooth Transform meluncur ke nilai baru. <a href="../manual/layers.html#transform">Menggeser, menskalakan, dan memutar gambar</a></p></div>
+<div><h3>Dasbor</h3><p>Ubah delapan makro menjadi kenop bernama. Satu kenop menggerakkan hingga 16 kontrol, masing-masing dengan rentang, arah, dan kurvanya sendiri, dan yang kamu gerakkan secara manual selalu menang. <a href="../manual/modulation.html#dashboard">Dasbor</a></p></div>
+<div><h3>Urungkan, ulangi, dan clipboard</h3><p>Ctrl+Z mundur melalui hingga 64 perubahan pada slider, klip, efek, grup, dan deck. Salin dan tempel sel, layer, dan efek sebagai teks. Urungkan tidak pernah memulai atau menghentikan klip, dan riwayatnya dilupakan saat kamu menutup program. <a href="../manual/presets.html#undo">Urungkan dan ulangi</a> &middot; <a href="../manual/presets.html#clipboard">Salin dan tempel</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Efek, klip, dan shader</h2>
+<p class="lead">Efek yang lebih baru, dan lebih banyak cara membuat milikmu sendiri.</p>
+<div class="feat">
+<div><h3>Efek umpan balik</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate, dan Slit Scan menyimpan gambar dari saat sebelumnya, dan waktunya adalah detik sungguhan, jadi jejak bertahan sama lamanya pada 30 maupun 144 bingkai per detik. Trails dan Hue Feedback tetap memakai pudar lama per bingkai kecuali kamu menyalakan pudar menurut waktu. Anggaran memori mencegahnya menghabiskan memori grafis. Hanya diukur di renderer software. <a href="../manual/effects.html#feedback-effects">Efek umpan balik</a></p></div>
+<div><h3>Chroma Key dan Edge Mask<span class="badge">Baru</span></h3><p>Chroma Key membuat warna di sekitar sebuah rona menjadi transparan, Edge Mask mempertahankan gambar hanya di tempat yang punya tepi. Chroma Key tidak punya penghapusan spill dan pembersihan tepi, dan opsinya belum dibandingkan dengan Chroma Key Resolume. Diperiksa terhadap perhitungan di renderer software, bukan di kartu grafis. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key dan Edge Mask</a></p></div>
+<div><h3>Transisi buatanmu</h3><p>File shader, file ISF, atau graf node menjadi transisi deck, di samping 15 transisi bawaan. Jika filemu punya kesalahan, pergantian memakai transisi bawaan dan menyebutkan alasannya. <a href="../manual/decks.html#custom-transitions">Transisi buatanmu</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Transisi dari node</a></p></div>
+<div><h3>Alur kerja editor node</h3><p>Kelompokkan node menjadi node buatanmu, taruh komentar di belakangnya, cari, tata, serta salin dan tempel antar efek. Kanvas yang sama menampilkan aturan kejadian dan graf geometri. Graf diperiksa secara keseluruhan sebelum shader dibuat, dan file tidak bisa berisi kode shader. <a href="../manual/nodes.html#nodes-groups">Grup, komentar, salin dan tempel</a></p></div>
+<div><h3>Teks, partikel, dan rantai</h3><p>Tulis klip teks, putar klip partikel, dan simpan empat efek sebuah layer sebagai rantai. Mode eksperimental menjalankan hingga 1.048.576 partikel di kartu grafis dan kembali ke prosesor jika tidak bisa. <a href="../manual/generators.html">Teks, partikel, dan rantai</a></p></div>
+<div><h3>Editor shader</h3><p>Edit shader dengan nomor baris, warna, dan pratinjau live yang tidak pernah menyentuh output, dengan pesan kompilasi di sampingnya dan empat templat untuk memulai. <a href="../manual/shaders.html#shader-editor">Editor shader</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video, dan suara</h2>
+<p class="lead">Gambar dari adegan 3D, file video, dan kamera, beserta suara yang menyertainya.</p>
+<div class="feat">
+<div><h3>Dunia 3D bersama</h3><p>Layer bisa menggambar ke satu ruang dengan satu buffer kedalaman, jadi objek dari layer berbeda saling menutupi di tempat yang tumpang tindih. Setiap layer mempertahankan adegan, efek, dan opasitasnya sendiri. Permukaan tembus pandang hanya bercampur dengan yang ada di belakangnya di dalam layernya sendiri. <a href="../manual/creator.html#shared-worlds">Dunia 3D bersama</a></p></div>
+<div><h3>Gerakan kamera</h3><p>Sebuah adegan memuat hingga delapan kamera. Potong di antaranya pada ketukan atau meluncur ke kamera berikutnya, gulingkan kamera, dan biarkan musik menggerakkan zoom, orbit, dan kemiringan. Orbit kamera, kemiringan, dan bidang pandang adalah kontrol untuk MIDI, OSC, dan linimasa. Ini kamera virtual, NyrexVJ tidak mengikuti kamera sungguhan. <a href="../manual/creator.html#creator-cameras">Kamera dan langit</a></p></div>
+<div><h3>Adegan 3D transparan<span class="badge">Baru</span></h3><p>Gambar adegan tanpa latar belakang agar berada di atas video di bawahnya, dan pilih cara objek tembus pandang diurutkan. 48 dari 92 efek mengisi area transparan, jadi taruh efek itu di layer di bawah atau di master. Spout, NDI, jendela output, dan rekaman live menampilkan area kosong sebagai hitam, hanya render offline yang bisa mempertahankan transparansi. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Musik pada material 3D</h3><p>Musik bisa menggerakkan warna, kekasaran, tekstur, dan permukaan material di adegan 3D, bukan hanya ukuran dan cahayanya. Fitur ini nyala sejak awal dan bisa dimatikan di Pengaturan, Performa. <a href="../manual/creator.html#creator-objects">Objek, material, dan animasi</a></p></div>
+<div><h3>Graf geometri</h3><p>Bangun bentuk 3D dalam beberapa langkah alih-alih memilih bentuk bawaan: mulai dengan sebuah bentuk, subdivisi, kasarkan, pelintir, ulangi dalam cincin atau kisi (hingga 1.024 salinan), dan biarkan musik menggembungkannya. Ini graf tersendiri, bukan editor node efek. <a href="../manual/creator.html#geometry-graphs">Graf geometri</a></p></div>
+<div><h3>Beberapa input audio</h3><p>Hingga empat input berjalan sekaligus, misalnya mixer DJ, mikrofon, dan audio sistem. Satu input, atau campurannya, menggerakkan pertunjukan, dan setiap input juga punya sumber Bass, Mid, High, Level, dan Kick sendiri. Perangkat yang hilang kembali sendiri. Diuji dengan perangkat simulasi, bukan dengan beberapa perangkat sungguhan. <a href="../manual/audio.html#multi-input">Input lain dan campuran</a></p></div>
+<div><h3>Suara klip</h3><p>Video dan file audio bisa memutar suaranya lewat NyrexVJ, dengan mixer untuk layer, dua grup, dan master, sebuah limiter, serta kompresor, tunda, dan reverb di grup dan master. Bawaannya mati. Suara tidak termasuk dalam rekaman dan render offline, dan belum ada yang mendengarkan efeknya di perangkat suara sungguhan. <a href="../manual/video.html#clip-sound">Suara klip</a></p></div>
+<div><h3>Pengelola media</h3><p>Mencantumkan klip yang filenya hilang dan menautkannya lagi ke sebuah file, menemukan file duplikat, menyalin media proyek ke satu folder (untuk stik USB), dan membaca hingga delapan folder media tambahan. Tidak pernah menghapus atau memindahkan file. <a href="../manual/video.html#media-manager">Pengelola media</a></p></div>
+<div><h3>Dekode video</h3><p>Pilih dekoder (otomatis, utamakan hardware, atau software) dan kartu grafis mana yang mendekode. Sebuah tombol menguji dekode hardware, monitor video menampilkan waktu dekode dan unggah, dan Salin laporan jalur video menaruh jalur setiap video yang diputar di clipboard untuk laporan bug. Dekode hardware belum pernah dijalankan di kartu grafis sungguhan. <a href="../manual/video.html#decoder">Memilih dekoder video</a></p></div>
+<div><h3>Warna, HDR, dan cahaya linear</h3><p>LUT .cube, tone mapping untuk video HDR (Dolby Vision dan HDR10+ hanya dideteksi), pengaturan gamut dan transfer untuk setiap output, dan mode cahaya linear eksperimental yang mencampur layer dalam float 16 bit. Gambar yang keluar dari NyrexVJ tetap 8 bit dan SDR, tidak ada output HDR. Diperiksa terhadap model komputer, bukan di layar HDR sungguhan. <a href="../manual/color.html">Warna</a></p></div>
+<div><h3>Optical flow</h3><p>Eksperimental dan bawaannya mati: membuat gambar sela untuk video dan menambahkan motion blur dari gerakan antar bingkai, dalam batas memori grafis. <a href="../manual/video.html#video-flow">Gerakan lebih mulus</a></p></div>
+<div><h3>Menemukan orang</h3><p>Eksperimental dan bawaannya mati: menemukan orang di gambar kamera, NDI, atau stream, baik dengan membandingkannya dengan adegan kosong maupun dengan model AI kecil (U2-Net-P, 4,4 MB) yang kamu unduh sekali, setelah kamu setuju. Tidak ada model yang disertakan di program. Kamu mendapat dua efek masker (Person Key dan Person Cutout, yang benar-benar transparan) dan enam angka yang bisa menggerakkan apa saja. Hanya dicoba dengan gambar buatan komputer. <a href="../manual/live-sources.html#person-detection">Deteksi orang</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Beberapa PC dan beberapa orang</h2>
+<p class="lead">Cara menjalankan pertunjukan di lebih dari satu komputer, dan membagikan serta membangunnya bersama orang lain.</p>
+<div class="feat">
+<div><h3>Sinkron jaringan</h3><p>Ikuti satu master dengan hingga delapan PC (bawaannya mati, ditandatangani dengan kunci, tidak dienkripsi, media tidak pernah dikirim). Fitur ini mengikuti ketukan, tempo, dan status pertunjukan dan bukan kunci bingkai hardware, jadi dua output bisa berbeda sekitar satu bingkai. Diuji di satu komputer, bukan di jaringan sungguhan. <a href="../manual/sync.html#sync-network">Sinkron jaringan</a></p></div>
+<div><h3>Cadangan siaga</h3><p>PC kedua bisa siaga dengan gambar hitam dan mengambil alih secara manual atau, jika kamu mencentangnya, secara otomatis. NyrexVJ tidak memindahkan kabel atau proyektor untukmu, jadi video switcher di depan proyektor harus mengikuti. <a href="../manual/sync.html#sync-failover">Cadangan siaga</a></p></div>
+<div><h3>Kolaborasi</h3><p>Dua orang atau lebih mengedit satu proyek dari komputer masing-masing. Perubahan pada deck yang tidak live langsung tiba, perubahan pada bagian live menunggu sampai kamu mengambilnya, dan bentrokan dicantumkan alih-alih ditimpa. Bawaannya mati, tidak dienkripsi, hanya dicoba antar program di satu komputer. <a href="../manual/sync.html#sync-collab">Kolaborasi</a></p></div>
+<div><h3>Paket pertunjukan</h3><p>Kemas pertunjukan beserta setiap file yang dipakainya ke satu file .nyxshow untuk komputer lain. Membukanya adalah uji coba dulu, dan tidak ada yang berubah sampai kamu menekan Impor. <a href="../manual/presets.html#show-packages">Paket pertunjukan</a></p></div>
+<div><h3>Paket komunitas</h3><p>File .nyxpack membawa preset, shader, efek node, masker, dan pengaturan venue. Konflik dicantumkan lebih dulu, dan plugin hanya disalin, dalam keadaan mati, setelah kamu mencentang bahwa kamu memercayai pembuatnya. <a href="../manual/presets.html#community-packages">Paket komunitas</a></p></div>
+<div><h3>Impor dari Resolume</h3><p>ResoPort membaca komposisi Resolume (.avc) dan mengambil alih klip media pada layer dan kolomnya, opasitas dan mode campuran layer, serta nama deck. Sebuah laporan menyebutkan apa yang diambil alih dan apa yang tidak sebelum ada yang berubah, dan satu Urungkan mengembalikan komposisi lama. Efek, generator, dan otomasi dicantumkan, tidak diimpor. Fitur ini ditulis berdasarkan dua file Resolume sungguhan dan belum pernah dijalankan pada pertunjukan sungguhan. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Plugin</h3><p>Plugin menambahkan sumber modulasi, sumber gambar, sumber sinkron, dan efek video lewat antarmuka C kecil yang stabil untuk setiap versi 1.x. Plugin bisa berjalan di prosesnya sendiri, jadi crash tidak mengakhiri pertunjukan. Ini kode native, bukan sandbox, dan mati sampai kamu mengaktifkannya. <a href="../manual/plugins.html">Plugin</a></p></div>
+<div><h3>Halaman web, WebSocket, dan akses jaringan</h3><p>Halaman web, REST API, dan stream WebSocket untuk aplikasimu sendiri bawaannya mati. Pengaturan, Kontrol mencantumkan setiap bagian yang saat ini menerima koneksi dari komputer lain, beserta port-nya dan apa yang melindunginya. Tidak ada yang dienkripsi. <a href="../manual/control.html#web">Antarmuka web</a></p></div>
+<div><h3>Ruang kerja dan aksesibilitas</h3><p>Simpan susunan jendela dan berikan ke teman, ubah pintasanmu, skalakan antarmuka dari 0,7 sampai 2,5, dan nyalakan kontras tinggi dan navigasi keyboard. Pembaca layar belum berfungsi. <a href="../manual/interface.html">Antarmuka dan aksesibilitas</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Panggung, peralatan DJ, dan VRChat</h2>
+<p class="lead">Untuk lampu, dinding LED, set DJ, dan world VRChat. Semua yang ada di sini diuji dengan perangkat dan program simulasi di satu komputer, bukan dengan lampu sungguhan, hardware LED, peralatan DJ, atau VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL, dan VRChat</h3><p>Kirim Art-Net, gambar strip DMX ke video untuk VRSL, dan kirim parameter avatar ke VRChat lewat OSC, semuanya dari kontrol yang sama. Urutan kanal strip belum diperiksa dengan world VRSL sungguhan. <a href="../manual/stage.html">Panggung: DMX, VRSL, dan VRChat</a></p></div>
+<div><h3>Alat panggung VRChat</h3><p>Jendela yang memeriksa apa yang kamu kirim: status Art-Net, strip, dan VRChat, gambar strip, pola uji lainnya, tombol yang menanyakan apakah node Art-Net menjawab, pendengar yang menampilkan apa yang dikirim VRChat, dan profil untuk pengaturanmu. Tidak menambah output kedua. <a href="../manual/stage.html#vrchat-toolkit">Alat panggung VRChat</a></p></div>
+<div><h3>Pemetaan piksel LED</h3><p>Kirim gambar output ke matriks, strip, dan cincin LED lewat Art-Net, dengan hingga 16 fixture, patch dan jenis fixture untuk masing-masing, gamma, batas daya, dan pola uji untuk pengkabelan. Mode uji offline membangun tata letak tanpa mengirim apa pun. <a href="../manual/stage.html#pixelmap">Pemetaan piksel LED</a></p></div>
+<div><h3>Simulator panggung</h3><p>Ruang 3D yang menunjukkan ke mana proyektor, permukaan proyeksi, platform, dan dinding LED-mu jatuh, dengan pemeriksaan area yang tidak dijangkau proyektor mana pun. Tidak menampilkan kecerahan sungguhan dan belum dibandingkan dengan ruangan sungguhan. <a href="../manual/stage.html#stagesim">Simulator panggung</a></p></div>
+<div><h3>Pemetaan 3D</h3><p>Jelaskan dinding dan pilar dalam meter, taruh proyektor virtual di ruangan, dan kalibrasi dengan titik secara manual. Kalibrasi dengan kamera belum dibuat. <a href="../manual/outputs.html#spatial">Pemetaan 3D ke permukaan</a></p></div>
+<div><h3>Otomasi acara</h3><p>Aturan bereaksi pada sesuatu yang terjadi (ketukan, birama, nilai melewati batas, timecode hilang) dan menggerakkan kontrol apa pun, dengan tunda, gerbang, dan penghitung. Uji coba mencantumkan apa yang akan dilakukan aturan tanpa menggerakkan apa pun. <a href="../manual/timeline.html#timeline-events">Otomasi acara</a></p></div>
+<div><h3>Otomasi pertunjukan DJ</h3><p>Beri setiap lagu pemicu buatanmu (not MIDI, pesan OSC, atau jendela timecode) dan set cue yang diputar pada jam ketukan sejak awal lagu. NyrexVJ tidak mengenali lagu, jadi lagu hanya dimulai saat kamu atau pemicumu memintanya. <a href="../manual/timeline.html#timeline-dj-show">Otomasi pertunjukan DJ</a></p></div>
+<div><h3>Software DJ dan pemutar</h3><p>Ikuti deck Mixxx lewat skrip kecil, Ableton Link lewat program bridge, ketukan pemutar Pro DJ Link, atau plugin sinkron. Unduhan resmi tidak berisi Link bawaan. Perangkat Denon StageLinq hanya dicantumkan, bukan sumber sinkron. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Tautan Unreal Engine</h3><p>Plugin eksperimental untuk Unreal Engine membaca output OSC NyrexVJ di Blueprints dan C++, dengan status koneksi dan waktu pulang-pergi. Bagian Unreal Engine-nya belum pernah dikompilasi. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine dan NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Mengirim keluar dan menjaganya tetap aman</h2>
+<p class="lead">Cara mengeluarkan gambar dari NyrexVJ, dan apa yang diberitahukan program saat pertunjukan bermasalah.</p>
+<div class="feat">
+<div><h3>Output jaringan</h3><p>Kirim gambar utama lewat SRT atau ke server RTSP (bawaannya mati, tidak pernah mulai sendiri, tanpa suara). Tersambung lagi sendiri dan tidak pernah memperlambat pertunjukan. NyrexVJ bukan server RTSP, SDI tidak punya output, dan fitur ini hanya dicoba terhadap FFmpeg dan server uji di satu komputer. <a href="../manual/live-sources.html#network-output">Output jaringan</a></p></div>
+<div><h3>Stream jaringan masuk</h3><p>Empat klip menerima stream RTSP, SRT, atau UDP (bawaannya mati, hanya tiga protokol ini). Versi NDI dari runtime yang terpasang ditampilkan, dan NDI runtime sungguhan belum pernah dimuat dalam tes. <a href="../manual/live-sources.html#network-streams">Stream jaringan</a></p></div>
+<div><h3>Render offline</h3><p>Render pertunjukan ke file video bingkai demi bingkai, dengan kecepatannya sendiri, sehingga pertunjukan yang sama menghasilkan gambar yang sama dua kali di komputer yang sama. Antrean memuat hingga 64 pekerjaan, dan pekerjaan bisa mempertahankan transparansi (ProRes 4444, HAP Alpha, FFV1, atau VP9). Mati sampai kamu mengizinkannya, dan tidak untuk dipakai saat tampil. <a href="../manual/recording.html#record-offline">Render offline</a></p></div>
+<div><h3>Perutean video</h3><p>Putar layer lain, beberapa layer, atau master di dalam sebuah layer, umpankan layer kembali dengan terlambat satu bingkai, dan kirim satu layer lewat Spout, NDI, atau perekaman. <a href="../manual/outputs.html#video-routing">Perutean video</a></p></div>
+<div><h3>Kunci bingkai dan genlock</h3><p>Kunci bingkai software menukar semua jendela output berturut-turut, dan setiap output bisa ditunda 0 sampai 8 bingkai. Genlock hardware tidak dipakai: pengaturan menyebut Tidak aktif dan memberi alasannya. Belum ada yang dicoba di papan sinkron. <a href="../manual/outputs.html#frame-lock">Kunci bingkai dan tunda</a></p></div>
+<div><h3>Memori grafis dan peringatan</h3><p>Halaman Performa memisahkan memori grafis terukur dan perkiraan, menampilkan bingkai paling lambat, dan memperingatkan tentang bingkai lambat, bingkai terbuang, memori, dan unggahan. Anggaran memori opsional melepas klip yang tidak diputar. <a href="../manual/performance.html#perf-memory">Memori grafis</a></p></div>
+<div><h3>Pemeriksaan live</h3><p>Dua sakelar, keduanya bawaannya mati: satu mengawasi gambar output untuk gambar hitam dan beku serta thread render yang macet, yang lain memperingatkan saat memori komputer hampir habis. Keduanya memberi tahu dengan pesan dan baris log dan tidak pernah bertindak sendiri. Layar yang hilang membuat output-nya menunggu di jendela alih-alih memindahkannya ke layar lain. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Keandalan live</a></p></div>
+<div><h3>File yang aman</h3><p>Preset, pengaturan, dan file lain di folder data ditulis ke file sementara lalu diganti namanya, jadi program yang berhenti di tengah jalan meninggalkan file lama dalam keadaan utuh (listrik padam tidak termasuk). File dari versi yang lebih baru disalin ke samping sebelum ada yang menimpanya, dan file yang rusak disisihkan, tidak ditimpa. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">File tersimpan dan versinya</a></p></div>
+<div><h3>Jendela Yang baru<span class="badge">Baru</span></h3><p>Setelah pembaruan, jendela Yang baru mencantumkan setiap perubahan dengan jenisnya dalam warna: Baru dalam hijau, Perubahan dalam kuning, Perbaikan dalam biru, Dihapus dalam merah muda, dan Catatan dalam abu-abu, dengan keterangan di atas daftar. Catatan pembaruan memakai warna yang sama. <a href="../manual/install.html#first-start">Mulai pertama</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Dan masih banyak lagi</h2>
+<div class="feat">
+<div><h3>MIDI, OSC, dan halaman web</h3><p>Pelajari kenop dengan satu klik, dapatkan umpan balik di pad dan fader controller-mu, kendali jarak jauh lewat OSC, halaman browser untuk ponselmu, dan REST API untuk skrip.</p></div>
+<div><h3>Satu jam ketukan</h3><p>Jam ini mengikuti ketukan tangan, audio, timecode LTC atau MTC, MIDI clock, dan sumber DJ di atas, dan daftar cue menembak pada waktu yang tepat.</p></div>
+<div><h3>Perekaman</h3><p>Rekam gambar akhir ke H.264, HEVC, ProRes, HAP, dan lainnya, hingga 4K, dengan suara dari input audiomu. Butuh pustaka FFmpeg.</p></div>
+<div><h3>Sumber live</h3><p>Tampilkan gambar Unreal Engine, TouchDesigner, atau game lewat Spout, serta stream NDI, webcam, atau capture card. NDI butuh NDI runtime gratis, dan belum ada NDI runtime, kamera, atau capture card sungguhan yang dicoba.</p></div>
+<div><h3>Preset dan sesi</h3><p>Tampilan pabrik untuk memulai, preset buatanmu sendiri, dan sesi yang disimpan otomatis dan kembali setelah crash.</p></div>
+<div><h3>Enam belas bahasa</h3><p>Inggris, Jerman, Spanyol, Prancis, Italia, Portugis, Belanda, Jepang, Polandia, Rusia, Turki, Swedia, Ceko, Denmark, Korea, dan Mandarin, ditambah bahasamu sendiri sebagai file .json kecil. Selain bahasa Jerman, terjemahan dibuat dengan bantuan mesin dan belum diperiksa penutur asli. Panduan tersedia dalam bahasa Inggris dan Jerman.</p></div>
+<div><h3>Sebelas tema warna</h3><p>Ganti seluruh antarmuka antara Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold, dan Mono.</p></div>
+<div><h3>Memperbarui sendiri</h3><p>Program memeriksa GitHub saat dimulai, memverifikasi jumlah SHA-256 build baru, dan menawarkan Mulai ulang sekarang atau Nanti.</p></div>
+<div><h3>Open source</h3><p>Lisensi MIT. Kode, roadmap, dan keputusan di baliknya ada di GitHub, dan issue serta pull request sangat diterima.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Pertanyaan</h2>
+<div class="faq">
+<details><summary>Apakah NyrexVJ benar-benar gratis?</summary><p>Ya. Open source di bawah lisensi MIT, tanpa akun, tanpa iklan, dan tanpa pelacakan.</p></details>
+<details><summary>Berjalan di sistem apa saja?</summary><p>Di Windows sebagai satu file .exe, dan di Linux (x64) sebagai satu file atau arsip. Linux butuh glibc 2.35 atau lebih baru, sesi X11 atau XWayland, dan driver grafis dengan OpenGL 3.3. Tidak ada build untuk macOS. Kedua build dibuat oleh build berkelanjutan untuk setiap perubahan, tetapi belum ada uji coba di Windows atau di kartu grafis sungguhan yang tercatat, lihat <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">halaman kompatibilitas</a>.</p></details>
+<details><summary>Apakah berfungsi dengan VRChat?</summary><p>Ya. Kirim gambar ke OBS atau rekam jendela output, dan gunakan parameter VRChat dan alat panggung di halaman Panggung jika kamu mau. Belum ada yang dicoba di dalam world VRChat sungguhan.</p></details>
+<details><summary>Apakah saya butuh internet?</summary><p>Hanya untuk memeriksa pembaruan dan, jika kamu menekan tombolnya, untuk mengunduh pustaka FFmpeg untuk video atau model AI kecil untuk deteksi orang. Semua yang lain berfungsi offline.</p></details>
+<details><summary>Windows menampilkan peringatan SmartScreen. Apakah itu normal?</summary><p>Ya, karena program tidak ditandatangani kode. Pilih More info, lalu Run anyway. Setiap build punya daftar SHA-256, dan program memeriksanya sendiri saat memperbarui.</p></details>
+<details><summary>Di mana saya bisa mendapat bantuan?</summary><p>Mulailah dengan <a href="../manual/troubleshooting.html">bab pemecahan masalah</a> di panduan. Untuk bug dan ide, buka issue di <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Coba malam ini</h2>
+<p class="lead center">Satu file, tanpa installer, tanpa akun. Unduh, tekan F1, dan kamu sudah tampil dalam lima menit.</p>
+<div class="actions center"><a class="btn big" href="download.html">Unduh NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Pertunjukan pertamamu</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="index.html">Ikhtisar</a></li><li><a href="download.html">Unduh</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Rilis</a></li></ul></div>
+<div><h4>Belajar</h4><ul><li><a href="../manual/index.html">Panduan</a></li><li><a href="../manual/first-show.html">Pertunjukan pertamamu</a></li><li><a href="../manual/troubleshooting.html">Pemecahan masalah</a></li><li><a href="../manual/shortcuts.html">Keyboard dan mouse</a></li></ul></div>
+<div><h4>Proyek</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issue</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Berkontribusi</a></li></ul></div>
+<div><h4>Tentang</h4><ul><li><a href="privacy.html">Privasi</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Lisensi MIT</a></li><li><a href="docs.html">Semua dokumen</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ adalah proyek open source independen. Proyek ini tidak berafiliasi dengan, didukung oleh, atau disponsori oleh Resolume. Resolume, Arena, dan Avenue adalah nama milik pemiliknya masing-masing.</p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - визуали уживо за VRChat догађаје и журке</title>
+<meta name="description" content="NyrexVJ је бесплатан VJ програм отвореног кода за визуале уживо. Нативни C++ и OpenGL, једна датотека програма за Windows и једна за Linux, са уграђеним комплетним упутством.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Пређи на садржај</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Навигација">
+<a href="index.html" aria-current="page">Преглед</a>
+<a href="../manual/index.html">Упутство</a>
+<a href="download.html">Преузимање</a>
+<a href="docs.html">Документација</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Дневник измена</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="sr">Српски</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="index.html" hreflang="sr" lang="sr" aria-current="true">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Бесплатно и отвореног кода &middot; Windows и Linux</span>
+<h1>Визуали уживо за <span class="grad">VRChat догађаје</span> и журке</h1>
+<p class="lead">NyrexVJ је бесплатан VJ програм у духу програма Resolume Arena. Пушта генеративне клипове, видео снимке и 3D сцене на слојевима, слаже ефекте преко њих, прати твоју музику и шаље слику у OBS, преко мреже или у излазни прозор на целом екрану. Нативни C++ и OpenGL, без game engine-а, једна датотека програма за Windows и једна за Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Преузимање</a>
+<a class="btn big alt" href="../manual/index.html">Прочитај упутство</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Изворни код на GitHub-у &rarr;</a>
+</div>
+<p class="small">MIT лиценца, бесплатно, без налога, без реклама. Развојне верзије објављују се као Nightly издање, па очекуј грубе ивице.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Главни прозор програма NyrexVJ са мрежом клипова, дугмадима декова, прегледом, прозорима мастера и клипа и прегледачем"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>генеративних клипова</span></li>
+<li><b>92</b><span>ефеката</span></li>
+<li><b>16</b><span>декова, 15 прелаза</span></li>
+<li><b>68</b><span>чворова за сопствене ефекте</span></li>
+<li><b>16</b><span>језика интерфејса</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Како функционише</h2>
+<p class="lead">Три корака од првог покретања до слике на великом екрану. Упутство те води кроз то за пет минута.</p>
+<ol class="steps">
+<li><h3>Пуштај клипове</h3><p>Кликни ћелију у мрежи клипова или притисни тастере 1 до 8 да покренеш целу колону. Сваки дек има четири слоја и осам колона, а можеш да клизиш између 16 декова.</p></li>
+<li><h3>Додај ефекте и музику</h3><p>Кликни ефекат у Библиотеци, изабери извор звука и пусти да Бас, Средњи, Високи и Кик померају било који клизач. Тапни темпо размакницом.</p></li>
+<li><h3>Пошаљи напоље</h3><p>Предај слику OBS-у преко Spout-а на Windows-у, пошаљи је преко NDI-ја, стримуј је преко SRT-а или отвори излазне прозоре на целом екрану за пројекторе.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Твој први шоу за пет минута &rarr;</a><a class="btn alt" href="../manual/recipes.html">Корак по корак: уобичајени послови &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Шта ради</h2>
+<p class="lead">Кратак обилазак. Свака картица води до поглавља упутства које то објашњава.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Мрежа клипова са генеративним клиповима"><div class="body"><h3>Клипови и ефекти</h3><p>43 генеративна клипа (фрактали, raymarched 3D сцене, неонска геометрија, ласери, визуали спектра), 9 клипова честица и 100 ефеката, од глича и стакла до трагова повратне спреге. Убаци сопствене датотеке шејдера, и оне са Shadertoy-а, или ISF датотеке.</p><a class="more" href="../manual/shaders.html">Твоји сопствени шејдери &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator са сјајном сфером"><div class="body"><h3>3D модели и сцене</h3><p>Пуштај .glb и .gltf моделе као било који клип или прави сцене од облика, модела, светала и камера у Clip Creator-у и чувај их као преносиве .nyxclip датотеке. Сцена може да има провидну позадину, а слојеви могу да деле један 3D свет.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Уређивач ефеката са чворовима са графом повезаних чворова"><div class="body"><h3>Ефекти од чворова</h3><p>Прави сопствене ефекте у уређивачу чворова. Граф од 68 чворова (слика, звук, бит, математика, боја, изобличење, шум, облици) постаје један шејдер, а ефекти су мале датотеке које можеш да делиш. Чворови праве и сопствене прелазе декова.</p><a class="more" href="../manual/nodes.html">Уређивач ефеката са чворовима &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Прозор Звук са спектром и мерачима нивоа"><div class="body"><h3>Музика и управљање уживо</h3><p>Слојеви и ефекти прате системски звук, микрофон или линијски улаз, а до четири улаза могу да раде истовремено. Управљај шоуом са MIDI контролера, преко OSC-а, са веб странице на телефону или из сопственог програма преко REST API-ја и WebSocket стрима.</p><a class="more" href="../manual/audio.html">Звук и музика &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Подешавања излаза са исечцима и NDI-јем"><div class="body"><h3>Излази и пројектори</h3><p>До четири излазна прозора са исечцима, полигоналним маскама, корекцијом боја, пројекционим мапирањем, искривљењем и стапањем ивица. Spout (Windows), NDI, SRT и RTSP излаз и снимање су уграђени. Још није пробано ни са једним правим пројектором.</p><a class="more" href="../manual/outputs.html">Излази, мапирање и OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Временска линија шоуа са тракама и кључним кадровима"><div class="body"><h3>Временска линија шоуа</h3><p>Аутоматизуј клизаче и прекидаче кључним кадровима, прати LTC или MTC тајмкод и покрећи кјуове. Правила могу да реагују на догађаје, а аутоматизација DJ шоуа пушта сетове кјуова уз песму. Све то је опционо и искључено док га не укључиш.</p><a class="more" href="../manual/timeline.html">Временска линија шоуа &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Страница Синхронизација у подешавањима са сатом бита, његовим извором и грешком фазе"><div class="body"><h3>Сат бита и више рачунара</h3><p>Један сат бита прати тапкање, звук, MIDI сат, тајмкод, Pro DJ Link, Mixxx или Ableton Link. Више рачунара може да прати један мастер, други рачунар може да чека у резерви да преузме, а људи могу заједно да уређују један пројекат. Ово је подразумевано искључено и тестирано на једном рачунару, не на правој мрежи.</p><a class="more" href="../manual/sync.html">Синхронизација шоуа и тајмкод &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Страница Бина у подешавањима са Art-Net излазом и DMX траком у видеу"><div class="body"><h3>Сценска светла и VRChat</h3><p>Шаљи Art-Net, цртај DMX траку у видео за VRSL, шаљи параметре аватара у VRChat и покрећи LED матрице. Алати проверавају твоје подешавање, а симулатор бине показује где падају пројектори и зидови. Ништа од тога није пробано са правим светлима, LED хардвером или правим VRChat светом.</p><a class="more" href="../manual/stage.html">Бина: DMX, VRSL и VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Прозор Пакет шоуа са картицом Извоз"><div class="body"><h3>Пакети и Resolume увоз</h3><p>Спакуј шоу и сваку датотеку коју користи у једну .nyxshow датотеку, инсталирај пакете заједнице са предлошцима, шејдерима и ефектима са чворовима или увези Resolume композицију помоћу ResoPort-а. Ништа се не мења пре него што притиснеш Увези или Инсталирај.</p><a class="more" href="../manual/presets.html">Предлошци, пакети и ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Направљено да ради поред VRChat-а</h2>
+<p>VJ програм који поједе целу графичку картицу не вреди ништа на рачунару за журку. NyrexVJ је направљен да остане лаган и показује ти где одлази време.</p>
+<ul class="checks">
+<li>Слојеви утишани на нулу се не цртају, а опциона резолуција слоја мења пикселе за време кадра.</li>
+<li>HAP видео снимци иду на графичку картицу компримовани, остали видео снимци могу да користе хардверско декодирање. Хардверско декодирање никада није покренуто на правој графичкој картици.</li>
+<li>Страница Перформансе показује који клип или ефекат троши време, а опциони буџет меморије ослобађа клипове који се не пуштају.</li>
+<li>Art-Net, DMX трака за VRSL и параметри VRChat аватара преко OSC-а су укључени. Још нису тестирани са правим хардвером или правим VRChat светом.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Перформансе у упутству &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Страница перформанси у подешавањима са временима кадрова и меморијом">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Прозор корисничког упутства унутар програма NyrexVJ са садржајем лево и поглављем десно">
+<div>
+<h2>Упутство које је део програма</h2>
+<p>Притисни F1 у програму NyrexVJ и упутство се отвара у сопственом прозору, са садржајем, претрагом и везама између поглавља. Објашњава како да инсталираш и покренеш програм, где је сваки прозор и подешавање, како да пустиш шоу и шта да радиш када нешто не ради. Поглавље Корак по корак: уобичајени послови води кроз свакодневне задатке клик по клик.</p>
+<p>Исти текст је на овом сајту, на енглеском и немачком, па можеш да га прочиташ пре него што било шта преузмеш.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Отвори упутство</a><a class="btn alt" href="../manual/recipes.html">Корак по корак</a><a class="btn alt" href="../manual/all.html">Све на једној страници</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Направљено за целу ноћ</h2>
+<p class="lead">NyrexVJ је много порастао од првог упутства. Већина новијих делова искључена је док их не укључиш, а неки су означени као експериментални. Аутоматски тестови раде са сликама које прави рачунар и софтверским рендерером на Linux-у. Још није забележен ниједан тест на правој графичкој картици, правом пројектору, камери, DMX уређају, NDI или SDI картици, у VRChat-у или на Windows-у, па када у ставци пише да никада није пробано, то је тачно оно што значи. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Страница компатибилности</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">план тестирања</a> и <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">познати проблеми</a> говоре шта је још отворено.</p>
+<div class="feat">
+<div><h3>Покретање на бит</h3><p>Задржи покретање до следећег бита, такта, два или четири такта (подразумевано искључено). Означи омиљене, додај ознаке и замени један клип у свакој ћелији сваког дека у једном кораку који може да се опозове. <a href="../manual/clip-grid.html#quantize">Покретање на бит</a></p></div>
+<div><h3>Пратеће радње и аутопилот</h3><p>Клип може да каже шта слој пушта следеће и када: следећи, насумичан или нумерисан клип, после краја клипа, после неколико битова или неколико кадрова, са до 64 понављања. Аутопилот слоја ради исто за сваки клип слоја. <a href="../manual/clip-window.html#clip-transport">Пратеће радње и транспорт</a></p></div>
+<div><h3>Кросфејдер, магистрале и групе</h3><p>Стави слојеве на магистралу A или B и мешај их кросфејдером (четири криве), или стави слојеве у једну од две групе које имају сопствену непровидност, режим мешања и четири слота за ефекте. Ништа се не мења док то не употребиш. <a href="../manual/layers.html#crossfader-mixer">Магистрале, групе и кросфејдер</a></p></div>
+<div><h3>Помери, скалирај и окрени</h3><p>Сваки клип, слој, група и мастер могу да се померају, скалирају и окрећу, са гизмом у прегледу. Transform и Slice Transform су и ефекти које можеш да ставиш било где у ланцу, а Smooth Transform клизи до нових вредности. <a href="../manual/layers.html#transform">Померање, скалирање и окретање слика</a></p></div>
+<div><h3>Контролна табла</h3><p>Претвори осам макроа у именована дугмад. Једно дугме помера до 16 контрола, сваку са сопственим опсегом, смером и кривом, а оно што помериш ручно увек има предност. <a href="../manual/modulation.html#dashboard">Контролна табла</a></p></div>
+<div><h3>Опозив, понављање и клипборд</h3><p>Ctrl+Z се враћа кроз до 64 измене клизача, клипова, ефеката, група и декова. Копирај и налепи ћелије, слојеве и ефекте као текст. Опозив никада не покреће нити зауставља клип, а историја се заборавља када затвориш програм. <a href="../manual/presets.html#undo">Опозив и понављање</a> &middot; <a href="../manual/presets.html#clipboard">Копирање и лепљење</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Ефекти, клипови и шејдери</h2>
+<p class="lead">Новији ефекти и више начина да направиш своје.</p>
+<div class="feat">
+<div><h3>Ефекти повратне спреге</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate и Slit Scan чувају слику од малопре, а њихова времена су праве секунде, па траг траје исто на 30 као на 144 кадра у секунди. Trails и Hue Feedback задржавају старо бледење по кадру осим ако не укључиш бледење по времену. Буџет меморије их спречава да поједу графичку меморију. Мерено само на софтверском рендереру. <a href="../manual/effects.html#feedback-effects">Ефекти повратне спреге</a></p></div>
+<div><h3>Chroma Key и Edge Mask<span class="badge">Ново</span></h3><p>Chroma Key чини боје око једне нијансе провидним, Edge Mask задржава слику само где има ивице. Chroma Key нема уклањање преливања ни чишћење ивица, а његове опције нису поређене са Chroma Key-ем у Resolume-у. Проверено према прорачуну на софтверском рендереру, не на графичкој картици. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key и Edge Mask</a></p></div>
+<div><h3>Твоји сопствени прелази</h3><p>Датотека шејдера, ISF датотека или граф чворова постаје прелаз дека, поред 15 уграђених. Ако твоја датотека има грешку, промена користи уграђени прелаз и каже зашто. <a href="../manual/decks.html#custom-transitions">Твоји сопствени прелази</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Прелази од чворова</a></p></div>
+<div><h3>Рад у уређивачу чворова</h3><p>Групиши чворове у сопствене чворове, стављај коментаре иза њих, претражуј, распоређуј и копирај и лепи између ефеката. Исто платно приказује правила догађаја и граф геометрије. Граф се проверава у целини пре него што се направи шејдер, а датотека не може да садржи код шејдера. <a href="../manual/nodes.html#nodes-groups">Групе, коментари, копирање и лепљење</a></p></div>
+<div><h3>Текст, честице и ланци</h3><p>Пиши текстуалне клипове, пуштај клипове честица и чувај четири ефекта слоја као ланац. Експериментални режим покреће до 1.048.576 честица на графичкој картици и прелази на процесор када то не може. <a href="../manual/generators.html">Текст, честице и ланци</a></p></div>
+<div><h3>Уређивач шејдера</h3><p>Уређуј шејдер са бројевима редова, бојама и прегледом уживо који никада не дира излаз, са порукама компајлирања поред и четири предлошка за почетак. <a href="../manual/shaders.html#shader-editor">Уређивач шејдера</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, видео и звук</h2>
+<p class="lead">Слике из 3D сцена, видео датотека и камера, и звук који иде уз њих.</p>
+<div class="feat">
+<div><h3>Заједнички 3D светови</h3><p>Слојеви могу да цртају у један простор са једним бафером дубине, па објекти различитих слојева скривају једни друге где се преклапају. Сваки слој задржава сопствену сцену, ефекте и непровидност. Провидна површина се меша само са оним што је иза ње унутар њеног слоја. <a href="../manual/creator.html#shared-worlds">Заједнички 3D светови</a></p></div>
+<div><h3>Покрети камере</h3><p>Сцена садржи до осам камера. Сеци између њих на бит или клизи у следећу, ваљај камеру и пусти да музика покреће зум, орбиту и нагиб. Орбита, нагиб и видно поље камере су контроле за MIDI, OSC и временску линију. То је виртуелна камера, NyrexVJ не прати праву. <a href="../manual/creator.html#creator-cameras">Камере и небо</a></p></div>
+<div><h3>Провидне 3D сцене<span class="badge">Ново</span></h3><p>Цртај сцену без позадине да лежи преко видеа испод ње и изабери како се сортирају провидни објекти. 48 од 92 ефекта попуњава провидну област, па их стави на слој испод или на мастер. Spout, NDI, излазни прозор и снимак уживо приказују празну област као црну, само офлајн рендеровање може да задржи провидност. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Музика на 3D материјалима</h3><p>Музика може да покреће боју, храпавост, текстуру и површину материјала у 3D сцени, а не само његову величину и светло. Укључено је на почетку и може се искључити у Подешавања, Перформансе. <a href="../manual/creator.html#creator-objects">Објекти, материјали и анимација</a></p></div>
+<div><h3>Графови геометрије</h3><p>Направи 3D облик у неколико корака уместо да бираш уграђени: почни од облика, подели га, нахрапави га, уврни га, понови га у прстену или мрежи (до 1.024 копије) и пусти да га музика надува. То је засебан граф, а не уређивач ефеката са чворовима. <a href="../manual/creator.html#geometry-graphs">Графови геометрије</a></p></div>
+<div><h3>Више аудио улаза</h3><p>До четири улаза раде истовремено, на пример DJ миксета, микрофон и системски звук. Један улаз, или микс, покреће шоу, а сваки улаз има и сопствене изворе Бас, Средњи, Високи, Ниво и Кик. Изгубљени уређаји се сами враћају. Тестирано са симулираним уређајима, не са више правих. <a href="../manual/audio.html#multi-input">Више улаза и микс</a></p></div>
+<div><h3>Звук клипа</h3><p>Видео снимци и аудио датотеке могу да пуштају звук кроз NyrexVJ, са миксером за слојеве, две групе и мастер, лимитером и компресором, кашњењем и ревербом на групама и мастеру. Подразумевано је искључено. Звук није део снимака и офлајн рендеровања, а ефекте још нико није слушао на правом звучном уређају. <a href="../manual/video.html#clip-sound">Звук клипа</a></p></div>
+<div><h3>Менаџер медија</h3><p>Наводи клипове чија је датотека нестала и поново их повезује са датотеком, проналази дупле датотеке, копира медије пројекта у једну фасциклу (за USB стик) и чита до осам додатних фасцикли медија. Никада не брише нити премешта датотеку. <a href="../manual/video.html#media-manager">Менаџер медија</a></p></div>
+<div><h3>Декодирање видеа</h3><p>Изабери декодер (аутоматски, предност хардверу или софтвер) и која графичка картица декодира. Дугме тестира хардверско декодирање, видео монитор приказује времена декодирања и отпремања, а Копирај извештај о путањи видеа ставља путању сваког видеа који се пушта у клипборд за пријаву грешке. Хардверско декодирање никада није покренуто на правој графичкој картици. <a href="../manual/video.html#decoder">Избор видео декодера</a></p></div>
+<div><h3>Боја, HDR и линеарно светло</h3><p>.cube LUT, мапирање тонова за HDR видео снимке (Dolby Vision и HDR10+ се само препознају), подешавање гамута и преноса за сваки излаз и експериментални режим линеарног светла који меша слојеве у 16-битном float формату. Слика која напушта NyrexVJ остаје 8-битна и SDR, нема HDR излаза. Проверено према рачунарском моделу, не на правом HDR екрану. <a href="../manual/color.html">Боја</a></p></div>
+<div><h3>Оптички ток</h3><p>Експериментално и подразумевано искључено: прави међуслике за видео снимке и додаје замућење покрета из кретања између кадрова, у оквиру ограничења графичке меморије. <a href="../manual/video.html#video-flow">Глаткије кретање</a></p></div>
+<div><h3>Проналажење људи</h3><p>Експериментално и подразумевано искључено: проналази људе у слици камере, NDI-ја или стрима, било поређењем са празном сценом или малим AI моделом (U2-Net-P, 4,4 MB) који преузмеш једном, пошто се сложиш. Ниједан модел није укључен у програм. Добијаш два ефекта маске (Person Key и Person Cutout, који је заиста провидан) и шест бројева који могу да покрећу било шта. Пробано само са сликама које прави рачунар. <a href="../manual/live-sources.html#person-detection">Препознавање особа</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Више рачунара и више људи</h2>
+<p class="lead">Начини да покренеш шоу на више од једног рачунара и да га делиш и правиш са другима.</p>
+<div class="feat">
+<div><h3>Мрежна синхронизација</h3><p>Прати један мастер са до осам рачунара (подразумевано искључено, потписано кључем, није шифровано, медији се никада не шаљу). Прати бит, темпо и стање шоуа и није хардверско закључавање кадрова, па два излаза могу да се разликују за око један кадар. Тестирано на једном рачунару, не на правој мрежи. <a href="../manual/sync.html#sync-network">Мрежна синхронизација</a></p></div>
+<div><h3>Врућа резерва</h3><p>Други рачунар може да чека у резерви са црном сликом и да преузме ручно или, ако то означиш, сам. NyrexVJ не пребацује каблове ни пројекторе уместо тебе, па видео свич испред пројектора мора да прати. <a href="../manual/sync.html#sync-failover">Врућа резерва</a></p></div>
+<div><h3>Сарадња</h3><p>Две или више особа уређују један пројекат са својих рачунара. Измене дека који није уживо стижу одмах, измене дела уживо чекају док их не преузмеш, а сукоби се наводе уместо да се препишу. Подразумевано искључено, није шифровано, пробано само између програма на једном рачунару. <a href="../manual/sync.html#sync-collab">Сарадња</a></p></div>
+<div><h3>Пакети шоуа</h3><p>Спакуј шоу и сваку датотеку коју користи у једну .nyxshow датотеку за други рачунар. Отварање је прво пробни рад, и ништа се не мења док не притиснеш Увези. <a href="../manual/presets.html#show-packages">Пакети шоуа</a></p></div>
+<div><h3>Пакети заједнице</h3><p>.nyxpack датотека доноси предлошке, шејдере, ефекте са чворовима, маске и подешавања простора. Сукоби се наводе прво, а додатак се копира, искључен, тек пошто означиш да верујеш аутору. <a href="../manual/presets.html#community-packages">Пакети заједнице</a></p></div>
+<div><h3>Увоз из Resolume-а</h3><p>ResoPort чита Resolume композицију (.avc) и преузима медијске клипове на њиховом слоју и колони, непровидност и режим мешања слојева и називе декова. Извештај каже шта је преузето, а шта није, пре него што се било шта промени, а један Опозив враћа стару композицију. Ефекти, генератори и аутоматизација се наводе, не увозе. Написан је према две праве Resolume датотеке и никада није покренут на правом шоуу. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Додаци</h3><p>Додатак додаје изворе модулације, изворе слике, изворе синхронизације и видео ефекте преко малог C интерфејса који је стабилан за сваку 1.x верзију. Додатак може да ради у сопственом процесу, па пад не завршава шоу. То је нативни код, а не изоловано окружење, и искључен је док га не омогућиш. <a href="../manual/plugins.html">Додаци</a></p></div>
+<div><h3>Веб страница, WebSocket и мрежни приступ</h3><p>Веб страница, REST API и WebSocket стрим за твоје апликације подразумевано су искључени. Подешавања, Управљање наводи сваки део који тренутно прихвата везе са других рачунара, са његовим портом и оним што га штити. Ништа од тога није шифровано. <a href="../manual/control.html#web">Веб интерфејс</a></p></div>
+<div><h3>Радни простори и приступачност</h3><p>Чувај распореде прозора и дај их пријатељу, мењај пречице, скалирај интерфејс од 0,7 до 2,5 и укључи висок контраст и навигацију тастатуром. Читачи екрана још не раде. <a href="../manual/interface.html">Интерфејс и приступачност</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Бина, DJ опрема и VRChat</h2>
+<p class="lead">За светла, LED зидове, DJ сетове и VRChat светове. Све овде је тестирано са симулираним уређајима и програмима на једном рачунару, не са правим светлима, LED хардвером, DJ опремом или VRChat-ом.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL и VRChat</h3><p>Шаљи Art-Net, цртај DMX траку у видео за VRSL и шаљи параметре аватара у VRChat преко OSC-а, све са истих контрола. Редослед канала траке још није проверен у правом VRSL свету. <a href="../manual/stage.html">Бина: DMX, VRSL и VRChat</a></p></div>
+<div><h3>Алати бине за VRChat</h3><p>Прозор који проверава шта шаљеш: стање Art-Net-а, траке и VRChat-а, цртеж траке, још тест слика, дугме које пита Art-Net чвор да ли одговара, слушалац који показује шта VRChat шаље и профили за твоја подешавања. Не додаје други излаз. <a href="../manual/stage.html#vrchat-toolkit">Алати бине за VRChat</a></p></div>
+<div><h3>LED мапирање пиксела</h3><p>Шаљи излазну слику на LED матрице, траке и прстенове преко Art-Net-а, са до 16 уређаја, печом и типом уређаја за сваки, гамом, ограничењем снаге и тест сликама за ожичење. Офлајн тест режим прави распоред без слања било чега. <a href="../manual/stage.html#pixelmap">LED мапирање пиксела</a></p></div>
+<div><h3>Симулатор бине</h3><p>3D просторија која показује где падају твоји пројектори, површине пројекције, платформе и LED зидови, са провером области до којих не стиже ниједан пројектор. Не приказује праву осветљеност и није поређен са правом просторијом. <a href="../manual/stage.html#stagesim">Симулатор бине</a></p></div>
+<div><h3>3D мапирање</h3><p>Опиши зидове и стубове у метрима, постави виртуелни пројектор у просторију и калибриши ручно помоћу тачака. Калибрација камером није направљена. <a href="../manual/outputs.html#spatial">3D мапирање на површине</a></p></div>
+<div><h3>Аутоматизација догађаја</h3><p>Правила реагују на нешто што се деси (бит, такт, вредност преко границе, изгубљен тајмкод) и померају било коју контролу, са кашњењима, капијама и бројачима. Пробни рад наводи шта би правила урадила без померања било чега. <a href="../manual/timeline.html#timeline-events">Аутоматизација догађаја</a></p></div>
+<div><h3>Аутоматизација DJ шоуа</h3><p>Дај свакој песми сопствени окидач (MIDI ноту, OSC поруку или прозор тајмкода) и сет кјуова који се пушта на сату бита од почетка песме. NyrexVJ не препознаје нумере, па песма почиње само када ти или твој окидач то кажете. <a href="../manual/timeline.html#timeline-dj-show">Аутоматизација DJ шоуа</a></p></div>
+<div><h3>DJ софтвер и плејери</h3><p>Прати Mixxx дек преко мале скрипте, Ableton Link преко програма моста, битове Pro DJ Link плејера или додатак за синхронизацију. Званична преузимања немају уграђен Link. Denon StageLinq уређаји се само наводе, нису извор синхронизације. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Веза са Unreal Engine-ом</h3><p>Експериментални додатак за Unreal Engine чита OSC излаз програма NyrexVJ у Blueprint-има и C++-у, са статусом везе и повратним временом. Његов Unreal Engine део још никада није компајлиран. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine и NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Слање напоље и безбедност</h2>
+<p class="lead">Начини да се слика извуче из програма NyrexVJ и шта ти програм говори када шоу крене наопако.</p>
+<div class="feat">
+<div><h3>Мрежни излаз</h3><p>Шаљи главну слику преко SRT-а или на RTSP сервер (подразумевано искључено, никада не почиње само, без звука). Сам се поново повезује и никада не успорава шоу. NyrexVJ није RTSP сервер, SDI нема излаз, а пробано је само са FFmpeg-ом и тест сервером на једном рачунару. <a href="../manual/live-sources.html#network-output">Мрежни излаз</a></p></div>
+<div><h3>Улазни мрежни стримови</h3><p>Четири клипа примају RTSP, SRT или UDP стрим (подразумевано искључено, само ова три протокола). Приказује се NDI верзија инсталираног runtime-а, а прави NDI runtime никада није учитан у тесту. <a href="../manual/live-sources.html#network-streams">Мрежни стримови</a></p></div>
+<div><h3>Офлајн рендеровање</h3><p>Рендеруј шоу у видео датотеку кадар по кадар, сопственим темпом, тако да исти шоу двапут даје исте слике на истом рачунару. Ред држи до 64 посла, а посао може да задржи провидност (ProRes 4444, HAP Alpha, FFV1 или VP9). Искључено док га не дозволиш, и није за употребу током наступа. <a href="../manual/recording.html#record-offline">Офлајн рендеровање</a></p></div>
+<div><h3>Усмеравање видеа</h3><p>Пуштај други слој, више слојева или мастер унутар слоја, враћај слој у повратну спрегу један кадар касније и шаљи један слој преко Spout-а, NDI-ја или снимања. <a href="../manual/outputs.html#video-routing">Усмеравање видеа</a></p></div>
+<div><h3>Закључавање кадрова и genlock</h3><p>Софтверско закључавање кадрова замењује све излазне прозоре један одмах за другим, а сваки излаз може да се одложи за 0 до 8 кадрова. Хардверски genlock се не користи: подешавања кажу Није активно и наводе разлог. Ништа није пробано на плочи за синхронизацију. <a href="../manual/outputs.html#frame-lock">Закључавање кадрова и кашњење</a></p></div>
+<div><h3>Графичка меморија и упозорења</h3><p>Страница Перформансе раздваја измерену и процењену графичку меморију, приказује најспорије кадрове и упозорава на споре кадрове, одбачене кадрове, меморију и отпремања. Опциони буџет меморије ослобађа клипове који се не пуштају. <a href="../manual/performance.html#perf-memory">Графичка меморија</a></p></div>
+<div><h3>Провере уживо</h3><p>Два прекидача, оба подразумевано искључена: један надзире излазну слику због црних и замрзнутих слика и заглављене нити рендеровања, други упозорава када понестаје меморије рачунара. Обавештавају те поруком и редом у дневнику и никада не делују сами. Екран који нестане оставља свој излаз да чека у прозору уместо да га премести на други екран. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Поузданост уживо</a></p></div>
+<div><h3>Безбедне датотеке</h3><p>Предлошци, подешавања и остале датотеке у фасцикли са подацима уписују се у привремену датотеку и преименују, па програм који стане на пола оставља стару датотеку целу (нестанак струје није покривен). Датотека из новије верзије копира се на страну пре него што је било шта препише, а оштећена датотека се склања, не преписује. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Сачуване датотеке и њихове верзије</a></p></div>
+<div><h3>Прозор Шта је ново<span class="badge">Ново</span></h3><p>После ажурирања прозор Шта је ново наводи сваку измену са њеном врстом у боји: Ново зелено, Измена жуто, Исправка плаво, Уклоњено светлоцрвено и Напомена сиво, са легендом изнад листе. Белешке о ажурирању користе исте боје. <a href="../manual/install.html#first-start">Прво покретање</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>И још много тога</h2>
+<div class="feat">
+<div><h3>MIDI, OSC и веб страница</h3><p>Научи дугме једним кликом, добијај повратну информацију на падовима и фејдерима контролера, даљинско управљање преко OSC-а, страница у прегледачу за телефон и REST API за скрипте.</p></div>
+<div><h3>Један сат бита</h3><p>Прати тапкање, звук, LTC или MTC тајмкод, MIDI сат и DJ изворе изнад, а листа кјуова их покреће у право време.</p></div>
+<div><h3>Снимање</h3><p>Снимај коначну слику у H.264, HEVC, ProRes, HAP и друге формате, до 4K, са звуком са аудио улаза. Потребне су FFmpeg библиотеке.</p></div>
+<div><h3>Извори уживо</h3><p>Приказуј слику из Unreal Engine-а, TouchDesigner-а или игре преко Spout-а, као и NDI стримове, веб камере или картице за хватање. NDI-ју је потребан бесплатни NDI runtime, а још није пробан ниједан прави NDI runtime, камера или картица за хватање.</p></div>
+<div><h3>Предлошци и сесије</h3><p>Фабрички изгледи за почетак, твоји сопствени предлошци и сесија која се аутоматски чува и враћа после пада.</p></div>
+<div><h3>Шеснаест језика</h3><p>Енглески, немачки, шпански, француски, италијански, португалски, холандски, јапански, пољски, руски, турски, шведски, чешки, дански, корејски и кинески, плус твој сопствени језик као мала .json датотека. Осим немачког, преводи су направљени уз помоћ машине и нису их прегледали изворни говорници. Упутство постоји на енглеском и немачком.</p></div>
+<div><h3>Једанаест тема боја</h3><p>Пребаци цео интерфејс између тема Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold и Mono.</p></div>
+<div><h3>Само се ажурира</h3><p>Програм при покретању проверава GitHub, проверава SHA-256 збир нове верзије и нуди Поново покрени сада или Касније.</p></div>
+<div><h3>Отворени код</h3><p>MIT лиценца. Код, план развоја и одлуке иза њега су на GitHub-у, а issues и pull requests су добродошли.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Питања</h2>
+<div class="faq">
+<details><summary>Да ли је NyrexVJ заиста бесплатан?</summary><p>Да. Отвореног је кода под MIT лиценцом, без налога, без реклама и без праћења.</p></details>
+<details><summary>На којим системима ради?</summary><p>На Windows-у као једна .exe датотека, а на Linux-у (x64) као једна датотека или архива. Linux-у је потребан glibc 2.35 или новији, X11 или XWayland сесија и графички драјвер са OpenGL 3.3. Нема верзија за macOS. Обе верзије прави континуирана изградња за сваку измену, али још није забележен ниједан тест на Windows-у или на правој графичкој картици, погледај <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">страницу компатибилности</a>.</p></details>
+<details><summary>Да ли ради са VRChat-ом?</summary><p>Да. Пошаљи слику у OBS или снимај излазни прозор, а ако желиш користи VRChat параметре и алате бине на страници Бина. Још ништа није пробано унутар правог VRChat света.</p></details>
+<details><summary>Да ли ми треба интернет?</summary><p>Само за проверу ажурирања и, ако притиснеш дугме, за преузимање FFmpeg библиотека за видео или малог AI модела за препознавање особа. Све остало ради ван мреже.</p></details>
+<details><summary>Windows приказује SmartScreen упозорење. Да ли је то нормално?</summary><p>Да, јер програм није дигитално потписан. Изабери More info, па Run anyway. Свака верзија има SHA-256 листу, а програм је сам проверава када се ажурира.</p></details>
+<details><summary>Где да добијем помоћ?</summary><p>Почни од <a href="../manual/troubleshooting.html">поглавља о решавању проблема</a> у упутству. За грешке и идеје отвори issue на <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub-у</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Пробај још вечерас</h2>
+<p class="lead center">Једна датотека, без инсталера, без налога. Преузми је, притисни F1 и за пет минута већ пушташ.</p>
+<div class="actions center"><a class="btn big" href="download.html">Преузми NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Твој први шоу</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Софтвер</h4><ul><li><a href="index.html">Преглед</a></li><li><a href="download.html">Преузимање</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Дневник измена</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Издања</a></li></ul></div>
+<div><h4>Учење</h4><ul><li><a href="../manual/index.html">Упутство</a></li><li><a href="../manual/first-show.html">Твој први шоу</a></li><li><a href="../manual/troubleshooting.html">Решавање проблема</a></li><li><a href="../manual/shortcuts.html">Тастатура и миш</a></li></ul></div>
+<div><h4>Пројекат</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">План развоја</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Доприношење</a></li></ul></div>
+<div><h4>О пројекту</h4><ul><li><a href="privacy.html">Приватност</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT лиценца</a></li><li><a href="docs.html">Сви документи</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ је независан пројекат отвореног кода. Није повезан са Resolume-ом, нити га Resolume подржава или спонзорише. Resolume, Arena и Avenue су називи њиховог власника.</p>
+</div>
+</footer>
+</body>
+</html>

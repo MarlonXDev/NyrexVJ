@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - regstreekse visuele effekte vir VRChat-geleenthede en partytjies</title>
+<meta name="description" content="NyrexVJ is 'n gratis oopbron-VJ-program vir regstreekse visuele effekte. Inheemse C++ en OpenGL, een programlêer vir Windows en een vir Linux, met 'n volledige ingeboude handleiding.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Spring na inhoud</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigasie">
+<a href="index.html" aria-current="page">Oorsig</a>
+<a href="../manual/index.html">Handleiding</a>
+<a href="download.html">Aflaai</a>
+<a href="docs.html">Dokumente</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Veranderingslog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="af">Afrikaans</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="index.html" hreflang="af" lang="af" aria-current="true">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Gratis en oopbron &middot; Windows en Linux</span>
+<h1>Regstreekse visuele effekte vir <span class="grad">VRChat-geleenthede</span> en partytjies</h1>
+<p class="lead">NyrexVJ is 'n gratis VJ-program in die gees van Resolume Arena. Dit speel generatiewe snitte, video's en 3D-tonele op lae, stapel effekte bo-op, volg jou musiek en stuur die beeld na OBS, oor die netwerk of na 'n volskerm-uitsetvenster. Inheemse C++ en OpenGL, geen speletjie-enjin nie, een programlêer vir Windows en een vir Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Aflaai</a>
+<a class="btn big alt" href="../manual/index.html">Lees die handleiding</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Bronkode op GitHub &rarr;</a>
+</div>
+<p class="small">MIT-lisensie, gratis, geen rekening, geen advertensies. Ontwikkelingsboue word as die Nightly-vrystelling gepubliseer, dus verwag growwe kante.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Die NyrexVJ-hoofvenster met die snitrooster, die deck-knoppies, die voorskou, die meester- en snitvensters en die blaaier"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>generatiewe snitte</span></li>
+<li><b>92</b><span>effekte</span></li>
+<li><b>16</b><span>decks, 15 oorgange</span></li>
+<li><b>68</b><span>nodusse vir jou eie effekte</span></li>
+<li><b>16</b><span>koppelvlaktale</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Hoe dit werk</h2>
+<p class="lead">Drie stappe van die eerste begin tot 'n beeld op die groot skerm. Die handleiding lei jou in vyf minute daardeur.</p>
+<ol class="steps">
+<li><h3>Speel snitte</h3><p>Klik 'n sel in die snitrooster of druk die sleutels 1 tot 8 om 'n hele kolom te begin. Elke deck het vier lae en agt kolomme, en jy kan tussen 16 decks gly.</p></li>
+<li><h3>Voeg effekte en musiek by</h3><p>Klik 'n effek in die Biblioteek, kies 'n klankbron en laat Bas, Middel, Hoog en Skop enige skuifbalk beweeg. Tik die tempo met die spasiebalk.</p></li>
+<li><h3>Stuur dit uit</h3><p>Gee die beeld aan OBS met Spout op Windows, stuur dit oor NDI, stroom dit oor SRT, of maak volskerm-uitsetvensters vir projektors oop.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Jou eerste vertoning in vyf minute &rarr;</a><a class="btn alt" href="../manual/recipes.html">Stap vir stap: algemene take &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Wat dit doen</h2>
+<p class="lead">'n Kort toer. Elke kaart skakel na die hoofstuk van die handleiding wat dit verduidelik.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Die snitrooster met generatiewe snitte"><div class="body"><h3>Snitte en effekte</h3><p>43 generatiewe snitte (fraktale, geraymarchte 3D-tonele, neongeometrie, lasers, spektrumbeelde), 9 deeltjiesnitte en 100 effekte, van glitch en glas tot terugvoerspore. Gebruik jou eie shader-lêers, ook van Shadertoy, of ISF-lêers.</p><a class="more" href="../manual/shaders.html">Jou eie shaders &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Die Clip Creator met 'n gloeiende sfeer"><div class="body"><h3>3D-modelle en -tonele</h3><p>Speel .glb- en .gltf-modelle soos enige snit, of bou tonele uit vorms, modelle, ligte en kameras in die Clip Creator en stoor hulle as draagbare .nyxclip-lêers. 'n Toneel kan 'n deursigtige agtergrond hê, en lae kan een 3D-wêreld deel.</p><a class="more" href="../manual/creator.html">Die Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Die nodus-effekredigeerder met 'n grafiek van gekoppelde nodusse"><div class="body"><h3>Effekte uit nodusse</h3><p>Bou jou eie effekte in 'n nodusredigeerder. 'n Grafiek van 68 nodusse (beeld, klank, maatslag, wiskunde, kleur, vervorming, geraas, vorms) word een shader, en effekte is klein lêers wat jy kan deel. Nodusse bou ook jou eie deck-oorgange.</p><a class="more" href="../manual/nodes.html">Die nodus-effekredigeerder &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Die Klank-venster met spektrum- en vlakmeters"><div class="body"><h3>Musiek en regstreekse beheer</h3><p>Lae en effekte volg stelselklank, 'n mikrofoon of 'n lyn-in, en tot vier insette kan gelyktydig loop. Beheer die vertoning vanaf 'n MIDI-beheerder, oor OSC, vanaf 'n webblad op jou foon of vanaf jou eie program deur 'n REST API en 'n WebSocket-stroom.</p><a class="more" href="../manual/audio.html">Klank en musiek &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Die uitsetinstellings met snye en NDI"><div class="body"><h3>Uitsette en projektors</h3><p>Tot vier uitsetvensters met snye, veelhoekmaskers, kleurkorreksie, projeksiekartering, vervorming en randmenging. Spout (Windows), NDI, SRT- en RTSP-uitset en opname is ingebou. Geen regte projektor is nog probeer nie.</p><a class="more" href="../manual/outputs.html">Uitsette, kartering en OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Die vertoningstydlyn met bane en sleutelrame"><div class="body"><h3>Vertoningstydlyn</h3><p>Outomatiseer skuifbalke en skakelaars met sleutelrame, volg LTC- of MTC-tydkode en vuur cues af. Reëls kan op gebeurtenisse reageer, en DJ-vertoningsoutomatisering speel cue-stelle saam met 'n liedjie. Dit is alles opsioneel en af totdat jy dit aanskakel.</p><a class="more" href="../manual/timeline.html">Die vertoningstydlyn &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Die Sinkronisasie-bladsy van die instellings met die maatklok, sy bron en die fasefout"><div class="body"><h3>Maatklok en verskeie rekenaars</h3><p>Een maatklok volg tik, klank, MIDI-klok, tydkode, Pro DJ Link, Mixxx of Ableton Link. Verskeie rekenaars kan een meester volg, 'n tweede rekenaar kan gereed staan om oor te neem, en mense kan saam een projek wysig. Dit is by verstek af en is op een rekenaar getoets, nie op 'n regte netwerk nie.</p><a class="more" href="../manual/sync.html">Vertoningsinkronisasie en tydkode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Die Verhoog-bladsy van die instellings met Art-Net-uitset en die DMX-strook in die video"><div class="body"><h3>Verhoogligte en VRChat</h3><p>Stuur Art-Net, teken 'n DMX-strook in die video vir VRSL, stuur avatarparameters na VRChat en dryf LED-matrikse. 'n Nutsgoedstel kontroleer jou opstelling en 'n verhoogsimulator wys waar projektors en mure land. Niks daarvan is met regte ligte, LED-hardeware of 'n regte VRChat-wêreld probeer nie.</p><a class="more" href="../manual/stage.html">Verhoog: DMX, VRSL en VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Die Vertoningspakket-venster met die Uitvoer-oortjie"><div class="body"><h3>Pakkette en Resolume-invoer</h3><p>Pak 'n vertoning en elke lêer wat dit gebruik in een .nyxshow-lêer, installeer gemeenskapspakkette met voorafstellings, shaders en nodus-effekte, of voer 'n Resolume-komposisie in met ResoPort. Niks verander voordat jy Voer in of Installeer druk nie.</p><a class="more" href="../manual/presets.html">Voorafstellings, pakkette en ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Gemaak om langs VRChat te loop</h2>
+<p>'n VJ-program wat die hele grafiese kaart opeet, is van geen nut op 'n partytjierekenaar nie. NyrexVJ is gebou om lig te bly, en dit wys jou waarheen die tyd gaan.</p>
+<ul class="checks">
+<li>Lae wat na nul uitgedoof is, word nie geteken nie, en 'n opsionele laagresolusie ruil pixels vir raamtyd.</li>
+<li>HAP-video's gaan saamgepers na die grafiese kaart, ander video's kan hardeware-dekodering gebruik. Hardeware-dekodering is nog nooit op 'n regte grafiese kaart uitgevoer nie.</li>
+<li>Die Werkverrigting-bladsy wys watter snit of effek die tyd neem, en 'n opsionele geheuebegroting stel snitte vry wat nie speel nie.</li>
+<li>Art-Net, 'n DMX-strook vir VRSL en VRChat-avatarparameters oor OSC is ingesluit. Hulle is nog nie met regte hardeware of 'n regte VRChat-wêreld getoets nie.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Werkverrigting in die handleiding &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Die werkverrigting-bladsy van die instellings met raamtye en geheue">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Die gebruikershandleiding-venster binne NyrexVJ met die inhoud links en die hoofstuk regs">
+<div>
+<h2>'n Handleiding wat deel van die program is</h2>
+<p>Druk F1 in NyrexVJ en die handleiding maak in sy eie venster oop, met 'n inhoudslys, soektog en skakels tussen hoofstukke. Dit verduidelik hoe om te installeer en te begin, waar elke venster en instelling is, hoe om 'n vertoning te speel en wat om te doen as iets nie werk nie. Die hoofstuk Stap vir stap: algemene take loop deur alledaagse take, een klik op 'n slag.</p>
+<p>Dieselfde teks is op hierdie webwerf, in Engels en Duits, sodat jy dit kan lees voordat jy enigiets aflaai.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Maak die handleiding oop</a><a class="btn alt" href="../manual/recipes.html">Stap vir stap</a><a class="btn alt" href="../manual/all.html">Alles op een bladsy</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Gebou vir 'n hele nag</h2>
+<p class="lead">NyrexVJ het baie gegroei sedert die eerste handleiding. Die meeste van die nuwer dele is af totdat jy hulle aanskakel, en sommige is as eksperimenteel gemerk. Die outomatiese toetse loop met rekenaargemaakte beelde en 'n sagteware-weergewer op Linux. Geen toetslopie op 'n regte grafiese kaart, 'n regte projektor, 'n kamera, 'n DMX-toestel, 'n NDI- of SDI-kaart, VRChat of Windows is nog aangeteken nie, dus waar 'n inskrywing sê dit is nog nooit probeer nie, is dit wat dit beteken. Die <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">versoenbaarheidsbladsy</a>, die <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">toetsplan</a> en die <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">bekende probleme</a> sê wat nog oop is.</p>
+<div class="feat">
+<div><h3>Begin op die slag</h3><p>Hou 'n begin tot die volgende slag, maat, twee of vier mate (by verstek af). Merk gunstelinge, voeg etikette by en ruil een snit in elke sel van elke deck in een ontdoenbare stap. <a href="../manual/clip-grid.html#quantize">Begin op die slag</a></p></div>
+<div><h3>Opvolgaksies en outoloods</h3><p>'n Snit kan sê wat die laag volgende speel en wanneer: die volgende, 'n lukrake of 'n genommerde snit, na die einde van die snit, na 'n paar slae of na 'n paar rame, met tot 64 herhalings. Die laag-outoloods doen dieselfde vir elke snit van 'n laag. <a href="../manual/clip-window.html#clip-transport">Opvolgaksies en vervoer</a></p></div>
+<div><h3>Crossfader, busse en groepe</h3><p>Sit lae op bus A of B en meng hulle met 'n crossfader (vier kurwes), of sit lae in een van twee groepe wat hul eie ondeursigtigheid, mengmodus en vier effekgleuwe het. Niks verander totdat jy dit gebruik nie. <a href="../manual/layers.html#crossfader-mixer">Busse, groepe en die crossfader</a></p></div>
+<div><h3>Skuif, skaal en draai</h3><p>Elke snit, laag, groep en die meester kan geskuif, geskaal en gedraai word, met 'n handvatsel in die voorskou. Transform en Slice Transform is ook effekte wat jy enige plek in 'n ketting kan sit, en Smooth Transform gly na nuwe waardes. <a href="../manual/layers.html#transform">Beelde skuif, skaal en draai</a></p></div>
+<div><h3>Kontroleskerm</h3><p>Maak die agt makro's benoemde knoppe. Een knop beweeg tot 16 kontroles, elk met sy eie bereik, rigting en kurwe, en wat jy met die hand beweeg, wen altyd. <a href="../manual/modulation.html#dashboard">Kontroleskerm</a></p></div>
+<div><h3>Ontdoen, herdoen en knipbord</h3><p>Ctrl+Z stap terug deur tot 64 veranderings aan skuifbalke, snitte, effekte, groepe en decks. Kopieer en plak selle, lae en effekte as teks. Ontdoen begin of stop nooit 'n snit nie, en die geskiedenis word vergeet wanneer jy die program toemaak. <a href="../manual/presets.html#undo">Ontdoen en herdoen</a> &middot; <a href="../manual/presets.html#clipboard">Kopieer en plak</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Effekte, snitte en shaders</h2>
+<p class="lead">Nuwer effekte, en meer maniere om jou eie te maak.</p>
+<div class="feat">
+<div><h3>Terugvoereffekte</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate en Slit Scan hou die beeld van 'n oomblik gelede, en hul tye is regte sekondes, dus hou 'n spoor ewe lank by 30 as by 144 rame per sekonde. Trails en Hue Feedback hou hul ou uitdowing per raam, tensy jy die uitdowing volgens tyd aanskakel. 'n Geheuebegroting keer dat hulle die grafiese geheue opeet. Net op 'n sagteware-weergewer gemeet. <a href="../manual/effects.html#feedback-effects">Terugvoereffekte</a></p></div>
+<div><h3>Chroma Key en Edge Mask<span class="badge">Nuut</span></h3><p>Chroma Key maak die kleure rondom 'n kleurtoon deursigtig, Edge Mask hou die beeld net waar dit rande het. Chroma Key het geen oorspoel-verwydering en geen randskoonmaak nie, en sy opsies is nie met die Chroma Key van Resolume vergelyk nie. Teen 'n berekening op 'n sagteware-weergewer nagegaan, nie op 'n grafiese kaart nie. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key en Edge Mask</a></p></div>
+<div><h3>Jou eie oorgange</h3><p>'n Shader-lêer, 'n ISF-lêer of 'n grafiek van nodusse word 'n deck-oorgang, langs die 15 ingeboude eenes. As jou lêer 'n fout het, gebruik die oorskakeling 'n ingeboude oorgang en sê waarom. <a href="../manual/decks.html#custom-transitions">Jou eie oorgange</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Oorgange uit nodusse</a></p></div>
+<div><h3>Nodusredigeerder-werkvloei</h3><p>Groepeer nodusse in jou eie nodusse, sit kommentaar agter hulle, soek, rangskik, en kopieer en plak tussen effekte. Dieselfde doek wys die gebeurtenisreëls en die geometriegrafiek. 'n Grafiek word as geheel nagegaan voordat 'n shader gemaak word, en 'n lêer kan nie shader-kode bevat nie. <a href="../manual/nodes.html#nodes-groups">Groepe, kommentaar, kopieer en plak</a></p></div>
+<div><h3>Teks, deeltjies en kettings</h3><p>Skryf tekssnitte, speel deeltjiesnitte en stoor die vier effekte van 'n laag as 'n ketting. 'n Eksperimentele modus laat tot 1 048 576 deeltjies op die grafiese kaart loop en val terug na die verwerker wanneer dit nie kan nie. <a href="../manual/generators.html">Teks, deeltjies en kettings</a></p></div>
+<div><h3>Shader-redigeerder</h3><p>Wysig 'n shader met reëlnommers, kleure en 'n regstreekse voorskou wat nooit die uitset aanraak nie, met die kompileerboodskappe daarlangs en vier sjablone om mee te begin. <a href="../manual/shaders.html#shader-editor">Die shader-redigeerder</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video en klank</h2>
+<p class="lead">Beelde uit 3D-tonele, videolêers en kameras, en die klank wat daarby hoort.</p>
+<div class="feat">
+<div><h3>Gedeelde 3D-wêrelde</h3><p>Lae kan in een ruimte met een dieptebuffer teken, sodat voorwerpe van verskillende lae mekaar versteek waar hulle oorvleuel. Elke laag hou sy eie toneel, effekte en ondeursigtigheid. 'n Deurskynende oppervlak meng net met wat agter dit binne sy eie laag is. <a href="../manual/creator.html#shared-worlds">Gedeelde 3D-wêrelde</a></p></div>
+<div><h3>Kamerabewegings</h3><p>'n Toneel bevat tot agt kameras. Sny tussen hulle op die slag of gly na die volgende een, rol die kamera, en laat die musiek zoem, wenteling en kanteling beweeg. Kamerawenteling, kanteling en gesigsveld is kontroles vir MIDI, OSC en die tydlyn. Dit is 'n virtuele kamera; NyrexVJ volg nie 'n regte een nie. <a href="../manual/creator.html#creator-cameras">Kameras en lug</a></p></div>
+<div><h3>Deursigtige 3D-tonele<span class="badge">Nuut</span></h3><p>Teken 'n toneel sonder 'n agtergrond sodat dit oor die video daaronder lê, en kies hoe deurskynende voorwerpe gesorteer word. 48 van die 92 effekte vul die deursigtige area, dus sit hulle op 'n laag hieronder of op die meester. Spout, NDI, die uitsetvenster en 'n regstreekse opname wys die leë area as swart; net 'n vanlyn-weergawe kan die deursigtigheid behou. <a href="../manual/creator.html">Die Clip Creator</a></p></div>
+<div><h3>Musiek op 3D-materiale</h3><p>Die musiek kan die kleur, grofheid, tekstuur en oppervlak van 'n materiaal in 'n 3D-toneel beweeg, nie net sy grootte en lig nie. Dit is aan by die begin en kan in Instellings, Werkverrigting afgeskakel word. <a href="../manual/creator.html#creator-objects">Voorwerpe, materiale en animasie</a></p></div>
+<div><h3>Geometriegrafieke</h3><p>Bou 'n 3D-vorm in 'n paar stappe in plaas daarvan om 'n ingeboude een te kies: begin met 'n vorm, onderverdeel dit, maak dit grof, draai dit, herhaal dit in 'n ring of 'n rooster (tot 1 024 kopieë) en laat die musiek dit laat swel. Dit is 'n eie grafiek, nie die effek-nodusredigeerder nie. <a href="../manual/creator.html#geometry-graphs">Geometriegrafieke</a></p></div>
+<div><h3>Verskeie klankinsette</h3><p>Tot vier insette loop gelyktydig, byvoorbeeld die DJ-menger, 'n mikrofoon en die stelselklank. Een inset, of die mengsel, dryf die vertoning, en elke inset het ook sy eie Bas-, Middel-, Hoog-, Vlak- en Skop-bronne. Verlore toestelle kom vanself terug. Met gesimuleerde toestelle getoets, nie met verskeie regte nie. <a href="../manual/audio.html#multi-input">Meer insette en 'n mengsel</a></p></div>
+<div><h3>Snitklank</h3><p>Video's en klanklêers kan hul klank deur NyrexVJ speel, met 'n menger vir die lae, twee groepe en die meester, 'n beperker, en 'n kompressor, vertraging en galm op die groepe en die meester. Dit is by verstek af. Die klank is nie deel van opnames en vanlyn-weergawes nie, en niemand het al na die effekte op 'n regte klanktoestel geluister nie. <a href="../manual/video.html#clip-sound">Snitklank</a></p></div>
+<div><h3>Mediabestuurder</h3><p>Lys snitte waarvan die lêer weg is en koppel hulle weer aan 'n lêer, vind dubbele lêers, kopieer die media van 'n projek na een vouer (vir 'n USB-stokkie) en lees tot agt ekstra mediavouers. Dit vee nooit 'n lêer uit of skuif dit nie. <a href="../manual/video.html#media-manager">Mediabestuurder</a></p></div>
+<div><h3>Videodekodering</h3><p>Kies die dekodeerder (outomaties, hardeware verkies of sagteware) en watter grafiese kaart dekodeer. 'n Knoppie toets hardeware-dekodering, die videomonitor wys dekodeer- en oplaaitye, en Kopieer videopadverslag sit die pad van elke spelende video op die knipbord vir 'n foutverslag. Hardeware-dekodering is nog nooit op 'n regte grafiese kaart uitgevoer nie. <a href="../manual/video.html#decoder">Die videodekodeerder kies</a></p></div>
+<div><h3>Kleur, HDR en lineêre lig</h3><p>'n .cube-LUT, toonkartering vir HDR-video's (Dolby Vision en HDR10+ word net bespeur), 'n gamma- en oordraginstelling vir elke uitset en 'n eksperimentele lineêre-lig-modus wat die lae in 16 bis-float meng. Die beeld wat NyrexVJ verlaat, bly 8 bis en SDR; daar is geen HDR-uitset nie. Teen 'n rekenaarmodel nagegaan, nie op 'n regte HDR-skerm nie. <a href="../manual/color.html">Kleur</a></p></div>
+<div><h3>Optiese vloei</h3><p>Eksperimenteel en by verstek af: maak tussenbeelde vir video's en voeg bewegingsvervaging by uit die beweging tussen rame, binne 'n grafiese geheuelimiet. <a href="../manual/video.html#video-flow">Gladder beweging</a></p></div>
+<div><h3>Mense vind</h3><p>Eksperimenteel en by verstek af: vind mense in 'n kamera-, NDI- of stroombeeld, óf deur dit met die leë toneel te vergelyk óf met 'n klein KI-model (U2-Net-P, 4,4 MB) wat jy een keer aflaai, nadat jy ingestem het. Geen model is by die program ingesluit nie. Jy kry twee masker-effekte (Person Key en Person Cutout, wat werklik deursigtig is) en ses getalle wat enigiets kan dryf. Net met rekenaargemaakte beelde probeer. <a href="../manual/live-sources.html#person-detection">Persoonbespeuring</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Verskeie rekenaars en verskeie mense</h2>
+<p class="lead">Maniere om 'n vertoning op meer as een rekenaar te laat loop, en om een saam met ander te deel en te bou.</p>
+<div class="feat">
+<div><h3>Netwerksinkronisasie</h3><p>Volg een meester met tot agt rekenaars (by verstek af, met 'n sleutel onderteken, nie geënkripteer nie, media word nooit gestuur nie). Dit volg maatslag, tempo en vertoningstoestand en is nie 'n hardeware-raamsluit nie, dus kan twee uitsette met sowat een raam verskil. Op een rekenaar getoets, nie op 'n regte netwerk nie. <a href="../manual/sync.html#sync-network">Netwerksinkronisasie</a></p></div>
+<div><h3>Warm rugsteun</h3><p>'n Tweede rekenaar kan met 'n swart beeld gereed staan en met die hand oorneem of, as jy dit merk, vanself. NyrexVJ skakel nie kabels of projektors vir jou oor nie, dus moet 'n videoskakelaar voor die projektors volg. <a href="../manual/sync.html#sync-failover">Warm rugsteun</a></p></div>
+<div><h3>Samewerking</h3><p>Twee of meer mense wysig een projek vanaf hul eie rekenaars. Veranderings aan 'n deck wat nie regstreeks is nie, kom dadelik aan, veranderings aan die regstreekse deel wag totdat jy hulle neem, en botsings word gelys in plaas daarvan om oorskryf te word. By verstek af, nie geënkripteer nie, net tussen programme op een rekenaar probeer. <a href="../manual/sync.html#sync-collab">Samewerking</a></p></div>
+<div><h3>Vertoningspakkette</h3><p>Pak 'n vertoning en elke lêer wat dit gebruik in een .nyxshow-lêer vir 'n ander rekenaar. Om een oop te maak, is eers 'n proeflopie, en niks verander voordat jy Voer in druk nie. <a href="../manual/presets.html#show-packages">Vertoningspakkette</a></p></div>
+<div><h3>Gemeenskapspakkette</h3><p>'n .nyxpack-lêer bring voorafstellings, shaders, nodus-effekte, maskers en lokaal-opstellings. Konflikte word eers gelys, en 'n inprop word net gekopieer, afgeskakel, nadat jy merk dat jy die outeur vertrou. <a href="../manual/presets.html#community-packages">Gemeenskapspakkette</a></p></div>
+<div><h3>Invoer uit Resolume</h3><p>ResoPort lees 'n Resolume-komposisie (.avc) en neem mediasnitte by hul laag en kolom, laag-ondeursigtigheid en mengmodus en deck-name oor. 'n Verslag sê wat oorgeneem is en wat nie, voordat enigiets verander, en een Ontdoen bring die ou komposisie terug. Effekte, opwekkers en outomatisering word gelys, nie ingevoer nie. Dit is uit twee regte Resolume-lêers geskryf en nog nooit op 'n regte vertoning gebruik nie. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Inproppe</h3><p>'n Inprop voeg modulasiebronne, beeldbronne, sinkronisasiebronne en video-effekte by deur 'n klein C-koppelvlak wat vir elke 1.x-weergawe stabiel is. 'n Inprop kan in sy eie proses loop, sodat 'n omval nie die vertoning beëindig nie. Dit is inheemse kode, nie 'n sandput nie, en af totdat jy dit aktiveer. <a href="../manual/plugins.html">Inproppe</a></p></div>
+<div><h3>Webblad, WebSocket en netwerktoegang</h3><p>Die webblad, die REST API en 'n WebSocket-stroom vir jou eie toeps is by verstek af. Instellings, Beheer lys elke deel wat nou verbindings van ander rekenaars aanvaar, met sy poort en wat dit beskerm. Niks daarvan is geënkripteer nie. <a href="../manual/control.html#web">Die webkoppelvlak</a></p></div>
+<div><h3>Werkruimtes en toeganklikheid</h3><p>Stoor vensterrangskikkings en gee hulle aan 'n vriend, verander jou kortpaaie, skaal die koppelvlak van 0,7 tot 2,5, en skakel hoë kontras en sleutelbordnavigasie aan. Skermlesers werk nog nie. <a href="../manual/interface.html">Koppelvlak en toeganklikheid</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Verhoog, DJ-toerusting en VRChat</h2>
+<p class="lead">Vir ligte, LED-mure, DJ-stelle en VRChat-wêrelde. Alles hier is met gesimuleerde toestelle en programme op een rekenaar getoets, nie met regte ligte, LED-hardeware, DJ-toerusting of VRChat nie.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL en VRChat</h3><p>Stuur Art-Net, teken 'n DMX-strook in die video vir VRSL en stuur avatarparameters oor OSC na VRChat, alles vanaf dieselfde kontroles. Die kanaalvolgorde van die strook is nog nie teen 'n regte VRSL-wêreld nagegaan nie. <a href="../manual/stage.html">Verhoog: DMX, VRSL en VRChat</a></p></div>
+<div><h3>VRChat-verhoognutsgoed</h3><p>'n Venster wat nagaan wat jy stuur: die toestand van Art-Net, die strook en VRChat, 'n tekening van die strook, meer toetspatrone, 'n knoppie wat 'n Art-Net-nodus vra of dit antwoord, 'n luisteraar wat wys wat VRChat stuur, en profiele vir jou opstellings. Dit voeg geen tweede uitset by nie. <a href="../manual/stage.html#vrchat-toolkit">VRChat-verhoognutsgoed</a></p></div>
+<div><h3>LED-pixelkartering</h3><p>Stuur die uitsetbeeld oor Art-Net na LED-matrikse, -stroke en -ringe, met tot 16 toestelle, 'n patch en 'n toesteltipe vir elkeen, gamma, 'n kraglimiet en toetspatrone vir die bedrading. 'n Vanlyn-toetsmodus bou 'n uitleg sonder om iets te stuur. <a href="../manual/stage.html#pixelmap">LED-pixelkartering</a></p></div>
+<div><h3>Verhoogsimulator</h3><p>'n 3D-vertrek wat wys waar jou projektors, projeksie-oppervlakke, platforms en LED-mure land, met 'n kontrole vir areas wat geen projektor bereik nie. Dit wys geen regte helderheid nie en is nie met 'n regte vertrek vergelyk nie. <a href="../manual/stage.html#stagesim">Verhoogsimulator</a></p></div>
+<div><h3>3D-kartering</h3><p>Beskryf mure en pilare in meter, sit 'n virtuele projektor in die vertrek en kalibreer met die hand met punte. Kalibrasie met 'n kamera is nie gebou nie. <a href="../manual/outputs.html#spatial">3D-kartering op oppervlakke</a></p></div>
+<div><h3>Gebeurtenisoutomatisering</h3><p>Reëls reageer op iets wat gebeur ('n slag, 'n maat, 'n waarde oor 'n limiet, tydkode verloor) en beweeg enige kontrole, met vertragings, hekke en tellers. 'n Proeflopie lys wat die reëls sou doen sonder om iets te beweeg. <a href="../manual/timeline.html#timeline-events">Gebeurtenisoutomatisering</a></p></div>
+<div><h3>DJ-vertoningsoutomatisering</h3><p>Gee elke liedjie 'n eie sneller ('n MIDI-noot, 'n OSC-boodskap of 'n tydkodevenster) en 'n cue-stel wat vanaf die begin van die liedjie op die maatklok speel. NyrexVJ herken nie snitte nie, dus begin 'n liedjie net wanneer jy of jou sneller so sê. <a href="../manual/timeline.html#timeline-dj-show">DJ-vertoningsoutomatisering</a></p></div>
+<div><h3>DJ-sagteware en -spelers</h3><p>Volg 'n Mixxx-deck deur 'n klein skrip, Ableton Link deur 'n brugprogram, die slae van Pro DJ Link-spelers of 'n sinkronisasie-inprop. Die amptelike aflaaie het geen ingeboude Link nie. Denon StageLinq-toestelle word net gelys; hulle is nie 'n sinkronisasiebron nie. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine-skakel</h3><p>'n Eksperimentele inprop vir Unreal Engine lees NyrexVJ se OSC-uitset in Blueprints en C++, met verbindingstatus en heen-en-terug-tyd. Sy Unreal Engine-deel is nog nooit gekompileer nie. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine en NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Dit uitstuur en veilig hou</h2>
+<p class="lead">Maniere om die beeld uit NyrexVJ te kry, en wat die program jou vertel wanneer 'n vertoning skeef loop.</p>
+<div class="feat">
+<div><h3>Netwerkuitset</h3><p>Stuur die hoofbeeld oor SRT of na 'n RTSP-bediener (by verstek af, begin nooit vanself nie, geen klank). Dit herkoppel vanself en vertraag nooit die vertoning nie. NyrexVJ is geen RTSP-bediener nie, SDI het geen uitset nie, en dit is net teen FFmpeg en 'n toetsbediener op een rekenaar probeer. <a href="../manual/live-sources.html#network-output">Netwerkuitset</a></p></div>
+<div><h3>Netwerkstrome in</h3><p>Vier snitte neem 'n RTSP-, SRT- of UDP-stroom (by verstek af, net hierdie drie protokolle). Die NDI-weergawe van die geïnstalleerde runtime word gewys, en die regte NDI-runtime is nog nooit in 'n toets gelaai nie. <a href="../manual/live-sources.html#network-streams">Netwerkstrome</a></p></div>
+<div><h3>Vanlyn-weergawe</h3><p>Gee die vertoning raam vir raam weer in 'n videolêer, teen sy eie pas, sodat dieselfde vertoning twee keer dieselfde beelde op dieselfde rekenaar gee. 'n Tou hou tot 64 take, en 'n taak kan deursigtigheid behou (ProRes 4444, HAP Alpha, FFV1 of VP9). Af totdat jy dit toelaat, en nie vir gebruik tydens 'n optrede nie. <a href="../manual/recording.html#record-offline">Vanlyn-weergawe</a></p></div>
+<div><h3>Video-roetering</h3><p>Speel 'n ander laag, verskeie lae of die meester binne 'n laag, voer 'n laag een raam laat terug, en stuur 'n enkele laag oor Spout, NDI of opname. <a href="../manual/outputs.html#video-routing">Video-roetering</a></p></div>
+<div><h3>Raamsluit en genlock</h3><p>'n Sagteware-raamsluit ruil alle uitsetvensters direk na mekaar, en elke uitset kan met 0 tot 8 rame vertraag word. 'n Hardeware-genlock word nie gebruik nie: die instellings sê Nie aktief nie en gee die rede. Niks is op 'n sinkronisasiebord probeer nie. <a href="../manual/outputs.html#frame-lock">Raamsluit en vertraging</a></p></div>
+<div><h3>Grafiese geheue en waarskuwings</h3><p>Die Werkverrigting-bladsy hou gemete en geskatte grafiese geheue apart, wys die stadigste rame en waarsku oor stadige rame, gelate rame, geheue en oplaaie. 'n Opsionele geheuebegroting stel snitte vry wat nie speel nie. <a href="../manual/performance.html#perf-memory">Grafiese geheue</a></p></div>
+<div><h3>Regstreekse kontroles</h3><p>Twee skakelaars, albei by verstek af: een hou die uitsetbeeld dop vir swart en gevriesde beelde en 'n vasgevalde weergawedraad, die ander waarsku wanneer die geheue van die rekenaar min raak. Hulle vertel jou met 'n boodskap en 'n logreël en tree nooit self op nie. 'n Skerm wat verdwyn, laat sy uitset in 'n venster wag in plaas daarvan om dit na 'n ander skerm te skuif. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Regstreekse betroubaarheid</a></p></div>
+<div><h3>Veilige lêers</h3><p>Voorafstellings, instellings en die ander lêers in die datavouer word na 'n tydelike lêer geskryf en hernoem, sodat 'n program wat in die middel stop, die ou lêer volledig laat ('n kragonderbreking word nie gedek nie). 'n Lêer van 'n nuwer weergawe word eenkant gekopieer voordat iets dit oorskryf, en 'n beskadigde lêer word eenkant gesit, nie oorskryf nie. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Gestoorde lêers en hul weergawes</a></p></div>
+<div><h3>Die Wat is nuut-venster<span class="badge">Nuut</span></h3><p>Na 'n opdatering lys die Wat is nuut-venster elke verandering met sy soort in kleur: Nuut in groen, Verandering in geel, Regstelling in blou, Verwyder in ligrooi en Nota in grys, met 'n sleutel bo die lys. Die opdateringsnotas gebruik dieselfde kleure. <a href="../manual/install.html#first-start">Die eerste begin</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>En nog baie meer</h2>
+<div class="feat">
+<div><h3>MIDI, OSC en 'n webblad</h3><p>Leer 'n knop met een klik, kry terugvoer op die blokke en skuiwers van jou beheerder, afstandbeheer oor OSC, 'n blaaierbladsy vir jou foon en 'n REST API vir skripte.</p></div>
+<div><h3>Een maatklok</h3><p>Dit volg tik, die klank, LTC- of MTC-tydkode, MIDI-klok en die DJ-bronne hierbo, en 'n cue-lys vuur op die regte tyd af.</p></div>
+<div><h3>Opname</h3><p>Neem die finale beeld op na H.264, HEVC, ProRes, HAP en meer, tot 4K, met klank van jou klankinset. Dit het die FFmpeg-biblioteke nodig.</p></div>
+<div><h3>Regstreekse bronne</h3><p>Wys die beeld van Unreal Engine, TouchDesigner of 'n speletjie deur Spout, en NDI-strome, webkameras of opneemkaarte. NDI het die gratis NDI-runtime nodig, en geen regte NDI-runtime, kamera of opneemkaart is nog probeer nie.</p></div>
+<div><h3>Voorafstellings en sessies</h3><p>Fabrieksvoorkomste om mee te begin, jou eie voorafstellings, en 'n sessie wat outomaties gestoor word en na 'n omval terugkom.</p></div>
+<div><h3>Sestien tale</h3><p>Engels, Duits, Spaans, Frans, Italiaans, Portugees, Nederlands, Japannees, Pools, Russies, Turks, Sweeds, Tsjeggies, Deens, Koreaans en Chinees, plus jou eie taal as 'n klein .json-lêer. Behalwe Duits is die vertalings met masjienhulp gemaak en nie deur moedertaalsprekers nagegaan nie. Die handleiding bestaan in Engels en Duits.</p></div>
+<div><h3>Elf kleurtemas</h3><p>Skakel die hele koppelvlak tussen Arena, Studio, Oranje, Blou, Rooi, Groen, Pers, Pienk, Siaan, Goud en Mono.</p></div>
+<div><h3>Werk homself by</h3><p>Die program kyk by begin op GitHub, verifieer die SHA-256-som van 'n nuwe bou en bied Herbegin nou of Later aan.</p></div>
+<div><h3>Oopbron</h3><p>MIT-lisensie. Die kode, die padkaart en die besluite daaragter is op GitHub, en issues en pull requests is welkom.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Vrae</h2>
+<div class="faq">
+<details><summary>Is NyrexVJ regtig gratis?</summary><p>Ja. Dit is oopbron onder die MIT-lisensie, sonder rekening, sonder advertensies en sonder opsporing.</p></details>
+<details><summary>Op watter stelsels loop dit?</summary><p>Op Windows as 'n enkele .exe-lêer, en op Linux (x64) as 'n enkele lêer of 'n argief. Linux het glibc 2.35 of nuwer nodig, 'n X11- of XWayland-sessie en 'n grafiese drywer met OpenGL 3.3. Daar is geen boue vir macOS nie. Albei boue word deur die deurlopende bou vir elke verandering gemaak, maar geen toetslopie op Windows of op 'n regte grafiese kaart is nog aangeteken nie, sien die <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">versoenbaarheidsbladsy</a>.</p></details>
+<details><summary>Werk dit met VRChat?</summary><p>Ja. Stuur die beeld na OBS of neem die uitsetvenster op, en gebruik die VRChat-parameters en die verhoognutsgoed op die Verhoog-bladsy as jy wil. Niks is nog binne 'n regte VRChat-wêreld probeer nie.</p></details>
+<details><summary>Het ek die internet nodig?</summary><p>Net om vir opdaterings te kyk en, as jy die knoppie druk, om die FFmpeg-biblioteke vir video of die klein KI-model vir persoonbespeuring af te laai. Alles anders werk vanlyn.</p></details>
+<details><summary>Windows wys 'n SmartScreen-waarskuwing. Is dit normaal?</summary><p>Ja, omdat die program nie kode-onderteken is nie. Kies More info en dan Run anyway. Elke bou het 'n SHA-256-lys, en die program kontroleer dit self wanneer dit bywerk.</p></details>
+<details><summary>Waar kry ek hulp?</summary><p>Begin met die <a href="../manual/troubleshooting.html">probleemoplossing-hoofstuk</a> van die handleiding. Vir foute en idees, maak 'n issue oop op <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Probeer dit vanaand</h2>
+<p class="lead center">Een lêer, geen installeerder, geen rekening. Laai dit af, druk F1 en jy speel binne vyf minute.</p>
+<div class="actions center"><a class="btn big" href="download.html">Laai NyrexVJ af</a><a class="btn big alt" href="../manual/first-show.html">Jou eerste vertoning</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Sagteware</h4><ul><li><a href="index.html">Oorsig</a></li><li><a href="download.html">Aflaai</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Veranderingslog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Vrystellings</a></li></ul></div>
+<div><h4>Leer</h4><ul><li><a href="../manual/index.html">Handleiding</a></li><li><a href="../manual/first-show.html">Jou eerste vertoning</a></li><li><a href="../manual/troubleshooting.html">Probleemoplossing</a></li><li><a href="../manual/shortcuts.html">Sleutelbord en muis</a></li></ul></div>
+<div><h4>Projek</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Padkaart</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Bydra</a></li></ul></div>
+<div><h4>Oor</h4><ul><li><a href="privacy.html">Privaatheid</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-lisensie</a></li><li><a href="docs.html">Alle dokumente</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ is 'n onafhanklike oopbronprojek. Dit is nie verbonde aan, onderskryf deur of geborg deur Resolume nie. Resolume, Arena en Avenue is name van hul onderskeie eienaar.</p>
+</div>
+</footer>
+</body>
+</html>

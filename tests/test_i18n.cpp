@@ -276,16 +276,20 @@ void testExtraLanguages() {
         const nvj::ExtraLanguageInfo& info = nvj::extraLanguageInfo(i);
         const nvj::Language language = nvj::languageFromCode(info.code);
         CHECK(static_cast<int>(language) == nvj::kBuiltInLanguageCount + i);
-        CHECK(nvj::isPartialLanguage(language));
+        CHECK(!nvj::isPartialLanguage(language));
         CHECK(nvj::isMachineTranslated(language));
         CHECK(!nvj::isUserLanguage(language));
-        CHECK(info.count > 100);
+        int german = 0;
+        nvj::germanTable(german);
+        CHECK(info.count == german);
         CHECK(nvj::languageScript(language) == info.script);
         nvj::setLanguage(language);
         CHECK(nvj::currentLanguage() == language);
         CHECK(std::string(nvj::tr("Unknown text")) == "Unknown text");
         CHECK(std::string(nvj::tr("Version ")).back() == ' ');
         CHECK(std::string(nvj::tr("Search languages")) != "Search languages");
+        CHECK(std::string(nvj::tr("Material presets")) != "Material presets");
+        CHECK(std::string(nvj::tr("Depth for effects")) != "Depth for effects");
     }
     nvj::setLanguage(nvj::languageFromCode("uk"));
     CHECK(std::string(nvj::tr("Save")) == "\xD0\x97\xD0\xB1\xD0\xB5\xD1\x80\xD0\xB5\xD0\xB3\xD1\x82\xD0\xB8");

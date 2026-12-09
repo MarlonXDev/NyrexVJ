@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - dzīvie vizuāļi VRChat pasākumiem un ballītēm</title>
+<meta name="description" content="NyrexVJ ir bezmaksas atvērtā koda VJ programma dzīvajiem vizuāļiem. Vietējais C++ un OpenGL, viens programmas fails Windows un viens Linux, ar iebūvētu pilnu rokasgrāmatu.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Pāriet uz saturu</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigācija">
+<a href="index.html" aria-current="page">Pārskats</a>
+<a href="../manual/index.html">Rokasgrāmata</a>
+<a href="download.html">Lejupielāde</a>
+<a href="docs.html">Dokumentācija</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Izmaiņu žurnāls</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="lv">Latviešu</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="index.html" hreflang="lv" lang="lv" aria-current="true">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Bezmaksas un atvērtā koda &middot; Windows un Linux</span>
+<h1>Dzīvie vizuāļi <span class="grad">VRChat pasākumiem</span> un ballītēm</h1>
+<p class="lead">NyrexVJ ir bezmaksas VJ programma Resolume Arena garā. Tā atskaņo ģeneratīvus klipus, video un 3D ainas slāņos, uzliek efektus virsū, seko tavai mūzikai un sūta attēlu uz OBS, pa tīklu vai uz pilnekrāna izvades logu. Vietējais C++ un OpenGL, bez spēļu dzinēja, viens programmas fails Windows un viens Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Lejupielāde</a>
+<a class="btn big alt" href="../manual/index.html">Lasīt rokasgrāmatu</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Pirmkods GitHub &rarr;</a>
+</div>
+<p class="small">MIT licence, bez maksas, bez konta, bez reklāmām. Izstrādes būvējumi tiek publicēti kā Nightly laidiens, tāpēc rēķinies ar nepilnībām.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="NyrexVJ galvenais logs ar klipu režģi, deku pogām, priekšskatījumu, master un klipu logiem un pārlūku"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>ģeneratīvi klipi</span></li>
+<li><b>92</b><span>efekti</span></li>
+<li><b>16</b><span>deki, 15 pārejas</span></li>
+<li><b>68</b><span>mezgli taviem efektiem</span></li>
+<li><b>16</b><span>saskarnes valodas</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Kā tas darbojas</h2>
+<p class="lead">Trīs soļi no pirmā starta līdz attēlam uz lielā ekrāna. Rokasgrāmata tev to parāda piecās minūtēs.</p>
+<ol class="steps">
+<li><h3>Atskaņo klipus</h3><p>Klikšķini uz šūnas klipu režģī vai nospied taustiņus 1 līdz 8, lai sāktu visu kolonnu. Katram dekam ir četri slāņi un astoņas kolonnas, un vari slīdēt starp 16 dekiem.</p></li>
+<li><h3>Pievieno efektus un mūziku</h3><p>Klikšķini uz efekta Bibliotēkā, izvēlies audio avotu un ļauj Bass, Mid, High un Kick kustināt jebkuru slīdni. Uzsit tempu ar atstarpes taustiņu.</p></li>
+<li><h3>Sūti to tālāk</h3><p>Nodod attēlu OBS ar Spout Windows, sūti to ar NDI, straumē to ar SRT vai atver pilnekrāna izvades logus projektoriem.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Tavs pirmais šovs piecās minūtēs &rarr;</a><a class="btn alt" href="../manual/recipes.html">Soli pa solim: biežākie uzdevumi &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Ko tā dara</h2>
+<p class="lead">Īss apskats. Katra kartīte ved uz rokasgrāmatas nodaļu, kas to izskaidro.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipu režģis ar ģeneratīviem klipiem"><div class="body"><h3>Klipi un efekti</h3><p>43 ģeneratīvi klipi (fraktāļi, raymarching 3D ainas, neona ģeometrija, lāzeri, spektra vizuāļi), 9 daļiņu klipi un 100 efekti, no glitch un stikla līdz atgriezeniskās saites astēm. Pievieno savus ēnotāju failus, arī no Shadertoy, vai ISF failus.</p><a class="more" href="../manual/shaders.html">Tavi ēnotāji &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator ar mirdzošu sfēru"><div class="body"><h3>3D modeļi un ainas</h3><p>Atskaņo .glb un .gltf modeļus kā jebkuru klipu vai veido ainas no formām, modeļiem, gaismām un kamerām Clip Creator un saglabā tās kā pārnēsājamus .nyxclip failus. Ainai var būt caurspīdīgs fons, un slāņi var dalīt vienu 3D pasauli.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Mezglu efektu redaktors ar savienotu mezglu grafu"><div class="body"><h3>Efekti no mezgliem</h3><p>Veido savus efektus mezglu redaktorā. Grafs no 68 mezgliem (attēls, audio, sitiens, matemātika, krāsa, kropļojums, troksnis, formas) kļūst par vienu ēnotāju, un efekti ir mazi faili, ar kuriem vari dalīties. Ar mezgliem var veidot arī savas deku pārejas.</p><a class="more" href="../manual/nodes.html">Mezglu efektu redaktors &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Audio logs ar spektru un līmeņa mērītājiem"><div class="body"><h3>Mūzika un tiešraides vadība</h3><p>Slāņi un efekti seko sistēmas audio, mikrofonam vai līnijas ieejai, un vienlaikus var darboties līdz četrām ievadēm. Vadi šovu no MIDI kontroliera, ar OSC, no tīmekļa lapas telefonā vai no savas programmas caur REST API un WebSocket straumi.</p><a class="more" href="../manual/audio.html">Audio un mūzika &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Izvades iestatījumi ar šķēlēm un NDI"><div class="body"><h3>Izvades un projektori</h3><p>Līdz četriem izvades logiem ar šķēlēm, daudzstūru maskām, krāsu korekciju, projekcijas kartēšanu, deformāciju un malu sapludināšanu. Spout (Windows), NDI, SRT un RTSP izvade un ierakstīšana ir iebūvētas. Ar īstu projektoru tas vēl nav izmēģināts.</p><a class="more" href="../manual/outputs.html">Izvades, kartēšana un OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Šova laika josla ar joslām un atslēgkadriem"><div class="body"><h3>Šova laika josla</h3><p>Automatizē slīdņus un slēdžus ar atslēgkadriem, seko LTC vai MTC laika kodam un palaid cue. Noteikumi var reaģēt uz notikumiem, un DJ šova automatizācija atskaņo cue komplektus līdz ar dziesmu. Tas viss nav obligāts un ir izslēgts, līdz to ieslēdz.</p><a class="more" href="../manual/timeline.html">Šova laika josla &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Iestatījumu sinhronizācijas lapa ar sitienu pulksteni, tā avotu un fāzes kļūdu"><div class="body"><h3>Sitienu pulkstenis un vairāki datori</h3><p>Viens sitienu pulkstenis seko uzsitieniem, audio, MIDI clock, laika kodam, Pro DJ Link, Mixxx vai Ableton Link. Vairāki datori var sekot vienam master, otrs dators var būt gatavībā pārņemt vadību, un cilvēki var rediģēt vienu projektu kopā. Tas pēc noklusējuma ir izslēgts un ir pārbaudīts vienā datorā, nevis īstā tīklā.</p><a class="more" href="../manual/sync.html">Šova sinhronizācija un laika kods &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Iestatījumu skatuves lapa ar Art-Net izvadi un DMX joslu video"><div class="body"><h3>Skatuves gaismas un VRChat</h3><p>Sūti Art-Net, zīmē DMX joslu video priekš VRSL, sūti avatara parametrus uz VRChat un vadi LED matricas. Rīku komplekts pārbauda tavus iestatījumus, un skatuves simulators parāda, kur nonāk projektori un sienas. Nekas no tā nav izmēģināts ar īstām gaismām, LED aparatūru vai īstu VRChat pasauli.</p><a class="more" href="../manual/stage.html">Skatuve: DMX, VRSL un VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Šova pakas logs ar cilni Eksports"><div class="body"><h3>Pakas un Resolume imports</h3><p>Iepako šovu un katru tā izmantoto failu vienā .nyxshow failā, instalē kopienas pakas ar sagatavēm, ēnotājiem un mezglu efektiem vai importē Resolume kompozīciju ar ResoPort. Nekas nemainās, pirms nospied Importēt vai Instalēt.</p><a class="more" href="../manual/presets.html">Sagataves, pakas un ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Veidota darbam blakus VRChat</h2>
+<p>VJ programma, kas apēd visu grafisko karti, ballīšu datorā neder. NyrexVJ ir veidota, lai paliktu viegla, un tā parāda, kur aiziet laiks.</p>
+<ul class="checks">
+<li>Slāņi, kas izgaisināti līdz nullei, netiek zīmēti, un neobligāta slāņa izšķirtspēja maina pikseļus pret kadra laiku.</li>
+<li>HAP video nonāk grafiskajā kartē saspiesti, citi video var izmantot aparatūras dekodēšanu. Aparatūras dekodēšana nekad nav darbināta uz īstas grafiskās kartes.</li>
+<li>Veiktspējas lapa rāda, kurš klips vai efekts aizņem laiku, un neobligāts atmiņas budžets atbrīvo klipus, kas netiek atskaņoti.</li>
+<li>Art-Net, DMX josla priekš VRSL un VRChat avatara parametri ar OSC ir iekļauti. Tie vēl nav pārbaudīti ar īstu aparatūru vai īstu VRChat pasauli.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Veiktspēja rokasgrāmatā &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Iestatījumu veiktspējas lapa ar kadru laikiem un atmiņu">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Lietotāja rokasgrāmatas logs NyrexVJ ar saturu pa kreisi un nodaļu pa labi">
+<div>
+<h2>Rokasgrāmata, kas ir programmas daļa</h2>
+<p>Nospied F1 NyrexVJ, un rokasgrāmata atveras savā logā ar satura rādītāju, meklēšanu un saitēm starp nodaļām. Tā izskaidro, kā instalēt un startēt, kur atrodas katrs logs un iestatījums, kā vadīt šovu un ko darīt, ja kaut kas nedarbojas. Nodaļa Soli pa solim: biežākie uzdevumi ved cauri ikdienas uzdevumiem pa vienam klikšķim.</p>
+<p>Tas pats teksts ir šajā tīmekļa vietnē angļu un vācu valodā, tāpēc vari to izlasīt, pirms kaut ko lejupielādē.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Atvērt rokasgrāmatu</a><a class="btn alt" href="../manual/recipes.html">Soli pa solim</a><a class="btn alt" href="../manual/all.html">Viss vienā lapā</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Veidota visai naktij</h2>
+<p class="lead">NyrexVJ kopš pirmās rokasgrāmatas ir ļoti augusi. Lielākā daļa jaunāko daļu ir izslēgtas, līdz tās ieslēdz, un dažas ir atzīmētas kā eksperimentālas. Automātiskie testi darbojas ar datora veidotiem attēliem un programmatūras renderētāju Linux. Vēl nav reģistrēts neviens testa palaidiens uz īstas grafiskās kartes, īsta projektora, kameras, DMX ierīces, NDI vai SDI kartes, VRChat vai Windows, tāpēc, ja ierakstā teikts, ka tas nekad nav izmēģināts, tas nozīmē tieši to. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Saderības lapa</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">testu plāns</a> un <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">zināmās problēmas</a> norāda, kas vēl ir atvērts.</p>
+<div class="feat">
+<div><h3>Sākt sitienā</h3><p>Aizturi palaišanu līdz nākamajam sitienam, taktij, divām vai četrām taktīm (pēc noklusējuma izslēgts). Atzīmē izlasi, pievieno birkas un nomaini vienu klipu katrā katra deka šūnā vienā atsaucamā solī. <a href="../manual/clip-grid.html#quantize">Sākšana sitienā</a></p></div>
+<div><h3>Turpinājuma darbības un autopilots</h3><p>Klips var noteikt, ko slānis atskaņo nākamo un kad: nākamo, nejaušu vai numurētu klipu, pēc klipa beigām, pēc dažiem sitieniem vai pēc dažiem kadriem, ar līdz 64 atkārtojumiem. Slāņa autopilots dara to pašu katram slāņa klipam. <a href="../manual/clip-window.html#clip-transport">Turpinājuma darbības un transports</a></p></div>
+<div><h3>Crossfader, kopnes un grupas</h3><p>Novieto slāņus kopnē A vai B un sajauc tos ar crossfader (četras līknes) vai ievieto slāņus vienā no divām grupām, kurām ir sava necaurredzamība, sajaukšanas režīms un četras efektu vietas. Nekas nemainās, līdz to izmanto. <a href="../manual/layers.html#crossfader-mixer">Kopnes, grupas un crossfader</a></p></div>
+<div><h3>Pārvietot, mērogot un pagriezt</h3><p>Katru klipu, slāni, grupu un master var pārvietot, mērogot un pagriezt ar rokturi priekšskatījumā. Transform un Slice Transform ir arī efekti, ko vari novietot jebkur ķēdē, un Smooth Transform slīd uz jaunām vērtībām. <a href="../manual/layers.html#transform">Attēlu pārvietošana, mērogošana un pagriešana</a></p></div>
+<div><h3>Informācijas panelis</h3><p>Pārvērt astoņus makro par nosauktiem regulatoriem. Viens regulators kustina līdz 16 vadīklām, katru ar savu diapazonu, virzienu un līkni, un tas, ko kustini manuāli, vienmēr uzvar. <a href="../manual/modulation.html#dashboard">Informācijas panelis</a></p></div>
+<div><h3>Atsaukšana, atjaunošana un starpliktuve</h3><p>Ctrl+Z iet atpakaļ caur līdz 64 slīdņu, klipu, efektu, grupu un deku izmaiņām. Kopē un ielīmē šūnas, slāņus un efektus kā tekstu. Atsaukšana nekad nesāk un neaptur klipu, un vēsture tiek aizmirsta, kad aizver programmu. <a href="../manual/presets.html#undo">Atsaukšana un atjaunošana</a> &middot; <a href="../manual/presets.html#clipboard">Kopēšana un ielīmēšana</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Efekti, klipi un ēnotāji</h2>
+<p class="lead">Jaunāki efekti un vairāk veidu, kā veidot savus.</p>
+<div class="feat">
+<div><h3>Atgriezeniskās saites efekti</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate un Slit Scan patur nesena mirkļa attēlu, un to laiki ir īstas sekundes, tāpēc aste ilgst tikpat ilgi pie 30, cik pie 144 kadriem sekundē. Trails un Hue Feedback patur savu veco izgaišanu katrā kadrā, ja vien neieslēdz izgaišanu pēc laika. Atmiņas budžets neļauj tiem apēst grafisko atmiņu. Mērīts tikai ar programmatūras renderētāju. <a href="../manual/effects.html#feedback-effects">Atgriezeniskās saites efekti</a></p></div>
+<div><h3>Chroma Key un Edge Mask<span class="badge">Jauns</span></h3><p>Chroma Key padara krāsas ap toni caurspīdīgas, Edge Mask patur attēlu tikai tur, kur tam ir malas. Chroma Key nav krāsu noplūdes noņemšanas un malu tīrīšanas, un tā opcijas nav salīdzinātas ar Resolume Chroma Key. Pārbaudīts pret aprēķinu ar programmatūras renderētāju, nevis grafiskajā kartē. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key un Edge Mask</a></p></div>
+<div><h3>Tavas pārejas</h3><p>Ēnotāja fails, ISF fails vai mezglu grafs kļūst par deku pāreju blakus 15 iebūvētajām. Ja tavā failā ir kļūda, pārslēgšana izmanto iebūvētu pāreju un norāda iemeslu. <a href="../manual/decks.html#custom-transitions">Tavas pārejas</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Pārejas no mezgliem</a></p></div>
+<div><h3>Darbs mezglu redaktorā</h3><p>Grupē mezglus savos mezglos, novieto aiz tiem komentārus, meklē, sakārto un kopē un ielīmē starp efektiem. Tas pats audekls rāda notikumu noteikumus un ģeometrijas grafu. Grafs tiek pārbaudīts kopumā, pirms tiek izveidots ēnotājs, un failā nevar būt ēnotāja kods. <a href="../manual/nodes.html#nodes-groups">Grupas, komentāri, kopēšana un ielīmēšana</a></p></div>
+<div><h3>Teksts, daļiņas un ķēdes</h3><p>Raksti teksta klipus, atskaņo daļiņu klipus un saglabā slāņa četrus efektus kā ķēdi. Eksperimentāls režīms darbina līdz 1 048 576 daļiņām grafiskajā kartē un atgriežas pie procesora, ja nevar. <a href="../manual/generators.html">Teksts, daļiņas un ķēdes</a></p></div>
+<div><h3>Ēnotāju redaktors</h3><p>Rediģē ēnotāju ar rindu numuriem, krāsām un tiešo priekšskatījumu, kas nekad neaiztiek izvadi, ar kompilēšanas ziņojumiem blakus un četrām veidnēm, no kurām sākt. <a href="../manual/shaders.html#shader-editor">Ēnotāju redaktors</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video un skaņa</h2>
+<p class="lead">Attēli no 3D ainām, video failiem un kamerām un skaņa, kas pie tiem pieder.</p>
+<div class="feat">
+<div><h3>Kopīgas 3D pasaules</h3><p>Slāņi var zīmēt vienā telpā ar vienu dziļuma buferi, tāpēc dažādu slāņu objekti slēpj viens otru, kur tie pārklājas. Katrs slānis patur savu ainu, efektus un necaurredzamību. Caurspīdīga virsma sajaucas tikai ar to, kas ir aiz tās savā slānī. <a href="../manual/creator.html#shared-worlds">Kopīgas 3D pasaules</a></p></div>
+<div><h3>Kameras kustības</h3><p>Ainā var būt līdz astoņām kamerām. Griez starp tām sitienā vai slīdi uz nākamo, sasver kameru un ļauj mūzikai kustināt tālummaiņu, orbītu un slīpumu. Kameras orbīta, slīpums un redzes lauks ir vadīklas MIDI, OSC un laika joslai. Tā ir virtuāla kamera, NyrexVJ neseko īstai kamerai. <a href="../manual/creator.html#creator-cameras">Kameras un debesis</a></p></div>
+<div><h3>Caurspīdīgas 3D ainas<span class="badge">Jauns</span></h3><p>Zīmē ainu bez fona, lai tā atrastos virs zem tās esošā video, un izvēlies, kā tiek kārtoti caurspīdīgi objekti. 48 no 92 efektiem aizpilda caurspīdīgo laukumu, tāpēc novieto tos slānī zemāk vai uz master. Spout, NDI, izvades logs un tiešs ieraksts rāda tukšo laukumu kā melnu, tikai bezsaistes renderēšana var saglabāt caurspīdīgumu. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Mūzika uz 3D materiāliem</h3><p>Mūzika var kustināt materiāla krāsu, raupjumu, tekstūru un virsmu 3D ainā, ne tikai tā izmēru un gaismu. Sākumā tas ir ieslēgts, un to var izslēgt sadaļā Iestatījumi, Veiktspēja. <a href="../manual/creator.html#creator-objects">Objekti, materiāli un animācija</a></p></div>
+<div><h3>Ģeometrijas grafi</h3><p>Veido 3D formu dažos soļos, nevis izvēlies iebūvētu: sāc ar formu, sadali to, padari to raupju, savērp to, atkārto to gredzenā vai režģī (līdz 1024 kopijām) un ļauj mūzikai to uzpūst. Tas ir atsevišķs grafs, nevis efektu mezglu redaktors. <a href="../manual/creator.html#geometry-graphs">Ģeometrijas grafi</a></p></div>
+<div><h3>Vairākas audio ievades</h3><p>Vienlaikus darbojas līdz četrām ievadēm, piemēram, DJ pults, mikrofons un sistēmas audio. Viena ievade vai sajaukums vada šovu, un katrai ievadei ir arī savi Bass, Mid, High, Level un Kick avoti. Zaudētās ierīces atgriežas pašas. Pārbaudīts ar simulētām ierīcēm, nevis ar vairākām īstām. <a href="../manual/audio.html#multi-input">Vairāk ievažu un sajaukums</a></p></div>
+<div><h3>Klipa skaņa</h3><p>Video un audio faili var atskaņot savu skaņu caur NyrexVJ ar mikseri slāņiem, divām grupām un master, limiteru un kompresoru, aizkavi un reverberāciju grupām un master. Pēc noklusējuma tas ir izslēgts. Skaņa nav ierakstu un bezsaistes renderēšanas daļa, un neviens nav klausījies efektus uz īstas skaņas ierīces. <a href="../manual/video.html#clip-sound">Klipa skaņa</a></p></div>
+<div><h3>Mediju pārvaldnieks</h3><p>Uzskaita klipus, kuru fails ir pazudis, un atkal piesaista tos failam, atrod dublētus failus, kopē projekta medijus vienā mapē (USB zibatmiņai) un nolasa līdz astoņām papildu mediju mapēm. Tas nekad nedzēš un nepārvieto failu. <a href="../manual/video.html#media-manager">Mediju pārvaldnieks</a></p></div>
+<div><h3>Video dekodēšana</h3><p>Izvēlies dekodētāju (automātiski, priekšroka aparatūrai vai programmatūra) un kura grafiskā karte dekodē. Poga pārbauda aparatūras dekodēšanu, video monitors rāda dekodēšanas un augšupielādes laikus, un Kopēt video ceļa atskaiti ievieto katra atskaņotā video ceļu starpliktuvē kļūdas ziņojumam. Aparatūras dekodēšana nekad nav darbināta uz īstas grafiskās kartes. <a href="../manual/video.html#decoder">Video dekodētāja izvēle</a></p></div>
+<div><h3>Krāsa, HDR un lineārā gaisma</h3><p>.cube LUT, toņu kartēšana HDR video (Dolby Vision un HDR10+ tiek tikai noteikti), gammas un pārneses iestatījums katrai izvadei un eksperimentāls lineārās gaismas režīms, kas sajauc slāņus 16 bitu peldošajā punktā. Attēls, kas pamet NyrexVJ, paliek 8 bitu un SDR, HDR izvades nav. Pārbaudīts pret datora modeli, nevis uz īsta HDR ekrāna. <a href="../manual/color.html">Krāsa</a></p></div>
+<div><h3>Optiskā plūsma</h3><p>Eksperimentāla un pēc noklusējuma izslēgta: izveido starpattēlus video un pievieno kustības izplūdumu no kustības starp kadriem, grafiskās atmiņas ierobežojuma robežās. <a href="../manual/video.html#video-flow">Plūstošāka kustība</a></p></div>
+<div><h3>Cilvēku atrašana</h3><p>Eksperimentāla un pēc noklusējuma izslēgta: atrod cilvēkus kameras, NDI vai straumes attēlā, vai nu salīdzinot to ar tukšu ainu, vai ar nelielu AI modeli (U2-Net-P, 4,4 MB), ko lejupielādē vienreiz pēc tavas piekrišanas. Programmā nav iekļauts neviens modelis. Tu iegūsti divus maskas efektus (Person Key un Person Cutout, kas ir patiešām caurspīdīgs) un sešus skaitļus, kas var vadīt jebko. Izmēģināts tikai ar datora veidotiem attēliem. <a href="../manual/live-sources.html#person-detection">Cilvēku noteikšana</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Vairāki datori un vairāki cilvēki</h2>
+<p class="lead">Veidi, kā darbināt šovu vairāk nekā vienā datorā un dalīties ar to vai veidot to kopā ar citiem.</p>
+<div class="feat">
+<div><h3>Tīkla sinhronizācija</h3><p>Seko vienam master ar līdz astoņiem datoriem (pēc noklusējuma izslēgts, parakstīts ar atslēgu, nav šifrēts, mediji nekad netiek sūtīti). Tas seko sitienam, tempam un šova stāvoklim un nav aparatūras kadru fiksācija, tāpēc divas izvades var atšķirties par apmēram vienu kadru. Pārbaudīts vienā datorā, nevis īstā tīklā. <a href="../manual/sync.html#sync-network">Tīkla sinhronizācija</a></p></div>
+<div><h3>Karstā rezerve</h3><p>Otrs dators var būt gatavībā ar melnu attēlu un pārņemt vadību manuāli vai, ja to atzīmē, pats. NyrexVJ tavā vietā nepārslēdz kabeļus vai projektorus, tāpēc video komutatoram pirms projektoriem jāseko. <a href="../manual/sync.html#sync-failover">Karstā rezerve</a></p></div>
+<div><h3>Sadarbība</h3><p>Divi vai vairāki cilvēki rediģē vienu projektu no saviem datoriem. Izmaiņas dekā, kas nav tiešraidē, pienāk uzreiz, izmaiņas tiešraides daļā gaida, līdz tu tās pārņem, un konflikti tiek uzskaitīti, nevis pārrakstīti. Pēc noklusējuma izslēgts, nav šifrēts, izmēģināts tikai starp programmām vienā datorā. <a href="../manual/sync.html#sync-collab">Sadarbība</a></p></div>
+<div><h3>Šova pakas</h3><p>Iepako šovu un katru tā izmantoto failu vienā .nyxshow failā citam datoram. Atverot to, vispirms notiek izmēģinājums, un nekas nemainās, līdz nospied Importēt. <a href="../manual/presets.html#show-packages">Šova pakas</a></p></div>
+<div><h3>Kopienas pakas</h3><p>.nyxpack fails atnes sagataves, ēnotājus, mezglu efektus, maskas un norises vietu iestatījumus. Konflikti tiek uzskaitīti vispirms, un spraudnis tiek tikai nokopēts, izslēgts, pēc tam kad atzīmē, ka uzticies autoram. <a href="../manual/presets.html#community-packages">Kopienas pakas</a></p></div>
+<div><h3>Imports no Resolume</h3><p>ResoPort nolasa Resolume kompozīciju (.avc) un pārņem mediju klipus to slānī un kolonnā, slāņu necaurredzamību un sajaukšanas režīmu un deku nosaukumus. Atskaite pasaka, kas tika un kas netika pārņemts, pirms kaut kas mainās, un viena atsaukšana atgriež veco kompozīciju. Efekti, ģeneratori un automatizācija tiek uzskaitīti, nevis importēti. Tas tika rakstīts pēc diviem īstiem Resolume failiem un nekad nav darbināts ar īstu šovu. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Spraudņi</h3><p>Spraudnis pievieno modulācijas avotus, attēlu avotus, sinhronizācijas avotus un video efektus caur nelielu C saskarni, kas ir stabila visām 1.x versijām. Spraudnis var darboties savā procesā, tāpēc avārija neaptur šovu. Tas ir vietējais kods, nevis smilškaste, un ir izslēgts, līdz to iespējo. <a href="../manual/plugins.html">Spraudņi</a></p></div>
+<div><h3>Tīmekļa lapa, WebSocket un tīkla piekļuve</h3><p>Tīmekļa lapa, REST API un WebSocket straume tavām lietotnēm pēc noklusējuma ir izslēgtas. Iestatījumi, Vadība uzskaita katru daļu, kas pašlaik pieņem savienojumus no citiem datoriem, ar tās portu un to, kas to aizsargā. Nekas no tā nav šifrēts. <a href="../manual/control.html#web">Tīmekļa saskarne</a></p></div>
+<div><h3>Darbvietas un pieejamība</h3><p>Saglabā logu izkārtojumus un nodod tos draugam, maini savus īsinājumtaustiņus, mērogo saskarni no 0,7 līdz 2,5 un ieslēdz augstu kontrastu un navigāciju ar tastatūru. Ekrāna lasītāji vēl nedarbojas. <a href="../manual/interface.html">Saskarne un pieejamība</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Skatuve, DJ aprīkojums un VRChat</h2>
+<p class="lead">Gaismām, LED sienām, DJ setiem un VRChat pasaulēm. Viss šeit tika pārbaudīts ar simulētām ierīcēm un programmām vienā datorā, nevis ar īstām gaismām, LED aparatūru, DJ aprīkojumu vai VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL un VRChat</h3><p>Sūti Art-Net, zīmē DMX joslu video priekš VRSL un sūti avatara parametrus uz VRChat ar OSC, visu no tām pašām vadīklām. Joslas kanālu secība vēl nav pārbaudīta ar īstu VRSL pasauli. <a href="../manual/stage.html">Skatuve: DMX, VRSL un VRChat</a></p></div>
+<div><h3>VRChat skatuves rīki</h3><p>Logs, kas pārbauda, ko tu sūti: Art-Net, joslas un VRChat stāvokli, joslas zīmējumu, vairāk testa rakstu, pogu, kas jautā Art-Net mezglam, vai tas atbild, klausītāju, kas rāda, ko sūta VRChat, un profilus taviem iestatījumiem. Tas nepievieno otru izvadi. <a href="../manual/stage.html#vrchat-toolkit">VRChat skatuves rīki</a></p></div>
+<div><h3>LED pikseļu kartēšana</h3><p>Sūti izvades attēlu uz LED matricām, lentēm un gredzeniem ar Art-Net, ar līdz 16 ierīcēm, patch un ierīces tipu katrai, gammu, jaudas ierobežojumu un testa rakstiem vadojumam. Bezsaistes testa režīms izveido izkārtojumu, neko nesūtot. <a href="../manual/stage.html#pixelmap">LED pikseļu kartēšana</a></p></div>
+<div><h3>Skatuves simulators</h3><p>3D telpa, kas rāda, kur nonāk tavi projektori, projekcijas virsmas, platformas un LED sienas, ar pārbaudi laukumiem, ko nesasniedz neviens projektors. Tā nerāda īstu spilgtumu un nav salīdzināta ar īstu telpu. <a href="../manual/stage.html#stagesim">Skatuves simulators</a></p></div>
+<div><h3>3D kartēšana</h3><p>Apraksti sienas un kolonnas metros, novieto virtuālu projektoru telpā un kalibrē ar punktiem manuāli. Kalibrēšana ar kameru nav izveidota. <a href="../manual/outputs.html#spatial">3D kartēšana uz virsmām</a></p></div>
+<div><h3>Notikumu automatizācija</h3><p>Noteikumi reaģē uz kaut ko, kas notiek (sitiens, takts, vērtība virs robežas, zudis laika kods), un kustina jebkuru vadīklu ar aizkavēm, vārtiem un skaitītājiem. Izmēģinājums uzskaita, ko noteikumi darītu, neko nekustinot. <a href="../manual/timeline.html#timeline-events">Notikumu automatizācija</a></p></div>
+<div><h3>DJ šova automatizācija</h3><p>Piešķir katrai dziesmai savu palaidēju (MIDI noti, OSC ziņojumu vai laika koda logu) un cue komplektu, kas tiek atskaņots pēc sitienu pulksteņa no dziesmas sākuma. NyrexVJ neatpazīst celiņus, tāpēc dziesma sākas tikai tad, kad tu vai tavs palaidējs to saka. <a href="../manual/timeline.html#timeline-dj-show">DJ šova automatizācija</a></p></div>
+<div><h3>DJ programmatūra un atskaņotāji</h3><p>Seko Mixxx dekam caur nelielu skriptu, Ableton Link caur tilta programmu, Pro DJ Link atskaņotāju sitieniem vai sinhronizācijas spraudnim. Oficiālajās lejupielādēs nav iebūvēta Link. Denon StageLinq ierīces tiek tikai uzskaitītas, tās nav sinhronizācijas avots. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine savienojums</h3><p>Eksperimentāls Unreal Engine spraudnis nolasa NyrexVJ OSC izvadi Blueprints un C++, ar savienojuma statusu un turp un atpakaļ laiku. Tā Unreal Engine daļa vēl nekad nav kompilēta. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine un NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Sūtīšana tālāk un drošība</h2>
+<p class="lead">Veidi, kā dabūt attēlu ārā no NyrexVJ, un ko programma tev pasaka, kad šovā kaut kas noiet greizi.</p>
+<div class="feat">
+<div><h3>Tīkla izvade</h3><p>Sūti galveno attēlu ar SRT vai uz RTSP serveri (pēc noklusējuma izslēgts, nekad nesākas pats, bez skaņas). Tā savienojas atkal pati un nekad nepalēnina šovu. NyrexVJ nav RTSP serveris, SDI nav izvades, un tas ir izmēģināts tikai ar FFmpeg un testa serveri vienā datorā. <a href="../manual/live-sources.html#network-output">Tīkla izvade</a></p></div>
+<div><h3>Ienākošās tīkla straumes</h3><p>Četri klipi pieņem RTSP, SRT vai UDP straumi (pēc noklusējuma izslēgts, tikai šie trīs protokoli). Tiek rādīta instalētā runtime NDI versija, un īstais NDI runtime testā nekad nav ielādēts. <a href="../manual/live-sources.html#network-streams">Tīkla straumes</a></p></div>
+<div><h3>Bezsaistes renderēšana</h3><p>Renderē šovu video failā kadru pa kadram savā tempā, lai tas pats šovs tajā pašā datorā divreiz dotu tos pašus attēlus. Rindā var būt līdz 64 uzdevumiem, un uzdevums var saglabāt caurspīdīgumu (ProRes 4444, HAP Alpha, FFV1 vai VP9). Izslēgts, līdz to atļauj, un nav paredzēts uzstāšanās laikā. <a href="../manual/recording.html#record-offline">Bezsaistes renderēšana</a></p></div>
+<div><h3>Video maršrutēšana</h3><p>Atskaņo citu slāni, vairākus slāņus vai master slāņa iekšienē, atgriez slāni atpakaļ ar viena kadra nobīdi un sūti atsevišķu slāni ar Spout, NDI vai ierakstā. <a href="../manual/outputs.html#video-routing">Video maršrutēšana</a></p></div>
+<div><h3>Kadru fiksācija un genlock</h3><p>Programmatūras kadru fiksācija nomaina visus izvades logus tūlīt vienu pēc otra, un katru izvadi var aizkavēt par 0 līdz 8 kadriem. Aparatūras genlock netiek izmantots: iestatījumos rakstīts Nav aktīvs un norādīts iemesls. Nekas nav izmēģināts ar sinhronizācijas plati. <a href="../manual/outputs.html#frame-lock">Kadru fiksācija un aizkave</a></p></div>
+<div><h3>Grafiskā atmiņa un brīdinājumi</h3><p>Veiktspējas lapa nošķir izmērīto un novērtēto grafisko atmiņu, rāda lēnākos kadrus un brīdina par lēniem kadriem, atmestiem kadriem, atmiņu un augšupielādēm. Neobligāts atmiņas budžets atbrīvo klipus, kas netiek atskaņoti. <a href="../manual/performance.html#perf-memory">Grafiskā atmiņa</a></p></div>
+<div><h3>Tiešraides pārbaudes</h3><p>Divi slēdži, abi pēc noklusējuma izslēgti: viens uzrauga izvades attēlu, vai tas nav melns vai sastindzis un vai renderēšanas pavediens nav iestrēdzis, otrs brīdina, kad datora atmiņa beidzas. Tie paziņo ar ziņojumu un žurnāla rindu un nekad nerīkojas paši. Displejs, kas pazūd, atstāj savu izvadi gaidot logā, nevis pārvieto to uz citu ekrānu. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Tiešraides uzticamība</a></p></div>
+<div><h3>Droši faili</h3><p>Sagataves, iestatījumi un citi faili datu mapē tiek ierakstīti pagaidu failā un pārdēvēti, tāpēc programma, kas apstājas pusceļā, atstāj veco failu pilnu (strāvas pārrāvums netiek aptverts). Fails no jaunākas versijas tiek nokopēts malā, pirms kaut kas to pārraksta, un bojāts fails tiek nolikts malā, nevis pārrakstīts. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Saglabātie faili un to versijas</a></p></div>
+<div><h3>Logs Kas jauns<span class="badge">Jauns</span></h3><p>Pēc atjaunināšanas logs Kas jauns uzskaita katru izmaiņu ar tās veidu krāsā: Jauns zaļā, Izmaiņa dzeltenā, Labojums zilā, Noņemts gaiši sarkanā un Piezīme pelēkā, ar leģendu virs saraksta. Atjauninājumu piezīmes izmanto tās pašas krāsas. <a href="../manual/install.html#first-start">Pirmais starts</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Un vēl daudz kas</h2>
+<div class="feat">
+<div><h3>MIDI, OSC un tīmekļa lapa</h3><p>Apgūsti regulatoru ar vienu klikšķi, saņem atgriezenisko saiti uz sava kontroliera padiem un faderiem, tālvadība ar OSC, pārlūka lapa telefonam un REST API skriptiem.</p></div>
+<div><h3>Viens sitienu pulkstenis</h3><p>Tas seko uzsitieniem, audio, LTC vai MTC laika kodam, MIDI clock un augstāk minētajiem DJ avotiem, un cue saraksts palaiž notikumus īstajā laikā.</p></div>
+<div><h3>Ierakstīšana</h3><p>Ieraksti gala attēlu H.264, HEVC, ProRes, HAP un citos formātos līdz 4K ar skaņu no tavas audio ievades. Tam vajag FFmpeg bibliotēkas.</p></div>
+<div><h3>Tiešraides avoti</h3><p>Rādi Unreal Engine, TouchDesigner vai spēles attēlu caur Spout, un NDI straumes, tīmekļa kameras vai uztveršanas kartes. NDI vajag bezmaksas NDI runtime, un ne īsts NDI runtime, ne kamera, ne uztveršanas karte vēl nav izmēģināta.</p></div>
+<div><h3>Sagataves un sesijas</h3><p>Rūpnīcas izskati, no kuriem sākt, tavas sagataves un sesija, kas tiek saglabāta automātiski un atgriežas pēc avārijas.</p></div>
+<div><h3>Sešpadsmit valodas</h3><p>Angļu, vācu, spāņu, franču, itāļu, portugāļu, nīderlandiešu, japāņu, poļu, krievu, turku, zviedru, čehu, dāņu, korejiešu un ķīniešu, kā arī tava valoda kā neliels .json fails. Izņemot vācu, tulkojumi tika veikti ar mašīntulkošanas palīdzību, un dzimtās valodas runātāji tos nav pārskatījuši. Rokasgrāmata ir pieejama angļu un vācu valodā.</p></div>
+<div><h3>Vienpadsmit krāsu motīvi</h3><p>Pārslēdz visu saskarni starp Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold un Mono.</p></div>
+<div><h3>Pašatjaunināšanās</h3><p>Programma startējot pārbauda GitHub, pārbauda jaunā būvējuma SHA-256 summu un piedāvā Restartēt tagad vai Vēlāk.</p></div>
+<div><h3>Atvērtais kods</h3><p>MIT licence. Kods, ceļvedis un lēmumi, kas ir aiz tā, ir GitHub, un issue un pull request ir laipni gaidīti.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Jautājumi</h2>
+<div class="faq">
+<details><summary>Vai NyrexVJ tiešām ir bezmaksas?</summary><p>Jā. Tā ir atvērtā koda programma ar MIT licenci, bez konta, bez reklāmām un bez izsekošanas.</p></details>
+<details><summary>Uz kādām sistēmām tā darbojas?</summary><p>Windows kā viens .exe fails un Linux (x64) kā viens fails vai arhīvs. Linux vajag glibc 2.35 vai jaunāku, X11 vai XWayland sesiju un grafikas draiveri ar OpenGL 3.3. macOS būvējumu nav. Abus būvējumus izveido nepārtrauktā būvēšana katrai izmaiņai, bet vēl nav reģistrēts neviens testa palaidiens Windows vai uz īstas grafiskās kartes, skaties <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">saderības lapu</a>.</p></details>
+<details><summary>Vai tā darbojas ar VRChat?</summary><p>Jā. Sūti attēlu uz OBS vai ieraksti izvades logu, un, ja vēlies, izmanto VRChat parametrus un skatuves rīkus lapā Skatuve. Īstā VRChat pasaulē vēl nekas nav izmēģināts.</p></details>
+<details><summary>Vai man vajag internetu?</summary><p>Tikai, lai pārbaudītu atjauninājumus un, ja nospied pogu, lai lejupielādētu FFmpeg bibliotēkas video vai nelielo AI modeli cilvēku noteikšanai. Viss pārējais darbojas bezsaistē.</p></details>
+<details><summary>Windows rāda SmartScreen brīdinājumu. Vai tas ir normāli?</summary><p>Jā, jo programma nav parakstīta ar kodu. Izvēlies Vairāk informācijas, tad Tomēr palaist. Katram būvējumam ir SHA-256 saraksts, un programma to pārbauda pati, kad atjaunina.</p></details>
+<details><summary>Kur saņemt palīdzību?</summary><p>Sāc ar rokasgrāmatas <a href="../manual/troubleshooting.html">problēmu novēršanas nodaļu</a>. Kļūdām un idejām atver issue <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Izmēģini šovakar</h2>
+<p class="lead center">Viens fails, bez instalētāja, bez konta. Lejupielādē, nospied F1, un piecās minūtēs tu jau spēlē.</p>
+<div class="actions center"><a class="btn big" href="download.html">Lejupielādēt NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Tavs pirmais šovs</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Programmatūra</h4><ul><li><a href="index.html">Pārskats</a></li><li><a href="download.html">Lejupielāde</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Izmaiņu žurnāls</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Laidieni</a></li></ul></div>
+<div><h4>Mācīties</h4><ul><li><a href="../manual/index.html">Rokasgrāmata</a></li><li><a href="../manual/first-show.html">Tavs pirmais šovs</a></li><li><a href="../manual/troubleshooting.html">Problēmu novēršana</a></li><li><a href="../manual/shortcuts.html">Tastatūra un pele</a></li></ul></div>
+<div><h4>Projekts</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Ceļvedis</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Ieguldījums</a></li></ul></div>
+<div><h4>Par</h4><ul><li><a href="privacy.html">Privātums</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="docs.html">Visi dokumenti</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ir neatkarīgs atvērtā koda projekts. Tas nav saistīts ar Resolume, to neatbalsta un nesponsorē Resolume. Resolume, Arena un Avenue ir to attiecīgā īpašnieka nosaukumi.</p>
+</div>
+</footer>
+</body>
+</html>

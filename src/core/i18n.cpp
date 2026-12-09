@@ -191,7 +191,12 @@ bool isUserLanguage(Language language) {
 
 bool isPartialLanguage(Language language) {
     const int index = static_cast<int>(language);
-    return index >= kBuiltInLanguageCount && index < kShippedLanguageCount;
+    if (index < kBuiltInLanguageCount || index >= kShippedLanguageCount) {
+        return false;
+    }
+    int german = 0;
+    germanTable(german);
+    return extraLanguageInfo(index - kBuiltInLanguageCount).count < german;
 }
 
 bool isMachineTranslated(Language language) {

@@ -2675,7 +2675,7 @@ Model files come from your disk, but model packs come from the internet, so Nyre
 | Morph targets | 32 per mesh and 128 MiB of morph data. The eight strongest weights of a draw are applied | A file with more active targets looks nearly right instead of failing |
 | Graphics memory | 640 MiB for one scene | The file is refused with "the scene needs about N MiB of graphics memory, the limit is 640 MiB" |
 | Loading time | 60 seconds | Loading stops. Cancel loading stops it earlier |
-| Objects in a Clip Creator scene | 64 | Add object does nothing beyond that |
+| Objects in a Clip Creator scene | 64 | Add to scene does nothing beyond that |
 | Levels of parents | 8 | The parent setting of an object that nests too deeply is cleared, the object goes to the top level and the warnings name it |
 | Instances in one scene | 8,192 | Further instances are not drawn |
 | Geometry graph | 48 nodes, 8 graphs per scene, 200,000 vertices, 1,000,000 indices, 1,024 instances, 4 subdivision levels, 4 noise octaves | The graph fails, its object is left out and the rest of the scene plays |
@@ -2750,11 +2750,15 @@ If a receiver needs the alpha channel, make an offline render, see [Offline rend
 
 The Clip Creator builds your own 3D scenes from shapes, models and lights. You let everything move with the music and save the result as a portable `.nyxclip` file. Open it from the Creator menu, Open Clip Creator. New 3D scene opens it with an empty scene, and Start from a template starts from one of the built-in scenes.
 
-## The three columns {#creator-layout}
+## Menus, workspaces and areas {#creator-layout}
 
-- The left column lists Scene, camera and sky, the objects and the lights. Add object offers Sphere, Cube, Cylinder, Cone, Plane, Torus, Torus Knot, Geometry graph (see below) and Model from the library, which lists the `.glb` files of the models folder. Add light gives a Directional light or a Point light, up to four. Duplicate, Delete, Move up and Move down work on the selected object or light.
-- The middle shows a live preview. With Free camera on, drag to orbit and use the mouse wheel to zoom. With it off, the preview plays with the camera of the scene. Reset camera goes back to the first view, and Use this view as the clip camera copies the view you found into the selected camera. Simulate audio plays a demo beat so you can see the music reactions. With it off, the preview uses the audio of the program. Under the preview you see the vertices, triangles and graphics memory of the scene, and warnings.
-- The right column is the inspector for what you selected. An object has Name, Visible, Counts for camera framing, Parent, Transform (Position, Rotation, Scale and Repeat, a ring or a line of copies), Material with its textures, Animation and Audio. A light has its own settings, and Scene, camera and sky has the cameras, the sky and the Background box.
+The Clip Creator is laid out like a small Blender. The menu bar at the top has File (New, Open with the templates and your scenes, Save, Save copy, Use as clip), Edit (Undo, Redo, Duplicate, Delete), Add to scene and View (Grid, Snap, Play or Pause, Restart, Simulate audio, Free camera, Reset camera, Use this view as the clip camera).
+- Add to scene has Mesh with Plane, Cube, Sphere, Cylinder, Cone, Torus and Torus Knot, then Geometry graph (see below), Model from the library, which lists the `.glb` files of the models folder, and Light with a Directional light or a Point light, up to four. `Shift+A` opens the same menu at the mouse.
+- Next to the menus are the two workspaces. Layout shows the list of objects and lights on the left, the preview in the middle with the playback row under it, and the inspector on the right. Shading shows the preview on top and the material of the selected object below it: Material presets with ready looks such as White plastic, Chrome, Gold, Glass, Neon pink or Lava, a row of Colors, and next to them every material value. On the right it shows World, the scene, cameras and sky.
+- Every area can be made bigger or smaller: drag the line between the preview and the area under it up or down, and drag the borders between the columns sideways. The preview keeps its 16:9 picture and grows with its area.
+- The list on the left has Scene, camera and sky, the objects and the lights, an Add to scene button and Duplicate, Delete, Move up and Move down for the selected object or light.
+- With Free camera on, drag in the preview to orbit and use the mouse wheel to zoom. With it off, the preview plays with the camera of the scene. Simulate audio plays a demo beat so you can see the music reactions; with it off, the preview uses the audio of the program. Under the preview you see the vertices, triangles and graphics memory of the scene, and warnings.
+- The inspector on the right shows what you selected. An object has Name, Visible, Counts for camera framing, Parent, Transform (Position, Rotation, Scale and Repeat, a ring or a line of copies), Material with its textures, Animation and Audio. A light has its own settings, and Scene, camera and sky has the cameras, the sky and the Background box.
 
 ![The Clip Creator with a sphere, the object list and the material settings](creator.webp)
 
@@ -2774,12 +2778,12 @@ Grid draws the floor with the red X axis and the blue Z axis through the middle 
 | Key | What it does |
 | --- | --- |
 | `Q`, `G`, `R`, `S` | Select, Move, Rotate, Scale |
-| `Shift+A` | Opens the Add object menu |
+| `Shift+A` | Opens the Add to scene menu at the mouse |
 | `Shift+D` | Duplicates the selected object or light |
 | `X` | Deletes the selected object or light |
 | `Home` | Puts the preview camera back to the start |
 
-The keys work while the Clip Creator has the focus and you are not typing in a field. You can change them in Settings, Shortcuts, in the group Clip Creator. A new object from Add object is selected at once, so you can grab its arrows straight away.
+The keys work while the Clip Creator has the focus and you are not typing in a field. You can change them in Settings, Shortcuts, in the group Clip Creator. A new object from Add to scene is selected at once, so you can grab its arrows straight away.
 
 > Note: The math behind the handles (projection, picking and dragging) is covered by automated checks, and the preview ran in a scripted test on a software renderer. Dragging with a real mouse on a real graphics card was not tried before this release.
 
@@ -2825,7 +2829,7 @@ The switch **Shared 3D worlds** under Settings, Performance turns it off: every 
 
 A geometry graph builds a 3D shape in a few steps instead of taking one of the built-in shapes: start with a shape, roughen it, twist it, repeat it in a ring and let the music swell it. It lives in the Clip Creator and is a graph of its own, not the node editor for effects.
 
-Add object, Geometry graph adds an object that shows a graph. Pick one in the Graph drop-down or press New graph; Duplicate graph and Delete graph do what they say, and the Graph name can be changed. Below that the graph is a list of nodes. Every row has a kind, one or two inputs (the nodes that come before it) and its values; Add node adds a row and Remove node takes one away. The input drop-down offers only nodes that would not make a loop. A line under the list shows the vertices, triangles and instances of the result and the time it took.
+Add to scene, Geometry graph adds an object that shows a graph. Pick one in the Graph drop-down or press New graph; Duplicate graph and Delete graph do what they say, and the Graph name can be changed. Below that the graph is a list of nodes. Every row has a kind, one or two inputs (the nodes that come before it) and its values; Add node adds a row and Remove node takes one away. The input drop-down offers only nodes that would not make a loop. A line under the list shows the vertices, triangles and instances of the result and the time it took.
 
 The kinds of node:
 - **Primitive** is the start, one of the built-in shapes.
@@ -2849,7 +2853,7 @@ The graph editor has an Open the canvas button that shows the same nodes on a ca
 
 ## Templates, saving and using {#creator-save}
 
-Start from a template (Creator menu, Start from a template, or Open in the window) or from an empty scene with New. Save writes a `.nyxclip` file into the clips folder. It contains the scene description and, as copies, the .glb models and the PNG or JPEG textures the scene uses, up to 200 MiB, so one file is all you need to share a scene. It then shows up in the Library under Scenes as Scene: name. Use as clip also puts it into the selected cell of the deck. Save copy saves the scene under a new name.
+Start from a template (Creator menu, Start from a template, or File, Open in the window) or from an empty scene with New. Save writes a `.nyxclip` file into the clips folder. It contains the scene description and, as copies, the .glb models and the PNG or JPEG textures the scene uses, up to 200 MiB, so one file is all you need to share a scene. It then shows up in the Library under Scenes as Scene: name. Use as clip also puts it into the selected cell of the deck. Save copy saves the scene under a new name.
 
 Only .glb models can be stored in a scene. A .gltf that needs separate files is listed in the Assets view but cannot be used. Undo and Redo (the buttons, Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z) go back up to 64 steps, and Ctrl+S saves, while the Clip Creator has the focus and you are not typing in a field. You can change the keys, see [Your own shortcuts](#interface/own-shortcuts). A star in the title means unsaved changes, and New or Open ask The scene has unsaved changes. Discard them? first. An unsaved scene is kept in the recovery folder in case the program closes unexpectedly.
 
@@ -6528,7 +6532,7 @@ This chapter lists the languages NyrexVJ speaks, shows how to switch between the
 
 ## Built-in languages {#lang-built-in}
 
-NyrexVJ has sixteen fully translated interface languages built in, and 23 more that are partly translated, see [More languages](#languages/lang-more). English is the default.
+NyrexVJ has 39 fully translated interface languages: the sixteen it started with and 23 more, see [More languages](#languages/lang-more). English is the default.
 
 | Code | Language | How the texts were made |
 | --- | --- | --- |
@@ -6553,7 +6557,7 @@ All languages except English and German were translated with machine help and ha
 
 ## More languages {#lang-more}
 
-Besides the sixteen built-in languages, NyrexVJ has 23 more. They cover the parts you meet first: the menus, the welcome window, Settings, the common buttons and messages. Everything else is shown in English, and the language list marks them as partly translated.
+Besides the sixteen built-in languages, NyrexVJ has 23 more. Since 0.124.0 they are translated as fully as the others, every text of the program, and the website is available in them too.
 
 | Code | Language | Font |
 | --- | --- | --- |
@@ -6567,7 +6571,7 @@ Besides the sixteen built-in languages, NyrexVJ has 23 more. They cover the part
 | `ca`, `af` | Català, Afrikaans | Built-in font |
 | `id`, `ms`, `fil`, `sw` | Bahasa Indonesia, Bahasa Melayu, Filipino, Kiswahili | Built-in font |
 
-All of them were translated with AI and have not been checked by native speakers. When you pick a language other than English or German, Settings, General and the welcome window say so in that language, and for a partly translated one they also say that the rest stays English. Corrections are welcome on GitHub, as for the other languages.
+All of them were translated with AI and have not been checked by native speakers. When you pick a language other than English or German, Settings, General and the welcome window say so in that language. Corrections are welcome on GitHub, as for the other languages.
 
 **Searching the list.** Every language list, in Settings, in the Help menu and in the welcome window, has a search field at the top. Type a part of the name in its own letters, the English name or the code, for example `German`, `ja`, `Suomi` or `中文`, and only the matching languages stay. `Enter` takes the first one.
 

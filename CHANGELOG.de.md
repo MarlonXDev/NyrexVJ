@@ -2,6 +2,14 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.124.0 - 2026-12-09
+- Neu: Der Clip Creator hat eine Menüleiste wie Blender mit Datei, Bearbeiten, Hinzufügen und Ansicht. Hinzufügen hat Netz (Fläche, Würfel, Kugel, Zylinder, Kegel, Ring, Torusknoten), Geometrie-Graph, Modelle aus der Bibliothek und Lichter.
+- Neu: Zwei Arbeitsbereiche im Clip Creator. Anordnung zeigt Objekte, Bild und Einstellungen, Shading zeigt das Bild und darunter das Material des gewählten Objekts.
+- Neu: 12 Material-Presets (Weißer Kunststoff, Chrom, Gold, Glas, Neonpink, Lava und mehr) und eine Reihe schneller Farben im Arbeitsbereich Shading.
+- Neu: Die Flächen des Clip Creators lassen sich vergrößern und verkleinern, indem du die Linie unter der Vorschau und die Ränder zwischen den Spalten ziehst. Die Vorschau wächst mit ihrer Fläche.
+- Neu: Die Webseite gibt es in allen 39 Sprachen.
+- Änderung: Die 23 zusätzlichen Oberflächensprachen (Ukrainisch, Griechisch, Ungarisch, Rumänisch, Finnisch, Norwegisch, Slowakisch, Slowenisch, Kroatisch, Serbisch, Bulgarisch, Litauisch, Lettisch, Estnisch, Katalanisch, Indonesisch, Malaiisch, Vietnamesisch, Filipino, traditionelles Chinesisch, Afrikaans, Swahili und Isländisch) sind jetzt vollständig statt teilweise übersetzt.
+
 ## 0.123.0 - 2026-12-09
 - Neu: Jeder Wert eines Effekts kann sich von selbst bewegen. Animation unter den Reglern eines Slots treibt einen Wert über Zeit, Beats, die Clip-Position, ein Musikband oder den Crossfader an, zwischen zwei Zahlen, die du festlegst, als Schleife, hin und her, einmal oder zufällig.
 - Neu: Eine Kurve mit bis zu 16 Punkten formt jede Animation, mit Linear, Weich, Sinus, Elastisch, Hüpfen oder Halten zwischen zwei Punkten.

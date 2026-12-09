@@ -49,6 +49,8 @@
 
 namespace nvj {
 
+void setCreatorWorkspace(int workspace);
+
 namespace {
 
 namespace fs = std::filesystem;
@@ -928,6 +930,31 @@ void App::buildInterfaceTest() {
         record("the Clip Creator draws a translucent object", creator_->doc.objects[0].material.opacity == 0.5f && creator_->selectKind == CreatorSelect::Object, "");
     });
     shot("creator-object-opacity");
+    add([this]() {
+        creator_->doc.background.transparent = false;
+        creator_->doc.objects[0].material.opacity = 1.0f;
+        creator_->rebuild = true;
+        setCreatorWorkspace(1);
+    }, 24, nullptr, [record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###creator");
+        bool presets = false;
+        bool values = false;
+        for (const ImGuiWindow* child : GImGui->Windows) {
+            const std::string name = child->Name;
+            presets = presets || (name.find("creatorMaterialPresets") != std::string::npos && child->Active);
+            values = values || (name.find("creatorMaterialValues") != std::string::npos && child->Active);
+        }
+        const bool menuBar = window != nullptr && (window->Flags & ImGuiWindowFlags_MenuBar) != 0;
+        record("the Clip Creator has a menu bar and its Shading workspace shows the material presets and values of the selected object", menuBar && presets && values, window ? describe(window) : "missing");
+    });
+    shot("creator-shading");
+    add([this]() { setCreatorWorkspace(0); }, 6, nullptr, [record]() {
+        bool presets = false;
+        for (const ImGuiWindow* child : GImGui->Windows) {
+            presets = presets || (std::string(child->Name).find("creatorMaterialPresets") != std::string::npos && child->Active);
+        }
+        record("the Clip Creator goes back to the Layout workspace", !presets, "");
+    });
     add([this]() { creatorOpen_ = false; }, 4);
     const size_t alphaCreatorEnd = t.steps.size();
 

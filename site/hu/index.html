@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - élő vizuálok VRChat-eseményekhez és bulikhoz</title>
+<meta name="description" content="A NyrexVJ egy ingyenes, nyílt forráskódú VJ-program élő vizuálokhoz. Natív C++ és OpenGL, egy programfájl Windowsra és egy Linuxra, beépített teljes kézikönyvvel.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Ugrás a tartalomhoz</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigáció">
+<a href="index.html" aria-current="page">Áttekintés</a>
+<a href="../manual/index.html">Kézikönyv</a>
+<a href="download.html">Letöltés</a>
+<a href="docs.html">Dokumentáció</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Változásnapló</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="hu">Magyar</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="index.html" hreflang="hu" lang="hu" aria-current="true">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Ingyenes és nyílt forráskódú &middot; Windows és Linux</span>
+<h1>Élő vizuálok <span class="grad">VRChat-eseményekhez</span> és bulikhoz</h1>
+<p class="lead">A NyrexVJ egy ingyenes VJ-program a Resolume Arena szellemében. Generatív klipeket, videókat és 3D-jeleneteket játszik rétegeken, effekteket halmoz rájuk, követi a zenédet, és a képet az OBS-be, a hálózatra vagy egy teljes képernyős kimeneti ablakba küldi. Natív C++ és OpenGL, játékmotor nélkül, egy programfájl Windowsra és egy Linuxra.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Letöltés</a>
+<a class="btn big alt" href="../manual/index.html">A kézikönyv elolvasása</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Forráskód a GitHubon &rarr;</a>
+</div>
+<p class="small">MIT-licenc, ingyenes, fiók és reklámok nélkül. A fejlesztői buildek Nightly kiadásként jelennek meg, ezért számíts egyenetlenségekre.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="A NyrexVJ főablaka a kliphálóval, a deckgombokkal, az előnézettel, a master- és klipablakokkal és a böngészővel"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>generatív klip</span></li>
+<li><b>92</b><span>effekt</span></li>
+<li><b>16</b><span>deck, 15 átmenet</span></li>
+<li><b>68</b><span>node saját effektekhez</span></li>
+<li><b>16</b><span>felületnyelv</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Hogyan működik</h2>
+<p class="lead">Három lépés az első indítástól a képig a nagy vásznon. A kézikönyv öt perc alatt végigvezet rajta.</p>
+<ol class="steps">
+<li><h3>Klipek lejátszása</h3><p>Kattints egy cellára a kliphálóban, vagy nyomd meg az 1-8 billentyűket egy egész oszlop indításához. Minden decknek négy rétege és nyolc oszlopa van, és 16 deck között siklhatsz.</p></li>
+<li><h3>Effektek és zene hozzáadása</h3><p>Kattints egy effektre a Könyvtárban, válassz hangforrást, és hagyd, hogy a Basszus, Közép, Magas és Lábdob bármely csúszkát mozgassa. A tempót a szóközzel koppinthatod.</p></li>
+<li><h3>Küldd ki</h3><p>Add át a képet az OBS-nek Spouttal Windowson, küldd NDI-n, streameld SRT-n, vagy nyiss teljes képernyős kimeneti ablakokat projektorokhoz.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Az első show-d öt perc alatt &rarr;</a><a class="btn alt" href="../manual/recipes.html">Lépésről lépésre: gyakori feladatok &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Mit tud</h2>
+<p class="lead">Rövid körbevezetés. Minden kártya a kézikönyv azon fejezetére mutat, amely elmagyarázza.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="A klipháló generatív klipekkel"><div class="body"><h3>Klipek és effektek</h3><p>43 generatív klip (fraktálok, raymarchinggal készült 3D-jelenetek, neongeometria, lézerek, spektrumvizuálok), 9 részecskeklip és 100 effekt, a glitchtől és üvegtől a visszacsatolási nyomokig. Tedd bele a saját shaderfájljaidat, akár Shadertoyról is, vagy ISF-fájlokat.</p><a class="more" href="../manual/shaders.html">Saját shaderek &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="A Clip Creator egy izzó gömbbel"><div class="body"><h3>3D-modellek és -jelenetek</h3><p>Játssz le .glb és .gltf modelleket, mint bármely klipet, vagy építs jeleneteket alakzatokból, modellekből, fényekből és kamerákból a Clip Creatorban, és mentsd őket hordozható .nyxclip fájlként. Egy jelenetnek lehet átlátszó háttere, és a rétegek egy közös 3D-világon osztozhatnak.</p><a class="more" href="../manual/creator.html">A Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="A node-effekt szerkesztő egy összekötött node-okból álló gráffal"><div class="body"><h3>Effektek node-okból</h3><p>Építsd meg a saját effektjeidet egy node-szerkesztőben. 68 node-ból (kép, hang, ütés, matematika, szín, torzítás, zaj, alakzatok) álló gráfból egyetlen shader lesz, az effektek pedig kis, megosztható fájlok. A node-okkal saját deckátmeneteket is építhetsz.</p><a class="more" href="../manual/nodes.html">A node-effekt szerkesztő &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Az Audio ablak spektrummal és szintmérőkkel"><div class="body"><h3>Zene és élő vezérlés</h3><p>A rétegek és effektek a rendszerhangot, egy mikrofont vagy egy line-int követik, és egyszerre legfeljebb négy bemenet futhat. Vezéreld a show-t MIDI-kontrollerről, OSC-n, a telefonodon egy weboldalról, vagy a saját programodból egy REST API-n és egy WebSocket-streamen keresztül.</p><a class="more" href="../manual/audio.html">Hang és zene &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="A kimeneti beállítások szeletekkel és NDI-vel"><div class="body"><h3>Kimenetek és projektorok</h3><p>Legfeljebb négy kimeneti ablak szeletekkel, sokszögmaszkokkal, színkorrekcióval, projection mappinggel, torzítással és élösszemosással. A Spout (Windows), NDI, SRT és RTSP kimenet és a felvétel beépített. Valódi projektorral még nem próbálták ki.</p><a class="more" href="../manual/outputs.html">Kimenetek, mapping és OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="A show-idővonal sávokkal és kulcskockákkal"><div class="body"><h3>Show-idővonal</h3><p>Automatizáld a csúszkákat és kapcsolókat kulcskockákkal, kövesd az LTC vagy MTC timecode-ot, és indíts cue-kat. A szabályok eseményekre reagálhatnak, a DJ-show automatizálás pedig cue-készleteket játszik le egy szám mentén. Mindez opcionális, és ki van kapcsolva, amíg be nem kapcsolod.</p><a class="more" href="../manual/timeline.html">A show-idővonal &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="A beállítások Szinkron oldala az ütemórával, a forrásával és a fázishibával"><div class="body"><h3>Ütemóra és több gép</h3><p>Egy ütemóra követi a koppintást, a hangot, a MIDI-órát, a timecode-ot, a Pro DJ Linket, a Mixxxet vagy az Ableton Linket. Több gép követhet egy mastert, egy második gép tartalékként készen állhat az átvételre, és többen szerkeszthetnek együtt egy projektet. Ezek alapból ki vannak kapcsolva, és egy gépen lettek tesztelve, nem valódi hálózaton.</p><a class="more" href="../manual/sync.html">Show-szinkron és timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="A beállítások Színpad oldala az Art-Net-kimenettel és a videóban lévő DMX-sávval"><div class="body"><h3>Színpadi fények és VRChat</h3><p>Küldj Art-Netet, rajzolj DMX-sávot a videóba a VRSL-hez, küldj avatarparamétereket a VRChatnek, és vezérelj LED-mátrixokat. Egy eszközkészlet ellenőrzi a beállításodat, egy színpadszimulátor pedig megmutatja, hová esnek a projektorok és falak. Egyiket sem próbálták ki valódi fényekkel, LED-hardverrel vagy valódi VRChat-világgal.</p><a class="more" href="../manual/stage.html">Színpad: DMX, VRSL és VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="A Show-csomag ablak az Exportálás füllel"><div class="body"><h3>Csomagok és Resolume-importálás</h3><p>Csomagolj egy show-t az összes használt fájljával egyetlen .nyxshow fájlba, telepíts közösségi csomagokat előbeállításokkal, shaderekkel és node-effektekkel, vagy importálj egy Resolume-kompozíciót a ResoPorttal. Semmi nem változik, amíg meg nem nyomod az Importálás vagy a Telepítés gombot.</p><a class="more" href="../manual/presets.html">Előbeállítások, csomagok és ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>A VRChat mellett futásra készült</h2>
+<p>Egy VJ-program, amely felfalja az egész videokártyát, nem használható bulis gépen. A NyrexVJ könnyűnek készült, és megmutatja, mire megy el az idő.</p>
+<ul class="checks">
+<li>A nullára halványított rétegek nem rajzolódnak, és egy opcionális rétegfelbontás pixeleket cserél képkockaidőre.</li>
+<li>A HAP-videók tömörítve kerülnek a videokártyára, a többi videó hardveres dekódolást használhat. A hardveres dekódolás valódi videokártyán még soha nem futott.</li>
+<li>A Teljesítmény oldal megmutatja, melyik klip vagy effekt viszi az időt, egy opcionális memóriakeret pedig felszabadítja a nem játszó klipeket.</li>
+<li>Az Art-Net, a VRSL-hez való DMX-sáv és a VRChat-avatarparaméterek OSC-n keresztül benne vannak. Valódi hardverrel vagy valódi VRChat-világgal még nincsenek tesztelve.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Teljesítmény a kézikönyvben &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="A beállítások Teljesítmény oldala képkockaidőkkel és memóriával">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="A NyrexVJ-n belüli felhasználói kézikönyv ablaka, bal oldalon a tartalommal, jobb oldalon a fejezettel">
+<div>
+<h2>A program részét képező kézikönyv</h2>
+<p>Nyomd meg az F1-et a NyrexVJ-ben, és a kézikönyv saját ablakban nyílik meg, tartalomjegyzékkel, kereséssel és a fejezetek közötti linkekkel. Elmagyarázza a telepítést és az indítást, hogy hol van minden ablak és beállítás, hogyan játssz le egy show-t, és mit tegyél, ha valami nem működik. A Lépésről lépésre: gyakori feladatok fejezet kattintásról kattintásra végigvezet a mindennapi feladatokon.</p>
+<p>Ugyanez a szöveg ezen a weboldalon is megtalálható angolul és németül, így bármit letöltés előtt elolvashatsz.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">A kézikönyv megnyitása</a><a class="btn alt" href="../manual/recipes.html">Lépésről lépésre</a><a class="btn alt" href="../manual/all.html">Minden egy oldalon</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Egy egész éjszakára tervezve</h2>
+<p class="lead">A NyrexVJ sokat nőtt az első kézikönyv óta. Az újabb részek többsége ki van kapcsolva, amíg be nem kapcsolod, és némelyik kísérletinek van jelölve. Az automatikus tesztek gép készítette képekkel és szoftveres renderelővel futnak Linuxon. Valódi videokártyán, valódi projektorral, kamerával, DMX-lámpatesttel, NDI- vagy SDI-kártyával, VRChattel vagy Windowson futó teszt még nincs rögzítve, így ahol egy bejegyzés azt írja, hogy soha nem próbálták ki, az pontosan ezt jelenti. A <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">kompatibilitási oldal</a>, a <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">tesztterv</a> és az <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">ismert problémák</a> megmondják, mi van még nyitva.</p>
+<div class="feat">
+<div><h3>Indítás az ütésre</h3><p>Egy indítás visszatartása a következő ütésig, ütemig, két vagy négy ütemig (alapból ki van kapcsolva). Jelölj meg kedvenceket, adj hozzá címkéket, és cserélj le egy klipet minden deck minden cellájában egyetlen visszavonható lépésben. <a href="../manual/clip-grid.html#quantize">Indítás az ütésre</a></p></div>
+<div><h3>Követő műveletek és robotpilóta</h3><p>Egy klip megmondhatja, mit játsszon a réteg következőként, és mikor: a következő, egy véletlen vagy egy számozott klipet, a klip vége után, néhány ütés vagy néhány képkocka után, legfeljebb 64 ismétléssel. A rétegrobotpilóta ugyanezt teszi egy réteg minden klipjével. <a href="../manual/clip-window.html#clip-transport">Követő műveletek és átvitel</a></p></div>
+<div><h3>Keverőfader, buszok és csoportok</h3><p>Tedd a rétegeket az A vagy B buszra, és keverd őket egy keverőfaderrel (négy görbe), vagy tedd a rétegeket két csoport egyikébe, amelyeknek saját átlátszatlanságuk, keverési módjuk és négy effekthelyük van. Semmi nem változik, amíg nem használod. <a href="../manual/layers.html#crossfader-mixer">Buszok, csoportok és a keverőfader</a></p></div>
+<div><h3>Mozgatás, méretezés és forgatás</h3><p>Minden klip, réteg, csoport és a master mozgatható, méretezhető és forgatható, egy gizmóval az előnézetben. A Transform és a Slice Transform effektként is bárhová tehető egy láncban, a Smooth Transform pedig új értékekre siklik. <a href="../manual/layers.html#transform">Képek mozgatása, méretezése és forgatása</a></p></div>
+<div><h3>Irányítópult</h3><p>Alakítsd a nyolc makrót elnevezett gombokká. Egy gomb legfeljebb 16 vezérlőt mozgat, mindegyiket saját tartománnyal, iránnyal és görbével, és amit kézzel mozgatsz, mindig nyer. <a href="../manual/modulation.html#dashboard">Irányítópult</a></p></div>
+<div><h3>Visszavonás, újra és vágólap</h3><p>A Ctrl+Z legfeljebb 64 lépést lép vissza a csúszkák, klipek, effektek, csoportok és deckek módosításain. Másold és illeszd be a cellákat, rétegeket és effekteket szövegként. A visszavonás soha nem indít vagy állít le klipet, és az előzmények a program bezárásakor elvesznek. <a href="../manual/presets.html#undo">Visszavonás és újra</a> &middot; <a href="../manual/presets.html#clipboard">Másolás és beillesztés</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Effektek, klipek és shaderek</h2>
+<p class="lead">Újabb effektek, és több mód a sajátok készítésére.</p>
+<div class="feat">
+<div><h3>Visszacsatolási effektek</h3><p>A Time Echo, a Motion Smear, a Feedback Transform, az Accumulate és a Slit Scan egy pillanattal korábbi képet tart meg, és az idejük valódi másodperc, így egy nyom 30 és 144 képkocka/másodpercnél is ugyanannyi ideig tart. A Trails és a Hue Feedback megtartja a régi képkockánkénti halványulását, hacsak be nem kapcsolod az idő szerinti halványulást. Egy memóriakeret megakadályozza, hogy felfalják a grafikus memóriát. Csak szoftveres renderelőn mérve. <a href="../manual/effects.html#feedback-effects">Visszacsatolási effektek</a></p></div>
+<div><h3>Chroma Key és Edge Mask<span class="badge">Új</span></h3><p>A Chroma Key átlátszóvá teszi egy színárnyalat körüli színeket, az Edge Mask csak ott tartja meg a képet, ahol élek vannak. A Chroma Key nem távolítja el a színszivárgást és nem tisztítja az éleket, és a beállításai nincsenek összevetve a Resolume Chroma Keyével. Szoftveres renderelőn egy számítással összevetve ellenőrizve, videokártyán nem. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key és Edge Mask</a></p></div>
+<div><h3>Saját átmenetek</h3><p>Egy shaderfájlból, ISF-fájlból vagy node-gráfból deckátmenet lesz a 15 beépített mellett. Ha a fájlodban hiba van, a váltás egy beépített átmenetet használ, és megmondja, miért. <a href="../manual/decks.html#custom-transitions">Saját átmenetek</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Átmenetek node-okból</a></p></div>
+<div><h3>Munka a node-szerkesztőben</h3><p>Csoportosítsd a node-okat saját node-okká, tegyél mögéjük megjegyzéseket, keress, rendezz, másolj és illessz be effektek között. Ugyanaz a vászon mutatja az eseményszabályokat és a geometriagráfot. Egy gráf egészként kerül ellenőrzésre, mielőtt shader készül belőle, és egy fájl nem tartalmazhat shaderkódot. <a href="../manual/nodes.html#nodes-groups">Csoportok, megjegyzések, másolás és beillesztés</a></p></div>
+<div><h3>Szöveg, részecskék és láncok</h3><p>Írj szövegklipeket, játssz le részecskeklipeket, és mentsd egy réteg négy effektjét láncként. Egy kísérleti mód akár 1 048 576 részecskét futtat a videokártyán, és ha nem tudja, visszavált a processzorra. <a href="../manual/generators.html">Szöveg, részecskék és láncok</a></p></div>
+<div><h3>Shader-szerkesztő</h3><p>Szerkessz shadert sorszámokkal, színekkel és élő előnézettel, amely soha nem nyúl a kimenethez, mellette a fordítási üzenetekkel és négy kiinduló sablonnal. <a href="../manual/shaders.html#shader-editor">A shader-szerkesztő</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, videó és hang</h2>
+<p class="lead">Képek 3D-jelenetekből, videofájlokból és kamerákból, és a hozzájuk tartozó hang.</p>
+<div class="feat">
+<div><h3>Közös 3D-világok</h3><p>A rétegek egy térbe rajzolhatnak egyetlen mélységpufferrel, így a különböző rétegek objektumai eltakarják egymást, ahol átfedik egymást. Minden réteg megtartja a saját jelenetét, effektjeit és átlátszatlanságát. Egy áttetsző felület csak a saját rétegén belül mögötte lévővel keveredik. <a href="../manual/creator.html#shared-worlds">Közös 3D-világok</a></p></div>
+<div><h3>Kameramozgások</h3><p>Egy jelenet legfeljebb nyolc kamerát tartalmaz. Vágj köztük az ütésre, vagy siklj át a következőbe, dönts a kamerán, és hagyd, hogy a zene mozgassa a nagyítást, a keringést és a döntést. A kamera keringése, döntése és látómezeje vezérlők a MIDI, az OSC és az idővonal számára. Ez virtuális kamera, a NyrexVJ nem követ valódit. <a href="../manual/creator.html#creator-cameras">Kamerák és ég</a></p></div>
+<div><h3>Átlátszó 3D-jelenetek<span class="badge">Új</span></h3><p>Rajzolj egy jelenetet háttér nélkül, hogy a lenti videó fölött legyen, és válaszd ki, hogyan rendeződjenek az áttetsző objektumok. A 92 effektből 48 kitölti az átlátszó területet, ezért ezeket egy lenti rétegre vagy a masterre tedd. A Spout, az NDI, a kimeneti ablak és az élő felvétel az üres területet feketének mutatja, csak az offline renderelés tudja megtartani az átlátszóságot. <a href="../manual/creator.html">A Clip Creator</a></p></div>
+<div><h3>Zene a 3D-anyagokon</h3><p>A zene egy 3D-jelenetben lévő anyag színét, érdességét, textúráját és felületét is mozgathatja, nem csak a méretét és a fényét. Induláskor be van kapcsolva, és a Beállítások, Teljesítmény alatt kikapcsolható. <a href="../manual/creator.html#creator-objects">Objektumok, anyagok és animáció</a></p></div>
+<div><h3>Geometriagráfok</h3><p>Építs 3D-alakzatot néhány lépésben ahelyett, hogy beépítettet választanál: kezdj egy alakzattal, oszd fel, érdesítsd, csavard meg, ismételd gyűrűben vagy rácsban (legfeljebb 1024 másolat), és hagyd, hogy a zene felduzzassza. Ez egy önálló gráf, nem az effekt-node-szerkesztő. <a href="../manual/creator.html#geometry-graphs">Geometriagráfok</a></p></div>
+<div><h3>Több hangbemenet</h3><p>Egyszerre legfeljebb négy bemenet fut, például a DJ-keverő, egy mikrofon és a rendszerhang. Egy bemenet vagy a keverék vezérli a show-t, és minden bemenetnek saját Basszus, Közép, Magas, Szint és Lábdob forrása is van. Az elveszett eszközök maguktól visszatérnek. Szimulált eszközökkel tesztelve, több valódival nem. <a href="../manual/audio.html#multi-input">További bemenetek és keverék</a></p></div>
+<div><h3>Klip hangja</h3><p>A videók és hangfájlok a NyrexVJ-n keresztül lejátszhatják a hangjukat, egy keverővel a rétegekhez, két csoporthoz és a masterhez, egy limiterrel, valamint egy kompresszorral, késleltetéssel és zengetővel a csoportokon és a masteren. Alapból ki van kapcsolva. A hang nem része a felvételeknek és offline rendereléseknek, és az effekteket még senki nem hallgatta meg valódi hangeszközön. <a href="../manual/video.html#clip-sound">Klip hangja</a></p></div>
+<div><h3>Médiakezelő</h3><p>Listázza azokat a klipeket, amelyeknek a fájlja eltűnt, és újra fájlhoz kapcsolja őket, megtalálja az ismétlődő fájlokat, egy projekt médiáit egy mappába másolja (USB-meghajtóhoz), és legfeljebb nyolc extra médiamappát olvas. Soha nem töröl vagy mozgat fájlt. <a href="../manual/video.html#media-manager">Médiakezelő</a></p></div>
+<div><h3>Videodekódolás</h3><p>Válaszd ki a dekódert (automatikus, hardver előnyben vagy szoftver), és hogy melyik videokártya dekódoljon. Egy gomb teszteli a hardveres dekódolást, a videómonitor mutatja a dekódolási és feltöltési időket, a Videóútvonal-jelentés másolása pedig minden lejátszott videó útvonalát a vágólapra teszi egy hibajelentéshez. A hardveres dekódolás valódi videokártyán még soha nem futott. <a href="../manual/video.html#decoder">A videodekóder kiválasztása</a></p></div>
+<div><h3>Szín, HDR és lineáris fény</h3><p>Egy .cube LUT, tónusleképezés HDR-videókhoz (a Dolby Vision és a HDR10+ csak észlelve van), színtér- és átvitelifüggvény-beállítás minden kimenethez, és egy kísérleti lineáris fényű mód, amely 16 bites lebegőpontos értékekkel keveri a rétegeket. A NyrexVJ-ből kimenő kép 8 bites és SDR marad, HDR-kimenet nincs. Számítógépes modellel összevetve ellenőrizve, valódi HDR-képernyőn nem. <a href="../manual/color.html">Szín</a></p></div>
+<div><h3>Optikai áramlás</h3><p>Kísérleti, és alapból ki van kapcsolva: köztes képeket készít a videókhoz, és mozgási elmosódást ad a képkockák közötti mozgásból, egy grafikusmemória-korláton belül. <a href="../manual/video.html#video-flow">Simább mozgás</a></p></div>
+<div><h3>Személyek felismerése</h3><p>Kísérleti, és alapból ki van kapcsolva: személyeket talál egy kamera-, NDI- vagy streamképen, vagy az üres jelenettel való összevetéssel, vagy egy kis MI-modellel (U2-Net-P, 4,4 MB), amelyet egyszer töltesz le, miután beleegyeztél. A program nem tartalmaz modellt. Két maszkeffektet kapsz (Person Key és Person Cutout, amely valóban átlátszó) és hat számot, amely bármit vezérelhet. Csak gép készítette képekkel kipróbálva. <a href="../manual/live-sources.html#person-detection">Személyfelismerés</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Több gép és több ember</h2>
+<p class="lead">Módok egy show futtatására több gépen, és közös megosztására és építésére másokkal.</p>
+<div class="feat">
+<div><h3>Hálózati szinkron</h3><p>Egy master követése legfeljebb nyolc géppel (alapból ki van kapcsolva, kulccsal aláírt, nem titkosított, médiák soha nem mennek ki). Az ütést, a tempót és a show állapotát követi, és nem hardveres képkockazár, így két kimenet kb. egy képkockával eltérhet. Egy gépen tesztelve, valódi hálózaton nem. <a href="../manual/sync.html#sync-network">Hálózati szinkron</a></p></div>
+<div><h3>Melegtartalék</h3><p>Egy második gép fekete képpel készenlétben állhat, és kézzel, vagy ha bejelölöd, magától átveheti az irányítást. A NyrexVJ nem kapcsol helyetted kábeleket vagy projektorokat, ezért egy projektorok előtti videókapcsolónak kell követnie. <a href="../manual/sync.html#sync-failover">Melegtartalék</a></p></div>
+<div><h3>Együttműködés</h3><p>Két vagy több ember szerkeszt egy projektet a saját gépéről. Egy nem élő deck módosításai azonnal megérkeznek, az élő rész módosításai várnak, amíg át nem veszed őket, az ütközések pedig felülírás helyett listázásra kerülnek. Alapból ki van kapcsolva, nem titkosított, csak egy gépen futó programok között kipróbálva. <a href="../manual/sync.html#sync-collab">Együttműködés</a></p></div>
+<div><h3>Show-csomagok</h3><p>Csomagolj egy show-t az összes használt fájljával egyetlen .nyxshow fájlba egy másik géphez. A megnyitás előbb próbafuttatás, és semmi nem változik, amíg meg nem nyomod az Importálás gombot. <a href="../manual/presets.html#show-packages">Show-csomagok</a></p></div>
+<div><h3>Közösségi csomagok</h3><p>Egy .nyxpack fájl előbeállításokat, shadereket, node-effekteket, maszkokat és helyszínbeállításokat hoz. Az ütközések előbb listázásra kerülnek, a bővítmény pedig csak akkor másolódik, kikapcsolva, ha bejelölöd, hogy megbízol a szerzőben. <a href="../manual/presets.html#community-packages">Közösségi csomagok</a></p></div>
+<div><h3>Importálás a Resolume-ból</h3><p>A ResoPort beolvas egy Resolume-kompozíciót (.avc), és átveszi a médiaklipeket a rétegükkel és oszlopukkal, a réteg-átlátszatlanságot és keverési módot, valamint a deckneveket. Egy jelentés megmondja, mi lett és mi nem lett átvéve, mielőtt bármi változna, és egyetlen visszavonás visszahozza a régi kompozíciót. Az effektek, generátorok és automatizálás listázásra kerülnek, de nincsenek importálva. Két valódi Resolume-fájl alapján készült, és valódi show-n soha nem futott. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Bővítmények</h3><p>Egy bővítmény modulációs forrásokat, képforrásokat, szinkronforrásokat és videoeffekteket ad hozzá egy kis C-interfészen keresztül, amely minden 1.x verzióban stabil. Egy bővítmény futhat saját folyamatban, így egy összeomlás nem állítja le a show-t. Ez natív kód, nem sandbox, és ki van kapcsolva, amíg nem engedélyezed. <a href="../manual/plugins.html">Bővítmények</a></p></div>
+<div><h3>Weboldal, WebSocket és hálózati hozzáférés</h3><p>A weboldal, a REST API és a saját alkalmazásaidhoz való WebSocket-stream alapból ki van kapcsolva. A Beállítások, Vezérlés felsorol minden részt, amely jelenleg kapcsolatot fogad más gépekről, a portjával és azzal, ami védi. Egyik sincs titkosítva. <a href="../manual/control.html#web">A webes felület</a></p></div>
+<div><h3>Munkaterületek és akadálymentesség</h3><p>Ments ablakelrendezéseket és add át őket egy barátodnak, módosítsd a billentyűparancsaidat, méretezd a felületet 0,7 és 2,5 között, és kapcsold be a magas kontrasztot és a billentyűzetes navigációt. A képernyőolvasók még nem működnek. <a href="../manual/interface.html">Felület és akadálymentesség</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Színpad, DJ-eszközök és VRChat</h2>
+<p class="lead">Fényekhez, LED-falakhoz, DJ-setekhez és VRChat-világokhoz. Itt mindent szimulált eszközökkel és programokkal teszteltek egy gépen, nem valódi fényekkel, LED-hardverrel, DJ-eszközökkel vagy VRChattel.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL és VRChat</h3><p>Küldj Art-Netet, rajzolj DMX-sávot a videóba a VRSL-hez, és küldj avatarparamétereket a VRChatnek OSC-n, mindezt ugyanazokkal a vezérlőkkel. A sáv csatornasorrendje még nincs valódi VRSL-világgal ellenőrizve. <a href="../manual/stage.html">Színpad: DMX, VRSL és VRChat</a></p></div>
+<div><h3>VRChat színpad-eszközök</h3><p>Egy ablak, amely ellenőrzi, mit küldesz: az Art-Net, a sáv és a VRChat állapotát, a sáv rajzát, további tesztábrákat, egy gombot, amely megkérdez egy Art-Net node-ot, hogy válaszol-e, egy figyelőt, amely mutatja, mit küld a VRChat, és profilokat a beállításaidhoz. Nem ad hozzá második kimenetet. <a href="../manual/stage.html#vrchat-toolkit">VRChat színpad-eszközök</a></p></div>
+<div><h3>LED pixel mapping</h3><p>Küldd a kimeneti képet LED-mátrixoknak, -szalagoknak és -gyűrűknek Art-Neten, legfeljebb 16 lámpatesttel, mindegyikhez patch-csel és lámpatesttípussal, gammával, teljesítménykorláttal és a bekötés tesztábráival. Egy offline tesztmód felépít egy elrendezést anélkül, hogy bármit küldene. <a href="../manual/stage.html#pixelmap">LED pixel mapping</a></p></div>
+<div><h3>Színpadszimulátor</h3><p>Egy 3D-terem, amely megmutatja, hová esnek a projektoraid, vetítési felületeid, emelvényeid és LED-falaid, és ellenőrzi, mely területeket nem ér el egyetlen projektor sem. Valódi fényerőt nem mutat, és valódi teremmel nem lett összevetve. <a href="../manual/stage.html#stagesim">Színpadszimulátor</a></p></div>
+<div><h3>3D-mapping</h3><p>Írd le a falakat és oszlopokat méterben, tegyél egy virtuális projektort a terembe, és kalibráld kézzel pontokkal. Kamerás kalibrálás nincs beépítve. <a href="../manual/outputs.html#spatial">3D-mapping felületekre</a></p></div>
+<div><h3>Eseményautomatizálás</h3><p>A szabályok reagálnak valamire, ami történik (egy ütés, egy ütem, egy korlát feletti érték, elveszett timecode), és bármely vezérlőt mozgatják, késleltetésekkel, kapukkal és számlálókkal. Egy próbafuttatás listázza, mit tennének a szabályok, anélkül hogy bármit mozgatna. <a href="../manual/timeline.html#timeline-events">Eseményautomatizálás</a></p></div>
+<div><h3>DJ-show automatizálás</h3><p>Adj minden számnak saját indítót (egy MIDI-hangot, egy OSC-üzenetet vagy egy timecode-ablakot) és egy cue-készletet, amely a szám elejétől az ütemórán játszódik le. A NyrexVJ nem ismeri fel a számokat, így egy szám csak akkor indul, ha te vagy az indítód azt mondja. <a href="../manual/timeline.html#timeline-dj-show">DJ-show automatizálás</a></p></div>
+<div><h3>DJ-szoftverek és -lejátszók</h3><p>Kövess egy Mixxx-decket egy kis szkripten, az Ableton Linket egy bridge programon keresztül, a Pro DJ Link lejátszók ütéseit vagy egy szinkronbővítményt. A hivatalos letöltésekben nincs beépített Link. A Denon StageLinq eszközök csak listázva vannak, nem szinkronforrások. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Unreal Engine kapcsolat</h3><p>Egy kísérleti Unreal Engine bővítmény Blueprintekben és C++-ban olvassa a NyrexVJ OSC-kimenetét, kapcsolati állapottal és oda-vissza idővel. Az Unreal Engine része még soha nem lett lefordítva. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine és NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Kiküldés és biztonság</h2>
+<p class="lead">Módok a kép kijuttatására a NyrexVJ-ből, és amit a program elmond, ha egy show-val baj van.</p>
+<div class="feat">
+<div><h3>Hálózati kimenet</h3><p>Küldd a fő képet SRT-n vagy egy RTSP-szerverre (alapból ki van kapcsolva, soha nem indul magától, hang nélkül). Magától újracsatlakozik, és soha nem lassítja a show-t. A NyrexVJ nem RTSP-szerver, az SDI-nek nincs kimenete, és csak FFmpeggel és egy tesztszerverrel lett kipróbálva egy gépen. <a href="../manual/live-sources.html#network-output">Hálózati kimenet</a></p></div>
+<div><h3>Bejövő hálózati streamek</h3><p>Négy klip fogad RTSP-, SRT- vagy UDP-streamet (alapból ki van kapcsolva, csak ez a három protokoll). A telepített runtime NDI-verziója megjelenik, a valódi NDI runtime pedig tesztben még soha nem lett betöltve. <a href="../manual/live-sources.html#network-streams">Hálózati streamek</a></p></div>
+<div><h3>Offline renderelés</h3><p>Rendereld a show-t videofájlba képkockánként, a saját tempójában, hogy ugyanaz a show ugyanazon a gépen kétszer is ugyanazokat a képeket adja. Egy sor legfeljebb 64 feladatot tárol, és egy feladat megtarthatja az átlátszóságot (ProRes 4444, HAP Alpha, FFV1 vagy VP9). Ki van kapcsolva, amíg nem engedélyezed, és előadás közben nem használható. <a href="../manual/recording.html#record-offline">Offline renderelés</a></p></div>
+<div><h3>Videóútválasztás</h3><p>Játssz le egy másik réteget, több réteget vagy a mastert egy rétegen belül, csatolj vissza egy réteget egy képkockával később, és küldj egyetlen réteget Spouton, NDI-n vagy felvételbe. <a href="../manual/outputs.html#video-routing">Videóútválasztás</a></p></div>
+<div><h3>Képkockazár és genlock</h3><p>Egy szoftveres képkockazár közvetlenül egymás után cseréli az összes kimeneti ablakot, és minden kimenet 0-8 képkockával késleltethető. Hardveres genlock nincs használatban: a beállításokban Nem aktív olvasható az okkal együtt. Szinkronkártyán semmit nem próbáltak ki. <a href="../manual/outputs.html#frame-lock">Képkockazár és késleltetés</a></p></div>
+<div><h3>Grafikus memória és figyelmeztetések</h3><p>A Teljesítmény oldal külön tartja a mért és a becsült grafikus memóriát, mutatja a leglassabb képkockákat, és figyelmeztet a lassú és eldobott képkockákra, a memóriára és a feltöltésekre. Egy opcionális memóriakeret felszabadítja a nem játszó klipeket. <a href="../manual/performance.html#perf-memory">Grafikus memória</a></p></div>
+<div><h3>Élő ellenőrzések</h3><p>Két kapcsoló, mindkettő alapból ki van kapcsolva: az egyik figyeli, hogy a kimeneti kép fekete vagy lefagyott-e, és hogy elakadt-e a renderszál, a másik figyelmeztet, ha a gép memóriája fogy. Üzenettel és naplósorral jeleznek, és soha nem cselekszenek maguktól. Egy eltűnő kijelző kimenete egy ablakban várakozik, ahelyett hogy másik képernyőre kerülne. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Élő megbízhatóság</a></p></div>
+<div><h3>Biztonságos fájlok</h3><p>Az előbeállítások, a beállítások és az adatmappa többi fájlja egy ideiglenes fájlba íródik, majd átnevezésre kerül, így egy közben leálló program teljesen ép régi fájlt hagy hátra (az áramszünetre ez nem vonatkozik). Egy újabb verzióból származó fájl félre lesz másolva, mielőtt bármi felülírná, egy sérült fájl pedig félre lesz téve, nem felülírva. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Mentett fájlok és verzióik</a></p></div>
+<div><h3>Az Újdonságok ablak<span class="badge">Új</span></h3><p>Frissítés után az Újdonságok ablak minden változást felsorol a fajtájával színesen: Új zölddel, Módosítás sárgával, Javítás kékkel, Eltávolítva világospirossal és Megjegyzés szürkével, a lista felett jelmagyarázattal. A frissítési megjegyzések ugyanezeket a színeket használják. <a href="../manual/install.html#first-start">Az első indítás</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>És még sok más</h2>
+<div class="feat">
+<div><h3>MIDI, OSC és weboldal</h3><p>Taníts be egy gombot egy kattintással, kapj visszajelzést a kontrollered padjain és faderein, távvezérelj OSC-n, használj böngészőoldalt a telefonodhoz és REST API-t szkriptekhez.</p></div>
+<div><h3>Egy ütemóra</h3><p>Követi a koppintást, a hangot, az LTC vagy MTC timecode-ot, a MIDI-órát és a fenti DJ-forrásokat, egy cue-lista pedig a megfelelő időben indít.</p></div>
+<div><h3>Felvétel</h3><p>Rögzítsd a végső képet H.264, HEVC, ProRes, HAP és más formátumba, akár 4K-ban, a hangbemeneted hangjával. Az FFmpeg-könyvtárak kellenek hozzá.</p></div>
+<div><h3>Élő források</h3><p>Mutasd az Unreal Engine, a TouchDesigner vagy egy játék képét Spouton keresztül, valamint NDI-streameket, webkamerákat vagy capture kártyákat. Az NDI-hez az ingyenes NDI runtime kell, és valódi NDI runtime-ot, kamerát vagy capture kártyát még nem próbáltak ki.</p></div>
+<div><h3>Előbeállítások és munkamenetek</h3><p>Gyári látványok kiindulásnak, saját előbeállítások, és egy automatikusan mentett munkamenet, amely összeomlás után visszatér.</p></div>
+<div><h3>Tizenhat nyelv</h3><p>Angol, német, spanyol, francia, olasz, portugál, holland, japán, lengyel, orosz, török, svéd, cseh, dán, koreai és kínai, valamint a saját nyelved egy kis .json fájlként. A német kivételével a fordítások gépi segítséggel készültek, és anyanyelvi beszélők nem nézték át őket. A kézikönyv angolul és németül létezik.</p></div>
+<div><h3>Tizenegy színtéma</h3><p>Válts az egész felület témái között: Arena, Studio, Narancs, Kék, Piros, Zöld, Lila, Rózsaszín, Cián, Arany és Mono.</p></div>
+<div><h3>Önfrissítő</h3><p>A program indításkor ellenőrzi a GitHubot, igazolja egy új build SHA-256 összegét, és felajánlja az Újraindítás most vagy a Később lehetőséget.</p></div>
+<div><h3>Nyílt forráskód</h3><p>MIT-licenc. A kód, az ütemterv és a mögöttük álló döntések a GitHubon vannak, és az issue-k és pull requestek szívesen látottak.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Kérdések</h2>
+<div class="faq">
+<details><summary>Tényleg ingyenes a NyrexVJ?</summary><p>Igen. Nyílt forráskódú, MIT-licenc alatt, fiók, reklámok és követés nélkül.</p></details>
+<details><summary>Milyen rendszereken fut?</summary><p>Windowson egyetlen .exe fájlként, Linuxon (x64) egyetlen fájlként vagy archívumként. Linuxon glibc 2.35 vagy újabb, X11- vagy XWayland-munkamenet és OpenGL 3.3-as grafikus driver kell. macOS-re nincsenek buildek. Mindkét build minden változtatásnál elkészül a folyamatos buildben, de Windowson vagy valódi videokártyán futó teszt még nincs rögzítve, lásd a <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">kompatibilitási oldalt</a>.</p></details>
+<details><summary>Működik a VRChattel?</summary><p>Igen. Küldd a képet az OBS-be, vagy rögzítsd a kimeneti ablakot, és ha szeretnéd, használd a VRChat-paramétereket és a színpad-eszközöket a Színpad oldalon. Valódi VRChat-világban még semmit nem próbáltak ki.</p></details>
+<details><summary>Kell hozzá internet?</summary><p>Csak a frissítések kereséséhez, és ha megnyomod a gombot, a videóhoz szükséges FFmpeg-könyvtárak vagy a személyfelismeréshez való kis MI-modell letöltéséhez. Minden más offline működik.</p></details>
+<details><summary>A Windows SmartScreen-figyelmeztetést mutat. Ez normális?</summary><p>Igen, mert a program nincs kóddal aláírva. Válaszd a További információ, majd a Futtatás mindenképp lehetőséget. Minden buildhez van SHA-256 lista, és a program frissítéskor maga ellenőrzi.</p></details>
+<details><summary>Hol kapok segítséget?</summary><p>Kezdd a kézikönyv <a href="../manual/troubleshooting.html">hibaelhárítási fejezetével</a>. Hibákhoz és ötletekhez nyiss egy issue-t a <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubon</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Próbáld ki még ma este</h2>
+<p class="lead center">Egy fájl, telepítő és fiók nélkül. Töltsd le, nyomd meg az F1-et, és öt perc múlva már játszol.</p>
+<div class="actions center"><a class="btn big" href="download.html">A NyrexVJ letöltése</a><a class="btn big alt" href="../manual/first-show.html">Az első show-d</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Szoftver</h4><ul><li><a href="index.html">Áttekintés</a></li><li><a href="download.html">Letöltés</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Változásnapló</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Kiadások</a></li></ul></div>
+<div><h4>Tanulás</h4><ul><li><a href="../manual/index.html">Kézikönyv</a></li><li><a href="../manual/first-show.html">Az első show-d</a></li><li><a href="../manual/troubleshooting.html">Hibaelhárítás</a></li><li><a href="../manual/shortcuts.html">Billentyűzet és egér</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issue-k</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Ütemterv</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Közreműködés</a></li></ul></div>
+<div><h4>Névjegy</h4><ul><li><a href="privacy.html">Adatvédelem</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-licenc</a></li><li><a href="docs.html">Minden dokumentum</a></li></ul></div>
+</div>
+<p class="fine">A NyrexVJ egy független, nyílt forráskódú projekt. Nem áll kapcsolatban a Resolume-mal, és a Resolume nem támogatja vagy szponzorálja. A Resolume, az Arena és az Avenue a megfelelő tulajdonos nevei.</p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - живі візуали для івентів і вечірок у VRChat</title>
+<meta name="description" content="NyrexVJ - безкоштовна VJ-програма з відкритим кодом для живих візуалів. Нативний C++ і OpenGL, один файл програми для Windows і один для Linux, з повним вбудованим посібником.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти до вмісту</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Навігація">
+<a href="index.html" aria-current="page">Огляд</a>
+<a href="../manual/index.html">Посібник</a>
+<a href="download.html">Завантаження</a>
+<a href="docs.html">Документація</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Список змін</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="uk">Українська</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="index.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Безкоштовно й з відкритим кодом &middot; Windows і Linux</span>
+<h1>Живі візуали для <span class="grad">івентів у VRChat</span> і вечірок</h1>
+<p class="lead">NyrexVJ - безкоштовна VJ-програма в дусі Resolume Arena. Вона відтворює генеративні кліпи, відео й 3D-сцени на шарах, накладає зверху ефекти, іде за твоєю музикою й надсилає картинку в OBS, мережею або у вікно виводу на весь екран. Нативний C++ і OpenGL, без ігрового рушія, один файл програми для Windows і один для Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Завантаження</a>
+<a class="btn big alt" href="../manual/index.html">Читати посібник</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Вихідний код на GitHub &rarr;</a>
+</div>
+<p class="small">Ліцензія MIT, безкоштовно, без облікового запису, без реклами. Збірки розробки публікуються як реліз Nightly, тож можливі шорсткості.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Головне вікно NyrexVJ із сіткою кліпів, кнопками деків, попереднім переглядом, вікнами майстра й кліпу та браузером"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>генеративних кліпів</span></li>
+<li><b>92</b><span>ефектів</span></li>
+<li><b>16</b><span>деків, 15 переходів</span></li>
+<li><b>68</b><span>вузлів для власних ефектів</span></li>
+<li><b>16</b><span>мов інтерфейсу</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Як це працює</h2>
+<p class="lead">Три кроки від першого запуску до картинки на великому екрані. Посібник проведе тебе через них за п'ять хвилин.</p>
+<ol class="steps">
+<li><h3>Відтворюй кліпи</h3><p>Клікни комірку в сітці кліпів або натисни клавіші 1 - 8, щоб запустити цілу колонку. Кожен дек має чотири шари й вісім колонок, і ти можеш плавно перемикатися між 16 деками.</p></li>
+<li><h3>Додавай ефекти й музику</h3><p>Клікни ефект у Бібліотеці, вибери джерело звуку, і нехай Баси, Середні, Високі й Бочка рухають будь-який повзунок. Відбивай темп клавішею пробілу.</p></li>
+<li><h3>Виводь назовні</h3><p>Передавай картинку в OBS через Spout у Windows, надсилай через NDI, стрим через SRT або відкривай вікна виводу на весь екран для проєкторів.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Твоє перше шоу за п'ять хвилин &rarr;</a><a class="btn alt" href="../manual/recipes.html">Крок за кроком: типові завдання &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Що вона вміє</h2>
+<p class="lead">Короткий огляд. Кожна картка веде на розділ посібника, де це пояснено.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Сітка кліпів з генеративними кліпами"><div class="body"><h3>Кліпи й ефекти</h3><p>43 генеративні кліпи (фрактали, 3D-сцени з raymarching, неонова геометрія, лазери, візуалізації спектра), 9 кліпів частинок і 100 ефектів, від глітчу й скла до слідів зворотного зв'язку. Додавай власні файли шейдерів, зокрема з Shadertoy, або файли ISF.</p><a class="more" href="../manual/shaders.html">Твої власні шейдери &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator зі сферою, що світиться"><div class="body"><h3>3D-моделі й сцени</h3><p>Відтворюй моделі .glb і .gltf як будь-який кліп або будуй сцени з фігур, моделей, світла й камер у Clip Creator і зберігай їх як переносні файли .nyxclip. Сцена може мати прозорий фон, а шари можуть ділити один 3D-світ.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Редактор вузлових ефектів із графом з'єднаних вузлів"><div class="body"><h3>Ефекти з вузлів</h3><p>Створюй власні ефекти у вузловому редакторі. Граф із 68 вузлів (картинка, аудіо, біт, математика, колір, спотворення, шум, фігури) стає одним шейдером, а ефекти - це невеликі файли, якими можна ділитися. Вузлами можна будувати й власні переходи між деками.</p><a class="more" href="../manual/nodes.html">Редактор вузлових ефектів &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Вікно Аудіо зі спектром і індикаторами рівня"><div class="body"><h3>Музика й живе керування</h3><p>Шари й ефекти йдуть за системним звуком, мікрофоном або лінійним входом, і одночасно можуть працювати до чотирьох входів. Керуй шоу з MIDI-контролера, через OSC, з веб-сторінки на телефоні або з власної програми через REST API і потік WebSocket.</p><a class="more" href="../manual/audio.html">Аудіо й музика &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Налаштування виводу зі зрізами й NDI"><div class="body"><h3>Виводи й проєктори</h3><p>До чотирьох вікон виводу зі зрізами, полігональними масками, корекцією кольору, проєкційним мапінгом, деформацією і зшиванням країв. Вивід Spout (Windows), NDI, SRT і RTSP та запис вбудовані. Зі справжнім проєктором ще не перевірялося.</p><a class="more" href="../manual/outputs.html">Виводи, мапінг і OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Таймлайн шоу з доріжками й ключовими кадрами"><div class="body"><h3>Таймлайн шоу</h3><p>Автоматизуй повзунки й перемикачі ключовими кадрами, іди за таймкодом LTC чи MTC і запускай кью. Правила можуть реагувати на події, а автоматизація DJ-шоу відтворює набори кью вздовж пісні. Усе це необов'язкове й вимкнене, доки ти його не ввімкнеш.</p><a class="more" href="../manual/timeline.html">Таймлайн шоу &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Сторінка Синхронізація в налаштуваннях з біт-годинником, його джерелом і похибкою фази"><div class="body"><h3>Біт-годинник і кілька ПК</h3><p>Один біт-годинник іде за тапом, аудіо, MIDI clock, таймкодом, Pro DJ Link, Mixxx або Ableton Link. Кілька ПК можуть іти за одним майстром, другий ПК може стояти в резерві, щоб перехопити керування, а люди можуть разом редагувати один проєкт. Стандартно це вимкнено й перевірялося на одному комп'ютері, а не в справжній мережі.</p><a class="more" href="../manual/sync.html">Синхронізація шоу й таймкод &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Сторінка Сцена в налаштуваннях з Art-Net-виводом і DMX-смугою у відео"><div class="body"><h3>Сценічне світло й VRChat</h3><p>Надсилай Art-Net, малюй DMX-смугу у відео для VRSL, надсилай параметри аватара у VRChat і керуй LED-матрицями. Набір інструментів перевіряє твоє налаштування, а симулятор сцени показує, куди потрапляють проєктори й стіни. Нічого з цього не перевірялося зі справжнім світлом, LED-обладнанням чи справжнім світом VRChat.</p><a class="more" href="../manual/stage.html">Сцена: DMX, VRSL і VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Вікно Пакет шоу з вкладкою Експорт"><div class="body"><h3>Пакети й імпорт з Resolume</h3><p>Запакуй шоу з усіма файлами, які воно використовує, в один файл .nyxshow, встановлюй пакети спільноти з пресетами, шейдерами й вузловими ефектами або імпортуй композицію Resolume через ResoPort. Нічого не змінюється, доки ти не натиснеш Імпорт чи Встановити.</p><a class="more" href="../manual/presets.html">Пресети, пакети й ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Створено для роботи поруч із VRChat</h2>
+<p>VJ-програма, що з'їдає всю відеокарту, марна на комп'ютері для вечірки. NyrexVJ зроблено легким, і він показує, на що йде час.</p>
+<ul class="checks">
+<li>Шари, згашені до нуля, не малюються, а необов'язкова роздільність шару обмінює пікселі на час кадру.</li>
+<li>Відео HAP ідуть на відеокарту стисненими, інші відео можуть використовувати апаратне декодування. Апаратне декодування ще жодного разу не запускалося на справжній відеокарті.</li>
+<li>Сторінка Продуктивність показує, який кліп чи ефект забирає час, а необов'язковий бюджет пам'яті звільняє кліпи, що не грають.</li>
+<li>Art-Net, DMX-смуга для VRSL і параметри аватара VRChat через OSC включені. Їх ще не перевірено зі справжнім обладнанням чи справжнім світом VRChat.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Продуктивність у посібнику &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Сторінка продуктивності в налаштуваннях із часом кадрів і пам'яттю">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Вікно посібника всередині NyrexVJ зі змістом ліворуч і розділом праворуч">
+<div>
+<h2>Посібник, що є частиною програми</h2>
+<p>Натисни F1 у NyrexVJ, і посібник відкриється у власному вікні зі змістом, пошуком і посиланнями між розділами. Він пояснює, як встановити й запустити програму, де кожне вікно й налаштування, як відіграти шоу і що робити, коли щось не працює. Розділ Крок за кроком: типові завдання проводить через повсякденні задачі по одному кліку.</p>
+<p>Той самий текст є на цьому сайті англійською й німецькою, тож його можна прочитати, ще нічого не завантаживши.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Відкрити посібник</a><a class="btn alt" href="../manual/recipes.html">Крок за кроком</a><a class="btn alt" href="../manual/all.html">Усе на одній сторінці</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Створено для цілої ночі</h2>
+<p class="lead">NyrexVJ дуже виріс від першого посібника. Більшість новіших частин вимкнені, доки ти їх не ввімкнеш, а деякі позначені як експериментальні. Автоматичні тести працюють зі згенерованими комп'ютером картинками й програмним рендерером у Linux. Жодного тестового запуску на справжній відеокарті, справжньому проєкторі, камері, DMX-приладі, картці NDI чи SDI, у VRChat або Windows ще не записано, тож коли в описі сказано, що щось ніколи не перевірялося, це саме так і є. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Сторінка сумісності</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">план тестування</a> і <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">відомі проблеми</a> кажуть, що ще відкрите.</p>
+<div class="feat">
+<div><h3>Старт на біт</h3><p>Затримуй запуск до наступного біту, такту, двох чи чотирьох тактів (стандартно вимкнено). Позначай обране, додавай теги й заміняй один кліп у кожній комірці кожного дека одним кроком, який можна скасувати. <a href="../manual/clip-grid.html#quantize">Старт на біт</a></p></div>
+<div><h3>Наступні дії й автопілот</h3><p>Кліп може сказати, що шар відтворює далі й коли: наступний, випадковий чи пронумерований кліп, після закінчення кліпу, через кілька бітів чи кадрів, до 64 повторів. Автопілот шару робить те саме для кожного кліпу шару. <a href="../manual/clip-window.html#clip-transport">Наступні дії й транспорт</a></p></div>
+<div><h3>Кросфейдер, шини й групи</h3><p>Став шари на шину A чи B і змішуй їх кросфейдером (чотири криві) або став шари в одну з двох груп із власною непрозорістю, режимом змішування й чотирма слотами ефектів. Нічого не змінюється, доки ти цим не скористаєшся. <a href="../manual/layers.html#crossfader-mixer">Шини, групи й кросфейдер</a></p></div>
+<div><h3>Рух, масштаб і поворот</h3><p>Кожен кліп, шар, групу й майстер можна рухати, масштабувати й повертати за допомогою гізмо в попередньому перегляді. Transform і Slice Transform - це також ефекти, які можна поставити будь-де в ланцюжку, а Smooth Transform плавно переходить до нових значень. <a href="../manual/layers.html#transform">Рух, масштабування й поворот картинок</a></p></div>
+<div><h3>Панель приладів</h3><p>Перетвори вісім макросів на іменовані ручки. Одна ручка рухає до 16 елементів керування, кожен зі своїм діапазоном, напрямком і кривою, а те, що ти рухаєш вручну, завжди має перевагу. <a href="../manual/modulation.html#dashboard">Панель приладів</a></p></div>
+<div><h3>Скасування, повтор і буфер обміну</h3><p>Ctrl+Z крокує назад через до 64 змін повзунків, кліпів, ефектів, груп і деків. Копіюй і вставляй комірки, шари й ефекти як текст. Скасування ніколи не запускає й не зупиняє кліп, а історія забувається, коли закриваєш програму. <a href="../manual/presets.html#undo">Скасування й повтор</a> &middot; <a href="../manual/presets.html#clipboard">Копіювання й вставлення</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Ефекти, кліпи й шейдери</h2>
+<p class="lead">Новіші ефекти й більше способів створювати власні.</p>
+<div class="feat">
+<div><h3>Ефекти зворотного зв'язку</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate і Slit Scan тримають картинку з недавнього моменту, а їхній час - це справжні секунди, тож слід триває однаково при 30 і при 144 кадрах на секунду. Trails і Hue Feedback зберігають старе згасання на кадр, якщо не ввімкнути згасання за часом. Бюджет пам'яті не дає їм з'їсти графічну пам'ять. Виміряно лише на програмному рендерері. <a href="../manual/effects.html#feedback-effects">Ефекти зворотного зв'язку</a></p></div>
+<div><h3>Chroma Key і Edge Mask<span class="badge">Нове</span></h3><p>Chroma Key робить кольори довкола відтінку прозорими, Edge Mask лишає картинку лише там, де в ній є краї. Chroma Key не має прибирання засвіток і очищення країв, а його опції не порівнювалися з Chroma Key у Resolume. Перевірено за розрахунком на програмному рендерері, а не на відеокарті. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key і Edge Mask</a></p></div>
+<div><h3>Твої власні переходи</h3><p>Файл шейдера, файл ISF або граф вузлів стає переходом між деками поруч із 15 вбудованими. Якщо у твоєму файлі є помилка, перемикання використовує вбудований перехід і пояснює чому. <a href="../manual/decks.html#custom-transitions">Твої власні переходи</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Переходи з вузлів</a></p></div>
+<div><h3>Робота у вузловому редакторі</h3><p>Групуй вузли у власні вузли, став за ними коментарі, шукай, упорядковуй, копіюй і вставляй між ефектами. Те саме полотно показує правила подій і граф геометрії. Граф перевіряється цілком, перш ніж створюється шейдер, а файл не може містити код шейдера. <a href="../manual/nodes.html#nodes-groups">Групи, коментарі, копіювання й вставлення</a></p></div>
+<div><h3>Текст, частинки й ланцюжки</h3><p>Пиши текстові кліпи, відтворюй кліпи частинок і зберігай чотири ефекти шару як ланцюжок. Експериментальний режим запускає до 1 048 576 частинок на відеокарті й переходить на процесор, коли не може. <a href="../manual/generators.html">Текст, частинки й ланцюжки</a></p></div>
+<div><h3>Редактор шейдерів</h3><p>Редагуй шейдер з номерами рядків, підсвіткою і живим переглядом, що ніколи не зачіпає вивід, з повідомленнями компіляції поруч і чотирма шаблонами для старту. <a href="../manual/shaders.html#shader-editor">Редактор шейдерів</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, відео й звук</h2>
+<p class="lead">Картинки з 3D-сцен, відеофайлів і камер, а також звук до них.</p>
+<div class="feat">
+<div><h3>Спільні 3D-світи</h3><p>Шари можуть малювати в один простір з одним буфером глибини, тож об'єкти різних шарів затуляють один одного там, де перекриваються. Кожен шар зберігає власну сцену, ефекти й непрозорість. Напівпрозора поверхня змішується лише з тим, що за нею у власному шарі. <a href="../manual/creator.html#shared-worlds">Спільні 3D-світи</a></p></div>
+<div><h3>Рухи камери</h3><p>Сцена містить до восьми камер. Перемикайся між ними на біт або плавно переходь до наступної, нахиляй камеру й дай музиці рухати зум, орбіту й нахил. Орбіта, нахил і поле зору камери - це елементи керування для MIDI, OSC і таймлайну. Це віртуальна камера, NyrexVJ не стежить за справжньою. <a href="../manual/creator.html#creator-cameras">Камери й небо</a></p></div>
+<div><h3>Прозорі 3D-сцени<span class="badge">Нове</span></h3><p>Малюй сцену без фону, щоб вона лежала поверх відео під нею, і вибирай, як сортуються напівпрозорі об'єкти. 48 з 92 ефектів заповнюють прозору область, тож став їх на шар нижче або на майстер. Spout, NDI, вікно виводу й живий запис показують порожню область чорною, зберегти прозорість може лише офлайн-рендер. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Музика на 3D-матеріалах</h3><p>Музика може рухати колір, шорсткість, текстуру й поверхню матеріалу в 3D-сцені, а не лише його розмір і світло. Спочатку це ввімкнено, вимкнути можна в Налаштуваннях, розділ Продуктивність. <a href="../manual/creator.html#creator-objects">Об'єкти, матеріали й анімація</a></p></div>
+<div><h3>Графи геометрії</h3><p>Будуй 3D-форму за кілька кроків замість вибору вбудованої: почни з фігури, поділи її, зроби шорсткою, скрути, повтори по колу чи сітці (до 1 024 копій) і дай музиці її роздувати. Це окремий граф, а не редактор вузлових ефектів. <a href="../manual/creator.html#geometry-graphs">Графи геометрії</a></p></div>
+<div><h3>Кілька аудіовходів</h3><p>До чотирьох входів працюють одночасно, наприклад DJ-мікшер, мікрофон і системний звук. Шоу керує один вхід або мікс, і кожен вхід також має власні джерела Баси, Середні, Високі, Рівень і Бочка. Втрачені пристрої повертаються самі. Перевірено з імітованими пристроями, а не з кількома справжніми. <a href="../manual/audio.html#multi-input">Більше входів і мікс</a></p></div>
+<div><h3>Звук кліпів</h3><p>Відео й аудіофайли можуть відтворювати свій звук через NyrexVJ з мікшером для шарів, двох груп і майстра, лімітером, а також компресором, затримкою й реверберацією на групах і майстрі. Стандартно вимкнено. Звук не входить у записи й офлайн-рендери, і ніхто ще не слухав ефекти на справжньому звуковому пристрої. <a href="../manual/video.html#clip-sound">Звук кліпів</a></p></div>
+<div><h3>Менеджер медіа</h3><p>Показує кліпи, чиї файли зникли, і знову пов'язує їх з файлом, знаходить дубльовані файли, копіює медіа проєкту в одну папку (для USB-флешки) і читає до восьми додаткових папок медіа. Ніколи не видаляє й не переміщує файли. <a href="../manual/video.html#media-manager">Менеджер медіа</a></p></div>
+<div><h3>Декодування відео</h3><p>Вибирай декодер (автоматичний, з перевагою апаратного чи програмний) і яка відеокарта декодує. Кнопка перевіряє апаратне декодування, монітор відео показує час декодування й завантаження, а Скопіювати звіт про шлях відео кладе шлях кожного відео, що грає, у буфер обміну для звіту про помилку. Апаратне декодування ще жодного разу не запускалося на справжній відеокарті. <a href="../manual/video.html#decoder">Вибір відеодекодера</a></p></div>
+<div><h3>Колір, HDR і лінійне світло</h3><p>LUT у форматі .cube, тонове відображення для HDR-відео (Dolby Vision і HDR10+ лише розпізнаються), налаштування охоплення й передавальної функції для кожного виводу та експериментальний режим лінійного світла, що змішує шари в 16-бітних float. Картинка, що виходить з NyrexVJ, лишається 8-бітною й SDR, HDR-виводу немає. Перевірено за комп'ютерною моделлю, а не на справжньому HDR-екрані. <a href="../manual/color.html">Колір</a></p></div>
+<div><h3>Оптичний потік</h3><p>Експериментально й стандартно вимкнено: створює проміжні картинки для відео й додає розмиття руху з руху між кадрами в межах ліміту графічної пам'яті. <a href="../manual/video.html#video-flow">Плавніший рух</a></p></div>
+<div><h3>Пошук людей</h3><p>Експериментально й стандартно вимкнено: знаходить людей на картинці з камери, NDI чи потоку, порівнюючи її з порожньою сценою або за допомогою невеликої моделі ШІ (U2-Net-P, 4.4 MB), яку ти завантажуєш один раз після згоди. Жодна модель не входить у програму. Ти отримуєш два ефекти масок (Person Key і Person Cutout, який справді прозорий) і шість чисел, що можуть керувати будь-чим. Перевірено лише зі згенерованими комп'ютером картинками. <a href="../manual/live-sources.html#person-detection">Виявлення людей</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Кілька ПК і кілька людей</h2>
+<p class="lead">Способи вести шоу на кількох комп'ютерах, а також ділитися ним і будувати його разом з іншими.</p>
+<div class="feat">
+<div><h3>Мережева синхронізація</h3><p>Іди за одним майстром з до восьми ПК (стандартно вимкнено, підписано ключем, не зашифровано, медіа ніколи не надсилаються). Вона йде за бітом, темпом і станом шоу й не є апаратним кадровим блокуванням, тож два виводи можуть відрізнятися приблизно на один кадр. Перевірено на одному комп'ютері, а не в справжній мережі. <a href="../manual/sync.html#sync-network">Мережева синхронізація</a></p></div>
+<div><h3>Гарячий резерв</h3><p>Другий ПК може стояти в резерві з чорною картинкою й перехопити керування вручну або, якщо ти позначиш, сам. NyrexVJ не перемикає за тебе кабелі чи проєктори, тож відеокомутатор перед проєкторами має перемкнутися слідом. <a href="../manual/sync.html#sync-failover">Гарячий резерв</a></p></div>
+<div><h3>Спільна робота</h3><p>Двоє чи більше людей редагують один проєкт зі своїх комп'ютерів. Зміни в деку, що не в ефірі, надходять одразу, зміни в живій частині чекають, доки ти їх приймеш, а конфлікти перелічуються, а не перезаписуються. Стандартно вимкнено, не зашифровано, перевірено лише між програмами на одному комп'ютері. <a href="../manual/sync.html#sync-collab">Спільна робота</a></p></div>
+<div><h3>Пакети шоу</h3><p>Запакуй шоу з усіма файлами, які воно використовує, в один файл .nyxshow для іншого комп'ютера. Відкриття спершу є пробним запуском, і нічого не змінюється, доки ти не натиснеш Імпорт. <a href="../manual/presets.html#show-packages">Пакети шоу</a></p></div>
+<div><h3>Пакети спільноти</h3><p>Файл .nyxpack приносить пресети, шейдери, вузлові ефекти, маски й налаштування майданчиків. Конфлікти перелічуються першими, а плагін лише копіюється у вимкненому стані після того, як ти позначиш, що довіряєш автору. <a href="../manual/presets.html#community-packages">Пакети спільноти</a></p></div>
+<div><h3>Імпорт з Resolume</h3><p>ResoPort читає композицію Resolume (.avc) і переносить медіакліпи на їхній шар і колонку, непрозорість і режим змішування шарів та назви деків. Звіт показує, що перенесено, а що ні, ще до будь-яких змін, і одне Скасування повертає стару композицію. Ефекти, генератори й автоматизація перелічуються, а не імпортуються. Його написано за двома справжніми файлами Resolume, і на справжньому шоу він ще не запускався. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Плагіни</h3><p>Плагін додає джерела модуляції, джерела зображення, джерела синхронізації й відеоефекти через невеликий C-інтерфейс, стабільний для кожної версії 1.x. Плагін може працювати в окремому процесі, тож збій не завершує шоу. Це нативний код, а не пісочниця, і він вимкнений, доки ти його не ввімкнеш. <a href="../manual/plugins.html">Плагіни</a></p></div>
+<div><h3>Веб-сторінка, WebSocket і мережевий доступ</h3><p>Веб-сторінка, REST API і потік WebSocket для власних застосунків стандартно вимкнені. Налаштування, розділ Керування, перелічує кожну частину, що зараз приймає з'єднання з інших комп'ютерів, з її портом і тим, що її захищає. Ніщо з цього не шифрується. <a href="../manual/control.html#web">Веб-інтерфейс</a></p></div>
+<div><h3>Робочі простори й доступність</h3><p>Зберігай розташування вікон і передавай їх другові, змінюй гарячі клавіші, масштабуй інтерфейс від 0.7 до 2.5 і вмикай високу контрастність і навігацію з клавіатури. Програми читання з екрана поки не працюють. <a href="../manual/interface.html">Інтерфейс і доступність</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Сцена, DJ-обладнання й VRChat</h2>
+<p class="lead">Для світла, LED-стін, DJ-сетів і світів VRChat. Усе тут перевірено з імітованими пристроями й програмами на одному комп'ютері, а не зі справжнім світлом, LED-обладнанням, DJ-обладнанням чи VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL і VRChat</h3><p>Надсилай Art-Net, малюй DMX-смугу у відео для VRSL і надсилай параметри аватара у VRChat через OSC, усе з тих самих елементів керування. Порядок каналів смуги ще не перевірено на справжньому VRSL-світі. <a href="../manual/stage.html">Сцена: DMX, VRSL і VRChat</a></p></div>
+<div><h3>Інструменти сцени VRChat</h3><p>Вікно, що перевіряє, що ти надсилаєш: стан Art-Net, смуги й VRChat, малюнок смуги, більше тестових шаблонів, кнопку, що питає Art-Net-вузол, чи він відповідає, слухача, що показує, що надсилає VRChat, і профілі для твоїх налаштувань. Другого виводу воно не додає. <a href="../manual/stage.html#vrchat-toolkit">Інструменти сцени VRChat</a></p></div>
+<div><h3>Піксельний мапінг LED</h3><p>Надсилай картинку виводу на LED-матриці, стрічки й кільця через Art-Net, з до 16 приладами, патчем і типом приладу для кожного, гаммою, обмеженням потужності й тестовими шаблонами для проводки. Режим офлайн-тесту будує розкладку, нічого не надсилаючи. <a href="../manual/stage.html#pixelmap">Піксельний мапінг LED</a></p></div>
+<div><h3>Симулятор сцени</h3><p>3D-кімната, що показує, куди потрапляють твої проєктори, поверхні проєкції, платформи й LED-стіни, з перевіркою областей, яких не досягає жоден проєктор. Справжньої яскравості вона не показує й зі справжньою кімнатою не порівнювалася. <a href="../manual/stage.html#stagesim">Симулятор сцени</a></p></div>
+<div><h3>3D-мапінг</h3><p>Опиши стіни й колони в метрах, постав віртуальний проєктор у кімнату й відкалібруй вручну за точками. Калібрування камерою не реалізовано. <a href="../manual/outputs.html#spatial">3D-мапінг на поверхні</a></p></div>
+<div><h3>Автоматизація подій</h3><p>Правила реагують на те, що відбувається (біт, такт, значення понад межу, втрата таймкоду), і рухають будь-який елемент керування, із затримками, вентилями й лічильниками. Пробний запуск перелічує, що зробили б правила, нічого не рухаючи. <a href="../manual/timeline.html#timeline-events">Автоматизація подій</a></p></div>
+<div><h3>Автоматизація DJ-шоу</h3><p>Дай кожній пісні власний тригер (MIDI-ноту, OSC-повідомлення або вікно таймкоду) і набір кью, що відтворюється за біт-годинником від початку пісні. NyrexVJ не розпізнає треки, тож пісня починається лише тоді, коли це скажеш ти або твій тригер. <a href="../manual/timeline.html#timeline-dj-show">Автоматизація DJ-шоу</a></p></div>
+<div><h3>DJ-програми й плеєри</h3><p>Іди за деком Mixxx через невеликий скрипт, за Ableton Link через програму-міст, за бітами плеєрів Pro DJ Link або за плагіном синхронізації. Офіційні завантаження не мають вбудованого Link. Пристрої Denon StageLinq лише перелічуються, джерелом синхронізації вони не є. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Зв'язок з Unreal Engine</h3><p>Експериментальний плагін для Unreal Engine читає OSC-вивід NyrexVJ у Blueprints і C++ зі станом з'єднання й часом обігу. Його частину для Unreal Engine ще жодного разу не компілювали. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine і NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Виведення й безпека</h2>
+<p class="lead">Способи вивести картинку з NyrexVJ і те, що програма повідомляє, коли шоу йде не так.</p>
+<div class="feat">
+<div><h3>Мережевий вивід</h3><p>Надсилай головну картинку через SRT або на RTSP-сервер (стандартно вимкнено, ніколи не запускається сам, без звуку). Він сам перепідключається й ніколи не сповільнює шоу. NyrexVJ не є RTSP-сервером, SDI не має виводу, і це перевірялося лише з FFmpeg і тестовим сервером на одному комп'ютері. <a href="../manual/live-sources.html#network-output">Мережевий вивід</a></p></div>
+<div><h3>Вхідні мережеві потоки</h3><p>Чотири кліпи приймають потік RTSP, SRT або UDP (стандартно вимкнено, лише ці три протоколи). Показується версія NDI встановленого runtime, а справжній NDI runtime у тесті ще жодного разу не завантажувався. <a href="../manual/live-sources.html#network-streams">Мережеві потоки</a></p></div>
+<div><h3>Офлайн-рендер</h3><p>Рендер шоу у відеофайл кадр за кадром у власному темпі, тож те саме шоу двічі дає ті самі картинки на тому самому комп'ютері. Черга вміщує до 64 завдань, а завдання може зберігати прозорість (ProRes 4444, HAP Alpha, FFV1 або VP9). Вимкнено, доки ти не дозволиш, і не для використання під час виступу. <a href="../manual/recording.html#record-offline">Офлайн-рендер</a></p></div>
+<div><h3>Маршрутизація відео</h3><p>Відтворюй інший шар, кілька шарів або майстер усередині шару, подавай шар назад на кадр пізніше й надсилай окремий шар через Spout, NDI чи в запис. <a href="../manual/outputs.html#video-routing">Маршрутизація відео</a></p></div>
+<div><h3>Кадрове блокування й genlock</h3><p>Програмне кадрове блокування перемикає всі вікна виводу одне за одним, а кожен вивід можна затримати на 0 - 8 кадрів. Апаратний genlock не використовується: налаштування показують Не активне й пояснюють причину. На платі синхронізації нічого не перевірялося. <a href="../manual/outputs.html#frame-lock">Кадрове блокування й затримка</a></p></div>
+<div><h3>Графічна пам'ять і попередження</h3><p>Сторінка Продуктивність розділяє виміряну й оцінену графічну пам'ять, показує найповільніші кадри й попереджає про повільні кадри, відкинуті кадри, пам'ять і завантаження. Необов'язковий бюджет пам'яті звільняє кліпи, що не грають. <a href="../manual/performance.html#perf-memory">Графічна пам'ять</a></p></div>
+<div><h3>Живі перевірки</h3><p>Два перемикачі, обидва стандартно вимкнені: один стежить, чи картинка виводу не чорна й не застигла і чи не завис потік рендеру, інший попереджає, коли пам'яті комп'ютера мало. Вони повідомляють тебе повідомленням і рядком у журналі й ніколи не діють самі. Дисплей, що зникає, лишає свій вивід чекати у вікні, а не переносить його на інший екран. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Надійність наживо</a></p></div>
+<div><h3>Безпечні файли</h3><p>Пресети, налаштування й інші файли в папці даних записуються в тимчасовий файл і перейменовуються, тож програма, що зупинилася посередині, лишає старий файл цілим (вимкнення живлення не враховано). Файл з новішої версії копіюється вбік, перш ніж щось його перезапише, а пошкоджений файл відкладається, а не перезаписується. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Збережені файли та їхні версії</a></p></div>
+<div><h3>Вікно Що нового<span class="badge">Нове</span></h3><p>Після оновлення вікно Що нового перелічує кожну зміну з її типом у кольорі: Нове - зеленим, Зміна - жовтим, Виправлення - синім, Видалено - світло-червоним і Примітка - сірим, з легендою над списком. Примітки до оновлень використовують ті самі кольори. <a href="../manual/install.html#first-start">Перший запуск</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>І багато іншого</h2>
+<div class="feat">
+<div><h3>MIDI, OSC і веб-сторінка</h3><p>Прив'язуй ручку одним кліком, отримуй зворотний зв'язок на педах і фейдерах свого контролера, керуй дистанційно через OSC, з браузерної сторінки на телефоні й через REST API для скриптів.</p></div>
+<div><h3>Один біт-годинник</h3><p>Він іде за тапом, аудіо, таймкодом LTC чи MTC, MIDI clock і DJ-джерелами вище, а список кью спрацьовує вчасно.</p></div>
+<div><h3>Запис</h3><p>Записуй фінальну картинку в H.264, HEVC, ProRes, HAP та інші формати до 4K зі звуком з аудіовходу. Потрібні бібліотеки FFmpeg.</p></div>
+<div><h3>Живі джерела</h3><p>Показуй картинку Unreal Engine, TouchDesigner чи гри через Spout, а також потоки NDI, вебкамери чи карти захоплення. NDI потребує безкоштовного NDI runtime, і жодного справжнього NDI runtime, камери чи карти захоплення ще не перевірено.</p></div>
+<div><h3>Пресети й сеанси</h3><p>Заводські луки для старту, власні пресети й сеанс, що зберігається автоматично й повертається після збою.</p></div>
+<div><h3>Шістнадцять мов</h3><p>Англійська, німецька, іспанська, французька, італійська, португальська, нідерландська, японська, польська, російська, турецька, шведська, чеська, данська, корейська й китайська, а також твоя власна мова як невеликий файл .json. Крім німецької, переклади зроблено за допомогою машини, і носії мови їх не перевіряли. Посібник є англійською й німецькою.</p></div>
+<div><h3>Одинадцять колірних тем</h3><p>Перемикай весь інтерфейс між Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold і Mono.</p></div>
+<div><h3>Самооновлення</h3><p>Програма перевіряє GitHub під час запуску, звіряє суму SHA-256 нової збірки й пропонує Перезапустити зараз або Пізніше.</p></div>
+<div><h3>Відкритий код</h3><p>Ліцензія MIT. Код, дорожня карта й рішення за ними є на GitHub, issues і pull requests вітаються.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Питання</h2>
+<div class="faq">
+<details><summary>NyrexVJ справді безкоштовний?</summary><p>Так. Він з відкритим кодом під ліцензією MIT, без облікового запису, без реклами й без стеження.</p></details>
+<details><summary>На яких системах він працює?</summary><p>У Windows як один файл .exe, а в Linux (x64) як один файл або архів. Linux потребує glibc 2.35 або новішої, сеансу X11 чи XWayland і графічного драйвера з OpenGL 3.3. Збірок для macOS немає. Обидві збірки створюються безперервною збіркою для кожної зміни, але жодного тестового запуску у Windows чи на справжній відеокарті ще не записано, див. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">сторінку сумісності</a>.</p></details>
+<details><summary>Чи працює він з VRChat?</summary><p>Так. Надсилай картинку в OBS або записуй вікно виводу й за бажання використовуй параметри VRChat та інструменти сцени на сторінці Сцена. Усередині справжнього світу VRChat ще нічого не перевірялося.</p></details>
+<details><summary>Чи потрібен мені інтернет?</summary><p>Лише щоб перевіряти оновлення і, якщо натиснеш кнопку, завантажити бібліотеки FFmpeg для відео чи невелику модель ШІ для виявлення людей. Усе інше працює офлайн.</p></details>
+<details><summary>Windows показує попередження SmartScreen. Це нормально?</summary><p>Так, бо програма не має цифрового підпису. Вибери Докладніше, потім Усе одно запустити. Кожна збірка має список SHA-256, і програма сама перевіряє його під час оновлення.</p></details>
+<details><summary>Де отримати допомогу?</summary><p>Почни з <a href="../manual/troubleshooting.html">розділу з усунення проблем</a> у посібнику. Для багів та ідей відкрий issue на <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Спробуй сьогодні ввечері</h2>
+<p class="lead center">Один файл, без інсталятора, без облікового запису. Завантаж, натисни F1, і за п'ять хвилин ти вже граєш.</p>
+<div class="actions center"><a class="btn big" href="download.html">Завантажити NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Твоє перше шоу</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Програма</h4><ul><li><a href="index.html">Огляд</a></li><li><a href="download.html">Завантаження</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Список змін</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Релізи</a></li></ul></div>
+<div><h4>Навчання</h4><ul><li><a href="../manual/index.html">Посібник</a></li><li><a href="../manual/first-show.html">Твоє перше шоу</a></li><li><a href="../manual/troubleshooting.html">Усунення проблем</a></li><li><a href="../manual/shortcuts.html">Клавіатура й миша</a></li></ul></div>
+<div><h4>Проєкт</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Дорожня карта</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Участь у розробці</a></li></ul></div>
+<div><h4>Про проєкт</h4><ul><li><a href="privacy.html">Конфіденційність</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Ліцензія MIT</a></li><li><a href="docs.html">Усі документи</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ - незалежний проєкт з відкритим кодом. Він не пов'язаний з Resolume, не схвалений і не спонсорований ним. Resolume, Arena і Avenue - назви, що належать їхньому власнику.</p>
+</div>
+</footer>
+</body>
+</html>

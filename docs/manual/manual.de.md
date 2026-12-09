@@ -2675,7 +2675,7 @@ Modelldateien kommen von deiner Festplatte, Modellpakete aber aus dem Internet, 
 | Morph-Ziele | 32 pro Mesh und 128 MiB Morph-Daten. Die acht stärksten Gewichte eines Zeichenvorgangs werden angewendet | Eine Datei mit mehr aktiven Zielen sieht fast richtig aus, statt zu scheitern |
 | Grafikspeicher | 640 MiB für eine Szene | Die Datei wird mit "the scene needs about N MiB of graphics memory, the limit is 640 MiB" abgelehnt |
 | Ladezeit | 60 Sekunden | Das Laden bricht ab. Laden abbrechen beendet es früher |
-| Objekte in einer Clip-Creator-Szene | 64 | Objekt hinzufügen tut darüber hinaus nichts |
+| Objekte in einer Clip-Creator-Szene | 64 | Hinzufügen tut darüber hinaus nichts |
 | Ebenen von Eltern-Objekten | 8 | Die Eltern-Einstellung eines Objekts, das zu tief verschachtelt ist, wird entfernt, das Objekt kommt auf die oberste Ebene, und die Warnungen nennen es |
 | Instanzen in einer Szene | 8.192 | Weitere Instanzen werden nicht gezeichnet |
 | Geometrie-Graph | 48 Nodes, 8 Graphen pro Szene, 200.000 Vertices, 1.000.000 Indizes, 1.024 Instanzen, 4 Unterteilungsstufen, 4 Rausch-Oktaven | Der Graph scheitert, sein Objekt wird weggelassen, und der Rest der Szene spielt |
@@ -2750,11 +2750,15 @@ Braucht ein Empfänger den Alphakanal, mach einen Offline-Render, siehe [Offline
 
 Der Clip Creator baut deine eigenen 3D-Szenen aus Formen, Modellen und Lichtern. Du lässt alles zur Musik bewegen und speicherst das Ergebnis als portable `.nyxclip`-Datei. Öffne ihn über das Menü Creator, Clip Creator öffnen. Neue 3D-Szene öffnet ihn mit einer leeren Szene, und Mit einer Vorlage starten beginnt mit einer der eingebauten Szenen.
 
-## Die drei Spalten {#creator-layout}
+## Menüs, Arbeitsbereiche und Flächen {#creator-layout}
 
-- Die linke Spalte listet Szene, Kamera und Himmel, die Objekte und die Lichter. Objekt hinzufügen bietet Kugel, Würfel, Zylinder, Kegel, Fläche, Ring (Torus), Torusknoten, Geometrie-Graph (siehe unten) und Modell aus der Bibliothek, das die `.glb`-Dateien des Modellordners listet. Licht hinzufügen gibt ein Gerichtetes Licht oder ein Punktlicht, bis zu vier. Duplizieren, Löschen, Nach oben und Nach unten wirken auf das gewählte Objekt oder Licht.
-- Die Mitte zeigt eine Live-Vorschau. Bei eingeschalteter Freier Kamera ziehst du zum Orbiten und nutzt das Mausrad zum Zoomen. Ist sie aus, spielt die Vorschau mit der Kamera der Szene. Kamera zurücksetzen geht zur ersten Ansicht zurück, und Diese Ansicht als Clip-Kamera nehmen kopiert die gefundene Ansicht in die gewählte Kamera. Audio simulieren spielt einen Demo-Beat, damit du die Musikreaktionen siehst. Ist es aus, nutzt die Vorschau das Audio des Programms. Unter der Vorschau siehst du die Eckpunkte, Dreiecke und den Grafikspeicher der Szene und Warnungen.
-- Die rechte Spalte ist der Inspektor für das, was du gewählt hast. Ein Objekt hat Name, Sichtbar, Zählt für den Kamera-Ausschnitt, Eltern, Transformation (Position, Drehung, Skalierung und Wiederholen, ein Ring oder eine Reihe von Kopien), Material mit seinen Texturen, Animation und Audio. Ein Licht hat eigene Einstellungen, und Szene, Kamera und Himmel hat die Kameras, den Himmel und den Kasten Hintergrund.
+Der Clip Creator ist wie ein kleines Blender aufgebaut. Die Menüleiste oben hat Datei (Neu, Öffnen mit den Vorlagen und deinen Szenen, Speichern, Kopie speichern, Als Clip nutzen), Bearbeiten (Rückgängig, Wiederherstellen, Duplizieren, Löschen), Hinzufügen und Ansicht (Raster, Einrasten, Abspielen oder Pause, Neustart, Audio simulieren, Freie Kamera, Kamera zurücksetzen, Diese Ansicht als Clip-Kamera nehmen).
+- Hinzufügen hat Netz mit Fläche, Würfel, Kugel, Zylinder, Kegel, Ring (Torus) und Torusknoten, dann Geometrie-Graph (siehe unten), Modell aus der Bibliothek, das die `.glb`-Dateien des Modellordners listet, und Licht mit einem Gerichteten Licht oder einem Punktlicht, bis zu vier. `Umschalt+A` öffnet dasselbe Menü an der Maus.
+- Neben den Menüs liegen die beiden Arbeitsbereiche. Anordnung zeigt links die Liste der Objekte und Lichter, in der Mitte die Vorschau mit der Abspielzeile darunter und rechts den Inspektor. Shading zeigt oben die Vorschau und darunter das Material des gewählten Objekts: Material-Presets mit fertigen Looks wie Weißer Kunststoff, Chrom, Gold, Glas, Neonpink oder Lava, eine Reihe Farben und daneben jeden Materialwert. Rechts zeigt es Welt, also Szene, Kameras und Himmel.
+- Jede Fläche lässt sich vergrößern oder verkleinern: Zieh die Linie zwischen der Vorschau und der Fläche darunter nach oben oder unten, und zieh die Ränder zwischen den Spalten zur Seite. Die Vorschau behält ihr 16:9-Bild und wächst mit ihrer Fläche.
+- Die Liste links hat Szene, Kamera und Himmel, die Objekte und die Lichter, eine Schaltfläche Hinzufügen und Duplizieren, Löschen, Nach oben und Nach unten für das gewählte Objekt oder Licht.
+- Bei eingeschalteter Freier Kamera ziehst du in der Vorschau zum Orbiten und nutzt das Mausrad zum Zoomen. Ist sie aus, spielt die Vorschau mit der Kamera der Szene. Audio simulieren spielt einen Demo-Beat, damit du die Musikreaktionen siehst; ist es aus, nutzt die Vorschau das Audio des Programms. Unter der Vorschau siehst du die Eckpunkte, Dreiecke und den Grafikspeicher der Szene und Warnungen.
+- Der Inspektor rechts zeigt, was du gewählt hast. Ein Objekt hat Name, Sichtbar, Zählt für den Kamera-Ausschnitt, Eltern, Transformation (Position, Drehung, Skalierung und Wiederholen, ein Ring oder eine Reihe von Kopien), Material mit seinen Texturen, Animation und Audio. Ein Licht hat eigene Einstellungen, und Szene, Kamera und Himmel hat die Kameras, den Himmel und den Kasten Hintergrund.
 
 ![Der Clip Creator mit einer Kugel, der Objektliste und den Material-Einstellungen](creator.webp)
 
@@ -2774,12 +2778,12 @@ Raster zeichnet den Boden mit der roten X-Achse und der blauen Z-Achse durch die
 | Taste | Was sie tut |
 | --- | --- |
 | `Q`, `G`, `R`, `S` | Auswählen, Bewegung, Drehen, Skalierung |
-| `Umschalt+A` | Öffnet das Menü Objekt hinzufügen |
+| `Umschalt+A` | Öffnet das Menü Hinzufügen an der Maus |
 | `Umschalt+D` | Dupliziert das ausgewählte Objekt oder Licht |
 | `X` | Löscht das ausgewählte Objekt oder Licht |
 | `Pos1` | Setzt die Vorschaukamera auf den Anfang zurück |
 
-Die Tasten wirken, solange der Clip Creator den Fokus hat und du nicht in ein Feld tippst. Du kannst sie unter Einstellungen, Tastenkürzel in der Gruppe Clip Creator ändern. Ein neues Objekt aus Objekt hinzufügen ist sofort ausgewählt, sodass du gleich an seinen Pfeilen ziehen kannst.
+Die Tasten wirken, solange der Clip Creator den Fokus hat und du nicht in ein Feld tippst. Du kannst sie unter Einstellungen, Tastenkürzel in der Gruppe Clip Creator ändern. Ein neues Objekt aus Hinzufügen ist sofort ausgewählt, sodass du gleich an seinen Pfeilen ziehen kannst.
 
 > Hinweis: Die Rechnung hinter den Griffen (Projektion, Treffer und Ziehen) ist durch automatische Prüfungen abgedeckt, und die Vorschau lief in einem Skripttest auf einem Software-Renderer. Ziehen mit einer echten Maus auf einer echten Grafikkarte wurde vor dieser Version nicht ausprobiert.
 
@@ -2825,7 +2829,7 @@ Der Schalter **Gemeinsame 3D-Welten** unter Einstellungen, Leistung schaltet das
 
 Ein Geometrie-Graph baut eine 3D-Form in ein paar Schritten, statt eine der eingebauten Formen zu nehmen: Man startet mit einer Form, macht sie rau, verdreht sie, wiederholt sie im Kreis und lässt die Musik sie aufblähen. Er steckt im Clip Creator und ist ein eigener Graph, nicht der Node-Editor für Effekte.
 
-Objekt hinzufügen, Geometrie-Graph fügt ein Objekt hinzu, das einen Graphen zeigt. Wähle im Ausklapp-Menü Graph einen aus oder drücke Neuer Graph; Graph duplizieren und Graph löschen tun, was sie sagen, und der Graph-Name lässt sich ändern. Darunter ist der Graph eine Liste von Nodes. Jede Zeile hat eine Art, einen oder zwei Eingänge (die Nodes davor) und ihre Werte; Node hinzufügen fügt eine Zeile an, Node entfernen nimmt eine weg. Das Eingangs-Menü bietet nur Nodes an, die keine Schleife ergeben. Eine Zeile unter der Liste zeigt Eckpunkte, Dreiecke und Instanzen des Ergebnisses und die Zeit, die es gedauert hat.
+Hinzufügen, Geometrie-Graph fügt ein Objekt hinzu, das einen Graphen zeigt. Wähle im Ausklapp-Menü Graph einen aus oder drücke Neuer Graph; Graph duplizieren und Graph löschen tun, was sie sagen, und der Graph-Name lässt sich ändern. Darunter ist der Graph eine Liste von Nodes. Jede Zeile hat eine Art, einen oder zwei Eingänge (die Nodes davor) und ihre Werte; Node hinzufügen fügt eine Zeile an, Node entfernen nimmt eine weg. Das Eingangs-Menü bietet nur Nodes an, die keine Schleife ergeben. Eine Zeile unter der Liste zeigt Eckpunkte, Dreiecke und Instanzen des Ergebnisses und die Zeit, die es gedauert hat.
 
 Die Arten von Nodes:
 - **Grundform** ist der Start, eine der eingebauten Formen.
@@ -2849,7 +2853,7 @@ Der Graph-Editor hat die Schaltfläche Zeichenfläche öffnen, die dieselben Nod
 
 ## Vorlagen, Speichern und Benutzen {#creator-save}
 
-Starte mit einer Vorlage (Menü Creator, Mit einer Vorlage starten, oder Öffnen im Fenster) oder mit einer leeren Szene über Neu. Speichern schreibt eine `.nyxclip`-Datei in den Ordner clips. Sie enthält die Szenenbeschreibung und als Kopien die .glb-Modelle und die PNG- oder JPEG-Texturen, die die Szene nutzt, bis zu 200 MiB, eine Datei reicht also, um eine Szene weiterzugeben. Sie erscheint dann in der Bibliothek unter Szenen als Scene: Name. Als Clip nutzen legt sie außerdem in die gewählte Zelle des Decks. Kopie speichern speichert die Szene unter einem neuen Namen.
+Starte mit einer Vorlage (Menü Creator, Mit einer Vorlage starten, oder Datei, Öffnen im Fenster) oder mit einer leeren Szene über Neu. Speichern schreibt eine `.nyxclip`-Datei in den Ordner clips. Sie enthält die Szenenbeschreibung und als Kopien die .glb-Modelle und die PNG- oder JPEG-Texturen, die die Szene nutzt, bis zu 200 MiB, eine Datei reicht also, um eine Szene weiterzugeben. Sie erscheint dann in der Bibliothek unter Szenen als Scene: Name. Als Clip nutzen legt sie außerdem in die gewählte Zelle des Decks. Kopie speichern speichert die Szene unter einem neuen Namen.
 
 In einer Szene lassen sich nur .glb-Modelle speichern. Eine .gltf-Datei, die getrennte Dateien braucht, steht in der Ansicht Dateien, lässt sich aber nicht nutzen. Rückgängig und Wiederherstellen (die Schaltflächen, Strg+Z und Strg+Y oder Strg+Umschalt+Z) gehen bis zu 64 Schritte zurück, und Strg+S speichert, solange der Clip Creator den Fokus hat und du nicht in einem Feld tippst. Du kannst die Tasten ändern, siehe [Eigene Tastenkürzel](#interface/own-shortcuts). Ein Stern im Titel heißt ungespeicherte Änderungen, und Neu oder Öffnen fragen vorher Die Szene hat ungespeicherte Änderungen. Verwerfen? Eine ungespeicherte Szene liegt im Ordner recovery, falls das Programm unerwartet schließt.
 
@@ -6528,7 +6532,7 @@ Dieses Kapitel listet die Sprachen auf, die NyrexVJ spricht, zeigt, wie du zwisc
 
 ## Eingebaute Sprachen {#lang-built-in}
 
-NyrexVJ hat sechzehn vollständig übersetzte Oberflächensprachen eingebaut und 23 weitere, die teilweise übersetzt sind, siehe [Weitere Sprachen](#languages/lang-more). Englisch ist die Standardsprache.
+NyrexVJ hat 39 vollständig übersetzte Oberflächensprachen: die sechzehn, mit denen es angefangen hat, und 23 weitere, siehe [Weitere Sprachen](#languages/lang-more). Englisch ist die Standardsprache.
 
 | Code | Sprache | Wie die Texte entstanden sind |
 | --- | --- | --- |
@@ -6553,7 +6557,7 @@ Alle Sprachen außer Englisch und Deutsch wurden mit maschineller Hilfe überset
 
 ## Weitere Sprachen {#lang-more}
 
-Neben den sechzehn eingebauten Sprachen hat NyrexVJ 23 weitere. Sie decken die Teile ab, die man zuerst sieht: die Menüs, das Willkommensfenster, die Einstellungen, die üblichen Knöpfe und Meldungen. Alles andere erscheint auf Englisch, und die Sprachliste markiert sie als teilweise übersetzt.
+Neben den sechzehn eingebauten Sprachen hat NyrexVJ 23 weitere. Seit 0.124.0 sind sie so vollständig übersetzt wie die anderen, jeder Text des Programms, und auch die Webseite gibt es in ihnen.
 
 | Code | Sprache | Schrift |
 | --- | --- | --- |
@@ -6567,7 +6571,7 @@ Neben den sechzehn eingebauten Sprachen hat NyrexVJ 23 weitere. Sie decken die T
 | `ca`, `af` | Català, Afrikaans | Eingebaute Schrift |
 | `id`, `ms`, `fil`, `sw` | Bahasa Indonesia, Bahasa Melayu, Filipino, Kiswahili | Eingebaute Schrift |
 
-Alle wurden mit KI übersetzt und nicht von Muttersprachlern geprüft. Wählst du eine andere Sprache als Englisch oder Deutsch, sagen das die Einstellungen unter Allgemein und das Willkommensfenster in dieser Sprache, und bei einer teilweise übersetzten sagen sie auch, dass der Rest englisch bleibt. Korrekturen sind auf GitHub willkommen, wie bei den anderen Sprachen.
+Alle wurden mit KI übersetzt und nicht von Muttersprachlern geprüft. Wählst du eine andere Sprache als Englisch oder Deutsch, sagen das die Einstellungen unter Allgemein und das Willkommensfenster in dieser Sprache. Korrekturen sind auf GitHub willkommen, wie bei den anderen Sprachen.
 
 **Die Liste durchsuchen.** Jede Sprachliste, in den Einstellungen, im Menü Hilfe und im Willkommensfenster, hat oben ein Suchfeld. Tipp einen Teil des Namens in seinen eigenen Buchstaben, den englischen Namen oder den Code ein, zum Beispiel `German`, `ja`, `Suomi` oder `中文`, und nur die passenden Sprachen bleiben stehen. `Eingabe` nimmt die erste.
 

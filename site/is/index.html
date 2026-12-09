@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - lifandi myndefni fyrir VRChat-viðburði og partý</title>
+<meta name="description" content="NyrexVJ er ókeypis VJ-forrit með opnum frumkóða fyrir lifandi myndefni. Innbyggt C++ og OpenGL, ein forritsskrá fyrir Windows og ein fyrir Linux, með fullri handbók innbyggðri.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="fil" href="../fil/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Fara í efni</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Leiðsögn">
+<a href="index.html" aria-current="page">Yfirlit</a>
+<a href="../manual/index.html">Handbók</a>
+<a href="download.html">Niðurhal</a>
+<a href="docs.html">Skjöl</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Breytingaskrá</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="is">Íslenska</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/index.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="index.html" hreflang="is" lang="is" aria-current="true">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Ókeypis og opinn frumkóði &middot; Windows og Linux</span>
+<h1>Lifandi myndefni fyrir <span class="grad">VRChat-viðburði</span> og partý</h1>
+<p class="lead">NyrexVJ er ókeypis VJ-forrit í anda Resolume Arena. Það spilar myndskeið sem eru búin til jafnóðum, myndbönd og þrívíddarsenur á lögum, staflar áhrifum ofan á, fylgir tónlistinni þinni og sendir myndina í OBS, um netið eða í úttaksglugga á öllum skjánum. Innbyggt C++ og OpenGL, engin leikjavél, ein forritsskrá fyrir Windows og ein fyrir Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">Niðurhal</a>
+<a class="btn big alt" href="../manual/index.html">Lesa handbókina</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Frumkóði á GitHub &rarr;</a>
+</div>
+<p class="small">MIT-leyfi, ókeypis, enginn aðgangur, engar auglýsingar. Þróunarsmíðar eru birtar sem Nightly-útgáfan, svo búast má við hnökrum.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Aðalgluggi NyrexVJ með myndskeiðanetinu, deck-hnöppunum, forskoðuninni, master- og myndskeiðsgluggunum og vafranum"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>myndskeið búin til jafnóðum</span></li>
+<li><b>92</b><span>áhrif</span></li>
+<li><b>16</b><span>deck, 15 umbreytingar</span></li>
+<li><b>68</b><span>hnútar fyrir þín eigin áhrif</span></li>
+<li><b>16</b><span>tungumál viðmóts</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Hvernig það virkar</h2>
+<p class="lead">Þrjú skref frá fyrstu ræsingu að mynd á stóra skjánum. Handbókin leiðir þig í gegnum það á fimm mínútum.</p>
+<ol class="steps">
+<li><h3>Spila myndskeið</h3><p>Smelltu á reit í myndskeiðanetinu eða ýttu á takkana 1 til 8 til að ræsa heilan dálk. Hvert deck hefur fjögur lög og átta dálka, og þú getur svifið á milli 16 decka.</p></li>
+<li><h3>Bæta við áhrifum og tónlist</h3><p>Smelltu á áhrif í Safninu, veldu hljóðgjafa og láttu Bassa, Miðju, Hátt og Spark hreyfa hvaða sleða sem er. Sláðu taktinn með bilslánni.</p></li>
+<li><h3>Senda út</h3><p>Afhentu myndina OBS með Spout á Windows, sendu hana um NDI, streymdu henni um SRT eða opnaðu úttaksglugga á öllum skjánum fyrir skjávarpa.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Fyrsta sýningin þín á fimm mínútum &rarr;</a><a class="btn alt" href="../manual/recipes.html">Skref fyrir skref: algeng verk &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Hvað það gerir</h2>
+<p class="lead">Stutt yfirferð. Hvert spjald tengir á kafla handbókarinnar sem útskýrir það.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Myndskeiðanetið með myndskeiðum sem eru búin til jafnóðum"><div class="body"><h3>Myndskeið og áhrif</h3><p>43 myndskeið sem eru búin til jafnóðum (brotamyndir, raymarched þrívíddarsenur, neon-rúmfræði, leysar, rófsmyndefni), 9 agnamyndskeið og 100 áhrif, allt frá glitch og gleri að endurvarpsslóðum. Bættu við þínum eigin skyggingarskrám, líka úr Shadertoy, eða ISF-skrám.</p><a class="more" href="../manual/shaders.html">Þínar eigin skyggingar &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator með glóandi kúlu"><div class="body"><h3>Þrívíddarlíkön og senur</h3><p>Spilaðu .glb og .gltf líkön eins og hvaða myndskeið sem er, eða byggðu senur úr formum, líkönum, ljósum og myndavélum í Clip Creator og vistaðu þær sem færanlegar .nyxclip skrár. Sena getur haft gegnsæjan bakgrunn og lög geta deilt einum þrívíddarheimi.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Ritill fyrir hnútaáhrif með grafi af tengdum hnútum"><div class="body"><h3>Áhrif úr hnútum</h3><p>Byggðu þín eigin áhrif í hnútaritli. Graf úr 68 hnútum (mynd, hljóð, slag, stærðfræði, litur, bjögun, suð, form) verður að einni skyggingu, og áhrif eru litlar skrár sem þú getur deilt. Hnútar byggja líka þínar eigin deck-umbreytingar.</p><a class="more" href="../manual/nodes.html">Ritill fyrir hnútaáhrif &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Hljóðglugginn með rófi og styrkmælum"><div class="body"><h3>Tónlist og lifandi stýring</h3><p>Lög og áhrif fylgja kerfishljóði, hljóðnema eða línuinntaki, og allt að fjögur inntök geta keyrt í einu. Stjórnaðu sýningunni frá MIDI-stjórnborði, um OSC, af vefsíðu í símanum þínum eða úr þínu eigin forriti í gegnum REST API og WebSocket-straum.</p><a class="more" href="../manual/audio.html">Hljóð og tónlist &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Úttaksstillingarnar með sneiðum og NDI"><div class="body"><h3>Úttök og skjávarpar</h3><p>Allt að fjórir úttaksgluggar með sneiðum, marghyrningsgrímum, litaleiðréttingu, vörpun, bjögun og brúnablöndun. Spout (Windows), NDI-, SRT- og RTSP-úttak og upptaka eru innbyggð. Enginn raunverulegur skjávarpi hefur verið prófaður enn.</p><a class="more" href="../manual/outputs.html">Úttök, vörpun og OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Tímalína sýningar með brautum og lykilrömmum"><div class="body"><h3>Tímalína sýningar</h3><p>Sjálfvirknivæddu sleða og rofa með lykilrömmum, fylgdu LTC- eða MTC-tímakóða og ræstu vísbendingar. Reglur geta brugðist við atburðum, og sjálfvirkni plötusnúðasýningar spilar vísbendingasett eftir lagi. Allt þetta er valfrjálst og slökkt þar til þú kveikir á því.</p><a class="more" href="../manual/timeline.html">Tímalína sýningar &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Síðan Samstilling í stillingunum með taktklukkunni, uppsprettu hennar og fasavillunni"><div class="body"><h3>Taktklukka og margar tölvur</h3><p>Ein taktklukka fylgir slætti, hljóði, MIDI-klukku, tímakóða, Pro DJ Link, Mixxx eða Ableton Link. Margar tölvur geta fylgt einum master, önnur tölva getur verið til vara til að taka yfir, og fólk getur breytt einu verkefni saman. Slökkt er á þessu sjálfgefið og það var prófað á einni tölvu, ekki á raunverulegu neti.</p><a class="more" href="../manual/sync.html">Samstilling sýningar og tímakóði &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Síðan Svið í stillingunum með Art-Net-úttaki og DMX-ræmunni í myndbandinu"><div class="body"><h3>Sviðsljós og VRChat</h3><p>Sendu Art-Net, teiknaðu DMX-ræmu inn í myndbandið fyrir VRSL, sendu avatar-færibreytur til VRChat og stýrðu LED-fylkjum. Verkfærasett athugar uppsetninguna þína og sviðshermir sýnir hvar skjávarpar og veggir lenda. Ekkert af þessu var prófað með raunverulegum ljósum, LED-vélbúnaði eða raunverulegum VRChat-heimi.</p><a class="more" href="../manual/stage.html">Svið: DMX, VRSL og VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Glugginn Sýningarpakki með flipanum Flytja út"><div class="body"><h3>Pakkar og Resolume-innflutningur</h3><p>Pakkaðu sýningu og hverri skrá sem hún notar í eina .nyxshow skrá, settu upp samfélagspakka með forstillingum, skyggingum og hnútaáhrifum, eða fluttu inn Resolume-samsetningu með ResoPort. Engu er breytt áður en þú ýtir á Flytja inn eða Setja upp.</p><a class="more" href="../manual/presets.html">Forstillingar, pakkar og ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Gert til að keyra við hliðina á VRChat</h2>
+<p>VJ-forrit sem étur allt skjákortið gagnast ekki á partýtölvu. NyrexVJ er byggt til að vera létt, og það sýnir þér í hvað tíminn fer.</p>
+<ul class="checks">
+<li>Lög sem eru dofnuð niður í núll eru ekki teiknuð, og valfrjáls upplausn laga skiptir dílum fyrir rammatíma.</li>
+<li>HAP-myndbönd fara þjöppuð til skjákortsins, önnur myndbönd geta notað vélbúnaðarafkóðun. Vélbúnaðarafkóðun hefur aldrei verið keyrð á raunverulegu skjákorti.</li>
+<li>Síðan Afköst sýnir hvaða myndskeið eða áhrif taka tímann, og valfrjáls minniskvóti losar myndskeið sem eru ekki í spilun.</li>
+<li>Art-Net, DMX-ræma fyrir VRSL og avatar-færibreytur fyrir VRChat um OSC eru innifalin. Þau hafa ekki enn verið prófuð með raunverulegum vélbúnaði eða raunverulegum VRChat-heimi.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Afköst í handbókinni &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Síðan Afköst í stillingunum með rammatímum og minni">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Gluggi notendahandbókarinnar inni í NyrexVJ með efnisyfirlitinu til vinstri og kaflanum til hægri">
+<div>
+<h2>Handbók sem er hluti af forritinu</h2>
+<p>Ýttu á F1 í NyrexVJ og handbókin opnast í eigin glugga, með efnisyfirliti, leit og tenglum á milli kafla. Hún útskýrir hvernig á að setja upp og ræsa, hvar hver gluggi og stilling er, hvernig á að spila sýningu og hvað á að gera þegar eitthvað virkar ekki. Kaflinn Skref fyrir skref: algeng verk fer í gegnum dagleg verk einn smell í einu.</p>
+<p>Sami texti er á þessari vefsíðu, á ensku og þýsku, svo þú getur lesið hann áður en þú sækir nokkuð.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Opna handbókina</a><a class="btn alt" href="../manual/recipes.html">Skref fyrir skref</a><a class="btn alt" href="../manual/all.html">Allt á einni síðu</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Byggt fyrir heila nótt</h2>
+<p class="lead">NyrexVJ hefur vaxið mikið frá fyrstu handbókinni. Slökkt er á flestum nýrri hlutunum þar til þú kveikir á þeim, og sumir eru merktir sem tilraun. Sjálfvirku prófanirnar keyra með tölvugerðum myndum og hugbúnaðarteiknara á Linux. Engin prófun á raunverulegu skjákorti, raunverulegum skjávarpa, myndavél, DMX-búnaði, NDI- eða SDI-korti, VRChat eða Windows hefur verið skráð enn, svo þar sem færsla segir að eitthvað hafi aldrei verið prófað þýðir það nákvæmlega það. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Samhæfnisíðan</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">prófunaráætlunin</a> og <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">þekkt vandamál</a> segja hvað er enn opið.</p>
+<div class="feat">
+<div><h3>Byrja á slaginu</h3><p>Haltu ræsingu þar til næsta slag, taktur, tveir eða fjórir taktar koma (slökkt sjálfgefið). Merktu eftirlæti, bættu við merkjum og skiptu út einu myndskeiði í hverjum reit hvers decks í einu skrefi sem hægt er að afturkalla. <a href="../manual/clip-grid.html#quantize">Að byrja á slaginu</a></p></div>
+<div><h3>Framhaldsaðgerðir og sjálfstýring</h3><p>Myndskeið getur sagt hvað lagið spilar næst og hvenær: næsta myndskeið, handahófsmyndskeið eða númerað myndskeið, eftir að myndskeiðinu lýkur, eftir nokkur slög eða eftir nokkra ramma, með allt að 64 endurtekningum. Sjálfstýring lagsins gerir það sama fyrir hvert myndskeið lags. <a href="../manual/clip-window.html#clip-transport">Framhaldsaðgerðir og spilun</a></p></div>
+<div><h3>Crossfader, rásir og hópar</h3><p>Settu lög á rás A eða B og blandaðu þeim með crossfader (fjórir ferlar), eða settu lög í annan af tveimur hópum sem hafa eigið ógegnsæi, blöndunarham og fjögur áhrifahólf. Engu er breytt fyrr en þú notar það. <a href="../manual/layers.html#crossfader-mixer">Rásir, hópar og crossfader</a></p></div>
+<div><h3>Færa, skala og snúa</h3><p>Hvert myndskeið, lag, hóp og master er hægt að færa, skala og snúa, með handfangi í forskoðuninni. Transform og Slice Transform eru líka áhrif sem þú getur sett hvar sem er í keðju, og Smooth Transform svífur að nýjum gildum. <a href="../manual/layers.html#transform">Að færa, skala og snúa myndum</a></p></div>
+<div><h3>Mælaborð</h3><p>Breyttu fjölvunum átta í nefnda hnappa. Einn hnappur hreyfir allt að 16 stýringar, hverja með eigið svið, stefnu og feril, og það sem þú hreyfir handvirkt ræður alltaf. <a href="../manual/modulation.html#dashboard">Mælaborð</a></p></div>
+<div><h3>Afturkalla, endurgera og klippiborð</h3><p>Ctrl+Z stígur aftur í gegnum allt að 64 breytingar á sleðum, myndskeiðum, áhrifum, hópum og deckum. Afritaðu og límdu reiti, lög og áhrif sem texta. Afturkalla ræsir aldrei eða stöðvar myndskeið, og sagan gleymist þegar þú lokar forritinu. <a href="../manual/presets.html#undo">Afturkalla og endurgera</a> &middot; <a href="../manual/presets.html#clipboard">Afrita og líma</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Áhrif, myndskeið og skyggingar</h2>
+<p class="lead">Nýrri áhrif og fleiri leiðir til að búa til þín eigin.</p>
+<div class="feat">
+<div><h3>Endurvarpsáhrif</h3><p>Time Echo, Motion Smear, Feedback Transform, Accumulate og Slit Scan geyma myndina frá því andartaki áður, og tímar þeirra eru raunverulegar sekúndur, svo slóð endist jafnlengi við 30 og 144 ramma á sekúndu. Trails og Hue Feedback halda gömlu dofnuninni á ramma nema þú kveikir á dofnun eftir tíma. Minniskvóti kemur í veg fyrir að þau éti skjáminnið. Aðeins mælt á hugbúnaðarteiknara. <a href="../manual/effects.html#feedback-effects">Endurvarpsáhrif</a></p></div>
+<div><h3>Chroma Key og Edge Mask<span class="badge">Nýtt</span></h3><p>Chroma Key gerir litina í kringum litblæ gegnsæja, Edge Mask heldur myndinni aðeins þar sem hún hefur brúnir. Chroma Key hefur hvorki fjarlægingu litaleka né hreinsun brúna, og valkostir þess voru ekki bornir saman við Chroma Key í Resolume. Prófað gegn útreikningi á hugbúnaðarteiknara, ekki á skjákorti. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key og Edge Mask</a></p></div>
+<div><h3>Þínar eigin umbreytingar</h3><p>Skyggingarskrá, ISF-skrá eða graf úr hnútum verður að deck-umbreytingu, við hliðina á þeim 15 innbyggðu. Ef skráin þín hefur villu notar skiptingin innbyggða umbreytingu og segir hvers vegna. <a href="../manual/decks.html#custom-transitions">Þínar eigin umbreytingar</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Umbreytingar úr hnútum</a></p></div>
+<div><h3>Vinnuflæði hnútaritilsins</h3><p>Hópaðu hnúta í þína eigin hnúta, settu athugasemdir á bak við þá, leitaðu, raðaðu, og afritaðu og límdu á milli áhrifa. Sami strigi sýnir atburðareglurnar og rúmfræðigrafið. Graf er athugað í heild áður en skygging er gerð, og skrá getur ekki geymt skyggingarkóða. <a href="../manual/nodes.html#nodes-groups">Hópar, athugasemdir, afrita og líma</a></p></div>
+<div><h3>Texti, agnir og keðjur</h3><p>Skrifaðu textamyndskeið, spilaðu agnamyndskeið og vistaðu fjögur áhrif lags sem keðju. Tilraunahamur keyrir allt að 1.048.576 agnir á skjákortinu og fellur aftur á örgjörvann þegar það gengur ekki. <a href="../manual/generators.html">Texti, agnir og keðjur</a></p></div>
+<div><h3>Skyggingarritill</h3><p>Breyttu skyggingu með línunúmerum, litum og lifandi forskoðun sem snertir aldrei úttakið, með þýðingarskilaboðin við hliðina og fjögur sniðmát til að byrja á. <a href="../manual/shaders.html#shader-editor">Skyggingarritillinn</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Þrívídd, myndband og hljóð</h2>
+<p class="lead">Myndir úr þrívíddarsenum, myndbandsskrám og myndavélum, og hljóðið sem fylgir þeim.</p>
+<div class="feat">
+<div><h3>Sameiginlegir þrívíddarheimar</h3><p>Lög geta teiknað inn í eitt rými með einu dýptarbiðminni, svo hlutir mismunandi laga fela hver annan þar sem þeir skarast. Hvert lag heldur eigin senu, áhrifum og ógegnsæi. Hálfgegnsær flötur blandast aðeins við það sem er á bak við hann innan eigin lags. <a href="../manual/creator.html#shared-worlds">Sameiginlegir þrívíddarheimar</a></p></div>
+<div><h3>Myndavélahreyfingar</h3><p>Sena geymir allt að átta myndavélar. Klipptu á milli þeirra á slaginu eða svífðu yfir í þá næstu, veltu myndavélinni og láttu tónlistina hreyfa aðdrátt, sporbraut og halla. Sporbraut, halli og sjónsvið myndavélar eru stýringar fyrir MIDI, OSC og tímalínuna. Þetta er sýndarmyndavél, NyrexVJ fylgir ekki raunverulegri. <a href="../manual/creator.html#creator-cameras">Myndavélar og himinn</a></p></div>
+<div><h3>Gegnsæjar þrívíddarsenur<span class="badge">Nýtt</span></h3><p>Teiknaðu senu án bakgrunns svo hún liggi yfir myndbandinu fyrir neðan hana, og veldu hvernig hálfgegnsæjum hlutum er raðað. 48 af 92 áhrifum fylla gegnsæja svæðið, svo settu þau á lag fyrir neðan eða á master. Spout, NDI, úttaksglugginn og lifandi upptaka sýna tóma svæðið sem svart, aðeins myndgerð án nettengingar getur haldið gegnsæinu. <a href="../manual/creator.html">Clip Creator</a></p></div>
+<div><h3>Tónlist á þrívíddarefnum</h3><p>Tónlistin getur hreyft lit, hrjúfleika, áferð og yfirborð efnis í þrívíddarsenu, ekki bara stærð þess og ljós. Kveikt er á því í byrjun og hægt er að slökkva á því undir Stillingar, Afköst. <a href="../manual/creator.html#creator-objects">Hlutir, efni og hreyfing</a></p></div>
+<div><h3>Rúmfræðigröf</h3><p>Byggðu þrívíddarform í nokkrum skrefum í stað þess að velja innbyggt: byrjaðu á formi, undirskiptu því, gerðu það hrjúft, snúðu því, endurtaktu það í hring eða neti (allt að 1.024 afrit) og láttu tónlistina blása það upp. Þetta er sérstakt graf, ekki hnútaritill áhrifa. <a href="../manual/creator.html#geometry-graphs">Rúmfræðigröf</a></p></div>
+<div><h3>Mörg hljóðinntök</h3><p>Allt að fjögur inntök keyra í einu, til dæmis DJ-blandarinn, hljóðnemi og kerfishljóðið. Eitt inntak, eða blöndunin, stýrir sýningunni, og hvert inntak hefur líka sínar eigin Bassa-, Mið-, Hátt-, Styrk- og Spark-uppsprettur. Töpuð tæki koma aftur af sjálfu sér. Prófað með hermdum tækjum, ekki með mörgum raunverulegum. <a href="../manual/audio.html#multi-input">Fleiri inntök og blöndun</a></p></div>
+<div><h3>Hljóð myndskeiða</h3><p>Myndbönd og hljóðskrár geta spilað hljóð sitt í gegnum NyrexVJ, með blandara fyrir lögin, tvo hópa og master, takmarkara, og þjappara, töf og enduróm á hópunum og master. Slökkt sjálfgefið. Hljóðið er ekki hluti af upptökum og myndgerðum án nettengingar, og enginn hefur hlustað á áhrifin á raunverulegu hljóðtæki. <a href="../manual/video.html#clip-sound">Hljóð myndskeiða</a></p></div>
+<div><h3>Miðlastjóri</h3><p>Listar myndskeið sem skráin er horfin úr og tengir þau aftur við skrá, finnur tvíteknar skrár, afritar miðla verkefnis í eina möppu (fyrir USB-lykil) og les allt að átta aukamiðlamöppur. Hann eyðir aldrei eða færir skrá. <a href="../manual/video.html#media-manager">Miðlastjóri</a></p></div>
+<div><h3>Myndbandsafkóðun</h3><p>Veldu afkóðarann (sjálfvirkt, vélbúnaður valinn fyrst eða hugbúnaður) og hvaða skjákort afkóðar. Hnappur prófar vélbúnaðarafkóðun, myndbandsvöktunin sýnir tíma afkóðunar og upphleðslu, og Afrita skýrslu um myndbandsleið setur leið hvers myndbands í spilun á klippiborðið fyrir villutilkynningu. Vélbúnaðarafkóðun hefur aldrei verið keyrð á raunverulegu skjákorti. <a href="../manual/video.html#decoder">Val á myndbandsafkóðara</a></p></div>
+<div><h3>Litur, HDR og línulegt ljós</h3><p>LUT í .cube-sniði, tónakortlagning fyrir HDR-myndbönd (Dolby Vision og HDR10+ eru aðeins greind), stilling litasviðs og yfirfærslu fyrir hvert úttak og tilraunahamur fyrir línulegt ljós sem blandar lögunum í 16 bita fleytitölum. Myndin sem fer út úr NyrexVJ helst 8 bita og SDR, það er ekkert HDR-úttak. Prófað gegn tölvulíkani, ekki á raunverulegum HDR-skjá. <a href="../manual/color.html">Litur</a></p></div>
+<div><h3>Ljósflæði</h3><p>Tilraun og slökkt sjálfgefið: býr til millimyndir fyrir myndbönd og bætir við hreyfiþoku út frá hreyfingunni á milli ramma, innan marka skjáminnis. <a href="../manual/video.html#video-flow">Mýkri hreyfing</a></p></div>
+<div><h3>Að finna fólk</h3><p>Tilraun og slökkt sjálfgefið: finnur fólk í mynd frá myndavél, NDI eða straumi, annað hvort með því að bera hana saman við tómu senuna eða með litlu gervigreindarlíkani (U2-Net-P, 4,4 MB) sem þú sækir einu sinni, eftir að þú hefur samþykkt. Ekkert líkan fylgir forritinu. Þú færð tvö grímuáhrif (Person Key og Person Cutout, sem er raunverulega gegnsætt) og sex tölur sem geta stýrt hverju sem er. Aðeins prófað með tölvugerðum myndum. <a href="../manual/live-sources.html#person-detection">Greining fólks</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Margar tölvur og margt fólk</h2>
+<p class="lead">Leiðir til að keyra sýningu á fleiri en einni tölvu, og til að deila henni og byggja hana með öðrum.</p>
+<div class="feat">
+<div><h3>Netsamstilling</h3><p>Fylgdu einum master með allt að átta tölvum (slökkt sjálfgefið, undirritað með lykli, ekki dulkóðað, miðlar eru aldrei sendir). Hún fylgir slagi, takti og stöðu sýningar og er ekki rammalás í vélbúnaði, svo tvö úttök geta munað um einum ramma. Prófað á einni tölvu, ekki á raunverulegu neti. <a href="../manual/sync.html#sync-network">Netsamstilling</a></p></div>
+<div><h3>Heit vara</h3><p>Önnur tölva getur beðið til vara með svarta mynd og tekið yfir handvirkt eða, ef þú hakar við það, sjálf. NyrexVJ skiptir ekki um snúrur eða skjávarpa fyrir þig, svo myndrofi fyrir framan skjávarpana þarf að fylgja. <a href="../manual/sync.html#sync-failover">Heit vara</a></p></div>
+<div><h3>Samvinna</h3><p>Tveir eða fleiri breyta einu verkefni úr eigin tölvum. Breytingar á decki sem er ekki í beinni berast strax, breytingar á lifandi hlutanum bíða þar til þú tekur þær, og árekstrar eru listaðir í stað þess að skrifað sé yfir. Slökkt sjálfgefið, ekki dulkóðað, aðeins prófað á milli forrita á einni tölvu. <a href="../manual/sync.html#sync-collab">Samvinna</a></p></div>
+<div><h3>Sýningarpakkar</h3><p>Pakkaðu sýningu og hverri skrá sem hún notar í eina .nyxshow skrá fyrir aðra tölvu. Opnun er fyrst prufukeyrsla, og engu er breytt fyrr en þú ýtir á Flytja inn. <a href="../manual/presets.html#show-packages">Sýningarpakkar</a></p></div>
+<div><h3>Samfélagspakkar</h3><p>.nyxpack skrá færir forstillingar, skyggingar, hnútaáhrif, grímur og staðaruppsetningar. Árekstrar eru listaðir fyrst, og viðbót er aðeins afrituð, óvirk, eftir að þú hakar við að þú treystir höfundinum. <a href="../manual/presets.html#community-packages">Samfélagspakkar</a></p></div>
+<div><h3>Innflutningur úr Resolume</h3><p>ResoPort les Resolume-samsetningu (.avc) og tekur yfir miðlamyndskeið í lagi sínu og dálki, ógegnsæi og blöndunarham laga og heiti decka. Skýrsla segir hvað var og var ekki tekið yfir áður en nokkru er breytt, og eitt Afturkalla færir gömlu samsetninguna til baka. Áhrif, myndgjafar og sjálfvirkni eru listuð, ekki flutt inn. Það var skrifað út frá tveimur raunverulegum Resolume-skrám og aldrei keyrt á raunverulegri sýningu. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Viðbætur</h3><p>Viðbót bætir við mótunaruppsprettum, myndauppsprettum, samstillingaruppsprettum og myndáhrifum í gegnum lítið C-viðmót sem er stöðugt fyrir hverja 1.x útgáfu. Viðbót getur keyrt í eigin ferli, svo hrun bindur ekki enda á sýninguna. Þetta er innbyggður kóði, ekki sandkassi, og óvirkt þar til þú virkjar það. <a href="../manual/plugins.html">Viðbætur</a></p></div>
+<div><h3>Vefsíða, WebSocket og netaðgangur</h3><p>Vefsíðan, REST API og WebSocket-straumur fyrir þín eigin forrit eru óvirk sjálfgefið. Stillingar, Stýring listar hvern hluta sem tekur við tengingum frá öðrum tölvum núna, með gátt sinni og því sem verndar hann. Ekkert af því er dulkóðað. <a href="../manual/control.html#web">Vefviðmótið</a></p></div>
+<div><h3>Vinnusvæði og aðgengi</h3><p>Vistaðu gluggaskipan og láttu vin fá hana, breyttu flýtilyklunum þínum, skalaðu viðmótið frá 0.7 upp í 2.5, og kveiktu á miklum birtuskilum og lyklaborðsleiðsögn. Skjálesarar virka ekki enn. <a href="../manual/interface.html">Viðmót og aðgengi</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Svið, DJ-búnaður og VRChat</h2>
+<p class="lead">Fyrir ljós, LED-veggi, DJ-sett og VRChat-heima. Allt hér var prófað með hermdum tækjum og forritum á einni tölvu, ekki með raunverulegum ljósum, LED-vélbúnaði, DJ-búnaði eða VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL og VRChat</h3><p>Sendu Art-Net, teiknaðu DMX-ræmu inn í myndbandið fyrir VRSL og sendu avatar-færibreytur til VRChat um OSC, allt frá sömu stýringum. Röð rása í ræmunni hefur ekki enn verið borin saman við raunverulegan VRSL-heim. <a href="../manual/stage.html">Svið: DMX, VRSL og VRChat</a></p></div>
+<div><h3>Sviðsverkfæri fyrir VRChat</h3><p>Gluggi sem athugar hvað þú sendir: stöðu Art-Net, ræmunnar og VRChat, teikningu af ræmunni, fleiri prófunarmynstur, hnapp sem spyr Art-Net-hnút hvort hann svari, hlustara sem sýnir hvað VRChat sendir, og snið fyrir uppsetningarnar þínar. Hann bætir ekki við öðru úttaki. <a href="../manual/stage.html#vrchat-toolkit">Sviðsverkfæri fyrir VRChat</a></p></div>
+<div><h3>LED-dílavörpun</h3><p>Sendu úttaksmyndina á LED-fylki, -ræmur og -hringi um Art-Net, með allt að 16 ljósabúnaði, tengingu og tegund ljósabúnaðar fyrir hvern, gamma, aflmörkum og prófunarmynstrum fyrir raflagnirnar. Prófunarhamur án sendingar byggir uppsetningu án þess að senda nokkuð. <a href="../manual/stage.html#pixelmap">LED-dílavörpun</a></p></div>
+<div><h3>Sviðshermir</h3><p>Þrívíddarherbergi sem sýnir hvar skjávarpar, vörpunarfletir, pallar og LED-veggir lenda, með athugun á svæðum sem enginn skjávarpi nær. Það sýnir ekki raunverulega birtu og var ekki borið saman við raunverulegt herbergi. <a href="../manual/stage.html#stagesim">Sviðshermir</a></p></div>
+<div><h3>Þrívíddarvörpun</h3><p>Lýstu veggjum og súlum í metrum, settu sýndarskjávarpa í herbergið og kvarðaðu með punktum handvirkt. Kvörðun með myndavél er ekki smíðuð. <a href="../manual/outputs.html#spatial">Þrívíddarvörpun á fleti</a></p></div>
+<div><h3>Sjálfvirkni viðburða</h3><p>Reglur bregðast við einhverju sem gerist (slagi, takti, gildi yfir mörkum, tímakóða sem tapast) og hreyfa hvaða stýringu sem er, með töfum, hliðum og teljurum. Prufukeyrsla listar hvað reglurnar myndu gera án þess að hreyfa neitt. <a href="../manual/timeline.html#timeline-events">Sjálfvirkni viðburða</a></p></div>
+<div><h3>Sjálfvirkni plötusnúðasýningar</h3><p>Gefðu hverju lagi þína eigin kveikju (MIDI-nótu, OSC-skilaboð eða tímakóðaglugga) og vísbendingasett sem spilar á taktklukkunni frá upphafi lagsins. NyrexVJ þekkir ekki lög, svo lag byrjar aðeins þegar þú eða kveikjan þín segja til. <a href="../manual/timeline.html#timeline-dj-show">Sjálfvirkni plötusnúðasýningar</a></p></div>
+<div><h3>DJ-hugbúnaður og spilarar</h3><p>Fylgdu Mixxx-decki í gegnum litla skriftu, Ableton Link í gegnum brúarforrit, slögum Pro DJ Link-spilara eða samstillingarviðbót. Opinberu niðurhölin hafa ekkert innbyggt Link. Denon StageLinq-tæki eru aðeins listuð, þau eru ekki samstillingaruppspretta. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Tenging við Unreal Engine</h3><p>Tilraunaviðbót fyrir Unreal Engine les OSC-úttak NyrexVJ í Blueprints og C++, með stöðu tengingar og tíma fram og til baka. Unreal Engine-hluti hennar hefur aldrei verið þýddur enn. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine og NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Að senda út og halda því öruggu</h2>
+<p class="lead">Leiðir til að fá myndina út úr NyrexVJ, og hvað forritið segir þér þegar sýning fer úrskeiðis.</p>
+<div class="feat">
+<div><h3>Netúttak</h3><p>Sendu aðalmyndina um SRT eða á RTSP-þjón (slökkt sjálfgefið, ræsist aldrei sjálft, ekkert hljóð). Það tengist aftur sjálft og hægir aldrei á sýningunni. NyrexVJ er ekki RTSP-þjónn, SDI hefur ekkert úttak, og þetta var aðeins prófað gegn FFmpeg og prófunarþjóni á einni tölvu. <a href="../manual/live-sources.html#network-output">Netúttak</a></p></div>
+<div><h3>Netstraumar inn</h3><p>Fjögur myndskeið taka við RTSP-, SRT- eða UDP-straumi (slökkt sjálfgefið, aðeins þessar þrjár samskiptareglur). NDI-útgáfa uppsetts runtime er sýnd, og raunverulegt NDI runtime var aldrei hlaðið í prófun. <a href="../manual/live-sources.html#network-streams">Netstraumar</a></p></div>
+<div><h3>Myndgerð án nettengingar</h3><p>Gerðu sýninguna að myndbandsskrá ramma fyrir ramma, á eigin hraða, svo að sama sýning gefi sömu myndir tvisvar á sömu tölvu. Biðröð geymir allt að 64 verk, og verk getur haldið gegnsæi (ProRes 4444, HAP Alpha, FFV1 eða VP9). Óvirkt þar til þú leyfir það, og ekki til notkunar meðan á flutningi stendur. <a href="../manual/recording.html#record-offline">Myndgerð án nettengingar</a></p></div>
+<div><h3>Myndbandsbeining</h3><p>Spilaðu annað lag, mörg lög eða master inni í lagi, sendu lag aftur inn einum ramma seinna, og sendu stakt lag um Spout, NDI eða í upptöku. <a href="../manual/outputs.html#video-routing">Myndbandsbeining</a></p></div>
+<div><h3>Rammalás og genlock</h3><p>Hugbúnaðarrammalás skiptir öllum úttaksgluggum hverjum strax á eftir öðrum, og hverju úttaki má seinka um 0 til 8 ramma. Genlock í vélbúnaði er ekki notað: stillingarnar segja Ekki virkt og gefa ástæðuna. Ekkert var prófað á samstillingarborði. <a href="../manual/outputs.html#frame-lock">Rammalás og töf</a></p></div>
+<div><h3>Skjáminni og viðvaranir</h3><p>Síðan Afköst heldur mældu og áætluðu skjáminni aðskildu, sýnir hægustu rammana og varar við hægum römmum, felldum römmum, minni og upphleðslum. Valfrjáls minniskvóti losar myndskeið sem eru ekki í spilun. <a href="../manual/performance.html#perf-memory">Skjáminni</a></p></div>
+<div><h3>Lifandi athuganir</h3><p>Tveir rofar, báðir óvirkir sjálfgefið: annar vaktar úttaksmyndina fyrir svörtum og frosnum myndum og föstum teikniþræði, hinn varar við þegar minni tölvunnar verður lítið. Þeir láta þig vita með skilaboðum og línu í skráningunni og gera aldrei neitt sjálfir. Skjár sem hverfur skilur úttak sitt eftir bíðandi í glugga í stað þess að færa það á annan skjá. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Áreiðanleiki í beinni</a></p></div>
+<div><h3>Öruggar skrár</h3><p>Forstillingar, stillingar og aðrar skrár í gagnamöppunni eru skrifaðar í bráðabirgðaskrá og endurnefndar, svo forrit sem stöðvast í miðjum klíðum skilur gömlu skrána eftir heila (rafmagnsleysi er ekki tekið með). Skrá frá nýrri útgáfu er afrituð til hliðar áður en nokkuð skrifar yfir hana, og skemmd skrá er sett til hliðar, ekki skrifað yfir hana. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Vistaðar skrár og útgáfur þeirra</a></p></div>
+<div><h3>Glugginn Hvað er nýtt<span class="badge">Nýtt</span></h3><p>Eftir uppfærslu listar glugginn Hvað er nýtt hverja breytingu með tegund hennar í lit: Nýtt í grænu, Breyting í gulu, Lagfæring í bláu, Fjarlægt í ljósrauðu og Athugasemd í gráu, með skýringu fyrir ofan listann. Uppfærslunóturnar nota sömu liti. <a href="../manual/install.html#first-start">Fyrsta ræsingin</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Og miklu meira</h2>
+<div class="feat">
+<div><h3>MIDI, OSC og vefsíða</h3><p>Lærðu hnapp með einum smelli, fáðu endurgjöf á púða og sleða stjórnborðsins, fjarstýrðu um OSC, vafrasíða fyrir símann þinn og REST API fyrir skriftur.</p></div>
+<div><h3>Ein taktklukka</h3><p>Hún fylgir slætti, hljóðinu, LTC- eða MTC-tímakóða, MIDI-klukku og DJ-uppsprettunum hér fyrir ofan, og vísbendingalisti ræsist á réttum tíma.</p></div>
+<div><h3>Upptaka</h3><p>Taktu lokamyndina upp í H.264, HEVC, ProRes, HAP og fleira, allt upp í 4K, með hljóði frá hljóðinntakinu þínu. Það þarf FFmpeg-söfnin.</p></div>
+<div><h3>Lifandi uppsprettur</h3><p>Sýndu mynd úr Unreal Engine, TouchDesigner eða leik í gegnum Spout, og NDI-strauma, vefmyndavélar eða upptökukort. NDI þarf ókeypis NDI runtime, og ekkert raunverulegt NDI runtime, myndavél eða upptökukort hefur verið prófað enn.</p></div>
+<div><h3>Forstillingar og lotur</h3><p>Verksmiðjuútlit til að byrja á, þínar eigin forstillingar, og lota sem er vistuð sjálfkrafa og kemur aftur eftir hrun.</p></div>
+<div><h3>Sextán tungumál</h3><p>Enska, þýska, spænska, franska, ítalska, portúgalska, hollenska, japanska, pólska, rússneska, tyrkneska, sænska, tékkneska, danska, kóreska og kínverska, auk þíns eigin tungumáls sem lítil .json skrá. Fyrir utan þýsku voru þýðingarnar gerðar með aðstoð véla og ekki yfirfarnar af móðurmálshöfum. Handbókin er til á ensku og þýsku.</p></div>
+<div><h3>Ellefu litaþemu</h3><p>Skiptu öllu viðmótinu á milli Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold og Mono.</p></div>
+<div><h3>Uppfærir sig sjálft</h3><p>Forritið athugar GitHub við ræsingu, staðfestir SHA-256-summu nýrrar smíðar og býður Endurræsa núna eða Seinna.</p></div>
+<div><h3>Opinn frumkóði</h3><p>MIT-leyfi. Kóðinn, vegvísirinn og ákvarðanirnar að baki eru á GitHub, og issues og pull requests eru vel þegin.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Spurningar</h2>
+<div class="faq">
+<details><summary>Er NyrexVJ virkilega ókeypis?</summary><p>Já. Það er með opnum frumkóða undir MIT-leyfinu, án aðgangs, án auglýsinga og án rakningar.</p></details>
+<details><summary>Á hvaða kerfum keyrir það?</summary><p>Á Windows sem ein .exe skrá, og á Linux (x64) sem ein skrá eða safnskrá. Linux þarf glibc 2.35 eða nýrra, X11- eða XWayland-lotu og skjákortsrekil með OpenGL 3.3. Engar smíðar eru til fyrir macOS. Báðar smíðarnar eru gerðar af samfelldu smíðinni fyrir hverja breytingu, en engin prófun á Windows eða á raunverulegu skjákorti hefur verið skráð enn, sjá <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">samhæfnisíðuna</a>.</p></details>
+<details><summary>Virkar það með VRChat?</summary><p>Já. Sendu myndina í OBS eða taktu upp úttaksgluggann, og notaðu VRChat-færibreyturnar og sviðsverkfærin á síðunni Svið ef þú vilt. Ekkert hefur verið prófað inni í raunverulegum VRChat-heimi enn.</p></details>
+<details><summary>Þarf ég internetið?</summary><p>Aðeins til að leita að uppfærslum og, ef þú ýtir á hnappinn, til að sækja FFmpeg-söfnin fyrir myndbönd eða litla gervigreindarlíkanið fyrir greiningu fólks. Allt annað virkar án nettengingar.</p></details>
+<details><summary>Windows sýnir SmartScreen-viðvörun. Er það eðlilegt?</summary><p>Já, því forritið er ekki kóðaundirritað. Veldu More info og svo Run anyway. Hver smíð hefur SHA-256-lista, og forritið athugar hann sjálft þegar það uppfærir sig.</p></details>
+<details><summary>Hvar fæ ég hjálp?</summary><p>Byrjaðu á <a href="../manual/troubleshooting.html">kaflanum um bilanaleit</a> í handbókinni. Fyrir villur og hugmyndir skaltu opna issue á <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Prófaðu það í kvöld</h2>
+<p class="lead center">Ein skrá, ekkert uppsetningarforrit, enginn aðgangur. Sæktu það, ýttu á F1 og þú ert farin(n) að spila eftir fimm mínútur.</p>
+<div class="actions center"><a class="btn big" href="download.html">Sækja NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Fyrsta sýningin þín</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Hugbúnaður</h4><ul><li><a href="index.html">Yfirlit</a></li><li><a href="download.html">Niðurhal</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Breytingaskrá</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Útgáfur</a></li></ul></div>
+<div><h4>Læra</h4><ul><li><a href="../manual/index.html">Handbók</a></li><li><a href="../manual/first-show.html">Fyrsta sýningin þín</a></li><li><a href="../manual/troubleshooting.html">Bilanaleit</a></li><li><a href="../manual/shortcuts.html">Lyklaborð og mús</a></li></ul></div>
+<div><h4>Verkefni</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Vegvísir</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Leggja sitt af mörkum</a></li></ul></div>
+<div><h4>Um</h4><ul><li><a href="privacy.html">Persónuvernd</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-leyfi</a></li><li><a href="docs.html">Öll skjöl</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ er sjálfstætt verkefni með opnum frumkóða. Það er hvorki tengt Resolume, samþykkt af því né styrkt af því. Resolume, Arena og Avenue eru heiti í eigu viðkomandi eiganda.</p>
+</div>
+</footer>
+</body>
+</html>

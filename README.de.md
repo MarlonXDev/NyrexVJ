@@ -16,7 +16,7 @@
 
 NyrexVJ spielt visuelle Clips auf Ebenen ab, legt Effekte darüber, folgt deiner Musik und schickt das Bild an OBS, einen Beamer oder einen zweiten Bildschirm. Wenn du Resolume Arena kennst, kommt dir die Aufteilung vertraut vor. Das Programm startet in einer Sekunde und bringt 43 generierte Clips, 100 Effekte und 26 fertige Looks mit, damit du sofort loslegen kannst.
 
-> Stand: v0.123.0. Das [Änderungsprotokoll](CHANGELOG.de.md) listet alles auf, was sich in jeder Version geändert hat.
+> Stand: v0.124.0. Das [Änderungsprotokoll](CHANGELOG.de.md) listet alles auf, was sich in jeder Version geändert hat.
 
 ## Download
 
@@ -49,7 +49,7 @@ Auf der Release-Seite liegt auch `SHA256SUMS.txt`, mit der du deinen Download pr
 - **Aufnahme.** Nimm die Show als Videodatei auf, während sie läuft.
 - **Selbst bauen.** 3D-Szenen im Clip Creator, Effekte aus Nodes oder Shader-Clips (GLSL, Shadertoy, ISF). Lade eigene 3D-Modelle (`.glb`, `.gltf`) und füge Plugins hinzu. Offizielle Plugins kommen nach [NyrexVJ-Plugins](https://github.com/MarlonXDev/NyrexVJ-Plugins).
 - **Shows und VJ-Werkzeuge.** Eine Show-Zeitleiste mit Keyframes, DMX- und VRChat-Bühnensteuerung, Show-Pakete, um eine Show auf einen anderen Computer zu bringen, und ein Import für Resolume-Kompositionen.
-- **Deine Sprache.** 16 vollständig übersetzte Oberflächensprachen (Englisch, Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch, Niederländisch, Japanisch, Polnisch, Russisch, Türkisch, Schwedisch, Tschechisch, Dänisch, Koreanisch und Chinesisch), 23 weitere, die teilweise übersetzt sind, sowie 11 Farbthemen. Das Standardthema ist Arena.
+- **Deine Sprache.** 39 vollständig übersetzte Oberflächensprachen, von Englisch, Deutsch, Spanisch und Französisch bis Ukrainisch, Griechisch, Vietnamesisch und Isländisch, sowie 11 Farbthemen. Die Webseite gibt es in allen davon. Das Standardthema ist Arena.
 
 <p align="center">
   <img src="docs/screenshot-creator-de.png" alt="Der Clip Creator mit einer leuchtenden Kugel" width="100%">

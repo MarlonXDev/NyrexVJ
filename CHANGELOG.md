@@ -2,6 +2,14 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.124.0 - 2026-12-09
+- New: the Clip Creator has a menu bar like Blender with File, Edit, Add to scene and View. Add to scene has Mesh (Plane, Cube, Sphere, Cylinder, Cone, Torus, Torus Knot), Geometry graph, models from the library and lights.
+- New: two workspaces in the Clip Creator. Layout shows objects, picture and settings, Shading shows the picture with the material of the selected object below it.
+- New: 12 material presets (White plastic, Chrome, Gold, Glass, Neon pink, Lava and more) and a row of quick colours in the Shading workspace.
+- New: the areas of the Clip Creator can be resized by dragging the line under the preview and the borders between the columns. The preview grows with its area.
+- New: the website is available in all 39 languages.
+- Change: the 23 extra interface languages (Ukrainian, Greek, Hungarian, Romanian, Finnish, Norwegian, Slovak, Slovenian, Croatian, Serbian, Bulgarian, Lithuanian, Latvian, Estonian, Catalan, Indonesian, Malay, Vietnamese, Filipino, traditional Chinese, Afrikaans, Swahili and Icelandic) are now fully translated instead of partly.
+
 ## 0.123.0 - 2026-12-09
 - New: every value of an effect can move by itself. Animation under the sliders of a slot drives a value by time, beats, the clip position, a music band or the crossfader, between two numbers you set, as a loop, back and forth, once or at random.
 - New: a curve with up to 16 points shapes each animation, with Linear, Smooth, Sine, Elastic, Bounce or Hold between two points.

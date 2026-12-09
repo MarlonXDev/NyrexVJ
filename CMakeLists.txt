@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.123.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.124.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -196,6 +196,29 @@ set(NYREXVJ_CORE_SOURCES
     src/core/i18n_ko.cpp
     src/core/i18n_zh.cpp
     src/core/i18n_extra.cpp
+    src/core/i18n_x_uk.cpp
+    src/core/i18n_x_el.cpp
+    src/core/i18n_x_hu.cpp
+    src/core/i18n_x_ro.cpp
+    src/core/i18n_x_fi.cpp
+    src/core/i18n_x_nb.cpp
+    src/core/i18n_x_sk.cpp
+    src/core/i18n_x_sl.cpp
+    src/core/i18n_x_hr.cpp
+    src/core/i18n_x_sr.cpp
+    src/core/i18n_x_bg.cpp
+    src/core/i18n_x_lt.cpp
+    src/core/i18n_x_lv.cpp
+    src/core/i18n_x_et.cpp
+    src/core/i18n_x_ca.cpp
+    src/core/i18n_x_id.cpp
+    src/core/i18n_x_ms.cpp
+    src/core/i18n_x_vi.cpp
+    src/core/i18n_x_fil.cpp
+    src/core/i18n_x_zh_tw.cpp
+    src/core/i18n_x_af.cpp
+    src/core/i18n_x_sw.cpp
+    src/core/i18n_x_is.cpp
     src/core/keyboard_layout.cpp
     src/core/clip_clock.cpp
     src/core/expression.cpp

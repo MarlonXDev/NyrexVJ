@@ -1004,6 +1004,177 @@ bool graphObjectSection(CreatorState& cs, DocObject& o) {
     return changed;
 }
 
+struct CreatorLayout {
+    int workspace = 0;
+    float playbar = 0.0f;
+    float shading = 0.0f;
+};
+
+CreatorLayout& creatorLayout() {
+    static CreatorLayout layout;
+    return layout;
+}
+
+void areaSplitter(const char* id, float& below) {
+    const float thickness = ui::px(6.0f);
+    ImGui::InvisibleButton(id, ImVec2(-FLT_MIN, thickness));
+    const bool hot = ImGui::IsItemHovered() || ImGui::IsItemActive();
+    if (hot) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+    }
+    if (ImGui::IsItemActive()) {
+        below -= ImGui::GetIO().MouseDelta.y;
+    }
+    ImGui::SetItemTooltip("%s", tr("Drag to make the areas above and below bigger or smaller"));
+    const ImVec2 low = ImGui::GetItemRectMin();
+    const ImVec2 high = ImGui::GetItemRectMax();
+    const float middle = (low.y + high.y) * 0.5f;
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(low.x, middle - 1.0f), ImVec2(high.x, middle + 1.0f), hot ? ImGui::GetColorU32(ui::kAccent) : IM_COL32(70, 70, 76, 255));
+}
+
+struct MaterialPreset {
+    const char* name;
+    std::array<float, 3> color;
+    float metallic;
+    float roughness;
+    std::array<float, 3> glow;
+    float glowStrength;
+    float opacity;
+};
+
+constexpr MaterialPreset kMaterialPresets[] = {
+    {"White plastic", {0.92f, 0.92f, 0.92f}, 0.0f, 0.35f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Black plastic", {0.04f, 0.04f, 0.045f}, 0.0f, 0.30f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Clay", {0.72f, 0.60f, 0.52f}, 0.0f, 0.90f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Rubber", {0.12f, 0.12f, 0.13f}, 0.0f, 1.0f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Chrome", {0.95f, 0.95f, 0.97f}, 1.0f, 0.08f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Gold", {1.0f, 0.78f, 0.34f}, 1.0f, 0.20f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Copper", {0.95f, 0.55f, 0.38f}, 1.0f, 0.30f, {0.0f, 0.0f, 0.0f}, 0.0f, 1.0f},
+    {"Glass", {0.85f, 0.95f, 1.0f}, 0.0f, 0.05f, {0.0f, 0.0f, 0.0f}, 0.0f, 0.30f},
+    {"Neon pink", {1.0f, 0.15f, 0.60f}, 0.0f, 0.40f, {1.0f, 0.15f, 0.60f}, 3.0f, 1.0f},
+    {"Neon cyan", {0.10f, 0.90f, 1.0f}, 0.0f, 0.40f, {0.10f, 0.90f, 1.0f}, 3.0f, 1.0f},
+    {"Neon green", {0.30f, 1.0f, 0.20f}, 0.0f, 0.40f, {0.30f, 1.0f, 0.20f}, 3.0f, 1.0f},
+    {"Lava", {0.30f, 0.05f, 0.02f}, 0.0f, 0.80f, {1.0f, 0.35f, 0.05f}, 2.5f, 1.0f},
+};
+
+ImU32 shadeColor(const std::array<float, 3>& color, float factor, float alpha) {
+    return ImGui::GetColorU32(ImVec4(std::clamp(color[0] * factor, 0.0f, 1.0f), std::clamp(color[1] * factor, 0.0f, 1.0f), std::clamp(color[2] * factor, 0.0f, 1.0f), alpha));
+}
+
+void drawMaterialBall(ImDrawList* list, ImVec2 center, float radius, const std::array<float, 3>& color, float metallic, float roughness, const std::array<float, 3>& glow, float glowStrength, float opacity) {
+    std::array<float, 3> base = color;
+    if (glowStrength > 0.0f) {
+        const float mixAmount = std::clamp(glowStrength / 3.0f, 0.0f, 1.0f) * 0.7f;
+        for (size_t i = 0; i < 3; ++i) {
+            base[i] = base[i] * (1.0f - mixAmount) + glow[i] * mixAmount;
+        }
+        list->AddCircle(center, radius + 2.0f, shadeColor(glow, 1.0f, 0.75f), 0, 3.0f);
+    }
+    const float alpha = std::clamp(0.35f + opacity * 0.65f, 0.0f, 1.0f);
+    list->AddCircleFilled(center, radius, shadeColor(base, 0.45f, alpha));
+    list->AddCircleFilled(ImVec2(center.x - radius * 0.10f, center.y - radius * 0.10f), radius * 0.84f, shadeColor(base, 0.80f, alpha));
+    list->AddCircleFilled(ImVec2(center.x - radius * 0.20f, center.y - radius * 0.20f), radius * 0.60f, shadeColor(base, 1.0f, alpha));
+    const float shine = std::clamp(1.0f - roughness, 0.0f, 1.0f);
+    const float spot = radius * (0.12f + roughness * 0.22f);
+    const std::array<float, 3> white{1.0f, 1.0f, 1.0f};
+    list->AddCircleFilled(ImVec2(center.x - radius * 0.38f, center.y - radius * 0.40f), spot, shadeColor(metallic > 0.5f ? base : white, metallic > 0.5f ? 1.6f : 1.0f, 0.25f + shine * 0.7f));
+}
+
+bool materialPresetPanel(DocMaterial& m) {
+    bool changed = false;
+    ui::sectionHeader(tr("Material presets"));
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Click a preset to put its values on the object. Textures stay."));
+    ImGui::PopTextWrapPos();
+    const float size = ui::px(58.0f);
+    const float cell = ui::px(88.0f);
+    const float labelHeight = ImGui::GetTextLineHeight();
+    const float gap = ImGui::GetStyle().ItemSpacing.x;
+    const int perRow = std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + gap) / (cell + gap)));
+    int index = 0;
+    for (const MaterialPreset& preset : kMaterialPresets) {
+        if (index % perRow != 0) {
+            ImGui::SameLine();
+        }
+        ImGui::PushID(index);
+        ImGui::InvisibleButton("##materialPreset", ImVec2(cell, size + labelHeight));
+        const bool hovered = ImGui::IsItemHovered();
+        const ImVec2 low = ImGui::GetItemRectMin();
+        ImDrawList* list = ImGui::GetWindowDrawList();
+        if (hovered) {
+            list->AddRectFilled(low, ImGui::GetItemRectMax(), IM_COL32(255, 255, 255, 18), ui::px(4.0f));
+        }
+        drawMaterialBall(list, ImVec2(low.x + cell * 0.5f, low.y + size * 0.5f), size * 0.38f, preset.color, preset.metallic, preset.roughness, preset.glow, preset.glowStrength, preset.opacity);
+        const char* label = tr(preset.name);
+        list->PushClipRect(ImVec2(low.x, low.y + size), ImVec2(low.x + cell, low.y + size + labelHeight), true);
+        const float labelWidth = ImGui::CalcTextSize(label).x;
+        list->AddText(ImVec2(low.x + std::max(0.0f, (cell - labelWidth) * 0.5f), low.y + size), hovered ? IM_COL32(255, 255, 255, 255) : IM_COL32(185, 185, 192, 255), label);
+        list->PopClipRect();
+        ImGui::SetItemTooltip("%s", label);
+        if (ImGui::IsItemClicked()) {
+            m.color = preset.color;
+            m.metallic = preset.metallic;
+            m.roughness = preset.roughness;
+            m.emissive = preset.glow;
+            m.emissiveStrength = preset.glowStrength;
+            m.opacity = preset.opacity;
+            changed = true;
+        }
+        ImGui::PopID();
+        ++index;
+    }
+    ui::sectionHeader(tr("Colors"));
+    static const std::array<std::array<float, 3>, 16> kQuickColors = {{
+        {1.0f, 1.0f, 1.0f}, {0.62f, 0.62f, 0.64f}, {0.25f, 0.25f, 0.27f}, {0.02f, 0.02f, 0.02f},
+        {1.0f, 0.13f, 0.13f}, {1.0f, 0.48f, 0.0f}, {1.0f, 0.86f, 0.0f}, {0.55f, 1.0f, 0.0f},
+        {0.0f, 0.85f, 0.35f}, {0.0f, 0.95f, 0.85f}, {0.0f, 0.6f, 1.0f}, {0.15f, 0.25f, 1.0f},
+        {0.55f, 0.2f, 1.0f}, {0.95f, 0.2f, 1.0f}, {1.0f, 0.3f, 0.6f}, {0.55f, 0.32f, 0.18f},
+    }};
+    const float swatch = ui::px(24.0f);
+    const int colorsPerRow = std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + gap) / (swatch + gap)));
+    for (size_t i = 0; i < kQuickColors.size(); ++i) {
+        if (static_cast<int>(i) % colorsPerRow != 0) {
+            ImGui::SameLine();
+        }
+        ImGui::PushID(static_cast<int>(i));
+        const std::array<float, 3>& c = kQuickColors[i];
+        if (ImGui::ColorButton("##quickColor", ImVec4(c[0], c[1], c[2], 1.0f), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop, ImVec2(swatch, swatch))) {
+            m.color = c;
+            changed = true;
+        }
+        ImGui::PopID();
+    }
+    return changed;
+}
+
+bool materialEditor(CreatorState& cs, DocObject& o) {
+    bool changed = false;
+    DocMaterial& m = o.material;
+    const int graphIndex = o.kind == PrimitiveKind::Graph ? docGraphIndex(cs.doc, o.graph) : -1;
+    const bool graphMaterial = graphIndex >= 0 && evaluateGeometryGraphCached(cs.doc.graphs[static_cast<size_t>(graphIndex)])->hasMaterial;
+    if (graphMaterial) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("The Material node of the graph replaces these values."));
+        ImGui::PopTextWrapPos();
+    }
+    changed |= colorEdit(tr("Color"), m.color);
+    changed |= ui::sliderFloat(tr("Metallic"), &m.metallic, 0.0f, 1.0f, "%.2f");
+    changed |= ui::sliderFloat(tr("Roughness"), &m.roughness, 0.04f, 1.0f, "%.2f");
+    changed |= colorEdit(tr("Glow color"), m.emissive);
+    changed |= ui::sliderFloat(tr("Glow strength"), &m.emissiveStrength, 0.0f, 6.0f, "%.2f");
+    changed |= assetCombo(tr("Texture"), m.texture, cs.textures, false, cs.pack.get());
+    changed |= assetCombo(tr("Normal map"), m.normalTexture, cs.textures, false, cs.pack.get());
+    changed |= assetCombo(tr("Glow map"), m.emissiveTexture, cs.textures, false, cs.pack.get());
+    changed |= ImGui::Checkbox(tr("Follow the layer colors"), &m.followPalette);
+    ImGui::SetItemTooltip("%s", tr("The object takes the colors of the layer it plays on"));
+    changed |= ImGui::Checkbox(tr("Double sided"), &m.doubleSided);
+    if (!graphMaterial) {
+        changed |= ui::sliderFloat(tr("Opacity"), &m.opacity, 0.0f, 1.0f, "%.2f");
+        ImGui::SetItemTooltip("%s", tr("Below 1 the object is drawn translucent, after the solid objects and sorted by distance. Two translucent objects that cut through each other can show in the wrong order."));
+    }
+    return changed;
+}
+
 bool objectInspector(CreatorState& cs, DocObject& o) {
     bool changed = false;
     const char* repeatKinds[] = {tr("Off"), tr("Ring"), tr("Line")};
@@ -1045,29 +1216,7 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
         }
     }
     if (o.kind != PrimitiveKind::Model && ui::collapsingHeader(tr("Material"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        DocMaterial& m = o.material;
-        const int graphIndex = o.kind == PrimitiveKind::Graph ? docGraphIndex(cs.doc, o.graph) : -1;
-        const bool graphMaterial = graphIndex >= 0 && evaluateGeometryGraphCached(cs.doc.graphs[static_cast<size_t>(graphIndex)])->hasMaterial;
-        if (graphMaterial) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", tr("The Material node of the graph replaces these values."));
-            ImGui::PopTextWrapPos();
-        }
-        changed |= colorEdit(tr("Color"), m.color);
-        changed |= ui::sliderFloat(tr("Metallic"), &m.metallic, 0.0f, 1.0f, "%.2f");
-        changed |= ui::sliderFloat(tr("Roughness"), &m.roughness, 0.04f, 1.0f, "%.2f");
-        changed |= colorEdit(tr("Glow color"), m.emissive);
-        changed |= ui::sliderFloat(tr("Glow strength"), &m.emissiveStrength, 0.0f, 6.0f, "%.2f");
-        changed |= assetCombo(tr("Texture"), m.texture, cs.textures, false, cs.pack.get());
-        changed |= assetCombo(tr("Normal map"), m.normalTexture, cs.textures, false, cs.pack.get());
-        changed |= assetCombo(tr("Glow map"), m.emissiveTexture, cs.textures, false, cs.pack.get());
-        changed |= ImGui::Checkbox(tr("Follow the layer colors"), &m.followPalette);
-        ImGui::SetItemTooltip("%s", tr("The object takes the colors of the layer it plays on"));
-        changed |= ImGui::Checkbox(tr("Double sided"), &m.doubleSided);
-        if (!graphMaterial) {
-            changed |= ui::sliderFloat(tr("Opacity"), &m.opacity, 0.0f, 1.0f, "%.2f");
-            ImGui::SetItemTooltip("%s", tr("Below 1 the object is drawn translucent, after the solid objects and sorted by distance. Two translucent objects that cut through each other can show in the wrong order."));
-        }
+        changed |= materialEditor(cs, o);
     }
     if (ui::collapsingHeader(tr("Animation"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= animationEditor(o.animations);
@@ -1713,7 +1862,7 @@ void App::drawCreator() {
         creatorFocus_ = false;
     }
     const std::string title = std::string(tr("Clip Creator")) + (cs.dirty ? " *" : "") + "###creator";
-    if (!ui::beginTool(title.c_str(), &creatorOpen_, ImGuiWindowFlags_NoDocking)) {
+    if (!ui::beginTool(title.c_str(), &creatorOpen_, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_MenuBar)) {
         ImGui::End();
         return;
     }
@@ -1752,94 +1901,38 @@ void App::drawCreator() {
         }
     };
 
-    if (ImGui::Button(tr("New"))) {
-        request(CreatorAction::New, -1);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Open"))) {
-        cs.packs = listPackAssets();
-        cs.models = listModelAssets();
-        cs.textures = listTextureAssets();
-        ImGui::OpenPopup("creatorOpen");
-    }
-    if (ImGui::BeginPopup("creatorOpen")) {
-        ui::sectionHeader(tr("Templates"));
-        for (int i = 0; i < static_cast<int>(builtinDocs().size()); ++i) {
-            if (ImGui::MenuItem(builtinDocs()[static_cast<size_t>(i)].name)) {
-                request(CreatorAction::Template, i);
-            }
-        }
-        ui::sectionHeader(tr("Your scenes"));
-        if (cs.packs.empty()) {
-            ImGui::TextDisabled("%s", tr("No saved scenes yet"));
-        }
-        for (int i = 0; i < static_cast<int>(cs.packs.size()); ++i) {
-            if (ImGui::MenuItem(pathToUtf8(pathFromUtf8(cs.packs[static_cast<size_t>(i)].path).stem()).c_str())) {
-                request(CreatorAction::Pack, i);
-            }
-        }
-        ImGui::EndPopup();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Save"))) {
-        creatorSave(false, false);
-    }
-    ImGui::SetItemTooltip("%s", tr("Saves the scene as a .nyxclip file in the clips folder"));
-    ImGui::SameLine();
-    if (ImGui::Button(tr("Save copy"))) {
-        creatorSave(true, false);
-    }
-    ImGui::SameLine();
-    if (ui::accentButton(tr("Use as clip"), true)) {
-        creatorSave(false, true);
-    }
-    ImGui::SetItemTooltip("%s", tr("Saves the scene and puts it into the selected cell of the deck"));
-    ImGui::SameLine();
-    ImGui::BeginDisabled(cs.undo.empty());
-    if (ImGui::Button(tr("Undo"))) {
-        cs.redo.push_back(cs.doc);
-        cs.doc = cs.undo.back();
-        cs.undo.pop_back();
-        markChanged(cs);
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(cs.redo.empty());
-    if (ImGui::Button(tr("Redo"))) {
-        cs.undo.push_back(cs.doc);
-        cs.doc = cs.redo.back();
-        cs.redo.pop_back();
-        markChanged(cs);
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", cs.file.empty() ? tr("not saved yet") : pathToUtf8(cs.file.filename()).c_str());
-    if (!cs.status.empty() && ImGui::GetTime() < cs.statusUntil) {
-        ImGui::SameLine();
-        ImGui::TextColored(ui::kAccent, "%s", cs.status.c_str());
-    }
-    if (cs.confirmOpen) {
-        ImGui::OpenPopup("creatorConfirm");
-        cs.confirmOpen = false;
-    }
-    if (ImGui::BeginPopupModal("creatorConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted(tr("The scene has unsaved changes. Discard them?"));
-        if (ImGui::Button(tr("Discard"))) {
-            discardAndRun();
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Cancel"))) {
-            cs.action = CreatorAction::None;
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-    ImGui::Separator();
-
     const SceneDoc before = cs.doc;
     bool changed = false;
     const auto snapshot = [&]() { pushUndo(cs, cs.doc); };
+    const auto doUndo = [&]() {
+        if (!cs.undo.empty()) {
+            cs.redo.push_back(cs.doc);
+            cs.doc = cs.undo.back();
+            cs.undo.pop_back();
+            markChanged(cs);
+        }
+    };
+    const auto doRedo = [&]() {
+        if (!cs.redo.empty()) {
+            cs.undo.push_back(cs.doc);
+            cs.doc = cs.redo.back();
+            cs.redo.pop_back();
+            markChanged(cs);
+        }
+    };
+    const auto resetView = [&]() {
+        cs.yaw = 0.6f;
+        cs.pitch = 0.32f;
+        cs.distance = 1.0f;
+    };
+    const auto useViewAsCamera = [&]() {
+        snapshot();
+        DocCamera& target = docCameraAt(cs.doc, cs.cameraSelect);
+        target.yawDegrees = cs.yaw * 57.2957795f;
+        target.pitchDegrees = cs.pitch * 57.2957795f;
+        target.distance = cs.distance;
+        markChanged(cs);
+    };
     const auto duplicateSelection = [&]() {
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size()) && cs.doc.objects.size() < kDocMaxObjects) {
             snapshot();
@@ -1869,14 +1962,240 @@ void App::drawCreator() {
             markChanged(cs);
         }
     };
+    const auto selectNewObject = [&]() {
+        cs.selectKind = CreatorSelect::Object;
+        cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
+        markChanged(cs);
+    };
+    const char* primitiveLabels[] = {tr("Sphere"), tr("Cube"), tr("Cylinder"), tr("Cone"), tr("Plane"), tr("Torus"), tr("Torus Knot")};
+    const auto addMenuItems = [&]() {
+        const bool roomForObject = cs.doc.objects.size() < kDocMaxObjects;
+        if (ImGui::BeginMenu(tr("Mesh"))) {
+            const int order[] = {4, 1, 0, 2, 3, 5, 6};
+            for (const int k : order) {
+                if (ImGui::MenuItem(primitiveLabels[k], nullptr, false, roomForObject)) {
+                    snapshot();
+                    DocObject object = makeDefaultObject(static_cast<PrimitiveKind>(k));
+                    object.id = docNewObjectId(cs.doc);
+                    object.name = primitiveLabels[k];
+                    cs.doc.objects.push_back(object);
+                    selectNewObject();
+                }
+            }
+            ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem(tr("Geometry graph"), nullptr, false, roomForObject)) {
+            snapshot();
+            if (cs.doc.graphs.empty()) {
+                docAddGraph(cs.doc, makeDefaultGeometryGraph());
+            }
+            DocObject object = makeDefaultObject(PrimitiveKind::Graph);
+            object.id = docNewObjectId(cs.doc);
+            object.name = tr("Geometry graph");
+            object.graph = cs.doc.graphs.empty() ? std::string() : cs.doc.graphs[0].name;
+            cs.doc.objects.push_back(object);
+            selectNewObject();
+        }
+        if (ImGui::BeginMenu(tr("Model from the library"))) {
+            if (ImGui::IsWindowAppearing()) {
+                cs.models = listModelAssets();
+            }
+            bool any = false;
+            for (const AssetFile& asset : cs.models) {
+                if (!isModelAssetName(asset.name)) {
+                    continue;
+                }
+                any = true;
+                if (ImGui::MenuItem(asset.name.c_str(), nullptr, false, roomForObject)) {
+                    snapshot();
+                    DocObject object = makeDefaultObject(PrimitiveKind::Model);
+                    object.id = docNewObjectId(cs.doc);
+                    object.model = asset.name;
+                    object.name = pathToUtf8(pathFromUtf8(asset.name).stem());
+                    cs.doc.objects.push_back(object);
+                    selectNewObject();
+                }
+            }
+            if (!any) {
+                ImGui::TextDisabled("%s", tr("No .glb models in the models folder"));
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Open models folder"))) {
+                platform::openFolder(modelDirectory());
+            }
+            if (ImGui::MenuItem(tr("Refresh"))) {
+                cs.models = listModelAssets();
+                cs.source.clearCache();
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
+        if (ImGui::BeginMenu(tr("Light"))) {
+            const bool full = cs.doc.lights.size() >= kDocMaxLights;
+            if (ImGui::MenuItem(tr("Directional light"), nullptr, false, !full)) {
+                snapshot();
+                cs.doc.lights.push_back(makeDefaultLight(false));
+                cs.selectKind = CreatorSelect::Light;
+                cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
+                markChanged(cs);
+            }
+            if (ImGui::MenuItem(tr("Point light"), nullptr, false, !full)) {
+                snapshot();
+                cs.doc.lights.push_back(makeDefaultLight(true));
+                cs.selectKind = CreatorSelect::Light;
+                cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
+                markChanged(cs);
+            }
+            if (full) {
+                ImGui::TextDisabled("%s", tr("At most 4 lights"));
+            }
+            ImGui::EndMenu();
+        }
+    };
 
-    if (ImGui::BeginTable("creatorLayout", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoSavedSettings)) {
-        ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 230.0f);
-        ImGui::TableSetupColumn("view", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("inspector", ImGuiTableColumnFlags_WidthFixed, 340.0f);
-        ImGui::TableNextRow();
+    CreatorLayout& layout = creatorLayout();
+    const bool haveSelection = cs.selectKind != CreatorSelect::Scene;
+    if (ImGui::BeginMenuBar()) {
+        const std::string saveKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorSave));
+        const std::string undoKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorUndo));
+        const std::string redoKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorRedo));
+        const std::string duplicateKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorDuplicate));
+        const std::string deleteKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorDelete));
+        const std::string addKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorAddMenu));
+        if (ImGui::BeginMenu(tr("File"))) {
+            if (ImGui::MenuItem(tr("New"))) {
+                request(CreatorAction::New, -1);
+            }
+            if (ImGui::BeginMenu(tr("Open"))) {
+                if (ImGui::IsWindowAppearing()) {
+                    cs.packs = listPackAssets();
+                    cs.models = listModelAssets();
+                    cs.textures = listTextureAssets();
+                }
+                ui::sectionHeader(tr("Templates"));
+                for (int i = 0; i < static_cast<int>(builtinDocs().size()); ++i) {
+                    if (ImGui::MenuItem(builtinDocs()[static_cast<size_t>(i)].name)) {
+                        request(CreatorAction::Template, i);
+                    }
+                }
+                ui::sectionHeader(tr("Your scenes"));
+                if (cs.packs.empty()) {
+                    ImGui::TextDisabled("%s", tr("No saved scenes yet"));
+                }
+                for (int i = 0; i < static_cast<int>(cs.packs.size()); ++i) {
+                    if (ImGui::MenuItem(pathToUtf8(pathFromUtf8(cs.packs[static_cast<size_t>(i)].path).stem()).c_str())) {
+                        request(CreatorAction::Pack, i);
+                    }
+                }
+                ImGui::EndMenu();
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Save"), saveKey.empty() ? nullptr : saveKey.c_str())) {
+                creatorSave(false, false);
+            }
+            ImGui::SetItemTooltip("%s", tr("Saves the scene as a .nyxclip file in the clips folder"));
+            if (ImGui::MenuItem(tr("Save copy"))) {
+                creatorSave(true, false);
+            }
+            if (ImGui::MenuItem(tr("Use as clip"))) {
+                creatorSave(false, true);
+            }
+            ImGui::SetItemTooltip("%s", tr("Saves the scene and puts it into the selected cell of the deck"));
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu(tr("Edit"))) {
+            if (ImGui::MenuItem(tr("Undo"), undoKey.empty() ? nullptr : undoKey.c_str(), false, !cs.undo.empty())) {
+                doUndo();
+            }
+            if (ImGui::MenuItem(tr("Redo"), redoKey.empty() ? nullptr : redoKey.c_str(), false, !cs.redo.empty())) {
+                doRedo();
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Duplicate"), duplicateKey.empty() ? nullptr : duplicateKey.c_str(), false, haveSelection)) {
+                duplicateSelection();
+            }
+            if (ImGui::MenuItem(tr("Delete"), deleteKey.empty() ? nullptr : deleteKey.c_str(), false, haveSelection)) {
+                deleteSelection();
+            }
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu(tr("Add to scene"))) {
+            if (!addKey.empty()) {
+                ImGui::TextDisabled("%s", addKey.c_str());
+            }
+            addMenuItems();
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu(tr("View"))) {
+            ImGui::MenuItem(tr("Grid"), nullptr, &cs.showGrid);
+            ImGui::MenuItem(tr("Snap"), nullptr, &cs.snap);
+            ImGui::Separator();
+            if (ImGui::MenuItem(cs.playing ? tr("Pause") : tr("Play"))) {
+                cs.playing = !cs.playing;
+            }
+            if (ImGui::MenuItem(tr("Restart"))) {
+                cs.time = 0.0;
+            }
+            ImGui::MenuItem(tr("Simulate audio"), nullptr, &cs.simulateAudio);
+            ImGui::Separator();
+            ImGui::MenuItem(tr("Free camera"), nullptr, &cs.freeCamera);
+            if (ImGui::MenuItem(tr("Reset camera"), nullptr, false, cs.freeCamera)) {
+                resetView();
+            }
+            if (ImGui::MenuItem(tr("Use this view as the clip camera"), nullptr, false, cs.freeCamera)) {
+                useViewAsCamera();
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::Dummy(ImVec2(ui::px(18.0f), 1.0f));
+        const char* workspaces[] = {tr("Layout"), tr("Shading")};
+        for (int w = 0; w < 2; ++w) {
+            ImGui::PushID(w);
+            const bool on = layout.workspace == w;
+            ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(0.30f, 0.30f, 0.34f, 1.0f) : ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+            ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(1.0f, 1.0f, 1.0f, 1.0f) : ImVec4(0.72f, 0.72f, 0.76f, 1.0f));
+            if (ImGui::Button(workspaces[w])) {
+                layout.workspace = w;
+            }
+            ImGui::PopStyleColor(2);
+            ImGui::PopID();
+        }
+        ImGui::SetItemTooltip("%s", tr("Layout: objects, picture and settings. Shading: picture and materials."));
+        ImGui::Dummy(ImVec2(ui::px(18.0f), 1.0f));
+        ImGui::TextDisabled("%s", cs.file.empty() ? tr("not saved yet") : pathToUtf8(cs.file.filename()).c_str());
+        if (!cs.status.empty() && ImGui::GetTime() < cs.statusUntil) {
+            ImGui::TextColored(ui::kAccent, "%s", cs.status.c_str());
+        }
+        ImGui::EndMenuBar();
+    }
+    if (cs.confirmOpen) {
+        ImGui::OpenPopup("creatorConfirm");
+        cs.confirmOpen = false;
+    }
+    if (ImGui::BeginPopupModal("creatorConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted(tr("The scene has unsaved changes. Discard them?"));
+        if (ImGui::Button(tr("Discard"))) {
+            discardAndRun();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Cancel"))) {
+            cs.action = CreatorAction::None;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+    if (cs.openAddMenu) {
+        ImGui::OpenPopup("creatorAddObject");
+        cs.openAddMenu = false;
+    }
+    if (ImGui::BeginPopup("creatorAddObject")) {
+        ui::sectionHeader(tr("Add to scene"));
+        addMenuItems();
+        ImGui::EndPopup();
+    }
 
-        ImGui::TableSetColumnIndex(0);
+    const auto drawOutliner = [&]() {
         ImGui::BeginChild("creatorList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
         if (ImGui::Selectable(tr("Scene, camera and sky"), cs.selectKind == CreatorSelect::Scene)) {
             cs.selectKind = CreatorSelect::Scene;
@@ -1911,98 +2230,9 @@ void App::drawCreator() {
         }
         ImGui::Spacing();
         ImGui::Separator();
-        if (ImGui::Button(tr("Add object"), ImVec2(-FLT_MIN, 0.0f)) || cs.openAddMenu) {
-            ImGui::OpenPopup("creatorAddObject");
-            cs.openAddMenu = false;
+        if (ImGui::Button(tr("Add to scene"), ImVec2(-FLT_MIN, 0.0f))) {
+            cs.openAddMenu = true;
         }
-        if (ImGui::BeginPopup("creatorAddObject")) {
-            const char* labels[] = {tr("Sphere"), tr("Cube"), tr("Cylinder"), tr("Cone"), tr("Plane"), tr("Torus"), tr("Torus Knot")};
-            for (int k = 0; k < 7; ++k) {
-                if (ImGui::MenuItem(labels[k]) && cs.doc.objects.size() < kDocMaxObjects) {
-                    snapshot();
-                    DocObject object = makeDefaultObject(static_cast<PrimitiveKind>(k));
-                    object.id = docNewObjectId(cs.doc);
-                    object.name = labels[k];
-                    cs.doc.objects.push_back(object);
-                    cs.selectKind = CreatorSelect::Object;
-                    cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
-                    markChanged(cs);
-                }
-            }
-            ImGui::Separator();
-            if (ImGui::MenuItem(tr("Geometry graph")) && cs.doc.objects.size() < kDocMaxObjects) {
-                snapshot();
-                if (cs.doc.graphs.empty()) {
-                    docAddGraph(cs.doc, makeDefaultGeometryGraph());
-                }
-                DocObject object = makeDefaultObject(PrimitiveKind::Graph);
-                object.id = docNewObjectId(cs.doc);
-                object.name = tr("Geometry graph");
-                object.graph = cs.doc.graphs.empty() ? std::string() : cs.doc.graphs[0].name;
-                cs.doc.objects.push_back(object);
-                cs.selectKind = CreatorSelect::Object;
-                cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
-                markChanged(cs);
-            }
-            if (ImGui::BeginMenu(tr("Model from the library"))) {
-                bool any = false;
-                for (const AssetFile& asset : cs.models) {
-                    if (!isModelAssetName(asset.name)) {
-                        continue;
-                    }
-                    any = true;
-                    if (ImGui::MenuItem(asset.name.c_str()) && cs.doc.objects.size() < kDocMaxObjects) {
-                        snapshot();
-                        DocObject object = makeDefaultObject(PrimitiveKind::Model);
-                        object.id = docNewObjectId(cs.doc);
-                        object.model = asset.name;
-                        object.name = pathToUtf8(pathFromUtf8(asset.name).stem());
-                        cs.doc.objects.push_back(object);
-                        cs.selectKind = CreatorSelect::Object;
-                        cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
-                        markChanged(cs);
-                    }
-                }
-                if (!any) {
-                    ImGui::TextDisabled("%s", tr("No .glb models in the models folder"));
-                }
-                ImGui::Separator();
-                if (ImGui::MenuItem(tr("Open models folder"))) {
-                    platform::openFolder(modelDirectory());
-                }
-                if (ImGui::MenuItem(tr("Refresh"))) {
-                    cs.models = listModelAssets();
-                    cs.source.clearCache();
-                }
-                ImGui::EndMenu();
-            }
-            ImGui::EndPopup();
-        }
-        if (ImGui::Button(tr("Add light"), ImVec2(-FLT_MIN, 0.0f))) {
-            ImGui::OpenPopup("creatorAddLight");
-        }
-        if (ImGui::BeginPopup("creatorAddLight")) {
-            const bool full = cs.doc.lights.size() >= kDocMaxLights;
-            if (ImGui::MenuItem(tr("Directional light"), nullptr, false, !full)) {
-                snapshot();
-                cs.doc.lights.push_back(makeDefaultLight(false));
-                cs.selectKind = CreatorSelect::Light;
-                cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
-                markChanged(cs);
-            }
-            if (ImGui::MenuItem(tr("Point light"), nullptr, false, !full)) {
-                snapshot();
-                cs.doc.lights.push_back(makeDefaultLight(true));
-                cs.selectKind = CreatorSelect::Light;
-                cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
-                markChanged(cs);
-            }
-            if (full) {
-                ImGui::TextDisabled("%s", tr("At most 4 lights"));
-            }
-            ImGui::EndPopup();
-        }
-        const bool haveSelection = cs.selectKind != CreatorSelect::Scene;
         ImGui::BeginDisabled(!haveSelection);
         const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
         if (ImGui::Button(tr("Duplicate"), ImVec2(half, 0.0f)) && haveSelection) {
@@ -2032,12 +2262,15 @@ void App::drawCreator() {
         }
         ImGui::EndDisabled();
         ImGui::EndChild();
-
-        ImGui::TableSetColumnIndex(1);
-        ImGui::BeginChild("creatorView", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
-        const float availW = ImGui::GetContentRegionAvail().x;
-        const float imageW = std::max(availW, 64.0f);
+    };
+    const auto drawViewport = [&](float height) {
+        ImGui::BeginChild("creatorView", ImVec2(0.0f, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        const ImVec2 area = ImGui::GetContentRegionAvail();
+        const ImVec2 areaPos = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddRectFilled(areaPos, ImVec2(areaPos.x + area.x, areaPos.y + area.y), IM_COL32(38, 38, 42, 255));
+        const float imageW = std::max(64.0f, std::min(area.x, area.y * 16.0f / 9.0f));
         const ImVec2 imageSize(imageW, imageW * 9.0f / 16.0f);
+        ImGui::SetCursorScreenPos(ImVec2(areaPos.x + std::max(0.0f, (area.x - imageSize.x) * 0.5f), areaPos.y + std::max(0.0f, (area.y - imageSize.y) * 0.5f)));
         ScenePlayer* shown = cs.shown.get();
         if (shown != nullptr && shown->state() == SceneState::Ready && engine_.sceneRenderer().ready()) {
             AudioFeatures audio = cs.simulateAudio ? virtualAudio(cs.time * 2.0, cs.time) : engine_.audio();
@@ -2206,11 +2439,16 @@ void App::drawCreator() {
             ImGui::SetItemTooltip("%s", tr("Moves in steps of 0.1, turns in steps of 15 degrees and scales in steps of 0.1. Holding Ctrl while dragging does the opposite."));
         }
         ImGui::SetCursorScreenPos(afterPreview);
+        ImGui::Dummy(ImVec2(0.0f, 0.0f));
         if (cs.shown == nullptr || cs.shown->state() != SceneState::Ready) {
             const char* text = cs.buildError.empty() ? tr("Building the preview...") : tr("The scene cannot be shown");
             const ImVec2 size = ImGui::CalcTextSize(text);
             ImGui::GetWindowDrawList()->AddText(ImVec2(imagePos.x + (imageSize.x - size.x) * 0.5f, imagePos.y + (imageSize.y - size.y) * 0.5f), IM_COL32(190, 190, 195, 255), text);
         }
+        ImGui::EndChild();
+    };
+    const auto drawPlaybar = [&]() {
+        ImGui::BeginChild("creatorPlaybar", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
         if (ImGui::Button(cs.playing ? tr("Pause") : tr("Play"))) {
             cs.playing = !cs.playing;
         }
@@ -2254,8 +2492,8 @@ void App::drawCreator() {
             ImGui::PopTextWrapPos();
         }
         ImGui::EndChild();
-
-        ImGui::TableSetColumnIndex(2);
+    };
+    const auto drawInspector = [&]() {
         ImGui::BeginChild("creatorInspector", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
             ImGui::PushID(cs.selectIndex);
@@ -2269,7 +2507,85 @@ void App::drawCreator() {
             changed |= sceneInspector(cs.doc, cs.cameraSelect, cs.shown.get());
         }
         ImGui::EndChild();
-        ImGui::EndTable();
+    };
+    const auto drawMaterialArea = [&]() {
+        ImGui::BeginChild("creatorMaterialArea", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size()) && cs.doc.objects[static_cast<size_t>(cs.selectIndex)].kind != PrimitiveKind::Model) {
+            DocObject& object = cs.doc.objects[static_cast<size_t>(cs.selectIndex)];
+            ImGui::PushID(cs.selectIndex);
+            if (ImGui::BeginTable("creatorMaterialSplit", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
+                ImGui::TableSetupColumn("presets", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                ImGui::TableSetupColumn("values", ImGuiTableColumnFlags_WidthStretch, 1.2f);
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::BeginChild("creatorMaterialPresets", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+                ImGui::TextUnformatted(object.name.c_str());
+                changed |= materialPresetPanel(object.material);
+                ImGui::EndChild();
+                ImGui::TableSetColumnIndex(1);
+                ImGui::BeginChild("creatorMaterialValues", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+                ui::sectionHeader(tr("Material"));
+                changed |= materialEditor(cs, object);
+                ImGui::EndChild();
+                ImGui::EndTable();
+            }
+            ImGui::PopID();
+        } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
+            ImGui::PushID(1000 + cs.selectIndex);
+            changed |= lightInspector(cs.doc.lights[static_cast<size_t>(cs.selectIndex)]);
+            ImGui::PopID();
+        } else {
+            ImGui::TextDisabled("%s", tr("Select an object in the list or in the picture to change its material."));
+        }
+        ImGui::EndChild();
+    };
+    const auto viewHeight = [&](float& below, float total, float fallback) {
+        const float minBelow = ui::px(60.0f);
+        const float minView = ui::px(120.0f);
+        if (below <= 0.0f) {
+            below = fallback;
+        }
+        below = std::clamp(below, minBelow, std::max(minBelow, total - minView));
+        return std::max(ui::px(40.0f), total - below - ui::px(6.0f) - ImGui::GetStyle().ItemSpacing.y * 2.0f);
+    };
+
+    if (layout.workspace == 0) {
+        if (ImGui::BeginTable("creatorLayout", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
+            ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 230.0f);
+            ImGui::TableSetupColumn("view", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("inspector", ImGuiTableColumnFlags_WidthFixed, 340.0f);
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            drawOutliner();
+            ImGui::TableSetColumnIndex(1);
+            const float total = ImGui::GetContentRegionAvail().y;
+            drawViewport(viewHeight(layout.playbar, total, ui::px(118.0f)));
+            areaSplitter("##creatorPlaybarSplit", layout.playbar);
+            drawPlaybar();
+            ImGui::TableSetColumnIndex(2);
+            drawInspector();
+            ImGui::EndTable();
+        }
+    } else {
+        if (ImGui::BeginTable("creatorShading", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
+            ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 200.0f);
+            ImGui::TableSetupColumn("view", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("world", ImGuiTableColumnFlags_WidthFixed, 320.0f);
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            drawOutliner();
+            ImGui::TableSetColumnIndex(1);
+            const float total = ImGui::GetContentRegionAvail().y;
+            drawViewport(viewHeight(layout.shading, total, total * 0.45f));
+            areaSplitter("##creatorShadingSplit", layout.shading);
+            drawMaterialArea();
+            ImGui::TableSetColumnIndex(2);
+            ImGui::BeginChild("creatorWorld", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+            ui::sectionHeader(tr("World"));
+            changed |= sceneInspector(cs.doc, cs.cameraSelect, cs.shown.get());
+            ImGui::EndChild();
+            ImGui::EndTable();
+        }
     }
 
     if (changed) {
@@ -2317,6 +2633,10 @@ void App::drawCreator() {
         }
     }
     ImGui::End();
+}
+
+void setCreatorWorkspace(int workspace) {
+    creatorLayout().workspace = std::clamp(workspace, 0, 1);
 }
 
 bool App::creatorUnsaved() const {

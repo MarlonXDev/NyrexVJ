@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ - live visuals para sa mga event at party sa VRChat</title>
+<meta name="description" content="Ang NyrexVJ ay libre at open source na VJ program para sa live visuals. Native C++ at OpenGL, isang program file para sa Windows at isa para sa Linux, na may kumpletong manwal sa loob.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="de" href="../de/index.html">
+<link rel="alternate" hreflang="es" href="../es/index.html">
+<link rel="alternate" hreflang="fr" href="../fr/index.html">
+<link rel="alternate" hreflang="it" href="../it/index.html">
+<link rel="alternate" hreflang="pt" href="../pt/index.html">
+<link rel="alternate" hreflang="nl" href="../nl/index.html">
+<link rel="alternate" hreflang="ja" href="../ja/index.html">
+<link rel="alternate" hreflang="pl" href="../pl/index.html">
+<link rel="alternate" hreflang="ru" href="../ru/index.html">
+<link rel="alternate" hreflang="tr" href="../tr/index.html">
+<link rel="alternate" hreflang="sv" href="../sv/index.html">
+<link rel="alternate" hreflang="cs" href="../cs/index.html">
+<link rel="alternate" hreflang="da" href="../da/index.html">
+<link rel="alternate" hreflang="ko" href="../ko/index.html">
+<link rel="alternate" hreflang="zh" href="../zh/index.html">
+<link rel="alternate" hreflang="zh-tw" href="../zh-tw/index.html">
+<link rel="alternate" hreflang="uk" href="../uk/index.html">
+<link rel="alternate" hreflang="el" href="../el/index.html">
+<link rel="alternate" hreflang="hu" href="../hu/index.html">
+<link rel="alternate" hreflang="ro" href="../ro/index.html">
+<link rel="alternate" hreflang="fi" href="../fi/index.html">
+<link rel="alternate" hreflang="nb" href="../nb/index.html">
+<link rel="alternate" hreflang="sk" href="../sk/index.html">
+<link rel="alternate" hreflang="sl" href="../sl/index.html">
+<link rel="alternate" hreflang="hr" href="../hr/index.html">
+<link rel="alternate" hreflang="sr" href="../sr/index.html">
+<link rel="alternate" hreflang="bg" href="../bg/index.html">
+<link rel="alternate" hreflang="lt" href="../lt/index.html">
+<link rel="alternate" hreflang="lv" href="../lv/index.html">
+<link rel="alternate" hreflang="et" href="../et/index.html">
+<link rel="alternate" hreflang="ca" href="../ca/index.html">
+<link rel="alternate" hreflang="id" href="../id/index.html">
+<link rel="alternate" hreflang="ms" href="../ms/index.html">
+<link rel="alternate" hreflang="vi" href="../vi/index.html">
+<link rel="alternate" hreflang="af" href="../af/index.html">
+<link rel="alternate" hreflang="sw" href="../sw/index.html">
+<link rel="alternate" hreflang="is" href="../is/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Lumaktaw sa nilalaman</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Nabigasyon">
+<a href="index.html" aria-current="page">Pangkalahatang-tanaw</a>
+<a href="../manual/index.html">Manwal</a>
+<a href="download.html">I-download</a>
+<a href="docs.html">Docs</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<details class="langmenu"><summary lang="fil">Filipino</summary><ul><li><a href="../index.html" hreflang="en" lang="en">English</a></li><li><a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/index.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/index.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/index.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/index.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/index.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/index.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/index.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/index.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/index.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/index.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/index.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="../et/index.html" hreflang="et" lang="et">Eesti</a></li><li><a href="../ca/index.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/index.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/index.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="index.html" hreflang="fil" lang="fil" aria-current="true">Filipino</a></li><li><a href="../af/index.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/index.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/index.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<span class="eyebrow">Libre at open source &middot; Windows at Linux</span>
+<h1>Live visuals para sa <span class="grad">mga event sa VRChat</span> at mga party</h1>
+<p class="lead">Ang NyrexVJ ay libreng VJ program sa diwa ng Resolume Arena. Nagpe-play ito ng mga generative clip, video at 3D scene sa mga layer, nagpapatong ng mga effect sa ibabaw, sumusunod sa iyong musika at ipinapadala ang larawan sa OBS, sa network o sa isang full screen na output window. Native C++ at OpenGL, walang game engine, isang program file para sa Windows at isa para sa Linux.</p>
+<div class="actions">
+<a class="btn big" href="download.html">I-download</a>
+<a class="btn big alt" href="../manual/index.html">Basahin ang manwal</a>
+<a class="btn big alt" href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">Source code sa GitHub &rarr;</a>
+</div>
+<p class="small">MIT licence, libre, walang account, walang ads. Inilalathala ang mga development build bilang Nightly release, kaya asahan ang ilang magaspang na bahagi.</p>
+<div class="frame"><img src="../assets/manual/en/main-window.webp" width="1600" height="900" alt="Ang pangunahing window ng NyrexVJ na may clip grid, mga deck button, preview, mga window ng master at clip at ang browser"></div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<ul class="stats">
+<li><b>43</b><span>mga generative clip</span></li>
+<li><b>92</b><span>mga effect</span></li>
+<li><b>16</b><span>mga deck, 15 transition</span></li>
+<li><b>68</b><span>mga node para sa sarili mong mga effect</span></li>
+<li><b>16</b><span>mga wika ng interface</span></li>
+</ul>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Paano ito gumagana</h2>
+<p class="lead">Tatlong hakbang mula sa unang pagsisimula hanggang sa larawan sa malaking screen. Gagabayan ka ng manwal sa loob ng limang minuto.</p>
+<ol class="steps">
+<li><h3>Mag-play ng mga clip</h3><p>I-click ang isang cell sa clip grid o pindutin ang mga key na 1 hanggang 8 para simulan ang buong column. Bawat deck ay may apat na layer at walong column, at makakalipat ka nang maayos sa pagitan ng 16 na deck.</p></li>
+<li><h3>Magdagdag ng mga effect at musika</h3><p>I-click ang isang effect sa Library, pumili ng audio source at hayaang igalaw ng Bass, Mid, High at Kick ang kahit anong slider. I-tap ang tempo gamit ang space bar.</p></li>
+<li><h3>Ipadala palabas</h3><p>Ibigay ang larawan sa OBS gamit ang Spout sa Windows, ipadala ito sa NDI, i-stream ito sa SRT, o magbukas ng mga full screen na output window para sa mga projector.</p></li>
+</ol>
+<div class="actions"><a class="btn alt" href="../manual/first-show.html">Ang una mong show sa loob ng limang minuto &rarr;</a><a class="btn alt" href="../manual/recipes.html">Hakbang-hakbang: mga karaniwang gawain &rarr;</a></div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Ano ang ginagawa nito</h2>
+<p class="lead">Isang maikling paglilibot. Naka-link ang bawat card sa kabanata ng manwal na nagpapaliwanag nito.</p>
+<div class="cards">
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Ang clip grid na may mga generative clip"><div class="body"><h3>Mga clip at effect</h3><p>43 generative clip (fractal, raymarched na 3D scene, neon geometry, laser, spectrum visuals), 9 particle clip at 100 effect, mula glitch at salamin hanggang feedback trail. Ilagay ang sarili mong mga shader file, pati mula sa Shadertoy, o mga ISF file.</p><a class="more" href="../manual/shaders.html">Sarili mong mga shader &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Ang Clip Creator na may kumikinang na globo"><div class="body"><h3>Mga 3D model at scene</h3><p>I-play ang mga .glb at .gltf model gaya ng kahit anong clip, o bumuo ng mga scene mula sa mga hugis, model, ilaw at camera sa Clip Creator at i-save sila bilang mga portable na .nyxclip file. Maaaring may transparent na background ang isang scene, at maaaring magbahagi ng iisang 3D world ang mga layer.</p><a class="more" href="../manual/creator.html">Ang Clip Creator &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Ang node effect editor na may graph ng magkakakonektang node"><div class="body"><h3>Mga effect mula sa mga node</h3><p>Bumuo ng sarili mong mga effect sa isang node editor. Ang isang graph ng 68 node (larawan, audio, beat, matematika, kulay, distortion, noise, hugis) ay nagiging isang shader, at maliliit na file ang mga effect na maibabahagi mo. Bumubuo rin ang mga node ng sarili mong mga transition ng deck.</p><a class="more" href="../manual/nodes.html">Ang node effect editor &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Ang window ng Audio na may spectrum at mga level meter"><div class="body"><h3>Musika at live na kontrol</h3><p>Sinusundan ng mga layer at effect ang system audio, mikropono o line-in, at hanggang apat na input ang maaaring tumakbo nang sabay. Kontrolin ang show mula sa MIDI controller, sa OSC, mula sa web page sa iyong telepono o mula sa sarili mong programa sa pamamagitan ng REST API at WebSocket stream.</p><a class="more" href="../manual/audio.html">Audio at musika &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Ang mga setting ng output na may mga slice at NDI"><div class="body"><h3>Mga output at projector</h3><p>Hanggang apat na output window na may mga slice, polygon mask, pagwawasto ng kulay, projection mapping, warping at edge blending. Built-in ang Spout (Windows), NDI, SRT at RTSP output at pagre-record. Wala pang totoong projector na nasubukan.</p><a class="more" href="../manual/outputs.html">Mga output, mapping at OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Ang show timeline na may mga lane at keyframe"><div class="body"><h3>Show timeline</h3><p>I-automate ang mga slider at switch gamit ang mga keyframe, sundan ang LTC o MTC timecode at magpagana ng mga cue. Maaaring tumugon ang mga rule sa mga event, at nagpe-play ang DJ show automation ng mga cue set kasabay ng isang kanta. Opsyonal ang lahat ng ito at naka-off hanggang i-on mo.</p><a class="more" href="../manual/timeline.html">Ang show timeline &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Ang pahinang Sync ng mga setting na may beat clock, source nito at phase error"><div class="body"><h3>Beat clock at maraming PC</h3><p>Isang beat clock ang sumusunod sa pag-tap, audio, MIDI clock, timecode, Pro DJ Link, Mixxx o Ableton Link. Maaaring sumunod ang maraming PC sa isang master, maaaring naka-standby ang pangalawang PC para pumalit, at maaaring sabay na mag-edit ang mga tao ng isang proyekto. Naka-off ang mga ito bilang default at sinubukan sa isang computer, hindi sa totoong network.</p><a class="more" href="../manual/sync.html">Show sync at timecode &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Ang pahinang Stage ng mga setting na may Art-Net output at DMX strip sa video"><div class="body"><h3>Mga ilaw ng stage at VRChat</h3><p>Magpadala ng Art-Net, gumuhit ng DMX strip sa video para sa VRSL, magpadala ng mga avatar parameter sa VRChat at magpatakbo ng mga LED matrix. Sinusuri ng isang toolkit ang iyong setup at ipinapakita ng stage simulator kung saan bumabagsak ang mga projector at pader. Wala sa mga ito ang nasubukan sa totoong ilaw, LED hardware o totoong VRChat world.</p><a class="more" href="../manual/stage.html">Stage: DMX, VRSL at VRChat &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/show-packages.webp" width="770" height="420" loading="lazy" alt="Ang window ng Show package na may tab na Export"><div class="body"><h3>Mga package at Resolume import</h3><p>I-pack ang isang show at bawat file na ginagamit nito sa iisang .nyxshow file, mag-install ng mga community package na may mga preset, shader at node effect, o mag-import ng Resolume na komposisyon gamit ang ResoPort. Walang nagbabago bago mo pindutin ang Mag-import o I-install.</p><a class="more" href="../manual/presets.html">Mga preset, package at ResoPort &rarr;</a></div></article>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap split">
+<div>
+<h2>Ginawa para tumakbo kasabay ng VRChat</h2>
+<p>Walang silbi sa party computer ang VJ program na umuubos sa buong graphics card. Binuo ang NyrexVJ para manatiling magaan, at ipinapakita nito sa iyo kung saan napupunta ang oras.</p>
+<ul class="checks">
+<li>Hindi iginuguhit ang mga layer na na-fade sa zero, at ipinagpapalit ng opsyonal na resolusyon ng layer ang mga pixel para sa frame time.</li>
+<li>Napupunta sa graphics card ang mga HAP video nang compressed, maaaring gumamit ng hardware decoding ang ibang video. Hindi pa kailanman napatakbo ang hardware decoding sa totoong graphics card.</li>
+<li>Ipinapakita ng pahinang Performance kung aling clip o effect ang kumukuha ng oras, at pinapalaya ng opsyonal na memory budget ang mga clip na hindi nagpe-play.</li>
+<li>Kasama ang Art-Net, DMX strip para sa VRSL at mga VRChat avatar parameter sa OSC. Hindi pa sila nasusubukan sa totoong hardware o totoong VRChat world.</li>
+</ul>
+<a class="btn alt" href="../manual/performance.html">Performance sa manwal &rarr;</a>
+</div>
+<img src="../assets/manual/en/settings-performance.webp" width="874" height="584" loading="lazy" alt="Ang pahinang performance ng mga setting na may mga frame time at memory">
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap split">
+<img src="../assets/manual/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="Ang window ng manwal ng user sa loob ng NyrexVJ na may mga nilalaman sa kaliwa at ang kabanata sa kanan">
+<div>
+<h2>Isang manwal na bahagi ng programa</h2>
+<p>Pindutin ang F1 sa NyrexVJ at bubukas ang manwal sa sarili nitong window, na may listahan ng nilalaman, paghahanap at mga link sa pagitan ng mga kabanata. Ipinapaliwanag nito kung paano mag-install at magsimula, nasaan ang bawat window at setting, paano mag-play ng show at ano ang gagawin kapag may hindi gumagana. Ginagabayan ka ng kabanatang Hakbang-hakbang: mga karaniwang gawain sa pang-araw-araw na gawain nang isang click sa bawat pagkakataon.</p>
+<p>Nasa website na ito ang parehong teksto, sa Ingles at Aleman, kaya mababasa mo ito bago ka mag-download ng kahit ano.</p>
+<div class="actions"><a class="btn" href="../manual/index.html">Buksan ang manwal</a><a class="btn alt" href="../manual/recipes.html">Hakbang-hakbang</a><a class="btn alt" href="../manual/all.html">Lahat sa iisang pahina</a></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Ginawa para sa buong gabi</h2>
+<p class="lead">Malaki na ang inilaki ng NyrexVJ mula sa unang manwal. Karamihan sa mga mas bagong bahagi ay naka-off hanggang i-on mo, at may mga minarkahang eksperimental. Tumatakbo ang mga awtomatikong test gamit ang mga larawang gawa ng computer at software renderer sa Linux. Wala pang naitalang test run sa totoong graphics card, totoong projector, camera, DMX fixture, NDI o SDI card, VRChat o Windows, kaya kapag sinasabi ng isang entry na hindi pa ito kailanman nasubukan, iyon talaga ang ibig sabihin. Sinasabi ng <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">pahina ng compatibility</a>, ng <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">test plan</a> at ng <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">mga kilalang isyu</a> kung ano pa ang bukas.</p>
+<div class="feat">
+<div><h3>Magsimula sa beat</h3><p>Ipahintay ang pagsisimula ng clip hanggang sa susunod na beat, bar, dalawa o apat na bar (naka-off bilang default). Magmarka ng mga paborito, magdagdag ng mga tag at palitan ang isang clip sa bawat cell ng bawat deck sa iisang hakbang na maa-undo. <a href="../manual/clip-grid.html#quantize">Pagsisimula sa beat</a></p></div>
+<div><h3>Follow action at autopilot</h3><p>Masasabi ng isang clip kung ano ang susunod na ipe-play ng layer at kailan: ang susunod, isang random o isang may numerong clip, pagkatapos matapos ang clip, pagkatapos ng ilang beat o ilang frame, na may hanggang 64 na ulit. Ganoon din ang ginagawa ng layer autopilot para sa bawat clip ng isang layer. <a href="../manual/clip-window.html#clip-transport">Follow action at transport</a></p></div>
+<div><h3>Crossfader, mga bus at grupo</h3><p>Ilagay ang mga layer sa bus A o B at paghaluin sila gamit ang crossfader (apat na kurba), o ilagay ang mga layer sa isa sa dalawang grupo na may sariling opacity, blend mode at apat na effect slot. Walang nagbabago hanggang gamitin mo ito. <a href="../manual/layers.html#crossfader-mixer">Mga bus, grupo at ang crossfader</a></p></div>
+<div><h3>Ilipat, palakihin at iikot</h3><p>Maaaring ilipat, palakihin at iikot ang bawat clip, layer, grupo at ang master, gamit ang gizmo sa preview. Mga effect din ang Transform at Slice Transform na mailalagay mo kahit saan sa isang chain, at nagga-glide ang Smooth Transform papunta sa mga bagong value. <a href="../manual/layers.html#transform">Paglilipat, pagpapalaki at pag-ikot ng mga larawan</a></p></div>
+<div><h3>Dashboard</h3><p>Gawing mga knob na may pangalan ang walong macro. Ang isang knob ay gumagalaw ng hanggang 16 na kontrol, bawat isa ay may sariling saklaw, direksyon at kurba, at laging nananaig ang manual mong pagbabago. <a href="../manual/modulation.html#dashboard">Dashboard</a></p></div>
+<div><h3>Undo, redo at clipboard</h3><p>Umaatras ang Ctrl+Z sa hanggang 64 na pagbabago sa mga slider, clip, effect, grupo at deck. Kopyahin at i-paste ang mga cell, layer at effect bilang teksto. Hindi kailanman nagsisimula o naghihinto ng clip ang Undo, at nakakalimutan ang history kapag isinara mo ang programa. <a href="../manual/presets.html#undo">Undo at redo</a> &middot; <a href="../manual/presets.html#clipboard">Kopyahin at i-paste</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Mga effect, clip at shader</h2>
+<p class="lead">Mga mas bagong effect, at mas maraming paraan para gumawa ng sarili mo.</p>
+<div class="feat">
+<div><h3>Mga feedback effect</h3><p>Pinapanatili ng Time Echo, Motion Smear, Feedback Transform, Accumulate at Slit Scan ang larawan ng nakaraang sandali, at totoong segundo ang kanilang mga oras, kaya kasingtagal ang bakas sa 30 at sa 144 frame bawat segundo. Pinapanatili ng Trails at Hue Feedback ang lumang paglalaho nila bawat frame maliban kung i-on mo ang paglalaho ayon sa oras. Pinipigilan sila ng isang memory budget na ubusin ang graphics memory. Nasukat lang sa software renderer. <a href="../manual/effects.html#feedback-effects">Mga feedback effect</a></p></div>
+<div><h3>Chroma Key at Edge Mask<span class="badge">Bago</span></h3><p>Ginagawang transparent ng Chroma Key ang mga kulay sa paligid ng isang hue, pinapanatili lang ng Edge Mask ang larawan kung saan may mga gilid ito. Walang spill removal at edge clean-up ang Chroma Key, at hindi pa naikumpara ang mga opsyon nito sa Chroma Key ng Resolume. Sinuri laban sa isang kalkulasyon sa software renderer, hindi sa graphics card. <a href="../manual/effects.html#chroma-key-edge-mask">Chroma Key at Edge Mask</a></p></div>
+<div><h3>Sarili mong mga transition</h3><p>Nagiging transition ng deck ang isang shader file, ISF file o graph ng mga node, kasama ng 15 built-in. Kung may mali ang iyong file, gagamit ang paglipat ng built-in na transition at sasabihin kung bakit. <a href="../manual/decks.html#custom-transitions">Sarili mong mga transition</a> &middot; <a href="../manual/nodes.html#nodes-transitions">Mga transition mula sa mga node</a></p></div>
+<div><h3>Daloy ng trabaho sa node editor</h3><p>Igrupo ang mga node bilang sarili mong mga node, maglagay ng mga komento sa likod nila, maghanap, mag-ayos, at kopyahin at i-paste sa pagitan ng mga effect. Ipinapakita ng parehong canvas ang mga event rule at geometry graph. Sinusuri nang buo ang isang graph bago gumawa ng shader, at hindi makakapaglaman ng shader code ang isang file. <a href="../manual/nodes.html#nodes-groups">Mga grupo, komento, kopya at paste</a></p></div>
+<div><h3>Teksto, particle at chain</h3><p>Sumulat ng mga text clip, mag-play ng mga particle clip at i-save ang apat na effect ng isang layer bilang chain. Ang isang eksperimental na mode ay nagpapatakbo ng hanggang 1,048,576 na particle sa graphics card at bumabalik sa processor kapag hindi nito kaya. <a href="../manual/generators.html">Teksto, particle at chain</a></p></div>
+<div><h3>Shader editor</h3><p>Mag-edit ng shader na may mga numero ng linya, kulay at live preview na hindi kailanman gumagalaw sa output, kasama ang mga compile message sa tabi nito at apat na template na mapagsisimulan. <a href="../manual/shaders.html#shader-editor">Ang shader editor</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>3D, video at tunog</h2>
+<p class="lead">Mga larawan mula sa mga 3D scene, video file at camera, at ang tunog na kasama nila.</p>
+<div class="feat">
+<div><h3>Mga nakabahaging 3D world</h3><p>Maaaring gumuhit ang mga layer sa iisang espasyo na may iisang depth buffer, kaya tinatakpan ng mga object ng magkaibang layer ang isa't isa kung saan sila nagpapatong. Pinapanatili ng bawat layer ang sarili nitong scene, effect at opacity. Ang translucent na surface ay humahalo lang sa nasa likod nito sa loob ng sarili nitong layer. <a href="../manual/creator.html#shared-worlds">Mga nakabahaging 3D world</a></p></div>
+<div><h3>Mga galaw ng camera</h3><p>Hanggang walong camera ang nasa isang scene. Mag-cut sa pagitan nila sa beat o mag-glide papunta sa susunod, i-roll ang camera, at hayaang igalaw ng musika ang zoom, orbit at tilt. Mga kontrol para sa MIDI, OSC at timeline ang orbit, tilt at field of view ng camera. Virtual na camera ito, hindi sumusunod ang NyrexVJ sa totoong camera. <a href="../manual/creator.html#creator-cameras">Mga camera at langit</a></p></div>
+<div><h3>Mga transparent na 3D scene<span class="badge">Bago</span></h3><p>Iguhit ang isang scene nang walang background para nakapatong ito sa video sa ilalim nito, at piliin kung paano inaayos ang mga translucent na object. Pinupuno ng 48 sa 92 effect ang transparent na bahagi, kaya ilagay ang mga iyon sa layer sa ibaba o sa master. Ipinapakita ng Spout, NDI, output window at live recording ang walang lamang bahagi bilang itim, ang offline na render lang ang makakapagpanatili ng transparency. <a href="../manual/creator.html">Ang Clip Creator</a></p></div>
+<div><h3>Musika sa mga 3D material</h3><p>Maigagalaw ng musika ang kulay, roughness, texture at surface ng isang material sa 3D scene, hindi lang ang laki at liwanag nito. Naka-on ito sa simula at maaaring i-off sa Mga setting, Performance. <a href="../manual/creator.html#creator-objects">Mga object, material at animation</a></p></div>
+<div><h3>Mga geometry graph</h3><p>Bumuo ng 3D na hugis sa ilang hakbang sa halip na pumili ng built-in: magsimula sa isang hugis, i-subdivide ito, gawing magaspang, pilipitin, ulitin ito sa ring o grid (hanggang 1,024 na kopya) at hayaang palobohin ito ng musika. Sarili nitong graph ito, hindi ang effect node editor. <a href="../manual/creator.html#geometry-graphs">Mga geometry graph</a></p></div>
+<div><h3>Maraming audio input</h3><p>Hanggang apat na input ang tumatakbo nang sabay, halimbawa ang DJ mixer, isang mikropono at ang system audio. Isang input, o ang halo, ang nagpapatakbo ng show, at may sarili ring Bass, Mid, High, Level at Kick source ang bawat input. Kusang bumabalik ang mga nawalang device. Sinubukan gamit ang mga simulated na device, hindi sa maraming totoong device. <a href="../manual/audio.html#multi-input">Higit pang input at halo</a></p></div>
+<div><h3>Tunog ng clip</h3><p>Maaaring i-play ng mga video at audio file ang kanilang tunog sa NyrexVJ, na may mixer para sa mga layer, dalawang grupo at ang master, isang limiter, at compressor, delay at reverb sa mga grupo at sa master. Naka-off ito bilang default. Hindi bahagi ng mga recording at offline na render ang tunog, at wala pang nakinig sa mga effect sa totoong sound device. <a href="../manual/video.html#clip-sound">Tunog ng clip</a></p></div>
+<div><h3>Media manager</h3><p>Inililista ang mga clip na nawala ang file at muling ini-link sila sa isang file, hinahanap ang mga dobleng file, kinokopya ang media ng isang proyekto sa iisang folder (para sa USB stick) at nagbabasa ng hanggang walong dagdag na media folder. Hindi ito kailanman nagbubura o naglilipat ng file. <a href="../manual/video.html#media-manager">Media manager</a></p></div>
+<div><h3>Pag-decode ng video</h3><p>Piliin ang decoder (awtomatiko, mas gusto ang hardware o software) at kung aling graphics card ang magde-decode. Sinusubukan ng isang button ang hardware decoding, ipinapakita ng video monitor ang mga oras ng decode at upload, at inilalagay ng Kopyahin ang ulat ng video path ang path ng bawat nagpe-play na video sa clipboard para sa bug report. Hindi pa kailanman napatakbo ang hardware decoding sa totoong graphics card. <a href="../manual/video.html#decoder">Pagpili ng video decoder</a></p></div>
+<div><h3>Kulay, HDR at linear light</h3><p>Isang .cube LUT, tone mapping para sa mga HDR video (natutukoy lang ang Dolby Vision at HDR10+), gamut at transfer setting para sa bawat output at isang eksperimental na linear light mode na naghahalo ng mga layer sa 16 bit float. Nananatiling 8 bit at SDR ang larawang lumalabas sa NyrexVJ, walang HDR output. Sinuri laban sa isang modelo sa computer, hindi sa totoong HDR screen. <a href="../manual/color.html">Kulay</a></p></div>
+<div><h3>Optical flow</h3><p>Eksperimental at naka-off bilang default: gumagawa ng mga larawan sa pagitan para sa mga video at nagdaragdag ng motion blur mula sa galaw sa pagitan ng mga frame, sa loob ng limitasyon ng graphics memory. <a href="../manual/video.html#video-flow">Mas makinis na galaw</a></p></div>
+<div><h3>Paghahanap ng mga tao</h3><p>Eksperimental at naka-off bilang default: hinahanap ang mga tao sa larawan ng camera, NDI o stream, sa pamamagitan ng pagkumpara nito sa walang lamang eksena o gamit ang isang maliit na AI model (U2-Net-P, 4.4 MB) na ida-download mo nang isang beses, pagkatapos mong pumayag. Walang model na kasama sa programa. Makakakuha ka ng dalawang mask effect (Person Key at Person Cutout, na talagang transparent) at anim na numero na makakapagpatakbo ng kahit ano. Sinubukan lang gamit ang mga larawang gawa ng computer. <a href="../manual/live-sources.html#person-detection">Pagtukoy ng tao</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Maraming PC at maraming tao</h2>
+<p class="lead">Mga paraan para magpatakbo ng show sa higit sa isang computer, at para ibahagi at buuin ito kasama ng iba.</p>
+<div class="feat">
+<div><h3>Network sync</h3><p>Sumunod sa isang master gamit ang hanggang walong PC (naka-off bilang default, naka-sign gamit ang key, hindi naka-encrypt, hindi kailanman ipinapadala ang media). Sinusundan nito ang beat, tempo at estado ng show at hindi ito hardware frame lock, kaya maaaring magkaiba nang mga isang frame ang dalawang output. Sinubukan sa isang computer, hindi sa totoong network. <a href="../manual/sync.html#sync-network">Network sync</a></p></div>
+<div><h3>Hot standby</h3><p>Maaaring naka-standby ang pangalawang PC na may itim na larawan at pumalit nang mano-mano o, kung i-tick mo ito, nang kusa. Hindi naglilipat ang NyrexVJ ng mga cable o projector para sa iyo, kaya kailangang sumunod ang isang video switcher sa harap ng mga projector. <a href="../manual/sync.html#sync-failover">Hot standby</a></p></div>
+<div><h3>Kolaborasyon</h3><p>Dalawa o higit pang tao ang nag-e-edit ng isang proyekto mula sa kani-kanilang computer. Agad na dumarating ang mga pagbabago sa deck na hindi live, naghihintay ang mga pagbabago sa live na bahagi hanggang kunin mo sila, at inililista ang mga banggaan sa halip na patungan. Naka-off bilang default, hindi naka-encrypt, sinubukan lang sa pagitan ng mga programa sa isang computer. <a href="../manual/sync.html#sync-collab">Kolaborasyon</a></p></div>
+<div><h3>Mga show package</h3><p>I-pack ang isang show at bawat file na ginagamit nito sa iisang .nyxshow file para sa ibang computer. Dry run muna ang pagbubukas ng isa, at walang nagbabago hanggang pindutin mo ang Mag-import. <a href="../manual/presets.html#show-packages">Mga show package</a></p></div>
+<div><h3>Mga community package</h3><p>Nagdadala ang isang .nyxpack file ng mga preset, shader, node effect, mask at venue setup. Inililista muna ang mga salungatan, at kinokopya lang ang plugin, naka-off, pagkatapos mong i-tick na pinagkakatiwalaan mo ang may-akda. <a href="../manual/presets.html#community-packages">Mga community package</a></p></div>
+<div><h3>Mag-import mula sa Resolume</h3><p>Binabasa ng ResoPort ang isang Resolume na komposisyon (.avc) at kinukuha ang mga media clip sa kanilang layer at column, opacity at blend mode ng layer at pangalan ng deck. Sinasabi ng isang ulat kung ano ang nakuha at hindi bago may magbago, at ibinabalik ng isang Undo ang lumang komposisyon. Inililista ang mga effect, generator at automation, hindi ini-import. Isinulat ito mula sa dalawang totoong Resolume file at hindi pa kailanman napatakbo sa totoong show. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
+<div><h3>Mga plugin</h3><p>Nagdaragdag ang isang plugin ng mga modulation source, image source, sync source at video effect sa pamamagitan ng isang maliit na C interface na matatag para sa bawat 1.x na bersyon. Maaaring tumakbo ang plugin sa sarili nitong proseso, kaya hindi natatapos ang show dahil sa crash. Native code ito, hindi sandbox, at naka-off hanggang i-enable mo. <a href="../manual/plugins.html">Mga plugin</a></p></div>
+<div><h3>Web page, WebSocket at access sa network</h3><p>Naka-off bilang default ang web page, ang REST API at ang WebSocket stream para sa sarili mong mga app. Inililista ng Mga setting, Kontrol ang bawat bahaging tumatanggap ng koneksyon mula sa ibang computer sa ngayon, kasama ang port nito at kung ano ang nagpoprotekta rito. Wala sa mga ito ang naka-encrypt. <a href="../manual/control.html#web">Ang web interface</a></p></div>
+<div><h3>Mga workspace at accessibility</h3><p>I-save ang ayos ng mga window at ibigay sa kaibigan, baguhin ang iyong mga shortcut, i-scale ang interface mula 0.7 hanggang 2.5, at i-on ang mataas na contrast at keyboard navigation. Hindi pa gumagana ang mga screen reader. <a href="../manual/interface.html">Interface at accessibility</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Stage, DJ gear at VRChat</h2>
+<p class="lead">Para sa mga ilaw, LED wall, DJ set at VRChat world. Sinubukan ang lahat dito gamit ang mga simulated na device at programa sa isang computer, hindi sa totoong ilaw, LED hardware, DJ gear o VRChat.</p>
+<div class="feat">
+<div><h3>Art-Net, VRSL at VRChat</h3><p>Magpadala ng Art-Net, gumuhit ng DMX strip sa video para sa VRSL at magpadala ng mga avatar parameter sa VRChat sa OSC, lahat mula sa parehong mga kontrol. Hindi pa nasusuri ang pagkakasunod ng channel ng strip laban sa totoong VRSL world. <a href="../manual/stage.html">Stage: DMX, VRSL at VRChat</a></p></div>
+<div><h3>Mga tool sa stage ng VRChat</h3><p>Isang window na sumusuri sa ipinapadala mo: ang estado ng Art-Net, ng strip at ng VRChat, isang guhit ng strip, higit pang test pattern, isang button na nagtatanong sa Art-Net node kung sumasagot ito, isang listener na nagpapakita ng ipinapadala ng VRChat, at mga profile para sa iyong mga setup. Walang idinadagdag na pangalawang output. <a href="../manual/stage.html#vrchat-toolkit">Mga tool sa stage ng VRChat</a></p></div>
+<div><h3>LED pixel mapping</h3><p>Ipadala ang output na larawan sa mga LED matrix, strip at ring sa Art-Net, na may hanggang 16 na fixture, isang patch at fixture type para sa bawat isa, gamma, power limit at mga test pattern para sa wiring. Bumubuo ang isang offline test mode ng ayos nang walang ipinapadala. <a href="../manual/stage.html#pixelmap">LED pixel mapping</a></p></div>
+<div><h3>Simulator ng stage</h3><p>Isang 3D na silid na nagpapakita kung saan bumabagsak ang iyong mga projector, projection surface, platform at LED wall, na may pagsusuri para sa mga bahaging hindi naaabot ng kahit anong projector. Hindi ito nagpapakita ng totoong liwanag at hindi naikumpara sa totoong silid. <a href="../manual/stage.html#stagesim">Simulator ng stage</a></p></div>
+<div><h3>3D mapping</h3><p>Ilarawan ang mga pader at haligi sa metro, maglagay ng virtual na projector sa silid at mag-calibrate gamit ang mga punto nang mano-mano. Hindi pa binuo ang calibration gamit ang camera. <a href="../manual/outputs.html#spatial">3D mapping sa mga surface</a></p></div>
+<div><h3>Automation ng event</h3><p>Tumutugon ang mga rule sa isang nangyayari (isang beat, isang bar, value na lampas sa limitasyon, nawalang timecode) at gumagalaw ng kahit anong kontrol, na may mga delay, gate at counter. Inililista ng dry run ang gagawin ng mga rule nang walang ginagalaw. <a href="../manual/timeline.html#timeline-events">Automation ng event</a></p></div>
+<div><h3>Automation ng DJ show</h3><p>Bigyan ang bawat kanta ng sarili mong trigger (isang MIDI note, OSC message o timecode window) at isang cue set na nagpe-play sa beat clock mula sa simula ng kanta. Hindi nakikilala ng NyrexVJ ang mga track, kaya nagsisimula lang ang isang kanta kapag sinabi mo o ng iyong trigger. <a href="../manual/timeline.html#timeline-dj-show">Automation ng DJ show</a></p></div>
+<div><h3>DJ software at mga player</h3><p>Sundan ang isang Mixxx deck sa pamamagitan ng maliit na script, ang Ableton Link sa pamamagitan ng bridge program, ang mga beat ng mga Pro DJ Link player o isang sync plugin. Walang built-in na Link ang mga opisyal na download. Inililista lang ang mga Denon StageLinq device, hindi sila sync source. <a href="../manual/sync.html#ableton-link">Ableton Link</a> &middot; <a href="../manual/sync.html#mixxx">Mixxx</a></p></div>
+<div><h3>Link sa Unreal Engine</h3><p>Binabasa ng isang eksperimental na plugin para sa Unreal Engine ang OSC output ng NyrexVJ sa Blueprints at C++, na may status ng koneksyon at round trip time. Hindi pa kailanman na-compile ang bahagi nito sa Unreal Engine. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/UNREAL.md" target="_blank" rel="noopener noreferrer">Unreal Engine at NyrexVJ</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2 alt-bg">
+<div class="wrap">
+<h2>Pagpapadala palabas at pagpapanatiling ligtas</h2>
+<p class="lead">Mga paraan para mailabas ang larawan mula sa NyrexVJ, at kung ano ang sinasabi sa iyo ng programa kapag may nagkamali sa show.</p>
+<div class="feat">
+<div><h3>Network output</h3><p>Ipadala ang pangunahing larawan sa SRT o sa isang RTSP server (naka-off bilang default, hindi kailanman kusang nagsisimula, walang tunog). Kusa itong muling kumokonekta at hindi kailanman pinababagal ang show. Hindi RTSP server ang NyrexVJ, walang output ang SDI, at sinubukan lang ito laban sa FFmpeg at isang test server sa isang computer. <a href="../manual/live-sources.html#network-output">Network output</a></p></div>
+<div><h3>Mga network stream papasok</h3><p>Apat na clip ang tumatanggap ng RTSP, SRT o UDP stream (naka-off bilang default, ang tatlong protocol lang na ito). Ipinapakita ang NDI version ng naka-install na runtime, at hindi pa kailanman na-load sa test ang totoong NDI runtime. <a href="../manual/live-sources.html#network-streams">Mga network stream</a></p></div>
+<div><h3>Offline na pag-render</h3><p>I-render ang show sa isang video file nang frame por frame, sa sarili nitong bilis, para ang parehong show ay magbigay ng parehong mga larawan nang dalawang beses sa parehong computer. Hanggang 64 na job ang laman ng isang pila, at maaaring panatilihin ng isang job ang transparency (ProRes 4444, HAP Alpha, FFV1 o VP9). Naka-off hanggang payagan mo, at hindi para gamitin habang may performance. <a href="../manual/recording.html#record-offline">Offline na pag-render</a></p></div>
+<div><h3>Pag-route ng video</h3><p>Mag-play ng ibang layer, ilang layer o ang master sa loob ng isang layer, ibalik ang isang layer nang isang frame na huli, at magpadala ng iisang layer sa Spout, NDI o recording. <a href="../manual/outputs.html#video-routing">Pag-route ng video</a></p></div>
+<div><h3>Frame lock at genlock</h3><p>Sunud-sunod na sine-swap ng software frame lock ang lahat ng output window, at maaaring i-delay ang bawat output nang 0 hanggang 8 frame. Hindi ginagamit ang hardware genlock: sinasabi ng mga setting na Hindi aktibo at ibinibigay ang dahilan. Walang nasubukan sa sync board. <a href="../manual/outputs.html#frame-lock">Frame lock at delay</a></p></div>
+<div><h3>Graphics memory at mga babala</h3><p>Pinaghihiwalay ng pahinang Performance ang nasukat at tinantiyang graphics memory, ipinapakita ang pinakamabagal na frame at nagbababala tungkol sa mabagal na frame, dropped frame, memory at upload. Pinapalaya ng opsyonal na memory budget ang mga clip na hindi nagpe-play. <a href="../manual/performance.html#perf-memory">Graphics memory</a></p></div>
+<div><h3>Mga live na pagsusuri</h3><p>Dalawang switch, parehong naka-off bilang default: binabantayan ng isa ang output na larawan para sa itim at nakahintong larawan at stuck na render thread, nagbababala ang isa pa kapag paubos na ang memory ng computer. Sinasabi nila sa iyo gamit ang mensahe at linya sa log at hindi kailanman kumikilos nang kusa. Ang display na nawala ay nag-iiwan ng output nito na naghihintay sa isang window sa halip na ilipat ito sa ibang screen. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">Live na pagiging maaasahan</a></p></div>
+<div><h3>Ligtas na mga file</h3><p>Isinusulat ang mga preset, setting at ibang file sa data folder sa isang pansamantalang file at pinapalitan ang pangalan, kaya ang programang huminto sa gitna ay nag-iiwan ng kumpletong lumang file (hindi saklaw ang brownout). Ang file mula sa mas bagong bersyon ay kinokopya sa tabi bago may pumatong dito, at isinasantabi ang sirang file, hindi pinapatungan. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FORMATS.md" target="_blank" rel="noopener noreferrer">Mga naka-save na file at kanilang mga bersyon</a></p></div>
+<div><h3>Ang window na Ano ang bago<span class="badge">Bago</span></h3><p>Pagkatapos ng update, inililista ng window na Ano ang bago ang bawat pagbabago kasama ang uri nito sa kulay: Bago sa berde, Pagbabago sa dilaw, Ayos sa asul, Inalis sa mapusyaw na pula at Tala sa kulay-abo, na may legend sa itaas ng listahan. Pareho ang mga kulay na ginagamit ng mga tala ng update. <a href="../manual/install.html#first-start">Ang unang pagsisimula</a></p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>At marami pang iba</h2>
+<div class="feat">
+<div><h3>MIDI, OSC at web page</h3><p>Matutunan ang isang knob sa isang click, makakuha ng feedback sa mga pad at fader ng iyong controller, remote control sa OSC, browser page para sa iyong telepono at REST API para sa mga script.</p></div>
+<div><h3>Isang beat clock</h3><p>Sinusundan nito ang pag-tap, ang audio, LTC o MTC timecode, MIDI clock at ang mga DJ source sa itaas, at pinapagana ng isang listahan ng cue sa tamang oras.</p></div>
+<div><h3>Pagre-record</h3><p>I-record ang huling larawan sa H.264, HEVC, ProRes, HAP at iba pa, hanggang 4K, na may tunog mula sa iyong audio input. Kailangan nito ang mga FFmpeg library.</p></div>
+<div><h3>Mga live source</h3><p>Ipakita ang larawan ng Unreal Engine, TouchDesigner o isang laro sa pamamagitan ng Spout, at mga NDI stream, webcam o capture card. Kailangan ng NDI ang libreng NDI runtime, at wala pang totoong NDI runtime, camera o capture card na nasubukan.</p></div>
+<div><h3>Mga preset at session</h3><p>Mga factory look na mapagsisimulan, sarili mong mga preset, at isang session na awtomatikong sine-save at bumabalik pagkatapos ng crash.</p></div>
+<div><h3>Labing-anim na wika</h3><p>Ingles, Aleman, Espanyol, Pranses, Italyano, Portuges, Olandes, Hapon, Polish, Ruso, Turko, Swedish, Czech, Danish, Koreano at Tsino, dagdag ang sarili mong wika bilang maliit na .json file. Maliban sa Aleman, ginawa ang mga salin sa tulong ng makina at hindi nasuri ng mga katutubong nagsasalita. Nasa Ingles at Aleman ang manwal.</p></div>
+<div><h3>Labing-isang tema ng kulay</h3><p>Palitan ang buong interface sa pagitan ng Arena, Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold at Mono.</p></div>
+<div><h3>Kusang nag-a-update</h3><p>Tinitingnan ng programa ang GitHub sa pagsisimula, sinusuri ang SHA-256 sum ng bagong build at nag-aalok ng Mag-restart ngayon o Mamaya.</p></div>
+<div><h3>Open source</h3><p>MIT licence. Nasa GitHub ang code, ang roadmap at ang mga desisyon sa likod nito, at malugod na tinatanggap ang mga issue at pull request.</p></div>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<h2>Mga tanong</h2>
+<div class="faq">
+<details><summary>Talaga bang libre ang NyrexVJ?</summary><p>Oo. Open source ito sa ilalim ng MIT licence, walang account, walang ads at walang tracking.</p></details>
+<details><summary>Sa aling mga system ito tumatakbo?</summary><p>Sa Windows bilang iisang .exe file, at sa Linux (x64) bilang iisang file o archive. Kailangan ng Linux ang glibc 2.35 o mas bago, X11 o XWayland session at graphics driver na may OpenGL 3.3. Walang build para sa macOS. Ginagawa ng continuous build ang dalawang build para sa bawat pagbabago, pero wala pang naitalang test run sa Windows o sa totoong graphics card, tingnan ang <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">pahina ng compatibility</a>.</p></details>
+<details><summary>Gumagana ba ito sa VRChat?</summary><p>Oo. Ipadala ang larawan sa OBS o i-record ang output window, at gamitin ang mga VRChat parameter at ang stage toolkit sa pahinang Stage kung gusto mo. Wala pang nasubukan sa loob ng totoong VRChat world.</p></details>
+<details><summary>Kailangan ko ba ng internet?</summary><p>Para lang tingnan kung may update at, kung pinindot mo ang button, para i-download ang mga FFmpeg library para sa video o ang maliit na AI model para sa pagtukoy ng tao. Gumagana nang offline ang lahat ng iba pa.</p></details>
+<details><summary>Nagpapakita ang Windows ng babala ng SmartScreen. Normal ba iyon?</summary><p>Oo, dahil hindi code-signed ang programa. Piliin ang More info, pagkatapos ay Run anyway. May listahan ng SHA-256 ang bawat build, at ang programa mismo ang sumusuri nito kapag nag-a-update.</p></details>
+<details><summary>Saan ako makakakuha ng tulong?</summary><p>Magsimula sa <a href="../manual/troubleshooting.html">kabanata ng troubleshooting</a> ng manwal. Para sa mga bug at ideya, magbukas ng issue sa <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
+</div>
+</div>
+</section>
+<section class="sec s2">
+<div class="wrap">
+<div class="cta">
+<h2>Subukan ito ngayong gabi</h2>
+<p class="lead center">Isang file, walang installer, walang account. I-download ito, pindutin ang F1 at magpe-play ka na sa loob ng limang minuto.</p>
+<div class="actions center"><a class="btn big" href="download.html">I-download ang NyrexVJ</a><a class="btn big alt" href="../manual/first-show.html">Ang una mong show</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="index.html">Pangkalahatang-tanaw</a></li><li><a href="download.html">I-download</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Mga release</a></li></ul></div>
+<div><h4>Matuto</h4><ul><li><a href="../manual/index.html">Manwal</a></li><li><a href="../manual/first-show.html">Ang una mong show</a></li><li><a href="../manual/troubleshooting.html">Troubleshooting</a></li><li><a href="../manual/shortcuts.html">Keyboard at mouse</a></li></ul></div>
+<div><h4>Proyekto</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Mga issue</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Pag-ambag</a></li></ul></div>
+<div><h4>Tungkol dito</h4><ul><li><a href="privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="docs.html">Lahat ng dokumento</a></li></ul></div>
+</div>
+<p class="fine">Ang NyrexVJ ay isang independiyenteng open source na proyekto. Hindi ito kaanib, inendorso o sinusuportahan ng Resolume. Ang Resolume, Arena at Avenue ay mga pangalan ng kani-kanilang may-ari.</p>
+</div>
+</footer>
+</body>
+</html>

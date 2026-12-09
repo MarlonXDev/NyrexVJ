@@ -60,8 +60,15 @@ def check_languages():
 def check_extra_languages():
     problems = []
     reference_keys = german_keys()
-    text = read("src/core/i18n_extra.cpp")
+    info_text = read("src/core/i18n_extra.cpp")
+    text = info_text
+    for path in sorted(glob.glob(os.path.join(ROOT, "src", "core", "i18n_x_*.cpp"))):
+        with open(path, encoding="utf-8") as handle:
+            text += "\n" + handle.read()
     blocks = re.findall(r"const Translation (k\w+)\[\] = \{(.*?)\n\};", text, re.S)
+    declared = re.findall(r'FontScript::\w+, (k\w+),', info_text)
+    if sorted(declared) != sorted(name for name, _ in blocks):
+        problems.append("extra languages: the tables and the language list do not match")
     if not blocks:
         problems.append("extra languages: no tables found")
     for name, body in blocks:
@@ -69,6 +76,8 @@ def check_extra_languages():
         keys = [key for key, _ in entries]
         if len(set(keys)) != len(keys):
             problems.append("%s: duplicate keys" % name)
+        for key in sorted(reference_keys - set(keys)):
+            problems.append("%s: missing key %r" % (name, key))
         for key, value in entries:
             if key not in reference_keys:
                 problems.append("%s: key %r is not in the German table" % (name, key))
@@ -78,7 +87,7 @@ def check_extra_languages():
                 problems.append("%s: edge spaces differ for %r" % (name, key))
             if sorted(SPECIFIER.findall(key)) != sorted(SPECIFIER.findall(value)):
                 problems.append("%s: format specifiers differ for %r" % (name, key))
-    latin_tables = re.findall(r'\{"[^"]+", "[^"]+", (?:nullptr|"[^"]+"), "[^"]+", FontScript::Latin1, (k\w+),', text)
+    latin_tables = re.findall(r'\{"[^"]+", "[^"]+", (?:nullptr|"[^"]+"), "[^"]+", FontScript::Latin1, (k\w+),', info_text)
     for name, body in blocks:
         if name in latin_tables:
             for m in ENTRY.finditer(body):

@@ -1,4 +1,5 @@
 #include "app/api_system.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "control/api_security.hpp"
 #include "control/control_targets.hpp"

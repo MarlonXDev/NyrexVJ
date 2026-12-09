@@ -158,8 +158,8 @@ Work through this from top to bottom. Record the answers in the release issue or
 
 ### 2. The continuous build
 
-4. The `windows`, `linux` and both `linux scene variant` jobs are green on the commit that will be tagged. (`publish` is skipped on a pull request, and it refuses a tag when the Linux job or a scene variant failed.)
-5. The summary of the `linux` job shows the smoke run and the two smoke gates passing and says "Software OpenGL only". The artifacts `smoke-linux`, `soak-software-gl` and `selftest-reports-linux` hold the reports, logs and the screenshot. The artifact `smoke-windows` is informational: read its `status` (the summary of the `windows` job and the release notes print it) and write it into the release issue, but do not treat it as a pass until a run shows an OpenGL context. Read the evidence list in the release notes or in the artifact `release-evidence`: every hardware gate that says `not run` is not run, whatever the rest says.
+4. The `windows`, `linux`, the four `linux-selftests` parts and both `linux scene variant` jobs are green on the commit that will be tagged. (`publish` is skipped on a pull request, and it refuses a tag when the Linux job, a part of the self tests or a scene variant failed.)
+5. The summary of the `linux` job shows the smoke run and the two smoke gates passing and says "Software OpenGL only". The artifacts `smoke-linux`, `soak-software-gl` and `selftest-reports-linux-1` to `selftest-reports-linux-4` hold the reports, logs and the screenshot. The artifact `smoke-windows` is informational: read its `status` (the summary of the `windows` job and the release notes print it) and write it into the release issue, but do not treat it as a pass until a run shows an OpenGL context. Read the evidence list in the release notes or in the artifact `release-evidence`: every hardware gate that says `not run` is not run, whatever the rest says.
 6. For a release, run the workflow `soak` once with 1800 seconds or more and keep the artifact. It judges growth on software OpenGL; it does not replace step 8.
 
 ### 3. File formats

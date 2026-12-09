@@ -1,4 +1,5 @@
 #include "app/api_selftest.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/app.hpp"
 #include "control/api_security.hpp"

@@ -838,6 +838,132 @@ bool EditModel::toggleComment() {
     return true;
 }
 
+void EditModel::select(size_t start, size_t end) {
+    anchor_ = std::min(start, text_.size());
+    cursor_ = std::min(end, text_.size());
+    keepColumn_ = false;
+    breakGroup_ = true;
+}
+
+bool EditModel::replaceRange(size_t start, size_t end, std::string_view text) {
+    if (start > end || end > text_.size()) {
+        return false;
+    }
+    const std::string clean = sanitizeText(text);
+    breakGroup_ = true;
+    if (!apply(start, end - start, clean, start + clean.size(), Kind::Other)) {
+        return false;
+    }
+    anchor_ = start;
+    breakGroup_ = true;
+    return true;
+}
+
+size_t EditModel::replaceAll(std::string_view query, std::string_view replacement, bool matchCase, bool wholeWord) {
+    const std::vector<size_t> hits = findAll(text_, query, matchCase, wholeWord, kMaxFindResults);
+    if (hits.empty()) {
+        return 0;
+    }
+    const std::string clean = sanitizeText(replacement);
+    std::string result;
+    result.reserve(text_.size());
+    size_t last = 0;
+    size_t cursorAfter = cursor_;
+    for (size_t hit : hits) {
+        result.append(text_, last, hit - last);
+        result += clean;
+        last = hit + query.size();
+    }
+    result.append(text_, last, std::string::npos);
+    long long shift = 0;
+    for (size_t hit : hits) {
+        if (hit + query.size() <= cursor_) {
+            shift += static_cast<long long>(clean.size()) - static_cast<long long>(query.size());
+        }
+    }
+    cursorAfter = static_cast<size_t>(std::max<long long>(0, static_cast<long long>(cursor_) + shift));
+    breakGroup_ = true;
+    if (!apply(0, text_.size(), result, cursorAfter, Kind::Other)) {
+        return 0;
+    }
+    breakGroup_ = true;
+    return hits.size();
+}
+
+bool EditModel::duplicateLines() {
+    const auto [a, b] = selection();
+    const size_t firstLine = lineOfOffset(a);
+    size_t lastLine = lineOfOffset(b);
+    if (b > a && b == starts_[lastLine] && lastLine > firstLine) {
+        --lastLine;
+    }
+    const size_t blockStart = starts_[firstLine];
+    const size_t blockEnd = starts_[lastLine] + lineLength(lastLine);
+    const std::string block = text_.substr(blockStart, blockEnd - blockStart);
+    const size_t oldCursor = cursor_;
+    const size_t oldAnchor = anchor_;
+    breakGroup_ = true;
+    if (!apply(blockEnd, 0, "\n" + block, blockEnd, Kind::Other)) {
+        return false;
+    }
+    const size_t shift = block.size() + 1;
+    cursor_ = std::min(oldCursor + shift, text_.size());
+    anchor_ = std::min(oldAnchor + shift, text_.size());
+    undo_.back().cursorAfter = cursor_;
+    undo_.back().anchorAfter = anchor_;
+    breakGroup_ = true;
+    return true;
+}
+
+bool EditModel::moveLines(int direction) {
+    if (direction == 0) {
+        return false;
+    }
+    const auto [a, b] = selection();
+    const size_t firstLine = lineOfOffset(a);
+    size_t lastLine = lineOfOffset(b);
+    if (b > a && b == starts_[lastLine] && lastLine > firstLine) {
+        --lastLine;
+    }
+    if ((direction < 0 && firstLine == 0) || (direction > 0 && lastLine + 1 >= starts_.size())) {
+        return false;
+    }
+    const size_t blockStart = starts_[firstLine];
+    const size_t blockEnd = starts_[lastLine] + lineLength(lastLine);
+    const std::string block = text_.substr(blockStart, blockEnd - blockStart);
+    const size_t oldCursor = cursor_;
+    const size_t oldAnchor = anchor_;
+    size_t regionStart = 0;
+    size_t regionEnd = 0;
+    std::string replacement;
+    long long shift = 0;
+    if (direction < 0) {
+        const size_t previous = firstLine - 1;
+        const std::string other(lineText(previous));
+        regionStart = starts_[previous];
+        regionEnd = blockEnd;
+        replacement = block + "\n" + other;
+        shift = -static_cast<long long>(other.size() + 1);
+    } else {
+        const size_t next = lastLine + 1;
+        const std::string other(lineText(next));
+        regionStart = blockStart;
+        regionEnd = starts_[next] + lineLength(next);
+        replacement = other + "\n" + block;
+        shift = static_cast<long long>(other.size() + 1);
+    }
+    breakGroup_ = true;
+    if (!apply(regionStart, regionEnd - regionStart, replacement, regionStart, Kind::Other)) {
+        return false;
+    }
+    cursor_ = static_cast<size_t>(std::clamp<long long>(static_cast<long long>(oldCursor) + shift, 0, static_cast<long long>(text_.size())));
+    anchor_ = static_cast<size_t>(std::clamp<long long>(static_cast<long long>(oldAnchor) + shift, 0, static_cast<long long>(text_.size())));
+    undo_.back().cursorAfter = cursor_;
+    undo_.back().anchorAfter = anchor_;
+    breakGroup_ = true;
+    return true;
+}
+
 bool EditModel::undo() {
     if (undo_.empty()) {
         return false;
@@ -1471,6 +1597,112 @@ const std::vector<Template>& templates() {
          "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
          "    fragColor = vec4(texture(iChannel0, fragCoord / iResolution.xy).rgb, 1.0);\n"
          "}\n"}};
+    return list;
+}
+
+
+std::vector<size_t> findAll(std::string_view text, std::string_view query, bool matchCase, bool wholeWord, size_t limit) {
+    std::vector<size_t> hits;
+    if (query.empty() || query.size() > text.size()) {
+        return hits;
+    }
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+    size_t position = 0;
+    while (position + query.size() <= text.size() && hits.size() < limit) {
+        bool same = true;
+        for (size_t i = 0; i < query.size(); ++i) {
+            const char x = text[position + i];
+            const char y = query[i];
+            if (matchCase ? x != y : lower(x) != lower(y)) {
+                same = false;
+                break;
+            }
+        }
+        if (same && wholeWord) {
+            const bool before = position > 0 && isWordChar(text[position - 1]);
+            const bool after = position + query.size() < text.size() && isWordChar(text[position + query.size()]);
+            same = !before && !after;
+        }
+        if (same) {
+            hits.push_back(position);
+            position += query.size();
+        } else {
+            ++position;
+        }
+    }
+    return hits;
+}
+
+size_t matchingBracket(std::string_view text, size_t offset) {
+    constexpr std::string_view open = "([{";
+    constexpr std::string_view close = ")]}";
+    const auto find = [&](size_t at) -> size_t {
+        if (at >= text.size()) {
+            return kNoMatch;
+        }
+        const char c = text[at];
+        const size_t o = open.find(c);
+        const size_t k = close.find(c);
+        if (o == std::string_view::npos && k == std::string_view::npos) {
+            return kNoMatch;
+        }
+        const bool forward = o != std::string_view::npos;
+        const char mine = c;
+        const char other = forward ? close[o] : open[k];
+        int depth = 0;
+        size_t steps = 0;
+        size_t i = at;
+        while (steps++ < 200000) {
+            const char here = text[i];
+            if (here == mine) {
+                ++depth;
+            } else if (here == other) {
+                --depth;
+                if (depth == 0) {
+                    return i;
+                }
+            }
+            if (forward) {
+                if (i + 1 >= text.size()) {
+                    break;
+                }
+                ++i;
+            } else {
+                if (i == 0) {
+                    break;
+                }
+                --i;
+            }
+        }
+        return kNoMatch;
+    };
+    const size_t here = find(offset);
+    if (here != kNoMatch) {
+        return here;
+    }
+    return offset > 0 ? find(offset - 1) : kNoMatch;
+}
+
+const std::vector<Snippet>& snippets() {
+    static const std::vector<Snippet> list = {
+        {"Color", "HSV to RGB", "vec3 hsv2rgb(vec3 c) {\n    vec4 k = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);\n    vec3 p = abs(fract(c.xxx + k.xyz) * 6.0 - k.www);\n    return c.z * mix(k.xxx, clamp(p - k.xxx, 0.0, 1.0), c.y);\n}\n"},
+        {"Color", "Cosine palette", "vec3 palette(float t, vec3 a, vec3 b, vec3 c, vec3 d) {\n    return a + b * cos(6.28318 * (c * t + d));\n}\n"},
+        {"Color", "Brightness of a color", "float luma(vec3 c) {\n    return dot(c, vec3(0.2126, 0.7152, 0.0722));\n}\n"},
+        {"Noise", "Hash (random number)", "float hash21(vec2 p) {\n    p = fract(p * vec2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n"},
+        {"Noise", "Value noise", "float valueNoise(vec2 p) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    vec2 u = f * f * (3.0 - 2.0 * f);\n    float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);\n    float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);\n    float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);\n    float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\n"},
+        {"Noise", "Fractal noise (fbm)", "float fbm(vec2 p) {\n    float value = 0.0;\n    float amplitude = 0.5;\n    for (int i = 0; i < 5; ++i) {\n        vec2 i0 = floor(p);\n        vec2 f = fract(p);\n        vec2 u = f * f * (3.0 - 2.0 * f);\n        float a = fract(sin(dot(i0, vec2(127.1, 311.7))) * 43758.5453);\n        float b = fract(sin(dot(i0 + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);\n        float c = fract(sin(dot(i0 + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);\n        float d = fract(sin(dot(i0 + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);\n        value += amplitude * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n        p = p * 2.03 + vec2(1.7, 9.2);\n        amplitude *= 0.5;\n    }\n    return value;\n}\n"},
+        {"Shapes", "Circle distance", "float sdCircle(vec2 p, float radius) {\n    return length(p) - radius;\n}\n"},
+        {"Shapes", "Box distance", "float sdBox(vec2 p, vec2 size) {\n    vec2 d = abs(p) - size;\n    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);\n}\n"},
+        {"Shapes", "Line segment distance", "float sdSegment(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a;\n    vec2 ba = b - a;\n    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);\n    return length(pa - ba * h);\n}\n"},
+        {"Shapes", "Soft edge from a distance", "float fill(float distance, float softness) {\n    return 1.0 - smoothstep(-softness, softness, distance);\n}\n"},
+        {"Shapes", "Smooth union", "float smoothMin(float a, float b, float k) {\n    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);\n    return mix(b, a, h) - k * h * (1.0 - h);\n}\n"},
+        {"Space", "Rotate 2D", "mat2 rotate2d(float angle) {\n    float s = sin(angle);\n    float c = cos(angle);\n    return mat2(c, -s, s, c);\n}\n"},
+        {"Space", "Mirror into segments (kaleidoscope)", "vec2 kaleido(vec2 p, float segments) {\n    float angle = atan(p.y, p.x);\n    float sector = 6.28318 / segments;\n    angle = mod(angle, sector);\n    angle = abs(angle - sector * 0.5);\n    return vec2(cos(angle), sin(angle)) * length(p);\n}\n"},
+        {"Space", "Polar coordinates", "vec2 toPolar(vec2 p) {\n    return vec2(length(p), atan(p.y, p.x));\n}\n"},
+        {"Space", "Repeat space", "vec2 repeat(vec2 p, vec2 cell) {\n    return mod(p + 0.5 * cell, cell) - 0.5 * cell;\n}\n"},
+        {"Motion", "Ease in and out", "float easeInOut(float t) {\n    t = clamp(t, 0.0, 1.0);\n    return t * t * (3.0 - 2.0 * t);\n}\n"},
+        {"Motion", "Pulse on the beat", "float pulse(float phase, float sharpness) {\n    return exp(-sharpness * fract(phase));\n}\n"},
+    };
     return list;
 }
 

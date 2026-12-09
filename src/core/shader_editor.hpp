@@ -75,6 +75,11 @@ public:
     bool indent(bool outdent);
     bool toggleComment();
     bool cutSelection(std::string& removed);
+    void select(size_t start, size_t end);
+    bool replaceRange(size_t start, size_t end, std::string_view text);
+    size_t replaceAll(std::string_view query, std::string_view replacement, bool matchCase, bool wholeWord);
+    bool duplicateLines();
+    bool moveLines(int direction);
 
     bool undo();
     bool redo();
@@ -303,5 +308,19 @@ struct Template {
 };
 
 const std::vector<Template>& templates();
+
+constexpr size_t kMaxFindResults = 5000;
+constexpr size_t kNoMatch = static_cast<size_t>(-1);
+
+std::vector<size_t> findAll(std::string_view text, std::string_view query, bool matchCase, bool wholeWord, size_t limit = kMaxFindResults);
+size_t matchingBracket(std::string_view text, size_t offset);
+
+struct Snippet {
+    const char* group;
+    const char* title;
+    const char* code;
+};
+
+const std::vector<Snippet>& snippets();
 
 }

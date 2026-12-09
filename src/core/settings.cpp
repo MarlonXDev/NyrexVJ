@@ -1,4 +1,5 @@
 #include "core/settings.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "core/color_lut.hpp"
 #include "core/linear_compose.hpp"

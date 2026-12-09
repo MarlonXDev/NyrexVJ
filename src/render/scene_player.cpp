@@ -1228,7 +1228,13 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         state.valid = true;
     }
     const FrustumPlanes frustum = frustumFromViewProjection(viewProj);
-    const float pulse = camera.authored ? 1.0f : 1.0f + 0.07f * frame.kick + 0.04f * frame.bass;
+    if (frame.editor && !member) {
+        lastEditorViewProj_ = viewProj;
+        lastEditorCenter_ = player.center_;
+        lastEditorRadius_ = player.radius_;
+        lastEditorValid_ = true;
+    }
+    const float pulse = camera.authored || frame.steady ? 1.0f : 1.0f + 0.07f * frame.kick + 0.04f * frame.bass;
     const Mat4 pivot = translation(player.center_) * scaling({pulse, pulse, pulse}) * translation(player.center_ * -1.0f);
 
     glUseProgram(p.id);

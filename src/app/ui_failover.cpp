@@ -201,7 +201,7 @@ void App::drawFailoverWindow() {
         if (ui::sliderFloat(trId("The primary counts as lost after (seconds)", "failoverLost"), &lost, 3.0f, 60.0f, "%.0f s")) {
             settings_.failoverLostAfter = failover::clampLostAfter(lost);
         }
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
+        if (ui::editCommitted()) {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("A short time reacts faster but may take over after a network hiccup."));

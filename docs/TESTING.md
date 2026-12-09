@@ -76,6 +76,12 @@ At 0.108.0 the program also has three test entry points for the interface: `Nyre
 
 The soak runs, the 4K smoke run and the other self tests are described under [Long runs](#long-runs---soak) and in the matrix below. A software renderer such as llvmpipe runs these commands, but its frame times say nothing about a graphics card.
 
+## How the build server runs the tests
+
+The `linux` job builds the program, runs `ctest`, the smoke run and the soak runs and packs the files. Right after the build it keeps the program, the plugins and two test helpers as the artifact `linux-selftest-build`. Four `linux-selftests` jobs then run the long self tests in parallel, each one part of `scripts/ci_selftests.sh`: part 1 the start, plugin, output, colour, collaboration and shader self tests, part 2 the network stream and recording tests, part 3 the two interface tests, the recovery and the library test, part 4 sync, standby, Unreal, 3D scenes, events, pixel mapping, video, restart and nodes. Every command of the former single step is in exactly one part. To run them on your own computer after a build: `bash scripts/ci_selftests.sh all` (or `1` to `4`), with a display and, for the video parts, `FFMPEG_SDK` set.
+
+The Linux and the Windows job keep a compiler cache (ccache) between runs, so a run only compiles the files that changed. The version and the build number live in the generated header `nyrexvj_build_info.h`, which only the files that print them include, so a new build number does not make every file compile again. Windows builds with Ninja and the Visual C++ tools; the program is still in `build/Release`. When ccache cannot be downloaded the build runs without it.
+
 ## The matrix
 
 The table is generated from `tests/hardware/matrix.json` and `tests/hardware/results.json` by `python3 scripts/check_test_matrix.py --write`. The script checks that every test it names exists (unit tests in `CMakeLists.txt`, options in `src/main.cpp`, scripts, documents, sources), that results are complete, and that the table below is current. A result marked `hardware` is refused when its environment names a software renderer or a virtual machine.

@@ -542,7 +542,7 @@ void App::drawOscOutSection() {
     if (ui::sliderInt(trId("Updates per second", "oscOutRate"), &rate, 10, 120)) {
         settings_.oscOutRate = rate;
     }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
+    if (ui::editCommitted()) {
         persist();
     }
     if (ImGui::Checkbox(trId("Send spectrum bands", "oscOutSpectrum"), &settings_.oscOutSpectrum)) {

@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/ui_common.hpp"
 #include "app/ui_hdr.hpp"

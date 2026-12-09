@@ -16,6 +16,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -43,6 +44,51 @@ struct Commands {
     bool save = false;
     bool compileNow = false;
 };
+
+void refreshFind(Dialog& d) {
+    const std::string query = d.findBuffer;
+    if (d.findRevision == d.model.revision() && query == d.findQuery && d.findCase == d.findCaseUsed && d.findWord == d.findWordUsed) {
+        return;
+    }
+    d.findQuery = query;
+    d.findCaseUsed = d.findCase;
+    d.findWordUsed = d.findWord;
+    d.findRevision = d.model.revision();
+    d.findHits = se::findAll(d.model.text(), query, d.findCase, d.findWord);
+}
+
+int currentHit(const Dialog& d) {
+    const auto [a, b] = d.model.selection();
+    if (b - a != d.findQuery.size() || d.findQuery.empty()) {
+        return -1;
+    }
+    const auto it = std::lower_bound(d.findHits.begin(), d.findHits.end(), a);
+    return it != d.findHits.end() && *it == a ? static_cast<int>(it - d.findHits.begin()) : -1;
+}
+
+bool findStep(Dialog& d, bool forward) {
+    refreshFind(d);
+    if (d.findHits.empty()) {
+        return false;
+    }
+    const auto [a, b] = d.model.selection();
+    size_t target = 0;
+    if (forward) {
+        const auto it = std::lower_bound(d.findHits.begin(), d.findHits.end(), b);
+        target = it == d.findHits.end() ? d.findHits.front() : *it;
+    } else {
+        const auto it = std::lower_bound(d.findHits.begin(), d.findHits.end(), a);
+        target = it == d.findHits.begin() ? d.findHits.back() : *(it - 1);
+    }
+    d.model.select(target, target + d.findQuery.size());
+    d.scrollToCursor = true;
+    d.jumpLine = static_cast<int>(d.model.positionOf(target).line);
+    return true;
+}
+
+bool isBracket(char c) {
+    return c == '(' || c == ')' || c == '[' || c == ']' || c == '{' || c == '}';
+}
 
 ImU32 colorFor(se::TokenKind kind) {
     switch (kind) {
@@ -405,8 +451,8 @@ void drawLineText(ImDrawList* list, ImVec2 position, std::string_view line, cons
 std::string shortcutFooter() {
     const std::string save = editorShortcutText(shortcuts::Action::ShaderSave);
     const std::string compile = editorShortcutText(shortcuts::Action::ShaderCompile);
-    char text[200];
-    std::snprintf(text, sizeof(text), tr("%s saves, %s compiles, Ctrl+/ comments, Tab indents"), save.empty() ? "-" : save.c_str(), compile.empty() ? "-" : compile.c_str());
+    char text[400];
+    std::snprintf(text, sizeof(text), tr("%s saves, %s compiles, Ctrl+/ comments, Tab indents, Ctrl+D duplicates lines, Alt+Up/Down moves lines, Ctrl+F finds, Ctrl+G goes to a line, Ctrl+mouse wheel zooms"), save.empty() ? "-" : save.c_str(), compile.empty() ? "-" : compile.c_str());
     return text;
 }
 
@@ -442,8 +488,15 @@ bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
     };
     navigate(ImGuiKey_LeftArrow, se::Move::Left, se::Move::WordLeft);
     navigate(ImGuiKey_RightArrow, se::Move::Right, se::Move::WordRight);
-    navigate(ImGuiKey_UpArrow, se::Move::Up, se::Move::Up);
-    navigate(ImGuiKey_DownArrow, se::Move::Down, se::Move::Down);
+    const bool alt = io.KeyAlt && !io.KeyCtrl;
+    if (alt && pressed(ImGuiKey_UpArrow)) {
+        model.moveLines(-1);
+    } else if (alt && pressed(ImGuiKey_DownArrow)) {
+        model.moveLines(1);
+    } else {
+        navigate(ImGuiKey_UpArrow, se::Move::Up, se::Move::Up);
+        navigate(ImGuiKey_DownArrow, se::Move::Down, se::Move::Down);
+    }
     navigate(ImGuiKey_Home, se::Move::LineStart, se::Move::DocStart);
     navigate(ImGuiKey_End, se::Move::LineEnd, se::Move::DocEnd);
     navigate(ImGuiKey_PageUp, se::Move::PageUp, se::Move::PageUp);
@@ -496,6 +549,22 @@ bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
         if (pressed(ImGuiKey_Slash)) {
             model.toggleComment();
         }
+        if (pressed(ImGuiKey_D)) {
+            model.duplicateLines();
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_F, false) || ImGui::IsKeyPressed(ImGuiKey_H, false)) {
+            d.findOpen = true;
+            d.replaceOpen = d.replaceOpen || ImGui::IsKeyPressed(ImGuiKey_H, false);
+            d.findFocus = true;
+            if (model.hasSelection() && model.selectedText().find('\n') == std::string::npos) {
+                std::snprintf(d.findBuffer, sizeof(d.findBuffer), "%s", model.selectedText().c_str());
+            }
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_G, false)) {
+            d.gotoOpen = true;
+            d.gotoFocus = true;
+            d.gotoLine = static_cast<int>(model.positionOf(model.cursor()).line) + 1;
+        }
     }
     if (editorShortcutPressed(shortcuts::Action::ShaderSave)) {
         commands.save = true;
@@ -515,12 +584,16 @@ bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
 void drawEditor(Dialog& d, float height, double now, Commands& commands, bool windowBusy) {
     ImGuiIO& io = ImGui::GetIO();
     se::EditModel& model = d.model;
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * d.fontScale);
     const float lineHeight = std::floor(ImGui::GetTextLineHeight() + 3.0f);
     const float padding = 6.0f;
     const ImVec2 childSize(0.0f, height);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.07f, 0.07f, 0.08f, 1.0f));
-    ImGui::BeginChild("##shaderCode", childSize, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs);
+    ImGui::BeginChild("##shaderCode", childSize, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs | (io.KeyCtrl ? ImGuiWindowFlags_NoScrollWithMouse : 0));
     ImGui::PopStyleColor();
+    if (io.KeyCtrl && io.MouseWheel != 0.0f && ImGui::IsWindowHovered()) {
+        d.fontScale = std::clamp(d.fontScale + (io.MouseWheel > 0.0f ? 0.1f : -0.1f), 0.6f, 2.5f);
+    }
 
     if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         d.editorActive = ImGui::IsWindowHovered() && !windowBusy;
@@ -542,6 +615,9 @@ void drawEditor(Dialog& d, float height, double now, Commands& commands, bool wi
         }
     }
     updateSpans(d);
+    if (d.findOpen) {
+        refreshFind(d);
+    }
 
     const size_t lines = model.lineCount();
     const int digits = static_cast<int>(std::to_string(lines).size());
@@ -658,7 +734,40 @@ void drawEditor(Dialog& d, float height, double now, Commands& commands, bool wi
                 list->AddRectFilled(ImVec2(x0, y), ImVec2(std::max(x1, x0 + 2.0f), y + lineHeight), IM_COL32(70, 110, 170, 150));
             }
         }
+        if (d.findOpen && !d.findHits.empty() && !d.findQuery.empty()) {
+            const size_t lineStart = model.lineStart(i);
+            const size_t lineEnd = lineStart + text.size();
+            for (auto it = std::lower_bound(d.findHits.begin(), d.findHits.end(), lineStart); it != d.findHits.end() && *it < lineEnd; ++it) {
+                const size_t from = *it - lineStart;
+                const size_t to = std::min(from + d.findQuery.size(), text.size());
+                const float x0 = textLeft + prefixWidth(text, std::min(from, drawLimit(text)));
+                const float x1 = textLeft + prefixWidth(text, std::min(to, drawLimit(text)));
+                list->AddRectFilled(ImVec2(x0, y + 1.0f), ImVec2(std::max(x1, x0 + 2.0f), y + lineHeight - 1.0f), IM_COL32(230, 180, 40, 70));
+                list->AddRect(ImVec2(x0, y + 1.0f), ImVec2(std::max(x1, x0 + 2.0f), y + lineHeight - 1.0f), IM_COL32(230, 180, 40, 180));
+            }
+        }
         drawLineText(list, ImVec2(textLeft, y + 1.0f), text, i < d.spans.size() ? d.spans[i] : std::vector<se::Span>());
+    }
+    if (d.editorActive && !model.hasSelection()) {
+        const size_t cursor = model.cursor();
+        const size_t partner = se::matchingBracket(model.text(), cursor);
+        if (partner != se::kNoMatch) {
+            const size_t own = cursor < model.size() && isBracket(model.text()[cursor]) && se::matchingBracket(model.text(), cursor) == partner ? cursor : cursor - 1;
+            for (size_t at : {own, partner}) {
+                const se::Position position = model.positionOf(at);
+                if (position.line < first || position.line >= last) {
+                    continue;
+                }
+                const std::string_view text = model.lineText(position.line);
+                if (position.column + 1 > drawLimit(text)) {
+                    continue;
+                }
+                const float x0 = textLeft + prefixWidth(text, position.column);
+                const float x1 = textLeft + prefixWidth(text, position.column + 1);
+                const float y = origin.y + static_cast<float>(position.line) * lineHeight;
+                list->AddRect(ImVec2(x0 - 1.0f, y + 1.0f), ImVec2(x1 + 1.0f, y + lineHeight - 1.0f), IM_COL32(120, 220, 255, 220), 2.0f, 0, 1.5f);
+            }
+        }
     }
     if (d.editorActive && std::fmod(now - d.caretStart, 1.06) < 0.62) {
         const se::Position position = model.positionOf(model.cursor());
@@ -740,6 +849,7 @@ void drawEditor(Dialog& d, float height, double now, Commands& commands, bool wi
         d.jumpLine = -1;
     }
     ImGui::EndChild();
+    ImGui::PopFont();
 }
 
 void drawChecker(ImDrawList* list, ImVec2 min, ImVec2 max) {
@@ -923,7 +1033,172 @@ void App::drawShaderEditor() {
         d.scheduler.reset();
         d.needSubmit = true;
     }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Insert"))) {
+        ImGui::OpenPopup("##shaderSnippets");
+    }
+    ImGui::SetItemTooltip("%s", tr("Ready-made GLSL functions. They are put above the main function."));
+    if (ImGui::BeginPopup("##shaderSnippets")) {
+        const std::vector<se::Snippet>& list = se::snippets();
+        std::string group;
+        bool groupOpen = false;
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (group != list[i].group) {
+                if (groupOpen) {
+                    ImGui::EndMenu();
+                }
+                group = list[i].group;
+                groupOpen = ImGui::BeginMenu(tr(list[i].group));
+            }
+            if (groupOpen && ImGui::MenuItem(tr(list[i].title))) {
+                const std::string& text = d.model.text();
+                size_t at = std::string::npos;
+                for (const char* marker : {"void mainImage", "void main"}) {
+                    at = text.find(marker);
+                    if (at != std::string::npos) {
+                        break;
+                    }
+                }
+                if (at == std::string::npos) {
+                    at = d.model.cursor();
+                } else {
+                    at = d.model.lineStart(d.model.lineOfOffset(at));
+                }
+                const std::string code = std::string(list[i].code) + "\n";
+                d.model.select(at, at);
+                if (d.model.insertText(code)) {
+                    d.model.select(at, at + code.size() - 1);
+                    d.scheduler.edited(now);
+                    d.jumpLine = static_cast<int>(d.model.lineOfOffset(at));
+                    say(d, std::string(tr("Inserted")) + ": " + tr(list[i].title), false);
+                }
+            }
+        }
+        if (groupOpen) {
+            ImGui::EndMenu();
+        }
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Find"))) {
+        d.findOpen = !d.findOpen;
+        d.findFocus = d.findOpen;
+    }
+    ImGui::SetItemTooltip("%s", tr("Find and replace (Ctrl + F, Ctrl + H)"));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Go to line"))) {
+        d.gotoOpen = !d.gotoOpen;
+        d.gotoFocus = d.gotoOpen;
+        d.gotoLine = static_cast<int>(d.model.positionOf(d.model.cursor()).line) + 1;
+    }
+    ImGui::SetItemTooltip("%s", "Ctrl + G");
     ImGui::EndDisabled();
+
+    if (d.findOpen && !modalOpen) {
+        refreshFind(d);
+        if (d.findFocus) {
+            ImGui::SetKeyboardFocusHere();
+            d.findFocus = false;
+        }
+        ImGui::SetNextItemWidth(220.0f);
+        const bool enter = ImGui::InputTextWithHint("##shaderFind", tr("Find"), d.findBuffer, sizeof(d.findBuffer), ImGuiInputTextFlags_EnterReturnsTrue);
+        if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            d.findOpen = false;
+            d.editorActive = true;
+        }
+        if (enter) {
+            refreshFind(d);
+            findStep(d, !ImGui::GetIO().KeyShift);
+            ImGui::SetKeyboardFocusHere(-1);
+        }
+        ImGui::SameLine();
+        if (ImGui::ArrowButton("##findPrevious", ImGuiDir_Up)) {
+            findStep(d, false);
+        }
+        ImGui::SetItemTooltip("%s", tr("Previous match (Shift + Enter)"));
+        ImGui::SameLine();
+        if (ImGui::ArrowButton("##findNext", ImGuiDir_Down)) {
+            findStep(d, true);
+        }
+        ImGui::SetItemTooltip("%s", tr("Next match (Enter)"));
+        ImGui::SameLine();
+        ImGui::Checkbox(tr("Match case"), &d.findCase);
+        ImGui::SameLine();
+        ImGui::Checkbox(tr("Whole word"), &d.findWord);
+        ImGui::SameLine();
+        refreshFind(d);
+        if (d.findQuery.empty()) {
+            ImGui::TextDisabled("%s", "");
+        } else if (d.findHits.empty()) {
+            ImGui::TextColored(kWarn, "%s", tr("No matches"));
+        } else {
+            char count[64];
+            const int current = currentHit(d);
+            if (current >= 0) {
+                std::snprintf(count, sizeof(count), tr("%d of %d"), current + 1, static_cast<int>(d.findHits.size()));
+            } else {
+                std::snprintf(count, sizeof(count), tr("%d matches"), static_cast<int>(d.findHits.size()));
+            }
+            ImGui::TextDisabled("%s", count);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(d.replaceOpen ? tr("Hide replace") : tr("Replace..."))) {
+            d.replaceOpen = !d.replaceOpen;
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("x##closeFind")) {
+            d.findOpen = false;
+        }
+        if (d.replaceOpen) {
+            ImGui::SetNextItemWidth(220.0f);
+            const bool replaceEnter = ImGui::InputTextWithHint("##shaderReplace", tr("Replace with"), d.replaceBuffer, sizeof(d.replaceBuffer), ImGuiInputTextFlags_EnterReturnsTrue);
+            ImGui::SameLine();
+            ImGui::BeginDisabled(d.findHits.empty());
+            if (ImGui::Button(tr("Replace")) || replaceEnter) {
+                if (currentHit(d) >= 0) {
+                    const auto [a, b] = d.model.selection();
+                    if (d.model.replaceRange(a, b, d.replaceBuffer)) {
+                        d.scheduler.edited(now);
+                        d.model.select(a + std::strlen(d.replaceBuffer), a + std::strlen(d.replaceBuffer));
+                    }
+                }
+                findStep(d, true);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Replace all"))) {
+                const size_t count = d.model.replaceAll(d.findQuery, d.replaceBuffer, d.findCase, d.findWord);
+                if (count > 0) {
+                    d.scheduler.edited(now);
+                    say(d, std::string(tr("Replaced: ")) + std::to_string(count), false);
+                }
+            }
+            ImGui::EndDisabled();
+        }
+    }
+    if (d.gotoOpen && !modalOpen) {
+        if (d.gotoFocus) {
+            ImGui::SetKeyboardFocusHere();
+            d.gotoFocus = false;
+        }
+        ImGui::SetNextItemWidth(120.0f);
+        const bool go = ImGui::InputInt(trId("Line", "shaderGoto"), &d.gotoLine, 1, 10, ImGuiInputTextFlags_EnterReturnsTrue);
+        if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            d.gotoOpen = false;
+            d.editorActive = true;
+        }
+        d.gotoLine = std::clamp(d.gotoLine, 1, static_cast<int>(d.model.lineCount()));
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Go")) || (go && ImGui::IsKeyPressed(ImGuiKey_Enter, false))) {
+            const size_t line = static_cast<size_t>(d.gotoLine - 1);
+            d.model.setCursor(d.model.lineStart(line), false);
+            d.jumpLine = static_cast<int>(line);
+            d.gotoOpen = false;
+            d.editorActive = true;
+            d.caretStart = now;
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("1 - %d", static_cast<int>(d.model.lineCount()));
+    }
 
     if (d.diskGone || d.diskChanged) {
         ImGui::PushStyleColor(ImGuiCol_Text, kWarn);

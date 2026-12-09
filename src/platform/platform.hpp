@@ -55,6 +55,7 @@ int processThreadCount();
 int processHandleCount();
 void sleepPrecise(double seconds);
 void setModalLoopTick(void* nativeWindow, const std::function<void()>& tick);
+void watchModalLoop(void* nativeWindow, bool watch);
 void setCurrentThreadBackground(bool background);
 unsigned long currentProcessId();
 bool processAlive(unsigned long pid);

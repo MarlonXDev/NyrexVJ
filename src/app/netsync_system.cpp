@@ -1,4 +1,5 @@
 #include "app/netsync_system.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "control/netsync_key.hpp"
 #include "core/log.hpp"

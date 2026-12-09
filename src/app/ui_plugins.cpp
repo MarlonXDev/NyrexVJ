@@ -116,7 +116,7 @@ void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source, bool 
                 next.number = value;
                 changed = true;
             }
-            commit = ImGui::IsItemDeactivatedAfterEdit();
+            commit = ui::editCommitted();
             break;
         }
         case PluginParamType::Integer: {
@@ -126,7 +126,7 @@ void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source, bool 
                 next.number = value;
                 changed = true;
             }
-            commit = ImGui::IsItemDeactivatedAfterEdit();
+            commit = ui::editCommitted();
             break;
         }
         case PluginParamType::Boolean: {
@@ -258,7 +258,7 @@ void drawParameters(PluginHost& host, const std::string& key) {
         if (ui::sliderFloat(source->parameterNames[static_cast<size_t>(p)].c_str(), &value, 0.0f, 1.0f, "%.2f")) {
             host.setParameter(key, p, value);
         }
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
+        if (ui::editCommitted()) {
             host.saveConfig();
         }
         ImGui::PopID();

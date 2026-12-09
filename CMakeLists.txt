@@ -21,6 +21,7 @@ if(NYREXVJ_RELEASE)
 else()
     set(NYREXVJ_VERSION_STRING "${PROJECT_VERSION}-dev")
 endif()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/nyrexvj_build_info.h" CONTENT "#pragma once\n#ifndef NYREXVJ_VERSION\n#define NYREXVJ_VERSION \"@NYREXVJ_VERSION_STRING@\"\n#endif\n#ifndef NYREXVJ_BUILD_NUMBER\n#define NYREXVJ_BUILD_NUMBER @NYREXVJ_BUILD_NUMBER@\n#endif\n" @ONLY)
 
 include(FetchContent)
 
@@ -194,6 +195,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/i18n_da.cpp
     src/core/i18n_ko.cpp
     src/core/i18n_zh.cpp
+    src/core/i18n_extra.cpp
+    src/core/keyboard_layout.cpp
     src/audio/audio_analyzer.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
@@ -250,6 +253,7 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/builtin_docs.cpp
     src/scene3d/doc_build.cpp
     src/scene3d/geometry_graph.cpp
+    src/scene3d/gizmo_math.cpp
     src/scene3d/glb_writer.cpp
     src/scene3d/gltf.cpp
     src/scene3d/gltf_compression.cpp
@@ -519,10 +523,7 @@ endif()
 target_include_directories(nvj_core PUBLIC src plugins/include)
 target_include_directories(nvj_core SYSTEM PUBLIC third_party/json)
 target_include_directories(nvj_core SYSTEM PRIVATE third_party/stb ${imgui_SOURCE_DIR})
-target_compile_definitions(nvj_core PUBLIC
-    NYREXVJ_VERSION="${NYREXVJ_VERSION_STRING}"
-    NYREXVJ_BUILD_NUMBER=${NYREXVJ_BUILD_NUMBER}
-)
+target_include_directories(nvj_core PUBLIC ${CMAKE_BINARY_DIR}/generated)
 
 if(WIN32)
     target_link_libraries(nvj_core PUBLIC winhttp shell32 ole32 ws2_32 winmm psapi bcrypt advapi32)
@@ -992,6 +993,15 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_genlock_status_tests PRIVATE nvj_core)
     target_include_directories(nvj_genlock_status_tests PRIVATE tests)
     add_test(NAME nvj_genlock_status_tests COMMAND nvj_genlock_status_tests)
+
+    add_executable(nvj_keyboard_layout_tests tests/test_keyboard_layout.cpp)
+    target_link_libraries(nvj_keyboard_layout_tests PRIVATE nvj_core)
+    target_include_directories(nvj_keyboard_layout_tests PRIVATE tests)
+    add_test(NAME nvj_keyboard_layout_tests COMMAND nvj_keyboard_layout_tests)
+    add_executable(nvj_gizmo_tests tests/test_gizmo.cpp)
+    target_link_libraries(nvj_gizmo_tests PRIVATE nvj_core)
+    target_include_directories(nvj_gizmo_tests PRIVATE tests)
+    add_test(NAME nvj_gizmo_tests COMMAND nvj_gizmo_tests)
 
     add_executable(nvj_swap_group_tests tests/test_swap_group.cpp)
     target_link_libraries(nvj_swap_group_tests PRIVATE nvj_core)

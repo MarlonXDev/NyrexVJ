@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/ui_changelog.hpp"
 #include "app/ui_common.hpp"
@@ -38,16 +39,16 @@ void App::drawWelcome() {
 
     ImGui::SameLine(ImGui::GetWindowWidth() - 190.0f);
     ImGui::SetNextItemWidth(ui::px(160.0f));
-    if (ui::beginCombo("##welcomeLanguage", languageLabel(currentLanguage()))) {
-        for (int i = 0; i < languageCount(); ++i) {
-            Language language = static_cast<Language>(i);
-            if (ImGui::Selectable(languageLabel(language), currentLanguage() == language)) {
-                setLanguageAndSave(language);
-            }
-        }
+    if (ui::beginCombo("##welcomeLanguage", languageLabel(currentLanguage()), ImGuiComboFlags_HeightLargest)) {
+        drawLanguageChoices();
         ImGui::EndCombo();
     }
 
+    if (isMachineTranslated(currentLanguage())) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.78f, 0.40f, 1.0f));
+        ImGui::TextWrapped("%s", tr("This language was translated with AI and may not be completely correct. Corrections are welcome on GitHub."));
+        ImGui::PopStyleColor();
+    }
     ImGui::Spacing();
     if (welcomeFirstRun_) {
         ImGui::TextWrapped("%s", tr("NyrexVJ is a live visuals program for VRChat events and parties. Trigger clips, stack effects, let everything follow your music and send the picture to OBS."));

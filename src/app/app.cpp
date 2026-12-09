@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 #include "app/shortcut_keys.hpp"
 #include "control/plugin_sync_session.hpp"
 
@@ -806,6 +807,48 @@ void App::setLanguageAndSave(Language language) {
     saveSettings(settings_);
 }
 
+void App::drawLanguageChoices() {
+    if (ImGui::IsWindowAppearing()) {
+        languageSearch_[0] = '\0';
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetNextItemWidth(std::max(ui::px(220.0f), ImGui::GetContentRegionAvail().x));
+    const bool pickFirst = ImGui::InputTextWithHint("##languageSearch", tr("Search languages"), languageSearch_, sizeof(languageSearch_), ImGuiInputTextFlags_EnterReturnsTrue);
+    ImGui::Separator();
+    bool any = false;
+    const float listHeight = std::min(ui::px(360.0f), ImGui::GetTextLineHeightWithSpacing() * static_cast<float>(languageCount()) + ui::px(4.0f));
+    ImGui::BeginChild("##languageList", ImVec2(std::max(ui::px(220.0f), ImGui::GetContentRegionAvail().x), listHeight), ImGuiChildFlags_None);
+    for (int i = 0; i < languageCount(); ++i) {
+        const Language language = static_cast<Language>(i);
+        if (!languageMatches(language, languageSearch_)) {
+            continue;
+        }
+        const bool current = currentLanguage() == language;
+        ImGui::PushID(i);
+        bool chosen = ImGui::Selectable(languageLabel(language), current, ImGuiSelectableFlags_DontClosePopups);
+        if (current && ImGui::IsWindowAppearing()) {
+            ImGui::SetScrollHereY(0.5f);
+        }
+        if (isPartialLanguage(language)) {
+            const char* note = tr("partly translated");
+            const float noteWidth = ImGui::CalcTextSize(note).x;
+            ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - noteWidth, ImGui::CalcTextSize(languageLabel(language)).x + ui::px(16.0f)));
+            ImGui::TextDisabled("%s", note);
+        }
+        chosen = chosen || (pickFirst && !any);
+        any = true;
+        if (chosen) {
+            setLanguageAndSave(language);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::PopID();
+    }
+    if (!any) {
+        ImGui::TextDisabled("%s", tr("No language matches the search"));
+    }
+    ImGui::EndChild();
+}
+
 void App::updateAudio(double dt) {
     audioHub_.setReconnect(settings_.audioReconnect);
     audioHub_.setInputGain(0, settings_.audioGain);
@@ -1470,6 +1513,50 @@ void App::handleShortcuts() {
             openManual(std::string());
         }
     }
+    if (shortcutPressed(Action::NextColumn) || shortcutPressed(Action::PreviousColumn)) {
+        int current = -1;
+        for (const Layer& layer : engine_.comp.layers) {
+            current = std::max(current, layer.activeColumn);
+        }
+        const int step = shortcutPressed(Action::NextColumn) ? 1 : -1;
+        const int column = current < 0 ? (step > 0 ? 0 : kColumnCount - 1) : (current + step + kColumnCount) % kColumnCount;
+        engine_.requestTriggerColumn(column);
+    }
+    if (shortcutPressed(Action::ClearLayer)) {
+        engine_.clearLayer(selectedLayer_);
+    }
+    if (shortcutPressed(Action::ClearAllLayers)) {
+        for (int layer = 0; layer < kLayerCount; ++layer) {
+            engine_.clearLayer(layer);
+        }
+    }
+    if (shortcutPressed(Action::CrossfaderA)) {
+        engine_.comp.crossfader.position = 0.0f;
+    } else if (shortcutPressed(Action::CrossfaderB)) {
+        engine_.comp.crossfader.position = 1.0f;
+    } else if (shortcutPressed(Action::CrossfaderCenter)) {
+        engine_.comp.crossfader.position = 0.5f;
+    }
+    if (shortcutPressed(Action::ResyncBeat)) {
+        engine_.resync();
+    }
+    if (shortcutPressed(Action::OpenCreator)) {
+        openCreator();
+    }
+    if (shortcutPressed(Action::OpenShaderEditor)) {
+        if (shaderEditor_.open) {
+            shaderEditor_.open = false;
+        } else {
+            openShaderEditor(std::string());
+        }
+    }
+    if (shortcutPressed(Action::ToggleTimeline)) {
+        timelineOpen_ = !timelineOpen_;
+        timelineFocus_ = timelineOpen_;
+    }
+    if (shortcutPressed(Action::OpenMediaManager)) {
+        mediaManagerOpen_ = !mediaManagerOpen_;
+    }
     if (shortcutPressed(Action::InterfaceLarger)) {
         changeInterfaceScale(1);
     } else if (shortcutPressed(Action::InterfaceSmaller)) {
@@ -1925,12 +2012,7 @@ void App::drawMenuBar() {
         }
         ImGui::Separator();
         if (ImGui::BeginMenu(tr("Language"))) {
-            for (int i = 0; i < languageCount(); ++i) {
-                Language language = static_cast<Language>(i);
-                if (ImGui::MenuItem(languageLabel(language), nullptr, currentLanguage() == language)) {
-                    setLanguageAndSave(language);
-                }
-            }
+            drawLanguageChoices();
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem(tr("Check for updates"), nullptr, false, !updater_.busy())) {

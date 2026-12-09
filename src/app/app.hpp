@@ -236,6 +236,7 @@ private:
     void drawViewMenu();
     void drawWorkspacePanel();
     void drawShortcutsPage();
+    void drawKeyboardView();
     void drawShortcutPresets();
     void drawInterfaceOptions();
     void drawMenuBar();
@@ -590,6 +591,7 @@ private:
     void openOutputWindowsNormally();
     void updateAudio(double dt);
     void setLanguageAndSave(Language language);
+    void drawLanguageChoices();
     void openWelcome(bool firstRun);
 
     std::unique_ptr<PluginHost> plugins_;
@@ -640,6 +642,7 @@ private:
     bool eventsExpandAll_ = false;
     int eventPickNode_ = 0;
     bool eventPickRequest_ = false;
+    char languageSearch_[64] = {};
     char eventFilter_[64] = {};
     KnobRunner knobs_;
     bool dashboardOpen_ = false;
@@ -856,6 +859,8 @@ private:
     shortcuts::Table shortcuts_;
     std::string shortcutsPath_;
     int shortcutCapture_ = -1;
+    int keyboardScope_ = -1;
+    int keyboardMods_ = 0;
     std::string shortcutMessage_;
     std::string shortcutPresetFolder_;
     char shortcutPresetNameBuf_[64] = {};

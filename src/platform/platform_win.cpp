@@ -5,6 +5,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <cstddef>
+#include <vector>
 #include <windows.h>
 #include <psapi.h>
 #include <tlhelp32.h>
@@ -752,8 +754,11 @@ void sleepPrecise(double seconds) {
 namespace {
 
 ModalLoopPump modalPump;
-HWND modalWindow = nullptr;
-WNDPROC modalOriginalProc = nullptr;
+struct ModalHook {
+    HWND window = nullptr;
+    WNDPROC original = nullptr;
+};
+std::vector<ModalHook> modalHooks;
 constexpr UINT_PTR kModalTimerId = 0x4E56;
 constexpr UINT kModalTimerMilliseconds = 8;
 constexpr double kModalMinimumGap = 0.004;
@@ -762,33 +767,46 @@ double modalNow() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+WNDPROC modalOriginal(HWND window) {
+    for (const ModalHook& hook : modalHooks) {
+        if (hook.window == window) {
+            return hook.original;
+        }
+    }
+    return nullptr;
+}
+
 void modalEnter(HWND window) {
     modalPump.enter(modalNow());
     SetTimer(window, kModalTimerId, kModalTimerMilliseconds, nullptr);
 }
 
 void modalLeave(HWND window) {
+    KillTimer(window, kModalTimerId);
     ModalLoopStats stats;
     if (!modalPump.leave(modalNow(), stats)) {
         return;
     }
-    KillTimer(window, kModalTimerId);
     char text[200];
     std::snprintf(text, sizeof(text), "Window move or menu loop: %ld frames in %.2f s, longest gap %.0f ms", stats.ticks, stats.seconds, stats.longestGap * 1000.0);
     logLine(text);
 }
 
 LRESULT CALLBACK modalWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    const WNDPROC original = modalOriginal(window);
+    if (original == nullptr) {
+        return DefWindowProcW(window, message, wParam, lParam);
+    }
     switch (message) {
     case WM_ENTERSIZEMOVE:
     case WM_ENTERMENULOOP: {
-        const LRESULT result = CallWindowProcW(modalOriginalProc, window, message, wParam, lParam);
+        const LRESULT result = CallWindowProcW(original, window, message, wParam, lParam);
         modalEnter(window);
         return result;
     }
     case WM_EXITSIZEMOVE:
     case WM_EXITMENULOOP: {
-        const LRESULT result = CallWindowProcW(modalOriginalProc, window, message, wParam, lParam);
+        const LRESULT result = CallWindowProcW(original, window, message, wParam, lParam);
         modalLeave(window);
         return result;
     }
@@ -799,14 +817,45 @@ LRESULT CALLBACK modalWindowProc(HWND window, UINT message, WPARAM wParam, LPARA
         }
         break;
     case WM_WINDOWPOSCHANGED: {
-        const LRESULT result = CallWindowProcW(modalOriginalProc, window, message, wParam, lParam);
+        const LRESULT result = CallWindowProcW(original, window, message, wParam, lParam);
         modalPump.pulse(modalNow(), kModalMinimumGap);
         return result;
     }
     default:
         break;
     }
-    return CallWindowProcW(modalOriginalProc, window, message, wParam, lParam);
+    return CallWindowProcW(original, window, message, wParam, lParam);
+}
+
+void hookModalWindow(HWND window) {
+    if (window == nullptr || !IsWindow(window) || modalOriginal(window) != nullptr) {
+        return;
+    }
+    SetLastError(0);
+    const LONG_PTR previous = GetWindowLongPtrW(window, GWLP_WNDPROC);
+    if (previous == 0) {
+        logLine("The window move loop hook could not be installed");
+        return;
+    }
+    modalHooks.push_back(ModalHook{window, reinterpret_cast<WNDPROC>(previous)});
+    if (SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&modalWindowProc)) == 0 && GetLastError() != 0) {
+        modalHooks.pop_back();
+        logLine("The window move loop hook could not be installed");
+    }
+}
+
+void unhookModalWindow(HWND window) {
+    for (size_t i = 0; i < modalHooks.size(); ++i) {
+        if (modalHooks[i].window != window) {
+            continue;
+        }
+        KillTimer(window, kModalTimerId);
+        if (IsWindow(window) && GetWindowLongPtrW(window, GWLP_WNDPROC) == reinterpret_cast<LONG_PTR>(&modalWindowProc)) {
+            SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(modalHooks[i].original));
+        }
+        modalHooks.erase(modalHooks.begin() + static_cast<std::ptrdiff_t>(i));
+        return;
+    }
 }
 
 }
@@ -815,26 +864,21 @@ void setModalLoopTick(void* nativeWindow, const std::function<void()>& tick) {
     HWND window = static_cast<HWND>(nativeWindow);
     if (tick) {
         modalPump.setTick(tick);
-        if (modalWindow == nullptr && window != nullptr && IsWindow(window)) {
-            SetLastError(0);
-            const LONG_PTR previous = SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&modalWindowProc));
-            if (previous != 0) {
-                modalOriginalProc = reinterpret_cast<WNDPROC>(previous);
-                modalWindow = window;
-            } else {
-                logLine("The window move loop hook could not be installed");
-            }
-        }
+        hookModalWindow(window);
         return;
     }
     modalPump.setTick(nullptr);
-    if (modalWindow != nullptr) {
-        KillTimer(modalWindow, kModalTimerId);
-        if (IsWindow(modalWindow) && GetWindowLongPtrW(modalWindow, GWLP_WNDPROC) == reinterpret_cast<LONG_PTR>(&modalWindowProc)) {
-            SetWindowLongPtrW(modalWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(modalOriginalProc));
-        }
-        modalWindow = nullptr;
-        modalOriginalProc = nullptr;
+    while (!modalHooks.empty()) {
+        unhookModalWindow(modalHooks.back().window);
+    }
+}
+
+void watchModalLoop(void* nativeWindow, bool watch) {
+    HWND window = static_cast<HWND>(nativeWindow);
+    if (watch) {
+        hookModalWindow(window);
+    } else {
+        unhookModalWindow(window);
     }
 }
 

@@ -192,6 +192,8 @@ void sleepPrecise(double seconds) {
     }
 }
 
+void watchModalLoop(void*, bool) {}
+
 void setModalLoopTick(void*, const std::function<void()>&) {
 }
 

@@ -1,4 +1,5 @@
 #include "update/update_logic.hpp"
+#include "nyrexvj_build_info.h"
 
 #include <nlohmann/json.hpp>
 

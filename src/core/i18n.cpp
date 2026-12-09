@@ -57,11 +57,14 @@ constexpr BuiltInInfo kBuiltIn[kBuiltInLanguageCount] = {
     {"zh", "Chinese", "\xE7\xAE\x80\xE4\xBD\x93\xE4\xB8\xAD\xE6\x96\x87", FontScript::Chinese},
 };
 
+constexpr const char* kBuiltInEnglish[kBuiltInLanguageCount] = {"English", "German", "Spanish", "French", "Italian", "Portuguese", "Dutch", "Japanese", "Polish", "Russian", "Turkish", "Swedish", "Czech", "Danish", "Korean", "Chinese Simplified"};
+
 bool gScriptAvailable[kFontScriptCount] = {true, false, false, false, false};
 
 Language gLanguage = Language::English;
 LanguageData* gActive = nullptr;
 std::unique_ptr<LanguageData> gBuiltInData[kBuiltInLanguageCount];
+std::unique_ptr<LanguageData> gExtraData[kExtraLanguageCount];
 std::vector<std::unique_ptr<LanguageData>> gUserData;
 std::vector<std::unique_ptr<LanguageData>> gRetired;
 
@@ -88,6 +91,21 @@ LanguageData& builtInData(Language language) {
     return *gBuiltInData[index];
 }
 
+LanguageData& extraData(int extra) {
+    if (!gExtraData[extra]) {
+        const ExtraLanguageInfo& info = extraLanguageInfo(extra);
+        auto data = std::make_unique<LanguageData>();
+        data->code = info.code;
+        data->label = info.label;
+        for (int i = 0; i < info.count; ++i) {
+            data->map.emplace(info.table[i].english, info.table[i].text);
+            addPrefix(*data, info.table[i].english, info.table[i].text);
+        }
+        gExtraData[extra] = std::move(data);
+    }
+    return *gExtraData[extra];
+}
+
 LanguageData* dataFor(Language language) {
     const int index = static_cast<int>(language);
     if (index <= 0) {
@@ -96,7 +114,10 @@ LanguageData* dataFor(Language language) {
     if (index < kBuiltInLanguageCount) {
         return &builtInData(language);
     }
-    const size_t user = static_cast<size_t>(index - kBuiltInLanguageCount);
+    if (index < kShippedLanguageCount) {
+        return &extraData(index - kBuiltInLanguageCount);
+    }
+    const size_t user = static_cast<size_t>(index - kShippedLanguageCount);
     return user < gUserData.size() ? gUserData[user].get() : nullptr;
 }
 
@@ -161,17 +182,42 @@ Language currentLanguage() {
 }
 
 int languageCount() {
-    return kBuiltInLanguageCount + static_cast<int>(gUserData.size());
+    return kShippedLanguageCount + static_cast<int>(gUserData.size());
 }
 
 bool isUserLanguage(Language language) {
-    return static_cast<int>(language) >= kBuiltInLanguageCount;
+    return static_cast<int>(language) >= kShippedLanguageCount;
+}
+
+bool isPartialLanguage(Language language) {
+    const int index = static_cast<int>(language);
+    return index >= kBuiltInLanguageCount && index < kShippedLanguageCount;
+}
+
+bool isMachineTranslated(Language language) {
+    const int index = static_cast<int>(language);
+    return index >= 2 && index < kShippedLanguageCount;
+}
+
+const char* languageEnglishName(Language language) {
+    const int index = static_cast<int>(language);
+    if (index >= 0 && index < kBuiltInLanguageCount) {
+        return kBuiltInEnglish[index];
+    }
+    if (index < kShippedLanguageCount) {
+        return extraLanguageInfo(index - kBuiltInLanguageCount).englishName;
+    }
+    LanguageData* data = dataFor(language);
+    return data ? data->label.c_str() : kBuiltInEnglish[0];
 }
 
 const char* languageCode(Language language) {
     const int index = static_cast<int>(language);
     if (index >= 0 && index < kBuiltInLanguageCount) {
         return kBuiltIn[index].code;
+    }
+    if (index >= kBuiltInLanguageCount && index < kShippedLanguageCount) {
+        return extraLanguageInfo(index - kBuiltInLanguageCount).code;
     }
     LanguageData* data = dataFor(language);
     return data ? data->code.c_str() : kBuiltIn[0].code;
@@ -194,6 +240,9 @@ FontScript languageScript(Language language) {
     if (index >= 0 && index < kBuiltInLanguageCount) {
         return kBuiltIn[index].script;
     }
+    if (index >= kBuiltInLanguageCount && index < kShippedLanguageCount) {
+        return extraLanguageInfo(index - kBuiltInLanguageCount).script;
+    }
     return FontScript::Latin1;
 }
 
@@ -214,8 +263,47 @@ const char* languageLabel(Language language) {
         }
         return kBuiltIn[index].label;
     }
+    if (index >= kBuiltInLanguageCount && index < kShippedLanguageCount) {
+        const ExtraLanguageInfo& info = extraLanguageInfo(index - kBuiltInLanguageCount);
+        return info.nativeLabel && scriptAvailable(info.script) ? info.nativeLabel : info.label;
+    }
     LanguageData* data = dataFor(language);
     return data ? data->label.c_str() : kBuiltIn[0].label;
+}
+
+bool languageMatches(Language language, const std::string& query) {
+    std::string needle;
+    for (char c : query) {
+        if (c != ' ' || !needle.empty()) {
+            needle.push_back(static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c));
+        }
+    }
+    while (!needle.empty() && needle.back() == ' ') {
+        needle.pop_back();
+    }
+    if (needle.empty()) {
+        return true;
+    }
+    const auto contains = [&needle](const char* text) {
+        if (!text) {
+            return false;
+        }
+        std::string lowered(text);
+        for (char& c : lowered) {
+            if (c >= 'A' && c <= 'Z') {
+                c = static_cast<char>(c - 'A' + 'a');
+            }
+        }
+        return lowered.find(needle) != std::string::npos;
+    };
+    const int index = static_cast<int>(language);
+    const char* native = nullptr;
+    if (index >= 0 && index < kBuiltInLanguageCount) {
+        native = kBuiltIn[index].nativeLabel;
+    } else if (index < kShippedLanguageCount) {
+        native = extraLanguageInfo(index - kBuiltInLanguageCount).nativeLabel;
+    }
+    return contains(languageLabel(language)) || contains(native) || contains(languageEnglishName(language)) || contains(languageCode(language));
 }
 
 Language languageFromCode(const std::string& code) {
@@ -383,8 +471,8 @@ UserLanguageReport loadUserLanguages(const std::string& folder) {
             continue;
         }
         bool duplicate = false;
-        for (int i = 0; i < kBuiltInLanguageCount; ++i) {
-            duplicate = duplicate || code == kBuiltIn[i].code;
+        for (int i = 0; i < kShippedLanguageCount; ++i) {
+            duplicate = duplicate || code == languageCode(static_cast<Language>(i));
         }
         for (const auto& existing : gUserData) {
             duplicate = duplicate || code == existing->code;

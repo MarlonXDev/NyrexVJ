@@ -1,9 +1,11 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/shortcut_keys.hpp"
 #include "app/fonts.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
+#include "core/keyboard_layout.hpp"
 #include "core/log.hpp"
 #include "core/ui_scale.hpp"
 #include "core/workspace.hpp"
@@ -729,7 +731,7 @@ void App::drawInterfaceOptions() {
     if (ui::section(tr("Scale"))) {
         ImGui::SetNextItemWidth(em * 18.0f);
         ui::sliderFloat(trId("Interface size", "optScale"), &uiScaleEdit_, kMinScale, kMaxScale, "%.2f");
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
+        if (ui::editCommitted()) {
             settings_.uiScale = uiScaleEdit_;
             saveSettings(settings_);
         }
@@ -906,11 +908,373 @@ std::string shortcutConflictName(int index) {
     return std::string(tr(shortcuts::scopeInfo(scope).label)) + ", " + shortcutLabel(other);
 }
 
+struct KeyCap {
+    int key;
+    float x;
+    float y;
+    float w;
+    float h;
+    const char* label;
+};
+
+const char* physicalKeyName(int key) {
+    static char letter[2] = {0, 0};
+    if (key >= GLFW_KEY_A && key <= GLFW_KEY_Z) {
+        letter[0] = static_cast<char>('A' + (key - GLFW_KEY_A));
+        return letter;
+    }
+    if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9) {
+        letter[0] = static_cast<char>('0' + (key - GLFW_KEY_0));
+        return letter;
+    }
+    switch (key) {
+    case GLFW_KEY_MINUS:
+        return "Minus";
+    case GLFW_KEY_EQUAL:
+        return "Equal";
+    case GLFW_KEY_COMMA:
+        return "Comma";
+    case GLFW_KEY_PERIOD:
+        return "Period";
+    case GLFW_KEY_SLASH:
+        return "Slash";
+    case GLFW_KEY_SEMICOLON:
+        return "Semicolon";
+    case GLFW_KEY_SPACE:
+        return "Space";
+    case GLFW_KEY_ENTER:
+        return "Enter";
+    case GLFW_KEY_TAB:
+        return "Tab";
+    case GLFW_KEY_BACKSPACE:
+        return "Backspace";
+    case GLFW_KEY_INSERT:
+        return "Insert";
+    case GLFW_KEY_DELETE:
+        return "Delete";
+    case GLFW_KEY_HOME:
+        return "Home";
+    case GLFW_KEY_END:
+        return "End";
+    case GLFW_KEY_PAGE_UP:
+        return "PageUp";
+    case GLFW_KEY_PAGE_DOWN:
+        return "PageDown";
+    case GLFW_KEY_LEFT:
+        return "Left";
+    case GLFW_KEY_RIGHT:
+        return "Right";
+    case GLFW_KEY_UP:
+        return "Up";
+    case GLFW_KEY_DOWN:
+        return "Down";
+    default:
+        break;
+    }
+    if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F12) {
+        static char function[4] = {0, 0, 0, 0};
+        std::snprintf(function, sizeof(function), "F%d", key - GLFW_KEY_F1 + 1);
+        return function;
+    }
+    return "";
+}
+
+std::vector<KeyCap> keyboardCaps(bool iso) {
+    std::vector<KeyCap> caps;
+    const auto row = [&caps](float x, float y, std::initializer_list<int> keys) {
+        for (int key : keys) {
+            caps.push_back(KeyCap{key, x, y, 1.0f, 1.0f, nullptr});
+            x += 1.0f;
+        }
+        return x;
+    };
+    caps.push_back(KeyCap{GLFW_KEY_ESCAPE, 0.0f, 0.0f, 1.0f, 1.0f, "Esc"});
+    row(2.0f, 0.0f, {GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4});
+    row(6.5f, 0.0f, {GLFW_KEY_F5, GLFW_KEY_F6, GLFW_KEY_F7, GLFW_KEY_F8});
+    row(11.0f, 0.0f, {GLFW_KEY_F9, GLFW_KEY_F10, GLFW_KEY_F11, GLFW_KEY_F12});
+    float x = row(0.0f, 1.25f, {GLFW_KEY_GRAVE_ACCENT, GLFW_KEY_1, GLFW_KEY_2, GLFW_KEY_3, GLFW_KEY_4, GLFW_KEY_5, GLFW_KEY_6, GLFW_KEY_7, GLFW_KEY_8, GLFW_KEY_9, GLFW_KEY_0, GLFW_KEY_MINUS, GLFW_KEY_EQUAL});
+    caps.push_back(KeyCap{GLFW_KEY_BACKSPACE, x, 1.25f, 2.0f, 1.0f, "Backspace"});
+    caps.push_back(KeyCap{GLFW_KEY_TAB, 0.0f, 2.25f, 1.5f, 1.0f, "Tab"});
+    x = row(1.5f, 2.25f, {GLFW_KEY_Q, GLFW_KEY_W, GLFW_KEY_E, GLFW_KEY_R, GLFW_KEY_T, GLFW_KEY_Y, GLFW_KEY_U, GLFW_KEY_I, GLFW_KEY_O, GLFW_KEY_P, GLFW_KEY_LEFT_BRACKET, GLFW_KEY_RIGHT_BRACKET});
+    if (iso) {
+        caps.push_back(KeyCap{GLFW_KEY_ENTER, x + 0.25f, 2.25f, 1.25f, 2.0f, "Enter"});
+    } else {
+        caps.push_back(KeyCap{GLFW_KEY_BACKSLASH, x, 2.25f, 1.5f, 1.0f, nullptr});
+    }
+    caps.push_back(KeyCap{GLFW_KEY_CAPS_LOCK, 0.0f, 3.25f, 1.75f, 1.0f, "Caps"});
+    x = row(1.75f, 3.25f, {GLFW_KEY_A, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_F, GLFW_KEY_G, GLFW_KEY_H, GLFW_KEY_J, GLFW_KEY_K, GLFW_KEY_L, GLFW_KEY_SEMICOLON, GLFW_KEY_APOSTROPHE});
+    if (iso) {
+        row(x, 3.25f, {GLFW_KEY_BACKSLASH});
+    } else {
+        caps.push_back(KeyCap{GLFW_KEY_ENTER, x, 3.25f, 2.25f, 1.0f, "Enter"});
+    }
+    if (iso) {
+        caps.push_back(KeyCap{GLFW_KEY_LEFT_SHIFT, 0.0f, 4.25f, 1.25f, 1.0f, "Shift"});
+        x = row(1.25f, 4.25f, {GLFW_KEY_WORLD_2, GLFW_KEY_Z, GLFW_KEY_X, GLFW_KEY_C, GLFW_KEY_V, GLFW_KEY_B, GLFW_KEY_N, GLFW_KEY_M, GLFW_KEY_COMMA, GLFW_KEY_PERIOD, GLFW_KEY_SLASH});
+    } else {
+        caps.push_back(KeyCap{GLFW_KEY_LEFT_SHIFT, 0.0f, 4.25f, 2.25f, 1.0f, "Shift"});
+        x = row(2.25f, 4.25f, {GLFW_KEY_Z, GLFW_KEY_X, GLFW_KEY_C, GLFW_KEY_V, GLFW_KEY_B, GLFW_KEY_N, GLFW_KEY_M, GLFW_KEY_COMMA, GLFW_KEY_PERIOD, GLFW_KEY_SLASH});
+    }
+    caps.push_back(KeyCap{GLFW_KEY_RIGHT_SHIFT, x, 4.25f, 15.0f - x, 1.0f, "Shift"});
+    caps.push_back(KeyCap{GLFW_KEY_LEFT_CONTROL, 0.0f, 5.25f, 1.25f, 1.0f, "Ctrl"});
+    caps.push_back(KeyCap{GLFW_KEY_LEFT_SUPER, 1.25f, 5.25f, 1.25f, 1.0f, "Win"});
+    caps.push_back(KeyCap{GLFW_KEY_LEFT_ALT, 2.5f, 5.25f, 1.25f, 1.0f, "Alt"});
+    caps.push_back(KeyCap{GLFW_KEY_SPACE, 3.75f, 5.25f, 6.25f, 1.0f, "Space"});
+    caps.push_back(KeyCap{GLFW_KEY_RIGHT_ALT, 10.0f, 5.25f, 1.25f, 1.0f, iso ? "AltGr" : "Alt"});
+    caps.push_back(KeyCap{GLFW_KEY_RIGHT_SUPER, 11.25f, 5.25f, 1.25f, 1.0f, "Win"});
+    caps.push_back(KeyCap{GLFW_KEY_MENU, 12.5f, 5.25f, 1.25f, 1.0f, "Menu"});
+    caps.push_back(KeyCap{GLFW_KEY_RIGHT_CONTROL, 13.75f, 5.25f, 1.25f, 1.0f, "Ctrl"});
+    caps.push_back(KeyCap{GLFW_KEY_INSERT, 15.5f, 1.25f, 1.0f, 1.0f, "Ins"});
+    caps.push_back(KeyCap{GLFW_KEY_HOME, 16.5f, 1.25f, 1.0f, 1.0f, "Home"});
+    caps.push_back(KeyCap{GLFW_KEY_PAGE_UP, 17.5f, 1.25f, 1.0f, 1.0f, "PgUp"});
+    caps.push_back(KeyCap{GLFW_KEY_DELETE, 15.5f, 2.25f, 1.0f, 1.0f, "Del"});
+    caps.push_back(KeyCap{GLFW_KEY_END, 16.5f, 2.25f, 1.0f, 1.0f, "End"});
+    caps.push_back(KeyCap{GLFW_KEY_PAGE_DOWN, 17.5f, 2.25f, 1.0f, 1.0f, "PgDn"});
+    caps.push_back(KeyCap{GLFW_KEY_UP, 16.5f, 4.25f, 1.0f, 1.0f, ""});
+    caps.push_back(KeyCap{GLFW_KEY_LEFT, 15.5f, 5.25f, 1.0f, 1.0f, ""});
+    caps.push_back(KeyCap{GLFW_KEY_DOWN, 16.5f, 5.25f, 1.0f, 1.0f, ""});
+    caps.push_back(KeyCap{GLFW_KEY_RIGHT, 17.5f, 5.25f, 1.0f, 1.0f, ""});
+    return caps;
+}
+
+std::string layoutCharFor(int key) {
+    if (key == GLFW_KEY_UNKNOWN) {
+        return std::string();
+    }
+    GLFWerrorfun previous = glfwSetErrorCallback(nullptr);
+    const char* name = glfwGetKeyName(key, 0);
+    glfwSetErrorCallback(previous);
+    return name ? std::string(name) : std::string();
+}
+
+bool modsMatch(int filter, const shortcuts::Binding& binding) {
+    switch (filter) {
+    case 1:
+        return !binding.ctrl && !binding.shift && !binding.alt;
+    case 2:
+        return binding.ctrl && !binding.shift && !binding.alt;
+    case 3:
+        return !binding.ctrl && binding.shift && !binding.alt;
+    case 4:
+        return binding.ctrl && binding.shift && !binding.alt;
+    case 5:
+        return binding.alt;
+    default:
+        return true;
+    }
+}
+
+}
+
+void App::drawKeyboardView() {
+    const keyboard::Layout layout = keyboard::detect(layoutCharFor(GLFW_KEY_Q), layoutCharFor(GLFW_KEY_W), layoutCharFor(GLFW_KEY_Y), layoutCharFor(GLFW_KEY_Z));
+    const std::string backslash = layoutCharFor(GLFW_KEY_BACKSLASH);
+    const bool iso = layout == keyboard::Layout::Qwertz || layout == keyboard::Layout::Azerty || (layout == keyboard::Layout::Qwerty && !backslash.empty() && backslash != "\\");
+    std::string layoutText = std::string(tr("Detected keyboard layout: ")) + (layout == keyboard::Layout::Other ? tr("other") : (layout == keyboard::Layout::Unknown ? tr("not known, showing QWERTY") : keyboard::layoutName(layout)));
+    ImGui::TextDisabled("%s", layoutText.c_str());
+
+    std::string scopePreview = keyboardScope_ < 0 ? tr("All areas") : tr(shortcuts::scopeInfo(static_cast<shortcuts::Scope>(keyboardScope_)).label);
+    ImGui::SetNextItemWidth(ui::px(170.0f));
+    if (ui::beginCombo("##keyboardScope", scopePreview.c_str())) {
+        if (ImGui::Selectable(tr("All areas"), keyboardScope_ < 0)) {
+            keyboardScope_ = -1;
+        }
+        for (int i = 0; i < shortcuts::kScopeCount; ++i) {
+            if (ImGui::Selectable(tr(shortcuts::scopeInfo(static_cast<shortcuts::Scope>(i)).label), keyboardScope_ == i)) {
+                keyboardScope_ = i;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    const char* modNames[] = {tr("Any keys"), tr("Key alone"), "Ctrl", "Shift", "Ctrl+Shift", "Alt"};
+    ImGui::SetNextItemWidth(ui::px(130.0f));
+    if (ui::beginCombo("##keyboardMods", modNames[std::clamp(keyboardMods_, 0, 5)])) {
+        for (int i = 0; i < 6; ++i) {
+            if (ImGui::Selectable(modNames[i], keyboardMods_ == i)) {
+                keyboardMods_ = i;
+            }
+        }
+        ImGui::EndCombo();
+    }
+
+    const ImU32 usedColor = IM_COL32(64, 156, 255, 255);
+    const ImU32 modColor = IM_COL32(48, 98, 150, 255);
+    const ImU32 fixedColor = IM_COL32(170, 100, 230, 255);
+    const ImU32 freeColor = IM_COL32(52, 52, 58, 255);
+    const ImU32 modifierColor = IM_COL32(36, 36, 40, 255);
+    const auto legend = [](ImU32 color, const char* text) {
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float size = ImGui::GetTextLineHeight();
+        ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + size, p.y + size), color, ui::px(3.0f));
+        ImGui::Dummy(ImVec2(size, size));
+        ImGui::SameLine();
+        ImGui::TextUnformatted(text);
+        ImGui::SameLine(0.0f, ui::px(14.0f));
+    };
+    legend(usedColor, tr("Used as key alone"));
+    legend(modColor, tr("Used with Ctrl, Shift or Alt"));
+    legend(fixedColor, tr("Fixed: columns and decks"));
+    legend(freeColor, tr("Free"));
+    ImGui::NewLine();
+
+    const std::vector<KeyCap> caps = keyboardCaps(iso);
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float unit = std::min(width / 18.5f, ui::px(40.0f));
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##keyboardPicture", ImVec2(18.5f * unit, 6.25f * unit));
+    const bool areaHovered = ImGui::IsItemHovered();
+    const bool areaClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const float gap = std::max(1.0f, unit * 0.06f);
+    const KeyCap* hovered = nullptr;
+    std::vector<std::pair<int, shortcuts::Action>> hoveredActions;
+    for (const KeyCap& cap : caps) {
+        const ImVec2 a(origin.x + cap.x * unit + gap, origin.y + cap.y * unit + gap);
+        const ImVec2 b(origin.x + (cap.x + cap.w) * unit - gap, origin.y + (cap.y + cap.h) * unit - gap);
+        const std::string layoutChar = cap.label ? std::string() : layoutCharFor(cap.key);
+        std::string name;
+        if (!keyboard::translateLayoutChar(layoutChar, name)) {
+            name = physicalKeyName(cap.key);
+        }
+        if (cap.label && name.empty()) {
+            name = physicalKeyName(cap.key);
+        }
+        const bool modifier = cap.key == GLFW_KEY_LEFT_SHIFT || cap.key == GLFW_KEY_RIGHT_SHIFT || cap.key == GLFW_KEY_LEFT_CONTROL || cap.key == GLFW_KEY_RIGHT_CONTROL || cap.key == GLFW_KEY_LEFT_ALT || cap.key == GLFW_KEY_RIGHT_ALT || cap.key == GLFW_KEY_LEFT_SUPER || cap.key == GLFW_KEY_RIGHT_SUPER || cap.key == GLFW_KEY_MENU || cap.key == GLFW_KEY_CAPS_LOCK;
+        const bool fixed = name.size() == 1 && name[0] >= '1' && name[0] <= '8';
+        bool alone = false;
+        bool withMods = false;
+        std::vector<std::pair<int, shortcuts::Action>> found;
+        if (!name.empty()) {
+            for (int i = 0; i < shortcuts::kActionCount; ++i) {
+                const shortcuts::Action action = static_cast<shortcuts::Action>(i);
+                if (keyboardScope_ >= 0 && static_cast<int>(shortcuts::scopeOf(action)) != keyboardScope_) {
+                    continue;
+                }
+                const shortcuts::Binding& binding = shortcuts_.get(action);
+                if (binding.empty() || binding.key != name || !modsMatch(keyboardMods_, binding)) {
+                    continue;
+                }
+                found.emplace_back(i, action);
+                if (!binding.ctrl && !binding.shift && !binding.alt) {
+                    alone = true;
+                } else {
+                    withMods = true;
+                }
+            }
+        }
+        ImU32 fill = freeColor;
+        if (modifier) {
+            fill = modifierColor;
+        } else if (fixed && (keyboardScope_ <= 0)) {
+            fill = fixedColor;
+        } else if (alone) {
+            fill = usedColor;
+        } else if (withMods) {
+            fill = modColor;
+        }
+        const bool isHovered = mouse.x >= a.x && mouse.x < b.x && mouse.y >= a.y && mouse.y < b.y && areaHovered;
+        draw->AddRectFilled(a, b, fill, unit * 0.12f);
+        draw->AddRect(a, b, isHovered ? IM_COL32(255, 214, 64, 255) : IM_COL32(0, 0, 0, 120), unit * 0.12f, 0, isHovered ? 2.0f : 1.0f);
+        const ImU32 textColor = fill == freeColor || fill == modifierColor ? IM_COL32(200, 200, 205, 255) : IM_COL32(255, 255, 255, 255);
+        if (cap.key == GLFW_KEY_UP || cap.key == GLFW_KEY_DOWN || cap.key == GLFW_KEY_LEFT || cap.key == GLFW_KEY_RIGHT) {
+            const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+            const float r = unit * 0.16f;
+            ImVec2 p1;
+            ImVec2 p2;
+            ImVec2 p3;
+            if (cap.key == GLFW_KEY_UP) {
+                p1 = ImVec2(c.x, c.y - r);
+                p2 = ImVec2(c.x - r, c.y + r * 0.7f);
+                p3 = ImVec2(c.x + r, c.y + r * 0.7f);
+            } else if (cap.key == GLFW_KEY_DOWN) {
+                p1 = ImVec2(c.x, c.y + r);
+                p2 = ImVec2(c.x + r, c.y - r * 0.7f);
+                p3 = ImVec2(c.x - r, c.y - r * 0.7f);
+            } else if (cap.key == GLFW_KEY_LEFT) {
+                p1 = ImVec2(c.x - r, c.y);
+                p2 = ImVec2(c.x + r * 0.7f, c.y + r);
+                p3 = ImVec2(c.x + r * 0.7f, c.y - r);
+            } else {
+                p1 = ImVec2(c.x + r, c.y);
+                p2 = ImVec2(c.x - r * 0.7f, c.y - r);
+                p3 = ImVec2(c.x - r * 0.7f, c.y + r);
+            }
+            draw->AddTriangleFilled(p1, p2, p3, textColor);
+        } else {
+            std::string main;
+            std::string small;
+            if (cap.label) {
+                main = cap.label;
+            } else if (!layoutChar.empty()) {
+                main = keyboard::capLabel(layoutChar);
+                const std::string bound = shortcuts::keyLabel(name);
+                if (!name.empty() && !keyboard::sameLabel(bound, main) && !keyboard::sameLabel(bound, layoutChar)) {
+                    small = bound;
+                }
+            } else {
+                main = shortcuts::keyLabel(physicalKeyName(cap.key));
+            }
+            const ImVec2 size = ImGui::CalcTextSize(main.c_str());
+            const float fit = std::min(1.0f, (b.x - a.x - 4.0f) / std::max(size.x, 1.0f));
+            ImFont* font = ImGui::GetFont();
+            const float fontSize = ImGui::GetFontSize() * fit;
+            draw->AddText(font, fontSize, ImVec2(a.x + (b.x - a.x - size.x * fit) * 0.5f, a.y + (b.y - a.y - size.y * fit) * 0.5f), textColor, main.c_str());
+            if (!small.empty()) {
+                draw->AddText(font, ImGui::GetFontSize() * 0.7f, ImVec2(b.x - ImGui::CalcTextSize(small.c_str()).x * 0.7f - 3.0f, b.y - ImGui::GetFontSize() * 0.75f), IM_COL32(255, 220, 150, 230), small.c_str());
+            }
+        }
+        if (isHovered) {
+            hovered = &cap;
+            hoveredActions = found;
+        }
+    }
+    if (hovered && !hovered->label && hoveredActions.empty()) {
+        const std::string layoutChar = layoutCharFor(hovered->key);
+        std::string name;
+        if (!keyboard::translateLayoutChar(layoutChar, name)) {
+            name = physicalKeyName(hovered->key);
+        }
+        if (name.size() == 1 && name[0] >= '1' && name[0] <= '8') {
+            ImGui::SetTooltip("%s", tr("1 - 8 trigger a column, Ctrl switches decks"));
+        } else if (name.empty()) {
+            ImGui::SetTooltip("%s", tr("This key cannot be used for a shortcut"));
+        } else {
+            ImGui::SetTooltip("%s", tr("Free"));
+        }
+    } else if (hovered && !hoveredActions.empty()) {
+        ImGui::BeginTooltip();
+        for (const auto& entry : hoveredActions) {
+            const shortcuts::Scope scope = shortcuts::scopeOf(entry.second);
+            ImGui::TextColored(ui::kAccent, "%s", shortcuts::format(shortcuts_.get(entry.second)).c_str());
+            ImGui::SameLine();
+            ImGui::TextUnformatted(shortcutLabel(entry.second));
+            if (scope != shortcuts::Scope::Global) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("(%s)", tr(shortcuts::scopeInfo(scope).label));
+            }
+        }
+        ImGui::TextDisabled("%s", tr("Click to change"));
+        ImGui::EndTooltip();
+        if (areaClicked) {
+            shortcutCapture_ = hoveredActions.front().first;
+            shortcutMessage_.clear();
+        }
+    } else if (hovered && hovered->label && hoveredActions.empty()) {
+        const char* name = physicalKeyName(hovered->key);
+        if (*name) {
+            ImGui::SetTooltip("%s", tr("Free"));
+        }
+    }
 }
 
 void App::drawShortcutsPage() {
     ImGui::TextWrapped("%s", tr("Click a shortcut, then press the new key combination. Esc cancels."));
     ImGui::TextWrapped("%s", tr("The keys of an editor work while that editor is in front. Two editors can use the same key."));
+    if (ui::section(tr("Keyboard"))) {
+        drawKeyboardView();
+    }
     ImGuiIO& io = ImGui::GetIO();
     const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp;
     bool captureShown = false;
@@ -1030,7 +1394,7 @@ void App::drawShortcutsPage() {
         ImGui::BulletText("%s", tr("Ctrl + Shift + 1 - 8  deck 9 - 16"));
         ImGui::BulletText("%s", tr("Ctrl + Shift + Z  redo"));
         ImGui::BulletText("%s", tr("Right click a slider  reset effect value"));
-        ImGui::BulletText("%s", tr("Shader editor  the keys that edit the text (Ctrl + A, L, C, X, V, Z, Y and /, the arrow keys, Home, End, Tab)"));
+        ImGui::BulletText("%s", tr("Shader editor  the keys that edit the text (Ctrl + A, L, C, X, V, Z, Y, D, F, G, H and /, Alt + Up and Down, the arrow keys, Home, End, Tab)"));
     }
 }
 

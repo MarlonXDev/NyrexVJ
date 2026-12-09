@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/deck_bar_probe.hpp"
 #include "app/id_audit.hpp"
@@ -2393,6 +2394,35 @@ void App::buildInterfaceTest() {
     }
     add([this]() { settings_.uiScale = 1.0f; uiScaleEdit_ = 1.0f; }, 3);
 
+    const size_t scalePlusStart = t.steps.size();
+    add([this]() {
+        settings_.uiScale = 1.0f;
+        settings_.uiAutoScale = false;
+        uiScaleEdit_ = 1.0f;
+        ui::testStepUpRect = ImRect();
+        ui::testValueCellLabel = trId("Interface size", "optScale");
+        openSettings(SettingsAppearance);
+    }, 8);
+    add([]() {
+        const ImRect plus = ui::testStepUpRect;
+        ImGui::GetIO().AddMousePosEvent((plus.Min.x + plus.Max.x) * 0.5f, (plus.Min.y + plus.Max.y) * 0.5f);
+    }, 3);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 2);
+    add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 6, nullptr, [this, record]() {
+        const ImRect plus = ui::testStepUpRect;
+        char text[160];
+        const ImGuiWindow* hoveredWindow = ImGui::GetCurrentContext()->HoveredWindow;
+        std::snprintf(text, sizeof(text), "interface size %.2f, in the field %.2f, + at %.0f,%.0f, mouse over %s", settings_.uiScale, uiScaleEdit_, plus.Min.x, plus.Min.y, hoveredWindow ? hoveredWindow->Name : "nothing");
+        record("the + next to Interface size makes the interface bigger at once", plus.GetWidth() > 0.0f && settings_.uiScale > 1.001f && std::fabs(settings_.uiScale - uiScaleEdit_) < 0.0001f, text);
+    });
+    add([this]() {
+        ui::testValueCellLabel = nullptr;
+        settings_.uiScale = 1.0f;
+        uiScaleEdit_ = 1.0f;
+        settingsOpen_ = false;
+    }, 4);
+    const size_t scalePlusEnd = t.steps.size();
+
     for (const float dpi : {1.25f, 1.5f, 2.0f}) {
         add([this, dpi]() {
             settings_.uiAutoScale = true;
@@ -3620,6 +3650,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "scale-audit") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scaleAuditStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "scale-plus") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(scalePlusEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scalePlusStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "resoport-notice") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoNoticeEnd), t.steps.end());

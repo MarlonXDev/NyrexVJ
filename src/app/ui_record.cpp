@@ -452,7 +452,7 @@ void App::drawRecordingPage() {
         if (info.usesQuality) {
             ImGui::SetNextItemWidth(ui::px(260.0f));
             ui::sliderInt(trId("Quality", "recQuality"), &settings_.recordQuality, 0, 100, "%d");
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
+            if (ui::editCommitted()) {
                 persist();
             }
             ImGui::SetItemTooltip("%s", tr("Higher quality makes bigger files."));

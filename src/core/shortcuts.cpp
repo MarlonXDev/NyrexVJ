@@ -69,6 +69,14 @@ const ActionInfo kActions[] = {
     {Action::CreatorUndo, "creator.undo", "Undo", Scope::Creator},
     {Action::CreatorRedo, "creator.redo", "Redo", Scope::Creator},
     {Action::CreatorSave, "creator.save", "Save", Scope::Creator},
+    {Action::CreatorToolSelect, "creator.tool.select", "Select tool", Scope::Creator},
+    {Action::CreatorToolMove, "creator.tool.move", "Move tool", Scope::Creator},
+    {Action::CreatorToolRotate, "creator.tool.rotate", "Rotate tool", Scope::Creator},
+    {Action::CreatorToolScale, "creator.tool.scale", "Scale tool", Scope::Creator},
+    {Action::CreatorDelete, "creator.delete", "Delete the selected object", Scope::Creator},
+    {Action::CreatorDuplicate, "creator.duplicate", "Duplicate the selected object", Scope::Creator},
+    {Action::CreatorAddMenu, "creator.add", "Open the Add menu", Scope::Creator},
+    {Action::CreatorResetView, "creator.view.reset", "Reset the view", Scope::Creator},
     {Action::ShaderSave, "shader.save", "Save", Scope::Shader},
     {Action::ShaderCompile, "shader.compile", "Compile now", Scope::Shader},
     {Action::ShaderCompileAlt, "shader.compile2", "Compile now (second key)", Scope::Shader},
@@ -78,6 +86,18 @@ const ActionInfo kActions[] = {
     {Action::PixelmapDown, "pixelmap.down", "Move the points down", Scope::Pixelmap},
     {Action::PixelmapDelete, "pixelmap.delete", "Delete the selected points", Scope::Pixelmap},
     {Action::PixelmapSelectAll, "pixelmap.selectall", "Select all points", Scope::Pixelmap},
+    {Action::NextColumn, "column.next", "Trigger the next column", Scope::Global},
+    {Action::PreviousColumn, "column.previous", "Trigger the previous column", Scope::Global},
+    {Action::ClearLayer, "layer.clear", "Clear the selected layer", Scope::Global},
+    {Action::ClearAllLayers, "layers.clear", "Clear all layers", Scope::Global},
+    {Action::CrossfaderA, "crossfader.a", "Crossfader fully to A", Scope::Global},
+    {Action::CrossfaderB, "crossfader.b", "Crossfader fully to B", Scope::Global},
+    {Action::CrossfaderCenter, "crossfader.center", "Crossfader to the middle", Scope::Global},
+    {Action::ResyncBeat, "beat.resync", "Resync the beat", Scope::Global},
+    {Action::OpenCreator, "open.creator", "Open the Clip Creator", Scope::Global},
+    {Action::OpenShaderEditor, "open.shader", "Open or close the shader editor", Scope::Global},
+    {Action::ToggleTimeline, "window.timeline", "Show or hide the timeline", Scope::Global},
+    {Action::OpenMediaManager, "open.media", "Open or close the media manager", Scope::Global},
 };
 
 static_assert(sizeof(kActions) / sizeof(kActions[0]) == static_cast<size_t>(kActionCount), "every action needs an entry");
@@ -418,6 +438,80 @@ Binding defaultBinding(Action action) {
     case Action::ShaderCompile:
         binding.key = "F5";
         break;
+    case Action::NextColumn:
+        binding.key = "Right";
+        binding.ctrl = true;
+        break;
+    case Action::PreviousColumn:
+        binding.key = "Left";
+        binding.ctrl = true;
+        break;
+    case Action::ClearLayer:
+        binding.key = "Delete";
+        binding.ctrl = true;
+        break;
+    case Action::ClearAllLayers:
+        binding.key = "Delete";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::CrossfaderA:
+        binding.key = "Left";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::CrossfaderB:
+        binding.key = "Right";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::CrossfaderCenter:
+        binding.key = "Down";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::ResyncBeat:
+        binding.key = "B";
+        binding.ctrl = true;
+        break;
+    case Action::OpenCreator:
+        binding.key = "F2";
+        break;
+    case Action::OpenShaderEditor:
+        binding.key = "F3";
+        break;
+    case Action::ToggleTimeline:
+        binding.key = "F4";
+        break;
+    case Action::OpenMediaManager:
+        binding.key = "F6";
+        break;
+    case Action::CreatorToolSelect:
+        binding.key = "Q";
+        break;
+    case Action::CreatorToolMove:
+        binding.key = "G";
+        break;
+    case Action::CreatorToolRotate:
+        binding.key = "R";
+        break;
+    case Action::CreatorToolScale:
+        binding.key = "S";
+        break;
+    case Action::CreatorDelete:
+        binding.key = "X";
+        break;
+    case Action::CreatorDuplicate:
+        binding.key = "D";
+        binding.shift = true;
+        break;
+    case Action::CreatorAddMenu:
+        binding.key = "A";
+        binding.shift = true;
+        break;
+    case Action::CreatorResetView:
+        binding.key = "Home";
+        break;
     case Action::ShaderCompileAlt:
         binding.key = "Enter";
         binding.ctrl = true;
@@ -462,7 +556,7 @@ std::string reservedReason(const Binding& binding, Scope scope) {
         if (!functionKey && (!binding.ctrl || binding.alt)) {
             return "In the shader editor a shortcut needs Ctrl or a function key, other keys type text";
         }
-        static const char* const typing[] = {"A", "L", "Z", "Y", "C", "X", "V", "Slash", "Left", "Right", "Up", "Down", "Home", "End", "PageUp", "PageDown", "Backspace", "Delete"};
+        static const char* const typing[] = {"A", "L", "Z", "Y", "C", "X", "V", "D", "F", "G", "H", "Slash", "Left", "Right", "Up", "Down", "Home", "End", "PageUp", "PageDown", "Backspace", "Delete"};
         if (binding.ctrl && !functionKey) {
             for (const char* key : typing) {
                 if (binding.key == key) {
@@ -764,6 +858,8 @@ bool builtinPreset(const std::string& id, Table& table) {
             Binding binding;
         };
         const Change changes[] = {
+            {Action::CreatorToolSelect, Binding{"Z", false, false, false}},
+            {Action::CreatorToolMove, Binding{"A", false, false, false}},
             {Action::GraphFit, Binding{"G", false, false, false}},
             {Action::Redo, Binding{"R", true, false, false}},
             {Action::TimelineRedo, Binding{"R", true, false, false}},

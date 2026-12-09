@@ -1,4 +1,5 @@
 #include "core/novelty.hpp"
+#include "nyrexvj_build_info.h"
 
 #include <cstdio>
 #include <cstring>

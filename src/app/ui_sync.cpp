@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -287,7 +288,7 @@ void App::drawSyncClockSection() {
     rowLabel(tr("Latency"));
     ImGui::SetNextItemWidth(kFieldWidth);
     ui::sliderFloat("##syncLatency", &settings_.syncLatencyMs, -500.0f, 500.0f, "%.0f ms");
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
+    if (ui::editCommitted()) {
         settings_.syncLatencyMs = std::clamp(settings_.syncLatencyMs, -500.0f, 500.0f);
         persist();
     }
@@ -518,7 +519,7 @@ void App::drawSyncLinkSection() {
     if (ui::sliderInt("##linkQuantum", &settings_.linkQuantum, 1, 16, "%d beats")) {
         settings_.linkQuantum = std::clamp(settings_.linkQuantum, 1, 16);
     }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
+    if (ui::editCommitted()) {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("The number of beats in one bar of the Link session. Link peers agree on the position inside this length. 4 is the usual value."));
@@ -633,7 +634,7 @@ void App::drawSyncPluginSection() {
     if (ui::sliderInt("##pluginSyncQuantum", &choice.quantum, 1, 16, "%d beats")) {
         choice.quantum = std::clamp(choice.quantum, 1, 16);
     }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
+    if (ui::editCommitted()) {
         changed = true;
     }
     ImGui::SetItemTooltip("%s", tr("The number of beats in one bar that is passed to the plugin. 4 is the usual value."));

@@ -333,7 +333,7 @@ void App::drawStreamOutControls() {
         }
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ui::sliderInt(trId("Quality", "streamOutQuality"), &settings_.streamOutQuality, 0, 100, "%d");
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
+        if (ui::editCommitted()) {
             persist();
         }
         {

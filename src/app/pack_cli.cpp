@@ -1,4 +1,5 @@
 #include "app/pack_cli.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "core/pack_workflow.hpp"
 #include "scene3d/scene_pack.hpp"

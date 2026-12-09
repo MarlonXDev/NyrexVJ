@@ -108,7 +108,7 @@ class ReleaseGuards(unittest.TestCase):
 
     def test_the_scene_variants_decide_a_release_and_not_a_nightly(self):
         publish = self.jobs["publish"]
-        self.assertEqual(sorted(publish["needs"]), ["linux", "linux-scene-variants", "windows"])
+        self.assertEqual(sorted(publish["needs"]), ["linux", "linux-scene-variants", "linux-selftests", "windows"])
         self.assertIn("always()", publish["if"])
         self.assertIn("needs.windows.result == 'success'", publish["if"])
         self.assertNotIn("linux-scene-variants", publish["if"])
@@ -153,12 +153,30 @@ class ReleaseGuards(unittest.TestCase):
         self.assertIn("exit 1", text)
 
     def test_the_self_test_reports_are_kept_even_when_the_long_step_fails(self):
-        linux = self.jobs["linux"]
-        kept = step_named(linux, "Keep the self test reports (software OpenGL)")
+        selftests = self.jobs["linux-selftests"]
+        kept = step_named(selftests, "Keep the self test reports (software OpenGL)")
         self.assertEqual(kept["if"], "always()")
-        self.assertEqual(kept["with"]["name"], "selftest-reports-linux")
+        self.assertEqual(kept["with"]["name"], "selftest-reports-linux-${{ matrix.part }}")
         self.assertIn("*.json", kept["with"]["path"])
-        self.assertEqual(position(linux, "Keep the self test reports (software OpenGL)"), position(linux, "Check the shaders and start the program") + 1)
+        self.assertEqual(position(selftests, "Keep the self test reports (software OpenGL)"), position(selftests, "Check the shaders and start the program (part ${{ matrix.part }} of 4)") + 1)
+
+    def test_the_self_tests_run_in_four_parts_after_the_linux_build(self):
+        selftests = self.jobs["linux-selftests"]
+        self.assertEqual(selftests["needs"], "linux")
+        self.assertEqual(selftests["strategy"]["matrix"]["part"], [1, 2, 3, 4])
+        self.assertFalse(selftests["strategy"]["fail-fast"])
+        run = step_named(selftests, "Check the shaders and start the program (part ${{ matrix.part }} of 4)")["run"]
+        self.assertIn("scripts/ci_selftests.sh ${{ matrix.part }}", run)
+        linux = self.jobs["linux"]
+        self.assertLess(position(linux, "Build"), position(linux, "Keep the program for the self tests"))
+        self.assertLess(position(linux, "Keep the program for the self tests"), position(linux, "Test"))
+        with open(os.path.join(ROOT, "scripts", "ci_selftests.sh"), encoding="utf-8") as handle:
+            script = handle.read()
+        for part in ("1", "2", "3", "4"):
+            self.assertIn("run_part%s()" % part, script)
+            self.assertIn("  %s) run_part%s ;;" % (part, part), script)
+        for needed in ("--check-shaders", "--interface-uitest", "--shader-editor-uitest", "test_stream_input.py", "test_restart.sh", "--bench-nodes 5", "--video-selftest"):
+            self.assertEqual(script.count(needed), 1, needed)
 
     def test_the_windows_smoke_status_is_read_from_its_report_and_the_smoke_steps_stay_informational(self):
         windows = self.jobs["windows"]
@@ -184,7 +202,7 @@ class ReleaseGuards(unittest.TestCase):
     def test_no_two_uploads_use_the_same_artifact_name(self):
         names = [name for _, name in uploads(self.document)]
         self.assertEqual(len(names), len(set(names)), names)
-        for expected in ("smoke-windows", "smoke-linux", "soak-software-gl", "selftest-reports-linux", "release-evidence", "NyrexVJ-windows-x64", "NyrexVJ-linux-x64"):
+        for expected in ("smoke-windows", "smoke-linux", "soak-software-gl", "selftest-reports-linux-${{ matrix.part }}", "linux-selftest-build", "release-evidence", "NyrexVJ-windows-x64", "NyrexVJ-linux-x64"):
             self.assertIn(expected, names)
 
     def test_the_tag_checks_of_the_version_and_the_release_state_are_still_there(self):

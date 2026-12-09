@@ -7,14 +7,32 @@
 #include "render/window_icon.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
+#include "platform/platform.hpp"
 
 #include <GLFW/glfw3.h>
+#ifdef _WIN32
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
 #include <string>
 
 namespace nvj {
+
+namespace {
+
+void watchMoveLoop(GLFWwindow* window, bool watch) {
+#ifdef _WIN32
+    platform::watchModalLoop(window ? static_cast<void*>(glfwGetWin32Window(window)) : nullptr, watch);
+#else
+    (void)window;
+    (void)watch;
+#endif
+}
+
+}
 
 namespace {
 
@@ -356,6 +374,7 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
         setFullscreen(true, monitorIndex);
     }
     updateRefreshRate();
+    watchMoveLoop(window_, true);
     logLine("Output window " + std::to_string(index + 1) + " opened");
     return true;
 }
@@ -382,6 +401,7 @@ void OutputWindow::close() {
     swapStatus_ = SwapGroupStatus{};
     destroyResources();
     glfwMakeContextCurrent(previous == window_ ? nullptr : previous);
+    watchMoveLoop(window_, false);
     glfwDestroyWindow(window_);
     window_ = nullptr;
     fullscreen_ = false;

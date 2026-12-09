@@ -1236,6 +1236,367 @@ bool sceneInspector(SceneDoc& doc, int& cameraSelect, const ScenePlayer* shown) 
     return changed;
 }
 
+ImU32 gizmoAxisColor(gizmo::Axis axis, bool hot, float alpha = 1.0f) {
+    const int a = static_cast<int>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f);
+    if (hot) {
+        return IM_COL32(255, 214, 64, a);
+    }
+    switch (axis) {
+    case gizmo::Axis::X:
+        return IM_COL32(236, 72, 78, a);
+    case gizmo::Axis::Y:
+        return IM_COL32(126, 204, 62, a);
+    case gizmo::Axis::Z:
+        return IM_COL32(66, 136, 246, a);
+    default:
+        return IM_COL32(230, 230, 235, a);
+    }
+}
+
+struct GizmoFrame {
+    bool valid = false;
+    bool object = false;
+    int index = -1;
+    gizmo::Viewport view;
+    gizmo::Screen origin;
+    Vec3 worldOrigin;
+    float length = 1.0f;
+    std::array<Vec3, 3> axes{};
+    std::array<gizmo::Screen, 3> tips{};
+    std::array<std::array<ImVec2, 49>, 3> rings{};
+    std::array<bool, 3> towardViewer{};
+};
+
+Vec3 ringBasis(gizmo::Axis axis, int which) {
+    switch (axis) {
+    case gizmo::Axis::X:
+        return which == 0 ? Vec3{0.0f, 1.0f, 0.0f} : Vec3{0.0f, 0.0f, 1.0f};
+    case gizmo::Axis::Y:
+        return which == 0 ? Vec3{0.0f, 0.0f, 1.0f} : Vec3{1.0f, 0.0f, 0.0f};
+    default:
+        return which == 0 ? Vec3{1.0f, 0.0f, 0.0f} : Vec3{0.0f, 1.0f, 0.0f};
+    }
+}
+
+GizmoFrame buildGizmoFrame(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 pos, ImVec2 size) {
+    GizmoFrame f;
+    if (!renderer.lastEditorValid() || cs.tool == gizmo::Tool::Select) {
+        return f;
+    }
+    if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+        f.object = true;
+        f.index = cs.selectIndex;
+        f.worldOrigin = gizmo::objectWorldPosition(cs.doc, cs.selectIndex);
+    } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size()) && cs.tool == gizmo::Tool::Move) {
+        f.object = false;
+        f.index = cs.selectIndex;
+        f.worldOrigin = cs.doc.lights[static_cast<size_t>(cs.selectIndex)].position;
+    } else {
+        return f;
+    }
+    f.view = gizmo::Viewport{pos.x, pos.y, size.x, size.y};
+    const Mat4& viewProj = renderer.lastEditorViewProj();
+    f.origin = gizmo::project(viewProj, f.view, f.worldOrigin);
+    if (!f.origin.visible) {
+        return f;
+    }
+    const float probe = std::max(renderer.lastEditorRadius(), 0.05f) * 0.2f;
+    float widest = 0.0f;
+    for (int a = 0; a < 3; ++a) {
+        const gizmo::Axis axis = static_cast<gizmo::Axis>(a);
+        f.axes[static_cast<size_t>(a)] = cs.tool == gizmo::Tool::Scale && f.object ? gizmo::objectWorldAxis(cs.doc, f.index, axis) : gizmo::axisVector(axis);
+        const gizmo::Screen tip = gizmo::project(viewProj, f.view, f.worldOrigin + f.axes[static_cast<size_t>(a)] * probe);
+        if (tip.visible) {
+            widest = std::max(widest, std::hypot(tip.x - f.origin.x, tip.y - f.origin.y));
+        }
+    }
+    if (widest < 1.0f) {
+        return f;
+    }
+    const float wanted = cs.tool == gizmo::Tool::Rotate ? ui::px(70.0f) : ui::px(84.0f);
+    f.length = probe * wanted / widest;
+    for (int a = 0; a < 3; ++a) {
+        const size_t k = static_cast<size_t>(a);
+        f.tips[k] = gizmo::project(viewProj, f.view, f.worldOrigin + f.axes[k] * f.length);
+        f.towardViewer[k] = f.tips[k].visible && f.tips[k].depth < f.origin.depth;
+        const gizmo::Axis axis = static_cast<gizmo::Axis>(a);
+        const Vec3 u = ringBasis(axis, 0);
+        const Vec3 v = ringBasis(axis, 1);
+        for (int i = 0; i <= 48; ++i) {
+            const float t = static_cast<float>(i) / 48.0f * 6.2831853f;
+            const Vec3 p = f.worldOrigin + (u * std::cos(t) + v * std::sin(t)) * f.length;
+            const gizmo::Screen s = gizmo::project(viewProj, f.view, p);
+            f.rings[k][static_cast<size_t>(i)] = ImVec2(s.x, s.y);
+        }
+    }
+    f.valid = true;
+    return f;
+}
+
+gizmo::Axis hoveredGizmoAxis(const CreatorState& cs, const GizmoFrame& f, ImVec2 mouse) {
+    if (!f.valid) {
+        return gizmo::Axis::None;
+    }
+    const float reach = ui::px(8.0f);
+    if (cs.tool == gizmo::Tool::Scale && std::hypot(mouse.x - f.origin.x, mouse.y - f.origin.y) < reach * 1.4f) {
+        return gizmo::Axis::Free;
+    }
+    gizmo::Axis best = gizmo::Axis::None;
+    float bestDistance = reach;
+    for (int a = 0; a < 3; ++a) {
+        const size_t k = static_cast<size_t>(a);
+        float distance = 1e9f;
+        if (cs.tool == gizmo::Tool::Rotate) {
+            for (size_t i = 0; i + 1 < f.rings[k].size(); ++i) {
+                distance = std::min(distance, gizmo::distanceToSegment(mouse.x, mouse.y, f.rings[k][i].x, f.rings[k][i].y, f.rings[k][i + 1].x, f.rings[k][i + 1].y));
+            }
+        } else if (f.tips[k].visible) {
+            distance = gizmo::distanceToSegment(mouse.x, mouse.y, f.origin.x, f.origin.y, f.tips[k].x, f.tips[k].y);
+        }
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = static_cast<gizmo::Axis>(a);
+        }
+    }
+    return best;
+}
+
+void drawGizmo(const CreatorState& cs, const GizmoFrame& f, ImDrawList* list) {
+    if (!f.valid) {
+        return;
+    }
+    const gizmo::Axis hot = cs.dragging ? cs.dragAxis : cs.hoverAxis;
+    const float thick = ui::px(2.5f);
+    const ImVec2 o(f.origin.x, f.origin.y);
+    if (cs.tool == gizmo::Tool::Rotate) {
+        for (int a = 0; a < 3; ++a) {
+            const size_t k = static_cast<size_t>(a);
+            const bool isHot = hot == static_cast<gizmo::Axis>(a);
+            list->AddPolyline(f.rings[k].data(), static_cast<int>(f.rings[k].size()), gizmoAxisColor(static_cast<gizmo::Axis>(a), isHot), ImDrawFlags_None, isHot ? thick * 1.5f : thick);
+        }
+        list->AddCircle(o, ui::px(5.0f), IM_COL32(240, 240, 245, 220), 16, ui::px(1.5f));
+        if (cs.dragging) {
+            char text[48];
+            std::snprintf(text, sizeof(text), "%+.1f\xC2\xB0", cs.dragAccumAngle * 57.2957795f);
+            list->AddText(ImVec2(o.x + ui::px(12.0f), o.y - ui::px(28.0f)), IM_COL32(255, 255, 255, 235), text);
+        }
+        return;
+    }
+    for (int a = 0; a < 3; ++a) {
+        const size_t k = static_cast<size_t>(a);
+        if (!f.tips[k].visible) {
+            continue;
+        }
+        const bool isHot = hot == static_cast<gizmo::Axis>(a) || (cs.tool == gizmo::Tool::Scale && hot == gizmo::Axis::Free);
+        const ImU32 color = gizmoAxisColor(static_cast<gizmo::Axis>(a), isHot);
+        const ImVec2 tip(f.tips[k].x, f.tips[k].y);
+        list->AddLine(o, tip, color, isHot ? thick * 1.5f : thick);
+        const float dx = tip.x - o.x;
+        const float dy = tip.y - o.y;
+        const float len = std::max(std::hypot(dx, dy), 0.001f);
+        const ImVec2 dir(dx / len, dy / len);
+        const ImVec2 side(-dir.y, dir.x);
+        if (cs.tool == gizmo::Tool::Move) {
+            const float head = ui::px(12.0f);
+            const float wide = ui::px(6.0f);
+            list->AddTriangleFilled(ImVec2(tip.x + dir.x * head, tip.y + dir.y * head), ImVec2(tip.x + side.x * wide, tip.y + side.y * wide), ImVec2(tip.x - side.x * wide, tip.y - side.y * wide), color);
+        } else {
+            const float box = ui::px(5.0f);
+            list->AddRectFilled(ImVec2(tip.x - box, tip.y - box), ImVec2(tip.x + box, tip.y + box), color);
+        }
+        const char* letter = a == 0 ? "X" : (a == 1 ? "Y" : "Z");
+        list->AddText(ImVec2(tip.x + dir.x * ui::px(20.0f) - ui::px(4.0f), tip.y + dir.y * ui::px(20.0f) - ui::px(7.0f)), color, letter);
+    }
+    if (cs.tool == gizmo::Tool::Scale) {
+        const float box = ui::px(6.0f);
+        list->AddRectFilled(ImVec2(o.x - box, o.y - box), ImVec2(o.x + box, o.y + box), gizmoAxisColor(gizmo::Axis::Free, hot == gizmo::Axis::Free));
+    } else {
+        list->AddCircleFilled(o, ui::px(4.0f), IM_COL32(240, 240, 245, 230), 12);
+    }
+}
+
+void drawGrid(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDrawList* list) {
+    if (!cs.showGrid || !renderer.lastEditorValid()) {
+        return;
+    }
+    const gizmo::Viewport view{pos.x, pos.y, size.x, size.y};
+    const Mat4& viewProj = renderer.lastEditorViewProj();
+    const float radius = std::max(renderer.lastEditorRadius(), 0.05f);
+    const float step = std::pow(10.0f, std::floor(std::log10(radius * 0.5f)));
+    const float extent = std::ceil(radius * 2.5f / step) * step;
+    const Vec3 c = renderer.lastEditorCenter();
+    const float cx = std::round(c.x / step) * step;
+    const float cz = std::round(c.z / step) * step;
+    const auto line = [&](Vec3 from, Vec3 to, ImU32 color, float width) {
+        constexpr int pieces = 16;
+        for (int i = 0; i < pieces; ++i) {
+            const float t0 = static_cast<float>(i) / pieces;
+            const float t1 = static_cast<float>(i + 1) / pieces;
+            const gizmo::Screen a = gizmo::project(viewProj, view, from + (to - from) * t0);
+            const gizmo::Screen b = gizmo::project(viewProj, view, from + (to - from) * t1);
+            if (a.visible && b.visible) {
+                list->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), color, width);
+            }
+        }
+    };
+    list->PushClipRect(pos, ImVec2(pos.x + size.x, pos.y + size.y), true);
+    const int count = static_cast<int>(std::round(extent / step));
+    for (int i = -count; i <= count; ++i) {
+        const float x = cx + static_cast<float>(i) * step;
+        const float z = cz + static_cast<float>(i) * step;
+        line({x, 0.0f, cz - extent}, {x, 0.0f, cz + extent}, IM_COL32(255, 255, 255, 26), 1.0f);
+        line({cx - extent, 0.0f, z}, {cx + extent, 0.0f, z}, IM_COL32(255, 255, 255, 26), 1.0f);
+    }
+    line({cx - extent, 0.0f, 0.0f}, {cx + extent, 0.0f, 0.0f}, gizmoAxisColor(gizmo::Axis::X, false, 0.55f), ui::px(1.5f));
+    line({0.0f, 0.0f, cz - extent}, {0.0f, 0.0f, cz + extent}, gizmoAxisColor(gizmo::Axis::Z, false, 0.55f), ui::px(1.5f));
+    list->PopClipRect();
+}
+
+void drawMarkers(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDrawList* list) {
+    if (!renderer.lastEditorValid()) {
+        return;
+    }
+    const gizmo::Viewport view{pos.x, pos.y, size.x, size.y};
+    const Mat4& viewProj = renderer.lastEditorViewProj();
+    list->PushClipRect(pos, ImVec2(pos.x + size.x, pos.y + size.y), true);
+    for (int i = 0; i < static_cast<int>(cs.doc.objects.size()); ++i) {
+        const gizmo::Screen s = gizmo::project(viewProj, view, gizmo::objectWorldPosition(cs.doc, i));
+        if (!s.visible) {
+            continue;
+        }
+        const bool selected = cs.selectKind == CreatorSelect::Object && cs.selectIndex == i;
+        list->AddCircleFilled(ImVec2(s.x, s.y), ui::px(selected ? 4.5f : 3.0f), selected ? IM_COL32(255, 160, 40, 255) : IM_COL32(220, 220, 225, 150), 12);
+    }
+    for (int i = 0; i < static_cast<int>(cs.doc.lights.size()); ++i) {
+        const gizmo::Screen s = gizmo::project(viewProj, view, cs.doc.lights[static_cast<size_t>(i)].position);
+        if (!s.visible) {
+            continue;
+        }
+        const bool selected = cs.selectKind == CreatorSelect::Light && cs.selectIndex == i;
+        const ImVec2 c(s.x, s.y);
+        const ImU32 color = selected ? IM_COL32(255, 160, 40, 255) : IM_COL32(255, 230, 120, 200);
+        list->AddCircle(c, ui::px(6.0f), color, 16, ui::px(1.5f));
+        for (int r = 0; r < 8; ++r) {
+            const float t = static_cast<float>(r) / 8.0f * 6.2831853f;
+            list->AddLine(ImVec2(c.x + std::cos(t) * ui::px(8.0f), c.y + std::sin(t) * ui::px(8.0f)), ImVec2(c.x + std::cos(t) * ui::px(11.0f), c.y + std::sin(t) * ui::px(11.0f)), color, ui::px(1.2f));
+        }
+    }
+    list->PopClipRect();
+}
+
+void drawAxisWidget(const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDrawList* list) {
+    if (!renderer.lastEditorValid()) {
+        return;
+    }
+    const gizmo::Viewport view{pos.x, pos.y, size.x, size.y};
+    const Mat4& viewProj = renderer.lastEditorViewProj();
+    const Vec3 c = renderer.lastEditorCenter();
+    const float r = std::max(renderer.lastEditorRadius(), 0.05f) * 0.05f;
+    const gizmo::Screen center = gizmo::project(viewProj, view, c);
+    if (!center.visible) {
+        return;
+    }
+    const ImVec2 anchor(pos.x + size.x - ui::px(40.0f), pos.y + ui::px(40.0f));
+    list->AddCircleFilled(anchor, ui::px(30.0f), IM_COL32(0, 0, 0, 90), 24);
+    struct Entry {
+        gizmo::Axis axis;
+        ImVec2 dir;
+        float depth;
+    };
+    std::array<Entry, 3> entries{};
+    float longest = 0.0001f;
+    for (int a = 0; a < 3; ++a) {
+        const gizmo::Axis axis = static_cast<gizmo::Axis>(a);
+        const gizmo::Screen tip = gizmo::project(viewProj, view, c + gizmo::axisVector(axis) * r);
+        const ImVec2 dir(tip.x - center.x, tip.y - center.y);
+        longest = std::max(longest, std::hypot(dir.x, dir.y));
+        entries[static_cast<size_t>(a)] = Entry{axis, dir, tip.depth};
+    }
+    const float limit = ui::px(22.0f);
+    for (Entry& e : entries) {
+        e.dir = ImVec2(e.dir.x / longest * limit, e.dir.y / longest * limit);
+    }
+    std::sort(entries.begin(), entries.end(), [](const Entry& x, const Entry& y) { return x.depth > y.depth; });
+    for (const Entry& e : entries) {
+        const ImU32 color = gizmoAxisColor(e.axis, false);
+        const ImVec2 end(anchor.x + e.dir.x, anchor.y + e.dir.y);
+        list->AddLine(anchor, end, color, ui::px(2.0f));
+        list->AddCircleFilled(end, ui::px(7.0f), color, 16);
+        const char* letter = e.axis == gizmo::Axis::X ? "X" : (e.axis == gizmo::Axis::Y ? "Y" : "Z");
+        const ImVec2 textSize = ImGui::CalcTextSize(letter);
+        list->AddText(ImVec2(end.x - textSize.x * 0.5f, end.y - textSize.y * 0.5f), IM_COL32(20, 20, 24, 255), letter);
+    }
+}
+
+bool applyGizmoDrag(CreatorState& cs, const GizmoFrame& f, ImVec2 mouse) {
+    if (!f.valid || !cs.dragging) {
+        return false;
+    }
+    const float totalX = mouse.x - cs.dragStartMouseX;
+    const float totalY = mouse.y - cs.dragStartMouseY;
+    const bool snap = cs.snap != ImGui::GetIO().KeyCtrl;
+    const gizmo::Axis axis = cs.dragAxis;
+    if (cs.tool == gizmo::Tool::Move && axis != gizmo::Axis::None && axis != gizmo::Axis::Free) {
+        const size_t k = static_cast<size_t>(axis);
+        float amount = gizmo::moveAmount(totalX, totalY, f.origin, f.tips[k], f.length);
+        if (snap) {
+            amount = gizmo::snapped(amount, 0.1f);
+        }
+        if (f.object) {
+            cs.doc.objects[static_cast<size_t>(f.index)].position = gizmo::moveAlongWorldAxis(cs.doc, f.index, cs.dragStartPosition, axis, amount);
+        } else {
+            cs.doc.lights[static_cast<size_t>(f.index)].position = cs.dragStartPosition + gizmo::axisVector(axis) * amount;
+        }
+        return true;
+    }
+    if (cs.tool == gizmo::Tool::Rotate && f.object && axis != gizmo::Axis::None && axis != gizmo::Axis::Free) {
+        const float angle = gizmo::screenAngle(f.origin.x, f.origin.y, mouse.x, mouse.y);
+        cs.dragAccumAngle += gizmo::wrappedAngleDelta(cs.dragPrevAngle, angle);
+        cs.dragPrevAngle = angle;
+        float radians = f.towardViewer[static_cast<size_t>(axis)] ? -cs.dragAccumAngle : cs.dragAccumAngle;
+        if (snap) {
+            radians = gizmo::snapped(radians, 15.0f * 0.017453292f);
+        }
+        cs.doc.objects[static_cast<size_t>(f.index)].rotation = gizmo::rotateAroundWorldAxis(cs.doc, f.index, cs.dragStartRotation, axis, radians);
+        return true;
+    }
+    if (cs.tool == gizmo::Tool::Scale && f.object && axis != gizmo::Axis::None) {
+        float factor = 1.0f;
+        if (axis == gizmo::Axis::Free) {
+            factor = std::exp(totalX / ui::px(160.0f));
+        } else {
+            const size_t k = static_cast<size_t>(axis);
+            factor = 1.0f + gizmo::moveAmount(totalX, totalY, f.origin, f.tips[k], 1.0f);
+        }
+        Vec3 scale = gizmo::scaleAlongAxis(cs.dragStartScale, axis, factor);
+        if (snap) {
+            scale = {gizmo::snapped(scale.x, 0.1f), gizmo::snapped(scale.y, 0.1f), gizmo::snapped(scale.z, 0.1f)};
+            const auto keep = [](float v) { return std::fabs(v) < 0.1f ? (v < 0.0f ? -0.1f : 0.1f) : v; };
+            scale = {keep(scale.x), keep(scale.y), keep(scale.z)};
+        }
+        cs.doc.objects[static_cast<size_t>(f.index)].scale = scale;
+        return true;
+    }
+    return false;
+}
+
+int pickLight(const SceneDoc& doc, const Mat4& viewProj, const gizmo::Viewport& view, float px, float py, float reach) {
+    int best = -1;
+    float bestDistance = reach;
+    for (int i = 0; i < static_cast<int>(doc.lights.size()); ++i) {
+        const gizmo::Screen s = gizmo::project(viewProj, view, doc.lights[static_cast<size_t>(i)].position);
+        if (!s.visible) {
+            continue;
+        }
+        const float d = std::hypot(s.x - px, s.y - py);
+        if (d < bestDistance) {
+            bestDistance = d;
+            best = i;
+        }
+    }
+    return best;
+}
+
 }
 
 void openGeometryCanvas(bool open) {
@@ -1479,6 +1840,35 @@ void App::drawCreator() {
     const SceneDoc before = cs.doc;
     bool changed = false;
     const auto snapshot = [&]() { pushUndo(cs, cs.doc); };
+    const auto duplicateSelection = [&]() {
+        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size()) && cs.doc.objects.size() < kDocMaxObjects) {
+            snapshot();
+            DocObject copy = cs.doc.objects[static_cast<size_t>(cs.selectIndex)];
+            copy.id = docNewObjectId(cs.doc);
+            copy.name += " 2";
+            cs.doc.objects.insert(cs.doc.objects.begin() + cs.selectIndex + 1, copy);
+            ++cs.selectIndex;
+            markChanged(cs);
+        } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size()) && cs.doc.lights.size() < kDocMaxLights) {
+            snapshot();
+            DocLight copy = cs.doc.lights[static_cast<size_t>(cs.selectIndex)];
+            copy.name += " 2";
+            cs.doc.lights.insert(cs.doc.lights.begin() + cs.selectIndex + 1, copy);
+            ++cs.selectIndex;
+            markChanged(cs);
+        }
+    };
+    const auto deleteSelection = [&]() {
+        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+            snapshot();
+            docRemoveObject(cs.doc, cs.selectIndex);
+            markChanged(cs);
+        } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
+            snapshot();
+            cs.doc.lights.erase(cs.doc.lights.begin() + cs.selectIndex);
+            markChanged(cs);
+        }
+    };
 
     if (ImGui::BeginTable("creatorLayout", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoSavedSettings)) {
         ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 230.0f);
@@ -1521,8 +1911,9 @@ void App::drawCreator() {
         }
         ImGui::Spacing();
         ImGui::Separator();
-        if (ImGui::Button(tr("Add object"), ImVec2(-FLT_MIN, 0.0f))) {
+        if (ImGui::Button(tr("Add object"), ImVec2(-FLT_MIN, 0.0f)) || cs.openAddMenu) {
             ImGui::OpenPopup("creatorAddObject");
+            cs.openAddMenu = false;
         }
         if (ImGui::BeginPopup("creatorAddObject")) {
             const char* labels[] = {tr("Sphere"), tr("Cube"), tr("Cylinder"), tr("Cone"), tr("Plane"), tr("Torus"), tr("Torus Knot")};
@@ -1615,32 +2006,11 @@ void App::drawCreator() {
         ImGui::BeginDisabled(!haveSelection);
         const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
         if (ImGui::Button(tr("Duplicate"), ImVec2(half, 0.0f)) && haveSelection) {
-            if (cs.selectKind == CreatorSelect::Object && cs.doc.objects.size() < kDocMaxObjects) {
-                snapshot();
-                DocObject copy = cs.doc.objects[static_cast<size_t>(cs.selectIndex)];
-                copy.id = docNewObjectId(cs.doc);
-                copy.name += " 2";
-                cs.doc.objects.insert(cs.doc.objects.begin() + cs.selectIndex + 1, copy);
-                ++cs.selectIndex;
-                markChanged(cs);
-            } else if (cs.selectKind == CreatorSelect::Light && cs.doc.lights.size() < kDocMaxLights) {
-                snapshot();
-                DocLight copy = cs.doc.lights[static_cast<size_t>(cs.selectIndex)];
-                copy.name += " 2";
-                cs.doc.lights.insert(cs.doc.lights.begin() + cs.selectIndex + 1, copy);
-                ++cs.selectIndex;
-                markChanged(cs);
-            }
+            duplicateSelection();
         }
         ImGui::SameLine();
         if (ImGui::Button(tr("Delete"), ImVec2(half, 0.0f)) && haveSelection) {
-            snapshot();
-            if (cs.selectKind == CreatorSelect::Object) {
-                docRemoveObject(cs.doc, cs.selectIndex);
-            } else {
-                cs.doc.lights.erase(cs.doc.lights.begin() + cs.selectIndex);
-            }
-            markChanged(cs);
+            deleteSelection();
         }
         const std::vector<int> moveOrder = docObjectOrder(cs.doc);
         const auto shownAt = std::find(moveOrder.begin(), moveOrder.end(), cs.selectIndex);
@@ -1677,6 +2047,7 @@ void App::drawCreator() {
             frame.materialBindings = engine_.sceneMaterialBindings();
             frame.cameraMoves = engine_.sceneCameraMoves();
             frame.editor = true;
+            frame.steady = cs.tool != gizmo::Tool::Select;
             frame.editorCamera = cs.freeCamera;
             frame.editYaw = cs.yaw;
             frame.editPitch = cs.pitch;
@@ -1688,7 +2059,61 @@ void App::drawCreator() {
             engine_.sceneRenderer().draw(*shown, frame, cs.target);
         }
         const ImVec2 imagePos = ImGui::GetCursorScreenPos();
+        const GizmoFrame gizmoFrame = buildGizmoFrame(cs, engine_.sceneRenderer(), imagePos, imageSize);
+        ImGui::SetNextItemAllowOverlap();
         ImGui::InvisibleButton("creatorPreview", imageSize);
+        const bool previewHovered = ImGui::IsItemHovered();
+        const bool previewPressed = ImGui::IsItemActivated();
+        const bool previewActive = ImGui::IsItemActive();
+        const bool previewReleased = ImGui::IsItemDeactivated();
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        if (!cs.dragging) {
+            cs.hoverAxis = previewHovered ? hoveredGizmoAxis(cs, gizmoFrame, mouse) : gizmo::Axis::None;
+        }
+        if (previewPressed) {
+            cs.pressX = mouse.x;
+            cs.pressY = mouse.y;
+            cs.orbiting = false;
+            if (cs.hoverAxis != gizmo::Axis::None && gizmoFrame.valid) {
+                snapshot();
+                cs.dragging = true;
+                cs.dragAxis = cs.hoverAxis;
+                cs.dragStartMouseX = mouse.x;
+                cs.dragStartMouseY = mouse.y;
+                cs.dragAccumAngle = 0.0f;
+                cs.dragPrevAngle = gizmo::screenAngle(gizmoFrame.origin.x, gizmoFrame.origin.y, mouse.x, mouse.y);
+                if (gizmoFrame.object) {
+                    const DocObject& o = cs.doc.objects[static_cast<size_t>(gizmoFrame.index)];
+                    cs.dragStartPosition = o.position;
+                    cs.dragStartRotation = o.rotation;
+                    cs.dragStartScale = o.scale;
+                } else {
+                    cs.dragStartPosition = cs.doc.lights[static_cast<size_t>(gizmoFrame.index)].position;
+                }
+            }
+        }
+        if (cs.dragging && previewActive && applyGizmoDrag(cs, gizmoFrame, mouse)) {
+            markChanged(cs);
+        }
+        if (previewReleased) {
+            const bool wasDragging = cs.dragging;
+            cs.dragging = false;
+            cs.dragAxis = gizmo::Axis::None;
+            const bool click = std::hypot(mouse.x - cs.pressX, mouse.y - cs.pressY) < ui::px(4.0f);
+            if (!wasDragging && click && engine_.sceneRenderer().lastEditorValid()) {
+                const gizmo::Viewport view{imagePos.x, imagePos.y, imageSize.x, imageSize.y};
+                const Mat4& viewProj = engine_.sceneRenderer().lastEditorViewProj();
+                const int light = pickLight(cs.doc, viewProj, view, mouse.x, mouse.y, ui::px(14.0f));
+                const int picked = gizmo::pickObject(cs.doc, viewProj, view, mouse.x, mouse.y, ui::px(28.0f));
+                if (light >= 0) {
+                    cs.selectKind = CreatorSelect::Light;
+                    cs.selectIndex = light;
+                } else if (picked >= 0) {
+                    cs.selectKind = CreatorSelect::Object;
+                    cs.selectIndex = picked;
+                }
+            }
+        }
         const bool previewHasAlpha = shown != nullptr && shown->state() == SceneState::Ready && (shown->scene().background.transparent || shown->scene().background.opacity < 0.999f);
         const ImVec2 imageEnd(imagePos.x + imageSize.x, imagePos.y + imageSize.y);
         if (previewHasAlpha) {
@@ -1705,20 +2130,82 @@ void App::drawCreator() {
                 ImGui::GetWindowDrawList()->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
             }
         }
-        if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f) && cs.freeCamera) {
+        const bool orbitButton = ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0.0f) || ImGui::IsMouseDragging(ImGuiMouseButton_Right, 0.0f);
+        if (cs.freeCamera && !cs.dragging && ((previewActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f)) || (previewHovered && orbitButton))) {
             const ImVec2 delta = ImGui::GetIO().MouseDelta;
             cs.yaw -= delta.x * 0.01f;
             cs.pitch = std::clamp(cs.pitch + delta.y * 0.01f, -1.45f, 1.45f);
+            cs.orbiting = true;
         }
-        if (ImGui::IsItemHovered() && cs.freeCamera) {
+        if (previewHovered && cs.freeCamera) {
             const float wheel = ImGui::GetIO().MouseWheel;
             if (wheel != 0.0f) {
                 cs.distance = std::clamp(cs.distance * std::exp(-wheel * 0.1f), 0.05f, 20.0f);
             }
         }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", cs.freeCamera ? tr("Drag: orbit, mouse wheel: zoom") : tr("Playing with the camera of the scene. Switch on Free camera to look around."));
+        {
+            ImDrawList* overlay = ImGui::GetWindowDrawList();
+            overlay->PushClipRect(imagePos, imageEnd, true);
+            drawGrid(cs, engine_.sceneRenderer(), imagePos, imageSize, overlay);
+            drawMarkers(cs, engine_.sceneRenderer(), imagePos, imageSize, overlay);
+            drawGizmo(cs, gizmoFrame, overlay);
+            if (cs.freeCamera) {
+                drawAxisWidget(engine_.sceneRenderer(), imagePos, imageSize, overlay);
+            }
+            overlay->PopClipRect();
         }
+        if (previewHovered && !cs.dragging && cs.hoverAxis == gizmo::Axis::None) {
+            ImGui::SetTooltip("%s", cs.freeCamera ? tr("Click: select. Drag: orbit, mouse wheel: zoom. Drag an arrow, ring or handle to move, turn or scale.") : tr("Playing with the camera of the scene. Switch on Free camera to look around."));
+        }
+        const ImVec2 afterPreview = ImGui::GetCursorScreenPos();
+        {
+            const float button = ui::px(26.0f);
+            const float gap = ui::px(3.0f);
+            ImGui::SetCursorScreenPos(ImVec2(imagePos.x + ui::px(8.0f), imagePos.y + ui::px(8.0f)));
+            struct ToolButton {
+                gizmo::Tool tool;
+                const char* glyph;
+                const char* tip;
+                shortcuts::Action action;
+            };
+            const ToolButton tools[] = {
+                {gizmo::Tool::Select, "Q", tr("Select: click an object or a light in the picture"), shortcuts::Action::CreatorToolSelect},
+                {gizmo::Tool::Move, "G", tr("Move: drag a red, green or blue arrow"), shortcuts::Action::CreatorToolMove},
+                {gizmo::Tool::Rotate, "R", tr("Rotate: drag a red, green or blue ring"), shortcuts::Action::CreatorToolRotate},
+                {gizmo::Tool::Scale, "S", tr("Scale: drag a handle, the white box in the middle scales evenly"), shortcuts::Action::CreatorToolScale},
+            };
+            for (const ToolButton& t : tools) {
+                ImGui::PushID(t.glyph);
+                const bool on = cs.tool == t.tool;
+                ImGui::PushStyleColor(ImGuiCol_Button, on ? ui::kAccent : ImVec4(0.08f, 0.08f, 0.09f, 0.85f));
+                ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(0.05f, 0.05f, 0.06f, 1.0f) : ImVec4(0.9f, 0.9f, 0.92f, 1.0f));
+                const std::string key = shortcuts::format(shortcuts_.get(t.action));
+                const char* shortName = t.tool == gizmo::Tool::Select ? tr("Select") : (t.tool == gizmo::Tool::Move ? tr("Move") : (t.tool == gizmo::Tool::Rotate ? tr("Rotate") : tr("Scale")));
+                if (ImGui::Button(shortName, ImVec2(0.0f, button))) {
+                    cs.tool = t.tool;
+                }
+                ImGui::SetItemTooltip("%s%s%s", t.tip, key.empty() ? "" : "\n", key.c_str());
+                ImGui::PopStyleColor(2);
+                ImGui::PopID();
+                ImGui::SameLine(0.0f, gap);
+            }
+            ImGui::Dummy(ImVec2(ui::px(6.0f), button));
+            ImGui::SameLine(0.0f, gap);
+            ImGui::PushStyleColor(ImGuiCol_Button, cs.showGrid ? ImVec4(0.22f, 0.22f, 0.25f, 0.9f) : ImVec4(0.08f, 0.08f, 0.09f, 0.85f));
+            if (ImGui::Button(tr("Grid"), ImVec2(0.0f, button))) {
+                cs.showGrid = !cs.showGrid;
+            }
+            ImGui::PopStyleColor();
+            ImGui::SetItemTooltip("%s", tr("Shows the floor grid with the red X and the blue Z axis"));
+            ImGui::SameLine(0.0f, gap);
+            ImGui::PushStyleColor(ImGuiCol_Button, cs.snap ? ImVec4(0.22f, 0.22f, 0.25f, 0.9f) : ImVec4(0.08f, 0.08f, 0.09f, 0.85f));
+            if (ImGui::Button(tr("Snap"), ImVec2(0.0f, button))) {
+                cs.snap = !cs.snap;
+            }
+            ImGui::PopStyleColor();
+            ImGui::SetItemTooltip("%s", tr("Moves in steps of 0.1, turns in steps of 15 degrees and scales in steps of 0.1. Holding Ctrl while dragging does the opposite."));
+        }
+        ImGui::SetCursorScreenPos(afterPreview);
         if (cs.shown == nullptr || cs.shown->state() != SceneState::Ready) {
             const char* text = cs.buildError.empty() ? tr("Building the preview...") : tr("The scene cannot be shown");
             const ImVec2 size = ImGui::CalcTextSize(text);
@@ -1809,6 +2296,24 @@ void App::drawCreator() {
             markChanged(cs);
         } else if (shortcutPressed(shortcuts::Action::CreatorSave, true)) {
             creatorSave(false, false);
+        } else if (shortcutPressed(shortcuts::Action::CreatorToolSelect)) {
+            cs.tool = gizmo::Tool::Select;
+        } else if (shortcutPressed(shortcuts::Action::CreatorToolMove)) {
+            cs.tool = gizmo::Tool::Move;
+        } else if (shortcutPressed(shortcuts::Action::CreatorToolRotate)) {
+            cs.tool = gizmo::Tool::Rotate;
+        } else if (shortcutPressed(shortcuts::Action::CreatorToolScale)) {
+            cs.tool = gizmo::Tool::Scale;
+        } else if (shortcutPressed(shortcuts::Action::CreatorDelete)) {
+            deleteSelection();
+        } else if (shortcutPressed(shortcuts::Action::CreatorDuplicate)) {
+            duplicateSelection();
+        } else if (shortcutPressed(shortcuts::Action::CreatorAddMenu)) {
+            cs.openAddMenu = true;
+        } else if (shortcutPressed(shortcuts::Action::CreatorResetView)) {
+            cs.yaw = 0.6f;
+            cs.pitch = 0.32f;
+            cs.distance = 1.0f;
         }
     }
     ImGui::End();

@@ -270,6 +270,40 @@ void testLanguageCodes() {
     }
 }
 
+void testExtraLanguages() {
+    CHECK(nvj::kShippedLanguageCount == nvj::kBuiltInLanguageCount + nvj::kExtraLanguageCount);
+    for (int i = 0; i < nvj::kExtraLanguageCount; ++i) {
+        const nvj::ExtraLanguageInfo& info = nvj::extraLanguageInfo(i);
+        const nvj::Language language = nvj::languageFromCode(info.code);
+        CHECK(static_cast<int>(language) == nvj::kBuiltInLanguageCount + i);
+        CHECK(nvj::isPartialLanguage(language));
+        CHECK(nvj::isMachineTranslated(language));
+        CHECK(!nvj::isUserLanguage(language));
+        CHECK(info.count > 100);
+        CHECK(nvj::languageScript(language) == info.script);
+        nvj::setLanguage(language);
+        CHECK(nvj::currentLanguage() == language);
+        CHECK(std::string(nvj::tr("Unknown text")) == "Unknown text");
+        CHECK(std::string(nvj::tr("Version ")).back() == ' ');
+        CHECK(std::string(nvj::tr("Search languages")) != "Search languages");
+    }
+    nvj::setLanguage(nvj::languageFromCode("uk"));
+    CHECK(std::string(nvj::tr("Save")) == "\xD0\x97\xD0\xB1\xD0\xB5\xD1\x80\xD0\xB5\xD0\xB3\xD1\x82\xD0\xB8");
+    nvj::setLanguage(nvj::Language::English);
+    CHECK(!nvj::isPartialLanguage(nvj::Language::German));
+    CHECK(!nvj::isMachineTranslated(nvj::Language::English));
+    CHECK(!nvj::isMachineTranslated(nvj::Language::German));
+    CHECK(nvj::isMachineTranslated(nvj::Language::French));
+    CHECK(nvj::languageMatches(nvj::Language::German, "germ"));
+    CHECK(nvj::languageMatches(nvj::Language::German, "DEUTSCH"));
+    CHECK(nvj::languageMatches(nvj::Language::German, "  de "));
+    CHECK(nvj::languageMatches(nvj::Language::German, ""));
+    CHECK(!nvj::languageMatches(nvj::Language::German, "zzz"));
+    CHECK(nvj::languageMatches(nvj::languageFromCode("uk"), "ukrain"));
+    CHECK(nvj::languageMatches(nvj::languageFromCode("zh-tw"), "tradition"));
+    CHECK(nvj::languageMatches(nvj::Language::Japanese, "japan"));
+}
+
 void writeFile(const std::filesystem::path& path, const std::string& text) {
     std::ofstream stream(path, std::ios::binary | std::ios::trunc);
     stream << text;
@@ -283,7 +317,7 @@ void testUserLanguages() {
 
     const nvj::UserLanguageReport none = nvj::loadUserLanguages(folder.string());
     CHECK(none.loaded == 0 && none.skipped == 0);
-    CHECK(nvj::languageCount() == nvj::kBuiltInLanguageCount);
+    CHECK(nvj::languageCount() == nvj::kShippedLanguageCount);
 
     std::string code;
     std::string name;
@@ -297,7 +331,7 @@ void testUserLanguages() {
     CHECK(nvj::parseUserLanguage(R"({"code":"fi","name":"Suomi","translations":{}})", code, name, error));
     CHECK(code == "fi" && name == "Suomi");
 
-    writeFile(folder / "suomi.json", R"({"code":"fi","name":"Suomi","translations":{"Save":"Tallenna","Saved preset: ":"Esiasetus tallennettu:","Close":"Sulje","Open":"","Stop":"停止","Count":5}})");
+    writeFile(folder / "suomi.json", R"({"code":"x-fi","name":"Suomi","translations":{"Save":"Tallenna","Saved preset: ":"Esiasetus tallennettu:","Close":"Sulje","Open":"","Stop":"停止","Count":5}})");
     writeFile(folder / "broken.json", "{ nope");
     writeFile(folder / "clash.json", R"({"code":"de","name":"Doppelt","translations":{"Save":"x"}})");
     writeFile(folder / "notes.txt", "ignored");
@@ -307,13 +341,13 @@ void testUserLanguages() {
     CHECK(report.skipped == 2);
     CHECK(report.skippedTexts == 2);
     CHECK(!report.firstProblem.empty());
-    CHECK(nvj::languageCount() == nvj::kBuiltInLanguageCount + 1);
+    CHECK(nvj::languageCount() == nvj::kShippedLanguageCount + 1);
 
-    const nvj::Language finnish = nvj::languageFromCode("fi");
-    CHECK(static_cast<int>(finnish) == nvj::kBuiltInLanguageCount);
+    const nvj::Language finnish = nvj::languageFromCode("x-fi");
+    CHECK(static_cast<int>(finnish) == nvj::kShippedLanguageCount);
     CHECK(nvj::isUserLanguage(finnish));
     CHECK(!nvj::isUserLanguage(nvj::Language::French));
-    CHECK(std::string(nvj::languageCode(finnish)) == "fi");
+    CHECK(std::string(nvj::languageCode(finnish)) == "x-fi");
     CHECK(std::string(nvj::languageLabel(finnish)) == "Suomi");
 
     nvj::setLanguage(finnish);
@@ -337,7 +371,7 @@ void testUserLanguages() {
     CHECK(gone.loaded == 0);
     CHECK(nvj::currentLanguage() == nvj::Language::English);
     CHECK(std::string(nvj::tr("Save")) == "Save");
-    CHECK(nvj::languageFromCode("fi") == nvj::Language::English);
+    CHECK(nvj::languageFromCode("x-fi") == nvj::Language::English);
 
     nvj::setLanguage(nvj::Language::German);
     nvj::loadUserLanguages(folder.string());
@@ -527,6 +561,7 @@ int main() {
     testTable();
     testLookup();
     testLanguageCodes();
+    testExtraLanguages();
     testUserLanguages();
     testNameTables();
     testChangelogs();

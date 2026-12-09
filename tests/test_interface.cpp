@@ -794,7 +794,7 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 void testScopes() {
     CHECK(sc::kGlobalActionCount == 15);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 59);
+    CHECK(sc::kActionCount == 79);
     const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     for (int i = 0; i < sc::kGlobalActionCount; ++i) {
         CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == legacy[i]);
@@ -833,11 +833,11 @@ void testScopes() {
         }
     }
     CHECK(total == static_cast<size_t>(sc::kActionCount));
-    CHECK(sc::actionsIn(sc::Scope::Global).size() == 15);
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 27);
     CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 6);
     CHECK(sc::actionsIn(sc::Scope::Node).size() == 13);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
-    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 3);
+    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 11);
     CHECK(sc::actionsIn(sc::Scope::Shader).size() == 3);
     CHECK(sc::actionsIn(sc::Scope::Pixelmap).size() == 6);
 }
@@ -854,6 +854,9 @@ void testEditorDefaults() {
         {"graph.undo", "Ctrl+Z"}, {"graph.redo", "Ctrl+Y"}, {"graph.copy", "Ctrl+C"}, {"graph.cut", "Ctrl+X"}, {"graph.paste", "Ctrl+V"}, {"graph.duplicate", "Ctrl+D"},
         {"graph.selectall", "Ctrl+A"}, {"graph.delete", "Delete"}, {"graph.delete2", "Backspace"}, {"graph.zoomin", "="}, {"graph.zoomout", "-"}, {"graph.zoomreset", "0"}, {"graph.fit", "F"},
         {"creator.undo", "Ctrl+Z"}, {"creator.redo", "Ctrl+Y"}, {"creator.save", "Ctrl+S"},
+        {"creator.tool.select", "Q"}, {"creator.tool.move", "G"}, {"creator.tool.rotate", "R"}, {"creator.tool.scale", "S"}, {"creator.delete", "X"}, {"creator.duplicate", "Shift+D"},
+        {"creator.add", "Shift+A"}, {"creator.view.reset", "Home"},
+        {"column.next", "Ctrl+Right"}, {"column.previous", "Ctrl+Left"}, {"layer.clear", "Ctrl+Delete"}, {"layers.clear", "Ctrl+Shift+Delete"}, {"crossfader.a", "Ctrl+Shift+Left"}, {"crossfader.b", "Ctrl+Shift+Right"}, {"crossfader.center", "Ctrl+Shift+Down"}, {"beat.resync", "Ctrl+B"}, {"open.creator", "F2"}, {"open.shader", "F3"}, {"window.timeline", "F4"}, {"open.media", "F6"},
         {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
         {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
     };
@@ -997,7 +1000,7 @@ void testEditorReserved() {
     CHECK(sc::reservedReason(sc::Binding{"Escape", false, false, false}, sc::Scope::Node) == "That key cannot be used for a shortcut");
 
     sc::Table global;
-    CHECK(global.set(sc::Action::Manual, sc::Binding{"Delete", true, true, false}).ok);
+    CHECK(global.set(sc::Action::Manual, sc::Binding{"Insert", true, true, false}).ok);
     CHECK(!global.set(sc::Action::Manual, sc::Binding{"Delete", false, false, false}).ok);
     CHECK(global.set(sc::Action::Manual, sc::Binding{"Tab", false, false, false}).ok);
 }
@@ -1057,13 +1060,13 @@ void testEditorFiles() {
 
     sc::Table edited;
     CHECK(edited.set(sc::Action::NodeCopy, sc::Binding{"C", true, true, false}).ok);
-    CHECK(edited.set(sc::Action::ShaderCompile, sc::Binding{"F6", false, false, false}).ok);
+    CHECK(edited.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, false}).ok);
     CHECK(edited.set(sc::Action::PixelmapDelete, sc::Binding{}).ok);
     CHECK(edited.set(sc::Action::Blackout, sc::Binding{"K", false, false, false}).ok);
     const std::string text = edited.toJson();
     CHECK(text.find("\"version\": 1") != std::string::npos);
     CHECK(text.find("\"node.copy\": \"Ctrl+Shift+C\"") != std::string::npos);
-    CHECK(text.find("\"shader.compile\": \"F6\"") != std::string::npos);
+    CHECK(text.find("\"shader.compile\": \"F7\"") != std::string::npos);
     CHECK(text.find("\"pixelmap.delete\": \"\"") != std::string::npos);
     const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     for (const char* id : legacy) {
@@ -1109,8 +1112,10 @@ void testEditorFiles() {
     CHECK(result.state == sc::LoadState::Loaded);
     CHECK(sc::format(leftHandFile.get(sc::Action::Fullscreen)) == "F");
     CHECK(leftHandFile.get(sc::Action::GraphFit).empty());
-    CHECK(result.notes.size() == 1);
+    CHECK(leftHandFile.get(sc::Action::CreatorToolSelect).empty());
+    CHECK(result.notes.size() == 2);
     CHECK(result.notes[0].find("graph.fit") == 0);
+    CHECK(result.notes[1].find("creator.tool.select") == 0);
     CHECK(sc::format(leftHandFile.get(sc::Action::GraphZoomIn)) == "=");
     checkInvariant(leftHandFile);
 
@@ -1126,7 +1131,8 @@ void testEditorFiles() {
     sc::Table both;
     result = both.fromJson("{\"version\":1,\"bindings\":{\"fullscreen\":\"F\",\"graph.fit\":\"Q\"}}");
     CHECK(result.state == sc::LoadState::Loaded);
-    CHECK(result.notes.empty());
+    CHECK(result.notes.size() == 1);
+    CHECK(both.get(sc::Action::CreatorToolSelect).empty());
     CHECK(sc::format(both.get(sc::Action::GraphFit)) == "Q");
 
     sc::Table newer;

@@ -1,4 +1,5 @@
 #include "core/run_conditions.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "platform/platform.hpp"
 

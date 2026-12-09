@@ -8,10 +8,12 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <set>
 #include <string>
 #include <vector>
 
 using namespace nvj::shaderedit;
+namespace se = nvj::shaderedit;
 
 namespace {
 
@@ -1024,7 +1026,107 @@ void testPerformance() {
 
 }
 
+void testFindAndReplace() {
+    const std::string text = "float glow = 1.0;\nfloat Glow2 = glow * 2.0;\nglow += glowing;\n";
+    CHECK(se::findAll(text, "glow", true, false).size() == 4);
+    CHECK(se::findAll(text, "glow", false, false).size() == 5);
+    CHECK(se::findAll(text, "glow", true, true).size() == 3);
+    CHECK(se::findAll(text, "", true, false).empty());
+    CHECK(se::findAll("aaaa", "aa", true, false).size() == 2);
+    CHECK(se::findAll(text, "glow", true, false, 2).size() == 2);
+    CHECK(se::findAll(text, "glow", true, false).front() == 6);
+
+    se::EditModel model;
+    model.setText(text);
+    model.setCursor(model.size(), false);
+    CHECK(model.replaceAll("glow", "shine", true, true) == 3);
+    CHECK(model.text() == "float shine = 1.0;\nfloat Glow2 = shine * 2.0;\nshine += glowing;\n");
+    CHECK(model.cursor() == model.size());
+    CHECK(model.undo());
+    CHECK(model.text() == text);
+    CHECK(model.replaceAll("missing", "x", true, false) == 0);
+
+    model.setText("abc abc");
+    CHECK(model.replaceRange(4, 7, "xyz"));
+    CHECK(model.text() == "abc xyz");
+    CHECK(model.selection().first == 4 && model.selection().second == 7);
+    CHECK(!model.replaceRange(5, 3, "x"));
+    CHECK(!model.replaceRange(0, 99, "x"));
+    model.select(0, 3);
+    CHECK(model.selectedText() == "abc");
+    model.select(0, 999);
+    CHECK(model.cursor() == model.size());
+}
+
+void testLineTools() {
+    se::EditModel model;
+    model.setText("one\ntwo\nthree");
+    model.setCursor(5, false);
+    CHECK(model.duplicateLines());
+    CHECK(model.text() == "one\ntwo\ntwo\nthree");
+    CHECK(model.cursor() == 9);
+    CHECK(model.undo());
+    CHECK(model.text() == "one\ntwo\nthree");
+
+    model.setText("one\ntwo\nthree");
+    model.setCursor(5, false);
+    CHECK(model.moveLines(-1));
+    CHECK(model.text() == "two\none\nthree");
+    CHECK(model.cursor() == 1);
+    CHECK(!model.moveLines(-1));
+    CHECK(model.moveLines(1));
+    CHECK(model.moveLines(1));
+    CHECK(model.text() == "one\nthree\ntwo");
+    CHECK(model.cursor() == 11);
+    CHECK(!model.moveLines(1));
+    CHECK(model.undo());
+    CHECK(model.text() == "one\ntwo\nthree");
+
+    model.setText("a\nb\nc\nd");
+    model.select(2, 5);
+    CHECK(model.moveLines(1));
+    CHECK(model.text() == "a\nd\nb\nc");
+    CHECK(model.selectedText() == "b\nc");
+    CHECK(model.duplicateLines());
+    CHECK(model.text() == "a\nd\nb\nc\nb\nc");
+    CHECK(!model.moveLines(0));
+}
+
+void testBrackets() {
+    const std::string text = "vec3 f(vec2 p) { return vec3(p[0], (1.0)); }";
+    CHECK(se::matchingBracket(text, 6) == 13);
+    CHECK(se::matchingBracket(text, 13) == 6);
+    CHECK(se::matchingBracket(text, 14) == 6);
+    CHECK(se::matchingBracket(text, 15) == text.size() - 1);
+    CHECK(se::matchingBracket(text, text.size() - 1) == 15);
+    CHECK(se::matchingBracket(text, 0) == se::kNoMatch);
+    CHECK(se::matchingBracket("(((", 0) == se::kNoMatch);
+    CHECK(se::matchingBracket("", 0) == se::kNoMatch);
+    CHECK(se::matchingBracket("x)", 1) == se::kNoMatch);
+}
+
+void testSnippets() {
+    CHECK(se::snippets().size() >= 12);
+    std::set<std::string> titles;
+    for (const se::Snippet& snippet : se::snippets()) {
+        CHECK(titles.insert(snippet.title).second);
+        const std::string code = snippet.code;
+        CHECK(!code.empty() && code.back() == '\n');
+        CHECK(se::sanitizeText(code) == code);
+        int depth = 0;
+        for (char c : code) {
+            depth += c == '{' ? 1 : (c == '}' ? -1 : 0);
+            CHECK(depth >= 0);
+        }
+        CHECK(depth == 0);
+    }
+}
+
 int main() {
+    testFindAndReplace();
+    testLineTools();
+    testBrackets();
+    testSnippets();
     testSanitize();
     testLines();
     testInsertAndUndo();

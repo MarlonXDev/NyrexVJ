@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "nyrexvj_build_info.h"
 #include "core/run_conditions.hpp"
 #include "core/soak_plan.hpp"
 #include "platform/platform.hpp"

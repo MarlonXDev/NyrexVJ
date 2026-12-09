@@ -1,10 +1,24 @@
 {
   "bindings": {
+    "beat.resync": "Ctrl+B",
     "blackout": "F9",
+    "column.next": "Ctrl+Right",
+    "column.previous": "Ctrl+Left",
     "copy": "Ctrl+C",
+    "creator.add": "Shift+A",
+    "creator.delete": "X",
+    "creator.duplicate": "Shift+D",
     "creator.redo": "Ctrl+Y",
     "creator.save": "Ctrl+S",
+    "creator.tool.move": "G",
+    "creator.tool.rotate": "R",
+    "creator.tool.scale": "S",
+    "creator.tool.select": "Q",
     "creator.undo": "Ctrl+Z",
+    "creator.view.reset": "Home",
+    "crossfader.a": "Ctrl+Shift+Left",
+    "crossfader.b": "Ctrl+Shift+Right",
+    "crossfader.center": "Ctrl+Shift+Down",
     "deck.next": "PageDown",
     "deck.previous": "PageUp",
     "fullscreen": "F11",
@@ -24,6 +38,8 @@
     "interface.larger": "Ctrl+=",
     "interface.reset": "Ctrl+0",
     "interface.smaller": "Ctrl+-",
+    "layer.clear": "Ctrl+Delete",
+    "layers.clear": "Ctrl+Shift+Delete",
     "manual": "F1",
     "node.copy": "Ctrl+C",
     "node.cut": "Ctrl+X",
@@ -38,6 +54,9 @@
     "node.zoomin": "=",
     "node.zoomout": "-",
     "node.zoomreset": "0",
+    "open.creator": "F2",
+    "open.media": "F6",
+    "open.shader": "F3",
     "paste": "Ctrl+V",
     "pixelmap.delete": "Delete",
     "pixelmap.down": "Down",
@@ -58,7 +77,8 @@
     "timeline.redo": "Ctrl+Y",
     "timeline.stop": "Home",
     "timeline.undo": "Ctrl+Z",
-    "undo": "Ctrl+Z"
+    "undo": "Ctrl+Z",
+    "window.timeline": "F4"
   },
   "version": 1
 }

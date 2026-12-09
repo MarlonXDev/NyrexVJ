@@ -3,6 +3,7 @@
 #include "render/clip_library.hpp"
 #include "render/gl_util.hpp"
 #include "render/scene_player.hpp"
+#include "scene3d/gizmo_math.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <deque>
@@ -52,6 +53,24 @@ struct CreatorState {
     bool confirmOpen = false;
     std::string status;
     double statusUntil = 0.0;
+    gizmo::Tool tool = gizmo::Tool::Move;
+    gizmo::Axis hoverAxis = gizmo::Axis::None;
+    gizmo::Axis dragAxis = gizmo::Axis::None;
+    bool dragging = false;
+    bool orbiting = false;
+    bool showGrid = true;
+    bool snap = false;
+    Vec3 dragStartPosition;
+    Vec3 dragStartRotation;
+    Vec3 dragStartScale{1.0f, 1.0f, 1.0f};
+    float dragStartAngle = 0.0f;
+    float dragAccumAngle = 0.0f;
+    float dragPrevAngle = 0.0f;
+    float dragStartMouseX = 0.0f;
+    float dragStartMouseY = 0.0f;
+    float pressX = 0.0f;
+    float pressY = 0.0f;
+    bool openAddMenu = false;
 };
 
 void openGeometryCanvas(bool open);

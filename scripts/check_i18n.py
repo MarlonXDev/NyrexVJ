@@ -57,6 +57,36 @@ def check_languages():
     return problems
 
 
+def check_extra_languages():
+    problems = []
+    reference_keys = german_keys()
+    text = read("src/core/i18n_extra.cpp")
+    blocks = re.findall(r"const Translation (k\w+)\[\] = \{(.*?)\n\};", text, re.S)
+    if not blocks:
+        problems.append("extra languages: no tables found")
+    for name, body in blocks:
+        entries = [(unescape(m.group(1)), unescape(m.group(2))) for m in ENTRY.finditer(body)]
+        keys = [key for key, _ in entries]
+        if len(set(keys)) != len(keys):
+            problems.append("%s: duplicate keys" % name)
+        for key, value in entries:
+            if key not in reference_keys:
+                problems.append("%s: key %r is not in the German table" % (name, key))
+            if not value.strip():
+                problems.append("%s: empty text for %r" % (name, key))
+            if key.endswith(" ") != value.endswith(" ") or key.startswith(" ") != value.startswith(" "):
+                problems.append("%s: edge spaces differ for %r" % (name, key))
+            if sorted(SPECIFIER.findall(key)) != sorted(SPECIFIER.findall(value)):
+                problems.append("%s: format specifiers differ for %r" % (name, key))
+    latin_tables = re.findall(r'\{"[^"]+", "[^"]+", (?:nullptr|"[^"]+"), "[^"]+", FontScript::Latin1, (k\w+),', text)
+    for name, body in blocks:
+        if name in latin_tables:
+            for m in ENTRY.finditer(body):
+                if any(ord(ch) > 255 for ch in unescape(m.group(2))):
+                    problems.append("%s: character outside Latin-1 in %r" % (name, unescape(m.group(1))))
+    return problems
+
+
 def literal_keys():
     keys = set()
     pattern = re.compile(r'(?<![A-Za-z_])tr(?:Id)?\(\s*"((?:[^"\\]|\\.)*)"')
@@ -98,10 +128,21 @@ def message_keys():
     return keys
 
 
+def snippet_keys():
+    text = read("src/core/shader_editor.cpp")
+    start = text.find("const std::vector<Snippet>& snippets()")
+    keys = set()
+    if start >= 0:
+        for match in re.finditer(r'\{"([^"]+)", "([^"]+)", "', text[start:]):
+            keys.add(match.group(1))
+            keys.add(match.group(2))
+    return keys
+
+
 def main():
     have = german_keys()
     missing = []
-    for source in (literal_keys(), table_keys(), parameter_keys(), message_keys()):
+    for source in (literal_keys(), table_keys(), parameter_keys(), message_keys(), snippet_keys()):
         for key in sorted(source):
             if key not in have:
                 missing.append(key)
@@ -110,7 +151,7 @@ def main():
         for key in missing:
             print("  " + key)
         return 1
-    problems = check_languages()
+    problems = check_languages() + check_extra_languages()
     if problems:
         print("Language table problems:")
         for problem in problems:

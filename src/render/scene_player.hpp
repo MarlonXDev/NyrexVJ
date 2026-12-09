@@ -34,6 +34,7 @@ struct SceneFrame {
     float cameraTilt = 0.0f;
     float cameraFov = 0.0f;
     bool editor = false;
+    bool steady = false;
     bool solidBackground = false;
     bool editorCamera = false;
     float editYaw = 0.0f;
@@ -144,6 +145,10 @@ public:
     void resetWorlds();
     void setCulling(bool on) { culling_ = on; }
     size_t skippedSkinned() const { return skippedSkinned_; }
+    const Mat4& lastEditorViewProj() const { return lastEditorViewProj_; }
+    Vec3 lastEditorCenter() const { return lastEditorCenter_; }
+    float lastEditorRadius() const { return lastEditorRadius_; }
+    bool lastEditorValid() const { return lastEditorValid_; }
     size_t blendedDraws() const { return blendedDraws_; }
     size_t drawnInstances() const { return drawnInstances_; }
     size_t culledInstances() const { return culledInstances_; }
@@ -156,6 +161,10 @@ public:
     size_t worldDepthBytes() const;
 
 private:
+    Mat4 lastEditorViewProj_;
+    Vec3 lastEditorCenter_;
+    float lastEditorRadius_ = 1.0f;
+    bool lastEditorValid_ = false;
     struct Surface {
         GLuint fbo = 0;
         GLuint depth = 0;

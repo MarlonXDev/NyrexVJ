@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "control/midi_map.hpp"
 #include "core/composition.hpp"

@@ -24,6 +24,8 @@ enum class Language {
 };
 
 constexpr int kBuiltInLanguageCount = 16;
+constexpr int kExtraLanguageCount = 23;
+constexpr int kShippedLanguageCount = kBuiltInLanguageCount + kExtraLanguageCount;
 
 enum class FontScript {
     Latin1 = 0,
@@ -47,6 +49,10 @@ bool scriptAvailable(FontScript script);
 FontScript languageScript(Language language);
 bool languageNeedsCjkFont(Language language);
 bool languageNeedsUnicodeFont(Language language);
+bool isPartialLanguage(Language language);
+bool isMachineTranslated(Language language);
+const char* languageEnglishName(Language language);
+bool languageMatches(Language language, const std::string& query);
 
 const char* tr(const char* english);
 const char* trId(const char* english, const char* id);
@@ -73,6 +79,18 @@ const Translation* danishTable(int& count);
 const Translation* koreanTable(int& count);
 const Translation* chineseTable(int& count);
 const Translation* builtInTable(Language language, int& count);
+
+struct ExtraLanguageInfo {
+    const char* code;
+    const char* label;
+    const char* nativeLabel;
+    const char* englishName;
+    FontScript script;
+    const Translation* table;
+    int count;
+};
+
+const ExtraLanguageInfo& extraLanguageInfo(int index);
 
 struct UserLanguageReport {
     int loaded = 0;

@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "nyrexvj_build_info.h"
 
 #include "app/theme.hpp"
 #include "app/ui_changelog.hpp"
@@ -251,13 +252,8 @@ void App::drawSettingsPage(int page) {
     if (page == SettingsGeneral) {
         if (ui::section(tr("Language"))) {
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ui::beginCombo("##language", languageLabel(currentLanguage()))) {
-                for (int i = 0; i < languageCount(); ++i) {
-                    Language language = static_cast<Language>(i);
-                    if (ImGui::Selectable(languageLabel(language), currentLanguage() == language)) {
-                        setLanguageAndSave(language);
-                    }
-                }
+            if (ui::beginCombo("##language", languageLabel(currentLanguage()), ImGuiComboFlags_HeightLargest)) {
+                drawLanguageChoices();
                 ImGui::EndCombo();
             }
             const FontScript script = languageScript(currentLanguage());
@@ -266,9 +262,14 @@ void App::drawSettingsPage(int page) {
             } else if (script == FontScript::Extended && !scriptAvailable(script)) {
                 ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.30f, 1.0f), "%s", "No system font with the letters of this language was found. Install one, for example DejaVu Sans or Noto Sans, to see the text of this language.");
             }
-            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-            ImGui::TextWrapped("%s", tr("All languages except English and German were translated with machine help and are not reviewed by native speakers yet. Corrections are welcome on GitHub."));
-            ImGui::PopStyleColor();
+            if (isMachineTranslated(currentLanguage())) {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.78f, 0.40f, 1.0f));
+                ImGui::TextWrapped("%s", tr("This language was translated with AI and may not be completely correct. Corrections are welcome on GitHub."));
+                if (isPartialLanguage(currentLanguage())) {
+                    ImGui::TextWrapped("%s", tr("Only part of the program is translated into this language so far. Everything else is shown in English."));
+                }
+                ImGui::PopStyleColor();
+            }
             if (ImGui::SmallButton(tr("Open languages folder"))) {
                 std::error_code languageError;
                 std::filesystem::create_directories(userLanguageDirectory(), languageError);
@@ -1078,9 +1079,18 @@ void App::drawStatusBar() {
             const float level = std::clamp(engine_.audio().level, 0.0f, 1.0f);
             ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f), "%s", tr("Audio"));
             ImGui::SameLine();
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ui::kAccent);
-            ImGui::ProgressBar(level, ImVec2(ui::px(70.0f), ui::px(8.0f)), "");
-            ImGui::PopStyleColor();
+            const float meterWidth = ui::px(70.0f);
+            const float meterHeight = ui::px(8.0f);
+            const ImVec2 meterAt = ImGui::GetCursorScreenPos();
+            const float lineHeight = ImGui::GetFrameHeight();
+            ImGui::Dummy(ImVec2(meterWidth, lineHeight));
+            const float meterTop = std::floor(meterAt.y + (lineHeight - meterHeight) * 0.5f);
+            ImDrawList* meterList = ImGui::GetWindowDrawList();
+            const float meterRounding = ImGui::GetStyle().FrameRounding;
+            meterList->AddRectFilled(ImVec2(meterAt.x, meterTop), ImVec2(meterAt.x + meterWidth, meterTop + meterHeight), ImGui::GetColorU32(ImGuiCol_FrameBg), meterRounding);
+            if (level > 0.0f) {
+                meterList->AddRectFilled(ImVec2(meterAt.x, meterTop), ImVec2(meterAt.x + meterWidth * level, meterTop + meterHeight), ImGui::GetColorU32(ui::kAccent), meterRounding);
+            }
             ImGui::SameLine();
             ImGui::TextDisabled("%s", audioSourceLabel().c_str());
         }

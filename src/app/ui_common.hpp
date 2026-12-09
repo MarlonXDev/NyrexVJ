@@ -172,8 +172,15 @@ inline bool stepCell(const char* id, const char* glyph, float width, float heigh
     return pressed;
 }
 
+inline bool lastSliderStepped = false;
+
+inline bool editCommitted() {
+    return ImGui::IsItemDeactivatedAfterEdit() || lastSliderStepped;
+}
+
 inline const char* testValueCellLabel = nullptr;
 inline ImRect testValueCellRect;
+inline ImRect testStepUpRect;
 inline ImGuiID testValueCellId = 0;
 
 namespace detail {
@@ -185,6 +192,7 @@ inline const char* labelEnd(const char* label) {
 
 template <typename Run, typename Legacy, typename Step>
 inline bool styledSlider(const char* label, const std::string& valueText, float ratio, Run run, Legacy legacy, Step step) {
+    lastSliderStepped = false;
     ImGuiContext& g = *ImGui::GetCurrentContext();
     const ImGuiStyle& style = ImGui::GetStyle();
     const char* end = labelEnd(label);
@@ -256,6 +264,9 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
             const bool down = stepCell("dec", "-", cell, frameHeight);
             ImGui::SameLine(0.0f, 0.0f);
             const bool up = stepCell("inc", "+", cell, frameHeight);
+            if (testValueCellLabel != nullptr && std::strcmp(label, testValueCellLabel) == 0) {
+                testStepUpRect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+            }
             ImGui::SameLine(0.0f, 0.0f);
             ImGui::PopID();
             if (down) {
@@ -264,6 +275,7 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
             if (up) {
                 stepped = step(1) || stepped;
             }
+            lastSliderStepped = stepped;
         }
     }
 

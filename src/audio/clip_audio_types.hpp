@@ -15,6 +15,7 @@ constexpr int kClipAudioLayers = 4;
 constexpr int kClipAudioGroups = 2;
 
 static_assert(kAudioFxGroupBuses == kClipAudioGroups);
+static_assert(kAudioFxLayerBuses == kClipAudioLayers);
 
 constexpr float kMinStripDb = -60.0f;
 constexpr float kMaxStripDb = 12.0f;

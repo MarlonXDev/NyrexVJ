@@ -313,6 +313,23 @@ bool loadSettings(Settings& settings) {
     if (flowSafeCuts != doc.end() && flowSafeCuts->is_boolean()) {
         result.flowBrightnessSafeCuts = flowSafeCuts->get<bool>();
     }
+    auto ffglEnabled = doc.find("ffglEnabled");
+    if (ffglEnabled != doc.end() && ffglEnabled->is_boolean()) {
+        result.ffglEnabled = ffglEnabled->get<bool>();
+    }
+    auto audioPlugins = doc.find("audioPluginsEnabled");
+    if (audioPlugins != doc.end() && audioPlugins->is_boolean()) {
+        result.audioPluginsEnabled = audioPlugins->get<bool>();
+    }
+    auto depthMode = doc.find("depthMode");
+    if (depthMode != doc.end() && depthMode->is_string()) {
+        const std::string mode = depthMode->get<std::string>();
+        result.depthMode = mode == "model" ? "model" : "off";
+    }
+    auto depthRate = doc.find("depthRate");
+    if (depthRate != doc.end() && depthRate->is_number_integer()) {
+        result.depthRate = std::clamp(depthRate->get<int>(), 1, 30);
+    }
     auto personMode = doc.find("personMode");
     if (personMode != doc.end() && personMode->is_string()) {
         result.personMode = person::modeName(person::modeFromName(personMode->get<std::string>(), person::Mode::Off));
@@ -925,6 +942,18 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (settings.flowBrightnessSafeCuts) {
         doc["flowBrightnessSafeCuts"] = true;
+    }
+    if (settings.ffglEnabled) {
+        doc["ffglEnabled"] = true;
+    }
+    if (settings.audioPluginsEnabled) {
+        doc["audioPluginsEnabled"] = true;
+    }
+    if (settings.depthMode == "model") {
+        doc["depthMode"] = "model";
+    }
+    if (settings.depthRate != 5) {
+        doc["depthRate"] = std::clamp(settings.depthRate, 1, 30);
     }
     if (person::modeFromName(settings.personMode, person::Mode::Off) != person::Mode::Off) {
         doc["personMode"] = person::modeName(person::modeFromName(settings.personMode, person::Mode::Off));

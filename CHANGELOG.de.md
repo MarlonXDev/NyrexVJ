@@ -2,6 +2,18 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.123.0 - 2026-12-09
+- Neu: Jeder Wert eines Effekts kann sich von selbst bewegen. Animation unter den Reglern eines Slots treibt einen Wert über Zeit, Beats, die Clip-Position, ein Musikband oder den Crossfader an, zwischen zwei Zahlen, die du festlegst, als Schleife, hin und her, einmal oder zufällig.
+- Neu: Eine Kurve mit bis zu 16 Punkten formt jede Animation, mit Linear, Weich, Sinus, Elastisch, Hüpfen oder Halten zwischen zwei Punkten.
+- Neu: Presets für Animationen, unter einem Namen gespeichert und auf jeden Wert jedes Effekts legbar.
+- Neu: Der Effekt Mask Blend stanzt das Bild mit einem Schwarzweiß-Bild aus dem Masken-Ordner aus, mit Stärke, Invertieren, Weichheit und Skalierung.
+- Neu: Nur die Ebene darunter maskieren im Rechtsklick-Menü eines Layers stanzt nur den Layer direkt darunter aus und lässt die Layer weiter unten stehen.
+- Neu: Fünf Tiefen-Effekte, Depth Blur, Depth Fog, Depth Displace, Depth Mask und Depth View. Ein KI-Modell berechnet die Tiefe aus dem flachen Bild auf dem Prozessor (experimentell, anfangs aus, das Modell wird einmal nach deiner Zustimmung heruntergeladen). Es gibt jetzt 100 Effekte.
+- Neu: Die vier Ebenen des Clip-Tons haben eigene Effekte, denselben Kompressor, dieselbe Verzögerung und denselben Hall wie die Gruppen und der Master, mit den Steuer-IDs sound/layer/N/fx/....
+- Neu: FFGL-2-Videoeffekte anderer Hersteller lassen sich aus dem Ordner ffgl laden (experimentell, anfangs aus, unter Einstellungen, Plugins).
+- Neu: CLAP-Audioeffekte anderer Hersteller können auf jeder Ebene, jeder Gruppe und dem Master des Clip-Tons laufen (experimentell, anfangs aus, unter Einstellungen, Plugins).
+- Fix: Im Kanal Stable wird einem Entwicklungs-Build nicht mehr die Veröffentlichung seiner eigenen Version als Update angeboten.
+
 ## 0.122.0 - 2026-12-09
 - Neu: Der Clip Creator arbeitet wie ein kleines 3D-Programm. Auswählen, Bewegung, Drehen und Skalierung zeigen in der Vorschau rote, grüne und blaue Pfeile, Ringe und Griffe am ausgewählten Objekt; ein Klick ins Bild wählt ein Objekt oder ein Licht, Raster zeigt den Boden mit seinen Achsen, Einrasten bewegt in Schritten, und die mittlere oder rechte Maustaste dreht die Ansicht. Tasten: Q, G, R, S, Umschalt+A hinzufügen, Umschalt+D duplizieren, X löschen, Pos1 Ansicht zurücksetzen.
 - Neu: 23 weitere Oberflächensprachen, teilweise übersetzt: Ukrainisch, Griechisch, Ungarisch, Rumänisch, Finnisch, Norwegisch, Slowakisch, Slowenisch, Kroatisch, Serbisch, Bulgarisch, Litauisch, Lettisch, Estnisch, Katalanisch, Indonesisch, Malaiisch, Vietnamesisch, Filipino, traditionelles Chinesisch, Afrikaans, Suaheli und Isländisch. Jede Sprachliste hat ein Suchfeld, und jede Sprache außer Englisch und Deutsch sagt, dass sie mit KI übersetzt wurde.

@@ -13,6 +13,9 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | 1.3 | MIT | Decoder sources compiled into the program (CMake option `NYREXVJ_MESHOPT`, on by default) |
 | [Draco](https://github.com/google/draco) | 1.5.7 | Apache-2.0 | Decoder compiled into the program only when built with `NYREXVJ_DRACO=ON` (off by default, not in the release files) |
 | [U²-Net-P model file](https://github.com/xuebinqin/U-2-Net) (`u2netp.onnx`) | weights as published in the rembg release v0.0.0 | Apache-2.0 (LICENSE of the U-2-Net project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when the AI model of person detection is chosen; checked with SHA-256 before every use |
+| [CLAP](https://github.com/free-audio/clap) headers | 1.2.11 | MIT | Headers in `third_party/clap/`, compiled into the program for loading CLAP audio plug-ins; the licence text is in `third_party/clap/LICENSE` |
+| [FFGL](https://github.com/resolume/ffgl) interface values | FFGL 2 | BSD-3-Clause (the SDK) | No file of the SDK is in the repository. `src/render/ffgl_host.cpp` uses the function codes, structure layouts and constants of the FFGL 2 interface, which a host needs to talk to a plug-in |
+| [MiDaS v2.1 small model file](https://github.com/isl-org/MiDaS) (`midas_v21_small.onnx`) | release v2_1, `model-small.onnx` | MIT (LICENSE of the MiDaS project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when depth for the depth effects is switched on; checked with SHA-256 before it is used |
 | [Ableton Link](https://github.com/Ableton/link) | 4.1.1 and 5.0 beta 3 tried | GPL-2.0-or-later (or a separate licence from Ableton) | Not in the repository, not downloaded by CMake, not in the release files. Linked only when you build with `NYREXVJ_ABLETON_LINK=ON` and your own copy of the SDK. A program built so is GPL. Also inside the separate Link bridge program, which NyrexVJ downloads only after the person accepted the GPL |
 | [asio (standalone)](https://github.com/chriskohlhoff/asio) | the submodule of the Ableton Link SDK | Boost Software License 1.0 | Not in the repository, not in the release files. Part of the Link SDK inside the separate bridge program (its release carries the licence text) or in a build with `NYREXVJ_ABLETON_LINK=ON` |
 | [FFmpeg](https://ffmpeg.org/) | 8.x | LGPL 2.1 or later (use the LGPL build) | Headers are used to build the program. The libraries are not included and not linked, they are loaded at run time from files you provide |
@@ -186,6 +189,18 @@ Draco is licensed under the Apache License, Version 2.0 (<https://www.apache.org
 ## U²-Net-P model file
 
 The segmentation network U²-Net (<https://github.com/xuebinqin/U-2-Net>) is published under the Apache License, Version 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>); the LICENSE file of the project says so. NyrexVJ does not contain the file `u2netp.onnx` and does not ship it: the person downloads it once, after agreeing on the settings page, from the release files of the rembg project (<https://github.com/danielgatis/rembg/releases/tag/v0.0.0>). The code that reads and runs the file is NyrexVJ's own (`src/core/onnx_lite.cpp`) and contains no code of U²-Net, rembg or ONNX Runtime. The weights file has no licence text of its own that was found; this is an open point in [ADR 0086](docs/adr/0086-optional-local-ai-model-for-person-segmentation.md).
+
+## CLAP headers
+
+The CLAP headers (<https://github.com/free-audio/clap>, version 1.2.11) are in `third_party/clap/clap/` with their licence in `third_party/clap/LICENSE`: MIT License, Copyright (c) 2021 Alexandre BIQUE. They are compiled into the program.
+
+## FFGL interface
+
+FFGL (<https://github.com/resolume/ffgl>) is published by Resolume under the BSD-3-Clause licence, as its repository page says. NyrexVJ contains no file of the FFGL SDK. To load an FFGL 2 plug-in, `src/render/ffgl_host.cpp` uses the numbers of the interface (function codes, parameter types, return values) and the layout of the structures that are passed to the plug-in, written for NyrexVJ.
+
+## MiDaS model file
+
+The depth network MiDaS (<https://github.com/isl-org/MiDaS>) is published under the MIT License (<https://github.com/isl-org/MiDaS/blob/master/LICENSE>), Copyright (c) 2019 Intel ISL (Intel Intelligent Systems Lab). NyrexVJ does not contain the file and does not ship it: the person downloads `model-small.onnx` of the release v2_1 once, after agreeing on the settings page, and NyrexVJ saves it as `models/depth/midas_v21_small.onnx` after checking its size (66,764,249 bytes) and SHA-256. The code that reads and runs it is NyrexVJ's own (`src/core/onnx_lite.cpp`).
 
 ## ResoPort test files
 

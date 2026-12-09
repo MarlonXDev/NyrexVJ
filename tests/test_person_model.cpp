@@ -119,6 +119,19 @@ Bytes attrText(const std::string& name, const std::string& value) {
     return out;
 }
 
+Bytes attrFloat(const std::string& name, float value) {
+    Bytes out;
+    putText(out, 1, name);
+    out.push_back(static_cast<std::uint8_t>((2 << 3) | 5));
+    std::uint32_t bits = 0;
+    std::memcpy(&bits, &value, 4);
+    for (int k = 0; k < 4; ++k) {
+        out.push_back(static_cast<std::uint8_t>((bits >> (8 * k)) & 0xFFu));
+    }
+    putInt(out, 20, 1);
+    return out;
+}
+
 struct Builder {
     std::vector<Bytes> nodes;
     std::vector<Bytes> initializers;
@@ -632,7 +645,7 @@ void testRefusals() {
     Builder grouped;
     grouped.inputs = {"x"};
     grouped.outputs = {"y"};
-    grouped.constant("w", {2, 1, 1, 1}, {1.0f, 1.0f});
+    grouped.constant("w", {4, 1, 1, 1}, {1.0f, 1.0f, 1.0f, 1.0f});
     grouped.node("Conv", {"x", "w"}, {"y"}, {attrInt("group", 2)});
     CHECK(loadModel(grouped.build(), error) == nullptr);
 
@@ -1679,6 +1692,142 @@ void testRealModelWorker(const fs::path& real) {
 
 }
 
+void testDepthOperators() {
+    Lcg rng;
+    std::string error;
+    {
+        Builder b;
+        b.inputs = {"x"};
+        b.outputs = {"y"};
+        const std::vector<float> w = randomValues(rng, 3 * 9);
+        const std::vector<float> bias = randomValues(rng, 3);
+        b.constant("w", {3, 1, 3, 3}, w);
+        b.constant("b", {3}, bias);
+        b.node("Conv", {"x", "w", "b"}, {"y"}, {attrInt("group", 3), attrInts("pads", {1, 1, 1, 1}), attrInts("strides", {2, 2})});
+        auto model = loadModel(b.build(), error);
+        CHECK(model != nullptr);
+        if (model) {
+            const std::vector<float> x = randomValues(rng, 3 * 5 * 6, 2.0f);
+            onnx::Tensor input;
+            input.shape = {1, 3, 5, 6};
+            input.data = x;
+            onnx::Tensor output;
+            CHECK(runModel(*model, input, output, error, onnx::Kernel::Auto));
+            CHECK(output.shape == (std::vector<std::int64_t>{1, 3, 3, 3}));
+            std::vector<float> expected;
+            for (int c = 0; c < 3; ++c) {
+                for (int oy = 0; oy < 3; ++oy) {
+                    for (int ox = 0; ox < 3; ++ox) {
+                        float sum = bias[static_cast<std::size_t>(c)];
+                        for (int ky = 0; ky < 3; ++ky) {
+                            for (int kx = 0; kx < 3; ++kx) {
+                                const int y = oy * 2 - 1 + ky;
+                                const int xx = ox * 2 - 1 + kx;
+                                if (y >= 0 && y < 5 && xx >= 0 && xx < 6) {
+                                    sum += x[static_cast<std::size_t>((c * 5 + y) * 6 + xx)] * w[static_cast<std::size_t>(c * 9 + ky * 3 + kx)];
+                                }
+                            }
+                        }
+                        expected.push_back(sum);
+                    }
+                }
+            }
+            CHECK(maxDifference(output.data, expected) < 1e-5);
+        }
+    }
+    {
+        Builder b;
+        b.inputs = {"x"};
+        b.outputs = {"y"};
+        b.constant("scale", {2}, {2.0f, 0.5f});
+        b.constant("shift", {2}, {1.0f, -1.0f});
+        b.constant("mean", {2}, {0.5f, 2.0f});
+        b.constant("var", {2}, {4.0f, 1.0f});
+        b.node("BatchNormalization", {"x", "scale", "shift", "mean", "var"}, {"bn"}, {attrFloat("epsilon", 0.0f)});
+        b.node("Clip", {"bn"}, {"y"}, {attrFloat("min", 0.0f), attrFloat("max", 2.0f)});
+        auto model = loadModel(b.build(10), error);
+        CHECK(model != nullptr);
+        if (model) {
+            onnx::Tensor input;
+            input.shape = {1, 2, 1, 3};
+            input.data = {0.5f, 2.5f, -10.0f, 2.0f, 4.0f, 10.0f};
+            onnx::Tensor output;
+            CHECK(runModel(*model, input, output, error, onnx::Kernel::Auto));
+            const std::vector<float> expected = {1.0f, 2.0f, 0.0f, 0.0f, 0.0f, 2.0f};
+            CHECK(maxDifference(output.data, expected) < 1e-6);
+        }
+    }
+    {
+        Builder b;
+        b.inputs = {"x"};
+        b.outputs = {"y"};
+        b.node("Pad", {"x"}, {"y"}, {attrText("mode", "constant"), attrInts("pads", {0, 0, 1, 0, 0, 0, 0, 2}), attrFloat("value", 9.0f)});
+        auto model = loadModel(b.build(10), error);
+        CHECK(model != nullptr);
+        if (model) {
+            onnx::Tensor input;
+            input.shape = {1, 1, 2, 2};
+            input.data = {1.0f, 2.0f, 3.0f, 4.0f};
+            onnx::Tensor output;
+            CHECK(runModel(*model, input, output, error, onnx::Kernel::Auto));
+            CHECK(output.shape == (std::vector<std::int64_t>{1, 1, 3, 4}));
+            const std::vector<float> expected = {9, 9, 9, 9, 1, 2, 9, 9, 3, 4, 9, 9};
+            CHECK(maxDifference(output.data, expected) == 0.0);
+        }
+        Builder reflect;
+        reflect.inputs = {"x"};
+        reflect.outputs = {"y"};
+        reflect.node("Pad", {"x"}, {"y"}, {attrText("mode", "reflect"), attrInts("pads", {0, 0, 1, 1, 0, 0, 1, 1})});
+        CHECK(loadModel(reflect.build(10), error) == nullptr);
+        Builder channels;
+        channels.inputs = {"x"};
+        channels.outputs = {"y"};
+        channels.node("Pad", {"x"}, {"y"}, {attrInts("pads", {0, 1, 0, 0, 0, 0, 0, 0})});
+        CHECK(loadModel(channels.build(10), error) == nullptr);
+    }
+    {
+        Builder b;
+        b.inputs = {"x"};
+        b.outputs = {"y"};
+        b.constant("mean", {1, 2, 1, 1}, {1.0f, 2.0f});
+        b.constant("std", {1, 2, 1, 1}, {2.0f, 4.0f});
+        b.node("Sub", {"x", "mean"}, {"centered"});
+        b.node("Div", {"centered", "std"}, {"scaled"});
+        b.node("Squeeze", {"scaled"}, {"y"}, {attrInts("axes", {0})});
+        auto model = loadModel(b.build(10), error);
+        CHECK(model != nullptr);
+        if (model) {
+            onnx::Tensor input;
+            input.shape = {1, 2, 1, 2};
+            input.data = {3.0f, 5.0f, 6.0f, 10.0f};
+            onnx::Tensor output;
+            CHECK(runModel(*model, input, output, error, onnx::Kernel::Auto));
+            CHECK(output.shape == (std::vector<std::int64_t>{2, 1, 2}));
+            const std::vector<float> expected = {1.0f, 2.0f, 1.0f, 2.0f};
+            CHECK(maxDifference(output.data, expected) < 1e-6);
+        }
+    }
+    {
+        Builder b;
+        b.inputs = {"x"};
+        b.outputs = {"y"};
+        b.constant("scales", {4}, {1.0f, 1.0f, 2.0f, 2.0f});
+        b.node("Resize", {"x", "scales"}, {"y"}, {attrText("mode", "linear")});
+        auto model = loadModel(b.build(10), error);
+        CHECK(model != nullptr);
+        if (model) {
+            onnx::Tensor input;
+            input.shape = {1, 1, 2, 2};
+            input.data = {0.0f, 4.0f, 8.0f, 12.0f};
+            onnx::Tensor output;
+            CHECK(runModel(*model, input, output, error, onnx::Kernel::Auto));
+            CHECK(output.shape == (std::vector<std::int64_t>{1, 1, 4, 4}));
+            const std::vector<float> expected = {0, 2, 4, 4, 4, 6, 8, 8, 8, 10, 12, 12, 8, 10, 12, 12};
+            CHECK(maxDifference(output.data, expected) < 1e-5);
+        }
+    }
+}
+
 int main() {
     testKernelDispatch();
     testConvolution();
@@ -1687,6 +1836,7 @@ int main() {
     testShapeArithmeticAndSizes();
     testGatherUnsqueezeConcatAddActivations();
     testRefusals();
+    testDepthOperators();
     testRunRefusals();
     testDamagedFilesNeverCrash();
     testNothingRunsWhileOff();

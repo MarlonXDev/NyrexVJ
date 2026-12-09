@@ -14,9 +14,9 @@
   <img src="docs/screenshot-main.png" alt="The NyrexVJ main window with the clip grid, the output and the effects" width="100%">
 </p>
 
-NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 94 effects and 26 ready-made looks, so you can play right away.
+NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 100 effects and 26 ready-made looks, so you can play right away.
 
-> Status: v0.122.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
+> Status: v0.123.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
 
 ## Download
 
@@ -40,7 +40,7 @@ The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updat
 
 ## What it can do
 
-- **Clips and effects.** 43 generated clips (fractals, 3D scenes, laser webs, particles, text), 94 effects, 26 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
+- **Clips and effects.** 43 generated clips (fractals, 3D scenes, laser webs, particles, text), 100 effects, 26 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
 - **16 decks.** Each deck is a full set of layers and columns. Switch with one of 15 transitions, timed in seconds or beats.
 - **Music and tempo.** Tap the tempo, let it follow the audio, or take it from DJ programs and other tools (Settings, Sync). Eight macro knobs and four tempo-synced LFOs move values in time.
 - **Outputs.** A fullscreen output window, up to four outputs with slices, warping and edge blending for projectors, Spout to OBS (Windows), NDI and network streams (SRT, RTSP).

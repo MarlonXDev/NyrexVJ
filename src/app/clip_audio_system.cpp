@@ -1,4 +1,5 @@
 #include "app/clip_audio_system.hpp"
+#include "app/audio_plugin_sync.hpp"
 
 #include "audio/clip_audio_source.hpp"
 #include "core/log.hpp"
@@ -55,7 +56,64 @@ void ClipAudioSystem::shutdown() {
     }
 }
 
+namespace {
+
+std::array<std::string, kAudioFxBuses>& appliedPluginKeys() {
+    static std::array<std::string, kAudioFxBuses> keys;
+    return keys;
+}
+
+std::array<std::string, kAudioFxBuses>& pluginErrors() {
+    static std::array<std::string, kAudioFxBuses> errors;
+    return errors;
+}
+
+}
+
+const std::string& audioPluginError(int bus) {
+    static const std::string none;
+    return bus >= 0 && bus < kAudioFxBuses ? pluginErrors()[static_cast<size_t>(bus)] : none;
+}
+
+std::string& audioPluginMessage() {
+    static std::string message;
+    return message;
+}
+
+void syncAudioPlugins(const Composition& comp, ClipAudioMixer& mixer, bool running) {
+    audioplug::Host& host = audioplug::Host::instance();
+    for (int bus = 0; bus < kAudioFxBuses; ++bus) {
+        const size_t index = static_cast<size_t>(bus);
+        const AudioPluginSlot& slot = comp.audioPlugins[index];
+        const std::string wanted = host.enabled() ? slot.plugin : std::string();
+        std::string& applied = appliedPluginKeys()[index];
+        if (wanted != applied) {
+            applied = wanted;
+            pluginErrors()[index].clear();
+            std::shared_ptr<audioplug::Instance> instance;
+            if (!wanted.empty()) {
+                std::string error;
+                instance = host.create(wanted, mixer.rate(), error);
+                if (!instance) {
+                    pluginErrors()[index] = error;
+                } else if (!slot.state.empty() && !instance->loadState(slot.state)) {
+                    pluginErrors()[index] = "The saved settings of the audio plugin could not be loaded";
+                }
+            }
+            mixer.setPlugin(bus, instance);
+        }
+        if (std::shared_ptr<audioplug::Instance> instance = mixer.plugin(bus)) {
+            instance->setBypass(slot.bypass);
+            if (instance->failed() && pluginErrors()[index].empty()) {
+                pluginErrors()[index] = "The audio plugin stopped with an error and is skipped";
+            }
+        }
+    }
+    mixer.collectRetiredPlugins(!running);
+}
+
 void ClipAudioSystem::update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now) {
+    syncAudioPlugins(comp, driver_.mixer(), running_);
     if (!config.enabled || engine.offline()) {
         if (running_) {
             stop();

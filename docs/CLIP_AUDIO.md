@@ -48,7 +48,7 @@ Changes are made smoothly over one block of sound, so moving a level does not cl
 
 **Limiter.** On by default, with a ceiling of -1 dB (from -24 to 0 dB). It looks 2 milliseconds ahead and lets go over 80 milliseconds, so a loud mix is turned down before it clips and not after. The window shows how much it turns down. With the limiter off the sound is cut at full scale, and the number of cut samples is counted and shown.
 
-**Effects.** Group 1, Group 2 and the master each have an Effects section with the same chain of three effects. They run in the order chosen under Order, compressor, delay, reverb at first (since 0.121.0 any of the six orders can be chosen per chain; a change fades the effects out over 15 ms, swaps them and fades them in again, and it is saved as `order` in the chain only when it is not the first one). On a group the chain sits behind the strip of the group (level, EQ and filter). On the master it sits behind the strip and in front of the limiter. The four layers have no effects of their own, so a sound that should have an effect is put in a group first. Every effect is off by default, and a chain with every effect off costs nothing.
+**Effects.** Each of the four layers, Group 1, Group 2 and the master has an Effects section with the same chain of three effects. They run in the order chosen under Order, compressor, delay, reverb at first (since 0.121.0 any of the six orders can be chosen per chain; a change fades the effects out over 15 ms, swaps them and fades them in again, and it is saved as `order` in the chain only when it is not the first one). On a group the chain sits behind the strip of the group (level, EQ and filter). On the master it sits behind the strip and in front of the limiter. On a layer (since 0.123.0) it sits behind the strip of the layer, and it keeps running for the tail of a delay or reverb after the clip stops. A file saved with layer effects loses them in a program before 0.123.0. Every effect is off by default, and a chain with every effect off costs nothing.
 
 | Effect | Settings | Range | Notes |
 | --- | --- | --- | --- |
@@ -105,7 +105,7 @@ That path can feed back: a band that moves a Dashboard knob that moves a sound l
 
 They work like every other control: MIDI, OSC, the Show timeline, event automation, the web page and the Dashboard can move them.
 
-**Effect controls.** Every setting of the three effect chains is a control of its own, 20 per chain and 60 in all. The id is `sound/group/1/fx/<name>`, `sound/group/2/fx/<name>` or `sound/master/fx/<name>`, and the names are in the table. Like all controls they take 0 to 1; 0 is the low end of the range of the effect and 1 is the high end. A switch is off below 0.5 and on from 0.5. A value that is not a number is read as 0.
+**Effect controls.** Every setting of the seven effect chains is a control of its own, 20 per chain and 140 in all. The id is `sound/group/1/fx/<name>`, `sound/group/2/fx/<name>`, `sound/master/fx/<name>` or, since 0.123.0, `sound/layer/1/fx/<name>` to `sound/layer/4/fx/<name>`, which come after the earlier ids so none of them moves, and the names are in the table. Like all controls they take 0 to 1; 0 is the low end of the range of the effect and 1 is the high end. A switch is off below 0.5 and on from 0.5. A value that is not a number is read as 0.
 
 | Name | Setting | 0 | 1 | Curve |
 | --- | --- | --- | --- | --- |
@@ -148,7 +148,7 @@ The mixer is saved in the composition under `audio`, only when something differs
 
 - No backwards sound, no pitch correction and no sound for a layer that is not drawn.
 - The order of the effects is not a control: it is set in the window and saved, MIDI and OSC cannot change it.
-- The effects are not in the offline render and not in a recording either (stage 2 is not built, see [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)). There is no host for VST3 or CLAP plug-ins and no FFGL effect; `effect.audio` stays reserved and is refused by the program.
+- The effects are not in the offline render and not in a recording either (stage 2 is not built, see [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)). Since 0.123.0 each layer, group and the master can run one CLAP audio plug-in after its effects (experimental, off by default, see [EFFECT_PLUGIN_FORMATS.md](EFFECT_PLUGIN_FORMATS.md)); there is no host for VST3, and `effect.audio` of the plug-in API stays reserved and is refused by the program.
 - The sound is not part of recordings or offline renders. A recording of the screen has the sound that the recorder takes from the audio input, as before.
 - The strips, the limiter and the ceiling of the mixer are not in the undo history. The effect settings are, for changes by hand only (see Controls). None of the mixer is shared in a collaboration session.
 - The program does not measure the real delay of a device, only what the system reports. A hardware measurement with a microphone or a second channel is part of the manual test M-CA-1 in [TESTING.md](TESTING.md).

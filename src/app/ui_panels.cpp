@@ -1,4 +1,6 @@
 #include "app/app.hpp"
+#include "core/mask_images.hpp"
+#include "scene3d/scene_pack.hpp"
 #include "core/log.hpp"
 #include "core/effect_presets.hpp"
 #include "core/color_lut.hpp"
@@ -68,6 +70,115 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
         }
         ImGui::EndCombo();
     }
+    return changed;
+}
+
+}
+
+namespace {
+
+bool drawEnvelopeEditor(ParamAnimation& anim, int id) {
+    bool changed = false;
+    ImGui::PushID(id);
+    const float width = std::max(ui::px(120.0f), ImGui::GetContentRegionAvail().x);
+    const float height = ui::px(84.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##envelope", ImVec2(width, height), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+    const bool hovered = ImGui::IsItemHovered();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 end(origin.x + width, origin.y + height);
+    draw->AddRectFilled(origin, end, IM_COL32(18, 18, 22, 255), ui::px(3.0f));
+    for (int g = 1; g < 4; ++g) {
+        const float x = origin.x + width * static_cast<float>(g) / 4.0f;
+        const float y = origin.y + height * static_cast<float>(g) / 4.0f;
+        draw->AddLine(ImVec2(x, origin.y), ImVec2(x, end.y), IM_COL32(48, 48, 56, 255));
+        draw->AddLine(ImVec2(origin.x, y), ImVec2(end.x, y), IM_COL32(48, 48, 56, 255));
+    }
+    const auto toScreen = [&](float x, float y) { return ImVec2(origin.x + x * width, end.y - y * height); };
+    ImVec2 last = toScreen(0.0f, envelopeAt(anim.envelope, 0.0f));
+    for (int i = 1; i <= 64; ++i) {
+        const float x = static_cast<float>(i) / 64.0f;
+        const ImVec2 point = toScreen(x, envelopeAt(anim.envelope, x));
+        draw->AddLine(last, point, ImGui::GetColorU32(ui::kAccent), ui::px(2.0f));
+        last = point;
+    }
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    int hot = -1;
+    for (size_t k = 0; k < anim.envelope.size(); ++k) {
+        const ImVec2 p = toScreen(anim.envelope[k].x, anim.envelope[k].y);
+        if (std::hypot(mouse.x - p.x, mouse.y - p.y) < ui::px(7.0f)) {
+            hot = static_cast<int>(k);
+        }
+    }
+    static int dragging = -1;
+    static ImGuiID draggingOwner = 0;
+    const ImGuiID owner = ImGui::GetItemID();
+    for (size_t k = 0; k < anim.envelope.size(); ++k) {
+        const ImVec2 p = toScreen(anim.envelope[k].x, anim.envelope[k].y);
+        const bool lit = static_cast<int>(k) == hot || (dragging == static_cast<int>(k) && draggingOwner == owner);
+        draw->AddCircleFilled(p, ui::px(lit ? 5.5f : 4.0f), lit ? IM_COL32(255, 255, 255, 255) : IM_COL32(220, 220, 230, 255));
+    }
+    const auto unitAt = [&](ImVec2 m) { return ImVec2(std::clamp((m.x - origin.x) / width, 0.0f, 1.0f), std::clamp((end.y - m.y) / height, 0.0f, 1.0f)); };
+    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        if (hot >= 0) {
+            dragging = hot;
+            draggingOwner = owner;
+        } else if (anim.envelope.size() < static_cast<size_t>(kMaxEnvelopeKeys)) {
+            if (anim.envelope.empty()) {
+                anim.envelope.push_back(EnvelopeKey{0.0f, 0.0f, EaseLinear});
+                anim.envelope.push_back(EnvelopeKey{1.0f, 1.0f, EaseLinear});
+            }
+            const ImVec2 u = unitAt(mouse);
+            anim.envelope.push_back(EnvelopeKey{u.x, u.y, EaseSmooth});
+            sortEnvelope(anim.envelope);
+            changed = true;
+        }
+    }
+    if (dragging >= 0 && draggingOwner == owner) {
+        if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && dragging < static_cast<int>(anim.envelope.size())) {
+            const ImVec2 u = unitAt(mouse);
+            EnvelopeKey& key = anim.envelope[static_cast<size_t>(dragging)];
+            if (key.x != u.x || key.y != u.y) {
+                key.x = u.x;
+                key.y = u.y;
+                changed = true;
+            }
+        } else {
+            sortEnvelope(anim.envelope);
+            dragging = -1;
+            draggingOwner = 0;
+        }
+    }
+    static int menuKey = -1;
+    if (hovered && hot >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+        menuKey = hot;
+        ImGui::OpenPopup("##envelopeKey");
+    }
+    if (ImGui::BeginPopup("##envelopeKey")) {
+        if (menuKey >= 0 && menuKey < static_cast<int>(anim.envelope.size())) {
+            ImGui::TextDisabled("%s", tr("Curve to this point"));
+            for (int e = 0; e < EaseCount; ++e) {
+                if (ImGui::MenuItem(tr(easeLabel(e)), nullptr, anim.envelope[static_cast<size_t>(menuKey)].ease == e)) {
+                    anim.envelope[static_cast<size_t>(menuKey)].ease = e;
+                    changed = true;
+                }
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Delete point"))) {
+                anim.envelope.erase(anim.envelope.begin() + menuKey);
+                if (anim.envelope.size() == 1) {
+                    anim.envelope.clear();
+                }
+                menuKey = -1;
+                changed = true;
+            }
+        }
+        ImGui::EndPopup();
+    }
+    if (hovered && hot < 0) {
+        ImGui::SetTooltip("%s", tr("The curve shapes the animation from left to right. Click to add a point, drag a point to move it, right click a point for its curve or to delete it."));
+    }
+    ImGui::PopID();
     return changed;
 }
 
@@ -457,6 +568,11 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 }
                 ImGui::PopTextWrapPos();
             }
+            if (def.isFfgl && !def.error.empty()) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", trMessage(def.error).c_str());
+                ImGui::PopTextWrapPos();
+            }
             if (def.name == "LUT") {
                 const std::vector<std::string> cubes = listCubeFiles(lutDirectory());
                 ImGui::SetNextItemWidth(ui::px(200.0f));
@@ -481,6 +597,55 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 ImGui::SetItemTooltip("%s", tr("Put .cube files from your grading program into this folder. They show up in the list right away."));
                 if (!slot.resource.empty() && std::find(cubes.begin(), cubes.end(), slot.resource) == cubes.end()) {
                     ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", tr("This .cube file is not in the LUT folder"));
+                }
+            }
+            if (def.name == "Mask Blend") {
+                std::vector<std::string> images;
+                {
+                    std::error_code listError;
+                    const std::filesystem::path folder = MaskImages::instance().folder();
+                    for (std::filesystem::directory_iterator it(folder, listError), end; !listError && it != end; it.increment(listError)) {
+                        if (!it->is_regular_file(listError)) {
+                            continue;
+                        }
+                        std::string ext = pathToUtf8(it->path().extension());
+                        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga") {
+                            images.push_back(pathToUtf8(it->path().filename()));
+                        }
+                        if (images.size() >= 500) {
+                            break;
+                        }
+                    }
+                    std::sort(images.begin(), images.end());
+                }
+                ImGui::SetNextItemWidth(ui::px(200.0f));
+                if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? tr("Choose a mask image") : slot.resource.c_str())) {
+                    if (images.empty()) {
+                        ImGui::TextDisabled("%s", tr("No images in the masks folder yet"));
+                    }
+                    for (const std::string& image : images) {
+                        if (ImGui::Selectable(image.c_str(), image == slot.resource)) {
+                            EditHistory::Transaction batch(history_, engine_.comp);
+                            slot.resource = image;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Masks folder"))) {
+                    std::error_code maskError;
+                    std::filesystem::create_directories(MaskImages::instance().folder(), maskError);
+                    platform::openFolder(pathToUtf8(MaskImages::instance().folder()));
+                }
+                ImGui::SetItemTooltip("%s", tr("Put black and white PNG or JPEG images into this folder. White keeps the picture, black makes it see-through."));
+                if (!slot.resource.empty()) {
+                    const std::string problem = MaskImages::instance().error(slot.resource);
+                    if (std::find(images.begin(), images.end(), slot.resource) == images.end()) {
+                        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", tr("This image is not in the masks folder"));
+                    } else if (!problem.empty()) {
+                        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", trMessage(problem).c_str());
+                    }
                 }
             }
             if (def.isGraph) {
@@ -521,9 +686,141 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                     continue;
                 }
                 ImGui::PushID(p);
-                ui::sliderFloat(tr(def.paramNames[static_cast<size_t>(p)]), &slot.params[static_cast<size_t>(p)], 0.0f, 1.0f, "%.2f");
-                if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                const bool animated = slot.animations[static_cast<size_t>(p)].active();
+                const std::string sliderLabel = animated ? std::string(tr(def.paramNames[static_cast<size_t>(p)])) + " ~" : std::string(tr(def.paramNames[static_cast<size_t>(p)]));
+                ImGui::BeginDisabled(animated);
+                ui::sliderFloat(sliderLabel.c_str(), &slot.params[static_cast<size_t>(p)], 0.0f, 1.0f, "%.2f");
+                ImGui::EndDisabled();
+                if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && !animated) {
                     slot.params[static_cast<size_t>(p)] = def.defaults[static_cast<size_t>(p)];
+                }
+                if (animated) {
+                    ImGui::SetItemTooltip("%s", tr("This value is animated. Change it under Animation below."));
+                }
+                ImGui::PopID();
+            }
+            if (def.paramCount() > 0) {
+                ImGui::PushID("anim");
+                int animatedCount = 0;
+                for (const ParamAnimation& anim : slot.animations) {
+                    animatedCount += anim.active() ? 1 : 0;
+                }
+                const std::string animHeader = std::string(tr("Animation")) + (animatedCount > 0 ? " (" + std::to_string(animatedCount) + ")" : std::string()) + "###fxAnimation";
+                if (ImGui::TreeNodeEx(animHeader.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth)) {
+                    for (int p = 0; p < kParamCount; ++p) {
+                        if (!def.paramNames[static_cast<size_t>(p)]) {
+                            continue;
+                        }
+                        ImGui::PushID(p);
+                        ParamAnimation& anim = slot.animations[static_cast<size_t>(p)];
+                        ui::fieldLabel(tr(def.paramNames[static_cast<size_t>(p)]));
+                        ImGui::SetNextItemWidth(ui::px(130.0f));
+                        if (ui::beginCombo("##animSource", tr(animSourceLabel(anim.source)))) {
+                            for (int src = 0; src < AnimSourceCount; ++src) {
+                                if (ImGui::Selectable(tr(animSourceLabel(src)), anim.source == src)) {
+                                    EditHistory::Transaction batch(history_, engine_.comp);
+                                    if (anim.source == AnimOff && src != AnimOff) {
+                                        anim.low = 0.0f;
+                                        anim.high = 1.0f;
+                                    }
+                                    anim.source = src;
+                                }
+                            }
+                            ImGui::EndCombo();
+                        }
+                        ImGui::SetItemTooltip("%s", tr("Time and Beats run in a cycle, Clip position follows the play head, Music follows a band, Crossfader follows the crossfader."));
+                        if (anim.active()) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(tr("Presets"))) {
+                                ImGui::OpenPopup("##animPresets");
+                            }
+                            if (ImGui::BeginPopup("##animPresets")) {
+                                const std::filesystem::path animRoot = std::filesystem::path(userDataDir()) / "animation_presets";
+                                const std::vector<std::string> names = effectpresets::list(animRoot, "Animation");
+                                if (names.empty()) {
+                                    ImGui::TextDisabled("%s", tr("No presets saved yet"));
+                                }
+                                for (const std::string& name : names) {
+                                    ImGui::PushID(name.c_str());
+                                    if (ImGui::MenuItem(name.c_str())) {
+                                        std::string text;
+                                        ParamAnimation loaded;
+                                        if (effectpresets::load(animRoot, "Animation", name, text) && animationFromJson(text, loaded) && loaded.active()) {
+                                            EditHistory::Transaction batch(history_, engine_.comp);
+                                            anim = loaded;
+                                            toast(std::string(tr("Preset loaded: ")) + name);
+                                        } else {
+                                            toast(tr("This preset could not be read"));
+                                        }
+                                    }
+                                    if (ImGui::BeginPopupContextItem("##animPresetRow")) {
+                                        if (ImGui::MenuItem(tr("Delete this preset"))) {
+                                            effectpresets::remove(animRoot, "Animation", name);
+                                        }
+                                        ImGui::EndPopup();
+                                    }
+                                    ImGui::PopID();
+                                }
+                                ImGui::Separator();
+                                ImGui::TextDisabled("%s", tr("Save this animation as a preset"));
+                                ImGui::SetNextItemWidth(ui::px(170.0f));
+                                const bool enter = ImGui::InputTextWithHint("##animPresetName", tr("Name"), animPresetName_, sizeof(animPresetName_), ImGuiInputTextFlags_EnterReturnsTrue);
+                                ImGui::SameLine();
+                                if (ImGui::Button(tr("Save")) || enter) {
+                                    std::string error;
+                                    if (effectpresets::save(animRoot, "Animation", animPresetName_, animationToJson(anim), error)) {
+                                        toast(std::string(tr("Preset saved: ")) + animPresetName_);
+                                        animPresetName_[0] = '\0';
+                                    } else {
+                                        toast(trMessage(error));
+                                    }
+                                }
+                                ImGui::EndPopup();
+                            }
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(tr("Off"))) {
+                                EditHistory::Transaction batch(history_, engine_.comp);
+                                anim.source = AnimOff;
+                            }
+                        }
+                        if (anim.active()) {
+                            ImGui::Indent(ui::px(10.0f));
+                            ImGui::DragFloatRange2(trId("Range", "animRange"), &anim.low, &anim.high, 0.005f, 0.0f, 1.0f, "%.2f", "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                            ImGui::SetItemTooltip("%s", tr("The value moves between these two numbers. Reverse runs the animation the other way."));
+                            if (anim.source == AnimTime) {
+                                ui::sliderFloat(tr("Seconds per cycle"), &anim.seconds, kMinAnimSeconds, 60.0f, "%.2f s");
+                            } else if (anim.source == AnimBeats) {
+                                ui::sliderFloat(tr("Beats per cycle"), &anim.beats, kMinAnimBeats, 64.0f, "%.2f");
+                            } else if (anim.source == AnimMusic) {
+                                bandCombo("##animBand", anim.band, 120.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);
+                                if (anim.band <= BandOff) {
+                                    anim.band = BandBass;
+                                }
+                                ui::sliderFloat(tr("Gain"), &anim.gain, 0.0f, kMaxAnimGain, "%.2f");
+                            }
+                            if (anim.source == AnimTime || anim.source == AnimBeats) {
+                                ImGui::SetNextItemWidth(ui::px(130.0f));
+                                if (ui::beginCombo("##animPlay", tr(animPlayLabel(anim.play)))) {
+                                    for (int m = 0; m < AnimPlayCount; ++m) {
+                                        if (ImGui::Selectable(tr(animPlayLabel(m)), anim.play == m)) {
+                                            anim.play = m;
+                                        }
+                                    }
+                                    ImGui::EndCombo();
+                                }
+                                ImGui::SameLine();
+                            }
+                            ImGui::Checkbox(tr("Reverse"), &anim.reverse);
+                            drawEnvelopeEditor(anim, p);
+                            if (!anim.envelope.empty() && ImGui::SmallButton(tr("Straight line"))) {
+                                EditHistory::Transaction batch(history_, engine_.comp);
+                                anim.envelope.clear();
+                            }
+                            ImGui::Unindent(ui::px(10.0f));
+                        }
+                        ImGui::PopID();
+                    }
+                    ImGui::TreePop();
                 }
                 ImGui::PopID();
             }

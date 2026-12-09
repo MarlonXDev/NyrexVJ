@@ -43,6 +43,8 @@ struct EffectDef {
     unsigned long long hash = 0;
     bool isPlugin = false;
     std::string pluginKey{};
+    bool isFfgl = false;
+    std::string ffglKey{};
     std::string rateBody{};
 
     int paramCount() const;
@@ -71,6 +73,8 @@ std::string pluginEffectName(const std::string& key);
 bool pluginEffectKey(const std::string& name, std::string& key);
 PluginEffectScan refreshPluginEffects(const PluginHost* host);
 int registerPluginEffectPlaceholder(const std::string& name);
+int registerFfglEffect(const std::string& key, const std::string& name, const std::vector<std::string>& params, const std::array<float, kParamCount>& defaults, const std::string& error);
+std::string ffglEffectName(const std::string& pluginName);
 NodeScan refreshNodeEffects(const std::string& forceName = std::string());
 IsfScan refreshIsfEffects();
 std::string isfEffectName(const std::string& stem);

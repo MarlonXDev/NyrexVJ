@@ -7,6 +7,8 @@
 #include "render/hardware_sync_probe.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
+#include "render/ffgl_host.hpp"
+#include "media/depth_model.hpp"
 #include "core/modulation.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_transition.hpp"
@@ -160,6 +162,194 @@ const EffectLut* effectLutFor(const std::string& name) {
     return &entry;
 }
 
+struct EffectMaskImage {
+    GLuint texture = 0;
+    std::shared_ptr<const MaskBitmap> bitmap;
+};
+
+std::unordered_map<std::string, EffectMaskImage>& effectMaskImages() {
+    static std::unordered_map<std::string, EffectMaskImage> images;
+    return images;
+}
+
+void bindEffectMaskImage(GLuint program, const std::string& name) {
+    GLuint texture = 0;
+    if (!name.empty()) {
+        std::shared_ptr<const MaskBitmap> bitmap = MaskImages::instance().get(name);
+        EffectMaskImage& entry = effectMaskImages()[name];
+        const bool usable = bitmap && bitmap->width > 0 && bitmap->height > 0 && bitmap->coverage.size() == static_cast<size_t>(bitmap->width) * static_cast<size_t>(bitmap->height);
+        if (usable && entry.bitmap != bitmap) {
+            if (entry.texture == 0) {
+                glGenTextures(1, &entry.texture);
+            }
+            glBindTexture(GL_TEXTURE_2D, entry.texture);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, bitmap->width, bitmap->height, 0, GL_RED, GL_UNSIGNED_BYTE, bitmap->coverage.data());
+            glGenerateMipmap(GL_TEXTURE_2D);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            entry.bitmap = bitmap;
+        }
+        if (usable && entry.bitmap == bitmap) {
+            texture = entry.texture;
+        }
+    }
+    const GLint sampler = glGetUniformLocation(program, "uMaskImage");
+    const GLint on = glGetUniformLocation(program, "uMaskOn");
+    glActiveTexture(GL_TEXTURE6);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glActiveTexture(GL_TEXTURE0);
+    if (sampler >= 0) {
+        glUniform1i(sampler, 6);
+    }
+    if (on >= 0) {
+        glUniform1f(on, texture != 0 ? 1.0f : 0.0f);
+    }
+}
+
+struct DepthGpu {
+    GLuint texture = 0;
+    std::uint64_t sequence = 0;
+    RenderTarget capture;
+    std::vector<std::uint8_t> pixels;
+    std::vector<float> values;
+    std::vector<float> flipped;
+    std::uint64_t capturedFrame = 0;
+};
+
+DepthGpu& depthGpu() {
+    static DepthGpu gpu;
+    return gpu;
+}
+
+double depthNow() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void captureDepthInput(const RenderTarget& input, std::uint64_t frame) {
+    depth::Estimator& estimator = depth::Estimator::instance();
+    DepthGpu& gpu = depthGpu();
+    if (!estimator.enabled() || gpu.capturedFrame == frame || input.fbo == 0) {
+        return;
+    }
+    const double now = depthNow();
+    if (!estimator.wantsPicture(now)) {
+        return;
+    }
+    gpu.capturedFrame = frame;
+    if (gpu.capture.fbo == 0 && !gpu.capture.create(depth::kInputSize, depth::kInputSize)) {
+        return;
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, input.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, gpu.capture.fbo);
+    glBlitFramebuffer(0, 0, input.width, input.height, 0, 0, depth::kInputSize, depth::kInputSize, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_FRAMEBUFFER, gpu.capture.fbo);
+    gpu.pixels.resize(static_cast<std::size_t>(depth::kInputSize) * static_cast<std::size_t>(depth::kInputSize) * 4);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, depth::kInputSize, depth::kInputSize, GL_RGBA, GL_UNSIGNED_BYTE, gpu.pixels.data());
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    estimator.submit(gpu.pixels.data(), depth::kInputSize, depth::kInputSize, now);
+}
+
+void bindEffectDepth(GLuint program) {
+    depth::Estimator& estimator = depth::Estimator::instance();
+    DepthGpu& gpu = depthGpu();
+    if (estimator.enabled() && estimator.latest(gpu.values, gpu.sequence) && gpu.values.size() == static_cast<std::size_t>(depth::kInputSize) * static_cast<std::size_t>(depth::kInputSize)) {
+        const int size = depth::kInputSize;
+        gpu.flipped.resize(gpu.values.size());
+        for (int y = 0; y < size; ++y) {
+            std::copy(gpu.values.begin() + static_cast<std::ptrdiff_t>(y) * size, gpu.values.begin() + static_cast<std::ptrdiff_t>(y + 1) * size, gpu.flipped.begin() + static_cast<std::ptrdiff_t>(size - 1 - y) * size);
+        }
+        if (gpu.texture == 0) {
+            glGenTextures(1, &gpu.texture);
+        }
+        glBindTexture(GL_TEXTURE_2D, gpu.texture);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R16F, size, size, 0, GL_RED, GL_FLOAT, gpu.flipped.data());
+        glGenerateMipmap(GL_TEXTURE_2D);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    const bool ready = estimator.enabled() && gpu.texture != 0;
+    const GLint sampler = glGetUniformLocation(program, "uDepth");
+    const GLint on = glGetUniformLocation(program, "uDepthOn");
+    glActiveTexture(GL_TEXTURE5);
+    glBindTexture(GL_TEXTURE_2D, ready ? gpu.texture : 0);
+    glActiveTexture(GL_TEXTURE0);
+    if (sampler >= 0) {
+        glUniform1i(sampler, 5);
+    }
+    if (on >= 0) {
+        glUniform1f(on, ready ? 1.0f : 0.0f);
+    }
+}
+
+bool isDepthEffect(const std::string& name) {
+    return name.rfind("Depth ", 0) == 0;
+}
+
+struct MaskBelowPass {
+    GLuint program = 0;
+    GLint held = -1;
+    GLint mask = -1;
+    GLint opacity = -1;
+    bool failed = false;
+    RenderTarget heldTarget;
+    RenderTarget outTarget;
+};
+
+MaskBelowPass& maskBelowPass() {
+    static MaskBelowPass pass;
+    return pass;
+}
+
+bool ensureMaskBelowTargets(MaskBelowPass& pass, int width, int height) {
+    if (pass.failed) {
+        return false;
+    }
+    if (pass.program == 0) {
+        static const char* kMaskBelowBody = R"glsl(#version 330 core
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uHeld;
+uniform sampler2D uMask;
+uniform float uOpacity;
+void main() {
+    vec4 h = texture(uHeld, vUv);
+    vec4 m = texture(uMask, vUv);
+    vec3 c = clamp(m.a > 0.001 ? m.rgb / m.a : m.rgb, 0.0, 1.0);
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)) * m.a;
+    fragColor = h * mix(1.0, lum, clamp(uOpacity, 0.0, 1.0));
+}
+)glsl";
+        std::string error;
+        pass.program = buildProgram(clipVertexSource(), kMaskBelowBody, &error);
+        if (pass.program == 0) {
+            pass.failed = true;
+            logLine("Mask for the layer below could not be built: " + error);
+            return false;
+        }
+        pass.held = glGetUniformLocation(pass.program, "uHeld");
+        pass.mask = glGetUniformLocation(pass.program, "uMask");
+        pass.opacity = glGetUniformLocation(pass.program, "uOpacity");
+    }
+    for (RenderTarget* target : {&pass.heldTarget, &pass.outTarget}) {
+        if (target->fbo == 0 || target->width != width || target->height != height) {
+            target->destroy();
+            if (!target->create(width, height)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 void bindEffectLut(GLuint program, const std::string& name) {
     const EffectLut* lut = effectLutFor(name);
     const GLint sampler = glGetUniformLocation(program, "uLut");
@@ -190,7 +380,7 @@ void bindEffectLut(GLuint program, const std::string& name) {
 }
 
 int effectiveBlend(const Layer& layer) {
-    return layer.maskMode != MaskOff ? static_cast<int>(BlendModeCount) : layer.blend;
+    return layer.maskMode == MaskAllBelow ? static_cast<int>(BlendModeCount) : layer.blend;
 }
 
 const char* kBlendFunctions = R"glsl(
@@ -5133,6 +5323,21 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
                 params[target] = std::clamp(params[target] + level * slot.reactAmount, 0.0f, 1.0f);
             }
         }
+        for (size_t p = 0; p < params.size(); ++p) {
+            const ParamAnimation& anim = slot.animations[p];
+            if (!anim.active()) {
+                continue;
+            }
+            AnimInput input;
+            input.seconds = chainSeconds_ >= 0.0 ? chainSeconds_ : time_;
+            input.beats = beat_;
+            input.clipPosition = chainClipPosition_;
+            input.crossfader = comp.crossfader.position;
+            if (anim.source == AnimMusic) {
+                input.music = sourceValue(anim.band);
+            }
+            params[p] = evaluateAnimation(anim, input);
+        }
         mixAmount *= std::clamp(slot.opacity, 0.0f, 1.0f);
         if (mixAmount <= 0.002f) {
             if (effect.usesPrevious && feedback[s].fbo) {
@@ -5167,10 +5372,20 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             }
         }
 
+        if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
+            captureDepthInput(*in, frameId_);
+        }
         GLuint pluginTexture = 0;
         bool pluginReady = false;
         if (effect.pluginTex >= 0) {
-            pluginReady = stepPluginEffect(static_cast<size_t>(slot.effect), &feedback[s], *in, params, pluginTexture);
+            const EffectDef& pluginDef = effectLibrary()[static_cast<size_t>(slot.effect)];
+            if (pluginDef.isFfgl) {
+                const double bpm = beatClock_.bpm();
+                const float barPhase = static_cast<float>(std::fmod(std::max(beat_, 0.0), 4.0) / 4.0);
+                pluginReady = ffgl::Host::instance().process(pluginDef.ffglKey, &feedback[s], in->texture, in->width, in->height, params, chainSeconds_ >= 0.0 ? chainSeconds_ : time_, static_cast<float>(bpm), barPhase, pluginTexture);
+            } else {
+                pluginReady = stepPluginEffect(static_cast<size_t>(slot.effect), &feedback[s], *in, params, pluginTexture);
+            }
         }
 
         int alphaMode = 0;
@@ -5205,6 +5420,10 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         glUniform1f(effect.mix, mixAmount);
         if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "LUT") {
             bindEffectLut(effect.id, slot.resource);
+        } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Mask Blend") {
+            bindEffectMaskImage(effect.id, slot.resource);
+        } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
+            bindEffectDepth(effect.id);
         }
         if (effect.fxBlend >= 0) {
             glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, static_cast<int>(BlendModeCount) - 1));
@@ -5431,8 +5650,21 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         applyTransform(layer.transform, scopeIn, scopeOut);
 
         chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
+        chainSeconds_ = clocks[li];
+        chainClipPosition_ = -1.0f;
+        if (const MediaPlayer* player = mediaPlayer(clipIndex)) {
+            if (player->controllable()) {
+                const Playhead& head = player->playhead();
+                const double span = head.out() - head.in();
+                if (span > 1e-6) {
+                    chainClipPosition_ = static_cast<float>(std::clamp((head.position() - head.in()) / span, 0.0, 1.0));
+                }
+            }
+        }
         RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
         chainAlphaAware_ = false;
+        chainSeconds_ = -1.0;
+        chainClipPosition_ = -1.0f;
         if (updatePreviews && !hidden) {
             result = applyLayerFade(l, clipIndex, layer, result, result == chainSource ? chainScratch : chainSource);
         }
@@ -5448,6 +5680,47 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         return result;
     };
 
+    std::array<bool, kLayerCount> maskBelowDone{};
+    auto renderLayerMasked = [&](int l) -> RenderTarget* {
+        const Layer& layer = layers[static_cast<size_t>(l)];
+        if (layer.maskMode == MaskOneBelow) {
+            if (!maskBelowDone[static_cast<size_t>(l)]) {
+                maskBelowDone[static_cast<size_t>(l)] = true;
+                renderLayer(l);
+            }
+            return nullptr;
+        }
+        RenderTarget* result = renderLayer(l);
+        const int above = l + 1;
+        if (above >= kLayerCount || layers[static_cast<size_t>(above)].maskMode != MaskOneBelow) {
+            return result;
+        }
+        if (!result) {
+            return nullptr;
+        }
+        MaskBelowPass& pass = maskBelowPass();
+        if (!ensureMaskBelowTargets(pass, result->width, result->height)) {
+            return result;
+        }
+        blit(*result, pass.heldTarget);
+        maskBelowDone[static_cast<size_t>(above)] = true;
+        RenderTarget* mask = renderLayer(above);
+        if (!mask) {
+            return &pass.heldTarget;
+        }
+        pass.outTarget.bind();
+        glDisable(GL_BLEND);
+        glUseProgram(pass.program);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, mask->texture);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, pass.heldTarget.texture);
+        glUniform1i(pass.held, 0);
+        glUniform1i(pass.mask, 1);
+        glUniform1f(pass.opacity, effective[static_cast<size_t>(above)].opacity);
+        triangle_.draw();
+        return &pass.outTarget;
+    };
     auto compositeLayer = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade) {
         if (blendMode >= BlendSubtract) {
             other->bind();
@@ -5561,7 +5834,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             }
             if (unit.group == 0) {
                 const Layer& layer = layers[static_cast<size_t>(first)];
-                RenderTarget* result = renderLayer(first);
+                RenderTarget* result = renderLayerMasked(first);
                 if (!result) {
                     continue;
                 }
@@ -5581,7 +5854,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             for (int k = 0; k < unit.count; ++k) {
                 const int l = unit.layers[static_cast<size_t>(k)];
                 const Layer& layer = layers[static_cast<size_t>(l)];
-                RenderTarget* result = renderLayer(l);
+                RenderTarget* result = renderLayerMasked(l);
                 if (!result) {
                     continue;
                 }
@@ -5660,7 +5933,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         for (int l = 0; l < kLayerCount; ++l) {
             const Layer& layer = layers[static_cast<size_t>(l)];
             const size_t li = static_cast<size_t>(l);
-            RenderTarget* result = renderLayer(l);
+            RenderTarget* result = renderLayerMasked(l);
             if (!result) {
                 continue;
             }
@@ -5681,7 +5954,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             if (l >= 2) {
                 routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, l, false}), *accum, plan);
             }
-            RenderTarget* result = renderLayer(l);
+            RenderTarget* result = renderLayerMasked(l);
             if (!result) {
                 continue;
             }
@@ -6088,6 +6361,9 @@ void Engine::render() {
     }
 
     ++frameId_;
+    if (ffgl::Host::instance().enabled()) {
+        ffgl::Host::instance().collect(frameId_);
+    }
     updateQuality();
     const bool profiling = profiler_.enabled();
     profiler_.beginFrame();

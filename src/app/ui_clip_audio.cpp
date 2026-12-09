@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/audio_plugin_sync.hpp"
 
 #include "app/ui_common.hpp"
 #include "audio/clip_audio_output.hpp"
@@ -253,6 +254,88 @@ void App::drawClipAudioWindow() {
     ClipAudioMix& mix = engine_.comp.audioMix;
     const MixerStats stats = driver.mixerStats();
     const LearnFunction learnEffect = [this](const std::string& id) { learnTarget(id); };
+    const auto drawPluginSlot = [this](int bus) {
+        if (!audioplug::Host::instance().enabled()) {
+            return;
+        }
+        ImGui::PushID(500 + bus);
+        AudioPluginSlot& slot = engine_.comp.audioPlugins[static_cast<size_t>(bus)];
+        const std::vector<audioplug::PluginDesc>& plugins = audioplug::Host::instance().plugins();
+        std::string current = tr("No audio plugin");
+        for (const audioplug::PluginDesc& desc : plugins) {
+            if (desc.key == slot.plugin) {
+                current = desc.name;
+            }
+        }
+        if (!slot.plugin.empty() && current == tr("No audio plugin")) {
+            current = slot.plugin;
+        }
+        ui::fieldLabel(tr("Audio plugin"));
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        if (ui::beginCombo("##audioPlugin", current.c_str())) {
+            if (ImGui::Selectable(tr("No audio plugin"), slot.plugin.empty())) {
+                EditHistory::Transaction batch(history_, engine_.comp);
+                slot = AudioPluginSlot{};
+            }
+            for (const audioplug::PluginDesc& desc : plugins) {
+                if (!desc.effect || !desc.error.empty()) {
+                    continue;
+                }
+                const std::string label = desc.vendor.empty() ? desc.name : desc.name + " (" + desc.vendor + ")";
+                ImGui::PushID(desc.key.c_str());
+                if (ImGui::Selectable(label.c_str(), desc.key == slot.plugin)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    slot.plugin = desc.key;
+                    slot.state.clear();
+                    slot.bypass = false;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        if (!slot.plugin.empty()) {
+            ImGui::SameLine();
+            ImGui::Checkbox(trId("Bypass", "audioPluginBypass"), &slot.bypass);
+            const std::string& problem = audioPluginError(bus);
+            if (!problem.empty()) {
+                ImGui::TextColored(kSoundWarn, "%s", trMessage(problem).c_str());
+            }
+            std::shared_ptr<audioplug::Instance> instance = clipAudio_.driver().mixer().plugin(bus);
+            if (instance && instance->key() == slot.plugin) {
+                const std::vector<audioplug::ParamDesc>& params = instance->params();
+                const int shown = std::min<int>(static_cast<int>(params.size()), 24);
+                for (int p = 0; p < shown; ++p) {
+                    const audioplug::ParamDesc& param = params[static_cast<size_t>(p)];
+                    float value = static_cast<float>(param.value);
+                    ImGui::PushID(static_cast<int>(param.id));
+                    const float low = static_cast<float>(std::min(param.low, param.high));
+                    const float high = static_cast<float>(std::max(param.low, param.high));
+                    bool changed = false;
+                    if (param.stepped) {
+                        int step = static_cast<int>(std::lround(value));
+                        changed = ImGui::SliderInt(param.name.c_str(), &step, static_cast<int>(low), static_cast<int>(high));
+                        value = static_cast<float>(step);
+                    } else {
+                        changed = ImGui::SliderFloat(param.name.c_str(), &value, low, high, "%.3f");
+                    }
+                    if (changed) {
+                        instance->setParam(param.id, static_cast<double>(value));
+                    }
+                    if (ImGui::IsItemDeactivatedAfterEdit()) {
+                        std::string encoded;
+                        if (instance->saveState(encoded) && encoded.size() <= kMaxAudioPluginState) {
+                            slot.state = encoded;
+                        }
+                    }
+                    ImGui::PopID();
+                }
+                if (static_cast<int>(params.size()) > shown) {
+                    ImGui::TextDisabled("%s %d", tr("More controls in the plugin:"), static_cast<int>(params.size()) - shown);
+                }
+            }
+        }
+        ImGui::PopID();
+    };
     for (int i = 0; i < kClipAudioLayers; ++i) {
         const LayerAudioStatus status = driver.status(i);
         const ClipAudioLayerInfo& info = clipAudio_.layerInfo(i);
@@ -269,6 +352,9 @@ void App::drawClipAudioWindow() {
                 ImGui::PopStyleColor();
             }
             drawStrip(mix.layers[static_cast<size_t>(i)], true, stats.layerPeak[static_cast<size_t>(i)]);
+            const int fxBus = kAudioFxLayerBusBase + i;
+            drawFxChain(mix.fx.layers[static_cast<size_t>(i)], stats.fxReductionDb[static_cast<size_t>(fxBus)], fxBus, learnEffect);
+            drawPluginSlot(fxBus);
         }
         ImGui::PopID();
     }
@@ -278,6 +364,7 @@ void App::drawClipAudioWindow() {
         if (ui::collapsingHeader(header.c_str())) {
             drawStrip(mix.groups[static_cast<size_t>(g)], true, 0.0f);
             drawFxChain(mix.fx.groups[static_cast<size_t>(g)], stats.fxReductionDb[static_cast<size_t>(g)], g, learnEffect);
+            drawPluginSlot(g);
         }
         ImGui::PopID();
     }
@@ -291,6 +378,7 @@ void App::drawClipAudioWindow() {
             ImGui::TextDisabled("%s: %.1f dB", tr("Reduction"), stats.limiterReductionDb);
         }
         drawFxChain(mix.fx.master, stats.fxReductionDb[static_cast<size_t>(kAudioFxMasterBus)], kAudioFxMasterBus, learnEffect);
+        drawPluginSlot(kAudioFxMasterBus);
         mix = sanitisedMix(mix);
     }
     ImGui::PopID();

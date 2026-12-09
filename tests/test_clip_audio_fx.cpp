@@ -163,7 +163,7 @@ void testSettings() {
     CHECK(AudioFxSettings{}.isDefault());
     CHECK(!defaults.bypass);
     CHECK(!defaults.compressor.enabled && !defaults.delay.enabled && !defaults.reverb.enabled);
-    CHECK(kAudioFxBuses == 3 && kAudioFxMasterBus == 2 && kAudioFxGroupBuses == kClipAudioGroups);
+    CHECK(kAudioFxBuses == 7 && kAudioFxMasterBus == 2 && kAudioFxGroupBuses == kClipAudioGroups && kAudioFxLayerBusBase == 3 && kAudioFxLayerBuses == kClipAudioLayers);
 
     for (int i = 0; i < kAudioFxParamCount; ++i) {
         const AudioFxParam param = static_cast<AudioFxParam>(i);
@@ -215,7 +215,8 @@ void testSettings() {
     fx.bus(1).reverb.enabled = true;
     fx.bus(2).compressor.enabled = true;
     CHECK(fx.groups[0].delay.enabled && fx.groups[1].reverb.enabled && fx.master.compressor.enabled);
-    CHECK(&fx.bus(7) == &fx.master);
+    CHECK(&fx.bus(2) == &fx.master);
+    CHECK(&fx.bus(3) == &fx.layers[0] && &fx.bus(6) == &fx.layers[3] && &fx.bus(9) == &fx.layers[3]);
     CHECK(&fx.bus(-3) == &fx.groups[0]);
 
     ClipAudioMix mix;
@@ -233,7 +234,8 @@ void testSettings() {
     CHECK(reverbDecaySeconds(std::numeric_limits<float>::quiet_NaN()) == reverbDecaySeconds(0.5f));
 
     CHECK(isValidAudioFxEvent(AudioFxEvent{10, 2, AudioFxParam::DelayMix, 0.5f}));
-    CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 3, AudioFxParam::DelayMix, 0.5f}));
+    CHECK(isValidAudioFxEvent(AudioFxEvent{10, 6, AudioFxParam::DelayMix, 0.5f}));
+    CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 7, AudioFxParam::DelayMix, 0.5f}));
     CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 0, AudioFxParam::Count, 0.5f}));
     CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 0, AudioFxParam::DelayMix, std::numeric_limits<float>::quiet_NaN()}));
 }
@@ -1463,8 +1465,8 @@ void testMixerEvents() {
         mixer->publish(comp);
         renderAll(*mixer, 4800, 480);
         CHECK(mixer->stats().fxReductionDb[kAudioFxMasterBus] > 10.0f);
-        CHECK(mixer->fxMemoryBytes() > 2000000 && mixer->fxMemoryBytes() < 3000000);
-        std::printf("memory of the three effect chains at 48 kHz: %zu bytes\n", mixer->fxMemoryBytes());
+        CHECK(mixer->fxMemoryBytes() > 5000000 && mixer->fxMemoryBytes() < 7500000);
+        std::printf("memory of the seven effect chains at 48 kHz: %zu bytes\n", mixer->fxMemoryBytes());
     }
 }
 

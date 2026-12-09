@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/person_mask.hpp"
 #include "core/person_model.hpp"
+#include "media/depth_model.hpp"
 #include "platform/platform.hpp"
 #include "render/person_session.hpp"
 
@@ -311,6 +312,80 @@ void App::drawPersonSettings() {
             ImGui::Image(ui::texId(session->texture()), ImVec2(width, width / aspect));
             ImGui::SetItemTooltip("%s", tr("The mask as it is used by the Person Key effect. White is a person, black is the background."));
         }
+    }
+
+    if (ui::section(tr("Depth for effects"))) {
+        depth::Estimator& estimator = depth::Estimator::instance();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("The effects Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View need to know how far away each part of the picture is. An AI model works that out from the picture itself, a few times per second, on the processor in its own thread. It is experimental and off by default."));
+        ImGui::PopTextWrapPos();
+        bool depthOn = settings_.depthMode == "model";
+        if (ImGui::Checkbox(trId("Work out depth for the depth effects (experimental)", "depthOn"), &depthOn)) {
+            settings_.depthMode = depthOn ? "model" : "off";
+            persist();
+            estimator.setEnabled(depthOn, settings_.depthRate);
+        }
+        if (depthOn) {
+            ImGui::SetNextItemWidth(ui::px(200.0f));
+            if (ImGui::SliderInt(trId("Depth pictures per second", "depthRate"), &settings_.depthRate, depth::kMinRate, depth::kMaxRate)) {
+                estimator.setEnabled(true, settings_.depthRate);
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("How often a new depth picture is worked out. Between two pictures the last one stays, so moving objects lag behind a little. If the processor is too slow, the rate is lower than set."));
+        }
+        const depth::ModelInfo& info = depth::modelInfo();
+        std::string problem;
+        const depth::FileStatus fileStatus = depth::checkModelFile(depth::modelFile(), problem);
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s: %s", tr("Model"), info.title.c_str());
+        ImGui::TextDisabled("%s: %s, %s", tr("Licence"), info.licence.c_str(), sizeText(info.sizeBytes).c_str());
+        ImGui::TextDisabled("%s: %s", tr("Source"), info.downloadUrl.c_str());
+        const depth::DownloadState download = estimator.downloadState();
+        const bool busy = download.stage == depth::DownloadStage::Downloading || download.stage == depth::DownloadStage::Verifying;
+        if (fileStatus == depth::FileStatus::Ready) {
+            ImGui::TextColored(kPersonGood, "%s", tr("The model file is there and has the expected checksum."));
+        } else {
+            if (fileStatus == depth::FileStatus::Damaged) {
+                ImGui::TextColored(kPersonWarn, "%s: %s", tr("The model file cannot be used"), trMessage(problem).c_str());
+            } else {
+                ImGui::TextColored(kPersonWarn, "%s", tr("The model file is not on this computer yet."));
+            }
+            static bool depthConsent = false;
+            ImGui::Checkbox(trId("I agree that NyrexVJ connects to github.com once to download this file", "depthModelConsent"), &depthConsent);
+            ImGui::SetItemTooltip("%s", tr("Nothing is downloaded before you agree and press the button. The file is checked against a fixed checksum before it is used. Nothing from this computer is sent."));
+            ImGui::BeginDisabled(!depthConsent || busy);
+            if (ImGui::Button(trId("Download the model", "depthModelDownload"))) {
+                estimator.startDownload();
+            }
+            ImGui::EndDisabled();
+            if (busy) {
+                ImGui::SameLine();
+                if (ImGui::Button(trId("Cancel", "depthModelCancel"))) {
+                    estimator.cancelDownload();
+                }
+                const float fraction = download.total > 0 ? static_cast<float>(static_cast<double>(download.received) / static_cast<double>(download.total)) : 0.0f;
+                ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(ui::px(260.0f), ui::px(12.0f)), "");
+            }
+        }
+        if (!download.message.empty() && download.stage != depth::DownloadStage::Idle) {
+            ImGui::TextDisabled("%s", trMessage(download.message).c_str());
+        }
+        if (!download.detail.empty()) {
+            ImGui::TextDisabled("%s", download.detail.c_str());
+        }
+        if (depthOn) {
+            const depth::Status status = estimator.status();
+            if (!status.error.empty()) {
+                ImGui::TextColored(kPersonWarn, "%s", trMessage(status.error).c_str());
+            } else if (status.runs > 0) {
+                ImGui::TextDisabled("%s %.0f ms", tr("Last depth picture took"), status.lastMilliseconds);
+            } else {
+                ImGui::TextDisabled("%s", tr("No depth picture yet. Put a depth effect on a layer to start."));
+            }
+        }
+        ImGui::PopTextWrapPos();
     }
 }
 

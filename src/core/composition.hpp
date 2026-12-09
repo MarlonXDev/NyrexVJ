@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/param_animation.hpp"
 #include "core/clip_transport.hpp"
 #include "core/knob.hpp"
 #include "audio/clip_audio_types.hpp"
@@ -237,7 +238,19 @@ struct EffectSlot {
     int sliceOutput = 0;
     std::uint32_t sliceId = 0;
     std::string resource;
+    std::array<ParamAnimation, kParamCount> animations{};
     bool operator==(const EffectSlot&) const = default;
+};
+
+constexpr size_t kMaxAudioPluginKey = 1024;
+constexpr size_t kMaxAudioPluginState = 256 * 1024;
+
+struct AudioPluginSlot {
+    std::string plugin;
+    std::string state;
+    bool bypass = false;
+    bool operator==(const AudioPluginSlot&) const = default;
+    bool empty() const { return plugin.empty(); }
 };
 
 constexpr size_t kMaxCellLabel = 96;
@@ -418,6 +431,7 @@ struct Composition {
     std::array<LayerGroup, kGroupCount> groups;
     Crossfader crossfader;
     ClipAudioMix audioMix;
+    std::array<AudioPluginSlot, kAudioFxBuses> audioPlugins;
     std::uint32_t autopilotSeed = 1;
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};

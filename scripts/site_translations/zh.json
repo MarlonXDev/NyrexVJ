@@ -414,5 +414,5 @@
   "Not affiliated": "无关联声明",
   "NyrexVJ is an independent open source project. Resolume, Arena and Avenue are names of their respective owner. NyrexVJ is not affiliated with, endorsed by or sponsored by them.": "NyrexVJ 是独立的开源项目。Resolume、Arena 和 Avenue 是各自所有者的名称。NyrexVJ 与它们没有任何关联，也未获得其认可或赞助。",
   "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "请在 GitHub 上提交 issue。<a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub 上的 Issues</a>",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 94 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 94 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。"
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 100 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 100 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。"
 }

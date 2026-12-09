@@ -1,8 +1,16 @@
 # FFGL, VST3 and CLAP: licence, performance and API limits
 
-This page is a reading of public sources, written on 2026-12-04, about three plug-in formats that a VJ program is asked about. **Nothing of it is built.** NyrexVJ does not load FFGL, VST3 or CLAP plug-ins, there is no code for them in the repository, and nothing on this page was run against a real plug-in. It is not legal advice: the licence statements below repeat what the cited pages say on the day they were read, and a maintainer has to read the licence texts before anything is added to the program. The earlier decision record is [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md); the effect interface that exists is the plug-in API in [PLUGINS.md](PLUGINS.md) and the shader routes in [SHADERS.md](SHADERS.md).
+This page is a reading of public sources, written on 2026-12-04, about three plug-in formats that a VJ program is asked about. When it was written nothing of it was built. Since 0.123.0 NyrexVJ loads FFGL 2 video effects and CLAP audio effects as experiments, both off by default (see [Built in 0.123.0](#built-in-01230)); VST3 is still not loaded, and nothing on this page was run against a real plug-in. It is not legal advice: the licence statements below repeat what the cited pages say on the day they were read, and a maintainer has to read the licence texts before anything is added to the program. The earlier decision record is [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md); the effect interface that exists is the plug-in API in [PLUGINS.md](PLUGINS.md) and the shader routes in [SHADERS.md](SHADERS.md).
 
 What a user can do today without any of the three formats: ISF filters, user shader files and node graphs run on the graphics card as layer effects; the plug-in API 1.3 category `effect.video` runs an effect on the processor with a measured delay of two frames; the clip sound has its own three audio effects ([ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)).
+
+## Built in 0.123.0
+
+- **FFGL 2 video effects** (`src/render/ffgl_host.cpp`). A plug-in file in the folder `ffgl` of the data folder is loaded when the setting Load FFGL plugins is on. Only effects of FFGL 2 with one input picture are used; sources, mixers and FFGL 1 plug-ins are listed with the reason. The plug-in draws on the render thread in the context of the program, into a framebuffer of its own instance, and NyrexVJ resets the OpenGL state it relies on after every call. This is the route that [ADR 0136](adr/0136-plugin-gpu-effect-pipeline-design-used-capabilities-measured-delay-and-leak-counters.md) rejected for the plug-in API; for FFGL there is no other route, which is why it is a separate switch, off by default, with a warning on the settings page and in the manual. The first four number, whole number, option or switch parameters are the four sliders of the slot. Time and beat information are passed. No editor window of a plug-in is opened.
+- **CLAP audio effects** (`src/audio/audio_plugin_host.cpp`). A `.clap` file in the folder `clap` of the data folder is loaded when the setting Load CLAP audio plugins is on. Each layer, group and the master of the clip sound can run one plug-in after its built-in effects. The plug-in runs in the sound thread; a plug-in that reports an error is skipped. A new plug-in instance is created and activated outside the sound thread and swapped in without a lock; the old one is destroyed outside the sound thread a few blocks later. Parameters are sent as events, the state is saved in the composition as base64. No editor window of a plug-in is opened.
+- **VST3** was not started.
+
+Not tried: any real FFGL or CLAP plug-in, Windows and macOS, a graphics card. The unit tests cover the parameter mapping of FFGL and nothing that loads a plug-in.
 
 ## What was read
 
@@ -39,9 +47,7 @@ A page that does not say something is listed as "not stated". That is not the sa
 
 ## What stays open
 
-None of these was decided or started.
-
-1. Whether NyrexVJ hosts FFGL plug-ins at all, given the rules above. What exists today instead is an ISF file, a user shader or a node graph, which run on the graphics card without a plug-in.
-2. Whether NyrexVJ hosts VST3 or CLAP plug-ins for the clip sound (stage 2 of [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)), which format first, and who reads the licence texts and the rules for the trademark.
+1. FFGL and CLAP are hosted since 0.123.0, see above. Whether VST3 follows is open; the licence (MIT since 3.8) and the rules for the trademark would have to be read first.
+2. A window for the editor of a plug-in, for FFGL and for CLAP.
 3. A measurement with a real plug-in of each format on a real card: frame time, delay, and what happens when the plug-in crashes. Nothing on this page replaces it.
 4. Linux for FFGL: not stated by the pages read, which describe only Windows and macOS builds.

@@ -984,6 +984,56 @@ int registerPluginEffectPlaceholder(const std::string& name) {
     return static_cast<int>(library.size()) - 1;
 }
 
+std::string ffglEffectName(const std::string& pluginName) {
+    return "FFGL: " + pluginName;
+}
+
+int registerFfglEffect(const std::string& key, const std::string& name, const std::vector<std::string>& params, const std::array<float, kParamCount>& defaults, const std::string& error) {
+    std::vector<EffectDef>& library = mutableLibrary();
+    size_t index = library.size();
+    for (size_t i = 0; i < library.size(); ++i) {
+        if (library[i].isFfgl && library[i].ffglKey == key) {
+            index = i;
+            break;
+        }
+    }
+    if (index == library.size()) {
+        size_t count = 0;
+        for (const EffectDef& def : library) {
+            count += def.isFfgl ? 1 : 0;
+        }
+        if (count >= kMaxPluginEffects) {
+            return -1;
+        }
+        EffectDef def;
+        def.name = ffglEffectName(name);
+        def.paramNames = {nullptr, nullptr, nullptr, nullptr};
+        def.defaults = {0.5f, 0.5f, 0.5f, 0.5f};
+        def.body = kPluginEffectBody;
+        def.isFfgl = true;
+        def.ffglKey = key;
+        graphNames().emplace_back();
+        def.graphSlot = static_cast<int>(graphNames().size()) - 1;
+        library.push_back(std::move(def));
+    }
+    EffectDef& def = library[index];
+    std::array<std::string, kParamCount>& names = graphNames()[static_cast<size_t>(def.graphSlot)];
+    for (int i = 0; i < kParamCount; ++i) {
+        const size_t slot = static_cast<size_t>(i);
+        if (slot < params.size() && !params[slot].empty()) {
+            names[slot] = params[slot];
+            def.paramNames[slot] = names[slot].c_str();
+            def.defaults[slot] = std::clamp(defaults[slot], 0.0f, 1.0f);
+        } else {
+            names[slot].clear();
+            def.paramNames[slot] = nullptr;
+            def.defaults[slot] = 0.5f;
+        }
+    }
+    def.error = error;
+    return static_cast<int>(index);
+}
+
 std::string isfEffectName(const std::string& stem) {
     return "ISF: " + stem;
 }

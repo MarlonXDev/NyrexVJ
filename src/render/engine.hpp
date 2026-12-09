@@ -912,6 +912,8 @@ private:
     GLuint unpremultiplyProgram_ = 0;
     GLint unpremultiplyTex_ = -1;
     bool chainAlphaAware_ = false;
+    double chainSeconds_ = -1.0;
+    float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
     std::array<FeedbackTarget, kEffectSlots> chainPreviewFeedback_;
     std::array<bool, kEffectSlots> chainPreviewFeedbackUsed_{};

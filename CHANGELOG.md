@@ -2,6 +2,18 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.123.0 - 2026-12-09
+- New: every value of an effect can move by itself. Animation under the sliders of a slot drives a value by time, beats, the clip position, a music band or the crossfader, between two numbers you set, as a loop, back and forth, once or at random.
+- New: a curve with up to 16 points shapes each animation, with Linear, Smooth, Sine, Elastic, Bounce or Hold between two points.
+- New: presets for animations, saved under a name and put on any value of any effect.
+- New: the effect Mask Blend cuts the picture with a black and white image from the masks folder, with amount, invert, softness and scale.
+- New: Mask only the layer below in the right click menu of a layer cuts out only the layer directly under it and leaves the layers further down.
+- New: five depth effects, Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View. An AI model works out the depth from the flat picture on the processor (experimental, off by default, the model is downloaded once after you agree). There are now 100 effects.
+- New: the four layers of the clip sound have their own effects, the same compressor, delay and reverb as the groups and the master, with control ids sound/layer/N/fx/....
+- New: FFGL 2 video effects of other makers can be loaded from the folder ffgl (experimental, off by default, in Settings, Plugins).
+- New: CLAP audio effects of other makers can run on each layer, group and the master of the clip sound (experimental, off by default, in Settings, Plugins).
+- Fix: on the Stable channel a development build is no longer offered the release of its own version as an update.
+
 ## 0.122.0 - 2026-12-09
 - New: the Clip Creator works like a small 3D program. Select, Move, Rotate and Scale in the preview show red, green and blue arrows, rings and handles on the selected object; a click in the picture selects an object or a light, Grid shows the floor with its axes, Snap moves in steps, and the middle or right mouse button orbits. Keys: Q, G, R, S, Shift+A add, Shift+D duplicate, X delete, Home reset the view.
 - New: 23 more interface languages, partly translated: Ukrainian, Greek, Hungarian, Romanian, Finnish, Norwegian, Slovak, Slovenian, Croatian, Serbian, Bulgarian, Lithuanian, Latvian, Estonian, Catalan, Indonesian, Malay, Vietnamese, Filipino, traditional Chinese, Afrikaans, Swahili and Icelandic. Every language list has a search field, and every language other than English and German says that it was translated with AI.

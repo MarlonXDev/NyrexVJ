@@ -16,7 +16,7 @@ namespace {
 constexpr int kFloat = 1;
 constexpr int kInt32 = 6;
 constexpr int kInt64 = 7;
-constexpr int kMinOpset = 11;
+constexpr int kMinOpset = 10;
 constexpr int kMaxOpset = 21;
 constexpr int kColumnTile = 512;
 constexpr std::int64_t kMaxDepth = 1 << 20;
@@ -404,7 +404,7 @@ RawNode parseNode(Reader reader, const Limits& limits) {
     return node;
 }
 
-enum class Op { Shape, Gather, Unsqueeze, Slice, Cast, Concat, Conv, Relu, Sigmoid, Add, MaxPool, Resize };
+enum class Op { Shape, Gather, Unsqueeze, Slice, Cast, Concat, Conv, Relu, Sigmoid, Add, MaxPool, Resize, BatchNorm, Clip, Pad, Sub, Div, Squeeze };
 
 enum class Coordinate { HalfPixel, PytorchHalfPixel, AlignCorners, Asymmetric };
 
@@ -424,13 +424,19 @@ struct Step {
     std::int64_t outChannels = 0;
     std::int64_t inChannels = 0;
     std::vector<float> packed;
+    bool depthwise = false;
+    float low = -std::numeric_limits<float>::infinity();
+    float high = std::numeric_limits<float>::infinity();
+    float padValue = 0.0f;
+    int scalesIndex = 2;
 };
 
 Op opFromName(const std::string& name) {
     static const std::unordered_map<std::string, Op> table = {
         {"Shape", Op::Shape}, {"Gather", Op::Gather}, {"Unsqueeze", Op::Unsqueeze}, {"Slice", Op::Slice},
         {"Cast", Op::Cast}, {"Concat", Op::Concat}, {"Conv", Op::Conv}, {"Relu", Op::Relu},
-        {"Sigmoid", Op::Sigmoid}, {"Add", Op::Add}, {"MaxPool", Op::MaxPool}, {"Resize", Op::Resize}};
+        {"Sigmoid", Op::Sigmoid}, {"Add", Op::Add}, {"MaxPool", Op::MaxPool}, {"Resize", Op::Resize},
+        {"BatchNormalization", Op::BatchNorm}, {"Clip", Op::Clip}, {"Pad", Op::Pad}, {"Sub", Op::Sub}, {"Div", Op::Div}, {"Squeeze", Op::Squeeze}};
     const auto found = table.find(name);
     if (found == table.end()) {
         fail("the operator " + name + " is not supported");
@@ -690,10 +696,27 @@ void Model::Impl::build(const std::uint8_t* data, std::size_t size) {
         if (node.text("auto_pad", "NOTSET") != "NOTSET") {
             fail("automatic padding is not supported");
         }
-        if (step.op == Op::Conv) {
-            if (node.integer("group", 1) != 1) {
-                fail("grouped convolutions are not supported");
+        const auto constantAt = [&](std::size_t index) -> const Value* {
+            if (index >= step.in.size() || step.in[index] < 0 || slotConstant[static_cast<std::size_t>(step.in[index])] < 0) {
+                return nullptr;
             }
+            return &constants[static_cast<std::size_t>(slotConstant[static_cast<std::size_t>(step.in[index])])];
+        };
+        if (step.op == Op::Conv && node.integer("group", 1) != 1) {
+            const std::int64_t group = node.integer("group", 1);
+            const Value* weights = constantAt(1);
+            if (weights == nullptr || weights->type != kFloat || weights->shape.size() != 4) {
+                fail("convolution weights must be stored in the model");
+            }
+            if (weights->shape[1] != 1 || weights->shape[0] != group || group < 1) {
+                fail("only depthwise grouped convolutions are supported");
+            }
+            step.depthwise = true;
+            step.outChannels = weights->shape[0];
+            step.inChannels = group;
+            step.kernel = {weights->shape[2], weights->shape[3]};
+            step.packed = weights->f;
+        } else if (step.op == Op::Conv) {
             if (step.in.size() < 2 || step.in[1] < 0 || slotConstant[static_cast<std::size_t>(step.in[1])] < 0) {
                 fail("convolution weights must be stored in the model");
             }
@@ -705,19 +728,111 @@ void Model::Impl::build(const std::uint8_t* data, std::size_t size) {
         } else {
             step.kernel = node.list("kernel_shape");
         }
+        if (step.op == Op::BatchNorm) {
+            const Value* scale = constantAt(1);
+            const Value* shift = constantAt(2);
+            const Value* mean = constantAt(3);
+            const Value* variance = constantAt(4);
+            if (scale == nullptr || shift == nullptr || mean == nullptr || variance == nullptr || scale->type != kFloat || shift->type != kFloat || mean->type != kFloat || variance->type != kFloat) {
+                fail("batch normalization needs its values stored in the model");
+            }
+            const std::size_t channels = scale->f.size();
+            if (shift->f.size() != channels || mean->f.size() != channels || variance->f.size() != channels || channels == 0) {
+                fail("batch normalization values have different sizes");
+            }
+            const RawAttribute* epsilonAttribute = node.find("epsilon");
+            const float epsilon = epsilonAttribute != nullptr && epsilonAttribute->hasFloat ? epsilonAttribute->f : 1e-5f;
+            step.packed.resize(channels * 2);
+            for (std::size_t c = 0; c < channels; ++c) {
+                const float factor = scale->f[c] / std::sqrt(std::max(variance->f[c] + epsilon, 1e-12f));
+                step.packed[c] = factor;
+                step.packed[channels + c] = shift->f[c] - mean->f[c] * factor;
+            }
+            step.in.resize(1);
+        }
+        if (step.op == Op::Clip) {
+            if (opset < 11) {
+                const RawAttribute* lowAttribute = node.find("min");
+                const RawAttribute* highAttribute = node.find("max");
+                if (lowAttribute != nullptr && lowAttribute->hasFloat) {
+                    step.low = lowAttribute->f;
+                }
+                if (highAttribute != nullptr && highAttribute->hasFloat) {
+                    step.high = highAttribute->f;
+                }
+            } else {
+                const Value* lowValue = constantAt(1);
+                const Value* highValue = constantAt(2);
+                if ((step.in.size() > 1 && step.in[1] >= 0 && lowValue == nullptr) || (step.in.size() > 2 && step.in[2] >= 0 && highValue == nullptr)) {
+                    fail("the limits of Clip must be stored in the model");
+                }
+                if (lowValue != nullptr && lowValue->type == kFloat && !lowValue->f.empty()) {
+                    step.low = lowValue->f[0];
+                }
+                if (highValue != nullptr && highValue->type == kFloat && !highValue->f.empty()) {
+                    step.high = highValue->f[0];
+                }
+            }
+            step.in.resize(1);
+        }
+        if (step.op == Op::Pad) {
+            if (node.text("mode", "constant") != "constant") {
+                fail("only constant padding is supported");
+            }
+            std::vector<std::int64_t> pads;
+            if (opset < 11) {
+                pads = node.list("pads");
+                const RawAttribute* valueAttribute = node.find("value");
+                step.padValue = valueAttribute != nullptr && valueAttribute->hasFloat ? valueAttribute->f : 0.0f;
+            } else {
+                const Value* padList = constantAt(1);
+                if (padList == nullptr) {
+                    fail("the sizes of Pad must be stored in the model");
+                }
+                pads = padList->type == kFloat ? std::vector<std::int64_t>(padList->f.begin(), padList->f.end()) : padList->i;
+                const Value* fill = constantAt(2);
+                if (fill != nullptr && fill->type == kFloat && !fill->f.empty()) {
+                    step.padValue = fill->f[0];
+                }
+            }
+            if (pads.size() != 8 || pads[0] != 0 || pads[1] != 0 || pads[4] != 0 || pads[5] != 0) {
+                fail("Pad may only add rows and columns to a picture");
+            }
+            for (const std::int64_t value : pads) {
+                if (value < 0 || value > 4096) {
+                    fail("Pad has a size that is not supported");
+                }
+            }
+            step.in.resize(1);
+            step.pads = {pads[2], pads[3], pads[6], pads[7]};
+        }
+        if (step.op == Op::Squeeze) {
+            if (opset >= 13) {
+                const Value* axesValue = constantAt(1);
+                if (axesValue != nullptr) {
+                    step.axes = axesValue->type == kFloat ? std::vector<std::int64_t>(axesValue->f.begin(), axesValue->f.end()) : axesValue->i;
+                }
+            }
+            step.in.resize(1);
+        }
+        if (step.op != Op::Pad) {
+            step.pads = node.list("pads");
+        }
         step.strides = node.list("strides");
-        step.pads = node.list("pads");
         step.dilations = node.list("dilations");
         requireSmall(step.strides);
         requireSmall(step.pads);
         requireSmall(step.dilations);
         requireSmall(step.kernel);
+        if (step.op == Op::Resize && opset < 11) {
+            step.scalesIndex = 1;
+        }
         if (step.op == Op::Resize) {
             const std::string mode = node.text("mode", "nearest");
             if (mode != "linear") {
                 fail("only linear resizing is supported");
             }
-            const std::string coordinate = node.text("coordinate_transformation_mode", "half_pixel");
+            const std::string coordinate = node.text("coordinate_transformation_mode", opset < 11 ? "asymmetric" : "half_pixel");
             if (coordinate == "half_pixel") {
                 step.coordinate = Coordinate::HalfPixel;
             } else if (coordinate == "pytorch_half_pixel") {
@@ -1202,8 +1317,8 @@ std::unique_ptr<Value> opResize(const Step& step, const std::vector<const Value*
     if (x.type != kFloat || x.shape.size() != 4) {
         fail("Resize needs a four dimensional picture input");
     }
-    const Value* scales = in.size() > 2 ? in[2] : nullptr;
-    const Value* sizes = in.size() > 3 ? in[3] : nullptr;
+    const Value* scales = in.size() > static_cast<std::size_t>(step.scalesIndex) ? in[static_cast<std::size_t>(step.scalesIndex)] : nullptr;
+    const Value* sizes = step.scalesIndex == 2 && in.size() > 3 ? in[3] : nullptr;
     std::vector<std::int64_t> target(4, 0);
     double scaleH = 1.0;
     double scaleW = 1.0;
@@ -1277,6 +1392,183 @@ std::vector<std::int64_t> broadcastStrides(const std::vector<std::int64_t>& shap
         running *= shape[n];
     }
     return strides;
+}
+
+std::unique_ptr<Value> opDepthwise(const Step& step, const Value& x, const Value* bias, const Limits& limits) {
+    if (x.type != kFloat || x.shape.size() != 4 || x.shape[0] != 1) {
+        fail("a convolution needs one four dimensional picture input");
+    }
+    const std::int64_t channels = x.shape[1];
+    const std::int64_t height = x.shape[2];
+    const std::int64_t width = x.shape[3];
+    if (channels != step.inChannels) {
+        fail("a convolution gets a different number of channels than its weights expect");
+    }
+    const std::int64_t kernelH = step.kernel[0];
+    const std::int64_t kernelW = step.kernel[1];
+    const std::int64_t strideY = pairValue(step.strides, 0, 1);
+    const std::int64_t strideX = pairValue(step.strides, 1, 1);
+    const std::int64_t dilateY = pairValue(step.dilations, 0, 1);
+    const std::int64_t dilateX = pairValue(step.dilations, 1, 1);
+    const std::int64_t padTop = pairValue(step.pads, 0, 0);
+    const std::int64_t padLeft = pairValue(step.pads, 1, 0);
+    const std::int64_t padBottom = pairValue(step.pads, 2, 0);
+    const std::int64_t padRight = pairValue(step.pads, 3, 0);
+    if (strideY < 1 || strideX < 1 || dilateY < 1 || dilateX < 1 || padTop < 0 || padLeft < 0 || padBottom < 0 || padRight < 0 || kernelH < 1 || kernelW < 1) {
+        fail("a convolution has settings that are not supported");
+    }
+    const std::int64_t spanH = height + padTop + padBottom - dilateY * (kernelH - 1) - 1;
+    const std::int64_t spanW = width + padLeft + padRight - dilateX * (kernelW - 1) - 1;
+    if (spanH < 0 || spanW < 0) {
+        fail("a convolution kernel is larger than its picture");
+    }
+    const std::int64_t outH = spanH / strideY + 1;
+    const std::int64_t outW = spanW / strideX + 1;
+    if (bias != nullptr && (bias->type != kFloat || static_cast<std::int64_t>(bias->f.size()) != channels)) {
+        fail("a convolution bias has the wrong size");
+    }
+    auto out = makeValue(kFloat, {1, channels, outH, outW}, limits);
+    for (std::int64_t c = 0; c < channels; ++c) {
+        const float* src = x.f.data() + c * height * width;
+        const float* w = step.packed.data() + c * kernelH * kernelW;
+        float* dst = out->f.data() + c * outH * outW;
+        const float b = bias != nullptr ? bias->f[static_cast<std::size_t>(c)] : 0.0f;
+        for (std::int64_t oy = 0; oy < outH; ++oy) {
+            const std::int64_t baseY = oy * strideY - padTop;
+            for (std::int64_t ox = 0; ox < outW; ++ox) {
+                const std::int64_t baseX = ox * strideX - padLeft;
+                float sum = b;
+                for (std::int64_t ky = 0; ky < kernelH; ++ky) {
+                    const std::int64_t y = baseY + ky * dilateY;
+                    if (y < 0 || y >= height) {
+                        continue;
+                    }
+                    const float* row = src + y * width;
+                    const float* wr = w + ky * kernelW;
+                    for (std::int64_t kx = 0; kx < kernelW; ++kx) {
+                        const std::int64_t xx = baseX + kx * dilateX;
+                        if (xx >= 0 && xx < width) {
+                            sum += row[xx] * wr[kx];
+                        }
+                    }
+                }
+                dst[oy * outW + ox] = sum;
+            }
+        }
+    }
+    return out;
+}
+
+std::unique_ptr<Value> opBatchNorm(const Step& step, const Value& x, const Limits& limits) {
+    if (x.type != kFloat || x.shape.size() < 2) {
+        fail("batch normalization needs decimal numbers with channels");
+    }
+    const std::size_t channels = step.packed.size() / 2;
+    if (static_cast<std::size_t>(x.shape[1]) != channels) {
+        fail("batch normalization gets a different number of channels than its values expect");
+    }
+    auto out = makeValue(kFloat, x.shape, limits);
+    const std::size_t plane = channels > 0 ? x.f.size() / (static_cast<std::size_t>(x.shape[0]) * channels) : 0;
+    for (std::size_t n = 0; n < static_cast<std::size_t>(x.shape[0]); ++n) {
+        for (std::size_t c = 0; c < channels; ++c) {
+            const float factor = step.packed[c];
+            const float shift = step.packed[channels + c];
+            const std::size_t base = (n * channels + c) * plane;
+            for (std::size_t k = 0; k < plane; ++k) {
+                out->f[base + k] = x.f[base + k] * factor + shift;
+            }
+        }
+    }
+    return out;
+}
+
+std::unique_ptr<Value> opPad(const Step& step, const Value& x, const Limits& limits) {
+    if (x.type != kFloat || x.shape.size() != 4) {
+        fail("Pad needs a four dimensional picture input");
+    }
+    const std::int64_t top = step.pads[0];
+    const std::int64_t left = step.pads[1];
+    const std::int64_t bottom = step.pads[2];
+    const std::int64_t right = step.pads[3];
+    const std::int64_t height = x.shape[2];
+    const std::int64_t width = x.shape[3];
+    const std::int64_t outH = height + top + bottom;
+    const std::int64_t outW = width + left + right;
+    auto out = makeValue(kFloat, {x.shape[0], x.shape[1], outH, outW}, limits);
+    std::fill(out->f.begin(), out->f.end(), step.padValue);
+    const std::int64_t planes = x.shape[0] * x.shape[1];
+    for (std::int64_t plane = 0; plane < planes; ++plane) {
+        const float* src = x.f.data() + plane * height * width;
+        float* dst = out->f.data() + plane * outH * outW;
+        for (std::int64_t y = 0; y < height; ++y) {
+            std::copy(src + y * width, src + (y + 1) * width, dst + (y + top) * outW + left);
+        }
+    }
+    return out;
+}
+
+std::unique_ptr<Value> opSqueeze(const Step& step, const Value& x, const Limits& limits) {
+    std::vector<std::int64_t> shape;
+    const std::int64_t rank = static_cast<std::int64_t>(x.shape.size());
+    for (std::int64_t n = 0; n < rank; ++n) {
+        bool drop = false;
+        if (step.axes.empty()) {
+            drop = x.shape[static_cast<std::size_t>(n)] == 1;
+        } else {
+            for (std::int64_t axis : step.axes) {
+                const std::int64_t at = axis < 0 ? axis + rank : axis;
+                if (at == n) {
+                    if (x.shape[static_cast<std::size_t>(n)] != 1) {
+                        fail("Squeeze may only remove sizes of one");
+                    }
+                    drop = true;
+                }
+            }
+        }
+        if (!drop) {
+            shape.push_back(x.shape[static_cast<std::size_t>(n)]);
+        }
+    }
+    auto out = makeValue(x.type, shape, limits);
+    out->f = x.f;
+    out->i = x.i;
+    return out;
+}
+
+std::unique_ptr<Value> opArith(const Value& a, const Value& b, bool divide, const Limits& limits) {
+    if (a.type != kFloat || b.type != kFloat) {
+        fail("Sub and Div need decimal numbers");
+    }
+    const std::vector<std::int64_t> shape = a.shape == b.shape ? a.shape : broadcastShape(a.shape, b.shape);
+    auto out = makeValue(kFloat, shape, limits);
+    const std::size_t total = out->count();
+    if (a.shape == b.shape) {
+        for (std::size_t n = 0; n < total; ++n) {
+            out->f[n] = divide ? a.f[n] / b.f[n] : a.f[n] - b.f[n];
+        }
+        return out;
+    }
+    const std::vector<std::int64_t> sa = broadcastStrides(a.shape, shape);
+    const std::vector<std::int64_t> sb = broadcastStrides(b.shape, shape);
+    std::vector<std::int64_t> counter(shape.size(), 0);
+    for (std::size_t o = 0; o < total; ++o) {
+        std::int64_t oa = 0;
+        std::int64_t ob = 0;
+        for (std::size_t n = 0; n < shape.size(); ++n) {
+            oa += counter[n] * sa[n];
+            ob += counter[n] * sb[n];
+        }
+        const float left = a.f[static_cast<std::size_t>(oa)];
+        const float right = b.f[static_cast<std::size_t>(ob)];
+        out->f[o] = divide ? left / right : left - right;
+        for (std::size_t n = shape.size(); n-- > 0;) {
+            if (++counter[n] < shape[n]) {
+                break;
+            }
+            counter[n] = 0;
+        }
+    }
+    return out;
 }
 
 std::unique_ptr<Value> opAdd(const Value& a, const Value& b, std::unique_ptr<Value> inPlace, const Limits& limits) {
@@ -1427,8 +1719,37 @@ void Model::Impl::execute(const Tensor& input, int outputIndex, Tensor& output, 
             result = opConcat(step, in, limits);
             break;
         case Op::Conv:
-            result = opConv(step, need(in, 0, "Conv"), in.size() > 2 ? in[2] : nullptr, context, limits);
+            if (step.depthwise) {
+                result = opDepthwise(step, need(in, 0, "Conv"), in.size() > 2 ? in[2] : nullptr, limits);
+            } else {
+                result = opConv(step, need(in, 0, "Conv"), in.size() > 2 ? in[2] : nullptr, context, limits);
+            }
             break;
+        case Op::BatchNorm:
+            result = opBatchNorm(step, need(in, 0, "BatchNormalization"), limits);
+            break;
+        case Op::Pad:
+            result = opPad(step, need(in, 0, "Pad"), limits);
+            break;
+        case Op::Squeeze:
+            result = opSqueeze(step, need(in, 0, "Squeeze"), limits);
+            break;
+        case Op::Sub:
+        case Op::Div:
+            result = opArith(need(in, 0, "Sub"), need(in, 1, "Sub"), step.op == Op::Div, limits);
+            break;
+        case Op::Clip: {
+            const Value& x = need(in, 0, "Clip");
+            if (x.type != kFloat) {
+                fail("Clip needs decimal numbers");
+            }
+            auto clipped = std::make_unique<Value>(x);
+            for (float& v : clipped->f) {
+                v = std::min(std::max(v, step.low), step.high);
+            }
+            result = std::move(clipped);
+            break;
+        }
         case Op::MaxPool:
             result = opMaxPool(step, need(in, 0, "MaxPool"), limits);
             break;

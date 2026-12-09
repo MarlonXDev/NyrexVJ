@@ -143,7 +143,7 @@ float unlog(float low, float high, float value) {
 }
 
 std::string audioFxTargetId(int bus, AudioFxParam param) {
-    const std::string strip = bus >= kAudioFxMasterBus ? std::string("sound/master/") : "sound/group/" + number(std::max(bus, 0) + 1) + "/";
+    const std::string strip = bus >= kAudioFxLayerBusBase ? "sound/layer/" + number(bus - kAudioFxLayerBusBase + 1) + "/" : (bus >= kAudioFxMasterBus ? std::string("sound/master/") : "sound/group/" + number(std::max(bus, 0) + 1) + "/");
     return strip + "fx/" + audioFxParamInfo(param).control;
 }
 

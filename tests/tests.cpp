@@ -141,6 +141,8 @@ void testReleaseParsing() {
     current.version = nvj::parseVersion("0.3.0");
     CHECK(!nvj::isUpdateAvailable(release, nvj::UpdateChannel::Stable, current));
     current.version = nvj::parseVersion("0.3.0-dev");
+    CHECK(!nvj::isUpdateAvailable(release, nvj::UpdateChannel::Stable, current));
+    current.version = nvj::parseVersion("0.2.9-dev");
     CHECK(nvj::isUpdateAvailable(release, nvj::UpdateChannel::Stable, current));
 
     const char* nightly = R"json({"tag_name":"nightly","name":"Nightly build 58 (abc1234)","prerelease":true,

@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 94);
+    CHECK(effects.size() == 100);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("94 effects") != std::string::npos);
+    CHECK(text.find("100 effects") != std::string::npos);
     CHECK(text.find("92 built-in source entries") != std::string::npos);
 }
 
@@ -288,6 +288,10 @@ void testNewEffectsAreAppended() {
     CHECK(effectIndexByName("Person Cutout") == 89);
     CHECK(effectIndexByName("Chroma Key") == 90);
     CHECK(effectIndexByName("Edge Mask") == 91);
+    CHECK(effectIndexByName("Mask Blend") == 94);
+    CHECK(effectIndexByName("Depth Blur") == 95);
+    CHECK(effectIndexByName("Depth View") == 99);
+    CHECK(library[94].writesAlpha && library[98].writesAlpha && !library[95].writesAlpha);
 
     const EffectDef& vibrance = library[85];
     CHECK(parameterNames(vibrance) == "Vibrance|Protect Skin|Mix|-|");
@@ -317,7 +321,7 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(cutout) == "Softness|Invert|-|-|");
     CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
     CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
-    CHECK(alphaWriters == 5);
+    CHECK(alphaWriters == 7);
     CHECK(feedback == 7);
 
     const EffectDef& chroma = library[90];
@@ -331,7 +335,7 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(edges) == "Threshold|Softness|Width|Invert|");
     CHECK(edges.defaults[0] == 0.25f && edges.defaults[1] == 0.3f && edges.defaults[2] == 0.3f && edges.defaults[3] == 0.0f);
     CHECK(edges.writesAlpha && !edges.usesPrevious && edges.transformKind == 0 && !edges.is3d && edges.rateBody.empty());
-    CHECK(library.size() >= 94);
+    CHECK(library.size() >= 100);
 }
 
 void testFootersStayTheSameForOldEffects() {

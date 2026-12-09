@@ -817,7 +817,9 @@ Ebenen darunter maskieren im Rechtsklick-Menü eines Layers macht aus dem Layer 
 - Die Effekte des Masken-Layers verändern die Maske, ein Weichzeichner gibt ihr zum Beispiel weiche Kanten.
 - Solange der Schalter an ist, wird der Mischmodus des Layers nicht benutzt. Schalte ihn aus, und der Layer wird wieder mit seinem Mischmodus gezeichnet.
 
-Der Schalter wird mit der Komposition gespeichert. Eine Komposition ohne Maske wird wie bisher gespeichert.
+Nur die Ebene darunter maskieren im selben Menü stanzt nur den Layer direkt unter dem Masken-Layer aus. Dieser Layer wird dort durchsichtig, wo die Maske dunkel ist, und behält seine eigene Deckkraft und seinen Mischmodus, und die Layer weiter unten bleiben, wie sie sind, und scheinen durch. So kannst du ein Video in die Form eines Textes stanzen und den Hintergrund darunter behalten. Auf Layer 1, dem untersten Layer, ist der Eintrag grau, weil darunter nichts zum Ausstanzen liegt.
+
+Der Schalter wird mit der Komposition gespeichert. Eine Komposition ohne Maske wird wie bisher gespeichert. Ein Programm vor 0.123 kennt Nur die Ebene darunter maskieren nicht und zeichnet einen solchen Layer als normalen Layer.
 
 ## Bypass, Solo und Stopp {#bypass-solo}
 
@@ -1074,6 +1076,26 @@ Unter den Reglern eines Slots findest du eine Band-Liste, einen Modus und ein Zi
 
 > Tipp: Leg einen langsamen LFO auf einen Parameter und Kick auf einen zweiten Effekt. Das Bild hat dann eine ruhige Bewegung und einen Puls zugleich.
 
+## Einen Wert animieren {#effect-animation}
+
+Jeder Wert eines Effekts kann sich auch von selbst bewegen. Öffne Animation unter den Reglern eines Slots. Dort stehen die Werte des Effekts, jeder mit einer Liste, die auf Aus steht. Wähl, was den Wert antreibt:
+
+| Quelle | Was den Wert bewegt |
+| --- | --- |
+| Zeit | Eine Uhr. Sekunden pro Durchlauf legt fest, wie lange ein Durchlauf dauert, von 0,05 bis 60 Sekunden |
+| Beats | Das Beat-Raster. Beats pro Durchlauf legt fest, wie viele Beats ein Durchlauf dauert, der Wert bleibt also im Takt der Musik |
+| Clip-Position | Der Abspielkopf des Videos auf dem Layer, von seinem In- bis zu seinem Out-Punkt. Ein Clip ohne Abspielkopf hält den Wert dort, wo die Kurve beginnt |
+| Musik | Ein Band wie Bass oder Kick, aus derselben Liste wie die Musik-Reaktion. Verstärkung lässt ein leises Band den Wert weiter bewegen |
+| Crossfader | Der Crossfader, von A nach B |
+
+- Bereich legt die beiden Zahlen fest, zwischen denen sich der Wert bewegt. Der Regler eines animierten Werts ist grau und zeigt ~, weil die Animation ihn setzt.
+- Bei Zeit und Beats wählst du, wie sich ein Durchlauf wiederholt: Schleife beginnt wieder von vorn, Hin und her läuft andersherum zurück, Einmal bleibt am Ende stehen, und Zufall springt bei jedem Durchlauf auf einen neuen Wert. Rückwärts lässt die Animation andersherum laufen.
+- Die Kurve darunter formt den Durchlauf von links nach rechts. Ohne Punkte ist sie eine gerade Linie. Klick in die Kurve, um einen Punkt hinzuzufügen (bis zu 16), zieh einen Punkt, um ihn zu verschieben, und klick einen Punkt mit rechts an, um die Kurve zu ihm zu wählen (Linear, Weich, Sinus, Elastisch, Hüpfen oder Halten) oder ihn zu löschen. Gerade Linie entfernt alle Punkte.
+- Presets bewahrt eine Animation unter einem Namen auf und legt sie auf jeden anderen Wert, auch eines anderen Effekts. Die Dateien liegen im Ordner `animation_presets` des Datenordners, bis zu 200.
+- Aus beendet die Animation, und der Regler übernimmt wieder mit dem Wert, den er hatte.
+
+In den Effekten eines Layers zählt Zeit ab dem Moment, in dem der Clip gestartet wurde, ein Durchlauf mit Einmal beginnt also mit jedem neuen Clip von vorn. Überall sonst, zum Beispiel auf dem Master, zählt sie die Laufzeit des Programms. Eine Animation setzt ihren Wert nach der Musik-Reaktion, ein Wert mit Animation reagiert also nicht zusätzlich auf die Musik. Die Animationen werden mit dem Effekt gespeichert, in den Presets des Effekts und in der Komposition. Ein Programm vor 0.123 übergeht sie und nimmt den Wert des Reglers.
+
 ## Transparente Flächen {#effect-alpha}
 
 Ein Layer kann transparente Flächen haben, zum Beispiel eine 3D-Szene mit Transparenter Hintergrund oder ein Bild mit Alphakanal. Die meisten Effekte wissen nichts von Transparenz, und das zählt, wenn du einen auf so einen Layer legst.
@@ -1089,6 +1111,8 @@ Das Ende jedes Effekts arbeitet so: Wo der Layer voll deckend ist, ist das Ergeb
 | Schneidet mit eigenem Alpha (3) | Channel Mask, Chroma Key, Edge Mask |
 
 Die Listen stammen aus einem Test, der jeden Effekt nacheinander auf einen 3D-Szenen-Layer mit transparentem Hintergrund gelegt und die Pixel gezählt hat. Die Regel ist auf jedem Layer dieselbe, aber auf anderen Layern wurden die Listen nicht gemessen. Einige Effekte der ersten Zeile füllen am Rand trotzdem ein wenig: Blur und Trails füllen etwa 1,5 % der leeren Pixel. Invert, Duotone, Chrome Liquid, Frosted Glass, Image Terrain, Infinite Zoom und Kaleido Neon füllen alles. Channel Mask, Chroma Key und Edge Mask sind Keyer: Teile des Bildes transparent zu machen ist ihr Zweck, und wie viel das ist, hängt vom Bild ab. Die Live-Ausgaben (das Ausgabefenster, Spout, NDI und eine Live-Aufnahme) zeigen eine transparente Fläche schwarz, egal was die Effekte tun. Der Test lief auf einem Software-Renderer und nicht auf einer Grafikkarte.
+
+Die Listen wurden mit den 92 Effekten gemessen, die NyrexVJ damals hatte. Die Effekte, die seitdem dazukamen (LUT, Strokes, Mask Blend und die fünf Tiefen-Effekte), wurden nicht gemessen. Mask Blend und Depth Mask sind dafür gemacht, mit ihrem eigenen Alpha auszustanzen.
 
 ## Effekt-Referenz {#effect-ref}
 
@@ -1316,6 +1340,39 @@ Strokes malt das Bild mit kurzen Pinselstrichen neu, wie ein schnelles Gemälde.
 | Detail | Wie viel von der feinen Struktur des Bildes durch die Striche scheint |
 
 Wie jeder Effekt kann er auf die Musik reagieren, siehe [Auf die Musik reagieren](#effects/effect-react). Er wird in einem Durchgang gezeichnet.
+
+## Mask Blend {#mask-blend-effect}
+
+Mask Blend stanzt das Bild mit einem Schwarzweiß-Bild aus. Weiß lässt das Bild stehen, Schwarz macht es durchsichtig, und Grau lässt es teilweise durchscheinen. Leg die Bilder in den Ordner `masks` des Datenordners (PNG oder JPEG, je bis zu 16 MB). Die Schaltfläche Masken-Ordner unter den Reglern öffnet ihn, und die Liste daneben wählt das Bild.
+
+| Regler | Was er tut |
+| --- | --- |
+| Stärke | Wie stark das Bild ausstanzt. Bei null wird nichts ausgestanzt |
+| Invertieren | Tauscht Schwarz und Weiß |
+| Weichheit | Macht den Rand der Maske weich |
+| Skalierung | Macht die Maske um die Bildmitte kleiner oder größer. Bei 0,50 füllt sie das Bild, und außerhalb einer kleineren Maske wird das Bild weggestanzt |
+
+Das Bild wird mit seinem Dateinamen gespeichert. Auf einem anderen Computer muss die Datei auch dort im Masken-Ordner liegen. Bis dahin zeigt der Effekt Dieses Bild liegt nicht im Masken-Ordner und lässt das Bild durch. Wie du einen anderen Layer statt eines Bildes als Maske nimmst, steht unter [Die Layer darunter maskieren](#layers/layer-mask).
+
+## Tiefen-Effekte {#depth-effects}
+
+Depth Blur, Depth Fog, Depth Displace, Depth Mask und Depth View nutzen, wie weit jeder Teil des Bildes entfernt ist. NyrexVJ berechnet das aus dem flachen Bild mit einem kleinen KI-Modell, MiDaS v2.1 small. Das ist experimentell und anfangs aus. Solange es aus ist, lassen die fünf Effekte das Bild unverändert durch.
+
+Zum Einschalten öffne Einstellungen, Leistung, Tiefe für Effekte und hak Tiefe für die Tiefen-Effekte berechnen (experimentell) an. Die Modelldatei ist nicht Teil von NyrexVJ. Sie ist 64 MB groß und hat die MIT-Lizenz. Die Seite zeigt ihre Quelle, Lizenz und Größe, und nichts wird heruntergeladen, bis du Ich bin einverstanden, dass NyrexVJ sich einmal mit github.com verbindet, um diese Datei herunterzuladen anhakst und Modell herunterladen drückst. NyrexVJ prüft dann die Größe und eine feste Prüfsumme und nutzt keine Datei, die nicht passt. Nichts von deinem Computer wird gesendet.
+
+| Effekt | Was er tut |
+| --- | --- |
+| Depth Blur | Hält einen Abstand scharf und macht unscharf, was davor oder dahinter liegt. Fokus ist der scharfe Abstand, Bereich, wie tief die scharfe Zone ist, Stärke, wie stark die Unschärfe wird, Qualität, wie glatt sie ist |
+| Depth Fog | Legt einen Nebel über die Teile, die weit weg sind. Abstand legt fest, wo der Nebel beginnt, Dichte, wie dicht er wird, Farbton und Helligkeit seine Farbe |
+| Depth Displace | Verschiebt nahe und ferne Teile in verschiedene Richtungen, was einem flachen Bild etwas Raum gibt. Stärke ist die Kraft, Richtung der Winkel, Mitte der Abstand, der an seinem Platz bleibt, Weich, wie sanft die Verschiebung ist |
+| Depth Mask | Behält nur die Teile zwischen zwei Abständen und macht den Rest durchsichtig. Nah und Fern legen die beiden Abstände fest, Weichheit den Rand, Invertieren tauscht innen und außen |
+| Depth View | Zeigt die Tiefe selbst, nah hell und fern dunkel. Kontrast spreizt sie, Farben macht aus dem Grau eine Farbskala, Mischung mischt sie mit dem Bild |
+
+- Die Tiefe ist relativ. Der nächste Teil jedes Bildes ist 1 und der fernste 0, derselbe Abstand kann also einen anderen Wert bekommen, wenn etwas näher an die Kamera kommt.
+- Das Modell läuft auf dem Prozessor in einem eigenen Thread, auf einer Kopie von 256 x 256 Pixeln. Auf dem Test-Computer mit 2 Kernen dauerte ein Tiefenbild etwa 0,46 Sekunden. Tiefenbilder pro Sekunde (1 bis 30, anfangs 5) legt fest, wie oft es das versucht; zwischen zwei Tiefenbildern bleibt das letzte stehen, ein schnelles Objekt hängt also nach. Die Seite zeigt, wie lange das letzte Tiefenbild dauerte.
+- Es gibt immer ein Tiefenbild. Mit Tiefen-Effekten auf mehreren Layern wird das Bild des ersten, der gezeichnet wird, für alle genutzt, leg sie also auf einen Layer oder auf den Master.
+
+> Hinweis: Die Tiefen-Effekte wurden nur mit computererzeugten Bildern und einem Software-Renderer auf einem Linux-Computer ausprobiert. Sie wurden nicht auf einer Grafikkarte, unter Windows, mit einer Kamera oder in einem Offline-Rendering ausprobiert, und wie gut die Tiefe in einer Show aussieht, ist nicht bekannt.
 
 ## Optischer Fluss und Fluss-Effekte {#effect-flow}
 
@@ -2080,9 +2137,11 @@ Videoclips und Audiodateien können ihren Ton über NyrexVJ abspielen. Das ist s
 
 **Ausgangsverzögerung ausgleichen.** NyrexVJ schickt den Ton um die Verzögerung früher, die die Ausgabe meldet. Bei einer Verzögerung, die es nicht kennen kann, etwa bei Bluetooth-Lautsprechern, erhöhst du Ausgangsverzögerung ausgleichen, bis Ton und Bild zusammenpassen: Erhöhe den Wert, wenn der Ton zu spät kommt, und senke ihn, wenn er zu früh kommt.
 
-**Effekte.** Gruppe 1, Gruppe 2 und der Master haben je einen Bereich Effekte mit Kompressor, Verzögerung und Hall. Reihenfolge legt fest, in welcher Reihenfolge sie laufen (anfangs Kompressor, Verzögerung, Hall); eine Änderung blendet die Effekte aus und wieder ein, damit es nicht knackt. Jeder Effekt ist standardmäßig aus. Eine Spur der Show-Timeline auf einer Ton-Steuerung wird um die Verzögerung bis zum Hören vorausgelesen, ihre Keys sind also passend zum Bild zu hören; eine Änderung von Hand (Regler, MIDI oder OSC) ist diese Verzögerung später zu hören. Bypass schaltet die ganze Kette ohne Knacken auf den unveränderten Ton, und Dry/Wet eines Effekts auf 0 spielt den Ton, wie er ist. Die vier Ebenen haben keine eigenen Effekte, leg einen Ton also zuerst in eine Gruppe.
+**Effekte.** Jede der vier Ebenen, Gruppe 1, Gruppe 2 und der Master hat einen Bereich Effekte mit Kompressor, Verzögerung und Hall. Reihenfolge legt fest, in welcher Reihenfolge sie laufen (anfangs Kompressor, Verzögerung, Hall); eine Änderung blendet die Effekte aus und wieder ein, damit es nicht knackt. Jeder Effekt ist standardmäßig aus. Eine Spur der Show-Timeline auf einer Ton-Steuerung wird um die Verzögerung bis zum Hören vorausgelesen, ihre Keys sind also passend zum Bild zu hören; eine Änderung von Hand (Regler, MIDI oder OSC) ist diese Verzögerung später zu hören. Bypass schaltet die ganze Kette ohne Knacken auf den unveränderten Ton, und Dry/Wet eines Effekts auf 0 spielt den Ton, wie er ist. Die Effekte einer Ebene bearbeiten ihren Ton nach Pegel, Equalizer und Filter, und eine Verzögerung oder ein Hall klingt nach dem Ende des Clips aus.
 
-**Steuerungen.** Jeder Pegel, jedes Mute und jedes Solo hat eine Steuer-ID, `sound/layer/1/level` und so weiter, damit MIDI, OSC, die Show-Zeitleiste und das Dashboard sie bewegen können. Dasselbe gilt für jede Effekt-Einstellung: `sound/group/1/fx/delay/mix`, `sound/group/2/fx/reverb/size`, `sound/master/fx/compressor/threshold` und so weiter, 20 pro Kette. Mit einem Rechtsklick auf einen Regler oder Schalter im Bereich Effekte lernst du einen MIDI-Regler an und siehst die OSC-Adresse. Eine Änderung von Hand ist ein Schritt im Rückgängig-Verlauf, ein Wert, den die Show-Zeitleiste schreibt, nicht. Die Effekt-Einstellungen werden in einer Zusammenarbeit nicht geteilt. Ein Projekt, das du mit Effekten speicherst, bringst du nur mit einer Kopie in ein Programm vor 0.108: Das verwirft sie. Ein Projekt mit Effekten aus einem neueren Programm öffnet sich in diesem mit ausgeschalteten Effekten und einem Hinweis.
+**Audio-Plugins.** Jede Ebene, jede Gruppe und der Master können außerdem einen CLAP-Audioeffekt eines anderen Herstellers laufen lassen, nach ihren eigenen Effekten. Das ist experimentell und anfangs aus: Schalte CLAP-Audio-Plugins laden auf der Seite Plugins der Einstellungen ein, leg die `.clap`-Dateien in den Ordner `clap` des Datenordners (CLAP-Ordner öffnen) und drück Neu einlesen. Dann wählst du das Plugin unter Audio-Plugin in einem Streifen. Die ersten 24 Regler des Plugins erscheinen darunter als Schieberegler, und Bypass lässt den Ton durch. NyrexVJ öffnet nicht das eigene Fenster eines Plugins. Die Einstellungen des Plugins werden mit der Komposition gespeichert. Ein Plugin läuft im Ton von NyrexVJ, ein fehlerhaftes kann das Programm also abstürzen lassen, und ein Plugin, das einen Fehler meldet, wird übersprungen, bis du es neu wählst. Noch kein echtes CLAP-Plugin wurde ausprobiert.
+
+**Steuerungen.** Jeder Pegel, jedes Mute und jedes Solo hat eine Steuer-ID, `sound/layer/1/level` und so weiter, damit MIDI, OSC, die Show-Zeitleiste und das Dashboard sie bewegen können. Dasselbe gilt für jede Effekt-Einstellung: `sound/group/1/fx/delay/mix`, `sound/group/2/fx/reverb/size`, `sound/master/fx/compressor/threshold`, `sound/layer/1/fx/reverb/mix` und so weiter, 20 pro Kette. Mit einem Rechtsklick auf einen Regler oder Schalter im Bereich Effekte lernst du einen MIDI-Regler an und siehst die OSC-Adresse. Eine Änderung von Hand ist ein Schritt im Rückgängig-Verlauf, ein Wert, den die Show-Zeitleiste schreibt, nicht. Die Effekt-Einstellungen werden in einer Zusammenarbeit nicht geteilt. Ein Projekt, das du mit Effekten speicherst, bringst du nur mit einer Kopie in ein Programm vor 0.108: Das verwirft sie. Ein Projekt mit Effekten aus einem neueren Programm öffnet sich in diesem mit ausgeschalteten Effekten und einem Hinweis. Ein Programm vor 0.123 verwirft die Effekte der Ebenen.
 
 **Ton und die Analyse deiner Musik.** Der Ton der Clips geht nicht in die Analyse. Damit die Visuals darauf reagieren, wähle Systemaudio als Eingang, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input). Das Fenster warnt dich, wenn ein Audioeingang die Ausgabe abhört, auf der der Clip-Ton läuft, weil ein Regler, der einen Tonpegel aus einem Audioband bewegt, dann eine Rückkopplung auslösen könnte.
 
@@ -2510,7 +2569,7 @@ Die Namen der Bausteine stehen in der Sprache der Oberfläche im Menü, in diese
 
 ## Plugin-Effektformate {#shader-plugins}
 
-NyrexVJ lädt keine FFGL-, VST3- oder CLAP-Plugins. Im Programm gibt es keinen Code dafür, und mit einem echten Plugin dieser Formate wurde nichts ausprobiert. Das Dokument docs/EFFECT_PLUGIN_FORMATS.md des Projekts liest die öffentlichen Quellen zu den drei Formaten, ihre Lizenzen und die Fragen, die noch offen sind. Nichts davon ist gebaut.
+Seit 0.123.0 kann NyrexVJ FFGL-2-Videoeffekte laden, wie unten beschrieben, und CLAP-Audioeffekte für den Clip-Ton, siehe [Clip-Ton](#video/clip-sound). Beides ist experimentell und anfangs aus. VST3-Plugins werden nicht geladen. Das Dokument docs/EFFECT_PLUGIN_FORMATS.md des Projekts liest die öffentlichen Quellen zu den drei Formaten und ihren Lizenzen.
 
 Was du heute stattdessen für einen Video-Effekt benutzen kannst:
 
@@ -2518,9 +2577,25 @@ Was du heute stattdessen für einen Video-Effekt benutzen kannst:
 | --- | --- | --- |
 | Eine Shader-Datei mit `#pragma nyrexvj filter` oder ein ISF-Filter | Der Grafikkarte | In der Effektliste, als ISF: Dateiname |
 | Ein Node-Effekt | Der Grafikkarte | In der Effektliste, als Node: Name |
+| Ein FFGL-2-Effekt | Der Grafikkarte, innerhalb von NyrexVJ | In der Effektliste, als FFGL: Name |
 | Ein Plugin der Kategorie effect.video | Dem Prozessor, das Ergebnis kommt also ein bis drei Bilder zu spät; mit Shader-Durchgängen (API 1.4, in NyrexVJ selbst) der Grafikkarte, ohne Verzögerung | In der Effektliste, siehe [Video-Effekte](#plugins/plugin-effects) |
 
 > Hinweis: Shader-Dateien, ISF-Filter und Node-Effekte laufen auf der Grafikkarte und brauchen kein Plugin. Ein Plugin-Video-Effekt ist nie auf einer Grafikkarte gelaufen. Wie spät er ist und was er auf einer echten Karte kostet, ist nicht bekannt.
+
+## FFGL-Plugins {#ffgl-plugins}
+
+FFGL ist das Plugin-Format für Videoeffekte, das Resolume und andere VJ-Programme nutzen. NyrexVJ lädt Effekte der Version 2 (FFGL 2), die ein Bild nehmen. Quellen, Mischer und FFGL-1-Plugins werden mit dem Grund aufgelistet und nicht geladen.
+
+1. Öffne Einstellungen, Plugins, FFGL-Plugins (experimentell) und hak FFGL-Plugins laden an.
+2. Drück FFGL-Ordner öffnen und leg die Plugin-Dateien hinein. Unter Windows sind das 64-Bit-`.dll`-Dateien; unter Linux und macOS müssen sie für dieses System gebaut sein.
+3. Drück Neu einlesen. Jede Datei erscheint mit ihrem Namen und wie viele ihrer Regler NyrexVJ nutzen kann, oder mit dem Grund, warum sie nicht geladen wurde.
+4. Der Effekt steht jetzt in der Effektliste als FFGL: Name und funktioniert wie jeder andere Effekt, mit Deckkraft, Mischmodus, Bypass, Musik-Reaktion, Animation und Automation.
+
+- Die ersten vier Regler der Arten Zahl, ganze Zahl, Liste oder Schalter sind die vier Regler des Slots. NyrexVJ öffnet nicht das eigene Fenster eines Plugins, die übrigen Regler behalten also ihren Standardwert.
+- NyrexVJ gibt dem Plugin die Zeit, das Tempo und die Stelle im Takt, ein Effekt, der dem Beat folgt, kann also dem von NyrexVJ folgen.
+- Die Einstellung wird im Effekt mit dem Namen des Plugins gespeichert. Auf einem Computer ohne das Plugin, oder mit ausgeschalteten FFGL-Plugins, zeigt der Slot Dieses FFGL-Plugin ist nicht geladen und lässt das Bild durch. Bis zu 64 Plugin-Dateien werden geladen.
+
+> Warnung: Ein FFGL-Plugin zeichnet auf der Grafikkarte innerhalb von NyrexVJ. Ein fehlerhaftes kann das Programm einfrieren oder abstürzen lassen, und NyrexVJ kann es nicht aufhalten. Noch kein echtes FFGL-Plugin wurde ausprobiert, weder unter Windows noch auf einer Grafikkarte. Probier jedes Plugin vor einer Show aus.
 
 ## Was schiefgehen kann {#shader-trouble}
 
@@ -5361,6 +5436,7 @@ Bildzeit, Budget und Speicher. Diese Seite ist lang, und [Leistung](#performance
 | Farbe | Farbstufe mit LUT (experimentell), LUT-Stärke, HDR-Videos auf SDR abbilden (Tone Mapping), Referenzweiß (80 bis 400 Nits), Spitzenhelligkeit des Videos (400 bis 4000 Nits), Spitzenhelligkeit und Primärfarben aus der Videodatei übernehmen, Tone Mapping (Weiche Schulter oder Filmic), Komposition in linearem Licht (experimentell), Werte über Weiß (Clip, Weiche Schulter oder Filmic) und Weißpunkt (1,5 bis 16 mal Weiß) | LUT aus, HDR-Tone-Mapping aus bei einer alten Einstellungsdatei und an bei einer neuen Installation, 203 Nits, 1000 Nits, lineares Licht aus, Clip, 4,0 |
 | Optischer Fluss | Aus, Bilder dazwischenrechnen, Bewegungsunschärfe oder Bewegungsvektoren anzeigen, Qualität (Schnell, Ausgewogen oder Fein), Grafikspeicher-Grenze (32 bis 2048 MB), Verschluss (0 bis 100 Prozent) und die Regel für Szenenschnitte | Aus, 256 MB, 50 |
 | Personenerkennung | Aus, Hintergrund-Differenz (ohne Modell) oder KI-Modell, mit einem einmaligen Download, der deine Zustimmung braucht, und Bildquelle, Qualität, Analyse-Rate (pro Sekunde), Empfindlichkeit, Weichheit und Stabilität (0 bis 100) | Aus, je 50 |
+| Tiefe für Effekte | Aus oder an, mit einem einmaligen Download des Tiefenmodells, der deine Zustimmung braucht, und Tiefenbilder pro Sekunde (1 bis 30), siehe [Tiefen-Effekte](#effects/depth-effects) | Aus, 5 |
 | DXV-Videos in HAP umwandeln | Importmodus (Aus, Nachfragen oder Automatisch), HAP-Format, Größenlimit des Zwischenspeichers (256 bis 51200 MB), Zwischenspeicher-Ordner öffnen, Zwischenspeicher leeren und Bibliothek jetzt umwandeln | Nachfragen, 4096 MB |
 | FFmpeg | Status, FFmpeg herunterladen und einrichten, Von Hand einrichten, FFmpeg-Ordner öffnen und Erneut prüfen | |
 | Grafiktreiber | Grafiktreiber-Resets erkennen. Es gilt beim nächsten Start von NyrexVJ | Aus |
@@ -5386,6 +5462,8 @@ Zusätzliche Modulationsquellen und Bildquellen aus Plugin-Dateien. Ein Plugin i
 | Installierte Plugins | Jedes Plugin hat Aktivieren und In eigenem Prozess ausführen. Ein gescheitertes Plugin hat Wieder aktivieren | Plugins starten aus |
 | Modulationsquellen | Plugin 1 bis 8, nutzbar wie jede andere Modulationsquelle | |
 | Bildquellen | Quelle 1 bis 4, die Plugin-Quelle 1 bis 4 in der Bibliothek speisen, und Zur gewählten Ebene hinzufügen oder Zum Master hinzufügen für Plugin-Effekte | |
+| FFGL-Plugins (experimentell) | FFGL-Plugins laden, FFGL-Ordner öffnen, Neu einlesen und die Liste der Dateien, siehe [FFGL-Plugins](#shaders/ffgl-plugins) | Aus |
+| Audio-Plugins, CLAP (experimentell) | CLAP-Audio-Plugins laden, CLAP-Ordner öffnen, Neu einlesen und die Liste der Plugins, siehe [Clip-Ton](#video/clip-sound) | Aus |
 
 ## Info {#settings-about}
 
@@ -5989,6 +6067,9 @@ Zwei Dinge liegen neben der Programmdatei und nicht im Datenordner. FFmpeg wird 
 | `offline` und `offline_queue.json` | Der Ordner, den Offline-Renderings vorschlagen, und die Warteschlange der Render-Aufträge |
 | `packages_out` | Der Ordner, den der Bau von Community-Paketen vorschlägt |
 | `models/person/u2netp.onnx` | Das KI-Modell der Personenerkennung, nur wenn du es geladen hast |
+| `models/depth/midas_v21_small.onnx` | Das Tiefenmodell der Tiefen-Effekte, nur wenn du es heruntergeladen hast |
+| `animation_presets` | Die Presets von Effekt-Animationen |
+| `ffgl` und `clap` | FFGL-Video-Plugins und CLAP-Audio-Plugins, die du selbst dort hineinlegst |
 | `plugins/<Ordner>/plugin.json` | Das Manifest jedes Plugins |
 | `plugins/config.json` | Welche Plugins an sind, welche in einem eigenen Prozess laufen, welche Quelle in welchem Platz sitzt und die Werte ihrer Regler |
 | `plugins/disabled.json` | Die Plugins, die nach einem Absturz im abgesicherten Modus sind |
@@ -6225,7 +6306,7 @@ NyrexVJ schickt von sich aus nichts und packt keine Dateien. Poste den Text auf 
 
 Ist es kostenlos? Ja. NyrexVJ ist Open Source unter der MIT-Lizenz.
 
-Braucht es das Internet? Nur um nach Updates zu suchen und, wenn du die Schaltfläche drückst, um FFmpeg oder das KI-Modell der Personenerkennung herunterzuladen. Alles andere funktioniert offline, und nichts von deinem Computer wird gesendet.
+Braucht es das Internet? Nur um nach Updates zu suchen und, wenn du die Schaltfläche drückst, um FFmpeg, das KI-Modell der Personenerkennung oder das Tiefenmodell herunterzuladen. Alles andere funktioniert offline, und nichts von deinem Computer wird gesendet.
 
 Läuft es unter macOS? Nein. Es gibt Builds für Windows und Linux. Der Windows-Build wird vom Build-Dienst kompiliert und getestet, aber kein Test hat das Programm unter Windows ausgeführt.
 

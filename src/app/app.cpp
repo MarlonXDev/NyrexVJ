@@ -1,5 +1,8 @@
 #include "app/app.hpp"
 #include "nyrexvj_build_info.h"
+#include "render/ffgl_host.hpp"
+#include "app/audio_plugin_sync.hpp"
+#include "media/depth_model.hpp"
 #include "app/shortcut_keys.hpp"
 #include "control/plugin_sync_session.hpp"
 
@@ -176,6 +179,15 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     initConversion();
     refreshNodeEffects();
     refreshIsfEffects();
+    depth::Estimator::instance().setEnabled(settings_.depthMode == "model", settings_.depthRate);
+    audioplug::Host::instance().setEnabled(settings_.audioPluginsEnabled && !options.noPlugins);
+    if (audioplug::Host::instance().enabled()) {
+        audioplug::Host::instance().scan(audioPluginMessage());
+    }
+    ffgl::Host::instance().setEnabled(settings_.ffglEnabled && !options.noPlugins);
+    if (ffgl::Host::instance().enabled()) {
+        ffgl::refreshFfglEffects(ffgl::ffglMessage());
+    }
     refreshCustomTransitions();
     if (!engine_.init()) {
         logLine("Engine initialisation failed");

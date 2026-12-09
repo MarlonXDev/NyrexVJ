@@ -249,8 +249,10 @@ void App::drawLayerStrip(int row, float height) {
         if (layer.faderStart) {
             status += std::string("\n") + tr("Fader start is on");
         }
-        if (layer.maskMode != MaskOff) {
+        if (layer.maskMode == MaskAllBelow) {
             status += std::string("\n") + tr("Masks the layers below");
+        } else if (layer.maskMode == MaskOneBelow) {
+            status += std::string("\n") + tr("Masks only the layer below");
         }
         status += std::string("\n") + tr("Blend") + ": " + tr(blendName(layer.blend));
         status += std::string("\n") + tr("Crossfader bus") + ": " + (layer.bus == MixBus::Neutral ? tr("Neutral") : (layer.bus == MixBus::A ? "A" : "B"));
@@ -403,11 +405,16 @@ void App::drawLayerStripMenu(int row) {
     ImGui::MenuItem(tr("Fader start"), nullptr, &layer.faderStart);
     ImGui::SetItemTooltip("%s", tr("Starts the clip from the beginning each time the layer fader comes up from zero."));
     {
-        bool mask = layer.maskMode != MaskOff;
+        bool mask = layer.maskMode == MaskAllBelow;
         if (ImGui::MenuItem(tr("Mask the layers below"), nullptr, &mask)) {
             layer.maskMode = mask ? MaskAllBelow : MaskOff;
         }
         ImGui::SetItemTooltip("%s", tr("This layer is not shown itself. Its brightness cuts out everything below it: white keeps the picture, black hides it."));
+        bool maskOne = layer.maskMode == MaskOneBelow;
+        if (ImGui::MenuItem(tr("Mask only the layer below"), nullptr, &maskOne, row > 0)) {
+            layer.maskMode = maskOne ? MaskOneBelow : MaskOff;
+        }
+        ImGui::SetItemTooltip("%s", tr("This layer is not shown itself. Its brightness cuts out only the layer directly below it, which becomes see-through where the mask is dark. The layers further down stay."));
     }
     ImGui::MenuItem(tr("Start the first clip on load"), nullptr, &layer.triggerFirst);
     ImGui::SetItemTooltip("%s", tr("When a composition or deck is loaded, this layer starts its first clip by itself."));

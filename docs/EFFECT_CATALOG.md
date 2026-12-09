@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.122.0: **94 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.123.0: **100 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -16,7 +16,7 @@ Counts at version 0.122.0: **94 effects** and **92 built-in source entries** (43
 
 ## Limits
 
-The test enforces these for the 94 built-in effects:
+The test enforces these for the 100 built-in effects:
 
 - the name is not empty and unique,
 - at most four parameters, filled from the first slot without gaps,
@@ -96,9 +96,9 @@ Sources of the middle column, read on 2026-12-04 (the first version of this tabl
 | Mask from an image (luminance, colour channel, alpha, invert) | Mask: "effects that create transparency in the image", from a still image's luminance, red, green, blue or alpha, can be inverted | Channel Mask: the picture of the chain cuts itself out by its luminance, red, green, blue or alpha, with threshold, softness and invert, new in 0.108.0; no second picture and no still image, so it is not the Mask of Resolume; masks of output slices as before | partial |
 | Colour key | Chroma Key (named in the 7.24.2 and 7.24.3 fix list, function not read) | Chroma Key: the colours around a chosen hue are made transparent, judged in the colour plane so that brightness does not matter, with tolerance, softness and invert (invert keeps only that colour range), new in 0.112.0; no spill removal and no edge clean-up | present, options not compared |
 | Mask from the edges of the picture | not verified | Edge Mask: the picture shows only where it has edges (Sobel on the brightness), with threshold, softness, width and invert, new in 0.112.0 | present |
-| Blend of two pictures by a mask | Mask Blend (named in the 7.24.3 fix list, function not read) | none | not verified |
+| Blend of two pictures by a mask | Mask Blend (named in the 7.24.3 fix list, function not read) | Mask Blend: a black and white image from the masks folder cuts the picture of the chain out, with amount, invert, softness and scale, new in 0.123.0; Mask the layers below and Mask only the layer below use another layer as the mask | present, function of the Resolume effect not verified |
 | Cut out a person | Background Removal | Person Key (the picture on a backdrop colour) and Person Cutout (real transparency: the area outside the person shows the layers below, new in 0.109.0) | partial, options not compared |
-| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field (Ghost and Xray), Depth Displace, Depth Pixelation, Depth Shift, all new in Resolume 7.28 and built on its Wire nodes Human Segmentation and Depth Estimation; Depth Blend Mode (a blend mode that mixes two layers by their depth maps) | none; Image Terrain, Relief Light, Tilt Shift and Parallax Stack use the brightness of the picture as height, which is not depth | missing, not built. Reasons: no depth model is part of the program, and the built-in model reader ([ADR 0086](adr/0086-optional-local-ai-model-for-person-segmentation.md)) runs only 12 operator types (no MatMul, Softmax or grouped convolution); which depth network it could run was not evaluated, see [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md). There is also no real depth source for an effect to read: the 3D scene player keeps its depth in a renderbuffer that is not a texture and is not handed to the effect chain, and the person mask is a matte between 0 and 1, not a distance ([ADR 0143](adr/0143-chroma-key-edge-mask-exact-fade-and-the-resolume-comparison.md)) |
+| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field (Ghost and Xray), Depth Displace, Depth Pixelation, Depth Shift, all new in Resolume 7.28 and built on its Wire nodes Human Segmentation and Depth Estimation; Depth Blend Mode (a blend mode that mixes two layers by their depth maps) | Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View, new in 0.123.0. The depth comes from the MiDaS v2.1 small model (MIT), which the program downloads only after the user agrees, and which the built-in model reader runs on the processor in its own thread at a few pictures per second (about 0.46 s per picture at 256 x 256 on the 2-core test machine). No depth blend mode, no Depth Pixelation, no Depth Shift | present in part: five effects, no depth blend mode; quality and speed in a show not measured |
 | Vignette | Vignette | Vignette | present |
 | Hue rotation | Hue Rotate | Hue Cycle (Offset and Speed) | partial |
 | Vibrance | Vibrance | Vibrance with Protect Skin and Mix, new in 0.108.0 | present |
@@ -107,8 +107,8 @@ Sources of the middle column, read on 2026-12-04 (the first version of this tabl
 | Shake on the beat | Screen Shake | Camera Shake | present |
 | Tape look | VHSifyer | VHS | present |
 | Blur quality and glow | Pixel Blur and Bloom (7.2.0): Pixel Blur is a slower blur "at the pixel level", Bloom a glow built on it | Blur and Glow | present, not compared |
-| Painterly brush strokes | Strokes (7.20; takes an image as the brush since 7.24) | none; Line Art draws edges and Halftone draws dots | missing, not built: it needs a brush picture, which is a file in an effect slot (a change of the file format) |
-| LUT as an effect | LUT (7.22, `.cube` files, ten LUTs included) | a 3D LUT in the colour stage of the output only ([COLOR.md](COLOR.md)) | partial: an effect that loads a LUT file needs a file in the effect slot, which is a change of the file format |
+| Painterly brush strokes | Strokes (7.20; takes an image as the brush since 7.24) | Strokes: brush strokes that follow the edges, with brush size, stroke length, direction and detail, new in 0.122.0; no image as the brush | partial |
+| LUT as an effect | LUT (7.22, `.cube` files, ten LUTs included) | LUT: a `.cube` file from the LUT folder on a layer, a clip or the master, new in 0.122.0; no LUTs included | present |
 | Old monitor look | CRT (7.24) | CRT | present |
 | Glitch, warp and reduce | Shifty, Space Warper, Reducto, Total Visual Annihilation (7.18.2: one line each) | Slice Shift, Glitch, Block Glitch, Wave Warp, Swirl, Posterize, Pixelate, Dither | not verified |
 | Audio reactive shapes | Spectral Bloom, Spectral Drops, Spectral Eclipse, Spectral Shape (7.29: names only) | Spectrum Warp and the generators Spectrum Circle, Oscilloscope and Equalizer | not verified |
@@ -227,6 +227,12 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Edge Mask | Threshold 0.25, Softness 0.30, Width 0.30, Invert 0.00 | alpha |
 | LUT | Amount 1.00 | - |
 | Strokes | Brush Size 0.40, Stroke Length 0.50, Direction 0.50, Detail 0.50 | - |
+| Mask Blend | Amount 1.00, Invert 0.00, Softness 0.00, Scale 0.50 | alpha |
+| Depth Blur | Focus 0.60, Range 0.15, Amount 0.50, Quality 0.50 | - |
+| Depth Fog | Distance 0.40, Density 0.60, Hue 0.60, Brightness 0.70 | - |
+| Depth Displace | Amount 0.30, Direction 0.25, Center 0.50, Smooth 0.30 | - |
+| Depth Mask | Near 1.00, Far 0.50, Softness 0.10, Invert 0.00 | alpha |
+| Depth View | Contrast 0.50, Colors 0.00, Mix 1.00 | - |
 <!-- effects:end -->
 
 ## Sources

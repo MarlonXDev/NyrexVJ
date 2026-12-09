@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.122.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.123.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -200,6 +200,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/clip_clock.cpp
     src/core/expression.cpp
     src/core/effect_presets.cpp
+    src/core/param_animation.cpp
     src/audio/audio_analyzer.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
@@ -214,6 +215,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/clip_audio_fx.cpp
     src/audio/clip_audio_voice.cpp
     src/audio/clip_audio_mixer.cpp
+    src/audio/audio_plugin_host.cpp
     src/audio/clip_audio_source.cpp
     src/audio/clip_audio_follow.cpp
     src/audio/clip_audio_feeder.cpp
@@ -390,6 +392,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/flow_worker.cpp
     src/media/person_worker.cpp
     src/media/person_model_setup.cpp
+    src/media/depth_model.cpp
     src/media/video_decoder.cpp
     src/media/d3d11_frames.cpp
     src/media/video_recorder.cpp
@@ -407,6 +410,7 @@ set(NYREXVJ_CORE_SOURCES
     src/render/effects_feedback.cpp
     src/render/effects_transform.cpp
     src/render/effects_gaps.cpp
+    src/render/ffgl_params.cpp
     src/core/factory_presets.cpp
     src/core/log.cpp
     src/core/novelty.cpp
@@ -525,7 +529,7 @@ if(NYREXVJ_VIDEO)
     endif()
 endif()
 target_include_directories(nvj_core PUBLIC src plugins/include)
-target_include_directories(nvj_core SYSTEM PUBLIC third_party/json)
+target_include_directories(nvj_core SYSTEM PUBLIC third_party/json third_party/clap)
 target_include_directories(nvj_core SYSTEM PRIVATE third_party/stb ${imgui_SOURCE_DIR})
 target_include_directories(nvj_core PUBLIC ${CMAKE_BINARY_DIR}/generated)
 
@@ -618,6 +622,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/pack_cli.cpp
     src/app/resoport_cli.cpp
     src/render/engine.cpp
+    src/render/ffgl_host.cpp
     src/render/engine_offline.cpp
     src/render/routing_engine.cpp
     src/render/gpu_profiler.cpp
@@ -1015,6 +1020,21 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_expression_tests PRIVATE nvj_core)
     target_include_directories(nvj_expression_tests PRIVATE tests)
     add_test(NAME nvj_expression_tests COMMAND nvj_expression_tests)
+    add_executable(nvj_depth_model_tests tests/test_depth_model.cpp)
+    target_link_libraries(nvj_depth_model_tests PRIVATE nvj_core)
+    target_include_directories(nvj_depth_model_tests PRIVATE tests)
+    add_test(NAME nvj_depth_model_tests COMMAND nvj_depth_model_tests)
+
+    add_executable(nvj_ffgl_tests tests/test_ffgl.cpp)
+    target_link_libraries(nvj_ffgl_tests PRIVATE nvj_core)
+    target_include_directories(nvj_ffgl_tests PRIVATE tests)
+    add_test(NAME nvj_ffgl_tests COMMAND nvj_ffgl_tests)
+
+    add_executable(nvj_param_animation_tests tests/test_param_animation.cpp)
+    target_link_libraries(nvj_param_animation_tests PRIVATE nvj_core)
+    target_include_directories(nvj_param_animation_tests PRIVATE tests)
+    add_test(NAME nvj_param_animation_tests COMMAND nvj_param_animation_tests)
+
     add_executable(nvj_clip_clock_tests tests/test_clip_clock.cpp)
     target_link_libraries(nvj_clip_clock_tests PRIVATE nvj_core)
     target_include_directories(nvj_clip_clock_tests PRIVATE tests)

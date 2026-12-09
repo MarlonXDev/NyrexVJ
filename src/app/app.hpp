@@ -875,6 +875,7 @@ private:
     int shortcutCapture_ = -1;
     int keyboardScope_ = -1;
     char effectPresetName_[48] = {};
+    char animPresetName_[48] = {};
     std::string effectPresetMessage_;
     float crossfaderReturn_ = -1.0f;
     int keyboardMods_ = 0;

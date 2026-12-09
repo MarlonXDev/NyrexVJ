@@ -279,7 +279,11 @@ bool isUpdateAvailable(const ReleaseInfo& release, UpdateChannel channel, const 
     if (!release.version.valid || !current.version.valid) {
         return false;
     }
-    return compareVersions(release.version, current.version) > 0;
+    Version installed = current.version;
+    Version offered = release.version;
+    installed.dev = false;
+    offered.dev = false;
+    return compareVersions(offered, installed) > 0;
 }
 
 std::string releaseApiUrl(UpdateChannel channel) {

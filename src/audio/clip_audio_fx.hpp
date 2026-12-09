@@ -12,8 +12,10 @@ namespace nvj {
 
 constexpr int kAudioFxVersion = 1;
 constexpr int kAudioFxGroupBuses = 2;
-constexpr int kAudioFxBuses = kAudioFxGroupBuses + 1;
 constexpr int kAudioFxMasterBus = kAudioFxGroupBuses;
+constexpr int kAudioFxLayerBuses = 4;
+constexpr int kAudioFxLayerBusBase = kAudioFxMasterBus + 1;
+constexpr int kAudioFxBuses = kAudioFxLayerBusBase + kAudioFxLayerBuses;
 
 constexpr float kFxThresholdMinDb = -60.0f;
 constexpr float kFxThresholdMaxDb = 0.0f;
@@ -93,11 +95,22 @@ struct AudioFxChainSettings {
 struct AudioFxSettings {
     std::array<AudioFxChainSettings, kAudioFxGroupBuses> groups;
     AudioFxChainSettings master;
+    std::array<AudioFxChainSettings, kAudioFxLayerBuses> layers;
 
     bool operator==(const AudioFxSettings&) const = default;
     bool isDefault() const { return *this == AudioFxSettings{}; }
-    AudioFxChainSettings& bus(int index) { return index >= kAudioFxMasterBus ? master : groups[static_cast<size_t>(index < 0 ? 0 : index)]; }
-    const AudioFxChainSettings& bus(int index) const { return index >= kAudioFxMasterBus ? master : groups[static_cast<size_t>(index < 0 ? 0 : index)]; }
+    AudioFxChainSettings& bus(int index) {
+        if (index >= kAudioFxLayerBusBase) {
+            return layers[static_cast<size_t>(index - kAudioFxLayerBusBase < kAudioFxLayerBuses ? index - kAudioFxLayerBusBase : kAudioFxLayerBuses - 1)];
+        }
+        return index >= kAudioFxMasterBus ? master : groups[static_cast<size_t>(index < 0 ? 0 : index)];
+    }
+    const AudioFxChainSettings& bus(int index) const {
+        if (index >= kAudioFxLayerBusBase) {
+            return layers[static_cast<size_t>(index - kAudioFxLayerBusBase < kAudioFxLayerBuses ? index - kAudioFxLayerBusBase : kAudioFxLayerBuses - 1)];
+        }
+        return index >= kAudioFxMasterBus ? master : groups[static_cast<size_t>(index < 0 ? 0 : index)];
+    }
 };
 
 enum class AudioFxParam : std::uint8_t {

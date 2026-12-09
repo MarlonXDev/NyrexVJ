@@ -404,6 +404,17 @@ json audioFxToJson(const AudioFxSettings& fx) {
         }
         node["groups"] = groups;
     }
+    bool anyLayer = false;
+    for (const AudioFxChainSettings& chain : fx.layers) {
+        anyLayer = anyLayer || !chain.isDefault();
+    }
+    if (anyLayer) {
+        json layers = json::array();
+        for (const AudioFxChainSettings& chain : fx.layers) {
+            layers.push_back(audioFxChainToJson(chain));
+        }
+        node["layers"] = layers;
+    }
     return node;
 }
 
@@ -440,6 +451,16 @@ AudioFxSettings audioFxFromJson(const json& node, std::vector<std::string>* warn
             for (size_t i = 0; i < fx.groups.size() && i < groups->size(); ++i) {
                 damaged = damaged || !(*groups)[i].is_object();
                 fx.groups[i] = audioFxChainFromJson((*groups)[i]);
+            }
+        }
+    }
+    const auto layerFx = node.find("layers");
+    if (layerFx != node.end()) {
+        damaged = damaged || !layerFx->is_array();
+        if (layerFx->is_array()) {
+            for (size_t i = 0; i < fx.layers.size() && i < layerFx->size(); ++i) {
+                damaged = damaged || !(*layerFx)[i].is_object();
+                fx.layers[i] = audioFxChainFromJson((*layerFx)[i]);
             }
         }
     }
@@ -1006,6 +1027,28 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     if (!comp.audioMix.isDefault()) {
         doc["audio"] = audioMixToJson(comp.audioMix);
     }
+    {
+        json plugins = json::array();
+        for (size_t bus = 0; bus < comp.audioPlugins.size(); ++bus) {
+            const AudioPluginSlot& slot = comp.audioPlugins[bus];
+            if (slot.empty()) {
+                continue;
+            }
+            json entry;
+            entry["bus"] = static_cast<int>(bus);
+            entry["plugin"] = slot.plugin;
+            if (!slot.state.empty()) {
+                entry["state"] = slot.state;
+            }
+            if (slot.bypass) {
+                entry["bypass"] = true;
+            }
+            plugins.push_back(entry);
+        }
+        if (!plugins.empty()) {
+            doc["audioPlugins"] = plugins;
+        }
+    }
     if (!comp.notes.empty()) {
         doc["notes"] = comp.notes;
     }
@@ -1103,6 +1146,28 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     if (doc.contains("audio")) {
         result.audioMix = audioMixFromJson(doc["audio"], warnings);
+    }
+    if (doc.contains("audioPlugins") && doc["audioPlugins"].is_array()) {
+        for (const json& entry : doc["audioPlugins"]) {
+            if (!entry.is_object() || !entry.contains("bus") || !entry["bus"].is_number_integer()) {
+                continue;
+            }
+            const int bus = entry["bus"].get<int>();
+            if (bus < 0 || bus >= kAudioFxBuses) {
+                continue;
+            }
+            AudioPluginSlot slot;
+            slot.plugin = readString(entry, "plugin");
+            slot.state = readString(entry, "state");
+            slot.bypass = entry.contains("bypass") && entry["bypass"].is_boolean() && entry["bypass"].get<bool>();
+            if (slot.plugin.empty() || slot.plugin.size() > kMaxAudioPluginKey || slot.state.size() > kMaxAudioPluginState) {
+                if (warnings) {
+                    warnings->push_back("A damaged audio plugin entry was left out");
+                }
+                continue;
+            }
+            result.audioPlugins[static_cast<size_t>(bus)] = slot;
+        }
     }
     result.notes = readString(doc, "notes");
     if (result.notes.size() > kMaxNotesBytes) {

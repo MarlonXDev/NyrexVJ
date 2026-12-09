@@ -130,6 +130,43 @@ void ClipAudioMixer::processFx(int bus, float* buffer, size_t frames, std::uint6
     fxReduction_[static_cast<size_t>(bus)].store(chain.reductionDb(), std::memory_order_relaxed);
 }
 
+void ClipAudioMixer::setPlugin(int bus, std::shared_ptr<audioplug::Instance> instance) {
+    if (bus < 0 || bus >= kAudioFxBuses) {
+        return;
+    }
+    const size_t index = static_cast<size_t>(bus);
+    pluginSlots_[index].store(instance.get(), std::memory_order_release);
+    if (pluginOwned_[index]) {
+        retiredPlugins_.push_back(RetiredPlugin{pluginOwned_[index], blocksDone_.load(std::memory_order_acquire) + 2});
+    }
+    pluginOwned_[index] = std::move(instance);
+}
+
+std::shared_ptr<audioplug::Instance> ClipAudioMixer::plugin(int bus) const {
+    if (bus < 0 || bus >= kAudioFxBuses) {
+        return nullptr;
+    }
+    return pluginOwned_[static_cast<size_t>(bus)];
+}
+
+void ClipAudioMixer::collectRetiredPlugins(bool audioStopped) {
+    const std::uint64_t done = blocksDone_.load(std::memory_order_acquire);
+    for (size_t i = 0; i < retiredPlugins_.size();) {
+        if (audioStopped || done >= retiredPlugins_[i].after) {
+            retiredPlugins_.erase(retiredPlugins_.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+            ++i;
+        }
+    }
+}
+
+void ClipAudioMixer::runPlugin(int bus, float* buffer, size_t frames) {
+    audioplug::Instance* instance = pluginSlots_[static_cast<size_t>(bus)].load(std::memory_order_acquire);
+    if (instance != nullptr) {
+        instance->process(buffer, frames);
+    }
+}
+
 void ClipAudioMixer::publish(const MixerControl& control) {
     MixerControl clean = control;
     clean.mix = sanitisedMix(control.mix);
@@ -196,6 +233,8 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
                 audible = false;
             }
             layerDsp_[static_cast<size_t>(layer)].process(strip, audible, layerBuffer_.data(), frames);
+            processFx(kAudioFxLayerBusBase + layer, layerBuffer_.data(), frames, blockStart);
+            runPlugin(kAudioFxLayerBusBase + layer, layerBuffer_.data(), frames);
             for (size_t i = 0; i < frames * 2; ++i) {
                 peak = std::max(peak, std::fabs(layerBuffer_[i]));
             }
@@ -211,6 +250,23 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
             }
         } else {
             layerDsp_[static_cast<size_t>(layer)].reset();
+            const int fxBus = kAudioFxLayerBusBase + layer;
+            if (fx_[static_cast<size_t>(fxBus)].running()) {
+                std::memset(layerBuffer_.data(), 0, frames * 2 * sizeof(float));
+                processFx(fxBus, layerBuffer_.data(), frames, blockStart);
+                if (vc.group > 0 && vc.group <= kClipAudioGroups) {
+                    const size_t g = static_cast<size_t>(vc.group - 1);
+                    if (!groupUsed_[g]) {
+                        std::memset(groupBuffer_[g].data(), 0, frames * 2 * sizeof(float));
+                        groupUsed_[g] = true;
+                    }
+                    accumulate(groupBuffer_[g].data(), layerBuffer_.data(), frames);
+                } else {
+                    accumulate(masterBuffer_.data(), layerBuffer_.data(), frames);
+                }
+            } else {
+                applyFxEventsOnly(fxBus);
+            }
         }
         layerPeak_[static_cast<size_t>(layer)].store(peak, std::memory_order_relaxed);
     }
@@ -231,11 +287,15 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
             groupDsp_[g].reset();
         }
         processFx(static_cast<int>(g), groupBuffer_[g].data(), frames, blockStart);
+        if (groupUsed_[g]) {
+            runPlugin(static_cast<int>(g), groupBuffer_[g].data(), frames);
+        }
         accumulate(masterBuffer_.data(), groupBuffer_[g].data(), frames);
     }
 
     masterDsp_.process(mix.master, !mix.master.mute, masterBuffer_.data(), frames);
     processFx(kAudioFxMasterBus, masterBuffer_.data(), frames, blockStart);
+    runPlugin(kAudioFxMasterBus, masterBuffer_.data(), frames);
 
     if (mix.limiter) {
         limiter_.setCeilingDb(mix.ceilingDb);
@@ -285,6 +345,7 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
     fxClock_.store(blockStart + frames, std::memory_order_release);
     blocks_.fetch_add(1, std::memory_order_relaxed);
     frames_.fetch_add(frames, std::memory_order_relaxed);
+    blocksDone_.fetch_add(1, std::memory_order_release);
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
     const double load = seconds / (static_cast<double>(frames) / static_cast<double>(rate_)) * 100.0;
     load_.store(load, std::memory_order_relaxed);

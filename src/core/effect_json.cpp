@@ -73,6 +73,23 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
         if (!slot.resource.empty()) {
             entry["resource"] = slot.resource;
         }
+        json animations = json::array();
+        for (size_t p = 0; p < slot.animations.size(); ++p) {
+            if (!slot.animations[p].active()) {
+                continue;
+            }
+            json anim = json::parse(animationToJson(slot.animations[p]), nullptr, false);
+            if (!anim.is_object()) {
+                continue;
+            }
+            anim.erase("version");
+            anim["param"] = static_cast<int>(p);
+            anim["band"] = audioBandName(slot.animations[p].band);
+            animations.push_back(anim);
+        }
+        if (!animations.empty()) {
+            entry["animations"] = animations;
+        }
         list.push_back(entry);
     }
     return list;
@@ -95,6 +112,9 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
         if (index < 0) {
             index = registerPluginEffectPlaceholder(name);
         }
+        if (index < 0 && name.rfind("FFGL: ", 0) == 0 && name.size() > 6) {
+            index = registerFfglEffect(name.substr(6), name.substr(6), {}, {0.5f, 0.5f, 0.5f, 0.5f}, "This FFGL plugin is not loaded");
+        }
         if (index < 0) {
             if (warnings) {
                 warnings->push_back("Unknown effect '" + name + "'");
@@ -116,6 +136,29 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
         slot.resource = readString(entry, "resource");
         if (slot.resource.size() > kMaxEffectResource || slot.resource.find('\0') != std::string::npos) {
             slot.resource.clear();
+        }
+        auto animations = entry.find("animations");
+        if (animations != entry.end() && animations->is_array()) {
+            for (const json& item : *animations) {
+                if (!item.is_object() || !item.contains("param") || !item["param"].is_number_integer()) {
+                    continue;
+                }
+                const int param = item["param"].get<int>();
+                if (param < 0 || param >= kParamCount) {
+                    continue;
+                }
+                json copy = item;
+                const std::string band = copy.contains("band") && copy["band"].is_string() ? copy["band"].get<std::string>() : std::string();
+                copy.erase("band");
+                ParamAnimation anim;
+                if (animationFromJson(copy.dump(), anim)) {
+                    const int bandIndex = audioBandFromName(band);
+                    anim.band = bandIndex > 0 ? bandIndex : 1;
+                    slot.animations[static_cast<size_t>(param)] = anim;
+                } else if (warnings) {
+                    warnings->push_back("A damaged animation of the effect '" + name + "' was left out");
+                }
+            }
         }
         auto react = entry.find("react");
         if (react != entry.end() && react->is_object()) {

@@ -817,7 +817,9 @@ Mask the layers below in the right click menu of a layer turns the layer into a 
 - The effects of the mask layer change the mask, for example a blur gives it soft edges.
 - While the switch is on, the blend mode of the layer is not used. Switch it off and the layer is drawn with its blend mode again.
 
-The switch is saved with the composition. A composition without a mask is saved as before.
+Mask only the layer below, in the same menu, cuts out only the layer directly under the mask layer. That layer becomes see-through where the mask is dark and keeps its own opacity and blend mode, and the layers further down stay as they are and show through. So you can cut a video into the shape of a text and keep the background under it. On Layer 1, the bottom layer, the item is greyed out, because there is nothing below it to cut.
+
+The switch is saved with the composition. A composition without a mask is saved as before. A program older than 0.123 does not know Mask only the layer below and draws such a layer as an ordinary layer.
 
 ## Bypass, solo and stop {#bypass-solo}
 
@@ -1074,6 +1076,26 @@ Under the sliders of a slot you find a band list, a mode and a target. Pick Bass
 
 > Tip: Put one slow LFO on a parameter and Kick on a second effect. The picture then has a calm movement and a pulse at the same time.
 
+## Animating a value {#effect-animation}
+
+Every value of an effect can also move by itself. Open Animation under the sliders of a slot. It lists the values of the effect, each with a list that starts at Off. Choose what drives the value:
+
+| Source | What moves the value |
+| --- | --- |
+| Time | A clock. Seconds per cycle sets how long one run takes, from 0.05 to 60 seconds |
+| Beats | The beat grid. Beats per cycle sets how many beats one run takes, so the value stays in time with the music |
+| Clip position | The play head of the video on the layer, from its In point to its Out point. A clip without a play head keeps the value where the curve starts |
+| Music | A band such as Bass or Kick, from the same list as the music reaction. Gain lets a quiet band move the value further |
+| Crossfader | The crossfader, from A to B |
+
+- Range sets the two numbers the value moves between. The slider of an animated value is greyed out and shows ~, because the animation sets it.
+- With Time and Beats you choose how a run repeats: Loop starts again at the beginning, Back and forth runs back the other way, Once stops at the end, and Random jumps to a new value at every cycle. Reverse runs the animation the other way.
+- The curve below shapes the run from left to right. Without points it is a straight line. Click into the curve to add a point (up to 16), drag a point to move it, and right click a point to choose the curve that leads to it (Linear, Smooth, Sine, Elastic, Bounce or Hold) or to delete it. Straight line removes all points.
+- Presets keeps an animation under a name and puts it on any other value, also of another effect. The files are kept in the folder `animation_presets` of the data folder, up to 200.
+- Off stops the animation, and the slider takes over again with the value it had.
+
+In the effects of a layer, Time counts from the moment the clip started, so a run with Once begins again with every new clip. Everywhere else, on the master for example, it counts the running time of the program. An animation sets its value after the music reaction, so a value with an animation does not react to the music as well. The animations are saved with the effect, in the presets of the effect and in the composition. A program older than 0.123 ignores them and uses the value of the slider.
+
 ## Transparent areas {#effect-alpha}
 
 A layer can have transparent areas, for example a 3D scene with Transparent background or a picture with an alpha channel. Most effects do not know about transparency, and that matters when you put one on such a layer.
@@ -1089,6 +1111,8 @@ The end of every effect works like this: where the layer is fully opaque, the re
 | Cuts with its own alpha (3) | Channel Mask, Chroma Key, Edge Mask |
 
 The lists come from a test that put every effect in turn on a 3D scene layer with a transparent background and counted the pixels. The rule is the same on every layer, but the lists were not measured on other layers. A few effects in the first row still fill a little at the edge: Blur and Trails fill about 1.5 % of the empty pixels. Invert, Duotone, Chrome Liquid, Frosted Glass, Image Terrain, Infinite Zoom and Kaleido Neon fill all of it. Channel Mask, Chroma Key and Edge Mask are keyers: making parts of the picture transparent is what they are for, and how much depends on the picture. The live outputs (the output window, Spout, NDI and a live recording) show a transparent area as black, whatever the effects do. The test ran on a software renderer and not on a graphics card.
+
+The lists were measured with the 92 effects that NyrexVJ had then. The effects added since (LUT, Strokes, Mask Blend and the five depth effects) were not measured. Mask Blend and Depth Mask are made to cut with their own alpha.
 
 ## Effect reference {#effect-ref}
 
@@ -1316,6 +1340,39 @@ Strokes repaints the picture with short brush strokes, like a quick painting. Th
 | Detail | How much of the fine structure of the picture shows through the strokes |
 
 Like every effect it can react to the music, see [Reacting to the music](#effects/effect-react). It is drawn in one pass.
+
+## Mask Blend {#mask-blend-effect}
+
+Mask Blend cuts the picture with a black and white image. White keeps the picture, black makes it see-through and grey lets it shine through in part. Put the images into the folder `masks` of the data folder (PNG or JPEG, up to 16 MB each). The button Masks folder under the sliders opens it, and the list next to it chooses the image.
+
+| Control | What it does |
+| --- | --- |
+| Amount | How strongly the image cuts. At zero nothing is cut |
+| Invert | Swaps black and white |
+| Softness | Blurs the edge of the mask |
+| Scale | Makes the mask smaller or larger around the middle of the picture. At 0.50 it fills the picture, and outside a smaller mask the picture is cut away |
+
+The image is saved by its file name. On another computer the file has to be in the masks folder there too. Until it is, the effect shows This image is not in the masks folder and lets the picture through. To use another layer as the mask instead of an image, see [Masking the layers below](#layers/layer-mask).
+
+## Depth effects {#depth-effects}
+
+Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View use how far away each part of the picture is. NyrexVJ works that out from the flat picture with a small AI model, MiDaS v2.1 small. It is experimental and off by default. While it is off, the five effects let the picture through unchanged.
+
+To switch it on, open Settings, Performance, Depth for effects and tick Work out depth for the depth effects (experimental). The model file is not part of NyrexVJ. It is 64 MB and has the MIT licence. The page shows its source, licence and size, and nothing is downloaded until you tick I agree that NyrexVJ connects to github.com once to download this file and press Download the model. NyrexVJ then checks the size and a fixed checksum and does not use a file that does not match. Nothing from your computer is sent.
+
+| Effect | What it does |
+| --- | --- |
+| Depth Blur | Keeps one distance sharp and blurs what lies in front of it or behind it. Focus is the sharp distance, Range how deep the sharp zone is, Amount how strong the blur gets, Quality how smooth it is |
+| Depth Fog | Lays a fog over the parts that are far away. Distance sets where the fog starts, Density how thick it gets, Hue and Brightness its colour |
+| Depth Displace | Shifts near and far parts in different directions, which gives a flat picture a little room. Amount is the strength, Direction the angle, Center the distance that stays in place, Smooth how soft the shift is |
+| Depth Mask | Keeps only the parts between two distances and makes the rest see-through. Near and Far set the two distances, Softness the edge, Invert swaps inside and outside |
+| Depth View | Shows the depth itself, near in light and far in dark. Contrast spreads it, Colors turns the grey into a colour scale, Mix blends it with the picture |
+
+- The depth is relative. The nearest part of each picture is 1 and the farthest is 0, so the same distance can get another value when something comes closer to the camera.
+- The model runs on the processor in its own thread, on a copy of 256 x 256 pixels. On the 2-core test computer one depth picture took about 0.46 seconds. Depth pictures per second (1 to 30, 5 at first) sets how often it tries; between two depth pictures the last one stays, so a fast mover trails behind. The page shows how long the last depth picture took.
+- There is one depth picture at a time. With depth effects on several layers, the picture of the first one that is drawn is used for all of them, so put them on one layer or on the master.
+
+> Note: The depth effects were tried only with computer-made pictures and a software renderer on one Linux computer. They were not tried on a graphics card, on Windows, with a camera or in an offline render, and how good the depth looks in a show is not known.
 
 ## Optical flow and flow effects {#effect-flow}
 
@@ -2080,9 +2137,11 @@ Video clips and audio files can play their sound through NyrexVJ. It is off by d
 
 **Output delay to make up.** NyrexVJ sends the sound earlier by the delay that the output reports. For a delay it cannot know, such as Bluetooth speakers, raise Output delay to make up until sound and picture meet: raise it if the sound comes too late, lower it if it comes too early.
 
-**Effects.** Group 1, Group 2 and the master each have an Effects section with a compressor, a delay and a reverb. Order sets the order in which they run (compressor, delay, reverb at first); a change fades the effects out and in again so it does not click. Every effect is off by default. A lane of the Show timeline on a sound control is read ahead by the delay until the sound is heard, so its keys are heard on time with the picture; a change by hand (a slider, MIDI or OSC) is heard that delay after you make it. Bypass switches the whole chain to the unchanged sound without a click, and Dry/Wet of an effect at 0 plays the sound as it is. The four layers have no effects of their own, so put a sound into a group first.
+**Effects.** Each of the four layers, Group 1, Group 2 and the master has an Effects section with a compressor, a delay and a reverb. Order sets the order in which they run (compressor, delay, reverb at first); a change fades the effects out and in again so it does not click. Every effect is off by default. A lane of the Show timeline on a sound control is read ahead by the delay until the sound is heard, so its keys are heard on time with the picture; a change by hand (a slider, MIDI or OSC) is heard that delay after you make it. Bypass switches the whole chain to the unchanged sound without a click, and Dry/Wet of an effect at 0 plays the sound as it is. The effects of a layer work on its sound after Level, the equalizer and the filter, and a delay or reverb dies away after the clip stops.
 
-**Controls.** Every level, mute and solo has a control id, `sound/layer/1/level` and so on, so MIDI, OSC, the Show timeline and the Dashboard can move them. The same is true for every effect setting: `sound/group/1/fx/delay/mix`, `sound/group/2/fx/reverb/size`, `sound/master/fx/compressor/threshold` and so on, 20 per chain. Right click a slider or a switch in an Effects section to learn a MIDI control and to see the OSC address. A change by hand is one step in the undo history; a value that the Show timeline writes is not. The effect settings are not shared in a collaboration session. Bring a project that you save with effects to a program older than 0.108 only with a copy: that program drops them. A project that has effects from a newer program opens in this one with the effects off and a notice.
+**Audio plugins.** Each layer, group and the master can also run one CLAP audio effect of another maker, after its own effects. This is experimental and off by default: turn on Load CLAP audio plugins on the Plugins page of the settings, put the `.clap` files into the folder `clap` of the data folder (Open CLAP folder) and press Rescan. Then choose the plugin under Audio plugin in a strip. The first 24 controls of the plugin show up as sliders under it, and Bypass passes the sound through. NyrexVJ does not open the own window of a plugin. The settings of the plugin are saved with the composition. A plugin runs in the sound of NyrexVJ, so a faulty one can crash the program, and a plugin that reports an error is skipped until you choose it again. No real CLAP plugin has been tried yet.
+
+**Controls.** Every level, mute and solo has a control id, `sound/layer/1/level` and so on, so MIDI, OSC, the Show timeline and the Dashboard can move them. The same is true for every effect setting: `sound/group/1/fx/delay/mix`, `sound/group/2/fx/reverb/size`, `sound/master/fx/compressor/threshold`, `sound/layer/1/fx/reverb/mix` and so on, 20 per chain. Right click a slider or a switch in an Effects section to learn a MIDI control and to see the OSC address. A change by hand is one step in the undo history; a value that the Show timeline writes is not. The effect settings are not shared in a collaboration session. Bring a project that you save with effects to a program older than 0.108 only with a copy: that program drops them. A project that has effects from a newer program opens in this one with the effects off and a notice. A program older than 0.123 drops the effects of the layers.
 
 **Sound and the analysis of your music.** The sound of clips is not given to the analysis. To let the visuals react to it, choose System audio as an input, see [More inputs and a mix](#audio/multi-input). The window warns you when an audio input listens to the output that the clip sound plays on, because a knob that moves a sound level from an audio band could then feed back.
 
@@ -2510,7 +2569,7 @@ The keys `Ctrl+F`, `Ctrl+H`, `Ctrl+G`, `Ctrl+D` and `Alt` with the arrow keys be
 
 ## Plugin effect formats {#shader-plugins}
 
-NyrexVJ does not load FFGL, VST3 or CLAP plug-ins. There is no code for them in the program, and nothing was tried with a real plug-in of these formats. The document docs/EFFECT_PLUGIN_FORMATS.md of the project reads the public sources about the three formats, their licences and the questions that are still open. Nothing in it is built.
+Since 0.123.0 NyrexVJ can load FFGL 2 video effects, as described below, and CLAP audio effects for the clip sound, see [Clip sound](#video/clip-sound). Both are experimental and off by default. VST3 plug-ins are not loaded. The document docs/EFFECT_PLUGIN_FORMATS.md of the project reads the public sources about the three formats and their licences.
 
 What you can use today instead, for a video effect:
 
@@ -2518,9 +2577,25 @@ What you can use today instead, for a video effect:
 | --- | --- | --- |
 | A shader file with `#pragma nyrexvj filter`, or an ISF filter | The graphics card | The effect list, as ISF: file name |
 | A node effect | The graphics card | The effect list, as Node: name |
+| An FFGL 2 effect | The graphics card, inside NyrexVJ | The effect list, as FFGL: name |
 | A plugin of the category effect.video | The processor, so the result is late by one to three frames; with shader passes (API 1.4, in NyrexVJ itself) the graphics card, without delay | The effect list, see [Video effects](#plugins/plugin-effects) |
 
 > Note: Shader files, ISF filters and node effects run on the graphics card and need no plugin. A plugin video effect has never run on a graphics card. How late it is and what it costs on a real card is not known.
+
+## FFGL plugins {#ffgl-plugins}
+
+FFGL is the plug-in format for video effects that Resolume and other VJ programs use. NyrexVJ loads effects of version 2 (FFGL 2) that take one picture. Sources, mixers and FFGL 1 plug-ins are listed with the reason and not loaded.
+
+1. Open Settings, Plugins, FFGL plugins (experimental) and tick Load FFGL plugins.
+2. Press Open FFGL folder and put the plug-in files into it. On Windows these are 64-bit `.dll` files; on Linux and macOS they have to be built for that system.
+3. Press Rescan. Every file shows up with its name and how many of its controls NyrexVJ can use, or with the reason why it was not loaded.
+4. The effect is now in the effect list as FFGL: name and works like any other effect, with opacity, blend mode, bypass, music reaction, animation and automation.
+
+- The first four controls of the types number, whole number, list or switch are the four sliders of the slot. NyrexVJ does not open the own window of a plug-in, so the other controls keep their default.
+- NyrexVJ hands the plug-in the time, the tempo and the place in the bar, so an effect that follows the beat can follow the one of NyrexVJ.
+- The setting is saved in the effect by the name of the plug-in. On a computer without the plug-in, or with FFGL plugins off, the slot shows This FFGL plugin is not loaded and lets the picture through. Up to 64 plug-in files are loaded.
+
+> Warning: An FFGL plug-in draws on the graphics card inside NyrexVJ. A faulty one can freeze or crash the program, and NyrexVJ cannot stop it. No real FFGL plug-in has been tried yet, neither on Windows nor on a graphics card. Try every plug-in before a show.
 
 ## What can go wrong {#shader-trouble}
 
@@ -5361,6 +5436,7 @@ Frame time, budget and memory. This page is long, and [Performance](#performance
 | Colour | Colour stage with LUT (experimental), LUT strength, Tone map HDR videos to SDR, Reference white (80 to 400 nits), Video peak (400 to 4000 nits), Take peak and primaries from the video file, Tone mapping (Soft shoulder or Filmic), Linear light composition (experimental), Values above white (Clip, Soft shoulder or Filmic) and White point (1.5 to 16 times white) | LUT off, HDR tone mapping off for an old settings file and on for a new installation, 203 nits, 1000 nits, linear light off, Clip, 4.0 |
 | Optical flow | Off, Interpolate frames, Motion blur or Show motion vectors, Quality (Fast, Balanced or Fine), Graphics memory limit (32 to 2048 MB), Shutter (0 to 100 percent) and the scene cut rule | Off, 256 MB, 50 |
 | Person detection | Off, Background difference or AI model, with a one time download that needs your consent, and Picture source, Quality, Analysis rate, Sensitivity, Softness and Stability (0 to 100) | Off, 50 each |
+| Depth for effects | Off or on, with a one time download of the depth model that needs your consent, and Depth pictures per second (1 to 30), see [Depth effects](#effects/depth-effects) | Off, 5 |
 | Convert DXV videos to HAP | Import mode (Off, Ask or Automatic), HAP format, Cache size limit (256 to 51200 MB), Open cache folder, Clear cache and Convert library now | Ask, 4096 MB |
 | FFmpeg | Status, Download and set up FFmpeg, Set up by hand, Open FFmpeg folder and Check again | |
 | Graphics driver | Detect graphics driver resets. It applies the next time NyrexVJ starts | Off |
@@ -5386,6 +5462,8 @@ Extra modulation sources and image sources from plugin files. A plugin is native
 | Installed plugins | Each plugin has Enable, and Run in its own process. A plugin that failed has Enable again | Plugins start off |
 | Modulation sources | Plugin 1 to 8, for use like any other modulation source | |
 | Image sources | Source 1 to 4, which feed Plugin Source 1 to 4 in the library, and Add to the selected layer or Add to master for plugin effects | |
+| FFGL plugins (experimental) | Load FFGL plugins, Open FFGL folder, Rescan and the list of the files, see [FFGL plugins](#shaders/ffgl-plugins) | Off |
+| Audio plugins, CLAP (experimental) | Load CLAP audio plugins, Open CLAP folder, Rescan and the list of the plugins, see [Clip sound](#video/clip-sound) | Off |
 
 ## About {#settings-about}
 
@@ -5989,6 +6067,9 @@ Two things live next to the program file and not in the data folder. FFmpeg is a
 | `offline` and `offline_queue.json` | The folder that offline renders suggest and the queue of render jobs |
 | `packages_out` | The folder that the community package builder suggests |
 | `models/person/u2netp.onnx` | The AI model of the person detection, only if you downloaded it |
+| `models/depth/midas_v21_small.onnx` | The depth model of the depth effects, only if you downloaded it |
+| `animation_presets` | The presets of effect animations |
+| `ffgl` and `clap` | FFGL video plug-ins and CLAP audio plug-ins that you put there yourself |
 | `plugins/<folder>/plugin.json` | The manifest of each plugin |
 | `plugins/config.json` | Which plugins are on, which run in their own process, which source sits in which slot and the values of their controls |
 | `plugins/disabled.json` | The plugins that are in safe mode after a crash |
@@ -6225,7 +6306,7 @@ NyrexVJ sends nothing by itself and packs no files. Post the text at [GitHub](ht
 
 Is it free? Yes. NyrexVJ is open source under the MIT license.
 
-Does it need the internet? Only to check for updates and, when you press the button, to download FFmpeg or the AI model of person detection. Everything else works offline, and nothing from your computer is sent.
+Does it need the internet? Only to check for updates and, when you press the button, to download FFmpeg, the AI model of person detection or the depth model. Everything else works offline, and nothing from your computer is sent.
 
 Does it run on macOS? No. There are builds for Windows and Linux. The Windows build is compiled and tested by the build service, but no test has run the program on Windows.
 

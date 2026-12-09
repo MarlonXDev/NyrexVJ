@@ -5,6 +5,9 @@
 #include "core/plugin_params.hpp"
 #include "platform/platform.hpp"
 #include "render/effect_library.hpp"
+#include "render/ffgl_host.hpp"
+#include "app/audio_plugin_sync.hpp"
+#include "scene3d/scene_pack.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -521,6 +524,123 @@ void App::drawPluginsPage() {
         ImGui::TextDisabled("%s", tr("Plugins are switched off for this session."));
     }
     ImGui::PopTextWrapPos();
+
+    if (ui::section(tr("FFGL plugins (experimental)"))) {
+        ffgl::Host& ffglHost = ffgl::Host::instance();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("FFGL 2 video effects from other makers, as Resolume uses them. They draw on the graphics card inside NyrexVJ: a faulty plugin can freeze or crash the program. Try a plugin before a show."));
+        ImGui::PopTextWrapPos();
+        bool ffglOn = settings_.ffglEnabled;
+        if (ImGui::Checkbox(tr("Load FFGL plugins"), &ffglOn)) {
+            settings_.ffglEnabled = ffglOn;
+            saveSettings(settings_);
+            ffglHost.setEnabled(ffglOn && host.allowLoading());
+            if (ffglHost.enabled()) {
+                ffgl::refreshFfglEffects(ffgl::ffglMessage());
+                engine_.syncEffects();
+                assetsDirty_ = true;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Open FFGL folder"))) {
+            std::error_code ec;
+            std::filesystem::create_directories(ffglHost.folder(), ec);
+            platform::openFolder(pathToUtf8(ffglHost.folder()));
+        }
+        if (ffglHost.enabled()) {
+            ImGui::SameLine();
+            if (ImGui::Button(trId("Rescan", "ffglRescan"))) {
+                ffgl::refreshFfglEffects(ffgl::ffglMessage());
+                engine_.syncEffects();
+                assetsDirty_ = true;
+            }
+            if (!ffgl::ffglMessage().empty()) {
+                ImGui::TextDisabled("%s", trMessage(ffgl::ffglMessage()).c_str());
+            }
+            if (ffglHost.plugins().empty()) {
+                ImGui::PushTextWrapPos(0.0f);
+#if defined(_WIN32)
+                ImGui::TextDisabled("%s", tr("No FFGL plugins found. Put the 64-bit .dll files of FFGL 2 effects into the FFGL folder and press Rescan."));
+#else
+                ImGui::TextDisabled("%s", tr("No FFGL plugins found. Put FFGL 2 effects built for this system into the FFGL folder and press Rescan."));
+#endif
+                ImGui::PopTextWrapPos();
+            }
+            for (const ffgl::PluginInfo& info : ffglHost.plugins()) {
+                ImGui::PushID(info.file.c_str());
+                ImGui::Bullet();
+                ImGui::TextUnformatted(info.name.empty() ? info.file.c_str() : info.name.c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", info.file.c_str());
+                if (!info.error.empty()) {
+                    ImGui::Indent();
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextColored(kPluginWarn, "%s", trMessage(info.error).c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::Unindent();
+                } else {
+                    int shown = 0;
+                    for (int index : info.mapped) {
+                        shown += index >= 0 ? 1 : 0;
+                    }
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("(%d / %d %s)", shown, static_cast<int>(info.params.size()), tr("controls"));
+                }
+                ImGui::PopID();
+            }
+        }
+    }
+
+    if (ui::section(tr("Audio plugins, CLAP (experimental)"))) {
+        audioplug::Host& audioHost = audioplug::Host::instance();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("CLAP audio effects from other makers for the clip sound. They run in the sound of NyrexVJ: a faulty plugin can crash the program. Choose a plugin per layer, group or master in the Clip sound window."));
+        ImGui::PopTextWrapPos();
+        bool audioOn = settings_.audioPluginsEnabled;
+        if (ImGui::Checkbox(tr("Load CLAP audio plugins"), &audioOn)) {
+            settings_.audioPluginsEnabled = audioOn;
+            saveSettings(settings_);
+            audioHost.setEnabled(audioOn && host.allowLoading());
+            if (audioHost.enabled()) {
+                audioHost.scan(audioPluginMessage());
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Open CLAP folder"))) {
+            std::error_code ec;
+            std::filesystem::create_directories(audioHost.folder(), ec);
+            platform::openFolder(pathToUtf8(audioHost.folder()));
+        }
+        if (audioHost.enabled()) {
+            ImGui::SameLine();
+            if (ImGui::Button(trId("Rescan", "clapRescan"))) {
+                audioHost.scan(audioPluginMessage());
+            }
+            if (!audioPluginMessage().empty()) {
+                ImGui::TextDisabled("%s", trMessage(audioPluginMessage()).c_str());
+            }
+            if (audioHost.plugins().empty()) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("No CLAP plugins found. Put .clap files into the CLAP folder and press Rescan."));
+                ImGui::PopTextWrapPos();
+            }
+            for (const audioplug::PluginDesc& desc : audioHost.plugins()) {
+                ImGui::PushID(desc.key.empty() ? desc.file.c_str() : desc.key.c_str());
+                ImGui::Bullet();
+                ImGui::TextUnformatted(desc.name.c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", desc.file.c_str());
+                if (!desc.error.empty()) {
+                    ImGui::Indent();
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextColored(kPluginWarn, "%s", trMessage(desc.error).c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::Unindent();
+                }
+                ImGui::PopID();
+            }
+        }
+    }
 
     if (ui::section(tr("Installed plugins"))) {
         if (ImGui::Button(tr("Open plugins folder"))) {

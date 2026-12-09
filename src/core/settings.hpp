@@ -86,6 +86,10 @@ struct Settings {
     int flowBudgetMb = 256;
     int flowShutterPercent = 50;
     bool flowBrightnessSafeCuts = false;
+    bool ffglEnabled = false;
+    bool audioPluginsEnabled = false;
+    std::string depthMode = "off";
+    int depthRate = 5;
     std::string personMode = "off";
     std::string personInput = "camera1";
     std::string personQuality = "balanced";

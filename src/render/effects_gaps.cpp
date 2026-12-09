@@ -183,6 +183,116 @@ vec4 effect(vec2 uv, vec4 p) {
     return mix(base * 0.85, painted, cover);
 }
 )glsl", false, false});
+    fx.push_back({"Mask Blend", {"Amount", "Invert", "Softness", "Scale"}, {1.0f, 0.0f, 0.0f, 0.5f}, R"glsl(
+uniform sampler2D uMaskImage;
+uniform float uMaskOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    float scale = pow(4.0, p.w * 2.0 - 1.0);
+    vec2 q = (uv - 0.5) / scale + 0.5;
+    float inside = step(0.0, q.x) * step(0.0, q.y) * step(q.x, 1.0) * step(q.y, 1.0);
+    float m = textureLod(uMaskImage, vec2(q.x, 1.0 - q.y), clamp(p.z, 0.0, 1.0) * 6.0).r * inside;
+    m = p.y > 0.5 ? 1.0 - m : m;
+    return c * mix(1.0, m, clamp(p.x, 0.0, 1.0) * uMaskOn);
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+    fx.push_back({"Depth Blur", {"Focus", "Range", "Amount", "Quality"}, {0.6f, 0.15f, 0.5f, 0.5f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    if (uDepthOn < 0.5) {
+        return c;
+    }
+    float d = texture(uDepth, uv).r;
+    float away = max(abs(d - p.x) - p.y * 0.5, 0.0);
+    float radius = clamp(away * 2.0, 0.0, 1.0) * p.z * 24.0;
+    if (radius < 0.5) {
+        return c;
+    }
+    vec2 px = 1.0 / uRes;
+    int rings = 2 + int(p.w * 4.0);
+    vec4 sum = c;
+    float weight = 1.0;
+    for (int r = 1; r <= 6; ++r) {
+        if (r > rings) {
+            break;
+        }
+        float rr = radius * float(r) / float(rings);
+        for (int k = 0; k < 8; ++k) {
+            float a = (float(k) + 0.5 * float(r)) * 0.7853982;
+            vec2 o = vec2(cos(a), sin(a)) * rr * px;
+            sum += texture(uTex, uv + o);
+            weight += 1.0;
+        }
+    }
+    return sum / weight;
+}
+)glsl", false, false});
+    fx.push_back({"Depth Fog", {"Distance", "Density", "Hue", "Brightness"}, {0.4f, 0.6f, 0.6f, 0.7f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    if (uDepthOn < 0.5) {
+        return c;
+    }
+    float d = texture(uDepth, uv).r;
+    float far = clamp((p.x - d) / max(p.x, 0.001), 0.0, 1.0);
+    float fog = clamp(far * p.y * 1.5, 0.0, 1.0);
+    vec3 tint = clamp(abs(mod(p.z * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    vec3 fogColor = mix(vec3(1.0), tint, 0.35) * p.w;
+    return vec4(mix(c.rgb, fogColor * c.a, fog), c.a);
+}
+)glsl", false, false});
+    fx.push_back({"Depth Displace", {"Amount", "Direction", "Center", "Smooth"}, {0.3f, 0.25f, 0.5f, 0.3f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    if (uDepthOn < 0.5) {
+        return texture(uTex, uv);
+    }
+    float d = textureLod(uDepth, uv, p.w * 4.0).r;
+    float a = p.y * 6.2831853;
+    vec2 dir = vec2(cos(a), sin(a));
+    vec2 shift = dir * (d - p.z) * p.x * 0.08;
+    return texture(uTex, clamp(uv + shift, 0.0, 1.0));
+}
+)glsl", false, false});
+    fx.push_back({"Depth Mask", {"Near", "Far", "Softness", "Invert"}, {1.0f, 0.5f, 0.1f, 0.0f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    if (uDepthOn < 0.5) {
+        return c;
+    }
+    float d = texture(uDepth, uv).r;
+    float lo = min(p.x, p.y);
+    float hi = max(p.x, p.y);
+    float s = max(p.z * 0.5, 0.001);
+    float m = smoothstep(lo - s, lo, d) * (1.0 - smoothstep(hi, hi + s, d));
+    m = p.w > 0.5 ? 1.0 - m : m;
+    return c * m;
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+    fx.push_back({"Depth View", {"Contrast", "Colors", "Mix", nullptr}, {0.5f, 0.0f, 1.0f, 0.5f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    if (uDepthOn < 0.5) {
+        return c;
+    }
+    float d = clamp((texture(uDepth, uv).r - 0.5) * (0.5 + p.x * 2.0) + 0.5, 0.0, 1.0);
+    vec3 gray = vec3(d);
+    vec3 heat = clamp(vec3(1.5 - abs(4.0 * d - 3.0), 1.5 - abs(4.0 * d - 2.0), 1.5 - abs(4.0 * d - 1.0)), 0.0, 1.0);
+    vec3 shown = mix(gray, heat, step(0.5, p.y));
+    return vec4(mix(c.rgb, shown * max(c.a, 0.0001), clamp(p.z, 0.0, 1.0)), c.a);
+}
+)glsl", false, false});
 }
 
 }

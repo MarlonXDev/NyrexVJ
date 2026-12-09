@@ -689,6 +689,9 @@ AudioFxSettings sanitisedFx(const AudioFxSettings& fx) {
         result.groups[i] = sanitisedFxChain(fx.groups[i]);
     }
     result.master = sanitisedFxChain(fx.master);
+    for (size_t i = 0; i < fx.layers.size(); ++i) {
+        result.layers[i] = sanitisedFxChain(fx.layers[i]);
+    }
     return result;
 }
 

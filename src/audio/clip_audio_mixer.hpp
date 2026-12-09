@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio/clip_audio_dsp.hpp"
+#include "audio/audio_plugin_host.hpp"
 #include "audio/clip_audio_fx.hpp"
 #include "audio/clip_audio_types.hpp"
 #include "audio/clip_audio_voice.hpp"
@@ -95,8 +96,16 @@ public:
     double latencySeconds() const { return static_cast<double>(latencyFrames()) / static_cast<double>(rate_); }
     int rate() const { return rate_; }
     size_t fxMemoryBytes() const;
+    void setPlugin(int bus, std::shared_ptr<audioplug::Instance> instance);
+    std::shared_ptr<audioplug::Instance> plugin(int bus) const;
+    void collectRetiredPlugins(bool audioStopped);
 
 private:
+    struct RetiredPlugin {
+        std::shared_ptr<audioplug::Instance> instance;
+        std::uint64_t after = 0;
+    };
+    void runPlugin(int bus, float* buffer, size_t frames);
     void renderBlock(float* stereo, size_t frames);
     void accumulate(float* destination, const float* source, size_t frames);
     void applyFxSnapshot(const AudioFxSettings& fx);
@@ -105,6 +114,10 @@ private:
     void applyFxEventsOnly(int bus);
 
     int rate_ = kClipAudioRate;
+    std::array<std::atomic<audioplug::Instance*>, kAudioFxBuses> pluginSlots_{};
+    std::array<std::shared_ptr<audioplug::Instance>, kAudioFxBuses> pluginOwned_;
+    std::vector<RetiredPlugin> retiredPlugins_;
+    std::atomic<std::uint64_t> blocksDone_{0};
     std::array<AudioVoice, kClipAudioLayers> voices_;
     TripleBuffer<MixerControl> box_;
     MixerControl control_;

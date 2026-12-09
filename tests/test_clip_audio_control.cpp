@@ -135,7 +135,7 @@ const std::array<const char*, kAudioFxParamCount> kSuffixes = {
     "reverb/mix",
 };
 
-const std::array<const char*, kAudioFxBuses> kPrefixes = {"sound/group/1/fx/", "sound/group/2/fx/", "sound/master/fx/"};
+const std::array<const char*, kAudioFxBuses> kPrefixes = {"sound/group/1/fx/", "sound/group/2/fx/", "sound/master/fx/", "sound/layer/1/fx/", "sound/layer/2/fx/", "sound/layer/3/fx/", "sound/layer/4/fx/"};
 
 std::string idOf(int bus, int param) {
     return std::string(kPrefixes[static_cast<size_t>(bus)]) + kSuffixes[static_cast<size_t>(param)];
@@ -156,7 +156,7 @@ void testTargets() {
         }
     }
     CHECK(fxCount == static_cast<size_t>(kAudioFxBuses * kAudioFxParamCount));
-    CHECK(fxCount == 60);
+    CHECK(fxCount == 140);
     size_t continuous = 0;
     size_t switches = 0;
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
@@ -176,11 +176,12 @@ void testTargets() {
             switches += target.kind == ControlKind::Toggle ? 1 : 0;
         }
     }
-    CHECK(continuous == 45 && switches == 15);
+    CHECK(continuous == 105 && switches == 35);
     CHECK(index("sound/group/3/fx/bypass") < 0);
     CHECK(index("sound/group/0/fx/bypass") < 0);
     CHECK(index("sound/master/fx/chorus/depth") < 0);
-    CHECK(index("sound/layer/1/fx/bypass") < 0);
+    CHECK(index("sound/layer/5/fx/bypass") < 0);
+    CHECK(index("sound/layer/0/fx/bypass") < 0);
     CHECK(index("sound/master/fx/delay/enabled") < 0);
 
     const int firstFx = index("sound/group/1/fx/bypass");
@@ -711,7 +712,7 @@ void testClickFree() {
             CHECK(ratio < 2.0);
         }
     }
-    std::printf("click check through the control path: %d jumps (every value of group 1, group 2 and the master, 0 to 1 and back, delay time 0.45 to 0.55 against the largest step of a slow ramp over the same span, because the repeat beats against the dry sound), the largest step after a jump is %.2f times the step of the steady 440 Hz sine (%s); a hard cut would be at least %.1f times\n", runs, worst, worstWhere.c_str(), worstHardCut);
+    std::printf("click check through the control path: %d jumps (every value of the four layers, group 1, group 2 and the master, 0 to 1 and back, delay time 0.45 to 0.55 against the largest step of a slow ramp over the same span, because the repeat beats against the dry sound), the largest step after a jump is %.2f times the step of the steady 440 Hz sine (%s); a hard cut would be at least %.1f times\n", runs, worst, worstWhere.c_str(), worstHardCut);
     CHECK(worstHardCut > 4.0);
     const JumpResult wide = runJump(0, static_cast<int>(AudioFxParam::DelayTime), 0.70f, 0.80f);
     const double wideRatio = std::max(wide.upRatio, wide.downRatio);

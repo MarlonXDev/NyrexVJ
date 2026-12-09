@@ -2,6 +2,9 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.121.1 - 2026-12-09
+- Fix: Sind alle Plätze der Zusammenarbeits-Brücke belegt, bekommt ein weiterer Gast die Antwort All places are taken und ein sauberes Ende der Verbindung. Vorher schloss die Brücke die Verbindung sofort, und unter Windows konnte der Gast statt der Antwort eine zurückgesetzte Verbindung sehen.
+
 ## 0.121.0 - 2026-12-08
 - Neu: Hardware-Bilder auf der Grafikkarte lassen (experimentell) unter Videowiedergabe (Windows, NVIDIA, Direct3D-11-Dekodierung, 8 Bit). Das dekodierte Bild wird auf der Karte umgerechnet und dort an OpenGL übergeben, ohne die Kopie über den Speicher. Eine Kopie in der Karte bleibt, es ist also kein Zero Copy. Jedes Problem schaltet zurück auf die Kopie über den Speicher, und der Tooltip sagt, warum. Standardmäßig aus.
 - Neu: Die Video-Statistik zeigt die Bilder, die auf der Grafikkarte blieben, die Kopien in der Karte und warum wieder über den Speicher kopiert wird.

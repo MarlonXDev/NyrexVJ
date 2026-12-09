@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check that the tag matches the version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -126,7 +126,7 @@ jobs:
 
       - name: Keep the smoke run files (Windows)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: smoke-windows
           path: ${{ runner.temp }}\smoke\artifacts
@@ -148,7 +148,7 @@ jobs:
           $hash = (Get-FileHash dist/NyrexVJ.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  NyrexVJ.exe" | Out-File -FilePath dist/SHA256SUMS.txt -Encoding ascii
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: NyrexVJ-windows-x64
           path: |
@@ -165,7 +165,7 @@ jobs:
       DISPLAY: ":99"
       LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check that the tag matches the version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -380,7 +380,7 @@ jobs:
 
       - name: Keep the self test reports (software OpenGL)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: selftest-reports-linux
           path: ${{ runner.temp }}/*.json
@@ -396,7 +396,7 @@ jobs:
 
       - name: Keep the smoke run files (software OpenGL)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: smoke-linux
           path: ${{ runner.temp }}/smoke/artifacts
@@ -440,7 +440,7 @@ jobs:
 
       - name: Keep the soak reports (software OpenGL)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: soak-software-gl
           path: ${{ runner.temp }}/gates
@@ -467,7 +467,7 @@ jobs:
           tar -C pack -czf dist/NyrexVJ-linux-x64.tar.gz NyrexVJ-linux-x64
           (cd dist && sha256sum NyrexVJ-linux-x64 > SHA256SUMS-linux.txt)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: NyrexVJ-linux-x64
           path: |
@@ -477,7 +477,7 @@ jobs:
 
       - name: Keep the test log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: linux-test-log
           path: build/Testing/Temporary/LastTest.log
@@ -501,7 +501,7 @@ jobs:
       DISPLAY: ":99"
       LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install build and test packages
         run: |
@@ -536,7 +536,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Require the Linux build for a release
         if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.linux.result != 'success' }}
@@ -550,12 +550,12 @@ jobs:
           echo "A linux scene variant did not succeed, the release is not published"
           exit 1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: NyrexVJ-windows-x64
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: ${{ needs.linux.result == 'success' }}
         with:
           name: NyrexVJ-linux-x64
@@ -573,19 +573,19 @@ jobs:
           ls -l
           cat SHA256SUMS.txt
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         continue-on-error: true
         with:
           name: smoke-windows
           path: evidence/smoke-windows
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         continue-on-error: true
         with:
           name: smoke-linux
           path: evidence/smoke-linux
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         continue-on-error: true
         with:
           name: soak-software-gl
@@ -608,7 +608,7 @@ jobs:
 
       - name: Keep the evidence report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-evidence
           path: |

@@ -798,6 +798,19 @@ void testBridgeLimitsAndClosedHost() {
     CHECK(extra.open(bridge.port()));
     extra.send("GET / HTTP/1.1\r\nHost: x\r\n\r\n");
     CHECK(extra.waitFor("503"));
+    CHECK(extra.waitFor("All places are taken."));
+    CHECK(extra.waitClosed());
+    std::vector<std::unique_ptr<Probe>> turnedAway;
+    for (int i = 0; i < 3; ++i) {
+        std::unique_ptr<Probe> probe = std::make_unique<Probe>();
+        CHECK(probe->open(bridge.port()));
+        probe->send("GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n" + std::string(4096, 'x'));
+        turnedAway.push_back(std::move(probe));
+    }
+    for (std::unique_ptr<Probe>& probe : turnedAway) {
+        CHECK(probe->waitFor("503"));
+        CHECK(probe->waitClosed());
+    }
     CHECK(bridge.stats().active == tunnel::kBridgeMaxConnections);
     probes.clear();
     sleepMs(300);
@@ -861,7 +874,7 @@ void testChildProcess() {
         CHECK(pid != 0 && platform::processAlive(pid));
         std::string output;
         char buffer[512];
-        while (output.find("trycloudflare.com") == std::string::npos) {
+        while (output.find("https://fake-words-here-now.trycloudflare.com") == std::string::npos) {
             const long got = slow->read(buffer, sizeof(buffer));
             if (got <= 0) {
                 break;

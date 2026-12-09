@@ -80,6 +80,14 @@ struct Pair {
     bool dead = false;
 };
 
+struct Turned {
+    std::unique_ptr<TcpConnection> connection;
+    std::string pending;
+    double until = 0.0;
+    bool shut = false;
+    bool done = false;
+};
+
 }
 
 struct WsBridge::State {
@@ -240,11 +248,39 @@ struct WsBridge::State {
         return true;
     }
 
+    static void serviceTurned(Turned& turned, bool readable, double now) {
+        if (readable) {
+            char scratch[kReadChunk];
+            for (int round = 0; round < 4; ++round) {
+                const int got = turned.connection->receive(scratch, sizeof(scratch));
+                if (got < 0) {
+                    turned.done = true;
+                    return;
+                }
+                if (got == 0) {
+                    break;
+                }
+            }
+        }
+        if (!flush(*turned.connection, turned.pending)) {
+            turned.done = true;
+            return;
+        }
+        if (turned.pending.empty() && !turned.shut) {
+            turned.connection->shutdownWrite();
+            turned.shut = true;
+        }
+        if (now > turned.until) {
+            turned.done = true;
+        }
+    }
+
     void loop() {
         std::vector<std::unique_ptr<Pair>> pairs;
+        std::vector<Turned> turned;
         while (!stop.load()) {
             std::vector<TcpPollEntry> entries;
-            entries.reserve(1 + pairs.size() * 2);
+            entries.reserve(1 + pairs.size() * 2 + turned.size());
             TcpPollEntry listening;
             listening.listener = listener.get();
             entries.push_back(listening);
@@ -258,6 +294,14 @@ struct WsBridge::State {
                 targetEntry.wantWrite = pair->target && !pair->toTarget.empty();
                 entries.push_back(targetEntry);
             }
+            const size_t polledPairs = pairs.size();
+            const size_t polledTurned = turned.size();
+            for (const Turned& item : turned) {
+                TcpPollEntry entry;
+                entry.connection = item.connection.get();
+                entry.wantWrite = !item.pending.empty();
+                entries.push_back(entry);
+            }
             tcpPoll(entries, kPollMs);
             if (stop.load()) {
                 break;
@@ -268,8 +312,19 @@ struct WsBridge::State {
                     ++accepted;
                     if (pairs.size() >= kBridgeMaxConnections) {
                         ++refused;
-                        const std::string busy = simpleResponse(503, "Service Unavailable", "All places are taken.");
-                        connection->send(busy.data(), static_cast<int>(busy.size()));
+                        std::string busy = simpleResponse(503, "Service Unavailable", "All places are taken.");
+                        if (turned.size() >= kBridgeMaxConnections) {
+                            connection->send(busy.data(), static_cast<int>(busy.size()));
+                            continue;
+                        }
+                        Turned item;
+                        item.connection = std::move(connection);
+                        item.pending = std::move(busy);
+                        item.until = now + kClosingSeconds;
+                        serviceTurned(item, false, now);
+                        if (!item.done) {
+                            turned.push_back(std::move(item));
+                        }
                         continue;
                     }
                     std::unique_ptr<Pair> pair = std::make_unique<Pair>();
@@ -280,7 +335,7 @@ struct WsBridge::State {
             }
             for (size_t i = 0; i < pairs.size(); ++i) {
                 Pair& pair = *pairs[i];
-                if (2 + i * 2 >= entries.size()) {
+                if (i >= polledPairs) {
                     continue;
                 }
                 const TcpPollEntry& wsEntry = entries[1 + i * 2];
@@ -323,9 +378,15 @@ struct WsBridge::State {
                     pair->lingerUntil = nowSeconds() + kLingerSeconds;
                 }
             }
+            for (size_t i = 0; i < turned.size(); ++i) {
+                const bool readable = i < polledTurned && entries[1 + polledPairs * 2 + i].readable;
+                serviceTurned(turned[i], readable, now);
+            }
+            turned.erase(std::remove_if(turned.begin(), turned.end(), [](const Turned& item) { return item.done; }), turned.end());
             pairs.erase(std::remove_if(pairs.begin(), pairs.end(), [](const std::unique_ptr<Pair>& pair) { return pair->dead; }), pairs.end());
             active = pairs.size();
         }
+        turned.clear();
         pairs.clear();
         active = 0;
     }

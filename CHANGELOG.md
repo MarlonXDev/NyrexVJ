@@ -2,6 +2,9 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.121.1 - 2026-12-09
+- Fix: when every place of the collaboration bridge is taken, a further guest gets the answer All places are taken and a clean end of the connection. Before, the bridge closed the connection at once, and on Windows the guest could see a reset connection instead of the answer.
+
 ## 0.121.0 - 2026-12-08
 - New: Keep hardware pictures on the graphics card (experimental) under Video playback (Windows, NVIDIA, Direct3D 11 decoding, 8 bit). The decoded picture is converted on the card and handed to OpenGL there, without the copy through memory. One copy inside the card remains, so this is not zero copy. Any problem switches back to the copy through memory and the tooltip says why. Off by default.
 - New: the video statistics show the pictures that stayed on the graphics card, the copies inside the card and why the copy through memory is used again.

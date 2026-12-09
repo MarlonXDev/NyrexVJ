@@ -642,24 +642,26 @@ jobs:
             gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" > /dev/null || echo "The tag $tag could not be created on $GITHUB_SHA"
           fi
 
-      - name: Publish release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      - name: Publish the version release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-scene-variants.result == 'success') }}
         run: |
-          tag="$GITHUB_REF_NAME"
-          version="${tag#v}"
-          awk -v v="$version" '
-            /^## / {
-              if (found) { exit }
-              if (index($0, "## [" v "]") == 1 || index($0, "## " v) == 1) { found = 1; next }
-            }
-            found { print }
-          ' CHANGELOG.md > release_notes.md
-          if [ ! -s release_notes.md ]; then
-            echo "NyrexVJ $version" > release_notes.md
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release delete "$tag" --yes
+            fi
+          else
+            version="$(sed -n 's/^project(NyrexVJ VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n 1)"
+            tag="v$version"
+            if [ -z "$version" ] || gh release view "$tag" > /dev/null 2>&1; then
+              echo "The release $tag exists already"
+              exit 0
+            fi
+            tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)"
+            if [ "$tagged" != "$GITHUB_SHA" ]; then
+              echo "::warning::The tag $tag is not on $GITHUB_SHA, so the release waits for the next green build of this version"
+              exit 0
+            fi
           fi
-          printf '\n' >> release_notes.md
-          cat release-evidence.md >> release_notes.md
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release delete "$tag" --yes
-          fi
-          gh release create "$tag" dist/* --verify-tag --title "NyrexVJ $version" --notes-file release_notes.md
+          python3 scripts/archive_versions.py --notes "${tag#v}" --evidence release-evidence.md --out release_notes.md
+          gh release create "$tag" dist/* --verify-tag --latest --title "NyrexVJ $tag" --notes-file release_notes.md

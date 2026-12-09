@@ -46,6 +46,48 @@ def changelog_section(text, version):
     return "\n".join(lines)
 
 
+def previous_version(version, tags):
+    older = [tag[1:] for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag) and version_key(tag[1:]) < version_key(version)]
+    return max(older, key=version_key) if older else None
+
+
+def evidence_body(text):
+    lines = text.strip().splitlines()
+    if lines and lines[0].startswith("#"):
+        lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
+def release_notes(version, changelog, repo, tags, evidence="", footer=""):
+    section = changelog_section(changelog, version)
+    parts = [section if section else "NyrexVJ v" + version]
+    previous = previous_version(version, tags)
+    if previous:
+        parts.append("**Full Changelog**: https://github.com/%s/compare/v%s...v%s" % (repo, previous, version))
+    if footer:
+        parts.append(footer)
+    body = evidence_body(evidence) if evidence else ""
+    if body:
+        parts.append("<details>\n<summary>Test evidence of this build</summary>\n\n" + body + "\n\n</details>")
+    return "\n\n".join(parts) + "\n"
+
+
+def release_title(version):
+    return "NyrexVJ v" + version
+
+
+def tidy_plan(releases):
+    edits = []
+    for item in releases:
+        tag = item.get("tag_name", "")
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", tag) or item.get("draft"):
+            continue
+        title = release_title(tag[1:])
+        if item.get("prerelease") or item.get("name") != title:
+            edits.append((item["id"], tag, title))
+    return edits
+
+
 def parse_sums(text):
     sums = {}
     for line in text.splitlines():
@@ -142,17 +184,36 @@ def list_artifact_runs(repo, branch):
     return [run for run in runs.values() if run["windows"] and run["sha"]]
 
 
-def list_release_tags(repo):
-    tags = set()
+def list_releases(repo):
+    releases = []
     page = 1
     while True:
         items = gh_api("repos/%s/releases?per_page=100&page=%d" % (repo, page), repo)
-        for item in items:
-            tags.add(item.get("tag_name", ""))
+        releases.extend(items)
         if len(items) < 100:
             break
         page += 1
-    return tags
+    return releases
+
+
+def list_release_tags(repo):
+    return set(item.get("tag_name", "") for item in list_releases(repo))
+
+
+def list_git_tags(repo):
+    refs = gh_api("repos/%s/git/matching-refs/tags/v" % repo, repo)
+    return set(ref.get("ref", "")[len("refs/tags/"):] for ref in refs)
+
+
+def tidy_releases(repo, dry_run):
+    edits = tidy_plan(list_releases(repo))
+    for release_id, tag, title in edits:
+        if dry_run:
+            print("%s: would become the release %s" % (tag, title))
+            continue
+        gh(["api", "-X", "PATCH", "repos/%s/releases/%s" % (repo, release_id), "-f", "name=" + title, "-F", "prerelease=false", "-f", "make_latest=false"], repo)
+        print("%s: is now the release %s" % (tag, title))
+    return len(edits)
 
 
 def git_show(sha, path):
@@ -165,7 +226,7 @@ def run_succeeded(repo, run_id):
     return data.get("conclusion") == "success"
 
 
-def build_release(repo, version, run, workdir):
+def build_release(repo, version, run, workdir, tags=None):
     folder = Path(workdir) / ("v" + version)
     folder.mkdir(parents=True, exist_ok=True)
     windows_dir = folder / "windows"
@@ -192,22 +253,31 @@ def build_release(repo, version, run, workdir):
     out_sums = folder / SUMS_ASSET
     out_sums.write_text(sums_text)
     changelog = git_show(run["sha"], "CHANGELOG.md") or ""
-    section = changelog_section(changelog, version)
     notes = folder / "notes.md"
-    notes.write_text((section if section else "NyrexVJ " + version) + "\n\nArchived build of version %s (commit %s). In the program you can switch to it under Updates, Versions.\n" % (version, run["sha"][:7]))
+    footer = "Archived build of version %s (commit %s). In the program you can switch to it under Updates, Versions." % (version, run["sha"][:7])
+    notes.write_text(release_notes(version, changelog, repo, tags or set(), footer=footer))
     assets = [str(path) for _, path in files] + [str(out_sums)]
     return assets, notes
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Create one prerelease per finished version from the CI builds")
+    parser = argparse.ArgumentParser(description="Create one release per finished version from the CI builds and keep the version releases as normal releases")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "MarlonXDev/NyrexVJ"))
     parser.add_argument("--branch", default="main")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", action="append", default=[])
     parser.add_argument("--include-current", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--notes", metavar="VERSION", help="Only write the release notes of this version and create nothing")
+    parser.add_argument("--evidence", default="")
+    parser.add_argument("--out", default="release_notes.md")
     args = parser.parse_args(argv)
+
+    if args.notes:
+        evidence = Path(args.evidence).read_text(encoding="utf-8") if args.evidence and Path(args.evidence).is_file() else ""
+        changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+        Path(args.out).write_text(release_notes(args.notes, changelog, args.repo, list_git_tags(args.repo), evidence), encoding="utf-8")
+        return 0
 
     cmake = Path("CMakeLists.txt").read_text()
     current = version_from_cmake(cmake)
@@ -225,7 +295,10 @@ def main(argv=None):
         return cache[sha]
 
     groups = group_candidates(runs, version_of_sha)
+    tidied = tidy_releases(args.repo, args.dry_run)
+    print("%d version releases %s normal releases" % (tidied, "would become" if args.dry_run else "became"))
     tags = list_release_tags(args.repo)
+    git_tags = list_git_tags(args.repo)
     planned = plan_versions(groups, tags, current, args.only, args.include_current)
     print("Current version %s, %d versions with builds, %d releases exist, %d to create" % (current, len(groups), len([t for t in tags if t.startswith("v")]), len(planned)))
 
@@ -250,8 +323,9 @@ def main(argv=None):
                 print("v%s: would use run %s, commit %s (%s)" % (version, chosen["run_id"], chosen["sha"][:7], label))
                 continue
             try:
-                assets, notes = build_release(args.repo, version, chosen, workdir)
-                gh(["release", "create", "v" + version, "-R", args.repo, "--target", chosen["sha"], "--title", "NyrexVJ " + version, "--notes-file", str(notes), "--prerelease"] + assets, args.repo)
+                assets, notes = build_release(args.repo, version, chosen, workdir, git_tags)
+                where = ["--verify-tag"] if ("v" + version) in git_tags else ["--target", chosen["sha"]]
+                gh(["release", "create", "v" + version, "-R", args.repo] + where + ["--title", release_title(version), "--notes-file", str(notes), "--latest=false"] + assets, args.repo)
                 print("v%s: created from run %s, commit %s (%s)" % (version, chosen["run_id"], chosen["sha"][:7], label))
                 created += 1
             except (RuntimeError, ValueError) as error:

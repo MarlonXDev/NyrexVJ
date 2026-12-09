@@ -131,7 +131,7 @@ class BuildReleaseTests(unittest.TestCase):
             with mock.patch.object(a, "gh", self.download(folder)), mock.patch.object(a, "git_show", return_value=None):
                 assets, notes = a.build_release("o/r", "0.28.0", run, folder)
             self.assertEqual(sorted(Path(item).name for item in assets), sorted([a.WINDOWS_ASSET, a.SUMS_ASSET]))
-            self.assertTrue(notes.read_text().startswith("NyrexVJ 0.28.0"))
+            self.assertTrue(notes.read_text().startswith("NyrexVJ v0.28.0"))
 
     def test_wrong_checksum_is_refused(self):
         run = {"run_id": 7, "sha": "1234567890abcdef", "created_at": "x", "windows": True, "linux": False}
@@ -146,6 +146,58 @@ class BuildReleaseTests(unittest.TestCase):
             with mock.patch.object(a, "gh", self.download(folder, linux_wrong=True)), mock.patch.object(a, "git_show", return_value=""):
                 with self.assertRaises(ValueError):
                     a.build_release("o/r", "0.28.0", run, folder)
+
+
+class ReleaseNotesTests(unittest.TestCase):
+    changelog = "# Changelog\n\n## 0.121.0 - 2026-12-08\n- New: a\n\n## 0.120.0 - 2026-12-08\n- New: b\n"
+
+    def test_previous_version_takes_the_next_lower_tag(self):
+        tags = {"v0.119.4", "v0.120.0", "v0.121.0", "v0.122.0", "nightly", "v1.2"}
+        self.assertEqual(a.previous_version("0.121.0", tags), "0.120.0")
+        self.assertEqual(a.previous_version("0.10.0", {"v0.9.0", "v0.10.0"}), "0.9.0")
+        self.assertIsNone(a.previous_version("0.1.0", {"v0.1.0", "nightly"}))
+
+    def test_notes_have_the_section_the_compare_link_and_folded_evidence(self):
+        evidence = "### Test evidence of this build\n\n| Check | Result |\n| --- | --- |\n| Job linux | success |\n"
+        text = a.release_notes("0.121.0", self.changelog, "o/r", {"v0.120.0"}, evidence)
+        self.assertTrue(text.startswith("- New: a\n"))
+        self.assertNotIn("- New: b", text)
+        self.assertIn("**Full Changelog**: https://github.com/o/r/compare/v0.120.0...v0.121.0", text)
+        self.assertIn("<details>\n<summary>Test evidence of this build</summary>", text)
+        self.assertIn("| Job linux | success |", text)
+        self.assertNotIn("### Test evidence", text)
+        self.assertTrue(text.rstrip().endswith("</details>"))
+
+    def test_notes_without_section_tags_or_evidence(self):
+        self.assertEqual(a.release_notes("0.5.0", "", "o/r", set()), "NyrexVJ v0.5.0\n")
+        text = a.release_notes("0.121.0", self.changelog, "o/r", {"v0.120.0"}, footer="Archived build")
+        self.assertIn("compare/v0.120.0...v0.121.0\n\nArchived build", text)
+        self.assertNotIn("<details>", text)
+
+    def test_tidy_plan_names_and_unmarks_version_releases_only(self):
+        releases = [
+            {"id": 1, "tag_name": "v0.119.4", "name": "NyrexVJ 0.119.4", "prerelease": True},
+            {"id": 2, "tag_name": "v0.120.0", "name": "NyrexVJ v0.120.0", "prerelease": False},
+            {"id": 3, "tag_name": "nightly", "name": "Nightly build 291", "prerelease": True},
+            {"id": 4, "tag_name": "v0.118.0", "name": "NyrexVJ v0.118.0", "prerelease": True},
+            {"id": 5, "tag_name": "v0.117.0", "name": "NyrexVJ 0.117.0", "prerelease": False, "draft": True},
+        ]
+        self.assertEqual(a.tidy_plan(releases), [(1, "v0.119.4", "NyrexVJ v0.119.4"), (4, "v0.118.0", "NyrexVJ v0.118.0")])
+
+    def test_notes_mode_writes_the_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "CHANGELOG.md").write_text(self.changelog)
+            Path(folder, "evidence.md").write_text("### Test evidence of this build\n\nok\n")
+            here = os.getcwd()
+            os.chdir(folder)
+            try:
+                with mock.patch.object(a, "list_git_tags", return_value={"v0.120.0", "v0.121.0"}):
+                    self.assertEqual(a.main(["--repo", "o/r", "--notes", "0.121.0", "--evidence", "evidence.md", "--out", "notes.md"]), 0)
+                text = Path(folder, "notes.md").read_text()
+            finally:
+                os.chdir(here)
+        self.assertIn("compare/v0.120.0...v0.121.0", text)
+        self.assertIn("ok", text)
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ struct Manual {
     size_t indexOf(const std::string& chapterId) const;
 };
 
-constexpr size_t kMaxManualBytes = 1024u * 1024u;
+constexpr size_t kMaxManualBytes = 2u * 1024u * 1024u;
 
 Manual parseManual(const std::string& markdown);
 const Manual& manual(bool german);

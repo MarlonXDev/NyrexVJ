@@ -15,6 +15,21 @@
 
 namespace nvj {
 
+namespace {
+
+ImU32 cellPaletteColor(int index, int alpha) {
+    static const unsigned char kColors[kCellColorCount][3] = {{0, 0, 0}, {226, 64, 64}, {240, 140, 40}, {232, 208, 52}, {84, 196, 84}, {48, 196, 210}, {64, 120, 236}, {150, 90, 230}, {232, 92, 180}};
+    const int i = std::clamp(index, 0, kCellColorCount - 1);
+    return IM_COL32(kColors[i][0], kColors[i][1], kColors[i][2], alpha);
+}
+
+const char* cellColorName(int index) {
+    static const char* const kNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
+    return kNames[std::clamp(index, 0, kCellColorCount - 1)];
+}
+
+}
+
 void App::switchDeckTo(int index) {
     engine_.requestSwitchDeck(index);
 }
@@ -442,8 +457,12 @@ void App::drawDeck() {
                         uvMax.x = 0.5f + visible * 0.5f;
                     }
                     draw->AddImage(ui::texId(texture), pos, thumbMax, uvMin, uvMax, tint);
-                    const ImU32 barColor = flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170);
+                    const int cellColor = layer.cellColors[static_cast<size_t>(c)];
+                    const ImU32 barColor = cellColor > 0 ? cellPaletteColor(cellColor, 200) : (flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170));
                     draw->AddRectFilled(ImVec2(pos.x, barTop), max, barColor);
+                    if (cellColor > 0) {
+                        draw->AddRectFilled(pos, ImVec2(max.x, pos.y + 3.0f * unit), cellPaletteColor(cellColor, 255));
+                    }
                     draw->PushClipRect(ImVec2(pos.x, barTop), max, true);
                     const std::string& cellLabel = layer.labelFor(static_cast<size_t>(c), library[static_cast<size_t>(clip)].name);
                     draw->AddText(ImVec2(pos.x + 5.0f * unit, barTop + (labelH - ImGui::GetFontSize()) * 0.5f), IM_COL32(235, 235, 235, 255), cellLabel.empty() ? library[static_cast<size_t>(clip)].name.c_str() : cellLabel.c_str());
@@ -508,7 +527,58 @@ void App::drawDeck() {
                         selectedLayer_ = row;
                         selectedColumn_ = c;
                     }
-                    if (ImGui::MenuItem(tr("Clear cell"), nullptr, false, clip >= 0)) {
+                    if (ImGui::BeginMenu(tr("Color"), clip >= 0)) {
+                        const bool many = cellSelection_.size() >= 2 && cellSelection_.contains(row, c);
+                        for (int k = 0; k < kCellColorCount; ++k) {
+                            ImGui::PushID(k);
+                            const ImVec2 swatch = ImGui::GetCursorScreenPos();
+                            const float side = ImGui::GetTextLineHeight();
+                            if (ImGui::Selectable("##swatch", layer.cellColors[static_cast<size_t>(c)] == k, ImGuiSelectableFlags_None, ImVec2(side * 8.0f, side))) {
+                                EditHistory::Transaction batch(history_, comp);
+                                if (many) {
+                                    for (const media::Cell& cell : cellSelection_.cells()) {
+                                        Layer& target = comp.layers[static_cast<size_t>(cell.layer)];
+                                        if (target.cells[static_cast<size_t>(cell.column)] >= 0) {
+                                            target.cellColors[static_cast<size_t>(cell.column)] = static_cast<std::uint8_t>(k);
+                                        }
+                                    }
+                                } else {
+                                    layer.cellColors[static_cast<size_t>(c)] = static_cast<std::uint8_t>(k);
+                                }
+                            }
+                            ImDrawList* menuDraw = ImGui::GetWindowDrawList();
+                            if (k > 0) {
+                                menuDraw->AddRectFilled(ImVec2(swatch.x + 2.0f, swatch.y + 2.0f), ImVec2(swatch.x + side - 2.0f, swatch.y + side - 2.0f), cellPaletteColor(k, 255), 2.0f);
+                            } else {
+                                menuDraw->AddRect(ImVec2(swatch.x + 2.0f, swatch.y + 2.0f), ImVec2(swatch.x + side - 2.0f, swatch.y + side - 2.0f), IM_COL32(160, 160, 160, 255), 2.0f);
+                            }
+                            menuDraw->AddText(ImVec2(swatch.x + side + 6.0f, swatch.y), ImGui::GetColorU32(ImGuiCol_Text), tr(cellColorName(k)));
+                            ImGui::PopID();
+                        }
+                        ImGui::Separator();
+                        if (ImGui::MenuItem(tr("Same color for the whole layer"))) {
+                            EditHistory::Transaction batch(history_, comp);
+                            for (size_t k = 0; k < static_cast<size_t>(kColumnCount); ++k) {
+                                if (layer.cells[k] >= 0) {
+                                    layer.cellColors[k] = layer.cellColors[static_cast<size_t>(c)];
+                                }
+                            }
+                        }
+                        if (ImGui::MenuItem(tr("Same color for the whole column"))) {
+                            EditHistory::Transaction batch(history_, comp);
+                            const std::uint8_t color = layer.cellColors[static_cast<size_t>(c)];
+                            for (Layer& other : comp.layers) {
+                                if (other.cells[static_cast<size_t>(c)] >= 0) {
+                                    other.cellColors[static_cast<size_t>(c)] = color;
+                                }
+                            }
+                        }
+                        if (many) {
+                            ImGui::TextDisabled("%s", tr("Applies to all selected cells"));
+                        }
+                        ImGui::EndMenu();
+                    }
+                    if (ImGui::MenuItem(tr("Clear cell"), nullptr, false, clip >= 0 && !(active && layer.locked))) {
                         layer.setCell(static_cast<size_t>(c), -1);
                         if (active) {
                             layer.activeColumn = -1;
@@ -524,6 +594,9 @@ void App::drawDeck() {
                         selectedLayer_ = row;
                         selectedColumn_ = c;
                         pasteSelection();
+                    }
+                    if (ImGui::MenuItem(tr("Render this clip to a video file..."), nullptr, false, clip >= 0)) {
+                        renderClipToFile(row, c);
                     }
                     ImGui::Separator();
                     if (ImGui::BeginMenu(tr("Assign clip"))) {

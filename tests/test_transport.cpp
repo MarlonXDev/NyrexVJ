@@ -66,7 +66,7 @@ void testClamp() {
     wild.repeats = -3;
     wild.target = 77;
     const FollowAction clean = clampedFollow(wild, kColumnCount);
-    CHECK(clean.kind == FollowKind::Target);
+    CHECK(clean.kind == FollowKind::Bag);
     CHECK(clean.time == FollowTime::End);
     CHECK(clean.amount == kMaxFollowAmount);
     CHECK(clean.repeats == 1);

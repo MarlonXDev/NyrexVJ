@@ -2,6 +2,32 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.122.0 - 2026-12-09
+- Neu: Der Clip Creator arbeitet wie ein kleines 3D-Programm. Auswählen, Bewegung, Drehen und Skalierung zeigen in der Vorschau rote, grüne und blaue Pfeile, Ringe und Griffe am ausgewählten Objekt; ein Klick ins Bild wählt ein Objekt oder ein Licht, Raster zeigt den Boden mit seinen Achsen, Einrasten bewegt in Schritten, und die mittlere oder rechte Maustaste dreht die Ansicht. Tasten: Q, G, R, S, Umschalt+A hinzufügen, Umschalt+D duplizieren, X löschen, Pos1 Ansicht zurücksetzen.
+- Neu: 23 weitere Oberflächensprachen, teilweise übersetzt: Ukrainisch, Griechisch, Ungarisch, Rumänisch, Finnisch, Norwegisch, Slowakisch, Slowenisch, Kroatisch, Serbisch, Bulgarisch, Litauisch, Lettisch, Estnisch, Katalanisch, Indonesisch, Malaiisch, Vietnamesisch, Filipino, traditionelles Chinesisch, Afrikaans, Suaheli und Isländisch. Jede Sprachliste hat ein Suchfeld, und jede Sprache außer Englisch und Deutsch sagt, dass sie mit KI übersetzt wurde.
+- Neu: Ein Tastaturbild unter Einstellungen, Tastenkürzel zeigt, welche Tasten belegt sind, gefiltert nach Bereich und Zusatztasten. NyrexVJ erkennt QWERTY-, QWERTZ- und AZERTY-Layouts und zeichnet die Buchstaben dort, wo sie wirklich sind.
+- Neu: Tastenkürzel für nächste und vorherige Spalte (Strg+Pfeil rechts, Strg+Pfeil links), den ausgewählten oder alle Layer stoppen (Strg+Entf, Strg+Umschalt+Entf), den Crossfader zu A, in die Mitte und zu B (Strg+Umschalt+Pfeil links, runter, rechts), Neu sync (Strg+B) sowie F2 Clip Creator, F3 Shader-Editor, F4 Zeitleiste, F6 Medienverwaltung.
+- Neu: Der Shader-Editor hat Suchen und Ersetzen (Strg+F, Strg+H), Gehe zu Zeile (Strg+G), Zeilen duplizieren (Strg+D), Zeilen verschieben (Alt+Pfeil hoch, Alt+Pfeil runter), passende Klammern, Zoom mit Strg und Mausrad und ein Menü Einfügen mit 17 fertigen GLSL-Funktionen.
+- Neu: Farben für Zellen, einzeln, für eine Auswahl oder für eine ganze Ebene oder Spalte.
+- Neu: Inhalt sperren, Fader-Start und Ersten Clip beim Laden starten im Rechtsklick-Menü eines Layers.
+- Neu: Ebenen darunter maskieren macht aus einem Layer eine Maske, deren Helligkeit die Layer darunter ausstanzt.
+- Neu: Effekte auf andere Ebenen kopiert die Effekte eines Layers auf alle Layer oder fügt nur die Effekte eines kopierten Layers ein.
+- Neu: Die Tasten A, - und B des Crossfaders können springen, beim Halten springen und zurückgehen oder in einer eingestellten Zeit blenden.
+- Neu: Tempo aller Clips stellt Tempo und Richtung aller Clips auf einmal ein, zusätzlich zu ihrem eigenen Tempo.
+- Neu: Mischen, jeder Clip einmal für den Layer-Autopiloten und die Follow-Aktionen spielt jeden Clip einmal, bevor neu gemischt wird.
+- Neu: Show-Notizen, die mit der Komposition gespeichert werden, und ein Fenster Clip-Uhr mit gespielter oder verbleibender Zeit eines Layers und der Uhrzeit.
+- Neu: Schnappschuss als Clip speichert das Bild, das hinausgeht, als Bild-Clip im ausgewählten Layer.
+- Neu: Diesen Clip als Videodatei rendern im Rechtsklick-Menü einer Zelle stellt einen Auftrag nur für diesen Clip in die Offline-Warteschlange.
+- Neu: Presets für einen einzelnen Effekt, gespeichert und geladen über das Rechtsklick-Menü des Effekt-Slots.
+- Neu: Schieberegler nehmen beim Eintippen kleine Formeln wie 1920/4, sin(pi/4) oder max(2, 3).
+- Neu: die Effekte LUT, der einen .cube-Look auf einen Layer, einen Clip oder den Master legt, und Strokes, der das Bild mit Pinselstrichen neu malt. Es gibt jetzt 94 Effekte.
+- Neu: sACN-Ausgang (E1.31) für die DMX-Kanäle neben Art-Net, mit Multicast oder einer Adresse, erstem Universum und Priorität, und ArtSync nach jedem Art-Net-Bild.
+- Neu: ein MCP-Endpunkt unter POST /api/v1/mcp mit 12 Werkzeugen, sodass ein KI-Assistent den Zustand von NyrexVJ lesen und Clips starten, Steuerungen setzen und Decks wechseln kann.
+- Änderung: Das Handbuch beschreibt jede neue Funktion auf Englisch und Deutsch und verweist auf das offizielle Plugin-Repository NyrexVJ-Plugins.
+- Fix: Die Knöpfe + und - neben Oberflächengröße in den Einstellungen ändern die Größe wieder.
+- Fix: Der Pegel in der Statusleiste sitzt auf Höhe des Textes.
+- Fix: Unter Windows zeichnet ein Ausgabefenster weiter, während es verschoben oder in der Größe geändert wird.
+
 ## 0.121.1 - 2026-12-09
 - Fix: Sind alle Plätze der Zusammenarbeits-Brücke belegt, bekommt ein weiterer Gast die Antwort All places are taken und ein sauberes Ende der Verbindung. Vorher schloss die Brücke die Verbindung sofort, und unter Windows konnte der Gast statt der Antwort eine zurückgesetzte Verbindung sehen.
 

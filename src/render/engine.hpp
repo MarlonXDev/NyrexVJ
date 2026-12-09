@@ -216,6 +216,10 @@ public:
     std::uint32_t triggerCount(int layer) const { return layer >= 0 && layer < kLayerCount ? triggerCounts_[static_cast<size_t>(layer)] : 0; }
     void triggerColumn(int column);
     void clearLayer(int layer);
+    void fadeCrossfaderTo(float target);
+    void cancelCrossfade() { crossfadeActive_ = false; }
+    bool crossfading() const { return crossfadeActive_; }
+    int startFirstClips();
     void stepClip(int layer, int direction);
     void requestTrigger(int layer, int column);
     void requestRelease(int layer, int column);
@@ -1071,6 +1075,9 @@ private:
     bool feedbackDenyLogged_ = false;
     std::array<bool, kFeedbackSets * kChainsPerSet * kEffectSlots> feedbackUsed_{};
     std::array<double, kLayerCount> layerClock_{};
+    bool crossfadeActive_ = false;
+    float crossfadeTarget_ = 0.5f;
+    std::array<float, kLayerCount> faderOpacity_ = [] { std::array<float, kLayerCount> values{}; values.fill(-1.0f); return values; }();
     FullscreenTriangle triangle_;
     DmxStrip strip_;
     bool stripEnabled_ = false;

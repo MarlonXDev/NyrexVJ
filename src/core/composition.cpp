@@ -222,6 +222,21 @@ int resolutionIndexFor(int width, int height) {
     return kDefaultResolution;
 }
 
+int firstFilledColumn(const Layer& layer) {
+    for (int c = 0; c < kColumnCount; ++c) {
+        if (layer.cells[static_cast<size_t>(c)] >= 0) {
+            return c;
+        }
+    }
+    return -1;
+}
+
+float globalClipRate(const Composition& comp) {
+    const float speed = std::isfinite(comp.clipSpeed) ? std::clamp(comp.clipSpeed, kMinClipSpeed, kMaxClipSpeed) : 1.0f;
+    const int direction = std::clamp(comp.clipDirection, -1, 1);
+    return speed * static_cast<float>(direction);
+}
+
 int replaceClipEverywhere(Composition& comp, int from, int to, bool keepPlayback) {
     if (from < 0 || to < 0 || from == to) {
         return 0;

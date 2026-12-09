@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.121.1 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.122.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -197,6 +197,9 @@ set(NYREXVJ_CORE_SOURCES
     src/core/i18n_zh.cpp
     src/core/i18n_extra.cpp
     src/core/keyboard_layout.cpp
+    src/core/clip_clock.cpp
+    src/core/expression.cpp
+    src/core/effect_presets.cpp
     src/audio/audio_analyzer.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
@@ -456,6 +459,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/api_page.cpp
     src/control/api_page_lang.cpp
     src/control/api_router.cpp
+    src/control/mcp.cpp
     src/control/api_ws.cpp
     src/control/ws_client.cpp
     src/control/api_security.cpp
@@ -573,6 +577,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_browser.cpp
     src/app/ui_chrome.cpp
     src/app/ui_deck.cpp
+    src/app/ui_show_tools.cpp
     src/app/ui_layer_strip.cpp
     src/app/ui_control.cpp
     src/app/ui_creator.cpp
@@ -994,6 +999,26 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_genlock_status_tests PRIVATE tests)
     add_test(NAME nvj_genlock_status_tests COMMAND nvj_genlock_status_tests)
 
+    add_executable(nvj_mcp_tests tests/test_mcp.cpp)
+    target_link_libraries(nvj_mcp_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mcp_tests PRIVATE tests)
+    add_test(NAME nvj_mcp_tests COMMAND nvj_mcp_tests)
+    add_executable(nvj_sacn_tests tests/test_sacn.cpp)
+    target_link_libraries(nvj_sacn_tests PRIVATE nvj_core)
+    target_include_directories(nvj_sacn_tests PRIVATE tests)
+    add_test(NAME nvj_sacn_tests COMMAND nvj_sacn_tests)
+    add_executable(nvj_effect_presets_tests tests/test_effect_presets.cpp)
+    target_link_libraries(nvj_effect_presets_tests PRIVATE nvj_core)
+    target_include_directories(nvj_effect_presets_tests PRIVATE tests)
+    add_test(NAME nvj_effect_presets_tests COMMAND nvj_effect_presets_tests)
+    add_executable(nvj_expression_tests tests/test_expression.cpp)
+    target_link_libraries(nvj_expression_tests PRIVATE nvj_core)
+    target_include_directories(nvj_expression_tests PRIVATE tests)
+    add_test(NAME nvj_expression_tests COMMAND nvj_expression_tests)
+    add_executable(nvj_clip_clock_tests tests/test_clip_clock.cpp)
+    target_link_libraries(nvj_clip_clock_tests PRIVATE nvj_core)
+    target_include_directories(nvj_clip_clock_tests PRIVATE tests)
+    add_test(NAME nvj_clip_clock_tests COMMAND nvj_clip_clock_tests)
     add_executable(nvj_keyboard_layout_tests tests/test_keyboard_layout.cpp)
     target_link_libraries(nvj_keyboard_layout_tests PRIVATE nvj_core)
     target_include_directories(nvj_keyboard_layout_tests PRIVATE tests)

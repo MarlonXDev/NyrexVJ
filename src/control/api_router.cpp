@@ -3,6 +3,7 @@
 #include "control/api_json.hpp"
 #include "control/api_page.hpp"
 #include "control/control_targets.hpp"
+#include "control/mcp.hpp"
 #include "core/preset.hpp"
 
 #include <nlohmann/json.hpp>
@@ -395,7 +396,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         json node;
         node["name"] = "NyrexVJ";
         node["apiVersion"] = kApiVersion;
-        node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs"});
+        node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs", "mcp"});
         return ready(jsonResponse(200, node.dump()));
     }
     const std::string& head = segments[0];
@@ -411,6 +412,9 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
     }
     if (head == "presets") {
         return presetRoute(method, rest, request);
+    }
+    if (head == "mcp" && rest.empty()) {
+        return mcpRoute(method, request);
     }
     if (head == "columns") {
         int column = 0;
@@ -663,6 +667,71 @@ Reply Router::deckRoute(const std::string& method, const std::vector<std::string
         return controlCommand("deck/" + std::to_string(deck), 1.0f);
     }
     return notFound();
+}
+
+Reply Router::mcpRoute(const std::string& method, const HttpRequest& request) {
+    if (method != "POST") {
+        return methodNotAllowed("POST");
+    }
+    const json message = json::parse(request.body, nullptr, false);
+    if (message.is_discarded() || !message.is_object()) {
+        return ready(jsonResponse(200, mcp::rpcError(nullptr, -32700, "Parse error").dump()));
+    }
+    const auto methodIt = message.find("method");
+    if (methodIt == message.end() || !methodIt->is_string()) {
+        return ready(jsonResponse(200, mcp::rpcError(message.contains("id") ? message["id"] : json(nullptr), -32600, "Invalid request").dump()));
+    }
+    if (!message.contains("id")) {
+        HttpResponse accepted;
+        accepted.status = 202;
+        return ready(std::move(accepted));
+    }
+    const json id = message["id"];
+    const std::string rpc = methodIt->get<std::string>();
+    if (rpc == "initialize") {
+        return ready(jsonResponse(200, mcp::rpcResult(id, mcp::initializeResult(config_.appVersion)).dump()));
+    }
+    if (rpc == "ping") {
+        return ready(jsonResponse(200, mcp::rpcResult(id, json::object()).dump()));
+    }
+    if (rpc == "tools/list") {
+        return ready(jsonResponse(200, mcp::rpcResult(id, json{{"tools", mcp::toolList()}}).dump()));
+    }
+    if (rpc != "tools/call") {
+        return ready(jsonResponse(200, mcp::rpcError(id, -32601, "Method not found").dump()));
+    }
+    const json params = message.contains("params") && message["params"].is_object() ? message["params"] : json::object();
+    const std::string name = params.contains("name") && params["name"].is_string() ? params["name"].get<std::string>() : std::string();
+    mcp::Call call;
+    std::string error;
+    if (!mcp::toolCall(name, params.contains("arguments") ? params["arguments"] : json::object(), call, error)) {
+        if (error.rfind("Unknown tool", 0) == 0) {
+            return ready(jsonResponse(200, mcp::rpcError(id, -32602, error).dump()));
+        }
+        return ready(jsonResponse(200, mcp::rpcResult(id, mcp::toolResult(400, json{{"error", error}}.dump())).dump()));
+    }
+    HttpRequest inner = request;
+    inner.method = call.method;
+    inner.body = call.body;
+    inner.path = "/api/v1/" + call.path;
+    inner.target = inner.path;
+    Reply reply = route(call.method, splitPath("/" + call.path), inner);
+    if (reply.ticket) {
+        auto previous = std::move(reply.finish);
+        reply.finish = [previous, id](const Result& result, HttpResponse& response) {
+            if (previous) {
+                previous(result, response);
+            }
+            response.body = mcp::rpcResult(id, mcp::toolResult(response.status, response.body)).dump();
+            response.status = 200;
+            response.setHeader("Content-Type", "application/json");
+        };
+        return reply;
+    }
+    reply.response.body = mcp::rpcResult(id, mcp::toolResult(reply.response.status, reply.response.body)).dump();
+    reply.response.status = 200;
+    reply.response.setHeader("Content-Type", "application/json");
+    return reply;
 }
 
 Reply Router::presetRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request) {

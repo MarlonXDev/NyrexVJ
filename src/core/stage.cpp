@@ -75,6 +75,11 @@ void normalizeDmx(DmxConfig& config) {
     if (config.artnetHost.empty()) {
         config.artnetHost = "127.0.0.1";
     }
+    config.sacnFirstUniverse = std::clamp(config.sacnFirstUniverse, 1, 63999 - kDmxUniverses);
+    config.sacnPriority = std::clamp(config.sacnPriority, 0, 200);
+    if (config.sacnHost.empty()) {
+        config.sacnHost = "127.0.0.1";
+    }
     if (config.lanes.size() > kMaxDmxLanes) {
         config.lanes.resize(kMaxDmxLanes);
     }
@@ -201,6 +206,71 @@ std::vector<std::uint8_t> artnetDmxPacket(int universe, std::uint8_t sequence, c
 
 int artnetUniverse(const DmxConfig& config, int universeIndex) {
     return (config.artnetNet << 8) | (config.artnetFirstUniverse + universeIndex);
+}
+
+std::vector<std::uint8_t> artSyncPacket() {
+    std::vector<std::uint8_t> packet(14, 0);
+    std::memcpy(packet.data(), "Art-Net", 8);
+    packet[8] = 0x00;
+    packet[9] = 0x52;
+    packet[10] = 0;
+    packet[11] = 14;
+    return packet;
+}
+
+std::vector<std::uint8_t> sacnDataPacket(int universe, std::uint8_t sequence, int priority, const std::uint8_t* cid, const std::string& sourceName, const std::uint8_t* data, int length) {
+    length = std::clamp(length, 1, kDmxChannels);
+    universe = std::clamp(universe, 1, 63999);
+    priority = std::clamp(priority, 0, 200);
+    const size_t total = 126u + static_cast<size_t>(length);
+    std::vector<std::uint8_t> packet(total, 0);
+    const auto put16 = [&](size_t at, unsigned value) {
+        packet[at] = static_cast<std::uint8_t>((value >> 8) & 0xff);
+        packet[at + 1] = static_cast<std::uint8_t>(value & 0xff);
+    };
+    const auto put32 = [&](size_t at, unsigned value) {
+        packet[at] = static_cast<std::uint8_t>((value >> 24) & 0xff);
+        packet[at + 1] = static_cast<std::uint8_t>((value >> 16) & 0xff);
+        packet[at + 2] = static_cast<std::uint8_t>((value >> 8) & 0xff);
+        packet[at + 3] = static_cast<std::uint8_t>(value & 0xff);
+    };
+    put16(0, 0x0010);
+    put16(2, 0x0000);
+    std::memcpy(packet.data() + 4, "ASC-E1.17\0\0\0", 12);
+    put16(16, 0x7000u | static_cast<unsigned>(total - 16));
+    put32(18, 0x00000004u);
+    if (cid) {
+        std::memcpy(packet.data() + 22, cid, 16);
+    }
+    put16(38, 0x7000u | static_cast<unsigned>(total - 38));
+    put32(40, 0x00000002u);
+    const size_t nameLength = std::min<size_t>(sourceName.size(), 63);
+    std::memcpy(packet.data() + 44, sourceName.data(), nameLength);
+    packet[108] = static_cast<std::uint8_t>(priority);
+    put16(109, 0);
+    packet[111] = sequence;
+    packet[112] = 0;
+    put16(113, static_cast<unsigned>(universe));
+    put16(115, 0x7000u | static_cast<unsigned>(total - 115));
+    packet[117] = 0x02;
+    packet[118] = 0xa1;
+    put16(119, 0x0000);
+    put16(121, 0x0001);
+    put16(123, static_cast<unsigned>(length + 1));
+    packet[125] = 0x00;
+    if (data) {
+        std::memcpy(packet.data() + 126, data, static_cast<size_t>(length));
+    }
+    return packet;
+}
+
+std::string sacnMulticastHost(int universe) {
+    universe = std::clamp(universe, 1, 63999);
+    return "239.255." + std::to_string((universe >> 8) & 0xff) + "." + std::to_string(universe & 0xff);
+}
+
+int sacnUniverse(const DmxConfig& config, int universeIndex) {
+    return std::clamp(config.sacnFirstUniverse + universeIndex, 1, 63999);
 }
 
 int vrslCell(int universe, int channel, bool padUniverses) {

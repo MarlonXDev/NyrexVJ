@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/expression.hpp"
+
 #include "core/composition.hpp"
 #include "core/i18n.hpp"
 #include "render/shader_source.hpp"
@@ -254,7 +256,7 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
             ImGui::GetStateStorage()->SetBool(typeKey, true);
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
-            ImGui::SetTooltip("%s", tr("Double-click to type a number."));
+            ImGui::SetTooltip("%s", tr("Double-click to type a number or a formula, for example 1920/4, sin(pi/4) or max(2, 3)."));
         }
         ImGui::PopID();
         ImGui::SameLine(0.0f, 0.0f);
@@ -295,6 +297,22 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
         testValueCellId = widgetId;
     }
     if (typingBefore) {
+        const bool confirming = ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) || ImGui::IsKeyPressed(ImGuiKey_Tab, false) || ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+        if (confirming) {
+            if (ImGuiInputTextState* state = ImGui::GetInputTextState(widgetId)) {
+                const std::string typed(state->GetText(), static_cast<size_t>(std::max(0, state->TextLen)));
+                double evaluated = 0.0;
+                if (!expr::isPlainNumber(typed) && expr::evaluate(typed, evaluated)) {
+                    const std::string number = expr::formatNumber(evaluated);
+                    if (state->TextA.Size < static_cast<int>(number.size()) + 1) {
+                        state->TextA.resize(static_cast<int>(number.size()) + 1);
+                    }
+                    std::memcpy(state->TextA.Data, number.c_str(), number.size() + 1);
+                    state->TextLen = static_cast<int>(number.size());
+                    state->CursorClamp();
+                }
+            }
+        }
         const bool ran = run(id.c_str(), trackWidth);
         changed = ran || stepped;
     } else {

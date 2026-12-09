@@ -56,6 +56,10 @@ Status codes: 200 done, 400 a request that cannot be read or a value out of rang
 
 By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, changing the structure of a composition (assigning clips to cells, effects to slots), recording, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
 
+## MCP
+
+`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets` and `load_preset`. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
+
 ## WebSocket stream
 
 Polling twice a second is fine for a page and poor for an app that wants to follow the show: a fader moved on the stage shows up late, and every poll asks for everything. The optional WebSocket stream keeps one connection open, sends only what changed, and takes control changes on the same connection. **It is off by default and read-only by default.** It runs on the same server, with the same token, the same control ids and the same path to the main thread as the REST API; there is no second control logic. The page of the web interface keeps polling.

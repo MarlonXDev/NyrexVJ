@@ -28,7 +28,7 @@ Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung
 - Plugins für neue Modulationsquellen, Bildquellen und Effekte hinzufügen und ein Plugin in einem eigenen Prozess laufen lassen, damit ein Absturz die Show nicht mitreißt. Siehe [Plugins](#plugins) und [Ein Plugin in einem eigenen Prozess ausführen](#plugins/plugin-process).
 - Looks als Presets speichern, eine ganze Show als Show-Paket auf einen anderen Computer bringen, Community-Pakete teilen und mit ResoPort eine Resolume-Komposition importieren. Siehe [Presets und Sitzungen](#presets).
 - Einen Farblook aus einer LUT-Datei nutzen, HDR-Videos abspielen und die Farbe jeder Anzeige einrichten. Siehe [Farbe: LUTs, HDR-Videos und die Anzeige](#color).
-- Die Oberfläche in sechzehn Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe [Sprachen](#languages) und [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface).
+- Die Oberfläche in 39 Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe [Sprachen](#languages) und [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface).
 
 ## Was ausprobiert wurde {#what-tried}
 
@@ -312,6 +312,7 @@ Das ist die vollständige Liste, Menü für Menü, in der Reihenfolge, in der du
 | Aufnahme-Einstellungen... | Öffnet Einstellungen, Aufnahme. |
 | Netzwerk-Ausgabe starten / Netzwerk-Ausgabe beenden | Startet oder beendet den Stream zu einem anderen Computer oder einem Server. Ausgegraut, bis eine Adresse eingetragen ist. Siehe [Netzwerk-Ausgabe: SRT und RTSP](#live-sources/network-output). |
 | Einstellungen der Netzwerk-Ausgabe... | Öffnet Einstellungen, Ausgabe, wo die Adresse eingetragen wird. |
+| Schnappschuss als Clip | Speichert das Bild, das hinausgeht, als Bild-Clip und legt es in den ausgewählten Layer. Siehe [Schnappschuss als Clip](#recording/snapshot). |
 | Offline-Render ... | Öffnet das Fenster Offline-Render. Siehe [Offline-Render](#recording/record-offline). |
 | Zusammenarbeit... | Öffnet das Fenster Zusammenarbeit. Siehe [Zusammenarbeit: gemeinsam an einem Projekt arbeiten](#sync/sync-collab). |
 | Per Spout an OBS senden | Startet oder beendet Spout, mit dem Sender-Namen aus Einstellungen, Ausgabe. Ausgegraut, wo Spout nicht verfügbar ist. Siehe [Das Bild an OBS schicken](#outputs/obs). |
@@ -333,6 +334,8 @@ Das ist die vollständige Liste, Menü für Menü, in der Reihenfolge, in der du
 | Zeitleiste ausführen | Der Hauptschalter der Show-Zeitleiste. Anfangs ist er aus. Siehe [Einschalten](#timeline/timeline-on). |
 | Fenster der Show-Zeitleiste anzeigen | Zeigt oder versteckt das Zeitleisten-Fenster. |
 | Zeitleiste platzieren | Ein Untermenü: Unten andocken, Rechts andocken und Als frei schwebendes Fenster. |
+| Show-Notizen... | Öffnet ein Textfenster für Notizen, die mit der Komposition gespeichert werden. Siehe [Show-Notizen](#timeline/show-notes). |
+| Clip-Uhr... | Öffnet eine große Uhr mit der Zeit des Clips auf einem Layer. Siehe [Clip-Uhr](#timeline/clip-clock). |
 | Dashboard... | Öffnet das Dashboard, eine Reihe von Reglern mit Kurven. Siehe [Dashboard: Regler mit Kurven](#modulation/dashboard). |
 | Clip-Ton... | Öffnet das Fenster Clip-Ton. Siehe [Clip-Ton](#video/clip-sound). |
 | Medienverwaltung... | Öffnet die Medienverwaltung. Siehe [Medienverwaltung](#video/media-manager). |
@@ -593,6 +596,15 @@ Die Leiste zeigt, wie viele Zellen gewählt sind, zum Beispiel 4 Zellen ausgewä
 
 Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese Zahlen nicht, prüf sie also nach dem Verschieben von Zellen mit Folgeaktion.
 
+## Farben für Zellen {#cell-colors}
+
+Du kannst einer Zelle eine Farbe geben, um deine Clips nach Stimmung, Songteil oder DJ zu ordnen. Klick mit rechts auf eine Zelle, öffne Farbe und wähl eine von acht Farben, oder Keine Farbe, um sie zu entfernen. Die Zelle zeigt dann einen farbigen Streifen. Die Farbe ändert das Bild nicht.
+
+- Sind mehrere Zellen ausgewählt, bekommen alle die Farbe, und das Menü sagt das.
+- Gleiche Farbe für die ganze Ebene und Gleiche Farbe für die ganze Spalte färben eine ganze Zeile oder Spalte auf einmal.
+- Die Farben sind Rot, Orange, Gelb, Grün, Cyan, Blau, Lila und Pink. Sie werden mit der Komposition und dem Deck gespeichert und mit der Zelle kopiert und eingefügt.
+- Kommt ein anderer Clip in die Zelle oder wird sie geleert, verschwindet die Farbe.
+
 ## Die Layer-Leiste neben dem Raster {#layer-row}
 
 Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Punkte breit (größer mit der Oberflächengröße). Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.
@@ -607,7 +619,7 @@ Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er
 
 - **Clip stoppen**, **Vorheriger Clip** und **Nächster Clip**.
 - **Crossfader-Bus** (Neutral, A, B).
-- **Auto Pilot** (Aus, Nächster, Vorheriger, Zufall). Es ist der Layer-Autopilot des Clip-Fensters, siehe [Follow-Aktionen und Transport](#clip-window/clip-transport).
+- **Auto Pilot** (Aus, Nächster, Vorheriger, Zufall, Mischen, jeder Clip einmal). Es ist der Layer-Autopilot des Clip-Fensters, siehe [Follow-Aktionen und Transport](#clip-window/clip-transport).
 - **Übergang**: Aus oder einer der Übergangstypen (dieselbe Liste wie bei den Deck-Übergängen) und ein Regler für die Dauer von 0 bis 10 Sekunden. Wählst du einen Typ bei Dauer 0, wird 1 Sekunde gesetzt. Bei 0 wechselt der Clip sofort, wie bisher. Bei einer Dauer über 0 blendet das alte Bild des Layers mit dem gewählten Typ ins neue. Während der Überblendung hält der Layer zwei zusätzliche Bilder und gibt sie nach 300 Bildern Ruhe wieder frei. Ein Deck-Wechsel behält seinen eigenen Übergang, siehe [Decks und Übergänge](#decks).
 - **MIDI lernen** für die drei Fader, Stopp, Bypass, Solo, vorherigen und nächsten Clip, die beiden Busse, die drei Auto-Pilot-Arten und die Übergangsdauer. Der nächste Regler oder die nächste Taste, die du bewegst, wird zugewiesen.
 - **Fader und Übergang zurücksetzen** setzt M, A und V und den Übergang zurück.
@@ -624,6 +636,16 @@ Der Kopf der Leiste zeigt den Namen des Arbeits-Decks, einen kleinen Knopf, der 
 Jeder Regler hat eine ID, so erreichen ihn MIDI, OSC, die Weboberfläche, die REST-API, die Timeline und der Ereignisgraph: `layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `layer/N/previous`, `layer/N/next`, `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random`, `layer/N/transition-time`, `master/mix`, `master/level`, `sound/master/level`, `master/stop` und die Crossfader-Ziele aus [Busse, Gruppen und der Crossfader](#layers/crossfader-mixer).
 
 > Tipp: Mit Rechtsklick auf einen Regler setzt du ihn auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Die Felder Minus und Plus links vom Balken ändern den Wert um ein Prozent des Bereichs (ganze Zahlen um eins) und wiederholen sich, solange du sie hältst; um einen Wert einzutippen, doppelklicke die Zahl oder den Balken oder halte `Strg` und klicke den Balken; `Eingabe` bestätigt und `Esc` bricht ab. Felder, die du mit der Maus ziehst, nehmen eine getippte Zahl an, wenn du sie ohne Bewegung anklickst.
+
+## Sperren, Fader-Start und der erste Clip {#layer-lock}
+
+Drei Schalter im Rechtsklick-Menü eines Layers ändern, wie der Layer Clips startet und stoppt. Jeder zeigt eine kleine Markierung am Layer in der Leiste, und sein Tooltip sagt, was er tut.
+
+- **Inhalt sperren.** Solange er an ist, behält der Layer den Clip, der spielt: Kein anderer Clip startet darauf, weder per Klick, Spalte, Taste, MIDI, OSC, Weboberfläche noch per Follow-Aktion, und der Clip lässt sich nicht stoppen. Zelle leeren ist für die spielende Zelle ausgegraut. Deckkraft, Effekte und alles andere wirken weiter. Nimm es für ein Logo oder einen Hintergrund, der die ganze Show über bleiben muss.
+- **Fader-Start.** Jedes Mal, wenn der Fader des Layers von null hochkommt, startet der Clip wieder von vorn. Zieh den Fader runter, wähl den Moment, schieb ihn hoch, und der Clip läuft ab seinem ersten Bild.
+- **Ersten Clip beim Laden starten.** Wird eine Komposition oder ein Deck geladen, startet der Layer den Clip in seiner ersten belegten Zelle von selbst. Ohne den Schalter beginnt eine geladene Komposition wie bisher mit leeren Layern.
+
+Alle drei werden mit der Komposition gespeichert und sind anfangs aus. Eine Komposition, bei der keiner an ist, wird wie bisher gespeichert.
 
 ## Auf den Takt starten {#quantize}
 
@@ -786,6 +808,17 @@ Deckkraft blendet den Layer von unsichtbar bis voll sichtbar ein. Ein Layer mit 
 
 Dieselben 14 Modi und ein Deckkraft-Regler gibt es auch für jeden Effekt in einem Slot (bei einem Layer, bei einer Gruppe und beim Master) und für jede der beiden Gruppen. Ein Mischmodus wirkt innerhalb des Busses oder der Gruppe des Layers, siehe [Busse, Gruppen und der Crossfader](#layers/crossfader-mixer).
 
+## Die Layer darunter maskieren {#layer-mask}
+
+Ebenen darunter maskieren im Rechtsklick-Menü eines Layers macht aus dem Layer eine Maske. Der Layer selbst ist nicht zu sehen. Seine Helligkeit stanzt das Bild von allem darunter aus: Wo die Maske weiß ist, bleiben die Layer darunter, wo sie schwarz ist, werden sie schwarz, und Grau dunkelt sie ab. Ein Text-Clip, eine Form aus dem Clip Creator oder ein Schwarzweiß-Video sind gute Masken.
+
+- Die Layer über der Maske bleiben unberührt, du kannst also einen Rahmen oder ein Logo über das ausgestanzte Bild legen.
+- Die Deckkraft des Masken-Layers bestimmt, wie stark er stanzt: Bei null wird nichts ausgestanzt.
+- Die Effekte des Masken-Layers verändern die Maske, ein Weichzeichner gibt ihr zum Beispiel weiche Kanten.
+- Solange der Schalter an ist, wird der Mischmodus des Layers nicht benutzt. Schalte ihn aus, und der Layer wird wieder mit seinem Mischmodus gezeichnet.
+
+Der Schalter wird mit der Komposition gespeichert. Eine Komposition ohne Maske wird wie bisher gespeichert.
+
 ## Bypass, Solo und Stopp {#bypass-solo}
 
 Bypass überspringt einen Layer, als wäre er nicht da, samt allen Effekten, und behält seinen Clip. Solo zeigt nur die Layer mit Solo, und du kannst mehr als einen auf Solo setzen. Stopp nimmt den laufenden Clip vom Layer. Bypass und Solo sind die Knöpfe **B** und **S** im Layer-Fenster und in der Layer-Leiste, Stopp ist der Knopf **X** in der Leiste. Alle drei sind auch per OSC und MIDI erreichbar.
@@ -813,6 +846,18 @@ Mit x als Position des Crossfaders von 0 (A) bis 1 (B) geben die vier Verläufe 
 
 Das Bild eines Busses ist durchsichtig, wo kein Layer gezeichnet wurde, ein Layer allein auf seinem Bus sieht also genauso aus wie in der einfachen Mischung. Die Regler des Crossfaders stehen im Bereich Mixer des Master-Fensters, siehe [Mixer](#master/master-mixer). Der Monitor fügt nur kleine Bilder hinzu, solange er an ist.
 
+## Die Tasten A, - und B {#crossfader-buttons}
+
+Die Tasten A, - und B am Crossfader bringen ihn zu A, in die Mitte oder zu B. Wie sie das tun, stellst du im Rechtsklick-Menü der Komposition ein, unter Crossfader, Die Tasten A, - und B. Im selben Menü stehen auch Zu A, Mitte und Zu B.
+
+| Wahl | Was ein Druck tut |
+| --- | --- |
+| Springen | Der Crossfader springt sofort zur Taste. So war es bisher. |
+| Springen und zurück | Der Crossfader bleibt bei der Taste, solange du sie hältst, und geht beim Loslassen dahin zurück, wo er war. Gut für einen kurzen Blitz der anderen Seite. |
+| Ausblenden | Der Crossfader gleitet in der Blendzeit zur Taste, 0,05 bis 30 Sekunden, anfangs 1 Sekunde. Bewegst du den Crossfader von Hand, hört das Gleiten auf. |
+
+Die Tasten `Strg+Umschalt+Pfeil links`, `Strg+Umschalt+Pfeil runter` und `Strg+Umschalt+Pfeil rechts` drücken A, - und B von der Tastatur aus und folgen derselben Wahl. Wahl und Blendzeit werden mit der Komposition gespeichert.
+
 ## Der Layer-Übergang {#layer-transition}
 
 Ein Layer kann von seinem alten Clip in den neuen überblenden, wenn der Clip wechselt. Das ist der Layer-Übergang, und er ist nicht der Deck-Übergang. Du stellst ihn pro Layer im Menü der Layer-Leiste ein (Rechtsklick auf den Block des Layers, dann Übergang). Du wählst Aus oder einen der 15 Übergangstypen der Decks und eine Dauer von 0 bis 10 Sekunden. Bei 0 wechselt der Clip sofort. Über 0 blendet das letzte Bild des Layers, nach seinen Effekten aufgenommen, mit dem gewählten Typ in den neuen Clip, so wie ein Deck in das nächste überblendet.
@@ -824,6 +869,16 @@ Solange ein Layer eine Dauer über 0 hat, hält er für die Überblendung zwei z
 Jeder Layer hat vier Effekt-Slots, die von Slot 1 bis Slot 4 auf das Bild des Layers wirken, nach seiner Clip-Transformation und seiner Layer-Transformation. In jedem Slot wählst du einen Effekt, und jeder Effekt hat seine eigenen Regler, einen Regler Deckkraft und eine Liste Mischen und eine Zeile für die Reaktion auf die Musik. Ein Rechtsklick auf die Effektliste bietet Effekt kopieren, Effekt einfügen, Nach oben, Nach unten und Diesen Effekt entfernen. B umgeht einen Effekt und X leert den Slot. Du kannst auch einen Slot auf einen anderen ziehen, um die Reihenfolge zu ändern. Behält einer der Effekte sein letztes Bild (ein Rückkopplungs-Effekt), zeigt das Rack den Haken Rückkopplung einfrieren und den Knopf Rückkopplung zurücksetzen. Sie gelten für alle Rückkopplungs-Effekte, nicht nur für diesen Layer.
 
 Das ist alles dasselbe Rack, das auch der Master und die beiden Gruppen haben. Die Einzelheiten zu den Reglern, zur Reaktion auf die Musik, zu den Rückkopplungs-Effekten und zu den einzelnen Effekten stehen unter [Effekte](#effects), die Zwischenablage unter [Kopieren, einfügen und die Reihenfolge ändern](#presets/clipboard).
+
+## Effekte auf andere Layer {#effects-to-layers}
+
+Das Rechtsklick-Menü eines Layers hat Effekte auf andere Ebenen. Damit wandern Effektketten zwischen Layern, ohne die Clips anzufassen.
+
+- **Diese Effekte auf alle Ebenen kopieren.** Jeder Layer bekommt dieselben Effekte mit denselben Werten wie dieser Layer. Die Effekte, die die anderen Layer vorher hatten, werden ersetzt.
+- **Nur die Effekte hier einfügen.** Nach Kopieren auf einem Layer nimmt das nur die Effekte des kopierten Layers. Die Clips dieses Layers bleiben.
+- **Nur die Effekte in alle Ebenen einfügen.** Dasselbe für alle Layer auf einmal.
+
+Jeder davon ist ein Schritt für Rückgängig. Liegt statt eines Layers eine Zelle oder ein Effekt in der Zwischenablage, sind die beiden Einfügen-Punkte ausgegraut.
 
 ## Bilder verschieben, skalieren und drehen {#transform}
 
@@ -914,6 +969,22 @@ Unter Folgeaktion legst du fest, was der Layer als Nächstes spielt und wann. Da
 
 Der Ebenen-Autopilot bietet dieselbe Liste mit Aus statt Wie die Ebene und Nichts tun und gilt für jeden Clip des Layers, dessen Folgeaktion auf Wie die Ebene steht. Ein Start von Hand, das Leeren des Layers oder der Wechsel des Decks starten die Zeit neu. Der Zufallswert wird im Preset gespeichert, derselbe Wert ergibt also nach demselben Start dieselbe Reihenfolge. Der Zufallswert ist ein Zahlenfeld unter dem Autopilot. Transport zurücksetzen erscheint, wenn etwas von den Standardwerten abweicht, und setzt Auslösemodus, Startverhalten, Quantisierung, Spalten-Trigger ignorieren und Folgeaktion dieses Clips zurück.
 
+## Mischen, jeder Clip einmal {#follow-bag}
+
+Der Layer-Autopilot und die Follow-Aktionen haben neben Nächster, Vorheriger und Zufall die Wahl Mischen, jeder Clip einmal. Zufall kann denselben Clip zweimal hintereinander wählen und einen Clip lange auslassen. Mischen spielt jede belegte Zelle des Layers einmal in gemischter Reihenfolge, und erst wenn alle gespielt haben, mischt es neu. Der Clip, der gerade gespielt hat, ist nie der erste der neuen Runde, an der Nahtstelle wiederholt sich also nichts.
+
+Die Runde gilt pro Layer, solange das Programm läuft. Versionen vor 0.122.0 kennen diese Wahl nicht und übergehen sie.
+
+## Tempo und Richtung aller Clips {#all-clips-speed}
+
+Klick mit rechts auf die Kompositionszeile und öffne Tempo aller Clips. Die Einstellung wirkt zusätzlich zum Tempo jedes Layers und Clips, die Clips behalten also ihr Tempo im Verhältnis zueinander.
+
+- **<<** spielt alle Clips rückwärts, **||** hält alle an und **>>** spielt sie wieder vorwärts.
+- **Geschwindigkeit** geht von 0 bis zum Vierfachen. Normal setzt sie auf 1 zurück.
+- Solange das Tempo nicht normal ist, sagt das der Tooltip der Kompositionszeile, und sie zeigt eine kleine Markierung.
+
+Es wirkt auf Videos, Bildfolgen und jeden Clip, der auf der Uhr des Layers läuft, etwa Shader, Text und 3D-Szenen. Live-Quellen wie Kameras und NDI werden nicht gebremst. Die Einstellung wird mit der Komposition gespeichert, eine mit normalem Tempo wie bisher.
+
 ## Look und Farbe {#look}
 
 Der Bereich Look hat Geschwindigkeit und Skalierung. Geschwindigkeit reicht vom 0,1- bis zum 4-Fachen und ändert, wie schnell sich der Clip bewegt, Skalierung zoomt den Clip vom 0,25- bis zum 4-Fachen. Beide starten bei 1, beide sind Reglerkurven, die kleine Werte leicht einstellbar machen, und beide gehören zum Layer, sie bleiben also erhalten, wenn du den Clip auf diesem Layer wechselst.
@@ -983,6 +1054,16 @@ Unter den Reglern eines Effekts stehen **Deckkraft** und **Mischen**. Deckkraft 
 - Wähl einen Effekt aus der Liste im Slot selbst.
 
 ![Der Tab Bibliothek in der Ansicht Effekte](effects-library.webp)
+
+## Presets eines Effekts {#effect-presets}
+
+Eine Einstellung eines Effekts, die dir gefällt, kannst du als Preset dieses Effekts behalten und auf jedem Layer, jedem Clip oder dem Master wieder benutzen. Klick mit rechts auf den Effekt-Slot und öffne Presets dieses Effekts.
+
+- Tipp unter Aktuelle Werte als Preset speichern einen Namen ein und drück Speichern oder `Eingabe`. Das Preset behält alles, was Effekt kopieren kopieren würde: die Werte, die Musikreaktionen und den Bypass.
+- Darüber stehen die Presets des Effekts. Ein Klick lädt eines in den Slot, als ein Schritt für Rückgängig.
+- Klick mit rechts auf ein Preset in der Liste und wähl Dieses Preset löschen, um seine Datei zu entfernen.
+
+Ein Name hat bis zu 40 Buchstaben, Zahlen, Leerzeichen, - oder _. Speichern unter einem vorhandenen Namen ersetzt dieses Preset. Jeder Effekt hat seine eigene Liste mit bis zu 200 Presets, ein Preset von Blur erscheint also nur bei Blur. Die Dateien liegen im Ordner `effect_presets` des Datenordners, ein Ordner pro Effekt, mit der Endung `.nyxfxp`, und lassen sich auf einen anderen Rechner kopieren.
 
 ## Auf die Musik reagieren {#effect-react}
 
@@ -1222,6 +1303,19 @@ Sie zeigen Felder mit echten Werten statt Reglern von 0 bis 1, und sie haben wed
 | Transform | Verschiebt, skaliert und dreht das Bild an dieser Stelle der Kette. | **Position X** und **Position Y** gehen von -200 % bis 200 % des Bildes, positives Y bewegt nach oben. **Skalierung** geht von 0,05 bis 8 (bei ausgeschalteter Skalierung koppeln gibt es Skalierung X und Skalierung Y). **Drehung** geht von -360 bis 360 Grad. **Anker X** und **Anker Y** (0 bis 1) legen den Punkt fest, um den gedreht und skaliert wird. Das sind Felder mit echten Werten, keine Regler von 0 bis 1. |
 | Slice Transform | Setzt das Bild an dieser Stelle der Kette in das Rechteck einer Slice einer Ausgabe. | **Slice** wählt die Slice, aufgeführt als Ausgabe 1 / Name der Slice. **Anpassung** ist Einpassen, Füllen, Strecken oder Originalgröße. Darunter stehen dieselben Felder wie bei Transform. |
 | Smooth Transform | Der Transform-Effekt mit Verzögerung: Das Bild gleitet zu den Werten, statt zu springen. | **Gleiten:** **Gleiten** ist die Halbwertszeit des Gleitens, von 0 bis 4 Sekunden (4 Sekunden mal das Quadrat des Reglers): 0 folgt sofort, 0,25 sind 0,25 Sekunden, 0,5 ist 1 Sekunde und 1 sind 4 Sekunden. Darunter stehen dieselben Felder wie bei Transform. |
+
+## Strokes {#strokes-effect}
+
+Strokes malt das Bild mit kurzen Pinselstrichen neu, wie ein schnelles Gemälde. Die Striche folgen den Kanten des Bildes, Umrisse bleiben also erkennbar.
+
+| Regler | Was er tut |
+| --- | --- |
+| Pinselgröße | Wie breit ein Strich ist |
+| Strichlänge | Wie lang ein Strich entlang der Kanten gezogen wird |
+| Richtung | Der Winkel der Striche in flachen Flächen, wo das Bild keine Kante hat, der sie folgen könnten |
+| Detail | Wie viel von der feinen Struktur des Bildes durch die Striche scheint |
+
+Wie jeder Effekt kann er auf die Musik reagieren, siehe [Auf die Musik reagieren](#effects/effect-react). Er wird in einem Durchgang gezeichnet.
 
 ## Optischer Fluss und Fluss-Effekte {#effect-flow}
 
@@ -2392,6 +2486,28 @@ Der Editor hat keine Suche, keine mehreren offenen Dateien, keine Autovervollst�
 
 > Tipp: Lass den Editor neben dem Ausgabefenster offen, während du an einem Shader arbeitest.
 
+## Suchen, Ersetzen, Zeilen und Bausteine {#shader-editor-tools}
+
+Der Editor hat die Werkzeuge, die du aus einem Code-Editor kennst. Keines davon ändert, wie der Shader kompiliert wird, sie sparen nur Tipparbeit.
+
+- **Suchen und Ersetzen.** `Strg+F` öffnet die Suchleiste über dem Text, `Strg+H` öffnet sie mit dem Feld zum Ersetzen. Jeder Treffer wird im Text markiert, die Leiste zeigt, beim wievielten von wie vielen Treffern du bist, `Eingabe` geht zum nächsten Treffer und `Umschalt+Eingabe` zum vorherigen. Groß/klein beachten entscheidet, ob Groß- und Kleinschreibung passen müssen. Ersetzen ändert den aktuellen Treffer und geht zum nächsten, Alle ersetzen ändert alle Treffer auf einmal und sagt, wie viele es waren. `Esc` oder Ersetzen ausblenden schließt die Leiste.
+- **Zu einer Zeile gehen.** `Strg+G` öffnet ein kleines Feld. Tipp die Zeilennummer ein und drück `Eingabe` oder Los. Eine Zahl hinter dem Ende springt zur letzten Zeile.
+- **Zeilen.** `Strg+D` dupliziert die Zeile mit dem Cursor oder alle Zeilen der Auswahl darunter. `Alt` mit Pfeil hoch oder runter schiebt diese Zeilen nach oben und unten. Beides ist ein Schritt für Rückgängig.
+- **Klammern.** Steht der Cursor neben einer Klammer, werden die Klammer und ihr Gegenstück markiert, für `( )`, `[ ]` und `{ }`. Eine Klammer ohne Gegenstück wird nicht markiert.
+- **Zoom.** Halte `Strg` und dreh das Mausrad über dem Text, um ihn größer oder kleiner zu machen, von 60 bis 250 Prozent. Die Größe bleibt, solange der Editor offen ist.
+
+**Bausteine.** Das Menü Einfügen enthält 17 fertige GLSL-Funktionen in fünf Gruppen. Ein Klick setzt die Funktion über `void mainImage` oder `void main`, sodass du sie von dort aufrufen kannst, und der Editor meldet Eingefügt. Den Aufruf schreibst du selbst.
+
+| Gruppe | Bausteine |
+| --- | --- |
+| Color | HSV to RGB, Cosine palette, Brightness of a color |
+| Noise | Hash (random number), Value noise, Fractal noise (fbm) |
+| Shapes | Circle distance, Box distance, Line segment distance, Soft edge from a distance, Smooth union |
+| Space | Rotate 2D, Mirror into segments (kaleidoscope), Polar coordinates, Repeat space |
+| Motion | Ease in and out, Pulse on the beat |
+
+Die Namen der Bausteine stehen in der Sprache der Oberfläche im Menü, in dieser Tabelle englisch. Die Tasten `Strg+F`, `Strg+H`, `Strg+G`, `Strg+D` und `Alt` mit den Pfeiltasten gehören zum Text und lassen sich wie die anderen Texttasten keiner anderen Aktion geben. Die Fußzeile des Editors nennt sie.
+
 ## Plugin-Effektformate {#shader-plugins}
 
 NyrexVJ lädt keine FFGL-, VST3- oder CLAP-Plugins. Im Programm gibt es keinen Code dafür, und mit einem echten Plugin dieser Formate wurde nichts ausprobiert. Das Dokument docs/EFFECT_PLUGIN_FORMATS.md des Projekts liest die öffentlichen Quellen zu den drei Formaten, ihre Lizenzen und die Fragen, die noch offen sind. Nichts davon ist gebaut.
@@ -2566,6 +2682,31 @@ Der Clip Creator baut deine eigenen 3D-Szenen aus Formen, Modellen und Lichtern.
 - Die rechte Spalte ist der Inspektor für das, was du gewählt hast. Ein Objekt hat Name, Sichtbar, Zählt für den Kamera-Ausschnitt, Eltern, Transformation (Position, Drehung, Skalierung und Wiederholen, ein Ring oder eine Reihe von Kopien), Material mit seinen Texturen, Animation und Audio. Ein Licht hat eigene Einstellungen, und Szene, Kamera und Himmel hat die Kameras, den Himmel und den Kasten Hintergrund.
 
 ![Der Clip Creator mit einer Kugel, der Objektliste und den Material-Einstellungen](creator.webp)
+
+## Bewegen, Drehen und Skalieren in der Vorschau {#creator-gizmos}
+
+Du kannst die Szene direkt in der Vorschau bearbeiten, ähnlich wie in einem 3D-Programm. Die Knopfreihe oben links in der Vorschau wählt das Werkzeug: Auswählen, Bewegung, Drehen und Skalierung. Raster und Einrasten daneben schalten das Bodenraster und die Schritte ein und aus. Die Werkzeuge wirken, solange Freie Kamera an ist.
+
+- **Auswählen** (`Q`): Ein Klick auf ein Objekt oder ein Licht im Bild wählt es aus, genau wie ein Klick in der Liste links. Ein Licht ist als kleine Markierung gezeichnet. Ziehen auf einer leeren Stelle dreht die Kamera um die Szene.
+- **Bewegung** (`G`): Am ausgewählten Objekt erscheinen drei Pfeile, rot für X, grün für Y und blau für Z. Zieh an einem Pfeil, um das Objekt nur entlang dieser Achse zu verschieben. Ein Punktlicht lässt sich genauso verschieben.
+- **Drehen** (`R`): Es erscheinen drei Ringe. Rot dreht um X, grün um Y und blau um Z. Zieh entlang eines Rings, um das Objekt zu drehen.
+- **Skalierung** (`S`): Es erscheinen drei Griffe mit kleinen Kästchen. Zieh an einem, um das Objekt entlang dieser Achse länger oder kürzer zu machen, oder zieh am weißen Kästchen in der Mitte, um es gleichmäßig zu skalieren.
+
+Pfeile und Ringe folgen den Achsen der Szene, nicht denen des Objekts, Rot zeigt also immer entlang X der Welt. Ein Griff leuchtet auf, wenn die Maus darüber ist. Ein Ziehen ist ein Schritt für Rückgängig, und die Zahlen im Inspektor rechts laufen beim Ziehen mit. Mit Einrasten geht Bewegung in Schritten von 0,1, Drehen in Schritten von 15 Grad und Skalierung in Schritten von 0,1. Halte beim Ziehen `Strg`, um für dieses eine Ziehen das Gegenteil zu bekommen: frei mit Einrasten an, in Schritten mit Einrasten aus.
+
+Raster zeichnet den Boden mit der roten X-Achse und der blauen Z-Achse durch die Mitte der Szene. Mit Freie Kamera an zeigt ein kleines Achsenkreuz unten links, wohin X, Y und Z von deinem Blickpunkt aus zeigen. Ziehen mit der mittleren oder der rechten Maustaste dreht die Kamera jederzeit um die Szene, auch über einem Objekt, und das Mausrad zoomt. `Pos1` setzt die Ansicht auf den Anfang zurück.
+
+| Taste | Was sie tut |
+| --- | --- |
+| `Q`, `G`, `R`, `S` | Auswählen, Bewegung, Drehen, Skalierung |
+| `Umschalt+A` | Öffnet das Menü Objekt hinzufügen |
+| `Umschalt+D` | Dupliziert das ausgewählte Objekt oder Licht |
+| `X` | Löscht das ausgewählte Objekt oder Licht |
+| `Pos1` | Setzt die Vorschaukamera auf den Anfang zurück |
+
+Die Tasten wirken, solange der Clip Creator den Fokus hat und du nicht in ein Feld tippst. Du kannst sie unter Einstellungen, Tastenkürzel in der Gruppe Clip Creator ändern. Ein neues Objekt aus Objekt hinzufügen ist sofort ausgewählt, sodass du gleich an seinen Pfeilen ziehen kannst.
+
+> Hinweis: Die Rechnung hinter den Griffen (Projektion, Treffer und Ziehen) ist durch automatische Prüfungen abgedeckt, und die Vorschau lief in einem Skripttest auf einem Software-Renderer. Ziehen mit einer echten Maus auf einer echten Grafikkarte wurde vor dieser Version nicht ausprobiert.
 
 ## Objekte, Materialien und Animation {#creator-objects}
 
@@ -3459,6 +3600,15 @@ Kann eine LUT nicht benutzt werden, zeigen die Regler eine farbige Zeile, und da
 | Die LUT konnte nicht geladen werden: unknown line: ... | Die Datei hat eine Zeile, die der Leser nicht kennt | Öffne die Datei in einem Texteditor und sieh dir die genannte Zeile an, oder gib sie neu aus |
 | Farbstufe nicht verfügbar: die Grafikkarte konnte das Ziel für die Farbstufe nicht erzeugen | Auf der Grafikkarte ist kein Platz für das zusätzliche Bild | Gib Grafikspeicher frei, zum Beispiel indem du andere Programme schließt, die die Grafikkarte nutzen |
 
+## Der Effekt LUT {#lut-effect}
+
+Der Effekt LUT legt einen `.cube`-Look auf einen Layer, einen Clip oder den Master statt auf einen ganzen Ausgang. Füg ihn wie jeden anderen Effekt hinzu. Unter seinen Reglern zeigt eine Liste die `.cube`-Dateien des LUT-Ordners, wähl eine unter .cube-Datei wählen. Stärke blendet zwischen dem Bild ohne den Look (0) und dem vollen Look (1).
+
+- LUT-Ordner öffnet den Ordner `luts` im Datenordner. Leg die `.cube`-Dateien aus deinem Grading-Programm dort ab, und sie erscheinen sofort in der Liste.
+- Die Datei wird mit denselben Regeln und Grenzen gelesen wie eine LUT eines Ausgangs, siehe [Wenn eine LUT abgelehnt wird](#color/color-lut-errors). Eine Datei, die sich nicht lesen lässt, lässt das Bild, wie es ist.
+- Der Slot merkt sich nur den Namen der Datei. Öffnest du die Komposition auf einem Rechner, auf dem die Datei fehlt, zeigt der Effekt Diese .cube-Datei liegt nicht im LUT-Ordner und lässt das Bild unverändert durch. Kopier die Datei dort in den LUT-Ordner.
+- Mehrere LUT-Effekte können dieselbe Datei benutzen. Sie wird nur einmal geladen.
+
 ## HDR-Videos {#color-hdr}
 
 Manche Videos sind für HDR-Bildschirme gemacht (die Übertragungskurven PQ und HLG). Auf einem normalen Bildschirm sehen sie flau und grau aus, und der Video-Monitor sagt, dass die Datei HDR ist. HDR-Videos auf SDR abbilden (Tone Mapping) unter Einstellungen, Leistung, Farbe macht daraus ein normales Bild, während die Grafikkarte die Farben des Videos umrechnet.
@@ -3669,6 +3819,12 @@ Die Show wird nie von einem Aufnahmeproblem angehalten, und der Render-Thread wa
 | Das Programm oder der Computer bleibt während der Aufnahme stehen | Mit Datei nach einem Absturz lesbar halten (standardmäßig an, für MP4 und MOV) wird die Datei in Fragmenten geschrieben, die auf die Platte geschrieben werden, sodass sich bis kurz vorher Aufgenommenes noch abspielen lässt. Eine MKV-Datei oder eine Datei, die mit ausgeschalteter Option aufgenommen wurde, öffnet sich in vielen Playern vielleicht nicht |
 | Abbrechen und löschen | Die Datei wird gelöscht |
 
+## Schnappschuss als Clip {#snapshot}
+
+Ausgabe, Schnappschuss als Clip nimmt das Bild, das gerade hinausgeht, und macht daraus einen Bild-Clip. Das Bild wird als PNG-Datei im Ordner `snapshots` des Datenordners gespeichert, kommt in die Bibliothek und in die erste freie Zelle des ausgewählten Layers im Arbeits-Deck, und eine Meldung nennt Layer und Spalte. Hat der Layer keine freie Zelle, kommt der Clip nur in die Bibliothek, und die Meldung sagt das.
+
+Der Schnappschuss hat die Größe der Komposition. Nimm ihn, um einen Moment eines Feedback-Effekts oder einer erzeugten Szene festzuhalten und später als Standbild zurückzuholen.
+
 ## Offline-Render {#record-offline}
 
 Die Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render macht ein Video der Show in ihrem eigenen Tempo, Bild für Bild, sodass dieselbe Show zweimal dieselben Bilder ergibt, und eine Warteschlange lässt mehrere Renderings nacheinander laufen. Er nutzt denselben Encoder wie die Aufnahme und ist aus, bis du ihn erlaubst.
@@ -3688,6 +3844,14 @@ Die Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render macht 
 **Grenzen.** Ein Job stoppt mit einem Fehler, wenn das Programm mehr Speicher braucht als das Limit (anfangs 3.072 MB) oder wenn die Platte fast voll ist. Höchstens 3840 x 2160 Pixel, 6 Stunden und 1.500.000 Bilder pro Job.
 
 > Tipp: Probiere zuerst einen kurzen Job von ein paar Sekunden. Das Fenster zeigt die geschätzte Dateigröße und warnt, wenn im Ordner vielleicht nicht genug Platz ist.
+
+## Einen Clip rendern {#offline-clip}
+
+Klick mit rechts auf eine Zelle mit einem Clip und wähl Diesen Clip als Videodatei rendern.... NyrexVJ stellt einen Auftrag in die Offline-Warteschlange, der nur diesen Clip mit den Effekten seines Layers auf einer sonst leeren Komposition rendert. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange, und der Auftrag läuft wie jeder andere.
+
+- Die Länge ist die Länge des Clips geteilt durch sein Tempo. Ein Clip ohne feste Länge, etwa ein Shader oder ein Text, rendert 10 Sekunden.
+- Format, Größe, Bildrate und Ordner kommen aus dem Fenster Offline-Render, so wie sie dort eingestellt sind.
+- Nimm es, um einen erzeugten Clip in ein Video zu verwandeln, das auf einem Rechner ohne NyrexVJ läuft, oder um schwere Effekte in eine Datei zu backen.
 
 ## Was ein Rendern wiederholbar macht {#offline-same}
 
@@ -3937,6 +4101,30 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json
 ```
 
 Der Pfad in der ersten Zeile ist der Datenordner unter Linux. Ein Schreibzugriff läuft durch dasselbe Steuersystem wie eine OSC-Nachricht, es gibt also keinen zweiten Satz von Regeln. Die API kann keine Presets speichern oder löschen, die Struktur einer Komposition nicht ändern, nicht aufnehmen, keine Dateien hochladen und keine mehreren Benutzer verwalten. Die häufigen Statuscodes sind 200 für erledigt, 400 für eine Anfrage, die sich nicht lesen lässt, oder einen Wert außerhalb des Bereichs, 401 für ein fehlendes oder falsches Token, 403 für einen Host oder Origin, der nicht erlaubt ist, 404 für etwas Unbekanntes, 409 für eine leere Zelle oder ein leeres Deck, 429 für zu viele Anfragen und 503, wenn das Programm nicht innerhalb einer Sekunde antwortete.
+
+## KI-Assistenten über MCP {#mcp}
+
+Derselbe Server beantwortet unter `POST /api/v1/mcp` das Model Context Protocol (MCP). Ein KI-Assistent, der MCP spricht, kann dann den Zustand von NyrexVJ lesen und Clips starten, Steuerungen setzen und Decks wechseln, nach denselben Regeln wie die REST-API. Die Anfrage braucht denselben Token wie jede andere API-Anfrage.
+
+| Werkzeug | Was es tut |
+| --- | --- |
+| `get_status` | Tempo, aktives Deck, welcher Clip auf jedem Layer spielt und die Ausgabe |
+| `list_clips`, `list_effects`, `list_presets` | Die Clip-Bibliothek, die Effekt-Bibliothek und die Preset-Namen |
+| `list_controls`, `get_control`, `set_control` | Jede Steuerung mit ihrer Id und ihrem Bereich, eine Steuerung oder ein neuer Wert für eine Steuerung |
+| `trigger_clip`, `clear_layer`, `trigger_column` | Einen Clip in einer Zelle starten, einen Layer stoppen, eine Spalte auslösen. Layer und Spalten zählen ab 1 |
+| `activate_deck` | Zu einem Deck wechseln |
+| `load_preset` | Ein Werks- oder eigenes Preset laden |
+
+Der Endpunkt spricht JSON-RPC 2.0 mit den Methoden `initialize`, `ping`, `tools/list` und `tools/call` und beantwortet jede Anfrage mit einfachem JSON. Er sendet keinen Strom von Server-Ereignissen, ein Assistent, der sich nur mit Server-Sent Events verbindet, kann ihn also nicht nutzen. Trag im Assistenten die Adresse der Weboberfläche mit `/api/v1/mcp` am Ende ein und den Header `Authorization: Bearer` mit dem Token.
+
+```
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://127.0.0.1:9020/api/v1/mcp
+```
+
+> Warnung: Ein Assistent mit dem Token kann während einer Show Clips starten und stoppen. Gib ihm den Token nur, wenn du das willst, und lass die Weboberfläche auf dem eigenen Rechner oder hinter dem TLS-Proxy, der weiter unten beschrieben ist.
+
+> Hinweis: Der Endpunkt ist durch automatische Tests jeder Methode und jedes Werkzeugs abgedeckt. Mit einem echten KI-Assistenten wurde er vor dieser Version nicht ausprobiert.
 
 ## Der WebSocket-Stream im Detail {#web-stream}
 
@@ -4482,6 +4670,21 @@ Nicht gebaut und wartet auf die Entscheidung des Maintainers: Steuerungen für d
 
 Nicht ausprobiert: eine echte Grafikkarte (jeder Lauf nutzte den Software-Renderer), Windows zur Laufzeit, echte LTC- oder MTC-Quellen, eine DAW, ein Timecode-Generator, VRChat oder ein Projektor und eine Show über Stunden mit laufender Zeitleiste. Das Fenster wurde mit Skript-Eingaben auf einem Software-Renderer bedient (Abspielen, Pause und Stopp, Keyframes setzen und ziehen, Rückgängig und Wiederherstellen, Löschen, einen Cue verschieben, die Auswahlen, die Rechtsklick-Menüs, Zoom und das Markieren der Schleife), aber nicht von Hand auf einem echten Bildschirm. Das Einstellungen-Popup, die Freigeben-Knöpfe, die Zähler, die Bildlaufleiste und das Verschieben der Ansicht wurden gar nicht bedient. Die Tasten wurden durch Lesen des Codes und mit Tabellentests geprüft und nicht durch Drücken, mit einer anderen Tastaturbelegung oder unter Windows.
 
+## Show-Notizen {#show-notes}
+
+Zeitleiste, Show-Notizen... öffnet ein Textfenster für die Komposition. Schreib den Ablauf auf, die Namen der DJs, Cues für das Lichtpult oder alles, was du nicht vergessen darfst. Die Notizen werden mit der Komposition gespeichert und kommen beim Laden zurück, sie reisen also mit einem Show-Paket.
+
+Das Fenster zählt die Zeichen, und Leeren macht es leer. Eine Notiz darf bis zu 64 KiB lang sein, das ist weit mehr als ein paar Seiten Text.
+
+## Clip-Uhr {#clip-clock}
+
+Zeitleiste, Clip-Uhr... öffnet eine große Uhr für einen Layer, die man während einer Show auch aus der Entfernung lesen kann. Sie zeigt den Namen des Clips, die gespielte Zeit in großen Ziffern und einen Balken für die ganze Länge. Darunter stehen die Länge des Clips und die Uhrzeit.
+
+- Die Liste oben wählt den Layer: Ausgewählte Ebene folgt dem Layer, den du in der Leiste ausgewählt hast, oder wähl Ebene 1 bis 4, um einen festzuhalten.
+- Restzeit zeigt stattdessen die verbleibende Zeit, mit einem Minus. In den letzten 10 Sekunden werden die Ziffern rot.
+- Ein Clip ohne feste Länge, etwa ein Shader oder eine Kamera, zeigt die Zeit seit seinem Start.
+- Die Uhr folgt den In- und Out-Punkten und dem Tempo des Clips, auch wenn er rückwärts spielt.
+
 ## Ereignis-Automatik {#timeline-events}
 
 Mit der Ereignis-Automatik reagieren Regeln auf etwas, das passiert, und bewegen dann eine Steuerung. Wenn der Kick ein Makro über die Hälfte drückt, schaltest du zwei Beats später einen Layer aus. Bei jedem vierten Takt löst du den Trigger für das nächste Deck aus. Wenn der Timecode verloren geht, setzt du den Master-Pegel auf einen sicheren Wert. Die Regeln bewegen dieselben Steuerungen wie MIDI, OSC, die Webseite und die Show-Zeitleiste, sie können also alles bewegen, was jene bewegen können. Sie sind aus, bis du sie einschaltest, und eine Show, die sie nicht benutzt, ist dieselbe Show wie vorher.
@@ -4589,6 +4792,22 @@ Das sind die Zahlen hinter den Einstellungen oben.
 - **Grenzen.** Vier Universen mit 512 Kanälen und 128 Kanalzeilen. Für mehr Universen nimm das [LED-Pixel-Mapping](#stage/pixelmap), das bis zu 64 nutzen kann.
 
 Das Senden geht nur in eine Richtung. Um NyrexVJ von einem Lichtpult oder QLC+ aus zu bewegen, siehe [DMX-Eingang](#control/dmx-in).
+
+## sACN und ArtSync {#sacn}
+
+Neben Art-Net kann NyrexVJ dieselben DMX-Kanäle als sACN (E1.31) senden, das viele Lichtpulte, Nodes und LED-Controller nutzen. Die Einstellungen stehen unter Einstellungen, Bühne, unter sACN-Ausgang (E1.31), unterhalb der Art-Net-Einstellungen.
+
+- **sACN senden** schaltet es ein. Es nimmt die Paketrate von Art-Net und sendet alle vier Universen.
+- **Multicast**, anfangs an, sendet jedes Universum an seine eigene Gruppenadresse `239.255.x.y`, wie der Standard es will, sodass jeder Empfänger im Netz, der auf dieses Universum hört, es bekommt. Schalte es aus, um alles an eine Adresse zu senden, eine IPv4-Adresse oder `localhost`.
+- **Erstes Universum** ist das sACN-Universum, an das Universum 1 von NyrexVJ geht. Die nächsten folgen, mit 10 gehen die vier Universen also als 10 bis 13 hinaus.
+- **Priorität** geht von 0 bis 200, 100 ist normal. Senden zwei Quellen dasselbe Universum, nimmt der Empfänger die mit der höheren Priorität.
+- Die Zeile unter den Einstellungen sagt, wohin gesendet wird, und zählt die Pakete, oder sie meldet sACN ist aus.
+
+sACN nutzt den UDP-Port 5568. Art-Net und sACN können gleichzeitig laufen.
+
+**ArtSync.** ArtSync nach jedem Bild senden in den Art-Net-Einstellungen schickt nach den Universen jedes Bildes ein ArtSync-Paket. Empfänger, die ArtSync verstehen, warten darauf und zeigen dann alle Universen im selben Moment, ein Gerät über zwei Universen reißt also nicht. Empfänger, die ArtSync nicht kennen, übergehen es.
+
+> Hinweis: Die Pakete werden von automatischen Tests Byte für Byte gegen die Standards geprüft. Mit echter Lichttechnik wurden sACN und ArtSync vor dieser Version nicht ausprobiert.
 
 ## Der Streifen im Video {#strip}
 
@@ -4922,6 +5141,12 @@ cmake --build build --target nyrexvj_example_plugin
 ```
 
 Das Ergebnis ist der Ordner `build/plugins/nyrexvj-example` mit `plugin.json` und der Bibliothek. Kopier ihn in den Plugin-Ordner.
+
+## Offizielle Plugins {#official-plugins}
+
+Offizielle Plugins des NyrexVJ-Projekts kommen in ein eigenes Repository, [NyrexVJ-Plugins auf GitHub](https://github.com/MarlonXDev/NyrexVJ-Plugins). Es wird gerade aufgebaut und enthält noch kein fertiges Plugin. Kommen dort Plugins dazu, hat jedes eine kurze Beschreibung und wird wie jedes andere Plugin installiert, siehe [Installieren und entfernen](#plugins/plugin-install).
+
+Die Plugins in diesem Repository dürfen kostenlos mit NyrexVJ benutzt werden, bei privaten und bei bezahlten Shows. Sie zu ändern, weiterzugeben oder anderswo zu veröffentlichen braucht die schriftliche Erlaubnis von MarlonXDev, verlinke stattdessen das Repository. Die genauen Bedingungen stehen in der Lizenzdatei des Repositorys. Das ist anders als bei NyrexVJ selbst, das unter der MIT-Lizenz steht.
 
 ## Dateien und Startoptionen {#plugin-files}
 
@@ -5305,6 +5530,11 @@ Einstellungen, Tastenkürzel listet die Aktionen mit ihren Tasten in Gruppen: zu
 | Handbuch öffnen | `F1` |
 | Nächstes Deck, Vorheriges Deck | `Bild ab`, `Bild auf` |
 | Größere Oberfläche, Kleinere Oberfläche, Normale Oberflächengröße | `Strg+=`, `Strg+-`, `Strg+0` |
+| Nächste Spalte, Vorherige Spalte | `Strg+Pfeil rechts`, `Strg+Pfeil links` |
+| Ausgewählten Layer stoppen, Alle Layer stoppen | `Strg+Entf`, `Strg+Umschalt+Entf` |
+| Crossfader zu A, in die Mitte, zu B | `Strg+Umschalt+Pfeil links`, `Strg+Umschalt+Pfeil runter`, `Strg+Umschalt+Pfeil rechts` |
+| Beat neu ausrichten | `Strg+B` |
+| Clip Creator, Shader-Editor, Zeitleisten-Fenster, Medienverwaltung | `F2`, `F3`, `F4`, `F6` |
 
 - Eine Kombination, die schon eine andere Aktion benutzt, wird abgelehnt, und die Meldung nennt diese Aktion. Es wird nichts stillschweigend weggenommen.
 - Nicht vergeben lassen sich die Zifferntasten `1` bis `8` (sie starten Spalten und wechseln mit `Strg` die Decks), `Strg+Umschalt+Z` (immer Wiederherstellen) und `Alt+F4`. Diese Tasten funktionieren weiter, wie unter [Tastenkürzel und Maus](#shortcuts) steht.
@@ -5316,14 +5546,14 @@ Die Tasten in den Editoren wirken, solange dieser Editor vorn liegt. Das sind ih
 | Zeitleiste | `Strg+Z`, `Strg+Y` rückgängig und wiederherstellen, `Leertaste` abspielen oder pausieren, `Pos1` anhalten und zum Anfang springen, `Entf` oder `Rücktaste` den gewählten Keyframe oder Cue löschen |
 | Node-Effekt-Editor | `Strg+Z`, `Strg+Y`, `Strg+C`, `Strg+X`, `Strg+V`, `Strg+D` duplizieren, `Strg+G` gruppieren, `Strg+A` alles wählen, `Entf` oder `Rücktaste`, `=`, `-` und `0` für Vergrößern, Verkleinern und Zurücksetzen |
 | Ereignis- und Geometrie-Graph | wie der Node-Effekt-Editor ohne Gruppieren, und `F` passt den Graphen in die Ansicht ein |
-| Clip Creator | `Strg+Z`, `Strg+Y`, `Strg+S` |
-| Shader-Editor | `Strg+S` speichern, `F5` oder `Strg+Eingabe` jetzt kompilieren |
+| Clip Creator | `Strg+Z`, `Strg+Y`, `Strg+S`, `Q` auswählen, `G` bewegen, `R` drehen, `S` skalieren, `Umschalt+A` hinzufügen, `Umschalt+D` duplizieren, `X` löschen, `Pos1` Ansicht zurücksetzen |
+| Shader-Editor | `Strg+S` speichern, `F5` oder `Strg+Eingabe` jetzt kompilieren. Fest: `Strg+F` suchen, `Strg+H` ersetzen, `Strg+G` zu einer Zeile gehen, `Strg+D` Zeilen duplizieren, `Alt` mit Pfeil hoch oder runter verschiebt Zeilen |
 | Pixel-Mapping | die Pfeiltasten verschieben die gewählten Punkte, `Entf` entfernt sie, `Strg+A` wählt alle |
 
 - Zwei Editoren können dieselbe Taste benutzen. Innerhalb eines Editors gehört eine Taste zu einer Aktion. Eine Taste eines Editors darf nicht zugleich eine Taste des Hauptfensters sein, außer Rückgängig, Wiederherstellen, Kopieren und Einfügen, die im Node-Editor, in der Zeitleiste und im Clip Creator ausgeschaltet sind, solange dieser Editor vorn liegt, und Tap-Tempo in der Zeitleiste.
 - `Entf` und `Rücktaste` sind zwei Aktionen (die zweite Taste jedes Paars), so kannst du eine verschieben und die andere behalten.
 - Die Tasten eines Editors müssen die Zusatztasten genau treffen: Bei gehaltener `Strg`-Taste löscht `Entf` nicht.
-- Im Shader-Editor braucht eine Taste `Strg` oder eine Funktionstaste, weil jede andere Taste Text schreibt. Die Tasten, die Text bearbeiten (`Strg+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, die Pfeiltasten, `Pos1`, `Ende`, `Tab`), lassen sich nicht ändern.
+- Im Shader-Editor braucht eine Taste `Strg` oder eine Funktionstaste, weil jede andere Taste Text schreibt. Die Tasten, die Text bearbeiten (`Strg+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `D`, `F`, `G`, `H`, `/`, `Alt` mit Pfeil hoch und runter, die Pfeiltasten, `Pos1`, `Ende`, `Tab`), lassen sich nicht ändern.
 - Wenn du die Tastaturbedienung eingeschaltet hast, geht eine einzelne `Leertaste`, `Eingabe`, `Tab`, Pfeiltaste, `Bild auf`, `Bild ab`, `Pos1` oder `Ende` an die Bedienung, solange ihr Fokusring sichtbar ist, und löst kein Tastenkürzel aus.
 - Ein paar Tasten sind fest und lassen sich keiner Aktion des Hauptfensters geben: die Zifferntasten 1 bis 8 (mit und ohne `Strg`), `Strg+Umschalt+Z` (Wiederherstellen), `Alt+F4` und `Strg+F`, das im Handbuch sucht. Eine Tastenkürzel-Datei, die einer Aktion eine davon gibt, wird mit der Standardtaste dieser Aktion gelesen, und eine Meldung sagt, welche.
 - Eine Tastenkürzel-Datei aus einer älteren Version hat keine Editor-Tasten und nimmt die Standardtasten. Hat sie schon eine Taste des Hauptfensters vergeben, die Standard einer Editor-Aktion ist (zum Beispiel `F` für Vollbild, das `In die Ansicht einpassen` im Graphen benutzt), behält das Hauptfenster sie, und die Editor-Aktion hat keine Taste, bis du eine setzt.
@@ -5336,6 +5566,16 @@ Die Tasten in den Editoren wirken, solange dieser Editor vorn liegt. Das sind ih
 
 **Presets.** Unter der Tabelle enthält Presets zwei fertige Sätze und deine eigenen. Standard ist der Satz dieser Seite. Linke Hand legt jede Aktion in Reichweite der linken Hand, während die rechte an Maus oder Controller bleibt: Wiederherstellen `Strg+R`, Einstellungen `Strg+E`, Vollbild `F`, Nächstes Deck `E` und Vorheriges Deck `Q`. Wähle einen Satz und drücke Preset anwenden, um alle Tastenkürzel auf einmal zu ersetzen. Um einen eigenen Satz zu behalten, tippe einen Namen und drücke Aktuelle Tastenkürzel als Preset speichern. Jedes Preset ist eine Datei im Ordner `shortcut-presets` des Datenordners (bis zu 64, ein Name mit bis zu 40 Zeichen ohne `/ \ : * ? " < > |`, ohne Punkt oder Leerzeichen am Anfang oder Ende). Preset löschen entfernt nach einem zweiten Klick nur diese Datei und lässt die benutzten Tastenkürzel, wie sie sind. Ein Preset, das beschädigt ist oder aus einer neueren Version stammt, wird abgelehnt, und deine Tastenkürzel bleiben.
 
+## Das Tastaturbild {#keyboard-picture}
+
+Oben auf der Seite Einstellungen, Tastenkürzel zeigt ein Bild einer Tastatur, welche Tasten belegt sind. Eine Taste mit Kürzel ist farbig: hell, wenn die Taste allein eine Aktion auslöst, dunkler, wenn sie das nur zusammen mit `Strg`, `Umschalt` oder `Alt` tut. Graue Tasten sind frei. Fahr mit der Maus über eine Taste, um jede Aktion darauf mit der vollen Kombination zu sehen.
+
+- Die erste Liste wählt den Bereich: Alle Bereiche, das Hauptfenster oder einen der Editoren. Die zweite Liste zeigt Alle Kombinationen, Taste allein, `Strg`, `Umschalt`, `Strg+Umschalt` oder `Alt`, sodass du zum Beispiel siehst, welche `Strg`-Kombinationen noch frei sind.
+- Klick auf eine farbige Taste, um das Kürzel der Aktion darauf zu ändern: Die Tabelle darunter öffnet sich bei dieser Aktion und wartet auf die neue Kombination, als hättest du in der Tabelle auf die Taste geklickt. Liegen mehrere Aktionen auf der Taste, wird die erste aus dem Tooltip genommen.
+- Die Legende unter dem Bild erklärt die Farben, und Feste Tastenkürzel zählt auf, was sich nicht ändern lässt, etwa die Zifferntasten für Spalten und Decks.
+
+**Tastaturlayout.** NyrexVJ schaut auf dein Tastaturlayout und nennt es neben dem Bild, zum Beispiel Erkanntes Tastaturlayout: QWERTZ. Das Bild zeigt die Buchstaben dann dort, wo sie auf deiner Tastatur wirklich sind, auf einer deutschen Tastatur sind also Z und Y vertauscht und neben der linken Umschalttaste gibt es eine Taste mehr, und auf einer französischen beginnt die obere Reihe mit A Z E R T Y. Ein Kürzel wird nach dem Buchstaben gespeichert, den es zeigt, `Strg+Z` bleibt also auf der Taste, auf der Z steht. Lässt sich das Layout nicht herausfinden, steht dort nicht bekannt, zeige QWERTY.
+
 ## Die Node-Fläche zoomen {#canvas-zoom}
 
 Die Fläche des Node-Effekt-Editors lässt sich zoomen. Halte `Strg` und drehe das Mausrad: Die Ansicht zoomt zur Maus hin, die Stelle unter der Maus bleibt also, wo sie ist. Das Rad allein verschiebt die Ansicht weiter. Die Tasten `=` und `-` zoomen hinein und heraus, und `0` geht zurück auf 100 Prozent, solange die Fläche den Fokus hat. Das Seitenfeld hat einen Block Zoom mit denselben drei Schaltflächen und dem aktuellen Wert. Der Zoom geht von 40 bis 250 Prozent und wird nicht mit dem Effekt gespeichert. Mit dem Zoom-Node hat er nichts zu tun; das ist ein Effekt, der das Bild zoomt.
@@ -5345,6 +5585,21 @@ Die Fläche des Node-Effekt-Editors lässt sich zoomen. Halte `Strg` und drehe d
 Zeitleiste, Dashboard... öffnet das Dashboard in einem eigenen Fenster. Der Eintrag hat ein Häkchen, ein zweiter Klick darauf schließt das Fenster also wieder; das X in der Titelleiste und `Esc` schließen es ebenfalls. Du kannst es schweben lassen oder wie die Hauptfenster in einen Block ziehen.
 
 Das Fenster zeigt die acht Makros als benannte Regler. Ein Regler kann bis zu 16 Steuerungen bewegen, jede mit eigenem Bereich, eigener Richtung und eigener Kurve. Wie das funktioniert, steht unter [Dashboard: Regler mit Kurven](#modulation/dashboard). Die Regler gehören nicht zu Rückgängig und Wiederherstellen und werden in einer Sitzung der Zusammenarbeit nicht geteilt. Mit einem echten MIDI-Controller wurde nichts ausprobiert.
+
+## Zahlen und Formeln eintippen {#slider-formulas}
+
+Doppelklick auf einen Schieberegler, oder ein Klick mit gehaltener `Strg`-Taste, lässt dich einen Wert eintippen statt zu ziehen. Das Feld nimmt auch eine kleine Formel, die ausgerechnet wird, wenn du `Eingabe` oder `Tab` drückst oder woanders hinklickst. Das hilft, wenn du den Wert als Bruch oder Winkel kennst.
+
+| Du tippst | Du bekommst |
+| --- | --- |
+| `1920/4` | 480 |
+| `0.5 + 0.25` | 0,75 |
+| `2^3` | 8 |
+| `10 % 3` | 1 (der Rest einer Division) |
+| `sin(pi/4)` | 0,7071 |
+| `max(2, 3)` | 3 |
+
+Die Funktionen sind `sin`, `cos`, `tan`, `abs`, `sqrt`, `pow`, `min`, `max`, `floor`, `ceil`, `round` und `clamp`, und die Namen `pi`, `tau` und `e` lassen sich benutzen. Winkel in `sin`, `cos` und `tan` sind im Bogenmaß. Eine Formel, die sich nicht lesen lässt, durch null teilt oder keine echte Zahl ergibt, lässt den alten Wert stehen, und der Wert wird wie immer auf den Bereich des Reglers begrenzt. In Formeln steht der Punkt für das Komma. Eine einfache Zahl funktioniert wie bisher.
 
 ## Tooltips {#tooltips}
 
@@ -5419,6 +5674,15 @@ Das sind die Tasten, wie sie ausgeliefert werden. Die meisten lassen sich unter 
 | `Strg+=`, `Strg+-`, `Strg+0` | Größere Oberfläche, kleinere Oberfläche, normale Oberflächengröße |
 | `F1` | Dieses Handbuch öffnen oder schließen |
 | `F11` | Vollbild für die Ausgabefenster |
+| `Strg+Pfeil rechts`, `Strg+Pfeil links` | Die nächste oder die vorherige Spalte auslösen |
+| `Strg+Entf` | Den Clip des ausgewählten Layers stoppen |
+| `Strg+Umschalt+Entf` | Die Clips aller Layer stoppen |
+| `Strg+Umschalt+Pfeil links`, `Strg+Umschalt+Pfeil runter`, `Strg+Umschalt+Pfeil rechts` | Crossfader zu A, in die Mitte, zu B, so wie für die Tasten A, - und B eingestellt. Siehe [Die Tasten A, - und B](#layers/crossfader-buttons) |
+| `Strg+B` | Die Beat-Uhr neu ausrichten. Siehe [Tap, Neu sync und die Tempo-Grenzen](#modulation/tempo-details) |
+| `F2` | Den Clip Creator öffnen |
+| `F3` | Den Shader-Editor öffnen oder schließen |
+| `F4` | Das Zeitleisten-Fenster zeigen oder verbergen |
+| `F6` | Die Medienverwaltung zeigen oder verbergen |
 | `Esc` | Das Werkzeugfenster im Vordergrund schließen, zum Beispiel die Einstellungen, wenn kein Feld aktiv ist. In einem Ausgabefenster verlässt es den Vollbildmodus |
 
 Die Tasten tun nichts, solange du in ein Textfeld tippst oder die Seite Tastenkürzel auf eine neue Taste wartet. Im Zeitleisten-Fenster spielt die `Leertaste` ab und pausiert, und `Pos1` springt zum Anfang.
@@ -5442,8 +5706,8 @@ Die Editoren haben eigene Tasten. Sie wirken, solange dieser Editor den Fokus ha
 | Zeitleiste | `Strg+Z`, `Strg+Y` rückgängig und wiederherstellen, `Leertaste` abspielen oder pausieren, `Pos1` anhalten und zum Anfang springen, `Entf` oder `Rücktaste` den gewählten Keyframe oder Cue löschen |
 | Node-Effekt-Editor | `Strg+Z`, `Strg+Y`, `Strg+C`, `Strg+X`, `Strg+V`, `Strg+D` duplizieren, `Strg+G` gruppieren, `Strg+A` alles wählen, `Entf` oder `Rücktaste` entfernen, `=`, `-` und `0` für Vergrößern, Verkleinern und Zurücksetzen |
 | Ereignis- und Geometrie-Graph | Wie der Node-Effekt-Editor ohne Gruppieren, und `F` passt den Graphen in die Ansicht ein |
-| Clip Creator | `Strg+Z`, `Strg+Y`, `Strg+S` |
-| Shader-Editor | `Strg+S` speichern, `F5` oder `Strg+Eingabe` jetzt kompilieren. Die Tasten, die Text bearbeiten (`Strg+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, die Pfeiltasten, `Pos1`, `Ende`, `Tab`), lassen sich nicht ändern |
+| Clip Creator | `Strg+Z`, `Strg+Y`, `Strg+S`, `Q` auswählen, `G` bewegen, `R` drehen, `S` skalieren, `Umschalt+A` hinzufügen, `Umschalt+D` duplizieren, `X` löschen, `Pos1` Ansicht zurücksetzen |
+| Shader-Editor | `Strg+S` speichern, `F5` oder `Strg+Eingabe` jetzt kompilieren. Fest: `Strg+F` suchen, `Strg+H` ersetzen, `Strg+G` zu einer Zeile gehen, `Strg+D` Zeilen duplizieren, `Alt` mit Pfeil hoch oder runter verschiebt Zeilen. Die Tasten, die Text bearbeiten (`Strg+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `D`, `F`, `G`, `H`, `/`, `Alt` mit Pfeil hoch und runter, die Pfeiltasten, `Pos1`, `Ende`, `Tab`), lassen sich nicht ändern |
 | Pixel-Mapping | Die Pfeiltasten verschieben die gewählten Punkte, `Entf` entfernt sie, `Strg+A` wählt alle |
 
 ## Tasten ändern {#keys-change}
@@ -6183,7 +6447,7 @@ Dieses Kapitel listet die Sprachen auf, die NyrexVJ spricht, zeigt, wie du zwisc
 
 ## Eingebaute Sprachen {#lang-built-in}
 
-NyrexVJ hat sechzehn Oberflächensprachen eingebaut. Englisch ist die Standardsprache.
+NyrexVJ hat sechzehn vollständig übersetzte Oberflächensprachen eingebaut und 23 weitere, die teilweise übersetzt sind, siehe [Weitere Sprachen](#languages/lang-more). Englisch ist die Standardsprache.
 
 | Code | Sprache | Wie die Texte entstanden sind |
 | --- | --- | --- |
@@ -6205,6 +6469,28 @@ NyrexVJ hat sechzehn Oberflächensprachen eingebaut. Englisch ist die Standardsp
 | `zh` | Chinese (simplified) | Mit maschineller Hilfe, nicht von Muttersprachlern geprüft, braucht eine Systemschrift |
 
 Alle Sprachen außer Englisch und Deutsch wurden mit maschineller Hilfe übersetzt und noch nicht von Muttersprachlern geprüft. Falsche oder holprige Formulierungen sind ein Fehler. Korrekturen sind auf [NyrexVJ auf GitHub](https://github.com/MarlonXDev/NyrexVJ) willkommen, als Pull Request oder als Issue mit dem Text und der besseren Übersetzung.
+
+## Weitere Sprachen {#lang-more}
+
+Neben den sechzehn eingebauten Sprachen hat NyrexVJ 23 weitere. Sie decken die Teile ab, die man zuerst sieht: die Menüs, das Willkommensfenster, die Einstellungen, die üblichen Knöpfe und Meldungen. Alles andere erscheint auf Englisch, und die Sprachliste markiert sie als teilweise übersetzt.
+
+| Code | Sprache | Schrift |
+| --- | --- | --- |
+| `uk`, `bg`, `sr` | Українська, Български, Српски | Braucht eine Systemschrift mit Kyrillisch |
+| `el` | Ελληνικά | Braucht eine Systemschrift mit Griechisch |
+| `hu`, `ro`, `sk`, `sl`, `hr` | Magyar, Română, Slovenčina, Slovenščina, Hrvatski | Braucht eine Systemschrift mit den Buchstaben |
+| `lt`, `lv`, `et` | Lietuvių, Latviešu, Eesti | Braucht eine Systemschrift mit den Buchstaben |
+| `vi` | Tiếng Việt | Braucht eine Systemschrift mit den Buchstaben |
+| `zh-tw` | 繁體中文 (Chinesisch, traditionell) | Braucht eine Systemschrift, wie Chinesisch |
+| `fi`, `nb`, `is` | Suomi, Norsk bokmål, Íslenska | Eingebaute Schrift |
+| `ca`, `af` | Català, Afrikaans | Eingebaute Schrift |
+| `id`, `ms`, `fil`, `sw` | Bahasa Indonesia, Bahasa Melayu, Filipino, Kiswahili | Eingebaute Schrift |
+
+Alle wurden mit KI übersetzt und nicht von Muttersprachlern geprüft. Wählst du eine andere Sprache als Englisch oder Deutsch, sagen das die Einstellungen unter Allgemein und das Willkommensfenster in dieser Sprache, und bei einer teilweise übersetzten sagen sie auch, dass der Rest englisch bleibt. Korrekturen sind auf GitHub willkommen, wie bei den anderen Sprachen.
+
+**Die Liste durchsuchen.** Jede Sprachliste, in den Einstellungen, im Menü Hilfe und im Willkommensfenster, hat oben ein Suchfeld. Tipp einen Teil des Namens in seinen eigenen Buchstaben, den englischen Namen oder den Code ein, zum Beispiel `German`, `ja`, `Suomi` oder `中文`, und nur die passenden Sprachen bleiben stehen. `Eingabe` nimmt die erste.
+
+Arabisch, Hebräisch, Persisch, Hindi und Thai werden nicht angeboten. Das Oberflächen-Werkzeug von NyrexVJ kann Text weder von rechts nach links zeichnen noch Buchstaben so verbinden, wie diese Schriften es brauchen, und eine halb funktionierende Übersetzung wäre schwer zu lesen.
 
 ## Die Sprache wählen {#lang-choose}
 

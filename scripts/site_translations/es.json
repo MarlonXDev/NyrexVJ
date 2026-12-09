@@ -36,7 +36,6 @@
   "A short tour. Every card links to the chapter of the manual that explains it.": "Un recorrido rápido. Cada tarjeta enlaza con el capítulo del manual que lo explica.",
   "The clip grid with generative clips": "La cuadrícula de clips con clips generativos",
   "Clips and effects": "Clips y efectos",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 92 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 clips generativos (fractales, escenas 3D con raymarching, geometría de neón, láseres, visuales de espectro), 9 clips de partículas y 92 efectos, desde glitch y cristal hasta estelas de feedback. Incorpora tus propios archivos de shader, también de Shadertoy, o archivos ISF.",
   "Your own shaders &rarr;": "Tus propios shaders &rarr;",
   "The Clip Creator with a glowing sphere": "El Creador de clips con una esfera brillante",
   "3D models and scenes": "Modelos y escenas 3D",
@@ -414,5 +413,6 @@
   "Links to GitHub leave this website, and the download buttons point to files that are hosted on GitHub. From there GitHub&#x27;s terms and privacy statement apply.": "Los enlaces a GitHub salen de este sitio web, y los botones de descarga apuntan a archivos alojados en GitHub. A partir de ahí se aplican las condiciones y la declaración de privacidad de GitHub.",
   "Not affiliated": "Sin afiliación",
   "NyrexVJ is an independent open source project. Resolume, Arena and Avenue are names of their respective owner. NyrexVJ is not affiliated with, endorsed by or sponsored by them.": "NyrexVJ es un proyecto independiente de código abierto. Resolume, Arena y Avenue son nombres de su respectivo propietario. NyrexVJ no está afiliado a ellos, ni cuenta con su aval o patrocinio.",
-  "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "Abre un issue en GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues en GitHub</a>"
+  "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "Abre un issue en GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues en GitHub</a>",
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 94 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 clips generativos (fractales, escenas 3D con raymarching, geometría de neón, láseres, visuales de espectro), 9 clips de partículas y 94 efectos, desde glitch y cristal hasta estelas de feedback. Incorpora tus propios archivos de shader, también de Shadertoy, o archivos ISF."
 }

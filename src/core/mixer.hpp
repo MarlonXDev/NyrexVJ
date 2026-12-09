@@ -16,6 +16,8 @@ CrossGains crossfaderGains(float position, CrossfaderCurve curve);
 const char* mixBusName(MixBus bus);
 MixBus mixBusFromName(const char* name, MixBus fallback);
 const char* crossfaderCurveName(CrossfaderCurve curve);
+const char* crossfaderBehaviorName(CrossfaderBehavior behavior);
+CrossfaderBehavior crossfaderBehaviorFromName(const std::string& name);
 CrossfaderCurve crossfaderCurveFromName(const char* name, CrossfaderCurve fallback);
 
 MixBus busOfLayer(const Layer& layer, const std::array<LayerGroup, kGroupCount>& groups);

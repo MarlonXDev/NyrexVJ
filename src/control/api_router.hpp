@@ -75,6 +75,7 @@ private:
     Reply layerRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request);
     Reply deckRoute(const std::string& method, const std::vector<std::string>& rest);
     Reply presetRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request);
+    Reply mcpRoute(const std::string& method, const HttpRequest& request);
     Reply controlCommand(const std::string& id, float value);
     Reply submit(const Command& command, std::function<void(const Result&, HttpResponse&)> finish);
 

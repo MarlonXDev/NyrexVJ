@@ -34,6 +34,9 @@ public:
     const DmxUniverses& universes() const { return universes_; }
     const std::uint8_t* vrslGrid() const { return grid_.data(); }
     bool artnetSending() const { return artnetSocket_.isOpen(); }
+    bool sacnSending() const { return sacnSockets_[0].isOpen(); }
+    const std::string& sacnError() const { return sacnError_; }
+    unsigned long long sacnPackets() const { return sacnPackets_; }
     bool vrchatSending() const { return vrchatSocket_.isOpen(); }
     const std::string& artnetError() const { return artnetError_; }
     const std::string& vrchatError() const { return vrchatError_; }
@@ -50,6 +53,7 @@ private:
 
     void computeUniverses(double dt, const SourceFunction& source);
     void sendArtnet();
+    void sendSacn();
     void sendVrchat(const SourceFunction& source);
     bool universeUsed(int index) const;
 
@@ -62,6 +66,12 @@ private:
     std::vector<std::uint8_t> grid_ = std::vector<std::uint8_t>(kVrslCells, 0);
     UdpSocket artnetSocket_;
     UdpSocket vrchatSocket_;
+    UdpSocket sacnSockets_[kDmxUniverses];
+    std::string sacnError_;
+    unsigned long long sacnPackets_ = 0;
+    double sacnAccumulator_ = 0.0;
+    std::uint8_t sacnSequence_[kDmxUniverses] = {0, 0, 0, 0};
+    std::uint8_t cid_[16] = {};
     std::string artnetError_;
     std::string vrchatError_;
     unsigned long long artnetPackets_ = 0;

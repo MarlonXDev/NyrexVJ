@@ -14,9 +14,9 @@
   <img src="docs/screenshot-main.png" alt="The NyrexVJ main window with the clip grid, the output and the effects" width="100%">
 </p>
 
-NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 92 effects and 26 ready-made looks, so you can play right away.
+NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 94 effects and 26 ready-made looks, so you can play right away.
 
-> Status: v0.121.1. The [changelog](CHANGELOG.md) lists everything that changed in every version.
+> Status: v0.122.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
 
 ## Download
 
@@ -40,16 +40,16 @@ The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updat
 
 ## What it can do
 
-- **Clips and effects.** 43 generated clips (fractals, 3D scenes, laser webs, particles, text), 92 effects, 26 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
+- **Clips and effects.** 43 generated clips (fractals, 3D scenes, laser webs, particles, text), 94 effects, 26 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
 - **16 decks.** Each deck is a full set of layers and columns. Switch with one of 15 transitions, timed in seconds or beats.
 - **Music and tempo.** Tap the tempo, let it follow the audio, or take it from DJ programs and other tools (Settings, Sync). Eight macro knobs and four tempo-synced LFOs move values in time.
 - **Outputs.** A fullscreen output window, up to four outputs with slices, warping and edge blending for projectors, Spout to OBS (Windows), NDI and network streams (SRT, RTSP).
 - **Live sources.** Show the picture of another program (Spout), another computer (NDI), a webcam or a capture card.
 - **Control.** Play it from a MIDI controller, over OSC from TouchDesigner, Max or Python, or from a web page on your phone.
 - **Recording.** Record the show to a video file while it plays.
-- **Make your own.** Build 3D scenes in the Clip Creator, effects from nodes, or shader clips (GLSL, Shadertoy, ISF). Load your own 3D models (`.glb`, `.gltf`) and add plugins.
+- **Make your own.** Build 3D scenes in the Clip Creator, effects from nodes, or shader clips (GLSL, Shadertoy, ISF). Load your own 3D models (`.glb`, `.gltf`) and add plugins. Official plugins will be collected in [NyrexVJ-Plugins](https://github.com/MarlonXDev/NyrexVJ-Plugins).
 - **Shows and VJ tools.** A show timeline with keyframes, DMX and VRChat stage control, show packages to move a show to another computer, and an import for Resolume compositions.
-- **Your language.** 16 interface languages (English, German, Spanish, French, Italian, Portuguese, Dutch, Japanese, Polish, Russian, Turkish, Swedish, Czech, Danish, Korean and Chinese) and 11 colour themes. The default theme is Arena.
+- **Your language.** 16 fully translated interface languages (English, German, Spanish, French, Italian, Portuguese, Dutch, Japanese, Polish, Russian, Turkish, Swedish, Czech, Danish, Korean and Chinese), 23 more that are partly translated, and 11 colour themes. The default theme is Arena.
 
 <p align="center">
   <img src="docs/screenshot-creator.png" alt="The Clip Creator with a glowing sphere" width="100%">

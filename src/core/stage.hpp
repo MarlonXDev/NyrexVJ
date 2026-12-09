@@ -60,6 +60,12 @@ struct DmxConfig {
     bool stripAtTop = true;
     bool stripPadUniverses = false;
     std::vector<DmxLane> lanes;
+    bool artSync = false;
+    bool sacnEnabled = false;
+    bool sacnMulticast = true;
+    std::string sacnHost = "127.0.0.1";
+    int sacnFirstUniverse = 1;
+    int sacnPriority = 100;
 
     bool operator==(const DmxConfig& other) const = default;
 };
@@ -100,6 +106,11 @@ std::string describeVrchatWire(const VrchatWire& wire);
 
 std::vector<std::uint8_t> artnetDmxPacket(int universe, std::uint8_t sequence, const std::uint8_t* data, int length);
 int artnetUniverse(const DmxConfig& config, int universeIndex);
+std::vector<std::uint8_t> artSyncPacket();
+std::vector<std::uint8_t> sacnDataPacket(int universe, std::uint8_t sequence, int priority, const std::uint8_t* cid, const std::string& sourceName, const std::uint8_t* data, int length);
+std::string sacnMulticastHost(int universe);
+int sacnUniverse(const DmxConfig& config, int universeIndex);
+constexpr int kSacnPort = 5568;
 
 int vrslCell(int universe, int channel, bool padUniverses);
 void vrslPixel(int cell, int& column, int& row);

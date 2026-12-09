@@ -109,6 +109,10 @@ void App::drawStagePage() {
         if (ui::sliderInt(trId("Packets per second", "dmxRate"), &dmx.artnetRate, 1, 44)) {
             persist();
         }
+        if (ImGui::Checkbox(trId("Send ArtSync after each frame", "dmxArtSync"), &dmx.artSync)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Receivers that understand ArtSync wait for it and then show all universes at the same moment."));
         ImGui::EndDisabled();
         if (!dmx.artnetEnabled) {
             ImGui::TextDisabled("%s", tr("Art-Net is off"));
@@ -121,6 +125,45 @@ void App::drawStagePage() {
         }
         if (dmx.artnetEnabled && dmx.artnetHost != "127.0.0.1" && dmx.artnetHost != "localhost") {
             warnText(tr("Data is sent to another address. Only use addresses in a network you trust."));
+        }
+    }
+
+    if (ui::section(tr("sACN output (E1.31)"))) {
+        ImGui::TextWrapped("%s", tr("Sends the same channels as sACN, which many lighting consoles, nodes and LED controllers use instead of Art-Net. It uses the packet rate set above."));
+        if (ImGui::Checkbox(trId("Send sACN", "dmxSacn"), &dmx.sacnEnabled)) {
+            persist();
+        }
+        ImGui::BeginDisabled(!dmx.sacnEnabled);
+        if (ImGui::Checkbox(trId("Multicast", "dmxSacnMulticast"), &dmx.sacnMulticast)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Multicast sends each universe to its own group address (239.255.x.y). Turn it off to send everything to one address."));
+        ImGui::BeginDisabled(dmx.sacnMulticast);
+        if (textField("##sacnHost", dmx.sacnHost, 64, 180.0f)) {
+            persist();
+        }
+        ImGui::SameLine();
+        ImGui::TextUnformatted(tr("Address"));
+        ImGui::EndDisabled();
+        ImGui::SetNextItemWidth(ui::px(110.0f));
+        if (ImGui::InputInt(trId("First universe", "dmxSacnFirst"), &dmx.sacnFirstUniverse, 0, 0)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Universe 1 of this program is sent as this sACN universe, the next ones follow."));
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        if (ui::sliderInt(trId("Priority", "dmxSacnPriority"), &dmx.sacnPriority, 0, 200)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("When two sources send the same universe, the receiver takes the one with the higher priority. 100 is normal."));
+        ImGui::EndDisabled();
+        if (!dmx.sacnEnabled) {
+            ImGui::TextDisabled("%s", tr("sACN is off"));
+        } else if (stage_.sacnSending()) {
+            ImGui::TextColored(kGood, "%s%s", tr("Sending to "), dmx.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx, 0)).c_str() : dmx.sacnHost.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("(%llu %s)", stage_.sacnPackets(), tr("packets"));
+        } else if (!stage_.sacnError().empty()) {
+            ImGui::TextColored(kBad, "%s", trMessage(stage_.sacnError()).c_str());
         }
     }
 

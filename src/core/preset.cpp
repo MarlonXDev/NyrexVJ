@@ -280,6 +280,12 @@ json crossfaderToJson(const Crossfader& fader) {
     node["position"] = fader.position;
     node["curve"] = crossfaderCurveName(fader.curve);
     node["neutralBelow"] = fader.neutralBelow;
+    if (fader.behavior != CrossfaderBehavior::Jump) {
+        node["behavior"] = crossfaderBehaviorName(fader.behavior);
+    }
+    if (fader.fadeSeconds != 1.0f) {
+        node["fadeSeconds"] = fader.fadeSeconds;
+    }
     return node;
 }
 
@@ -291,6 +297,8 @@ Crossfader crossfaderFromJson(const json& node) {
     fader.position = readNumber(node, "position", 0.5f, 0.0f, 1.0f);
     fader.curve = crossfaderCurveFromName(readString(node, "curve").c_str(), CrossfaderCurve::Linear);
     fader.neutralBelow = readBool(node, "neutralBelow", false);
+    fader.behavior = crossfaderBehaviorFromName(readString(node, "behavior"));
+    fader.fadeSeconds = readNumber(node, "fadeSeconds", 1.0f, 0.05f, 30.0f);
     return clampedCrossfader(fader);
 }
 
@@ -550,6 +558,27 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
         entry["blend"] = blendName(layer.blend);
         entry["bypass"] = layer.bypass;
         entry["solo"] = layer.solo;
+        if (layer.faderStart) {
+            entry["faderStart"] = true;
+        }
+        if (layer.locked) {
+            entry["locked"] = true;
+        }
+        if (layer.triggerFirst) {
+            entry["triggerFirst"] = true;
+        }
+        if (layer.maskMode == MaskAllBelow) {
+            entry["mask"] = "all";
+        } else if (layer.maskMode == MaskOneBelow) {
+            entry["mask"] = "below";
+        }
+        if (layer.cellColors != std::array<std::uint8_t, kColumnCount>{}) {
+            json colors = json::array();
+            for (std::uint8_t color : layer.cellColors) {
+                colors.push_back(static_cast<int>(color));
+            }
+            entry["cellColors"] = colors;
+        }
         if (layer.mix != 1.0f) {
             entry["mix"] = layer.mix;
         }
@@ -705,6 +734,23 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.blend = blendFromName(readString(entry, "blend"));
         layer.bypass = readBool(entry, "bypass", false);
         layer.solo = readBool(entry, "solo", false);
+        layer.faderStart = readBool(entry, "faderStart", false);
+        layer.locked = readBool(entry, "locked", false);
+        layer.triggerFirst = readBool(entry, "triggerFirst", false);
+        {
+            const std::string mask = readString(entry, "mask");
+            layer.maskMode = mask == "all" ? MaskAllBelow : (mask == "below" ? MaskOneBelow : MaskOff);
+        }
+        layer.cellColors.fill(0);
+        auto cellColors = entry.find("cellColors");
+        if (cellColors != entry.end() && cellColors->is_array()) {
+            for (size_t c = 0; c < cellColors->size() && c < static_cast<size_t>(kColumnCount); ++c) {
+                const json& value = (*cellColors)[c];
+                if (value.is_number_integer() && value.get<int>() > 0 && value.get<int>() < kCellColorCount && layer.cells[c] >= 0) {
+                    layer.cellColors[c] = static_cast<std::uint8_t>(value.get<int>());
+                }
+            }
+        }
         layer.mix = readNumber(entry, "mix", 1.0f, 0.0f, 1.0f);
         layer.transitionSeconds = readNumber(entry, "transitionSeconds", 0.0f, 0.0f, kMaxLayerTransitionSeconds);
         layer.transitionType = layer.transitionSeconds > 0.0f ? transitionFromName(readString(entry, "transition")) : static_cast<int>(TransitionFade);
@@ -960,6 +1006,15 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     if (!comp.audioMix.isDefault()) {
         doc["audio"] = audioMixToJson(comp.audioMix);
     }
+    if (!comp.notes.empty()) {
+        doc["notes"] = comp.notes;
+    }
+    if (comp.clipSpeed != 1.0f) {
+        doc["clipSpeed"] = comp.clipSpeed;
+    }
+    if (comp.clipDirection != 1) {
+        doc["clipDirection"] = comp.clipDirection;
+    }
 
     json decks;
     decks["active"] = comp.activeDeck;
@@ -1049,6 +1104,18 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     if (doc.contains("audio")) {
         result.audioMix = audioMixFromJson(doc["audio"], warnings);
     }
+    result.notes = readString(doc, "notes");
+    if (result.notes.size() > kMaxNotesBytes) {
+        result.notes.resize(kMaxNotesBytes);
+        while (!result.notes.empty() && (static_cast<unsigned char>(result.notes.back()) & 0xC0u) == 0x80u) {
+            result.notes.pop_back();
+        }
+        if (!result.notes.empty() && (static_cast<unsigned char>(result.notes.back()) & 0x80u) != 0) {
+            result.notes.pop_back();
+        }
+    }
+    result.clipSpeed = readNumber(doc, "clipSpeed", 1.0f, kMinClipSpeed, kMaxClipSpeed);
+    result.clipDirection = static_cast<int>(readNumber(doc, "clipDirection", 1.0f, -1.0f, 1.0f));
 
     auto decks = doc.find("decks");
     if (decks != doc.end() && decks->is_object()) {

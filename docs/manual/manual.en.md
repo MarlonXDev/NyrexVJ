@@ -28,7 +28,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 - Add plugins for new modulation sources, image sources and effects, and run a plugin in its own process so that a crash does not take the show down. See [Plugins](#plugins) and [Running a plugin in its own process](#plugins/plugin-process).
 - Save looks as presets, move a whole show to another computer as a show package, share community packages and import a Resolume composition with ResoPort. See [Presets and sessions](#presets).
 - Use a colour look from a LUT file, play HDR videos and set up the colour of each display. See [Colour: LUTs, HDR videos and the display](#color).
-- Use the interface in sixteen languages, with workspaces, a high contrast mode and keyboard navigation. See [Languages](#languages) and [Interface, workspaces and accessibility](#interface).
+- Use the interface in 39 languages, with workspaces, a high contrast mode and keyboard navigation. See [Languages](#languages) and [Interface, workspaces and accessibility](#interface).
 
 ## What has been tried {#what-tried}
 
@@ -312,6 +312,7 @@ This is the full list, menu by menu, in the order you see it. A tick in front of
 | Recording settings... | Opens Settings, Recording. |
 | Start network output / Stop network output | Starts or stops the stream to another computer or a server. Greyed out until an address is set. See [Network output: SRT and RTSP](#live-sources/network-output). |
 | Network output settings... | Opens Settings, Output, where the address is set. |
+| Snapshot into a clip | Saves the picture that goes out as an image clip and puts it into the selected layer. See [Snapshot into a clip](#recording/snapshot). |
 | Offline render... | Opens the Offline render window. See [Offline render](#recording/record-offline). |
 | Collaboration... | Opens the Collaboration window. See [Collaboration: working on a project together](#sync/sync-collab). |
 | Send to OBS via Spout | Starts or stops Spout, with the sender name from Settings, Output. Greyed out where Spout is not available. See [Sending the picture to OBS](#outputs/obs). |
@@ -333,6 +334,8 @@ This is the full list, menu by menu, in the order you see it. A tick in front of
 | Run the timeline | The master switch of the show timeline. It is off at first. See [Turning it on](#timeline/timeline-on). |
 | Show timeline window | Shows or hides the timeline window. |
 | Place the timeline | A submenu: Dock at the bottom, Dock on the right and Float as a window. |
+| Show notes... | Opens a text window for notes that are saved with the composition. See [Show notes](#timeline/show-notes). |
+| Clip clock... | Opens a large clock with the time of the clip on one layer. See [Clip clock](#timeline/clip-clock). |
 | Dashboard... | Opens the Dashboard, a set of knobs with curves. See [Dashboard: knobs with curves](#modulation/dashboard). |
 | Clip sound... | Opens the Clip sound window. See [Clip sound](#video/clip-sound). |
 | Media manager... | Opens the Media manager. See [Media manager](#video/media-manager). |
@@ -593,6 +596,15 @@ The bar shows how many cells are selected, for example 4 cells selected, and thr
 
 Follow actions store a column of their layer. A move does not change those numbers, so check them after you move cells that have a follow action.
 
+## Colours for cells {#cell-colors}
+
+You can give a cell a colour to sort your clips by mood, song part or DJ. Right click a cell, open Color and pick one of eight colours, or No color to take it away. The cell then shows a coloured stripe. The colour does not change the picture.
+
+- With several cells selected, the colour goes to all of them, and the menu says so.
+- Same color for the whole layer and Same color for the whole column colour a whole row or column in one go.
+- The colours are Red, Orange, Yellow, Green, Cyan, Blue, Purple and Pink. They are saved with the composition and the deck and are copied and pasted with the cell.
+- Putting another clip into a cell or clearing it takes the colour away.
+
 ## The layer strip next to the grid {#layer-row}
 
 Left of the clip grid there is a narrow strip with the controls of every layer, about 144 points wide at first (larger with the interface size). Each layer has one block in the same row as the layer in the grid. There is no picture of the layer in it, because the grid already shows what plays.
@@ -607,7 +619,7 @@ A thin coloured edge at the left of the block shows the state: the layer plays, 
 
 - **Stop clip**, **Previous clip** and **Next clip**.
 - **Crossfader bus** (Neutral, A, B).
-- **Auto Pilot** (Off, Next, Previous, Random). It is the Layer autopilot of the Clip window, see [Follow actions and transport](#clip-window/clip-transport).
+- **Auto Pilot** (Off, Next, Previous, Random, Shuffle, every clip once). It is the Layer autopilot of the Clip window, see [Follow actions and transport](#clip-window/clip-transport).
 - **Transition**: Off, or one of the transition types (the same list as the deck transitions), and a slider for the length from 0 to 10 seconds. Choosing a type with the length at 0 sets 1 second. At 0 the clip changes at once, as before. With a length above 0 the old picture of the layer fades into the new one with the chosen type. While it fades the layer keeps two extra pictures, and it releases them after it has been idle for 300 frames. A deck switch keeps its own transition, see [Decks and transitions](#decks).
 - **MIDI learn** for the three faders, stop, bypass, solo, previous and next clip, the two buses, the three Auto Pilot kinds and the transition length. The next control change or note you move is assigned.
 - **Reset fader and transition** puts M, A and V and the transition back.
@@ -624,6 +636,16 @@ The head of the strip shows the name of the working deck, a small button that ma
 Every control has an id, so MIDI, OSC, the web interface, the REST API, the timeline and the event graph reach it: `layer/N/mix`, `layer/N/opacity`, `sound/layer/N/level`, `layer/N/bus-a`, `layer/N/bus-b`, `layer/N/previous`, `layer/N/next`, `layer/N/autopilot-next`, `layer/N/autopilot-previous`, `layer/N/autopilot-random`, `layer/N/transition-time`, `master/mix`, `master/level`, `sound/master/level`, `master/stop` and the crossfader targets of [Buses, groups and the crossfader](#layers/crossfader-mixer).
 
 > Tip: Right click a slider to put it back to its default value. This works for most sliders in the program. The minus and plus fields left of the bar move the value by one percent of the range (whole numbers by one) and repeat while you hold them; to type a value, double-click the number or the bar, or hold `Ctrl` and click the bar; `Enter` confirms and `Esc` cancels. Fields that you drag with the mouse take a typed number when you click them without moving.
+
+## Lock, fader start and the first clip {#layer-lock}
+
+Three switches in the right click menu of a layer change how the layer starts and stops clips. Each one shows a small mark at the layer in the strip, and its tooltip says what it does.
+
+- **Lock content.** While it is on, the layer keeps the clip that plays: no other clip starts on it, not from a click, a column, a key, MIDI, OSC, the web interface or a follow action, and the clip cannot be stopped. Clear cell is greyed out for the cell that plays. Opacity, effects and everything else still work. Use it for a logo or a background that must stay during the whole show.
+- **Fader start.** Each time the fader of the layer comes up from zero, the clip starts again from the beginning. Pull the fader down, pick the moment, push it up, and the clip runs from its first frame.
+- **Start the first clip on load.** When a composition or a deck is loaded, the layer starts the clip in its first filled cell by itself. Without it, a loaded composition starts with every layer empty, as before.
+
+All three are saved with the composition and are off at first. A composition with none of them on is saved as before.
 
 ## Starting on the beat {#quantize}
 
@@ -786,6 +808,17 @@ Opacity fades the layer from invisible to fully visible. A layer faded to zero i
 
 The same 14 modes and an opacity slider also exist for each effect in a slot (on a layer, on a group and on the master) and for each of the two groups. A blend mode acts inside the bus or the group of the layer, see [Buses, groups and the crossfader](#layers/crossfader-mixer).
 
+## Masking the layers below {#layer-mask}
+
+Mask the layers below in the right click menu of a layer turns the layer into a mask. The layer itself is not shown. Its brightness cuts out the picture of everything under it: where the mask is white, the layers below stay, where it is black, they turn black, and grey darkens them. A text clip, a shape from the Clip Creator or a black and white video makes a good mask.
+
+- The layers above the mask are not touched, so you can put a frame or a logo over the cut out picture.
+- The opacity of the mask layer sets how strongly it cuts: at zero nothing is cut.
+- The effects of the mask layer change the mask, for example a blur gives it soft edges.
+- While the switch is on, the blend mode of the layer is not used. Switch it off and the layer is drawn with its blend mode again.
+
+The switch is saved with the composition. A composition without a mask is saved as before.
+
 ## Bypass, solo and stop {#bypass-solo}
 
 Bypass skips a layer as if it were not there, with all its effects, and keeps its clip. Solo shows only the soloed layers, and you can solo more than one. Stop removes the playing clip from the layer. Bypass and Solo are the buttons **B** and **S** in the Layer window and in the layer strip, and Stop is the button **X** in the strip. All three are also reachable by OSC and MIDI.
@@ -813,6 +846,18 @@ With x as the position of the crossfader from 0 (A) to 1 (B), the four curves gi
 
 The picture of a bus is transparent where no layer was drawn, so a layer alone on its own bus looks the same as in the plain mix. The controls of the crossfader are in the Mixer section of the Master window, see [Mixer](#master/master-mixer). The Monitor adds three small pictures only while it is on.
 
+## The A, - and B buttons {#crossfader-buttons}
+
+The buttons A, - and B at the crossfader move it to A, to the middle or to B. How they do that is set in the right click menu of the composition, Crossfader, under The A, - and B buttons. The same menu has To A, Center and To B.
+
+| Choice | What a press does |
+| --- | --- |
+| Jump | The crossfader jumps to the button at once. This is how it worked before. |
+| Jump and return | The crossfader stays at the button while you hold it and goes back to where it was when you let go. Good for a short flash of the other side. |
+| Fade | The crossfader slides to the button over the Fade time, from 0.05 to 30 seconds, 1 second at first. Moving the crossfader by hand stops the slide. |
+
+The keys `Ctrl+Shift+Left`, `Ctrl+Shift+Down` and `Ctrl+Shift+Right` press A, - and B from the keyboard and follow the same choice. The choice and the fade time are saved with the composition.
+
 ## The layer transition {#layer-transition}
 
 A layer can fade from its old clip to its new one when the clip changes. This is the layer transition, and it is not the deck transition. It is set per layer in the menu of the layer strip (right click on the block of the layer, then Transition). You choose Off or one of the 15 transition types of the decks, and a length from 0 to 10 seconds. At 0 the clip changes at once. Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck.
@@ -824,6 +869,16 @@ While a layer has a length above 0, it keeps two extra pictures the size of the 
 Every layer has four effect slots that run from slot 1 to slot 4 on the picture of the layer, after its clip transform and its layer transform. In every slot you choose an effect, and each effect has its own sliders, an Opacity and a Blend list, and a row for the reaction to the music. A right click on the effect list gives Copy effect, Paste effect, Move up, Move down and Remove this effect. B bypasses an effect and X empties the slot. You can also drag a slot onto another to change the order. When one of the effects keeps its last picture (a feedback effect), the rack shows the tick Freeze feedback and the button Reset feedback. They work for all feedback effects, not only for this layer.
 
 All of this is the same rack that the master and the two groups have. The details of the sliders, the music reaction, the feedback effects and the single effects are in [Effects](#effects), and the clipboard in [Copy, paste and change the order](#presets/clipboard).
+
+## Effects to other layers {#effects-to-layers}
+
+The right click menu of a layer has Effects to other layers. It moves effect racks between layers without touching the clips.
+
+- **Copy these effects to all layers.** Every layer gets the same effects with the same values as this layer. The effects the other layers had before are replaced.
+- **Paste only the effects here.** After Copy on a layer, this takes only the effects of the copied layer. The clips of this layer stay.
+- **Paste only the effects into all layers.** The same for every layer at once.
+
+Each of them is one step for Undo. When the clipboard holds a cell or an effect instead of a layer, the two paste items are greyed out.
 
 ## Moving, scaling and turning pictures {#transform}
 
@@ -914,6 +969,22 @@ Under Follow action you choose what the layer plays next and when. Then play off
 
 The Layer autopilot offers the same list with Off in place of Layer setting and Do nothing, and it works for every clip of the layer that has Layer setting as its follow action. A start by hand, clearing the layer or switching the deck starts the time again. Random uses a seed that is saved in the preset, so the same seed gives the same order after the same start. Random seed is a number field below the autopilot. Reset transport appears when something differs from the defaults and puts Trigger mode, Start mode, Quantize, Ignore column trigger and Follow action of this clip back.
 
+## Shuffle, every clip once {#follow-bag}
+
+The layer autopilot and the follow actions have the choice Shuffle, every clip once, next to Next, Previous and Random. Random can pick the same clip twice in a row and can leave a clip out for a long time. Shuffle plays every filled cell of the layer once in a mixed order, and only when all have played does it mix them again. The clip that just played is never the first of the new round, so nothing repeats at the joint.
+
+The round is kept per layer while the program runs. Versions before 0.122.0 do not know this choice and ignore it.
+
+## Speed and direction of all clips {#all-clips-speed}
+
+Right click the composition row and open Speed of all clips. The setting works on top of the speed of each layer and clip, so the clips keep their speeds relative to each other.
+
+- **<<** plays all clips backwards, **||** pauses them all and **>>** plays them forwards again.
+- **Speed** goes from 0 to 4 times. Normal puts it back to 1.
+- While the speed is not normal, the composition row says so in its tooltip and shows a small mark.
+
+It reaches videos, image sequences and every clip that runs on the clock of the layer, such as shaders, text and 3D scenes. Live sources such as cameras and NDI are not slowed down. The setting is saved with the composition, and one with normal speed is saved as before.
+
 ## Look and colour {#look}
 
 The Look section has Speed and Scale. Speed runs from 0.1 to 4 times and changes how fast the clip moves, Scale zooms the clip from 0.25 to 4 times. Both start at 1, both are slider curves that make small values easy to set, and both belong to the layer, so they stay when you change the clip on that layer.
@@ -983,6 +1054,16 @@ Under the sliders of an effect sit **Opacity** and **Blend**. Opacity says how m
 - Choose an effect from the list in the slot itself.
 
 ![The Library tab in the Effects view](effects-library.webp)
+
+## Presets of one effect {#effect-presets}
+
+A setting of an effect that you like can be kept as a preset of that effect and used again on any layer, clip or the master. Right click the effect slot and open Presets of this effect.
+
+- Type a name under Save the current values as a preset and press Save or `Enter`. The preset keeps everything that Copy effect would copy: the values, the music reactions and the bypass.
+- The presets of the effect are listed above. A click loads one into the slot, as one step for Undo.
+- Right click a preset in the list and choose Delete this preset to remove its file.
+
+A name has up to 40 letters, numbers, spaces, - or _. Saving under a name that exists replaces that preset. Each effect has its own list of up to 200 presets, so a preset of Blur only shows up for Blur. The files are kept in the folder `effect_presets` of the data folder, one folder per effect, with the extension `.nyxfxp`, and can be copied to another computer.
 
 ## Reacting to the music {#effect-react}
 
@@ -1222,6 +1303,19 @@ They show fields with real values in place of sliders from 0 to 1, and they have
 | Transform | Moves, scales and turns the picture at this place in the chain. | **Position X** and **Position Y** run from -200 % to 200 % of the picture, and positive Y moves up. **Scale** runs from 0.05 to 8 (with Link scale off there are Scale X and Scale Y). **Rotation** runs from -360 to 360 degrees. **Anchor X** and **Anchor Y** (0 to 1) set the point it turns and scales round. These are fields with real values, not sliders from 0 to 1. |
 | Slice Transform | Puts the picture at this place in the chain into the rectangle of one slice of an output. | **Slice** chooses the slice, listed as Output 1 / Slice name. **Fit mode** is Fit, Fill, Stretch or Original size. Below them are the same fields as in Transform. |
 | Smooth Transform | The Transform effect with a delay: the picture glides to the values instead of jumping. | **Glide:** **Glide** is the half-life of the glide, from 0 to 4 seconds (4 seconds times the square of the slider): 0 follows at once, 0.25 is 0.25 seconds, 0.5 is 1 second and 1 is 4 seconds. Below it are the same fields as in Transform. |
+
+## Strokes {#strokes-effect}
+
+Strokes repaints the picture with short brush strokes, like a quick painting. The strokes follow the edges of the picture, so outlines stay readable.
+
+| Control | What it does |
+| --- | --- |
+| Brush Size | How wide a stroke is |
+| Stroke Length | How long a stroke is drawn along the edges |
+| Direction | The angle of the strokes in flat areas, where the picture has no edge to follow |
+| Detail | How much of the fine structure of the picture shows through the strokes |
+
+Like every effect it can react to the music, see [Reacting to the music](#effects/effect-react). It is drawn in one pass.
 
 ## Optical flow and flow effects {#effect-flow}
 
@@ -2392,6 +2486,28 @@ The editor does not have a search, several open files, autocompletion, a debugge
 
 > Tip: Keep the editor open next to the Output window while you work on a shader.
 
+## Find, replace, lines and snippets {#shader-editor-tools}
+
+The editor has the tools you know from a code editor. None of them changes how the shader is compiled; they only save typing.
+
+- **Find and replace.** `Ctrl+F` opens the find bar above the text, `Ctrl+H` opens it with the replace field. Every match is marked in the text, the bar shows which match you are on out of how many, `Enter` goes to the next match and `Shift+Enter` to the previous one. Match case decides whether upper and lower case must match. Replace changes the current match and goes on to the next, Replace all changes every match at once and says how many it changed. `Esc` or Hide replace closes the bar.
+- **Go to a line.** `Ctrl+G` opens a small field. Type the line number and press `Enter` or Go. A number past the end jumps to the last line.
+- **Lines.** `Ctrl+D` duplicates the line with the cursor, or all lines of the selection, below itself. `Alt+Up` and `Alt+Down` move those lines up and down. Both are one step for Undo.
+- **Brackets.** When the cursor stands next to a bracket, the bracket and its partner are marked, for `( )`, `[ ]` and `{ }`. A bracket without a partner is not marked.
+- **Zoom.** Hold `Ctrl` and turn the mouse wheel over the text to make it bigger or smaller, from 60 to 250 percent. The size is kept while the editor is open.
+
+**Snippets.** The menu Insert holds 17 ready-made GLSL functions in five groups. A click puts the function above `void mainImage` or `void main`, so it can be called from there, and the editor says Inserted. You still write the call yourself.
+
+| Group | Snippets |
+| --- | --- |
+| Color | HSV to RGB, Cosine palette, Brightness of a color |
+| Noise | Hash (random number), Value noise, Fractal noise (fbm) |
+| Shapes | Circle distance, Box distance, Line segment distance, Soft edge from a distance, Smooth union |
+| Space | Rotate 2D, Mirror into segments (kaleidoscope), Polar coordinates, Repeat space |
+| Motion | Ease in and out, Pulse on the beat |
+
+The keys `Ctrl+F`, `Ctrl+H`, `Ctrl+G`, `Ctrl+D` and `Alt` with the arrow keys belong to the text and cannot be given to other actions, like the other keys that edit text. The footer of the editor lists them.
+
 ## Plugin effect formats {#shader-plugins}
 
 NyrexVJ does not load FFGL, VST3 or CLAP plug-ins. There is no code for them in the program, and nothing was tried with a real plug-in of these formats. The document docs/EFFECT_PLUGIN_FORMATS.md of the project reads the public sources about the three formats, their licences and the questions that are still open. Nothing in it is built.
@@ -2566,6 +2682,31 @@ The Clip Creator builds your own 3D scenes from shapes, models and lights. You l
 - The right column is the inspector for what you selected. An object has Name, Visible, Counts for camera framing, Parent, Transform (Position, Rotation, Scale and Repeat, a ring or a line of copies), Material with its textures, Animation and Audio. A light has its own settings, and Scene, camera and sky has the cameras, the sky and the Background box.
 
 ![The Clip Creator with a sphere, the object list and the material settings](creator.webp)
+
+## Moving, turning and scaling in the preview {#creator-gizmos}
+
+You can work on the scene right in the preview, much like in a 3D program. The row of buttons at the top left of the preview picks the tool: Select, Move, Rotate and Scale. Grid and Snap next to them switch the floor grid and the steps on and off. The tools work while Free camera is on.
+
+- **Select** (`Q`): a click on an object or a light in the picture selects it, the same as a click in the list on the left. A light is drawn as a small marker. Dragging on empty space orbits the camera.
+- **Move** (`G`): three arrows appear on the selected object, red for X, green for Y and blue for Z. Drag an arrow to move the object along that axis only. A point light can be moved the same way.
+- **Rotate** (`R`): three rings appear. Red turns around X, green around Y and blue around Z. Drag along a ring to turn the object.
+- **Scale** (`S`): three handles with small boxes appear. Drag one to make the object longer or shorter along that axis, or drag the white box in the middle to scale it evenly.
+
+The arrows and rings follow the axes of the scene, not those of the object, so red always points along X of the world. A handle lights up when the mouse is over it. One drag is one step for Undo, and the numbers in the inspector on the right follow while you drag. With Snap on, Move goes in steps of 0.1, Rotate in steps of 15 degrees and Scale in steps of 0.1. Hold `Ctrl` while you drag to get the opposite for this one drag: free movement with Snap on, steps with Snap off.
+
+Grid draws the floor with the red X axis and the blue Z axis through the middle of the scene. With Free camera on, a small axis cross at the bottom left shows where X, Y and Z point from where you look. Dragging with the middle or the right mouse button orbits at any time, also over an object, and the mouse wheel zooms. `Home` puts the view back to the start.
+
+| Key | What it does |
+| --- | --- |
+| `Q`, `G`, `R`, `S` | Select, Move, Rotate, Scale |
+| `Shift+A` | Opens the Add object menu |
+| `Shift+D` | Duplicates the selected object or light |
+| `X` | Deletes the selected object or light |
+| `Home` | Puts the preview camera back to the start |
+
+The keys work while the Clip Creator has the focus and you are not typing in a field. You can change them in Settings, Shortcuts, in the group Clip Creator. A new object from Add object is selected at once, so you can grab its arrows straight away.
+
+> Note: The math behind the handles (projection, picking and dragging) is covered by automated checks, and the preview ran in a scripted test on a software renderer. Dragging with a real mouse on a real graphics card was not tried before this release.
 
 ## Objects, materials and animation {#creator-objects}
 
@@ -3459,6 +3600,15 @@ When a LUT cannot be used, the controls show a coloured line and the picture is 
 | The LUT could not be loaded: unknown line: ... | The file has a line that the reader does not know | Open the file in a text editor and look at the line it names, or export again |
 | Colour stage unavailable: the graphics card could not create the colour stage target | The graphics card has no room for the extra picture | Free graphics memory, for example by closing other programs that use the graphics card |
 
+## The LUT effect {#lut-effect}
+
+The effect LUT puts a `.cube` look on one layer, one clip or the master, instead of on a whole output. Add it like any other effect. Under its controls a list shows the `.cube` files of the LUT folder; pick one with Choose a .cube file. Amount blends between the picture without the look (0) and the full look (1).
+
+- LUT folder opens the folder `luts` in the data folder. Put the `.cube` files from your grading program there, and they show up in the list right away.
+- The file is read with the same rules and limits as a LUT of an output, see [When a LUT is refused](#color/color-lut-errors). A file that cannot be read leaves the picture as it is.
+- The slot keeps only the name of the file. If you open the composition on a computer where the file is missing, the effect shows This .cube file is not in the LUT folder and lets the picture through unchanged. Copy the file into the LUT folder there.
+- Several LUT effects can use the same file. It is loaded once.
+
 ## HDR videos {#color-hdr}
 
 Some videos are made for HDR screens (the transfer curves PQ and HLG). On an ordinary screen they look flat and grey, and the video monitor says that the file is HDR. Tone map HDR videos to SDR in Settings, Performance, Colour turns them into a normal picture while the graphics card converts the colours of the video.
@@ -3669,6 +3819,12 @@ The show is never stopped by a recording problem, and the render thread never wa
 | The program or the computer stops during the recording | With Keep the file readable after a crash (on by default, for MP4 and MOV) the file is written in fragments that are flushed to the disk, so what was recorded up to a moment before still plays. An MKV file, or a file recorded with the option off, may not open in many players |
 | Cancel and delete | The file is deleted |
 
+## Snapshot into a clip {#snapshot}
+
+Output, Snapshot into a clip takes the picture that goes out right now and turns it into an image clip. The picture is saved as a PNG file in the folder `snapshots` of the data folder, is added to the Library and is put into the first free cell of the selected layer in the working deck, and a message names the layer and the column. When the layer has no free cell, the clip goes only into the Library and the message says so.
+
+The snapshot has the size of the composition. Use it to freeze a moment of a feedback effect or a generated scene and bring it back later as a still.
+
 ## Offline render {#record-offline}
 
 Recording captures the show as it plays. An offline render makes a video of the show at its own pace, frame by frame, so that the same show gives the same pictures twice, and a queue lets you leave several renders running. It uses the same encoder as the recording. It is off until you allow it.
@@ -3688,6 +3844,14 @@ Open Output, Offline render... and tick Allow offline rendering. On the New job 
 **Limits.** A job stops with an error when the program uses more memory than the limit (3,072 MB at the start) or when the disk is almost full. At most 3840 x 2160 pixels, 6 hours and 1,500,000 frames per job.
 
 > Tip: Try a short job of a few seconds first. The window shows the estimated file size and warns when the folder may not have enough free space.
+
+## Rendering one clip {#offline-clip}
+
+Right click a cell with a clip and choose Render this clip to a video file.... NyrexVJ puts a job into the offline queue that renders only this clip, with the effects of its layer, on an otherwise empty composition. The Offline render window opens on the Queue tab, and the job runs like any other.
+
+- The length is the length of the clip divided by its speed. A clip without a fixed length, such as a shader or a text, renders 10 seconds.
+- Format, size, frame rate and folder come from the Offline render window as they are set there.
+- Use it to turn a generated clip into a video that plays on a computer without NyrexVJ, or to bake heavy effects into a file.
 
 ## What makes a render repeatable {#offline-same}
 
@@ -3937,6 +4101,30 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json
 ```
 
 The path in the first line is the data folder on Linux. A write goes through the same control system as an OSC message, so there is no second set of rules. The API cannot save or delete presets, change the structure of a composition, record, upload files or manage several users. The common status codes are 200 for done, 400 for a request that cannot be read or a value out of range, 401 for a missing or wrong token, 403 for a Host or Origin that is not allowed, 404 for something unknown, 409 for an empty cell or deck, 429 for too many requests and 503 when the program did not answer within a second.
+
+## AI assistants over MCP {#mcp}
+
+The same server answers the Model Context Protocol (MCP) at `POST /api/v1/mcp`. An AI assistant that speaks MCP can then read the state of NyrexVJ and start clips, set controls and switch decks, through the same rules as the REST API. The request needs the same token as every other API request.
+
+| Tool | What it does |
+| --- | --- |
+| `get_status` | Tempo, active deck, which clip plays on each layer and the output |
+| `list_clips`, `list_effects`, `list_presets` | The clip library, the effect library and the preset names |
+| `list_controls`, `get_control`, `set_control` | Every control with its id and range, one control, or a new value for one control |
+| `trigger_clip`, `clear_layer`, `trigger_column` | Start a clip in a cell, stop a layer, trigger a column. Layers and columns count from 1 |
+| `activate_deck` | Switch to a deck |
+| `load_preset` | Load a factory or user preset |
+
+The endpoint speaks JSON-RPC 2.0 with the methods `initialize`, `ping`, `tools/list` and `tools/call`, and answers each request with plain JSON. It does not send a stream of server events, so an assistant that only connects with server-sent events cannot use it. In the assistant, enter the address of the web interface with `/api/v1/mcp` at the end and the header `Authorization: Bearer` with the token.
+
+```
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://127.0.0.1:9020/api/v1/mcp
+```
+
+> Warning: An assistant with the token can start and stop clips during a show. Give it the token only when you want that, and keep the web interface on the local machine or behind the TLS proxy described below.
+
+> Note: The endpoint is covered by automated tests of every method and tool. It was not tried with a real AI assistant before this release.
 
 ## The WebSocket stream in detail {#web-stream}
 
@@ -4482,6 +4670,21 @@ Not built, and waiting for the maintainer to decide: controls for the timeline i
 
 Not tried: a real graphics card (every run used the software renderer), Windows at run time, real LTC or MTC sources, a DAW, a timecode generator, VRChat or a projector, and a show of hours with the timeline running. The window was driven with scripted input on a software renderer (play, pause and stop, adding and dragging keyframes, undo and redo, deleting, moving a cue, the pickers, the right click menus, zoom and marking the loop), but it was not used by hand on a real screen. The Settings popup, the Release buttons, the counters, the scroll bar and panning were not driven at all. The keys were checked by reading the code and by table tests, and not by pressing them, with another keyboard layout or on Windows.
 
+## Show notes {#show-notes}
+
+Timeline, Show notes... opens a text window for the composition. Write down the running order, the names of the DJs, cues for the light desk or anything you must not forget. The notes are saved with the composition and come back when you load it, so they travel with a show package.
+
+The window counts the characters, and Clear empties it. A note can be up to 64 KiB long, which is far more than a few pages of text.
+
+## Clip clock {#clip-clock}
+
+Timeline, Clip clock... opens a large clock for one layer, readable from a distance during a show. It shows the name of the clip, the time it has played in big numbers and a bar for the whole length. Under it the window shows the length of the clip and the time of day.
+
+- The list at the top picks the layer: Selected layer follows the layer you selected in the strip, or pick Layer 1 to 4 to keep one.
+- Remaining shows the time that is left instead, with a minus. In the last 10 seconds the numbers turn red.
+- A clip without a fixed length, such as a shader or a camera, shows the time since it started.
+- The clock follows the in and out points and the speed of the clip, also when it plays backwards.
+
 ## Event automation {#timeline-events}
 
 Event automation lets rules react to something that happens and then move a control. When the kick pushes a macro above one half, switch a layer off two beats later. On every fourth bar press the trigger for the next deck. When the timecode is lost, set the master level to a safe value. The rules move the same controls as MIDI, OSC, the web page and the Show timeline, so they can move everything those can move. They are off until you turn them on, and a show that does not use them is the same show as before.
@@ -4589,6 +4792,22 @@ These are the numbers behind the settings above.
 - **Limits.** Four universes of 512 channels and 128 channel rows. For more universes use [LED pixel mapping](#stage/pixelmap), which can use up to 64.
 
 Sending goes one way only. To move NyrexVJ from a lighting desk or QLC+, see [DMX input](#control/dmx-in).
+
+## sACN and ArtSync {#sacn}
+
+Besides Art-Net, NyrexVJ can send the same DMX channels as sACN (E1.31), which many lighting consoles, nodes and LED controllers use. The settings are in Settings, Stage, under sACN output (E1.31), below the Art-Net settings.
+
+- **Send sACN** switches it on. It uses the packet rate of Art-Net and sends all four universes.
+- **Multicast**, on at first, sends each universe to its own group address `239.255.x.y`, as the standard asks, so every receiver on the network that listens for that universe gets it. Switch it off to send everything to one Address, an IPv4 address or `localhost`.
+- **First universe** is the sACN universe that universe 1 of NyrexVJ goes to. The next ones follow, so with 10 the four universes go out as 10 to 13.
+- **Priority** goes from 0 to 200, 100 is normal. When two sources send the same universe, the receiver takes the one with the higher priority.
+- The line under the settings says where it sends and counts the packets, or says sACN is off.
+
+sACN uses UDP port 5568. Art-Net and sACN can run at the same time.
+
+**ArtSync.** Send ArtSync after each frame, in the Art-Net settings, sends an ArtSync packet after the universes of each frame. Receivers that understand ArtSync wait for it and then show all universes at the same moment, so a fixture that spans two universes does not tear. Receivers that do not know ArtSync ignore it.
+
+> Note: The packets are checked byte for byte against the standards by automated tests. sACN and ArtSync were not tried with real lighting hardware before this release.
 
 ## The strip in the video {#strip}
 
@@ -4922,6 +5141,12 @@ cmake --build build --target nyrexvj_example_plugin
 ```
 
 The result is the folder `build/plugins/nyrexvj-example` with `plugin.json` and the library. Copy it into the plugins folder.
+
+## Official plugins {#official-plugins}
+
+Official plugins made by the NyrexVJ project are collected in their own repository, [NyrexVJ-Plugins on GitHub](https://github.com/MarlonXDev/NyrexVJ-Plugins). It is just being set up and holds no finished plugin yet. When plugins arrive there, each one comes with a short description and is installed like any other plugin, see [Install and remove](#plugins/plugin-install).
+
+The plugins in that repository may be used free of charge with NyrexVJ, at private and at paid shows. Changing them, passing them on or publishing them somewhere else needs the written permission of MarlonXDev; link to the repository instead. The licence file of the repository has the exact terms. This is different from NyrexVJ itself, which is under the MIT licence.
 
 ## Files and start options {#plugin-files}
 
@@ -5305,6 +5530,11 @@ Settings, Shortcuts lists the actions with their keys in groups: the main window
 | Open the manual | `F1` |
 | Next deck, Previous deck | `Page Down`, `Page Up` |
 | Larger interface, Smaller interface, Normal interface size | `Ctrl+=`, `Ctrl+-`, `Ctrl+0` |
+| Next column, Previous column | `Ctrl+Right`, `Ctrl+Left` |
+| Stop the selected layer, Stop all layers | `Ctrl+Delete`, `Ctrl+Shift+Delete` |
+| Crossfader to A, to the middle, to B | `Ctrl+Shift+Left`, `Ctrl+Shift+Down`, `Ctrl+Shift+Right` |
+| Resync the beat | `Ctrl+B` |
+| Clip Creator, Shader editor, Timeline window, Media manager | `F2`, `F3`, `F4`, `F6` |
 
 - A combination that another action already uses is refused and the message names that action. Nothing is taken away silently.
 - These cannot be assigned: the number keys `1` to `8` (they trigger columns and, with `Ctrl`, switch decks), `Ctrl+Shift+Z` (always redo) and `Alt+F4`. Those keys keep working as written in [Keyboard shortcuts and mouse](#shortcuts).
@@ -5316,14 +5546,14 @@ The keys inside the editors work while that editor is in front. These are their 
 | Timeline | `Ctrl+Z`, `Ctrl+Y` undo and redo, `Space` play or pause, `Home` stop and go to the start, `Delete` or `Backspace` delete the selected key or cue |
 | Node effect editor | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+D` duplicate, `Ctrl+G` group, `Ctrl+A` select all, `Delete` or `Backspace`, `=`, `-` and `0` for zoom in, zoom out and reset |
 | Event and geometry graph | like the node effect editor without group, and `F` fits the graph to the view |
-| Clip Creator | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S` |
-| Shader editor | `Ctrl+S` save, `F5` or `Ctrl+Enter` compile now |
+| Clip Creator | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`, `Q` select, `G` move, `R` rotate, `S` scale, `Shift+A` add, `Shift+D` duplicate, `X` delete, `Home` reset the view |
+| Shader editor | `Ctrl+S` save, `F5` or `Ctrl+Enter` compile now. Fixed: `Ctrl+F` find, `Ctrl+H` replace, `Ctrl+G` go to a line, `Ctrl+D` duplicate lines, `Alt+Up` and `Alt+Down` move lines |
 | Pixel mapping | the arrow keys move the picked points, `Delete` removes them, `Ctrl+A` picks all |
 
 - Two editors can use the same key. Inside one editor a key belongs to one action. A key of an editor cannot also be a key of the main window, except Undo, Redo, Copy and Paste, which are off in the node editor, the timeline and the Clip Creator while that editor is in front, and Tap tempo in the timeline.
 - `Delete` and `Backspace` are two actions (the second key of each pair), so you can move one and keep the other.
 - The keys of an editor must match the modifiers exactly: with `Ctrl` held, `Delete` does not delete.
-- In the shader editor a key needs `Ctrl` or a function key, because every other key types text. The keys that edit text (`Ctrl+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, the arrow keys, `Home`, `End`, `Tab`) cannot be changed.
+- In the shader editor a key needs `Ctrl` or a function key, because every other key types text. The keys that edit text (`Ctrl+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `D`, `F`, `G`, `H`, `/`, `Alt` with the up and down arrows, the arrow keys, `Home`, `End`, `Tab`) cannot be changed.
 - If you turned on keyboard navigation, a bare `Space`, `Enter`, `Tab`, arrow key, `Page Up`, `Page Down`, `Home` or `End` goes to the navigation while its focus ring is visible and does not run a shortcut.
 - A few keys are fixed and cannot be given to an action of the main window: the number keys 1 to 8 (with and without `Ctrl`), `Ctrl+Shift+Z` (redo), `Alt+F4` and `Ctrl+F`, which searches in the manual. A shortcuts file that gives one of them to an action is read with the default key for that action, and a message says which.
 - A shortcuts file from an older version has no editor keys and uses the defaults. Where it already gave a key of the main window that is a default of an editor action (for example `F` for Fullscreen, which `Fit to view` in the graph uses), the main window keeps it and the editor action has no key until you set one.
@@ -5336,6 +5566,16 @@ The keys inside the editors work while that editor is in front. These are their 
 
 **Presets.** Under the table, Presets holds two ready made sets and your own. Default is the set of this page. Left hand puts every action within reach of the left hand while the right hand stays on the mouse or a controller: Redo `Ctrl+R`, Settings `Ctrl+E`, Fullscreen `F`, Next deck `E` and Previous deck `Q`. Choose a set and press Apply preset to replace all shortcuts at once. To keep your own set, type a name and press Save current shortcuts as preset. Each preset is a file in the folder `shortcut-presets` of the data folder (up to 64, a name of up to 40 characters without `/ \ : * ? " < > |`, no leading or trailing dot or space). Delete preset removes only that file after a second click and leaves the shortcuts in use as they are. A preset that is damaged or from a newer version is refused and your shortcuts stay.
 
+## The keyboard picture {#keyboard-picture}
+
+At the top of Settings, Shortcuts a picture of a keyboard shows which keys are taken. A key with a shortcut is coloured: bright when the key alone runs an action, darker when it only runs one together with `Ctrl`, `Shift` or `Alt`. Grey keys are free. Hover a key to see every action on it with the full combination.
+
+- The first list picks the area: All areas, the main window, or one of the editors. The second list shows Any keys, Key alone, `Ctrl`, `Shift`, `Ctrl+Shift` or `Alt`, so you can see for example which `Ctrl` combinations are still free.
+- Click a coloured key to change the shortcut of the action on it: the table below opens at that action and waits for the new combination, as if you had clicked the key in the table. With more than one action on the key, the first one in the tooltip is taken.
+- The legend under the picture explains the colours, and Fixed shortcuts lists what cannot be changed, such as the number keys for columns and decks.
+
+**Keyboard layout.** NyrexVJ looks at your keyboard layout and says it next to the picture, for example Detected keyboard layout: QWERTZ. The picture then shows the letters where they really are on your keyboard, so on a German keyboard Z and Y are swapped and there is an extra key next to the left Shift, and on a French one the top row starts with A Z E R T Y. A shortcut is stored by the letter it shows, so `Ctrl+Z` stays on the key with Z printed on it. When the layout cannot be found out, the page says not known, showing QWERTY.
+
 ## Zooming the node canvas {#canvas-zoom}
 
 The canvas of the node effect editor can be zoomed. Hold `Ctrl` and turn the mouse wheel: the view zooms towards the mouse, so the spot under the mouse stays where it is. The wheel alone still moves the view. The keys `=` and `-` zoom in and out and `0` goes back to 100 percent while the canvas has the focus. The side panel has a Zoom block with the same three buttons and the current value. The zoom goes from 40 to 250 percent and is not saved with the effect. It has nothing to do with the Zoom node, which is an effect that zooms the picture.
@@ -5345,6 +5585,21 @@ The canvas of the node effect editor can be zoomed. Hold `Ctrl` and turn the mou
 Timeline, Dashboard... opens the Dashboard in a window of its own. The entry has a check mark, so choosing it again closes the window; the X in the title bar and `Esc` close it too. You can leave it floating or drag it into a block like the main windows.
 
 The window shows the eight macros as named knobs. A knob can move up to 16 controls, each with its own range, direction and curve. How that works is described in [Dashboard: knobs with curves](#modulation/dashboard). The knobs are not part of Undo and Redo and are not shared in a collaboration session. Nothing was tried with a real MIDI controller.
+
+## Typing numbers and formulas {#slider-formulas}
+
+Double-click a slider, or click it with `Ctrl` held, to type a value instead of dragging. The field also takes a small formula, which is worked out when you press `Enter` or `Tab` or click somewhere else. That helps when you know the value as a fraction or an angle.
+
+| You type | You get |
+| --- | --- |
+| `1920/4` | 480 |
+| `0.5 + 0.25` | 0.75 |
+| `2^3` | 8 |
+| `10 % 3` | 1 (the rest of a division) |
+| `sin(pi/4)` | 0.7071 |
+| `max(2, 3)` | 3 |
+
+The functions are `sin`, `cos`, `tan`, `abs`, `sqrt`, `pow`, `min`, `max`, `floor`, `ceil`, `round` and `clamp`, and the names `pi`, `tau` and `e` can be used. Angles in `sin`, `cos` and `tan` are in radians. A formula that cannot be read, divides by zero or gives no real number leaves the old value, and the value is limited to the range of the slider as usual. A plain number works as before.
 
 ## Tooltips {#tooltips}
 
@@ -5419,6 +5674,15 @@ These are the keys as delivered. Most of them can be changed in Settings, Shortc
 | `Ctrl+=`, `Ctrl+-`, `Ctrl+0` | Larger interface, smaller interface, normal interface size |
 | `F1` | Open or close this manual |
 | `F11` | Fullscreen for the output windows |
+| `Ctrl+Right`, `Ctrl+Left` | Trigger the next or the previous column |
+| `Ctrl+Delete` | Stop the clip of the selected layer |
+| `Ctrl+Shift+Delete` | Stop the clips of all layers |
+| `Ctrl+Shift+Left`, `Ctrl+Shift+Down`, `Ctrl+Shift+Right` | Crossfader to A, to the middle, to B, the way set for the A, - and B buttons. See [The A, - and B buttons](#layers/crossfader-buttons) |
+| `Ctrl+B` | Resync the beat clock. See [Tap, Resync and the tempo limits](#modulation/tempo-details) |
+| `F2` | Open the Clip Creator |
+| `F3` | Open or close the shader editor |
+| `F4` | Show or hide the timeline window |
+| `F6` | Show or hide the Media manager |
 | `Esc` | Close the tool window in front, such as Settings, when no field is active. In an output window it leaves fullscreen |
 
 The keys do nothing while you type in a text field or while the Shortcuts page waits for a new key. In the timeline window `Space` plays and pauses, and `Home` jumps to the start.
@@ -5442,8 +5706,8 @@ The editors have their own keys. They work while that editor has the focus.
 | Timeline | `Ctrl+Z`, `Ctrl+Y` undo and redo, `Space` play or pause, `Home` stop and go to the start, `Delete` or `Backspace` delete the selected keyframe or cue |
 | Node effect editor | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+D` duplicate, `Ctrl+G` group, `Ctrl+A` select all, `Delete` or `Backspace` remove, `=`, `-` and `0` for zoom in, zoom out and reset |
 | Event and geometry graph | Like the node effect editor without group, and `F` fits the graph to the view |
-| Clip Creator | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S` |
-| Shader editor | `Ctrl+S` save, `F5` or `Ctrl+Enter` compile now. The keys that edit text (`Ctrl+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `/`, the arrow keys, `Home`, `End`, `Tab`) cannot be changed |
+| Clip Creator | `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`, `Q` select, `G` move, `R` rotate, `S` scale, `Shift+A` add, `Shift+D` duplicate, `X` delete, `Home` reset the view |
+| Shader editor | `Ctrl+S` save, `F5` or `Ctrl+Enter` compile now. Fixed: `Ctrl+F` find, `Ctrl+H` replace, `Ctrl+G` go to a line, `Ctrl+D` duplicate lines, `Alt+Up` and `Alt+Down` move lines. The keys that edit text (`Ctrl+A`, `L`, `C`, `X`, `V`, `Z`, `Y`, `D`, `F`, `G`, `H`, `/`, `Alt` with the up and down arrows, the arrow keys, `Home`, `End`, `Tab`) cannot be changed |
 | Pixel mapping | The arrow keys move the picked points, `Delete` removes them, `Ctrl+A` picks all |
 
 ## Changing keys {#keys-change}
@@ -6183,7 +6447,7 @@ This chapter lists the languages NyrexVJ speaks, shows how to switch between the
 
 ## Built-in languages {#lang-built-in}
 
-NyrexVJ has sixteen interface languages built in. English is the default.
+NyrexVJ has sixteen fully translated interface languages built in, and 23 more that are partly translated, see [More languages](#languages/lang-more). English is the default.
 
 | Code | Language | How the texts were made |
 | --- | --- | --- |
@@ -6205,6 +6469,28 @@ NyrexVJ has sixteen interface languages built in. English is the default.
 | `zh` | Chinese (simplified) | Machine assisted, not reviewed by a native speaker, needs a system font |
 
 All languages except English and German were translated with machine help and have not been reviewed by native speakers yet. Wrong or awkward wording is a bug. Corrections are welcome on [NyrexVJ on GitHub](https://github.com/MarlonXDev/NyrexVJ), as a pull request or as an issue with the text and the better translation.
+
+## More languages {#lang-more}
+
+Besides the sixteen built-in languages, NyrexVJ has 23 more. They cover the parts you meet first: the menus, the welcome window, Settings, the common buttons and messages. Everything else is shown in English, and the language list marks them as partly translated.
+
+| Code | Language | Font |
+| --- | --- | --- |
+| `uk`, `bg`, `sr` | Українська, Български, Српски | Needs a system font with Cyrillic |
+| `el` | Ελληνικά | Needs a system font with Greek |
+| `hu`, `ro`, `sk`, `sl`, `hr` | Magyar, Română, Slovenčina, Slovenščina, Hrvatski | Needs a system font with the letters |
+| `lt`, `lv`, `et` | Lietuvių, Latviešu, Eesti | Needs a system font with the letters |
+| `vi` | Tiếng Việt | Needs a system font with the letters |
+| `zh-tw` | 繁體中文 (Chinese, traditional) | Needs a system font, like Chinese |
+| `fi`, `nb`, `is` | Suomi, Norsk bokmål, Íslenska | Built-in font |
+| `ca`, `af` | Català, Afrikaans | Built-in font |
+| `id`, `ms`, `fil`, `sw` | Bahasa Indonesia, Bahasa Melayu, Filipino, Kiswahili | Built-in font |
+
+All of them were translated with AI and have not been checked by native speakers. When you pick a language other than English or German, Settings, General and the welcome window say so in that language, and for a partly translated one they also say that the rest stays English. Corrections are welcome on GitHub, as for the other languages.
+
+**Searching the list.** Every language list, in Settings, in the Help menu and in the welcome window, has a search field at the top. Type a part of the name in its own letters, the English name or the code, for example `German`, `ja`, `Suomi` or `中文`, and only the matching languages stay. `Enter` takes the first one.
+
+Arabic, Hebrew, Persian, Hindi and Thai are not offered. The interface toolkit of NyrexVJ cannot draw text from right to left or join letters the way these scripts need, and a half working translation would be hard to read.
 
 ## Choosing the language {#lang-choose}
 

@@ -58,6 +58,7 @@ private:
         long long startPasses = 0;
         long long step = 0;
         double retryAt = 0.0;
+        std::uint32_t bag = 0;
     };
 
     std::array<State, kLayerCount> state_{};

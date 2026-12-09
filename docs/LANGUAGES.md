@@ -1,6 +1,8 @@
 # Languages
 
-NyrexVJ ships with sixteen interface languages and can load more from files you write yourself.
+NyrexVJ ships with sixteen fully translated interface languages, 23 partly translated ones and can load more from files you write yourself.
+
+The 23 partly translated languages (uk, el, hu, ro, fi, nb, sk, sl, hr, sr, bg, lt, lv, et, ca, id, ms, vi, fil, zh-tw, af, sw, is) live in `src/core/i18n_extra.cpp`. Each has the same set of the most visible texts (menus, welcome window, Settings, common buttons and messages); everything else falls back to English and the language list marks them as partly translated. They were translated with AI and say so in the interface, like every language except English and German. Arabic, Hebrew, Persian, Hindi and Thai are left out because Dear ImGui draws neither right to left nor joined scripts. `scripts/check_i18n.py` checks that every extra language has the same keys.
 
 | Code | Language | Source |
 | --- | --- | --- |

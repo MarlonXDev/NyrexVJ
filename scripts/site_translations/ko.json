@@ -36,7 +36,6 @@
   "A short tour. Every card links to the chapter of the manual that explains it.": "짧은 둘러보기입니다. 각 카드는 해당 내용을 설명하는 매뉴얼 장으로 연결됩니다.",
   "The clip grid with generative clips": "제너레이티브 클립이 있는 클립 그리드",
   "Clips and effects": "클립과 이펙트",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 92 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "제너레이티브 클립 43개(프랙탈, 레이마칭 3D 장면, 네온 지오메트리, 레이저, 스펙트럼 비주얼), 파티클 클립 9개, 글리치와 글래스부터 피드백 트레일까지 이펙트 92개를 제공합니다. Shadertoy의 셰이더를 포함해 나만의 셰이더 파일이나 ISF 파일도 넣을 수 있습니다.",
   "Your own shaders &rarr;": "나만의 셰이더 &rarr;",
   "The Clip Creator with a glowing sphere": "빛나는 구가 있는 Clip Creator",
   "3D models and scenes": "3D 모델과 장면",
@@ -414,5 +413,6 @@
   "Links to GitHub leave this website, and the download buttons point to files that are hosted on GitHub. From there GitHub&#x27;s terms and privacy statement apply.": "GitHub로 가는 링크는 이 웹사이트를 벗어나며, 다운로드 버튼은 GitHub에 호스팅된 파일을 가리킵니다. 그 이후에는 GitHub의 약관(GitHub&#x27;s terms)과 개인정보 처리방침이 적용됩니다.",
   "Not affiliated": "제휴 관계 없음",
   "NyrexVJ is an independent open source project. Resolume, Arena and Avenue are names of their respective owner. NyrexVJ is not affiliated with, endorsed by or sponsored by them.": "NyrexVJ는 독립적인 오픈 소스 프로젝트입니다. Resolume, Arena, Avenue는 각 소유자의 이름입니다. NyrexVJ는 이들과 제휴 관계가 아니며, 이들의 보증이나 후원을 받지 않았습니다.",
-  "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "GitHub에서 이슈를 열어 주세요. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub의 이슈</a>"
+  "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "GitHub에서 이슈를 열어 주세요. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub의 이슈</a>",
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 94 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "제너레이티브 클립 43개(프랙탈, 레이마칭 3D 장면, 네온 지오메트리, 레이저, 스펙트럼 비주얼), 파티클 클립 9개, 글리치와 글래스부터 피드백 트레일까지 이펙트 92개를 제공합니다. Shadertoy의 셰이더를 포함해 나만의 셰이더 파일이나 ISF 파일도 넣을 수 있습니다."
 }

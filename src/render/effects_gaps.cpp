@@ -130,6 +130,59 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false, false});
     fx.back().writesAlpha = true;
+    fx.push_back({"LUT", {"Amount", nullptr, nullptr, nullptr}, {1.0f, 0.5f, 0.5f, 0.5f}, R"glsl(
+uniform sampler3D uLut;
+uniform float uLutOn;
+uniform vec3 uLutScale;
+uniform vec3 uLutOffset;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    vec3 coord = clamp(c.rgb * uLutScale + uLutOffset, 0.0, 1.0);
+    vec3 graded = texture(uLut, coord).rgb;
+    return vec4(mix(c.rgb, graded, clamp(p.x, 0.0, 1.0) * uLutOn), c.a);
+}
+)glsl", false, false});
+    fx.push_back({"Strokes", {"Brush Size", "Stroke Length", "Direction", "Detail"}, {0.4f, 0.5f, 0.5f, 0.5f}, R"glsl(
+float strokeHash(vec2 q) {
+    return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+}
+float strokeLuma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+vec4 effect(vec2 uv, vec4 p) {
+    vec2 px = 1.0 / uRes;
+    float size = mix(3.0, 26.0, p.x);
+    vec2 cellSize = vec2(size) * px;
+    vec2 cell = floor(uv / cellSize);
+    vec4 sum = vec4(0.0);
+    float weight = 0.0;
+    for (int oy = -1; oy <= 1; ++oy) {
+        for (int ox = -1; ox <= 1; ++ox) {
+            vec2 id = cell + vec2(float(ox), float(oy));
+            vec2 center = (id + vec2(strokeHash(id), strokeHash(id + 7.3))) * cellSize;
+            float gx = strokeLuma(texture(uTex, center + vec2(px.x * 2.0, 0.0)).rgb) - strokeLuma(texture(uTex, center - vec2(px.x * 2.0, 0.0)).rgb);
+            float gy = strokeLuma(texture(uTex, center + vec2(0.0, px.y * 2.0)).rgb) - strokeLuma(texture(uTex, center - vec2(0.0, px.y * 2.0)).rgb);
+            float angle = atan(gy, gx) + 1.5707963 + (p.z - 0.5) * 3.14159265 + (strokeHash(id + 3.1) - 0.5) * 0.6;
+            vec2 dir = vec2(cos(angle), sin(angle));
+            vec2 d = (uv - center) / cellSize;
+            d.x *= uAspect;
+            float along = dot(d, dir);
+            float across = dot(d, vec2(-dir.y, dir.x));
+            float len = mix(0.6, 2.2, p.y);
+            float mask = smoothstep(len, len * 0.6, abs(along)) * smoothstep(0.42, 0.18, abs(across));
+            float bristle = 0.75 + 0.25 * sin(across * mix(12.0, 40.0, p.w) + strokeHash(id) * 6.28);
+            vec4 colour = texture(uTex, center);
+            float w = mask * bristle * (0.6 + 0.4 * strokeHash(id + 1.7));
+            sum += colour * w;
+            weight += w;
+        }
+    }
+    vec4 base = texture(uTex, uv);
+    vec4 painted = weight > 0.001 ? sum / weight : base;
+    float cover = clamp(weight, 0.0, 1.0);
+    return mix(base * 0.85, painted, cover);
+}
+)glsl", false, false});
 }
 
 }

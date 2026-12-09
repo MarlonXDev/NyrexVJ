@@ -1,4 +1,7 @@
 #include "app/app.hpp"
+#include "core/log.hpp"
+#include "core/effect_presets.hpp"
+#include "core/color_lut.hpp"
 
 #include "app/ui_common.hpp"
 
@@ -337,6 +340,58 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             if (ImGui::MenuItem(tr("Paste effect"), nullptr, false, clipboardKind() == editclip::Kind::Effect)) {
                 pasteEffectInto(slot);
             }
+            if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size())) {
+                const std::string& effectName = library[static_cast<size_t>(slot.effect)].name;
+                const std::filesystem::path presetRoot = std::filesystem::path(userDataDir()) / "effect_presets";
+                const std::vector<std::string> presets = effectpresets::list(presetRoot, effectName);
+                if (ImGui::BeginMenu(tr("Presets of this effect"), true)) {
+                    if (presets.empty()) {
+                        ImGui::TextDisabled("%s", tr("No presets saved yet"));
+                    }
+                    for (const std::string& name : presets) {
+                        ImGui::PushID(name.c_str());
+                        if (ImGui::MenuItem(name.c_str())) {
+                            std::string text;
+                            if (effectpresets::load(presetRoot, effectName, name, text)) {
+                                const editclip::Pasted pasted = editclip::parse(text);
+                                if (pasted.ok() && pasted.kind == editclip::Kind::Effect && pasted.effect.effect == slot.effect) {
+                                    EditHistory::Transaction batch(history_, engine_.comp);
+                                    editclip::pasteEffect(slot, pasted);
+                                    toast(std::string(tr("Preset loaded: ")) + name);
+                                } else {
+                                    toast(tr("This preset could not be read"));
+                                }
+                            }
+                        }
+                        if (ImGui::BeginPopupContextItem("##presetRow")) {
+                            if (ImGui::MenuItem(tr("Delete this preset"))) {
+                                effectpresets::remove(presetRoot, effectName, name);
+                            }
+                            ImGui::EndPopup();
+                        }
+                        ImGui::PopID();
+                    }
+                    ImGui::Separator();
+                    ImGui::TextDisabled("%s", tr("Save the current values as a preset"));
+                    ImGui::SetNextItemWidth(ui::px(170.0f));
+                    const bool enter = ImGui::InputTextWithHint("##effectPresetName", tr("Name"), effectPresetName_, sizeof(effectPresetName_), ImGuiInputTextFlags_EnterReturnsTrue);
+                    ImGui::SameLine();
+                    if (ImGui::Button(tr("Save")) || enter) {
+                        std::string error;
+                        if (effectpresets::save(presetRoot, effectName, effectPresetName_, editclip::copyEffect(slot), error)) {
+                            toast(std::string(tr("Preset saved: ")) + effectPresetName_);
+                            effectPresetName_[0] = '\0';
+                            effectPresetMessage_.clear();
+                        } else {
+                            effectPresetMessage_ = trMessage(error);
+                        }
+                    }
+                    if (!effectPresetMessage_.empty()) {
+                        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", effectPresetMessage_.c_str());
+                    }
+                    ImGui::EndMenu();
+                }
+            }
             ImGui::Separator();
             if (ImGui::MenuItem(tr("Move up"), nullptr, false, s > 0)) {
                 moveFrom = s;
@@ -401,6 +456,32 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                     ImGui::TextDisabled("%s", tr("Plugin effect: the result is shown one to three frames late. The first four number parameters are the sliders."));
                 }
                 ImGui::PopTextWrapPos();
+            }
+            if (def.name == "LUT") {
+                const std::vector<std::string> cubes = listCubeFiles(lutDirectory());
+                ImGui::SetNextItemWidth(ui::px(200.0f));
+                if (ui::beginCombo("##lutFile", slot.resource.empty() ? tr("Choose a .cube file") : slot.resource.c_str())) {
+                    if (cubes.empty()) {
+                        ImGui::TextDisabled("%s", tr("No .cube files in the LUT folder yet"));
+                    }
+                    for (const std::string& cube : cubes) {
+                        if (ImGui::Selectable(cube.c_str(), cube == slot.resource)) {
+                            EditHistory::Transaction batch(history_, engine_.comp);
+                            slot.resource = cube;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("LUT folder"))) {
+                    std::error_code lutError;
+                    std::filesystem::create_directories(lutDirectory(), lutError);
+                    platform::openFolder(lutDirectory().string());
+                }
+                ImGui::SetItemTooltip("%s", tr("Put .cube files from your grading program into this folder. They show up in the list right away."));
+                if (!slot.resource.empty() && std::find(cubes.begin(), cubes.end(), slot.resource) == cubes.end()) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", tr("This .cube file is not in the LUT folder"));
+                }
             }
             if (def.isGraph) {
                 if (!def.error.empty()) {

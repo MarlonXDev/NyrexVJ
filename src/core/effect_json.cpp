@@ -70,6 +70,9 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
                 entry["slice"] = nlohmann::json{{"output", slot.sliceOutput}, {"id", slot.sliceId}};
             }
         }
+        if (!slot.resource.empty()) {
+            entry["resource"] = slot.resource;
+        }
         list.push_back(entry);
     }
     return list;
@@ -109,6 +112,10 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
                     slot.params[p] = std::clamp((*params)[p].get<float>(), 0.0f, 1.0f);
                 }
             }
+        }
+        slot.resource = readString(entry, "resource");
+        if (slot.resource.size() > kMaxEffectResource || slot.resource.find('\0') != std::string::npos) {
+            slot.resource.clear();
         }
         auto react = entry.find("react");
         if (react != entry.end() && react->is_object()) {

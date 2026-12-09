@@ -426,6 +426,7 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
         ClipPlayback playback;
         ClipTransport transport;
         Transform transform;
+        std::uint8_t color;
     };
     int minLayer = kLayerCount;
     int minColumn = kColumnCount;
@@ -441,7 +442,7 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
         const Layer& layer = layers[static_cast<size_t>(cell.layer)];
         const size_t c = static_cast<size_t>(cell.column);
         if (layer.cells[c] >= 0) {
-            held.push_back({cell, layer.cells[c], layer.playback[c], layer.transport[c], layer.clipTransform[c]});
+            held.push_back({cell, layer.cells[c], layer.playback[c], layer.transport[c], layer.clipTransform[c], layer.cellColors[c]});
         }
     }
     if (!duplicate) {
@@ -463,6 +464,7 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
         layer.playback[static_cast<size_t>(c)] = item.playback;
         layer.transport[static_cast<size_t>(c)] = item.transport;
         layer.clipTransform[static_cast<size_t>(c)] = item.transform;
+        layer.cellColors[static_cast<size_t>(c)] = item.color;
         if (first) {
             result.set(l, c);
             first = false;

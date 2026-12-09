@@ -2404,6 +2404,11 @@ void App::buildInterfaceTest() {
         openSettings(SettingsAppearance);
     }, 8);
     add([]() {
+        const ImGuiViewport* main = ImGui::GetMainViewport();
+        ImGui::SetWindowPos("###settingsWindow", ImVec2(main->Pos.x + 30.0f, main->Pos.y + 30.0f));
+        ImGui::SetWindowFocus("###settingsWindow");
+    }, 4);
+    add([]() {
         const ImRect plus = ui::testStepUpRect;
         ImGui::GetIO().AddMousePosEvent((plus.Min.x + plus.Max.x) * 0.5f, (plus.Min.y + plus.Max.y) * 0.5f);
     }, 3);

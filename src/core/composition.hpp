@@ -25,6 +25,14 @@ constexpr int kMixBusCount = 3;
 
 enum class CrossfaderCurve { Linear = 0, ConstantPower, BothInMiddle, Cut };
 constexpr int kCrossfaderCurveCount = 4;
+enum class CrossfaderBehavior { Jump = 0, JumpReturn, Fade };
+constexpr int kCrossfaderBehaviorCount = 3;
+constexpr int kCellColorCount = 9;
+enum LayerMaskMode { MaskOff = 0, MaskAllBelow, MaskOneBelow, LayerMaskModeCount };
+constexpr size_t kMaxEffectResource = 260;
+constexpr float kMinClipSpeed = 0.0f;
+constexpr float kMaxClipSpeed = 4.0f;
+constexpr size_t kMaxNotesBytes = 64 * 1024;
 
 enum BlendMode {
     BlendNormal = 0,
@@ -228,6 +236,7 @@ struct EffectSlot {
     Transform transform;
     int sliceOutput = 0;
     std::uint32_t sliceId = 0;
+    std::string resource;
     bool operator==(const EffectSlot&) const = default;
 };
 
@@ -324,6 +333,11 @@ struct Layer {
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;
     std::array<EffectSlot, kEffectSlots> fx;
+    bool faderStart = false;
+    bool locked = false;
+    int maskMode = 0;
+    bool triggerFirst = false;
+    std::array<std::uint8_t, kColumnCount> cellColors{};
 
     Layer() { cells.fill(-1); }
     void setCell(size_t column, int clip) {
@@ -331,6 +345,7 @@ struct Layer {
             playback[column] = ClipPlayback{};
             transport[column] = ClipTransport{};
             clipTransform[column] = Transform{};
+            cellColors[column] = 0;
             labels.clear(column);
         }
         cells[column] = clip;
@@ -366,6 +381,8 @@ struct Crossfader {
     float position = 0.5f;
     CrossfaderCurve curve = CrossfaderCurve::Linear;
     bool neutralBelow = false;
+    CrossfaderBehavior behavior = CrossfaderBehavior::Jump;
+    float fadeSeconds = 1.0f;
     bool operator==(const Crossfader&) const = default;
 };
 
@@ -407,7 +424,13 @@ struct Composition {
     std::array<std::string, kDeckCount> deckNames;
     std::array<DeckData, kDeckCount> decks;
     DeckSettings deckSettings;
+    std::string notes;
+    float clipSpeed = 1.0f;
+    int clipDirection = 1;
 };
+
+int firstFilledColumn(const Layer& layer);
+float globalClipRate(const Composition& comp);
 
 DeckData captureDeck(const Composition& comp);
 void restoreDeck(Composition& comp, const DeckData& deck);

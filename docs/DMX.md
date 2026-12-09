@@ -25,6 +25,13 @@ Up to 128 channels can be set. Channels that are not used send 0.
 - The address is an IPv4 address or `localhost`. Unicast to one node is the safe choice; a broadcast address such as `2.255.255.255` also works because broadcasting is allowed on the socket.
 - NyrexVJ only sends. It does not answer Art-Net polls, so a node that needs a poll reply to list a controller will not show it. The VRChat stage toolkit can send one ArtPoll of its own to the configured address when you press a button and read the replies, which is not the same as answering polls. Most receivers take ArtDmx sent to their address without that, but this was not tried with HNode.
 
+## sACN and ArtSync
+
+- Send sACN sends the same four universes as E1.31 data packets on UDP port 5568, at the Art-Net packet rate. Universe 1 of NyrexVJ goes out as First universe (1 to 63995), the next ones follow. Priority is 0 to 200, 100 by default. Each run picks a random CID.
+- With Multicast on (the default) each universe goes to `239.255.hi.lo` of its universe number; with it off everything goes to one IPv4 address or `localhost`. One connected socket is kept per universe.
+- Send ArtSync sends an ArtSync packet after the universes of each Art-Net frame, so receivers that support it latch all universes together.
+- Packet layout is checked byte for byte in `tests/test_sacn.cpp`. Neither was tried with real lighting hardware.
+
 ## DMX strip in the video (VRSL)
 
 With Draw the strip into the video switched on, the output picture (the one Spout, NDI, the preview and every output window carry) gets a strip of 120 x 13 blocks at its top or bottom edge. At 1920 x 1080 every block is 16 x 16 pixels and the strip is 1920 x 208 pixels. A block shows one channel as grey: value 0 is black, 255 is white. The strip covers the picture underneath, so keep that edge free in your visuals.

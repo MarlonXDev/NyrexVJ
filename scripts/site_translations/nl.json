@@ -36,7 +36,6 @@
   "A short tour. Every card links to the chapter of the manual that explains it.": "Een korte rondleiding. Elke kaart verwijst naar het hoofdstuk van de handleiding dat het uitlegt.",
   "The clip grid with generative clips": "Het clipraster met generatieve clips",
   "Clips and effects": "Clips en effecten",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 92 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 generatieve clips (fractals, raymarched 3D-scènes, neongeometrie, lasers, spectrumvisuals), 9 deeltjesclips en 92 effecten, van glitch en glas tot feedbacksporen. Voeg je eigen shaderbestanden toe, ook van Shadertoy, of ISF-bestanden.",
   "Your own shaders &rarr;": "Je eigen shaders &rarr;",
   "The Clip Creator with a glowing sphere": "De Clip Creator met een gloeiende bol",
   "3D models and scenes": "3D-modellen en scènes",
@@ -414,5 +413,6 @@
   "Links to GitHub leave this website, and the download buttons point to files that are hosted on GitHub. From there GitHub&#x27;s terms and privacy statement apply.": "Links naar GitHub verlaten deze website, en de downloadknoppen verwijzen naar bestanden die op GitHub worden gehost. Vanaf dat moment gelden GitHub&#x27;s voorwaarden en privacyverklaring.",
   "Not affiliated": "Niet verbonden",
   "NyrexVJ is an independent open source project. Resolume, Arena and Avenue are names of their respective owner. NyrexVJ is not affiliated with, endorsed by or sponsored by them.": "NyrexVJ is een onafhankelijk open source project. Resolume, Arena en Avenue zijn namen van hun respectieve eigenaar. NyrexVJ is niet verbonden aan, goedgekeurd door of gesponsord door hen.",
-  "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "Open een issue op GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues op GitHub</a>"
+  "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "Open een issue op GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues op GitHub</a>",
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 94 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 generatieve clips (fractals, raymarched 3D-scènes, neongeometrie, lasers, spectrumvisuals), 9 deeltjesclips en 94 effecten, van glitch en glas tot feedbacksporen. Voeg je eigen shaderbestanden toe, ook van Shadertoy, of ISF-bestanden."
 }

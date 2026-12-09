@@ -6,10 +6,13 @@
 #include "core/preset.hpp"
 #include "core/record_plan.hpp"
 #include "media/video_recorder.hpp"
+#include "render/clip_library.hpp"
+#include "render/media_player.hpp"
 
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstdio>
 #include <filesystem>
@@ -196,6 +199,73 @@ OfflineContext App::offlineContext() const {
     context.opticalFlow = settings_.flowMode != "off";
     context.gpuParticles = settings_.gpuParticles;
     return context;
+}
+
+void App::renderClipToFile(int layerIndex, int column) {
+    if (layerIndex < 0 || layerIndex >= kLayerCount || column < 0 || column >= kColumnCount) {
+        return;
+    }
+    const Layer& source = engine_.comp.layers[static_cast<size_t>(layerIndex)];
+    const int clip = source.cells[static_cast<size_t>(column)];
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+        toast(tr("The selected cell is empty"));
+        return;
+    }
+    Composition only = engine_.comp;
+    for (int l = 0; l < kLayerCount; ++l) {
+        Layer& layer = only.layers[static_cast<size_t>(l)];
+        if (l != layerIndex) {
+            layer.activeColumn = -1;
+            layer.triggerFirst = false;
+            continue;
+        }
+        layer.activeColumn = column;
+        layer.opacity = 1.0f;
+        layer.mix = 1.0f;
+        layer.bypass = false;
+        layer.solo = false;
+        layer.maskMode = MaskOff;
+        layer.bus = MixBus::Neutral;
+        layer.group = 0;
+    }
+    only.master = Master{};
+    only.crossfader = Crossfader{};
+    only.deckUsed.fill(false);
+    only.deckUsed[static_cast<size_t>(only.activeDeck)] = true;
+    only.deckSettings.autoCycle = false;
+    offline::JobSpec spec = offlineSpecFromShow();
+    spec.name = library[static_cast<size_t>(clip)].name;
+    spec.timeline = false;
+    spec.startSeconds = 0.0;
+    double seconds = 10.0;
+    if (const MediaPlayer* player = engine_.mediaPlayer(clip)) {
+        if (player->controllable()) {
+            const double length = player->playhead().length();
+            const double speed = std::fabs(static_cast<double>(source.playback[static_cast<size_t>(column)].speed));
+            if (length > 0.05 && speed > 0.01) {
+                seconds = std::clamp(length / speed, 0.5, 3600.0);
+            }
+        }
+    }
+    spec.durationSeconds = seconds;
+    spec.show = compositionToJson(only);
+    const offline::SpecCheck check = offline::checkSpec(spec);
+    if (!check.valid) {
+        toast(trMessage(check.problem));
+        return;
+    }
+    std::string problem;
+    uint32_t id = 0;
+    if (offline_.enqueue(check.spec, offlineContext(), problem, &id)) {
+        offlineOpen_ = true;
+        offlineShowQueue_ = true;
+        offlineSelected_ = id;
+        offlineMessage_ = tr("The job was added to the queue.");
+        toast(std::string(tr("Clip render added to the queue: ")) + spec.name);
+    } else {
+        toast(trMessage(problem));
+    }
 }
 
 offline::JobSpec App::offlineSpecFromShow() const {
@@ -610,7 +680,8 @@ void App::drawOfflineWindow() {
             drawOfflineNewJob();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem(tr("Queue"))) {
+        if (ImGui::BeginTabItem(tr("Queue"), nullptr, offlineShowQueue_ ? ImGuiTabItemFlags_SetSelected : 0)) {
+            offlineShowQueue_ = false;
             drawOfflineQueue();
             ImGui::EndTabItem();
         }

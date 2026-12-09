@@ -82,6 +82,24 @@ nlohmann::json dmxToJson(const DmxConfig& config) {
     doc["stripEnabled"] = config.stripEnabled;
     doc["stripAtTop"] = config.stripAtTop;
     doc["stripPadUniverses"] = config.stripPadUniverses;
+    if (config.artSync) {
+        doc["artSync"] = true;
+    }
+    if (config.sacnEnabled) {
+        doc["sacnEnabled"] = true;
+    }
+    if (!config.sacnMulticast) {
+        doc["sacnMulticast"] = false;
+    }
+    if (config.sacnHost != "127.0.0.1") {
+        doc["sacnHost"] = config.sacnHost;
+    }
+    if (config.sacnFirstUniverse != 1) {
+        doc["sacnFirstUniverse"] = config.sacnFirstUniverse;
+    }
+    if (config.sacnPriority != 100) {
+        doc["sacnPriority"] = config.sacnPriority;
+    }
     nlohmann::json lanes = nlohmann::json::array();
     for (const DmxLane& lane : config.lanes) {
         nlohmann::json entry = bindingToJson(lane.binding);
@@ -109,6 +127,12 @@ void dmxFromJson(const nlohmann::json& doc, DmxConfig& config) {
     boolean(doc, "stripEnabled", config.stripEnabled);
     boolean(doc, "stripAtTop", config.stripAtTop);
     boolean(doc, "stripPadUniverses", config.stripPadUniverses);
+    boolean(doc, "artSync", config.artSync);
+    boolean(doc, "sacnEnabled", config.sacnEnabled);
+    boolean(doc, "sacnMulticast", config.sacnMulticast);
+    text(doc, "sacnHost", config.sacnHost, 64);
+    integer(doc, "sacnFirstUniverse", config.sacnFirstUniverse);
+    integer(doc, "sacnPriority", config.sacnPriority);
     auto lanes = doc.find("lanes");
     if (lanes != doc.end() && lanes->is_array()) {
         for (const nlohmann::json& entry : *lanes) {

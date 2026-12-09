@@ -9,12 +9,12 @@ namespace nvj {
 
 enum class TriggerMode { Normal = 0, Toggle, Piano };
 enum class StartMode { Restart = 0, Continue };
-enum class FollowKind { Inherit = 0, Hold, Next, Previous, Random, First, Last, Target };
+enum class FollowKind { Inherit = 0, Hold, Next, Previous, Random, First, Last, Target, Bag };
 enum class FollowTime { End = 0, Beats, Frames };
 
 constexpr int kTriggerModeCount = 3;
 constexpr int kStartModeCount = 2;
-constexpr int kFollowKindCount = 8;
+constexpr int kFollowKindCount = 9;
 constexpr int kFollowTimeCount = 3;
 constexpr int kTransportGridInherit = -1;
 constexpr int kMaxFollowAmount = 512;
@@ -57,7 +57,7 @@ ClipTransport clampedTransport(const ClipTransport& transport, int columns);
 
 std::uint64_t followRandom(std::uint32_t seed, int layer, long long step);
 
-int chooseFollowTarget(const int* cells, int columns, int from, const FollowAction& action, std::uint64_t random);
+int chooseFollowTarget(const int* cells, int columns, int from, const FollowAction& action, std::uint64_t random, std::uint32_t* bag = nullptr);
 int stepClipTarget(const int* cells, int columns, int active, int direction);
 
 }

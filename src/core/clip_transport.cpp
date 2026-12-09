@@ -9,7 +9,7 @@ namespace {
 
 const char* const kTriggerNames[kTriggerModeCount] = {"normal", "toggle", "piano"};
 const char* const kStartNames[kStartModeCount] = {"restart", "continue"};
-const char* const kKindNames[kFollowKindCount] = {"inherit", "hold", "next", "previous", "random", "first", "last", "target"};
+const char* const kKindNames[kFollowKindCount] = {"inherit", "hold", "next", "previous", "random", "first", "last", "target", "bag"};
 const char* const kTimeNames[kFollowTimeCount] = {"end", "beats", "frames"};
 
 template <typename E>
@@ -93,7 +93,7 @@ std::uint64_t followRandom(std::uint32_t seed, int layer, long long step) {
     return mix(mix(key));
 }
 
-int chooseFollowTarget(const int* cells, int columns, int from, const FollowAction& action, std::uint64_t random) {
+int chooseFollowTarget(const int* cells, int columns, int from, const FollowAction& action, std::uint64_t random, std::uint32_t* bag) {
     if (cells == nullptr || columns <= 0) {
         return -1;
     }
@@ -142,6 +142,43 @@ int chooseFollowTarget(const int* cells, int columns, int from, const FollowActi
                 continue;
             }
             if (pick == 0) {
+                return c;
+            }
+            --pick;
+        }
+        return -1;
+    }
+    case FollowKind::Bag: {
+        std::uint32_t used = bag != nullptr ? *bag : 0u;
+        if (filled(from) && from < 32) {
+            used |= 1u << from;
+        }
+        const auto candidate = [&](int c) { return filled(c) && c < 32 && (used & (1u << c)) == 0 && c != from; };
+        int pool = 0;
+        for (int c = 0; c < columns; ++c) {
+            pool += candidate(c) ? 1 : 0;
+        }
+        if (pool == 0) {
+            used = filled(from) && from < 32 ? 1u << from : 0u;
+            for (int c = 0; c < columns; ++c) {
+                pool += candidate(c) ? 1 : 0;
+            }
+        }
+        if (pool == 0) {
+            if (bag != nullptr) {
+                *bag = used;
+            }
+            return filled(from) ? from : first;
+        }
+        int pick = static_cast<int>(random % static_cast<std::uint64_t>(pool));
+        for (int c = 0; c < columns; ++c) {
+            if (!candidate(c)) {
+                continue;
+            }
+            if (pick == 0) {
+                if (bag != nullptr) {
+                    *bag = used | (1u << c);
+                }
                 return c;
             }
             --pick;

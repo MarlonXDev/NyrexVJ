@@ -38,6 +38,9 @@ void AutopilotScheduler::arm(int layer, int column, std::uint32_t triggers, doub
     state.startClock = clock;
     state.startPasses = passes;
     state.step = automatic ? state.step + 1 : 0;
+    if (!automatic) {
+        state.bag = column >= 0 && column < 32 ? 1u << column : 0u;
+    }
 }
 
 void AutopilotScheduler::disarm(int layer) {
@@ -113,7 +116,7 @@ void AutopilotScheduler::update(double beat, bool beatUsable, double now, const 
         if (!reached) {
             continue;
         }
-        const int target = chooseFollowTarget(view.cells, kColumnCount, view.column, action, followRandom(seed_, l, state.step));
+        const int target = chooseFollowTarget(view.cells, kColumnCount, view.column, action, followRandom(seed_, l, state.step), &state.bag);
         if (target < 0) {
             state.finished = true;
             continue;

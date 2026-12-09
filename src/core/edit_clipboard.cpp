@@ -134,9 +134,10 @@ std::string copyCell(const Layer& layer, size_t column) {
     single.playback[0] = layer.playback[column];
     single.transport[0] = layer.transport[column];
     single.clipTransform[0] = layer.clipTransform[column];
+    single.cellColors[0] = layer.cellColors[column];
     const json entry = layerEntry(single);
     json payload = json::object();
-    for (const char* key : {"cells", "playback", "transport", "clipTransforms"}) {
+    for (const char* key : {"cells", "playback", "transport", "clipTransforms", "cellColors"}) {
         auto it = entry.find(key);
         if (it != entry.end()) {
             payload[key] = *it;
@@ -210,6 +211,7 @@ bool pasteCell(Layer& target, size_t column, const Pasted& pasted) {
     target.playback[column] = pasted.layer.playback[0];
     target.transport[column] = pasted.layer.transport[0];
     target.clipTransform[column] = pasted.layer.clipTransform[0];
+    target.cellColors[column] = pasted.layer.cellColors[0];
     return true;
 }
 

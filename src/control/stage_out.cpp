@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 namespace nvj {
 
@@ -15,6 +16,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     if (configured_ && dmx == dmx_ && vrchat == vrchat_) {
         return;
     }
+    const bool sacnChanged = !configured_ || !sacnSockets_[0].isOpen() || dmx.sacnEnabled != dmx_.sacnEnabled || dmx.sacnMulticast != dmx_.sacnMulticast || dmx.sacnHost != dmx_.sacnHost || dmx.sacnFirstUniverse != dmx_.sacnFirstUniverse;
     const bool artnetTargetChanged = !configured_ || !artnetSocket_.isOpen() || dmx.artnetHost != dmx_.artnetHost || dmx.artnetPort != dmx_.artnetPort || dmx.artnetEnabled != dmx_.artnetEnabled;
     const bool vrchatTargetChanged = !configured_ || !vrchatSocket_.isOpen() || vrchat.host != vrchat_.host || vrchat.port != vrchat_.port || vrchat.enabled != vrchat_.enabled;
     const bool paramsChanged = !configured_ || vrchat.params != vrchat_.params;
@@ -37,6 +39,40 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
             }
         }
         artnetAccumulator_ = 0.0;
+    }
+
+    if (!dmx_.sacnEnabled) {
+        for (UdpSocket& socket : sacnSockets_) {
+            socket.close();
+        }
+        sacnError_.clear();
+    } else if (sacnChanged) {
+        sacnError_.clear();
+        if (!dmx_.sacnMulticast && !validStageHost(dmx_.sacnHost)) {
+            sacnError_ = "The sACN address must be an IPv4 address or localhost";
+            for (UdpSocket& socket : sacnSockets_) {
+                socket.close();
+            }
+        } else {
+            for (int u = 0; u < kDmxUniverses; ++u) {
+                UdpSocket& socket = sacnSockets_[u];
+                socket.close();
+                const std::string host = dmx_.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx_, u)) : dmx_.sacnHost;
+                std::string error;
+                if (!socket.connectTo(host, kSacnPort, error) && sacnError_.empty()) {
+                    sacnError_ = error;
+                }
+            }
+        }
+        if (cid_[0] == 0 && cid_[1] == 0) {
+            std::random_device device;
+            for (std::uint8_t& byte : cid_) {
+                byte = static_cast<std::uint8_t>(device() & 0xff);
+            }
+            cid_[6] = static_cast<std::uint8_t>((cid_[6] & 0x0f) | 0x40);
+            cid_[8] = static_cast<std::uint8_t>((cid_[8] & 0x3f) | 0x80);
+        }
+        sacnAccumulator_ = 0.0;
     }
 
     if (!vrchat_.enabled) {
@@ -113,6 +149,27 @@ void StageOutput::sendArtnet() {
         const std::vector<std::uint8_t> packet = artnetDmxPacket(artnetUniverse(dmx_, u), sequence_[u], universes_[static_cast<size_t>(u)].data(), kDmxChannels);
         if (artnetSocket_.send(packet.data(), static_cast<int>(packet.size()))) {
             ++artnetPackets_;
+        }
+    }
+    if (dmx_.artSync) {
+        const std::vector<std::uint8_t> sync = artSyncPacket();
+        artnetSocket_.send(sync.data(), static_cast<int>(sync.size()));
+    }
+}
+
+void StageOutput::sendSacn() {
+    for (int u = 0; u < kDmxUniverses; ++u) {
+        if (!universeUsed(u)) {
+            continue;
+        }
+        if (!sacnSockets_[u].isOpen()) {
+            continue;
+        }
+        const int universe = sacnUniverse(dmx_, u);
+        sacnSequence_[u] = static_cast<std::uint8_t>(sacnSequence_[u] + 1);
+        const std::vector<std::uint8_t> packet = sacnDataPacket(universe, sacnSequence_[u], dmx_.sacnPriority, cid_, "NyrexVJ", universes_[static_cast<size_t>(u)].data(), kDmxChannels);
+        if (sacnSockets_[u].send(packet.data(), static_cast<int>(packet.size()))) {
+            ++sacnPackets_;
         }
     }
 }
@@ -208,6 +265,18 @@ void StageOutput::update(double dt, const SourceFunction& source) {
         }
     }
 
+    if (dmx_.sacnEnabled && sacnSockets_[0].isOpen()) {
+        const double interval = 1.0 / static_cast<double>(dmx_.artnetRate);
+        sacnAccumulator_ += dt;
+        if (sacnAccumulator_ >= interval) {
+            sacnAccumulator_ -= interval;
+            if (sacnAccumulator_ >= interval) {
+                sacnAccumulator_ = 0.0;
+            }
+            sendSacn();
+        }
+    }
+
     if (vrchat_.enabled && vrchatSocket_.isOpen()) {
         const double interval = 1.0 / static_cast<double>(vrchat_.rate);
         vrchatAccumulator_ += dt;
@@ -225,6 +294,9 @@ void StageOutput::update(double dt, const SourceFunction& source) {
 void StageOutput::stop() {
     artnetSocket_.close();
     vrchatSocket_.close();
+    for (UdpSocket& socket : sacnSockets_) {
+        socket.close();
+    }
 }
 
 }

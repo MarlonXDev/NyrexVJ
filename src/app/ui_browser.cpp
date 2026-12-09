@@ -500,6 +500,8 @@ const char* followKindLabel(FollowKind kind, bool layerLevel) {
         return tr("Last clip");
     case FollowKind::Target:
         return tr("Clip number");
+    case FollowKind::Bag:
+        return tr("Shuffle, every clip once");
     }
     return "";
 }

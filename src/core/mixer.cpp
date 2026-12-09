@@ -169,7 +169,33 @@ Crossfader clampedCrossfader(const Crossfader& fader) {
     if (curve < 0 || curve >= kCrossfaderCurveCount) {
         result.curve = CrossfaderCurve::Linear;
     }
+    const int behavior = static_cast<int>(result.behavior);
+    if (behavior < 0 || behavior >= kCrossfaderBehaviorCount) {
+        result.behavior = CrossfaderBehavior::Jump;
+    }
+    result.fadeSeconds = std::clamp(finiteOr(result.fadeSeconds, 1.0f), 0.05f, 30.0f);
     return result;
+}
+
+const char* crossfaderBehaviorName(CrossfaderBehavior behavior) {
+    switch (behavior) {
+    case CrossfaderBehavior::JumpReturn:
+        return "jumpReturn";
+    case CrossfaderBehavior::Fade:
+        return "fade";
+    default:
+        return "jump";
+    }
+}
+
+CrossfaderBehavior crossfaderBehaviorFromName(const std::string& name) {
+    if (name == "jumpReturn") {
+        return CrossfaderBehavior::JumpReturn;
+    }
+    if (name == "fade") {
+        return CrossfaderBehavior::Fade;
+    }
+    return CrossfaderBehavior::Jump;
 }
 
 }

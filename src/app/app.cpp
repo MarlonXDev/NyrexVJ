@@ -265,6 +265,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         start.deckSettings.seconds = options.transitionSeconds;
     }
     engine_.applyComposition(start);
+    engine_.startFirstClips();
     std::snprintf(presetName_, sizeof(presetName_), "%s", engine_.comp.name.c_str());
 
     if (recoverInstead) {
@@ -667,11 +668,12 @@ void App::serviceImports() {
                 ++rejected;
             }
         }
-        if (added > 0) {
+        if (added > 0 || !snapshotName_.empty()) {
             rescanLibrary();
             engine_.syncLibrary();
             assetsDirty_ = true;
             convertScanPending_ = true;
+            placeSnapshot();
         }
         std::string message;
         if (added == 1) {
@@ -750,6 +752,7 @@ void App::refreshUserPresets() {
 void App::loadComposition(const Composition& comp, const std::string& message) {
     history_.checkpoint(engine_.comp);
     engine_.applyComposition(comp);
+    engine_.startFirstClips();
     std::snprintf(presetName_, sizeof(presetName_), "%s", engine_.comp.name.c_str());
     toast(message);
 }
@@ -1288,6 +1291,8 @@ void App::frame(double dt, bool drawUi) {
     drawFailoverWindow();
     drawEventWindow();
     drawDashboardWindow();
+    drawNotesWindow();
+    drawClipClockWindow();
     drawClipAudioWindow();
     drawMediaManagerWindow();
     drawDjShowWindow();
@@ -1531,11 +1536,11 @@ void App::handleShortcuts() {
         }
     }
     if (shortcutPressed(Action::CrossfaderA)) {
-        engine_.comp.crossfader.position = 0.0f;
+        crossfaderJump(0.0f);
     } else if (shortcutPressed(Action::CrossfaderB)) {
-        engine_.comp.crossfader.position = 1.0f;
+        crossfaderJump(1.0f);
     } else if (shortcutPressed(Action::CrossfaderCenter)) {
-        engine_.comp.crossfader.position = 0.5f;
+        crossfaderJump(0.5f);
     }
     if (shortcutPressed(Action::ResyncBeat)) {
         engine_.resync();
@@ -1616,6 +1621,42 @@ void App::drawLayerMenu(int layer) {
     }
     if (ImGui::MenuItem(tr("Paste layer"), nullptr, false, kind == editclip::Kind::Layer)) {
         pasteLayerAt(layer);
+    }
+    if (ImGui::BeginMenu(tr("Effects to other layers"))) {
+        const auto pasteEffects = [&](bool everyLayer) {
+            const char* text = ImGui::GetClipboardText();
+            const editclip::Pasted pasted = editclip::parse(text ? text : "");
+            if (!pasted.ok() || pasted.kind != editclip::Kind::Layer) {
+                toast(pasted.ok() ? tr("The clipboard holds a different kind of item") : trMessage(pasted.error));
+                return;
+            }
+            EditHistory::Transaction batch(history_, engine_.comp);
+            int changed = 0;
+            for (int l = 0; l < kLayerCount; ++l) {
+                if (everyLayer || l == layer) {
+                    engine_.comp.layers[static_cast<size_t>(l)].fx = pasted.layer.fx;
+                    ++changed;
+                }
+            }
+            toast(std::string(tr("Effects pasted into layers: ")) + std::to_string(changed));
+        };
+        if (ImGui::MenuItem(tr("Copy these effects to all layers"))) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            const std::array<EffectSlot, kEffectSlots> chain = engine_.comp.layers[static_cast<size_t>(layer)].fx;
+            for (Layer& other : engine_.comp.layers) {
+                other.fx = chain;
+            }
+            toast(tr("The effects of this layer are now on every layer"));
+        }
+        ImGui::SetItemTooltip("%s", tr("Every layer gets the same effects with the same values as this layer."));
+        if (ImGui::MenuItem(tr("Paste only the effects here"), nullptr, false, kind == editclip::Kind::Layer)) {
+            pasteEffects(false);
+        }
+        ImGui::SetItemTooltip("%s", tr("Takes only the effects from a copied layer. The clips of this layer stay."));
+        if (ImGui::MenuItem(tr("Paste only the effects into all layers"), nullptr, false, kind == editclip::Kind::Layer)) {
+            pasteEffects(true);
+        }
+        ImGui::EndMenu();
     }
 }
 
@@ -1832,6 +1873,9 @@ void App::drawMenuBar() {
         if (ImGui::MenuItem(tr("Network output settings..."))) {
             openSettings(SettingsOutput);
         }
+        if (ImGui::MenuItem(tr("Snapshot into a clip"))) {
+            takeSnapshot();
+        }
         if (ImGui::MenuItem(tr("Offline render..."), nullptr, offlineOpen_)) {
             offlineOpen_ = !offlineOpen_;
         }
@@ -1904,6 +1948,12 @@ void App::drawMenuBar() {
                 timelineDockRequest_ = 3;
             }
             ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem(tr("Show notes..."), nullptr, notesOpen_)) {
+            notesOpen_ = !notesOpen_;
+        }
+        if (ImGui::MenuItem(tr("Clip clock..."), nullptr, clipClockOpen_)) {
+            clipClockOpen_ = !clipClockOpen_;
         }
         if (ImGui::MenuItem(tr("Dashboard..."), nullptr, dashboardOpen_)) {
             dashboardOpen_ = !dashboardOpen_;

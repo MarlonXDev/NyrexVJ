@@ -236,6 +236,13 @@ private:
     void drawViewMenu();
     void drawWorkspacePanel();
     void drawShortcutsPage();
+    void drawNotesWindow();
+    void drawClipClockWindow();
+    void takeSnapshot();
+    void renderClipToFile(int layer, int column);
+    void placeSnapshot();
+    void crossfaderJump(float target);
+    void crossfaderButton(float target, bool clicked);
     void drawKeyboardView();
     void drawShortcutPresets();
     void drawInterfaceOptions();
@@ -646,6 +653,12 @@ private:
     char eventFilter_[64] = {};
     KnobRunner knobs_;
     bool dashboardOpen_ = false;
+    bool notesOpen_ = false;
+    bool clipClockOpen_ = false;
+    bool clipClockRemaining_ = true;
+    int clipClockLayer_ = -1;
+    std::string snapshotName_;
+    int snapshotLayer_ = 0;
     bool clipAudioOpen_ = false;
     bool mediaManagerOpen_ = false;
     MediaManagerSystem mediaManager_;
@@ -702,6 +715,7 @@ private:
     bool djShowOpen_ = false;
     OfflineSystem offline_{engine_, control_};
     bool offlineOpen_ = false;
+    bool offlineShowQueue_ = false;
     CollabSystem collab_{engine_, sync_};
     bool collabOpen_ = false;
     char collabAddress_[96] = "127.0.0.1";
@@ -860,6 +874,9 @@ private:
     std::string shortcutsPath_;
     int shortcutCapture_ = -1;
     int keyboardScope_ = -1;
+    char effectPresetName_[48] = {};
+    std::string effectPresetMessage_;
+    float crossfaderReturn_ = -1.0f;
     int keyboardMods_ = 0;
     std::string shortcutMessage_;
     std::string shortcutPresetFolder_;

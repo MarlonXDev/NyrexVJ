@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.112.0: **92 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.122.0: **94 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -16,7 +16,7 @@ Counts at version 0.112.0: **92 effects** and **92 built-in source entries** (43
 
 ## Limits
 
-The test enforces these for the 92 built-in effects:
+The test enforces these for the 94 built-in effects:
 
 - the name is not empty and unique,
 - at most four parameters, filled from the first slot without gaps,
@@ -225,6 +225,8 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Person Cutout | Softness 0.40, Invert 0.00 | alpha |
 | Chroma Key | Hue 0.33, Tolerance 0.40, Softness 0.20, Invert 0.00 | alpha |
 | Edge Mask | Threshold 0.25, Softness 0.30, Width 0.30, Invert 0.00 | alpha |
+| LUT | Amount 1.00 | - |
+| Strokes | Brush Size 0.40, Stroke Length 0.50, Direction 0.50, Detail 0.50 | - |
 <!-- effects:end -->
 
 ## Sources

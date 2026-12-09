@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 92);
+    CHECK(effects.size() == 94);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("92 effects") != std::string::npos);
+    CHECK(text.find("94 effects") != std::string::npos);
     CHECK(text.find("92 built-in source entries") != std::string::npos);
 }
 
@@ -331,7 +331,7 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(edges) == "Threshold|Softness|Width|Invert|");
     CHECK(edges.defaults[0] == 0.25f && edges.defaults[1] == 0.3f && edges.defaults[2] == 0.3f && edges.defaults[3] == 0.0f);
     CHECK(edges.writesAlpha && !edges.usesPrevious && edges.transformKind == 0 && !edges.is3d && edges.rateBody.empty());
-    CHECK(library.size() >= 92);
+    CHECK(library.size() >= 94);
 }
 
 void testFootersStayTheSameForOldEffects() {

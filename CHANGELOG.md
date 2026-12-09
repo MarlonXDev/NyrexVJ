@@ -2,6 +2,32 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.122.0 - 2026-12-09
+- New: the Clip Creator works like a small 3D program. Select, Move, Rotate and Scale in the preview show red, green and blue arrows, rings and handles on the selected object; a click in the picture selects an object or a light, Grid shows the floor with its axes, Snap moves in steps, and the middle or right mouse button orbits. Keys: Q, G, R, S, Shift+A add, Shift+D duplicate, X delete, Home reset the view.
+- New: 23 more interface languages, partly translated: Ukrainian, Greek, Hungarian, Romanian, Finnish, Norwegian, Slovak, Slovenian, Croatian, Serbian, Bulgarian, Lithuanian, Latvian, Estonian, Catalan, Indonesian, Malay, Vietnamese, Filipino, traditional Chinese, Afrikaans, Swahili and Icelandic. Every language list has a search field, and every language other than English and German says that it was translated with AI.
+- New: a keyboard picture in Settings, Shortcuts shows which keys are taken, filtered by area and modifier keys. NyrexVJ detects QWERTY, QWERTZ and AZERTY layouts and draws the letters where they really are.
+- New: shortcuts for the next and previous column (Ctrl+Right, Ctrl+Left), stopping the selected layer or all layers (Ctrl+Delete, Ctrl+Shift+Delete), the crossfader to A, the middle and B (Ctrl+Shift+Left, Down, Right), Resync (Ctrl+B), and F2 Clip Creator, F3 shader editor, F4 timeline, F6 Media manager.
+- New: the shader editor has find and replace (Ctrl+F, Ctrl+H), go to a line (Ctrl+G), duplicate lines (Ctrl+D), move lines (Alt+Up, Alt+Down), matching brackets, zoom with Ctrl and the mouse wheel, and an Insert menu with 17 ready-made GLSL functions.
+- New: colours for cells, one at a time, for a selection, or for a whole layer or column.
+- New: Lock content, Fader start and Start the first clip on load in the right click menu of a layer.
+- New: Mask the layers below turns a layer into a mask whose brightness cuts out the layers under it.
+- New: Effects to other layers copies the effects of a layer to all layers, or pastes only the effects of a copied layer.
+- New: the A, - and B buttons of the crossfader can jump, jump and return while held, or fade over a set time.
+- New: Speed of all clips sets the speed and the direction of every clip at once, on top of their own speeds.
+- New: Shuffle, every clip once for the layer autopilot and the follow actions plays every clip once before it mixes again.
+- New: Show notes saved with the composition, and a Clip clock window with the played or remaining time of a layer and the time of day.
+- New: Snapshot into a clip saves the picture that goes out as an image clip in the selected layer.
+- New: Render this clip to a video file in the right click menu of a cell puts a job for that clip alone into the offline queue.
+- New: presets for a single effect, saved and loaded from the right click menu of the effect slot.
+- New: sliders take small formulas such as 1920/4, sin(pi/4) or max(2, 3) when you type a value.
+- New: the effects LUT, which puts a .cube look on a layer, clip or the master, and Strokes, which repaints the picture with brush strokes. There are now 94 effects.
+- New: sACN (E1.31) output for the DMX channels next to Art-Net, with multicast or one address, first universe and priority, and ArtSync after each Art-Net frame.
+- New: an MCP endpoint at POST /api/v1/mcp with 12 tools, so an AI assistant can read the state of NyrexVJ and start clips, set controls and switch decks.
+- Change: the manual describes every new function in English and German and points to the official plugin repository NyrexVJ-Plugins.
+- Fix: the + and - buttons next to Interface size in Settings change the size again.
+- Fix: the audio meter in the status bar sits at the height of the text.
+- Fix: on Windows an output window keeps drawing while it is moved or resized.
+
 ## 0.121.1 - 2026-12-09
 - Fix: when every place of the collaboration bridge is taken, a further guest gets the answer All places are taken and a clean end of the connection. Before, the bridge closed the connection at once, and on Windows the guest could see a reset connection instead of the answer.
 

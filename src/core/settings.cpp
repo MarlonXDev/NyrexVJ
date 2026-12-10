@@ -392,6 +392,7 @@ bool loadSettings(Settings& settings) {
         result.hdrTone = toneMapperName(toneMapperFromName(hdrTone->get<std::string>(), ToneMapper::Shoulder));
     }
     result.linearCompose = boolean("linearCompose", false);
+    result.deepCompose = boolean("deepCompose", false);
     auto linearTone = doc.find("linearTone");
     if (linearTone != doc.end() && linearTone->is_string()) {
         result.linearTone = linearToneName(linearToneFromName(linearTone->get<std::string>(), LinearTone::Clip));
@@ -782,6 +783,10 @@ bool loadSettings(Settings& settings) {
         result.collabTlsKey = collabTlsKey->get<std::string>().substr(0, 1024);
     }
     result.collabJoinTls = boolean("collabJoinTls", false);
+    auto djTitleFile = doc.find("djTitleFile");
+    if (djTitleFile != doc.end() && djTitleFile->is_string() && djTitleFile->get<std::string>().size() <= 1024) {
+        result.djTitleFile = djTitleFile->get<std::string>();
+    }
     auto djShowSet = doc.find("djShowSet");
     if (djShowSet != doc.end() && djShowSet->is_string()) {
         result.djShowSet = djShowSet->get<std::string>().substr(0, 48);
@@ -1065,6 +1070,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     if (settings.hdrTone != "shoulder") {
         doc["hdrTone"] = toneMapperName(toneMapperFromName(settings.hdrTone, ToneMapper::Shoulder));
     }
+    if (settings.deepCompose) {
+        doc["deepCompose"] = true;
+    }
     if (settings.linearCompose) {
         doc["linearCompose"] = true;
     }
@@ -1238,6 +1246,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (settings.collabJoinTls) {
         doc["collabJoinTls"] = true;
+    }
+    if (!settings.djTitleFile.empty()) {
+        doc["djTitleFile"] = settings.djTitleFile;
     }
     if (!settings.djShowSet.empty()) {
         doc["djShowSet"] = settings.djShowSet;

@@ -22,6 +22,9 @@ struct DjShowUi {
     char setNote[264] = {};
     char cueSetName[64] = {};
     char oscAddress[132] = {};
+    char titlePart[132] = {};
+    char titleFile[1028] = {};
+    bool titleFileShown = false;
     char filter[64] = {};
     char path[512] = {};
     double timecodeFrom = 0.0;

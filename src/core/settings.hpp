@@ -109,6 +109,7 @@ struct Settings {
     bool hdrPeakAuto = false;
     std::string hdrTone = "shoulder";
     bool linearCompose = false;
+    bool deepCompose = false;
     std::string linearTone = "clip";
     float linearPeak = 4.0f;
     bool gpuResetDetection = false;
@@ -242,6 +243,7 @@ struct Settings {
     std::string collabTlsKey;
     bool collabJoinTls = false;
     std::string djShowSet;
+    std::string djTitleFile;
     std::string pixelMapMode = "off";
     bool outputFrameLock = true;
     bool hardwareSwapGroup = false;

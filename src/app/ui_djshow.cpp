@@ -234,6 +234,8 @@ std::string triggerText(const DjTrigger& trigger) {
         return "OSC " + trigger.address;
     case DjTriggerKind::Timecode:
         return std::string(tr("Timecode")) + " " + fixed(trigger.from, 1) + " s - " + fixed(trigger.to, 1) + " s";
+    case DjTriggerKind::Title:
+        return std::string(tr("Track title contains")) + " \"" + trigger.address + "\"";
     }
     return "";
 }
@@ -280,6 +282,7 @@ void App::updateDjShow(double dt) {
     frame.timecodeValid = sync_.timecodeActive();
     frame.timecodeSeconds = sync_.timecodeSeconds();
     frame.allowed = !netSync_.suppressesAutomation();
+    djShow_.pollTitleFile(settings_.djTitleFile, dt);
     djShow_.update(frame);
 }
 
@@ -395,6 +398,22 @@ void App::drawDjShowLive() {
             }
             valueRow(tr("Controls left to your hand"), std::to_string(runner.overriddenCount()), runner.overriddenCount() > 0 ? &kWarn : nullptr);
         }
+    }
+    if (ui::section(tr("Track titles"))) {
+        DjShowUi& titleView = djUi_;
+        if (!titleView.titleFileShown) {
+            std::snprintf(titleView.titleFile, sizeof(titleView.titleFile), "%s", settings_.djTitleFile.c_str());
+            titleView.titleFileShown = true;
+        }
+        ImGui::SetNextItemWidth(ui::px(420.0f));
+        if (ImGui::InputTextWithHint("##djTitleFile", tr("Text file with the playing title"), titleView.titleFile, sizeof(titleView.titleFile), ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::IsItemDeactivatedAfterEdit()) {
+            settings_.djTitleFile = titleView.titleFile;
+            saveSettings(settings_);
+        }
+        ImGui::SetItemTooltip("%s", tr("Many now-playing tools for DJ software write the current track into a text file. NyrexVJ reads its first line once per second."));
+        ImGui::TextDisabled("%s", (std::string(tr("OSC with a text argument:")) + " " + kDjTitleAddress).c_str());
+        const std::string& last = djShow_.lastTitle();
+        ImGui::TextUnformatted((std::string(tr("Last title:")) + " " + (last.empty() ? std::string(tr("none yet")) : last)).c_str());
     }
     if (djIdle) {
         return;
@@ -756,6 +775,20 @@ void App::drawDjShowSets() {
                             changed = true;
                         }
                     }
+                    ImGui::SetNextItemWidth(ui::px(260.0f));
+                    ImGui::InputTextWithHint("##djTitle", tr("Part of the track title"), view.titlePart, sizeof(view.titlePart));
+                    ImGui::SameLine();
+                    if (ImGui::Button(tr("Add title trigger"))) {
+                        DjTrigger trigger;
+                        trigger.kind = DjTriggerKind::Title;
+                        trigger.address = djCleanTitle(view.titlePart);
+                        if (djTriggerUsable(trigger)) {
+                            song.triggers.push_back(trigger);
+                            view.titlePart[0] = '\0';
+                            changed = true;
+                        }
+                    }
+                    ImGui::SetItemTooltip("%s", tr("The song starts when the title of the playing track contains this text. Upper and lower case do not matter."));
                     ImGui::SetNextItemWidth(ui::px(110.0f));
                     ImGui::InputDouble("##djTcFrom", &view.timecodeFrom, 0.0, 0.0, "%.1f s");
                     ImGui::SameLine();

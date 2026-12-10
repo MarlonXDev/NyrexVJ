@@ -2923,6 +2923,35 @@ void Engine::shutdown() {
     triangle_.destroy();
 }
 
+bool Engine::makeTarget(RenderTarget& target, int width, int height) {
+    if (deepCompose_ && target.createFloat(width, height)) {
+        return true;
+    }
+    return target.create(width, height);
+}
+
+void Engine::setDeepCompose(bool on) {
+    if (on == deepCompose_) {
+        return;
+    }
+    deepCompose_ = on;
+    if (!out_.fbo) {
+        return;
+    }
+    const int width = out_.width;
+    const int height = out_.height;
+    layerLoA_.destroy();
+    layerLoB_.destroy();
+    layerScale_ = 1.0f;
+    if (!createTargets(width, height)) {
+        deepCompose_ = false;
+        createTargets(width, height);
+        logLine("16 bit composition could not be allocated, back to 8 bit");
+        return;
+    }
+    logLine(on ? "Composition with 16 bit per channel" : "Composition with 8 bit per channel");
+}
+
 bool Engine::createTargets(int width, int height) {
     destroyTransitionTargets();
     destroyFadeTargets();
@@ -2930,7 +2959,7 @@ bool Engine::createTargets(int width, int height) {
     linB_.destroy();
     destroyMixTargets();
     releaseRouting();
-    return layerA_.create(width, height) && layerB_.create(width, height) && compA_.create(width, height) && compB_.create(width, height) && out_.create(width, height);
+    return makeTarget(layerA_, width, height) && makeTarget(layerB_, width, height) && makeTarget(compA_, width, height) && makeTarget(compB_, width, height) && out_.create(width, height);
 }
 
 void Engine::destroyTransitionTargets() {
@@ -2965,7 +2994,7 @@ bool Engine::ensureFadeTargets(int layer, int width, int height) {
     fadeLast_[li].destroy();
     fadeFrom_[li].destroy();
     layerFade_[li] = LayerFade{};
-    if (fadeLast_[li].create(width, height) && fadeFrom_[li].create(width, height)) {
+    if (makeTarget(fadeLast_[li], width, height) && makeTarget(fadeFrom_[li], width, height)) {
         return true;
     }
     fadeLast_[li].destroy();
@@ -3021,7 +3050,7 @@ bool Engine::ensureTransitionTargets() {
     if (!out_.fbo) {
         return false;
     }
-    if (deckTex_[0].create(out_.width, out_.height) && deckTex_[1].create(out_.width, out_.height)) {
+    if (makeTarget(deckTex_[0], out_.width, out_.height) && makeTarget(deckTex_[1], out_.width, out_.height)) {
         transitionTargetsReady_ = true;
         transitionIdle_.reset();
         return true;
@@ -3070,7 +3099,7 @@ void Engine::updateQuality() {
     const bool wantScaled = scale >= 0.001f && scale < 0.999f;
     if (!wantScaled) {
         const bool fullReady = layerA_.fbo && layerB_.fbo && layerA_.width == out_.width && layerA_.height == out_.height;
-        if (!fullReady && !(layerA_.create(out_.width, out_.height) && layerB_.create(out_.width, out_.height))) {
+        if (!fullReady && !(makeTarget(layerA_, out_.width, out_.height) && makeTarget(layerB_, out_.width, out_.height))) {
             layerA_.destroy();
             layerB_.destroy();
             return;
@@ -3086,7 +3115,7 @@ void Engine::updateQuality() {
     const int width = scaledDimension(out_.width, scale);
     const int height = scaledDimension(out_.height, scale);
     const bool loReady = layerLoA_.fbo && layerLoB_.fbo && layerLoA_.width == width && layerLoA_.height == height;
-    if (!loReady && !(layerLoA_.create(width, height) && layerLoB_.create(width, height))) {
+    if (!loReady && !(makeTarget(layerLoA_, width, height) && makeTarget(layerLoB_, width, height))) {
         layerLoA_.destroy();
         layerLoB_.destroy();
         return;
@@ -6933,7 +6962,7 @@ bool Engine::ensureMixTargets(bool groups) {
         return false;
     }
     if (!mixTargetsReady_) {
-        if (!mixA_.create(out_.width, out_.height) || !mixB_.create(out_.width, out_.height)) {
+        if (!makeTarget(mixA_, out_.width, out_.height) || !makeTarget(mixB_, out_.width, out_.height)) {
             mixA_.destroy();
             mixB_.destroy();
             mixTargetsFailed_ = true;
@@ -6943,7 +6972,7 @@ bool Engine::ensureMixTargets(bool groups) {
         mixTargetsReady_ = true;
     }
     if (groups && !groupTargetsReady_) {
-        if (!groupTarget_[0].create(out_.width, out_.height) || !groupTarget_[1].create(out_.width, out_.height)) {
+        if (!makeTarget(groupTarget_[0], out_.width, out_.height) || !makeTarget(groupTarget_[1], out_.width, out_.height)) {
             groupTarget_[0].destroy();
             groupTarget_[1].destroy();
             mixTargetsFailed_ = true;

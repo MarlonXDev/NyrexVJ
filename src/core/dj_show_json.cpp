@@ -91,6 +91,9 @@ Json triggerJson(const DjTrigger& trigger) {
         doc["from"] = trigger.from;
         doc["to"] = trigger.to;
         break;
+    case DjTriggerKind::Title:
+        doc["title"] = trigger.address;
+        break;
     }
     return doc;
 }
@@ -128,6 +131,11 @@ bool readTrigger(const Json& item, bool allowTimecode, DjTrigger& trigger) {
         break;
     case DjTriggerKind::Timecode:
         if (!readNumber(item, "from", 0.0, kDjMaxTimecode, parsed.from) || !readNumber(item, "to", 0.0, kDjMaxTimecode, parsed.to)) {
+            return false;
+        }
+        break;
+    case DjTriggerKind::Title:
+        if (!readText(item, "title", kDjMaxAddress, true, parsed.address)) {
             return false;
         }
         break;

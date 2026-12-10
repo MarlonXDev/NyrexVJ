@@ -41,7 +41,7 @@ constexpr float kDjHandTolerance = 0.004f;
 constexpr double kDjDriftWarnBeats = 0.1;
 constexpr double kDjReanchorSeconds = 10.0;
 
-enum class DjTriggerKind { Midi = 0, Osc, Timecode };
+enum class DjTriggerKind { Midi = 0, Osc, Timecode, Title };
 enum class DjMidiKind { Note = 0, Program, Controller };
 enum class DjCommand { Next = 0, Previous, Restart, Hold, Resume, Release, ManualOnly, Automatic };
 enum class DjStart { Now = 0, NextBar };
@@ -121,7 +121,14 @@ struct DjMessage {
     std::string address;
     bool hasArgument = false;
     float argument = 0.0f;
+    bool title = false;
+    std::string text;
 };
+
+constexpr size_t kDjMaxTitle = 256;
+constexpr const char* kDjTitleAddress = "/nyrexvj/dj/title";
+std::string djCleanTitle(const std::string& raw);
+bool djTitleContains(const std::string& title, const std::string& part);
 
 const char* djCommandName(DjCommand command);
 DjCommand djCommandFromName(const std::string& name, bool& known);

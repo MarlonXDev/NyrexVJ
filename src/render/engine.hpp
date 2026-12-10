@@ -292,6 +292,8 @@ public:
         std::string error;
     };
     void setLinearCompose(const LinearCompose& settings);
+    void setDeepCompose(bool on);
+    bool deepCompose() const { return deepCompose_; }
     const LinearCompose& linearCompose() const { return linearSettings_; }
     const LinearComposeStatus& linearComposeStatus() const { return linearStatus_; }
     std::uint64_t linearBytes() const;
@@ -697,6 +699,8 @@ private:
     };
 
     bool buildPrograms();
+    bool makeTarget(RenderTarget& target, int width, int height);
+    bool deepCompose_ = false;
     bool createTargets(int width, int height);
     void destroyTargets();
     void destroyFeedback();

@@ -8,7 +8,7 @@ namespace nvj {
 namespace {
 
 constexpr const char* kCommandNames[kDjCommandCount] = {"next", "previous", "restart", "hold", "resume", "release", "manual", "automatic"};
-constexpr const char* kTriggerNames[3] = {"midi", "osc", "timecode"};
+constexpr const char* kTriggerNames[4] = {"midi", "osc", "timecode", "title"};
 constexpr const char* kMidiNames[3] = {"note", "program", "controller"};
 constexpr const char* kStartNames[2] = {"now", "nextbar"};
 constexpr const char* kModeNames[3] = {"off", "dry", "live"};
@@ -25,6 +25,8 @@ bool messageTriggersEqual(const DjTrigger& a, const DjTrigger& b) {
         return a.address == b.address;
     case DjTriggerKind::Timecode:
         return a.from < b.to && b.from < a.to;
+    case DjTriggerKind::Title:
+        return djTitleContains(a.address, b.address) || djTitleContains(b.address, a.address);
     }
     return false;
 }
@@ -58,11 +60,11 @@ DjCommand djCommandFromName(const std::string& name, bool& known) {
 
 const char* djTriggerKindName(DjTriggerKind kind) {
     const int index = static_cast<int>(kind);
-    return index >= 0 && index < 3 ? kTriggerNames[index] : kTriggerNames[0];
+    return index >= 0 && index < 4 ? kTriggerNames[index] : kTriggerNames[0];
 }
 
 DjTriggerKind djTriggerKindFromName(const std::string& name, bool& known) {
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         if (name == kTriggerNames[i]) {
             known = true;
             return static_cast<DjTriggerKind>(i);
@@ -146,6 +148,64 @@ bool djTriggerMatches(const DjTrigger& trigger, const DjMessage& message) {
         return !message.hasArgument || message.argument > 0.0f;
     case DjTriggerKind::Timecode:
         return false;
+    case DjTriggerKind::Title:
+        return message.title && djTitleContains(message.text, trigger.address);
+    }
+    return false;
+}
+
+std::string djCleanTitle(const std::string& raw) {
+    std::string line;
+    for (char c : raw) {
+        if (c == '\n' || c == '\r') {
+            if (!line.empty()) {
+                break;
+            }
+            continue;
+        }
+        if (static_cast<unsigned char>(c) < 0x20) {
+            c = ' ';
+        }
+        line.push_back(c);
+        if (line.size() >= kDjMaxTitle) {
+            break;
+        }
+    }
+    if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF && static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF) {
+        line.erase(0, 3);
+    }
+    if (!line.empty()) {
+        size_t start = line.size() - 1;
+        while (start > 0 && (static_cast<unsigned char>(line[start]) & 0xC0) == 0x80) {
+            --start;
+        }
+        const unsigned char lead = static_cast<unsigned char>(line[start]);
+        const size_t need = lead >= 0xF0 ? 4 : (lead >= 0xE0 ? 3 : (lead >= 0xC0 ? 2 : 1));
+        if (lead >= 0x80 && line.size() - start < need) {
+            line.erase(start);
+        }
+    }
+    const size_t first = line.find_first_not_of(' ');
+    if (first == std::string::npos) {
+        return std::string();
+    }
+    const size_t last = line.find_last_not_of(' ');
+    return line.substr(first, last - first + 1);
+}
+
+bool djTitleContains(const std::string& title, const std::string& part) {
+    if (part.empty() || part.size() > title.size()) {
+        return false;
+    }
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+    for (size_t i = 0; i + part.size() <= title.size(); ++i) {
+        size_t k = 0;
+        while (k < part.size() && lower(title[i + k]) == lower(part[k])) {
+            ++k;
+        }
+        if (k == part.size()) {
+            return true;
+        }
     }
     return false;
 }
@@ -162,6 +222,8 @@ bool djTriggerUsable(const DjTrigger& trigger) {
         return !trigger.address.empty() && trigger.address.size() <= kDjMaxAddress && trigger.address[0] == '/';
     case DjTriggerKind::Timecode:
         return std::isfinite(trigger.from) && std::isfinite(trigger.to) && trigger.from >= 0.0 && trigger.to > trigger.from && trigger.to <= kDjMaxTimecode;
+    case DjTriggerKind::Title:
+        return !trigger.address.empty() && trigger.address.size() <= kDjMaxAddress && djCleanTitle(trigger.address) == trigger.address;
     }
     return false;
 }

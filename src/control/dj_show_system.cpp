@@ -256,8 +256,57 @@ void DjShowSystem::midi(const MidiMessage& message) {
     runner_.push(converted);
 }
 
+bool DjShowSystem::title(const std::string& text) {
+    const std::string clean = djCleanTitle(text);
+    if (clean.empty() || clean == lastTitle_) {
+        return false;
+    }
+    lastTitle_ = clean;
+    ++titles_;
+    DjMessage converted;
+    converted.title = true;
+    converted.text = clean;
+    runner_.push(converted);
+    return true;
+}
+
+void DjShowSystem::pollTitleFile(const std::string& path, double dt) {
+    if (path.empty()) {
+        titleFileText_.clear();
+        return;
+    }
+    titleWait_ -= dt;
+    if (titleWait_ > 0.0) {
+        return;
+    }
+    titleWait_ = 1.0;
+    std::error_code ec;
+    const std::filesystem::path file(std::u8string(path.begin(), path.end()));
+    if (!std::filesystem::is_regular_file(file, ec) || std::filesystem::file_size(file, ec) > 64u * 1024u) {
+        return;
+    }
+    std::ifstream in(file, std::ios::binary);
+    std::string text(4096, '\0');
+    in.read(text.data(), static_cast<std::streamsize>(text.size()));
+    text.resize(static_cast<size_t>(in.gcount()));
+    if (text == titleFileText_) {
+        return;
+    }
+    titleFileText_ = text;
+    title(text);
+}
+
 void DjShowSystem::osc(const OscMessage& message) {
     ++tapped_;
+    if (message.address == kDjTitleAddress) {
+        for (const OscArgument& argument : message.arguments) {
+            if (argument.type == OscArgument::Type::Text) {
+                title(argument.text);
+                return;
+            }
+        }
+        return;
+    }
     DjMessage converted;
     converted.osc = true;
     converted.address = message.address;

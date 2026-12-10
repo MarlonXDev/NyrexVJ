@@ -978,6 +978,20 @@ void testLinearRamp(Probe& p, const Shot& baseline) {
     setLinear(e, false);
 }
 
+void testDeepCompose(Probe& p, const Shot& baseline) {
+    Engine& e = p.engine();
+    e.setDeepCompose(true);
+    p.step(3);
+    const Shot deep = p.show(p.ramp());
+    const int difference = maxDifference(baseline, deep);
+    p.record("16 bit composition keeps an opaque layer within one level of 8 bit", e.deepCompose() && deep.ok && difference <= 1, "largest difference " + std::to_string(difference) + " levels");
+    e.setDeepCompose(false);
+    p.step(3);
+    const Shot back = p.show(p.ramp());
+    p.record("switching 16 bit composition off gives the 8 bit picture again", !e.deepCompose() && identical(baseline, back), "largest difference " + std::to_string(maxDifference(baseline, back)));
+    p.summary()["deepComposeDifference"] = difference;
+}
+
 void testLinearScenes(Probe& p) {
     Engine& e = p.engine();
     const int a = p.addClip("cs_lin_a", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.2, 0.6, 0.8, 1.0); }\n");
@@ -1508,6 +1522,7 @@ int runColorSelfTest(Engine& engine, const std::string& clipDirectory, const std
         testHdrShader(probe);
         testLinearOffState(probe, baseline);
         testLinearRamp(probe, baseline);
+        testDeepCompose(probe, baseline);
         testLinearScenes(probe);
         testLinearFallback(probe);
         testLinearResize(probe);

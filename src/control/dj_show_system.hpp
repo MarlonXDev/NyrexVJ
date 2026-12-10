@@ -66,7 +66,16 @@ public:
 
     unsigned long long tapped() const { return tapped_; }
 
+    bool title(const std::string& text);
+    const std::string& lastTitle() const { return lastTitle_; }
+    unsigned long long titles() const { return titles_; }
+    void pollTitleFile(const std::string& path, double dt);
+
 private:
+    std::string lastTitle_;
+    unsigned long long titles_ = 0;
+    double titleWait_ = 0.0;
+    std::string titleFileText_;
     void midi(const MidiMessage& message) override;
     void osc(const OscMessage& message) override;
     DjTargetKind kind(const std::string& target) const override;

@@ -1960,6 +1960,57 @@ void testOffCostsNothing() {
 
 }
 
+void testTitles() {
+    CHECK(djCleanTitle("  Artist - Song  \r\nnext line") == "Artist - Song");
+    CHECK(djCleanTitle("\n\nSecond") == "Second");
+    CHECK(djCleanTitle("\xEF\xBB\xBFWith mark") == "With mark");
+    CHECK(djCleanTitle("tab\there") == "tab here");
+    CHECK(djCleanTitle("   ").empty());
+    CHECK(djCleanTitle(std::string(400, 'x')).size() == kDjMaxTitle);
+    CHECK(djCleanTitle(std::string(kDjMaxTitle - 1, 'a') + "\xC3\xA4") == std::string(kDjMaxTitle - 1, 'a'));
+    CHECK(djTitleContains("DJ Name - Big Song (Extended Mix)", "big song"));
+    CHECK(!djTitleContains("DJ Name - Big Song", "other"));
+    CHECK(!djTitleContains("Short", ""));
+    CHECK(!djTitleContains("ab", "abc"));
+
+    DjTrigger title;
+    title.kind = DjTriggerKind::Title;
+    title.address = "Big Song";
+    CHECK(djTriggerUsable(title));
+    DjTrigger padded = title;
+    padded.address = " Big Song";
+    CHECK(!djTriggerUsable(padded));
+    DjMessage message;
+    message.title = true;
+    message.text = "Someone - BIG SONG (Edit)";
+    CHECK(djTriggerMatches(title, message));
+    message.text = "Someone - Other";
+    CHECK(!djTriggerMatches(title, message));
+    CHECK(!djTriggerMatches(title, oscMessage("/show/two")));
+    bool known = false;
+    CHECK(djTriggerKindFromName("title", known) == DjTriggerKind::Title && known);
+    CHECK(std::string(djTriggerKindName(DjTriggerKind::Title)) == "title");
+
+    DjSet set = showSet();
+    set.songs[2].triggers.push_back(title);
+    DjLibrary library;
+    library.sets.push_back(set);
+    DjLibrary back;
+    CHECK(djLibraryFromJson(djLibraryToJson(library), back));
+    CHECK(back == library);
+
+    Rig rig;
+    rig.runner.setSet(set);
+    rig.runner.setMode(DjMode::Live);
+    rig.step();
+    DjMessage playing;
+    playing.title = true;
+    playing.text = "Artist - big song";
+    rig.runner.push(playing);
+    rig.step();
+    CHECK(rig.runner.pending() == 2);
+}
+
 int main() {
     testNames();
     testMatching();
@@ -1979,6 +2030,7 @@ int main() {
     testTargetKinds();
     testDryRunAndOff();
     testMessages();
+    testTitles();
     testCommands();
     testTimecode();
     testNoTrackGuessing();

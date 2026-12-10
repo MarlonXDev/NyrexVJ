@@ -2,6 +2,45 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.126.0 - 2026-12-10
+- New: a show can grow to 8 layers and 16 columns (4 by 8 at first). Layers, columns and decks can be inserted, duplicated, moved and removed from their right-click menus, and every deck, sound strip, knob and animation moves with them. Only the layers and columns in use are saved.
+- New: deck tabs have a colour, Insert an empty deck here, Move left and right, and Take a deck from a saved show.
+- New: four layer groups instead of two, each with Solo, Eject, Speed and Play column.
+- New: Settings, Colour, 16 bit per channel composition blends layers, groups, buses, decks and fades in 16 bit float pictures. The finished picture stays 8 bit.
+- New: the Show timeline has tracks with coloured blocks like a small video editor: clip blocks play a clip on a layer without a cell, effect blocks put an effect on a layer or the master with fade in and out, column blocks start a column. Blocks can be moved, trimmed, split, duplicated, named and coloured, they snap to the ruler, the playhead and other blocks, and tracks can be switched off and locked.
+- New: the DJ show can start a song when the title of the playing track contains a text. The title comes from a text file written by a now-playing tool or from OSC /nyrexvj/dj/title.
+- New: 35 nodes in the node editor (Modulo, Sign, Square Root, Round, Ceiling, Tangent, Exponent, Logarithm, Ping Pong, Angle, Compare, Switch, Random, Polygon, Star, Ring, Line, Checker, Stripes, Static, Ridged Noise, Posterize, Threshold, Gamma, Tint, Colour Ramp, Hue Saturation Value, Shear, Ripple, Displace, Scroll, Flip, Sharpen, Colour Split and Glow). There are 103 nodes for effects now.
+- New: the node editor has an overview map, snapping to the grid (Alt moves freely), Align and Spread out for several nodes, a status line with nodes, links and zoom, one colour per node category and zoom from 20 to 300 percent.
+- New: the Clip Creator has a tool shelf with drawn icons in the preview, icons for grid, snap and camera at the top right, an outliner with icons, an eye per object and small buttons, and a play bar with icons and the time.
+- New: six more interface languages: Azerbaijani, Kazakh, Albanian, Armenian, Georgian and Belarusian. There are 45 languages now.
+- New: Plays on sends a clip to the selected or the first free layer as a copy, and Keep playing on deck change lets a clip go on in the new deck.
+- New: eight cue points per video clip, also reachable through MIDI, OSC and DMX.
+- New: clips can follow timecode, with a start, a delay in frames and a second LTC input.
+- New: a column autopilot for the composition and one for each layer group, with timing by beats, bars or clip length and four orders.
+- New: Windows, Monitors opens up to four preview windows for the composition, the selected clip, A, B, the mix, a layer or a group.
+- New: MIDI mappings have the modes Toggle, Hold, Set value, Endless knob and Step through, velocity, own feedback colours, and All devices.
+- New: keys of the computer keyboard can be put on any control, Mouse X and Mouse Y included.
+- New: Windows, Animations animates any control like an effect value, with phase lock.
+- New: knobs can belong to a layer group or a clip.
+- New: effect chains can be copied with their animations and pasted or added on a layer, a group or the master.
+- New: the effect Text and the effects Audio Bloom, Beat Drops, Eclipse Ring, Snake Slices, Frame Slices, Melt, Spike Sphere, Bit Crush, Meltdown and Block Blur. There are 114 effects now.
+- New: layer groups and Layers below as route sources, and routes that follow the opacity and bypass of their source.
+- New: the output editor snaps to a grid and to other slices, selects mask points with a box, shows corners as numbers, matches corners and input area both ways and has Black background and Is key for slices.
+- New: DMX fixtures with Cyan, Magenta, Yellow, Amber and Luminance channels and a gamma, own ranges for DMX input, and answers to ArtPoll.
+- New: camera control for NDI sources that offer PTZ.
+- New: Record only the sound writes a WAV file.
+- New: Settings, General, Defaults for the loop mode and start mode of new clips, the blend mode of new layers and the tempo nudge.
+- New: layers can have names and colours and can be folded.
+- New: ten built-in colour looks in the LUT list.
+- New: the REST API gives clip thumbnails and imports files, MCP has the tool import_files, and the web interface serves your own page from the folder web under /custom/.
+- New: pictures for the official plugins in the Library, own thumbnails for clips, Show the file in its folder, copying and pasting pictures, and pan for the sound of a clip.
+- New: switches for the red, green, blue and alpha channel of a clip, and names and colours for effect slots.
+- New: Shift+click on an effect shows it in a preview over the output, a quick clip search, more animation curves, animations that start with a column, phase lock, an own part of the spectrum and a fall time for audio reactions.
+- New: the colour picker has hue, saturation and brightness sliders, palettes can be sorted and reversed, OSC answers queries and takes relative values, OSC bundles can be switched off, outputs can show their number, and the frame rate of the output windows can be set.
+- New: the beat snap has 8, 16 and 32 bars.
+- Change: ResoPort takes over up to 8 layers, 16 columns and 4 groups from a Resolume composition.
+- Change: audio plugins are saved with the name of their strip instead of a number; older files are read as before.
+
 ## 0.125.0 - 2026-12-10
 - New: Settings, Plugins has an Official plugins block. Show the official plugins loads the list from the NyrexVJ-Plugins repository on GitHub; Install downloads the file for this system, checks its size and SHA-256 sum and puts it into the plugins folder, switched off. A newer version shows Update to.
 - New: three official plugins: Beat Patterns (five modulation sources that follow the beat), Countdown (an image source with a countdown, a timer or the clock) and VHS (a video effect with colour bleed, tracking errors and scan lines).

@@ -100,6 +100,8 @@
 </li>
 <li><a href="timeline.html">The show timeline</a>
 </li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
 <li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
@@ -196,6 +198,8 @@
 </li>
 <li><a href="timeline.html">The show timeline</a>
 </li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
 <li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
@@ -223,7 +227,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Your own content</p>
 <h1>The Clip Creator</h1>
-<p class="meta">Chapter 19 of 39 &middot; 19 min read</p>
+<p class="meta">Chapter 19 of 40 &middot; 19 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#creator-what">What it is</a><a href="#creator-layout">Menus, workspaces and areas</a><a href="#creator-gizmos">Moving, turning and scaling in the preview</a><a href="#creator-objects">Objects, materials and animation</a><a href="#creator-cameras">Cameras and sky</a><a href="#shared-worlds">Shared 3D worlds</a><a href="#geometry-graphs">Geometry graphs</a><a href="#creator-save">Templates, saving and using</a><a href="#creator-limits">Limits</a></nav>
 <h2 id="creator-what"><a class="anchor" href="#creator-what" aria-label="Link">#</a>What it is</h2>
 <p>The Clip Creator builds your own 3D scenes from shapes, models and lights. You let everything move with the music and save the result as a portable <code>.nyxclip</code> file. Open it from the Creator menu, Open Clip Creator. New 3D scene opens it with an empty scene, and Start from a template starts from one of the built-in scenes.</p>
@@ -232,7 +236,7 @@
 <ul><li>Add to scene has Mesh with Plane, Cube, Sphere, Cylinder, Cone, Torus and Torus Knot, then Geometry graph (see below), Model from the library, which lists the <code>.glb</code> files of the models folder, and Light with a Directional light or a Point light, up to four. <code>Shift+A</code> opens the same menu at the mouse.</li><li>Next to the menus are the two workspaces. Layout shows the list of objects and lights on the left, the preview in the middle with the playback row under it, and the inspector on the right. Shading shows the preview on top and the material of the selected object below it: Material presets with ready looks such as White plastic, Chrome, Gold, Glass, Neon pink or Lava, a row of Colors, and next to them every material value. On the right it shows World, the scene, cameras and sky.</li><li>Every area can be made bigger or smaller: drag the line between the preview and the area under it up or down, and drag the borders between the columns sideways. The preview keeps its 16:9 picture and grows with its area.</li><li>The list on the left has Scene, camera and sky, the objects and the lights, an Add to scene button and Duplicate, Delete, Move up and Move down for the selected object or light.</li><li>With Free camera on, drag in the preview to orbit and use the mouse wheel to zoom. With it off, the preview plays with the camera of the scene. Simulate audio plays a demo beat so you can see the music reactions; with it off, the preview uses the audio of the program. Under the preview you see the vertices, triangles and graphics memory of the scene, and warnings.</li><li>The inspector on the right shows what you selected. An object has Name, Visible, Counts for camera framing, Parent, Transform (Position, Rotation, Scale and Repeat, a ring or a line of copies), Material with its textures, Animation and Audio. A light has its own settings, and Scene, camera and sky has the cameras, the sky and the Background box.</li></ul>
 <figure class="shot"><a href="../assets/manual/en/creator.webp"><img src="../assets/manual/en/creator.webp" width="1324" height="784" loading="lazy" alt="The Clip Creator with a sphere, the object list and the material settings"></a><figcaption>The Clip Creator with a sphere, the object list and the material settings</figcaption></figure>
 <h2 id="creator-gizmos"><a class="anchor" href="#creator-gizmos" aria-label="Link">#</a>Moving, turning and scaling in the preview</h2>
-<p>You can work on the scene right in the preview, much like in a 3D program. The row of buttons at the top left of the preview picks the tool: Select, Move, Rotate and Scale. Grid and Snap next to them switch the floor grid and the steps on and off. The tools work while Free camera is on.</p>
+<p>You can work on the scene right in the preview, much like in a 3D program. The column of four icon buttons at the top left of the preview picks the tool: Select, Move, Rotate and Scale, the active one in blue. The three icons at the top right switch the floor grid, the steps (Snap) and the camera between the free camera and the camera of the scene; the text next to the tools says which view you see and what is selected. The list on the left shows an icon for each object and light, an eye that hides or shows an object, and above it small buttons to add, duplicate, delete and move up or down. The play bar under the preview has icons for restart and play or pause and shows the time. The tools work while Free camera is on.</p>
 <ul><li><strong>Select</strong> (<code>Q</code>): a click on an object or a light in the picture selects it, the same as a click in the list on the left. A light is drawn as a small marker. Dragging on empty space orbits the camera.</li><li><strong>Move</strong> (<code>G</code>): three arrows appear on the selected object, red for X, green for Y and blue for Z. Drag an arrow to move the object along that axis only. A point light can be moved the same way.</li><li><strong>Rotate</strong> (<code>R</code>): three rings appear. Red turns around X, green around Y and blue around Z. Drag along a ring to turn the object.</li><li><strong>Scale</strong> (<code>S</code>): three handles with small boxes appear. Drag one to make the object longer or shorter along that axis, or drag the white box in the middle to scale it evenly.</li></ul>
 <p>The arrows and rings follow the axes of the scene, not those of the object, so red always points along X of the world. A handle lights up when the mouse is over it. One drag is one step for Undo, and the numbers in the inspector on the right follow while you drag. With Snap on, Move goes in steps of 0.1, Rotate in steps of 15 degrees and Scale in steps of 0.1. Hold <code>Ctrl</code> while you drag to get the opposite for this one drag: free movement with Snap on, steps with Snap off.</p>
 <p>Grid draws the floor with the red X axis and the blue Z axis through the middle of the scene. With Free camera on, a small axis cross at the bottom left shows where X, Y and Z point from where you look. Dragging with the middle or the right mouse button orbits at any time, also over an object, and the mouse wheel zooms. <code>Home</code> puts the view back to the start.</p>

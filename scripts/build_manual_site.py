@@ -25,7 +25,7 @@ PARTS = [
     ("music", ["audio", "modulation"]),
     ("content", ["video", "shaders", "models", "creator", "generators", "nodes", "live-sources"]),
     ("output", ["outputs", "color", "recording"]),
-    ("shows", ["control", "sync", "timeline", "stage", "plugins"]),
+    ("shows", ["control", "sync", "timeline", "show-tools", "stage", "plugins"]),
     ("reference", ["settings", "interface", "shortcuts", "performance", "files", "troubleshooting", "cli", "languages", "glossary"]),
 ]
 

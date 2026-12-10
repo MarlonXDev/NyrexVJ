@@ -100,6 +100,8 @@
 <li><a href="timeline.html" aria-current="page">Die Show-Zeitleiste</a>
 <ul><li><a href="#timeline-what">Wofür sie da ist</a></li><li><a href="#timeline-on">Einschalten</a></li><li><a href="#timeline-window">Das Fenster</a></li><li><a href="#timeline-keys">Maus und Tasten</a></li><li><a href="#timeline-lanes">Spuren und Keyframes</a></li><li><a href="#timeline-lane-rules">Was eine Spur kann</a></li><li><a href="#timeline-position">Position, Schleife und Handeingriffe</a></li><li><a href="#timeline-time">Woher die Position kommt</a></li><li><a href="#timeline-cues">Cues auf der Zeitleiste</a></li><li><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a></li><li><a href="#timeline-undo">Rückgängig und Wiederherstellen</a></li><li><a href="#timeline-save">Speichern</a></li><li><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a></li><li><a href="#show-notes">Show-Notizen</a></li><li><a href="#clip-clock">Clip-Uhr</a></li><li><a href="#timeline-events">Ereignis-Automatik</a></li><li><a href="#timeline-dj-show">DJ-Show-Automation</a></li></ul>
 </li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
 <li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
@@ -196,6 +198,8 @@
 <li><a href="timeline.html" aria-current="page">Die Show-Zeitleiste</a>
 <ul><li><a href="#timeline-what">Wofür sie da ist</a></li><li><a href="#timeline-on">Einschalten</a></li><li><a href="#timeline-window">Das Fenster</a></li><li><a href="#timeline-keys">Maus und Tasten</a></li><li><a href="#timeline-lanes">Spuren und Keyframes</a></li><li><a href="#timeline-lane-rules">Was eine Spur kann</a></li><li><a href="#timeline-position">Position, Schleife und Handeingriffe</a></li><li><a href="#timeline-time">Woher die Position kommt</a></li><li><a href="#timeline-cues">Cues auf der Zeitleiste</a></li><li><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a></li><li><a href="#timeline-undo">Rückgängig und Wiederherstellen</a></li><li><a href="#timeline-save">Speichern</a></li><li><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a></li><li><a href="#show-notes">Show-Notizen</a></li><li><a href="#clip-clock">Clip-Uhr</a></li><li><a href="#timeline-events">Ereignis-Automatik</a></li><li><a href="#timeline-dj-show">DJ-Show-Automation</a></li></ul>
 </li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
 <li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
@@ -223,7 +227,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Live-Steuerung und Shows</p>
 <h1>Die Show-Zeitleiste</h1>
-<p class="meta">Kapitel 28 von 39 &middot; 23 Min. Lesezeit</p>
+<p class="meta">Kapitel 28 von 40 &middot; 23 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#timeline-what">Wofür sie da ist</a><a href="#timeline-on">Einschalten</a><a href="#timeline-window">Das Fenster</a><a href="#timeline-keys">Maus und Tasten</a><a href="#timeline-lanes">Spuren und Keyframes</a><a href="#timeline-lane-rules">Was eine Spur kann</a><a href="#timeline-position">Position, Schleife und Handeingriffe</a><a href="#timeline-time">Woher die Position kommt</a><a href="#timeline-cues">Cues auf der Zeitleiste</a><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a><a href="#timeline-undo">Rückgängig und Wiederherstellen</a><a href="#timeline-save">Speichern</a><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a><a href="#show-notes">Show-Notizen</a><a href="#clip-clock">Clip-Uhr</a><a href="#timeline-events">Ereignis-Automatik</a><a href="#timeline-dj-show">DJ-Show-Automation</a></nav>
 <h2 id="timeline-what"><a class="anchor" href="#timeline-what" aria-label="Link">#</a>Wofür sie da ist</h2>
 <p>Die Show-Zeitleiste ist ein optionales Fenster, das Regler und Schalter entlang einer Zeitachse automatisiert. Du blendest einen Layer oder den Master-Pegel über einen Song aus, ohne einen Regler anzufassen, oder du fährst eine vorbereitete Show gegen einen Timecode. Sie zeigt die Cue-Liste aus Einstellungen, Sync auf demselben Lineal. Sie ist standardmäßig aus.</p>
@@ -303,7 +307,7 @@
 <p><strong>Sprünge.</strong> Springt die Beat-Clock oder springt der DJ weit in einen Titel, sodass in einem Bild mehr als eine halbe Sekunde Musik vergeht, werden die Cues dazwischen übersprungen und unter Nach einem Sprung übersprungene Cues gezählt, und ein Sprung zurück spielt sie ab dort wieder ab. Nichts wird als Stoß abgespielt: Höchstens 16 Cues lösen in einem Bild aus.</p>
 <p><strong>Das Protokoll.</strong> Der Reiter Protokoll zeigt die Zähler und was die Show getan hat, das Neueste zuerst: gewählte und gestartete Songs, ausgeführte Cues, Cues im Probelauf, übersprungene, abgelehnte oder von einer Hand blockierte, Sprünge, die Clock verloren und zurück und die Zeit, die das Fenster zum Zeichnen braucht. Nach dem Schließen des Programms bleibt nichts erhalten.</p>
 <p><strong>Speichern.</strong> Die Sets werden eine halbe Sekunde nach einer Änderung in <code>djshow.json</code> im Datenordner gespeichert und wenn das Programm schließt. Eine Datei, die nicht gelesen werden kann, bleibt als <code>djshow.json.damaged</code> erhalten, und das Programm startet ohne Sets. Die Sets sind nicht Teil von Presets oder Show-Paketen. Die Kommandozeilenprüfung <code>NyrexVJ --djshow-selftest</code> lässt die Show mit der echten Engine und einer simulierten Clock laufen. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0070 des Projekts.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="sync.html"><small>Zurück</small><span>Show-Sync und Timecode</span></a><a class="next" href="stage.html"><small>Weiter</small><span>Bühne: DMX, VRSL und VRChat</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="sync.html"><small>Zurück</small><span>Show-Sync und Timecode</span></a><a class="next" href="show-tools.html"><small>Weiter</small><span>Mehr Kontrolle für große Shows</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>

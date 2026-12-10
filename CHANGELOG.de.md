@@ -2,6 +2,45 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.126.0 - 2026-12-10
+- Neu: Eine Show kann auf 8 Ebenen und 16 Spalten wachsen (anfangs 4 mal 8). Ebenen, Spalten und Decks lassen sich über ihre Rechtsklick-Menüs einfügen, duplizieren, verschieben und entfernen, und jedes Deck, jeder Ton-Kanalzug, jeder Knopf und jede Animation zieht mit. Gespeichert werden nur die benutzten Ebenen und Spalten.
+- Neu: Deck-Tabs haben eine Farbe, Hier ein leeres Deck einfügen, Nach links und rechts und Deck aus einer gespeicherten Show holen.
+- Neu: vier Ebenengruppen statt zwei, jede mit Solo, Auswerfen, Tempo und Spalte spielen.
+- Neu: Einstellungen, Farbe, Komposition mit 16 Bit pro Kanal mischt Ebenen, Gruppen, Busse, Decks und Überblendungen in 16-Bit-Float-Bildern. Das fertige Bild bleibt 8 Bit.
+- Neu: Die Show-Timeline hat Spuren mit farbigen Blöcken wie ein kleines Schnittprogramm: Clip-Blöcke spielen einen Clip auf einer Ebene ohne Zelle, Effekt-Blöcke legen einen Effekt mit Ein- und Ausblenden auf eine Ebene oder den Master, Spalten-Blöcke starten eine Spalte. Blöcke lassen sich verschieben, kürzen, teilen, duplizieren, benennen und einfärben, sie rasten am Lineal, am Abspielkopf und an anderen Blöcken ein, und Spuren lassen sich ausschalten und sperren.
+- Neu: Die DJ-Show kann einen Song starten, wenn der Titel des laufenden Tracks einen Text enthält. Der Titel kommt aus einer Textdatei eines Now-Playing-Tools oder per OSC /nyrexvj/dj/title.
+- Neu: 35 Knoten im Node-Editor (Modulo, Sign, Square Root, Round, Ceiling, Tangent, Exponent, Logarithm, Ping Pong, Angle, Compare, Switch, Random, Polygon, Star, Ring, Line, Checker, Stripes, Static, Ridged Noise, Posterize, Threshold, Gamma, Tint, Colour Ramp, Hue Saturation Value, Shear, Ripple, Displace, Scroll, Flip, Sharpen, Colour Split und Glow). Es gibt jetzt 103 Knoten für Effekte.
+- Neu: Der Node-Editor hat eine Übersichtskarte, Einrasten am Raster (Alt verschiebt frei), Ausrichten und Verteilen für mehrere Knoten, eine Statuszeile mit Knoten, Verbindungen und Zoom, eine Farbe je Knotenkategorie und Zoom von 20 bis 300 Prozent.
+- Neu: Der Clip Creator hat eine Werkzeugleiste mit gezeichneten Symbolen in der Vorschau, Symbole für Raster, Einrasten und Kamera oben rechts, einen Outliner mit Symbolen, einem Auge je Objekt und kleinen Knöpfen und eine Abspielleiste mit Symbolen und Zeit.
+- Neu: sechs weitere Sprachen für die Oberfläche: Aserbaidschanisch, Kasachisch, Albanisch, Armenisch, Georgisch und Belarussisch. Es gibt jetzt 45 Sprachen.
+- Neu: Spielt auf schickt einen Clip als Kopie auf die gewählte oder die erste freie Ebene, und Beim Deckwechsel weiterspielen lässt einen Clip im neuen Deck weiterlaufen.
+- Neu: acht Cue-Punkte je Video-Clip, auch über MIDI, OSC und DMX erreichbar.
+- Neu: Clips können dem Timecode folgen, mit Start, Verzögerung in Bildern und einem zweiten LTC-Eingang.
+- Neu: ein Spalten-Autopilot für die Komposition und einer je Ebenengruppe, mit Zeit nach Beats, Takten oder Cliplänge und vier Reihenfolgen.
+- Neu: Fenster, Monitore öffnet bis zu vier Vorschaufenster für die Komposition, den gewählten Clip, A, B, den Mix, eine Ebene oder eine Gruppe.
+- Neu: MIDI-Zuordnungen haben die Modi Umschalten, Halten, Wert setzen, Endlosregler und Durchschalten, Anschlagstärke, eigene Rückmeldefarben und Alle Geräte.
+- Neu: Tasten der Computertastatur lassen sich auf jeden Regler legen, auch Maus X und Maus Y.
+- Neu: Fenster, Animationen animiert jeden Regler wie einen Effektwert, mit Phasen-Sperre.
+- Neu: Knöpfe können zu einer Ebenengruppe oder einem Clip gehören.
+- Neu: Effektketten lassen sich samt Animationen kopieren und auf einer Ebene, einer Gruppe oder dem Master einfügen oder hinzufügen.
+- Neu: der Effekt Text und die Effekte Audio Bloom, Beat Drops, Eclipse Ring, Snake Slices, Frame Slices, Melt, Spike Sphere, Bit Crush, Meltdown und Block Blur. Es gibt jetzt 114 Effekte.
+- Neu: Ebenengruppen und Ebenen darunter als Routing-Quellen und Routen, die Deckkraft und Bypass ihrer Quelle folgen.
+- Neu: Der Ausgabe-Editor rastet an einem Raster und an anderen Slices ein, wählt Maskenpunkte mit einem Rahmen, zeigt Ecken als Zahlen, gleicht Ecken und Eingabebereich in beide Richtungen ab und hat Schwarzer Hintergrund und Ist Key für Slices.
+- Neu: DMX-Geräte mit Kanälen für Cyan, Magenta, Gelb, Amber und Helligkeit und einem Gamma, eigene Bereiche für den DMX-Eingang und Antworten auf ArtPoll.
+- Neu: Kamerasteuerung für NDI-Quellen, die PTZ anbieten.
+- Neu: Nur den Ton aufnehmen schreibt eine WAV-Datei.
+- Neu: Einstellungen, Allgemein, Standardwerte für Schleifen- und Startmodus neuer Clips, den Mischmodus neuer Ebenen und den Tempo-Nudge.
+- Neu: Ebenen können Namen und Farben haben und sich einklappen lassen.
+- Neu: zehn eingebaute Farblooks in der LUT-Liste.
+- Neu: Die REST-API liefert Vorschaubilder von Clips und importiert Dateien, MCP hat das Werkzeug import_files, und die Weboberfläche liefert deine eigene Seite aus dem Ordner web unter /custom/ aus.
+- Neu: Bilder für die offiziellen Plugins in der Bibliothek, eigene Vorschaubilder für Clips, Datei im Ordner zeigen, Bilder kopieren und einfügen und Panorama für den Ton eines Clips.
+- Neu: Schalter für den Rot-, Grün-, Blau- und Alphakanal eines Clips und Namen und Farben für Effektplätze.
+- Neu: Umschalt+Klick auf einen Effekt zeigt ihn in einer Vorschau über der Ausgabe, eine schnelle Clipsuche, mehr Animationskurven, Animationen, die mit einer Spalte starten, Phasen-Sperre, ein eigener Teil des Spektrums und eine Abfallzeit für Audio-Reaktionen.
+- Neu: Der Farbwähler hat Regler für Farbton, Sättigung und Helligkeit, Paletten lassen sich sortieren und umkehren, OSC beantwortet Abfragen und nimmt relative Werte, OSC-Bundles lassen sich abschalten, Ausgänge können ihre Nummer zeigen, und die Bildrate der Ausgabefenster lässt sich einstellen.
+- Neu: Das Beat-Raster hat 8, 16 und 32 Takte.
+- Änderung: ResoPort übernimmt bis zu 8 Ebenen, 16 Spalten und 4 Gruppen aus einer Resolume-Komposition.
+- Änderung: Audio-Plugins werden mit dem Namen ihres Kanalzugs statt einer Nummer gespeichert; ältere Dateien werden wie bisher gelesen.
+
 ## 0.125.0 - 2026-12-10
 - Neu: Einstellungen, Plugins hat einen Block Offizielle Plugins. Offizielle Plugins anzeigen lädt die Liste aus dem Repository NyrexVJ-Plugins auf GitHub; Installieren lädt die Datei für dieses System, prüft Größe und SHA-256-Summe und legt sie ausgeschaltet in den Plugin-Ordner. Bei einer neueren Version steht Aktualisieren auf.
 - Neu: drei offizielle Plugins: Beat Patterns (fünf Modulationsquellen, die dem Beat folgen), Countdown (eine Bildquelle mit Countdown, Timer oder Uhr) und VHS (ein Videoeffekt mit verlaufenden Farben, Tracking-Fehlern und Zeilen).

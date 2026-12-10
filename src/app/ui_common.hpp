@@ -183,6 +183,7 @@ inline bool editCommitted() {
 inline const char* testValueCellLabel = nullptr;
 inline ImRect testValueCellRect;
 inline ImRect testStepUpRect;
+inline bool testScrollToCell = false;
 inline ImGuiID testValueCellId = 0;
 
 namespace detail {
@@ -268,6 +269,10 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
             const bool up = stepCell("inc", "+", cell, frameHeight);
             if (testValueCellLabel != nullptr && std::strcmp(label, testValueCellLabel) == 0) {
                 testStepUpRect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+                if (testScrollToCell) {
+                    ImGui::SetScrollHereY(0.5f);
+                    testScrollToCell = false;
+                }
             }
             ImGui::SameLine(0.0f, 0.0f);
             ImGui::PopID();

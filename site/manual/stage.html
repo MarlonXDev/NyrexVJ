@@ -99,6 +99,8 @@
 </li>
 <li><a href="timeline.html">The show timeline</a>
 </li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
 <li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
 <ul><li><a href="#stage-what">What it does</a></li><li><a href="#stage-first">A first test</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#artnet-details">Art-Net in detail</a></li><li><a href="#sacn">sACN and ArtSync</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#strip-layouts">Strip layouts and size</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#vrchat-details">VRChat in detail</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#vrchat-toolkit">VRChat stage toolkit</a></li><li><a href="#pixelmap">LED pixel mapping</a></li><li><a href="#stagesim">Stage simulator</a></li><li><a href="#stage-limits">Limits and what is not built</a></li></ul>
 </li>
@@ -195,6 +197,8 @@
 </li>
 <li><a href="timeline.html">The show timeline</a>
 </li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
 <li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
 <ul><li><a href="#stage-what">What it does</a></li><li><a href="#stage-first">A first test</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#artnet-details">Art-Net in detail</a></li><li><a href="#sacn">sACN and ArtSync</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#strip-layouts">Strip layouts and size</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#vrchat-details">VRChat in detail</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#vrchat-toolkit">VRChat stage toolkit</a></li><li><a href="#pixelmap">LED pixel mapping</a></li><li><a href="#stagesim">Stage simulator</a></li><li><a href="#stage-limits">Limits and what is not built</a></li></ul>
 </li>
@@ -223,7 +227,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
 <h1>Stage: DMX, VRSL and VRChat</h1>
-<p class="meta">Chapter 29 of 39 &middot; 27 min read</p>
+<p class="meta">Chapter 30 of 40 &middot; 27 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stage-what">What it does</a><a href="#stage-first">A first test</a><a href="#channels">Channels</a><a href="#artnet">Art-Net</a><a href="#artnet-details">Art-Net in detail</a><a href="#sacn">sACN and ArtSync</a><a href="#strip">The strip in the video</a><a href="#strip-layouts">Strip layouts and size</a><a href="#vrchat">VRChat parameters</a><a href="#vrchat-details">VRChat in detail</a><a href="#stage-test">Test patterns</a><a href="#vrchat-toolkit">VRChat stage toolkit</a><a href="#pixelmap">LED pixel mapping</a><a href="#stagesim">Stage simulator</a><a href="#stage-limits">Limits and what is not built</a></nav>
 <h2 id="stage-what"><a class="anchor" href="#stage-what" aria-label="Link">#</a>What it does</h2>
 <p>Settings, Stage turns any control into lighting data. Three parts work independently of each other. Art-Net sends DMX channels over the network, for example to HNode, QLC+ or a lighting console. The DMX strip draws the same channels as a row of grey blocks into the output video, the way VRSL reads DMX inside a video stream. VRChat parameters send values to your avatar over OSC.</p>
@@ -304,7 +308,7 @@
 <p>What the stage part does not do:</p>
 <ul><li><strong>sACN.</strong> Only Art-Net is sent. sACN (E1.31) does not exist in NyrexVJ.</li><li><strong>Replies.</strong> There are no ArtPoll replies. The DMX input reads ArtDmx only.</li><li><strong>Channel rows.</strong> Not more than 4 universes. For more, use the LED pixel mapping.</li><li><strong>Lights with other jobs.</strong> Pan, tilt and gobo channels, and a library of moving lights, are not built. Every pixel of the mapping gets its channels from the picture.</li><li><strong>VRSL.</strong> An RGB mode, a vertical strip and BinaryStageFlight are not built. The RGB and vertical layouts wait until the order of the blocks is checked against a real VRSL world.</li><li><strong>Other.</strong> A gamma option, OSCQuery, finding nodes by broadcast and a switch that hides the toolkit are not built.</li></ul>
 <p>Nothing on this page was tried with a real Art-Net node, HNode, QLC+, a lighting desk, an LED controller or panel, a real VRSL world, VRChat itself, the strip after video compression, or a long run next to VRChat. It was tested with programs on the same computer that stand in for them, with packets over the loopback address and with software graphics. The open manual test for this is M-VST-1 in the hardware list of the project.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="timeline.html"><small>Previous</small><span>The show timeline</span></a><a class="next" href="plugins.html"><small>Next</small><span>Plugins</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="show-tools.html"><small>Previous</small><span>More control for big shows</span></a><a class="next" href="plugins.html"><small>Next</small><span>Plugins</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>

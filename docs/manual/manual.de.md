@@ -12,7 +12,7 @@ Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung
 
 ## Was du damit machen kannst {#what-you-can-do}
 
-- Clips aus einem Raster mit 8 Spalten und 4 Layern abspielen, bis zu 16 Decks anlegen und mit 17 Übergängen zwischen ihnen gleiten. Siehe [Das Clip-Raster](#clip-grid), [Decks und Übergänge](#decks) und [Layer und Mischmodi](#layers).
+- Clips aus einem Raster mit bis zu 16 Spalten und 8 Layern abspielen (anfangs 8 mal 4), bis zu 16 Decks anlegen und mit 17 Übergängen zwischen ihnen gleiten. Siehe [Das Clip-Raster](#clip-grid), [Decks und Übergänge](#decks) und [Layer und Mischmodi](#layers).
 - Aus 92 eingebauten Effekten und 92 eingebauten Clips wählen: 43 Generatoren, 7 3D-Szenen, 9 Partikel-Clips, 20 Live-Eingänge und 13 Routing- und Feedback-Clips. Siehe [Effekte](#effects) und [Die Bibliothek](#library).
 - Eigene Bilder und Videos, eigene Shader (GLSL, Shadertoy und ISF), glTF-Modelle und Text-Clips abspielen. Siehe [Video- und Bild-Clips](#video), [Deine eigenen Shader](#shaders), [3D-Modelle](#models) und [Text, Partikel und Effektketten](#generators).
 - Im Clip Creator 3D-Szenen bauen und mehrere Layer in eine gemeinsame 3D-Welt legen, damit sich ihre Objekte gegenseitig verdecken. Siehe [Der Clip Creator](#creator) und [Gemeinsame 3D-Welten](#creator/shared-worlds).
@@ -28,7 +28,7 @@ Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung
 - Plugins für neue Modulationsquellen, Bildquellen und Effekte hinzufügen und ein Plugin in einem eigenen Prozess laufen lassen, damit ein Absturz die Show nicht mitreißt. Siehe [Plugins](#plugins) und [Ein Plugin in einem eigenen Prozess ausführen](#plugins/plugin-process).
 - Looks als Presets speichern, eine ganze Show als Show-Paket auf einen anderen Computer bringen, Community-Pakete teilen und mit ResoPort eine Resolume-Komposition importieren. Siehe [Presets und Sitzungen](#presets).
 - Einen Farblook aus einer LUT-Datei nutzen, HDR-Videos abspielen und die Farbe jeder Anzeige einrichten. Siehe [Farbe: LUTs, HDR-Videos und die Anzeige](#color).
-- Die Oberfläche in 39 Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe [Sprachen](#languages) und [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface).
+- Die Oberfläche in 45 Sprachen benutzen, mit Arbeitsbereichen, einem Hochkontrast-Modus und Tastaturbedienung. Siehe [Sprachen](#languages) und [Oberfläche, Arbeitsbereiche und Barrierefreiheit](#interface).
 
 ## Was ausprobiert wurde {#what-tried}
 
@@ -209,7 +209,7 @@ Die zweite Zeile hat das BPM-Feld, das von 40 bis 240 geht. Die Knöpfe - und + 
 
 ## Das Deck-Fenster {#deck-window}
 
-Das große Fenster oben quer ist das Deck-Fenster. Es hat keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Es enthält das Clip-Raster mit 8 Spalten und 4 Layern und direkt unter dem Raster die Deck-Tabs und die Transportleiste. Die oberste Zeile hat die Knöpfe Spalte 1 bis Spalte 8, und ein Klick auf einen spielt die ganze Spalte. Layer 4 ist die oberste Zeile des Rasters und Layer 1 die unterste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist) und dem Mischmodus in einer Zeile, darunter den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V mit einem farbigen Buchstabenfeld oben (grau, rosa, grün). Unter den Fadern setzen die zwei Knöpfe A und B den Crossfader-Bus; ein Klick auf den leuchtenden stellt wieder Neutral ein. Über dem obersten Layer sitzt die Kompositionszeile mit den Knöpfen und Fadern für das ganze Bild. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row).
+Das große Fenster oben quer ist das Deck-Fenster. Es hat keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Es enthält das Clip-Raster mit anfangs 8 Spalten und 4 Layern (bis zu 16 Spalten und 8 Layer, siehe [Größere Raster](#clip-grid/grid-size)) und direkt unter dem Raster die Deck-Tabs und die Transportleiste. Die oberste Zeile hat die Knöpfe Spalte 1 bis Spalte 8, und ein Klick auf einen spielt die ganze Spalte. Layer 4 ist die oberste Zeile des Rasters und Layer 1 die unterste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist) und dem Mischmodus in einer Zeile, darunter den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V mit einem farbigen Buchstabenfeld oben (grau, rosa, grün). Unter den Fadern setzen die zwei Knöpfe A und B den Crossfader-Bus; ein Klick auf den leuchtenden stellt wieder Neutral ein. Über dem obersten Layer sitzt die Kompositionszeile mit den Knöpfen und Fadern für das ganze Bild. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row).
 
 Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Farbkorrektur und die anderen) klappen mit einem Klick zu und auf, und die Tabs jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
 
@@ -543,11 +543,11 @@ Ziel: eine in Resolume gemachte Komposition als NyrexVJ-Show öffnen.
 Wenn es nicht klappt: Dateien der Arten .pack und .avc2 werden nicht unterstützt. Öffne die Komposition in Resolume, speichere sie als .avc-Datei und importiere die. ResoPort wurde nur mit zwei echten Resolume-Dateien geprüft. Mehr unter [Import aus Resolume (ResoPort)](#presets/resoport).
 # Das Clip-Raster {#clip-grid}
 
-Das Clip-Raster ist der Ort, an dem du spielst: vier Layer mal acht Spalten Zellen, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.
+Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.
 
 ## Zellen, Zeilen und Spalten {#cells}
 
-Jedes Deck hat ein Raster aus 4 Layern mal 8 Spalten. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.
+Jedes Deck hat anfangs ein Raster aus 4 Layern mal 8 Spalten; eine Show kann auf 8 Layer mal 16 Spalten wachsen. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.
 
 Eine Spalte ist ein Satz Zellen, eine pro Layer. Ein Klick auf den Spaltenkopf oder die Taste `1` bis `8` spielt alle Zellen dieser Spalte auf einmal ab. So wechselst du einen ganzen Look mit einer Taste: Bau Looks als Spalten. Eine Zelle, bei der im Clip-Fenster Spalten-Trigger ignorieren gesetzt ist, bleibt davon ausgenommen, siehe [Folgeaktionen und Transport](#clip-window/clip-transport). Die obere Zeile des Rasters mit den Spaltenköpfen und die Leiste links bleiben sichtbar, wenn du ein Raster scrollst, das größer ist als sein Fenster.
 
@@ -647,6 +647,16 @@ Drei Schalter im Rechtsklick-Menü eines Layers ändern, wie der Layer Clips sta
 
 Alle drei werden mit der Komposition gespeichert und sind anfangs aus. Eine Komposition, bei der keiner an ist, wird wie bisher gespeichert.
 
+## Größere Raster {#grid-size}
+
+Eine Show beginnt mit 4 Layern und 8 Spalten und kann auf 8 Layer und 16 Spalten wachsen. Das + nach dem letzten Spaltenknopf fügt eine Spalte hinzu, + Ebene über dem obersten Layer einen Layer. Das Rechtsklick-Menü eines Spaltenknopfs fügt davor oder dahinter eine Spalte ein, dupliziert sie, verschiebt sie nach links oder rechts oder entfernt sie; das Menü eines Layer-Namens macht dasselbe mit Layern (darüber oder darunter einfügen, duplizieren, verschieben, entfernen). Jedes Deck der Show ändert sich mit, ebenso die Ton-Kanalzüge, die Knöpfe und die Animationen, die auf einen Layer zeigen, Layer 2 ist also immer der zweite Layer von unten. In die Datei kommen nur die Layer und Spalten, die benutzt sind, eine Show mit 4 mal 8 bleibt also so klein wie vorher und öffnet sich auch in älteren Versionen. Eine Resolume-Komposition mit bis zu 8 Layern und 16 Spalten kommt ganz herein.
+
+Auch die Deck-Tabs haben ein Menü: Farbe gibt dem Tab einen Farbstreifen, Hier ein leeres Deck einfügen schafft Platz, Nach links und Nach rechts ändern die Reihenfolge, und Deck aus einer gespeicherten Show holen kopiert ein Deck aus einer anderen Show-Datei in diese.
+
+## Layer-Gruppen {#groups-four}
+
+Es gibt vier Layer-Gruppen. Jede Gruppe im Layer-Fenster hat Bypass, Solo (nur Gruppen mit Solo werden gezeigt), Auswerfen (stoppt die Clips jedes Layers der Gruppe), Tempo (multipliziert das Tempo jedes Layers der Gruppe, 0,1- bis 4-fach) und eine Reihe Spalte spielen, die eine Spalte nur auf den Layern dieser Gruppe startet. Eine Gruppe kann auch ihren eigenen Spalten-Autopiloten haben, siehe [Der Spalten-Autopilot](#show-tools/column-pilot).
+
 ## Auf den Takt starten {#quantize}
 
 Das Menü Quantisierung im Trigger-Fenster (Bereich Clip-Start) bestimmt, wann ein Start passiert. Aus startet alles sofort, wie bisher. Beat, Takt, 2 Takte und 4 Takte halten einen Start bis zum nächsten Beat, Takt, zweiten oder vierten Takt der Beat-Uhr zurück, sodass ein Clip oder eine ganze Spalte genau auf dem Raster einsetzt, auch wenn du ein bisschen zu früh oder zu spät drückst.
@@ -665,14 +675,14 @@ Ein Deck ist ein vollständiger Satz aus Clips, Layern und Effekten, und du hast
 
 ## Sechzehn Decks {#sixteen}
 
-Die Deck-Leiste wechselt die Decks. Sie ist die erste Zeile der Transportleiste, die direkt unter dem Clip-Raster sitzt. Jedes Deck ist ein vollständiger Satz: vier Layer, acht Spalten, Effekte, Farben. Ein neues Deck übernimmt mit einem Übergang statt mit einem harten Schnitt.
+Die Deck-Leiste wechselt die Decks. Sie ist die erste Zeile der Transportleiste, die direkt unter dem Clip-Raster sitzt. Jedes Deck ist ein vollständiger Satz: alle Layer und Spalten der Show, Effekte, Farben. Ein neues Deck übernimmt mit einem Übergang statt mit einem harten Schnitt.
 
 - **Reiter.** In der Standard-Optik ist jedes benutzte Deck ein Reiter mit seinem Namen. Das Deck, auf dem du bist, leuchtet in der Akzentfarbe, und ein Deck, das gerade ausblendet, bleibt in einer abgedunkelten Akzentfarbe, bis der Übergang endet. Leere Decks haben keinen Reiter. Der Knopf **+** am Ende der Reiter startet das nächste freie Deck.
 - **Auswahl.** Passen die Reiter nicht in die Breite, klappen sie zu einem Knopf zusammen, Deck und die Nummer. Er öffnet eine Auswahl mit allen 16 Decks in zwei Reihen zu acht. Leere Decks sind dort abgedunkelt und starten leer, wenn du sie anklickst.
 - **Hoher Kontrast.** Mit der Optik Hoher Kontrast zeigt die Leiste statt der Reiter 16 nummerierte Knöpfe und die Beschriftung Decks und klappt zur Auswahl zusammen, wenn das Fenster schmal ist.
 - **Vorheriges und nächstes.** Die Knöpfe **<** und **>** gehen zum vorherigen und nächsten benutzten Deck. Hältst du den Zeiger über ein Deck, siehst du seinen Namen und den Hinweis, dass ein Klick weich dorthin wechselt.
 
-Ein Deck enthält vier Layer mit ihren acht Spalten voller Clips und allen Einstellungen der Layer, die beiden Layer-Gruppen und den Master (Pegel, Farbkorrektur, Audio-Reaktionen, Effekte und Transformation). Das Tempo und das Beat-Raster, die Übergangs-Einstellungen, der Crossfader, die Makros und LFOs, die Auflösung und der Ton-Mixer gehören nicht zu einem Deck, sie sind in jedem Deck dieselben.
+Ein Deck enthält die Layer mit ihren Spalten voller Clips und allen Einstellungen der Layer, die vier Layer-Gruppen und den Master (Pegel, Farbkorrektur, Audio-Reaktionen, Effekte und Transformation). Das Tempo und das Beat-Raster, die Übergangs-Einstellungen, der Crossfader, die Makros und LFOs, die Auflösung und der Ton-Mixer gehören nicht zu einem Deck, sie sind in jedem Deck dieselben.
 
 ## Decks wechseln {#deck-switch}
 
@@ -765,11 +775,11 @@ Das Trigger-Fenster enthält die Einstellungen dafür, wie Dinge starten und wec
 
 # Layer und Mischmodi {#layers}
 
-Ein Deck hat vier Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die Busse und Gruppen mit dem Crossfader, den Layer-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.
+Ein Deck hat vier bis acht Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die Busse und Gruppen mit dem Crossfader, den Layer-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.
 
 ## Der Layer-Stapel {#stack}
 
-Ein Deck hat vier Layer. NyrexVJ zeichnet Layer 1 zuerst und jeden höheren Layer darüber. Jeder Layer hat seinen eigenen Clip, Deckkraft, Mischmodus, Geschwindigkeit, Skalierung, Farben, Farbkorrektur, Audio-Reaktionen und vier Effekt-Slots. Die Effekte eines Layers verändern nur diesen Layer, die Master-Effekte verändern alles.
+Ein Deck hat anfangs vier Layer und bis zu acht. NyrexVJ zeichnet Layer 1 zuerst und jeden höheren Layer darüber. Jeder Layer hat seinen eigenen Clip, Deckkraft, Mischmodus, Geschwindigkeit, Skalierung, Farben, Farbkorrektur, Audio-Reaktionen und vier Effekt-Slots. Die Effekte eines Layers verändern nur diesen Layer, die Master-Effekte verändern alles.
 
 Klick auf das Kürzel L1 bis L4 in der Layer-Leiste oder auf eine der Zahlen oben im Layer-Fenster, um einen Layer zu wählen. Die Fenster Layer und Clip zeigen dann seine Einstellungen. Das Master-Fenster ändert sich nicht mit dem Layer, es geht immer um das ganze Bild. In der deutschen Oberfläche heißt ein Layer Ebene, das Layer-Fenster also Ebene.
 
@@ -915,7 +925,7 @@ Die Quelle steht anfangs auf Aus, dann tut der Slot nichts. Die Stärke geht von
 
 ## Grenzen und Kosten {#layer-limits}
 
-- Es gibt zwei Gruppen, und eine Gruppe kann keine andere Gruppe enthalten. Ein Layer ist höchstens in einer Gruppe.
+- Es gibt vier Gruppen, und eine Gruppe kann keine andere Gruppe enthalten. Ein Layer ist höchstens in einer Gruppe. Jede Gruppe hat Solo, Auswerfen, Tempo und Spalte spielen, siehe [Layer-Gruppen](#clip-grid/groups-four).
 - Der Crossfader ist global, und die Gruppen gehören zum Deck. Decks haben kein eigenes A und B, der Deck-Übergang und der Crossfader sind getrennte Dinge.
 - Der Netzwerk-Sync sendet die Position des Crossfaders, aber nicht den Bus oder die Gruppe eines Layers. Ein Follower muss dieselbe Show laden, um dieselben Busse zu haben, siehe [Show-Sync und Timecode](#sync).
 - Ein Bus, eine Gruppe und ein Layer-Übergang brauchen je zusätzliche Bilder in der Größe der Komposition. Sie werden angelegt, wenn du sie zum ersten Mal benutzt, und nach 300 Bildern ohne Benutzung wieder freigegeben. Der Monitor fügt nur kleine Bilder hinzu, solange er an ist.
@@ -2165,13 +2175,13 @@ Videoclips und Audiodateien können ihren Ton über NyrexVJ abspielen. Das ist s
 
 **Der Ton folgt dem Clip.** Position, Tempo, Loop, In- und Out-Punkt und Pause des Clips bestimmen, wo der Ton ist. Nach einem Scrub, einem Loop oder einem Sprung beginnt der Ton wieder an der richtigen Stelle, und kleine Abweichungen holt er auf, indem er etwas schneller oder langsamer läuft, was man nicht hört. Ein Clip mit doppeltem Tempo klingt eine Oktave höher. Ein Clip, der rückwärts läuft, pausiert, zu Ende ist oder auf einer verdeckten Ebene liegt, ist stumm. Wenn du nur den Ton eines Clips willst, nimm einen Audioclip.
 
-**Der Mixer.** Das Fenster hat einen Kanalzug für jede der vier Ebenen, für die zwei Gruppen und für den Master. Jeder Kanalzug hat Pegel (von stumm bis +12 dB), Mute, Solo (nicht beim Master), Tiefen, Mitten und Höhen (plus oder minus 12 dB) und einen Filter, entweder Tiefpass oder Hochpass mit einer Grenzfrequenz. Solo auf einer Ebene macht die anderen Ebenen stumm, Solo auf einer Gruppe die Ebenen außerhalb davon. Der Master hat einen Limiter, der die Summe unter seiner Obergrenze hält, damit ein lauter Mix nicht übersteuert. Die Anzeige neben jedem Kanalzug zeigt seinen Pegel. Unter Details siehst du für jede Ebene, wie weit der Ton vom Bild abweicht, wie oft er springen musste, wie viele Aussetzer es gab, die Last des Mixers und wie viele Samples der Limiter heruntergeregelt hat oder, bei ausgeschaltetem Limiter, abschneiden musste.
+**Der Mixer.** Das Fenster hat einen Kanalzug für jede der acht Ebenen, für die vier Gruppen und für den Master. Jeder Kanalzug hat Pegel (von stumm bis +12 dB), Mute, Solo (nicht beim Master), Tiefen, Mitten und Höhen (plus oder minus 12 dB) und einen Filter, entweder Tiefpass oder Hochpass mit einer Grenzfrequenz. Solo auf einer Ebene macht die anderen Ebenen stumm, Solo auf einer Gruppe die Ebenen außerhalb davon. Der Master hat einen Limiter, der die Summe unter seiner Obergrenze hält, damit ein lauter Mix nicht übersteuert. Die Anzeige neben jedem Kanalzug zeigt seinen Pegel. Unter Details siehst du für jede Ebene, wie weit der Ton vom Bild abweicht, wie oft er springen musste, wie viele Aussetzer es gab, die Last des Mixers und wie viele Samples der Limiter heruntergeregelt hat oder, bei ausgeschaltetem Limiter, abschneiden musste.
 
 **Ausgangsverzögerung ausgleichen.** NyrexVJ schickt den Ton um die Verzögerung früher, die die Ausgabe meldet. Bei einer Verzögerung, die es nicht kennen kann, etwa bei Bluetooth-Lautsprechern, erhöhst du Ausgangsverzögerung ausgleichen, bis Ton und Bild zusammenpassen: Erhöhe den Wert, wenn der Ton zu spät kommt, und senke ihn, wenn er zu früh kommt.
 
 **Metronom.** Ist es angehakt, spielt die Ausgabe des Clip-Tons auf jedem Beat der Beat-Uhr einen Klick, auf dem ersten Beat jedes Takts einen höheren, und der Regler daneben stellt die Lautstärke ein. Der Klick geht nach dem Limiter hinaus und wird nicht aufgenommen. Die Ausgabe des Clip-Tons muss dafür an sein, und Ausgleich für Ausgabeverzögerung wird berücksichtigt.
 
-**Effekte.** Jede der vier Ebenen, Gruppe 1, Gruppe 2 und der Master hat einen Bereich Effekte mit Kompressor, Verzögerung und Hall. Reihenfolge legt fest, in welcher Reihenfolge sie laufen (anfangs Kompressor, Verzögerung, Hall); eine Änderung blendet die Effekte aus und wieder ein, damit es nicht knackt. Jeder Effekt ist standardmäßig aus. Eine Spur der Show-Timeline auf einer Ton-Steuerung wird um die Verzögerung bis zum Hören vorausgelesen, ihre Keys sind also passend zum Bild zu hören; eine Änderung von Hand (Regler, MIDI oder OSC) ist diese Verzögerung später zu hören. Bypass schaltet die ganze Kette ohne Knacken auf den unveränderten Ton, und Dry/Wet eines Effekts auf 0 spielt den Ton, wie er ist. Die Effekte einer Ebene bearbeiten ihren Ton nach Pegel, Equalizer und Filter, und eine Verzögerung oder ein Hall klingt nach dem Ende des Clips aus.
+**Effekte.** Jede der acht Ebenen, die vier Gruppen und der Master hat einen Bereich Effekte mit Kompressor, Verzögerung und Hall. Reihenfolge legt fest, in welcher Reihenfolge sie laufen (anfangs Kompressor, Verzögerung, Hall); eine Änderung blendet die Effekte aus und wieder ein, damit es nicht knackt. Jeder Effekt ist standardmäßig aus. Eine Spur der Show-Timeline auf einer Ton-Steuerung wird um die Verzögerung bis zum Hören vorausgelesen, ihre Keys sind also passend zum Bild zu hören; eine Änderung von Hand (Regler, MIDI oder OSC) ist diese Verzögerung später zu hören. Bypass schaltet die ganze Kette ohne Knacken auf den unveränderten Ton, und Dry/Wet eines Effekts auf 0 spielt den Ton, wie er ist. Die Effekte einer Ebene bearbeiten ihren Ton nach Pegel, Equalizer und Filter, und eine Verzögerung oder ein Hall klingt nach dem Ende des Clips aus.
 
 **Audio-Plugins.** Jede Ebene, jede Gruppe und der Master können außerdem einen CLAP-Audioeffekt eines anderen Herstellers laufen lassen, nach ihren eigenen Effekten. Das ist experimentell und anfangs aus: Schalte CLAP-Audio-Plugins laden auf der Seite Plugins der Einstellungen ein, leg die `.clap`-Dateien in den Ordner `clap` des Datenordners (CLAP-Ordner öffnen) und drück Neu einlesen. Dann wählst du das Plugin unter Audio-Plugin in einem Streifen. Die ersten 24 Regler des Plugins erscheinen darunter als Schieberegler, und Bypass lässt den Ton durch. NyrexVJ öffnet nicht das eigene Fenster eines Plugins. Die Einstellungen des Plugins werden mit der Komposition gespeichert. Ein Plugin läuft im Ton von NyrexVJ, ein fehlerhaftes kann das Programm also abstürzen lassen, und ein Plugin, das einen Fehler meldet, wird übersprungen, bis du es neu wählst. Noch kein echtes CLAP-Plugin wurde ausprobiert.
 
@@ -2800,7 +2810,7 @@ Der Clip Creator ist wie ein kleines Blender aufgebaut. Die Menüleiste oben hat
 
 ## Bewegen, Drehen und Skalieren in der Vorschau {#creator-gizmos}
 
-Du kannst die Szene direkt in der Vorschau bearbeiten, ähnlich wie in einem 3D-Programm. Die Knopfreihe oben links in der Vorschau wählt das Werkzeug: Auswählen, Bewegung, Drehen und Skalierung. Raster und Einrasten daneben schalten das Bodenraster und die Schritte ein und aus. Die Werkzeuge wirken, solange Freie Kamera an ist.
+Du kannst die Szene direkt in der Vorschau bearbeiten, ähnlich wie in einem 3D-Programm. Die Spalte aus vier Symbolknöpfen oben links in der Vorschau wählt das Werkzeug: Auswählen, Bewegung, Drehen und Skalierung, das aktive in Blau. Die drei Symbole oben rechts schalten das Bodenraster, die Schritte (Einrasten) und die Kamera zwischen freier Kamera und Kamera der Szene um; der Text neben den Werkzeugen sagt, welche Ansicht du siehst und was gewählt ist. Die Liste links zeigt für jedes Objekt und Licht ein Symbol, ein Auge, das ein Objekt versteckt oder zeigt, und darüber kleine Knöpfe zum Hinzufügen, Duplizieren, Löschen und Nach-oben- oder Nach-unten-Schieben. Die Abspielleiste unter der Vorschau hat Symbole für Neustart und Abspielen oder Pause und zeigt die Zeit. Die Werkzeuge wirken, solange Freie Kamera an ist.
 
 - **Auswählen** (`Q`): Ein Klick auf ein Objekt oder ein Licht im Bild wählt es aus, genau wie ein Klick in der Liste links. Ein Licht ist als kleine Markierung gezeichnet. Ziehen auf einer leeren Stelle dreht die Kamera um die Szene.
 - **Bewegung** (`G`): Am ausgewählten Objekt erscheinen drei Pfeile, rot für X, grün für Y und blau für Z. Zieh an einem Pfeil, um das Objekt nur entlang dieser Achse zu verschieben. Ein Punktlicht lässt sich genauso verschieben.
@@ -3057,12 +3067,16 @@ Die obere Leiste und das Seitenfeld des Editors haben diese Bedienelemente.
 | Löschen | Fragt Diesen Effekt löschen? und entfernt dann die Datei aus dem Ordner nodes. |
 | Anordnen | Setzt die Nodes in Spalten von den Eingängen zum Ausgang. |
 | Gruppe | Macht aus den gewählten Nodes eine Gruppe. Abgedimmt, bis du Nodes wählst. |
+| Einrasten | Nodes rasten beim Verschieben an einem Raster von 16 Einheiten ein. Alt halten, um frei zu verschieben. Anfangs an. |
+| Übersicht | Eine kleine Karte des ganzen Graphen unten rechts, der sichtbare Teil als gelber Rahmen. Klicken oder darin ziehen verschiebt die Ansicht. Anfangs an. |
 | Zu Layer hinzufügen | Legt den Effekt in den ersten freien Slot des gewählten Layers. Abgedimmt bei einem Übergang und in einer Gruppe. |
 | Dateipfad, Exportieren, Importieren | Tipp einen Pfad ein. Exportieren kopiert den geöffneten Effekt an diesen Pfad, Importieren liest einen Effekt von dort. Auch eine `.nyxfx`-Datei, die du auf das NyrexVJ-Fenster ziehst, wird importiert. |
 | Beispiele erstellen | Schreibt die vier Beispiel-Effekte in den Ordner nodes. Es sagt dir, wenn sie schon da sind. |
 | Effekt-Regler | Im Seitenfeld: vier Zeilen, Steuerung 1 bis 4. Jede hat eine Beschriftung und einen Standardwert von 0 bis 1. |
 | Gewählter Node | Im Seitenfeld: Name und Gruppe des gewählten Nodes und wie oft er das Bild liest. |
 | Zoom | Im Seitenfeld: die Schaltflächen zum Heraus- und Hineinzoomen, der Zoom in Prozent und Zurücksetzen für 100 Prozent. |
+
+Unten links im Graphen stehen die Zahl der Nodes und Verbindungen, der Zoom (20 bis 300 Prozent) und wie viele Nodes gewählt sind. Sind zwei oder mehr Nodes gewählt, hat das Rechtsklick-Menü eines Nodes Links ausrichten, Oben ausrichten und Von links nach rechts oder von oben nach unten verteilen. Die Kopfzeilen der Nodes haben eine Farbe je Kategorie: Input rot, Shape orange, Noise ocker, Colour gelb, Vector lila, Maths blau, Distort türkis, Filter grün.
 
 Die Statuszeile unter dem Graphen ist grün, wenn der Graph in Ordnung ist. Sie sagt Der Effekt lässt sich kompilieren oder Der Übergang lässt sich kompilieren, wie viele Textur-Zugriffe der Graph hat, und nutzt das vorherige Bild, wo das so ist. Ist etwas falsch, ist die Zeile rot und nennt den Node und das Problem. Die letzte Zeile sagt Gespeichert oder Speichere...
 
@@ -3129,9 +3143,9 @@ Neu, Neuer Übergang macht einen Graphen mit den Nodes From Picture, To Picture 
 
 Wie du einen Übergang für ein Deck wählst, steht in [Eigene Übergänge](#decks/custom-transitions). Übergänge lassen sich auch als Shader-Dateien schreiben, siehe [Übergänge als Shader-Dateien](#shaders/shader-transitions).
 
-## Die 68 Nodes {#nodes-catalogue}
+## Die 103 Nodes {#nodes-catalogue}
 
-Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso die Meldungen des Graphen. Die Tabellen listen, was ein Node tut, seine Eingänge, seine Optionen (die Werte am Node selbst) und seine Ausgänge. Nodes lesen das Bild, die Audio-Analyse, den Beat, die acht Makros und die vier Regler. Ein LFO-Node läuft im Shader auf der Beat-Clock und folgt der Sync-Quelle ganz ohne Prozessorarbeit. Zu den 68 Nodes für Effekte kommen drei, die es nur in Übergangs-Graphen gibt, und acht, die es nur innerhalb einer Gruppe gibt.
+Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso die Meldungen des Graphen. Die Tabellen listen, was ein Node tut, seine Eingänge, seine Optionen (die Werte am Node selbst) und seine Ausgänge. Nodes lesen das Bild, die Audio-Analyse, den Beat, die acht Makros und die vier Regler. Ein LFO-Node läuft im Shader auf der Beat-Clock und folgt der Sync-Quelle ganz ohne Prozessorarbeit. Zu den 103 Nodes für Effekte kommen drei, die es nur in Übergangs-Graphen gibt, und acht, die es nur innerhalb einer Gruppe gibt.
 
 ### Input {#nodes-cat-input}
 
@@ -3176,6 +3190,19 @@ Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso di
 | Step | 0 unter der Kante, 1 ab der Kante. | Edge, Value | - | Result |
 | Length | Die Länge einer Zahl, eines Vektors oder einer Farbe. | Value | - | Length |
 | Map Range | Bildet einen Wert von einem Bereich auf einen anderen ab und begrenzt ihn auf den neuen Bereich. | Value, From low, From high, To low, To high | - | Result |
+| Modulo | Der Rest nach dem Teilen durch den Teiler, bei positivem Teiler immer positiv. | Value, Divisor | - | Result |
+| Sign | -1 unter null, 0 bei null, 1 über null. | Value | - | Result |
+| Square Root | Die Quadratwurzel; Werte unter null zählen als null. | Value | - | Result |
+| Round | Rundet auf die nächste ganze Zahl. | Value | - | Result |
+| Ceiling | Rundet auf die nächste ganze Zahl auf. | Value | - | Result |
+| Tangent | Der Tangens, gehalten zwischen -1000 und 1000. | Value | - | Result |
+| Exponent | e hoch den Wert, der Wert gehalten zwischen -16 und 16. | Value | - | Result |
+| Logarithm | Der natürliche Logarithmus; Werte nahe null oder darunter zählen als 0.00001. | Value | - | Result |
+| Ping Pong | Geht alle 2 Einheiten von 0 auf 1 und zurück auf 0, eine Dreieckswelle. | Value | - | Result |
+| Angle | Die Richtung des Punkts X, Y in Umdrehungen (-0,5 bis 0,5). | Y, X | - | Turns |
+| Compare | 1, wenn der Test stimmt, sonst 0. | A, B | Test (A greater than B, A less than B, A about B) | Result |
+| Switch | B, wenn Choose B 0,5 oder mehr ist, sonst A. | A, B, Choose B | - | Result |
+| Random | Eine Zufallszahl von 0 bis 1 für jede Position, bei gleichem Seed in jedem Bild gleich. | UV, Seed | - | Value |
 
 ### Vector {#nodes-cat-vector}
 
@@ -3198,6 +3225,12 @@ Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso di
 | Luminance | Die Helligkeit einer Farbe als eine Zahl. | Colour | - | Luminance |
 | Rainbow Palette | Eine Regenbogenfarbe für eine Position, die Palette der Rainbow-Clips. | Position | - | Colour |
 | Blend | Blendet eine obere Farbe über eine Grundfarbe. | Base, Top, Amount | Mode (Mix, Add, Multiply, Screen, Difference) | Colour |
+| Posterize | Teilt jeden Kanal in eine Anzahl Stufen. | Colour, Levels | - | Colour |
+| Threshold | Eine Maske, die 1 ist, wo die Helligkeit über dem Wert liegt, mit weicher Kante. | Colour, Level, Softness | - | Mask |
+| Gamma | Biegt die Helligkeit; über 1 heller, unter 1 dunkler. | Colour, Gamma | - | Colour |
+| Tint | Färbt das Bild nach seiner Helligkeit mit einer Farbe. | Colour, Tint, Amount | - | Colour |
+| Colour Ramp | Drei Farben entlang einer Position von 0 bis 1, mit verschiebbarer Mitte. | Position, First, Middle, Last, Middle at | - | Colour |
+| Hue Saturation Value | Macht eine Farbe aus Farbton (0 bis 1 ist einmal herum), Sättigung und Helligkeit. | Hue, Saturation, Value | - | Colour |
 
 ### Distort {#nodes-cat-distort}
 
@@ -3215,6 +3248,11 @@ Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso di
 | Tile | Wiederholt das Bild in gespiegelten Kacheln. | UV, Count | - | UV |
 | Lens | Eine Tonnen- (positiv) oder Kissenverzerrung (negativ) wie von einer Linse. | UV, Strength | - | UV |
 | Sample Picture | Liest das eingehende Bild an einer Position. Edges bestimmt, was außerhalb des Bildes geschieht. | UV | Edges (Clamp, Repeat, Mirror) | Colour |
+| Shear | Neigt das Bild seitlich oder nach oben und unten. | UV, X, Y | - | UV |
+| Ripple | Ringe, die wie auf Wasser von der Mitte nach außen laufen. | UV, Amount, Frequency, Speed | - | UV |
+| Displace | Schiebt die Position um einen Wert in eine Richtung, zum Beispiel aus einem Noise-Node. | UV, Value, Direction, Amount | - | UV |
+| Scroll | Bewegt das Bild endlos mit einem Tempo in X und Y, an den Rändern wiederholt es sich. | UV, Speed X, Speed Y | - | UV |
+| Flip | Spiegelt das ganze Bild von links nach rechts, oben nach unten oder beides. | UV | Flip left to right, Flip top to bottom | UV |
 
 ### Noise {#nodes-cat-noise}
 
@@ -3223,6 +3261,8 @@ Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso di
 | Noise | Weiches Value-Rauschen, das sich über die Zeit bewegt. | UV, Scale, Speed | - | Value |
 | Fractal Noise | Fraktales Rauschen aus 1 bis 5 Lagen. | UV, Scale, Speed | Octaves (1 bis 5, ganze Zahlen) | Value |
 | Cells | Der Abstand zum nächsten Punkt eines bewegten Zellenmusters. | UV, Scale, Speed | - | Distance |
+| Static | Feines Rauschen wie bei einem alten Fernseher, in jedem Bild neu. | UV, Speed | - | Value |
+| Ridged Noise | Fraktales Rauschen, zu scharfen Graten gefaltet. | UV, Scale, Speed | Octaves (1 bis 5) | Value |
 
 ### Shape {#nodes-cat-shape}
 
@@ -3232,6 +3272,12 @@ Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso di
 | Box | Ein weiches Rechteck als Maske von 0 bis 1. | Position, Width, Height, Softness | - | Mask |
 | Rings | Bewegte Ringe. | Position, Frequency, Speed | - | Value |
 | Gradient | Ein gerader Verlauf von 0 bis 1 in einem Winkel. | UV, Angle | - | Value |
+| Polygon | Eine regelmäßige Form mit 3 bis 12 Seiten. | Position, Sides, Radius, Softness | - | Mask |
+| Star | Ein Stern mit 2 bis 16 Zacken; Inner legt fest, wie tief die Zacken gehen. | Position, Points, Radius, Inner, Softness | - | Mask |
+| Ring | Eine Kreislinie mit einer Dicke. | Position, Radius, Thickness, Softness | - | Mask |
+| Line | Eine gerade Linie durch die Position in einem Winkel. | Position, Angle, Width, Softness | - | Mask |
+| Checker | Ein Schachbrettmuster mit quadratischen Feldern. | UV, Cells | - | Value |
+| Stripes | Weiche Streifen in einem Winkel, die sich bewegen können. | UV, Frequency, Angle, Speed | - | Value |
 
 ### Filter {#nodes-cat-filter}
 
@@ -3239,6 +3285,9 @@ Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso di
 | --- | --- | --- | --- | --- |
 | Blur | Eine Unschärfe des eingehenden Bildes mit 2 bis 16 Messpunkten auf einer Scheibe. | UV, Radius | Samples (2 bis 16, ganze Zahlen) | Colour |
 | Edges | Ein Kantenfinder auf der Helligkeit des eingehenden Bildes. Er liest das Bild 4 Mal. | UV, Strength | - | Value |
+| Sharpen | Macht Kanten schärfer. | UV, Amount | - | Colour |
+| Colour Split | Schiebt Rot und Blau in eine Richtung auseinander, wie eine schlechte Linse. | UV, Amount, Angle | - | Colour |
+| Glow | Lässt helle Stellen über ihre Umgebung strahlen. | UV, Radius, Strength, Threshold | - | Colour |
 
 ### Transition (nur in Übergangs-Graphen) {#nodes-cat-transition}
 
@@ -4201,7 +4250,7 @@ Der Server der Web-Oberfläche antwortet auch Skripten unter `/api/v1/`. Jede An
 | `GET /api/v1/controls` | Jede Steuer-ID mit Art und Wert, oder nur die, die mit einem Präfix beginnen, wie in `?prefix=layer/1` |
 | `GET /api/v1/controls/{id}` | Eine Steuerung, zum Beispiel `master/level` |
 | `PUT` oder `POST /api/v1/controls/{id}` | Eine Steuerung setzen mit `{"value": 0.5}` oder `{"value": true}`. Ein Auslöser braucht keinen Inhalt |
-| `GET /api/v1/layers` | Die vier Layer mit Einstellungen, Clips und Effekt-Slots. Ein Layer ist `/api/v1/layers/{n}` |
+| `GET /api/v1/layers` | Die Layer der Show (anfangs 4, bis zu 8) mit Einstellungen, Clips und Effekt-Slots. Ein Layer ist `/api/v1/layers/{n}` |
 | `POST /api/v1/layers/{n}/clips/{c}/trigger` | Den Clip in dieser Zelle starten |
 | `POST /api/v1/layers/{n}/clear` | Den Layer stoppen |
 | `PUT /api/v1/layers/{n}/clips/{c}`, `DELETE` | Einen Clip mit `{"clip": Nummer}` oder `{"name": "..."}` in die Zelle legen oder die Zelle leeren |
@@ -4268,7 +4317,7 @@ Der Stream läuft auf demselben Server, mit demselben Token, denselben Steuer-ID
 | Thema | Inhalt |
 | --- | --- |
 | `status` | Version, Komposition, Tempo, Schläge pro Takt, aktives Deck, Blackout, Master-Pegel, Bildrate, Ausgabegröße, Audio aktiv |
-| `layers` | Die vier Layer, wie in der REST-API |
+| `layers` | Die Layer der Show, wie in der REST-API |
 | `decks` | Die 16 Decks mit Name, benutzt und aktiv |
 | `outputs` | Die vier Ausgänge |
 | `controls` | Jede Steuer-ID mit ihrem Wert von 0 bis 1 |
@@ -4868,6 +4917,107 @@ Du öffnest sie mit Zeitleiste, DJ-Show-Automation.... Das Fenster hat drei Reit
 **Das Protokoll.** Der Reiter Protokoll zeigt die Zähler und was die Show getan hat, das Neueste zuerst: gewählte und gestartete Songs, ausgeführte Cues, Cues im Probelauf, übersprungene, abgelehnte oder von einer Hand blockierte, Sprünge, die Clock verloren und zurück und die Zeit, die das Fenster zum Zeichnen braucht. Nach dem Schließen des Programms bleibt nichts erhalten.
 
 **Speichern.** Die Sets werden eine halbe Sekunde nach einer Änderung in `djshow.json` im Datenordner gespeichert und wenn das Programm schließt. Eine Datei, die nicht gelesen werden kann, bleibt als `djshow.json.damaged` erhalten, und das Programm startet ohne Sets. Die Sets sind nicht Teil von Presets oder Show-Paketen. Die Kommandozeilenprüfung `NyrexVJ --djshow-selftest` lässt die Show mit der echten Engine und einer simulierten Clock laufen. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0070 des Projekts.
+
+# Mehr Kontrolle für große Shows {#show-tools}
+
+Dieses Kapitel sammelt die Werkzeuge der Version 0.126.0, die bei größeren Shows helfen: Spuren in der Timeline, Tracktitel für die DJ-Show, genaueres Mischen, mehr Arten, Clips zu starten, und mehr Arten, sie zu steuern.
+
+## Spuren und Blöcke in der Timeline {#tracks}
+
+Neben den Spuren für Keyframes hat die Show-Timeline Spuren wie ein kleines Videoschnittprogramm. Spur hinzufügen in der Werkzeugleiste legt eine Clip-Spur, eine Effekt-Spur oder eine Spalten-Spur an. Ein Doppelklick auf eine leere Stelle einer Spur oder ein Rechtsklick dort öffnet eine Liste zur Auswahl; der Block erscheint an dieser Zeit.
+
+- Ein **Clip-Block** spielt einen Clip der Bibliothek auf dem Layer seiner Spur, solange der Abspielkopf in ihm steht, ohne ihn in eine Zelle zu legen. Der Clip nutzt eine freie Spalte außerhalb des sichtbaren Rasters und verschwindet am Ende des Blocks wieder. So kann ein Countdown oder ein Intro die Show eröffnen, ohne eine Zelle zu belegen.
+- Ein **Effekt-Block** legt einen Effekt in einen freien Platz eines Layers oder des Masters (Layer 0 ist der Master), solange er dauert. Einblenden und Ausblenden lassen ihn weich kommen und gehen.
+- Ein **Spalten-Block** startet an seinem Anfang eine Spalte des Decks.
+
+Zieh einen Block, um ihn zu verschieben, und seine linke oder rechte Kante, um ihn kürzer oder länger zu machen. Er rastet am Lineal, am Abspielkopf und an den Kanten anderer Blöcke ein; halte Alt, um ihn frei zu bewegen. Blöcke einer Spur überlappen sich nie. Das Rechtsklick-Menü eines Blocks setzt Name und Farbe (zehn Farben oder jede Farbe), Am Abspielkopf teilen, Dahinter duplizieren und Block löschen; auch Entf löscht den gewählten Block. Das Auge einer Spur schaltet sie aus, das Schloss hält ihre Blöcke fest, und ein Klick auf den Namen einer Spur benennt sie um, ändert ihren Layer oder löscht sie. Clips und Effekte, die ein Block eingesetzt hat, werden nicht mit der Show gespeichert und landen nicht im Rückgängig-Verlauf. Die Spuren werden in der Timeline-Datei gespeichert.
+
+## Songs nach Tracktitel starten {#dj-titles}
+
+Ein Song der DJ-Show kann starten, wenn der Titel des laufenden Tracks einen Text enthält: Tipp unter den Auslösern des Songs einen Teil des Titels ein und klick Titel-Auslöser hinzufügen. Groß- und Kleinschreibung sind egal. Der Titel kommt aus zwei Quellen, die im DJ-Show-Fenster unter Tracktitel stehen:
+
+- eine Textdatei: viele Now-Playing-Tools für DJ-Software schreiben den aktuellen Track in eine Datei; NyrexVJ liest ihre erste Zeile einmal pro Sekunde;
+- OSC: eine Nachricht an `/nyrexvj/dj/title` mit einem Text-Argument.
+
+NyrexVJ liest keine Titel von Denon-Geräten über StageLinq, weil sich das nicht mit einem echten Gerät ausprobieren ließ.
+
+## Komposition mit 16 Bit pro Kanal {#deep-compose}
+
+Einstellungen, Farbe, Komposition mit 16 Bit pro Kanal mischt Layer, Gruppen, die A/B-Busse, die Decks und die Überblendungen in 16-Bit-Float-Bildern statt in 8 Bit. Weiche Blenden und dunkle Verläufe zeigen dann weniger Stufen. Das fertige Bild für die Ausgänge bleibt 8 Bit. Diese Bilder brauchen doppelt so viel Grafikspeicher. Lineares Licht (siehe [Layer in linearem Licht](#color/color-linear)) ist davon getrennt und kann gleichzeitig an sein.
+
+## Wo ein Clip spielt und Clips, die weiterlaufen {#clip-target}
+
+Spielt auf im Trigger-Fenster legt fest, wo ein Clip spielt: Eigene Ebene spielt ihn dort, wo er liegt, Gewählte Ebene und Erste freie Ebene legen eine Kopie in eine leere Zelle dieses Layers, solange er spielt, was gut zu Piano passt. Hat dieser Layer keine leere Zelle, spielt der Clip auf seinem eigenen Layer. Beim Deckwechsel weiterspielen lässt einen Clip an derselben Stelle auf demselben Layer des neuen Decks weiterlaufen, wenn das Deck wechselt.
+
+## Cue-Punkte {#cue-points}
+
+Ein Video-Clip hat unter seinem Abspielkopf acht Cue-Punkte. Ein leerer wird mit einem Klick an die aktuelle Stelle gesetzt; ein gesetzter springt dorthin, sein Rechtsklick-Menü verschiebt oder entfernt ihn. MIDI, OSC und DMX erreichen sie als Ebene, Cue-Punkt 1 bis 8 und als Gewählte Ebene, Cue-Punkt 1 bis 8.
+
+## Clips, die dem Timecode folgen {#clip-timecode}
+
+Timecode folgen im Abspielkopf eines Clips lässt den Clip an die Stelle springen, die zum Timecode passt, und von dort weiterspielen. Timecode 1 ist der Timecode des Sync-Fensters (LTC, MTC oder Netzwerk), Timecode 2 ein zweiter LTC-Eingang, der nur diese Clips steuert. Beginnt bei Timecode legt fest, wo der Clip anfängt, Jetzt nimmt den gerade laufenden Timecode, und Verzögerung in Bildern gleicht einen Beamer oder LED-Prozessor aus.
+
+## Der Spalten-Autopilot {#column-pilot}
+
+Das Trigger-Fenster hat einen Spalten-Autopiloten, der die Spalten nacheinander auf allen Layern startet, wie ein Spaltenauslöser. Wechseln nach legt die Zeit in Beats oder Takten fest oder wartet, bis ein Clip der Spalte einmal gelaufen ist (längster, kürzester, oberster oder unterster Clip). Die Reihenfolge ist vorwärts, rückwärts, zufällig oder zufällig mit jeder Spalte einmal; Nach der letzten Spalte von vorn beginnen wiederholt. Jede Layer-Gruppe kann einen eigenen Autopiloten haben, der nur ihre Layer spielt.
+
+## Monitore {#monitors}
+
+Fenster, Monitore öffnet bis zu vier kleine Vorschaufenster. Jedes zeigt die Komposition, den gewählten Clip, Seite A oder B, den Crossfader-Mix, einen Layer oder eine Layer-Gruppe.
+
+## MIDI-Modi und Rückmeldefarben {#midi-modes}
+
+Jede MIDI-Zuordnung hat einen Modus: Automatisch (Drehregler setzen den Wert, Tasten drücken), Umschalten, Halten, Wert setzen, Endlosregler für relative Encoder und Durchschalten, bei dem jeder Druck das nächste von mehreren Zielen startet. Anschlagstärke nutzen skaliert den Wert danach, wie fest du anschlägst. Die Rückmeldefarben für die Lichter des Controllers (leer, geladen, spielt) lassen sich je Zuordnung setzen. Alle Geräte lässt eine Zuordnung auf jeden MIDI-Eingang hören.
+
+## Tasten auf Reglern {#keys}
+
+Einstellungen, Steuerung, Tasten auf Reglern legt eine Taste der Computertastatur auf einen beliebigen Regler. Drücken, Umschalten und Halten wirken wie bei einem MIDI-Controller; Maus X und Maus Y bewegen den Regler mit der Maus, solange die Taste gehalten wird.
+
+## Animationen auf jedem Regler {#animations}
+
+Fenster, Animationen animiert jeden Regler: Deckkraft, Tempo, Farbe, Transformation, Schalter, den Crossfader und mehr. Eine Animation funktioniert wie die Animation eines Effektwerts (siehe [Effekte](#effects)): eine Quelle, ein Bereich, eine Kurve und eine Abspielart. Phasen-Sperre hält sie am Beat-Raster. Sie schreibt den Regler in jedem Bild, wie eine Hand am Knopf.
+
+## Knöpfe für Gruppen und Clips {#knob-scopes}
+
+Ein Knopf kann zum Projekt, einem Deck, einem Layer, dem Master, einer Layer-Gruppe oder einem Clip gehören. Gruppen- und Clip-Knöpfe erscheinen auch oben in dieser Gruppe oder diesem Clip.
+
+## Effektketten kopieren {#copy-chains}
+
+Effekte kopieren über einer Effektreihe kopiert alle Effekte dieser Kette mit Werten, Namen, Farben und Animationen. Effekte einfügen ersetzt damit die Effekte eines anderen Layers, einer Gruppe oder des Masters, Effekte hinzufügen setzt sie in die freien Plätze.
+
+## Der Effekt Text und zehn weitere Effekte {#more-effects}
+
+Der Effekt Text schreibt einen Text über das Bild. Ein | beginnt eine neue Zeile; Größe, Position und Farbe sind die vier Werte. Zehn weitere Effekte kamen dazu: Audio Bloom, Beat Drops, Eclipse Ring, Snake Slices, Frame Slices, Melt, Spike Sphere, Bit Crush, Meltdown und Block Blur. Es gibt jetzt 114 Effekte.
+
+## Ausgänge: Einrasten, Keys und Ecken {#output-tools}
+
+Der Ausgabe-Editor rastet Punkte an einem Raster und an anderen Slices ein, kann mehrere Maskenpunkte mit einem Rahmen wählen und mit den Pfeiltasten verschieben oder mit Entf entfernen, zeigt die Ecken als Zahlen und kann die Ecken aus dem Eingabebereich oder den Eingabebereich aus den Ecken übernehmen. Schwarzer Hintergrund lässt einen Slice verdecken, was darunter liegt, auch wo sein Bild durchsichtig ist; Ist Key versteckt den Slice und nutzt sein Bild als Maske für die Slices darunter.
+
+## DMX: Farbkanäle, Bereiche und ArtPoll {#dmx-more}
+
+Geräteprofile kennen Kanäle für Cyan, Magenta, Gelb, Amber und Helligkeit und ein Gamma für die Farbkanäle. Der DMX-Eingang hat je Zuordnung einen eigenen Bereich. NyrexVJ antwortet auf ArtPoll, Lichtpulte finden es also im Netzwerk.
+
+## NDI-Kameras {#ptz}
+
+Eine NDI-Quelle, die Kamerasteuerung anbietet, zeigt im Live-Fenster Kamerasteuerung (PTZ): Schwenken, Neigen, Zoom, Fokus mit Autofokus und Positionen, die du mit einem Rechtsklick speicherst.
+
+## Nur den Ton aufnehmen {#sound-only}
+
+Nur den Ton aufnehmen im Aufnahme-Fenster schreibt den Ton, der zum Rekorder geht, ohne Bild in eine WAV-Datei. Die Tonquelle wählst du unter Audio.
+
+## Standardwerte und kleine Helfer {#defaults}
+
+Einstellungen, Allgemein, Standardwerte legt den Schleifenmodus und den Startmodus fest, den jeder Clip in einer leeren Zelle bekommt, und den Mischmodus jedes neuen Layers. Auf derselben Seite steht, wie stark die Tempo-Nudge-Knöpfe das Tempo ändern. Layer können Namen haben (ein # wird zur Layer-Nummer), Farben und lassen sich einklappen. Zehn eingebaute Farblooks (LUTs mit NyrexVJ und einem Namen, etwa NyrexVJ Warm) stehen vom ersten Start an in der LUT-Liste.
+
+## Vorschaubilder, REST und eine eigene Webseite {#web-more}
+
+Die REST-API liefert das Vorschaubild eines Clips unter `GET /api/v1/clips/{n}/thumbnail` und importiert Dateien mit `POST /api/v1/clips/import`; MCP hat das Werkzeug import_files. Ein Ordner `web` im Datenordner mit einer `index.html` wird von der Weboberfläche unter `/custom/` ausgeliefert, für deine eigene Steuerseite.
+
+## Grenzen {#show-tools-limits}
+
+- Nichts davon wurde unter Windows, auf einer Grafikkarte oder mit echter Hardware ausprobiert: NDI-Kameras, ein zweiter LTC-Eingang, ein Lichtpult, das ArtPoll sendet, die Lichter eines MIDI-Controllers und die 16-Bit-Komposition auf einer GPU sind ungetestet.
+- Clip-Blöcke und Effekt-Blöcke brauchen eine freie Spalte oder einen freien Effektplatz; gibt es keinen, tut der Block nichts.
+- Ein Clip-Block hat keine Blende; nur Effekt-Blöcke blenden.
 
 # Bühne: DMX, VRSL und VRChat {#stage}
 
@@ -6584,7 +6734,7 @@ Dieses Kapitel listet die Sprachen auf, die NyrexVJ spricht, zeigt, wie du zwisc
 
 ## Eingebaute Sprachen {#lang-built-in}
 
-NyrexVJ hat 39 vollständig übersetzte Oberflächensprachen: die sechzehn, mit denen es angefangen hat, und 23 weitere, siehe [Weitere Sprachen](#languages/lang-more). Englisch ist die Standardsprache.
+NyrexVJ hat 45 vollständig übersetzte Oberflächensprachen: die sechzehn, mit denen es angefangen hat, und 29 weitere, siehe [Weitere Sprachen](#languages/lang-more). Englisch ist die Standardsprache.
 
 | Code | Sprache | Wie die Texte entstanden sind |
 | --- | --- | --- |
@@ -6609,7 +6759,7 @@ Alle Sprachen außer Englisch und Deutsch wurden mit maschineller Hilfe überset
 
 ## Weitere Sprachen {#lang-more}
 
-Neben den sechzehn eingebauten Sprachen hat NyrexVJ 23 weitere. Seit 0.124.0 sind sie so vollständig übersetzt wie die anderen, jeder Text des Programms, und auch die Webseite gibt es in ihnen.
+Neben den sechzehn eingebauten Sprachen hat NyrexVJ 29 weitere. Seit 0.124.0 sind sie so vollständig übersetzt wie die anderen, jeder Text des Programms, und die Webseite gibt es in den ersten 23 davon. Aserbaidschanisch, Kasachisch, Albanisch, Armenisch, Georgisch und Belarussisch kamen in 0.126.0 dazu; ihre Webseiten gibt es noch nicht. Sprachen, die von rechts nach links oder mit verbundenen Buchstaben geschrieben werden (Arabisch, Hebräisch, Hindi, Thai), gibt es nicht, weil die Oberfläche sie nicht richtig zeichnen kann.
 
 | Code | Sprache | Schrift |
 | --- | --- | --- |
@@ -6618,6 +6768,9 @@ Neben den sechzehn eingebauten Sprachen hat NyrexVJ 23 weitere. Seit 0.124.0 sin
 | `hu`, `ro`, `sk`, `sl`, `hr` | Magyar, Română, Slovenčina, Slovenščina, Hrvatski | Braucht eine Systemschrift mit den Buchstaben |
 | `lt`, `lv`, `et` | Lietuvių, Latviešu, Eesti | Braucht eine Systemschrift mit den Buchstaben |
 | `vi` | Tiếng Việt | Braucht eine Systemschrift mit den Buchstaben |
+| `az`, `kk`, `be` | Azərbaycan, Қазақ, Беларуская | Braucht eine Systemschrift mit den Buchstaben oder Kyrillisch |
+| `hy`, `ka` | Հայերեն, ქართული | Braucht eine Systemschrift mit Armenisch oder Georgisch |
+| `sq` | Shqip | Eingebaute Schrift |
 | `zh-tw` | 繁體中文 (Chinesisch, traditionell) | Braucht eine Systemschrift, wie Chinesisch |
 | `fi`, `nb`, `is` | Suomi, Norsk bokmål, Íslenska | Eingebaute Schrift |
 | `ca`, `af` | Català, Afrikaans | Eingebaute Schrift |
@@ -6724,7 +6877,7 @@ Dieses Glossar erklärt die Fachwörter des Handbuchs in ein oder zwei Sätzen, 
 | [Crossfader](#layers/crossfader-mixer) | Der Fader im Master-Fenster, der Bus A und Bus B mischt. Er hat vier Kurven. |
 | [Cue](#sync/cues) | Eine Aktion, die zu einer Zeit des Timecodes auslöst. |
 | [Dashboard](#modulation/dashboard) | Macht aus den acht Makros benannte Regler. Ein Regler bewegt bis zu 16 Steuerungen, jede mit eigenem Bereich und eigener Kurve. |
-| [Deck](#decks/sixteen) | Ein vollständiges Raster aus 4 Layern mal 8 Spalten. Es gibt 16. |
+| [Deck](#decks/sixteen) | Ein vollständiges Raster aus bis zu 8 Layern mal 16 Spalten. Es gibt 16. |
 | [DMX](#stage/stage-what) | Ein Lichtsteuersignal aus Kanälen mit Werten von 0 bis 255. |
 | [DMX-Streifen](#stage/strip) | 120 mal 13 graue Blöcke am Rand des Ausgabebildes. Jeder Block zeigt einen Kanal, von Schwarz (0) bis Weiß (255). |
 | [Durchscheinende Objekte](#models/translucent-objects) | 3D-Objekte, deren Material ein Alpha unter 1 hat oder überblendet ist. Sie werden nach den festen Teilen gezeichnet. |
@@ -6755,7 +6908,7 @@ Dieses Glossar erklärt die Fachwörter des Handbuchs in ein oder zwei Sätzen, 
 | [Mixxx](#sync/mixxx) | Ein freies DJ-Programm. Ein kleines Skript darin schickt Tempo und Beat an NyrexVJ. |
 | [NDI](#live-sources/ndi-input) | Sendet ein Bild über das Netzwerk. Es braucht die NDI-Runtime, die nicht mitgeliefert wird. Die echte Runtime wurde nie in einem Test geladen. |
 | [Netzwerk-Sync](#sync/sync-network) | Zwei oder mehr PCs folgen einem Master: Beat, Tempo, Play und Pause, Timecode und der Clip auf jedem Layer. Standardmäßig aus. |
-| [Node](#nodes/nodes-what) | Ein Baustein des Node-Editors. Verbundene Nodes werden zu einem Effekt-Shader. Es gibt 68. |
+| [Node](#nodes/nodes-what) | Ein Baustein des Node-Editors. Verbundene Nodes werden zu einem Effekt-Shader. Es gibt 103. |
 | [Offline-Render](#recording/record-offline) | Ein Video der Show, das Bild für Bild in eigenem Tempo entsteht, damit dieselbe Show zweimal dieselben Bilder gibt. |
 | [Optischer Fluss](#video/video-flow) | Misst, wie sich ein Video zwischen zwei Bildern bewegt, um Zwischenbilder zu zeichnen. Experimentell, standardmäßig aus. |
 | [OSC](#control/osc) | Ein Nachrichtenformat zur Fernsteuerung über das Netzwerk. Standardmäßig aus, Port 9010. |

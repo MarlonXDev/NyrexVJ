@@ -42,7 +42,7 @@
   "The Clip Creator &rarr;": "Clip Creator &rarr;",
   "The node effect editor with a graph of connected nodes": "연결된 노드 그래프가 있는 노드 이펙트 에디터",
   "Effects from nodes": "노드로 만드는 이펙트",
-  "Build your own effects in a node editor. A graph of 68 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.": "노드 에디터에서 나만의 이펙트를 만들어 보세요. 노드 68개(화면, 오디오, 비트, 수학, 색상, 왜곡, 노이즈, 도형)로 이루어진 그래프가 셰이더 하나가 되며, 이펙트는 공유할 수 있는 작은 파일입니다. 노드로 나만의 덱 전환도 만들 수 있습니다.",
+  "Build your own effects in a node editor. A graph of 103 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.": "노드 에디터에서 나만의 이펙트를 만들어 보세요. 노드 103개(화면, 오디오, 비트, 수학, 색상, 왜곡, 노이즈, 도형)로 이루어진 그래프가 셰이더 하나가 되며, 이펙트는 공유할 수 있는 작은 파일입니다. 노드로 나만의 덱 전환도 만들 수 있습니다.",
   "The node effect editor &rarr;": "노드 이펙트 에디터 &rarr;",
   "The Audio window with spectrum and level meters": "스펙트럼과 레벨 미터가 있는 오디오 창",
   "Music and live control": "음악과 라이브 제어",
@@ -421,5 +421,5 @@
   "<strong>VHS</strong>: a video effect with colour bleed, tracking errors and scan lines.": "<strong>VHS</strong>: 색 번짐, 트래킹 오류, 주사선이 있는 비디오 이펙트.",
   "To install by hand, unpack a zip for Windows or Linux into the plugins folder. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Latest plugin release</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">NyrexVJ-Plugins on GitHub</a>": "직접 설치하려면 Windows용 또는 Linux용 zip을 플러그인 폴더에 압축 해제하세요. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">최신 플러그인 릴리스</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub의 NyrexVJ-Plugins</a>",
   "decks, 17 transitions": "덱, 전환 17종",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 103 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "제너레이티브 클립 43개(프랙탈, 레이마칭 3D 장면, 네온 지오메트리, 레이저, 스펙트럼 비주얼), 파티클 클립 9개, 글리치와 글래스부터 피드백 트레일까지 이펙트 103개를 제공합니다. Shadertoy의 셰이더를 포함해 나만의 셰이더 파일이나 ISF 파일도 넣을 수 있습니다."
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 114 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "제너레이티브 클립 43개(프랙탈, 레이마칭 3D 장면, 네온 지오메트리, 레이저, 스펙트럼 비주얼), 파티클 클립 9개, 글리치와 글래스부터 피드백 트레일까지 이펙트 114개를 제공합니다. Shadertoy의 셰이더를 포함해 나만의 셰이더 파일이나 ISF 파일도 넣을 수 있습니다."
 }

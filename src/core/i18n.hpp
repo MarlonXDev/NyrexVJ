@@ -24,7 +24,7 @@ enum class Language {
 };
 
 constexpr int kBuiltInLanguageCount = 16;
-constexpr int kExtraLanguageCount = 23;
+constexpr int kExtraLanguageCount = 29;
 constexpr int kShippedLanguageCount = kBuiltInLanguageCount + kExtraLanguageCount;
 
 enum class FontScript {

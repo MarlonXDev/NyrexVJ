@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("103 effects") != std::string::npos);
+    CHECK(text.find("114 effects") != std::string::npos);
     CHECK(text.find("113 built-in source entries") != std::string::npos);
 }
 

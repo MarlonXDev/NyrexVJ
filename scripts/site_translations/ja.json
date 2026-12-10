@@ -42,7 +42,7 @@
   "The Clip Creator &rarr;": "Clip Creator &rarr;",
   "The node effect editor with a graph of connected nodes": "接続されたノードのグラフを表示したノードエフェクトエディター",
   "Effects from nodes": "ノードで作るエフェクト",
-  "Build your own effects in a node editor. A graph of 68 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.": "ノードエディターで自分だけのエフェクトを作れます。68種類のノード(映像、オーディオ、ビート、数学、色、歪み、ノイズ、図形)のグラフが1つのシェーダーになり、エフェクトは共有できる小さなファイルです。ノードでデッキのトランジションも作れます。",
+  "Build your own effects in a node editor. A graph of 103 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.": "ノードエディターで自分だけのエフェクトを作れます。103種類のノード(映像、オーディオ、ビート、数学、色、歪み、ノイズ、図形)のグラフが1つのシェーダーになり、エフェクトは共有できる小さなファイルです。ノードでデッキのトランジションも作れます。",
   "The node effect editor &rarr;": "ノードエフェクトエディター &rarr;",
   "The Audio window with spectrum and level meters": "スペクトラムとレベルメーターを表示したオーディオウィンドウ",
   "Music and live control": "音楽とライブコントロール",
@@ -421,5 +421,5 @@
   "<strong>VHS</strong>: a video effect with colour bleed, tracking errors and scan lines.": "<strong>VHS</strong>: 色のにじみ、トラッキングエラー、走査線を再現するビデオエフェクト。",
   "To install by hand, unpack a zip for Windows or Linux into the plugins folder. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Latest plugin release</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">NyrexVJ-Plugins on GitHub</a>": "手動でインストールするには、Windows 用または Linux 用の zip をプラグインフォルダーに展開します。<a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">最新のプラグインリリース</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub の NyrexVJ-Plugins</a>",
   "decks, 17 transitions": "デッキ、17種類のトランジション",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 103 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "ジェネラティブクリップ43種類(フラクタル、レイマーチングによる3Dシーン、ネオンジオメトリ、レーザー、スペクトラムビジュアル)、パーティクルクリップ9種類、エフェクト103種類を収録。グリッチやガラスからフィードバックトレイルまで揃っています。自作のシェーダーファイル(Shadertoyのものも可)やISFファイルも読み込めます。"
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 114 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "ジェネラティブクリップ43種類(フラクタル、レイマーチングによる3Dシーン、ネオンジオメトリ、レーザー、スペクトラムビジュアル)、パーティクルクリップ9種類、エフェクト114種類を収録。グリッチやガラスからフィードバックトレイルまで揃っています。自作のシェーダーファイル(Shadertoyのものも可)やISFファイルも読み込めます。"
 }

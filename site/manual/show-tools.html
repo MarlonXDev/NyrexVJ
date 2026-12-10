@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More control for big shows - NyrexVJ Manual</title>
+<meta name="description" content="This chapter collects the tools of version 0.126.0 that help with bigger shows: tracks on the timeline, track titles for the DJ show, more precise mixing, more ways to...">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="de" href="../de/handbuch/show-tools.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="../index.html">Overview</a>
+<a href="index.html" aria-current="page">Manual</a>
+<a href="../download.html">Download</a>
+<a href="../docs.html">Docs</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a class="lang" href="../de/handbuch/show-tools.html" hreflang="de" lang="de">Deutsch</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Contents">
+<h4>Getting started</h4><ul>
+<li><a href="welcome.html">Welcome to NyrexVJ</a>
+</li>
+<li><a href="install.html">Installing and first start</a>
+</li>
+<li><a href="tour.html">The window at a glance</a>
+</li>
+<li><a href="first-show.html">Your first show in five minutes</a>
+</li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+</ul>
+<h4>Playing visuals</h4><ul>
+<li><a href="clip-grid.html">The clip grid</a>
+</li>
+<li><a href="decks.html">Decks and transitions</a>
+</li>
+<li><a href="layers.html">Layers and blending</a>
+</li>
+<li><a href="clip-window.html">The Clip window</a>
+</li>
+<li><a href="effects.html">Effects</a>
+</li>
+<li><a href="library.html">The Library</a>
+</li>
+<li><a href="presets.html">Presets and sessions</a>
+</li>
+<li><a href="master.html">The Master window</a>
+</li>
+</ul>
+<h4>Music and motion</h4><ul>
+<li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="modulation.html">Macros, LFOs and the beat grid</a>
+</li>
+</ul>
+<h4>Your own content</h4><ul>
+<li><a href="video.html">Video and image clips</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
+</li>
+<li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
+</li>
+</ul>
+<h4>Output and recording</h4><ul>
+<li><a href="outputs.html">Outputs, mapping and OBS</a>
+</li>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+</li>
+<li><a href="recording.html">Recording</a>
+</li>
+</ul>
+<h4>Live control and shows</h4><ul>
+<li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+<li><a href="sync.html">Show sync and timecode</a>
+</li>
+<li><a href="timeline.html">The show timeline</a>
+</li>
+<li><a href="show-tools.html" aria-current="page">More control for big shows</a>
+<ul><li><a href="#tracks">Tracks and blocks on the timeline</a></li><li><a href="#dj-titles">Starting songs by track title</a></li><li><a href="#deep-compose">Composition with 16 bit per channel</a></li><li><a href="#clip-target">Where a clip plays and clips that keep playing</a></li><li><a href="#cue-points">Cue points</a></li><li><a href="#clip-timecode">Clips that follow timecode</a></li><li><a href="#column-pilot">The column autopilot</a></li><li><a href="#monitors">Monitors</a></li><li><a href="#midi-modes">MIDI modes and feedback colours</a></li><li><a href="#keys">Keys on controls</a></li><li><a href="#animations">Animations on any control</a></li><li><a href="#knob-scopes">Knobs for groups and clips</a></li><li><a href="#copy-chains">Copying effect chains</a></li><li><a href="#more-effects">The Text effect and ten more effects</a></li><li><a href="#output-tools">Outputs: snapping, keys and corners</a></li><li><a href="#dmx-more">DMX: colour channels, ranges and ArtPoll</a></li><li><a href="#ptz">NDI cameras</a></li><li><a href="#sound-only">Recording only the sound</a></li><li><a href="#defaults">Defaults and small helpers</a></li><li><a href="#web-more">Thumbnails, REST and your own web page</a></li><li><a href="#show-tools-limits">Limits</a></li></ul>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Reference and help</h4><ul>
+<li><a href="settings.html">Settings reference</a>
+</li>
+<li><a href="interface.html">Interface, workspaces and accessibility</a>
+</li>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
+</li>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="cli.html">The command line</a>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+<li><a href="glossary.html">Glossary</a>
+</li>
+</ul>
+<p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<li><a href="welcome.html">Welcome to NyrexVJ</a>
+</li>
+<li><a href="install.html">Installing and first start</a>
+</li>
+<li><a href="tour.html">The window at a glance</a>
+</li>
+<li><a href="first-show.html">Your first show in five minutes</a>
+</li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+</ul>
+<h4>Playing visuals</h4><ul>
+<li><a href="clip-grid.html">The clip grid</a>
+</li>
+<li><a href="decks.html">Decks and transitions</a>
+</li>
+<li><a href="layers.html">Layers and blending</a>
+</li>
+<li><a href="clip-window.html">The Clip window</a>
+</li>
+<li><a href="effects.html">Effects</a>
+</li>
+<li><a href="library.html">The Library</a>
+</li>
+<li><a href="presets.html">Presets and sessions</a>
+</li>
+<li><a href="master.html">The Master window</a>
+</li>
+</ul>
+<h4>Music and motion</h4><ul>
+<li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="modulation.html">Macros, LFOs and the beat grid</a>
+</li>
+</ul>
+<h4>Your own content</h4><ul>
+<li><a href="video.html">Video and image clips</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
+</li>
+<li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
+</li>
+</ul>
+<h4>Output and recording</h4><ul>
+<li><a href="outputs.html">Outputs, mapping and OBS</a>
+</li>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+</li>
+<li><a href="recording.html">Recording</a>
+</li>
+</ul>
+<h4>Live control and shows</h4><ul>
+<li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+<li><a href="sync.html">Show sync and timecode</a>
+</li>
+<li><a href="timeline.html">The show timeline</a>
+</li>
+<li><a href="show-tools.html" aria-current="page">More control for big shows</a>
+<ul><li><a href="#tracks">Tracks and blocks on the timeline</a></li><li><a href="#dj-titles">Starting songs by track title</a></li><li><a href="#deep-compose">Composition with 16 bit per channel</a></li><li><a href="#clip-target">Where a clip plays and clips that keep playing</a></li><li><a href="#cue-points">Cue points</a></li><li><a href="#clip-timecode">Clips that follow timecode</a></li><li><a href="#column-pilot">The column autopilot</a></li><li><a href="#monitors">Monitors</a></li><li><a href="#midi-modes">MIDI modes and feedback colours</a></li><li><a href="#keys">Keys on controls</a></li><li><a href="#animations">Animations on any control</a></li><li><a href="#knob-scopes">Knobs for groups and clips</a></li><li><a href="#copy-chains">Copying effect chains</a></li><li><a href="#more-effects">The Text effect and ten more effects</a></li><li><a href="#output-tools">Outputs: snapping, keys and corners</a></li><li><a href="#dmx-more">DMX: colour channels, ranges and ArtPoll</a></li><li><a href="#ptz">NDI cameras</a></li><li><a href="#sound-only">Recording only the sound</a></li><li><a href="#defaults">Defaults and small helpers</a></li><li><a href="#web-more">Thumbnails, REST and your own web page</a></li><li><a href="#show-tools-limits">Limits</a></li></ul>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Reference and help</h4><ul>
+<li><a href="settings.html">Settings reference</a>
+</li>
+<li><a href="interface.html">Interface, workspaces and accessibility</a>
+</li>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
+</li>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="cli.html">The command line</a>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+<li><a href="glossary.html">Glossary</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
+<h1>More control for big shows</h1>
+<p class="meta">Chapter 29 of 40 &middot; 8 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#tracks">Tracks and blocks on the timeline</a><a href="#dj-titles">Starting songs by track title</a><a href="#deep-compose">Composition with 16 bit per channel</a><a href="#clip-target">Where a clip plays and clips that keep playing</a><a href="#cue-points">Cue points</a><a href="#clip-timecode">Clips that follow timecode</a><a href="#column-pilot">The column autopilot</a><a href="#monitors">Monitors</a><a href="#midi-modes">MIDI modes and feedback colours</a><a href="#keys">Keys on controls</a><a href="#animations">Animations on any control</a><a href="#knob-scopes">Knobs for groups and clips</a><a href="#copy-chains">Copying effect chains</a><a href="#more-effects">The Text effect and ten more effects</a><a href="#output-tools">Outputs: snapping, keys and corners</a><a href="#dmx-more">DMX: colour channels, ranges and ArtPoll</a><a href="#ptz">NDI cameras</a><a href="#sound-only">Recording only the sound</a><a href="#defaults">Defaults and small helpers</a><a href="#web-more">Thumbnails, REST and your own web page</a><a href="#show-tools-limits">Limits</a></nav>
+<p>This chapter collects the tools of version 0.126.0 that help with bigger shows: tracks on the timeline, track titles for the DJ show, more precise mixing, more ways to start clips and more ways to control them.</p>
+<h2 id="tracks"><a class="anchor" href="#tracks" aria-label="Link">#</a>Tracks and blocks on the timeline</h2>
+<p>Next to the lanes the Show timeline has tracks, like a small video editor. Add track in the toolbar makes a Clip track, an Effect track or a Column track. A double click on an empty place of a track, or a right click there, opens a list to pick from; the block appears at that time.</p>
+<ul><li>A <strong>clip block</strong> plays a clip of the Library on the layer of its track while the playhead is inside it, without putting it into a cell. The clip uses a free column outside the shown grid and leaves again at the end of the block. That way a countdown or an intro can open the show without taking a cell.</li><li>An <strong>effect block</strong> puts an effect into a free slot of a layer or of the master (Layer 0 is the master) for as long as it lasts. Fade in and Fade out let it come and go softly.</li><li>A <strong>column block</strong> starts a column of the deck at its start.</li></ul>
+<p>Drag a block to move it and its left or right edge to make it shorter or longer. It snaps to the ruler, to the playhead and to the edges of other blocks; hold Alt to move it freely. Blocks on one track never overlap. The right-click menu of a block sets its name and colour (ten colours or any colour), Split at the playhead, Duplicate after it and Delete block; Delete removes the selected block too. The eye of a track switches it off, the lock keeps its blocks in place, and a click on the name of a track renames it, changes its layer or deletes it. Clips and effects that a block put in are not saved with the show and do not end up in the undo history. Tracks are saved in the timeline file.</p>
+<h2 id="dj-titles"><a class="anchor" href="#dj-titles" aria-label="Link">#</a>Starting songs by track title</h2>
+<p>A song of the DJ show can start when the title of the playing track contains a text: type a part of the title under the triggers of the song and click Add title trigger. Upper and lower case do not matter. The title comes from two places, shown under Track titles in the DJ show window:</p>
+<ul><li>a text file: many now-playing tools for DJ software write the current track into a file; NyrexVJ reads its first line once per second;</li><li>OSC: a message to <code>/nyrexvj/dj/title</code> with a text argument.</li></ul>
+<p>NyrexVJ does not read titles from Denon devices over StageLinq, because that could not be tried with a real device.</p>
+<h2 id="deep-compose"><a class="anchor" href="#deep-compose" aria-label="Link">#</a>Composition with 16 bit per channel</h2>
+<p>Settings, Colour, 16 bit per channel composition blends layers, groups, the A/B buses, the decks and the fades in 16 bit float pictures instead of 8 bit. Soft fades and dark gradients then show fewer steps. The finished picture for the outputs stays 8 bit. These pictures need twice the graphics memory. Linear light (see <a href="color.html#color-linear">Layers in linear light</a>) is separate and can be on at the same time.</p>
+<h2 id="clip-target"><a class="anchor" href="#clip-target" aria-label="Link">#</a>Where a clip plays and clips that keep playing</h2>
+<p>Plays on in the Trigger window decides where a clip plays: Own layer plays it where it is, Selected layer and First free layer put a copy into an empty cell of that layer for as long as it plays, which works well with Piano. When that layer has no empty cell, the clip plays on its own layer. Keep playing on deck change lets a clip go on at the same spot on the same layer of the new deck when the deck changes.</p>
+<h2 id="cue-points"><a class="anchor" href="#cue-points" aria-label="Link">#</a>Cue points</h2>
+<p>A video clip has eight cue points under its play head. An empty one is set with a click at the current spot; a set one jumps there, its right-click menu moves or removes it. MIDI, OSC and DMX reach them as Layer, Cue point 1 to 8, and as Selected layer, Cue point 1 to 8.</p>
+<h2 id="clip-timecode"><a class="anchor" href="#clip-timecode" aria-label="Link">#</a>Clips that follow timecode</h2>
+<p>Follow timecode in the play head of a clip lets the clip jump to the spot that matches the timecode and play on from there. Timecode 1 is the timecode of the Sync window (LTC, MTC or network), Timecode 2 a second LTC input that only drives these clips. Starts at timecode sets where the clip begins, Now takes the timecode that runs at that moment, and Delay in frames makes up for a projector or LED processor.</p>
+<h2 id="column-pilot"><a class="anchor" href="#column-pilot" aria-label="Link">#</a>The column autopilot</h2>
+<p>The Trigger window has a Column autopilot that starts the columns one after another on all layers, like a column trigger. Change after sets the time in beats or bars, or until a clip of the column has played once (Longest, Shortest, Top or Bottom clip). The order is forwards, backwards, random or random with each column once; Start again after the last column loops. Each layer group can run its own autopilot that only plays its layers.</p>
+<h2 id="monitors"><a class="anchor" href="#monitors" aria-label="Link">#</a>Monitors</h2>
+<p>Windows, Monitors opens up to four small preview windows. Each shows the composition, the selected clip, side A or B, the crossfader mix, one layer or one layer group.</p>
+<h2 id="midi-modes"><a class="anchor" href="#midi-modes" aria-label="Link">#</a>MIDI modes and feedback colours</h2>
+<p>Each MIDI mapping has a mode: Automatic (knobs set the value, keys press), Toggle, Hold, Set value, Endless knob for relative encoders, and Step through, where every press starts the next of several targets. Use velocity scales the value by how hard you hit. The feedback colours for the lights of the controller (empty, loaded, playing) can be set per mapping. All devices lets one mapping listen to every MIDI input.</p>
+<h2 id="keys"><a class="anchor" href="#keys" aria-label="Link">#</a>Keys on controls</h2>
+<p>Settings, Control, Keys on controls puts a key of the computer keyboard on any control. Press, Toggle and Hold work like on a MIDI controller; Mouse X and Mouse Y move the control with the mouse while the key is held.</p>
+<h2 id="animations"><a class="anchor" href="#animations" aria-label="Link">#</a>Animations on any control</h2>
+<p>Windows, Animations animates any control: opacity, speed, colour, transform, switches, the crossfader and more. An animation works like the animation of an effect value (see <a href="effects.html">Effects</a>): a source, a range, a curve and a play mode. Phase lock keeps it on the beat grid. It writes the control every frame, like a hand on the knob.</p>
+<h2 id="knob-scopes"><a class="anchor" href="#knob-scopes" aria-label="Link">#</a>Knobs for groups and clips</h2>
+<p>A knob can belong to the project, a deck, a layer, the master, a layer group or a clip. Group and clip knobs also show at the top of that group or clip.</p>
+<h2 id="copy-chains"><a class="anchor" href="#copy-chains" aria-label="Link">#</a>Copying effect chains</h2>
+<p>Copy effects above an effect rack copies all effects of that chain with values, names, colours and animations. Paste effects replaces the effects of another layer, group or the master with them, Add effects puts them into the free slots.</p>
+<h2 id="more-effects"><a class="anchor" href="#more-effects" aria-label="Link">#</a>The Text effect and ten more effects</h2>
+<p>The effect Text writes a text over the picture. A | starts a new line; size, position and colour are the four values. Ten more effects came with it: Audio Bloom, Beat Drops, Eclipse Ring, Snake Slices, Frame Slices, Melt, Spike Sphere, Bit Crush, Meltdown and Block Blur. There are 114 effects now.</p>
+<h2 id="output-tools"><a class="anchor" href="#output-tools" aria-label="Link">#</a>Outputs: snapping, keys and corners</h2>
+<p>The output editor snaps points to a grid and to other slices, can select several mask points with a box and move them with the arrow keys or remove them with Delete, shows the corners as numbers and can take the corners from the input area or the input area from the corners. Black background makes a slice cover what lies under it, also where its picture is transparent; Is key hides the slice and uses its picture as a mask for the slices under it.</p>
+<h2 id="dmx-more"><a class="anchor" href="#dmx-more" aria-label="Link">#</a>DMX: colour channels, ranges and ArtPoll</h2>
+<p>Fixture personalities know Cyan, Magenta, Yellow, Amber and Luminance channels and a gamma for the colour channels. DMX input has an own range per mapping. NyrexVJ answers ArtPoll, so lighting desks find it on the network.</p>
+<h2 id="ptz"><a class="anchor" href="#ptz" aria-label="Link">#</a>NDI cameras</h2>
+<p>An NDI source that offers camera control shows Camera control (PTZ) in the Live window: pan, tilt, zoom, focus with Auto focus, and presets you save with a right click.</p>
+<h2 id="sound-only"><a class="anchor" href="#sound-only" aria-label="Link">#</a>Recording only the sound</h2>
+<p>Record only the sound in the Recording window writes the sound that goes to the recorder into a WAV file, without a picture. The sound source is chosen under Audio.</p>
+<h2 id="defaults"><a class="anchor" href="#defaults" aria-label="Link">#</a>Defaults and small helpers</h2>
+<p>Settings, General, Defaults sets the loop mode and the start mode that every clip gets in an empty cell and the blend mode of every new layer. The same page sets how much the tempo nudge buttons change the tempo. Layers can have names (a # becomes the layer number), colours and can be folded. Ten built-in colour looks (LUTs named NyrexVJ and a name, such as NyrexVJ Warm) are in the LUT list from the first start.</p>
+<h2 id="web-more"><a class="anchor" href="#web-more" aria-label="Link">#</a>Thumbnails, REST and your own web page</h2>
+<p>The REST API gives the thumbnail of a clip at <code>GET /api/v1/clips/{n}/thumbnail</code> and imports files with <code>POST /api/v1/clips/import</code>; MCP has the tool import_files. A folder <code>web</code> in the data folder with an <code>index.html</code> is served under <code>/custom/</code> by the web interface, for your own control page.</p>
+<h2 id="show-tools-limits"><a class="anchor" href="#show-tools-limits" aria-label="Link">#</a>Limits</h2>
+<ul><li>None of this was tried on Windows, on a graphics card or with real hardware: NDI cameras, a second LTC input, a lighting desk that sends ArtPoll, MIDI controller lights and the 16 bit composition on a GPU are untested.</li><li>Clip blocks and effect blocks need a free column or a free effect slot; when there is none, the block does nothing.</li><li>A block clip has no fade; only effect blocks fade.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="timeline.html"><small>Previous</small><span>The show timeline</span></a><a class="next" href="stage.html"><small>Next</small><span>Stage: DMX, VRSL and VRChat</span></a></nav>
+<p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
+<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
+</div>
+</footer>
+</body>
+</html>

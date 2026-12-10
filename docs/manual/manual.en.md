@@ -12,7 +12,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 
 ## What you can do with it {#what-you-can-do}
 
-- Play clips from a grid of 8 columns and 4 layers, keep up to 16 decks and glide between them with 17 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
+- Play clips from a grid of up to 16 columns and 8 layers (8 by 4 at first), keep up to 16 decks and glide between them with 17 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
 - Choose from 92 built-in effects and 92 built-in clips: 43 generators, 7 3D scenes, 9 particle clips, 20 live inputs and 13 routing and feedback clips. See [Effects](#effects) and [The Library](#library).
 - Play your own images and videos, your own shaders (GLSL, Shadertoy and ISF), glTF models and text clips. See [Video and image clips](#video), [Your own shaders](#shaders), [3D models](#models) and [Text, particles and effect chains](#generators).
 - Build 3D scenes in the Clip Creator and let several layers share one 3D world, so that their objects hide each other. See [The Clip Creator](#creator) and [Shared 3D worlds](#creator/shared-worlds).
@@ -28,7 +28,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 - Add plugins for new modulation sources, image sources and effects, and run a plugin in its own process so that a crash does not take the show down. See [Plugins](#plugins) and [Running a plugin in its own process](#plugins/plugin-process).
 - Save looks as presets, move a whole show to another computer as a show package, share community packages and import a Resolume composition with ResoPort. See [Presets and sessions](#presets).
 - Use a colour look from a LUT file, play HDR videos and set up the colour of each display. See [Colour: LUTs, HDR videos and the display](#color).
-- Use the interface in 39 languages, with workspaces, a high contrast mode and keyboard navigation. See [Languages](#languages) and [Interface, workspaces and accessibility](#interface).
+- Use the interface in 45 languages, with workspaces, a high contrast mode and keyboard navigation. See [Languages](#languages) and [Interface, workspaces and accessibility](#interface).
 
 ## What has been tried {#what-tried}
 
@@ -209,7 +209,7 @@ The second row has the BPM field, which goes from 40 to 240. The buttons - and +
 
 ## The deck window {#deck-window}
 
-The big window across the top is the Deck window. It has no tab strip of its own, so the grid starts right under the menu bar. It holds the clip grid with 8 columns and 4 layers, and right below the grid the deck tabs and the transport bar. The top row holds the buttons Column 1 to Column 8, and a click on one plays that whole column. Layer 4 is the top row of the grid and layer 1 the bottom row. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected) and the blend mode in one row, below them the buttons X (stops the clip), B (bypass) and S (solo), the buttons for the previous and the next clip and three vertical faders M, A and V with a coloured letter chip on top (grey, pink, green). Under the faders the two buttons A and B set the crossfader bus; a click on the lit one sets Neutral again. Above the top layer sits the Composition row with the buttons and faders for the whole picture. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row).
+The big window across the top is the Deck window. It has no tab strip of its own, so the grid starts right under the menu bar. It holds the clip grid with 8 columns and 4 layers at first (up to 16 columns and 8 layers, see [Bigger grids](#clip-grid/grid-size)), and right below the grid the deck tabs and the transport bar. The top row holds the buttons Column 1 to Column 8, and a click on one plays that whole column. Layer 4 is the top row of the grid and layer 1 the bottom row. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected) and the blend mode in one row, below them the buttons X (stops the clip), B (bypass) and S (solo), the buttons for the previous and the next clip and three vertical faders M, A and V with a coloured letter chip on top (grey, pink, green). Under the faders the two buttons A and B set the crossfader bus; a click on the lit one sets Neutral again. Above the top layer sits the Composition row with the buttons and faders for the whole picture. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row).
 
 The grey bands in the windows (Audio reactivity, Effects, Grade and the others) fold up and down with a click, and the tabs of every window are at least 72 points wide with the name in the middle. Everything you play live starts here. See [The clip grid](#clip-grid) and [Decks and transitions](#decks).
 
@@ -543,11 +543,11 @@ Goal: open a composition made in Resolume as a NyrexVJ show.
 If it does not work: files of the kinds .pack and .avc2 are not supported. Open the composition in Resolume, save it as an .avc file and import that. ResoPort was only checked with two real Resolume files. More in [Importing from Resolume (ResoPort)](#presets/resoport).
 # The clip grid {#clip-grid}
 
-The clip grid is where you play: four layers by eight columns of cells, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.
+The clip grid is where you play: four layers by eight columns of cells at first, up to eight layers by sixteen columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.
 
 ## Cells, rows and columns {#cells}
 
-Every deck has a grid of 4 layers by 8 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.
+Every deck has a grid of 4 layers by 8 columns at first; a show can grow to 8 layers by 16 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.
 
 A column is a set of cells, one per layer. A click on the column header, or the key `1` to `8`, plays every cell of that column at once. That is how you switch a whole look with one key: build looks as columns. A cell with Ignore column trigger set in the Clip window stays out of this, see [Follow actions and transport](#clip-window/clip-transport). The top row of the grid, with the column headers, and the strip at the left stay in view when you scroll a grid that is larger than its window.
 
@@ -647,6 +647,16 @@ Three switches in the right click menu of a layer change how the layer starts an
 
 All three are saved with the composition and are off at first. A composition with none of them on is saved as before.
 
+## Bigger grids {#grid-size}
+
+A show starts with 4 layers and 8 columns and can grow to 8 layers and 16 columns. The + after the last column button adds a column, + Layer above the top layer adds a layer. The right-click menu of a column button inserts a column before or after it, duplicates it, moves it left or right or removes it; the menu of a layer name does the same with layers (insert above or below, duplicate, move, remove). Every deck of the show changes with it, and so do the sound strips, the knobs and the animations that point at a layer, so Layer 2 is always the second layer from the bottom. Only the layers and columns that are used are written into the file, so a show with 4 by 8 stays as small as before and opens in older versions. A Resolume composition with up to 8 layers and 16 columns comes in whole.
+
+The deck tabs have a menu too: Colour gives the tab a colour stripe, Insert an empty deck here makes room, Move left and Move right change the order, and Take a deck from a saved show copies one deck out of another show file into this one.
+
+## Layer groups {#groups-four}
+
+There are four layer groups. Each group in the Layer window has Bypass, Solo (only soloed groups are shown), Eject (stops the clips of every layer in the group), Speed (multiplies the speed of every layer in the group, 0.1 to 4 times) and a row Play column that starts one column only on the layers of this group. A group can also run its own column autopilot, see [The column autopilot](#show-tools/column-pilot).
+
 ## Starting on the beat {#quantize}
 
 The Quantize menu in the Trigger window (section Clip start) decides when a launch happens. Off starts everything at once, as before. Beat, Bar, 2 bars and 4 bars hold a launch back until the next beat, bar, two bars or four bars of the beat clock, so a clip or a whole column comes in exactly on the grid, even if you press a little early or late.
@@ -665,14 +675,14 @@ A deck is a complete set of clips, layers and effects, and you have 16 of them. 
 
 ## Sixteen decks {#sixteen}
 
-The deck bar switches decks. It is the first row of the transport bar, which sits right below the clip grid. Each deck is a complete set: four layers, eight columns, effects, colours. A new deck takes over with a transition instead of a cut.
+The deck bar switches decks. It is the first row of the transport bar, which sits right below the clip grid. Each deck is a complete set: all layers and columns of the show, effects, colours. A new deck takes over with a transition instead of a cut.
 
 - **Tabs.** In the standard look every deck that is in use is a tab with its name. The deck you are on is lit in the accent colour, and a deck that is fading out stays in a dim accent colour until the transition ends. Empty decks have no tab. The button **+** at the end of the tabs starts the next free deck.
 - **Picker.** When the tabs do not fit the width, they fold into one button, Deck and the number. It opens a picker with all 16 decks in two rows of eight. Empty decks are dim there and start blank when you click them.
 - **High contrast.** With the high contrast look the bar shows 16 numbered buttons and the label Decks instead of the tabs, and folds into the picker when the window is narrow.
 - **Previous and next.** The buttons **<** and **>** go to the previous and next used deck. A hover over a deck shows its name and tells you that a click switches with a smooth transition.
 
-A deck holds four layers with their eight columns of clips and all the settings of the layers, the two layer groups and the master (level, grade, audio reactions, effects and transform). The tempo and the beat grid, the transition settings, the crossfader, the macros and LFOs, the resolution and the sound mixer are not part of a deck, they are the same in every deck.
+A deck holds the layers with their columns of clips and all the settings of the layers, the four layer groups and the master (level, grade, audio reactions, effects and transform). The tempo and the beat grid, the transition settings, the crossfader, the macros and LFOs, the resolution and the sound mixer are not part of a deck, they are the same in every deck.
 
 ## Switching decks {#deck-switch}
 
@@ -765,11 +775,11 @@ The Trigger window holds the settings of how things start and change. From top t
 
 # Layers and blending {#layers}
 
-A deck has four layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.
+A deck has four to eight layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.
 
 ## The layer stack {#stack}
 
-A deck has four layers. NyrexVJ draws Layer 1 first and every higher layer over it. Each layer has its own clip, opacity, blend mode, speed, scale, colours, colour grade, audio reactions and four effect slots. The effects of a layer only change that layer, the master effects change everything.
+A deck has four layers at first and up to eight. NyrexVJ draws Layer 1 first and every higher layer over it. Each layer has its own clip, opacity, blend mode, speed, scale, colours, colour grade, audio reactions and four effect slots. The effects of a layer only change that layer, the master effects change everything.
 
 Click the tag L1 to L4 in the layer strip, or one of the numbers at the top of the Layer window, to select a layer. The Layer and Clip windows then show its settings. The Master window does not change with the layer, it is always about the whole picture.
 
@@ -915,7 +925,7 @@ The source starts at Off, and then the slot does nothing. The amount goes from 0
 
 ## Limits and cost {#layer-limits}
 
-- There are two groups, and a group cannot hold another group. A layer is in one group at most.
+- There are four groups, and a group cannot hold another group. A layer is in one group at most. Each group has Solo, Eject, Speed and Play column, see [Layer groups](#clip-grid/groups-four).
 - The crossfader is global and the groups belong to the deck. Decks have no A and B of their own, the deck transition and the crossfader are separate.
 - The network sync sends the position of the crossfader, but not the bus or group of a layer. A follower needs to load the same show to have the same buses, see [Show sync and timecode](#sync).
 - A bus, a group and a layer transition each need extra pictures of the size of the composition. They are created when you first use them and released after 300 frames without use. The monitor adds three small pictures only while it is on.
@@ -2165,13 +2175,13 @@ Video clips and audio files can play their sound through NyrexVJ. It is off by d
 
 **The sound follows the clip.** Position, speed, loop, In and Out point and pause of the clip decide where the sound is. After a scrub, a loop or a jump the sound starts again at the right place, and small differences are caught up by playing a little faster or slower, which you cannot hear. A clip at double speed sounds an octave higher. A clip that plays backwards, is paused, has ended or sits on a hidden layer is silent. If you only want the sound of a clip, use an audio clip.
 
-**The mixer.** The window has a strip for each of the four layers, for the two groups and for the master. Each strip has Level (from silent to +12 dB), Mute, Solo (not on the master), Low, Mid and High (plus or minus 12 dB) and a Filter, either Low-pass or High-pass with a Cutoff. Solo on a layer silences the other layers, Solo on a group silences the layers outside it. The master has a Limiter that holds the sum under its Ceiling, so a loud mix does not clip. The meter beside each strip shows its level. Under Details you see for every layer how far the sound is off the picture, how often it had to jump, how many gaps there were, the load of the mixer and how many samples the limiter turned down or, with the limiter off, had to cut.
+**The mixer.** The window has a strip for each of the eight layers, for the four groups and for the master. Each strip has Level (from silent to +12 dB), Mute, Solo (not on the master), Low, Mid and High (plus or minus 12 dB) and a Filter, either Low-pass or High-pass with a Cutoff. Solo on a layer silences the other layers, Solo on a group silences the layers outside it. The master has a Limiter that holds the sum under its Ceiling, so a loud mix does not clip. The meter beside each strip shows its level. Under Details you see for every layer how far the sound is off the picture, how often it had to jump, how many gaps there were, the load of the mixer and how many samples the limiter turned down or, with the limiter off, had to cut.
 
 **Output delay to make up.** NyrexVJ sends the sound earlier by the delay that the output reports. For a delay it cannot know, such as Bluetooth speakers, raise Output delay to make up until sound and picture meet: raise it if the sound comes too late, lower it if it comes too early.
 
 **Metronome.** When it is ticked, the clip sound output plays a click on every beat of the beat clock, with a higher click on the first beat of each bar, and the slider next to it sets its volume. The click goes out after the limiter and is not recorded. It needs the clip sound output to be on, and it takes Output delay to make up into account.
 
-**Effects.** Each of the four layers, Group 1, Group 2 and the master has an Effects section with a compressor, a delay and a reverb. Order sets the order in which they run (compressor, delay, reverb at first); a change fades the effects out and in again so it does not click. Every effect is off by default. A lane of the Show timeline on a sound control is read ahead by the delay until the sound is heard, so its keys are heard on time with the picture; a change by hand (a slider, MIDI or OSC) is heard that delay after you make it. Bypass switches the whole chain to the unchanged sound without a click, and Dry/Wet of an effect at 0 plays the sound as it is. The effects of a layer work on its sound after Level, the equalizer and the filter, and a delay or reverb dies away after the clip stops.
+**Effects.** Each of the eight layers, the four groups and the master has an Effects section with a compressor, a delay and a reverb. Order sets the order in which they run (compressor, delay, reverb at first); a change fades the effects out and in again so it does not click. Every effect is off by default. A lane of the Show timeline on a sound control is read ahead by the delay until the sound is heard, so its keys are heard on time with the picture; a change by hand (a slider, MIDI or OSC) is heard that delay after you make it. Bypass switches the whole chain to the unchanged sound without a click, and Dry/Wet of an effect at 0 plays the sound as it is. The effects of a layer work on its sound after Level, the equalizer and the filter, and a delay or reverb dies away after the clip stops.
 
 **Audio plugins.** Each layer, group and the master can also run one CLAP audio effect of another maker, after its own effects. This is experimental and off by default: turn on Load CLAP audio plugins on the Plugins page of the settings, put the `.clap` files into the folder `clap` of the data folder (Open CLAP folder) and press Rescan. Then choose the plugin under Audio plugin in a strip. The first 24 controls of the plugin show up as sliders under it, and Bypass passes the sound through. NyrexVJ does not open the own window of a plugin. The settings of the plugin are saved with the composition. A plugin runs in the sound of NyrexVJ, so a faulty one can crash the program, and a plugin that reports an error is skipped until you choose it again. No real CLAP plugin has been tried yet.
 
@@ -2800,7 +2810,7 @@ The Clip Creator is laid out like a small Blender. The menu bar at the top has F
 
 ## Moving, turning and scaling in the preview {#creator-gizmos}
 
-You can work on the scene right in the preview, much like in a 3D program. The row of buttons at the top left of the preview picks the tool: Select, Move, Rotate and Scale. Grid and Snap next to them switch the floor grid and the steps on and off. The tools work while Free camera is on.
+You can work on the scene right in the preview, much like in a 3D program. The column of four icon buttons at the top left of the preview picks the tool: Select, Move, Rotate and Scale, the active one in blue. The three icons at the top right switch the floor grid, the steps (Snap) and the camera between the free camera and the camera of the scene; the text next to the tools says which view you see and what is selected. The list on the left shows an icon for each object and light, an eye that hides or shows an object, and above it small buttons to add, duplicate, delete and move up or down. The play bar under the preview has icons for restart and play or pause and shows the time. The tools work while Free camera is on.
 
 - **Select** (`Q`): a click on an object or a light in the picture selects it, the same as a click in the list on the left. A light is drawn as a small marker. Dragging on empty space orbits the camera.
 - **Move** (`G`): three arrows appear on the selected object, red for X, green for Y and blue for Z. Drag an arrow to move the object along that axis only. A point light can be moved the same way.
@@ -3057,12 +3067,16 @@ The top bar and the side panel of the editor have these controls.
 | Delete | Asks Delete this effect? and then removes the file from the nodes folder. |
 | Arrange | Places the nodes in columns from the inputs to the output. |
 | Group | Turns the picked nodes into a group. It is dimmed until you pick nodes. |
+| Snap | Nodes snap to a grid of 16 units while you move them. Hold Alt to move freely. On by default. |
+| Overview | A small map of the whole graph in the lower right corner, with the visible part as a yellow frame. Click or drag in it to move the view. On by default. |
 | Add to layer | Puts the effect into the first free slot of the selected layer. It is dimmed for a transition and inside a group. |
 | File path, Export, Import | Type a path. Export copies the open effect to that path, and Import reads an effect from it. Dropping a `.nyxfx` file on the NyrexVJ window imports it too. |
 | Create examples | Writes the four example effects into the nodes folder. It tells you when they exist already. |
 | Effect controls | In the side panel: four rows, Control 1 to 4. Each has a label and a default value from 0 to 1. |
 | Selected node | In the side panel: the name and group of the picked node and how often it reads the picture. |
 | Zoom | In the side panel: the buttons for zooming out and in, the zoom in percent and Reset for 100 percent. |
+
+The lower left corner of the graph shows how many nodes and links there are, the zoom (20 to 300 percent) and how many nodes are picked. With two or more nodes picked, the right-click menu of a node has Align left, Align top and Spread out from left to right or from top to bottom. The headers of the nodes have one colour per category: Input red, Shape orange, Noise ochre, Colour yellow, Vector purple, Maths blue, Distort teal, Filter green.
 
 The status line below the graph is green when the graph is fine. It says The effect compiles or The transition compiles, how many texture reads the graph has, and uses the previous frame where that is so. When something is wrong, the line is red and names the node and the problem. The last line says Saved or Saving...
 
@@ -3129,9 +3143,9 @@ New, New transition makes a graph with the nodes From Picture, To Picture and Pr
 
 How to choose a transition for a deck is in [Your own transitions](#decks/custom-transitions). Transitions can also be written as shader files, see [Transitions as shader files](#shaders/shader-transitions).
 
-## The 68 nodes {#nodes-catalogue}
+## The 103 nodes {#nodes-catalogue}
 
-The names of nodes, pins and options are English in every language, and so are the messages of the graph. The tables list what a node does, its inputs, its options (the values on the node itself) and its outputs. Nodes read the picture, the audio analysis, the beat, the eight macros and the four controls. An LFO node runs in the shader on the beat clock and follows the sync source without any processor work. Besides the 68 nodes for effects there are three that exist only in transition graphs and eight that exist only inside a group.
+The names of nodes, pins and options are English in every language, and so are the messages of the graph. The tables list what a node does, its inputs, its options (the values on the node itself) and its outputs. Nodes read the picture, the audio analysis, the beat, the eight macros and the four controls. An LFO node runs in the shader on the beat clock and follows the sync source without any processor work. Besides the 103 nodes for effects there are three that exist only in transition graphs and eight that exist only inside a group.
 
 ### Input {#nodes-cat-input}
 
@@ -3176,6 +3190,19 @@ The names of nodes, pins and options are English in every language, and so are t
 | Step | 0 below the edge, 1 from the edge on. | Edge, Value | - | Result |
 | Length | The length of a number, vector or colour. | Value | - | Length |
 | Map Range | Maps a value from one range to another and limits it to the new range. | Value, From low, From high, To low, To high | - | Result |
+| Modulo | The rest after dividing by the divisor, always positive for a positive divisor. | Value, Divisor | - | Result |
+| Sign | -1 below zero, 0 at zero, 1 above zero. | Value | - | Result |
+| Square Root | The square root; values below zero count as zero. | Value | - | Result |
+| Round | Rounds to the nearest whole number. | Value | - | Result |
+| Ceiling | Rounds up to the next whole number. | Value | - | Result |
+| Tangent | The tangent, held between -1000 and 1000. | Value | - | Result |
+| Exponent | e to the power of the value, the value held between -16 and 16. | Value | - | Result |
+| Logarithm | The natural logarithm; values near zero or below count as 0.00001. | Value | - | Result |
+| Ping Pong | Goes from 0 up to 1 and back down to 0 every 2 units, a triangle wave. | Value | - | Result |
+| Angle | The direction of the point X, Y in turns (-0.5 to 0.5). | Y, X | - | Turns |
+| Compare | 1 when the test is true, otherwise 0. | A, B | Test (A greater than B, A less than B, A about B) | Result |
+| Switch | B when Choose B is 0.5 or more, otherwise A. | A, B, Choose B | - | Result |
+| Random | A random number from 0 to 1 for each position, the same every frame for the same seed. | UV, Seed | - | Value |
 
 ### Vector {#nodes-cat-vector}
 
@@ -3198,6 +3225,12 @@ The names of nodes, pins and options are English in every language, and so are t
 | Luminance | The brightness of a colour as one number. | Colour | - | Luminance |
 | Rainbow Palette | A rainbow colour for a position, the palette of the Rainbow clips. | Position | - | Colour |
 | Blend | Blends a top colour over a base colour. | Base, Top, Amount | Mode (Mix, Add, Multiply, Screen, Difference) | Colour |
+| Posterize | Cuts each channel into a number of steps. | Colour, Levels | - | Colour |
+| Threshold | A mask that is 1 where the brightness is above the level, with a soft edge. | Colour, Level, Softness | - | Mask |
+| Gamma | Bends the brightness; above 1 lightens, below 1 darkens. | Colour, Gamma | - | Colour |
+| Tint | Colours the picture with one colour by its brightness. | Colour, Tint, Amount | - | Colour |
+| Colour Ramp | Three colours along a position from 0 to 1, with a movable middle. | Position, First, Middle, Last, Middle at | - | Colour |
+| Hue Saturation Value | Makes a colour from hue (0 to 1 is once around), saturation and brightness. | Hue, Saturation, Value | - | Colour |
 
 ### Distort {#nodes-cat-distort}
 
@@ -3215,6 +3248,11 @@ The names of nodes, pins and options are English in every language, and so are t
 | Tile | Repeats the picture in mirrored tiles. | UV, Count | - | UV |
 | Lens | A barrel (positive) or pincushion (negative) lens distortion. | UV, Strength | - | UV |
 | Sample Picture | Reads the incoming picture at a position. Edges decides what happens outside the picture. | UV | Edges (Clamp, Repeat, Mirror) | Colour |
+| Shear | Slants the picture sideways or up and down. | UV, X, Y | - | UV |
+| Ripple | Rings that run out from the middle like on water. | UV, Amount, Frequency, Speed | - | UV |
+| Displace | Pushes the position in one direction by a value, for example from a noise node. | UV, Value, Direction, Amount | - | UV |
+| Scroll | Moves the picture endlessly with a speed in X and Y, it repeats at the edges. | UV, Speed X, Speed Y | - | UV |
+| Flip | Mirrors the whole picture from left to right, top to bottom or both. | UV | Flip left to right, Flip top to bottom | UV |
 
 ### Noise {#nodes-cat-noise}
 
@@ -3223,6 +3261,8 @@ The names of nodes, pins and options are English in every language, and so are t
 | Noise | Smooth value noise that moves over time. | UV, Scale, Speed | - | Value |
 | Fractal Noise | Fractal noise of 1 to 5 layers. | UV, Scale, Speed | Octaves (1 to 5, whole numbers) | Value |
 | Cells | The distance to the nearest point of a moving cell pattern. | UV, Scale, Speed | - | Distance |
+| Static | Fine grain like an old TV, new every frame. | UV, Speed | - | Value |
+| Ridged Noise | Fractal noise folded into sharp ridges. | UV, Scale, Speed | Octaves (1 to 5) | Value |
 
 ### Shape {#nodes-cat-shape}
 
@@ -3232,6 +3272,12 @@ The names of nodes, pins and options are English in every language, and so are t
 | Box | A soft rectangle as a mask from 0 to 1. | Position, Width, Height, Softness | - | Mask |
 | Rings | Moving rings. | Position, Frequency, Speed | - | Value |
 | Gradient | A straight gradient from 0 to 1 at an angle. | UV, Angle | - | Value |
+| Polygon | A regular shape with 3 to 12 sides. | Position, Sides, Radius, Softness | - | Mask |
+| Star | A star with 2 to 16 points; Inner sets how deep the points go. | Position, Points, Radius, Inner, Softness | - | Mask |
+| Ring | A circle line with a thickness. | Position, Radius, Thickness, Softness | - | Mask |
+| Line | A straight line through the position at an angle. | Position, Angle, Width, Softness | - | Mask |
+| Checker | A chess board pattern with square cells. | UV, Cells | - | Value |
+| Stripes | Soft stripes at an angle that can move. | UV, Frequency, Angle, Speed | - | Value |
 
 ### Filter {#nodes-cat-filter}
 
@@ -3239,6 +3285,9 @@ The names of nodes, pins and options are English in every language, and so are t
 | --- | --- | --- | --- | --- |
 | Blur | A blur of the incoming picture with 2 to 16 samples on a disc. | UV, Radius | Samples (2 to 16, whole numbers) | Colour |
 | Edges | An edge detector on the brightness of the incoming picture. It reads the picture 4 times. | UV, Strength | - | Value |
+| Sharpen | Makes edges crisper. | UV, Amount | - | Colour |
+| Colour Split | Moves red and blue apart in a direction, like a bad lens. | UV, Amount, Angle | - | Colour |
+| Glow | Lets bright parts shine over their surroundings. | UV, Radius, Strength, Threshold | - | Colour |
 
 ### Transition (only in transition graphs) {#nodes-cat-transition}
 
@@ -4201,7 +4250,7 @@ The web interface server also answers scripts under `/api/v1/`. Every request ne
 | `GET /api/v1/controls` | Every control id with its kind and value, or only those that start with a prefix, as in `?prefix=layer/1` |
 | `GET /api/v1/controls/{id}` | One control, for example `master/level` |
 | `PUT` or `POST /api/v1/controls/{id}` | Set a control with `{"value": 0.5}` or `{"value": true}`. A trigger needs no body |
-| `GET /api/v1/layers` | The four layers with their settings, clips and effect slots. One layer is `/api/v1/layers/{n}` |
+| `GET /api/v1/layers` | The layers of the show (4 at first, up to 8) with their settings, clips and effect slots. One layer is `/api/v1/layers/{n}` |
 | `POST /api/v1/layers/{n}/clips/{c}/trigger` | Start the clip in that cell |
 | `POST /api/v1/layers/{n}/clear` | Stop the layer |
 | `PUT /api/v1/layers/{n}/clips/{c}`, `DELETE` | Put a clip into the cell with `{"clip": number}` or `{"name": "..."}`, or empty the cell |
@@ -4268,7 +4317,7 @@ The stream runs on the same server, with the same token, the same control ids an
 | Topic | Content |
 | --- | --- |
 | `status` | Version, composition, tempo, beats per bar, active deck, blackout, master level, frame rate, output size, audio active |
-| `layers` | The four layers, as in the REST API |
+| `layers` | The layers of the show, as in the REST API |
 | `decks` | The 16 decks with name, used and active |
 | `outputs` | The four outputs |
 | `controls` | Every control id with its value from 0 to 1 |
@@ -4868,6 +4917,107 @@ Open it with Timeline, DJ show automation.... The window has three tabs: Live, S
 **The Log.** The Log tab shows the counters and what the show did, newest first: songs chosen and started, cues written, in Dry run, skipped, refused or blocked by a hand, jumps, the clock lost and back, and the time the window takes to draw. Nothing is kept after you close the program.
 
 **Saving.** The sets are saved in `djshow.json` in the data folder half a second after you change them, and when the program closes. A file that cannot be read is kept as `djshow.json.damaged` and the program starts with no sets. The sets are not part of presets or show packages. The command line check `NyrexVJ --djshow-selftest` runs the show with the real engine and a simulated clock. Details, the limits, the measurements and what was not tested are in docs/adr/0070 of the project.
+
+# More control for big shows {#show-tools}
+
+This chapter collects the tools of version 0.126.0 that help with bigger shows: tracks on the timeline, track titles for the DJ show, more precise mixing, more ways to start clips and more ways to control them.
+
+## Tracks and blocks on the timeline {#tracks}
+
+Next to the lanes the Show timeline has tracks, like a small video editor. Add track in the toolbar makes a Clip track, an Effect track or a Column track. A double click on an empty place of a track, or a right click there, opens a list to pick from; the block appears at that time.
+
+- A **clip block** plays a clip of the Library on the layer of its track while the playhead is inside it, without putting it into a cell. The clip uses a free column outside the shown grid and leaves again at the end of the block. That way a countdown or an intro can open the show without taking a cell.
+- An **effect block** puts an effect into a free slot of a layer or of the master (Layer 0 is the master) for as long as it lasts. Fade in and Fade out let it come and go softly.
+- A **column block** starts a column of the deck at its start.
+
+Drag a block to move it and its left or right edge to make it shorter or longer. It snaps to the ruler, to the playhead and to the edges of other blocks; hold Alt to move it freely. Blocks on one track never overlap. The right-click menu of a block sets its name and colour (ten colours or any colour), Split at the playhead, Duplicate after it and Delete block; Delete removes the selected block too. The eye of a track switches it off, the lock keeps its blocks in place, and a click on the name of a track renames it, changes its layer or deletes it. Clips and effects that a block put in are not saved with the show and do not end up in the undo history. Tracks are saved in the timeline file.
+
+## Starting songs by track title {#dj-titles}
+
+A song of the DJ show can start when the title of the playing track contains a text: type a part of the title under the triggers of the song and click Add title trigger. Upper and lower case do not matter. The title comes from two places, shown under Track titles in the DJ show window:
+
+- a text file: many now-playing tools for DJ software write the current track into a file; NyrexVJ reads its first line once per second;
+- OSC: a message to `/nyrexvj/dj/title` with a text argument.
+
+NyrexVJ does not read titles from Denon devices over StageLinq, because that could not be tried with a real device.
+
+## Composition with 16 bit per channel {#deep-compose}
+
+Settings, Colour, 16 bit per channel composition blends layers, groups, the A/B buses, the decks and the fades in 16 bit float pictures instead of 8 bit. Soft fades and dark gradients then show fewer steps. The finished picture for the outputs stays 8 bit. These pictures need twice the graphics memory. Linear light (see [Layers in linear light](#color/color-linear)) is separate and can be on at the same time.
+
+## Where a clip plays and clips that keep playing {#clip-target}
+
+Plays on in the Trigger window decides where a clip plays: Own layer plays it where it is, Selected layer and First free layer put a copy into an empty cell of that layer for as long as it plays, which works well with Piano. When that layer has no empty cell, the clip plays on its own layer. Keep playing on deck change lets a clip go on at the same spot on the same layer of the new deck when the deck changes.
+
+## Cue points {#cue-points}
+
+A video clip has eight cue points under its play head. An empty one is set with a click at the current spot; a set one jumps there, its right-click menu moves or removes it. MIDI, OSC and DMX reach them as Layer, Cue point 1 to 8, and as Selected layer, Cue point 1 to 8.
+
+## Clips that follow timecode {#clip-timecode}
+
+Follow timecode in the play head of a clip lets the clip jump to the spot that matches the timecode and play on from there. Timecode 1 is the timecode of the Sync window (LTC, MTC or network), Timecode 2 a second LTC input that only drives these clips. Starts at timecode sets where the clip begins, Now takes the timecode that runs at that moment, and Delay in frames makes up for a projector or LED processor.
+
+## The column autopilot {#column-pilot}
+
+The Trigger window has a Column autopilot that starts the columns one after another on all layers, like a column trigger. Change after sets the time in beats or bars, or until a clip of the column has played once (Longest, Shortest, Top or Bottom clip). The order is forwards, backwards, random or random with each column once; Start again after the last column loops. Each layer group can run its own autopilot that only plays its layers.
+
+## Monitors {#monitors}
+
+Windows, Monitors opens up to four small preview windows. Each shows the composition, the selected clip, side A or B, the crossfader mix, one layer or one layer group.
+
+## MIDI modes and feedback colours {#midi-modes}
+
+Each MIDI mapping has a mode: Automatic (knobs set the value, keys press), Toggle, Hold, Set value, Endless knob for relative encoders, and Step through, where every press starts the next of several targets. Use velocity scales the value by how hard you hit. The feedback colours for the lights of the controller (empty, loaded, playing) can be set per mapping. All devices lets one mapping listen to every MIDI input.
+
+## Keys on controls {#keys}
+
+Settings, Control, Keys on controls puts a key of the computer keyboard on any control. Press, Toggle and Hold work like on a MIDI controller; Mouse X and Mouse Y move the control with the mouse while the key is held.
+
+## Animations on any control {#animations}
+
+Windows, Animations animates any control: opacity, speed, colour, transform, switches, the crossfader and more. An animation works like the animation of an effect value (see [Effects](#effects)): a source, a range, a curve and a play mode. Phase lock keeps it on the beat grid. It writes the control every frame, like a hand on the knob.
+
+## Knobs for groups and clips {#knob-scopes}
+
+A knob can belong to the project, a deck, a layer, the master, a layer group or a clip. Group and clip knobs also show at the top of that group or clip.
+
+## Copying effect chains {#copy-chains}
+
+Copy effects above an effect rack copies all effects of that chain with values, names, colours and animations. Paste effects replaces the effects of another layer, group or the master with them, Add effects puts them into the free slots.
+
+## The Text effect and ten more effects {#more-effects}
+
+The effect Text writes a text over the picture. A | starts a new line; size, position and colour are the four values. Ten more effects came with it: Audio Bloom, Beat Drops, Eclipse Ring, Snake Slices, Frame Slices, Melt, Spike Sphere, Bit Crush, Meltdown and Block Blur. There are 114 effects now.
+
+## Outputs: snapping, keys and corners {#output-tools}
+
+The output editor snaps points to a grid and to other slices, can select several mask points with a box and move them with the arrow keys or remove them with Delete, shows the corners as numbers and can take the corners from the input area or the input area from the corners. Black background makes a slice cover what lies under it, also where its picture is transparent; Is key hides the slice and uses its picture as a mask for the slices under it.
+
+## DMX: colour channels, ranges and ArtPoll {#dmx-more}
+
+Fixture personalities know Cyan, Magenta, Yellow, Amber and Luminance channels and a gamma for the colour channels. DMX input has an own range per mapping. NyrexVJ answers ArtPoll, so lighting desks find it on the network.
+
+## NDI cameras {#ptz}
+
+An NDI source that offers camera control shows Camera control (PTZ) in the Live window: pan, tilt, zoom, focus with Auto focus, and presets you save with a right click.
+
+## Recording only the sound {#sound-only}
+
+Record only the sound in the Recording window writes the sound that goes to the recorder into a WAV file, without a picture. The sound source is chosen under Audio.
+
+## Defaults and small helpers {#defaults}
+
+Settings, General, Defaults sets the loop mode and the start mode that every clip gets in an empty cell and the blend mode of every new layer. The same page sets how much the tempo nudge buttons change the tempo. Layers can have names (a # becomes the layer number), colours and can be folded. Ten built-in colour looks (LUTs named NyrexVJ and a name, such as NyrexVJ Warm) are in the LUT list from the first start.
+
+## Thumbnails, REST and your own web page {#web-more}
+
+The REST API gives the thumbnail of a clip at `GET /api/v1/clips/{n}/thumbnail` and imports files with `POST /api/v1/clips/import`; MCP has the tool import_files. A folder `web` in the data folder with an `index.html` is served under `/custom/` by the web interface, for your own control page.
+
+## Limits {#show-tools-limits}
+
+- None of this was tried on Windows, on a graphics card or with real hardware: NDI cameras, a second LTC input, a lighting desk that sends ArtPoll, MIDI controller lights and the 16 bit composition on a GPU are untested.
+- Clip blocks and effect blocks need a free column or a free effect slot; when there is none, the block does nothing.
+- A block clip has no fade; only effect blocks fade.
 
 # Stage: DMX, VRSL and VRChat {#stage}
 
@@ -6584,7 +6734,7 @@ This chapter lists the languages NyrexVJ speaks, shows how to switch between the
 
 ## Built-in languages {#lang-built-in}
 
-NyrexVJ has 39 fully translated interface languages: the sixteen it started with and 23 more, see [More languages](#languages/lang-more). English is the default.
+NyrexVJ has 45 fully translated interface languages: the sixteen it started with and 29 more, see [More languages](#languages/lang-more). English is the default.
 
 | Code | Language | How the texts were made |
 | --- | --- | --- |
@@ -6609,7 +6759,7 @@ All languages except English and German were translated with machine help and ha
 
 ## More languages {#lang-more}
 
-Besides the sixteen built-in languages, NyrexVJ has 23 more. Since 0.124.0 they are translated as fully as the others, every text of the program, and the website is available in them too.
+Besides the sixteen built-in languages, NyrexVJ has 29 more. Since 0.124.0 they are translated as fully as the others, every text of the program, and the website is available in the first 23 of them. Azerbaijani, Kazakh, Albanian, Armenian, Georgian and Belarusian came in 0.126.0; their website pages do not exist yet. Languages written from right to left or with joined letters (Arabic, Hebrew, Hindi, Thai) are not offered, because the interface cannot draw them correctly.
 
 | Code | Language | Font |
 | --- | --- | --- |
@@ -6618,6 +6768,9 @@ Besides the sixteen built-in languages, NyrexVJ has 23 more. Since 0.124.0 they 
 | `hu`, `ro`, `sk`, `sl`, `hr` | Magyar, Română, Slovenčina, Slovenščina, Hrvatski | Needs a system font with the letters |
 | `lt`, `lv`, `et` | Lietuvių, Latviešu, Eesti | Needs a system font with the letters |
 | `vi` | Tiếng Việt | Needs a system font with the letters |
+| `az`, `kk`, `be` | Azərbaycan, Қазақ, Беларуская | Needs a system font with the letters or Cyrillic |
+| `hy`, `ka` | Հայերեն, ქართული | Needs a system font with Armenian or Georgian |
+| `sq` | Shqip | Built-in font |
 | `zh-tw` | 繁體中文 (Chinese, traditional) | Needs a system font, like Chinese |
 | `fi`, `nb`, `is` | Suomi, Norsk bokmål, Íslenska | Built-in font |
 | `ca`, `af` | Català, Afrikaans | Built-in font |
@@ -6729,7 +6882,7 @@ This glossary explains the technical words of the manual in a sentence or two, i
 | [Crossfader](#layers/crossfader-mixer) | The fader in the Master window that blends Bus A and Bus B. It has four curves. |
 | [Cue](#sync/cues) | An action that fires at a time of the timecode. |
 | [Dashboard](#modulation/dashboard) | Turns the eight macros into named knobs. One knob moves up to 16 controls, each with its own range and curve. |
-| [Deck](#decks/sixteen) | A complete grid of 4 layers by 8 columns. There are 16. |
+| [Deck](#decks/sixteen) | A complete grid of up to 8 layers by 16 columns. There are 16. |
 | [DMX](#stage/stage-what) | A lighting control signal made of channels with values from 0 to 255. |
 | [DMX strip](#stage/strip) | 120 by 13 grey blocks at the edge of the output picture. Each block shows one channel, from black (0) to white (255). |
 | [DXV](#video/dxv) | A Resolume video format. The processor decodes it at a high cost, so NyrexVJ can make HAP copies. |
@@ -6757,7 +6910,7 @@ This glossary explains the technical words of the manual in a sentence or two, i
 | [Mixxx](#sync/mixxx) | A free DJ program. A small script inside it sends tempo and beat to NyrexVJ. |
 | [NDI](#live-sources/ndi-input) | Sends a picture over the network. It needs the NDI runtime, which is not shipped. The real runtime was never loaded in a test. |
 | [Network sync](#sync/sync-network) | Two or more PCs follow one master: beat, tempo, play and pause, timecode and the clip on each layer. Off by default. |
-| [Node](#nodes/nodes-what) | A block of the node editor. Connected nodes become one effect shader. There are 68. |
+| [Node](#nodes/nodes-what) | A block of the node editor. Connected nodes become one effect shader. There are 103. |
 | [Offline render](#recording/record-offline) | A video of the show made frame by frame at its own pace, so the same show gives the same pictures twice. |
 | [Optical flow](#video/video-flow) | Measures how a video moves between two frames, to draw in-between pictures. Experimental, off by default. |
 | [OSC](#control/osc) | A message format for remote control over the network. Off by default, port 9010. |

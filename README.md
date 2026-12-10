@@ -14,9 +14,9 @@
   <img src="docs/screenshot-main.png" alt="The NyrexVJ main window with the clip grid, the output and the effects" width="100%">
 </p>
 
-NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 103 effects and 26 ready-made looks, so you can play right away.
+NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 43 generated clips, 114 effects and 26 ready-made looks, so you can play right away.
 
-> Status: v0.125.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
+> Status: v0.126.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
 
 ## Download
 
@@ -40,7 +40,7 @@ The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updat
 
 ## What it can do
 
-- **Clips and effects.** 43 generated clips (fractals, 3D scenes, laser webs, particles, text), 103 effects, 26 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
+- **Clips and effects.** 43 generated clips (fractals, 3D scenes, laser webs, particles, text), 114 effects, 26 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
 - **16 decks.** Each deck is a full set of layers and columns. Switch with one of 17 transitions, timed in seconds or beats.
 - **Music and tempo.** Tap the tempo, let it follow the audio, or take it from DJ programs and other tools (Settings, Sync). Eight macro knobs and four tempo-synced LFOs move values in time.
 - **Outputs.** A fullscreen output window, up to four outputs with slices, warping and edge blending for projectors, Spout to OBS (Windows), NDI and network streams (SRT, RTSP).
@@ -49,7 +49,7 @@ The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updat
 - **Recording.** Record the show to a video file while it plays.
 - **Make your own.** Build 3D scenes in the Clip Creator, effects from nodes, or shader clips (GLSL, Shadertoy, ISF). Load your own 3D models (`.glb`, `.gltf`) and add plugins. Official plugins (Beat Patterns, Countdown, VHS) from [NyrexVJ-Plugins](https://github.com/MarlonXDev/NyrexVJ-Plugins) install from Settings, Plugins.
 - **Shows and VJ tools.** A show timeline with keyframes, DMX and VRChat stage control, show packages to move a show to another computer, and an import for Resolume compositions.
-- **Your language.** 39 fully translated interface languages, from English, German, Spanish and French to Ukrainian, Greek, Vietnamese and Icelandic, and 11 colour themes. The website is available in all of them. The default theme is Arena.
+- **Your language.** 45 fully translated interface languages, from English, German, Spanish and French to Ukrainian, Greek, Vietnamese and Icelandic, and 11 colour themes. The website is available in all of them. The default theme is Arena.
 
 <p align="center">
   <img src="docs/screenshot-creator.png" alt="The Clip Creator with a glowing sphere" width="100%">
@@ -77,7 +77,7 @@ The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updat
 
 ## Help
 
-The user manual is part of the program: **Help, User manual** or `F1`. It has 39 chapters, from the first start to shows, outputs and troubleshooting, with search and pictures, and it works offline. It comes in English and German. Guides for single topics, such as OSC, NDI or the web interface, are in the [docs](docs/) folder. A bug or a wish? Open an issue on GitHub and include the version and the end of the log file.
+The user manual is part of the program: **Help, User manual** or `F1`. It has 40 chapters, from the first start to shows, outputs and troubleshooting, with search and pictures, and it works offline. It comes in English and German. Guides for single topics, such as OSC, NDI or the web interface, are in the [docs](docs/) folder. A bug or a wish? Open an issue on GitHub and include the version and the end of the log file.
 
 ## For developers
 

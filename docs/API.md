@@ -29,18 +29,20 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `GET /api/v1/controls[?prefix=layer/1]` | All control ids with kind and value (0 to 1) |
 | `GET /api/v1/controls/{id}` | One control, for example `master/level` or `layer/2/fx/1/param/3` |
 | `PUT` or `POST /api/v1/controls/{id}` | Set a control: `{"value": 0.5}` or `{"value": true}`. A trigger needs no body. The value must be 0 to 1 |
-| `GET /api/v1/layers`, `GET /api/v1/layers/{1..4}` | Opacity, bypass, solo, speed, scale, running column, the 8 clips and the 4 effect slots |
-| `POST /api/v1/layers/{n}/clips/{1..8}/trigger` | Start the clip in that cell (409 `cell_empty` if there is none) |
+| `GET /api/v1/layers`, `GET /api/v1/layers/{n}` | The layers of the show (4 at first, up to 8): opacity, bypass, solo, speed, scale, running column, the clips of the shown columns (8 at first, up to 16) and the 4 effect slots. A layer or column beyond the size of the show answers 404 |
+| `POST /api/v1/layers/{n}/clips/{column}/trigger` | Start the clip in that cell (409 `cell_empty` if there is none) |
 | `POST /api/v1/layers/{n}/clear` | Stop the layer |
-| `PUT /api/v1/layers/{n}/clips/{1..8}` | Put a clip from the library into the cell: `{"clip": 3}` (the number in `/clips`, from 1) or `{"name": "Plasma"}`. 404 if the clip does not exist, 409 `locked` on a locked layer |
-| `DELETE /api/v1/layers/{n}/clips/{1..8}` | Empty the cell; a clip that plays there stops |
+| `PUT /api/v1/layers/{n}/clips/{column}` | Put a clip from the library into the cell: `{"clip": 3}` (the number in `/clips`, from 1) or `{"name": "Plasma"}`. 404 if the clip does not exist, 409 `locked` on a locked layer |
+| `DELETE /api/v1/layers/{n}/clips/{column}` | Empty the cell; a clip that plays there stops |
 | `PUT /api/v1/layers/{n}/effects/{1..4}` | Put an effect into the slot with its default values: `{"effect": "Kaleido"}` (a name from `/effects`) |
 | `DELETE /api/v1/layers/{n}/effects/{1..4}` | Empty the slot |
 | `PUT /api/v1/layers/{n}/blend` | Set the blend mode: `{"blend": "Screen"}` (any name of the blend mode list, case does not matter) |
-| `POST /api/v1/columns/{1..8}/trigger` | Trigger a column |
+| `POST /api/v1/columns/{column}/trigger` | Trigger a column |
 | `GET /api/v1/decks` | The 16 decks with name, `used` and `active` |
 | `POST /api/v1/decks/{1..16}/activate`, `POST /api/v1/decks/next`, `.../previous` | Switch the deck (409 `deck_not_used` for an empty deck) |
 | `GET /api/v1/clips`, `GET /api/v1/effects` | The clip and effect library |
+| `GET /api/v1/clips/{n}/thumbnail` | The thumbnail of library clip n as a PNG picture (since 0.126.0) |
+| `POST /api/v1/clips/import` | Import files into the library: `{"paths": ["/path/a.mp4", ...]}`. 400 for an empty list or a path that is not text (since 0.126.0) |
 | `GET /api/v1/presets` | `factory` and `user` preset names |
 | `POST /api/v1/presets/load` | `{"source":"factory"\|"user","name":"..."}` |
 | `GET /api/v1/outputs` | The four outputs: name, enabled, open, fullscreen, monitor, NDI |
@@ -61,9 +63,13 @@ Status codes: 200 done, 400 a request that cannot be read or a value out of rang
 
 By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, changing the structure of a composition (assigning clips to cells, effects to slots), recording, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
 
+## Your own page
+
+Since 0.126.0 the web interface serves files from the folder `web` in the data folder under `/custom/`, but only when that folder has an `index.html`. Names may hold letters, digits, `-`, `_` and `.`, and the types are html, js, css, json, png, jpg, svg, webp, gif, txt, woff2 and ico, each at most 8 MB. Like the built-in page, the files are served without a token; the API calls from the page need the token.
+
 ## MCP
 
-`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets`, `load_preset`, and since 0.125.0 `set_cell`, `clear_cell`, `set_effect`, `clear_effect` and `set_blend_mode`, which build a composition through the routes above. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
+`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets`, `load_preset`, and since 0.125.0 `set_cell`, `clear_cell`, `set_effect`, `clear_effect` and `set_blend_mode`, which build a composition through the routes above, and since 0.126.0 `import_files`, which imports files into the library like `POST /api/v1/clips/import`. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
 
 ## WebSocket stream
 
@@ -112,7 +118,7 @@ Every message is one JSON object in a text frame, at most 8192 bytes, nested at 
 | Topic | Content of `data` and `changes` |
 | --- | --- |
 | `status` | `version`, `composition`, `bpm`, `beatsPerBar`, `activeDeck` (1 to 16), `blackout`, `masterLevel`, `fps` (whole number), `width`, `height`, `audioActive` |
-| `layers` | Keys `"1"` to `"4"`; each is the layer object of `GET /api/v1/layers/{n}` without `index`: opacity, bypass, solo, speed, scale, `activeColumn`, the 8 clips and the 4 effect slots. A delta carries the whole object of each layer that changed |
+| `layers` | Keys `"1"` up to the number of layers of the show (4 at first, up to 8); each is the layer object of `GET /api/v1/layers/{n}` without `index`: opacity, bypass, solo, speed, scale, `activeColumn`, the 8 clips and the 4 effect slots. A delta carries the whole object of each layer that changed |
 | `decks` | Keys `"01"` to `"16"` with `name`, `used`, `active`. A delta carries the whole object of each deck that changed |
 | `outputs` | Keys `"1"` to `"4"` with the output object of `GET /api/v1/outputs` without `index` |
 | `controls` | Every control id with its value from 0 to 1. A delta carries the ids that changed |

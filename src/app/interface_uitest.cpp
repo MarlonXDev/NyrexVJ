@@ -20,6 +20,7 @@
 #include "render/recorder.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
+#include "core/show_timeline.hpp"
 #include "render/transition_library.hpp"
 #include "scene3d/geometry_graph.hpp"
 #include "scene3d/scene_doc.hpp"
@@ -2440,8 +2441,17 @@ void App::buildInterfaceTest() {
     add([]() {
         const ImGuiViewport* main = ImGui::GetMainViewport();
         ImGui::SetWindowPos("###settingsWindow", ImVec2(main->Pos.x + 30.0f, main->Pos.y + 30.0f));
+        ImGui::SetWindowSize("###settingsWindow", ImVec2(main->Size.x - 60.0f, main->Size.y - 60.0f));
         ImGui::SetWindowFocus("###settingsWindow");
-    }, 4);
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow")) {
+            ImGui::BringWindowToDisplayFront(window);
+        }
+        ui::testScrollToCell = true;
+    }, 6);
+    add([]() {
+        const ImRect plus = ui::testStepUpRect;
+        ImGui::GetIO().AddMousePosEvent((plus.Min.x + plus.Max.x) * 0.5f, (plus.Min.y + plus.Max.y) * 0.5f);
+    }, 3);
     add([]() {
         const ImRect plus = ui::testStepUpRect;
         ImGui::GetIO().AddMousePosEvent((plus.Min.x + plus.Max.x) * 0.5f, (plus.Min.y + plus.Max.y) * 0.5f);
@@ -2601,6 +2611,79 @@ void App::buildInterfaceTest() {
         shortcuts_.resetAll();
     }, 6, nullptr, [record]() {
         record("turning keyboard navigation off clears the navigation flag", (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) == 0, "flags " + std::to_string(ImGui::GetIO().ConfigFlags));
+    });
+
+    add([this]() {
+        ShowTimeline& tl = timeline_.timeline();
+        tl.tracks.clear();
+        const int clipTrack = addTrack(tl, TrackKind::Clip, "Intro", 2);
+        TimelineBlock intro;
+        intro.start = 0.0;
+        intro.length = 6.0;
+        intro.source = clipLibrary().front().name;
+        intro.label = "Intro";
+        placeBlock(tl, static_cast<size_t>(clipTrack), intro);
+        TimelineBlock later = intro;
+        later.start = 6.0;
+        later.label.clear();
+        later.color = {0.92f, 0.52f, 0.18f};
+        placeBlock(tl, static_cast<size_t>(clipTrack), later);
+        const int fxTrack = addTrack(tl, TrackKind::Effect, "", 0);
+        TimelineBlock glow;
+        glow.start = 0.5;
+        glow.length = 5.0;
+        glow.fadeIn = 1.0;
+        glow.fadeOut = 1.0;
+        glow.source = effectLibrary().front().name;
+        glow.color = {0.56f, 0.38f, 0.86f};
+        placeBlock(tl, static_cast<size_t>(fxTrack), glow);
+        const int columnTrack = addTrack(tl, TrackKind::Column, "", 1);
+        TimelineBlock column;
+        column.start = 8.0;
+        column.length = 2.0;
+        column.source = "2";
+        column.color = {0.20f, 0.68f, 0.64f};
+        placeBlock(tl, static_cast<size_t>(columnTrack), column);
+        settings_.timelineEnabled = true;
+        timelineOpen_ = true;
+    }, 4);
+    add([this]() {
+        timeline_.runner().seek(2.0);
+        timeline_.runner().play();
+    }, 30);
+    add([]() {
+        const ImGuiViewport* main = ImGui::GetMainViewport();
+        ImGui::SetWindowPos("###timeline", ImVec2(main->Pos.x + 40.0f, main->Pos.y + 60.0f));
+        ImGui::SetWindowSize("###timeline", ImVec2(std::min(1100.0f, main->Size.x - 80.0f), std::min(520.0f, main->Size.y - 120.0f)));
+        ImGui::SetWindowFocus("###timeline");
+    }, 8, nullptr, [this, record]() {
+        const Layer& layer = engine_.comp.layers[1];
+        const int column = layer.activeColumn;
+        const bool loose = column >= 0 && layer.guestOf[static_cast<size_t>(column)] == Engine::kLooseGuest;
+        bool slot = false;
+        for (const EffectSlot& fx : engine_.comp.master.fx) {
+            slot = slot || fx.loose;
+        }
+        record("a clip block plays its clip on the layer of its track without a cell", loose, "active column " + std::to_string(column));
+        record("an effect block puts its effect on the master while the playhead is inside it", slot, slot ? "slot found" : "no slot");
+    });
+    shot("timeline-tracks");
+    add([this]() {
+        timeline_.timeline().tracks.clear();
+        timeline_.runner().stop();
+        settings_.timelineEnabled = false;
+        timelineOpen_ = false;
+    }, 8, nullptr, [this, record]() {
+        bool slot = false;
+        for (const EffectSlot& fx : engine_.comp.master.fx) {
+            slot = slot || fx.loose;
+        }
+        const Layer& layer = engine_.comp.layers[1];
+        bool guest = false;
+        for (int g : layer.guestOf) {
+            guest = guest || g == Engine::kLooseGuest;
+        }
+        record("removing the tracks takes the block clip and the block effect away again", !slot && !guest, std::string(slot ? "slot left" : "no slot") + ", " + (guest ? "guest left" : "no guest"));
     });
 
     add([this]() {
@@ -2938,7 +3021,7 @@ void App::buildInterfaceTest() {
         fs::create_directories(*conflictDir, ec);
         std::ofstream avc(*conflictDir / "conflicts.avc", std::ios::binary);
         avc << R"avc(<?xml version='1.0' encoding='utf-8'?>
-<Composition name="Conflicts" numDecks="2" numLayers="6" numColumns="10">
+<Composition name="Conflicts" numDecks="2" numLayers="10" numColumns="18">
 <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="22" microVersion="4" />
 <CompositionInfo name="Conflicts" width="1920" height="1080" />
 <TempoController name="TempoController"><ParamRange name="Tempo" T="DOUBLE" default="120" value="300"><PhaseSourceStatic /></ParamRange></TempoController>
@@ -2947,7 +3030,7 @@ void App::buildInterfaceTest() {
 <Deck><Params name="Params"><Param name="Name" value="First" /></Params>
 <Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="One" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\one.mp4" /></PrimarySource></VideoTrack></Clip>
 <Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="Twin" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\twin.mp4" /></PrimarySource></VideoTrack></Clip>
-<Clip name="Clip" layerIndex="5" columnIndex="0"><Params name="Params"><Param name="Name" value="Low" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\low.mp4" /></PrimarySource></VideoTrack></Clip>
+<Clip name="Clip" layerIndex="9" columnIndex="0"><Params name="Params"><Param name="Name" value="Low" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\low.mp4" /></PrimarySource></VideoTrack></Clip>
 </Deck><Deck><Params name="Params"><Param name="Name" value="A deck name that is much longer than forty bytes" /></Params></Deck></Composition>
 )avc";
         avc.close();

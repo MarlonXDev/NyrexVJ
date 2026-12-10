@@ -48,6 +48,18 @@ extern const Translation kSwahili[];
 extern const int kSwahiliSize;
 extern const Translation kIcelandic[];
 extern const int kIcelandicSize;
+extern const Translation kAzerbaijani[];
+extern const int kAzerbaijaniSize;
+extern const Translation kKazakh[];
+extern const int kKazakhSize;
+extern const Translation kAlbanian[];
+extern const int kAlbanianSize;
+extern const Translation kArmenian[];
+extern const int kArmenianSize;
+extern const Translation kGeorgian[];
+extern const int kGeorgianSize;
+extern const Translation kBelarusian[];
+extern const int kBelarusianSize;
 
 const ExtraLanguageInfo& extraLanguageInfo(int index) {
     static const ExtraLanguageInfo kInfo[kExtraLanguageCount] = {
@@ -74,6 +86,12 @@ const ExtraLanguageInfo& extraLanguageInfo(int index) {
         {"af", "Afrikaans", nullptr, "Afrikaans", FontScript::Latin1, kAfrikaans, kAfrikaansSize},
         {"sw", "Kiswahili", nullptr, "Swahili", FontScript::Latin1, kSwahili, kSwahiliSize},
         {"is", "Íslenska", nullptr, "Icelandic", FontScript::Latin1, kIcelandic, kIcelandicSize},
+        {"az", "Azerbaijani", "Azərbaycan", "Azerbaijani", FontScript::Extended, kAzerbaijani, kAzerbaijaniSize},
+        {"kk", "Kazakh", "Қазақ", "Kazakh", FontScript::Extended, kKazakh, kKazakhSize},
+        {"sq", "Shqip", nullptr, "Albanian", FontScript::Latin1, kAlbanian, kAlbanianSize},
+        {"hy", "Armenian", "Հայերեն", "Armenian", FontScript::Extended, kArmenian, kArmenianSize},
+        {"ka", "Georgian", "ქართული", "Georgian", FontScript::Extended, kGeorgian, kGeorgianSize},
+        {"be", "Belarusian", "Беларуская", "Belarusian", FontScript::Extended, kBelarusian, kBelarusianSize},
     };
     return kInfo[index < 0 || index >= kExtraLanguageCount ? 0 : index];
 }

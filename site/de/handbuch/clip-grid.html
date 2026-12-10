@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Das Clip-Raster - NyrexVJ-Handbuch</title>
-<meta name="description" content="Das Clip-Raster ist der Ort, an dem du spielst: vier Layer mal acht Spalten Zellen, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter...">
+<meta name="description" content="Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -46,7 +46,7 @@
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">Das Clip-Raster</a>
-<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Layer-Leiste neben dem Raster</a></li><li><a href="#composition-strip">Der Composition-Block</a></li><li><a href="#layer-strip-settings">Größe, Breite und Speichern</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
+<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Layer-Leiste neben dem Raster</a></li><li><a href="#composition-strip">Der Composition-Block</a></li><li><a href="#layer-strip-settings">Größe, Breite und Speichern</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#grid-size">Größere Raster</a></li><li><a href="#groups-four">Layer-Gruppen</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
@@ -99,6 +99,8 @@
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
 <li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
 <li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
 </li>
@@ -142,7 +144,7 @@
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">Das Clip-Raster</a>
-<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Layer-Leiste neben dem Raster</a></li><li><a href="#composition-strip">Der Composition-Block</a></li><li><a href="#layer-strip-settings">Größe, Breite und Speichern</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
+<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Layer-Leiste neben dem Raster</a></li><li><a href="#composition-strip">Der Composition-Block</a></li><li><a href="#layer-strip-settings">Größe, Breite und Speichern</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#grid-size">Größere Raster</a></li><li><a href="#groups-four">Layer-Gruppen</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
@@ -196,6 +198,8 @@
 </li>
 <li><a href="timeline.html">Die Show-Zeitleiste</a>
 </li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
 <li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
@@ -223,11 +227,11 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
 <h1>Das Clip-Raster</h1>
-<p class="meta">Kapitel 6 von 39 &middot; 13 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#cells">Zellen, Zeilen und Spalten</a><a href="#filling">Das Raster füllen</a><a href="#cell-look">Was eine Zelle zeigt</a><a href="#playing">Abspielen und Vorschau</a><a href="#cell-selection">Viele Zellen auswählen und ändern</a><a href="#cell-colors">Farben für Zellen</a><a href="#layer-row">Die Layer-Leiste neben dem Raster</a><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a><a href="#quantize">Auf den Takt starten</a></nav>
-<p>Das Clip-Raster ist der Ort, an dem du spielst: vier Layer mal acht Spalten Zellen, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.</p>
+<p class="meta">Kapitel 6 von 40 &middot; 14 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#cells">Zellen, Zeilen und Spalten</a><a href="#filling">Das Raster füllen</a><a href="#cell-look">Was eine Zelle zeigt</a><a href="#playing">Abspielen und Vorschau</a><a href="#cell-selection">Viele Zellen auswählen und ändern</a><a href="#cell-colors">Farben für Zellen</a><a href="#layer-row">Die Layer-Leiste neben dem Raster</a><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a><a href="#grid-size">Größere Raster</a><a href="#groups-four">Layer-Gruppen</a><a href="#quantize">Auf den Takt starten</a></nav>
+<p>Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.</p>
 <h2 id="cells"><a class="anchor" href="#cells" aria-label="Link">#</a>Zellen, Zeilen und Spalten</h2>
-<p>Jedes Deck hat ein Raster aus 4 Layern mal 8 Spalten. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.</p>
+<p>Jedes Deck hat anfangs ein Raster aus 4 Layern mal 8 Spalten; eine Show kann auf 8 Layer mal 16 Spalten wachsen. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.</p>
 <p>Eine Spalte ist ein Satz Zellen, eine pro Layer. Ein Klick auf den Spaltenkopf oder die Taste <code>1</code> bis <code>8</code> spielt alle Zellen dieser Spalte auf einmal ab. So wechselst du einen ganzen Look mit einer Taste: Bau Looks als Spalten. Eine Zelle, bei der im Clip-Fenster Spalten-Trigger ignorieren gesetzt ist, bleibt davon ausgenommen, siehe <a href="clip-window.html#clip-transport">Folgeaktionen und Transport</a>. Die obere Zeile des Rasters mit den Spaltenköpfen und die Leiste links bleiben sichtbar, wenn du ein Raster scrollst, das größer ist als sein Fenster.</p>
 <p>Die Zelle, die du anklickst, ist die gewählte Zelle. Ein kleines Dreieck in ihrer oberen linken Ecke zeigt sie, und das Clip-Fenster arbeitet an ihr. Das Raster zeigt die Layer vom obersten (4) bis zum untersten (1), wie einen Stapel.</p>
 <figure class="shot"><a href="../../assets/manual/de/clip-grid.webp"><img src="../../assets/manual/de/clip-grid.webp" width="1290" height="392" loading="lazy" alt="Das Clip-Raster mit vier Layern und acht Spalten"></a><figcaption>Das Clip-Raster mit vier Layern und acht Spalten</figcaption></figure>
@@ -266,6 +270,11 @@
 <p>Drei Schalter im Rechtsklick-Menü eines Layers ändern, wie der Layer Clips startet und stoppt. Jeder zeigt eine kleine Markierung am Layer in der Leiste, und sein Tooltip sagt, was er tut.</p>
 <ul><li><strong>Inhalt sperren.</strong> Solange er an ist, behält der Layer den Clip, der spielt: Kein anderer Clip startet darauf, weder per Klick, Spalte, Taste, MIDI, OSC, Weboberfläche noch per Follow-Aktion, und der Clip lässt sich nicht stoppen. Zelle leeren ist für die spielende Zelle ausgegraut. Deckkraft, Effekte und alles andere wirken weiter. Nimm es für ein Logo oder einen Hintergrund, der die ganze Show über bleiben muss.</li><li><strong>Fader-Start.</strong> Jedes Mal, wenn der Fader des Layers von null hochkommt, startet der Clip wieder von vorn. Zieh den Fader runter, wähl den Moment, schieb ihn hoch, und der Clip läuft ab seinem ersten Bild.</li><li><strong>Ersten Clip beim Laden starten.</strong> Wird eine Komposition oder ein Deck geladen, startet der Layer den Clip in seiner ersten belegten Zelle von selbst. Ohne den Schalter beginnt eine geladene Komposition wie bisher mit leeren Layern.</li></ul>
 <p>Alle drei werden mit der Komposition gespeichert und sind anfangs aus. Eine Komposition, bei der keiner an ist, wird wie bisher gespeichert.</p>
+<h2 id="grid-size"><a class="anchor" href="#grid-size" aria-label="Link">#</a>Größere Raster</h2>
+<p>Eine Show beginnt mit 4 Layern und 8 Spalten und kann auf 8 Layer und 16 Spalten wachsen. Das + nach dem letzten Spaltenknopf fügt eine Spalte hinzu, + Ebene über dem obersten Layer einen Layer. Das Rechtsklick-Menü eines Spaltenknopfs fügt davor oder dahinter eine Spalte ein, dupliziert sie, verschiebt sie nach links oder rechts oder entfernt sie; das Menü eines Layer-Namens macht dasselbe mit Layern (darüber oder darunter einfügen, duplizieren, verschieben, entfernen). Jedes Deck der Show ändert sich mit, ebenso die Ton-Kanalzüge, die Knöpfe und die Animationen, die auf einen Layer zeigen, Layer 2 ist also immer der zweite Layer von unten. In die Datei kommen nur die Layer und Spalten, die benutzt sind, eine Show mit 4 mal 8 bleibt also so klein wie vorher und öffnet sich auch in älteren Versionen. Eine Resolume-Komposition mit bis zu 8 Layern und 16 Spalten kommt ganz herein.</p>
+<p>Auch die Deck-Tabs haben ein Menü: Farbe gibt dem Tab einen Farbstreifen, Hier ein leeres Deck einfügen schafft Platz, Nach links und Nach rechts ändern die Reihenfolge, und Deck aus einer gespeicherten Show holen kopiert ein Deck aus einer anderen Show-Datei in diese.</p>
+<h2 id="groups-four"><a class="anchor" href="#groups-four" aria-label="Link">#</a>Layer-Gruppen</h2>
+<p>Es gibt vier Layer-Gruppen. Jede Gruppe im Layer-Fenster hat Bypass, Solo (nur Gruppen mit Solo werden gezeigt), Auswerfen (stoppt die Clips jedes Layers der Gruppe), Tempo (multipliziert das Tempo jedes Layers der Gruppe, 0,1- bis 4-fach) und eine Reihe Spalte spielen, die eine Spalte nur auf den Layern dieser Gruppe startet. Eine Gruppe kann auch ihren eigenen Spalten-Autopiloten haben, siehe <a href="show-tools.html#column-pilot">Der Spalten-Autopilot</a>.</p>
 <h2 id="quantize"><a class="anchor" href="#quantize" aria-label="Link">#</a>Auf den Takt starten</h2>
 <p>Das Menü Quantisierung im Trigger-Fenster (Bereich Clip-Start) bestimmt, wann ein Start passiert. Aus startet alles sofort, wie bisher. Beat, Takt, 2 Takte und 4 Takte halten einen Start bis zum nächsten Beat, Takt, zweiten oder vierten Takt der Beat-Uhr zurück, sodass ein Clip oder eine ganze Spalte genau auf dem Raster einsetzt, auch wenn du ein bisschen zu früh oder zu spät drückst.</p>
 <p>Es gilt für jeden Weg, etwas zu starten: Klick auf eine Zelle oder einen Spaltenkopf, die Tasten <code>1</code> bis <code>8</code>, einen Deck-Knopf, MIDI, OSC, die Weboberfläche, Cues und die Zeitleiste. Jetzt abspielen im Vorschaufenster, einen Clip aus der Bibliothek in eine Zelle legen und der Start von der Befehlszeile bleiben sofort, weil du dort den Clip ausdrücklich jetzt wolltest. Ein kleiner Zähler neben dem Menü zeigt, wie viele Starts warten. Startest du denselben Layer, dieselbe Spalte oder ein Deck vor dem Beat zweimal, zählt nur der letzte. Auch eine Folgeaktion oder der Layer-Autopilot, die den nächsten Clip starten, warten auf das Raster, und wer einen Layer von Hand startet oder leert, bricht einen wartenden Start ab.</p>

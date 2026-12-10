@@ -42,7 +42,7 @@
   "The Clip Creator &rarr;": "Clip Creator &rarr;",
   "The node effect editor with a graph of connected nodes": "带有相连节点图的节点效果编辑器",
   "Effects from nodes": "用节点制作效果",
-  "Build your own effects in a node editor. A graph of 68 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.": "在节点编辑器中构建自己的效果。由 68 种节点（画面、音频、节拍、数学、颜色、扭曲、噪声、形状）组成的图会变成一个着色器，效果则是可以分享的小文件。节点还能用来制作自己的 Deck 过渡。",
+  "Build your own effects in a node editor. A graph of 103 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.": "在节点编辑器中构建自己的效果。由 103 种节点（画面、音频、节拍、数学、颜色、扭曲、噪声、形状）组成的图会变成一个着色器，效果则是可以分享的小文件。节点还能用来制作自己的 Deck 过渡。",
   "The node effect editor &rarr;": "节点效果编辑器 &rarr;",
   "The Audio window with spectrum and level meters": "带有频谱和电平表的音频窗口",
   "Music and live control": "音乐和现场控制",
@@ -421,5 +421,5 @@
   "<strong>VHS</strong>: a video effect with colour bleed, tracking errors and scan lines.": "<strong>VHS</strong>：带有颜色渗色、跟踪错误和扫描线的视频效果。",
   "To install by hand, unpack a zip for Windows or Linux into the plugins folder. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Latest plugin release</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">NyrexVJ-Plugins on GitHub</a>": "如需手动安装，请将适用于 Windows 或 Linux 的 zip 解压到插件文件夹。<a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">最新插件发行版</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub 上的 NyrexVJ-Plugins</a>",
   "decks, 17 transitions": "Deck，17 种过渡",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 103 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 103 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。"
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 114 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 114 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。"
 }

@@ -32,6 +32,7 @@ AudioStrip sanitisedStrip(const AudioStrip& strip) {
     const int filter = static_cast<int>(strip.filter);
     result.filter = filter >= 0 && filter <= 2 ? strip.filter : StripFilter::Off;
     result.filterHz = std::clamp(finiteAudioOr(strip.filterHz, 1000.0f), kMinFilterHz, kMaxFilterHz);
+    result.pan = std::clamp(finiteAudioOr(strip.pan, 0.0f), -1.0f, 1.0f);
     return result;
 }
 

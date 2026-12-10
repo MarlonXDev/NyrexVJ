@@ -615,6 +615,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_control.cpp
     src/app/ui_creator.cpp
     src/app/color_tools.cpp
+    src/app/plugin_previews.cpp
+    src/app/clip_thumbs.cpp
     src/app/ui_nodes.cpp
     src/app/graph_canvas.cpp
     src/app/ui_settings.cpp

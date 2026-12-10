@@ -1,0 +1,209 @@
+#include "app/app.hpp"
+#include "app/plugin_previews.hpp"
+
+#include "core/i18n.hpp"
+#include "core/log.hpp"
+#include "core/sha256.hpp"
+#include "platform/platform.hpp"
+#include "render/clip_library.hpp"
+#include "scene3d/image_decode.hpp"
+
+#include <glad/gl.h>
+#include <stb_image_write.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <system_error>
+#include <vector>
+
+namespace nvj {
+
+namespace fs = std::filesystem;
+
+namespace {
+
+constexpr int kCustomThumbWidth = 320;
+constexpr int kCustomThumbHeight = 180;
+
+std::vector<unsigned char> shrink(const std::vector<unsigned char>& rgba, int width, int height) {
+    std::vector<unsigned char> out(static_cast<size_t>(kCustomThumbWidth) * kCustomThumbHeight * 4u, 0);
+    for (int y = 0; y < kCustomThumbHeight; ++y) {
+        const int y0 = y * height / kCustomThumbHeight;
+        const int y1 = std::max(y0 + 1, (y + 1) * height / kCustomThumbHeight);
+        for (int x = 0; x < kCustomThumbWidth; ++x) {
+            const int x0 = x * width / kCustomThumbWidth;
+            const int x1 = std::max(x0 + 1, (x + 1) * width / kCustomThumbWidth);
+            unsigned long sum[3] = {0, 0, 0};
+            unsigned long count = 0;
+            for (int sy = y0; sy < y1 && sy < height; ++sy) {
+                for (int sx = x0; sx < x1 && sx < width; ++sx) {
+                    const size_t i = (static_cast<size_t>(sy) * static_cast<size_t>(width) + static_cast<size_t>(sx)) * 4u;
+                    sum[0] += rgba[i];
+                    sum[1] += rgba[i + 1];
+                    sum[2] += rgba[i + 2];
+                    ++count;
+                }
+            }
+            const size_t o = (static_cast<size_t>(y) * kCustomThumbWidth + static_cast<size_t>(x)) * 4u;
+            for (int c = 0; c < 3; ++c) {
+                out[o + static_cast<size_t>(c)] = static_cast<unsigned char>(count ? sum[c] / count : 0);
+            }
+            out[o + 3] = 255;
+        }
+    }
+    return out;
+}
+
+bool writeThumb(const fs::path& file, const std::vector<unsigned char>& rgba, int width, int height, bool bottomUp) {
+    if (width <= 0 || height <= 0 || rgba.size() < static_cast<size_t>(width) * static_cast<size_t>(height) * 4u) {
+        return false;
+    }
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    const std::vector<unsigned char> small = shrink(rgba, width, height);
+    stbi_flip_vertically_on_write(bottomUp ? 1 : 0);
+    const bool ok = stbi_write_png(file.string().c_str(), kCustomThumbWidth, kCustomThumbHeight, 4, small.data(), kCustomThumbWidth * 4) != 0;
+    stbi_flip_vertically_on_write(0);
+    return ok;
+}
+
+}
+
+fs::path App::customThumbPath(const std::string& clipName) const {
+    return fs::path(userDataDir()) / "thumbnails" / (sha256Hex(clipName).substr(0, 24) + ".png");
+}
+
+bool App::hasCustomThumb(int clip) const {
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+        return false;
+    }
+    std::error_code ec;
+    return fs::exists(customThumbPath(library[static_cast<size_t>(clip)].name), ec);
+}
+
+unsigned int App::customThumbTexture(int clip) {
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+        return 0;
+    }
+    const fs::path path = customThumbPath(library[static_cast<size_t>(clip)].name);
+    std::error_code ec;
+    if (!fs::exists(path, ec)) {
+        return 0;
+    }
+    return pluginpreviews::texture(path);
+}
+
+void App::setCustomThumbFromTexture(int clip, unsigned int texture) {
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || static_cast<size_t>(clip) >= library.size() || texture == 0) {
+        toast(tr("There is no picture to use"));
+        return;
+    }
+    GLint width = 0;
+    GLint height = 0;
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
+    if (width <= 0 || height <= 0 || width > 16384 || height > 16384) {
+        glBindTexture(GL_TEXTURE_2D, 0);
+        toast(tr("There is no picture to use"));
+        return;
+    }
+    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    if (writeThumb(customThumbPath(library[static_cast<size_t>(clip)].name), pixels, width, height, true)) {
+        toast(tr("Thumbnail changed"));
+    } else {
+        toast(tr("The thumbnail could not be saved"));
+    }
+}
+
+void App::setCustomThumbFromImage(int clip, int imageClip) {
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || imageClip < 0 || static_cast<size_t>(clip) >= library.size() || static_cast<size_t>(imageClip) >= library.size()) {
+        return;
+    }
+    const ClipDef& image = library[static_cast<size_t>(imageClip)];
+    std::error_code ec;
+    const auto size = fs::file_size(fs::u8path(image.path), ec);
+    if (ec || size == 0 || size > 256u * 1024u * 1024u) {
+        toast(tr("The picture could not be read"));
+        return;
+    }
+    std::ifstream file(fs::u8path(image.path), std::ios::binary);
+    const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    SceneImage decoded;
+    std::string error;
+    if (!decodeMediaImage(bytes.data(), bytes.size(), 8192, 512u * 1024u * 1024u, decoded, error)) {
+        toast(tr("The picture could not be read"));
+        return;
+    }
+    if (writeThumb(customThumbPath(library[static_cast<size_t>(clip)].name), decoded.rgba, decoded.width, decoded.height, false)) {
+        toast(tr("Thumbnail changed"));
+    } else {
+        toast(tr("The thumbnail could not be saved"));
+    }
+}
+
+void App::resetCustomThumb(int clip) {
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+        return;
+    }
+    std::error_code ec;
+    fs::remove(customThumbPath(library[static_cast<size_t>(clip)].name), ec);
+}
+
+void App::drawThumbnailMenu(int clip, int row) {
+    if (!ImGui::BeginMenu(tr("Thumbnail"), clip >= 0)) {
+        return;
+    }
+    if (ImGui::MenuItem(tr("Use the current output picture"))) {
+        setCustomThumbFromTexture(clip, engine_.outputTexture());
+    }
+    if (ImGui::MenuItem(tr("Use the picture of this layer"), nullptr, false, engine_.layerLive(row))) {
+        setCustomThumbFromTexture(clip, engine_.layerPreview(row));
+    }
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (ImGui::BeginMenu(tr("Use an image from the library"))) {
+        int shown = 0;
+        for (int i = 0; i < static_cast<int>(library.size()) && shown < 200; ++i) {
+            const ClipDef& def = library[static_cast<size_t>(i)];
+            if (def.kind != ClipKind::ImageFile || def.path.empty()) {
+                continue;
+            }
+            ++shown;
+            if (ImGui::MenuItem(def.name.c_str())) {
+                setCustomThumbFromImage(clip, i);
+            }
+        }
+        if (shown == 0) {
+            ImGui::TextDisabled("%s", tr("There are no images in the library"));
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::MenuItem(tr("Back to the original thumbnail"), nullptr, false, hasCustomThumb(clip))) {
+        resetCustomThumb(clip);
+    }
+    ImGui::EndMenu();
+}
+
+void App::revealClipFile(int clip) {
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+        return;
+    }
+    const ClipDef& def = library[static_cast<size_t>(clip)];
+    std::error_code ec;
+    if (def.path.empty() || !fs::exists(fs::u8path(def.path), ec) || !platform::revealFile(def.path)) {
+        toast(tr("The file could not be shown"));
+    }
+}
+
+}

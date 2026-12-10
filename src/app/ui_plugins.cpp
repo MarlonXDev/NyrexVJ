@@ -1,9 +1,11 @@
 #include "app/app.hpp"
+#include "app/plugin_previews.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
 #include "core/official_plugins.hpp"
 #include "core/plugin_params.hpp"
+#include "core/sha256.hpp"
 #include "platform/platform.hpp"
 #include "render/effect_library.hpp"
 #include "render/ffgl_host.hpp"
@@ -394,6 +396,30 @@ void loadOfficialList() {
         } else {
             ok = official::parseIndex(std::string(result.body.begin(), result.body.end()), pluginPlatformKey(), index, error);
         }
+        if (ok) {
+            const std::filesystem::path cacheDir = pluginsFolder(userDataDir()).parent_path() / "cache";
+            for (const official::Entry& entry : index.plugins) {
+                if (!entry.hasPreview || state.cancel.load()) {
+                    continue;
+                }
+                const std::filesystem::path target = pluginpreviews::cachedIndexPreview(cacheDir, entry.id, entry.version);
+                std::error_code ec;
+                if (target.empty() || std::filesystem::exists(target, ec)) {
+                    continue;
+                }
+                std::filesystem::create_directories(target.parent_path(), ec);
+                const std::filesystem::path part = target.parent_path() / (entry.id + ".part");
+                platform::DownloadResult image;
+                const bool fetched = platform::httpDownload(entry.preview.url, pathToUtf8(part), official::kMaxPreviewBytes, [&state](unsigned long long, unsigned long long) {
+                    return !state.cancel.load();
+                }, image) && image.status == 200;
+                std::string hex;
+                if (fetched && std::filesystem::file_size(part, ec) == entry.preview.size && sha256FileHex(part, hex) && hex == entry.preview.sha256) {
+                    std::filesystem::rename(part, target, ec);
+                }
+                std::filesystem::remove(part, ec);
+            }
+        }
         std::lock_guard<std::mutex> lock(state.mutex);
         state.index = index;
         state.error = error;
@@ -498,9 +524,16 @@ void drawOfficialPlugins(PluginHost& host) {
         return;
     }
     const std::string language = languageCode(currentLanguage());
+    const std::filesystem::path previewCache = pluginsFolder(userDataDir()).parent_path() / "cache";
     for (const official::Entry& entry : index.plugins) {
         ImGui::PushID(entry.id.c_str());
         ImGui::Separator();
+        const unsigned int preview = entry.hasPreview ? pluginpreviews::texture(pluginpreviews::cachedIndexPreview(previewCache, entry.id, entry.version)) : 0u;
+        if (preview != 0) {
+            ImGui::Image(ui::texId(preview), ImVec2(ui::px(128.0f), ui::px(72.0f)), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+            ImGui::SameLine();
+        }
+        ImGui::BeginGroup();
         ImGui::TextUnformatted(entry.name.c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("%s", entry.version.c_str());
@@ -542,6 +575,7 @@ void drawOfficialPlugins(PluginHost& host) {
         } else {
             ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.55f, 1.0f), "%s %s", tr("Installed:"), have.c_str());
         }
+        ImGui::EndGroup();
         ImGui::PopID();
     }
 }
@@ -550,6 +584,12 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
     const std::string id = info.entry.manifest.id;
     const std::string folder = info.entry.directory.filename().string();
     ImGui::PushID(folder.c_str());
+    const unsigned int preview = pluginpreviews::texture(official::officialPreviewPath(info.entry.directory, id));
+    if (preview != 0) {
+        ImGui::Image(ui::texId(preview), ImVec2(ui::px(96.0f), ui::px(54.0f)), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        ImGui::SameLine();
+        ImGui::BeginGroup();
+    }
     ImGui::TextUnformatted(info.entry.manifest.name.empty() ? folder.c_str() : info.entry.manifest.name.c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("%s", info.entry.manifest.version.c_str());
@@ -557,6 +597,10 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
     const std::string category = pluginEffectiveCategory(info);
     if (!category.empty()) {
         ImGui::TextDisabled("%s: %s", tr("Category"), categoryLabel(category).c_str());
+    }
+    if (preview != 0) {
+        ImGui::TextColored(ui::kAccent, "%s", tr("Official plugin"));
+        ImGui::EndGroup();
     }
     if (!info.entry.manifest.requiredCapabilities.empty()) {
         std::string needs;

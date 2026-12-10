@@ -1142,10 +1142,14 @@ void App::drawClipPanel() {
     }
 
     const ClipDef& def = library[static_cast<size_t>(clip)];
-    ImGui::Image(ui::texId(engine_.clipThumbnail(clip)), ImVec2(112.0f, 63.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+    std::string officialName;
+    ImGui::Image(ui::texId(clipThumbnailTexture(clip, &officialName)), ImVec2(112.0f, 63.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
     ImGui::SameLine();
     ImGui::BeginGroup();
     ImGui::TextUnformatted(def.name.c_str());
+    if (!officialName.empty()) {
+        ImGui::TextColored(ui::kAccent, "%s · %s", officialName.c_str(), tr("Official plugin"));
+    }
     ImGui::TextDisabled("%s", ui::cellLabel(selectedLayer_, selectedColumn_).c_str());
     if (def.kind == ClipKind::SpoutSource) {
         ImGui::TextColored(ui::kAccent, "%s", tr("Spout input"));

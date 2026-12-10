@@ -182,6 +182,18 @@ bool parseIndex(const std::string& text, const std::string& platform, Index& out
                 }
             }
         }
+        const auto preview = item.find("preview");
+        if (preview != item.end() && preview->is_object()) {
+            Download image;
+            const auto size = preview->find("size");
+            if (readString(*preview, "url", 400, true, image.url) && safeDownloadUrl(image.url) && readString(*preview, "sha256", 64, true, image.sha256) && lowerHex(image.sha256, 64) && size != preview->end() && size->is_number_unsigned()) {
+                image.size = size->get<unsigned long long>();
+                if (image.size > 0 && image.size <= kMaxPreviewBytes) {
+                    entry.preview = image;
+                    entry.hasPreview = true;
+                }
+            }
+        }
         out.plugins.push_back(entry);
     }
     return true;
@@ -257,6 +269,17 @@ bool installFromZip(const fs::path& zip, const fs::path& pluginsDir, const Entry
         error = "The downloaded plugin does not match the list of official plugins";
         return false;
     }
+    {
+        fs::remove(folder / "official.json", ec);
+        nlohmann::json marker = {{"id", entry.id}, {"version", entry.version}};
+        std::ofstream out(folder / "official.json", std::ios::binary | std::ios::trunc);
+        out << marker.dump(2) << "\n";
+        if (!out) {
+            fs::remove_all(staging, ec);
+            error = "The plugin could not be unpacked";
+            return false;
+        }
+    }
     fs::path target = pluginsDir / entry.id;
     size_t folders = 0;
     for (const PluginEntry& existing : scanPlugins(pluginsDir)) {
@@ -294,6 +317,32 @@ bool installFromZip(const fs::path& zip, const fs::path& pluginsDir, const Entry
     fs::remove_all(staging, ec);
     fs::remove_all(backup, ec);
     return true;
+}
+
+bool isOfficialInstall(const fs::path& pluginDir, const std::string& id) {
+    std::error_code ec;
+    const fs::path path = pluginDir / "official.json";
+    const auto size = fs::file_size(path, ec);
+    if (ec || size > 4096) {
+        return false;
+    }
+    std::ifstream file(path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    const nlohmann::json json = nlohmann::json::parse(text, nullptr, false);
+    return json.is_object() && json.contains("id") && json["id"].is_string() && json["id"].get<std::string>() == id;
+}
+
+fs::path officialPreviewPath(const fs::path& pluginDir, const std::string& id) {
+    if (!isOfficialInstall(pluginDir, id)) {
+        return {};
+    }
+    std::error_code ec;
+    const fs::path path = pluginDir / "preview.png";
+    const auto size = fs::file_size(path, ec);
+    if (ec || size == 0 || size > kMaxPreviewBytes) {
+        return {};
+    }
+    return path;
 }
 
 }

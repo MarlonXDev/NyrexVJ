@@ -241,6 +241,8 @@ private:
     void takeSnapshot();
     void renderClipToFile(int layer, int column);
     void placeSnapshot();
+    void copyOutputPicture();
+    void pastePictureIntoCell(int layer, int column);
     void crossfaderJump(float target);
     void crossfaderButton(float target, bool clicked);
     void drawKeyboardView();
@@ -275,6 +277,15 @@ private:
     void queueDroppedFiles(const std::vector<std::string>& paths);
     void serviceImports();
     void drawClipTile(int index, const ImVec2& size);
+    unsigned int clipThumbnailTexture(int clip, std::string* officialName = nullptr);
+    std::filesystem::path customThumbPath(const std::string& clipName) const;
+    bool hasCustomThumb(int clip) const;
+    unsigned int customThumbTexture(int clip);
+    void setCustomThumbFromTexture(int clip, unsigned int texture);
+    void setCustomThumbFromImage(int clip, int imageClip);
+    void resetCustomThumb(int clip);
+    void drawThumbnailMenu(int clip, int row);
+    void revealClipFile(int clip);
     void loadLibraryMeta();
     void saveLibraryMeta();
     void drawLibraryPopups();
@@ -660,6 +671,7 @@ private:
     int clipClockLayer_ = -1;
     std::string snapshotName_;
     int snapshotLayer_ = 0;
+    int snapshotColumn_ = -1;
     bool placeIsRecording_ = false;
     bool recordArmed_ = false;
     double recordArmBeat_ = 0.0;

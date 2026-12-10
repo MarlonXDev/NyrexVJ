@@ -613,6 +613,107 @@ bool openFolder(const std::string& path) {
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
 }
 
+bool copyImageToClipboard(const std::vector<unsigned char>& rgba, int width, int height, const std::string&) {
+    if (width <= 0 || height <= 0 || rgba.size() < static_cast<size_t>(width) * static_cast<size_t>(height) * 4u) {
+        return false;
+    }
+    const size_t pixelBytes = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, sizeof(BITMAPINFOHEADER) + pixelBytes);
+    if (memory == nullptr) {
+        return false;
+    }
+    auto* header = static_cast<BITMAPINFOHEADER*>(GlobalLock(memory));
+    if (header == nullptr) {
+        GlobalFree(memory);
+        return false;
+    }
+    *header = BITMAPINFOHEADER{};
+    header->biSize = sizeof(BITMAPINFOHEADER);
+    header->biWidth = width;
+    header->biHeight = height;
+    header->biPlanes = 1;
+    header->biBitCount = 32;
+    header->biCompression = BI_RGB;
+    auto* pixels = reinterpret_cast<unsigned char*>(header + 1);
+    for (int y = 0; y < height; ++y) {
+        const unsigned char* src = rgba.data() + static_cast<size_t>(height - 1 - y) * static_cast<size_t>(width) * 4u;
+        unsigned char* dst = pixels + static_cast<size_t>(y) * static_cast<size_t>(width) * 4u;
+        for (int x = 0; x < width; ++x) {
+            dst[x * 4 + 0] = src[x * 4 + 2];
+            dst[x * 4 + 1] = src[x * 4 + 1];
+            dst[x * 4 + 2] = src[x * 4 + 0];
+            dst[x * 4 + 3] = 255;
+        }
+    }
+    GlobalUnlock(memory);
+    if (!OpenClipboard(nullptr)) {
+        GlobalFree(memory);
+        return false;
+    }
+    EmptyClipboard();
+    const bool ok = SetClipboardData(CF_DIB, memory) != nullptr;
+    CloseClipboard();
+    if (!ok) {
+        GlobalFree(memory);
+    }
+    return ok;
+}
+
+bool readClipboardImage(ClipboardImage& out) {
+    out = ClipboardImage{};
+    if (!IsClipboardFormatAvailable(CF_DIB) || !OpenClipboard(nullptr)) {
+        return false;
+    }
+    bool ok = false;
+    HANDLE handle = GetClipboardData(CF_DIB);
+    if (handle != nullptr) {
+        const SIZE_T total = GlobalSize(handle);
+        const auto* header = static_cast<const BITMAPINFOHEADER*>(GlobalLock(handle));
+        if (header != nullptr && total >= sizeof(BITMAPINFOHEADER) && header->biSize >= sizeof(BITMAPINFOHEADER) && header->biWidth > 0 && header->biWidth <= 16384 && header->biHeight != 0 && std::abs(header->biHeight) <= 16384 && header->biPlanes == 1 && (header->biBitCount == 32 || header->biBitCount == 24) && (header->biCompression == BI_RGB || header->biCompression == BI_BITFIELDS)) {
+            const int width = header->biWidth;
+            const int height = std::abs(header->biHeight);
+            const bool bottomUp = header->biHeight > 0;
+            const size_t bytesPerPixel = header->biBitCount / 8u;
+            const size_t stride = (static_cast<size_t>(width) * bytesPerPixel + 3u) & ~static_cast<size_t>(3u);
+            size_t offset = header->biSize;
+            if (header->biCompression == BI_BITFIELDS && header->biSize == sizeof(BITMAPINFOHEADER)) {
+                offset += 12;
+            }
+            if (offset + stride * static_cast<size_t>(height) <= total) {
+                const auto* base = reinterpret_cast<const unsigned char*>(header) + offset;
+                out.width = width;
+                out.height = height;
+                out.rgba.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+                for (int y = 0; y < height; ++y) {
+                    const unsigned char* src = base + stride * static_cast<size_t>(bottomUp ? height - 1 - y : y);
+                    unsigned char* dst = out.rgba.data() + static_cast<size_t>(y) * static_cast<size_t>(width) * 4u;
+                    for (int x = 0; x < width; ++x) {
+                        dst[x * 4 + 0] = src[x * bytesPerPixel + 2];
+                        dst[x * 4 + 1] = src[x * bytesPerPixel + 1];
+                        dst[x * 4 + 2] = src[x * bytesPerPixel + 0];
+                        dst[x * 4 + 3] = 255;
+                    }
+                }
+                ok = true;
+            }
+        }
+        if (header != nullptr) {
+            GlobalUnlock(handle);
+        }
+    }
+    CloseClipboard();
+    return ok;
+}
+
+bool revealFile(const std::string& path) {
+    std::wstring wide = widen(path);
+    if (wide.find(L'"') != std::wstring::npos) {
+        return false;
+    }
+    const std::wstring arguments = L"/select,\"" + wide + L"\"";
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", L"explorer.exe", arguments.c_str(), nullptr, SW_SHOWNORMAL)) > 32;
+}
+
 unsigned long long availableMemoryBytes() {
     MEMORYSTATUSEX memory{};
     memory.dwLength = sizeof(memory);

@@ -79,6 +79,18 @@ bool openUrl(const std::string&) {
 bool openFolder(const std::string&) {
     return false;
 }
+
+bool revealFile(const std::string&) {
+    return false;
+}
+
+bool copyImageToClipboard(const std::vector<unsigned char>&, int, int, const std::string&) {
+    return false;
+}
+
+bool readClipboardImage(ClipboardImage&) {
+    return false;
+}
 #endif
 
 size_t processMemoryBytes() {

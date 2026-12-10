@@ -47,6 +47,11 @@ void meter(float peak) {
 void drawStrip(AudioStrip& strip, bool withSolo, float peak) {
     ui::sliderFloat(tr("Level"), &strip.gainDb, kMinStripDb, kMaxStripDb, "%.1f dB");
     ImGui::SetItemTooltip("%s", tr("-60 dB is silent. 0 dB leaves the sound as it is."));
+    ui::sliderFloat(tr("Pan"), &strip.pan, -1.0f, 1.0f, strip.pan == 0.0f ? "C" : (strip.pan < 0.0f ? "L %.2f" : "R %.2f"));
+    ImGui::SetItemTooltip("%s", tr("Moves the sound to the left or the right. A double click puts it back in the middle."));
+    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        strip.pan = 0.0f;
+    }
     ui::toggleButton(tr("Mute"), strip.mute);
     if (withSolo) {
         ImGui::SameLine();

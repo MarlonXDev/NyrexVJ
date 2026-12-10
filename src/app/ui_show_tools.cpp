@@ -1,4 +1,6 @@
 #include "app/app.hpp"
+#include <fstream>
+#include "scene3d/image_decode.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/clip_clock.hpp"
@@ -194,6 +196,73 @@ void App::takeSnapshot() {
     logLine("Snapshot saved to " + file.string());
 }
 
+void App::copyOutputPicture() {
+    const GLuint texture = engine_.outputTexture();
+    const int width = engine_.width();
+    const int height = engine_.height();
+    if (texture == 0 || width <= 0 || height <= 0) {
+        toast(tr("There is no picture to copy"));
+        return;
+    }
+    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    std::vector<unsigned char> topDown(pixels.size());
+    const size_t row = static_cast<size_t>(width) * 4u;
+    for (int y = 0; y < height; ++y) {
+        std::copy_n(pixels.data() + static_cast<size_t>(height - 1 - y) * row, row, topDown.data() + static_cast<size_t>(y) * row);
+    }
+    for (size_t i = 3; i < topDown.size(); i += 4) {
+        topDown[i] = 255;
+    }
+    std::error_code ec;
+    const std::filesystem::path folder = std::filesystem::path(userDataDir()) / "cache";
+    std::filesystem::create_directories(folder, ec);
+    const std::filesystem::path file = folder / "clipboard.png";
+    const bool written = stbi_write_png(file.string().c_str(), width, height, 4, topDown.data(), width * 4) != 0;
+    if (written && platform::copyImageToClipboard(topDown, width, height, file.string())) {
+        toast(tr("Output picture copied"));
+    } else {
+        toast(tr("The picture could not be copied"));
+    }
+}
+
+void App::pastePictureIntoCell(int layerIndex, int column) {
+    platform::ClipboardImage image;
+    if (!platform::readClipboardImage(image)) {
+        toast(tr("There is no picture in the clipboard"));
+        return;
+    }
+    std::error_code ec;
+    const std::filesystem::path folder = std::filesystem::path(userDataDir()) / "snapshots";
+    std::filesystem::create_directories(folder, ec);
+    const std::string name = "Pasted " + snapshotStamp();
+    const std::filesystem::path file = folder / (name + ".png");
+    bool written = false;
+    if (!image.png.empty()) {
+        SceneImage decoded;
+        std::string error;
+        if (decodeMediaImage(image.png.data(), image.png.size(), 16384, 1024u * 1024u * 1024u, decoded, error)) {
+            std::ofstream out(file, std::ios::binary | std::ios::trunc);
+            out.write(reinterpret_cast<const char*>(image.png.data()), static_cast<std::streamsize>(image.png.size()));
+            written = static_cast<bool>(out);
+        }
+    } else if (image.width > 0 && image.height > 0) {
+        written = stbi_write_png(file.string().c_str(), image.width, image.height, 4, image.rgba.data(), image.width * 4) != 0;
+    }
+    if (!written) {
+        toast(tr("The picture in the clipboard could not be read"));
+        return;
+    }
+    snapshotName_ = name;
+    snapshotLayer_ = std::clamp(layerIndex, 0, kLayerCount - 1);
+    snapshotColumn_ = column;
+    placeIsRecording_ = false;
+    queueDroppedFiles({file.string()});
+}
+
 void App::placeSnapshot() {
     if (snapshotName_.empty()) {
         return;
@@ -204,12 +273,16 @@ void App::placeSnapshot() {
     }
     Layer& layer = engine_.comp.layers[static_cast<size_t>(snapshotLayer_)];
     int free = -1;
-    for (int c = 0; c < kColumnCount; ++c) {
+    if (snapshotColumn_ >= 0 && snapshotColumn_ < kColumnCount && layer.cells[static_cast<size_t>(snapshotColumn_)] < 0) {
+        free = snapshotColumn_;
+    }
+    for (int c = 0; c < kColumnCount && free < 0; ++c) {
         if (layer.cells[static_cast<size_t>(c)] < 0) {
             free = c;
             break;
         }
     }
+    snapshotColumn_ = -1;
     if (free < 0) {
         toast(std::string(placeIsRecording_ ? tr("Recording added to the library, layer is full: ") : tr("Snapshot added to the library, layer is full: ")) + snapshotName_);
     } else {

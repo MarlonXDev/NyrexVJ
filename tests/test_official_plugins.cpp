@@ -126,6 +126,18 @@ int main() {
     CHECK(!index.plugins[0].available);
     CHECK(!official::parseIndex("{\"schema\":2,\"plugins\":[]}", pluginPlatformKey(), index, error) && !error.empty());
     CHECK(!official::parseIndex("not json", pluginPlatformKey(), index, error));
+    {
+        const std::string previewUrl = std::string(official::kDownloadPrefix) + "plugins-9/good-1.0-preview.png";
+        const std::string withPreview = "{\"schema\":1,\"plugins\":[{\"id\":\"good\",\"name\":\"x\",\"version\":\"1.0\",\"preview\":{\"url\":\"" + previewUrl + "\",\"size\":500,\"sha256\":\"" + sha + "\"}}]}";
+        CHECK(official::parseIndex(withPreview, pluginPlatformKey(), index, error));
+        CHECK(index.plugins.size() == 1 && index.plugins[0].hasPreview && index.plugins[0].preview.size == 500 && index.plugins[0].preview.url == previewUrl);
+        const std::string evilPreview = "{\"schema\":1,\"plugins\":[{\"id\":\"good\",\"name\":\"x\",\"version\":\"1.0\",\"preview\":{\"url\":\"https://example.com/a.png\",\"size\":500,\"sha256\":\"" + sha + "\"}}]}";
+        CHECK(official::parseIndex(evilPreview, pluginPlatformKey(), index, error));
+        CHECK(index.plugins.size() == 1 && !index.plugins[0].hasPreview);
+        const std::string hugePreview = "{\"schema\":1,\"plugins\":[{\"id\":\"good\",\"name\":\"x\",\"version\":\"1.0\",\"preview\":{\"url\":\"" + previewUrl + "\",\"size\":99999999,\"sha256\":\"" + sha + "\"}}]}";
+        CHECK(official::parseIndex(hugePreview, pluginPlatformKey(), index, error));
+        CHECK(index.plugins.size() == 1 && !index.plugins[0].hasPreview);
+    }
     CHECK(official::parseIndex("{\"schema\":1,\"plugins\":[{\"id\":\"Bad Id\",\"name\":\"x\",\"version\":\"1.0\"},{\"id\":\"good\",\"name\":\"x\",\"version\":\"1.0\"},{\"id\":\"good\",\"name\":\"y\",\"version\":\"1.0\"}]}", pluginPlatformKey(), index, error));
     CHECK(index.plugins.size() == 1 && index.plugins[0].id == "good");
 
@@ -165,6 +177,21 @@ int main() {
     CHECK(fs::exists(plugins / "nyrexvj-test" / library));
     CHECK(!fs::exists(plugins / "other"));
     CHECK(!fs::exists(root / "cache" / "plugin-install" / "nyrexvj-test-new"));
+    CHECK(official::isOfficialInstall(plugins / "nyrexvj-test", "nyrexvj-test"));
+    CHECK(!official::isOfficialInstall(plugins / "nyrexvj-test", "other-id"));
+    CHECK(official::officialPreviewPath(plugins / "nyrexvj-test", "nyrexvj-test").empty());
+    {
+        std::ofstream file(plugins / "nyrexvj-test" / "preview.png", std::ios::binary);
+        file << "png";
+    }
+    CHECK(official::officialPreviewPath(plugins / "nyrexvj-test", "nyrexvj-test") == plugins / "nyrexvj-test" / "preview.png");
+    fs::create_directories(plugins / "selfmade");
+    {
+        std::ofstream file(plugins / "selfmade" / "preview.png", std::ios::binary);
+        file << "png";
+    }
+    CHECK(official::officialPreviewPath(plugins / "selfmade", "selfmade").empty());
+    fs::remove_all(plugins / "selfmade", ec);
 
     fs::create_directories(plugins / "renamed");
     fs::rename(plugins / "nyrexvj-test", plugins / "renamed" / "x", ec);

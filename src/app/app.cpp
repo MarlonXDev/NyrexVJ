@@ -1893,6 +1893,9 @@ void App::drawMenuBar() {
         if (ImGui::MenuItem(tr("Snapshot into a clip"))) {
             takeSnapshot();
         }
+        if (ImGui::MenuItem(tr("Copy the output picture"))) {
+            copyOutputPicture();
+        }
         if (ImGui::MenuItem(tr("Offline render..."), nullptr, offlineOpen_)) {
             offlineOpen_ = !offlineOpen_;
         }

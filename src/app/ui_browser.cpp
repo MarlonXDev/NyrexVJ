@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/plugin_previews.hpp"
 
 #include "app/ui_common.hpp"
 #include "app/ui_hdr.hpp"
@@ -804,6 +805,24 @@ void App::addEffectToMaster(int effect) {
     toast(tr("All effect slots are used"));
 }
 
+unsigned int App::clipThumbnailTexture(int clip, std::string* officialName) {
+    const unsigned int custom = customThumbTexture(clip);
+    if (custom != 0) {
+        return custom;
+    }
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (clip >= 0 && static_cast<size_t>(clip) < library.size() && plugins_) {
+        const ClipDef& def = library[static_cast<size_t>(clip)];
+        if (def.kind == ClipKind::PluginSource) {
+            const unsigned int texture = pluginpreviews::frameSlotTexture(*plugins_, def.sceneIndex, officialName);
+            if (texture != 0) {
+                return texture;
+            }
+        }
+    }
+    return engine_.clipThumbnail(clip);
+}
+
 void App::drawClipTile(int index, const ImVec2& size) {
     const std::vector<ClipDef>& library = clipLibrary();
     const ClipDef& clip = library[static_cast<size_t>(index)];
@@ -818,9 +837,10 @@ void App::drawClipTile(int index, const ImVec2& size) {
     const ImVec2 imageMax(pos.x + size.x, pos.y + size.y - labelHeight);
     const ImVec2 max(pos.x + size.x, pos.y + size.y);
     draw->AddRectFilled(pos, max, ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), 3.0f);
-    draw->AddImage(ui::texId(engine_.clipThumbnail(index)), pos, imageMax, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
+    std::string officialName;
+    draw->AddImage(ui::texId(clipThumbnailTexture(index, &officialName)), pos, imageMax, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
     draw->PushClipRect(ImVec2(pos.x, imageMax.y), max, true);
-    draw->AddText(ImVec2(pos.x + 6.0f, imageMax.y + 3.0f), IM_COL32(230, 230, 235, 255), clip.name.c_str());
+    draw->AddText(ImVec2(pos.x + 6.0f, imageMax.y + 3.0f), IM_COL32(230, 230, 235, 255), officialName.empty() ? clip.name.c_str() : officialName.c_str());
     draw->PopClipRect();
     if (isNewClip(clip.name)) {
         const float tagSize = ImGui::GetFontSize() * 0.66f;
@@ -927,7 +947,7 @@ void App::drawClipTile(int index, const ImVec2& size) {
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
         ImGui::SetDragDropPayload("NVJ_CLIP", &index, sizeof(int));
-        ImGui::Image(ui::texId(engine_.clipThumbnail(index)), ImVec2(ui::px(96.0f), ui::px(54.0f)), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        ImGui::Image(ui::texId(clipThumbnailTexture(index)), ImVec2(ui::px(96.0f), ui::px(54.0f)), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
         ImGui::TextUnformatted(clip.name.c_str());
         ImGui::EndDragDropSource();
     } else if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {

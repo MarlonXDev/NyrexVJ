@@ -61,6 +61,7 @@ private:
     Biquad high_;
     Biquad filter_;
     float gain_ = 0.0f;
+    float gainRight_ = 1.0f;
     bool gainValid_ = false;
 };
 

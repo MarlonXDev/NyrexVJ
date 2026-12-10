@@ -439,7 +439,7 @@ void App::drawDeck() {
                 ImDrawList* draw = ImGui::GetWindowDrawList();
                 ImVec2 max(pos.x + size.x, pos.y + size.y);
                 if (clip >= 0) {
-                    GLuint texture = (active && engine_.layerLive(row)) ? engine_.layerPreview(row) : engine_.clipThumbnail(clip);
+                    GLuint texture = (active && engine_.layerLive(row)) ? engine_.layerPreview(row) : clipThumbnailTexture(clip);
                     ImU32 tint = (active && !engine_.layerLive(row)) ? IM_COL32(110, 110, 110, 255) : IM_COL32_WHITE;
                     const ImVec2 thumbMax = max;
                     const float barTop = max.y - labelH;
@@ -595,8 +595,17 @@ void App::drawDeck() {
                         selectedColumn_ = c;
                         pasteSelection();
                     }
+                    if (ImGui::MenuItem(tr("Paste a picture from the clipboard"), nullptr, false, clip < 0)) {
+                        pastePictureIntoCell(row, c);
+                    }
                     if (ImGui::MenuItem(tr("Render this clip to a video file..."), nullptr, false, clip >= 0)) {
                         renderClipToFile(row, c);
+                    }
+                    drawThumbnailMenu(clip, row);
+                    if (clip >= 0 && !library[static_cast<size_t>(clip)].path.empty()) {
+                        if (ImGui::MenuItem(tr("Show the file in its folder"))) {
+                            revealClipFile(clip);
+                        }
                     }
                     ImGui::Separator();
                     if (ImGui::BeginMenu(tr("Assign clip"))) {
@@ -661,7 +670,7 @@ void App::drawPreview() {
         engine_.requestPreview(selectedLayer_, selectedColumn_);
         texture = engine_.previewTexture();
         if (!texture) {
-            texture = engine_.clipThumbnail(clip);
+            texture = clipThumbnailTexture(clip);
         }
     }
 

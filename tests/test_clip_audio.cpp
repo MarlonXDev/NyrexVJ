@@ -1317,10 +1317,36 @@ void testFiles() {
     }
 }
 
+void testPan() {
+    StripDsp dsp;
+    dsp.prepare(kClipAudioRate);
+    AudioStrip strip;
+    strip.pan = -1.0f;
+    std::vector<float> block(480 * 2, 1.0f);
+    dsp.process(strip, true, block.data(), 480);
+    CHECK(block[0] == 1.0f && block[1] == 0.0f);
+    CHECK(block[2 * 479] == 1.0f && block[2 * 479 + 1] == 0.0f);
+    strip.pan = 0.5f;
+    std::fill(block.begin(), block.end(), 1.0f);
+    dsp.process(strip, true, block.data(), 480);
+    CHECK(std::fabs(block[2 * 479] - 0.5f) < 1e-6f && block[2 * 479 + 1] == 1.0f);
+    double biggestStep = 0.0;
+    for (size_t i = 1; i < 480; ++i) {
+        biggestStep = std::max(biggestStep, static_cast<double>(std::fabs(block[2 * i + 1] - block[2 * (i - 1) + 1])));
+    }
+    CHECK(biggestStep < 0.01);
+    AudioStrip wild;
+    wild.pan = 7.0f;
+    CHECK(sanitisedStrip(wild).pan == 1.0f);
+    wild.pan = std::numeric_limits<float>::quiet_NaN();
+    CHECK(sanitisedStrip(wild).pan == 0.0f);
+}
+
 int main() {
     testTypes();
     testFilters();
     testGainRamp();
+    testPan();
     testLimiter();
     testResampler();
     testVoice();

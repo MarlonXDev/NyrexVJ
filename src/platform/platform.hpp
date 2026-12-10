@@ -48,6 +48,15 @@ bool relaunchSelf();
 void cleanupOldBinary();
 bool openUrl(const std::string& url);
 bool openFolder(const std::string& path);
+bool revealFile(const std::string& path);
+struct ClipboardImage {
+    std::vector<unsigned char> png;
+    std::vector<unsigned char> rgba;
+    int width = 0;
+    int height = 0;
+};
+bool copyImageToClipboard(const std::vector<unsigned char>& rgbaTopDown, int width, int height, const std::string& pngPath);
+bool readClipboardImage(ClipboardImage& out);
 size_t processMemoryBytes();
 unsigned long long availableMemoryBytes();
 double processCpuSeconds();

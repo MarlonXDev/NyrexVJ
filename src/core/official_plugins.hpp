@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <filesystem>
 #include <map>
 #include <string>
@@ -29,6 +31,8 @@ struct Entry {
     std::map<std::string, std::string> description;
     Download download;
     bool available = false;
+    Download preview;
+    bool hasPreview = false;
 };
 
 struct Index {
@@ -41,5 +45,8 @@ int compareVersions(const std::string& a, const std::string& b);
 bool validVersion(const std::string& version);
 std::string localizedDescription(const Entry& entry, const std::string& languageCode);
 bool installFromZip(const std::filesystem::path& zip, const std::filesystem::path& pluginsDir, const Entry& entry, std::string& error);
+bool isOfficialInstall(const std::filesystem::path& pluginDir, const std::string& id);
+std::filesystem::path officialPreviewPath(const std::filesystem::path& pluginDir, const std::string& id);
+constexpr std::uintmax_t kMaxPreviewBytes = 2u * 1024u * 1024u;
 
 }

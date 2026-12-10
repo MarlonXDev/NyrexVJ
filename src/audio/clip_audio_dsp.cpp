@@ -183,28 +183,35 @@ void StripDsp::process(const AudioStrip& strip, bool audible, float* stereo, siz
             high_.process(stereo, frames);
         }
     }
-    const float target = audible ? dbToGain(strip.gainDb) : 0.0f;
+    const float base = audible ? dbToGain(strip.gainDb) : 0.0f;
+    const float pan = std::clamp(strip.pan, -1.0f, 1.0f);
+    const float targetLeft = base * (pan > 0.0f ? 1.0f - pan : 1.0f);
+    const float targetRight = base * (pan < 0.0f ? 1.0f + pan : 1.0f);
     if (!gainValid_) {
-        gain_ = target;
+        gain_ = targetLeft;
+        gainRight_ = targetRight;
         gainValid_ = true;
     }
-    if (gain_ == target) {
-        if (target != 1.0f) {
-            for (size_t i = 0; i < frames * 2; ++i) {
-                stereo[i] *= target;
+    if (gain_ == targetLeft && gainRight_ == targetRight) {
+        if (targetLeft != 1.0f || targetRight != 1.0f) {
+            for (size_t n = 0; n < frames; ++n) {
+                stereo[2 * n] *= targetLeft;
+                stereo[2 * n + 1] *= targetRight;
             }
         }
         return;
     }
-    const float start = gain_;
-    const float span = target - start;
+    const float startLeft = gain_;
+    const float startRight = gainRight_;
     const float inverse = 1.0f / static_cast<float>(frames);
     for (size_t n = 0; n < frames; ++n) {
-        const float g = n + 1 == frames ? target : start + span * (static_cast<float>(n + 1) * inverse);
-        stereo[2 * n] *= g;
-        stereo[2 * n + 1] *= g;
+        const bool last = n + 1 == frames;
+        const float t = static_cast<float>(n + 1) * inverse;
+        stereo[2 * n] *= last ? targetLeft : startLeft + (targetLeft - startLeft) * t;
+        stereo[2 * n + 1] *= last ? targetRight : startRight + (targetRight - startRight) * t;
     }
-    gain_ = target;
+    gain_ = targetLeft;
+    gainRight_ = targetRight;
 }
 
 void Limiter::prepare(int rate) {

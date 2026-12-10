@@ -354,6 +354,9 @@ json audioStripToJson(const AudioStrip& strip) {
         node["filter"] = stripFilterName(strip.filter);
         node["filterHz"] = strip.filterHz;
     }
+    if (strip.pan != 0.0f) {
+        node["pan"] = strip.pan;
+    }
     return node;
 }
 
@@ -370,6 +373,7 @@ AudioStrip audioStripFromJson(const json& node) {
     strip.eqHighDb = readNumber(node, "eqHighDb", 0.0f, -kMaxEqDb, kMaxEqDb);
     strip.filter = stripFilterFromName(readString(node, "filter"));
     strip.filterHz = readNumber(node, "filterHz", 1000.0f, kMinFilterHz, kMaxFilterHz);
+    strip.pan = readNumber(node, "pan", 0.0f, -1.0f, 1.0f);
     return sanitisedStrip(strip);
 }
 

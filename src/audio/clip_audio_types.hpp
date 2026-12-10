@@ -51,6 +51,7 @@ struct AudioStrip {
     float eqHighDb = 0.0f;
     StripFilter filter = StripFilter::Off;
     float filterHz = 1000.0f;
+    float pan = 0.0f;
 
     bool operator==(const AudioStrip&) const = default;
     bool isDefault() const { return *this == AudioStrip{}; }

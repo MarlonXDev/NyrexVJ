@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -523,6 +524,123 @@ bool openUrl(const std::string& url) {
 
 bool openFolder(const std::string& path) {
     return spawnDetached("xdg-open", path);
+}
+
+namespace {
+
+bool spawnArgs(const std::vector<std::string>& args, bool detach) {
+    if (args.empty() || !commandExists(args[0].c_str())) {
+        return false;
+    }
+    std::vector<char*> argv;
+    for (const std::string& arg : args) {
+        argv.push_back(const_cast<char*>(arg.c_str()));
+    }
+    argv.push_back(nullptr);
+    const pid_t first = fork();
+    if (first < 0) {
+        return false;
+    }
+    if (first == 0) {
+        if (detach && fork() != 0) {
+            _exit(0);
+        }
+        if (detach) {
+            setsid();
+        }
+        const int null = open("/dev/null", O_RDWR);
+        if (null >= 0) {
+            dup2(null, 0);
+            dup2(null, 1);
+            dup2(null, 2);
+            if (null > 2) {
+                close(null);
+            }
+        }
+        execvp(argv[0], argv.data());
+        _exit(127);
+    }
+    int status = 0;
+    waitpid(first, &status, 0);
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
+bool captureOutput(const std::vector<std::string>& args, std::vector<unsigned char>& out, size_t maxBytes) {
+    out.clear();
+    if (args.empty() || !commandExists(args[0].c_str())) {
+        return false;
+    }
+    int fds[2];
+    if (pipe(fds) != 0) {
+        return false;
+    }
+    std::vector<char*> argv;
+    for (const std::string& arg : args) {
+        argv.push_back(const_cast<char*>(arg.c_str()));
+    }
+    argv.push_back(nullptr);
+    const pid_t child = fork();
+    if (child < 0) {
+        close(fds[0]);
+        close(fds[1]);
+        return false;
+    }
+    if (child == 0) {
+        dup2(fds[1], 1);
+        close(fds[0]);
+        close(fds[1]);
+        const int null = open("/dev/null", O_RDWR);
+        if (null >= 0) {
+            dup2(null, 0);
+            dup2(null, 2);
+        }
+        execvp(argv[0], argv.data());
+        _exit(127);
+    }
+    close(fds[1]);
+    unsigned char buffer[65536];
+    bool tooLarge = false;
+    for (;;) {
+        const ssize_t got = read(fds[0], buffer, sizeof(buffer));
+        if (got <= 0) {
+            break;
+        }
+        if (out.size() + static_cast<size_t>(got) > maxBytes) {
+            tooLarge = true;
+            break;
+        }
+        out.insert(out.end(), buffer, buffer + got);
+    }
+    close(fds[0]);
+    if (tooLarge) {
+        kill(child, SIGKILL);
+    }
+    int status = 0;
+    waitpid(child, &status, 0);
+    return !tooLarge && WIFEXITED(status) && WEXITSTATUS(status) == 0 && !out.empty();
+}
+
+}
+
+bool copyImageToClipboard(const std::vector<unsigned char>&, int, int, const std::string& pngPath) {
+    if (std::getenv("WAYLAND_DISPLAY") != nullptr && commandExists("wl-copy")) {
+        return spawnArgs({"sh", "-c", "exec wl-copy --type image/png < \"$0\"", pngPath}, true);
+    }
+    return spawnArgs({"xclip", "-selection", "clipboard", "-t", "image/png", "-i", pngPath}, true);
+}
+
+bool readClipboardImage(ClipboardImage& out) {
+    out = ClipboardImage{};
+    const size_t limit = 128u * 1024u * 1024u;
+    if (std::getenv("WAYLAND_DISPLAY") != nullptr && captureOutput({"wl-paste", "--no-newline", "--type", "image/png"}, out.png, limit)) {
+        return true;
+    }
+    return captureOutput({"xclip", "-selection", "clipboard", "-t", "image/png", "-o"}, out.png, limit);
+}
+
+bool revealFile(const std::string& path) {
+    const std::filesystem::path file(path);
+    return spawnDetached("xdg-open", file.parent_path().string());
 }
 
 }

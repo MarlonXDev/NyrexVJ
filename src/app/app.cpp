@@ -1,9 +1,14 @@
 #include "app/app.hpp"
+#include "core/color_lut.hpp"
 #include "app/color_tools.hpp"
 #include "nyrexvj_build_info.h"
 #include "render/ffgl_host.hpp"
 #include "app/audio_plugin_sync.hpp"
 #include "media/depth_model.hpp"
+#include "render/shader_source.hpp"
+#include "scene3d/scene_doc.hpp"
+#include "audio/clip_audio_source.hpp"
+#include "media/media_image.hpp"
 #include "app/shortcut_keys.hpp"
 #include "control/plugin_sync_session.hpp"
 
@@ -51,6 +56,14 @@ Composition emptyComposition() {
 
 }
 
+void App::applyCellDefaults() {
+    CellDefaults& defaults = cellDefaults();
+    defaults.playback = ClipPlayback{};
+    defaults.playback.loop = loopModeFromName(settings_.defaultLoop);
+    defaults.transport = ClipTransport{};
+    defaults.transport.start = startModeFromName(settings_.defaultStart);
+}
+
 bool App::init(GLFWwindow* window, const StartOptions& options) {
     window_ = window;
     static App* dropTarget = nullptr;
@@ -77,6 +90,23 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
 
     loadSettings(settings_);
     colortools::setPaletteStorage(&settings_.colorPalette);
+    api_.setThumbnailSource([this](int clip) { return clipThumbnailPng(clip); });
+    api_.setImporter([this](const std::vector<std::string>& paths) {
+        std::vector<std::string> accepted;
+        for (const std::string& path : paths) {
+            std::error_code ec;
+            const std::filesystem::path file = std::filesystem::u8path(path);
+            if (file.is_absolute() && std::filesystem::is_regular_file(file, ec) && (isImageFileName(pathToUtf8(file.filename())) || isVideoFileName(pathToUtf8(file.filename())) || isAudioFileName(path) || isModelAssetName(pathToUtf8(file.filename())) || isShaderFileName(pathToUtf8(file.filename())))) {
+                accepted.push_back(path);
+            }
+        }
+        if (!accepted.empty()) {
+            queueDroppedFiles(accepted);
+        }
+        return static_cast<int>(accepted.size());
+    });
+    applyCellDefaults();
+    installBuiltinLuts(lutDirectory());
     if (freshSettings) {
         applyNewInstallDefaults(settings_);
     }

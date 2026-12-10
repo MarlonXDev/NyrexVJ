@@ -1050,6 +1050,20 @@ void testEffectOpacityBlend() {
     CHECK(!nvj::effectsToJson(std::array<nvj::EffectSlot, nvj::kEffectSlots>{})[0].contains("label"));
 }
 
+void testCellDefaults() {
+    nvj::Layer layer;
+    nvj::cellDefaults().playback.loop = nvj::LoopMode::PingPong;
+    nvj::cellDefaults().transport.start = nvj::StartMode::PickUp;
+    layer.setCell(2, 5);
+    CHECK(layer.playback[2].loop == nvj::LoopMode::PingPong && layer.transport[2].start == nvj::StartMode::PickUp);
+    layer.playback[2].loop = nvj::LoopMode::Loop;
+    layer.setCell(2, 5);
+    CHECK(layer.playback[2].loop == nvj::LoopMode::Loop);
+    nvj::cellDefaults() = nvj::CellDefaults{};
+    layer.setCell(2, 6);
+    CHECK(layer.playback[2].isDefault() && layer.transport[2] == nvj::ClipTransport{});
+}
+
 void testBlendModes() {
     CHECK(nvj::BlendModeCount == 23);
     CHECK(nvj::kEffectBlendModeCount == 16);
@@ -1670,6 +1684,7 @@ int main() {
     testLibraries();
     testPresets();
     testPlaybackPersistence();
+    testCellDefaults();
     testBlendModes();
     testEffectOpacityBlend();
     testFrameStats();

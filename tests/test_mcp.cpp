@@ -8,7 +8,7 @@ using nlohmann::json;
 
 int main() {
     const json tools = nvj::mcp::toolList();
-    CHECK(tools.is_array() && tools.size() == 17);
+    CHECK(tools.is_array() && tools.size() == 18);
     std::set<std::string> names;
     for (const json& item : tools) {
         CHECK(item.contains("name") && item.contains("description") && item["inputSchema"]["type"] == "object");
@@ -50,6 +50,10 @@ int main() {
     CHECK(nvj::mcp::toolCall("set_blend_mode", json{{"layer", 3}, {"blend", "Luma Key"}}, call, error));
     CHECK(call.method == "PUT" && call.path == "layers/3/blend" && json::parse(call.body)["blend"] == "Luma Key");
     CHECK(!nvj::mcp::toolCall("set_blend_mode", json{{"layer", 3}, {"blend", std::string(60, 'x')}}, call, error));
+    CHECK(nvj::mcp::toolCall("import_files", json{{"paths", json::array({"/media/a.mp4"})}}, call, error));
+    CHECK(call.method == "POST" && call.path == "clips/import" && call.body.find("/media/a.mp4") != std::string::npos);
+    CHECK(!nvj::mcp::toolCall("import_files", json{{"paths", json::array()}}, call, error));
+    CHECK(!nvj::mcp::toolCall("import_files", json{{"paths", json::array({1})}}, call, error));
     CHECK(!nvj::mcp::toolCall("format_disk", json::object(), call, error) && error.find("Unknown") == 0);
 
     const json init = nvj::mcp::initializeResult("0.122.0");

@@ -91,9 +91,10 @@ struct Result {
     std::string code;
     std::string message;
     float value = 0.0f;
+    std::string data;
 };
 
-enum class CommandType { Control, LoadFactoryPreset, LoadUserPreset, SetCell, SetEffect, SetBlend };
+enum class CommandType { Control, LoadFactoryPreset, LoadUserPreset, SetCell, SetEffect, SetBlend, ClipThumbnail, ImportFiles };
 
 struct Command {
     CommandType type = CommandType::Control;

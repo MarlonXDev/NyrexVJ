@@ -633,6 +633,15 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
         if (layer.locked) {
             entry["locked"] = true;
         }
+        if (!layer.name.empty()) {
+            entry["name"] = layer.name;
+        }
+        if (layer.color != 0) {
+            entry["color"] = layer.color;
+        }
+        if (layer.folded) {
+            entry["folded"] = true;
+        }
         if (layer.triggerFirst) {
             entry["triggerFirst"] = true;
         }
@@ -808,6 +817,12 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.solo = readBool(entry, "solo", false);
         layer.faderStart = readBool(entry, "faderStart", false);
         layer.locked = readBool(entry, "locked", false);
+        layer.name = readString(entry, "name");
+        if (layer.name.size() > kMaxLayerName || layer.name.find('\0') != std::string::npos) {
+            layer.name.clear();
+        }
+        layer.color = static_cast<std::uint8_t>(readNumber(entry, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
+        layer.folded = readBool(entry, "folded", false);
         layer.triggerFirst = readBool(entry, "triggerFirst", false);
         {
             const std::string mask = readString(entry, "mask");

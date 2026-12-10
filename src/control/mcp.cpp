@@ -73,6 +73,7 @@ json toolList() {
     tools.push_back(tool("set_effect", "Puts an effect into one of the four effect slots of a layer, with its default settings. Use a name from list_effects.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 4)}, {"effect", json{{"type", "string"}, {"description", "Effect name from list_effects"}}}}, json::array({"layer", "slot", "effect"})));
     tools.push_back(tool("clear_effect", "Removes the effect from a slot of a layer.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 4)}}, json::array({"layer", "slot"})));
     tools.push_back(tool("set_blend_mode", "Sets how a layer mixes with the layers below, for example Normal, Add, Screen, Multiply or Luma Key.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"blend", json{{"type", "string"}, {"description", "Name of the blend mode"}}}}, json::array({"layer", "blend"})));
+    tools.push_back(tool("import_files", "Adds picture, video, sound, shader or 3D model files from this computer to the library. Give absolute paths.", json{{"paths", json{{"type", "array"}, {"items", json{{"type", "string"}}}, {"description", "Absolute file paths, 1 to 64"}}}}, json::array({"paths"})));
     tools.push_back(tool("list_presets", "Lists the factory presets and your own presets.", json::object(), json::array()));
     tools.push_back(tool("load_preset", "Loads a preset into the current deck.", json{{"source", json{{"type", "string"}, {"enum", json::array({"factory", "user"})}}}, {"name", json{{"type", "string"}}}}, json::array({"source", "name"})));
     return tools;
@@ -84,6 +85,23 @@ bool toolCall(const std::string& name, const json& arguments, Call& call, std::s
     if (name == "get_status" || name == "list_clips" || name == "list_effects" || name == "list_controls" || name == "list_presets") {
         call.method = "GET";
         call.path = name == "get_status" ? "status" : (name == "list_clips" ? "clips" : (name == "list_effects" ? "effects" : (name == "list_controls" ? "controls" : "presets")));
+        return true;
+    }
+    if (name == "import_files") {
+        auto paths = args.find("paths");
+        if (paths == args.end() || !paths->is_array() || paths->empty() || paths->size() > 64) {
+            error = "Give 1 to 64 file paths";
+            return false;
+        }
+        for (const json& item : *paths) {
+            if (!item.is_string()) {
+                error = "Every path must be text";
+                return false;
+            }
+        }
+        call.method = "POST";
+        call.path = "clips/import";
+        call.body = json{{"paths", *paths}}.dump();
         return true;
     }
     if (name == "get_control" || name == "set_control") {

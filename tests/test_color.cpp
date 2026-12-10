@@ -1368,6 +1368,35 @@ void testDisplayPath() {
     CHECK(std::string(displayPathVerdict(extensions)) == "8 bit");
 }
 
+void testBuiltinLuts() {
+    namespace fs = std::filesystem;
+    CHECK(builtinLuts().size() == 10);
+    for (const BuiltinLut& look : builtinLuts()) {
+        CHECK(safeCubeName(look.fileName));
+        const CubeLut lut = makeBuiltinLut(look, 17);
+        CHECK(lut.valid());
+        const CubeParse parsed = parseCube(cubeText(lut));
+        CHECK(parsed.ok && parsed.lut.size == 17 && parsed.lut.rgb.size() == lut.rgb.size());
+        bool inRange = true;
+        for (float v : lut.rgb) {
+            inRange = inRange && v >= 0.0f && v <= 1.0f;
+        }
+        CHECK(inRange);
+        CHECK(!isIdentityLut(lut, 0.01));
+    }
+    const fs::path dir = fs::temp_directory_path() / "nvj_builtin_luts";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    CHECK(installBuiltinLuts(dir) == 10);
+    CHECK(listCubeFiles(dir).size() == 10);
+    const CubeParse loaded = loadCubeFile(dir / "NyrexVJ Warm.cube");
+    CHECK(loaded.ok && loaded.lut.size == 33);
+    fs::remove(dir / "NyrexVJ Night.cube", ec);
+    CHECK(installBuiltinLuts(dir) == 0);
+    CHECK(listCubeFiles(dir).size() == 9);
+    fs::remove_all(dir, ec);
+}
+
 int main() {
     testNames();
     testMatrices();
@@ -1393,5 +1422,6 @@ int main() {
     testCompositeModel();
     testLinearSettingsJson();
     testDisplayPath();
+    testBuiltinLuts();
     return testing::finish();
 }

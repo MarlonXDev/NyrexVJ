@@ -18,6 +18,22 @@
 
 namespace nvj {
 
+std::string layerDisplayName(const Layer& layer, int row) {
+    if (layer.name.empty()) {
+        return "L" + std::to_string(row + 1);
+    }
+    std::string out;
+    for (const char c : layer.name) {
+        if (c == '#') {
+            out += std::to_string(row + 1);
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
+
 namespace {
 
 const ImVec4 kBusA(0.20f, 0.68f, 0.88f, 1.0f);
@@ -172,6 +188,33 @@ void App::learnTarget(const std::string& id) {
 void App::drawLayerStrip(int row, float height) {
     Composition& comp = engine_.comp;
     Layer& layer = comp.layers[static_cast<size_t>(row)];
+    if (layer.folded) {
+        ImGui::PushID(row);
+        const std::string name = layerDisplayName(layer, row);
+        const bool selected = row == selectedLayer_;
+        const float buttonWidth = ImGui::GetFrameHeight();
+        const float nameWidth = std::max(30.0f, ImGui::GetContentRegionAvail().x - (buttonWidth + ImGui::GetStyle().ItemSpacing.x) * 2.0f);
+        if (ImGui::Selectable((name + "##folded").c_str(), selected, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(nameWidth, height - 2.0f))) {
+            selectedLayer_ = row;
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                layer.folded = false;
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Folded layer. Double click to unfold it, right click for its menu."));
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            ImGui::OpenPopup("stripMenu");
+        }
+        ImGui::SameLine();
+        ui::toggleButton("B##foldedBypass", layer.bypass, ImVec2(buttonWidth, height - 2.0f));
+        ImGui::SameLine();
+        ui::toggleButton("S##foldedSolo", layer.solo, ImVec2(buttonWidth, height - 2.0f));
+        if (ImGui::BeginPopup("stripMenu")) {
+            drawLayerStripMenu(row);
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+        return;
+    }
     const LayerStripState strip = sanitizeLayerStrip(layerStrip_);
     StripStyle style;
     style.scale = strip.scale;
@@ -193,6 +236,11 @@ void App::drawLayerStrip(int row, float height) {
         edge = ImGui::GetColorU32(ui::kAccent);
     }
     draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f * style.unit, origin.y + height), edge);
+    if (layer.color > 0) {
+        static const unsigned char kLayerColors[kCellColorCount][3] = {{0, 0, 0}, {226, 64, 64}, {240, 140, 40}, {232, 208, 52}, {84, 196, 84}, {48, 196, 210}, {64, 120, 236}, {150, 90, 230}, {232, 92, 180}};
+        const int c = std::clamp<int>(layer.color, 0, kCellColorCount - 1);
+        draw->AddRectFilled(ImVec2(origin.x + 3.0f * style.unit, origin.y), ImVec2(origin.x + 5.0f * style.unit, origin.y + height), IM_COL32(kLayerColors[c][0], kLayerColors[c][1], kLayerColors[c][2], 255));
+    }
 
     pushStripStyle(style);
     g_deckGridProbe.stripRow = style.rowHeight;
@@ -205,7 +253,11 @@ void App::drawLayerStrip(int row, float height) {
     ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y));
     ImGui::BeginGroup();
 
-    const std::string tag = "L" + std::to_string(row + 1);
+    const std::string fullName = layerDisplayName(layer, row);
+    std::string tag = "L" + std::to_string(row + 1);
+    if (!layer.name.empty() && !layout.faders) {
+        tag = fullName;
+    }
     const float tagWidth = layout.faders ? std::ceil(ImGui::CalcTextSize("L4").x) + 8.0f * style.unit : inner;
     if (selected) {
         ImGui::PushStyleColor(ImGuiCol_Header, ui::kAccentHover);
@@ -215,8 +267,11 @@ void App::drawLayerStrip(int row, float height) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.62f, 0.62f, 0.62f, 1.0f));
     }
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.5f, 0.5f));
-    if (ImGui::Selectable(tag.c_str(), selected, ImGuiSelectableFlags_None, ImVec2(tagWidth, style.rowHeight))) {
+    if (ImGui::Selectable(tag.c_str(), selected, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(tagWidth, style.rowHeight))) {
         selectedLayer_ = row;
+        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            layer.folded = !layer.folded;
+        }
     }
     ImGui::PopStyleVar();
     if (selected) {
@@ -243,6 +298,9 @@ void App::drawLayerStrip(int row, float height) {
     }
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
         std::string status = std::string(tr("Layer ")) + std::to_string(row + 1);
+        if (!layer.name.empty()) {
+            status += "  " + fullName;
+        }
         if (layer.locked) {
             status += std::string("\n") + tr("Content locked");
         }
@@ -389,6 +447,34 @@ void App::drawLayerStrip(int row, float height) {
 void App::drawLayerStripMenu(int row) {
     Layer& layer = engine_.comp.layers[static_cast<size_t>(row)];
     ImGui::TextDisabled("%s %d", tr("Layer"), row + 1);
+    if (!layer.name.empty()) {
+        ImGui::SameLine();
+        ImGui::TextUnformatted(layerDisplayName(layer, row).c_str());
+    }
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    char nameBuffer[64];
+    std::snprintf(nameBuffer, sizeof(nameBuffer), "%s", layer.name.c_str());
+    if (ImGui::InputTextWithHint("##layerName", tr("Name of the layer"), nameBuffer, sizeof(nameBuffer))) {
+        layer.name = std::string(nameBuffer).substr(0, kMaxLayerName);
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        history_.checkpoint(engine_.comp);
+    }
+    ImGui::SetItemTooltip("%s", tr("A # in the name becomes the number of the layer. Leave it empty for L and the number."));
+    if (ImGui::BeginMenu(tr("Colour"))) {
+        static const char* const kColorNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
+        for (int k = 0; k < kCellColorCount; ++k) {
+            if (ImGui::MenuItem(tr(kColorNames[k]), nullptr, layer.color == k)) {
+                history_.checkpoint(engine_.comp);
+                layer.color = static_cast<std::uint8_t>(k);
+            }
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::MenuItem(tr("Fold this layer"), nullptr, layer.folded)) {
+        layer.folded = !layer.folded;
+    }
+    ImGui::SetItemTooltip("%s", tr("A folded layer takes less room in the grid. A double click on the layer name folds and unfolds it too."));
     ImGui::Separator();
     if (ImGui::MenuItem(tr("Stop clip"))) {
         engine_.clearLayer(row);

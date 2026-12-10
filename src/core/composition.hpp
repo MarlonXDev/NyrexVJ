@@ -32,6 +32,7 @@ constexpr int kCellColorCount = 9;
 enum LayerMaskMode { MaskOff = 0, MaskAllBelow, MaskOneBelow, LayerMaskModeCount };
 constexpr size_t kMaxEffectResource = 260;
 constexpr size_t kMaxEffectLabel = 48;
+constexpr size_t kMaxLayerName = 40;
 constexpr float kMinClipSpeed = 0.0f;
 constexpr float kMaxClipSpeed = 4.0f;
 constexpr size_t kMaxNotesBytes = 64 * 1024;
@@ -327,6 +328,16 @@ private:
     std::vector<CellLabel> items_;
 };
 
+struct CellDefaults {
+    ClipPlayback playback;
+    ClipTransport transport;
+};
+
+inline CellDefaults& cellDefaults() {
+    static CellDefaults defaults;
+    return defaults;
+}
+
 struct Layer {
     std::array<int, kColumnCount> cells;
     CellLabels labels;
@@ -365,6 +376,9 @@ struct Layer {
     std::array<EffectSlot, kEffectSlots> fx;
     bool faderStart = false;
     bool locked = false;
+    std::string name;
+    std::uint8_t color = 0;
+    bool folded = false;
     int maskMode = 0;
     bool triggerFirst = false;
     std::array<std::uint8_t, kColumnCount> cellColors{};
@@ -372,8 +386,8 @@ struct Layer {
     Layer() { cells.fill(-1); }
     void setCell(size_t column, int clip) {
         if (cells[column] != clip) {
-            playback[column] = ClipPlayback{};
-            transport[column] = ClipTransport{};
+            playback[column] = cellDefaults().playback;
+            transport[column] = cellDefaults().transport;
             clipTransform[column] = Transform{};
             cellColors[column] = 0;
             labels.clear(column);

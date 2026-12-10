@@ -168,6 +168,10 @@ struct Settings {
     bool oscOutSpectrum = true;
     bool oscOutBundles = true;
     bool outputShowFps = false;
+    std::string defaultLoop = "loop";
+    std::string defaultStart = "restart";
+    std::string defaultLayerBlend = "Normal";
+    float nudgePercent = 8.0f;
     std::vector<OscOutParam> oscOutParams;
     DmxConfig dmx;
     VrchatConfig vrchat;

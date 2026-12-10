@@ -363,12 +363,14 @@ void App::drawDeck() {
 
         for (int row = kLayerCount - 1; row >= 0; --row) {
             Layer& layer = comp.layers[static_cast<size_t>(row)];
-            ImGui::TableNextRow(ImGuiTableRowFlags_None, rowH);
+            const float foldedH = labelH + 4.0f * unit;
+            const float thisRowH = layer.folded ? foldedH : rowH;
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, thisRowH);
             ImGui::TableSetColumnIndex(0);
             if (row == selectedLayer_) {
                 ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg, ImGui::GetColorU32(ui::kSelectionBg));
             }
-            drawLayerStrip(row, rowH);
+            drawLayerStrip(row, thisRowH);
 
             for (int c = 0; c < kColumnCount; ++c) {
                 ImGui::TableSetColumnIndex(c + 1);
@@ -376,7 +378,7 @@ void App::drawDeck() {
                 int clip = layer.cells[static_cast<size_t>(c)];
                 bool active = layer.activeColumn == c;
                 ImVec2 pos = ImGui::GetCursorScreenPos();
-                ImVec2 size(cellW, cellH);
+                ImVec2 size(cellW, layer.folded ? labelH + 2.0f * unit : cellH);
                 if (c == 0) {
                     g_deckGridProbe.firstLeft = pos.x;
                 }

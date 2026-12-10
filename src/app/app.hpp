@@ -285,8 +285,10 @@ private:
     void setCustomThumbFromImage(int clip, int imageClip);
     void resetCustomThumb(int clip);
     void drawThumbnailMenu(int clip, int row);
+    void applyCellDefaults();
     void drawQuickClipSearch(Layer& layer, int row, int column);
     void revealClipFile(int clip);
+    std::string clipThumbnailPng(int clip);
     void loadLibraryMeta();
     void saveLibraryMeta();
     void drawLibraryPopups();

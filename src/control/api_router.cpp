@@ -1,5 +1,11 @@
 #include "control/api_router.hpp"
 
+#include <iterator>
+
+#include <fstream>
+
+#include <filesystem>
+
 #include "control/api_json.hpp"
 #include "control/api_page.hpp"
 #include "control/control_targets.hpp"
@@ -252,6 +258,12 @@ Reply Router::handleRequest(const HttpRequest& request, std::uint32_t peerAddres
         applySecurityHeaders(response);
         return ready(std::move(response));
     }
+    if (request.path == "/custom" || request.path.compare(0, 8, "/custom/") == 0) {
+        if (request.method != "GET") {
+            return methodNotAllowed("GET");
+        }
+        return ready(customPage(request.path));
+    }
     if (request.path.compare(0, 5, "/api/") != 0 && request.path != "/api") {
         return notFound();
     }
@@ -375,6 +387,55 @@ Reply Router::upgrade(const HttpRequest& request, std::uint32_t peerAddress, dou
     return reply;
 }
 
+HttpResponse Router::customPage(const std::string& path) const {
+    if (config_.webRoot.empty()) {
+        return errorResponse(404, "not_found", "There is no own web page. Put an index.html into the folder web of the data folder.");
+    }
+    std::string relative = path.size() > 8 ? path.substr(8) : std::string();
+    if (relative.empty() || relative.back() == '/') {
+        relative += "index.html";
+    }
+    if (relative.size() > 200 || relative.find("..") != std::string::npos || relative.front() == '/') {
+        return errorResponse(404, "not_found", "Not found");
+    }
+    for (const unsigned char c : relative) {
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == '-' || c == '_' || c == '.';
+        if (!ok) {
+            return errorResponse(404, "not_found", "Not found");
+        }
+    }
+    const size_t dot = relative.rfind('.');
+    const std::string extension = dot == std::string::npos ? std::string() : relative.substr(dot + 1);
+    static const std::pair<const char*, const char*> kTypes[] = {
+        {"html", "text/html; charset=utf-8"}, {"htm", "text/html; charset=utf-8"}, {"js", "text/javascript; charset=utf-8"}, {"css", "text/css; charset=utf-8"},
+        {"json", "application/json; charset=utf-8"}, {"png", "image/png"}, {"jpg", "image/jpeg"}, {"jpeg", "image/jpeg"}, {"svg", "image/svg+xml"},
+        {"webp", "image/webp"}, {"gif", "image/gif"}, {"txt", "text/plain; charset=utf-8"}, {"woff2", "font/woff2"}, {"ico", "image/x-icon"},
+    };
+    const char* type = nullptr;
+    for (const auto& [ending, mime] : kTypes) {
+        if (extension == ending) {
+            type = mime;
+        }
+    }
+    if (type == nullptr) {
+        return errorResponse(404, "not_found", "This kind of file is not served");
+    }
+    const std::filesystem::path file = std::filesystem::u8path(config_.webRoot) / std::filesystem::u8path(relative);
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(file, ec);
+    if (ec || !std::filesystem::is_regular_file(file, ec) || size > 8u * 1024u * 1024u) {
+        return errorResponse(404, "not_found", "Not found");
+    }
+    std::ifstream in(file, std::ios::binary);
+    HttpResponse response;
+    response.status = 200;
+    response.body.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    response.setHeader("Content-Type", type);
+    response.setHeader("Cache-Control", "no-store");
+    applySecurityHeaders(response);
+    return response;
+}
+
 Reply Router::dispatch(const HttpRequest& request) {
     const std::vector<std::string> segments = splitPath(request.path);
     if (segments.size() < 2 || segments[0] != "api" || segments[1] != "v1") {
@@ -427,6 +488,50 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         return controlCommand("column/" + std::to_string(column), 1.0f);
     }
 
+    if (head == "clips" && rest.size() == 1 && rest[0] == "import") {
+        if (method != "POST") {
+            return methodNotAllowed("POST");
+        }
+        const json body = json::parse(request.body, nullptr, false);
+        if (!body.is_object() || !body.contains("paths") || !body["paths"].is_array() || body["paths"].empty() || body["paths"].size() > 64) {
+            return ready(errorResponse(400, "bad_request", "Send {\"paths\": [...]} with 1 to 64 absolute file paths"));
+        }
+        Command command;
+        command.type = CommandType::ImportFiles;
+        for (const json& item : body["paths"]) {
+            if (!item.is_string() || item.get<std::string>().empty() || item.get<std::string>().size() > 1024 || item.get<std::string>().find('\n') != std::string::npos || item.get<std::string>().find('\0') != std::string::npos) {
+                return ready(errorResponse(400, "bad_request", "Every path must be a text of up to 1024 bytes"));
+            }
+            command.text += item.get<std::string>() + "\n";
+        }
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, json{{"imported", static_cast<int>(result.value)}}.dump()) : errorResponse(result.status, result.code, result.message);
+        });
+    }
+    if (head == "clips" && rest.size() == 2 && rest[1] == "thumbnail") {
+        int clipNumber = 0;
+        if (!parseIndex(rest[0], 1, 100000, clipNumber)) {
+            return notFound();
+        }
+        if (method != "GET") {
+            return methodNotAllowed("GET");
+        }
+        Command command;
+        command.type = CommandType::ClipThumbnail;
+        command.control = clipNumber - 1;
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            if (!result.ok) {
+                response = errorResponse(result.status, result.code, result.message);
+                return;
+            }
+            response.status = 200;
+            response.headers.clear();
+            response.setHeader("Content-Type", "image/png");
+            response.setHeader("Cache-Control", "no-store");
+            response.body = result.data;
+            applySecurityHeaders(response);
+        });
+    }
     const bool known = head == "status" || head == "clips" || head == "effects" || head == "outputs";
     if (!known || !rest.empty()) {
         return notFound();

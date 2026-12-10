@@ -315,15 +315,15 @@ void App::drawTrigger() {
         ImGui::SameLine();
         ImGui::Button("-##tempoNudgeDown");
         if (ImGui::IsItemActive()) {
-            engine_.shiftBeat(-0.08 * static_cast<double>(ImGui::GetIO().DeltaTime) * static_cast<double>(comp.bpm) / 60.0);
+            engine_.shiftBeat(-static_cast<double>(settings_.nudgePercent) / 100.0 * static_cast<double>(ImGui::GetIO().DeltaTime) * static_cast<double>(comp.bpm) / 60.0);
         }
-        ImGui::SetItemTooltip("%s", tr("While you hold it, the beat clock runs 8 percent slower, like pushing a record back"));
+        ImGui::SetItemTooltip("%s", tr("While you hold it, the beat clock runs slower, like pushing a record back. How much is set under Settings, General, Defaults."));
         ImGui::SameLine();
         ImGui::Button("+##tempoNudgeUp");
         if (ImGui::IsItemActive()) {
-            engine_.shiftBeat(0.08 * static_cast<double>(ImGui::GetIO().DeltaTime) * static_cast<double>(comp.bpm) / 60.0);
+            engine_.shiftBeat(static_cast<double>(settings_.nudgePercent) / 100.0 * static_cast<double>(ImGui::GetIO().DeltaTime) * static_cast<double>(comp.bpm) / 60.0);
         }
-        ImGui::SetItemTooltip("%s", tr("While you hold it, the beat clock runs 8 percent faster, like pushing a record forward"));
+        ImGui::SetItemTooltip("%s", tr("While you hold it, the beat clock runs faster, like pushing a record forward. How much is set under Settings, General, Defaults."));
         if (ImGui::Button(trId("Snap to beat", "snapBeat"))) {
             engine_.nudgeBeat(1.0f);
         }

@@ -500,6 +500,14 @@ struct Fixture {
 
     std::string auth() const { return "Authorization: Bearer " + token + "\r\n"; }
 
+    Reply sendTo(Router& other, const std::string& raw) {
+        HttpRequestParser parser;
+        const HttpParseState state = parser.feed(raw.data(), raw.size());
+        CHECK(state == HttpParseState::Complete);
+        now += 0.05;
+        return other.handle(parser.request(), 0x7f000001u, now);
+    }
+
     HttpResponse finish(Reply reply, const Result& result) {
         if (!reply.ticket) {
             return reply.response;
@@ -727,6 +735,56 @@ void testRouterBuild() {
     CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":1}", auth, "POST")).response.status == 405);
     CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":1}", "", "PUT")).response.status == 401);
     CHECK(f.hub.queued() == 0);
+
+    Reply thumb = f.send(std::string("GET /api/v1/clips/2/thumbnail HTTP/1.1\r\nHost: 127.0.0.1:9020\r\n") + auth + "\r\n");
+    CHECK(thumb.ticket != nullptr);
+    Reply import = f.send(post("/api/v1/clips/import", "{\"paths\":[\"/tmp/a.png\",\"/tmp/b.mp4\"]}", auth, "POST"));
+    CHECK(import.ticket != nullptr);
+    CHECK(f.send(post("/api/v1/clips/import", "{\"paths\":[]}", auth, "POST")).response.status == 400);
+    CHECK(f.send(post("/api/v1/clips/import", "{\"paths\":[3]}", auth, "POST")).response.status == 400);
+    CHECK(f.send(std::string("GET /api/v1/clips/0/thumbnail HTTP/1.1\r\nHost: 127.0.0.1:9020\r\n") + auth + "\r\n").response.status == 404);
+    std::vector<Command> more;
+    f.hub.drain(16, [&](const Command& command) {
+        more.push_back(command);
+        Result result = okResult(2.0f);
+        result.data = "PNGDATA";
+        return result;
+    });
+    CHECK(more.size() == 2);
+    if (more.size() == 2) {
+        CHECK(more[0].type == CommandType::ClipThumbnail && more[0].control == 1);
+        CHECK(more[1].type == CommandType::ImportFiles && more[1].text == "/tmp/a.png\n/tmp/b.mp4\n");
+    }
+}
+
+void testCustomPage() {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "nvj_api_custom_page";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "img");
+    {
+        std::ofstream(root / "index.html") << "<h1>Show</h1>";
+        std::ofstream(root / "img" / "logo.png", std::ios::binary) << "PNG";
+        std::ofstream(root / "secret.exe", std::ios::binary) << "MZ";
+    }
+    Fixture f;
+    RouterConfig config = f.config;
+    config.webRoot = root.string();
+    Router router(f.hub, config, PresetAccess{});
+    const auto fetch = [&](const std::string& target) {
+        return f.sendTo(router, get(target));
+    };
+    const Reply index = fetch("/custom/");
+    CHECK(index.response.status == 200 && index.response.body == "<h1>Show</h1>");
+    CHECK(fetch("/custom/img/logo.png").response.status == 200);
+    CHECK(fetch("/custom/secret.exe").response.status == 404);
+    CHECK(fetch("/custom/img/..hidden.html").response.status == 404);
+    CHECK(fetch("/custom/nothing.html").response.status == 404);
+    RouterConfig empty = f.config;
+    Router plain(f.hub, empty, PresetAccess{});
+    CHECK(f.sendTo(plain, get("/custom/")).response.status == 404);
+    fs::remove_all(root, ec);
 }
 
 void testRouterWrites() {
@@ -1497,6 +1555,7 @@ int main() {
     testRouterLockout();
     testRouterReads();
     testRouterBuild();
+    testCustomPage();
     testRouterWrites();
     testHubQueue();
     testHubThreads();

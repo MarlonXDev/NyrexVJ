@@ -206,4 +206,34 @@ void App::revealClipFile(int clip) {
     }
 }
 
+std::string App::clipThumbnailPng(int clip) {
+    const unsigned int texture = clipThumbnailTexture(clip);
+    if (texture == 0) {
+        return {};
+    }
+    GLint width = 0;
+    GLint height = 0;
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
+    if (width <= 0 || height <= 0 || width > 4096 || height > 4096) {
+        glBindTexture(GL_TEXTURE_2D, 0);
+        return {};
+    }
+    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    for (size_t i = 3; i < pixels.size(); i += 4) {
+        pixels[i] = 255;
+    }
+    std::string png;
+    stbi_flip_vertically_on_write(1);
+    stbi_write_png_to_func([](void* context, void* data, int size) {
+        static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<size_t>(size));
+    }, &png, width, height, 4, pixels.data(), width * 4);
+    stbi_flip_vertically_on_write(0);
+    return png;
+}
+
 }

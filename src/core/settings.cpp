@@ -1,6 +1,9 @@
 #include "core/settings.hpp"
 #include "nyrexvj_build_info.h"
 
+#include "core/playhead.hpp"
+#include "core/clip_transport.hpp"
+#include "core/composition.hpp"
 #include "core/color_lut.hpp"
 #include "core/linear_compose.hpp"
 #include "core/optical_flow.hpp"
@@ -449,6 +452,14 @@ bool loadSettings(Settings& settings) {
     result.oscOutSpectrum = boolean("oscOutSpectrum", true);
     result.oscOutBundles = boolean("oscOutBundles", true);
     result.outputShowFps = boolean("outputShowFps", false);
+    const auto text = [&doc](const char* key, const std::string& fallback) {
+        auto it = doc.find(key);
+        return (it != doc.end() && it->is_string() && it->get<std::string>().size() < 64) ? it->get<std::string>() : fallback;
+    };
+    result.defaultLoop = loopModeName(loopModeFromName(text("defaultLoop", "loop")));
+    result.defaultStart = startModeName(startModeFromName(text("defaultStart", "restart")));
+    result.defaultLayerBlend = blendName(blendFromName(text("defaultLayerBlend", "Normal")));
+    result.nudgePercent = number("nudgePercent", 8.0f, 1.0f, 25.0f);
     auto oscOutHost = doc.find("oscOutHost");
     if (oscOutHost != doc.end() && oscOutHost->is_string() && !oscOutHost->get<std::string>().empty()) {
         result.oscOutHost = oscOutHost->get<std::string>().substr(0, 64);
@@ -1250,6 +1261,10 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["oscOutSpectrum"] = settings.oscOutSpectrum;
     doc["oscOutBundles"] = settings.oscOutBundles;
     doc["outputShowFps"] = settings.outputShowFps;
+    doc["defaultLoop"] = settings.defaultLoop;
+    doc["defaultStart"] = settings.defaultStart;
+    doc["defaultLayerBlend"] = settings.defaultLayerBlend;
+    doc["nudgePercent"] = settings.nudgePercent;
     nlohmann::json params = nlohmann::json::array();
     for (const OscOutParam& param : settings.oscOutParams) {
         params.push_back({{"name", param.name}, {"target", param.target}});

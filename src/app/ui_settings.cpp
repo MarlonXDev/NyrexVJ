@@ -250,6 +250,46 @@ void App::drawSettingsPage(int page) {
     ImGui::Spacing();
 
     if (page == SettingsGeneral) {
+        if (ui::section(tr("Defaults"))) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("These values are used for every clip you put into an empty cell and for new layers. Cells that are already filled keep their settings."));
+            ImGui::PopTextWrapPos();
+            const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear"), tr("Random jumps")};
+            int loop = static_cast<int>(loopModeFromName(settings_.defaultLoop));
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::Combo(tr("Loop mode for new clips"), &loop, loops, kLoopModeCount)) {
+                settings_.defaultLoop = loopModeName(static_cast<LoopMode>(loop));
+                applyCellDefaults();
+                saveSettings(settings_);
+            }
+            const char* starts[kStartModeCount] = {tr("Restart"), tr("Continue"), tr("Pick up"), tr("Relative pick up")};
+            int start = static_cast<int>(startModeFromName(settings_.defaultStart));
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::Combo(tr("Start mode for new clips"), &start, starts, kStartModeCount)) {
+                settings_.defaultStart = startModeName(static_cast<StartMode>(start));
+                applyCellDefaults();
+                saveSettings(settings_);
+            }
+            int blend = blendFromName(settings_.defaultLayerBlend);
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ui::beginCombo(tr("Blend mode for new layers"), blendName(blend))) {
+                for (int b = 0; b < BlendModeCount; ++b) {
+                    if (ImGui::Selectable(blendName(b), b == blend)) {
+                        settings_.defaultLayerBlend = blendName(b);
+                        saveSettings(settings_);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ui::sliderFloat(tr("Tempo nudge"), &settings_.nudgePercent, 1.0f, 25.0f, "%.0f %%")) {
+                settings_.nudgePercent = std::clamp(settings_.nudgePercent, 1.0f, 25.0f);
+            }
+            if (ui::editCommitted()) {
+                saveSettings(settings_);
+            }
+            ImGui::SetItemTooltip("%s", tr("How much faster or slower the beat clock runs while you hold the nudge buttons."));
+        }
         if (ui::section(tr("Language"))) {
             ImGui::SetNextItemWidth(ui::px(220.0f));
             if (ui::beginCombo("##language", languageLabel(currentLanguage()), ImGuiComboFlags_HeightLargest)) {

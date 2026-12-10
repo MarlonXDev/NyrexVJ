@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <system_error>
@@ -347,6 +348,170 @@ std::vector<std::string> listCubeFiles(const std::filesystem::path& directory) {
     }
     std::sort(names.begin(), names.end());
     return names;
+}
+
+
+namespace {
+
+double clamp01(double v) { return std::clamp(v, 0.0, 1.0); }
+
+double luma(const Color3& c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+
+double smoothCurve(double v, double amount) {
+    const double s = v * v * (3.0 - 2.0 * v);
+    return v + (s - v) * amount;
+}
+
+Color3 mixColor(const Color3& a, const Color3& b, double t) {
+    return {a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
+}
+
+Color3 saturate(const Color3& c, double amount) {
+    const double y = luma(c);
+    return {y + (c[0] - y) * amount, y + (c[1] - y) * amount, y + (c[2] - y) * amount};
+}
+
+Color3 finish(const Color3& c) { return {clamp01(c[0]), clamp01(c[1]), clamp01(c[2])}; }
+
+Color3 gradeWarm(const Color3& c) {
+    Color3 o{c[0] * 1.06 + 0.02, c[1] * 1.01 + 0.005, c[2] * 0.88};
+    return finish(saturate(o, 1.08));
+}
+
+Color3 gradeCool(const Color3& c) {
+    Color3 o{c[0] * 0.9, c[1] * 0.99 + 0.01, c[2] * 1.08 + 0.03};
+    return finish(saturate(o, 1.04));
+}
+
+Color3 gradeTealOrange(const Color3& c) {
+    const double y = luma(c);
+    const Color3 shadow{0.0, 0.32, 0.38};
+    const Color3 high{1.0, 0.62, 0.34};
+    const double t = clamp01((y - 0.15) / 0.7);
+    const Color3 tint = mixColor(shadow, high, t);
+    Color3 o = mixColor(c, {c[0] * tint[0] * 1.6, c[1] * tint[1] * 1.6, c[2] * tint[2] * 1.6}, 0.35);
+    o = saturate(o, 1.12);
+    return finish({smoothCurve(clamp01(o[0]), 0.25), smoothCurve(clamp01(o[1]), 0.25), smoothCurve(clamp01(o[2]), 0.25)});
+}
+
+Color3 gradeBleach(const Color3& c) {
+    const double y = luma(c);
+    Color3 o = mixColor(c, {y, y, y}, 0.55);
+    return finish({smoothCurve(clamp01(o[0]), 0.6), smoothCurve(clamp01(o[1]), 0.6), smoothCurve(clamp01(o[2]), 0.6)});
+}
+
+Color3 gradeNight(const Color3& c) {
+    const double y = luma(c);
+    Color3 o{y * 0.55 + c[0] * 0.1, y * 0.75 + c[1] * 0.1, y * 1.05 + c[2] * 0.15};
+    return finish({o[0] * 0.8, o[1] * 0.85, o[2] * 0.95});
+}
+
+Color3 gradeNeon(const Color3& c) {
+    Color3 o = saturate(c, 1.55);
+    o = {o[0] * 1.05 + 0.01, o[1] * 0.97, o[2] * 1.1 + 0.02};
+    return finish({smoothCurve(clamp01(o[0]), 0.35), smoothCurve(clamp01(o[1]), 0.35), smoothCurve(clamp01(o[2]), 0.35)});
+}
+
+Color3 gradeFaded(const Color3& c) {
+    Color3 o = saturate(c, 0.72);
+    o = {0.08 + o[0] * 0.86, 0.07 + o[1] * 0.85, 0.09 + o[2] * 0.8};
+    return finish({o[0] * 1.02, o[1], o[2] * 0.97});
+}
+
+Color3 gradeMono(const Color3& c) {
+    const double y = smoothCurve(clamp01(luma(c)), 0.7);
+    return finish({y, y, y});
+}
+
+Color3 gradeSepia(const Color3& c) {
+    const double y = luma(c);
+    return finish({y * 1.07 + 0.03, y * 0.92 + 0.02, y * 0.72});
+}
+
+Color3 gradeSunset(const Color3& c) {
+    const double y = luma(c);
+    const Color3 tint = mixColor({0.55, 0.2, 0.55}, {1.0, 0.75, 0.4}, clamp01(y));
+    Color3 o = mixColor(c, {tint[0] * (0.3 + y), tint[1] * (0.3 + y), tint[2] * (0.3 + y)}, 0.4);
+    return finish(saturate(o, 1.15));
+}
+
+}
+
+const std::vector<BuiltinLut>& builtinLuts() {
+    static const std::vector<BuiltinLut> looks = {
+        {"NyrexVJ Warm.cube", gradeWarm},
+        {"NyrexVJ Cool.cube", gradeCool},
+        {"NyrexVJ Teal Orange.cube", gradeTealOrange},
+        {"NyrexVJ Bleach.cube", gradeBleach},
+        {"NyrexVJ Night.cube", gradeNight},
+        {"NyrexVJ Neon Pop.cube", gradeNeon},
+        {"NyrexVJ Faded Film.cube", gradeFaded},
+        {"NyrexVJ Mono Contrast.cube", gradeMono},
+        {"NyrexVJ Sepia.cube", gradeSepia},
+        {"NyrexVJ Sunset.cube", gradeSunset},
+    };
+    return looks;
+}
+
+CubeLut makeBuiltinLut(const BuiltinLut& look, int size) {
+    CubeLut lut;
+    lut.size = std::clamp(size, kMinCubeSize, kMaxCubeSize);
+    std::string title = look.fileName;
+    lut.title = title.substr(0, title.size() - 5);
+    lut.rgb.resize(lut.entries() * 3);
+    const double step = 1.0 / static_cast<double>(lut.size - 1);
+    size_t i = 0;
+    for (int b = 0; b < lut.size; ++b) {
+        for (int g = 0; g < lut.size; ++g) {
+            for (int r = 0; r < lut.size; ++r) {
+                const Color3 out = look.grade({r * step, g * step, b * step});
+                lut.rgb[i++] = static_cast<float>(out[0]);
+                lut.rgb[i++] = static_cast<float>(out[1]);
+                lut.rgb[i++] = static_cast<float>(out[2]);
+            }
+        }
+    }
+    return lut;
+}
+
+std::string cubeText(const CubeLut& lut) {
+    std::string text;
+    text.reserve(lut.entries() * 26 + 128);
+    text += "TITLE \"" + lut.title + "\"\nLUT_3D_SIZE " + std::to_string(lut.size) + "\n";
+    char line[64];
+    for (size_t i = 0; i + 2 < lut.rgb.size(); i += 3) {
+        const int n = std::snprintf(line, sizeof(line), "%.6f %.6f %.6f\n", lut.rgb[i], lut.rgb[i + 1], lut.rgb[i + 2]);
+        if (n > 0) {
+            text.append(line, static_cast<size_t>(n));
+        }
+    }
+    return text;
+}
+
+int installBuiltinLuts(const std::filesystem::path& directory) {
+    std::error_code ec;
+    const std::filesystem::path marker = directory / ".nyrexvj-looks";
+    if (std::filesystem::exists(marker, ec)) {
+        return 0;
+    }
+    std::filesystem::create_directories(directory, ec);
+    if (ec) {
+        return 0;
+    }
+    int written = 0;
+    for (const BuiltinLut& look : builtinLuts()) {
+        const std::filesystem::path file = directory / look.fileName;
+        if (std::filesystem::exists(file, ec)) {
+            continue;
+        }
+        std::ofstream out(file, std::ios::binary);
+        out << cubeText(makeBuiltinLut(look, 33));
+        if (out) {
+            ++written;
+        }
+    }
+    std::ofstream(marker) << "1\n";
+    return written;
 }
 
 }

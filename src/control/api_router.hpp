@@ -22,6 +22,7 @@ struct RouterConfig {
     bool webSocket = false;
     bool webSocketWrite = false;
     std::vector<std::string> allowedOrigins;
+    std::string webRoot;
     WsLimits wsLimits;
     RateLimitConfig limits;
 };
@@ -69,6 +70,7 @@ public:
 private:
     Reply handleRequest(const HttpRequest& request, std::uint32_t peerAddress, double now);
     Reply dispatch(const HttpRequest& request);
+    HttpResponse customPage(const std::string& path) const;
     Reply upgrade(const HttpRequest& request, std::uint32_t peerAddress, double now);
     Reply route(const std::string& method, const std::vector<std::string>& segments, const HttpRequest& request);
     Reply controlRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request);

@@ -1,4 +1,5 @@
 #include "app/api_system.hpp"
+#include <filesystem>
 #include "nyrexvj_build_info.h"
 
 #include "control/api_security.hpp"
@@ -198,6 +199,13 @@ void ApiSystem::configure(const ApiConfig& config) {
     routerConfig.allowRemote = wanted_.allowRemote;
     routerConfig.token = token_;
     routerConfig.appVersion = NYREXVJ_VERSION;
+    {
+        std::error_code ec;
+        const std::filesystem::path web = std::filesystem::path(userDataDir()) / "web";
+        if (std::filesystem::is_regular_file(web / "index.html", ec)) {
+            routerConfig.webRoot = web.string();
+        }
+    }
     routerConfig.webSocket = wanted_.webSocket;
     routerConfig.webSocketWrite = wanted_.webSocketWrite;
     const api::OriginList origins = api::parseAllowedOrigins(wanted_.allowedOrigins);
@@ -444,6 +452,50 @@ api::Result ApiSystem::execute(const api::Command& command) {
             return result;
         }
         engine_.comp.layers[static_cast<size_t>(command.layer)].blend = blend;
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::ImportFiles: {
+        std::vector<std::string> paths;
+        size_t start = 0;
+        while (start < command.text.size()) {
+            const size_t end = command.text.find('\n', start);
+            const std::string path = command.text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+            if (!path.empty()) {
+                paths.push_back(path);
+            }
+            if (end == std::string::npos) {
+                break;
+            }
+            start = end + 1;
+        }
+        const int imported = import_ ? import_(paths) : 0;
+        if (imported <= 0) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "None of the paths is a picture, video, sound, shader or model file that exists on this computer";
+            return result;
+        }
+        result.ok = true;
+        result.status = 200;
+        result.value = static_cast<float>(imported);
+        return result;
+    }
+    case api::CommandType::ClipThumbnail: {
+        if (command.control < 0 || command.control >= static_cast<int>(clipLibrary().size()) || !thumbnail_) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This clip does not exist";
+            return result;
+        }
+        result.data = thumbnail_(command.control);
+        if (result.data.empty()) {
+            result.status = 503;
+            result.code = "unavailable";
+            result.message = "The thumbnail is not ready";
+            return result;
+        }
         result.ok = true;
         result.status = 200;
         return result;

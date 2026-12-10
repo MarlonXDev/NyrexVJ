@@ -33,6 +33,10 @@ public:
     ApiSystem(const ApiSystem&) = delete;
     ApiSystem& operator=(const ApiSystem&) = delete;
 
+    using ThumbnailFn = std::function<std::string(int clip)>;
+    void setThumbnailSource(ThumbnailFn source) { thumbnail_ = std::move(source); }
+    using ImportFn = std::function<int(const std::vector<std::string>& paths)>;
+    void setImporter(ImportFn importer) { import_ = std::move(importer); }
     void configure(const ApiConfig& config);
     void update(double dt, float fps);
     void shutdown();
@@ -65,6 +69,8 @@ private:
     ControlSystem& control_;
     OutputManager& outputs_;
     LoadFn load_;
+    ThumbnailFn thumbnail_;
+    ImportFn import_;
     api::Hub hub_;
     std::unique_ptr<api::Router> router_;
     api::Server server_;

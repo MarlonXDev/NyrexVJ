@@ -49,4 +49,14 @@ std::filesystem::path lutDirectory();
 std::vector<std::string> listCubeFiles(const std::filesystem::path& directory);
 bool safeCubeName(const std::string& name);
 
+struct BuiltinLut {
+    const char* fileName;
+    Color3 (*grade)(const Color3& rgb);
+};
+
+const std::vector<BuiltinLut>& builtinLuts();
+std::string cubeText(const CubeLut& lut);
+CubeLut makeBuiltinLut(const BuiltinLut& look, int size);
+int installBuiltinLuts(const std::filesystem::path& directory);
+
 }

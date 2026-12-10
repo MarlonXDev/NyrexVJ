@@ -285,6 +285,7 @@ private:
     void setCustomThumbFromImage(int clip, int imageClip);
     void resetCustomThumb(int clip);
     void drawThumbnailMenu(int clip, int row);
+    void drawQuickClipSearch(Layer& layer, int row, int column);
     void revealClipFile(int clip);
     void loadLibraryMeta();
     void saveLibraryMeta();
@@ -673,6 +674,9 @@ private:
     int snapshotLayer_ = 0;
     int snapshotColumn_ = -1;
     char effectRenameBuffer_[64] = {};
+    int quickSearchLayer_ = -1;
+    int quickSearchColumn_ = -1;
+    char quickSearchText_[96] = {};
     bool placeIsRecording_ = false;
     bool recordArmed_ = false;
     double recordArmBeat_ = 0.0;

@@ -454,6 +454,31 @@ void testClipChannels(Probe& p, Engine& e) {
     p.expect("with red on again the difference shows yellow", p.centre(), 255, 255, 0, 4);
     e.comp.layers[1].blend = BlendNormal;
     p.reset();
+
+    p.place(0, p.redClip());
+    const int invert = effectIndexByName("Invert");
+    e.setPreviewEffect(invert);
+    p.step(4);
+    std::array<unsigned char, 4> preview{};
+    const GLuint texture = e.previewTexture();
+    if (texture != 0) {
+        GLint width = 0;
+        GLint height = 0;
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
+        std::vector<unsigned char> pixels(static_cast<size_t>(std::max(width, 1)) * static_cast<size_t>(std::max(height, 1)) * 4u);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        glBindTexture(GL_TEXTURE_2D, 0);
+        const size_t centre = (static_cast<size_t>(height / 2) * static_cast<size_t>(width) + static_cast<size_t>(width / 2)) * 4u;
+        std::copy_n(pixels.data() + centre, 4, preview.data());
+    }
+    const Pixel output = p.centre();
+    p.record("the effect preview shows the effect over the output picture and leaves the output alone", invert >= 0 && texture != 0 && preview[0] < 8 && preview[1] > 247 && preview[2] > 247 && Probe::near(output, 255, 0, 0, 3), "preview " + std::to_string(preview[0]) + "," + std::to_string(preview[1]) + "," + std::to_string(preview[2]) + " output " + show(output));
+    e.setPreviewEffect(-1);
+    p.step(2);
+    p.reset();
 }
 
 void testLayerSettings(Probe& p) {

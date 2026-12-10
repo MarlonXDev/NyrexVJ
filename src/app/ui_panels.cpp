@@ -157,12 +157,63 @@ bool drawEnvelopeEditor(ParamAnimation& anim, int id) {
     }
     if (ImGui::BeginPopup("##envelopeKey")) {
         if (menuKey >= 0 && menuKey < static_cast<int>(anim.envelope.size())) {
+            EnvelopeKey& key = anim.envelope[static_cast<size_t>(menuKey)];
             ImGui::TextDisabled("%s", tr("Curve to this point"));
-            for (int e = 0; e < EaseCount; ++e) {
-                if (ImGui::MenuItem(tr(easeLabel(e)), nullptr, anim.envelope[static_cast<size_t>(menuKey)].ease == e)) {
-                    anim.envelope[static_cast<size_t>(menuKey)].ease = e;
+            for (const int e : {static_cast<int>(EaseLinear), static_cast<int>(EaseSmooth), static_cast<int>(EaseHold)}) {
+                if (ImGui::MenuItem(tr(easeLabel(e)), nullptr, key.ease == e)) {
+                    key.ease = e;
                     changed = true;
                 }
+            }
+            struct EaseFamily {
+                const char* name;
+                int in;
+                int out;
+                int inOut;
+            };
+            const EaseFamily families[] = {
+                {"Sine", EaseSineIn, EaseSineOut, EaseSine},
+                {"Quadratic", EaseQuadIn, EaseQuadOut, EaseQuadInOut},
+                {"Circular", EaseCircIn, EaseCircOut, EaseCircInOut},
+                {"Exponential", EaseExpoIn, EaseExpoOut, EaseExpoInOut},
+                {"Back", EaseBackIn, EaseBackOut, EaseBackInOut},
+                {"Elastic", EaseElasticIn, EaseElastic, EaseElasticInOut},
+                {"Bounce", EaseBounceIn, EaseBounce, EaseBounceInOut},
+            };
+            for (const EaseFamily& family : families) {
+                const bool current = key.ease == family.in || key.ease == family.out || key.ease == family.inOut;
+                if (ImGui::BeginMenu(tr(family.name))) {
+                    const std::pair<const char*, int> variants[] = {{"In", family.in}, {"Out", family.out}, {"In/Out", family.inOut}};
+                    for (const auto& [label, ease] : variants) {
+                        if (ImGui::MenuItem(tr(label), nullptr, key.ease == ease)) {
+                            key.ease = ease;
+                            changed = true;
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
+                if (current) {
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("*");
+                }
+            }
+            ImGui::Separator();
+            const bool edgePoint = menuKey == 0 || menuKey + 1 == static_cast<int>(anim.envelope.size());
+            float position = key.x;
+            ImGui::SetNextItemWidth(ui::px(140.0f));
+            ImGui::BeginDisabled(edgePoint);
+            const float lowest = edgePoint ? 0.0f : anim.envelope[static_cast<size_t>(menuKey - 1)].x;
+            const float highest = edgePoint ? 1.0f : anim.envelope[static_cast<size_t>(menuKey + 1)].x;
+            if (ImGui::DragFloat(tr("Position"), &position, 0.002f, lowest, highest, "%.3f", ImGuiSliderFlags_AlwaysClamp)) {
+                anim.envelope[static_cast<size_t>(menuKey)].x = std::clamp(position, lowest, highest);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            float level = key.y;
+            ImGui::SetNextItemWidth(ui::px(140.0f));
+            if (ImGui::DragFloat(tr("Value"), &level, 0.002f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp)) {
+                anim.envelope[static_cast<size_t>(menuKey)].y = level;
+                changed = true;
             }
             ImGui::Separator();
             if (ImGui::MenuItem(tr("Delete point"))) {
@@ -441,7 +492,11 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
         }
         if (ImGui::BeginDragDropTarget()) {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT")) {
+                history_.checkpoint(engine_.comp);
                 setEffect(slot, *static_cast<const int*>(payload->Data));
+                if (ImGui::GetIO().KeyAlt) {
+                    slot.opacity = 0.0f;
+                }
             }
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_FXSLOT")) {
                 const SlotDrag drag = *static_cast<const SlotDrag*>(payload->Data);
@@ -842,11 +897,32 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                             } else if (anim.source == AnimBeats) {
                                 ui::sliderFloat(tr("Beats per cycle"), &anim.beats, kMinAnimBeats, 64.0f, "%.2f");
                             } else if (anim.source == AnimMusic) {
-                                bandCombo("##animBand", anim.band, 120.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);
-                                if (anim.band <= BandOff) {
-                                    anim.band = BandBass;
+                                if (!anim.useRange) {
+                                    bandCombo("##animBand", anim.band, 120.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);
+                                    if (anim.band <= BandOff) {
+                                        anim.band = BandBass;
+                                    }
+                                    ImGui::SameLine();
+                                }
+                                ImGui::Checkbox(tr("Own range"), &anim.useRange);
+                                ImGui::SetItemTooltip("%s", tr("Takes the level of a part of the spectrum that you choose, instead of a band."));
+                                if (anim.useRange) {
+                                    const AudioFeatures& features = engine_.audio();
+                                    const ImVec2 plotSize(ui::px(260.0f), ui::px(46.0f));
+                                    const ImVec2 plotAt = ImGui::GetCursorScreenPos();
+                                    ImGui::PlotHistogram("##animSpectrum", features.spectrum.data(), kSpectrumBins, 0, nullptr, 0.0f, 1.0f, plotSize);
+                                    ImDrawList* draw = ImGui::GetWindowDrawList();
+                                    const float x0 = plotAt.x + plotSize.x * anim.rangeLow;
+                                    const float x1 = plotAt.x + plotSize.x * std::max(anim.rangeHigh, anim.rangeLow + 1.0f / static_cast<float>(kSpectrumBins));
+                                    draw->AddRectFilled(ImVec2(x0, plotAt.y), ImVec2(x1, plotAt.y + plotSize.y), ImGui::GetColorU32(ImVec4(ui::kAccent.x, ui::kAccent.y, ui::kAccent.z, 0.28f)));
+                                    draw->AddRect(ImVec2(x0, plotAt.y), ImVec2(x1, plotAt.y + plotSize.y), ImGui::GetColorU32(ui::kAccent));
+                                    ImGui::SetNextItemWidth(plotSize.x);
+                                    ImGui::DragFloatRange2("##animRange", &anim.rangeLow, &anim.rangeHigh, 0.002f, 0.0f, 1.0f, tr("from %.3f"), tr("to %.3f"), ImGuiSliderFlags_AlwaysClamp);
+                                    ImGui::SetItemTooltip("%s", tr("Left is the lowest sound, right the highest."));
                                 }
                                 ui::sliderFloat(tr("Gain"), &anim.gain, 0.0f, kMaxAnimGain, "%.2f");
+                                ui::sliderFloat(tr("Fall"), &anim.fall, 0.0f, kMaxAnimFall, anim.fall > 0.0f ? "%.2f s" : tr("off"));
+                                ImGui::SetItemTooltip("%s", tr("How slowly the value sinks after a peak. Off follows the music at once."));
                             }
                             if (anim.source == AnimTime || anim.source == AnimBeats) {
                                 ImGui::SetNextItemWidth(ui::px(130.0f));
@@ -859,7 +935,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                                     ImGui::EndCombo();
                                 }
                                 ImGui::SameLine();
-                                const char* startLabels[AnimStartCount] = {tr("Runs all the time"), tr("Starts with the clip"), tr("Starts when the show is loaded")};
+                                const char* startLabels[AnimStartCount] = {tr("Runs all the time"), tr("Starts with the clip"), tr("Starts when the show is loaded"), tr("Starts when a column is triggered")};
                                 ImGui::SetNextItemWidth(ui::px(170.0f));
                                 if (ui::beginCombo("##animStart", startLabels[std::clamp(anim.start, 0, AnimStartCount - 1)])) {
                                     for (int m = 0; m < AnimStartCount; ++m) {
@@ -869,8 +945,13 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                                     }
                                     ImGui::EndCombo();
                                 }
-                                ImGui::SetItemTooltip("%s", tr("Where the animation counts from. With the clip it begins again each time a clip of this layer starts, with the show each time a show or deck is loaded."));
+                                ImGui::SetItemTooltip("%s", tr("Where the animation counts from. With the clip it begins again each time a clip of this layer starts, with the show each time a show or deck is loaded, with a column each time a column is triggered."));
                                 ImGui::SameLine();
+                                if (anim.source == AnimBeats && anim.start != AnimStartFree) {
+                                    ImGui::Checkbox(tr("Phase lock"), &anim.phaseLock);
+                                    ImGui::SetItemTooltip("%s", tr("On: the animation keeps to the beat grid, so it starts on the beat before the start. Off: it starts at the exact moment and keeps only the tempo."));
+                                    ImGui::SameLine();
+                                }
                             }
                             ImGui::Checkbox(tr("Reverse"), &anim.reverse);
                             drawEnvelopeEditor(anim, p);

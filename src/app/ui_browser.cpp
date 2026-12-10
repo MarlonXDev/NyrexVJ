@@ -1367,7 +1367,14 @@ void App::drawLibraryEffects() {
         }
         if (ImGui::Selectable(effect.name.c_str(), selectedLibraryEffect_ == i)) {
             selectedLibraryEffect_ = i;
-            addEffectToLayer(i, selectedLayer_);
+            if (ImGui::GetIO().KeyShift) {
+                engine_.setPreviewEffect(engine_.previewEffect() == i ? -1 : i);
+            } else {
+                addEffectToLayer(i, selectedLayer_);
+            }
+        }
+        if (!broken) {
+            ImGui::SetItemTooltip("%s", tr("Click adds the effect to the selected layer. Shift+click shows it in the preview over the output picture."));
         }
         if (broken) {
             ImGui::PopStyleColor();
@@ -1384,11 +1391,15 @@ void App::drawLibraryEffects() {
         if (ImGui::BeginDragDropSource()) {
             ImGui::SetDragDropPayload("NVJ_EFFECT", &i, sizeof(int));
             ImGui::TextUnformatted(effect.name.c_str());
+            ImGui::TextDisabled("%s", tr("Hold Alt while dropping to add it with opacity 0"));
             ImGui::EndDragDropSource();
         }
         if (ImGui::BeginPopupContextItem("effectmenu")) {
             ImGui::TextDisabled("%s", effect.name.c_str());
             ImGui::Separator();
+            if (ImGui::MenuItem(tr("Show in the preview"), nullptr, engine_.previewEffect() == i)) {
+                engine_.setPreviewEffect(engine_.previewEffect() == i ? -1 : i);
+            }
             std::string graphStem;
             if (effect.isGraph && graphStemFromEffectName(effect.name, graphStem)) {
                 if (ImGui::MenuItem(tr("Edit in the node editor"))) {

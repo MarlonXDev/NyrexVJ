@@ -14,10 +14,10 @@ const char* const kSourceNames[AnimSourceCount] = {"off", "time", "beats", "clip
 const char* const kSourceLabels[AnimSourceCount] = {"Off", "Time", "Beats", "Clip position", "Music", "Crossfader"};
 const char* const kPlayNames[AnimPlayCount] = {"loop", "pingpong", "once", "random"};
 const char* const kPlayLabels[AnimPlayCount] = {"Loop", "Back and forth", "Once", "Random"};
-const char* const kStartNames[AnimStartCount] = {"free", "clip", "load"};
-const char* const kStartLabels[AnimStartCount] = {"Runs all the time", "Starts with the clip", "Starts when the show is loaded"};
-const char* const kEaseNames[EaseCount] = {"linear", "smooth", "sine", "elastic", "bounce", "hold"};
-const char* const kEaseLabels[EaseCount] = {"Linear", "Smooth", "Sine", "Elastic", "Bounce", "Hold"};
+const char* const kStartNames[AnimStartCount] = {"free", "clip", "load", "column"};
+const char* const kStartLabels[AnimStartCount] = {"Runs all the time", "Starts with the clip", "Starts when the show is loaded", "Starts when a column is triggered"};
+const char* const kEaseNames[EaseCount] = {"linear", "smooth", "sine", "elastic", "bounce", "hold", "sine-in", "sine-out", "quad-in", "quad-out", "quad-inout", "circ-in", "circ-out", "circ-inout", "expo-in", "expo-out", "expo-inout", "back-in", "back-out", "back-inout", "elastic-in", "elastic-inout", "bounce-in", "bounce-inout"};
+const char* const kEaseLabels[EaseCount] = {"Linear", "Smooth", "Sine", "Elastic", "Bounce", "Hold", "Sine In", "Sine Out", "Quadratic In", "Quadratic Out", "Quadratic In/Out", "Circular In", "Circular Out", "Circular In/Out", "Exponential In", "Exponential Out", "Exponential In/Out", "Back In", "Back Out", "Back In/Out", "Elastic In", "Elastic In/Out", "Bounce In", "Bounce In/Out"};
 
 int byName(const std::string& name, const char* const* names, int count, int fallback) {
     for (int i = 0; i < count; ++i) {
@@ -132,6 +132,62 @@ float applyEase(int ease, float t) {
         return bounceOut(t);
     case EaseHold:
         return t >= 1.0f ? 1.0f : 0.0f;
+    case EaseSineIn:
+        return 1.0f - std::cos(t * 1.57079633f);
+    case EaseSineOut:
+        return std::sin(t * 1.57079633f);
+    case EaseQuadIn:
+        return t * t;
+    case EaseQuadOut:
+        return 1.0f - (1.0f - t) * (1.0f - t);
+    case EaseQuadInOut:
+        return t < 0.5f ? 2.0f * t * t : 1.0f - 2.0f * (1.0f - t) * (1.0f - t);
+    case EaseCircIn:
+        return 1.0f - std::sqrt(std::max(0.0f, 1.0f - t * t));
+    case EaseCircOut:
+        return std::sqrt(std::max(0.0f, 1.0f - (t - 1.0f) * (t - 1.0f)));
+    case EaseCircInOut:
+        return t < 0.5f ? 0.5f * (1.0f - std::sqrt(std::max(0.0f, 1.0f - 4.0f * t * t))) : 0.5f * (std::sqrt(std::max(0.0f, 1.0f - (2.0f * t - 2.0f) * (2.0f * t - 2.0f))) + 1.0f);
+    case EaseExpoIn:
+        return t <= 0.0f ? 0.0f : std::pow(2.0f, 10.0f * t - 10.0f);
+    case EaseExpoOut:
+        return t >= 1.0f ? 1.0f : 1.0f - std::pow(2.0f, -10.0f * t);
+    case EaseExpoInOut:
+        if (t <= 0.0f || t >= 1.0f) {
+            return t;
+        }
+        return t < 0.5f ? 0.5f * std::pow(2.0f, 20.0f * t - 10.0f) : 1.0f - 0.5f * std::pow(2.0f, -20.0f * t + 10.0f);
+    case EaseBackIn: {
+        const float c1 = 1.70158f;
+        return (c1 + 1.0f) * t * t * t - c1 * t * t;
+    }
+    case EaseBackOut: {
+        const float c1 = 1.70158f;
+        const float u = t - 1.0f;
+        return 1.0f + (c1 + 1.0f) * u * u * u + c1 * u * u;
+    }
+    case EaseBackInOut: {
+        const float c2 = 1.70158f * 1.525f;
+        return t < 0.5f ? (2.0f * t) * (2.0f * t) * ((c2 + 1.0f) * 2.0f * t - c2) * 0.5f : ((2.0f * t - 2.0f) * (2.0f * t - 2.0f) * ((c2 + 1.0f) * (2.0f * t - 2.0f) + c2) + 2.0f) * 0.5f;
+    }
+    case EaseElasticIn: {
+        if (t <= 0.0f || t >= 1.0f) {
+            return t;
+        }
+        const float c = 2.0943951f;
+        return -std::pow(2.0f, 10.0f * t - 10.0f) * std::sin((t * 10.0f - 10.75f) * c);
+    }
+    case EaseElasticInOut: {
+        if (t <= 0.0f || t >= 1.0f) {
+            return t;
+        }
+        const float c = 1.39626340f;
+        return t < 0.5f ? -0.5f * std::pow(2.0f, 20.0f * t - 10.0f) * std::sin((20.0f * t - 11.125f) * c) : 0.5f * std::pow(2.0f, -20.0f * t + 10.0f) * std::sin((20.0f * t - 11.125f) * c) + 1.0f;
+    }
+    case EaseBounceIn:
+        return 1.0f - bounceOut(1.0f - t);
+    case EaseBounceInOut:
+        return t < 0.5f ? 0.5f * (1.0f - bounceOut(1.0f - 2.0f * t)) : 0.5f * (1.0f + bounceOut(2.0f * t - 1.0f));
     default:
         return t;
     }
@@ -168,6 +224,33 @@ float envelopeAt(const std::vector<EnvelopeKey>& keys, float x) {
     return unit(keys.back().y);
 }
 
+float spectrumRangeLevel(const float* spectrum, int bins, float low, float high) {
+    if (spectrum == nullptr || bins <= 0) {
+        return 0.0f;
+    }
+    low = std::clamp(finiteOr(low, 0.0f), 0.0f, 1.0f);
+    high = std::clamp(finiteOr(high, 1.0f), 0.0f, 1.0f);
+    if (high < low) {
+        std::swap(low, high);
+    }
+    const int first = std::clamp(static_cast<int>(std::floor(low * static_cast<float>(bins))), 0, bins - 1);
+    const int last = std::clamp(static_cast<int>(std::ceil(high * static_cast<float>(bins))) - 1, first, bins - 1);
+    float sum = 0.0f;
+    for (int i = first; i <= last; ++i) {
+        sum += finiteOr(spectrum[i], 0.0f);
+    }
+    return unit(sum / static_cast<float>(last - first + 1));
+}
+
+float fallOff(float previous, float value, float fallSeconds, float deltaSeconds) {
+    value = finiteOr(value, 0.0f);
+    if (!(fallSeconds > 0.0f) || !(deltaSeconds > 0.0f) || !std::isfinite(previous) || value >= previous) {
+        return value;
+    }
+    const float kept = std::exp(-deltaSeconds / std::min(fallSeconds, kMaxAnimFall));
+    return std::max(value, previous * kept);
+}
+
 float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
     float phase = 0.0f;
     switch (anim.source) {
@@ -181,6 +264,13 @@ float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
         } else if (anim.start == AnimStartLoad) {
             const double own = anim.source == AnimTime ? input.loadSeconds : input.loadBeats;
             position = own >= 0.0 ? own : position;
+        } else if (anim.start == AnimStartColumn) {
+            const double own = anim.source == AnimTime ? input.columnSeconds : input.columnBeats;
+            position = own >= 0.0 ? own : position;
+        }
+        if (anim.phaseLock && anim.source == AnimBeats && anim.start != AnimStartFree && std::isfinite(position) && std::isfinite(input.beatPhase)) {
+            const double startBeat = input.beatPhase - position;
+            position += startBeat - std::floor(startBeat);
         }
         if (!std::isfinite(position) || !std::isfinite(length)) {
             return 0.0f;
@@ -240,6 +330,12 @@ ParamAnimation clampedAnimation(const ParamAnimation& anim) {
     out.beats = std::clamp(finiteOr(out.beats, 4.0f), kMinAnimBeats, kMaxAnimBeats);
     out.band = std::clamp(out.band, 1, 64);
     out.gain = std::clamp(finiteOr(out.gain, 1.0f), 0.0f, kMaxAnimGain);
+    out.rangeLow = unit(out.rangeLow);
+    out.rangeHigh = std::clamp(finiteOr(out.rangeHigh, 0.1f), 0.0f, 1.0f);
+    if (out.rangeHigh < out.rangeLow) {
+        std::swap(out.rangeLow, out.rangeHigh);
+    }
+    out.fall = std::clamp(finiteOr(out.fall, 0.0f), 0.0f, kMaxAnimFall);
     if (out.envelope.size() > static_cast<size_t>(kMaxEnvelopeKeys)) {
         out.envelope.resize(static_cast<size_t>(kMaxEnvelopeKeys));
     }
@@ -264,6 +360,15 @@ std::string animationToJson(const ParamAnimation& anim) {
     j["play"] = animPlayName(clean.play);
     if (clean.start != AnimStartFree) {
         j["start"] = animStartName(clean.start);
+    }
+    if (clean.phaseLock) {
+        j["phaseLock"] = true;
+    }
+    if (clean.useRange) {
+        j["range"] = nlohmann::json::array({clean.rangeLow, clean.rangeHigh});
+    }
+    if (clean.fall > 0.0f) {
+        j["fall"] = clean.fall;
     }
     j["reverse"] = clean.reverse;
     j["band"] = clean.band;
@@ -306,6 +411,15 @@ bool animationFromJson(const std::string& text, ParamAnimation& anim) {
     if (j.contains("reverse") && j["reverse"].is_boolean()) {
         out.reverse = j["reverse"].get<bool>();
     }
+    if (j.contains("phaseLock") && j["phaseLock"].is_boolean()) {
+        out.phaseLock = j["phaseLock"].get<bool>();
+    }
+    if (j.contains("range") && j["range"].is_array() && j["range"].size() == 2 && j["range"][0].is_number() && j["range"][1].is_number()) {
+        out.useRange = true;
+        out.rangeLow = j["range"][0].get<float>();
+        out.rangeHigh = j["range"][1].get<float>();
+    }
+    out.fall = number("fall", 0.0f);
     if (j.contains("envelope") && j["envelope"].is_array()) {
         for (const nlohmann::json& item : j["envelope"]) {
             if (!item.is_array() || item.size() < 2 || !item[0].is_number() || !item[1].is_number()) {

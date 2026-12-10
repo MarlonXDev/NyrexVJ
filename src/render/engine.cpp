@@ -4663,6 +4663,8 @@ void Engine::triggerColumn(int column) {
     if (column < 0 || column >= kColumnCount) {
         return;
     }
+    columnTime_ = time_;
+    columnBeat_ = beat_;
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = comp.layers[static_cast<size_t>(l)];
         if (layer.cells[static_cast<size_t>(column)] >= 0 && !layer.transport[static_cast<size_t>(column)].ignoreColumn) {
@@ -5431,6 +5433,27 @@ void Engine::requestPreview(int layer, int column) {
 
 void Engine::renderPreview() {
     previewResult_ = nullptr;
+    if (previewEffect_ >= 0 && previewEffect_ < static_cast<int>(effectLibrary().size()) && out_.fbo) {
+        previewRequested_ = false;
+        if (!previewA_.fbo && !(previewA_.create(kPreviewBusWidth, kPreviewBusHeight) && previewB_.create(kPreviewBusWidth, kPreviewBusHeight))) {
+            previewA_.destroy();
+            previewB_.destroy();
+            return;
+        }
+        if (previewEffectSlots_[0].effect != previewEffect_) {
+            previewEffectSlots_ = {};
+            setEffect(previewEffectSlots_[0], previewEffect_);
+        }
+        blit(out_, previewA_);
+        previewFeedbackUsed_.fill(false);
+        previewResult_ = runChain(previewEffectSlots_, previewFeedback_.data(), previewFeedbackUsed_.data(), &previewA_, &previewB_, 0, -1);
+        for (size_t k = 0; k < previewFeedback_.size(); ++k) {
+            if (previewFeedback_[k].fbo && !previewFeedbackUsed_[k]) {
+                releaseFeedback(previewFeedback_[k]);
+            }
+        }
+        return;
+    }
     if (!previewRequested_) {
         if (previewA_.fbo) {
             previewA_.destroy();
@@ -5550,8 +5573,21 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             input.clipBeats = chainStartBeat_ >= 0.0 ? std::max(beat_ - chainStartBeat_, 0.0) : -1.0;
             input.loadSeconds = std::max(time_ - loadTime_, 0.0);
             input.loadBeats = std::max(beat_ - loadBeat_, 0.0);
+            input.columnSeconds = columnTime_ >= 0.0 ? std::max(time_ - columnTime_, 0.0) : -1.0;
+            input.columnBeats = columnTime_ >= 0.0 ? std::max(beat_ - columnBeat_, 0.0) : -1.0;
+            input.beatPhase = beat_;
             if (anim.source == AnimMusic) {
-                input.music = sourceValue(anim.band);
+                const float raw = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
+                if (anim.fall > 0.0f) {
+                    if (musicFall_.size() > 4096) {
+                        musicFall_.clear();
+                    }
+                    float& held = musicFall_[&anim];
+                    held = fallOff(held, raw, anim.fall, frameDelta_);
+                    input.music = held;
+                } else {
+                    input.music = raw;
+                }
             }
             params[p] = evaluateAnimation(anim, input);
         }

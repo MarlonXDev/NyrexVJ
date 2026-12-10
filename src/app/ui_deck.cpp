@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "render/effect_library.hpp"
 
 #include "app/deck_bar_probe.hpp"
 #include "app/ui_common.hpp"
@@ -431,6 +432,15 @@ void App::drawDeck() {
                         cellSelection_.set(row, c);
                     }
                 }
+                if (clip < 0 && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    quickSearchLayer_ = row;
+                    quickSearchColumn_ = c;
+                    quickSearchText_[0] = '\0';
+                    ImGui::OpenPopup("##quickclip");
+                }
+                if (quickSearchLayer_ == row && quickSearchColumn_ == c) {
+                    drawQuickClipSearch(layer, row, c);
+                }
                 bool hovered = ImGui::IsItemHovered();
                 if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
                     ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag to copy it to another cell, Shift+drag moves it with its settings. Right click for more.") : tr("Empty cell. Drag a clip here or click a clip in the Library."));
@@ -653,6 +663,57 @@ void App::drawOutput() {
     ImGui::End();
 }
 
+void App::drawQuickClipSearch(Layer& layer, int row, int column) {
+    if (!ImGui::BeginPopup("##quickclip")) {
+        quickSearchLayer_ = -1;
+        quickSearchColumn_ = -1;
+        return;
+    }
+    if (ImGui::IsWindowAppearing()) {
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetNextItemWidth(ui::px(260.0f));
+    const bool entered = ImGui::InputTextWithHint("##quickclipsearch", tr("Search a clip"), quickSearchText_, sizeof(quickSearchText_), ImGuiInputTextFlags_EnterReturnsTrue);
+    std::string needle = quickSearchText_;
+    std::transform(needle.begin(), needle.end(), needle.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    const std::vector<ClipDef>& library = clipLibrary();
+    int first = -1;
+    int shown = 0;
+    ImGui::BeginChild("##quickcliplist", ImVec2(ui::px(260.0f), ui::px(220.0f)));
+    for (int i = 0; i < static_cast<int>(library.size()) && shown < 60; ++i) {
+        std::string lowered = library[static_cast<size_t>(i)].name;
+        std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (!needle.empty() && lowered.find(needle) == std::string::npos) {
+            continue;
+        }
+        if (first < 0) {
+            first = i;
+        }
+        ++shown;
+        if (ImGui::Selectable(library[static_cast<size_t>(i)].name.c_str())) {
+            first = i;
+            history_.checkpoint(engine_.comp);
+            layer.setCell(static_cast<size_t>(column), i);
+            selectedLayer_ = row;
+            selectedColumn_ = column;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    if (shown == 0) {
+        ImGui::TextDisabled("%s", tr("No clip matches"));
+    }
+    ImGui::EndChild();
+    if (entered && first >= 0) {
+        history_.checkpoint(engine_.comp);
+        layer.setCell(static_cast<size_t>(column), first);
+        selectedLayer_ = row;
+        selectedColumn_ = column;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::TextDisabled("%s", tr("Enter takes the first clip in the list"));
+    ImGui::EndPopup();
+}
+
 void App::drawPreview() {
     if (!ImGui::Begin(trId("Preview", "preview"))) {
         ImGui::End();
@@ -664,7 +725,13 @@ void App::drawPreview() {
     const int clip = layer.cells[static_cast<size_t>(selectedColumn_)];
     const bool live = layer.activeColumn == selectedColumn_ && engine_.layerLive(selectedLayer_);
     GLuint texture = 0;
-    if (live) {
+    const int previewEffect = engine_.previewEffect();
+    if (previewEffect >= 0) {
+        texture = engine_.previewTexture();
+        if (!texture) {
+            texture = engine_.outputTexture();
+        }
+    } else if (live) {
         texture = engine_.layerPreview(selectedLayer_);
     } else if (clip >= 0) {
         engine_.requestPreview(selectedLayer_, selectedColumn_);
@@ -690,6 +757,15 @@ void App::drawPreview() {
         drawTransformGizmo(ImGui::GetItemRectMin(), size);
     }
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetTextLineHeightWithSpacing() - ImGui::GetStyle().WindowPadding.y * 0.5f);
+    if (previewEffect >= 0 && previewEffect < static_cast<int>(effectLibrary().size())) {
+        ImGui::TextColored(ui::kAccent, "%s: %s", tr("Effect preview"), effectLibrary()[static_cast<size_t>(previewEffect)].name.c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Stop the effect preview"))) {
+            engine_.setPreviewEffect(-1);
+        }
+        ImGui::End();
+        return;
+    }
     const std::vector<ClipDef>& library = clipLibrary();
     std::string label = ui::cellLabel(selectedLayer_, selectedColumn_);
     if (clip >= 0) {

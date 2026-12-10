@@ -43,6 +43,30 @@ void testEase() {
     CHECK(near(applyEase(EaseHold, 0.99f), 0.0f));
     CHECK(applyEase(EaseBounce, 0.5f) > 0.5f);
     CHECK(applyEase(EaseElastic, 0.3f) > 0.8f);
+    CHECK(near(applyEase(EaseQuadIn, 0.5f), 0.25f));
+    CHECK(near(applyEase(EaseQuadOut, 0.5f), 0.75f));
+    CHECK(near(applyEase(EaseQuadInOut, 0.5f), 0.5f));
+    CHECK(applyEase(EaseCircIn, 0.5f) < 0.2f && applyEase(EaseCircOut, 0.5f) > 0.8f);
+    CHECK(applyEase(EaseExpoIn, 0.5f) < 0.05f && applyEase(EaseExpoOut, 0.5f) > 0.95f);
+    CHECK(applyEase(EaseBackIn, 0.2f) < 0.0f && applyEase(EaseBackOut, 0.8f) > 1.0f);
+    CHECK(applyEase(EaseSineIn, 0.5f) < 0.5f && applyEase(EaseSineOut, 0.5f) > 0.5f);
+    CHECK(applyEase(EaseBounceIn, 0.5f) < 0.5f);
+    for (int e = EaseSineIn; e < EaseCount; ++e) {
+        CHECK(easeFromName(easeName(e)) == e);
+        float previous = applyEase(e, 0.0f);
+        bool finite = true;
+        for (int i = 1; i <= 100; ++i) {
+            const float value = applyEase(e, static_cast<float>(i) / 100.0f);
+            finite = finite && std::isfinite(value) && std::fabs(value - previous) < 0.5f;
+            previous = value;
+        }
+        CHECK(finite);
+    }
+    CHECK(near(applyEase(EaseQuadInOut, 0.25f) + applyEase(EaseQuadInOut, 0.75f), 1.0f));
+    CHECK(near(applyEase(EaseCircInOut, 0.25f) + applyEase(EaseCircInOut, 0.75f), 1.0f));
+    CHECK(near(applyEase(EaseExpoInOut, 0.25f) + applyEase(EaseExpoInOut, 0.75f), 1.0f));
+    CHECK(near(applyEase(EaseBackInOut, 0.25f) + applyEase(EaseBackInOut, 0.75f), 1.0f));
+    CHECK(near(applyEase(EaseBounceInOut, 0.25f) + applyEase(EaseBounceInOut, 0.75f), 1.0f));
 }
 
 void testEnvelope() {
@@ -172,7 +196,51 @@ void testClampAndJson() {
 
 }
 
+void testColumnStartAndPhaseLock() {
+    ParamAnimation anim;
+    anim.source = AnimBeats;
+    anim.beats = 4.0f;
+    anim.start = AnimStartColumn;
+    AnimInput input;
+    input.beats = 10.0;
+    input.columnBeats = 1.0;
+    input.beatPhase = 10.5;
+    CHECK(near(animationPhase(anim, input), 0.25f));
+    anim.phaseLock = true;
+    CHECK(near(animationPhase(anim, input), 0.375f));
+    input.columnBeats = -1.0;
+    anim.phaseLock = false;
+    CHECK(near(animationPhase(anim, input), 0.5f));
+    CHECK(animationToJson(anim).find("\"column\"") != std::string::npos);
+    anim.phaseLock = true;
+    ParamAnimation back;
+    CHECK(animationFromJson(animationToJson(anim), back) && back.start == AnimStartColumn && back.phaseLock);
+}
+
+void testRangeAndFall() {
+    float spectrum[8] = {1.0f, 1.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.0f, 0.0f};
+    CHECK(near(spectrumRangeLevel(spectrum, 8, 0.0f, 0.25f), 1.0f));
+    CHECK(near(spectrumRangeLevel(spectrum, 8, 0.5f, 0.75f), 0.5f));
+    CHECK(near(spectrumRangeLevel(spectrum, 8, 0.75f, 0.5f), 0.5f));
+    CHECK(near(spectrumRangeLevel(spectrum, 8, 0.0f, 1.0f), 0.375f));
+    CHECK(std::isfinite(spectrumRangeLevel(spectrum, 8, std::numeric_limits<float>::quiet_NaN(), 2.0f)));
+    CHECK(near(fallOff(1.0f, 0.0f, 0.0f, 0.016f), 0.0f));
+    const float slow = fallOff(1.0f, 0.0f, 1.0f, 0.5f);
+    CHECK(slow > 0.55f && slow < 0.65f);
+    CHECK(near(fallOff(0.2f, 0.9f, 1.0f, 0.5f), 0.9f));
+    ParamAnimation anim;
+    anim.source = AnimMusic;
+    anim.useRange = true;
+    anim.rangeLow = 0.2f;
+    anim.rangeHigh = 0.4f;
+    anim.fall = 1.5f;
+    ParamAnimation back;
+    CHECK(animationFromJson(animationToJson(anim), back) && back.useRange && near(back.rangeLow, 0.2f) && near(back.rangeHigh, 0.4f) && near(back.fall, 1.5f));
+}
+
 int main() {
+    testRangeAndFall();
+    testColumnStartAndPhaseLock();
     testNames();
     testEase();
     testEnvelope();

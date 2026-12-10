@@ -45,6 +45,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace nvj {
@@ -408,6 +409,8 @@ public:
     GLuint layerPreview(int layer) const;
     void requestPreview(int layer, int column);
     GLuint previewTexture() const { return previewResult_ ? previewResult_->texture : 0; }
+    void setPreviewEffect(int effect) { previewEffect_ = effect; }
+    int previewEffect() const { return previewEffect_; }
     bool layerLive(int layer) const;
     const AudioFeatures& audio() const { return audio_; }
     void configureSpout(const std::array<std::string, kSpoutInputSlots>& names, const std::string& excluded, bool flip);
@@ -922,6 +925,9 @@ private:
     std::array<double, kLayerCount> layerStartBeat_{};
     double loadTime_ = 0.0;
     double loadBeat_ = 0.0;
+    double columnTime_ = -1.0;
+    double columnBeat_ = 0.0;
+    std::unordered_map<const ParamAnimation*, float> musicFall_;
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
     std::array<FeedbackTarget, kEffectSlots> chainPreviewFeedback_;
@@ -1018,6 +1024,8 @@ private:
     std::array<bool, kEffectSlots> previewFeedbackUsed_{};
     RenderTarget* previewResult_ = nullptr;
     bool previewRequested_ = false;
+    int previewEffect_ = -1;
+    std::array<EffectSlot, kEffectSlots> previewEffectSlots_{};
     int previewLayer_ = 0;
     int previewColumn_ = 0;
     int previewClip_ = -1;

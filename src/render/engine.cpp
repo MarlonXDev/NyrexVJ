@@ -42,13 +42,24 @@ in vec2 vUv;
 out vec4 fragColor;
 )glsl";
 
+const char* kChannelsGlsl = R"glsl(
+uniform vec4 uChannelsOff;
+vec4 nyrexClipChannels(vec4 t) {
+    if (uChannelsOff.w > 0.5) {
+        t = vec4(t.a > 0.001 ? t.rgb / t.a : t.rgb, 1.0);
+    }
+    t.rgb *= vec3(1.0) - uChannelsOff.rgb;
+    return t;
+}
+)glsl";
+
 const char* kCompositeBody = R"glsl(
 uniform sampler2D uTex;
 uniform float uOpacity;
 uniform int uMode;
 uniform vec4 uGrade;
 void main() {
-    vec4 t = texture(uTex, vUv);
+    vec4 t = nyrexClipChannels(texture(uTex, vUv));
     vec3 c = applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade) * t.a;
     if (uMode == 2) {
         fragColor = vec4(c * uOpacity, 1.0);
@@ -391,6 +402,14 @@ std::string blendModeDefines() {
 static_assert(TransitionShiftRgb == 15 && TransitionToWhite == 16, "the transition shader numbers the types");
 static_assert(BlendColorBurn == 14 && BlendDifferenceI == 15 && BlendCut == 16 && BlendLumaKey == 17 && BlendLumaKeyI == 18 && BlendLumaIsAlpha == 19 && BlendDisplace == 20 && BlendMask50 == 21 && BlendRgb == 22, "the blend shader numbers the modes");
 
+std::array<float, 4> channelsOff(const Layer& layer) {
+    if (layer.activeColumn < 0 || layer.activeColumn >= kColumnCount) {
+        return {0.0f, 0.0f, 0.0f, 0.0f};
+    }
+    const ClipTransport& t = layer.transport[static_cast<size_t>(layer.activeColumn)];
+    return {t.redOff ? 1.0f : 0.0f, t.greenOff ? 1.0f : 0.0f, t.blueOff ? 1.0f : 0.0f, t.alphaOff ? 1.0f : 0.0f};
+}
+
 float videoOpacity(const Layer& layer, float opacity) {
     if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.transport[static_cast<size_t>(layer.activeColumn)].hideVideo) {
         return 0.0f;
@@ -503,7 +522,7 @@ vec3 nyrexLayerBlend(vec3 b, vec3 s, float a) {
 )glsl";
 
 const char* kBlendMain = R"glsl(void main() {
-    vec4 t = texture(uTex, vUv);
+    vec4 t = nyrexClipChannels(texture(uTex, vUv));
     vec3 s = clamp(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade), 0.0, 1.0);
     vec3 b = texture(uBack, vUv).rgb;
     fragColor = vec4(nyrexLayerBlend(b, s, t.a), 1.0);
@@ -527,7 +546,7 @@ uniform float uOpacity;
 uniform int uMode;
 uniform vec4 uGrade;
 void main() {
-    vec4 t = texture(uTex, vUv);
+    vec4 t = nyrexClipChannels(texture(uTex, vUv));
     vec3 c = decodeExtended(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade)) * t.a;
     if (uMode == 2) {
         fragColor = vec4(min(c * uOpacity, vec3(1.0)), 1.0);
@@ -542,7 +561,7 @@ void main() {
 )glsl";
 
 const char* kLinearBlendMain = R"glsl(void main() {
-    vec4 t = texture(uTex, vUv);
+    vec4 t = nyrexClipChannels(texture(uTex, vUv));
     vec3 s = clamp(decodeExtended(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade)), 0.0, 1.0);
     vec3 b = clamp(texture(uBack, vUv).rgb, 0.0, 1.0);
     fragColor = vec4(nyrexLayerBlend(b, s, t.a), 1.0);
@@ -894,7 +913,7 @@ bool Engine::buildPrograms() {
     std::string error;
 
     const std::string grade = gradeGlsl();
-    composite_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kCompositeBody, &error);
+    composite_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + kCompositeBody, &error);
     if (!composite_.id) {
         logLine("Composite shader failed: " + error);
         return false;
@@ -905,7 +924,7 @@ bool Engine::buildPrograms() {
     composite_.grade = glGetUniformLocation(composite_.id, "uGrade");
 
     error.clear();
-    blend_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + blendModeDefines() + kBlendFunctions + kBlendMain, &error);
+    blend_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + blendModeDefines() + kBlendFunctions + kBlendMain, &error);
     if (!blend_.id) {
         logLine("Blend shader failed: " + error);
         return false;
@@ -1574,14 +1593,14 @@ bool Engine::buildLinearPrograms() {
         program.tone = glGetUniformLocation(program.id, "uTone");
         program.peak = glGetUniformLocation(program.id, "uPeak");
     };
-    compositeLin_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kLinearDecode + kLinearCompositeBody, &error);
+    compositeLin_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + kLinearDecode + kLinearCompositeBody, &error);
     if (!compositeLin_.id) {
         linearStatus_.error = "the linear composite shader failed: " + error;
         return false;
     }
     locate(compositeLin_);
     error.clear();
-    blendLin_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kLinearDecode + blendModeDefines() + kBlendFunctions + kLinearBlendMain, &error);
+    blendLin_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + kLinearDecode + blendModeDefines() + kBlendFunctions + kLinearBlendMain, &error);
     if (!blendLin_.id) {
         linearStatus_.error = "the linear blend shader failed: " + error;
         return false;
@@ -5921,7 +5940,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         triangle_.draw();
         return &pass.outTarget;
     };
-    auto compositeLayer = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade) {
+    auto compositeLayer = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade, const std::array<float, 4>& off = {0.0f, 0.0f, 0.0f, 0.0f}) {
         if (blendMode >= BlendSubtract) {
             other->bind();
             glDisable(GL_BLEND);
@@ -5935,6 +5954,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             glUniform1f(blend_.opacity, opacity);
             glUniform1i(blend_.mode, blendMode);
             glUniform4f(blend_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
+            glUniform4f(glGetUniformLocation(blend_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
             triangle_.draw();
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -5952,10 +5972,11 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         glUniform1f(composite_.opacity, opacity);
         glUniform1i(composite_.mode, blendMode);
         glUniform4f(composite_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
+            glUniform4f(glGetUniformLocation(composite_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
         triangle_.draw();
     };
 
-    auto compositeLayerLinear = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade) {
+    auto compositeLayerLinear = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade, const std::array<float, 4>& off = {0.0f, 0.0f, 0.0f, 0.0f}) {
         if (blendMode >= BlendSubtract) {
             other->bind();
             glDisable(GL_BLEND);
@@ -5969,6 +5990,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             glUniform1f(blendLin_.opacity, opacity);
             glUniform1i(blendLin_.mode, blendMode);
             glUniform4f(blendLin_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
+            glUniform4f(glGetUniformLocation(blendLin_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
             triangle_.draw();
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -5986,6 +6008,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         glUniform1f(compositeLin_.opacity, opacity);
         glUniform1i(compositeLin_.mode, blendMode);
         glUniform4f(compositeLin_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
+            glUniform4f(glGetUniformLocation(compositeLin_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
         triangle_.draw();
     };
 
@@ -6039,7 +6062,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, first + 1, 0, "");
-                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, videoOpacity(layer, effective[static_cast<size_t>(first)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(first)].grade);
+                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, videoOpacity(layer, effective[static_cast<size_t>(first)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(first)].grade, channelsOff(layer));
                 continue;
             }
             const size_t g = static_cast<size_t>(unit.group - 1);
@@ -6059,7 +6082,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-                compositeLayer(inside, other, *result, videoOpacity(layer, effective[static_cast<size_t>(l)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(l)].grade);
+                compositeLayer(inside, other, *result, videoOpacity(layer, effective[static_cast<size_t>(l)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(l)].grade, channelsOff(layer));
                 any = true;
             }
             if (!any || group.bypass || !layerVisible(group.opacity)) {
@@ -6138,7 +6161,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade);
+            compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
         }
         glDisable(GL_BLEND);
         linearEncodePass(*linAccum, *accum);
@@ -6159,7 +6182,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade);
+            compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
         }
     }
 

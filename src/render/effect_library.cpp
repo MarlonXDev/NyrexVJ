@@ -1152,6 +1152,9 @@ int effectIndexByName(const std::string& name) {
 
 void setEffect(EffectSlot& slot, int effectIndex) {
     const std::vector<EffectDef>& library = effectLibrary();
+    if (slot.effect != effectIndex) {
+        slot.label.clear();
+    }
     if (effectIndex < 0 || effectIndex >= static_cast<int>(library.size())) {
         slot.effect = -1;
         return;

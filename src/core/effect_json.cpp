@@ -73,6 +73,12 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
         if (!slot.resource.empty()) {
             entry["resource"] = slot.resource;
         }
+        if (!slot.label.empty()) {
+            entry["label"] = slot.label;
+        }
+        if (slot.color != 0) {
+            entry["color"] = slot.color;
+        }
         json animations = json::array();
         for (size_t p = 0; p < slot.animations.size(); ++p) {
             if (!slot.animations[p].active()) {
@@ -140,6 +146,11 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
         if (slot.resource.size() > kMaxEffectResource || slot.resource.find('\0') != std::string::npos) {
             slot.resource.clear();
         }
+        slot.label = readString(entry, "label");
+        if (slot.label.size() > kMaxEffectLabel || slot.label.find('\0') != std::string::npos) {
+            slot.label.clear();
+        }
+        slot.color = static_cast<std::uint8_t>(readNumber(entry, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
         auto animations = entry.find("animations");
         if (animations != entry.end() && animations->is_array()) {
             for (const json& item : *animations) {

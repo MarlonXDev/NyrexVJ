@@ -31,6 +31,7 @@ constexpr int kCrossfaderBehaviorCount = 3;
 constexpr int kCellColorCount = 9;
 enum LayerMaskMode { MaskOff = 0, MaskAllBelow, MaskOneBelow, LayerMaskModeCount };
 constexpr size_t kMaxEffectResource = 260;
+constexpr size_t kMaxEffectLabel = 48;
 constexpr float kMinClipSpeed = 0.0f;
 constexpr float kMaxClipSpeed = 4.0f;
 constexpr size_t kMaxNotesBytes = 64 * 1024;
@@ -252,6 +253,8 @@ struct EffectSlot {
     std::uint32_t sliceId = 0;
     std::string resource;
     std::array<ParamAnimation, kParamCount> animations{};
+    std::string label;
+    std::uint8_t color = 0;
     bool operator==(const EffectSlot&) const = default;
 };
 

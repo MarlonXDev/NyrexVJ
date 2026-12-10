@@ -376,7 +376,14 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(-FLT_MIN);
         }
-        const char* preview = slot.effect >= 0 ? library[static_cast<size_t>(slot.effect)].name.c_str() : tr("- empty -");
+        const char* preview = slot.effect >= 0 ? (slot.label.empty() ? library[static_cast<size_t>(slot.effect)].name.c_str() : slot.label.c_str()) : tr("- empty -");
+        if (slot.color > 0 && slot.effect >= 0) {
+            static const unsigned char kSlotColors[kCellColorCount][3] = {{0, 0, 0}, {226, 64, 64}, {240, 140, 40}, {232, 208, 52}, {84, 196, 84}, {48, 196, 210}, {64, 120, 236}, {150, 90, 230}, {232, 92, 180}};
+            const int c = std::clamp<int>(slot.color, 0, kCellColorCount - 1);
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            const float h = ImGui::GetFrameHeight();
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(at.x - 4.0f, at.y + 2.0f), ImVec2(at.x - 1.0f, at.y + h - 2.0f), IM_COL32(kSlotColors[c][0], kSlotColors[c][1], kSlotColors[c][2], 255));
+        }
         {
             size_t characters = 0;
             for (const EffectDef& def : library) {
@@ -445,9 +452,24 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             }
             ImGui::EndDragDropTarget();
         }
+        bool openRename = false;
         if (ImGui::BeginPopupContextItem("##fxmenu")) {
             if (ImGui::MenuItem(tr("Copy effect"), nullptr, false, slot.effect >= 0)) {
                 copyEffectSlot(slot);
+            }
+            if (ImGui::MenuItem(tr("Rename..."), nullptr, false, slot.effect >= 0)) {
+                openRename = true;
+                std::snprintf(effectRenameBuffer_, sizeof(effectRenameBuffer_), "%s", slot.label.c_str());
+            }
+            if (ImGui::BeginMenu(tr("Colour"), slot.effect >= 0)) {
+                static const char* const kColorNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
+                for (int k = 0; k < kCellColorCount; ++k) {
+                    if (ImGui::MenuItem(tr(kColorNames[k]), nullptr, slot.color == k)) {
+                        history_.checkpoint(engine_.comp);
+                        slot.color = static_cast<std::uint8_t>(k);
+                    }
+                }
+                ImGui::EndMenu();
             }
             if (ImGui::MenuItem(tr("Paste effect"), nullptr, false, clipboardKind() == editclip::Kind::Effect)) {
                 pasteEffectInto(slot);
@@ -518,6 +540,28 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 setEffect(slot, -1);
                 slot.enabled = true;
             }
+            ImGui::EndPopup();
+        }
+        if (openRename) {
+            ImGui::OpenPopup("##fxrename");
+        }
+        if (ImGui::BeginPopup("##fxrename")) {
+            ImGui::TextUnformatted(tr("Name of this effect"));
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::IsWindowAppearing()) {
+                ImGui::SetKeyboardFocusHere();
+            }
+            const bool entered = ImGui::InputText("##fxname", effectRenameBuffer_, sizeof(effectRenameBuffer_), ImGuiInputTextFlags_EnterReturnsTrue);
+            if (entered || ImGui::Button(tr("OK"))) {
+                history_.checkpoint(engine_.comp);
+                slot.label = std::string(effectRenameBuffer_).substr(0, kMaxEffectLabel);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Cancel"))) {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::TextDisabled("%s", tr("Leave it empty to show the name of the effect again."));
             ImGui::EndPopup();
         }
         if (flatRow) {

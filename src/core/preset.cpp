@@ -230,6 +230,18 @@ json transportToJson(const ClipTransport& transport) {
     if (transport.hideVideo) {
         node["hideVideo"] = true;
     }
+    if (transport.redOff) {
+        node["redOff"] = true;
+    }
+    if (transport.greenOff) {
+        node["greenOff"] = true;
+    }
+    if (transport.blueOff) {
+        node["blueOff"] = true;
+    }
+    if (transport.alphaOff) {
+        node["alphaOff"] = true;
+    }
     return node;
 }
 
@@ -254,6 +266,10 @@ ClipTransport transportFromJson(const json& node) {
     transport.transitionSeconds = node.contains("transitionSeconds") ? readNumber(node, "transitionSeconds", 0.0f, 0.0f, kMaxLayerTransitionSeconds) : kClipSecondsInherit;
     transport.muteAudio = readBool(node, "muteAudio", false);
     transport.hideVideo = readBool(node, "hideVideo", false);
+    transport.redOff = readBool(node, "redOff", false);
+    transport.greenOff = readBool(node, "greenOff", false);
+    transport.blueOff = readBool(node, "blueOff", false);
+    transport.alphaOff = readBool(node, "alphaOff", false);
     return clampedTransport(transport, kColumnCount);
 }
 

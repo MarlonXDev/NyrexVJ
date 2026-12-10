@@ -672,6 +672,7 @@ private:
     std::string snapshotName_;
     int snapshotLayer_ = 0;
     int snapshotColumn_ = -1;
+    char effectRenameBuffer_[64] = {};
     bool placeIsRecording_ = false;
     bool recordArmed_ = false;
     double recordArmBeat_ = 0.0;

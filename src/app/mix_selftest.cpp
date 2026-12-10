@@ -439,6 +439,23 @@ void testLayerTransition(Probe& p) {
     p.reset();
 }
 
+void testClipChannels(Probe& p, Engine& e) {
+    p.reset();
+    p.place(0, p.greenClip());
+    p.place(1, p.redClip());
+    e.comp.layers[1].transport[0].redOff = true;
+    p.step(6);
+    p.expect("red off turns a red clip black", p.centre(), 0, 0, 0, 4);
+    e.comp.layers[1].blend = BlendDifference;
+    p.step(6);
+    p.expect("red off also works with the blend shader", p.centre(), 0, 255, 0, 4);
+    e.comp.layers[1].transport[0].redOff = false;
+    p.step(6);
+    p.expect("with red on again the difference shows yellow", p.centre(), 255, 255, 0, 4);
+    e.comp.layers[1].blend = BlendNormal;
+    p.reset();
+}
+
 void testLayerSettings(Probe& p) {
     p.reset();
     p.place(0, p.redClip());
@@ -790,6 +807,7 @@ int runMixSelfTest(Engine& engine, int benchFrames, const std::string& outputPat
         testBuses(probe);
         testMix(probe);
         testNeutral(probe);
+        testClipChannels(probe, engine);
         testLayerSettings(probe);
         testLayerTransition(probe);
         testGroups(probe);

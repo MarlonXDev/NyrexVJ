@@ -689,6 +689,27 @@ void App::drawTransportControls(Layer& layer, int column) {
         ImGui::Checkbox(tr("Mute the sound of this clip"), &transport.muteAudio);
         ImGui::Checkbox(tr("Hide the picture of this clip"), &transport.hideVideo);
         ImGui::SetItemTooltip("%s", tr("The clip keeps playing, so its sound goes on, but its picture is not mixed into the layer."));
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Channels"));
+        struct ChannelButton {
+            const char* label;
+            bool* off;
+            const char* tip;
+        };
+        const ChannelButton channels[] = {
+            {"R", &transport.redOff, tr("Red of this clip. Off takes the red out of its picture.")},
+            {"G", &transport.greenOff, tr("Green of this clip. Off takes the green out of its picture.")},
+            {"B", &transport.blueOff, tr("Blue of this clip. Off takes the blue out of its picture.")},
+            {"A", &transport.alphaOff, tr("Transparency of this clip. Off shows the clip as if it had no transparent areas.")},
+        };
+        for (const ChannelButton& channel : channels) {
+            ImGui::SameLine();
+            bool on = !*channel.off;
+            if (ui::toggleButton(channel.label, on)) {
+                *channel.off = !on;
+            }
+            ImGui::SetItemTooltip("%s", channel.tip);
+        }
     }
     const int layerIndex = static_cast<int>(&layer - engine_.comp.layers.data());
     if (layerIndex >= 0 && layerIndex < kLayerCount && layer.activeColumn == column && ui::section(tr("Beat loop"))) {

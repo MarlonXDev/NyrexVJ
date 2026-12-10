@@ -45,6 +45,10 @@ struct ClipTransport {
     float transitionSeconds = kClipSecondsInherit;
     bool muteAudio = false;
     bool hideVideo = false;
+    bool redOff = false;
+    bool greenOff = false;
+    bool blueOff = false;
+    bool alphaOff = false;
 
     bool operator==(const ClipTransport&) const = default;
     bool isDefault() const { return *this == ClipTransport{}; }

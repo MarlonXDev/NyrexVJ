@@ -1033,6 +1033,21 @@ void testEffectOpacityBlend() {
     broken[0].erase("blend");
     nvj::effectsFromJson(broken, readBack, &warnings);
     CHECK(readBack[0].opacity == 1.0f && readBack[0].blend == nvj::BlendNormal);
+
+    slots[0].label = "Kick strobe";
+    slots[0].color = 3;
+    const nlohmann::json named = nvj::effectsToJson(slots);
+    CHECK(named[0]["label"].get<std::string>() == "Kick strobe" && named[0]["color"].get<int>() == 3);
+    nvj::effectsFromJson(named, readBack, &warnings);
+    CHECK(readBack[0].label == "Kick strobe" && readBack[0].color == 3);
+    nlohmann::json wild = named;
+    wild[0]["label"] = std::string(200, 'x');
+    wild[0]["color"] = 99;
+    nvj::effectsFromJson(wild, readBack, &warnings);
+    CHECK(readBack[0].label.empty() && readBack[0].color == nvj::kCellColorCount - 1);
+    nvj::setEffect(slots[0], 2);
+    CHECK(slots[0].label.empty());
+    CHECK(!nvj::effectsToJson(std::array<nvj::EffectSlot, nvj::kEffectSlots>{})[0].contains("label"));
 }
 
 void testBlendModes() {

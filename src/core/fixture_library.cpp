@@ -4,6 +4,7 @@
 #include "core/recovery.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace nvj {
 
@@ -11,7 +12,7 @@ namespace {
 
 using Json = nlohmann::json;
 
-const char* const kRoleNames[kChannelRoleCount] = {"red", "green", "blue", "white", "intensity", "fixed", "off"};
+const char* const kRoleNames[kChannelRoleCount] = {"red", "green", "blue", "white", "intensity", "fixed", "off", "cyan", "magenta", "yellow", "amber", "luminance"};
 
 PersonalityChannel channel(ChannelRole role, int value = 0) {
     PersonalityChannel entry;
@@ -116,6 +117,11 @@ void normalizePersonality(Personality& personality) {
         }
         entry.value = entry.role == ChannelRole::Fixed ? std::clamp(entry.value, 0, 255) : 0;
     }
+    personality.gamma = std::isfinite(personality.gamma) ? std::clamp(personality.gamma, kMinFixtureGamma, kMaxFixtureGamma) : 1.0f;
+}
+
+bool roleCarriesPicture(ChannelRole role) {
+    return role != ChannelRole::Fixed && role != ChannelRole::Off;
 }
 
 bool personalityValid(const Personality& personality, std::string& why) {
@@ -134,7 +140,7 @@ bool personalityValid(const Personality& personality, std::string& why) {
             why = "A channel has a value that is not allowed";
             return false;
         }
-        carries = carries || entry.role == ChannelRole::Red || entry.role == ChannelRole::Green || entry.role == ChannelRole::Blue || entry.role == ChannelRole::White || entry.role == ChannelRole::Intensity;
+        carries = carries || roleCarriesPicture(entry.role);
     }
     if (!carries) {
         why = "A type needs at least one channel that carries the picture";
@@ -146,7 +152,7 @@ bool personalityValid(const Personality& personality, std::string& why) {
 PersonalityShape personalityShape(const Personality& personality) {
     PersonalityShape shape;
     for (const PersonalityChannel& entry : personality.channels) {
-        if (entry.role == ChannelRole::Red || entry.role == ChannelRole::Green || entry.role == ChannelRole::Blue || entry.role == ChannelRole::White) {
+        if (entry.role == ChannelRole::Red || entry.role == ChannelRole::Green || entry.role == ChannelRole::Blue || entry.role == ChannelRole::White || entry.role == ChannelRole::Cyan || entry.role == ChannelRole::Magenta || entry.role == ChannelRole::Yellow || entry.role == ChannelRole::Amber) {
             ++shape.colour;
         }
         shape.white = shape.white || entry.role == ChannelRole::White;
@@ -203,6 +209,9 @@ Json personalityToJson(const Personality& personality) {
         list.push_back(std::move(channelItem));
     }
     item["channels"] = std::move(list);
+    if (personality.gamma != 1.0f) {
+        item["gamma"] = personality.gamma;
+    }
     return item;
 }
 
@@ -244,6 +253,11 @@ bool personalityFromJson(const Json& item, Personality& personality) {
             parsed.value = parsed.role == ChannelRole::Fixed ? static_cast<int>(number) : 0;
         }
         result.channels.push_back(parsed);
+    }
+    const auto gamma = item.find("gamma");
+    if (gamma != item.end() && gamma->is_number()) {
+        const float value = gamma->get<float>();
+        result.gamma = std::isfinite(value) ? std::clamp(value, kMinFixtureGamma, kMaxFixtureGamma) : 1.0f;
     }
     std::string why;
     if (!personalityValid(result, why)) {

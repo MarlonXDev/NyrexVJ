@@ -215,7 +215,9 @@ void testControlTargets() {
     CHECK(freeze >= 0 && reset >= 0);
     CHECK(reset == freeze + 1);
     CHECK(controlTargetIndex("mixer/crossfader") == reset + 1);
-    CHECK(reset == static_cast<int>(targets.size()) - 4 - kAudioFxBuses * kAudioFxParamCount - (kSoundStrips * 3 - 1) - (kLayerCount * 9 + 2));
+    const int extrasBegin = controlTargetIndex("selected/opacity");
+    CHECK(extrasBegin > 0 && controlTargetIndex("selected/cue/8") == static_cast<int>(targets.size()) - 1);
+    CHECK(reset == extrasBegin - 4 - kAudioFxBuses * kAudioFxParamCount - (kSoundStrips * 3 - 1) - (kLayerCount * 9 + 2));
     CHECK(targets[static_cast<size_t>(freeze)].kind == ControlKind::Toggle);
     CHECK(targets[static_cast<size_t>(freeze)].item == ControlItem::FeedbackFreeze);
     CHECK(targets[static_cast<size_t>(reset)].kind == ControlKind::Trigger);

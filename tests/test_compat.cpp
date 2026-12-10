@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.125.0";
+const char* const kSettingsNewest = "0.126.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -84,6 +84,17 @@ nvj::Composition makeComposition() {
 
 nvj::Settings makeSettings() {
     nvj::Settings settings;
+    settings.monitors = {3, -1, 7, -1};
+    settings.ltcDevice2 = "fixture-ltc-two";
+    {
+        nvj::KeyBinding key;
+        key.key = "J";
+        key.shift = true;
+        key.target = "layer/2/opacity";
+        key.mode = nvj::KeyMode::Hold;
+        key.low = 0.25f;
+        settings.keyBindings.push_back(key);
+    }
     settings.checkUpdates = false;
     settings.vsync = false;
     settings.fpsLimit = 60;

@@ -1,6 +1,7 @@
 #include "render/engine.hpp"
 
 #include "core/color_lut.hpp"
+#include "core/text_bitmap.hpp"
 
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
@@ -392,6 +393,103 @@ void bindEffectLut(GLuint program, const std::string& name) {
         }
         glUniform3f(scale, s[0], s[1], s[2]);
         glUniform3f(offset, o[0], o[1], o[2]);
+    }
+}
+
+struct EffectText {
+    GLuint texture = 0;
+    float aspect = 1.0f;
+    std::uint64_t used = 0;
+};
+
+std::unordered_map<std::string, EffectText>& effectTexts() {
+    static std::unordered_map<std::string, EffectText> texts;
+    return texts;
+}
+
+const text::FontFace* effectTextFont() {
+    static text::FontFace face;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        text::FontEntry entry;
+        std::string error;
+        if (!text::resolveFont("Sans Bold", entry) || !text::loadFontFile(entry.path, face, error)) {
+            if (text::resolveFont("", entry)) {
+                text::loadFontFile(entry.path, face, error);
+            }
+        }
+    }
+    return face.loaded() ? &face : nullptr;
+}
+
+const EffectText* effectTextFor(const std::string& resource) {
+    static std::uint64_t clock = 0;
+    ++clock;
+    const std::string key = text::effectTextLines(resource);
+    if (key.empty()) {
+        return nullptr;
+    }
+    auto& cache = effectTexts();
+    auto found = cache.find(key);
+    if (found != cache.end()) {
+        found->second.used = clock;
+        return found->second.texture ? &found->second : nullptr;
+    }
+    if (cache.size() >= 32) {
+        auto oldest = cache.begin();
+        for (auto it = cache.begin(); it != cache.end(); ++it) {
+            if (it->second.used < oldest->second.used) {
+                oldest = it;
+            }
+        }
+        if (oldest->second.texture) {
+            glDeleteTextures(1, &oldest->second.texture);
+        }
+        cache.erase(oldest);
+    }
+    EffectText& entry = cache[key];
+    entry.used = clock;
+    const text::FontFace* face = effectTextFont();
+    text::TextBitmap bitmap;
+    std::string error;
+    if (face == nullptr || !text::renderTextBitmap(key, *face, static_cast<float>(text::kEffectTextPixels), bitmap, error) || bitmap.empty()) {
+        return nullptr;
+    }
+    std::vector<std::uint8_t> flipped(bitmap.alpha.size());
+    for (int y = 0; y < bitmap.height; ++y) {
+        std::copy_n(bitmap.alpha.begin() + static_cast<std::ptrdiff_t>(y) * bitmap.width, bitmap.width, flipped.begin() + static_cast<std::ptrdiff_t>(bitmap.height - 1 - y) * bitmap.width);
+    }
+    glGenTextures(1, &entry.texture);
+    glBindTexture(GL_TEXTURE_2D, entry.texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, bitmap.width, bitmap.height, 0, GL_RED, GL_UNSIGNED_BYTE, flipped.data());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    entry.aspect = static_cast<float>(bitmap.width) / static_cast<float>(bitmap.height);
+    return &entry;
+}
+
+void bindEffectText(GLuint program, const std::string& resource) {
+    const EffectText* entry = effectTextFor(resource);
+    const GLint sampler = glGetUniformLocation(program, "uTextImage");
+    const GLint on = glGetUniformLocation(program, "uTextOn");
+    const GLint aspect = glGetUniformLocation(program, "uTextAspect");
+    glActiveTexture(GL_TEXTURE7);
+    glBindTexture(GL_TEXTURE_2D, entry ? entry->texture : 0);
+    glActiveTexture(GL_TEXTURE0);
+    if (sampler >= 0) {
+        glUniform1i(sampler, 7);
+    }
+    if (on >= 0) {
+        glUniform1f(on, entry ? 1.0f : 0.0f);
+    }
+    if (aspect >= 0) {
+        glUniform1f(aspect, entry ? entry->aspect : 1.0f);
     }
 }
 
@@ -4135,6 +4233,14 @@ const LiveInput* Engine::liveInput(LiveKind kind, int slot) const {
     return liveInputs_[liveIndex(kind, slot)].get();
 }
 
+bool Engine::livePtz(LiveKind kind, int slot, const PtzCommand& command) {
+    if (slot < 0 || slot >= kLiveInputSlots) {
+        return false;
+    }
+    LiveInput* input = liveInputs_[liveIndex(kind, slot)].get();
+    return input != nullptr && input->ptz(command);
+}
+
 LiveInputInfo Engine::liveInfo(LiveKind kind, int slot) const {
     const LiveInput* input = liveInput(kind, slot);
     return input != nullptr ? input->info() : LiveInputInfo{};
@@ -4294,6 +4400,8 @@ void Engine::serviceSpout() {
 
 void Engine::update(double dt) {
     clock_ += std::max(dt, 0.0);
+    tidyGuests();
+    followClipTimecode();
     const double step = paused ? 0.0 : dt;
     time_ += step;
     frameDelta_ = static_cast<float>(std::clamp(step, 0.0, 0.1));
@@ -4323,6 +4431,7 @@ void Engine::update(double dt) {
         ensureCustomTransition(comp.deckSettings.customTransition);
     }
     serviceAutopilot();
+    serviceColumnPilots();
     if (transition_.active) {
         transition_.elapsed += static_cast<float>(dt);
         if (transition_.elapsed >= transition_.duration) {
@@ -4400,6 +4509,34 @@ bool Engine::switchDeck(int index) {
     for (int c = 0; c < kChainsPerSet * kEffectSlots; ++c) {
         releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kEffectSlots + c)]);
     }
+    struct Carry {
+        bool on = false;
+        int column = -1;
+        int clip = -1;
+        ClipPlayback playback;
+        ClipTransport transport;
+        Transform transform;
+        std::uint8_t color = 0;
+        double clock = 0.0;
+    };
+    std::array<Carry, kLayerCount> carry{};
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        const int column = layer.activeColumn;
+        if (column < 0 || column >= kColumnCount || layer.cells[static_cast<size_t>(column)] < 0 || !layer.transport[static_cast<size_t>(column)].persistent) {
+            continue;
+        }
+        Carry& item = carry[static_cast<size_t>(l)];
+        const size_t c = static_cast<size_t>(column);
+        item.on = true;
+        item.column = column;
+        item.clip = layer.cells[c];
+        item.playback = layer.playback[c];
+        item.transport = layer.transport[c];
+        item.transform = layer.clipTransform[c];
+        item.color = layer.cellColors[c];
+        item.clock = layerClock_[static_cast<size_t>(l)];
+    }
     selectDeck(comp, index);
     autopilot_.reset();
     layerClock_.fill(0.0);
@@ -4410,6 +4547,37 @@ bool Engine::switchDeck(int index) {
     loadBeat_ = beat_;
     restartShaders(carryShaders);
     startFirstClips();
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Carry& item = carry[static_cast<size_t>(l)];
+        if (!item.on) {
+            continue;
+        }
+        Layer& layer = comp.layers[static_cast<size_t>(l)];
+        int column = layer.cells[static_cast<size_t>(item.column)] == item.clip ? item.column : -1;
+        if (column < 0) {
+            if (layer.locked) {
+                continue;
+            }
+            column = guestColumn(layer.cells.data(), kColumnCount, item.column);
+            if (column < 0) {
+                continue;
+            }
+            const size_t c = static_cast<size_t>(column);
+            layer.setCell(c, item.clip);
+            layer.playback[c] = item.playback;
+            layer.transport[c] = item.transport;
+            layer.transport[c].target = ClipTarget::Own;
+            layer.clipTransform[c] = item.transform;
+            layer.cellColors[c] = item.color;
+            layer.guestOf[c] = -1;
+            guestPlaced_[static_cast<size_t>(l)][c] = clock_;
+            guestStarted_[static_cast<size_t>(l)][c] = true;
+        }
+        layer.activeColumn = column;
+        layerClock_[static_cast<size_t>(l)] = item.clock;
+        ++triggerCounts_[static_cast<size_t>(l)];
+        armAutopilot(l, false);
+    }
     if (smooth) {
         transition_.active = true;
         transition_.elapsed = 0.0f;
@@ -4565,6 +4733,9 @@ void Engine::trigger(int layer, int column) {
     rememberAway(layer);
     beatLoop_[static_cast<size_t>(layer)] = BeatLoop{};
     l.activeColumn = column;
+    if (l.guestOf[static_cast<size_t>(column)] != 0) {
+        guestStarted_[static_cast<size_t>(layer)][static_cast<size_t>(column)] = true;
+    }
     ++triggerCounts_[static_cast<size_t>(layer)];
     double clock = 0.0;
     const size_t li = static_cast<size_t>(layer);
@@ -4665,10 +4836,106 @@ void Engine::triggerColumn(int column) {
     }
     columnTime_ = time_;
     columnBeat_ = beat_;
+    columnIndex_ = column;
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = comp.layers[static_cast<size_t>(l)];
         if (layer.cells[static_cast<size_t>(column)] >= 0 && !layer.transport[static_cast<size_t>(column)].ignoreColumn) {
             trigger(l, column);
+        }
+    }
+}
+
+double Engine::columnClipSeconds(int column, int group) {
+    std::array<double, kLayerCount> seconds{};
+    seconds.fill(-1.0);
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        if (group >= 0 && layer.group != group + 1) {
+            continue;
+        }
+        const int clip = layer.cells[static_cast<size_t>(column)];
+        MediaPlayer* player = clip >= 0 ? mediaPlayer(clip) : nullptr;
+        if (player == nullptr || !player->controllable()) {
+            continue;
+        }
+        const ClipPlayback& playback = layer.playback[static_cast<size_t>(column)];
+        const PlayRange range = resolveRange(playback, player->videoInfo().duration, player->framePeriod());
+        const double rate = std::fabs(static_cast<double>(playback.speed) * static_cast<double>(std::max(effective_[static_cast<size_t>(l)].speed, 0.0f)) * static_cast<double>(globalClipRate(comp)));
+        if (range.length() > 0.0 && rate > 0.01) {
+            seconds[static_cast<size_t>(l)] = range.length() / rate;
+        }
+    }
+    const ColumnPilot& pilot = group >= 0 ? comp.groups[static_cast<size_t>(group)].pilot : comp.columnPilot;
+    return pilotDuration(pilot, beatClock_.bpm(), seconds.data(), kLayerCount);
+}
+
+void Engine::triggerGroupColumn(int group, int column) {
+    groupColumn_[static_cast<size_t>(group)] = column;
+    groupTime_[static_cast<size_t>(group)] = time_;
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        if (layer.group == group + 1 && layer.cells[static_cast<size_t>(column)] >= 0 && !layer.transport[static_cast<size_t>(column)].ignoreColumn) {
+            requestTrigger(l, column);
+        }
+    }
+}
+
+void Engine::serviceColumnPilots() {
+    if (autopilotSuspended || paused) {
+        return;
+    }
+    const auto randomStep = [&](int salt) {
+        ++pilotSteps_;
+        return followRandom(comp.autopilotSeed, salt, static_cast<long long>(pilotSteps_));
+    };
+    if (comp.columnPilot.on) {
+        std::array<bool, kColumnCount> filled{};
+        for (int c = 0; c < kColumnCount; ++c) {
+            for (const Layer& layer : comp.layers) {
+                filled[static_cast<size_t>(c)] = filled[static_cast<size_t>(c)] || (layer.cells[static_cast<size_t>(c)] >= 0 && !layer.transport[static_cast<size_t>(c)].ignoreColumn);
+            }
+        }
+        int current = columnIndex_;
+        if (current < 0 || columnTime_ < 0.0) {
+            const int first = pilotNextColumn(ColumnPilot{true, PilotOrder::Next, PilotTiming::Beats, 8.0f, 16.0f, true}, -1, filled.data(), kColumnCount, 0, nullptr);
+            if (first >= 0) {
+                triggerColumn(first);
+            }
+        } else if (time_ - columnTime_ >= columnClipSeconds(current, -1)) {
+            const int next = pilotNextColumn(comp.columnPilot, current, filled.data(), kColumnCount, randomStep(kLayerCount), &pilotBag_);
+            columnTime_ = time_;
+            if (next >= 0) {
+                columnIndex_ = next;
+                requestTriggerColumn(next);
+            }
+        }
+    }
+    for (int g = 0; g < kGroupCount; ++g) {
+        const ColumnPilot& pilot = comp.groups[static_cast<size_t>(g)].pilot;
+        if (!pilot.on) {
+            groupColumn_[static_cast<size_t>(g)] = -1;
+            continue;
+        }
+        std::array<bool, kColumnCount> filled{};
+        for (int c = 0; c < kColumnCount; ++c) {
+            for (const Layer& layer : comp.layers) {
+                if (layer.group == g + 1) {
+                    filled[static_cast<size_t>(c)] = filled[static_cast<size_t>(c)] || (layer.cells[static_cast<size_t>(c)] >= 0 && !layer.transport[static_cast<size_t>(c)].ignoreColumn);
+                }
+            }
+        }
+        const int current = groupColumn_[static_cast<size_t>(g)];
+        if (current < 0) {
+            const int first = pilotNextColumn(ColumnPilot{true, PilotOrder::Next, PilotTiming::Beats, 8.0f, 16.0f, true}, -1, filled.data(), kColumnCount, 0, nullptr);
+            if (first >= 0) {
+                triggerGroupColumn(g, first);
+            }
+        } else if (time_ - groupTime_[static_cast<size_t>(g)] >= columnClipSeconds(current, g)) {
+            const int next = pilotNextColumn(pilot, current, filled.data(), kColumnCount, randomStep(kLayerCount + 1 + g), &groupBag_[static_cast<size_t>(g)]);
+            groupTime_[static_cast<size_t>(g)] = time_;
+            if (next >= 0) {
+                triggerGroupColumn(g, next);
+            }
         }
     }
 }
@@ -4768,10 +5035,229 @@ void Engine::runLaunch(const LaunchRequest& request) {
     }
 }
 
+int Engine::findGuest(int code, int* column) const {
+    for (int l = 0; l < kLayerCount; ++l) {
+        for (int c = 0; c < kColumnCount; ++c) {
+            if (comp.layers[static_cast<size_t>(l)].guestOf[static_cast<size_t>(c)] == code) {
+                if (column != nullptr) {
+                    *column = c;
+                }
+                return l;
+            }
+        }
+    }
+    return -1;
+}
+
+bool Engine::routeClipTarget(int& layer, int& column) {
+    const Layer& source = comp.layers[static_cast<size_t>(layer)];
+    const size_t sc = static_cast<size_t>(column);
+    const ClipTransport& transport = source.transport[sc];
+    if (transport.target == ClipTarget::Own || source.cells[sc] < 0 || source.guestOf[sc] != 0) {
+        return false;
+    }
+    const int code = layer * kColumnCount + column + 1;
+    int hostColumn = -1;
+    const int host = findGuest(code, &hostColumn);
+    if (host >= 0 && transport.mode == TriggerMode::Toggle && comp.layers[static_cast<size_t>(host)].activeColumn == hostColumn) {
+        layer = host;
+        column = hostColumn;
+        return true;
+    }
+    std::array<bool, kLayerCount> playing{};
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& other = comp.layers[static_cast<size_t>(l)];
+        playing[static_cast<size_t>(l)] = other.activeColumn >= 0 && other.activeColumn < kColumnCount && other.cells[static_cast<size_t>(other.activeColumn)] >= 0;
+    }
+    if (host >= 0) {
+        playing[static_cast<size_t>(host)] = false;
+    }
+    const int dest = clipTargetLayer(transport.target, layer, selectedLayer, playing.data(), kLayerCount);
+    if (dest == layer) {
+        return false;
+    }
+    Layer& target = comp.layers[static_cast<size_t>(dest)];
+    int col = -1;
+    for (int c = 0; c < kColumnCount; ++c) {
+        if (target.guestOf[static_cast<size_t>(c)] == code) {
+            col = c;
+        }
+    }
+    if (col < 0) {
+        if (target.locked) {
+            return false;
+        }
+        col = guestColumn(target.cells.data(), kColumnCount, column);
+        if (col < 0) {
+            return false;
+        }
+        const size_t dc = static_cast<size_t>(col);
+        target.setCell(dc, source.cells[sc]);
+        target.playback[dc] = source.playback[sc];
+        target.transport[dc] = source.transport[sc];
+        target.transport[dc].target = ClipTarget::Own;
+        target.clipTransform[dc] = source.clipTransform[sc];
+        target.cellColors[dc] = source.cellColors[sc];
+        target.guestOf[dc] = code;
+    }
+    guestPlaced_[static_cast<size_t>(dest)][static_cast<size_t>(col)] = clock_;
+    guestStarted_[static_cast<size_t>(dest)][static_cast<size_t>(col)] = false;
+    layer = dest;
+    column = col;
+    return true;
+}
+
+AnimInput Engine::targetAnimInput(const ParamAnimation& anim, int layer) {
+    AnimInput input;
+    input.seconds = time_;
+    input.beats = beat_;
+    input.crossfader = comp.crossfader.position;
+    input.loadSeconds = std::max(time_ - loadTime_, 0.0);
+    input.loadBeats = std::max(beat_ - loadBeat_, 0.0);
+    input.columnSeconds = columnTime_ >= 0.0 ? std::max(time_ - columnTime_, 0.0) : -1.0;
+    input.columnBeats = columnTime_ >= 0.0 ? std::max(beat_ - columnBeat_, 0.0) : -1.0;
+    input.beatPhase = beat_;
+    if (layer >= 0 && layer < kLayerCount) {
+        const Layer& l = comp.layers[static_cast<size_t>(layer)];
+        if (l.activeColumn >= 0 && l.activeColumn < kColumnCount) {
+            input.clipSeconds = std::max(layerClock_[static_cast<size_t>(layer)], 0.0);
+            input.clipBeats = std::max(beat_ - layerStartBeat_[static_cast<size_t>(layer)], 0.0);
+            if (const MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)])) {
+                if (player->controllable()) {
+                    const Playhead& head = player->playhead();
+                    const double span = head.out() - head.in();
+                    if (span > 1e-6) {
+                        input.clipPosition = static_cast<float>(std::clamp((head.position() - head.in()) / span, 0.0, 1.0));
+                    }
+                }
+            }
+        }
+    }
+    if (anim.source == AnimMusic) {
+        const float raw = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
+        if (anim.fall > 0.0f) {
+            if (musicFall_.size() > 4096) {
+                musicFall_.clear();
+            }
+            float& held = musicFall_[&anim];
+            held = fallOff(held, raw, anim.fall, frameDelta_);
+            input.music = held;
+        } else {
+            input.music = raw;
+        }
+    }
+    return input;
+}
+
+float Engine::routeSourceFactor(const Layer& layer) const {
+    if (layer.activeColumn < 0 || layer.activeColumn >= kColumnCount) {
+        return 1.0f;
+    }
+    const size_t column = static_cast<size_t>(layer.activeColumn);
+    const int clip = layer.cells[column];
+    const std::vector<ClipDef>& library = clipLibrary();
+    if (!layer.transport[column].routeFollow || clip < 0 || clip >= static_cast<int>(library.size()) || !library[static_cast<size_t>(clip)].isRoute()) {
+        return 1.0f;
+    }
+    const std::vector<routing::Source>& sources = routing::clipSources();
+    const int index = library[static_cast<size_t>(clip)].sceneIndex;
+    if (index < 0 || index >= static_cast<int>(sources.size())) {
+        return 1.0f;
+    }
+    const routing::Source& source = sources[static_cast<size_t>(index)];
+    if (source.kind == routing::SourceKind::Layer && source.index >= 0 && source.index < kLayerCount) {
+        const Layer& from = comp.layers[static_cast<size_t>(source.index)];
+        return from.bypass ? 0.0f : std::clamp(effective_[static_cast<size_t>(source.index)].opacity, 0.0f, 1.0f);
+    }
+    if (source.kind == routing::SourceKind::LayerGroup && source.index >= 0 && source.index < kGroupCount) {
+        const LayerGroup& group = comp.groups[static_cast<size_t>(source.index)];
+        return group.bypass ? 0.0f : std::clamp(group.opacity, 0.0f, 1.0f);
+    }
+    return 1.0f;
+}
+
+bool Engine::jumpToCue(int layer, int cue) {
+    if (layer < 0 || layer >= kLayerCount || cue < 0 || cue >= kCuePoints) {
+        return false;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    if (l.activeColumn < 0 || l.activeColumn >= kColumnCount) {
+        return false;
+    }
+    const double at = l.playback[static_cast<size_t>(l.activeColumn)].cues[static_cast<size_t>(cue)];
+    MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)]);
+    if (at < 0.0 || player == nullptr || !player->controllable()) {
+        return false;
+    }
+    player->scrubTo(std::min(at, player->videoInfo().duration));
+    return true;
+}
+
+void Engine::setClipTimecode(int input, bool running, double seconds, double fps) {
+    if (input < 0 || input >= kClipTimecodeInputs) {
+        return;
+    }
+    const size_t i = static_cast<size_t>(input);
+    clipTimecodeRunning_[i] = running && std::isfinite(seconds);
+    clipTimecodeSeconds_[i] = std::isfinite(seconds) ? seconds : 0.0;
+    clipTimecodeFps_[i] = std::isfinite(fps) && fps > 1.0 ? fps : 25.0;
+}
+
+void Engine::followClipTimecode() {
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        if (layer.activeColumn < 0 || layer.activeColumn >= kColumnCount) {
+            continue;
+        }
+        const ClipPlayback& playback = layer.playback[static_cast<size_t>(layer.activeColumn)];
+        if (playback.timecode <= 0) {
+            continue;
+        }
+        const size_t input = static_cast<size_t>(playback.timecode - 1);
+        if (!clipTimecodeRunning_[input]) {
+            continue;
+        }
+        MediaPlayer* player = mediaPlayer(layer.cells[static_cast<size_t>(layer.activeColumn)]);
+        if (player == nullptr || !player->controllable()) {
+            continue;
+        }
+        const double fps = clipTimecodeFps_[input];
+        const double target = timecodeClipPosition(playback, clipTimecodeSeconds_[input], fps, player->videoInfo().duration);
+        if (target >= 0.0 && std::fabs(player->position() - target) > 1.5 / fps) {
+            player->scrubTo(target);
+        }
+    }
+}
+
+void Engine::tidyGuests() {
+    for (int l = 0; l < kLayerCount; ++l) {
+        Layer& layer = comp.layers[static_cast<size_t>(l)];
+        for (int c = 0; c < kColumnCount; ++c) {
+            const size_t ci = static_cast<size_t>(c);
+            if (layer.guestOf[ci] == 0) {
+                continue;
+            }
+            bool& started = guestStarted_[static_cast<size_t>(l)][ci];
+            if (layer.activeColumn == c) {
+                started = true;
+                continue;
+            }
+            const bool waiting = !started && (quantizer_.hasClip(l, c) || clock_ - guestPlaced_[static_cast<size_t>(l)][ci] < 0.25);
+            if (waiting) {
+                continue;
+            }
+            layer.setCell(ci, -1);
+            awayKnown_[static_cast<size_t>(l)][ci] = false;
+            started = false;
+        }
+    }
+}
+
 void Engine::requestTrigger(int layer, int column) {
     if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;
     }
+    routeClipTarget(layer, column);
     const Layer& l = comp.layers[static_cast<size_t>(layer)];
     const ClipTransport& transport = l.transport[static_cast<size_t>(column)];
     if (transport.mode == TriggerMode::Toggle && l.activeColumn == column) {
@@ -4795,6 +5281,14 @@ void Engine::requestTrigger(int layer, int column) {
 void Engine::requestRelease(int layer, int column) {
     if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;
+    }
+    if (comp.layers[static_cast<size_t>(layer)].transport[static_cast<size_t>(column)].target != ClipTarget::Own) {
+        int hostColumn = -1;
+        const int host = findGuest(layer * kColumnCount + column + 1, &hostColumn);
+        if (host >= 0) {
+            layer = host;
+            column = hostColumn;
+        }
     }
     const Layer& l = comp.layers[static_cast<size_t>(layer)];
     if (l.transport[static_cast<size_t>(column)].mode != TriggerMode::Piano) {
@@ -5673,6 +6167,8 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         glUniform1f(effect.mix, mixAmount);
         if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "LUT") {
             bindEffectLut(effect.id, slot.resource);
+        } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Text") {
+            bindEffectText(effect.id, slot.resource);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Mask Blend" || effectLibrary()[static_cast<size_t>(slot.effect)].name == "Strokes") {
             bindEffectMaskImage(effect.id, slot.resource);
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
@@ -6098,7 +6594,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, first + 1, 0, "");
-                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, videoOpacity(layer, effective[static_cast<size_t>(first)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(first)].grade, channelsOff(layer));
+                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, videoOpacity(layer, effective[static_cast<size_t>(first)].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[static_cast<size_t>(first)].grade, channelsOff(layer));
                 continue;
             }
             const size_t g = static_cast<size_t>(unit.group - 1);
@@ -6118,7 +6614,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-                compositeLayer(inside, other, *result, videoOpacity(layer, effective[static_cast<size_t>(l)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(l)].grade, channelsOff(layer));
+                compositeLayer(inside, other, *result, videoOpacity(layer, effective[static_cast<size_t>(l)].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[static_cast<size_t>(l)].grade, channelsOff(layer));
                 any = true;
             }
             if (!any || group.bypass || !layerVisible(group.opacity)) {
@@ -6127,6 +6623,12 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             const int chain = chainBase + kLayerCount + 1 + static_cast<int>(g);
             applyTransform(group.transform, inside, other);
             RenderTarget* grouped = runChain(group.fx, chainFeedback(chain), chainUsed(chain), inside, other, deck, kLayerCount + 1 + static_cast<int>(g));
+            {
+                const int groupSlot = routing::slotOf(routing::Source{routing::SourceKind::LayerGroup, static_cast<int>(g), false});
+                if (wantsCapture(groupSlot)) {
+                    routeCapture(deck, groupSlot, *grouped, plan);
+                }
+            }
             profiler_.mark(PassKind::Composite, deck, kLayerCount + 1 + static_cast<int>(g), 0, "");
             compositeLayer(bus[static_cast<size_t>(group.bus)], scratch, *grouped, group.opacity, group.blend, ColorGrade{});
         }
@@ -6197,7 +6699,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
+            compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
         }
         glDisable(GL_BLEND);
         linearEncodePass(*linAccum, *accum);
@@ -6218,7 +6720,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
+            compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
         }
     }
 

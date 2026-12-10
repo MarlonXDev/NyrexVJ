@@ -49,6 +49,10 @@ const char* knobScopeName(KnobScope scope) {
         return "layer";
     case KnobScope::Master:
         return "master";
+    case KnobScope::Group:
+        return "group";
+    case KnobScope::Clip:
+        return "clip";
     default:
         return "project";
     }
@@ -63,6 +67,12 @@ KnobScope knobScopeFromName(const std::string& name) {
     }
     if (name == "master") {
         return KnobScope::Master;
+    }
+    if (name == "group") {
+        return KnobScope::Group;
+    }
+    if (name == "clip") {
+        return KnobScope::Clip;
     }
     return KnobScope::Project;
 }
@@ -147,6 +157,10 @@ void normalizeKnob(Knob& knob) {
         knob.scopeIndex = std::clamp(knob.scopeIndex, 0, kDeckCount - 1);
     } else if (knob.scope == KnobScope::Layer) {
         knob.scopeIndex = std::clamp(knob.scopeIndex, 0, kLayerCount - 1);
+    } else if (knob.scope == KnobScope::Group) {
+        knob.scopeIndex = std::clamp(knob.scopeIndex, 0, kGroupCount - 1);
+    } else if (knob.scope == KnobScope::Clip) {
+        knob.scopeIndex = std::clamp(knob.scopeIndex, 0, kLayerCount * kColumnCount - 1);
     } else {
         knob.scopeIndex = 0;
     }
@@ -205,6 +219,10 @@ bool scopeAllowsTarget(KnobScope scope, int scopeIndex, const std::string& targe
         return startsWith(target, "layer/" + std::to_string(scopeIndex + 1) + "/");
     case KnobScope::Master:
         return startsWith(target, "master/") || startsWith(target, "mixer/");
+    case KnobScope::Clip:
+        return startsWith(target, "layer/" + std::to_string(scopeIndex / kColumnCount + 1) + "/");
+    case KnobScope::Group:
+        return startsWith(target, "layer/") || startsWith(target, "sound/group/" + std::to_string(scopeIndex + 1) + "/");
     default:
         return true;
     }

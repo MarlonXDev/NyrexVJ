@@ -23,9 +23,13 @@ public:
     void setFeedbackFrozen(bool on) override { engine_.setFeedbackFrozen(on); }
     void resetFeedback() override { engine_.resetFeedback(); }
     void setExactLaunch(bool on) override { engine_.setExactLaunch(on); }
+    int selectedLayer() const override { return selected_ ? *selected_ : 0; }
+    void jumpToCue(int layer, int cue) override { engine_.jumpToCue(layer, cue); }
+    void watchSelectedLayer(const int* layer) { selected_ = layer; }
 
 private:
     Engine& engine_;
+    const int* selected_ = nullptr;
 };
 
 }

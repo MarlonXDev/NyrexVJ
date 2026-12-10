@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/wav_writer.hpp"
 
 #include "audio/clip_audio_driver.hpp"
 #include "audio/clip_audio_dsp.hpp"
@@ -18,6 +19,10 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <chrono>
@@ -1342,7 +1347,42 @@ void testPan() {
     CHECK(sanitisedStrip(wild).pan == 0.0f);
 }
 
+void testWavWriter() {
+    namespace fs = std::filesystem;
+    const fs::path file = fs::temp_directory_path() / "nvj_sound_test.wav";
+    WavWriter writer;
+    std::string error;
+    CHECK(writer.start(file.string(), error));
+    std::vector<float> samples(4800);
+    for (size_t i = 0; i < samples.size(); ++i) {
+        samples[i] = std::sin(static_cast<float>(i) * 0.05f) * 0.5f;
+    }
+    samples[10] = std::nanf("");
+    samples[11] = 9.0f;
+    writer.pushSamples(samples.data(), samples.size(), 48000);
+    writer.pushSamples(samples.data(), samples.size(), 48000);
+    CHECK(std::fabs(writer.seconds() - 0.2) < 1e-6);
+    writer.stop();
+    CHECK(!writer.recording());
+    std::ifstream in(file, std::ios::binary);
+    std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(bytes.size() == 44 + 9600 * 2);
+    if (bytes.size() >= 44) {
+        CHECK(std::string(bytes.begin(), bytes.begin() + 4) == "RIFF" && std::string(bytes.begin() + 8, bytes.begin() + 12) == "WAVE");
+        const unsigned rate = bytes[24] | (bytes[25] << 8) | (bytes[26] << 16) | (static_cast<unsigned>(bytes[27]) << 24);
+        const unsigned data = bytes[40] | (bytes[41] << 8) | (bytes[42] << 16) | (static_cast<unsigned>(bytes[43]) << 24);
+        CHECK(rate == 48000 && data == 9600 * 2);
+        const int clipped = static_cast<std::int16_t>(bytes[44 + 22] | (bytes[44 + 23] << 8));
+        CHECK(clipped == 32767);
+    }
+    std::error_code ec;
+    fs::remove(file, ec);
+    WavWriter bad;
+    CHECK(!bad.start((fs::temp_directory_path() / "no-such-folder-nvj" / "x.wav").string(), error));
+}
+
 int main() {
+    testWavWriter();
     testTypes();
     testFilters();
     testGainRamp();

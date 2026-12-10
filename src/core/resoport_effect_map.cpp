@@ -12,10 +12,10 @@ const std::vector<EffectRow>& table() {
     static const std::vector<EffectRow> rows = {
         {"effect.transform_inserted", "TransformEffect", "17122039101699797593", "-", MapAccuracy::NotSupported, false, "7.22.4:59",
          "a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain", {}},
-        {"effect.text", "TextEffect", "742517306102898930", "-", MapAccuracy::NotSupported, false, "7.22.4:82",
-         "NyrexVJ has text as a clip source and has no text effect, and the units of the size and the position of Resolume text are not verified", {}},
-        {"effect.text_block", "TextBlock", "920556808353999712", "-", MapAccuracy::NotSupported, false, "7.22.4:166",
-         "NyrexVJ has text as a clip source and has no text block effect, and the units of the size and the position of Resolume text are not verified", {}},
+        {"effect.text", "TextEffect", "742517306102898930", "Text", MapAccuracy::Approximate, false, "7.22.4:82",
+         "the text is taken over word for word into the Text effect; the units of the size, the position and the colour of Resolume text are not verified, so they stay at the defaults of the Text effect", {}},
+        {"effect.text_block", "TextBlock", "920556808353999712", "Text", MapAccuracy::Approximate, false, "7.22.4:166",
+         "the text is taken over word for word into the Text effect; the box, the size, the position and the colour of the Resolume text block are not verified, so they stay at the defaults of the Text effect", {}},
         {"effect.ffgl", "FFGLEffect", "", "-", MapAccuracy::NotSupported, true, "7.29.0:40",
          "an FFGL plugin that comes from another program; the import does not connect it to the FFGL plugins of NyrexVJ, so the plugin is named in the report and nothing runs in its place; add it again by hand", {}},
         {"effect.builtin_other", "", "", "-", MapAccuracy::NotSupported, false, "none",
@@ -40,8 +40,8 @@ const std::vector<MappingRow>& settings() {
          "the choices are not stored (storeChoices=0), so the numbers have no names and no meaning in the file"},
         {"param.color", kScopeAll, "ParamColor", "RenderPass[Effect]/Params/ParamColor", "32 bit number", "-", MapAccuracy::NotSupported, "7.22.4:89",
          "the channel order and the colour space of the number are not verified"},
-        {"param.text", kScopeAll, "ParamText", "RenderPass[Effect]/Params/ParamText", "text", "-", MapAccuracy::NotSupported, "7.22.4:84",
-         "no effect of NyrexVJ takes text"},
+        {"param.text", kScopeAll, "ParamText", "RenderPass[Effect]/Params/ParamText", "text", "the text of the Text effect", MapAccuracy::Approximate, "7.22.4:84",
+         "the parameter named Text of a TextEffect or a TextBlock is copied as it is, cut after 240 bytes; ParamText of any other effect is not read"},
     };
     return rows;
 }

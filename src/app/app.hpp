@@ -28,6 +28,8 @@
 #include "core/memory_watch.hpp"
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
+#include "control/key_map.hpp"
+#include "core/wav_writer.hpp"
 #include "control/event_system.hpp"
 #include "control/knob_host.hpp"
 #include "core/knob_runner.hpp"
@@ -252,6 +254,10 @@ private:
     void drawDeck();
     void drawOutput();
     void drawPreview();
+    void drawMonitors();
+    void drawMonitorMenu();
+    bool monitorsWantGroups() const;
+    bool monitorsWantMix() const;
     void drawClipPanel();
     void drawTransportBar();
     void drawTrigger();
@@ -527,6 +533,12 @@ private:
     void drawProfilesSection();
     void drawBindingsSection();
     void drawDmxInputSection();
+    void drawKeyMapSection();
+    void applyKeyBindings();
+    void applyTargetAnimations();
+    void drawAnimationsWindow();
+    bool drawAnimationEditor(ParamAnimation& anim);
+    bool animationsOpen_ = false;
     void drawAudioSource();
     void drawAudioInputs();
     unsigned audioInputMask() const;
@@ -549,6 +561,8 @@ private:
     void drawMods(std::array<AudioMod, kModSlots>& mods, bool master);
     void drawModulators(Modulators& modulators);
     void drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots);
+    void drawColumnPilot(ColumnPilot& pilot, bool group);
+    void drawScopedKnobs(KnobScope scope, int index);
     bool drawTransformFields(Transform& transform, bool withFit);
     void drawTransformSection(Transform& transform, const char* title, const char* id, bool withFit);
     void drawSliceTarget(EffectSlot& slot);
@@ -953,6 +967,10 @@ private:
     std::unique_ptr<NodeEditorState> nodes_;
     bool nodesOpen_ = false;
     bool routingOpen_ = false;
+    int keyLearn_ = -1;
+    WavWriter soundRecorder_;
+    AudioSplit recordSplit_{nullptr, nullptr};
+    KeyMapper keyMapper_;
     bool mixMonitor_ = false;
     bool transformLinkScale_ = true;
     struct TransformGizmo {
@@ -1039,6 +1057,13 @@ private:
     int draggedWarp_ = -1;
     int draggedMask_ = -1;
     int draggedHandle_ = -1;
+    float snapGrid_ = 0.0f;
+    bool snapToSlices_ = true;
+    std::vector<int> maskSelection_;
+    bool lassoActive_ = false;
+    Vec2f lassoStart_;
+    Vec2f lassoEnd_;
+    Vec2f groupDragFrom_;
     std::vector<Vec2f> maskStroke_;
     char maskImagePath_[512] = {};
     char ndiOutputName_[64] = {};

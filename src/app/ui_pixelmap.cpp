@@ -174,6 +174,16 @@ const char* roleLabel(ChannelRole role) {
         return tr("Fixed value");
     case ChannelRole::Off:
         break;
+    case ChannelRole::Cyan:
+        return tr("Cyan");
+    case ChannelRole::Magenta:
+        return tr("Magenta");
+    case ChannelRole::Yellow:
+        return tr("Yellow");
+    case ChannelRole::Amber:
+        return tr("Amber");
+    case ChannelRole::Luminance:
+        return tr("Brightness (L)");
     }
     return tr("Not used");
 }
@@ -551,7 +561,7 @@ void App::drawPixelPersonalities(bool& changed) {
                 ImGui::SameLine(ui::px(40.0f));
                 ImGui::SetNextItemWidth(ui::px(150.0f));
                 int roleIndex = static_cast<int>(channel.role);
-                if (comboChoice("##role", roleIndex, {roleLabel(ChannelRole::Red), roleLabel(ChannelRole::Green), roleLabel(ChannelRole::Blue), roleLabel(ChannelRole::White), roleLabel(ChannelRole::Intensity), roleLabel(ChannelRole::Fixed), roleLabel(ChannelRole::Off)})) {
+                if (comboChoice("##role", roleIndex, {roleLabel(ChannelRole::Red), roleLabel(ChannelRole::Green), roleLabel(ChannelRole::Blue), roleLabel(ChannelRole::White), roleLabel(ChannelRole::Intensity), roleLabel(ChannelRole::Fixed), roleLabel(ChannelRole::Off), roleLabel(ChannelRole::Cyan), roleLabel(ChannelRole::Magenta), roleLabel(ChannelRole::Yellow), roleLabel(ChannelRole::Amber), roleLabel(ChannelRole::Luminance)})) {
                     channel.role = static_cast<ChannelRole>(roleIndex);
                     if (channel.role != ChannelRole::Fixed) {
                         channel.value = 0;
@@ -596,6 +606,9 @@ void App::drawPixelPersonalities(bool& changed) {
                 personalityDraft_.channels.push_back(PersonalityChannel{});
             }
             ImGui::EndDisabled();
+            ImGui::SetNextItemWidth(ui::px(160.0f));
+            ImGui::SliderFloat(tr("Gamma"), &personalityDraft_.gamma, kMinFixtureGamma, kMaxFixtureGamma, "%.2f");
+            ImGui::SetItemTooltip("%s", tr("Bends the curve of the colour channels. 1 sends the values as they are; above 1 makes dark parts darker, which suits many LED fixtures."));
 
             Personality candidate = personalityDraft_;
             normalizePersonality(candidate);

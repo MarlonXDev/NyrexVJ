@@ -68,6 +68,29 @@ void SyncSystem::configure(const SyncConfig& requested) {
         }
         ltcDeviceApplied_ = config.ltcDevice;
     }
+    if (!configured_ || config.ltcDevice2 != ltcDevice2Applied_) {
+        if (ltcInput2_) {
+            ltcInput2_->stop();
+            ltcInput2_.reset();
+        }
+        ltcError2_.clear();
+        ltc2_.reset();
+        ltcTracker2_.reset();
+        if (!config.ltcDevice2.empty()) {
+            if (config.ltcDevice2 == config.ltcDevice) {
+                ltcError2_ = "The second timecode input needs another audio input than the first one";
+            } else {
+                ltcInput2_ = createAudioInput();
+                if (!ltcInput2_ || !ltcInput2_->start(config.ltcDevice2, ltcError2_)) {
+                    if (ltcError2_.empty()) {
+                        ltcError2_ = "The second timecode input could not be started";
+                    }
+                    ltcInput2_.reset();
+                }
+            }
+        }
+        ltcDevice2Applied_ = config.ltcDevice2;
+    }
     const int wantedPort = config.djLink ? config.djPort : 0;
     if (!configured_ || wantedPort != djPortApplied_) {
         djInput_.stop();
@@ -218,7 +241,30 @@ void SyncSystem::pushLtcSamples(const float* samples, size_t count, int sampleRa
     }
 }
 
+void SyncSystem::pushLtc2Samples(const float* samples, size_t count, int sampleRate) {
+    if (samples == nullptr || count == 0 || sampleRate <= 0) {
+        return;
+    }
+    if (sampleRate != ltc2_.sampleRate()) {
+        ltc2_.setSampleRate(sampleRate);
+    }
+    ltcFrames2_.clear();
+    ltc2_.push(samples, count, ltcFrames2_);
+    const double pushed = ltc2_.samplesPushed();
+    for (const LtcFrame& frame : ltcFrames2_) {
+        const double age = std::max((pushed - frame.endSample) / static_cast<double>(ltc2_.sampleRate()), 0.0);
+        const double seconds = static_cast<double>(timecodeToFrames(frame.timecode) + 1) / exactFps(frame.timecode.rate);
+        ltcTracker2_.report(seconds, age, frame.timecode.rate);
+    }
+}
+
 void SyncSystem::serviceLtc(double dt) {
+    ltcTracker2_.advance(dt);
+    if (ltcInput2_ && ltcInput2_->running()) {
+        ltcScratch2_.clear();
+        ltcInput2_->drain(ltcScratch2_);
+        pushLtc2Samples(ltcScratch2_.data(), ltcScratch2_.size(), ltcInput2_->sampleRate());
+    }
     ltcTracker_.advance(dt);
     if (!ltcInput_ || !ltcInput_->running()) {
         return;

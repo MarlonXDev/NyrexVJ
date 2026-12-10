@@ -262,6 +262,10 @@ void testQuantizerBasics() {
     CHECK(quantizeGridBeats(QuantizeGrid::Bar, 3) == 3.0);
     CHECK(quantizeGridBeats(QuantizeGrid::TwoBars, 4) == 8.0);
     CHECK(quantizeGridBeats(QuantizeGrid::FourBars, 4) == 16.0);
+    CHECK(quantizeGridBeats(QuantizeGrid::EightBars, 4) == 32.0);
+    CHECK(quantizeGridBeats(QuantizeGrid::SixteenBars, 3) == 48.0);
+    CHECK(quantizeGridBeats(QuantizeGrid::ThirtyTwoBars, 4) == 128.0);
+    CHECK(quantizeGridFromName("32bars") == QuantizeGrid::ThirtyTwoBars);
 
     LaunchQuantizer off;
     std::vector<LaunchRequest> now;

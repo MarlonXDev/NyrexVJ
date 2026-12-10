@@ -551,7 +551,8 @@ void testSystem() {
         poll[9] = 0x20;
         CHECK(send(poll));
         pump(system);
-        CHECK(system.dmxRejected() == 2);
+        CHECK(system.dmxRejected() == 1);
+        CHECK(system.artPollsAnswered() == 1);
         CHECK(system.dmxPackets() == 2);
         CHECK(system.dmxBank().universeCount() == 1);
 

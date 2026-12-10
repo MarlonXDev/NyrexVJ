@@ -31,7 +31,7 @@ Consumer senderConsumer(int index, const Source& source) {
 }
 
 void testSlots() {
-    CHECK(kSlotCount == 8);
+    CHECK(kSlotCount == 10);
     std::set<int> seen;
     for (int slot = 0; slot < kSlotCount; ++slot) {
         const Source source = sourceOfSlot(slot);
@@ -46,13 +46,22 @@ void testSlots() {
     CHECK(slotOf(Source{SourceKind::Group, 1, false}) == -1);
     CHECK(slotOf(Source{SourceKind::Group, kLayerCount + 1, false}) == -1);
     CHECK(slotOf(Source{SourceKind::Master, 1, false}) == -1);
+    CHECK(slotOf(Source{SourceKind::LayerGroup, 0, false}) == kLayerGroupSlotBase);
+    CHECK(slotOf(Source{SourceKind::LayerGroup, kGroupCount, false}) == -1);
+    CHECK(sourceName(Source{SourceKind::LayerGroup, 1, true}) == "Feedback: Layer group 2");
+    Source parsed;
+    CHECK((parseSenderKey("layergroup1", parsed) && parsed == Source{SourceKind::LayerGroup, 0, false}));
+    CHECK((classify(Consumer{ConsumerKind::Layer, 3, Source{SourceKind::LayerGroup, 0, false}}, RenderedLayers{true, true, true, true}) == Status::Cycle));
+    CHECK((classify(Consumer{ConsumerKind::Layer, 3, Source{SourceKind::LayerGroup, 0, true}}, RenderedLayers{true, true, true, true}) == Status::Feedback));
+    CHECK((classify(Consumer{ConsumerKind::Sender, 0, Source{SourceKind::LayerGroup, 1, false}}, RenderedLayers{true, false, false, false}) == Status::Ok));
     CHECK(!validSource(Source{SourceKind::Group, 0, false}));
     CHECK(sourceOfSlot(-5).kind == SourceKind::Master);
     CHECK(sourceOfSlot(99).kind == SourceKind::Master);
     CHECK(sourceOfSlot(0).kind == SourceKind::Layer);
     CHECK(sourceOfSlot(kLayerCount).kind == SourceKind::Group);
     CHECK(sourceOfSlot(kLayerCount).index == 2);
-    CHECK(sourceOfSlot(kSlotCount - 2).index == kLayerCount);
+    CHECK(sourceOfSlot(kLayerGroupSlotBase - 1).index == kLayerCount);
+    CHECK(sourceOfSlot(kSlotCount - 2).kind == SourceKind::LayerGroup);
 }
 
 void testGroups() {
@@ -71,7 +80,7 @@ void testGroups() {
 
 void testNames() {
     const std::vector<Source>& list = clipSources();
-    CHECK(list.size() == 13);
+    CHECK(list.size() == 16);
     std::set<std::string> names;
     std::set<int> slots;
     for (size_t i = 0; i < list.size(); ++i) {
@@ -86,7 +95,7 @@ void testNames() {
         slots.insert(slotOf(list[i]));
     }
     CHECK(names.size() == list.size());
-    CHECK(slots.size() == static_cast<size_t>(kSlotCount));
+    CHECK(slots.size() == static_cast<size_t>(kSlotCount) + 1 && slots.count(-1) == 1);
     CHECK(sourceName(Source{SourceKind::Layer, 0, false}) == "Route: Layer 1");
     CHECK(sourceName(Source{SourceKind::Layer, 3, true}) == "Feedback: Layer 4");
     CHECK(sourceName(Source{SourceKind::Group, 2, false}) == "Route: Group 1-2");
@@ -107,13 +116,16 @@ void testNames() {
     for (const Source& source : list) {
         (source.previousFrame ? feedback : same)++;
     }
-    CHECK(same == 5);
-    CHECK(feedback == 8);
+    CHECK(same == 6);
+    CHECK(feedback == 10);
+    CHECK(resolveBelow(Source{SourceKind::Below, 0, false}, 3) == (Source{SourceKind::Group, 3, false}));
+    CHECK(resolveBelow(Source{SourceKind::Below, 0, false}, 1) == (Source{SourceKind::Layer, 0, false}));
+    CHECK(slotOf(resolveBelow(Source{SourceKind::Below, 0, false}, 0)) == -1);
 }
 
 void testSenderKeys() {
     const std::vector<Source>& choices = senderChoices();
-    CHECK(choices.size() == 8);
+    CHECK(choices.size() == 10);
     std::set<std::string> keys;
     for (const Source& source : choices) {
         CHECK(validSource(source));
@@ -205,6 +217,8 @@ void testClassifySenders() {
                 expected = rendered[static_cast<size_t>(source.index)];
             } else if (source.kind == SourceKind::Group) {
                 expected = (mask & ((1u << source.index) - 1u)) != 0;
+            } else if (source.kind == SourceKind::LayerGroup) {
+                expected = mask != 0;
             }
             CHECK(status == (expected ? Status::Ok : Status::Inactive));
         }

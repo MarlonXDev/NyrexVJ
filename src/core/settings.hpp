@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/key_binding.hpp"
 #include "core/color_model.hpp"
 #include "core/output_map.hpp"
 #include "core/stage.hpp"
@@ -172,6 +173,8 @@ struct Settings {
     std::string defaultStart = "restart";
     std::string defaultLayerBlend = "Normal";
     float nudgePercent = 8.0f;
+    std::array<int, 4> monitors{-1, -1, -1, -1};
+    std::vector<KeyBinding> keyBindings;
     std::vector<OscOutParam> oscOutParams;
     DmxConfig dmx;
     VrchatConfig vrchat;
@@ -202,6 +205,7 @@ struct Settings {
     std::string mixxxDevice;
     int mixxxDeck = 0;
     std::string ltcDevice;
+    std::string ltcDevice2;
     std::string netSyncRole = "off";
     int netSyncPort = 9030;
     bool netSyncAllowRemote = false;

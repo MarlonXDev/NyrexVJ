@@ -586,6 +586,12 @@ const char* quantizeLabel(int grid) {
         return tr("2 bars");
     case static_cast<int>(QuantizeGrid::FourBars):
         return tr("4 bars");
+    case static_cast<int>(QuantizeGrid::EightBars):
+        return tr("8 bars");
+    case static_cast<int>(QuantizeGrid::SixteenBars):
+        return tr("16 bars");
+    case static_cast<int>(QuantizeGrid::ThirtyTwoBars):
+        return tr("32 bars");
     default:
         break;
     }

@@ -216,6 +216,36 @@ void testPiano(Rig& rig, Report& report) {
     report.check(rig.active(0) == -1, "piano: the cancelled start never happens");
 }
 
+void testClipTarget(Rig& rig, Report& report) {
+    rig.reset();
+    rig.layer(0).transport[1].mode = TriggerMode::Piano;
+    rig.layer(0).transport[1].target = ClipTarget::FirstFree;
+    rig.engine.requestTrigger(0, 0);
+    rig.engine.requestTrigger(1, 0);
+    rig.engine.requestTrigger(0, 1);
+    const int guestColumn = rig.active(2);
+    const bool placed = guestColumn >= 0 && rig.layer(2).guestOf[static_cast<size_t>(guestColumn)] == 2 && rig.layer(2).cells[static_cast<size_t>(guestColumn)] == rig.layer(0).cells[1];
+    report.check(placed && rig.active(0) == 0, "clip target: the first free layer plays a copy and the own layer keeps playing", std::to_string(guestColumn));
+    rig.engine.requestRelease(0, 1);
+    report.check(rig.active(2) == -1, "clip target: the release of a piano clip stops the copy");
+    rig.step();
+    bool gone = true;
+    for (int c = 0; c < kColumnCount; ++c) {
+        gone = gone && rig.layer(2).guestOf[static_cast<size_t>(c)] == 0;
+    }
+    report.check(gone && rig.layer(2).cells[0] >= 0, "clip target: the copy goes away and the cells of the layer stay");
+
+    rig.reset();
+    rig.layer(0).transport[2].target = ClipTarget::Selected;
+    rig.engine.selectedLayer = 3;
+    rig.engine.requestTrigger(0, 2);
+    report.check(rig.active(3) == 2 && rig.layer(3).guestOf[2] == 3 && rig.active(0) == -1, "clip target: the selected layer plays the clip in the same column when it is empty");
+    rig.engine.requestTrigger(3, 0);
+    rig.step();
+    report.check(rig.layer(3).guestOf[2] == 0 && rig.layer(3).cells[2] < 0, "clip target: the copy goes away when the layer stops");
+    rig.engine.selectedLayer = 0;
+}
+
 void testContinue(Rig& rig, Report& report) {
     rig.reset();
     rig.layer(0).transport[2].start = StartMode::Continue;
@@ -510,6 +540,30 @@ void testDecks(Rig& rig, Report& report) {
     report.check(rig.log(0).size() == 1, "deck switch: the action follows there as well", std::to_string(rig.log(0).size()));
 }
 
+void testPersistent(Rig& rig, Report& report) {
+    rig.reset();
+    rig.layer(0).transport[2].persistent = true;
+    rig.engine.requestTrigger(0, 2);
+    rig.engine.requestTrigger(1, 1);
+    rig.run(1.0);
+    const int clip = rig.layer(0).cells[2];
+    const double clock = rig.engine.layerClock(0);
+    for (Layer& layer : rig.engine.comp.decks[2].layers) {
+        layer = Layer{};
+    }
+    rig.engine.comp.decks[2].layers[0].cells[2] = (clip + 1) % static_cast<int>(clipLibrary().size());
+    rig.engine.comp.deckUsed[2] = true;
+    rig.engine.switchDeck(2);
+    const int column = rig.active(0);
+    const bool carried = column >= 0 && column != 2 && rig.layer(0).cells[static_cast<size_t>(column)] == clip && rig.layer(0).guestOf[static_cast<size_t>(column)] == -1;
+    report.check(carried, "persistent: the clip goes on in a free cell of the new deck", std::to_string(column));
+    report.check(std::fabs(rig.engine.layerClock(0) - clock) < 0.1, "persistent: it goes on at the same spot", std::to_string(rig.engine.layerClock(0) - clock));
+    report.check(rig.active(1) == -1, "persistent: other clips stop as before");
+    rig.engine.requestTrigger(0, 2);
+    rig.step();
+    report.check(rig.active(0) == 2 && rig.layer(0).cells[static_cast<size_t>(column)] < 0, "persistent: the carried copy leaves when another clip starts");
+}
+
 void testPreset(Rig& rig, Report& report) {
     rig.reset();
     rig.layer(0).autopilot = follow(FollowKind::Random, FollowTime::Frames, 30, 3);
@@ -558,6 +612,7 @@ int runTransportSelfTest(Engine& engine, const std::string& outputPath) {
     testClock(rig, report);
     testToggle(rig, report);
     testPiano(rig, report);
+    testClipTarget(rig, report);
     testContinue(rig, report);
     testIgnoreColumn(rig, report);
     testOwnQuantize(rig, report);
@@ -570,6 +625,7 @@ int runTransportSelfTest(Engine& engine, const std::string& outputPath) {
     testGridAndPending(rig, report);
     testJumps(rig, report);
     testDecks(rig, report);
+    testPersistent(rig, report);
     testPreset(rig, report);
     testCost(rig, report, out);
     rig.reset();

@@ -72,6 +72,7 @@ public:
     void takePings(std::vector<std::int32_t>& out);
     unsigned long long pingCount() const { return pingCount_; }
     const ControlRouter& router() const { return router_; }
+    ControlRouter& router() { return router_; }
 
     bool oscListening() const { return socket_.isOpen(); }
     int oscPort() const { return config_.oscPort; }
@@ -80,7 +81,8 @@ public:
     const std::string& lastOsc() const { return lastOsc_; }
 
     const std::vector<std::string>& midiDevices() const { return midiDevices_; }
-    bool midiRunning() const { return midi_->running(); }
+    bool midiRunning() const;
+    static constexpr const char* kAnyMidiDevice = "*";
     const std::string& midiError() const { return midiError_; }
     unsigned long long midiCount() const { return midiCount_; }
     const std::string& lastMidi() const { return lastMidi_; }
@@ -89,6 +91,7 @@ public:
     bool midiOutSupported() const { return output_->supported(); }
     const std::string& midiOutError() const { return midiOutError_; }
     unsigned long long feedbackSent() const { return feedbackSent_; }
+    unsigned long long artPollsAnswered() const { return artPolls_; }
 
     static std::filesystem::path profileDirectory();
     std::vector<std::string> listProfiles() const;
@@ -158,6 +161,8 @@ private:
     unsigned long long feedbackSent_ = 0;
     std::vector<std::string> midiDevices_;
     std::vector<MidiBinding> bindings_;
+    MidiState midiState_;
+    std::vector<std::unique_ptr<MidiInput>> extraMidi_;
     std::vector<MidiMessage> injected_;
     std::vector<MidiMessage> sync_;
     std::string oscError_;
@@ -180,6 +185,7 @@ private:
     int socketPort_ = 0;
     bool socketRemote_ = false;
     UdpSocket dmxSocket_;
+    unsigned long long artPolls_ = 0;
     DmxBank dmxBank_;
     std::vector<DmxBinding> dmxBindings_;
     std::vector<int> dmxLast_;

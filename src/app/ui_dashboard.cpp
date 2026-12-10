@@ -33,6 +33,10 @@ const char* scopeLabel(KnobScope scope) {
         return tr("Layer");
     case KnobScope::Master:
         return tr("Master");
+    case KnobScope::Group:
+        return tr("Group");
+    case KnobScope::Clip:
+        return tr("Clip");
     default:
         return tr("Project");
     }
@@ -308,6 +312,36 @@ void App::drawKnobTargetPick() {
     ImGui::EndPopup();
 }
 
+void App::drawScopedKnobs(KnobScope scope, int index) {
+    const KnobSet& knobs = engine_.comp.modulators.knobs;
+    bool any = false;
+    for (int i = 0; i < kKnobCount; ++i) {
+        const Knob& knob = knobs[static_cast<size_t>(i)];
+        if (knob.scope != scope || knob.scopeIndex != index || knob.bindings.empty()) {
+            continue;
+        }
+        const int target = controlTargetIndex("macro/" + std::to_string(i + 1));
+        if (target < 0) {
+            continue;
+        }
+        if (any) {
+            ImGui::SameLine();
+        }
+        any = true;
+        ImGui::PushID(i);
+        float value = control_.router().value(target);
+        ImGui::BeginGroup();
+        if (ImGui::VSliderFloat("##scopedKnob", ImVec2(ui::px(34.0f), ui::px(70.0f)), &value, 0.0f, 1.0f, "")) {
+            control_.router().set(target, value, false);
+        }
+        const std::string name = knob.name.empty() ? std::string(tr("Knob")) + " " + std::to_string(i + 1) : knob.name;
+        ImGui::TextUnformatted(name.substr(0, 8).c_str());
+        ImGui::EndGroup();
+        ImGui::SetItemTooltip("%s  %.2f", name.c_str(), value);
+        ImGui::PopID();
+    }
+}
+
 void App::drawDashboardWindow() {
     if (!dashboardOpen_) {
         return;
@@ -362,7 +396,32 @@ void App::drawDashboardWindow() {
                 }
                 ImGui::EndCombo();
             }
-            ImGui::SetItemTooltip("%s", tr("Project: any control, always on. Deck: any control, only while that deck is shown. Layer: only the controls of that layer. Master: only the master and the mixer."));
+            ImGui::SetItemTooltip("%s", tr("Project: any control, always on. Deck: any control, only while that deck is shown. Layer: only the controls of that layer. Master: only the master and the mixer. Group and Clip: the knob also shows at the top of that group or clip."));
+            if (knob.scope == KnobScope::Group) {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ui::px(70.0f));
+                const std::string current = std::to_string(knob.scopeIndex + 1);
+                if (ui::beginCombo("##knobGroup", current.c_str())) {
+                    for (int n = 0; n < kGroupCount; ++n) {
+                        if (ImGui::Selectable(std::to_string(n + 1).c_str(), n == knob.scopeIndex)) {
+                            knob.scopeIndex = n;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+            } else if (knob.scope == KnobScope::Clip) {
+                int layer = knob.scopeIndex / kColumnCount + 1;
+                int column = knob.scopeIndex % kColumnCount + 1;
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ui::px(90.0f));
+                bool moved = ImGui::SliderInt("##knobClipLayer", &layer, 1, kLayerCount, tr("Layer %d"));
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ui::px(100.0f));
+                moved |= ImGui::SliderInt("##knobClipColumn", &column, 1, kColumnCount, tr("Column %d"));
+                if (moved) {
+                    knob.scopeIndex = (std::clamp(layer, 1, kLayerCount) - 1) * kColumnCount + std::clamp(column, 1, kColumnCount) - 1;
+                }
+            }
             if (knob.scope == KnobScope::Deck || knob.scope == KnobScope::Layer) {
                 const bool isDeck = knob.scope == KnobScope::Deck;
                 const int count = isDeck ? kDeckCount : kLayerCount;

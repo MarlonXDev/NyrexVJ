@@ -1,4 +1,6 @@
 #include "app/app.hpp"
+#include "core/edit_clipboard.hpp"
+#include "core/text_bitmap.hpp"
 #include "app/color_tools.hpp"
 #include "core/mask_images.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -370,6 +372,51 @@ struct SlotDrag {
 
 void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
+    {
+        const editclip::Kind kind = clipboardKind();
+        const bool canPaste = kind == editclip::Kind::Chain || kind == editclip::Kind::Layer || kind == editclip::Kind::Effect;
+        bool any = false;
+        for (const EffectSlot& slot : slots) {
+            any = any || slot.effect >= 0;
+        }
+        ImGui::BeginDisabled(!any);
+        if (ImGui::SmallButton(tr("Copy effects"))) {
+            ImGui::SetClipboardText(editclip::copyChain(slots).c_str());
+            clipboardKindTime_ = -1.0;
+            toast(tr("Effects copied with their animations"));
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Copies all effects of this chain with values, names, colours and animations. Paste them on a layer, a group or the master."));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!canPaste);
+        if (ImGui::SmallButton(tr("Paste effects"))) {
+            const char* text = ImGui::GetClipboardText();
+            const editclip::Pasted pasted = editclip::parse(text ? text : "");
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (editclip::pasteChain(slots, pasted)) {
+                toast(tr("Effects pasted"));
+            } else {
+                toast(pasted.ok() ? tr("The clipboard holds a different kind of item") : trMessage(pasted.error));
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Replaces the effects of this chain with the copied ones."));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Add effects"))) {
+            const char* text = ImGui::GetClipboardText();
+            const editclip::Pasted pasted = editclip::parse(text ? text : "");
+            EditHistory::Transaction batch(history_, engine_.comp);
+            const int added = editclip::appendChain(slots, pasted);
+            if (added < 0) {
+                toast(pasted.ok() ? tr("The clipboard holds a different kind of item") : trMessage(pasted.error));
+            } else if (added == 0) {
+                toast(tr("All effect slots are in use"));
+            } else {
+                toast(std::string(tr("Effects added: ")) + std::to_string(added));
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Puts the copied effects into the free slots of this chain and keeps the ones already there."));
+        ImGui::EndDisabled();
+    }
     int moveFrom = -1;
     int moveTo = -1;
     const auto slotDragSource = [&slots](int index, const EffectSlot& item) {
@@ -672,6 +719,16 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 ImGui::PushTextWrapPos(0.0f);
                 ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", trMessage(def.error).c_str());
                 ImGui::PopTextWrapPos();
+            }
+            if (def.name == "Text") {
+                char textBuffer[text::kMaxEffectTextBytes + 1] = {};
+                std::snprintf(textBuffer, sizeof(textBuffer), "%s", slot.resource.c_str());
+                ImGui::SetNextItemWidth(ui::px(260.0f));
+                if (ImGui::InputTextWithHint("##fxText", tr("Text to show"), textBuffer, sizeof(textBuffer))) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    slot.resource = textBuffer;
+                }
+                ImGui::SetItemTooltip("%s", tr("A | starts a new line. Size, position and colour are the four values below. Colour 0 is white, 1 is black."));
             }
             if (def.name == "LUT") {
                 const std::vector<std::string> cubes = listCubeFiles(lutDirectory());
@@ -1080,6 +1137,7 @@ void App::drawLayer() {
     ImGui::SameLine();
     int activeClip = layer.activeColumn >= 0 ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
     ImGui::TextDisabled("%s", activeClip >= 0 ? library[static_cast<size_t>(activeClip)].name.c_str() : tr("no clip"));
+    drawScopedKnobs(KnobScope::Layer, selectedLayer_);
 
     if (ui::section(tr("Video"))) {
         ui::sliderFloat(trId("Opacity", "layerOpacity"), &layer.opacity, 0.0f, 1.0f, "%.2f");
@@ -1268,6 +1326,7 @@ void App::drawClipPanel() {
 
     const ClipDef& def = library[static_cast<size_t>(clip)];
     std::string officialName;
+    drawScopedKnobs(KnobScope::Clip, selectedLayer_ * kColumnCount + clipColumn);
     ImGui::Image(ui::texId(clipThumbnailTexture(clip, &officialName)), ImVec2(112.0f, 63.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
     ImGui::SameLine();
     ImGui::BeginGroup();
@@ -1645,7 +1704,7 @@ void App::drawMixer() {
     }
     ImGui::Checkbox(trId("Neutral layers under A and B", "crossfaderNeutralBelow"), &fader.neutralBelow);
     ImGui::Checkbox(trId("Monitor", "mixMonitor"), &mixMonitor_);
-    engine_.setMixPreviewsWanted(mixMonitor_);
+    engine_.setMixPreviewsWanted(mixMonitor_ || monitorsWantMix());
     if (mixMonitor_) {
         if (!engine_.mixActive()) {
             ImGui::TextDisabled("%s", tr("Assign layers to bus A or B to see the monitor."));
@@ -1697,6 +1756,12 @@ void App::drawGroups() {
             ImGui::SetItemTooltip("%s", tr("Bypass: skip this group"));
             drawEffectRack(group.fx);
             drawTransformSection(group.transform, trId("Transform", "hdrGroupTransform"), "groupTransform", false);
+            drawScopedKnobs(KnobScope::Group, g);
+            if (ui::section(tr("Column autopilot"))) {
+                ImGui::PushID("groupPilot");
+                drawColumnPilot(group.pilot, true);
+                ImGui::PopID();
+            }
         }
         ImGui::PopID();
     }
@@ -1708,6 +1773,7 @@ void App::drawMaster() {
     }
     ImGui::Begin(trId("Master", "master"));
     Composition& comp = engine_.comp;
+    drawScopedKnobs(KnobScope::Master, 0);
     ui::sliderFloat(trId("Level", "masterLevel"), &comp.master.level, 0.0f, 1.0f, "%.2f");
     ImGui::SameLine();
     ui::toggleButton(trId("Blackout", "blackout"), engine_.blackout);
@@ -1741,6 +1807,10 @@ void App::drawMaster() {
     }
     drawTransformSection(comp.master.transform, trId("Transform", "hdrMasterTransform"), "masterTransform", false);
     ImGui::End();
+}
+
+bool drawEnvelopeEditorShared(ParamAnimation& anim, int id) {
+    return drawEnvelopeEditor(anim, id);
 }
 
 }

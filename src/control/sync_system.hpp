@@ -31,6 +31,7 @@ struct SyncConfig {
     int djPlayer = 0;
     int djPort = kDjLinkBeatPort;
     std::string ltcDevice;
+    std::string ltcDevice2;
     bool cues = true;
     bool link = false;
     int linkQuantum = kLinkQuantumDefault;
@@ -95,6 +96,11 @@ public:
     const std::string& djLinkError() const { return djError_; }
     bool ltcRunning() const { return ltcInput_ && ltcInput_->running(); }
     const std::string& ltcError() const { return ltcError_; }
+    bool ltc2Running() const { return ltcInput2_ && ltcInput2_->running(); }
+    const std::string& ltc2Error() const { return ltcError2_; }
+    const LtcDecoder& ltc2() const { return ltc2_; }
+    const TimecodeTracker& ltc2Tracker() const { return ltcTracker2_; }
+    void pushLtc2Samples(const float* samples, size_t count, int sampleRate);
     const std::vector<AudioDevice>& ltcDevices() const { return ltcDevices_; }
     void refreshLtcDevices();
     double midiNowSeconds() const { return now_; }
@@ -141,6 +147,13 @@ private:
     std::unique_ptr<AudioInput> ltcInput_;
     std::string ltcDeviceApplied_;
     std::string ltcError_;
+    LtcDecoder ltc2_;
+    TimecodeTracker ltcTracker2_;
+    std::unique_ptr<AudioInput> ltcInput2_;
+    std::string ltcDevice2Applied_;
+    std::string ltcError2_;
+    std::vector<float> ltcScratch2_;
+    std::vector<LtcFrame> ltcFrames2_;
     std::vector<AudioDevice> ltcDevices_;
     std::vector<float> ltcScratch_;
     std::vector<LtcFrame> ltcFrames_;

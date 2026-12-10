@@ -68,8 +68,31 @@ int syncBeatsIndex(float beats) {
     return best;
 }
 
+double timecodeClipPosition(const ClipPlayback& playback, double timecodeSeconds, double fps, double duration) {
+    if (playback.timecode <= 0 || !std::isfinite(timecodeSeconds) || !(duration > 0.0) || !std::isfinite(duration)) {
+        return -1.0;
+    }
+    const double rate = std::isfinite(fps) && fps > 1.0 ? fps : 25.0;
+    const double raw = timecodeSeconds - playback.timecodeOffset + static_cast<double>(playback.timecodeDelay) / rate;
+    if (raw < 0.0) {
+        return 0.0;
+    }
+    if (playback.loop == LoopMode::OnceHold || playback.loop == LoopMode::OnceStop) {
+        return std::min(raw, duration);
+    }
+    return std::fmod(raw, duration);
+}
+
 ClipPlayback clampedPlayback(const ClipPlayback& playback) {
     ClipPlayback result = playback;
+    result.timecode = std::clamp(result.timecode, 0, kClipTimecodeInputs);
+    result.timecodeOffset = std::isfinite(result.timecodeOffset) ? std::clamp(result.timecodeOffset, 0.0, kMaxTimecodeOffset) : 0.0;
+    result.timecodeDelay = std::clamp(result.timecodeDelay, -kMaxTimecodeDelayFrames, kMaxTimecodeDelayFrames);
+    for (double& cue : result.cues) {
+        if (!std::isfinite(cue) || cue < 0.0 || cue > 1.0e7) {
+            cue = kCueUnset;
+        }
+    }
     if (!std::isfinite(result.in) || result.in < 0.0) {
         result.in = 0.0;
     }

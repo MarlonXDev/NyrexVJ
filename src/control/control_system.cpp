@@ -90,8 +90,25 @@ void ControlSystem::configure(const ControlConfig& config) {
     }
     if (!configured_ || config.midiDevice != appliedMidiDevice_) {
         midi_->stop();
+        for (auto& extra : extraMidi_) {
+            extra->stop();
+        }
+        extraMidi_.clear();
         midiError_.clear();
-        if (!config.midiDevice.empty()) {
+        if (config.midiDevice == kAnyMidiDevice) {
+            const std::vector<std::string> all = midi_->listDevices();
+            for (size_t i = 0; i < all.size() && i < 16; ++i) {
+                if (i == 0) {
+                    midi_->start(all[i], midiError_);
+                    continue;
+                }
+                std::unique_ptr<MidiInput> extra = createMidiInput();
+                std::string error;
+                if (extra && extra->start(all[i], error)) {
+                    extraMidi_.push_back(std::move(extra));
+                }
+            }
+        } else if (!config.midiDevice.empty()) {
             midi_->start(config.midiDevice, midiError_);
         }
         appliedMidiDevice_ = config.midiDevice;
@@ -287,13 +304,28 @@ void ControlSystem::handleMidi(const MidiMessage& message) {
         }
         return;
     }
-    applyMidi(bindings_, event, router_);
+    applyMidi(bindings_, event, router_, &midiState_);
+}
+
+bool ControlSystem::midiRunning() const {
+    if (midi_->running()) {
+        return true;
+    }
+    for (const auto& extra : extraMidi_) {
+        if (extra->running()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ControlSystem::update(double dt) {
     std::vector<MidiMessage> messages;
     messages.swap(injected_);
     midi_->drain(messages);
+    for (auto& extra : extraMidi_) {
+        extra->drain(messages);
+    }
     for (const MidiMessage& message : messages) {
         if (isSystemMidi(message)) {
             if (sync_.size() < kMaxSyncMessages) {
@@ -356,6 +388,14 @@ void ControlSystem::update(double dt) {
             if (parseArtDmx(buffer, static_cast<size_t>(received), frame)) {
                 ++dmxPackets_;
                 handleDmx(frame);
+            } else if (isArtPoll(buffer, static_cast<size_t>(received))) {
+                ++artPolls_;
+                int universe = 0;
+                if (!dmxBindings_.empty()) {
+                    universe = dmxBindings_.front().universe;
+                }
+                const std::vector<std::uint8_t> reply = buildArtPollReply(0, "NyrexVJ", "NyrexVJ DMX input", universe);
+                dmxSocket_.sendTo(address, port, reply.data(), static_cast<int>(reply.size()));
             } else {
                 ++dmxRejected_;
             }

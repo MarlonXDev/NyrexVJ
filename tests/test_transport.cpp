@@ -735,6 +735,139 @@ void testRelease() {
 
 }
 
+void testClipTarget() {
+    CHECK(clipTargetFromName(clipTargetName(ClipTarget::FirstFree)) == ClipTarget::FirstFree);
+    CHECK(clipTargetFromName("bogus") == ClipTarget::Own);
+    const bool playing[4] = {true, false, true, false};
+    CHECK(clipTargetLayer(ClipTarget::Own, 2, 0, playing, 4) == 2);
+    CHECK(clipTargetLayer(ClipTarget::Selected, 2, 3, playing, 4) == 3);
+    CHECK(clipTargetLayer(ClipTarget::Selected, 2, 9, playing, 4) == 2);
+    CHECK(clipTargetLayer(ClipTarget::FirstFree, 2, 0, playing, 4) == 1);
+    const bool full[4] = {true, true, true, true};
+    CHECK(clipTargetLayer(ClipTarget::FirstFree, 2, 0, full, 4) == 2);
+    const int cells[4] = {3, -1, 5, -1};
+    CHECK(guestColumn(cells, 4, 3) == 3);
+    CHECK(guestColumn(cells, 4, 0) == 1);
+    const int none[2] = {1, 2};
+    CHECK(guestColumn(none, 2, 0) == -1);
+
+    Composition comp;
+    comp.layers[0].setCell(1, 0);
+    comp.layers[0].transport[1].target = ClipTarget::FirstFree;
+    comp.layers[1].setCell(2, 0);
+    comp.layers[1].guestOf[2] = 2;
+    const std::string text = compositionToJson(comp);
+    Composition loaded;
+    std::string error;
+    CHECK(compositionFromJson(text, loaded, error));
+    CHECK(loaded.layers[0].transport[1].target == ClipTarget::FirstFree);
+    CHECK(loaded.layers[1].cells[2] < 0);
+    ClipPlayback cued;
+    cued.cues[0] = 1.5;
+    cued.cues[3] = -7.0;
+    cued.cues[5] = std::nan("");
+    const ClipPlayback clean = clampedPlayback(cued);
+    CHECK(clean.cues[0] == 1.5 && clean.cues[3] == kCueUnset && clean.cues[5] == kCueUnset);
+    comp.layers[2].setCell(0, 0);
+    comp.layers[2].playback[0].cues[2] = 4.25;
+    comp.layers[2].transport[0].persistent = true;
+    Composition cuedBack;
+    CHECK(compositionFromJson(compositionToJson(comp), cuedBack, error));
+    CHECK(cuedBack.layers[2].playback[0].cues[2] == 4.25 && cuedBack.layers[2].playback[0].cues[1] == kCueUnset);
+    CHECK(cuedBack.layers[2].transport[0].persistent);
+    ClipPlayback tc;
+    CHECK(timecodeClipPosition(tc, 100.0, 25.0, 10.0) == -1.0);
+    tc.timecode = 1;
+    tc.timecodeOffset = 3600.0;
+    CHECK(timecodeClipPosition(tc, 3599.0, 25.0, 10.0) == 0.0);
+    CHECK(std::fabs(timecodeClipPosition(tc, 3604.0, 25.0, 10.0) - 4.0) < 1e-9);
+    CHECK(std::fabs(timecodeClipPosition(tc, 3613.0, 25.0, 10.0) - 3.0) < 1e-9);
+    tc.timecodeDelay = 25;
+    CHECK(std::fabs(timecodeClipPosition(tc, 3604.0, 25.0, 10.0) - 5.0) < 1e-9);
+    tc.loop = LoopMode::OnceHold;
+    CHECK(timecodeClipPosition(tc, 3700.0, 25.0, 10.0) == 10.0);
+    tc.timecode = 9;
+    tc.timecodeDelay = 9999;
+    const ClipPlayback tcClean = clampedPlayback(tc);
+    CHECK(tcClean.timecode == kClipTimecodeInputs && tcClean.timecodeDelay == kMaxTimecodeDelayFrames);
+    comp.layers[3].setCell(1, 0);
+    comp.layers[3].playback[1] = tcClean;
+    Composition tcBack;
+    CHECK(compositionFromJson(compositionToJson(comp), tcBack, error));
+    CHECK(tcBack.layers[3].playback[1].timecode == 2 && tcBack.layers[3].playback[1].timecodeOffset == 3600.0 && tcBack.layers[3].playback[1].timecodeDelay == kMaxTimecodeDelayFrames);
+    ClipTransport odd;
+    odd.target = static_cast<ClipTarget>(7);
+    CHECK(clampedTransport(odd, kColumnCount).target == ClipTarget::Own);
+}
+
+void testColumnPilot() {
+    const bool filled[6] = {true, false, true, true, false, false};
+    ColumnPilot pilot;
+    CHECK(pilotNextColumn(pilot, 0, filled, 6, 0, nullptr) == 2);
+    CHECK(pilotNextColumn(pilot, 3, filled, 6, 0, nullptr) == 0);
+    pilot.loop = false;
+    CHECK(pilotNextColumn(pilot, 3, filled, 6, 0, nullptr) == -1);
+    pilot.loop = true;
+    pilot.order = PilotOrder::Previous;
+    CHECK(pilotNextColumn(pilot, 0, filled, 6, 0, nullptr) == 3);
+    pilot.order = PilotOrder::RandomOther;
+    for (std::uint64_t r = 0; r < 20; ++r) {
+        const int c = pilotNextColumn(pilot, 2, filled, 6, r, nullptr);
+        CHECK(c == 0 || c == 3);
+    }
+    pilot.order = PilotOrder::Bag;
+    std::uint32_t bag = 0;
+    std::set<int> seen;
+    for (std::uint64_t r = 0; r < 3; ++r) {
+        seen.insert(pilotNextColumn(pilot, -1, filled, 6, r * 7 + 1, &bag));
+    }
+    CHECK(seen == std::set<int>({0, 2, 3}));
+    const int after = pilotNextColumn(pilot, 3, filled, 6, 5, &bag);
+    CHECK(after == 0 || after == 2);
+    const bool empty[3] = {false, false, false};
+    CHECK(pilotNextColumn(pilot, 0, empty, 3, 0, nullptr) == -1);
+
+    ColumnPilot timing;
+    timing.timing = PilotTiming::Beats;
+    timing.beats = 8.0f;
+    CHECK(std::fabs(pilotDuration(timing, 120.0, nullptr, 0) - 4.0) < 1e-9);
+    const double clips[4] = {-1.0, 6.0, 2.0, 9.0};
+    timing.timing = PilotTiming::ClipLongest;
+    CHECK(pilotDuration(timing, 120.0, clips, 4) == 9.0);
+    timing.timing = PilotTiming::ClipShortest;
+    CHECK(pilotDuration(timing, 120.0, clips, 4) == 2.0);
+    timing.timing = PilotTiming::ClipBottom;
+    CHECK(pilotDuration(timing, 120.0, clips, 4) == 6.0);
+    timing.timing = PilotTiming::ClipTop;
+    CHECK(pilotDuration(timing, 120.0, clips, 4) == 9.0);
+    const double none[2] = {-1.0, 0.0};
+    CHECK(std::fabs(pilotDuration(timing, 120.0, none, 2) - 4.0) < 1e-9);
+
+    Composition comp;
+    comp.columnPilot.on = true;
+    comp.columnPilot.order = PilotOrder::Bag;
+    comp.groups[1].pilot.on = true;
+    comp.groups[1].pilot.timing = PilotTiming::Seconds;
+    comp.groups[1].pilot.seconds = 3.5f;
+    Composition loaded;
+    std::string error;
+    CHECK(compositionFromJson(compositionToJson(comp), loaded, error));
+    CHECK(loaded.columnPilot == comp.columnPilot && loaded.groups[1].pilot == comp.groups[1].pilot);
+    comp.animations.push_back(TargetAnimation{"layer/2/opacity", ParamAnimation{}});
+    comp.animations.back().anim.source = AnimBeats;
+    comp.animations.back().anim.beats = 2.0f;
+    comp.animations.push_back(TargetAnimation{"", ParamAnimation{}});
+    Composition animBack;
+    CHECK(compositionFromJson(compositionToJson(comp), animBack, error));
+    CHECK(animBack.animations.size() == 1 && animBack.animations[0].target == "layer/2/opacity" && animBack.animations[0].anim.source == AnimBeats && animBack.animations[0].anim.beats == 2.0f);
+    ColumnPilot wild;
+    wild.seconds = std::nanf("");
+    wild.beats = 1.0e9f;
+    wild.order = static_cast<PilotOrder>(40);
+    const ColumnPilot tame = clampedPilot(wild);
+    CHECK(tame.seconds == 8.0f && tame.beats == kMaxPilotBeats && tame.order == PilotOrder::Bag);
+}
+
 int main() {
     testNames();
     testClamp();
@@ -752,5 +885,7 @@ int main() {
     testPreset();
     testComposition();
     testRelease();
+    testClipTarget();
+    testColumnPilot();
     return testing::finish();
 }

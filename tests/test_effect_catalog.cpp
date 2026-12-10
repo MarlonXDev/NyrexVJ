@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 103);
+    CHECK(effects.size() == 114);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -206,8 +206,8 @@ void testSourceCounts() {
     CHECK(meshes == 7);
     CHECK(particles == 9);
     CHECK(live == 20);
-    CHECK(routes == 13);
-    CHECK(names.size() == 92);
+    CHECK(routes == 16);
+    CHECK(names.size() == 95);
 }
 
 void testCatalogPage() {
@@ -321,7 +321,7 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(cutout) == "Softness|Invert|-|-|");
     CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
     CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
-    CHECK(alphaWriters == 8);
+    CHECK(alphaWriters == 9);
     CHECK(feedback == 7);
 
     const EffectDef& chroma = library[90];

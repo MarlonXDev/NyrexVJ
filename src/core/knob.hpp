@@ -16,8 +16,8 @@ constexpr size_t kMaxCurveKeys = 8;
 constexpr float kMinKnobRange = 0.01f;
 constexpr double kMinCurveGap = 0.02;
 
-enum class KnobScope { Project = 0, Deck, Layer, Master };
-constexpr int kKnobScopeCount = 4;
+enum class KnobScope { Project = 0, Deck, Layer, Master, Group, Clip };
+constexpr int kKnobScopeCount = 6;
 
 const char* knobScopeName(KnobScope scope);
 KnobScope knobScopeFromName(const std::string& name);

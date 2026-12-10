@@ -13,7 +13,9 @@ namespace nvj::routing {
 enum class SourceKind {
     Layer,
     Group,
-    Master
+    Master,
+    LayerGroup,
+    Below
 };
 
 struct Source {
@@ -23,7 +25,8 @@ struct Source {
     bool operator==(const Source&) const = default;
 };
 
-constexpr int kSlotCount = kLayerCount + (kLayerCount - 1) + 1;
+constexpr int kLayerGroupSlotBase = kLayerCount + (kLayerCount - 1);
+constexpr int kSlotCount = kLayerGroupSlotBase + kGroupCount + 1;
 constexpr int kDeckPasses = 2;
 constexpr int kHoldFrames = 90;
 constexpr int kMaxSurfaceSide = 8192;
@@ -43,6 +46,7 @@ int slotOf(const Source& source);
 Source sourceOfSlot(int slot);
 int groupLastLayer(const Source& source);
 bool includesLayer(const Source& source, int layer);
+Source resolveBelow(const Source& source, int layer);
 
 std::string sourceName(const Source& source);
 bool parseSourceName(const std::string& name, Source& out);

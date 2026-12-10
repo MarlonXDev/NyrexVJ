@@ -25,6 +25,8 @@ const char* kindName(Kind kind) {
         return "effect";
     case Kind::Layer:
         return "layer";
+    case Kind::Chain:
+        return "chain";
     case Kind::None:
         break;
     }
@@ -40,6 +42,9 @@ Kind kindFromName(const std::string& name) {
     }
     if (name == "layer") {
         return Kind::Layer;
+    }
+    if (name == "chain") {
+        return Kind::Chain;
     }
     return Kind::None;
 }
@@ -157,6 +162,11 @@ std::string copyLayer(const Layer& layer) {
     return wrap(Kind::Layer, "layer", layerEntry(layer));
 }
 
+std::string copyChain(const std::array<EffectSlot, kEffectSlots>& slots) {
+    json list = effectsToJson(slots);
+    return wrap(Kind::Chain, "chain", list.is_array() ? list : json::array());
+}
+
 Kind kindOf(const std::string& text) {
     json doc;
     Kind kind = Kind::None;
@@ -188,6 +198,16 @@ Pasted parse(const std::string& text) {
         }
         result.effect = holder[0];
         result.kind = Kind::Effect;
+        return result;
+    }
+    if (kind == Kind::Chain) {
+        auto chain = doc.find("chain");
+        if (chain == doc.end() || !chain->is_array() || chain->size() > static_cast<size_t>(kEffectSlots)) {
+            result.error = "The clipboard holds nothing that can be pasted here";
+            return result;
+        }
+        effectsFromJson(*chain, result.chain, &result.warnings);
+        result.kind = Kind::Chain;
         return result;
     }
     auto node = doc.find("layer");
@@ -232,6 +252,58 @@ bool pasteLayer(Layer& target, const Pasted& pasted) {
     const bool valid = keep >= 0 && keep < kColumnCount && target.cells[static_cast<size_t>(keep)] >= 0;
     target.activeColumn = valid ? keep : -1;
     return true;
+}
+
+bool chainFromPasted(const Pasted& pasted, std::array<EffectSlot, kEffectSlots>& out) {
+    if (!pasted.ok()) {
+        return false;
+    }
+    if (pasted.kind == Kind::Chain) {
+        out = pasted.chain;
+        return true;
+    }
+    if (pasted.kind == Kind::Layer) {
+        out = pasted.layer.fx;
+        return true;
+    }
+    if (pasted.kind == Kind::Effect) {
+        out = {};
+        out[0] = pasted.effect;
+        return true;
+    }
+    return false;
+}
+
+bool pasteChain(std::array<EffectSlot, kEffectSlots>& target, const Pasted& pasted) {
+    std::array<EffectSlot, kEffectSlots> chain{};
+    if (!chainFromPasted(pasted, chain)) {
+        return false;
+    }
+    target = chain;
+    return true;
+}
+
+int appendChain(std::array<EffectSlot, kEffectSlots>& target, const Pasted& pasted) {
+    std::array<EffectSlot, kEffectSlots> chain{};
+    if (!chainFromPasted(pasted, chain)) {
+        return -1;
+    }
+    int added = 0;
+    size_t free = 0;
+    for (const EffectSlot& slot : chain) {
+        if (slot.effect < 0) {
+            continue;
+        }
+        while (free < target.size() && target[free].effect >= 0) {
+            ++free;
+        }
+        if (free >= target.size()) {
+            break;
+        }
+        target[free++] = slot;
+        ++added;
+    }
+    return added;
 }
 
 }

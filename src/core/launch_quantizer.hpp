@@ -5,9 +5,9 @@
 
 namespace nvj {
 
-enum class QuantizeGrid { Off = 0, Beat, Bar, TwoBars, FourBars };
+enum class QuantizeGrid { Off = 0, Beat, Bar, TwoBars, FourBars, EightBars, SixteenBars, ThirtyTwoBars };
 
-constexpr int kQuantizeGridCount = 5;
+constexpr int kQuantizeGridCount = 8;
 
 const char* quantizeGridName(QuantizeGrid grid);
 QuantizeGrid quantizeGridFromName(const char* name);
@@ -41,6 +41,7 @@ public:
     bool request(const LaunchRequest& request, const QuantizeClock& clock, double now, std::vector<LaunchRequest>& immediate, int gridOverride);
     bool cancelClip(int layer);
     bool cancelClip(int layer, int column);
+    bool hasClip(int layer, int column) const;
     void update(const QuantizeClock& clock, double now, std::vector<LaunchRequest>& due);
     void cancelAll();
 

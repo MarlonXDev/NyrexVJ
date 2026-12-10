@@ -130,6 +130,7 @@ struct PixelFixturePlan {
     bool intensity = false;
     std::vector<PersonalityChannel> profile;
     float brightness = 1.0f;
+    float gamma = 1.0f;
 };
 
 struct PixelPlan {

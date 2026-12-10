@@ -329,6 +329,29 @@ void App::drawRecordingPage() {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextUnformatted(tr("Records the final picture, the same one that goes to the output windows, into a video file. The picture is read from the graphics card in the background, so the show keeps its frame rate."));
     ImGui::PopTextWrapPos();
+    if (soundRecorder_.recording()) {
+        char text[96];
+        std::snprintf(text, sizeof(text), tr("Recording sound: %.1f s"), soundRecorder_.seconds());
+        ImGui::TextColored(kWarn, "%s", text);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(trId("Stop the sound recording", "recSoundStop"))) {
+            soundRecorder_.stop();
+            toast(std::string(tr("Sound saved: ")) + soundRecorder_.path());
+        }
+    } else if (ImGui::SmallButton(trId("Record only the sound", "recSoundStart"))) {
+        const std::string folder = recordFolder_[0] != '\0' ? std::string(recordFolder_) : defaultRecordFolder();
+        std::error_code ec;
+        std::filesystem::create_directories(pathFromUtf8(folder), ec);
+        char stamp[64];
+        const std::time_t now = std::time(nullptr);
+        std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H-%M-%S", std::localtime(&now));
+        const std::string path = pathToUtf8(pathFromUtf8(folder) / pathFromUtf8(std::string("Sound ") + stamp + ".wav"));
+        std::string error;
+        if (!soundRecorder_.start(path, error)) {
+            toast(trMessage(error));
+        }
+    }
+    ImGui::SetItemTooltip("%s", tr("Writes the sound that goes to the recorder into a WAV file, without a picture. The sound source is chosen under Audio."));
 
     if (!recordCapsKnown_) {
         ImGui::Spacing();

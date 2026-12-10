@@ -63,6 +63,8 @@ public:
     LiveInputInfo info() const;
     void resetLatencyWindow();
     void setObserver(LiveFrameObserver* observer) { observer_ = observer; }
+    int ptzSupport() const { return source_ ? source_->ptzSupport() : 0; }
+    bool ptz(const PtzCommand& command) { return source_ ? source_->ptz(command) : false; }
 
 private:
     static bool sameConfig(const LiveInputConfig& a, const LiveInputConfig& b, LiveKind kind);

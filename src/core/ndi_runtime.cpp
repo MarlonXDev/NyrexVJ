@@ -157,6 +157,14 @@ bool loadLocked() {
         api.recvCapture = symbol<RecvCaptureFn>(handle, "NDIlib_recv_capture_v2");
         api.recvFreeVideo = symbol<RecvFreeVideoFn>(handle, "NDIlib_recv_free_video_v2");
         api.recvConnections = symbol<RecvConnectionsFn>(handle, "NDIlib_recv_get_no_connections");
+        api.ptzSupported = symbol<PtzSupportedFn>(handle, "NDIlib_recv_ptz_is_supported");
+        api.ptzPanTilt = symbol<PtzTwoFn>(handle, "NDIlib_recv_ptz_pan_tilt");
+        api.ptzPanTiltSpeed = symbol<PtzTwoFn>(handle, "NDIlib_recv_ptz_pan_tilt_speed");
+        api.ptzZoom = symbol<PtzOneFn>(handle, "NDIlib_recv_ptz_zoom");
+        api.ptzZoomSpeed = symbol<PtzOneFn>(handle, "NDIlib_recv_ptz_zoom_speed");
+        api.ptzStore = symbol<PtzPresetFn>(handle, "NDIlib_recv_ptz_store_preset");
+        api.ptzRecall = symbol<PtzRecallFn>(handle, "NDIlib_recv_ptz_recall_preset");
+        api.ptzAutoFocus = symbol<PtzSupportedFn>(handle, "NDIlib_recv_ptz_auto_focus");
         if (api.recvCapture == nullptr) {
             api.recvCapture = symbol<RecvCaptureFn>(handle, "NDIlib_recv_capture_v3");
             next.captureV3 = api.recvCapture != nullptr;

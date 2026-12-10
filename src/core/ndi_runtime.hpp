@@ -111,6 +111,11 @@ using RecvDestroyFn = void (*)(void*);
 using RecvCaptureFn = int (*)(void*, VideoFrame*, void*, void*, uint32_t);
 using RecvFreeVideoFn = void (*)(void*, VideoFrame*);
 using RecvConnectionsFn = int (*)(void*);
+using PtzSupportedFn = bool (*)(void*);
+using PtzTwoFn = bool (*)(void*, float, float);
+using PtzOneFn = bool (*)(void*, float);
+using PtzPresetFn = bool (*)(void*, int);
+using PtzRecallFn = bool (*)(void*, int, float);
 
 struct Api {
     VersionFn version = nullptr;
@@ -129,6 +134,14 @@ struct Api {
     RecvCaptureFn recvCapture = nullptr;
     RecvFreeVideoFn recvFreeVideo = nullptr;
     RecvConnectionsFn recvConnections = nullptr;
+    PtzSupportedFn ptzSupported = nullptr;
+    PtzTwoFn ptzPanTilt = nullptr;
+    PtzTwoFn ptzPanTiltSpeed = nullptr;
+    PtzOneFn ptzZoom = nullptr;
+    PtzOneFn ptzZoomSpeed = nullptr;
+    PtzPresetFn ptzStore = nullptr;
+    PtzRecallFn ptzRecall = nullptr;
+    PtzSupportedFn ptzAutoFocus = nullptr;
 
     bool canSend() const { return sendCreate && sendDestroy && sendVideo; }
     bool canReceive() const { return findCreate && findDestroy && findWait && findSources && recvCreate && recvDestroy && recvCapture && recvFreeVideo; }

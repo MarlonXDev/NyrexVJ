@@ -121,6 +121,33 @@ std::vector<ControlTarget> buildTargets() {
             list.push_back(make(audioFxTargetId(bus, param), kind, ControlItem::AudioFx, -1, bus, 0, p));
         }
     }
+    {
+        const int layer = kSelectedLayerTarget;
+        const std::string prefix = "selected/";
+        list.push_back(make(prefix + "opacity", ControlKind::Continuous, ControlItem::Opacity, layer));
+        list.push_back(make(prefix + "speed", ControlKind::Continuous, ControlItem::Speed, layer));
+        list.push_back(make(prefix + "scale", ControlKind::Continuous, ControlItem::Scale, layer));
+        addGrade(list, prefix, layer);
+        list.push_back(make(prefix + "bypass", ControlKind::Toggle, ControlItem::Bypass, layer));
+        list.push_back(make(prefix + "solo", ControlKind::Toggle, ControlItem::Solo, layer));
+        list.push_back(make(prefix + "clear", ControlKind::Trigger, ControlItem::ClearLayer, layer));
+        for (int column = 0; column < kColumnCount; ++column) {
+            list.push_back(make(prefix + "clip/" + number(column + 1), ControlKind::Trigger, ControlItem::ClipTrigger, layer, column));
+        }
+        addEffects(list, prefix, layer);
+        list.push_back(make(prefix + "mix", ControlKind::Continuous, ControlItem::LayerMix, layer));
+        list.push_back(make(prefix + "previous", ControlKind::Trigger, ControlItem::PreviousClip, layer));
+        list.push_back(make(prefix + "next", ControlKind::Trigger, ControlItem::NextClip, layer));
+        list.push_back(make(prefix + "transition-time", ControlKind::Continuous, ControlItem::LayerTransitionTime, layer));
+    }
+    for (int layer = 0; layer < kLayerCount; ++layer) {
+        for (int cue = 0; cue < kCuePoints; ++cue) {
+            list.push_back(make("layer/" + number(layer + 1) + "/cue/" + number(cue + 1), ControlKind::Trigger, ControlItem::CuePoint, layer, cue));
+        }
+    }
+    for (int cue = 0; cue < kCuePoints; ++cue) {
+        list.push_back(make("selected/cue/" + number(cue + 1), ControlKind::Trigger, ControlItem::CuePoint, kSelectedLayerTarget, cue));
+    }
     return list;
 }
 
@@ -211,12 +238,20 @@ const EffectSlot& ControlRouter::slotFor(const ControlTarget& target) const {
     return slots[static_cast<size_t>(target.slot)];
 }
 
+ControlTarget ControlRouter::resolve(const ControlTarget& target) const {
+    ControlTarget resolved = target;
+    if (resolved.layer == kSelectedLayerTarget) {
+        resolved.layer = std::clamp(host_.selectedLayer(), 0, kLayerCount - 1);
+    }
+    return resolved;
+}
+
 bool ControlRouter::set(int index, float value, bool edgeOnly) {
     const auto& targets = controlTargets();
     if (index < 0 || index >= static_cast<int>(targets.size())) {
         return false;
     }
-    const ControlTarget& target = targets[static_cast<size_t>(index)];
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
     if (std::isnan(value)) {
         return false;
     }
@@ -250,12 +285,24 @@ bool ControlRouter::set(int index, float value, bool edgeOnly) {
     return true;
 }
 
+bool ControlRouter::loaded(int index) const {
+    const auto& targets = controlTargets();
+    if (index < 0 || index >= static_cast<int>(targets.size())) {
+        return false;
+    }
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
+    if (target.item != ControlItem::ClipTrigger || target.layer < 0 || target.layer >= kLayerCount || target.index < 0 || target.index >= kColumnCount) {
+        return true;
+    }
+    return comp_.layers[static_cast<size_t>(target.layer)].cells[static_cast<size_t>(target.index)] >= 0;
+}
+
 bool ControlRouter::state(int index) const {
     const auto& targets = controlTargets();
     if (index < 0 || index >= static_cast<int>(targets.size())) {
         return false;
     }
-    const ControlTarget& target = targets[static_cast<size_t>(index)];
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
     switch (target.item) {
     case ControlItem::Blackout:
         return host_.blackout();
@@ -293,7 +340,7 @@ bool ControlRouter::lit(int index) const {
     if (index < 0 || index >= static_cast<int>(targets.size())) {
         return false;
     }
-    const ControlTarget& target = targets[static_cast<size_t>(index)];
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
     switch (target.item) {
     case ControlItem::ClipTrigger: {
         const Layer& layer = comp_.layers[static_cast<size_t>(std::clamp(target.layer, 0, kLayerCount - 1))];
@@ -321,7 +368,7 @@ float ControlRouter::value(int index) const {
     if (index < 0 || index >= static_cast<int>(targets.size())) {
         return 0.0f;
     }
-    const ControlTarget& target = targets[static_cast<size_t>(index)];
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
     if (target.kind == ControlKind::Trigger) {
         return 0.0f;
     }
@@ -570,6 +617,9 @@ void ControlRouter::fire(const ControlTarget& target) {
         for (int layer = 0; layer < kLayerCount; ++layer) {
             host_.clearLayer(layer);
         }
+        break;
+    case ControlItem::CuePoint:
+        host_.jumpToCue(target.layer, target.index);
         break;
     case ControlItem::DeckSelect:
         host_.switchDeck(target.index);

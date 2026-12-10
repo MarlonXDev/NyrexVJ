@@ -389,6 +389,49 @@ void App::drawLiveInputControls(const ClipDef& def) {
         }
 
         drawStatus(engine_.liveInfo(network ? LiveKind::Stream : (plugin ? LiveKind::Plugin : (ndi ? LiveKind::Ndi : LiveKind::Camera)), slot));
+        if (ndi) {
+            const LiveInput* input = engine_.liveInput(LiveKind::Ndi, slot);
+            const int support = input != nullptr ? input->ptzSupport() : 0;
+            if (support == 1 && ImGui::TreeNode(tr("Camera control (PTZ)"))) {
+                static float pan = 0.0f;
+                static float tilt = 0.0f;
+                static float zoom = 0.0f;
+                ImGui::SetNextItemWidth(ui::px(220.0f));
+                bool moved = ImGui::SliderFloat(tr("Pan"), &pan, -1.0f, 1.0f, "%.2f");
+                ImGui::SetNextItemWidth(ui::px(220.0f));
+                moved |= ImGui::SliderFloat(tr("Tilt"), &tilt, -1.0f, 1.0f, "%.2f");
+                if (moved) {
+                    engine_.livePtz(LiveKind::Ndi, slot, PtzCommand{PtzKind::PanTilt, pan, tilt, 0});
+                }
+                ImGui::SetNextItemWidth(ui::px(220.0f));
+                if (ImGui::SliderFloat(tr("Zoom"), &zoom, 0.0f, 1.0f, "%.2f")) {
+                    engine_.livePtz(LiveKind::Ndi, slot, PtzCommand{PtzKind::Zoom, zoom, 0.0f, 0});
+                }
+                if (ImGui::SmallButton(tr("Auto focus"))) {
+                    engine_.livePtz(LiveKind::Ndi, slot, PtzCommand{PtzKind::AutoFocus, 0.0f, 0.0f, 0});
+                }
+                ImGui::TextUnformatted(tr("Presets"));
+                for (int preset = 0; preset < 8; ++preset) {
+                    ImGui::SameLine();
+                    ImGui::PushID(preset);
+                    const std::string label = std::to_string(preset + 1);
+                    if (ImGui::SmallButton(label.c_str())) {
+                        engine_.livePtz(LiveKind::Ndi, slot, PtzCommand{PtzKind::Recall, 1.0f, 0.0f, preset});
+                    }
+                    if (ImGui::BeginPopupContextItem("##ptzPreset")) {
+                        if (ImGui::MenuItem(tr("Save the camera position here"))) {
+                            engine_.livePtz(LiveKind::Ndi, slot, PtzCommand{PtzKind::Store, 0.0f, 0.0f, preset});
+                        }
+                        ImGui::EndPopup();
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::TextDisabled("%s", tr("Click a preset to drive the camera there, right click to save the current position."));
+                ImGui::TreePop();
+            } else if (support != 1 && input != nullptr && input->active()) {
+                ImGui::TextDisabled("%s", tr("This NDI source does not offer camera control."));
+            }
+        }
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("The source is closed three seconds after no layer shows this clip, so it costs nothing while unused."));
         ImGui::PopTextWrapPos();

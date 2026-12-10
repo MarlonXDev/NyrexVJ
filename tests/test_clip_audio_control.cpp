@@ -186,7 +186,7 @@ void testTargets() {
 
     const int firstFx = index("sound/group/1/fx/bypass");
     CHECK(firstFx == index("master/stop") + 1);
-    CHECK(static_cast<size_t>(firstFx) + fxCount == targets.size());
+    CHECK(static_cast<size_t>(firstFx) + fxCount == static_cast<size_t>(index("selected/opacity")));
     CHECK(index("sound/layer/1/level") >= 0 && index("sound/layer/1/level") < firstFx);
 
     const netsync::ShowLayout& show = netsync::ShowLayout::get();

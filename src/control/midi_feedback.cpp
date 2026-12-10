@@ -38,7 +38,8 @@ void MidiFeedback::compute(const std::vector<MidiBinding>& bindings, const Contr
         }
         int data = 0;
         if (switchLike) {
-            data = router.lit(index) ? 127 : 0;
+            const bool empty = target.item == ControlItem::ClipTrigger && !router.loaded(index);
+            data = empty ? binding.colorEmpty : (router.lit(index) ? binding.colorOn : binding.colorOff);
         } else {
             const float span = binding.high - binding.low;
             if (std::fabs(span) < 1e-4f) {

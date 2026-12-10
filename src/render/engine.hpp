@@ -229,6 +229,13 @@ public:
     void stepClip(int layer, int direction);
     void requestTrigger(int layer, int column);
     void requestRelease(int layer, int column);
+    int selectedLayer = 0;
+    bool jumpToCue(int layer, int cue);
+    float routeSourceFactor(const Layer& layer) const;
+    AnimInput targetAnimInput(const ParamAnimation& anim, int layer);
+    bool routeClipTarget(int& layer, int& column);
+    int findGuest(int code, int* column) const;
+    void tidyGuests();
     void requestTriggerColumn(int column);
     bool autopilotSuspended = false;
     const AutopilotScheduler& autopilot() const { return autopilot_; }
@@ -320,6 +327,8 @@ public:
     BeatClock& beatClock() { return beatClock_; }
     const BeatClock& beatClock() const { return beatClock_; }
     void setTimecode(bool valid, double seconds);
+    void setClipTimecode(int input, bool running, double seconds, double fps);
+    void followClipTimecode();
     bool timecodeValid() const { return timecodeValid_; }
     double timecodeSeconds() const { return timecodeSeconds_; }
     double time() const { return time_; }
@@ -418,6 +427,7 @@ public:
     const std::vector<std::string>& spoutSenders();
     void configureLive(const std::array<std::string, kLiveInputSlots>& ndi, const std::array<std::string, kLiveInputSlots>& camera, const std::string& excludedNdi, const CameraMode& mode, const std::array<std::string, kLiveInputSlots>& streams = {}, stream::Profile streamProfile = stream::Profile::Balanced);
     const LiveInput* liveInput(LiveKind kind, int slot) const;
+    bool livePtz(LiveKind kind, int slot, const PtzCommand& command);
     LiveInputInfo liveInfo(LiveKind kind, int slot) const;
     void resetLiveLatency();
     void setSenderSource(routing::SenderKind kind, const routing::Source& source);
@@ -729,6 +739,9 @@ private:
     void renderTransitionPreview();
     void runLaunch(const LaunchRequest& request);
     void serviceAutopilot();
+    void serviceColumnPilots();
+    double columnClipSeconds(int column, int group);
+    void triggerGroupColumn(int group, int column);
     void armAutopilot(int layer, bool automatic);
     RenderTarget* renderDeck(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing = nullptr);
     bool ensureMixTargets(bool groups);
@@ -927,6 +940,15 @@ private:
     double loadBeat_ = 0.0;
     double columnTime_ = -1.0;
     double columnBeat_ = 0.0;
+    int columnIndex_ = -1;
+    std::uint32_t pilotBag_ = 0;
+    std::uint64_t pilotSteps_ = 0;
+    std::array<int, kGroupCount> groupColumn_{-1, -1};
+    std::array<double, kGroupCount> groupTime_{};
+    std::array<std::uint32_t, kGroupCount> groupBag_{};
+    std::array<bool, kClipTimecodeInputs> clipTimecodeRunning_{};
+    std::array<double, kClipTimecodeInputs> clipTimecodeSeconds_{};
+    std::array<double, kClipTimecodeInputs> clipTimecodeFps_{25.0, 25.0};
     std::unordered_map<const ParamAnimation*, float> musicFall_;
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
@@ -1105,6 +1127,8 @@ private:
     std::array<std::array<double, kColumnCount>, kLayerCount> awayClock_{};
     std::array<std::array<double, kColumnCount>, kLayerCount> awayAt_{};
     std::array<std::array<bool, kColumnCount>, kLayerCount> awayKnown_{};
+    std::array<std::array<double, kColumnCount>, kLayerCount> guestPlaced_{};
+    std::array<std::array<bool, kColumnCount>, kLayerCount> guestStarted_{};
     void rememberAway(int layer);
     std::array<double, kLayerCount> shownClocks() const;
     bool crossfadeActive_ = false;

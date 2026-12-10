@@ -34,6 +34,9 @@ struct FollowAction {
     bool active() const { return kind != FollowKind::Inherit && kind != FollowKind::Hold; }
 };
 
+enum class ClipTarget { Own = 0, Selected, FirstFree };
+constexpr int kClipTargetCount = 3;
+
 struct ClipTransport {
     TriggerMode mode = TriggerMode::Normal;
     StartMode start = StartMode::Restart;
@@ -49,6 +52,9 @@ struct ClipTransport {
     bool greenOff = false;
     bool blueOff = false;
     bool alphaOff = false;
+    ClipTarget target = ClipTarget::Own;
+    bool persistent = false;
+    bool routeFollow = false;
 
     bool operator==(const ClipTransport&) const = default;
     bool isDefault() const { return *this == ClipTransport{}; }
@@ -58,6 +64,11 @@ const char* triggerModeName(TriggerMode mode);
 TriggerMode triggerModeFromName(const std::string& name);
 const char* startModeName(StartMode mode);
 StartMode startModeFromName(const std::string& name);
+
+const char* clipTargetName(ClipTarget target);
+ClipTarget clipTargetFromName(const std::string& name);
+int clipTargetLayer(ClipTarget target, int own, int selected, const bool* playing, int layers);
+int guestColumn(const int* cells, int columns, int wanted);
 
 const char* followKindName(FollowKind kind);
 FollowKind followKindFromName(const std::string& name);

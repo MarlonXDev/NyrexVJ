@@ -355,6 +355,223 @@ vec4 effect(vec2 uv, vec4 p) {
     return c;
 }
 )glsl", false, false});
+
+    fx.push_back({"Text", {"Size", "Position X", "Position Y", "Color"}, {0.35f, 0.5f, 0.5f, 0.0f}, R"glsl(
+uniform sampler2D uTextImage;
+uniform float uTextOn;
+uniform float uTextAspect;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 src = texture(uTex, uv);
+    if (uTextOn < 0.5) {
+        return src;
+    }
+    float h = mix(0.04, 0.9, p.x);
+    float w = h * uTextAspect / uAspect;
+    vec2 center = vec2(p.y, p.z);
+    vec2 local = (uv - center) / vec2(max(w, 1e-4), max(h, 1e-4)) + 0.5;
+    if (local.x < 0.0 || local.x > 1.0 || local.y < 0.0 || local.y > 1.0) {
+        return src;
+    }
+    float a = texture(uTextImage, vec2(local.x, 1.0 - local.y)).r;
+    vec3 tint = p.w < 0.02 ? vec3(1.0) : (p.w > 0.98 ? vec3(0.0) : hc(p.w));
+    return vec4(mix(src.rgb, tint * max(a, 0.0), a), max(src.a, a));
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+    fx.push_back({"Audio Bloom", {"Amount", "Radius", "Threshold", "Tint"}, {0.6f, 0.5f, 0.55f, 0.15f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 src = texture(uTex, uv);
+    float drive = 0.35 + uAudio.x * 1.2 + uAudio.y * 0.6 + uKick * 0.8;
+    float radius = mix(0.004, 0.04, p.y) * (0.7 + 0.6 * uAudio.x);
+    vec3 sum = vec3(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 16; ++i) {
+        float a = float(i) * 2.39996;
+        float r = sqrt(float(i) + 0.5) / 4.0;
+        vec2 o = vec2(cos(a), sin(a)) * r * radius * vec2(1.0 / uAspect, 1.0);
+        vec3 c = texture(uTex, clamp(uv + o, 0.0, 1.0)).rgb;
+        float w = 1.0 - r * 0.6;
+        sum += max(c - vec3(p.z), 0.0) * w;
+        total += w;
+    }
+    vec3 glow = sum / max(total, 0.001);
+    vec3 tint = mix(vec3(1.0), hc(p.w + uAudio.z * 0.2), clamp(p.w * 2.0, 0.0, 1.0));
+    return vec4(src.rgb + glow * tint * p.x * 3.0 * drive, src.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Beat Drops", {"Amount", "Drops", "Size", "Speed"}, {0.5f, 0.4f, 0.5f, 0.5f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec2 asp = vec2(uAspect, 1.0);
+    vec2 offset = vec2(0.0);
+    float shine = 0.0;
+    int count = int(mix(2.0, 12.0, p.y));
+    for (int i = 0; i < 12; ++i) {
+        if (i >= count) {
+            break;
+        }
+        float fi = float(i);
+        float beat = uBeat + fi * 0.37;
+        float cycle = floor(beat);
+        float age = fract(beat) * mix(0.5, 2.0, p.w);
+        vec2 center = vec2(hash21(vec2(cycle, fi)), hash21(vec2(fi, cycle + 3.1)));
+        vec2 d = (uv - center) * asp;
+        float dist = length(d);
+        float front = age * mix(0.15, 0.6, p.z);
+        float ring = exp(-pow((dist - front) * 40.0, 2.0)) * exp(-age * 2.5);
+        offset += normalize(d + 1e-5) * ring * 0.02;
+        shine += ring;
+    }
+    vec4 c = texture(uTex, clamp(uv + offset * p.x * 2.0 / asp, 0.0, 1.0));
+    return vec4(c.rgb + shine * p.x * 0.25 * (0.5 + uKick), c.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Eclipse Ring", {"Size", "Glow", "Darkness", "Color"}, {0.45f, 0.6f, 0.8f, 0.08f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 src = texture(uTex, uv);
+    vec2 d = (uv - 0.5) * vec2(uAspect, 1.0);
+    float r = length(d);
+    float size = mix(0.08, 0.45, p.x) * (1.0 + uAudio.x * 0.15 + uKick * 0.08);
+    float disc = 1.0 - ss(size - 0.004, size + 0.004, r);
+    float ang = atan(d.y, d.x);
+    float flare = 0.6 + 0.4 * spec(fract(ang / 6.28318 + 0.5));
+    float corona = exp(-max(r - size, 0.0) * mix(40.0, 6.0, p.y)) * (1.0 - disc) * flare;
+    vec3 tint = mix(vec3(1.0, 0.95, 0.85), hc(p.w), clamp(p.w * 3.0, 0.0, 1.0));
+    vec3 col = mix(src.rgb, src.rgb * (1.0 - p.z), disc);
+    col += tint * corona * (0.6 + uAudio.y) * p.y * 1.6;
+    return vec4(col, src.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Snake Slices", {"Slices", "Length", "Speed", "Gap"}, {0.4f, 0.5f, 0.4f, 0.2f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float rows = floor(mix(3.0, 24.0, p.x));
+    float row = floor(uv.y * rows);
+    float dir = mod(row, 2.0) < 0.5 ? 1.0 : -1.0;
+    float travel = uTime * mix(0.05, 0.8, p.z);
+    float pathPos = row + (dir > 0.0 ? uv.x : 1.0 - uv.x);
+    float head = mod(travel * rows, rows + 1.0);
+    float len = mix(0.5, rows, p.y);
+    float tail = head - len;
+    float inside = step(tail, pathPos) * step(pathPos, head);
+    float cellY = fract(uv.y * rows);
+    float gap = step(p.w * 0.5, cellY) * step(cellY, 1.0 - p.w * 0.5);
+    vec2 q = vec2(uv.x + dir * (head - pathPos) * 0.02, uv.y);
+    vec4 c = texture(uTex, clamp(q, 0.0, 1.0));
+    return vec4(c.rgb * inside * gap, c.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Frame Slices", {"Frames", "Shrink", "Spin", "Beat Push"}, {0.4f, 0.5f, 0.2f, 0.4f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec2 c = uv - 0.5;
+    float frames = floor(mix(2.0, 10.0, p.x));
+    float edge = max(abs(c.x), abs(c.y)) * 2.0;
+    float level = floor(edge * frames);
+    float push = exp(-fract(uBeat) * 3.0) * p.w;
+    float k = pow(mix(0.6, 0.95, 1.0 - p.y), level) * (1.0 + push * 0.1 * level);
+    float spin = (p.z - 0.5) * 0.6 * level * (1.0 + push);
+    vec2 q = rot(spin) * (c / max(k, 0.05)) + 0.5;
+    vec4 col = texture(uTex, mrep(q));
+    float border = ss(0.02, 0.0, abs(fract(edge * frames) - 0.0));
+    return vec4(col.rgb * (1.0 - border * 0.7), col.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Melt", {"Amount", "Drip", "Speed", "Shine"}, {0.5f, 0.5f, 0.4f, 0.3f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float t = uTime * mix(0.1, 1.2, p.z);
+    float n = vn(vec2(uv.x * mix(4.0, 22.0, p.y), t));
+    float n2 = vn(vec2(uv.x * 9.0 + 4.0, uv.y * 3.0 - t));
+    float drip = pow(n, 2.0) * p.x * 0.35 * (0.6 + uv.y);
+    vec2 q = uv + vec2((n2 - 0.5) * 0.03 * p.x, drip);
+    vec4 c = texture(uTex, clamp(q, 0.0, 1.0));
+    float eps = 0.004;
+    float h0 = vn(vec2(q.x * 12.0, q.y * 12.0 - t));
+    float h1 = vn(vec2((q.x + eps) * 12.0, q.y * 12.0 - t));
+    float shine = pow(clamp((h1 - h0) * 60.0, 0.0, 1.0), 3.0);
+    return vec4(c.rgb + shine * p.w, c.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Spike Sphere", {"Size", "Spikes", "Length", "Spin"}, {0.45f, 0.5f, 0.5f, 0.3f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec2 d = (uv - 0.5) * vec2(uAspect, 1.0);
+    float ang = atan(d.y, d.x) + uTime * (p.w - 0.5) * 2.0;
+    float r = length(d);
+    float base = mix(0.1, 0.35, p.x);
+    float spikes = floor(mix(5.0, 40.0, p.y));
+    float s = pow(abs(cos(ang * spikes * 0.5)), 8.0);
+    float bands = spec(fract(ang / 6.28318 + 0.5));
+    float rim = base * (1.0 + s * mix(0.1, 1.2, p.z) * (0.4 + bands + uKick * 0.5));
+    float inside = 1.0 - ss(rim - 0.006, rim + 0.006, r);
+    float z = sqrt(max(1.0 - pow(min(r / base, 1.0), 2.0), 0.0));
+    vec2 q = d / max(base, 0.01) * (0.5 + 0.5 * (1.0 - z)) * 0.5 + 0.5;
+    q = rot(uTime * (p.w - 0.5)) * (q - 0.5) + 0.5;
+    vec4 tex = texture(uTex, mrep(q));
+    vec4 src = texture(uTex, uv);
+    vec3 shade = tex.rgb * (0.35 + 0.65 * z);
+    return vec4(mix(src.rgb * 0.25, shade, inside), src.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Bit Crush", {"Resolution", "Colors", "Jitter", "Beat"}, {0.4f, 0.4f, 0.2f, 0.3f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float px = mix(2.0, 64.0, p.x * p.x) * (1.0 + exp(-fract(uBeat) * 3.0) * p.w * 2.0);
+    vec2 cell = px / uRes;
+    float jitter = (hash21(floor(uv / cell) + floor(uTime * 12.0)) - 0.5) * p.z;
+    vec2 q = (floor(uv / cell) + 0.5) * cell + vec2(jitter * cell.x, 0.0);
+    vec4 c = texture(uTex, clamp(q, 0.0, 1.0));
+    float levels = floor(mix(2.0, 32.0, p.y * p.y));
+    vec3 crushed = floor(c.rgb * levels + 0.5) / levels;
+    return vec4(crushed, c.a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Meltdown", {"Chaos", "Blocks", "Color Burn", "Beat"}, {0.5f, 0.5f, 0.5f, 0.5f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float hit = exp(-fract(uBeat) * 4.0) * p.w + uKick * 0.5;
+    float chaos = p.x * (0.4 + hit);
+    float rows = mix(4.0, 60.0, p.y);
+    float band = floor(uv.y * rows);
+    float t = floor(uTime * 15.0);
+    float shift = (hash21(vec2(band, t)) - 0.5) * chaos * 0.4 * step(0.5, hash21(vec2(t, band * 0.7)));
+    vec2 q = vec2(fract(uv.x + shift), uv.y);
+    vec2 blk = floor(q * vec2(rows * 0.5, rows * 0.3));
+    if (hash21(blk + t) < chaos * 0.25) {
+        q = (blk + vec2(hash21(blk + 1.0 + t), hash21(blk + 2.0 + t))) / vec2(rows * 0.5, rows * 0.3);
+    }
+    float split = chaos * 0.03;
+    vec3 col;
+    col.r = texture(uTex, clamp(q + vec2(split, 0.0), 0.0, 1.0)).r;
+    col.g = texture(uTex, clamp(q, 0.0, 1.0)).g;
+    col.b = texture(uTex, clamp(q - vec2(split, 0.0), 0.0, 1.0)).b;
+    float a = texture(uTex, uv).a;
+    col = mix(col, 1.0 - col, step(1.0 - p.z * 0.4 * hit, hash21(vec2(t, band))));
+    col = mix(col, col * hc(t * 0.13) * 1.6, p.z * 0.5);
+    return vec4(col, a);
+}
+)glsl", false, false});
+
+    fx.push_back({"Block Blur", {"Block Size", "Blur", "Edges", "Beat"}, {0.4f, 0.6f, 0.2f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float size = mix(4.0, 96.0, p.x * p.x) * (1.0 + exp(-fract(uBeat) * 3.0) * p.w);
+    vec2 cell = size / uRes;
+    vec2 base = (floor(uv / cell) + 0.5) * cell;
+    vec3 sum = vec3(0.0);
+    for (int y = -2; y <= 2; ++y) {
+        for (int x = -2; x <= 2; ++x) {
+            sum += texture(uTex, clamp(base + vec2(x, y) * cell * 0.2 * p.y * 2.0, 0.0, 1.0)).rgb;
+        }
+    }
+    vec3 blurred = sum / 25.0;
+    vec4 src = texture(uTex, uv);
+    vec2 f = abs(fract(uv / cell) - 0.5);
+    float line = ss(0.5 - 0.04, 0.5, max(f.x, f.y)) * p.z;
+    return vec4(blurred * (1.0 - line * 0.6), src.a);
+}
+)glsl", false, false});
 }
 
 }

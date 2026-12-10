@@ -50,6 +50,8 @@ public:
     bool take(LiveFrame& out) override;
     LiveStatus status() const override;
     const std::string& error() const;
+    int ptzSupport() const override;
+    bool ptz(const PtzCommand& command) override;
 
 private:
     struct Impl;

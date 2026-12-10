@@ -4,6 +4,7 @@
 #include "core/generator_files.hpp"
 #include "core/particles.hpp"
 #include "core/text_doc.hpp"
+#include "core/text_bitmap.hpp"
 #include "core/text_font.hpp"
 #include "core/text_layout.hpp"
 #include "render/effect_library.hpp"
@@ -1133,11 +1134,40 @@ void testChains() {
 
 }
 
+void testTextBitmap() {
+    using namespace text;
+    CHECK(effectTextLines("A|B") == "A\nB");
+    CHECK(effectTextLines(std::string(500, 'x')).size() == kMaxEffectTextBytes);
+    CHECK(effectTextLines("a\tb\x01" "c") == "a bc");
+    FontFace face;
+    std::string error;
+    if (!loadFontFile(fontPath("Roboto-Medium.ttf"), face, error)) {
+        CHECK(false);
+        return;
+    }
+    TextBitmap one;
+    CHECK(renderTextBitmap("NYREX", face, 64.0f, one, error));
+    CHECK(!one.empty() && one.width > one.height && one.alpha.size() == static_cast<size_t>(one.width) * static_cast<size_t>(one.height));
+    size_t lit = 0;
+    for (std::uint8_t a : one.alpha) {
+        lit += a > 128 ? 1u : 0u;
+    }
+    CHECK(lit > one.alpha.size() / 20 && lit < one.alpha.size());
+    TextBitmap two;
+    CHECK(renderTextBitmap("NYREX|VJ", face, 64.0f, two, error));
+    CHECK(two.height > one.height + 30);
+    TextBitmap none;
+    CHECK(renderTextBitmap("", face, 64.0f, none, error) && none.empty());
+    FontFace missing;
+    CHECK(!renderTextBitmap("x", missing, 64.0f, none, error));
+}
+
 int main() {
     testUtf8();
     testLayout();
     testAnimation();
     testFont();
+    testTextBitmap();
     testNames();
     testTextDoc();
     testParticles();

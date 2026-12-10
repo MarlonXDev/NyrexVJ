@@ -1131,6 +1131,12 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
     doc["brightness"] = map.brightness;
     doc["flipX"] = map.flipX;
     doc["flipY"] = map.flipY;
+    if (map.blackBackground) {
+        doc["blackBackground"] = true;
+    }
+    if (map.isKey) {
+        doc["isKey"] = true;
+    }
     doc["fill"] = map.fill;
     doc["mask"] = maskToJson(map.mask);
     if (!isDefaultColor(map.sliceColor)) {
@@ -1343,6 +1349,8 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
     map.brightness = readFloat(doc, "brightness", 1.0f);
     map.flipX = readBool(doc, "flipX", false);
     map.flipY = readBool(doc, "flipY", false);
+    map.blackBackground = readBool(doc, "blackBackground", false);
+    map.isKey = readBool(doc, "isKey", false);
     map.fill = readBool(doc, "fill", false);
     auto mask = doc.find("mask");
     if (mask != doc.end()) {
@@ -1455,6 +1463,36 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
     normalizeSpec(result);
     spec = result;
     return true;
+}
+
+Vec2f snapMapPoint(Vec2f point, float grid, const std::vector<Vec2f>& anchors, float radius) {
+    if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
+        return {0.0f, 0.0f};
+    }
+    float bestX = radius;
+    float bestY = radius;
+    Vec2f result = point;
+    for (const Vec2f& anchor : anchors) {
+        const float dx = std::fabs(anchor.x - point.x);
+        const float dy = std::fabs(anchor.y - point.y);
+        if (dx < bestX) {
+            bestX = dx;
+            result.x = anchor.x;
+        }
+        if (dy < bestY) {
+            bestY = dy;
+            result.y = anchor.y;
+        }
+    }
+    if (grid > 0.0f && std::isfinite(grid)) {
+        if (bestX >= radius) {
+            result.x = std::round(point.x / grid) * grid;
+        }
+        if (bestY >= radius) {
+            result.y = std::round(point.y / grid) * grid;
+        }
+    }
+    return result;
 }
 
 }

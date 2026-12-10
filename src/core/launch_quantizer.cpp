@@ -9,9 +9,9 @@ namespace nvj {
 namespace {
 
 constexpr double kEpsilon = 1e-6;
-constexpr double kMaxWaitSeconds = 30.0;
+constexpr double kMaxWaitSeconds = 600.0;
 
-const char* const kGridNames[kQuantizeGridCount] = {"off", "beat", "bar", "2bars", "4bars"};
+const char* const kGridNames[kQuantizeGridCount] = {"off", "beat", "bar", "2bars", "4bars", "8bars", "16bars", "32bars"};
 
 }
 
@@ -42,6 +42,12 @@ double quantizeGridBeats(QuantizeGrid grid, int beatsPerBar) {
         return bar * 2.0;
     case QuantizeGrid::FourBars:
         return bar * 4.0;
+    case QuantizeGrid::EightBars:
+        return bar * 8.0;
+    case QuantizeGrid::SixteenBars:
+        return bar * 16.0;
+    case QuantizeGrid::ThirtyTwoBars:
+        return bar * 32.0;
     case QuantizeGrid::Off:
         break;
     }
@@ -93,6 +99,10 @@ bool LaunchQuantizer::cancelClip(int layer, int column) {
     queue_.erase(old);
     ++cancelled_;
     return true;
+}
+
+bool LaunchQuantizer::hasClip(int layer, int column) const {
+    return std::any_of(queue_.begin(), queue_.end(), [&](const Pending& p) { return p.request.kind == LaunchKind::Clip && p.request.a == layer && p.request.b == column; });
 }
 
 bool LaunchQuantizer::request(const LaunchRequest& request, const QuantizeClock& clock, double now, std::vector<LaunchRequest>& immediate, int gridOverride) {

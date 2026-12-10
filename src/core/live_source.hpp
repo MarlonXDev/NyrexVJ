@@ -109,6 +109,15 @@ public:
     virtual void offer(const LiveFrame& frame) = 0;
 };
 
+enum class PtzKind { PanTilt = 0, Zoom, Recall, Store, AutoFocus, PanTiltSpeed, ZoomSpeed };
+
+struct PtzCommand {
+    PtzKind kind = PtzKind::PanTilt;
+    float a = 0.0f;
+    float b = 0.0f;
+    int preset = 0;
+};
+
 class LiveSource {
 public:
     virtual ~LiveSource() = default;
@@ -116,6 +125,8 @@ public:
     virtual bool running() const = 0;
     virtual bool take(LiveFrame& out) = 0;
     virtual LiveStatus status() const = 0;
+    virtual int ptzSupport() const { return 0; }
+    virtual bool ptz(const PtzCommand&) { return false; }
 };
 
 double steadySeconds();

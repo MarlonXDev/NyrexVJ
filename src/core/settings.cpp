@@ -460,6 +460,19 @@ bool loadSettings(Settings& settings) {
     result.defaultStart = startModeName(startModeFromName(text("defaultStart", "restart")));
     result.defaultLayerBlend = blendName(blendFromName(text("defaultLayerBlend", "Normal")));
     result.nudgePercent = number("nudgePercent", 8.0f, 1.0f, 25.0f);
+    {
+        auto keys = doc.find("keyBindings");
+        if (keys != doc.end()) {
+            result.keyBindings = keyBindingsFromJson(keys->dump());
+        }
+        auto monitors = doc.find("monitors");
+        if (monitors != doc.end() && monitors->is_array()) {
+            for (size_t i = 0; i < monitors->size() && i < result.monitors.size(); ++i) {
+                const nlohmann::json& item = (*monitors)[i];
+                result.monitors[i] = item.is_number_integer() ? std::clamp(item.get<int>(), -1, 63) : -1;
+            }
+        }
+    }
     auto oscOutHost = doc.find("oscOutHost");
     if (oscOutHost != doc.end() && oscOutHost->is_string() && !oscOutHost->get<std::string>().empty()) {
         result.oscOutHost = oscOutHost->get<std::string>().substr(0, 64);
@@ -616,6 +629,10 @@ bool loadSettings(Settings& settings) {
     auto ltcDevice = doc.find("ltcDevice");
     if (ltcDevice != doc.end() && ltcDevice->is_string()) {
         result.ltcDevice = ltcDevice->get<std::string>().substr(0, 256);
+    }
+    auto ltcDevice2 = doc.find("ltcDevice2");
+    if (ltcDevice2 != doc.end() && ltcDevice2->is_string()) {
+        result.ltcDevice2 = ltcDevice2->get<std::string>().substr(0, 256);
     }
     result.cuesEnabled = boolean("cuesEnabled", true);
     result.timelineEnabled = boolean("timelineEnabled", false);
@@ -1152,6 +1169,7 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["mixxxDevice"] = settings.mixxxDevice;
     doc["mixxxDeck"] = settings.mixxxDeck;
     doc["ltcDevice"] = settings.ltcDevice;
+    doc["ltcDevice2"] = settings.ltcDevice2;
     doc["netSyncRole"] = settings.netSyncRole;
     doc["netSyncPort"] = settings.netSyncPort;
     doc["netSyncAllowRemote"] = settings.netSyncAllowRemote;
@@ -1265,6 +1283,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["defaultStart"] = settings.defaultStart;
     doc["defaultLayerBlend"] = settings.defaultLayerBlend;
     doc["nudgePercent"] = settings.nudgePercent;
+    doc["monitors"] = settings.monitors;
+    doc["keyBindings"] = nlohmann::json::parse(keyBindingsToJson(settings.keyBindings), nullptr, false);
     nlohmann::json params = nlohmann::json::array();
     for (const OscOutParam& param : settings.oscOutParams) {
         params.push_back({{"name", param.name}, {"target", param.target}});

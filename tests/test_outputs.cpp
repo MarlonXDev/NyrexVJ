@@ -194,6 +194,8 @@ void testJson() {
     spec.map.blend.power = 3.0f;
     spec.map.brightness = 0.8f;
     spec.map.flipX = true;
+    spec.map.blackBackground = true;
+    spec.map.isKey = true;
     const nlohmann::json doc = nvj::outputToJson(spec);
     nvj::OutputSpec back;
     CHECK(nvj::outputFromJson(doc, back));
@@ -1323,12 +1325,25 @@ void testVenueDropsMonitorId() {
 
 }
 
+void testSnap() {
+    const std::vector<nvj::Vec2f> anchors = {{0.5f, 0.5f}, {0.25f, 0.8f}};
+    nvj::Vec2f p = nvj::snapMapPoint({0.505f, 0.33f}, 0.0f, anchors, 0.01f);
+    CHECK(p.x == 0.5f && p.y == 0.33f);
+    p = nvj::snapMapPoint({0.12f, 0.31f}, 0.05f, anchors, 0.01f);
+    CHECK(std::fabs(p.x - 0.1f) < 1e-6f && std::fabs(p.y - 0.3f) < 1e-6f);
+    p = nvj::snapMapPoint({0.252f, 0.79f}, 0.1f, anchors, 0.01f);
+    CHECK(p.x == 0.25f && p.y == 0.8f);
+    p = nvj::snapMapPoint({std::nanf(""), 0.2f}, 0.1f, anchors, 0.01f);
+    CHECK(p.x == 0.0f && p.y == 0.0f);
+}
+
 int main() {
     testDefaultMesh();
     testCornerPin();
     testPerspective();
     testWarp();
     testSliceAndFlip();
+    testSnap();
     testNormalize();
     testEdgeBlend();
     testLayout();

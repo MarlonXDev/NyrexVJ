@@ -17,6 +17,22 @@ namespace nvj::resoport {
 
 namespace {
 
+std::string effectTextOf(const ChainEffect& effect) {
+    for (const EffectParam& param : effect.params) {
+        if (param.kind == "ParamText" && param.name == "Text" && param.hasValue && !param.animated) {
+            std::string text = param.value.substr(0, 240);
+            while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0u) == 0x80u) {
+                text.pop_back();
+            }
+            if (!text.empty() && static_cast<unsigned char>(text.back()) >= 0xC0u) {
+                text.pop_back();
+            }
+            return text;
+        }
+    }
+    return std::string();
+}
+
 using namespace xmlutil;
 
 std::string numberText(double value) {
@@ -430,6 +446,9 @@ EffectResult evaluate(const ChainEffect& effect, const std::vector<EffectRow>& r
         EffectSlot& item = (*chain)[static_cast<size_t>(slot)];
         setEffect(item, index);
         item.params = values;
+        if (target == "Text") {
+            item.resource = effectTextOf(effect);
+        }
     }
     result.outcome = EffectOutcome::Applied;
     result.target = target;

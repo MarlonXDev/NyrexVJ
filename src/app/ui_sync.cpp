@@ -394,6 +394,49 @@ void App::drawSyncTimecodeSection() {
             valueRow("LTC", counts.c_str());
         }
     }
+    rowLabel(tr("LTC input 2"));
+    {
+        std::string secondName = tr("Off");
+        for (const AudioDevice& device : devices) {
+            if (!settings_.ltcDevice2.empty() && device.id == settings_.ltcDevice2) {
+                secondName = device.name;
+            }
+        }
+        if (!settings_.ltcDevice2.empty() && secondName == tr("Off")) {
+            secondName = settings_.ltcDevice2;
+        }
+        ImGui::SetNextItemWidth(kFieldWidth + 80.0f);
+        if (ui::beginCombo("##ltcDevice2", secondName.c_str())) {
+            if (ImGui::Selectable(tr("Off"), settings_.ltcDevice2.empty())) {
+                settings_.ltcDevice2.clear();
+                persist();
+            }
+            for (const AudioDevice& device : devices) {
+                if (device.loopback) {
+                    continue;
+                }
+                ImGui::PushID(device.id.c_str());
+                if (ImGui::Selectable(device.name.c_str(), device.id == settings_.ltcDevice2)) {
+                    settings_.ltcDevice2 = device.id;
+                    persist();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("A second timecode only for clips that follow Timecode 2. It does not drive the clock, the cue list or the timeline."));
+    }
+    if (!settings_.ltcDevice2.empty()) {
+        if (!sync_.ltc2Error().empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+            ImGui::TextWrapped("%s", trMessage(sync_.ltc2Error()).c_str());
+            ImGui::PopStyleColor();
+        } else if (sync_.ltc2Running()) {
+            const bool signal = sync_.ltc2().signalSeen();
+            const ImVec4 good = kGood;
+            valueRow(tr("Input 2"), signal ? tr("Signal detected") : tr("No signal"), signal ? &good : nullptr);
+        }
+    }
     ImGui::TextDisabled("%s", tr("LTC is read from its own audio input. Use a line input that only carries the timecode signal."));
 
     ImGui::Spacing();

@@ -254,7 +254,7 @@ void App::drawTrigger() {
     if (ui::section(tr("Clip start"))) {
         ui::fieldLabel(tr("Quantize"));
         {
-            const char* gridLabels[kQuantizeGridCount] = {tr("Off"), tr("Beat"), tr("Bar"), tr("2 bars"), tr("4 bars")};
+            const char* gridLabels[kQuantizeGridCount] = {tr("Off"), tr("Beat"), tr("Bar"), tr("2 bars"), tr("4 bars"), tr("8 bars"), tr("16 bars"), tr("32 bars")};
             const QuantizeGrid current = quantizeGridFromName(settings_.launchQuantize.c_str());
             const size_t waiting = engine_.quantizer().pending();
             ImGui::SetNextItemWidth(waiting > 0 ? -ui::px(34.0f) : -FLT_MIN);

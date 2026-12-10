@@ -17,9 +17,13 @@ constexpr size_t kLibraryMaxFileBytes = 256u * 1024u;
 constexpr int kLibraryVersion = 1;
 constexpr const char* kLibraryFormat = "nyrexvj-fixtures";
 
-enum class ChannelRole { Red = 0, Green, Blue, White, Intensity, Fixed, Off };
+enum class ChannelRole { Red = 0, Green, Blue, White, Intensity, Fixed, Off, Cyan, Magenta, Yellow, Amber, Luminance };
 
-constexpr int kChannelRoleCount = 7;
+constexpr int kChannelRoleCount = 12;
+constexpr float kMinFixtureGamma = 0.2f;
+constexpr float kMaxFixtureGamma = 4.0f;
+
+bool roleCarriesPicture(ChannelRole role);
 
 struct PersonalityChannel {
     ChannelRole role = ChannelRole::Red;
@@ -30,6 +34,7 @@ struct PersonalityChannel {
 struct Personality {
     std::string name;
     std::vector<PersonalityChannel> channels;
+    float gamma = 1.0f;
     bool operator==(const Personality&) const = default;
 };
 

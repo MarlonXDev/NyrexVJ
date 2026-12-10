@@ -83,6 +83,7 @@ FollowAction clampedFollow(const FollowAction& follow, int columns) {
 
 ClipTransport clampedTransport(const ClipTransport& transport, int columns) {
     ClipTransport result = transport;
+    result.target = static_cast<int>(result.target) >= 0 && static_cast<int>(result.target) < kClipTargetCount ? result.target : ClipTarget::Own;
     result.mode = static_cast<TriggerMode>(std::clamp(static_cast<int>(result.mode), 0, kTriggerModeCount - 1));
     result.start = static_cast<StartMode>(std::clamp(static_cast<int>(result.start), 0, kStartModeCount - 1));
     result.quantize = std::clamp(result.quantize, kTransportGridInherit, kQuantizeGridCount - 1);
@@ -217,6 +218,67 @@ int stepClipTarget(const int* cells, int columns, int active, int direction) {
     }
     const int column = chooseFollowTarget(cells, columns, active, action, 0);
     return column == active ? -1 : column;
+}
+
+const char* clipTargetName(ClipTarget target) {
+    switch (target) {
+    case ClipTarget::Selected:
+        return "selected";
+    case ClipTarget::FirstFree:
+        return "free";
+    case ClipTarget::Own:
+        break;
+    }
+    return "own";
+}
+
+ClipTarget clipTargetFromName(const std::string& name) {
+    if (name == "selected") {
+        return ClipTarget::Selected;
+    }
+    if (name == "free") {
+        return ClipTarget::FirstFree;
+    }
+    return ClipTarget::Own;
+}
+
+int clipTargetLayer(ClipTarget target, int own, int selected, const bool* playing, int layers) {
+    if (layers <= 0) {
+        return own;
+    }
+    own = std::clamp(own, 0, layers - 1);
+    switch (target) {
+    case ClipTarget::Selected:
+        return selected >= 0 && selected < layers ? selected : own;
+    case ClipTarget::FirstFree:
+        if (playing == nullptr) {
+            return own;
+        }
+        for (int l = 0; l < layers; ++l) {
+            if (!playing[l]) {
+                return l;
+            }
+        }
+        return own;
+    case ClipTarget::Own:
+        break;
+    }
+    return own;
+}
+
+int guestColumn(const int* cells, int columns, int wanted) {
+    if (cells == nullptr || columns <= 0) {
+        return -1;
+    }
+    if (wanted >= 0 && wanted < columns && cells[wanted] < 0) {
+        return wanted;
+    }
+    for (int c = 0; c < columns; ++c) {
+        if (cells[c] < 0) {
+            return c;
+        }
+    }
+    return -1;
 }
 
 }

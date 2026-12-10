@@ -258,6 +258,10 @@ set(NYREXVJ_CORE_SOURCES
     src/core/clip_pack.cpp
     src/core/show_package.cpp
     src/core/text_font.cpp
+    src/core/text_bitmap.cpp
+    src/core/column_pilot.cpp
+    src/core/key_binding.cpp
+    src/core/wav_writer.cpp
     src/core/text_layout.cpp
     src/core/generator_files.cpp
     src/core/text_doc.cpp
@@ -478,6 +482,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/dmx_map.cpp
     src/control/midi_map.cpp
     src/control/midi_feedback.cpp
+    src/control/key_map.cpp
     src/control/osc.cpp
     src/control/osc_out.cpp
     src/control/stage_out.cpp
@@ -610,6 +615,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_browser.cpp
     src/app/ui_chrome.cpp
     src/app/ui_deck.cpp
+    src/app/ui_monitors.cpp
+    src/app/ui_animations.cpp
     src/app/ui_show_tools.cpp
     src/app/ui_layer_strip.cpp
     src/app/ui_control.cpp

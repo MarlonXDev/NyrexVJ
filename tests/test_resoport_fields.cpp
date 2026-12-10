@@ -535,10 +535,28 @@ void testRealFileOld() {
     CHECK(on.report.approximateRequested && on.report.fieldCounts.applied == 0);
     CHECK(on.report.fieldCounts.switchedOff == 0 && on.report.fieldCounts.heldBack == off.report.fieldCounts.switchedOff);
     CHECK(on.report.fieldCounts.notApplied > off.report.fieldCounts.notApplied - 1);
-    for (int d = 0; d < nvj::kDeckCount; ++d) {
-        CHECK(on.comp->decks[static_cast<size_t>(d)] == off.comp->decks[static_cast<size_t>(d)]);
-    }
-    CHECK(nvj::compositionToJson(*on.comp) == nvj::compositionToJson(*off.comp));
+    const auto withoutEffects = [](const nvj::Composition& source) {
+        auto copy = std::make_unique<nvj::Composition>(source);
+        const auto clear = [](std::array<nvj::EffectSlot, nvj::kEffectSlots>& fx) { fx = {}; };
+        clear(copy->master.fx);
+        for (nvj::LayerGroup& group : copy->groups) {
+            clear(group.fx);
+        }
+        for (nvj::Layer& layer : copy->layers) {
+            clear(layer.fx);
+        }
+        for (nvj::DeckData& deck : copy->decks) {
+            clear(deck.master.fx);
+            for (nvj::LayerGroup& group : deck.groups) {
+                clear(group.fx);
+            }
+            for (nvj::Layer& layer : deck.layers) {
+                clear(layer.fx);
+            }
+        }
+        return nvj::compositionToJson(*copy);
+    };
+    CHECK(withoutEffects(*on.comp) == withoutEffects(*off.comp));
     const FieldResult* blockedX = findField(on.report, kScopeComposition, "transform.position_x");
     CHECK(blockedX != nullptr && blockedX->outcome == FieldOutcome::NotApplied && blockedX->reason.find("Position Y, rotation or an anchor") != std::string::npos);
 
@@ -547,7 +565,7 @@ void testRealFileOld() {
     CHECK(none.report.fieldCounts.discarded == 37);
     const FieldResult* lostTempo = findField(none.report, kScopeClip, "transport.tempo_synced");
     CHECK(lostTempo != nullptr && lostTempo->outcome == FieldOutcome::Discarded && lostTempo->reason == "the clip is not in the composition, so its values have nothing to act on");
-    CHECK(nvj::compositionToJson(*none.comp) == nvj::compositionToJson(*buildFile(kOld, true, false).comp));
+    CHECK(withoutEffects(*none.comp) == withoutEffects(*buildFile(kOld, true, false).comp));
 
     const std::vector<Classification> classes = classify(doc, report);
     int noField = 0;

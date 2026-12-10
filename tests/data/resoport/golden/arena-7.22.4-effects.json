@@ -2,8 +2,8 @@
  "approximateRequested": true,
  "beyondLimit": 0,
  "counts": {
-  "applied": 0,
-  "appliedApproximate": 0,
+  "applied": 2,
+  "appliedApproximate": 2,
   "discarded": 0,
   "mixersNotPlain": 0,
   "noSlot": 0,
@@ -11,11 +11,11 @@
   "parametersAnimated": 0,
   "parametersClamped": 0,
   "parametersInvalid": 0,
-  "parametersLeft": 0,
+  "parametersLeft": 12,
   "parametersTaken": 0,
   "pluginMissing": 0,
   "transformsInserted": 4,
-  "unsupported": 2
+  "unsupported": 0
  },
  "entries": [
   {
@@ -79,7 +79,7 @@
    "wrapped": true
   },
   {
-   "accuracy": "not supported",
+   "accuracy": "approximate",
    "column": -1,
    "deck": -1,
    "group": -1,
@@ -89,7 +89,45 @@
     "type": "Alpha"
    },
    "name": "TextEffect",
-   "outcome": "not supported",
+   "outcome": "taken over",
+   "parameterResults": [
+    {
+     "name": "Text",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "Resolume"
+    },
+    {
+     "name": "Color",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "4294967295"
+    },
+    {
+     "name": "Size",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "4.0"
+    },
+    {
+     "name": "Position X",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "100"
+    },
+    {
+     "name": "Position Y",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "-100"
+    },
+    {
+     "name": "Outline Color",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "4278190335"
+    }
+   ],
    "parameters": [
     {
      "animated": false,
@@ -149,9 +187,10 @@
    "parametersListed": 6,
    "parametersTotal": 7,
    "position": 3,
-   "reason": "NyrexVJ has text as a clip source and has no text effect, and the units of the size and the position of Resolume text are not verified",
    "row": "effect.text",
    "scope": "composition",
+   "slot": 1,
+   "target": "Text",
    "type": "TextEffect",
    "uniqueTypeId": "742517306102898930",
    "wrapped": true
@@ -208,7 +247,7 @@
    "wrapped": true
   },
   {
-   "accuracy": "not supported",
+   "accuracy": "approximate",
    "column": -1,
    "deck": -1,
    "group": 1,
@@ -218,7 +257,45 @@
     "type": "Alpha"
    },
    "name": "TextBlock",
-   "outcome": "not supported",
+   "outcome": "taken over",
+   "parameterResults": [
+    {
+     "name": "Text",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "Resolume"
+    },
+    {
+     "name": "Color",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "4294967295"
+    },
+    {
+     "name": "Size",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "1.0"
+    },
+    {
+     "name": "Position X",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "-200"
+    },
+    {
+     "name": "Position Y",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "-50"
+    },
+    {
+     "name": "Outline Color",
+     "outcome": "left at the default",
+     "reason": "no counterpart in NyrexVJ, the parameter keeps its default",
+     "value": "4278190335"
+    }
+   ],
    "parameters": [
     {
      "animated": false,
@@ -278,9 +355,10 @@
    "parametersListed": 6,
    "parametersTotal": 7,
    "position": 3,
-   "reason": "NyrexVJ has text as a clip source and has no text block effect, and the units of the size and the position of Resolume text are not verified",
    "row": "effect.text_block",
    "scope": "layer group",
+   "slot": 1,
+   "target": "Text",
    "type": "TextBlock",
    "uniqueTypeId": "920556808353999712",
    "wrapped": true

@@ -61,8 +61,11 @@ enum class ControlItem {
     AutopilotRandom,
     LayerTransitionTime,
     StopAll,
-    AudioFx
+    AudioFx,
+    CuePoint
 };
+
+constexpr int kSelectedLayerTarget = -2;
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
 constexpr int kSoundMasterStrip = kSoundStrips - 1;
@@ -99,6 +102,8 @@ public:
     virtual void setFeedbackFrozen(bool) {}
     virtual void resetFeedback() {}
     virtual void setExactLaunch(bool) {}
+    virtual int selectedLayer() const { return 0; }
+    virtual void jumpToCue(int, int) {}
 };
 
 enum class WriteSource { Hand, Timeline, Script };
@@ -119,9 +124,11 @@ public:
     bool toggle(int target);
     bool state(int target) const;
     bool lit(int target) const;
+    bool loaded(int target) const;
     float value(int target) const;
 
 private:
+    ControlTarget resolve(const ControlTarget& target) const;
     void setContinuous(const ControlTarget& target, float value);
     void setToggle(const ControlTarget& target, bool on);
     void fire(const ControlTarget& target);

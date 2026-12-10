@@ -1234,7 +1234,10 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             }
             uploadMask(gpu, map.mask);
             const bool masked = gpu.maskTexture != 0;
-            if (i > 0 || masked) {
+            if (map.isKey && i > 0) {
+                glEnable(GL_BLEND);
+                glBlendFuncSeparate(GL_ZERO, GL_SRC_COLOR, GL_ZERO, GL_ONE);
+            } else if ((i > 0 || masked) && !map.blackBackground) {
                 glEnable(GL_BLEND);
                 glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
             } else {

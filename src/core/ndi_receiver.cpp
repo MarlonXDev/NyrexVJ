@@ -5,10 +5,12 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 #include <cstring>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace nvj {
 
@@ -184,6 +186,61 @@ struct NdiReceiver::Impl {
     std::atomic<unsigned long long> skipped{0};
     mutable std::mutex statusMutex;
     NdiReceiverStatus status;
+    std::mutex ptzMutex;
+    std::vector<PtzCommand> ptzQueue;
+    std::atomic<int> ptzState{0};
+
+    void servicePtz(void* recv) {
+        std::vector<PtzCommand> commands;
+        {
+            std::lock_guard<std::mutex> lock(ptzMutex);
+            commands.swap(ptzQueue);
+        }
+        const bool supported = recv != nullptr && api.ptzSupported != nullptr && api.ptzSupported(recv);
+        ptzState.store(supported ? 1 : 0);
+        if (!supported) {
+            return;
+        }
+        for (const PtzCommand& command : commands) {
+            switch (command.kind) {
+            case PtzKind::PanTilt:
+                if (api.ptzPanTilt) {
+                    api.ptzPanTilt(recv, command.a, command.b);
+                }
+                break;
+            case PtzKind::PanTiltSpeed:
+                if (api.ptzPanTiltSpeed) {
+                    api.ptzPanTiltSpeed(recv, command.a, command.b);
+                }
+                break;
+            case PtzKind::Zoom:
+                if (api.ptzZoom) {
+                    api.ptzZoom(recv, command.a);
+                }
+                break;
+            case PtzKind::ZoomSpeed:
+                if (api.ptzZoomSpeed) {
+                    api.ptzZoomSpeed(recv, command.a);
+                }
+                break;
+            case PtzKind::Recall:
+                if (api.ptzRecall) {
+                    api.ptzRecall(recv, command.preset, command.a);
+                }
+                break;
+            case PtzKind::Store:
+                if (api.ptzStore) {
+                    api.ptzStore(recv, command.preset);
+                }
+                break;
+            case PtzKind::AutoFocus:
+                if (api.ptzAutoFocus) {
+                    api.ptzAutoFocus(recv);
+                }
+                break;
+            }
+        }
+    }
 
     void publish(const LiveStateMachine& machine, const std::string& source, void* recv, double fps, unsigned long long frames, unsigned long long unsupported, const std::string& problem, int width, int height) {
         const int connections = recv != nullptr && api.recvConnections ? api.recvConnections(recv) : 0;
@@ -290,6 +347,7 @@ struct NdiReceiver::Impl {
                 }
                 continue;
             }
+            servicePtz(recv);
             ndi::VideoFrame video{};
             const int type = api.recvCapture(recv, &video, nullptr, nullptr, 100);
             if (type == ndi::kFrameVideo) {
@@ -335,6 +393,23 @@ struct NdiReceiver::Impl {
 };
 
 NdiReceiver::NdiReceiver() : impl_(std::make_unique<Impl>()) {}
+
+int NdiReceiver::ptzSupport() const {
+    return impl_->ptzState.load();
+}
+
+bool NdiReceiver::ptz(const PtzCommand& command) {
+    PtzCommand clean = command;
+    clean.a = std::isfinite(clean.a) ? std::clamp(clean.a, -1.0f, 1.0f) : 0.0f;
+    clean.b = std::isfinite(clean.b) ? std::clamp(clean.b, -1.0f, 1.0f) : 0.0f;
+    clean.preset = std::clamp(clean.preset, 0, 99);
+    std::lock_guard<std::mutex> lock(impl_->ptzMutex);
+    if (impl_->ptzQueue.size() >= 64) {
+        impl_->ptzQueue.erase(impl_->ptzQueue.begin());
+    }
+    impl_->ptzQueue.push_back(clean);
+    return impl_->ptzState.load() == 1;
+}
 
 NdiReceiver::~NdiReceiver() {
     stop();

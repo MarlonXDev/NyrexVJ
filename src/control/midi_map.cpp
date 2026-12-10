@@ -1,5 +1,7 @@
 #include "control/midi_map.hpp"
 
+#include <cmath>
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -37,12 +39,46 @@ std::string describeMidi(const MidiMessage& message) {
     return kind + " " + std::to_string(event.number) + "  ch " + std::to_string(event.channel) + "  " + std::to_string(message.data2 & 0x7F);
 }
 
-bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router) {
+namespace {
+
+const char* const kModeNames[kMidiModeCount] = {"auto", "toggle", "hold", "value", "relative", "cycle"};
+const char* const kOrderNames[kMidiCycleOrderCount] = {"next", "previous", "random"};
+
+}
+
+const char* midiModeName(MidiMode mode) {
+    const int index = static_cast<int>(mode);
+    return index >= 0 && index < kMidiModeCount ? kModeNames[index] : kModeNames[0];
+}
+
+MidiMode midiModeFromName(const std::string& name) {
+    for (int i = 0; i < kMidiModeCount; ++i) {
+        if (name == kModeNames[i]) {
+            return static_cast<MidiMode>(i);
+        }
+    }
+    return MidiMode::Auto;
+}
+
+int relativeSteps(int raw) {
+    if (raw >= 1 && raw <= 63) {
+        return raw;
+    }
+    if (raw >= 65 && raw <= 127) {
+        return raw - 128;
+    }
+    return 0;
+}
+
+bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state) {
     if (!event.valid) {
         return false;
     }
+    MidiState scratch;
+    MidiState& memory = state != nullptr ? *state : scratch;
     bool matched = false;
-    for (const MidiBinding& binding : bindings) {
+    for (size_t b = 0; b < bindings.size(); ++b) {
+        const MidiBinding& binding = bindings[b];
         if (binding.kind != event.kind || binding.number != event.number) {
             continue;
         }
@@ -50,12 +86,86 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
             continue;
         }
         const int target = controlTargetIndex(binding.target);
-        if (target < 0) {
+        if (target < 0 && binding.mode != MidiMode::Cycle) {
             continue;
         }
-        const float value = binding.low + (binding.high - binding.low) * event.value;
-        router.set(target, value, true);
+        const float before = memory.raw.count(b) != 0 ? memory.raw[b] : 0.0f;
+        memory.raw[b] = event.value;
+        const bool pressed = event.value >= 0.5f || (event.kind == MidiKind::Note && event.value > 0.0f);
+        const bool wasPressed = before >= 0.5f || (event.kind == MidiKind::Note && before > 0.0f);
+        const bool rising = pressed && !wasPressed;
+        const float low = binding.low;
+        const float high = binding.high;
         matched = true;
+        switch (binding.mode) {
+        case MidiMode::Auto: {
+            const float amount = event.kind == MidiKind::Note && !binding.velocity ? (event.value > 0.0f ? 1.0f : 0.0f) : event.value;
+            router.set(target, low + (high - low) * amount, true);
+            break;
+        }
+        case MidiMode::Toggle:
+            if (rising) {
+                const ControlKind kind = controlTargets()[static_cast<size_t>(target)].kind;
+                if (kind == ControlKind::Toggle) {
+                    router.toggle(target);
+                } else if (kind == ControlKind::Trigger) {
+                    router.set(target, 1.0f, false);
+                } else {
+                    bool& on = memory.latched[b];
+                    on = !on;
+                    router.set(target, on ? high : low, false);
+                }
+            }
+            break;
+        case MidiMode::Hold:
+            if (pressed != wasPressed) {
+                router.set(target, pressed ? high : low, false);
+            }
+            break;
+        case MidiMode::Value:
+            if (rising) {
+                router.set(target, binding.fixed, false);
+            }
+            break;
+        case MidiMode::Relative: {
+            const int steps = relativeSteps(static_cast<int>(std::lround(event.value * 127.0f)));
+            if (steps != 0) {
+                const float from = std::min(low, high);
+                const float to = std::max(low, high);
+                const float next = std::clamp(router.value(target) + static_cast<float>(steps) * binding.step, from, to);
+                router.set(target, next, false);
+            }
+            break;
+        }
+        case MidiMode::Cycle: {
+            if (!rising) {
+                break;
+            }
+            std::vector<int> usable;
+            for (const std::string& option : binding.options) {
+                const int index = controlTargetIndex(option);
+                if (index >= 0) {
+                    usable.push_back(index);
+                }
+            }
+            if (usable.empty()) {
+                break;
+            }
+            const int count = static_cast<int>(usable.size());
+            int& position = memory.cycle[b];
+            if (binding.cycleOrder == MidiCycleOrder::Previous) {
+                position = (position - 1 + count) % count;
+            } else if (binding.cycleOrder == MidiCycleOrder::Random) {
+                memory.random = memory.random * 6364136223846793005ull + 1442695040888963407ull;
+                position = static_cast<int>((memory.random >> 33) % static_cast<unsigned long long>(count));
+            } else {
+                position = (position + 1) % count;
+            }
+            const int chosen = usable[static_cast<size_t>(std::clamp(position, 0, count - 1))];
+            router.set(chosen, std::max(high, 0.5f), false);
+            break;
+        }
+        }
     }
     return matched;
 }
@@ -72,6 +182,25 @@ std::string bindingsToJson(const std::vector<MidiBinding>& bindings) {
         entry["target"] = binding.target;
         entry["low"] = binding.low;
         entry["high"] = binding.high;
+        if (binding.mode != MidiMode::Auto) {
+            entry["mode"] = midiModeName(binding.mode);
+        }
+        if (!binding.velocity) {
+            entry["velocity"] = false;
+        }
+        if (binding.mode == MidiMode::Value) {
+            entry["fixed"] = binding.fixed;
+        }
+        if (binding.mode == MidiMode::Relative) {
+            entry["step"] = binding.step;
+        }
+        if (binding.colorOff != 0 || binding.colorOn != 127 || binding.colorEmpty != 0) {
+            entry["colors"] = {binding.colorEmpty, binding.colorOff, binding.colorOn};
+        }
+        if (binding.mode == MidiMode::Cycle) {
+            entry["order"] = kOrderNames[static_cast<int>(binding.cycleOrder)];
+            entry["options"] = binding.options;
+        }
         list.push_back(entry);
     }
     doc["bindings"] = list;
@@ -115,8 +244,52 @@ bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& binding
         binding.channel = channel->get<int>();
         binding.number = number->get<int>();
         binding.target = target->get<std::string>();
-        if (binding.channel < 0 || binding.channel > 16 || binding.number < 0 || binding.number > 127 || controlTargetIndex(binding.target) < 0) {
+        const auto modeField = entry.find("mode");
+        if (modeField != entry.end() && modeField->is_string()) {
+            binding.mode = midiModeFromName(modeField->get<std::string>());
+        }
+        if (binding.mode == MidiMode::Cycle) {
+            const auto options = entry.find("options");
+            if (options != entry.end() && options->is_array()) {
+                for (const auto& option : *options) {
+                    if (option.is_string() && controlTargetIndex(option.get<std::string>()) >= 0 && binding.options.size() < kMaxMidiCycleOptions) {
+                        binding.options.push_back(option.get<std::string>());
+                    }
+                }
+            }
+            const auto order = entry.find("order");
+            if (order != entry.end() && order->is_string()) {
+                for (int i = 0; i < kMidiCycleOrderCount; ++i) {
+                    if (order->get<std::string>() == kOrderNames[i]) {
+                        binding.cycleOrder = static_cast<MidiCycleOrder>(i);
+                    }
+                }
+            }
+        }
+        const bool targetOk = controlTargetIndex(binding.target) >= 0 || (binding.mode == MidiMode::Cycle && binding.target.empty());
+        if (binding.channel < 0 || binding.channel > 16 || binding.number < 0 || binding.number > 127 || !targetOk) {
             continue;
+        }
+        const auto velocity = entry.find("velocity");
+        if (velocity != entry.end() && velocity->is_boolean()) {
+            binding.velocity = velocity->get<bool>();
+        }
+        const auto fixed = entry.find("fixed");
+        if (fixed != entry.end() && fixed->is_number()) {
+            binding.fixed = std::clamp(fixed->get<float>(), 0.0f, 1.0f);
+        }
+        const auto step = entry.find("step");
+        if (step != entry.end() && step->is_number()) {
+            binding.step = std::clamp(step->get<float>(), 0.001f, 0.25f);
+        }
+        const auto colors = entry.find("colors");
+        if (colors != entry.end() && colors->is_array() && colors->size() == 3) {
+            int* fields[3] = {&binding.colorEmpty, &binding.colorOff, &binding.colorOn};
+            for (size_t c = 0; c < 3; ++c) {
+                if ((*colors)[c].is_number_integer()) {
+                    *fields[c] = std::clamp((*colors)[c].get<int>(), 0, 127);
+                }
+            }
         }
         auto low = entry.find("low");
         auto high = entry.find("high");

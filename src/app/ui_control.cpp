@@ -221,6 +221,8 @@ std::string itemName(const ControlTarget& target) {
         return tr("Stop all clips");
     case ControlItem::AudioFx:
         return audioFxItemName(target);
+    case ControlItem::CuePoint:
+        return std::string(tr("Cue point")) + " " + std::to_string(target.index + 1);
     }
     return "";
 }
@@ -245,7 +247,9 @@ std::string targetLabel(const ControlTarget& target) {
         return strip + " / " + itemName(target);
     }
     std::string prefix;
-    if (target.layer >= 0) {
+    if (target.layer == kSelectedLayerTarget) {
+        prefix = std::string(tr("Selected layer")) + " / ";
+    } else if (target.layer >= 0) {
         prefix = tr("Layer ") + std::to_string(target.layer + 1) + " / ";
     } else if (!isGlobalItem(target.item)) {
         prefix = std::string(tr("Master")) + " / ";
@@ -313,6 +317,119 @@ void App::drawControlPage() {
     }
     if (ui::section(tr("DMX input"))) {
         drawDmxInputSection();
+    }
+    if (ui::section(tr("Keys on controls"))) {
+        drawKeyMapSection();
+    }
+}
+
+void App::drawKeyMapSection() {
+    auto persist = [this]() { saveSettings(settings_); };
+    std::vector<KeyBinding>& bindings = settings_.keyBindings;
+    ImGui::TextWrapped("%s", tr("Put a key on any control. Mouse X and Mouse Y move the control with the mouse while the key is held."));
+    if (ImGui::Button(trId("Add a key", "keyAdd")) && bindings.size() < kMaxKeyBindings) {
+        KeyBinding binding;
+        binding.key = "K";
+        binding.target = "layer/1/opacity";
+        bindings.push_back(binding);
+        keyLearn_ = static_cast<int>(bindings.size()) - 1;
+        persist();
+    }
+    if (keyLearn_ >= 0 && keyLearn_ < static_cast<int>(bindings.size())) {
+        ImGui::SameLine();
+        ImGui::TextColored(kGood, "%s", tr("Press the key now..."));
+        for (int k = ImGuiKey_NamedKey_BEGIN; k < ImGuiKey_NamedKey_END; ++k) {
+            const ImGuiKey key = static_cast<ImGuiKey>(k);
+            if (key == ImGuiKey_MouseLeft || key == ImGuiKey_MouseRight || key == ImGuiKey_MouseMiddle || key == ImGuiKey_MouseX1 || key == ImGuiKey_MouseX2 || key == ImGuiKey_MouseWheelX || key == ImGuiKey_MouseWheelY) {
+                continue;
+            }
+            if (key == ImGuiKey_LeftCtrl || key == ImGuiKey_RightCtrl || key == ImGuiKey_LeftShift || key == ImGuiKey_RightShift || key == ImGuiKey_LeftAlt || key == ImGuiKey_RightAlt || key == ImGuiKey_ReservedForModCtrl || key == ImGuiKey_ReservedForModShift || key == ImGuiKey_ReservedForModAlt || key == ImGuiKey_ReservedForModSuper) {
+                continue;
+            }
+            if (ImGui::IsKeyPressed(key, false)) {
+                KeyBinding& binding = bindings[static_cast<size_t>(keyLearn_)];
+                binding.key = ImGui::GetKeyName(key);
+                const ImGuiIO& io = ImGui::GetIO();
+                binding.ctrl = io.KeyCtrl;
+                binding.shift = io.KeyShift;
+                binding.alt = io.KeyAlt;
+                keyLearn_ = -1;
+                persist();
+                break;
+            }
+        }
+    }
+    int remove = -1;
+    if (!bindings.empty() && ImGui::BeginTable("keyBindings", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn(tr("Key"), ImGuiTableColumnFlags_WidthFixed, ui::px(120.0f));
+        ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(tr("Mode"), ImGuiTableColumnFlags_WidthFixed, ui::px(110.0f));
+        ImGui::TableSetupColumn(tr("Value"), ImGuiTableColumnFlags_WidthFixed, ui::px(140.0f));
+        ImGui::TableSetupColumn("##keyRow", ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < bindings.size(); ++i) {
+            KeyBinding& binding = bindings[i];
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            std::string keyText = (binding.ctrl ? "Ctrl+" : "") + std::string(binding.shift ? "Shift+" : "") + (binding.alt ? "Alt+" : "") + binding.key;
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(keyText.c_str());
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ui::beginCombo("##keyTarget", targetLabelById(binding.target).c_str())) {
+                static char filter[64] = {};
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                ImGui::InputTextWithHint("##keyFilter", tr("Search"), filter, sizeof(filter));
+                int shown = 0;
+                for (const ControlTarget& candidate : controlTargets()) {
+                    const std::string label = targetLabel(candidate);
+                    if (shown >= 200 || (filter[0] != '\0' && label.find(filter) == std::string::npos)) {
+                        continue;
+                    }
+                    ++shown;
+                    if (ImGui::Selectable(label.c_str(), candidate.id == binding.target)) {
+                        binding.target = candidate.id;
+                        persist();
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::TableNextColumn();
+            const char* modes[kKeyModeCount] = {tr("Press"), tr("Toggle"), tr("Hold"), tr("Set value"), tr("Mouse X"), tr("Mouse Y")};
+            int mode = static_cast<int>(binding.mode);
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::Combo("##keyMode", &mode, modes, kKeyModeCount)) {
+                binding.mode = static_cast<KeyMode>(std::clamp(mode, 0, kKeyModeCount - 1));
+                persist();
+            }
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (binding.mode == KeyMode::Value) {
+                if (ImGui::SliderFloat("##keyValue", &binding.value, 0.0f, 1.0f, "%.2f")) {
+                    persist();
+                }
+            } else {
+                if (ImGui::DragFloatRange2("##keyRange", &binding.low, &binding.high, 0.005f, 0.0f, 1.0f, "%.2f", "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
+                    persist();
+                }
+            }
+            ImGui::TableNextColumn();
+            if (ImGui::SmallButton(trId("Learn", "keyLearn"))) {
+                keyLearn_ = static_cast<int>(i);
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(trId("Remove", "keyRemove"))) {
+                remove = static_cast<int>(i);
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (remove >= 0) {
+        bindings.erase(bindings.begin() + remove);
+        keyLearn_ = -1;
+        persist();
     }
 }
 
@@ -740,10 +857,15 @@ void App::drawMidiSection() {
     ImGui::TextUnformatted(tr("Device"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ui::px(280.0f));
-    const std::string current = settings_.midiDevice.empty() ? std::string(tr("None")) : settings_.midiDevice;
+    const bool anyDevice = settings_.midiDevice == ControlSystem::kAnyMidiDevice;
+    const std::string current = settings_.midiDevice.empty() ? std::string(tr("None")) : (anyDevice ? std::string(tr("All devices")) : settings_.midiDevice);
     if (ui::beginCombo("##midiDevice", current.c_str())) {
         if (ImGui::Selectable(tr("None"), settings_.midiDevice.empty())) {
             settings_.midiDevice.clear();
+            persist();
+        }
+        if (ImGui::Selectable(tr("All devices"), anyDevice)) {
+            settings_.midiDevice = ControlSystem::kAnyMidiDevice;
             persist();
         }
         for (size_t i = 0; i < devices.size(); ++i) {
@@ -762,7 +884,7 @@ void App::drawMidiSection() {
     }
 
     if (control_.midiRunning()) {
-        ImGui::TextColored(kGood, "%s%s", tr("Receiving from "), settings_.midiDevice.c_str());
+        ImGui::TextColored(kGood, "%s%s", tr("Receiving from "), anyDevice ? tr("All devices") : settings_.midiDevice.c_str());
     } else if (!control_.midiError().empty()) {
         ImGui::TextColored(kBad, "%s", trMessage(control_.midiError()).c_str());
     } else if (devices.empty()) {
@@ -917,9 +1039,10 @@ void App::drawBindingsSection() {
 
     ImGui::Spacing();
     int removeIndex = -1;
-    if (ImGui::BeginTable("bindings", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+    if (ImGui::BeginTable("bindings", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(tr("Mode"), ImGuiTableColumnFlags_WidthFixed, ui::px(120.0f));
         ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(84.0f));
         ImGui::TableSetupColumn("##learn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##remove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
@@ -934,7 +1057,100 @@ void App::drawBindingsSection() {
             const std::string channel = binding.channel == 0 ? std::string(tr("any")) : std::to_string(binding.channel);
             ImGui::Text("%s %d  ch %s", kind.c_str(), binding.number, channel.c_str());
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted(targetLabelById(binding.target).c_str());
+            if (binding.mode == MidiMode::Cycle) {
+                ImGui::Text(tr("Steps through %d targets"), static_cast<int>(binding.options.size()));
+            } else {
+                ImGui::TextUnformatted(targetLabelById(binding.target).c_str());
+            }
+            ImGui::TableNextColumn();
+            {
+                const char* modes[kMidiModeCount] = {tr("Automatic"), tr("Toggle"), tr("Hold"), tr("Set value"), tr("Endless knob"), tr("Step through")};
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                if (ui::beginCombo("##midiMode", modes[static_cast<int>(binding.mode)])) {
+                    for (int m = 0; m < kMidiModeCount; ++m) {
+                        if (ImGui::Selectable(modes[m], static_cast<int>(binding.mode) == m)) {
+                            binding.mode = static_cast<MidiMode>(m);
+                            if (binding.mode == MidiMode::Cycle && binding.options.empty() && !binding.target.empty()) {
+                                binding.options.push_back(binding.target);
+                            }
+                            control_.markDirty();
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SetItemTooltip("%s", tr("Automatic: knobs set the value, keys press. Toggle: every press switches between on and off. Hold: on while held. Set value: a press sets one value. Endless knob: a relative encoder moves the value up or down. Step through: every press starts the next of several targets. Right click for more settings."));
+                if (ImGui::BeginPopupContextItem("##midiModeMore")) {
+                    if (binding.kind == MidiKind::Note) {
+                        if (ImGui::Checkbox(tr("Use velocity"), &binding.velocity)) {
+                            control_.markDirty();
+                        }
+                    }
+                    if (binding.mode == MidiMode::Value) {
+                        ImGui::SetNextItemWidth(ui::px(160.0f));
+                        if (ImGui::SliderFloat(tr("Value"), &binding.fixed, 0.0f, 1.0f, "%.2f")) {
+                            control_.markDirty();
+                        }
+                    }
+                    if (binding.mode == MidiMode::Relative) {
+                        ImGui::SetNextItemWidth(ui::px(160.0f));
+                        if (ImGui::SliderFloat(tr("Step"), &binding.step, 0.001f, 0.25f, "%.3f", ImGuiSliderFlags_Logarithmic)) {
+                            control_.markDirty();
+                        }
+                    }
+                    if (binding.mode == MidiMode::Cycle) {
+                        const char* orders[kMidiCycleOrderCount] = {tr("Next"), tr("Previous"), tr("Random")};
+                        int order = static_cast<int>(binding.cycleOrder);
+                        ImGui::SetNextItemWidth(ui::px(160.0f));
+                        if (ImGui::Combo(tr("Order"), &order, orders, kMidiCycleOrderCount)) {
+                            binding.cycleOrder = static_cast<MidiCycleOrder>(order);
+                            control_.markDirty();
+                        }
+                        int dropOption = -1;
+                        for (size_t o = 0; o < binding.options.size(); ++o) {
+                            ImGui::PushID(static_cast<int>(o));
+                            ImGui::TextUnformatted(targetLabelById(binding.options[o]).c_str());
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(tr("Remove"))) {
+                                dropOption = static_cast<int>(o);
+                            }
+                            ImGui::PopID();
+                        }
+                        if (dropOption >= 0) {
+                            binding.options.erase(binding.options.begin() + dropOption);
+                            control_.markDirty();
+                        }
+                        static char optionFilter[64] = {};
+                        ImGui::SetNextItemWidth(ui::px(200.0f));
+                        ImGui::InputTextWithHint("##optionFilter", tr("Add a target..."), optionFilter, sizeof(optionFilter));
+                        if (optionFilter[0] != '\0' && binding.options.size() < kMaxMidiCycleOptions) {
+                            int shown = 0;
+                            for (const ControlTarget& candidate : controlTargets()) {
+                                const std::string label = targetLabel(candidate);
+                                if (shown >= 12 || label.find(optionFilter) == std::string::npos) {
+                                    continue;
+                                }
+                                ++shown;
+                                if (ImGui::Selectable(label.c_str())) {
+                                    binding.options.push_back(candidate.id);
+                                    optionFilter[0] = '\0';
+                                    control_.markDirty();
+                                }
+                            }
+                        }
+                    }
+                    ImGui::Separator();
+                    ImGui::TextDisabled("%s", tr("Feedback values for the lights of the controller"));
+                    int colors[3] = {binding.colorEmpty, binding.colorOff, binding.colorOn};
+                    ImGui::SetNextItemWidth(ui::px(220.0f));
+                    if (ImGui::SliderInt3(tr("Empty, loaded, playing"), colors, 0, 127)) {
+                        binding.colorEmpty = colors[0];
+                        binding.colorOff = colors[1];
+                        binding.colorOn = colors[2];
+                        control_.markDirty();
+                    }
+                    ImGui::EndPopup();
+                }
+            }
             ImGui::TableNextColumn();
             bool inverted = binding.low > binding.high;
             if (ImGui::Checkbox("##invert", &inverted)) {
@@ -1111,11 +1327,12 @@ void App::drawDmxInputSection() {
     ImGui::Spacing();
     int removeIndex = -1;
     bool edited = false;
-    if (ImGui::BeginTable("dmxBindings", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+    if (ImGui::BeginTable("dmxBindings", 8, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn(tr("Universe"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
         ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
         ImGui::TableSetupColumn(tr("16 bit"), ImGuiTableColumnFlags_WidthFixed, ui::px(60.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(tr("Range"), ImGuiTableColumnFlags_WidthFixed, ui::px(150.0f));
         ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##dmxLearn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##dmxRemove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
@@ -1165,6 +1382,23 @@ void App::drawDmxInputSection() {
             ImGui::TextUnformatted(targetLabelById(binding.target).c_str());
             if (failed || warned) {
                 ImGui::PopStyleColor();
+            }
+            ImGui::TableNextColumn();
+            {
+                const bool flipped = binding.low > binding.high;
+                float from = std::min(binding.low, binding.high) * 100.0f;
+                float to = std::max(binding.low, binding.high) * 100.0f;
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                if (ImGui::DragFloatRange2("##dmxRange", &from, &to, 0.5f, 0.0f, 100.0f, "%.0f%%", "%.0f%%", ImGuiSliderFlags_AlwaysClamp)) {
+                    from = std::clamp(from, 0.0f, 100.0f) / 100.0f;
+                    to = std::clamp(to, 0.0f, 100.0f) / 100.0f;
+                    binding.low = flipped ? to : from;
+                    binding.high = flipped ? from : to;
+                }
+                if (ImGui::IsItemDeactivatedAfterEdit()) {
+                    edited = true;
+                }
+                ImGui::SetItemTooltip("%s", tr("The part of the control that the DMX channel moves. 0 on the desk gives the left value, full gives the right value."));
             }
             ImGui::TableNextColumn();
             bool inverted = binding.low > binding.high;

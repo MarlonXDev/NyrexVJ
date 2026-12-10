@@ -269,12 +269,13 @@ void testRows() {
     const std::vector<EffectRow>& rows = effectRows();
     CHECK(rows.size() == 5);
     CHECK(effectTableProblems(rows).empty());
-    CHECK(!effectTableMapsAnything(rows));
+    CHECK(effectTableMapsAnything(rows));
     int plugins = 0;
     int absent = 0;
     for (const EffectRow& row : rows) {
-        CHECK(row.accuracy == MapAccuracy::NotSupported);
-        CHECK(std::string(row.target) == "-");
+        const bool text = std::string(row.xmlType) == "TextEffect" || std::string(row.xmlType) == "TextBlock";
+        CHECK(row.accuracy == (text ? MapAccuracy::Approximate : MapAccuracy::NotSupported));
+        CHECK(std::string(row.target) == (text ? "Text" : "-"));
         CHECK(row.params.empty());
         plugins += row.plugin ? 1 : 0;
         absent += std::string(row.evidence) == "none" ? 1 : 0;
@@ -302,7 +303,7 @@ void testRows() {
         }
         CHECK(row.accuracy != MapAccuracy::Exact);
     }
-    CHECK(none == 2 && approximate == 3);
+    CHECK(none == 2 && approximate == 4);
     CHECK(effectSettingRow("effect.bypass").accuracy == MapAccuracy::NotSupported);
     CHECK(effectSettingRow("param.color").accuracy == MapAccuracy::NotSupported);
     CHECK(effectSettingRow("param.range").accuracy == MapAccuracy::Approximate);
@@ -589,13 +590,19 @@ void testRealFileOld() {
     const ChainCounts& counts = built.report.chainCounts;
     CHECK(built.report.chainResults.size() == doc.chain.size());
     CHECK(counts.transformsInserted == 4 && counts.transformsInserted == built.report.fieldCounts.passesInserted);
-    CHECK(counts.applied == 0 && counts.unsupported == 2 && counts.pluginMissing == 0 && counts.notApplied == 0 && counts.noSlot == 0 && counts.discarded == 0);
-    CHECK(counts.parametersTaken == 0 && counts.parametersLeft == 0);
+    CHECK(counts.applied == 2 && counts.unsupported == 0 && counts.pluginMissing == 0 && counts.notApplied == 0 && counts.noSlot == 0 && counts.discarded == 0);
+    CHECK(counts.parametersTaken == 0);
+    int textApplied = 0;
     for (const EffectResult& result : built.report.chainResults) {
-        CHECK(result.outcome == EffectOutcome::Unsupported);
-        CHECK(!result.reason.empty() && !result.rowId.empty());
+        const bool text = result.rowId == "effect.text" || result.rowId == "effect.text_block";
+        CHECK(result.outcome == (text ? EffectOutcome::Applied : EffectOutcome::Unsupported));
+        textApplied += text && result.target == "Text" ? 1 : 0;
+        CHECK(!result.rowId.empty());
     }
-    CHECK(allSlotsEmpty(*built.comp));
+    CHECK(textApplied == 2);
+    CHECK(!allSlotsEmpty(*built.comp));
+    const int textIndex = nvj::effectIndexByName("Text");
+    CHECK(textIndex >= 0 && built.comp->master.fx[0].effect == textIndex);
 
     const std::vector<Classification> classes = classify(doc, built.report);
     int effectsLine = 0;
@@ -605,18 +612,19 @@ void testRealFileOld() {
         }
         CHECK(item.count > 0);
     }
-    CHECK(effectsLine == 2);
+    CHECK(effectsLine == 0);
 
     const json parsed = json::parse(reportJson(doc, built.report, ReportContext{}));
     CHECK(parsed["version"] == 1 && parsed.contains("effectMapping") && parsed.contains("fields") && parsed.contains("notMigrated"));
     CHECK(parsed["effects"].size() == 19 && parsed["effectsTotal"] == 2 && parsed["transformsTotal"] == 17);
     const json& map = parsed["effectMapping"];
     CHECK(map["total"] == 6 && map["listed"] == 6 && map["beyondLimit"] == 0 && map["entries"].size() == 6);
-    CHECK(map["counts"]["unsupported"] == 2 && map["counts"]["applied"] == 0 && map["counts"]["transformsInserted"] == 4);
+    CHECK(map["counts"]["unsupported"] == 0 && map["counts"]["applied"] == 2 && map["counts"]["transformsInserted"] == 4);
     CHECK(map["notInFiles"].size() == 3);
     bool sawText = false;
     for (const auto& entry : map["entries"]) {
-        CHECK(entry.contains("outcome") && entry["outcome"] != "taken over");
+        const bool textEntry = entry["type"] == "TextEffect" || entry["type"] == "TextBlock";
+        CHECK(entry.contains("outcome") && (entry["outcome"] == "taken over") == textEntry);
         if (entry["type"] == "TextEffect") {
             sawText = true;
             CHECK(entry["scope"] == "composition" && entry["position"] == 3 && entry["parametersTotal"] == 7 && entry["parametersListed"] == 6);
@@ -627,7 +635,7 @@ void testRealFileOld() {
     CHECK(sawText);
     const std::string plain = reportText(doc, built.report, ReportContext{});
     CHECK(plain.find("Effect chains (6 found, 6 listed") != std::string::npos);
-    CHECK(plain.find("TextEffect (TextEffect, id 742517306102898930, in the effect list), mixer Alpha, 7 parameters: not supported") != std::string::npos);
+    CHECK(plain.find("TextEffect (TextEffect, id 742517306102898930, in the effect list), mixer Alpha, 7 parameters: taken over") != std::string::npos);
     CHECK(plain.find("No field in the files, so nothing was read or guessed: effect.mixer_params, effect.bypass, effect.builtin_other") != std::string::npos);
     CHECK(doc.inventory.unreadNodes == 704 && doc.inventory.nodes == 786);
 }
@@ -981,7 +989,7 @@ void testOldProjectsAndDeterminism() {
     for (const char* name : {kOld, kMade}) {
         const Built plain = buildFile(name, false);
         const Built approximate = buildFile(name, true);
-        CHECK(allSlotsEmpty(*plain.comp) && allSlotsEmpty(*approximate.comp));
+        CHECK(allSlotsEmpty(*plain.comp));
         std::vector<EffectRow> empty;
         Document doc;
         std::string error;
@@ -1046,9 +1054,9 @@ void testGolden(bool write) {
             std::fprintf(stderr, "golden file %s differs (run with --write-golden after checking the change):\n%.2000s\n", goldenName(file), json::diff(expected, current).dump(1).c_str());
         }
         CHECK(expected == current);
-        CHECK(expected["counts"]["applied"] == 0);
         for (const auto& entry : expected["entries"]) {
-            CHECK(entry["outcome"] != "taken over");
+            const bool textEntry = entry["type"] == "TextEffect" || entry["type"] == "TextBlock";
+            CHECK(entry["outcome"] != "taken over" || textEntry);
         }
     }
 }

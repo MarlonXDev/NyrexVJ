@@ -6,6 +6,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <array>
+#include <cmath>
 #include <string>
 
 namespace {
@@ -210,6 +212,49 @@ void testCopyChangesNothing() {
 
 }
 
+void testChainRoundTripKeepsAnimations() {
+    std::array<nvj::EffectSlot, nvj::kEffectSlots> chain{};
+    const int effect = nvj::effectLibrary().size() > 3 ? 3 : 0;
+    nvj::setEffect(chain[0], effect);
+    nvj::setEffect(chain[2], 0);
+    chain[0].params[2] = 0.7f;
+    chain[0].label = "Glow";
+    chain[0].color = 3;
+    chain[0].animations[1].source = nvj::AnimBeats;
+    chain[0].animations[1].low = 0.2f;
+    chain[0].animations[1].high = 0.9f;
+    chain[0].animations[1].beats = 8.0f;
+    chain[0].animations[1].phaseLock = true;
+    const std::string text = nvj::editclip::copyChain(chain);
+    CHECK(nvj::editclip::kindOf(text) == Kind::Chain);
+    const nvj::editclip::Pasted pasted = nvj::editclip::parse(text);
+    CHECK(pasted.ok());
+    std::array<nvj::EffectSlot, nvj::kEffectSlots> target{};
+    CHECK(nvj::editclip::pasteChain(target, pasted));
+    CHECK(target[0].effect == effect && target[2].effect == 0 && target[1].effect < 0);
+    CHECK(std::fabs(target[0].params[2] - 0.7f) < 1e-5f);
+    CHECK(target[0].label == "Glow" && target[0].color == 3);
+    CHECK(target[0].animations[1].source == nvj::AnimBeats);
+    CHECK(std::fabs(target[0].animations[1].high - 0.9f) < 1e-5f);
+    CHECK(target[0].animations[1].beats == 8.0f && target[0].animations[1].phaseLock);
+
+    std::array<nvj::EffectSlot, nvj::kEffectSlots> partly{};
+    nvj::setEffect(partly[0], 1);
+    nvj::setEffect(partly[1], 1);
+    CHECK(nvj::editclip::appendChain(partly, pasted) == 2);
+    CHECK(partly[0].effect == 1 && partly[2].effect == effect && partly[3].effect == 0);
+    CHECK(nvj::editclip::appendChain(partly, pasted) == 0);
+
+    nvj::Layer layer;
+    layer.fx = chain;
+    const nvj::editclip::Pasted fromLayer = nvj::editclip::parse(nvj::editclip::copyLayer(layer));
+    std::array<nvj::EffectSlot, nvj::kEffectSlots> master{};
+    CHECK(nvj::editclip::pasteChain(master, fromLayer) && master[0].animations[1].source == nvj::AnimBeats);
+    const nvj::editclip::Pasted cell = nvj::editclip::parse(nvj::editclip::copyCell(layer, 0));
+    CHECK(!nvj::editclip::pasteChain(master, cell));
+    CHECK(!nvj::editclip::parse("{\"nyrexvj-clipboard\":1,\"kind\":\"chain\",\"chain\":[{},{},{},{},{}]}").ok());
+}
+
 int main() {
     testCellRoundTrip();
     testEmptyCellCannotBePasted();
@@ -223,5 +268,6 @@ int main() {
     testUnknownEffectIsRejected();
     testValuesAreClamped();
     testCopyChangesNothing();
+    testChainRoundTripKeepsAnimations();
     return testing::finish();
 }

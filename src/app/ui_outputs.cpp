@@ -364,11 +364,91 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
     } else if (!maskStroke_.empty()) {
         maskStroke_.clear();
     }
+    std::vector<Vec2f> anchors;
+    if (snapToSlices_) {
+        anchors = {{0.0f, 0.0f}, {1.0f, 1.0f}, {0.5f, 0.5f}};
+        for (int k = 0; k < sliceCount(spec); ++k) {
+            if (k == selectedSlice_ || !sliceActive(spec, k)) {
+                continue;
+            }
+            const OutputMapping& other = sliceMapping(spec, k);
+            for (const Vec2f& corner : other.corners) {
+                anchors.push_back(corner);
+            }
+        }
+    }
+    const float snapRadius = 8.0f / std::max(size.x, 1.0f);
+    const bool snapping = !ImGui::GetIO().KeyShift && (snapGrid_ > 0.0f || snapToSlices_);
+    const auto snapped = [&](Vec2f p) { return snapping ? snapMapPoint(p, snapGrid_, anchors, snapRadius) : p; };
+    const auto inSelection = [&](int k) { return std::find(maskSelection_.begin(), maskSelection_.end(), k) != maskSelection_.end(); };
+    if (maskMode && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && hotMask < 0 && hotHandle < 0) {
+        lassoActive_ = true;
+        lassoStart_ = toCanvas(mouse, origin, size);
+        lassoEnd_ = lassoStart_;
+        maskSelection_.clear();
+    }
+    if (lassoActive_) {
+        lassoEnd_ = toCanvas(mouse, origin, size);
+        const ImVec2 a = screen(lassoStart_);
+        const ImVec2 b = screen(lassoEnd_);
+        draw->AddRect(ImVec2(std::min(a.x, b.x), std::min(a.y, b.y)), ImVec2(std::max(a.x, b.x), std::max(a.y, b.y)), IM_COL32(255, 255, 255, 200), 0.0f, 0, 1.0f);
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            lassoActive_ = false;
+            const float x0 = std::min(lassoStart_.x, lassoEnd_.x);
+            const float x1 = std::max(lassoStart_.x, lassoEnd_.x);
+            const float y0 = std::min(lassoStart_.y, lassoEnd_.y);
+            const float y1 = std::max(lassoStart_.y, lassoEnd_.y);
+            for (size_t k = 0; k < map.mask.points.size(); ++k) {
+                const Vec2f& p = map.mask.points[k];
+                if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) {
+                    maskSelection_.push_back(static_cast<int>(k));
+                }
+            }
+        }
+    }
+    if (!maskMode) {
+        maskSelection_.clear();
+        lassoActive_ = false;
+    }
+    maskSelection_.erase(std::remove_if(maskSelection_.begin(), maskSelection_.end(), [&](int k) { return k < 0 || k >= static_cast<int>(map.mask.points.size()); }), maskSelection_.end());
+    if (maskMode && !maskSelection_.empty() && ImGui::IsWindowFocused() && !ImGui::GetIO().WantTextInput) {
+        Vec2f nudge{0.0f, 0.0f};
+        const float step = ImGui::GetIO().KeyShift ? 0.01f : 0.001f;
+        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+            nudge.x = -step;
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+            nudge.x = step;
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) {
+            nudge.y = -step;
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
+            nudge.y = step;
+        }
+        for (int k : maskSelection_) {
+            Vec2f& p = map.mask.points[static_cast<size_t>(k)];
+            p.x = std::clamp(p.x + nudge.x, -0.5f, 1.5f);
+            p.y = std::clamp(p.y + nudge.y, -0.5f, 1.5f);
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_Delete) && map.mask.points.size() - maskSelection_.size() >= static_cast<size_t>(kMinMaskPoints)) {
+            std::vector<int> order = maskSelection_;
+            std::sort(order.rbegin(), order.rend());
+            for (int k : order) {
+                maskRemovePoint(map.mask, k);
+            }
+            maskSelection_.clear();
+        }
+    }
     if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         draggedPoint_ = hot;
         draggedWarp_ = hotWarp;
         draggedMask_ = hotMask;
         draggedHandle_ = hotHandle;
+        groupDragFrom_ = toCanvas(mouse, origin, size);
+        if (hotMask >= 0 && !inSelection(hotMask)) {
+            maskSelection_.clear();
+        }
     }
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         draggedPoint_ = -1;
@@ -414,13 +494,22 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
         if (!ImGui::GetIO().KeyAlt) {
             (outHandle ? map.mask.handles[k].in : map.mask.handles[k].out) = {-offset.x, -offset.y};
         }
+    } else if (draggedMask_ >= 0 && draggedMask_ < static_cast<int>(map.mask.points.size()) && inSelection(draggedMask_) && maskSelection_.size() > 1) {
+        const Vec2f now = toCanvas(mouse, origin, size);
+        const Vec2f delta{now.x - groupDragFrom_.x, now.y - groupDragFrom_.y};
+        groupDragFrom_ = now;
+        for (int k : maskSelection_) {
+            Vec2f& p = map.mask.points[static_cast<size_t>(k)];
+            p.x = std::clamp(p.x + delta.x, -0.5f, 1.5f);
+            p.y = std::clamp(p.y + delta.y, -0.5f, 1.5f);
+        }
     } else if (draggedMask_ >= 0 && draggedMask_ < static_cast<int>(map.mask.points.size())) {
-        Vec2f p = toCanvas(mouse, origin, size);
+        Vec2f p = snapped(toCanvas(mouse, origin, size));
         p.x = std::clamp(p.x, -0.5f, 1.5f);
         p.y = std::clamp(p.y, -0.5f, 1.5f);
         map.mask.points[static_cast<size_t>(draggedMask_)] = p;
     } else if (draggedPoint_ >= 0) {
-        Vec2f p = toCanvas(mouse, origin, size);
+        Vec2f p = snapped(toCanvas(mouse, origin, size));
         p.x = std::clamp(p.x, -0.5f, 1.5f);
         p.y = std::clamp(p.y, -0.5f, 1.5f);
         map.corners[static_cast<size_t>(draggedPoint_)] = p;
@@ -437,7 +526,7 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
     if (maskMode) {
         for (size_t k = 0; k < map.mask.points.size(); ++k) {
             const ImVec2 p = screen(map.mask.points[k]);
-            const bool active = draggedMask_ == static_cast<int>(k) || (draggedMask_ < 0 && hotMask == static_cast<int>(k) && hovered);
+            const bool active = draggedMask_ == static_cast<int>(k) || inSelection(static_cast<int>(k)) || (draggedMask_ < 0 && hotMask == static_cast<int>(k) && hovered);
             const float half = active ? 6.5f : 5.0f;
             draw->AddCircleFilled(p, half, active ? IM_COL32(255, 255, 255, 255) : IM_COL32(90, 255, 140, 255));
             draw->AddCircle(p, half, IM_COL32(0, 0, 0, 255));
@@ -996,6 +1085,13 @@ void App::drawOutputMapping(int index) {
         ImGui::Checkbox(tr("Mirror horizontally"), &map.flipX);
         ImGui::SameLine();
         ImGui::Checkbox(tr("Mirror vertically"), &map.flipY);
+        if (selectedSlice_ > 0) {
+            ImGui::Checkbox(tr("Black background"), &map.blackBackground);
+            ImGui::SetItemTooltip("%s", tr("The slice covers what lies under it, also where its picture is transparent."));
+            ImGui::SameLine();
+            ImGui::Checkbox(tr("Is key"), &map.isKey);
+            ImGui::SetItemTooltip("%s", tr("The slice is not shown. Its picture works as a mask for the slices under it: white keeps them, black hides them."));
+        }
 
         drawSpatialMapping(spec, index, map);
     }
@@ -1019,6 +1115,53 @@ void App::drawOutputMapping(int index) {
         ImGui::SameLine();
         ImGui::RadioButton(tr("Freehand"), &canvasMode_, 2);
         drawMappingCanvas(spec, index);
+        {
+            const char* grids[] = {tr("Off"), "1 %", "2.5 %", "5 %", "10 %"};
+            const float values[] = {0.0f, 0.01f, 0.025f, 0.05f, 0.1f};
+            int grid = 0;
+            for (int g = 0; g < 5; ++g) {
+                grid = std::fabs(snapGrid_ - values[g]) < 1e-5f ? g : grid;
+            }
+            ImGui::SetNextItemWidth(ui::px(90.0f));
+            if (ImGui::Combo(tr("Snap to grid"), &grid, grids, 5)) {
+                snapGrid_ = values[std::clamp(grid, 0, 4)];
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox(tr("Snap to other slices"), &snapToSlices_);
+            ImGui::SetItemTooltip("%s", tr("Hold Shift while dragging to place a point freely. In Mask mode, drag on an empty spot to select several points, then drag them together, move them with the arrow keys or remove them with Delete."));
+        }
+        if (!map.spatial.enabled && canvasMode_ == 0 && ImGui::TreeNode(tr("Corners as numbers"))) {
+            const char* names[4] = {tr("Top left"), tr("Top right"), tr("Bottom right"), tr("Bottom left")};
+            for (int k = 0; k < 4; ++k) {
+                float xy[2] = {map.corners[static_cast<size_t>(k)].x * 100.0f, map.corners[static_cast<size_t>(k)].y * 100.0f};
+                ImGui::SetNextItemWidth(ui::px(180.0f));
+                if (ImGui::DragFloat2(names[k], xy, 0.05f, -50.0f, 150.0f, "%.2f %%")) {
+                    map.corners[static_cast<size_t>(k)] = {std::clamp(xy[0], -50.0f, 150.0f) / 100.0f, std::clamp(xy[1], -50.0f, 150.0f) / 100.0f};
+                }
+            }
+            if (ImGui::SmallButton(tr("Corners from the input area"))) {
+                map.corners = {{{map.slice[0], map.slice[1]}, {map.slice[0] + map.slice[2], map.slice[1]}, {map.slice[0] + map.slice[2], map.slice[1] + map.slice[3]}, {map.slice[0], map.slice[1] + map.slice[3]}}};
+            }
+            ImGui::SetItemTooltip("%s", tr("The output shape gets the same place and size as the input area, like Match Output Shape."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Input area from the corners"))) {
+                float x0 = 1.0f;
+                float y0 = 1.0f;
+                float x1 = 0.0f;
+                float y1 = 0.0f;
+                for (const Vec2f& corner : map.corners) {
+                    x0 = std::min(x0, corner.x);
+                    y0 = std::min(y0, corner.y);
+                    x1 = std::max(x1, corner.x);
+                    y1 = std::max(y1, corner.y);
+                }
+                x0 = std::clamp(x0, 0.0f, 0.98f);
+                y0 = std::clamp(y0, 0.0f, 0.98f);
+                map.slice = {x0, y0, std::clamp(x1 - x0, 0.02f, 1.0f - x0), std::clamp(y1 - y0, 0.02f, 1.0f - y0)};
+            }
+            ImGui::SetItemTooltip("%s", tr("The input area takes the box around the output corners, like Match Input Shape."));
+            ImGui::TreePop();
+        }
         if (!map.spatial.enabled) {
             ImGui::SetNextItemWidth(ui::px(120.0f));
             if (ui::beginCombo(tr("Warp points"), (std::to_string(map.warpColumns) + " x " + std::to_string(map.warpRows)).c_str())) {

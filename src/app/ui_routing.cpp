@@ -28,6 +28,12 @@ std::string sourceText(const routing::Source& source) {
     case routing::SourceKind::Master:
         std::snprintf(text, sizeof(text), "%s", tr("Master"));
         break;
+    case routing::SourceKind::LayerGroup:
+        std::snprintf(text, sizeof(text), tr("Layer group %d"), source.index + 1);
+        break;
+    case routing::SourceKind::Below:
+        std::snprintf(text, sizeof(text), "%s", tr("Layers below"));
+        break;
     }
     std::string result = text;
     if (source.previousFrame) {
@@ -91,7 +97,7 @@ void App::applySenderSources() {
         }
         engine_.setSenderSource(static_cast<routing::SenderKind>(k), source);
     }
-    engine_.setRoutePreviewsWanted(routingOpen_);
+    engine_.setRoutePreviewsWanted(routingOpen_ || monitorsWantGroups());
 }
 
 void App::startRoutingDemo() {

@@ -108,15 +108,15 @@ Sources of the middle column, read on 2026-12-04 (the first version of this tabl
 | Tape look | VHSifyer | VHS | present |
 | Blur quality and glow | Pixel Blur and Bloom (7.2.0): Pixel Blur is a slower blur "at the pixel level", Bloom a glow built on it | Blur and Glow | present, not compared |
 | Painterly brush strokes | Strokes (7.20; takes an image as the brush since 7.24) | Strokes: brush strokes that follow the edges, with brush size, stroke length, direction and detail, new in 0.122.0; a black and white image from the masks folder as the brush since 0.125.0 | present |
-| LUT as an effect | LUT (7.22, `.cube` files, ten LUTs included) | LUT: a `.cube` file from the LUT folder on a layer, a clip or the master, new in 0.122.0; no LUTs included | present |
+| LUT as an effect | LUT (7.22, `.cube` files, ten LUTs included) | LUT: a `.cube` file from the LUT folder on a layer, a clip or the master, new in 0.122.0; ten own looks included since 0.126.0 | present |
 | Old monitor look | CRT (7.24) | CRT | present |
-| Glitch, warp and reduce | Shifty, Space Warper, Reducto, Total Visual Annihilation (7.18.2: one line each) | Slice Shift, Glitch, Block Glitch, Wave Warp, Swirl, Posterize, Pixelate, Dither | not verified |
-| Audio reactive shapes | Spectral Bloom, Spectral Drops, Spectral Eclipse, Spectral Shape (7.29: names only) | Spectrum Warp and the generators Spectrum Circle, Oscilloscope and Equalizer | not verified |
-| Slice effects | Slice Snake, Slice Frame (7.29: names only) | Slice Transform, masks and warps of output slices | not verified |
+| Glitch, warp and reduce | Shifty, Space Warper, Reducto, Total Visual Annihilation (7.18.2: one line each) | Slice Shift, Glitch, Block Glitch, Wave Warp, Swirl, Posterize, Pixelate, Dither; since 0.126.0 also Bit Crush and Meltdown, own effects made after the names | not verified |
+| Audio reactive shapes | Spectral Bloom, Spectral Drops, Spectral Eclipse, Spectral Shape (7.29: names only) | Spectrum Warp, since 0.126.0 Audio Bloom, Beat Drops and Eclipse Ring, and the generators Spectrum Circle, Oscilloscope and Equalizer | not verified |
+| Slice effects | Slice Snake, Slice Frame (7.29: names only) | Slice Transform, since 0.126.0 Snake Slices and Frame Slices, masks and warps of output slices | not verified |
 | Particles | Particle System | 9 particle sources | partial |
-| Text | Text Animator, Text Block | text clips | partial, not compared in detail |
+| Text | Text Animator, Text Block | text clips; since 0.126.0 also a Text effect, and ResoPort takes the text of TextEffect and TextBlock over | partial, not compared in detail |
 | Audio reactive shapes and rings | Spectral Shape, Rings generator | Spectrum Circle, Oscilloscope, Equalizer, Rings Burst | partial |
-| Blobs, dots, spheres | Goo, PolkaDot, Stingy Sphere | Metaballs, Halftone, Sphere Map | not verified |
+| Blobs, dots, spheres | Goo, PolkaDot, Stingy Sphere | Metaballs, Halftone, Sphere Map, since 0.126.0 Melt, Spike Sphere and Block Blur | not verified |
 | Keystone and output mask | Keystone Mask | corners, warp and masks of output slices | present |
 | Animated bypass | Animate Effect Bypass | control target `fx/N/enable` | present |
 | Opacity and blend per effect | not verified | opacity and blend, new in 0.98.0 | present |
@@ -236,6 +236,17 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Auto Mask | Threshold 0.10, Softness 0.30, Invert 0.00, Keep Colour 1.00 | alpha |
 | Depth Pixelation | Cells Near 0.15, Cells Far 0.80, Center 0.50, Smooth 0.30 | - |
 | Depth Shift | Amount 0.30, Direction 0.00, Split 0.50, Colour Split 0.00 | - |
+| Text | Size 0.35, Position X 0.50, Position Y 0.50, Color 0.00 | alpha |
+| Audio Bloom | Amount 0.60, Radius 0.50, Threshold 0.55, Tint 0.15 | - |
+| Beat Drops | Amount 0.50, Drops 0.40, Size 0.50, Speed 0.50 | - |
+| Eclipse Ring | Size 0.45, Glow 0.60, Darkness 0.80, Color 0.08 | - |
+| Snake Slices | Slices 0.40, Length 0.50, Speed 0.40, Gap 0.20 | - |
+| Frame Slices | Frames 0.40, Shrink 0.50, Spin 0.20, Beat Push 0.40 | - |
+| Melt | Amount 0.50, Drip 0.50, Speed 0.40, Shine 0.30 | - |
+| Spike Sphere | Size 0.45, Spikes 0.50, Length 0.50, Spin 0.30 | - |
+| Bit Crush | Resolution 0.40, Colors 0.40, Jitter 0.20, Beat 0.30 | - |
+| Meltdown | Chaos 0.50, Blocks 0.50, Color Burn 0.50, Beat 0.50 | - |
+| Block Blur | Block Size 0.40, Blur 0.60, Edges 0.20, Beat 0.00 | - |
 <!-- effects:end -->
 
 ## Sources
@@ -319,6 +330,9 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Feedback: Group 1-3 | route or feedback source |
 | Feedback: Group 1-4 | route or feedback source |
 | Feedback: Master | route or feedback source |
+| Feedback: Layer group 1 | route or feedback source |
+| Feedback: Layer group 2 | route or feedback source |
+| Effect clip: Layers below | route or feedback source |
 | Torus Knot Mesh | 3D mesh scene |
 | Crystal Cluster Mesh | 3D mesh scene |
 | Orbit Rings Mesh | 3D mesh scene |

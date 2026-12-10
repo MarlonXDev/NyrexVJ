@@ -521,6 +521,7 @@ PixelPlan compilePixelMap(const PixelMapConfig& input, float aspect) {
         entry.white = shape.white;
         entry.intensity = shape.intensity;
         entry.profile = personality->channels;
+        entry.gamma = personality->gamma;
         entry.brightness = f.brightness;
         for (int i = 0; i < count; ++i) {
             PixelCompiled pixel;
@@ -842,6 +843,24 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
                     break;
                 case ChannelRole::Off:
                     break;
+                case ChannelRole::Cyan:
+                    value = 1.0f - std::clamp(in[0] * colourScale, 0.0f, 1.0f);
+                    break;
+                case ChannelRole::Magenta:
+                    value = 1.0f - std::clamp(in[1] * colourScale, 0.0f, 1.0f);
+                    break;
+                case ChannelRole::Yellow:
+                    value = 1.0f - std::clamp(in[2] * colourScale, 0.0f, 1.0f);
+                    break;
+                case ChannelRole::Amber:
+                    value = std::min(in[0], in[1] * 2.0f) * colourScale;
+                    break;
+                case ChannelRole::Luminance:
+                    value = pixelLuma(in[0], in[1], in[2], in[3]) * scale;
+                    break;
+                }
+                if (fixture.gamma != 1.0f && entry.role != ChannelRole::Fixed && entry.role != ChannelRole::Off) {
+                    value = std::pow(std::clamp(value, 0.0f, 1.0f), fixture.gamma);
                 }
                 const int byte = std::clamp(static_cast<int>(std::lround(value * 255.0f)), 0, 255);
                 channels[pixel.slot[static_cast<size_t>(k)]] = static_cast<std::uint8_t>(byte);

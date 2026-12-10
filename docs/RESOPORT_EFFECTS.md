@@ -23,8 +23,8 @@ It belongs to [ADR 0109](adr/0109-resoport-effect-lists-are-read-and-reported-an
 | Id | Type | Unique type id | NyrexVJ effect | Accuracy | Plugin | Evidence | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `effect.transform_inserted` | `TransformEffect` | `17122039101699797593` | - | not supported | no | 7.22.4:59 | a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain |
-| `effect.text` | `TextEffect` | `742517306102898930` | - | not supported | no | 7.22.4:82 | NyrexVJ has text as a clip source and has no text effect, and the units of the size and the position of Resolume text are not verified |
-| `effect.text_block` | `TextBlock` | `920556808353999712` | - | not supported | no | 7.22.4:166 | NyrexVJ has text as a clip source and has no text block effect, and the units of the size and the position of Resolume text are not verified |
+| `effect.text` | `TextEffect` | `742517306102898930` | Text | approximate | no | 7.22.4:82 | the text is taken over word for word into the Text effect; the units of the size, the position and the colour of Resolume text are not verified, so they stay at the defaults of the Text effect |
+| `effect.text_block` | `TextBlock` | `920556808353999712` | Text | approximate | no | 7.22.4:166 | the text is taken over word for word into the Text effect; the box, the size, the position and the colour of the Resolume text block are not verified, so they stay at the defaults of the Text effect |
 | `effect.ffgl` | `FFGLEffect` | (any) | - | not supported | yes | 7.29.0:40 | an FFGL plugin that comes from another program; the import does not connect it to the FFGL plugins of NyrexVJ, so the plugin is named in the report and nothing runs in its place; add it again by hand |
 | `effect.builtin_other` | (any other type) | (any) | - | not supported | no | none | no real file holds a built-in Resolume effect such as Blur, Vignette or Hue Rotate, so the type strings, the parameter names, the value ranges and the defaults are not known; no effect is matched by its name |
 <!-- effects:end -->
@@ -40,7 +40,7 @@ It belongs to [ADR 0109](adr/0109-resoport-effect-lists-are-read-and-reported-an
 | `param.range` | `ParamRange` | RenderPass[Effect]/Params/ParamRange | unit of the parameter | EffectSlot::params[i] after a linear conversion by the range of the table row | approximate | 7.22.4:90 | the file holds a value and a default but not the smallest and largest value of the parameter, so the range comes from the table and cannot be exact without a picture from Resolume; a value outside the range is clamped and listed, a value that is not a number is left at the default and listed |
 | `param.choice` | `ParamChoice` | RenderPass[Effect]/Params/ParamChoice | choice number | - | not supported | 7.29.0:40 | the choices are not stored (storeChoices=0), so the numbers have no names and no meaning in the file |
 | `param.color` | `ParamColor` | RenderPass[Effect]/Params/ParamColor | 32 bit number | - | not supported | 7.22.4:89 | the channel order and the colour space of the number are not verified |
-| `param.text` | `ParamText` | RenderPass[Effect]/Params/ParamText | text | - | not supported | 7.22.4:84 | no effect of NyrexVJ takes text |
+| `param.text` | `ParamText` | RenderPass[Effect]/Params/ParamText | text | the text of the Text effect | approximate | 7.22.4:84 | the parameter named Text of a TextEffect or a TextBlock is copied as it is, cut after 240 bytes; ParamText of any other effect is not read |
 <!-- effect-settings:end -->
 
 ## What happens to an effect

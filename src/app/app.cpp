@@ -37,6 +37,7 @@
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <unordered_map>
 #include <chrono>
 #include <cmath>
 #include <csignal>
@@ -106,6 +107,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         return static_cast<int>(accepted.size());
     });
     applyCellDefaults();
+    controlHost_.watchSelectedLayer(&selectedLayer_);
     installBuiltinLuts(lutDirectory());
     if (freshSettings) {
         applyNewInstallDefaults(settings_);
@@ -360,7 +362,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
 
     std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", settings_.recordFolder.c_str());
     std::snprintf(streamOutUrl_, sizeof(streamOutUrl_), "%s", settings_.streamOutUrl.c_str());
-    audioHub_.setRecorder(&recorder_);
+    recordSplit_ = AudioSplit(&recorder_, &soundRecorder_);
+    audioHub_.setRecorder(&recordSplit_);
 
     std::snprintf(ndiName_, sizeof(ndiName_), "%s", settings_.ndiName.c_str());
     if (!options.ndiName.empty()) {
@@ -585,6 +588,7 @@ void App::shutdown() {
     clipAudio_.shutdown();
     mediaManager_.shutdown();
     audioHub_.setRecorder(nullptr);
+    soundRecorder_.stop();
     streamOut_.shutdown(5.0);
     recorder_.shutdown(10.0);
     if (recordProbe_.valid()) {
@@ -966,6 +970,7 @@ void App::updateSync(double dt) {
     config.mixxxDevice = settings_.mixxxDevice;
     config.mixxxDeck = settings_.mixxxDeck;
     config.ltcDevice = settings_.ltcDevice;
+    config.ltcDevice2 = settings_.ltcDevice2;
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
     updateLinkBridge(steadyNowSeconds());
     updatePluginSync(config, steadyNowSeconds());
@@ -979,6 +984,8 @@ void App::updateSync(double dt) {
     }
     engine_.setMixxx(sync_.mixxx().signals());
     engine_.setTimecode(sync_.timecodeActive(), sync_.timecodeSeconds());
+    engine_.setClipTimecode(0, sync_.timecodeActive(), sync_.timecodeSeconds(), exactFps(sync_.timecode().rate));
+    engine_.setClipTimecode(1, sync_.ltc2Tracker().running(), sync_.ltc2Tracker().position(), exactFps(sync_.ltc2Tracker().rate()));
     {
         const WriteScope scope(control_, WriteSource::Timeline);
         for (const Cue& cue : sync_.firedCues()) {
@@ -1173,6 +1180,8 @@ void App::frame(double dt, bool drawUi) {
         engine_.setSceneWorlds(settings_.sceneWorlds);
         setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
         engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
+        engine_.selectedLayer = selectedLayer_;
+        applyTargetAnimations();
         engine_.update(dt);
         updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
@@ -1310,6 +1319,8 @@ void App::frame(double dt, bool drawUi) {
     if (windowShown("preview")) {
         drawPreview();
     }
+    drawMonitors();
+    drawAnimationsWindow();
     if (windowShown("clip")) {
         drawClipPanel();
     }
@@ -1513,11 +1524,62 @@ void App::applyTimelineDock() {
     ImGui::SetNextWindowDockID(target, ImGuiCond_Always);
 }
 
+void App::applyTargetAnimations() {
+    const auto& targets = controlTargets();
+    for (const TargetAnimation& item : engine_.comp.animations) {
+        if (!item.anim.active()) {
+            continue;
+        }
+        const int index = controlTargetIndex(item.target);
+        if (index < 0 || targets[static_cast<size_t>(index)].kind == ControlKind::Trigger) {
+            continue;
+        }
+        const int layer = targets[static_cast<size_t>(index)].layer;
+        const int resolved = layer == kSelectedLayerTarget ? selectedLayer_ : layer;
+        const float value = evaluateAnimation(item.anim, engine_.targetAnimInput(item.anim, resolved));
+        control_.router().set(index, value, false);
+    }
+}
+
+void App::applyKeyBindings() {
+    const std::vector<KeyBinding>& bindings = settings_.keyBindings;
+    if (bindings.empty() || keyLearn_ >= 0) {
+        return;
+    }
+    static std::unordered_map<std::string, int> names;
+    if (names.empty()) {
+        for (int k = ImGuiKey_NamedKey_BEGIN; k < ImGuiKey_NamedKey_END; ++k) {
+            names.emplace(ImGui::GetKeyName(static_cast<ImGuiKey>(k)), k);
+        }
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    const float width = std::max(io.DisplaySize.x, 1.0f);
+    const float height = std::max(io.DisplaySize.y, 1.0f);
+    std::vector<KeyEvent> events(bindings.size());
+    for (size_t i = 0; i < bindings.size(); ++i) {
+        const KeyBinding& binding = bindings[i];
+        const auto found = names.find(binding.key);
+        if (found == names.end()) {
+            continue;
+        }
+        const ImGuiKey key = static_cast<ImGuiKey>(found->second);
+        const bool mods = io.KeyCtrl == binding.ctrl && io.KeyShift == binding.shift && io.KeyAlt == binding.alt;
+        KeyEvent& event = events[i];
+        event.pressed = mods && ImGui::IsKeyPressed(key, false);
+        event.released = ImGui::IsKeyReleased(key);
+        event.held = mods && ImGui::IsKeyDown(key);
+        event.axisX = std::clamp(io.MousePos.x / width, 0.0f, 1.0f);
+        event.axisY = std::clamp(1.0f - io.MousePos.y / height, 0.0f, 1.0f);
+    }
+    keyMapper_.apply(bindings, events, control_.router());
+}
+
 void App::handleShortcuts() {
     ImGuiIO& io = ImGui::GetIO();
     if (io.WantTextInput || shortcutCapture_ >= 0) {
         return;
     }
+    applyKeyBindings();
     for (int i = 0; i < kColumnCount; ++i) {
         if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_1 + i), false)) {
             if (io.KeyCtrl) {
@@ -1820,6 +1882,12 @@ void App::pasteSelection() {
             }
         }
         toast(tr("All effect slots of this layer are in use"));
+        break;
+    }
+    case editclip::Kind::Chain: {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        editclip::pasteChain(layer.fx, pasted);
+        toast(tr("Effects pasted"));
         break;
     }
     case editclip::Kind::None:

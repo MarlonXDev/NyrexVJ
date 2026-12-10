@@ -57,6 +57,8 @@
     "open.creator": "F2",
     "open.media": "F6",
     "open.shader": "F3",
+    "outputs.close": "Ctrl+Shift+D",
+    "outputs.identify": "Ctrl+Shift+I",
     "paste": "Ctrl+V",
     "pixelmap.delete": "Delete",
     "pixelmap.down": "Down",

@@ -2,6 +2,7 @@
 
 #include "control/control_targets.hpp"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,12 @@ struct MidiEvent {
     float value = 0.0f;
 };
 
+enum class MidiMode { Auto = 0, Toggle, Hold, Value, Relative, Cycle };
+constexpr int kMidiModeCount = 6;
+enum class MidiCycleOrder { Next = 0, Previous, Random };
+constexpr int kMidiCycleOrderCount = 3;
+constexpr size_t kMaxMidiCycleOptions = 32;
+
 struct MidiBinding {
     MidiKind kind = MidiKind::ControlChange;
     int channel = 0;
@@ -35,12 +42,32 @@ struct MidiBinding {
     std::string target;
     float low = 0.0f;
     float high = 1.0f;
+    MidiMode mode = MidiMode::Auto;
+    bool velocity = true;
+    float fixed = 1.0f;
+    float step = 0.02f;
+    int colorOff = 0;
+    int colorOn = 127;
+    int colorEmpty = 0;
+    MidiCycleOrder cycleOrder = MidiCycleOrder::Next;
+    std::vector<std::string> options;
 };
+
+struct MidiState {
+    std::map<size_t, float> raw;
+    std::map<size_t, bool> latched;
+    std::map<size_t, int> cycle;
+    unsigned long long random = 0x9E3779B97F4A7C15ull;
+};
+
+const char* midiModeName(MidiMode mode);
+MidiMode midiModeFromName(const std::string& name);
+int relativeSteps(int raw);
 
 MidiEvent decodeMidi(const MidiMessage& message);
 std::string describeMidi(const MidiMessage& message);
 
-bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router);
+bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state = nullptr);
 
 constexpr size_t kMaxProfileBytes = 256u * 1024u;
 constexpr size_t kMaxProfileBindings = 1024;

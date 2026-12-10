@@ -158,6 +158,18 @@ json playbackToJson(const ClipPlayback& playback) {
         }
         node["values"] = values;
     }
+    if (std::any_of(playback.cues.begin(), playback.cues.end(), [](double cue) { return cue >= 0.0; })) {
+        json cues = json::array();
+        for (const double cue : playback.cues) {
+            cues.push_back(cue >= 0.0 ? json(cue) : json(nullptr));
+        }
+        node["cues"] = cues;
+    }
+    if (playback.timecode > 0) {
+        node["timecode"] = playback.timecode;
+        node["timecodeOffset"] = playback.timecodeOffset;
+        node["timecodeDelay"] = playback.timecodeDelay;
+    }
     return node;
 }
 
@@ -179,6 +191,19 @@ ClipPlayback playbackFromJson(const json& node) {
             if (values[i].is_number()) {
                 const double value = values[i].get<double>();
                 playback.values[i] = std::isfinite(value) && std::fabs(value) <= 1.0e6 ? static_cast<float>(value) : kClipValueUnset;
+            }
+        }
+    }
+    playback.timecode = static_cast<int>(readNumber(node, "timecode", 0.0f, 0.0f, static_cast<float>(kClipTimecodeInputs)));
+    if (node.contains("timecodeOffset") && node["timecodeOffset"].is_number()) {
+        playback.timecodeOffset = node["timecodeOffset"].get<double>();
+    }
+    playback.timecodeDelay = static_cast<int>(readNumber(node, "timecodeDelay", 0.0f, static_cast<float>(-kMaxTimecodeDelayFrames), static_cast<float>(kMaxTimecodeDelayFrames)));
+    if (node.contains("cues") && node["cues"].is_array()) {
+        const json& cues = node["cues"];
+        for (size_t i = 0; i < cues.size() && i < playback.cues.size(); ++i) {
+            if (cues[i].is_number()) {
+                playback.cues[i] = cues[i].get<double>();
             }
         }
     }
@@ -242,6 +267,15 @@ json transportToJson(const ClipTransport& transport) {
     if (transport.alphaOff) {
         node["alphaOff"] = true;
     }
+    if (transport.target != ClipTarget::Own) {
+        node["target"] = clipTargetName(transport.target);
+    }
+    if (transport.persistent) {
+        node["persistent"] = true;
+    }
+    if (transport.routeFollow) {
+        node["routeFollow"] = true;
+    }
     return node;
 }
 
@@ -270,7 +304,35 @@ ClipTransport transportFromJson(const json& node) {
     transport.greenOff = readBool(node, "greenOff", false);
     transport.blueOff = readBool(node, "blueOff", false);
     transport.alphaOff = readBool(node, "alphaOff", false);
+    transport.target = clipTargetFromName(readString(node, "target"));
+    transport.persistent = readBool(node, "persistent", false);
+    transport.routeFollow = readBool(node, "routeFollow", false);
     return clampedTransport(transport, kColumnCount);
+}
+
+json pilotToJson(const ColumnPilot& pilot) {
+    json node;
+    node["on"] = pilot.on;
+    node["order"] = pilotOrderName(pilot.order);
+    node["timing"] = pilotTimingName(pilot.timing);
+    node["seconds"] = pilot.seconds;
+    node["beats"] = pilot.beats;
+    node["loop"] = pilot.loop;
+    return node;
+}
+
+ColumnPilot pilotFromJson(const json& node) {
+    ColumnPilot pilot;
+    if (!node.is_object()) {
+        return pilot;
+    }
+    pilot.on = readBool(node, "on", false);
+    pilot.order = pilotOrderFromName(readString(node, "order"));
+    pilot.timing = pilotTimingFromName(readString(node, "timing"));
+    pilot.seconds = readNumber(node, "seconds", 8.0f, kMinPilotSeconds, kMaxPilotSeconds);
+    pilot.beats = readNumber(node, "beats", 16.0f, kMinPilotBeats, kMaxPilotBeats);
+    pilot.loop = readBool(node, "loop", true);
+    return clampedPilot(pilot);
 }
 
 json groupsToJson(const std::array<LayerGroup, kGroupCount>& source) {
@@ -285,6 +347,9 @@ json groupsToJson(const std::array<LayerGroup, kGroupCount>& source) {
             entry["transform"] = transformToJson(group.transform);
         }
         entry["fx"] = effectsToJson(group.fx);
+        if (!(group.pilot == ColumnPilot{})) {
+            entry["pilot"] = pilotToJson(group.pilot);
+        }
         groups.push_back(entry);
     }
     return groups;
@@ -310,6 +375,9 @@ void groupsFromJson(const json& node, std::array<LayerGroup, kGroupCount>& resul
         }
         if (entry.contains("fx")) {
             effectsFromJson(entry["fx"], group.fx, warnings);
+        }
+        if (entry.contains("pilot")) {
+            group.pilot = pilotFromJson(entry["pilot"]);
         }
         group = clampedGroup(group);
     }
@@ -577,8 +645,9 @@ json layersToJson(const std::array<Layer, kLayerCount>& source) {
     for (const Layer& layer : source) {
         json entry;
         json cells = json::array();
-        for (int cell : layer.cells) {
-            if (cell >= 0 && cell < static_cast<int>(clips.size())) {
+        for (size_t c = 0; c < layer.cells.size(); ++c) {
+            const int cell = layer.cells[c];
+            if (cell >= 0 && cell < static_cast<int>(clips.size()) && layer.guestOf[c] == 0) {
                 cells.push_back(clips[static_cast<size_t>(cell)].name);
             } else {
                 cells.push_back(nullptr);
@@ -1077,6 +1146,20 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     doc["name"] = comp.name;
     doc["bpm"] = comp.bpm;
     doc["beatsPerBar"] = comp.beatsPerBar;
+    if (!(comp.columnPilot == ColumnPilot{})) {
+        doc["columnPilot"] = pilotToJson(comp.columnPilot);
+    }
+    if (!comp.animations.empty()) {
+        json list = json::array();
+        for (const TargetAnimation& item : comp.animations) {
+            json anim = json::parse(animationToJson(item.anim), nullptr, false);
+            if (anim.is_discarded()) {
+                continue;
+            }
+            list.push_back({{"target", item.target}, {"anim", anim}});
+        }
+        doc["animations"] = list;
+    }
     if (comp.autopilotSeed != 1u) {
         doc["autopilotSeed"] = comp.autopilotSeed;
     }
@@ -1190,6 +1273,24 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         auto seed = doc.find("autopilotSeed");
         if (seed != doc.end() && seed->is_number_unsigned() && seed->get<std::uint64_t>() <= 0xFFFFFFFFull) {
             result.autopilotSeed = static_cast<std::uint32_t>(seed->get<std::uint64_t>());
+        }
+    }
+    if (doc.contains("columnPilot")) {
+        result.columnPilot = pilotFromJson(doc["columnPilot"]);
+    }
+    if (doc.contains("animations") && doc["animations"].is_array()) {
+        for (const json& entry : doc["animations"]) {
+            if (!entry.is_object() || result.animations.size() >= kMaxTargetAnimations) {
+                continue;
+            }
+            const std::string target = readString(entry, "target");
+            const auto anim = entry.find("anim");
+            TargetAnimation item;
+            item.target = target.substr(0, 128);
+            if (item.target.empty() || anim == entry.end() || !animationFromJson(anim->dump(), item.anim)) {
+                continue;
+            }
+            result.animations.push_back(item);
         }
     }
     if (doc.contains("modulators")) {

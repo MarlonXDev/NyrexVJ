@@ -794,7 +794,7 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 void testScopes() {
     CHECK(sc::kGlobalActionCount == 15);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 79);
+    CHECK(sc::kActionCount == 81);
     const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     for (int i = 0; i < sc::kGlobalActionCount; ++i) {
         CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == legacy[i]);
@@ -833,7 +833,7 @@ void testScopes() {
         }
     }
     CHECK(total == static_cast<size_t>(sc::kActionCount));
-    CHECK(sc::actionsIn(sc::Scope::Global).size() == 27);
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 29);
     CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 6);
     CHECK(sc::actionsIn(sc::Scope::Node).size() == 13);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
@@ -856,7 +856,7 @@ void testEditorDefaults() {
         {"creator.undo", "Ctrl+Z"}, {"creator.redo", "Ctrl+Y"}, {"creator.save", "Ctrl+S"},
         {"creator.tool.select", "Q"}, {"creator.tool.move", "G"}, {"creator.tool.rotate", "R"}, {"creator.tool.scale", "S"}, {"creator.delete", "X"}, {"creator.duplicate", "Shift+D"},
         {"creator.add", "Shift+A"}, {"creator.view.reset", "Home"},
-        {"column.next", "Ctrl+Right"}, {"column.previous", "Ctrl+Left"}, {"layer.clear", "Ctrl+Delete"}, {"layers.clear", "Ctrl+Shift+Delete"}, {"crossfader.a", "Ctrl+Shift+Left"}, {"crossfader.b", "Ctrl+Shift+Right"}, {"crossfader.center", "Ctrl+Shift+Down"}, {"beat.resync", "Ctrl+B"}, {"open.creator", "F2"}, {"open.shader", "F3"}, {"window.timeline", "F4"}, {"open.media", "F6"},
+        {"column.next", "Ctrl+Right"}, {"column.previous", "Ctrl+Left"}, {"layer.clear", "Ctrl+Delete"}, {"layers.clear", "Ctrl+Shift+Delete"}, {"crossfader.a", "Ctrl+Shift+Left"}, {"crossfader.b", "Ctrl+Shift+Right"}, {"crossfader.center", "Ctrl+Shift+Down"}, {"beat.resync", "Ctrl+B"}, {"open.creator", "F2"}, {"open.shader", "F3"}, {"window.timeline", "F4"}, {"open.media", "F6"}, {"outputs.close", "Ctrl+Shift+D"}, {"outputs.identify", "Ctrl+Shift+I"},
         {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
         {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
     };

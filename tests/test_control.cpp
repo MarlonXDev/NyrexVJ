@@ -1,8 +1,11 @@
 #include "check.hpp"
+#include "control/key_map.hpp"
+#include "control/midi_feedback.hpp"
 
 #include "control/control_system.hpp"
 #include "control/osc_out.hpp"
 #include "core/settings.hpp"
+#include "core/stage_toolkit.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -27,7 +30,11 @@ public:
     void resync() override { ++resyncs; }
     bool blackout() const override { return blackoutOn; }
     void setBlackout(bool on) override { blackoutOn = on; }
+    int selectedLayer() const override { return selected; }
+    void jumpToCue(int layer, int cue) override { cues.emplace_back(layer, cue); }
+    std::vector<std::pair<int, int>> cues;
 
+    int selected = 0;
     std::vector<std::pair<int, int>> clips;
     std::vector<int> columns;
     std::vector<int> cleared;
@@ -1086,12 +1093,187 @@ void testPongUdp() {
 
 }
 
+void testSelectedLayerTargets() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    CHECK(index("selected/opacity") >= 0 && index("selected/fx/2/param/3") >= 0 && index("selected/clip/4") >= 0);
+    host.selected = 2;
+    CHECK(router.set(index("selected/opacity"), 0.25f, false));
+    CHECK(near(comp.layers[2].opacity, 0.25f) && near(comp.layers[0].opacity, 1.0f));
+    host.selected = 1;
+    router.set(index("selected/opacity"), 0.75f, false);
+    CHECK(near(comp.layers[1].opacity, 0.75f) && near(comp.layers[2].opacity, 0.25f));
+    CHECK(near(router.value(index("selected/opacity")), 0.75f));
+    router.set(index("selected/clip/4"), 1.0f, false);
+    CHECK(!host.clips.empty() && host.clips.back() == std::make_pair(1, 3));
+    router.set(index("selected/fx/1/opacity"), 0.4f, false);
+    CHECK(near(comp.layers[1].fx[0].opacity, 0.4f));
+    host.selected = 99;
+    router.set(index("selected/opacity"), 0.5f, false);
+    CHECK(near(comp.layers[kLayerCount - 1].opacity, 0.5f));
+    CHECK(controlTargets()[static_cast<size_t>(index("selected/opacity"))].layer == kSelectedLayerTarget);
+    host.selected = 2;
+    router.set(index("layer/1/cue/3"), 1.0f, false);
+    router.set(index("selected/cue/8"), 1.0f, false);
+    CHECK(host.cues.size() == 2 && host.cues[0] == std::make_pair(0, 2) && host.cues[1] == std::make_pair(2, 7));
+    CHECK(index("layer/4/cue/9") < 0);
+}
+
+void testMidiModes() {
+    Composition comp;
+    comp.layers[0].setCell(2, 0);
+    FakeHost host;
+    ControlRouter router(comp, host);
+    MidiState state;
+    std::vector<MidiBinding> bindings(1);
+    bindings[0].kind = MidiKind::Note;
+    bindings[0].number = 40;
+    bindings[0].target = "layer/1/opacity";
+    bindings[0].mode = MidiMode::Toggle;
+    applyMidi(bindings, decodeMidi({0x90, 40, 100}), router, &state);
+    CHECK(near(comp.layers[0].opacity, 1.0f));
+    applyMidi(bindings, decodeMidi({0x80, 40, 0}), router, &state);
+    applyMidi(bindings, decodeMidi({0x90, 40, 100}), router, &state);
+    CHECK(near(comp.layers[0].opacity, 0.0f));
+
+    bindings[0].mode = MidiMode::Value;
+    bindings[0].fixed = 0.3f;
+    applyMidi(bindings, decodeMidi({0x80, 40, 0}), router, &state);
+    applyMidi(bindings, decodeMidi({0x90, 40, 20}), router, &state);
+    CHECK(near(comp.layers[0].opacity, 0.3f));
+
+    bindings[0].mode = MidiMode::Hold;
+    bindings[0].low = 0.1f;
+    bindings[0].high = 0.9f;
+    applyMidi(bindings, decodeMidi({0x80, 40, 0}), router, &state);
+    applyMidi(bindings, decodeMidi({0x90, 40, 1}), router, &state);
+    CHECK(near(comp.layers[0].opacity, 0.9f));
+    applyMidi(bindings, decodeMidi({0x80, 40, 0}), router, &state);
+    CHECK(near(comp.layers[0].opacity, 0.1f));
+
+    bindings[0].mode = MidiMode::Auto;
+    bindings[0].low = 0.0f;
+    bindings[0].high = 1.0f;
+    bindings[0].velocity = false;
+    applyMidi(bindings, decodeMidi({0x90, 40, 10}), router, &state);
+    CHECK(near(comp.layers[0].opacity, 1.0f));
+
+    std::vector<MidiBinding> knob(1);
+    knob[0].kind = MidiKind::ControlChange;
+    knob[0].number = 21;
+    knob[0].target = "layer/2/opacity";
+    knob[0].mode = MidiMode::Relative;
+    knob[0].step = 0.1f;
+    comp.layers[1].opacity = 0.5f;
+    applyMidi(knob, decodeMidi({0xB0, 21, 2}), router, &state);
+    CHECK(near(comp.layers[1].opacity, 0.7f));
+    applyMidi(knob, decodeMidi({0xB0, 21, 127}), router, &state);
+    CHECK(near(comp.layers[1].opacity, 0.6f));
+    CHECK(relativeSteps(64) == 0 && relativeSteps(1) == 1 && relativeSteps(120) == -8);
+
+    std::vector<MidiBinding> cycle(1);
+    cycle[0].kind = MidiKind::Note;
+    cycle[0].number = 50;
+    cycle[0].mode = MidiMode::Cycle;
+    cycle[0].options = {"layer/1/clip/1", "layer/1/clip/2", "layer/1/clip/3"};
+    host.clips.clear();
+    MidiState cycleState;
+    for (int i = 0; i < 4; ++i) {
+        applyMidi(cycle, decodeMidi({0x90, 50, 100}), router, &cycleState);
+        applyMidi(cycle, decodeMidi({0x80, 50, 0}), router, &cycleState);
+    }
+    CHECK(host.clips.size() == 4 && host.clips[0].second == 1 && host.clips[1].second == 2 && host.clips[2].second == 0 && host.clips[3].second == 1);
+
+    const std::string text = bindingsToJson(cycle);
+    std::vector<MidiBinding> back;
+    CHECK(bindingsFromJson(text, back) && back.size() == 1 && back[0].mode == MidiMode::Cycle && back[0].options.size() == 3);
+    knob[0].colorEmpty = 3;
+    knob[0].colorOn = 21;
+    CHECK(bindingsFromJson(bindingsToJson(knob), back) && back[0].mode == MidiMode::Relative && near(back[0].step, 0.1f) && back[0].colorEmpty == 3 && back[0].colorOn == 21);
+
+    std::vector<MidiBinding> pads(2);
+    pads[0].kind = MidiKind::Note;
+    pads[0].number = 60;
+    pads[0].target = "layer/1/clip/3";
+    pads[0].colorEmpty = 0;
+    pads[0].colorOff = 5;
+    pads[0].colorOn = 21;
+    pads[1] = pads[0];
+    pads[1].number = 61;
+    pads[1].target = "layer/1/clip/4";
+    MidiFeedback feedback;
+    std::vector<MidiMessage> out;
+    feedback.compute(pads, router, out);
+    CHECK(out.size() == 2 && out[0].data1 == 60 && out[0].data2 == 5 && out[1].data1 == 61 && out[1].data2 == 0);
+    comp.layers[0].activeColumn = 2;
+    out.clear();
+    feedback.compute(pads, router, out);
+    CHECK(out.size() == 1 && out[0].data2 == 21);
+}
+
+void testKeyMap() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    std::vector<KeyBinding> keys(4);
+    keys[0].key = "A";
+    keys[0].target = "layer/1/opacity";
+    keys[0].mode = KeyMode::Hold;
+    keys[0].low = 0.2f;
+    keys[0].high = 0.8f;
+    keys[1].key = "B";
+    keys[1].target = "layer/2/clip/3";
+    keys[2].key = "C";
+    keys[2].target = "layer/3/opacity";
+    keys[2].mode = KeyMode::MouseX;
+    keys[3].key = "D";
+    keys[3].target = "layer/4/bypass";
+    keys[3].mode = KeyMode::Toggle;
+    KeyMapper mapper;
+    std::vector<KeyEvent> events(4);
+    events[0].pressed = true;
+    events[1].pressed = true;
+    events[2].held = true;
+    events[2].axisX = 0.25f;
+    events[3].pressed = true;
+    mapper.apply(keys, events, router);
+    CHECK(near(comp.layers[0].opacity, 0.8f));
+    CHECK(!host.clips.empty() && host.clips.back() == std::make_pair(1, 2));
+    CHECK(near(comp.layers[2].opacity, 0.25f));
+    CHECK(comp.layers[3].bypass);
+    events = std::vector<KeyEvent>(4);
+    events[0].released = true;
+    events[3].pressed = true;
+    mapper.apply(keys, events, router);
+    CHECK(near(comp.layers[0].opacity, 0.2f) && !comp.layers[3].bypass);
+    keys[1].ctrl = true;
+    const std::vector<KeyBinding> back = keyBindingsFromJson(keyBindingsToJson(keys));
+    CHECK(back == keys);
+    CHECK(keyBindingsFromJson("[{\"key\":\"\",\"target\":\"x\"},{\"key\":\"Q\"},7]").empty());
+}
+
+void testArtPollReply() {
+    const std::uint8_t poll[14] = {'A', 'r', 't', '-', 'N', 'e', 't', 0, 0x00, 0x20, 0, 14, 0, 0};
+    CHECK(isArtPoll(poll, sizeof(poll)));
+    CHECK(!isArtPoll(poll, 10));
+    const std::vector<std::uint8_t> reply = buildArtPollReply(0xC0A80105u, "NyrexVJ", "NyrexVJ DMX input", 0x123);
+    ArtNodeInfo node;
+    CHECK(parseArtPollReply(reply.data(), reply.size(), node));
+    CHECK(node.ip == "192.168.1.5" && node.shortName == "NyrexVJ" && node.longName == "NyrexVJ DMX input");
+    CHECK(node.inputs.size() == 1 && node.inputs[0] == 0x123 && node.outputs.empty());
+}
+
 int main() {
     testOscParser();
     testTargets();
     testEffectOpacityTarget();
     testSoundTargets();
     testRouter();
+    testSelectedLayerTargets();
+    testMidiModes();
+    testKeyMap();
+    testArtPollReply();
     testRouterValues();
     testOscOutCompose();
     testOscOutSettings();

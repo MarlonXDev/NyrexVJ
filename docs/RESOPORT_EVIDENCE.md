@@ -89,8 +89,8 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 | blend mode | `blend.50mask` | `50Mask` | - | approximate | none |
 | blend mode | `blend.rgb` | `RGB` | - | approximate | none |
 | effect type | `effect.transform_inserted` | `TransformEffect` | `17122039101699797593` | not supported | 7.22.4:59 |
-| effect type | `effect.text` | `TextEffect` | `742517306102898930` | not supported | 7.22.4:82 |
-| effect type | `effect.text_block` | `TextBlock` | `920556808353999712` | not supported | 7.22.4:166 |
+| effect type | `effect.text` | `TextEffect` | `742517306102898930` | approximate | 7.22.4:82 |
+| effect type | `effect.text_block` | `TextBlock` | `920556808353999712` | approximate | 7.22.4:166 |
 | effect type | `effect.ffgl` | `FFGLEffect` | - | not supported | 7.29.0:40 |
 | effect type | `effect.builtin_other` | (none in the files) | - | not supported | none |
 | effect setting | `effect.order` | `RenderPassChain` | - | approximate | 7.22.4:37 |
@@ -100,7 +100,7 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 | effect setting | `param.range` | `ParamRange` | - | approximate | 7.22.4:90 |
 | effect setting | `param.choice` | `ParamChoice` | - | not supported | 7.29.0:40 |
 | effect setting | `param.color` | `ParamColor` | - | not supported | 7.22.4:89 |
-| effect setting | `param.text` | `ParamText` | - | not supported | 7.22.4:84 |
+| effect setting | `param.text` | `ParamText` | - | approximate | 7.22.4:84 |
 | automation, generator and composition setting | `envelope.points` | `ModifierEnvelope` | - | not supported | 7.22.4:828 |
 | automation, generator and composition setting | `envelope.duration` | `DurationSource` | - | not supported | 7.22.4:816 |
 | automation, generator and composition setting | `envelope.phase` | `PhaseSourceTimeline` | - | not supported | 7.22.4:817 |

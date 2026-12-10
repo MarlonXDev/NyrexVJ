@@ -59,6 +59,40 @@ bool parseArtDmx(const std::uint8_t* data, size_t size, ArtDmxFrame& frame) {
     return true;
 }
 
+bool isArtPoll(const std::uint8_t* data, size_t size) {
+    return data != nullptr && size >= 14 && std::memcmp(data, "Art-Net", 8) == 0 && data[8] == 0x00 && data[9] == 0x20;
+}
+
+std::vector<std::uint8_t> buildArtPollReply(std::uint32_t ip, const std::string& shortName, const std::string& longName, int inputUniverse) {
+    std::vector<std::uint8_t> reply(239, 0);
+    std::memcpy(reply.data(), "Art-Net", 8);
+    reply[8] = 0x00;
+    reply[9] = 0x21;
+    reply[10] = static_cast<std::uint8_t>((ip >> 24) & 0xff);
+    reply[11] = static_cast<std::uint8_t>((ip >> 16) & 0xff);
+    reply[12] = static_cast<std::uint8_t>((ip >> 8) & 0xff);
+    reply[13] = static_cast<std::uint8_t>(ip & 0xff);
+    reply[14] = 0x36;
+    reply[15] = 0x19;
+    const int universe = std::clamp(inputUniverse, 0, kDmxInMaxUniverse);
+    reply[18] = static_cast<std::uint8_t>((universe >> 8) & 0x7f);
+    reply[19] = static_cast<std::uint8_t>((universe >> 4) & 0x0f);
+    reply[23] = 0xd0;
+    const auto put = [&](size_t at, size_t room, const std::string& text) {
+        const size_t count = std::min(text.size(), room - 1);
+        std::memcpy(reply.data() + at, text.data(), count);
+    };
+    put(26, 18, shortName);
+    put(44, 64, longName);
+    put(108, 64, "#0001 [0000] NyrexVJ ready");
+    reply[173] = 1;
+    reply[174] = 0x40;
+    reply[186] = static_cast<std::uint8_t>(universe & 0x0f);
+    reply[200] = 0x00;
+    reply[212] = 0x08;
+    return reply;
+}
+
 bool DmxBank::store(const ArtDmxFrame& frame) {
     if (frame.data == nullptr || frame.length < 1 || frame.length > kDmxInChannels) {
         return false;

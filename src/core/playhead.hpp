@@ -24,6 +24,19 @@ constexpr int kLoopModeCount = 5;
 constexpr float kMinRandomBeats = 0.25f;
 constexpr float kMaxRandomBeats = 64.0f;
 constexpr int kSyncBeatChoices = 11;
+constexpr int kCuePoints = 8;
+constexpr int kClipTimecodeInputs = 2;
+constexpr int kMaxTimecodeDelayFrames = 250;
+constexpr double kMaxTimecodeOffset = 86400.0;
+constexpr double kCueUnset = -1.0;
+
+constexpr std::array<double, kCuePoints> unsetCues() {
+    std::array<double, kCuePoints> cues{};
+    for (double& cue : cues) {
+        cue = kCueUnset;
+    }
+    return cues;
+}
 
 struct ClipPlayback {
     double in = 0.0;
@@ -34,6 +47,10 @@ struct ClipPlayback {
     float randomBeats = 1.0f;
     float randomDistance = 1.0f;
     std::array<float, kClipValueCount> values = unsetClipValues();
+    std::array<double, kCuePoints> cues = unsetCues();
+    int timecode = 0;
+    double timecodeOffset = 0.0;
+    int timecodeDelay = 0;
 
     bool operator==(const ClipPlayback&) const = default;
     bool isDefault() const { return *this == ClipPlayback{}; }
@@ -52,6 +69,7 @@ struct PlayRange {
 };
 
 PlayRange resolveRange(const ClipPlayback& playback, double duration, double framePeriod);
+double timecodeClipPosition(const ClipPlayback& playback, double timecodeSeconds, double fps, double duration);
 
 class Playhead {
 public:

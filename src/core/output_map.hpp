@@ -91,11 +91,15 @@ struct OutputMapping {
     bool flipX = false;
     bool flipY = false;
     bool fill = false;
+    bool blackBackground = false;
+    bool isKey = false;
     SliceMask mask;
     OutputColor sliceColor;
     SpatialMapping spatial;
     bool operator==(const OutputMapping&) const = default;
 };
+
+Vec2f snapMapPoint(Vec2f point, float grid, const std::vector<Vec2f>& anchors, float radius);
 
 struct OutputSlice {
     std::string name;

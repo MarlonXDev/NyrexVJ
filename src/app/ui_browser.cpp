@@ -436,6 +436,69 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             playback.out = position >= duration - period * 0.01 ? 0.0 : position;
         }
         ImGui::SetItemTooltip("%s", tr("Set from position"));
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Cue points"));
+        ImGui::SetItemTooltip("%s", tr("Cue points can also be jumped to with MIDI, OSC and DMX as Layer / Cue point 1 to 8."));
+        for (int cue = 0; cue < kCuePoints; ++cue) {
+            ImGui::SameLine();
+            ImGui::PushID(cue);
+            double& at = playback.cues[static_cast<size_t>(cue)];
+            const bool set = at >= 0.0;
+            if (set) {
+                ImGui::PushStyleColor(ImGuiCol_Button, ui::kAccentDim);
+            }
+            char label[8];
+            std::snprintf(label, sizeof(label), "%d", cue + 1);
+            if (ImGui::Button(label, ImVec2(ui::px(26.0f), 0.0f))) {
+                if (set) {
+                    player.scrubTo(std::min(at, duration));
+                } else {
+                    at = position;
+                }
+            }
+            if (set) {
+                ImGui::PopStyleColor();
+                ImGui::SetItemTooltip(tr("Cue %d at %s. Click to jump there, right click to move or remove it."), cue + 1, timecodeText(at).c_str());
+            } else {
+                ImGui::SetItemTooltip("%s", tr("Empty cue point. Click to set it at the current spot."));
+            }
+            if (ImGui::BeginPopupContextItem("##cueMenu")) {
+                if (ImGui::MenuItem(tr("Set here"))) {
+                    at = position;
+                }
+                if (ImGui::MenuItem(tr("Remove"), nullptr, false, set)) {
+                    at = kCueUnset;
+                }
+                ImGui::EndPopup();
+            }
+            ImGui::PopID();
+        }
+        {
+            const char* inputs[kClipTimecodeInputs + 1] = {tr("Off"), tr("Timecode 1"), tr("Timecode 2")};
+            int input = std::clamp(playback.timecode, 0, kClipTimecodeInputs);
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+            if (ImGui::Combo(trId("Follow timecode", "playTimecode"), &input, inputs, kClipTimecodeInputs + 1)) {
+                playback.timecode = input;
+            }
+            ImGui::SetItemTooltip("%s", tr("Timecode 1 is the timecode of the Sync window (LTC, MTC or network). Timecode 2 is the second LTC input. The clip jumps to the spot that matches the timecode and plays on from there."));
+            if (playback.timecode > 0) {
+                const double maxOffset = kMaxTimecodeOffset;
+                const double noOffset = 0.0;
+                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+                ImGui::DragScalar(trId("Starts at timecode", "playTcOffset"), ImGuiDataType_Double, &playback.timecodeOffset, 0.04f, &noOffset, &maxOffset, "%.2f s");
+                ImGui::SameLine();
+                const bool haveNow = playback.timecode == 1 ? sync_.timecodeActive() : sync_.ltc2Tracker().running();
+                ImGui::BeginDisabled(!haveNow);
+                if (ImGui::SmallButton(trId("Now", "playTcNow"))) {
+                    playback.timecodeOffset = playback.timecode == 1 ? sync_.timecodeSeconds() : sync_.ltc2Tracker().position();
+                }
+                ImGui::EndDisabled();
+                ImGui::SetItemTooltip("%s", tr("Takes the timecode that runs now as the start of the clip."));
+                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+                ImGui::SliderInt(trId("Delay in frames", "playTcDelay"), &playback.timecodeDelay, -kMaxTimecodeDelayFrames, kMaxTimecodeDelayFrames);
+                ImGui::SetItemTooltip("%s", tr("Moves the clip against the timecode, for example to make up for the delay of a projector or LED processor."));
+            }
+        }
         playback.in = std::clamp(playback.in, 0.0, std::max(duration - period, 0.0));
         if (playback.out > 0.0 && playback.out < playback.in + period) {
             playback.out = std::min(playback.in + period, duration);
@@ -600,6 +663,12 @@ const char* gridLabel(int grid) {
         return tr("2 bars");
     case static_cast<int>(QuantizeGrid::FourBars):
         return tr("4 bars");
+    case static_cast<int>(QuantizeGrid::EightBars):
+        return tr("8 bars");
+    case static_cast<int>(QuantizeGrid::SixteenBars):
+        return tr("16 bars");
+    case static_cast<int>(QuantizeGrid::ThirtyTwoBars):
+        return tr("32 bars");
     default:
         break;
     }
@@ -649,6 +718,29 @@ void App::drawTransportControls(Layer& layer, int column) {
         ImGui::SetItemTooltip("%s", tr("Launch quantize for this clip alone. Deck setting uses the one from the toolbar."));
         ImGui::Checkbox(tr("Ignore column trigger"), &transport.ignoreColumn);
         ImGui::SetItemTooltip("%s", tr("Column triggers skip this clip. Clicking or pressing the clip itself still starts it."));
+        const char* targetLabels[kClipTargetCount] = {tr("Own layer"), tr("Selected layer"), tr("First free layer")};
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (layer.guestOf[static_cast<size_t>(column)] != 0) {
+            ImGui::TextDisabled("%s", tr("This clip is a guest from another layer and goes away when it stops."));
+        } else if (ui::beginCombo(tr("Plays on"), targetLabels[static_cast<int>(transport.target)])) {
+            for (int t = 0; t < kClipTargetCount; ++t) {
+                if (ImGui::Selectable(targetLabels[t], static_cast<int>(transport.target) == t)) {
+                    transport.target = static_cast<ClipTarget>(t);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Own layer plays the clip where it is. Selected layer and First free layer put a copy into an empty cell of that layer for as long as it plays, which works well with Piano. When that layer has no empty cell, the clip plays on its own layer."));
+        {
+            const int clip = layer.cells[static_cast<size_t>(column)];
+            const std::vector<ClipDef>& library = clipLibrary();
+            if (clip >= 0 && clip < static_cast<int>(library.size()) && library[static_cast<size_t>(clip)].isRoute()) {
+                ImGui::Checkbox(tr("Follow the opacity and bypass of the source"), &transport.routeFollow);
+                ImGui::SetItemTooltip("%s", tr("Off: the routed picture shows even when its layer or group is at opacity 0 or bypassed. On: it fades and switches off with it."));
+            }
+        }
+        ImGui::Checkbox(tr("Keep playing on deck change"), &transport.persistent);
+        ImGui::SetItemTooltip("%s", tr("When the deck changes while this clip plays, it goes on at the same spot on the same layer of the new deck. It takes an empty cell there and leaves again when it stops."));
     }
     if (ui::section(tr("Clip mixing"))) {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
@@ -760,7 +852,39 @@ void App::drawTransportControls(Layer& layer, int column) {
         }
         ImGui::SetItemTooltip("%s", tr("The same seed gives the same random order after the same start. It is saved in the preset."));
     }
+    if (ui::section(tr("Column autopilot"))) {
+        ImGui::PushID("compPilot");
+        drawColumnPilot(engine_.comp.columnPilot, false);
+        ImGui::PopID();
+    }
     ImGui::PopID();
+}
+
+void App::drawColumnPilot(ColumnPilot& pilot, bool group) {
+    ImGui::Checkbox(tr("Play the columns by themselves"), &pilot.on);
+    ImGui::SetItemTooltip("%s", group ? tr("Starts the columns one after another, only on the layers of this group.") : tr("Starts the columns one after another on all layers, like a column trigger."));
+    ImGui::BeginDisabled(!pilot.on);
+    const char* orders[kPilotOrderCount] = {tr("Next"), tr("Previous"), tr("Random"), tr("Random, not the same"), tr("Random, each once")};
+    int order = static_cast<int>(pilot.order);
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ImGui::Combo(tr("Order"), &order, orders, kPilotOrderCount)) {
+        pilot.order = static_cast<PilotOrder>(std::clamp(order, 0, kPilotOrderCount - 1));
+    }
+    const char* timings[kPilotTimingCount] = {tr("Seconds"), tr("Beats"), tr("Longest clip"), tr("Shortest clip"), tr("Top clip"), tr("Bottom clip")};
+    int timing = static_cast<int>(pilot.timing);
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (ImGui::Combo(tr("Change after"), &timing, timings, kPilotTimingCount)) {
+        pilot.timing = static_cast<PilotTiming>(std::clamp(timing, 0, kPilotTimingCount - 1));
+    }
+    ImGui::SetItemTooltip("%s", tr("Longest, Shortest, Top and Bottom clip wait until that video has played once from In to Out. A column without a video uses the beats."));
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    if (pilot.timing == PilotTiming::Seconds) {
+        ImGui::DragFloat(tr("Seconds"), &pilot.seconds, 0.1f, kMinPilotSeconds, kMaxPilotSeconds, "%.1f s", ImGuiSliderFlags_AlwaysClamp);
+    } else {
+        ImGui::DragFloat(tr("Beats"), &pilot.beats, 0.25f, kMinPilotBeats, kMaxPilotBeats, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    }
+    ImGui::Checkbox(tr("Start again after the last column"), &pilot.loop);
+    ImGui::EndDisabled();
 }
 
 void App::assignClipToSelectedCell(int clip) {

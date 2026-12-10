@@ -43,7 +43,7 @@ routing::Plan Engine::planRouting(const std::array<int, kLayerCount>& clipOf, in
         }
         const int index = library[static_cast<size_t>(clip)].sceneIndex;
         if (index >= 0 && index < static_cast<int>(sources.size())) {
-            consumers.push_back(routing::Consumer{routing::ConsumerKind::Layer, l, sources[static_cast<size_t>(index)]});
+            consumers.push_back(routing::Consumer{routing::ConsumerKind::Layer, l, routing::resolveBelow(sources[static_cast<size_t>(index)], l)});
         }
     }
     if (deck == 0) {
@@ -128,8 +128,12 @@ void Engine::drawRouted(int sourceIndex, int instance, const RenderTarget& targe
         clearTransparent(target);
         return;
     }
-    const routing::Source& source = sources[static_cast<size_t>(sourceIndex)];
     const int deck = instance >= kLayerCount && instance < kLayerCount * 2 ? 1 : 0;
+    const routing::Source source = routing::resolveBelow(sources[static_cast<size_t>(sourceIndex)], ((instance % kLayerCount) + kLayerCount) % kLayerCount);
+    if (routing::slotOf(source) < 0) {
+        clearTransparent(target);
+        return;
+    }
     const RouteCapture& capture = routeCaptures_[static_cast<size_t>(deck)][static_cast<size_t>(routing::slotOf(source))];
     const unsigned long long wanted = source.previousFrame ? frameId_ - 1 : frameId_;
     int use = -1;

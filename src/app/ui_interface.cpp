@@ -575,6 +575,8 @@ void App::drawViewMenu() {
                 }
             }
             ImGui::Separator();
+            drawMonitorMenu();
+            ImGui::MenuItem(tr("Animations"), nullptr, &animationsOpen_);
             ImGui::BeginDisabled(hiddenWindows_.empty());
             if (ImGui::MenuItem(tr("Show all windows"))) {
                 showAllWindows();

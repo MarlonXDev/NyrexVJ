@@ -29,6 +29,10 @@ std::vector<Source> buildClipSources() {
         list.push_back(Source{SourceKind::Group, layers, true});
     }
     list.push_back(Source{SourceKind::Master, 0, true});
+    for (int group = 0; group < kGroupCount; ++group) {
+        list.push_back(Source{SourceKind::LayerGroup, group, true});
+    }
+    list.push_back(Source{SourceKind::Below, 0, false});
     return list;
 }
 
@@ -40,6 +44,9 @@ std::vector<Source> buildSenderChoices() {
     }
     for (int layers = 2; layers <= kLayerCount; ++layers) {
         list.push_back(Source{SourceKind::Group, layers, false});
+    }
+    for (int group = 0; group < kGroupCount; ++group) {
+        list.push_back(Source{SourceKind::LayerGroup, group, false});
     }
     return list;
 }
@@ -61,6 +68,10 @@ bool sourceRendered(const Source& source, const RenderedLayers& rendered) {
         return anyRendered(rendered, source.index);
     case SourceKind::Master:
         return true;
+    case SourceKind::LayerGroup:
+        return anyRendered(rendered, kLayerCount);
+    case SourceKind::Below:
+        return false;
     }
     return false;
 }
@@ -87,8 +98,25 @@ bool validSource(const Source& source) {
         return source.index >= 2 && source.index <= kLayerCount;
     case SourceKind::Master:
         return source.index == 0;
+    case SourceKind::LayerGroup:
+        return source.index >= 0 && source.index < kGroupCount;
+    case SourceKind::Below:
+        return source.index == 0 && !source.previousFrame;
     }
     return false;
+}
+
+Source resolveBelow(const Source& source, int layer) {
+    if (source.kind != SourceKind::Below) {
+        return source;
+    }
+    if (layer <= 0 || layer >= kLayerCount) {
+        return Source{SourceKind::Layer, -1, false};
+    }
+    if (layer == 1) {
+        return Source{SourceKind::Layer, 0, false};
+    }
+    return Source{SourceKind::Group, layer, false};
 }
 
 int slotOf(const Source& source) {
@@ -102,6 +130,10 @@ int slotOf(const Source& source) {
         return kLayerCount + (source.index - 2);
     case SourceKind::Master:
         return kSlotCount - 1;
+    case SourceKind::LayerGroup:
+        return kLayerGroupSlotBase + source.index;
+    case SourceKind::Below:
+        return -1;
     }
     return -1;
 }
@@ -111,9 +143,12 @@ Source sourceOfSlot(int slot) {
     if (slot >= 0 && slot < kLayerCount) {
         source.kind = SourceKind::Layer;
         source.index = slot;
-    } else if (slot >= kLayerCount && slot < kSlotCount - 1) {
+    } else if (slot >= kLayerCount && slot < kLayerGroupSlotBase) {
         source.kind = SourceKind::Group;
         source.index = slot - kLayerCount + 2;
+    } else if (slot >= kLayerGroupSlotBase && slot < kSlotCount - 1) {
+        source.kind = SourceKind::LayerGroup;
+        source.index = slot - kLayerGroupSlotBase;
     } else {
         source.kind = SourceKind::Master;
         source.index = 0;
@@ -132,7 +167,10 @@ bool includesLayer(const Source& source, int layer) {
     case SourceKind::Group:
         return layer >= 0 && layer < source.index;
     case SourceKind::Master:
+    case SourceKind::LayerGroup:
         return layer >= 0 && layer < kLayerCount;
+    case SourceKind::Below:
+        return false;
     }
     return false;
 }
@@ -149,6 +187,10 @@ std::string sourceName(const Source& source) {
         return prefix + "Group " + groupSpan(source.index);
     case SourceKind::Master:
         return prefix + "Master";
+    case SourceKind::LayerGroup:
+        return prefix + "Layer group " + std::to_string(source.index + 1);
+    case SourceKind::Below:
+        return "Effect clip: Layers below";
     }
     return "";
 }
@@ -189,6 +231,10 @@ std::string senderKey(const Source& source) {
         return "group1" + std::to_string(source.index);
     case SourceKind::Master:
         return "master";
+    case SourceKind::LayerGroup:
+        return "layergroup" + std::to_string(source.index + 1);
+    case SourceKind::Below:
+        return "master";
     }
     return "master";
 }
@@ -211,6 +257,10 @@ std::string senderLabel(const Source& source) {
         return "Group " + groupSpan(source.index);
     case SourceKind::Master:
         return "Master";
+    case SourceKind::LayerGroup:
+        return "Layer group " + std::to_string(source.index + 1);
+    case SourceKind::Below:
+        return "Layers below";
     }
     return "Master";
 }
@@ -274,7 +324,10 @@ Status classify(const Consumer& consumer, const RenderedLayers& rendered) {
         }
         break;
     case SourceKind::Master:
+    case SourceKind::LayerGroup:
         return Status::Cycle;
+    case SourceKind::Below:
+        return Status::Invalid;
     }
     return sourceRendered(source, rendered) ? Status::Ok : Status::Inactive;
 }

@@ -467,6 +467,15 @@ void testScopes() {
     CHECK(!scopeAllowsTarget(KnobScope::Layer, 0, "layer/10/opacity"));
     CHECK(scopeAllowsTarget(KnobScope::Master, 0, "mixer/crossfader"));
     CHECK(!scopeAllowsTarget(KnobScope::Master, 0, "macro/1"));
+    CHECK(scopeAllowsTarget(KnobScope::Clip, 2 * kColumnCount + 5, "layer/3/opacity"));
+    CHECK(!scopeAllowsTarget(KnobScope::Clip, 2 * kColumnCount + 5, "layer/2/opacity"));
+    CHECK(scopeAllowsTarget(KnobScope::Group, 1, "layer/4/speed") && !scopeAllowsTarget(KnobScope::Group, 1, "master/level"));
+    CHECK(knobScopeFromName(knobScopeName(KnobScope::Clip)) == KnobScope::Clip && knobScopeFromName("group") == KnobScope::Group);
+    Knob wide;
+    wide.scope = KnobScope::Clip;
+    wide.scopeIndex = 9999;
+    normalizeKnob(wide);
+    CHECK(wide.scopeIndex == kLayerCount * kColumnCount - 1);
 
     Knob deck;
     deck.scope = KnobScope::Deck;

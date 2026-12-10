@@ -172,9 +172,10 @@ void testNothingWithoutALineIsMapped() {
         CHECK(entry.accuracy == MapAccuracy::NotSupported);
     }
     CHECK(nameOnly == 23);
-    CHECK(!effectTableMapsAnything(effectRows()));
+    CHECK(effectTableMapsAnything(effectRows()));
     for (const EffectRow& row : effectRows()) {
-        CHECK(row.accuracy == MapAccuracy::NotSupported && row.params.empty());
+        const bool text = std::string(row.target) == "Text";
+        CHECK(row.accuracy == (text ? MapAccuracy::Approximate : MapAccuracy::NotSupported) && row.params.empty());
     }
     for (const EvidenceEntry& entry : evidenceEntries()) {
         if (entry.table == "effect type" || entry.table == "automation, generator and composition setting") {

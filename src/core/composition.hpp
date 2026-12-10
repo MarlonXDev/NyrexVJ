@@ -4,6 +4,7 @@
 #include "core/clip_transport.hpp"
 #include "core/knob.hpp"
 #include "audio/clip_audio_types.hpp"
+#include "core/column_pilot.hpp"
 #include "core/playhead.hpp"
 #include "core/transform.hpp"
 #include "scene3d/scene_world.hpp"
@@ -382,6 +383,7 @@ struct Layer {
     int maskMode = 0;
     bool triggerFirst = false;
     std::array<std::uint8_t, kColumnCount> cellColors{};
+    std::array<int, kColumnCount> guestOf{};
 
     Layer() { cells.fill(-1); }
     void setCell(size_t column, int clip) {
@@ -392,6 +394,7 @@ struct Layer {
             cellColors[column] = 0;
             labels.clear(column);
         }
+        guestOf[column] = 0;
         cells[column] = clip;
     }
     const std::string& labelFor(size_t column, const std::string& clipName) const {
@@ -418,6 +421,7 @@ struct LayerGroup {
     bool bypass = false;
     Transform transform;
     std::array<EffectSlot, kEffectSlots> fx;
+    ColumnPilot pilot;
     bool operator==(const LayerGroup&) const = default;
 };
 
@@ -451,6 +455,14 @@ struct DeckSettings {
     bool operator==(const DeckSettings&) const = default;
 };
 
+constexpr size_t kMaxTargetAnimations = 128;
+
+struct TargetAnimation {
+    std::string target;
+    ParamAnimation anim;
+    bool operator==(const TargetAnimation&) const = default;
+};
+
 struct Composition {
     std::string name = "Untitled";
     float bpm = 128.0f;
@@ -464,6 +476,8 @@ struct Composition {
     ClipAudioMix audioMix;
     std::array<AudioPluginSlot, kAudioFxBuses> audioPlugins;
     std::uint32_t autopilotSeed = 1;
+    ColumnPilot columnPilot;
+    std::vector<TargetAnimation> animations;
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};
     std::array<std::string, kDeckCount> deckNames;

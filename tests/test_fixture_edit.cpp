@@ -162,6 +162,20 @@ void testValidation() {
     CHECK(personalityValid(custom("Par", std::vector<PersonalityChannel>(16, role(ChannelRole::Red))), why));
     CHECK(!personalityValid(custom("Par", {role(ChannelRole::Red), role(ChannelRole::Fixed, 300)}), why));
 
+    CHECK(personalityValid(custom("Cmy", {role(ChannelRole::Cyan), role(ChannelRole::Magenta), role(ChannelRole::Yellow)}), why));
+    CHECK(personalityValid(custom("Lum", {role(ChannelRole::Luminance)}), why));
+    {
+        Personality cmy = custom("Cmy", {role(ChannelRole::Cyan), role(ChannelRole::Amber), role(ChannelRole::Luminance)});
+        cmy.gamma = 2.0f;
+        Personality back;
+        CHECK(personalityFromJson(personalityToJson(cmy), back) && back.gamma == 2.0f && back.channels[1].role == ChannelRole::Amber);
+        Personality wild = cmy;
+        wild.gamma = 99.0f;
+        normalizePersonality(wild);
+        CHECK(wild.gamma == kMaxFixtureGamma);
+        ChannelRole parsed = ChannelRole::Off;
+        CHECK(channelRoleFromName("magenta", parsed) && parsed == ChannelRole::Magenta);
+    }
     Personality dirty = custom("  Par\tone  ", {role(ChannelRole::Red, 77), role(ChannelRole::Fixed, 300)});
     normalizePersonality(dirty);
     CHECK(dirty.name == "Par one");

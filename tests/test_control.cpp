@@ -403,7 +403,7 @@ void testTargets() {
     CHECK(targets[static_cast<size_t>(index("layer/2/fx/3/opacity"))].kind == ControlKind::Continuous);
     CHECK(index("deck/16") >= 0);
     CHECK(index("deck/17") < 0);
-    CHECK(index("layer/5/opacity") < 0);
+    CHECK(index("layer/9/opacity") < 0);
     CHECK(index("layer/1/clip/8") >= 0);
     CHECK(index("") < 0);
     CHECK(targets[static_cast<size_t>(index("master/blackout"))].kind == ControlKind::Toggle);
@@ -440,9 +440,9 @@ void testSoundTargets() {
     FakeHost host;
     ControlRouter router(comp, host);
     CHECK(index("sound/layer/1/level") >= 0 && index("sound/layer/4/solo") >= 0 && index("sound/layer/3/mute") >= 0);
-    CHECK(index("sound/layer/0/level") < 0 && index("sound/layer/5/level") < 0);
+    CHECK(index("sound/layer/0/level") < 0 && index("sound/layer/9/level") < 0);
     CHECK(index("sound/group/1/level") >= 0 && index("sound/group/2/solo") >= 0);
-    CHECK(index("sound/group/3/level") < 0);
+    CHECK(index("sound/group/5/level") < 0);
     CHECK(index("sound/master/level") >= 0 && index("sound/master/mute") >= 0);
     CHECK(index("sound/master/solo") < 0);
     const auto& targets = controlTargets();

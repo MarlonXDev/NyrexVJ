@@ -260,9 +260,11 @@ void testPresets() {
         CHECK(warnings.empty());
         CHECK(sameComposition(preset, loaded));
         bool anyActive = false;
-        for (const nvj::Layer& layer : preset.layers) {
-            for (int cell : layer.cells) {
-                CHECK(cell >= 0);
+        for (int l = 0; l < nvj::kLayerCount; ++l) {
+            const nvj::Layer& layer = preset.layers[static_cast<size_t>(l)];
+            for (int c = 0; c < nvj::kColumnCount; ++c) {
+                const bool shown = l < preset.layerCount && c < preset.columnCount;
+                CHECK(shown ? layer.cells[static_cast<size_t>(c)] >= 0 : layer.cells[static_cast<size_t>(c)] < 0);
             }
             anyActive = anyActive || layer.activeColumn >= 0;
         }

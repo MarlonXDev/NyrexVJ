@@ -4120,6 +4120,9 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
         }
         eff.opacity = std::clamp(eff.opacity, 0.0f, 1.0f) * std::clamp(layer.mix, 0.0f, 1.0f);
         eff.scale = std::clamp(eff.scale, 0.25f, 4.0f);
+        if (layer.group >= 1 && layer.group <= kGroupCount) {
+            eff.speed *= std::clamp(comp.groups[static_cast<size_t>(layer.group - 1)].speed, 0.1f, 4.0f);
+        }
         eff.speed = std::clamp(eff.speed, 0.1f, 6.0f);
         eff.grade.hue = std::clamp(eff.grade.hue, -0.5f, 0.5f);
         eff.grade.brightness = std::clamp(eff.grade.brightness, -0.5f, 0.5f);
@@ -4558,7 +4561,7 @@ bool Engine::switchDeck(int index) {
             if (layer.locked) {
                 continue;
             }
-            column = guestColumn(layer.cells.data(), kColumnCount, item.column);
+            column = guestColumn(layer.cells.data(), std::clamp(comp.columnCount, 1, kColumnCount), item.column);
             if (column < 0) {
                 continue;
             }
@@ -4957,6 +4960,7 @@ void Engine::serviceAutopilot() {
         view.triggers = triggerCounts_[i];
         view.clock = layerClock_[i];
         view.cells = layer.cells.data();
+        view.columns = comp.columnCount;
         if (!view.playing) {
             continue;
         }
@@ -5072,7 +5076,7 @@ bool Engine::routeClipTarget(int& layer, int& column) {
     if (host >= 0) {
         playing[static_cast<size_t>(host)] = false;
     }
-    const int dest = clipTargetLayer(transport.target, layer, selectedLayer, playing.data(), kLayerCount);
+    const int dest = clipTargetLayer(transport.target, layer, selectedLayer, playing.data(), std::clamp(comp.layerCount, 1, kLayerCount));
     if (dest == layer) {
         return false;
     }
@@ -5087,7 +5091,7 @@ bool Engine::routeClipTarget(int& layer, int& column) {
         if (target.locked) {
             return false;
         }
-        col = guestColumn(target.cells.data(), kColumnCount, column);
+        col = guestColumn(target.cells.data(), std::clamp(comp.columnCount, 1, kColumnCount), column);
         if (col < 0) {
             return false;
         }
@@ -6337,12 +6341,19 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
     for (const Layer& layer : layers) {
         anySolo = anySolo || layer.solo;
     }
+    bool anyGroupSolo = false;
+    for (const LayerGroup& group : groups) {
+        anyGroupSolo = anyGroupSolo || group.solo;
+    }
+    const auto groupHidden = [&](const Layer& layer) {
+        return anyGroupSolo && !(layer.group >= 1 && layer.group <= kGroupCount && groups[static_cast<size_t>(layer.group - 1)].solo);
+    };
 
     std::array<int, kLayerCount> clipOf{};
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = layers[static_cast<size_t>(l)];
         int clipIndex = -1;
-        if (!layer.bypass && !(anySolo && !layer.solo) && layer.activeColumn >= 0) {
+        if (!layer.bypass && !(anySolo && !layer.solo) && !groupHidden(layer) && layer.activeColumn >= 0) {
             clipIndex = layer.cells[static_cast<size_t>(layer.activeColumn)];
         }
         if (clipIndex < 0 || clipIndex >= static_cast<int>(clips_.size()) || !ensureClip(static_cast<size_t>(clipIndex))) {

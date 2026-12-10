@@ -5,6 +5,7 @@
 #include "core/preset.hpp"
 #include "scene3d/scene_doc.hpp"
 
+#include <memory>
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -13,7 +14,8 @@ namespace nvj {
 
 void App::restoreAutosave(const AutosaveEntry& entry) {
     std::string text;
-    Composition comp;
+    auto compStore = std::make_unique<Composition>();
+    Composition& comp = *compStore;
     std::string error;
     if (!readWholeFile(entry.path, text) || !compositionFromJson(text, comp, error)) {
         toast(tr("This autosave could not be read"));

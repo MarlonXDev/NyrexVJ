@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 
+#include <memory>
 #include <imgui.h>
 
 #include <algorithm>
@@ -109,7 +110,8 @@ void App::startRoutingDemo() {
     if (base < 0 || group < 0 || feedback < 0) {
         return;
     }
-    Composition demo;
+    auto demoStore = std::make_unique<Composition>();
+    Composition& demo = *demoStore;
     demo.layers[0].setCell(0, base);
     demo.layers[0].activeColumn = 0;
     demo.layers[1].setCell(0, other);

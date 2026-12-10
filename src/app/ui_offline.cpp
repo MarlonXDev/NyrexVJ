@@ -9,6 +9,7 @@
 #include "render/clip_library.hpp"
 #include "render/media_player.hpp"
 
+#include <memory>
 #include <imgui.h>
 
 #include <algorithm>
@@ -212,7 +213,8 @@ void App::renderClipToFile(int layerIndex, int column) {
         toast(tr("The selected cell is empty"));
         return;
     }
-    Composition only = engine_.comp;
+    auto onlyStore = std::make_unique<Composition>(engine_.comp);
+    Composition& only = *onlyStore;
     for (int l = 0; l < kLayerCount; ++l) {
         Layer& layer = only.layers[static_cast<size_t>(l)];
         if (l != layerIndex) {

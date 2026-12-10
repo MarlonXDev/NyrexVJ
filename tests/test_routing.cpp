@@ -31,7 +31,7 @@ Consumer senderConsumer(int index, const Source& source) {
 }
 
 void testSlots() {
-    CHECK(kSlotCount == 10);
+    CHECK(kSlotCount == 20);
     std::set<int> seen;
     for (int slot = 0; slot < kSlotCount; ++slot) {
         const Source source = sourceOfSlot(slot);
@@ -74,13 +74,13 @@ void testGroups() {
     CHECK(groupLastLayer(Source{SourceKind::Layer, 1, false}) == -1);
     CHECK(includesLayer(Source{SourceKind::Layer, 1, false}, 1));
     CHECK(!includesLayer(Source{SourceKind::Layer, 1, false}, 0));
-    CHECK(includesLayer(Source{SourceKind::Master, 0, false}, 3));
-    CHECK(!includesLayer(Source{SourceKind::Master, 0, false}, 4));
+    CHECK(includesLayer(Source{SourceKind::Master, 0, false}, 7));
+    CHECK(!includesLayer(Source{SourceKind::Master, 0, false}, 8));
 }
 
 void testNames() {
     const std::vector<Source>& list = clipSources();
-    CHECK(list.size() == 16);
+    CHECK(list.size() == 34);
     std::set<std::string> names;
     std::set<int> slots;
     for (size_t i = 0; i < list.size(); ++i) {
@@ -104,20 +104,20 @@ void testNames() {
     CHECK(sourceName(Source{SourceKind::Layer, 9, false}).empty());
     Source none;
     CHECK(!parseSourceName("", none));
-    CHECK(!parseSourceName("Route: Layer 4", none));
+    CHECK(!parseSourceName("Route: Layer 8", none));
     CHECK(!parseSourceName("Route: Master", none));
     CHECK(!parseSourceName("route: layer 1", none));
     CHECK(!parseSourceName("Route: Layer 1 ", none));
     CHECK(!parseSourceName("Spout Input 1", none));
-    CHECK(clipSourceIndex(Source{SourceKind::Layer, 3, false}) == -1);
+    CHECK(clipSourceIndex(Source{SourceKind::Layer, 7, false}) == -1);
     CHECK(clipSourceIndex(Source{SourceKind::Master, 0, false}) == -1);
     int same = 0;
     int feedback = 0;
     for (const Source& source : list) {
         (source.previousFrame ? feedback : same)++;
     }
-    CHECK(same == 6);
-    CHECK(feedback == 10);
+    CHECK(same == 14);
+    CHECK(feedback == 20);
     CHECK(resolveBelow(Source{SourceKind::Below, 0, false}, 3) == (Source{SourceKind::Group, 3, false}));
     CHECK(resolveBelow(Source{SourceKind::Below, 0, false}, 1) == (Source{SourceKind::Layer, 0, false}));
     CHECK(slotOf(resolveBelow(Source{SourceKind::Below, 0, false}, 0)) == -1);
@@ -125,7 +125,7 @@ void testNames() {
 
 void testSenderKeys() {
     const std::vector<Source>& choices = senderChoices();
-    CHECK(choices.size() == 10);
+    CHECK(choices.size() == 20);
     std::set<std::string> keys;
     for (const Source& source : choices) {
         CHECK(validSource(source));
@@ -150,10 +150,10 @@ void testSenderKeys() {
     Source parsed;
     CHECK(!parseSenderKey("", parsed));
     CHECK(!parseSenderKey("Master", parsed));
-    CHECK(!parseSenderKey("layer5", parsed));
+    CHECK(!parseSenderKey("layer9", parsed));
     CHECK(!parseSenderKey("layer0", parsed));
     CHECK(!parseSenderKey("group11", parsed));
-    CHECK(!parseSenderKey("group15", parsed));
+    CHECK(!parseSenderKey("group19", parsed));
     CHECK(!parseSenderKey(std::string(5000, 'x'), parsed));
     CHECK(std::string(senderName(SenderKind::Spout)) == "Spout");
     CHECK(std::string(senderName(SenderKind::Ndi)) == "NDI");
@@ -161,7 +161,7 @@ void testSenderKeys() {
 }
 
 void testClassifyLayers() {
-    const RenderedLayers all = rendering(15);
+    const RenderedLayers all = rendering(255);
     for (int consumer = 0; consumer < kLayerCount; ++consumer) {
         for (int source = 0; source < kLayerCount; ++source) {
             const Status same = classify(layerConsumer(consumer, Source{SourceKind::Layer, source, false}), all);
@@ -223,7 +223,7 @@ void testClassifySenders() {
             CHECK(status == (expected ? Status::Ok : Status::Inactive));
         }
         CHECK(classify(senderConsumer(0, Source{SourceKind::Layer, 0, true}), rendered) == Status::Invalid);
-        CHECK(classify(senderConsumer(0, Source{SourceKind::Group, 7, false}), rendered) == Status::Invalid);
+        CHECK(classify(senderConsumer(0, Source{SourceKind::Group, 9, false}), rendered) == Status::Invalid);
     }
 }
 
@@ -236,7 +236,7 @@ void testLatency() {
 }
 
 void testPlan() {
-    const RenderedLayers all = rendering(15);
+    const RenderedLayers all = rendering(255);
     const Plan empty = makePlan({}, all);
     CHECK(!empty.any());
     CHECK(empty.consumers.empty());
@@ -469,7 +469,7 @@ void testCache() {
 }
 
 void testSwitchingKeepsInvariants() {
-    const RenderedLayers all = rendering(15);
+    const RenderedLayers all = rendering(255);
     const std::vector<Source>& list = clipSources();
     CacheTracker cache;
     std::uint64_t frame = 0;

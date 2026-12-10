@@ -89,7 +89,7 @@ json layerJson(const Snapshot& snapshot, int index) {
         node["activeColumn"] = nullptr;
     }
     node["clips"] = json::array();
-    for (int column = 0; column < kColumns; ++column) {
+    for (int column = 0; column < std::clamp(snapshot.columnCount, 1, kColumns); ++column) {
         json cell;
         cell["column"] = column + 1;
         cell["clip"] = nameOrNull(snapshot, layer.cells[static_cast<size_t>(column)]);
@@ -142,8 +142,8 @@ json statusJson(const Snapshot& snapshot) {
     node["output"]["width"] = snapshot.width;
     node["output"]["height"] = snapshot.height;
     node["audioActive"] = snapshot.audioActive;
-    node["layers"] = kLayers;
-    node["columns"] = kColumns;
+    node["layers"] = std::clamp(snapshot.layerCount, 1, kLayers);
+    node["columns"] = std::clamp(snapshot.columnCount, 1, kColumns);
     node["decks"] = kDecks;
     return node;
 }

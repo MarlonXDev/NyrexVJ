@@ -1529,6 +1529,7 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         }
     }
     const int layerTotal = std::max(static_cast<int>(doc.layers.size()), doc.declaredLayers);
+    int highestColumn = -1;
     report.layersSkipped = std::max(0, layerTotal - kLayerCount);
     report.columnsSkipped = std::max(0, doc.declaredColumns - kColumnCount);
     const int deckTotal = std::max(static_cast<int>(doc.decks.size()), doc.declaredDecks);
@@ -1671,6 +1672,9 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         if (clip.deck < 0 || clip.deck >= kDeckCount || clip.deck >= deckLimit) {
             addCell(clip, CellState::Outside, std::string(), nullptr, false);
             continue;
+        }
+        if (clip.layer >= 0 && clip.layer < kLayerCount && clip.column >= 0 && clip.column < kColumnCount) {
+            highestColumn = std::max(highestColumn, clip.column);
         }
         if (!deckChosen(clip.deck)) {
             ++report.clipsDeselected;
@@ -1823,6 +1827,8 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         comp.deckUsed[0] = true;
         comp.decks[0] = decks[0];
     }
+    comp.layerCount = std::clamp(layerTotal, kDefaultLayerCount, kLayerCount);
+    comp.columnCount = std::clamp(std::max(doc.declaredColumns, highestColumn + 1), kDefaultColumnCount, kColumnCount);
     restoreDeck(comp, comp.decks[0]);
     comp.activeDeck = 0;
     normalizeDecks(comp);
@@ -1863,6 +1869,10 @@ MergeResult mergeDecks(nvj::Composition& target, const nvj::Composition& importe
         target.deckUsed[static_cast<size_t>(slot)] = true;
         out.slots.push_back(slot);
         ++out.decksPlaced;
+    }
+    if (out.decksPlaced > 0) {
+        target.layerCount = std::clamp(std::max(target.layerCount, imported.layerCount), 1, kLayerCount);
+        target.columnCount = std::clamp(std::max(target.columnCount, imported.columnCount), 1, kColumnCount);
     }
     return out;
 }
@@ -1934,15 +1944,15 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
     add("empty decks kept with their name", Fidelity::Exact, report.decksEmpty, "");
     add("decks", Fidelity::NotSupported, report.decksSkipped, "NyrexVJ has 16 decks");
     add("decks", Fidelity::NotSupported, report.decksDeselected, "left out by the choice made before the import");
-    add("columns", Fidelity::NotSupported, report.columnsSkipped, "NyrexVJ has 8 columns, the clips beyond them are listed as outside");
+    add("columns", Fidelity::NotSupported, report.columnsSkipped, "NyrexVJ has 16 columns, the clips beyond them are listed as outside");
     const int layersTaken = std::min(static_cast<int>(doc.layers.size()), kLayerCount);
     add("layers (blend and opacity)", Fidelity::Exact, layersTaken, "");
-    add("layers", Fidelity::NotSupported, report.layersSkipped, "NyrexVJ has 4 layers");
+    add("layers", Fidelity::NotSupported, report.layersSkipped, "NyrexVJ has 8 layers");
     add("layer blend mode", Fidelity::Exact, report.layerBlendsMapped - report.layerBlendsNameOnly, "");
     add("layer blend mode (name only)", Fidelity::Approximate, report.layerBlendsNameOnly, "the blend mode is taken over by its name, but no real Resolume file holds a blend mixer of this name, so the spelling and the look were not seen (RESOPORT_EVIDENCE.md)");
     add("layer groups (membership, blend mode, opacity)", Fidelity::Exact, report.groupsTaken, "");
-    add("layer groups", Fidelity::NotSupported, report.groupsSkipped, "NyrexVJ has 2 groups, or no layer of the group is one of the 4 layers NyrexVJ has");
-    add("layers in a group", Fidelity::NotSupported, report.layersGroupLost, "the group is beyond the 2 groups NyrexVJ has, the layer stays outside a group");
+    add("layer groups", Fidelity::NotSupported, report.groupsSkipped, "NyrexVJ has 4 groups, or no layer of the group is one of the 8 layers NyrexVJ has");
+    add("layers in a group", Fidelity::NotSupported, report.layersGroupLost, "the group is beyond the 4 groups NyrexVJ has, the layer stays outside a group");
     add("layer blend mode", Fidelity::Approximate, static_cast<int>(report.unknownBlends.size()), "the blend mode has no known counterpart, Normal is used");
     add("media clips", Fidelity::Exact, report.clipsImported, "");
     add("clip names", Fidelity::Exact, report.labelsKept, "the name from Resolume is shown on the cell, the media file keeps its own name");
@@ -1957,7 +1967,7 @@ std::vector<Classification> classify(const Document& doc, const Report& report) 
         out.push_back(Classification{"file version", Fidelity::Approximate, 1, doc.adapter.note});
     }
     add("media clips", Fidelity::NotSupported, report.clipsUnsupported, "the file type cannot be played by NyrexVJ");
-    add("media clips", Fidelity::NotSupported, report.clipsSkippedPosition, "the cell lies outside the 4 layers and 8 columns");
+    add("media clips", Fidelity::NotSupported, report.clipsSkippedPosition, "the cell lies outside the 8 layers and 16 columns");
     add("generator clips", Fidelity::NotSupported, report.clipsGenerator, "no verified counterpart, the parameters of a Resolume generator are not known");
     add("text generator clips", Fidelity::Approximate, report.clipsText, "taken over as a text clip with the text of the file; the font, size, position, rotation, colour and outline of the Resolume text are not verified, the text clip uses the defaults of NyrexVJ");
     add("text generator clips", Fidelity::NotSupported, report.textClipsHeldBack, "the text would become a text clip, which only happens when approximate values are switched on");

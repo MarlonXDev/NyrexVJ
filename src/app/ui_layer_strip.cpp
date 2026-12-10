@@ -6,6 +6,7 @@
 #include "audio/clip_audio_types.hpp"
 #include "control/control_targets.hpp"
 #include "core/clip_transport.hpp"
+#include "core/composition_shape.hpp"
 
 #include <imgui_internal.h>
 
@@ -475,6 +476,49 @@ void App::drawLayerStripMenu(int row) {
         layer.folded = !layer.folded;
     }
     ImGui::SetItemTooltip("%s", tr("A folded layer takes less room in the grid. A double click on the layer name folds and unfolds it too."));
+    {
+        Composition& comp = engine_.comp;
+        clampShape(comp);
+        const bool room = comp.layerCount < kLayerCount;
+        if (ImGui::MenuItem(tr("Insert a layer above"), nullptr, false, room)) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (insertLayer(comp, row + 1)) {
+                selectedLayer_ = row + 1;
+            }
+        }
+        if (ImGui::MenuItem(tr("Insert a layer below"), nullptr, false, room)) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (insertLayer(comp, row)) {
+                selectedLayer_ = row;
+            }
+        }
+        if (ImGui::MenuItem(tr("Duplicate this layer"), nullptr, false, room)) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (duplicateLayer(comp, row)) {
+                selectedLayer_ = row + 1;
+            }
+        }
+        if (ImGui::MenuItem(tr("Move up"), nullptr, false, row + 1 < comp.layerCount)) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (moveLayer(comp, row, row + 1)) {
+                selectedLayer_ = row + 1;
+            }
+        }
+        if (ImGui::MenuItem(tr("Move down"), nullptr, false, row > 0)) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (moveLayer(comp, row, row - 1)) {
+                selectedLayer_ = row - 1;
+            }
+        }
+        if (ImGui::MenuItem(tr("Remove this layer"), nullptr, false, comp.layerCount > 1)) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            engine_.clearLayer(row);
+            if (removeLayer(comp, row)) {
+                selectedLayer_ = std::clamp(selectedLayer_, 0, comp.layerCount - 1);
+            }
+        }
+        ImGui::SetItemTooltip(tr("A composition has 1 to %d layers. Controllers and shortcuts follow the position, so Layer 2 is always the second layer from the bottom."), kLayerCount);
+    }
     ImGui::Separator();
     if (ImGui::MenuItem(tr("Stop clip"))) {
         engine_.clearLayer(row);

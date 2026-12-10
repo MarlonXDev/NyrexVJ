@@ -1,4 +1,5 @@
 #include "app/api_system.hpp"
+#include <memory>
 #include <filesystem>
 #include "nyrexvj_build_info.h"
 
@@ -262,6 +263,8 @@ std::shared_ptr<const api::Snapshot> ApiSystem::buildSnapshot(float fps) {
         snapshot->deckNames[static_cast<size_t>(deck)] = limitName(deckDisplayName(comp, deck));
         snapshot->deckUsed[static_cast<size_t>(deck)] = comp.deckUsed[static_cast<size_t>(deck)];
     }
+    snapshot->layerCount = std::clamp(comp.layerCount, 1, api::kLayers);
+    snapshot->columnCount = std::clamp(comp.columnCount, 1, api::kColumns);
     for (int layer = 0; layer < api::kLayers; ++layer) {
         const Layer& source = comp.layers[static_cast<size_t>(layer)];
         api::LayerInfo& info = snapshot->layers[static_cast<size_t>(layer)];
@@ -380,7 +383,8 @@ api::Result ApiSystem::execute(const api::Command& command) {
         return result;
     }
     case api::CommandType::LoadUserPreset: {
-        Composition comp;
+        auto compStore = std::make_unique<Composition>();
+        Composition& comp = *compStore;
         std::string error;
         if (!parseUserPreset(command.name, command.text, comp, error)) {
             result.status = 422;

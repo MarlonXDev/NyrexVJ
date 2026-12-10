@@ -262,6 +262,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/column_pilot.cpp
     src/core/key_binding.cpp
     src/core/wav_writer.cpp
+    src/core/composition_shape.cpp
     src/core/text_layout.cpp
     src/core/generator_files.cpp
     src/core/text_doc.cpp

@@ -148,7 +148,7 @@ void testUnits() {
     comp.layers[2].group = 1;
     comp.layers[3].group = 2;
     count = mixUnits(comp.layers, units);
-    CHECK(count == 3);
+    CHECK(count == kLayerCount - 1);
     CHECK(units[0].group == 1 && units[0].count == 2 && units[0].layers[0] == 0 && units[0].layers[1] == 2);
     CHECK(units[1].group == 0 && units[1].count == 1 && units[1].layers[0] == 1);
     CHECK(units[2].group == 2 && units[2].count == 1 && units[2].layers[0] == 3);
@@ -173,7 +173,7 @@ void testUnits() {
     mixed.layers[1].group = 1;
     mixed.layers[3].group = 1;
     count = mixUnits(mixed.layers, units);
-    CHECK(count == 3);
+    CHECK(count == kLayerCount - 1);
     CHECK(units[0].group == 0 && units[0].layers[0] == 0);
     CHECK(units[1].group == 1 && units[1].count == 2 && units[1].layers[0] == 1 && units[1].layers[1] == 3);
     CHECK(units[2].group == 0 && units[2].layers[0] == 2);

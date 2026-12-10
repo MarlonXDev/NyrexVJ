@@ -742,6 +742,15 @@ private:
     void serviceColumnPilots();
     double columnClipSeconds(int column, int group);
     void triggerGroupColumn(int group, int column);
+
+public:
+    void triggerGroupColumnNow(int group, int column) {
+        if (group >= 0 && group < kGroupCount && column >= 0 && column < kColumnCount) {
+            triggerGroupColumn(group, column);
+        }
+    }
+
+private:
     void armAutopilot(int layer, bool automatic);
     RenderTarget* renderDeck(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing = nullptr);
     bool ensureMixTargets(bool groups);

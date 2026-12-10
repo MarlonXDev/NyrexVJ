@@ -52,7 +52,7 @@ std::map<std::string, json> statusMap(const Snapshot& snapshot) {
 
 std::map<std::string, json> layersMap(const Snapshot& snapshot) {
     std::map<std::string, json> map;
-    for (int layer = 0; layer < kLayers; ++layer) {
+    for (int layer = 0; layer < std::clamp(snapshot.layerCount, 1, kLayers); ++layer) {
         json node = layerJson(snapshot, layer);
         node.erase("index");
         map[std::to_string(layer + 1)] = std::move(node);

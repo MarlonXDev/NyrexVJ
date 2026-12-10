@@ -11,9 +11,9 @@
 namespace nvj {
 
 constexpr int kAudioFxVersion = 1;
-constexpr int kAudioFxGroupBuses = 2;
+constexpr int kAudioFxGroupBuses = 4;
 constexpr int kAudioFxMasterBus = kAudioFxGroupBuses;
-constexpr int kAudioFxLayerBuses = 4;
+constexpr int kAudioFxLayerBuses = 8;
 constexpr int kAudioFxLayerBusBase = kAudioFxMasterBus + 1;
 constexpr int kAudioFxBuses = kAudioFxLayerBusBase + kAudioFxLayerBuses;
 

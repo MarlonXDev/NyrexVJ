@@ -135,7 +135,7 @@ const std::array<const char*, kAudioFxParamCount> kSuffixes = {
     "reverb/mix",
 };
 
-const std::array<const char*, kAudioFxBuses> kPrefixes = {"sound/group/1/fx/", "sound/group/2/fx/", "sound/master/fx/", "sound/layer/1/fx/", "sound/layer/2/fx/", "sound/layer/3/fx/", "sound/layer/4/fx/"};
+const std::array<const char*, kAudioFxBuses> kPrefixes = {"sound/group/1/fx/", "sound/group/2/fx/", "sound/group/3/fx/", "sound/group/4/fx/", "sound/master/fx/", "sound/layer/1/fx/", "sound/layer/2/fx/", "sound/layer/3/fx/", "sound/layer/4/fx/", "sound/layer/5/fx/", "sound/layer/6/fx/", "sound/layer/7/fx/", "sound/layer/8/fx/"};
 
 std::string idOf(int bus, int param) {
     return std::string(kPrefixes[static_cast<size_t>(bus)]) + kSuffixes[static_cast<size_t>(param)];
@@ -156,7 +156,7 @@ void testTargets() {
         }
     }
     CHECK(fxCount == static_cast<size_t>(kAudioFxBuses * kAudioFxParamCount));
-    CHECK(fxCount == 140);
+    CHECK(fxCount == 260);
     size_t continuous = 0;
     size_t switches = 0;
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
@@ -176,11 +176,11 @@ void testTargets() {
             switches += target.kind == ControlKind::Toggle ? 1 : 0;
         }
     }
-    CHECK(continuous == 105 && switches == 35);
-    CHECK(index("sound/group/3/fx/bypass") < 0);
+    CHECK(continuous == 195 && switches == 65);
+    CHECK(index("sound/group/5/fx/bypass") < 0);
     CHECK(index("sound/group/0/fx/bypass") < 0);
     CHECK(index("sound/master/fx/chorus/depth") < 0);
-    CHECK(index("sound/layer/5/fx/bypass") < 0);
+    CHECK(index("sound/layer/9/fx/bypass") < 0);
     CHECK(index("sound/layer/0/fx/bypass") < 0);
     CHECK(index("sound/master/fx/delay/enabled") < 0);
 

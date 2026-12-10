@@ -408,7 +408,7 @@ Place placeOf(const ScopeFields& scope, const FieldBuild& build) {
     Place place;
     if (scope.scope == kScopeLayer && (scope.layer < 0 || scope.layer >= kLayerCount)) {
         place.placed = false;
-        place.why = "NyrexVJ has 4 layers, this layer is not in the composition";
+        place.why = "NyrexVJ has 8 layers, this layer is not in the composition";
     } else if (scope.scope == kScopeGroup && (scope.group < 0 || scope.group >= kGroupCount || !build.groupTaken[static_cast<size_t>(scope.group)])) {
         place.placed = false;
         place.why = "this layer group is not one of the groups NyrexVJ took over";

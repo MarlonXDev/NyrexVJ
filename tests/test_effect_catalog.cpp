@@ -206,8 +206,8 @@ void testSourceCounts() {
     CHECK(meshes == 7);
     CHECK(particles == 9);
     CHECK(live == 20);
-    CHECK(routes == 16);
-    CHECK(names.size() == 95);
+    CHECK(routes == 34);
+    CHECK(names.size() == 113);
 }
 
 void testCatalogPage() {
@@ -242,7 +242,7 @@ void testCatalogPage() {
     }
 
     CHECK(text.find("103 effects") != std::string::npos);
-    CHECK(text.find("92 built-in source entries") != std::string::npos);
+    CHECK(text.find("113 built-in source entries") != std::string::npos);
 }
 
 

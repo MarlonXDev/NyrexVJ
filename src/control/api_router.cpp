@@ -180,6 +180,16 @@ PresetAccess defaultPresetAccess() {
     return access;
 }
 
+int Router::activeLayers() const {
+    const std::shared_ptr<const Snapshot> snapshot = hub_.snapshot();
+    return snapshot ? std::clamp(snapshot->layerCount, 1, kLayers) : kLayers;
+}
+
+int Router::activeColumns() const {
+    const std::shared_ptr<const Snapshot> snapshot = hub_.snapshot();
+    return snapshot ? std::clamp(snapshot->columnCount, 1, kColumns) : kColumns;
+}
+
 Router::Router(Hub& hub, const RouterConfig& config, PresetAccess presets) : hub_(hub), config_(config), presets_(std::move(presets)), limiter_(config.limits) {}
 
 HttpResponse Router::parseError(int status, const std::string& message) {
@@ -479,7 +489,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
     }
     if (head == "columns") {
         int column = 0;
-        if (rest.size() != 2 || rest[1] != "trigger" || !parseIndex(rest[0], 1, kColumns, column)) {
+        if (rest.size() != 2 || rest[1] != "trigger" || !parseIndex(rest[0], 1, activeColumns(), column)) {
             return notFound();
         }
         if (method != "POST") {
@@ -696,13 +706,13 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
         }
         json node;
         node["layers"] = json::array();
-        for (int layer = 0; layer < kLayers; ++layer) {
+        for (int layer = 0; layer < std::clamp(snapshot->layerCount, 1, kLayers); ++layer) {
             node["layers"].push_back(layerJson(*snapshot, layer));
         }
         return ready(jsonResponse(200, node.dump()));
     }
     int layer = 0;
-    if (!parseIndex(rest[0], 1, kLayers, layer)) {
+    if (!parseIndex(rest[0], 1, activeLayers(), layer)) {
         return notFound("This layer does not exist");
     }
     if (rest.size() == 1) {
@@ -722,7 +732,7 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
         return controlCommand("layer/" + std::to_string(layer) + "/clear", 1.0f);
     }
     int column = 0;
-    if (rest.size() == 4 && rest[1] == "clips" && rest[3] == "trigger" && parseIndex(rest[2], 1, kColumns, column)) {
+    if (rest.size() == 4 && rest[1] == "clips" && rest[3] == "trigger" && parseIndex(rest[2], 1, activeColumns(), column)) {
         if (method != "POST") {
             return methodNotAllowed("POST");
         }
@@ -735,7 +745,7 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
         }
         return controlCommand("layer/" + std::to_string(layer) + "/clip/" + std::to_string(column), 1.0f);
     }
-    if (rest.size() == 3 && rest[1] == "clips" && parseIndex(rest[2], 1, kColumns, column)) {
+    if (rest.size() == 3 && rest[1] == "clips" && parseIndex(rest[2], 1, activeColumns(), column)) {
         if (method != "PUT" && method != "DELETE") {
             return methodNotAllowed("PUT, DELETE");
         }

@@ -19,6 +19,7 @@
 #include "scene3d/builtin_docs.hpp"
 #include "scene3d/scene_pack.hpp"
 
+#include <memory>
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
@@ -82,7 +83,8 @@ void App::drawPresetsTab() {
         const std::string& name = userPresets_[static_cast<size_t>(i)];
         ImGui::PushID(1000 + i);
         if (ImGui::Selectable(name.c_str(), selectedUserPreset_ == name)) {
-            Composition loaded;
+            auto loadedStore = std::make_unique<Composition>();
+            Composition& loaded = *loadedStore;
             std::string error;
             std::vector<std::string> warnings;
             if (loadUserPreset(name, loaded, error, &warnings)) {

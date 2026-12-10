@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.125.0: **103 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.126.0: **103 effects** and **113 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 34 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -320,18 +320,36 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Route: Layer 1 | route or feedback source |
 | Route: Layer 2 | route or feedback source |
 | Route: Layer 3 | route or feedback source |
+| Route: Layer 4 | route or feedback source |
+| Route: Layer 5 | route or feedback source |
+| Route: Layer 6 | route or feedback source |
+| Route: Layer 7 | route or feedback source |
 | Route: Group 1-2 | route or feedback source |
 | Route: Group 1-3 | route or feedback source |
+| Route: Group 1-4 | route or feedback source |
+| Route: Group 1-5 | route or feedback source |
+| Route: Group 1-6 | route or feedback source |
+| Route: Group 1-7 | route or feedback source |
 | Feedback: Layer 1 | route or feedback source |
 | Feedback: Layer 2 | route or feedback source |
 | Feedback: Layer 3 | route or feedback source |
 | Feedback: Layer 4 | route or feedback source |
+| Feedback: Layer 5 | route or feedback source |
+| Feedback: Layer 6 | route or feedback source |
+| Feedback: Layer 7 | route or feedback source |
+| Feedback: Layer 8 | route or feedback source |
 | Feedback: Group 1-2 | route or feedback source |
 | Feedback: Group 1-3 | route or feedback source |
 | Feedback: Group 1-4 | route or feedback source |
+| Feedback: Group 1-5 | route or feedback source |
+| Feedback: Group 1-6 | route or feedback source |
+| Feedback: Group 1-7 | route or feedback source |
+| Feedback: Group 1-8 | route or feedback source |
 | Feedback: Master | route or feedback source |
 | Feedback: Layer group 1 | route or feedback source |
 | Feedback: Layer group 2 | route or feedback source |
+| Feedback: Layer group 3 | route or feedback source |
+| Feedback: Layer group 4 | route or feedback source |
 | Effect clip: Layers below | route or feedback source |
 | Torus Knot Mesh | 3D mesh scene |
 | Crystal Cluster Mesh | 3D mesh scene |

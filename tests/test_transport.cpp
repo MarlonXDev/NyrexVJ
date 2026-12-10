@@ -3,6 +3,7 @@
 #include "core/clip_autopilot.hpp"
 #include "core/clip_transport.hpp"
 #include "core/composition.hpp"
+#include "core/composition_shape.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/playhead.hpp"
 #include "core/preset.hpp"
@@ -100,7 +101,7 @@ void testChoose() {
     CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 3), 0) == 3);
     CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 2), 0) == 3);
     CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 5), 0) == 7);
-    CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 99), 0) == 7);
+    CHECK(chooseFollowTarget(data, 8, 4, action(FollowKind::Target, FollowTime::Beats, 4, 1, 99), 0) == 7);
     CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Hold), 0) == -1);
     CHECK(chooseFollowTarget(data, kColumnCount, 4, action(FollowKind::Inherit), 0) == -1);
     CHECK(chooseFollowTarget(nullptr, kColumnCount, 4, action(FollowKind::Next), 0) == -1);
@@ -868,6 +869,73 @@ void testColumnPilot() {
     CHECK(tame.seconds == 8.0f && tame.beats == kMaxPilotBeats && tame.order == PilotOrder::Bag);
 }
 
+void testShape() {
+    Composition comp;
+    CHECK(comp.layerCount == kDefaultLayerCount && comp.columnCount == kDefaultColumnCount);
+    comp.layers[0].setCell(0, 1);
+    comp.layers[1].setCell(2, 2);
+    comp.layers[1].name = "Two";
+    comp.layers[1].activeColumn = 2;
+    comp.audioMix.layers[1].gainDb = -3.0f;
+    comp.modulators.knobs[0].scope = KnobScope::Layer;
+    comp.modulators.knobs[0].scopeIndex = 1;
+    comp.modulators.knobs[0].bindings.push_back(KnobBinding{"layer/2/opacity"});
+    comp.animations.push_back(TargetAnimation{"layer/2/speed", ParamAnimation{}});
+
+    CHECK(insertLayer(comp, 1));
+    CHECK(comp.layerCount == 5 && comp.layers[2].name == "Two" && comp.layers[1].cells[2] < 0 && comp.layers[2].cells[2] == 2);
+    CHECK(comp.audioMix.layers[2].gainDb == -3.0f && comp.modulators.knobs[0].scopeIndex == 2);
+    CHECK(comp.modulators.knobs[0].bindings[0].target == "layer/3/opacity" && comp.animations[0].target == "layer/3/speed");
+    CHECK(moveLayer(comp, 2, 0));
+    CHECK(comp.layers[0].name == "Two" && comp.layers[1].cells[0] == 1 && comp.animations[0].target == "layer/1/speed");
+    CHECK(duplicateLayer(comp, 0));
+    CHECK(comp.layerCount == 6 && comp.layers[1].name == "Two" && comp.layers[1].activeColumn == -1 && comp.layers[0].activeColumn == 2);
+    CHECK(removeLayer(comp, 1) && comp.layerCount == 5 && comp.layers[1].cells[0] == 1);
+    while (comp.layerCount < kLayerCount) {
+        CHECK(insertLayer(comp, comp.layerCount));
+    }
+    CHECK(!insertLayer(comp, 0) && !duplicateLayer(comp, 0));
+
+    CHECK(insertColumn(comp, 0));
+    CHECK(comp.columnCount == 9 && comp.layers[0].cells[3] == 2 && comp.layers[0].activeColumn == 3 && comp.layers[0].cells[0] < 0);
+    CHECK(duplicateColumn(comp, 3) && comp.layers[0].cells[4] == 2 && comp.layers[0].activeColumn == 3);
+    CHECK(moveColumn(comp, 3, 0) && comp.layers[0].cells[0] == 2 && comp.layers[0].activeColumn == 0);
+    CHECK(removeColumn(comp, 0) && comp.layers[0].activeColumn == -1 && comp.columnCount == 9);
+    CHECK(!removeColumn(comp, 50) && !moveColumn(comp, 0, 0));
+
+    CHECK(renumberLayerTarget("layer/3/fx/1/param/2", {0, 1, 4, 2}) == "layer/5/fx/1/param/2");
+    CHECK(renumberLayerTarget("master/level", {1, 0}) == "master/level");
+    CHECK(renumberLayerTarget("layer/x/opacity", {1, 0}) == "layer/x/opacity");
+
+    Composition small;
+    small.layers[0].setCell(1, 0);
+    const std::string text = compositionToJson(small);
+    const nlohmann::json doc = nlohmann::json::parse(text);
+    CHECK(doc["layers"].size() == static_cast<size_t>(kDefaultLayerCount) && doc["layers"][0]["cells"].size() == static_cast<size_t>(kDefaultColumnCount));
+    CHECK(!doc.contains("layerCount") && !doc.contains("columnCount"));
+    Composition wide;
+    insertLayer(wide, 4);
+    insertColumn(wide, 8);
+    wide.layers[4].setCell(8, 0);
+    wide.deckColors[0] = 3;
+    Composition back;
+    std::string error;
+    CHECK(compositionFromJson(compositionToJson(wide), back, error));
+    CHECK(back.layerCount == 5 && back.columnCount == 9 && back.layers[4].cells[8] == 0 && back.deckColors[0] == 3);
+
+    Composition decks;
+    decks.deckNames[1] = "B";
+    decks.deckUsed[1] = true;
+    decks.decks[1].layers[0].setCell(3, 1);
+    CHECK(insertDeck(decks, 1) && decks.deckNames[2] == "B" && decks.decks[2].layers[0].cells[3] == 1 && decks.deckUsed[1]);
+    CHECK(moveDeck(decks, 2, 0) && decks.deckNames[0] == "B" && decks.activeDeck == 1);
+    Composition source;
+    source.deckNames[0] = "Imported";
+    source.layers[2].setCell(5, 1);
+    CHECK(importDeck(decks, source, 0, 3) && decks.decks[3].layers[2].cells[5] == 1 && decks.deckNames[3] == "Imported");
+    CHECK(!importDeck(decks, source, 0, decks.activeDeck));
+}
+
 int main() {
     testNames();
     testClamp();
@@ -887,5 +955,6 @@ int main() {
     testRelease();
     testClipTarget();
     testColumnPilot();
+    testShape();
     return testing::finish();
 }

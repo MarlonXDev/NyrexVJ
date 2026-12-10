@@ -1,0 +1,338 @@
+#include "core/composition_shape.hpp"
+
+#include <algorithm>
+#include <array>
+
+namespace nvj {
+
+namespace {
+
+std::array<Layer, kLayerCount>* deckLayers(Composition& comp, int deck) {
+    return deck == comp.activeDeck ? &comp.layers : &comp.decks[static_cast<size_t>(deck)].layers;
+}
+
+std::vector<std::array<Layer, kLayerCount>*> everyLayerSet(Composition& comp) {
+    std::vector<std::array<Layer, kLayerCount>*> sets;
+    sets.push_back(&comp.layers);
+    for (int d = 0; d < kDeckCount; ++d) {
+        if (d != comp.activeDeck) {
+            sets.push_back(&comp.decks[static_cast<size_t>(d)].layers);
+        }
+    }
+    return sets;
+}
+
+template <typename T>
+void permute(T& items, const std::vector<int>& from) {
+    T copy = items;
+    for (size_t i = 0; i < from.size() && i < items.size(); ++i) {
+        const int source = from[i];
+        items[i] = source >= 0 && source < static_cast<int>(copy.size()) ? copy[static_cast<size_t>(source)] : typename T::value_type{};
+    }
+}
+
+std::vector<int> inverse(const std::vector<int>& from) {
+    std::vector<int> map(from.size(), -1);
+    for (size_t i = 0; i < from.size(); ++i) {
+        if (from[i] >= 0 && from[i] < static_cast<int>(map.size())) {
+            map[static_cast<size_t>(from[i])] = static_cast<int>(i);
+        }
+    }
+    return map;
+}
+
+void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count) {
+    for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
+        permute(*set, from);
+    }
+    permute(comp.audioMix.layers, from);
+    permute(comp.audioMix.fx.layers, from);
+    const std::vector<int> map = inverse(from);
+    for (Knob& knob : comp.modulators.knobs) {
+        if (knob.scope == KnobScope::Layer && knob.scopeIndex >= 0 && knob.scopeIndex < kLayerCount) {
+            const int moved = map[static_cast<size_t>(knob.scopeIndex)];
+            knob.scopeIndex = moved >= 0 ? moved : 0;
+        } else if (knob.scope == KnobScope::Clip) {
+            const int layer = knob.scopeIndex / kColumnCount;
+            const int moved = layer >= 0 && layer < kLayerCount ? map[static_cast<size_t>(layer)] : -1;
+            knob.scopeIndex = (moved >= 0 ? moved : 0) * kColumnCount + knob.scopeIndex % kColumnCount;
+        }
+        for (KnobBinding& binding : knob.bindings) {
+            binding.target = renumberLayerTarget(binding.target, map);
+        }
+    }
+    for (TargetAnimation& item : comp.animations) {
+        item.target = renumberLayerTarget(item.target, map);
+    }
+    comp.layerCount = std::clamp(count, 1, kLayerCount);
+}
+
+void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count) {
+    const std::vector<int> map = inverse(from);
+    for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
+        for (Layer& layer : *set) {
+            permute(layer.cells, from);
+            permute(layer.playback, from);
+            permute(layer.transport, from);
+            permute(layer.clipTransform, from);
+            permute(layer.cellColors, from);
+            permute(layer.guestOf, from);
+            CellLabels labels;
+            for (size_t c = 0; c < from.size(); ++c) {
+                if (from[c] >= 0) {
+                    const CellLabel& label = layer.labels[static_cast<size_t>(from[c])];
+                    if (!label.text.empty()) {
+                        labels.set(c, label.text, label.clip);
+                    }
+                }
+            }
+            layer.labels = labels;
+            for (size_t c = 0; c < from.size(); ++c) {
+                if (from[c] < 0) {
+                    layer.cells[c] = -1;
+                }
+            }
+            if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
+                layer.activeColumn = map[static_cast<size_t>(layer.activeColumn)];
+            }
+        }
+    }
+    for (Knob& knob : comp.modulators.knobs) {
+        if (knob.scope == KnobScope::Clip) {
+            const int column = knob.scopeIndex % kColumnCount;
+            const int moved = map[static_cast<size_t>(column)];
+            knob.scopeIndex = (knob.scopeIndex / kColumnCount) * kColumnCount + (moved >= 0 ? moved : 0);
+        }
+    }
+    comp.columnCount = std::clamp(count, 1, kColumnCount);
+}
+
+std::vector<int> identity(int size) {
+    std::vector<int> order(static_cast<size_t>(size));
+    for (int i = 0; i < size; ++i) {
+        order[static_cast<size_t>(i)] = i;
+    }
+    return order;
+}
+
+}
+
+std::string renumberLayerTarget(const std::string& target, const std::vector<int>& map) {
+    static const std::string prefix = "layer/";
+    if (target.compare(0, prefix.size(), prefix) != 0) {
+        return target;
+    }
+    const size_t slash = target.find('/', prefix.size());
+    if (slash == std::string::npos) {
+        return target;
+    }
+    int number = 0;
+    for (size_t i = prefix.size(); i < slash; ++i) {
+        if (target[i] < '0' || target[i] > '9') {
+            return target;
+        }
+        number = number * 10 + (target[i] - '0');
+        if (number > 1000) {
+            return target;
+        }
+    }
+    const int index = number - 1;
+    if (index < 0 || index >= static_cast<int>(map.size()) || map[static_cast<size_t>(index)] < 0) {
+        return target;
+    }
+    return prefix + std::to_string(map[static_cast<size_t>(index)] + 1) + target.substr(slash);
+}
+
+int usedLayerSpan(const Composition& comp) {
+    return std::clamp(comp.layerCount, 1, kLayerCount);
+}
+
+int usedColumnSpan(const Composition& comp) {
+    return std::clamp(comp.columnCount, 1, kColumnCount);
+}
+
+void clampShape(Composition& comp) {
+    comp.layerCount = std::clamp(comp.layerCount, 1, kLayerCount);
+    comp.columnCount = std::clamp(comp.columnCount, 1, kColumnCount);
+}
+
+bool insertLayer(Composition& comp, int at) {
+    clampShape(comp);
+    if (comp.layerCount >= kLayerCount || at < 0 || at > comp.layerCount) {
+        return false;
+    }
+    std::vector<int> from = identity(kLayerCount);
+    for (int i = kLayerCount - 1; i > at; --i) {
+        from[static_cast<size_t>(i)] = i - 1;
+    }
+    from[static_cast<size_t>(at)] = -1;
+    applyLayerOrder(comp, from, comp.layerCount + 1);
+    return true;
+}
+
+bool duplicateLayer(Composition& comp, int at) {
+    clampShape(comp);
+    if (comp.layerCount >= kLayerCount || at < 0 || at >= comp.layerCount) {
+        return false;
+    }
+    std::vector<int> from = identity(kLayerCount);
+    for (int i = kLayerCount - 1; i > at; --i) {
+        from[static_cast<size_t>(i)] = i - 1;
+    }
+    from[static_cast<size_t>(at + 1)] = at;
+    std::vector<std::array<Layer, kLayerCount>*> sets = everyLayerSet(comp);
+    applyLayerOrder(comp, from, comp.layerCount + 1);
+    for (std::array<Layer, kLayerCount>* set : sets) {
+        Layer& copy = (*set)[static_cast<size_t>(at + 1)];
+        copy.activeColumn = -1;
+        copy.guestOf = {};
+    }
+    return true;
+}
+
+bool removeLayer(Composition& comp, int at) {
+    clampShape(comp);
+    if (comp.layerCount <= 1 || at < 0 || at >= comp.layerCount) {
+        return false;
+    }
+    std::vector<int> from = identity(kLayerCount);
+    for (int i = at; i < kLayerCount - 1; ++i) {
+        from[static_cast<size_t>(i)] = i + 1;
+    }
+    from[static_cast<size_t>(kLayerCount - 1)] = -1;
+    applyLayerOrder(comp, from, comp.layerCount - 1);
+    return true;
+}
+
+bool moveLayer(Composition& comp, int from, int to) {
+    clampShape(comp);
+    if (from < 0 || to < 0 || from >= comp.layerCount || to >= comp.layerCount || from == to) {
+        return false;
+    }
+    std::vector<int> order = identity(kLayerCount);
+    order.erase(order.begin() + from);
+    order.insert(order.begin() + to, from);
+    applyLayerOrder(comp, order, comp.layerCount);
+    return true;
+}
+
+bool insertColumn(Composition& comp, int at) {
+    clampShape(comp);
+    if (comp.columnCount >= kColumnCount || at < 0 || at > comp.columnCount) {
+        return false;
+    }
+    std::vector<int> from = identity(kColumnCount);
+    for (int i = kColumnCount - 1; i > at; --i) {
+        from[static_cast<size_t>(i)] = i - 1;
+    }
+    from[static_cast<size_t>(at)] = -1;
+    applyColumnOrder(comp, from, comp.columnCount + 1);
+    return true;
+}
+
+bool duplicateColumn(Composition& comp, int at) {
+    clampShape(comp);
+    if (comp.columnCount >= kColumnCount || at < 0 || at >= comp.columnCount) {
+        return false;
+    }
+    std::vector<int> from = identity(kColumnCount);
+    for (int i = kColumnCount - 1; i > at; --i) {
+        from[static_cast<size_t>(i)] = i - 1;
+    }
+    from[static_cast<size_t>(at + 1)] = at;
+    applyColumnOrder(comp, from, comp.columnCount + 1);
+    for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
+        for (Layer& layer : *set) {
+            if (layer.activeColumn == at + 1) {
+                layer.activeColumn = at;
+            }
+            layer.guestOf[static_cast<size_t>(at + 1)] = 0;
+        }
+    }
+    return true;
+}
+
+bool removeColumn(Composition& comp, int at) {
+    clampShape(comp);
+    if (comp.columnCount <= 1 || at < 0 || at >= comp.columnCount) {
+        return false;
+    }
+    std::vector<int> from = identity(kColumnCount);
+    for (int i = at; i < kColumnCount - 1; ++i) {
+        from[static_cast<size_t>(i)] = i + 1;
+    }
+    from[static_cast<size_t>(kColumnCount - 1)] = -1;
+    applyColumnOrder(comp, from, comp.columnCount - 1);
+    return true;
+}
+
+bool moveColumn(Composition& comp, int from, int to) {
+    clampShape(comp);
+    if (from < 0 || to < 0 || from >= comp.columnCount || to >= comp.columnCount || from == to) {
+        return false;
+    }
+    std::vector<int> order = identity(kColumnCount);
+    order.erase(order.begin() + from);
+    order.insert(order.begin() + to, from);
+    applyColumnOrder(comp, order, comp.columnCount);
+    return true;
+}
+
+bool insertDeck(Composition& comp, int at) {
+    if (at < 0 || at >= kDeckCount || comp.deckUsed[static_cast<size_t>(kDeckCount - 1)]) {
+        return false;
+    }
+    comp.decks[static_cast<size_t>(comp.activeDeck)] = captureDeck(comp);
+    for (int d = kDeckCount - 1; d > at; --d) {
+        comp.decks[static_cast<size_t>(d)] = comp.decks[static_cast<size_t>(d - 1)];
+        comp.deckUsed[static_cast<size_t>(d)] = comp.deckUsed[static_cast<size_t>(d - 1)];
+        comp.deckNames[static_cast<size_t>(d)] = comp.deckNames[static_cast<size_t>(d - 1)];
+        comp.deckColors[static_cast<size_t>(d)] = comp.deckColors[static_cast<size_t>(d - 1)];
+    }
+    comp.decks[static_cast<size_t>(at)] = emptyDeck();
+    comp.deckUsed[static_cast<size_t>(at)] = true;
+    comp.deckNames[static_cast<size_t>(at)].clear();
+    comp.deckColors[static_cast<size_t>(at)] = 0;
+    if (comp.activeDeck >= at) {
+        ++comp.activeDeck;
+    }
+    return true;
+}
+
+bool moveDeck(Composition& comp, int from, int to) {
+    if (from < 0 || to < 0 || from >= kDeckCount || to >= kDeckCount || from == to) {
+        return false;
+    }
+    comp.decks[static_cast<size_t>(comp.activeDeck)] = captureDeck(comp);
+    std::vector<int> order = identity(kDeckCount);
+    order.erase(order.begin() + from);
+    order.insert(order.begin() + to, from);
+    permute(comp.decks, order);
+    permute(comp.deckUsed, order);
+    permute(comp.deckNames, order);
+    permute(comp.deckColors, order);
+    const std::vector<int> map = inverse(order);
+    comp.activeDeck = map[static_cast<size_t>(comp.activeDeck)];
+    return true;
+}
+
+bool importDeck(Composition& comp, const Composition& other, int fromDeck, int toDeck) {
+    if (fromDeck < 0 || fromDeck >= kDeckCount || toDeck < 0 || toDeck >= kDeckCount || toDeck == comp.activeDeck) {
+        return false;
+    }
+    const DeckData data = fromDeck == other.activeDeck ? captureDeck(other) : other.decks[static_cast<size_t>(fromDeck)];
+    comp.decks[static_cast<size_t>(toDeck)] = data;
+    for (Layer& layer : comp.decks[static_cast<size_t>(toDeck)].layers) {
+        layer.activeColumn = -1;
+        layer.guestOf = {};
+    }
+    comp.deckUsed[static_cast<size_t>(toDeck)] = true;
+    comp.deckNames[static_cast<size_t>(toDeck)] = other.deckNames[static_cast<size_t>(fromDeck)];
+    comp.deckColors[static_cast<size_t>(toDeck)] = other.deckColors[static_cast<size_t>(fromDeck)];
+    comp.layerCount = std::max(comp.layerCount, other.layerCount);
+    comp.columnCount = std::max(comp.columnCount, other.columnCount);
+    clampShape(comp);
+    return true;
+}
+
+}

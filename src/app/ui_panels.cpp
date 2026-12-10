@@ -1119,12 +1119,12 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
 
 void App::drawLayer() {
     ImGui::Begin(trId("Layer", "layer"));
-    selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     Composition& comp = engine_.comp;
+    selectedLayer_ = std::clamp(selectedLayer_, 0, std::clamp(comp.layerCount, 1, kLayerCount) - 1);
     Layer& layer = comp.layers[static_cast<size_t>(selectedLayer_)];
     const std::vector<ClipDef>& library = clipLibrary();
 
-    for (int i = 0; i < kLayerCount; ++i) {
+    for (int i = 0; i < std::clamp(comp.layerCount, 1, kLayerCount); ++i) {
         if (i > 0) {
             ImGui::SameLine();
         }
@@ -1754,6 +1754,29 @@ void App::drawGroups() {
             ui::fieldLabel("");
             ui::toggleButton("B", group.bypass);
             ImGui::SetItemTooltip("%s", tr("Bypass: skip this group"));
+            ImGui::SameLine();
+            ui::toggleButton("S", group.solo);
+            ImGui::SetItemTooltip("%s", tr("Solo: only soloed groups are shown"));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(trId("Eject", "groupEject"))) {
+                for (int l = 0; l < kLayerCount; ++l) {
+                    if (comp.layers[static_cast<size_t>(l)].group == g + 1) {
+                        engine_.clearLayer(l);
+                    }
+                }
+            }
+            ImGui::SetItemTooltip("%s", tr("Stops the clips of every layer in this group."));
+            ui::sliderFloat(trId("Speed", "groupSpeed"), &group.speed, 0.1f, 4.0f, "%.2fx");
+            ImGui::SetItemTooltip("%s", tr("Multiplies the speed of every layer in this group."));
+            ImGui::TextUnformatted(tr("Play column"));
+            for (int c = 0; c < std::clamp(comp.columnCount, 1, kColumnCount); ++c) {
+                ImGui::SameLine();
+                ImGui::PushID(c);
+                if (ImGui::SmallButton(std::to_string(c + 1).c_str())) {
+                    engine_.triggerGroupColumnNow(g, c);
+                }
+                ImGui::PopID();
+            }
             drawEffectRack(group.fx);
             drawTransformSection(group.transform, trId("Transform", "hdrGroupTransform"), "groupTransform", false);
             drawScopedKnobs(KnobScope::Group, g);

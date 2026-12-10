@@ -194,7 +194,7 @@ void testMove() {
     CHECK(plan.ok);
     CHECK(plan.overwrites == 1);
 
-    plan = planCellMove(*layers, selection, 3, 7, false);
+    plan = planCellMove(*layers, selection, kLayerCount - 1, kColumnCount - 1, false);
     CHECK(!plan.ok);
     CHECK(!plan.error.empty());
     plan = planCellMove(*layers, selection, 0, 0, false);
@@ -206,7 +206,7 @@ void testMove() {
     CHECK(!planCellMove(*layers, emptyCells, 0, 0, false).ok);
 
     const auto before = *layers;
-    CHECK(applyCellMove(*layers, selection, 3, 7, false, nullptr) == 0);
+    CHECK(applyCellMove(*layers, selection, kLayerCount - 1, kColumnCount - 1, false, nullptr) == 0);
     CHECK(*layers == before);
 
     CellSelection duplicated;

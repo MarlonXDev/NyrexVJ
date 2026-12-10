@@ -28,7 +28,7 @@ using namespace nvj::resoport;
 
 const char* kFixture = R"xml(<?xml version='1.0' encoding='utf-8'?>
 <!-- made for the test -->
-<Composition name="Club &amp; Show &#228;&#x4E2D;" uniqueId="1" numDecks="3" numLayers="5" numColumns="9">
+<Composition name="Club &amp; Show &#228;&#x4E2D;" uniqueId="1" numDecks="3" numLayers="9" numColumns="17">
 	<versionInfo name="Resolume Arena" majorVersion="7" minorVersion="22" microVersion="4" />
 	<CompositionInfo name="Club" description="" width="1280" height="720">
 		<DeckInfo name="Opener" id="1" closed="0" />
@@ -67,7 +67,7 @@ const char* kFixture = R"xml(<?xml version='1.0' encoding='utf-8'?>
 			<ChoosableMixer name="Blend"><RenderPass name="Plasma Mix" type="PlasmaMix" baseType="Mixer" /></ChoosableMixer>
 		</VideoTrack>
 	</Layer>
-	<Layer name="Layer" layerIndex="4">
+	<Layer name="Layer" layerIndex="8">
 		<VideoTrack name="VideoTrack">
 			<ChoosableMixer name="Blend"><RenderPass name="Alpha" type="Alpha" baseType="Mixer" /></ChoosableMixer>
 		</VideoTrack>
@@ -96,10 +96,10 @@ const char* kFixture = R"xml(<?xml version='1.0' encoding='utf-8'?>
 		<Clip name="Clip" layerIndex="0" columnIndex="5">
 			<VideoTrack name="VideoTrack"><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="D:\media\clip.dxv" /></PrimarySource></VideoTrack>
 		</Clip>
-		<Clip name="Clip" layerIndex="0" columnIndex="8">
+		<Clip name="Clip" layerIndex="0" columnIndex="16">
 			<VideoTrack name="VideoTrack"><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\Media\Loops\Tunnel.MP4" /></PrimarySource></VideoTrack>
 		</Clip>
-		<Clip name="Clip" layerIndex="4" columnIndex="0">
+		<Clip name="Clip" layerIndex="8" columnIndex="0">
 			<VideoTrack name="VideoTrack"><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\Media\Loops\Tunnel.MP4" /></PrimarySource></VideoTrack>
 		</Clip>
 		<Clip name="Clip" layerIndex="1" columnIndex="7">
@@ -253,7 +253,7 @@ void testDocument() {
     CHECK(doc.name == "Club & Show \xC3\xA4\xE4\xB8\xAD");
     CHECK(doc.application == "Resolume Arena" && doc.versionMajor == 7 && doc.versionMinor == 22);
     CHECK(doc.width == 1280 && doc.height == 720);
-    CHECK(doc.declaredDecks == 3 && doc.declaredLayers == 5 && doc.declaredColumns == 9);
+    CHECK(doc.declaredDecks == 3 && doc.declaredLayers == 9 && doc.declaredColumns == 17);
     CHECK(doc.bpm == 132.5f);
     CHECK(doc.effectPasses == 1);
     CHECK(doc.layers.size() == 5);
@@ -411,7 +411,7 @@ void testBuild() {
     large.width = 5120;
     large.height = 2880;
     large.declaredDecks = nvj::kDeckCount + 3;
-    large.declaredLayers = 9;
+    large.declaredLayers = 13;
     nvj::resoport::Report largeReport;
     const nvj::Composition fitted = buildComposition(large, resolved, [](const std::string&) { return 2; }, largeReport);
     CHECK(!largeReport.resolutionMatched && fitted.resolution == nvj::kDefaultResolution);
@@ -882,11 +882,13 @@ void testRealFiles() {
     Report madeReport;
     const auto madeBuilt = std::make_unique<nvj::Composition>(buildComposition(made, std::vector<ResolvedClip>(made.clips.size()), [](const std::string&) { return -1; }, madeReport));
     CHECK(madeBuilt->layers[0].group == 1 && madeBuilt->layers[1].group == 1 && madeBuilt->layers[2].group == 2 && madeBuilt->layers[3].group == 2);
-    CHECK(madeReport.groupsTaken == 2 && madeReport.groupsSkipped == 2 && madeReport.layersGrouped == 4 && madeReport.layersGroupLost == 0);
-    CHECK(madeReport.layersSkipped == 4);
+    CHECK(madeBuilt->layers[4].group == 3 && madeBuilt->layers[5].group == 3 && madeBuilt->layers[6].group == 4 && madeBuilt->layers[7].group == 4);
+    CHECK(madeBuilt->layerCount == 8);
+    CHECK(madeReport.groupsTaken == 4 && madeReport.groupsSkipped == 0 && madeReport.layersGrouped == 8 && madeReport.layersGroupLost == 0);
+    CHECK(madeReport.layersSkipped == 0);
     const std::vector<Classification> madeClasses = classify(made, madeReport);
-    CHECK(hasClass(madeClasses, "layer groups (membership, blend mode, opacity)", Fidelity::Exact, 2));
-    CHECK(hasClass(madeClasses, "layer groups", Fidelity::NotSupported, 2));
+    CHECK(hasClass(madeClasses, "layer groups (membership, blend mode, opacity)", Fidelity::Exact, 4));
+    CHECK(!hasClass(madeClasses, "layer groups", Fidelity::NotSupported, 2));
 }
 
 void testGroupEdges() {
@@ -897,11 +899,11 @@ void testGroupEdges() {
     CHECK(doc.layers.size() == 3 && doc.layers[0].group == 0 && doc.layers[1].group == 2 && doc.layers[2].group == 9);
     Report report;
     const auto built = std::make_unique<nvj::Composition>(buildComposition(doc, std::vector<ResolvedClip>(), [](const std::string&) { return -1; }, report));
-    CHECK(built->layers[0].group == 1 && built->layers[1].group == 0 && built->layers[2].group == 0);
+    CHECK(built->layers[0].group == 1 && built->layers[1].group == 3 && built->layers[2].group == 0);
     CHECK(built->groups[0].blend == nvj::BlendMultiply && built->groups[0].opacity == 0.25f);
     CHECK(built->groups[1].blend == nvj::BlendNormal);
-    CHECK(report.groupsTaken == 1 && report.groupsSkipped == 2 && report.layersGrouped == 1 && report.layersGroupLost == 2);
-    CHECK(hasClass(classify(doc, report), "layers in a group", Fidelity::NotSupported, 2));
+    CHECK(report.groupsTaken == 2 && report.groupsSkipped == 1 && report.layersGrouped == 2 && report.layersGroupLost == 1);
+    CHECK(hasClass(classify(doc, report), "layers in a group", Fidelity::NotSupported, 1));
 
     CHECK(parseDocument("<Composition><Layer layerIndex='0' layerGroup='x'/><Layer layerIndex='1' layerGroup='-5'/></Composition>", doc, error));
     CHECK(doc.layers[0].group == -1 && doc.layers[1].group == -5);
@@ -1122,7 +1124,7 @@ void testPlaceholdersLabelsAndCollisions() {
     doc.clips.push_back(mediaClip(0, 1, 0, "Winner", "/old/here.mp4"));
     doc.clips.push_back(mediaClip(0, 1, 0, "Loser", "/old/here.mp4"));
     doc.clips.push_back(mediaClip(2, 0, 0, "Third deck", "/old/here.mp4"));
-    doc.clips.push_back(mediaClip(0, 0, 8, "Beyond", "/old/here.mp4"));
+    doc.clips.push_back(mediaClip(0, 0, 16, "Beyond", "/old/here.mp4"));
 
     MediaFinder finder(text(root / "show.avc"), {});
     const std::vector<ResolvedClip> resolved = resolveClips(doc, finder);

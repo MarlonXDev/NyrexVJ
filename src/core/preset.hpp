@@ -7,6 +7,9 @@
 
 namespace nvj {
 
+std::string audioBusName(int bus);
+int audioBusFromName(const std::string& name);
+int legacyAudioBus(int bus);
 std::string compositionToJson(const Composition& comp);
 bool compositionFromJson(const std::string& text, Composition& comp, std::string& error, std::vector<std::string>* warnings = nullptr);
 

@@ -21,6 +21,7 @@ struct AutopilotLayer {
     double framePeriod = kDefaultFramePeriod;
     FollowAction action;
     const int* cells = nullptr;
+    int columns = kColumnCount;
 };
 
 struct AutopilotDue {

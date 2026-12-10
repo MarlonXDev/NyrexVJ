@@ -68,6 +68,8 @@ public:
     void reportSessionAuth(std::uint32_t peerAddress, WsAuthEvent event, double now);
 
 private:
+    int activeLayers() const;
+    int activeColumns() const;
     Reply handleRequest(const HttpRequest& request, std::uint32_t peerAddress, double now);
     Reply dispatch(const HttpRequest& request);
     HttpResponse customPage(const std::string& path) const;

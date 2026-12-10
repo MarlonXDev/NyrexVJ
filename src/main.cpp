@@ -791,7 +791,8 @@ int main(int argc, char** argv) {
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 330 core");
 
-    nvj::App app;
+    auto appStore = std::make_unique<nvj::App>();
+    nvj::App& app = *appStore;
     if (!app.init(window, options.start)) {
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplGlfw_Shutdown();

@@ -16,11 +16,13 @@
 
 namespace nvj {
 
-constexpr int kLayerCount = 4;
-constexpr int kColumnCount = 8;
+constexpr int kLayerCount = 8;
+constexpr int kDefaultLayerCount = 4;
+constexpr int kColumnCount = 16;
+constexpr int kDefaultColumnCount = 8;
 constexpr int kEffectSlots = 4;
 constexpr int kParamCount = 4;
-constexpr int kGroupCount = 2;
+constexpr int kGroupCount = 4;
 
 enum class MixBus { Neutral = 0, A, B };
 constexpr int kMixBusCount = 3;
@@ -422,6 +424,8 @@ struct LayerGroup {
     Transform transform;
     std::array<EffectSlot, kEffectSlots> fx;
     ColumnPilot pilot;
+    bool solo = false;
+    float speed = 1.0f;
     bool operator==(const LayerGroup&) const = default;
 };
 
@@ -478,9 +482,12 @@ struct Composition {
     std::uint32_t autopilotSeed = 1;
     ColumnPilot columnPilot;
     std::vector<TargetAnimation> animations;
+    int layerCount = kDefaultLayerCount;
+    int columnCount = kDefaultColumnCount;
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};
     std::array<std::string, kDeckCount> deckNames;
+    std::array<std::uint8_t, kDeckCount> deckColors{};
     std::array<DeckData, kDeckCount> decks;
     DeckSettings deckSettings;
     std::string notes;

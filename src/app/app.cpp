@@ -30,6 +30,7 @@
 #include "scene3d/scene_pack.hpp"
 #include "update/changelog.hpp"
 
+#include <memory>
 #include <GLFW/glfw3.h>
 
 #include <imgui_internal.h>
@@ -233,7 +234,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
     engine_.setQuality(settings_.renderQuality, budgetMilliseconds(settings_.perfBudgetFps));
 
-    Composition start = defaultComposition();
+    auto startStore = std::make_unique<Composition>(defaultComposition());
+    Composition& start = *startStore;
     bool chosen = false;
     if (!options.preset.empty()) {
         int factory = factoryPresetIndex(options.preset);
@@ -249,7 +251,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
     const bool recoverInstead = previous_.crashed && !options.fresh;
     if (!chosen && settings_.restoreSession && !options.fresh && options.clip.empty() && !recoverInstead) {
-        Composition session;
+        auto sessionStore = std::make_unique<Composition>();
+        Composition& session = *sessionStore;
         if (loadSession(session)) {
             start = session;
         }
@@ -1580,7 +1583,7 @@ void App::handleShortcuts() {
         return;
     }
     applyKeyBindings();
-    for (int i = 0; i < kColumnCount; ++i) {
+    for (int i = 0; i < 8; ++i) {
         if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_1 + i), false)) {
             if (io.KeyCtrl) {
                 switchDeckTo(i + (io.KeyShift ? 8 : 0));
@@ -1641,7 +1644,8 @@ void App::handleShortcuts() {
             current = std::max(current, layer.activeColumn);
         }
         const int step = shortcutPressed(Action::NextColumn) ? 1 : -1;
-        const int column = current < 0 ? (step > 0 ? 0 : kColumnCount - 1) : (current + step + kColumnCount) % kColumnCount;
+        const int columns = std::clamp(engine_.comp.columnCount, 1, kColumnCount);
+        const int column = current < 0 ? (step > 0 ? 0 : columns - 1) : (current + step + columns) % columns;
         engine_.requestTriggerColumn(column);
     }
     if (shortcutPressed(Action::ClearLayer)) {

@@ -350,7 +350,16 @@ json groupsToJson(const std::array<LayerGroup, kGroupCount>& source) {
         if (!(group.pilot == ColumnPilot{})) {
             entry["pilot"] = pilotToJson(group.pilot);
         }
+        if (group.solo) {
+            entry["solo"] = true;
+        }
+        if (group.speed != 1.0f) {
+            entry["speed"] = group.speed;
+        }
         groups.push_back(entry);
+    }
+    while (groups.size() > 2 && source[groups.size() - 1] == LayerGroup{}) {
+        groups.erase(groups.size() - 1);
     }
     return groups;
 }
@@ -379,6 +388,8 @@ void groupsFromJson(const json& node, std::array<LayerGroup, kGroupCount>& resul
         if (entry.contains("pilot")) {
             group.pilot = pilotFromJson(entry["pilot"]);
         }
+        group.solo = readBool(entry, "solo", false);
+        group.speed = readNumber(entry, "speed", 1.0f, 0.1f, 4.0f);
         group = clampedGroup(group);
     }
 }
@@ -503,6 +514,17 @@ AudioFxChainSettings audioFxChainFromJson(const json& node) {
     return chain;
 }
 
+template <typename Item, size_t N>
+size_t usedLength(const std::array<Item, N>& items, size_t minimum) {
+    size_t used = std::min(minimum, N);
+    for (size_t i = used; i < N; ++i) {
+        if (!(items[i] == Item{})) {
+            used = i + 1;
+        }
+    }
+    return used;
+}
+
 json audioFxToJson(const AudioFxSettings& fx) {
     json node = json::object();
     node["version"] = kAudioFxVersion;
@@ -515,8 +537,8 @@ json audioFxToJson(const AudioFxSettings& fx) {
     }
     if (anyGroup) {
         json groups = json::array();
-        for (const AudioFxChainSettings& chain : fx.groups) {
-            groups.push_back(audioFxChainToJson(chain));
+        for (size_t i = 0; i < usedLength(fx.groups, 2); ++i) {
+            groups.push_back(audioFxChainToJson(fx.groups[i]));
         }
         node["groups"] = groups;
     }
@@ -526,8 +548,8 @@ json audioFxToJson(const AudioFxSettings& fx) {
     }
     if (anyLayer) {
         json layers = json::array();
-        for (const AudioFxChainSettings& chain : fx.layers) {
-            layers.push_back(audioFxChainToJson(chain));
+        for (size_t i = 0; i < usedLength(fx.layers, 4); ++i) {
+            layers.push_back(audioFxChainToJson(fx.layers[i]));
         }
         node["layers"] = layers;
     }
@@ -589,13 +611,13 @@ AudioFxSettings audioFxFromJson(const json& node, std::vector<std::string>* warn
 json audioMixToJson(const ClipAudioMix& mix) {
     json node = json::object();
     json layers = json::array();
-    for (const AudioStrip& strip : mix.layers) {
-        layers.push_back(audioStripToJson(strip));
+    for (size_t i = 0; i < usedLength(mix.layers, 4); ++i) {
+        layers.push_back(audioStripToJson(mix.layers[i]));
     }
     node["layers"] = layers;
     json groups = json::array();
-    for (const AudioStrip& strip : mix.groups) {
-        groups.push_back(audioStripToJson(strip));
+    for (size_t i = 0; i < usedLength(mix.groups, 2); ++i) {
+        groups.push_back(audioStripToJson(mix.groups[i]));
     }
     node["groups"] = groups;
     node["master"] = audioStripToJson(mix.master);
@@ -639,7 +661,70 @@ ClipAudioMix audioMixFromJson(const json& node, std::vector<std::string>* warnin
     return sanitisedMix(mix);
 }
 
-json layersToJson(const std::array<Layer, kLayerCount>& source) {
+json layersToJsonFull(const std::array<Layer, kLayerCount>& source);
+
+json trimmedLayers(json list, int layers, int columns) {
+    if (!list.is_array()) {
+        return list;
+    }
+    static const json blank = [] {
+        const auto empty = std::make_unique<std::array<Layer, kLayerCount>>();
+        const json all = layersToJsonFull(*empty);
+        return all.empty() ? json::object() : all[0];
+    }();
+    size_t keepLayers = static_cast<size_t>(std::clamp(layers, 1, kLayerCount));
+    for (size_t i = keepLayers; i < list.size(); ++i) {
+        if (list[i] != blank) {
+            keepLayers = i + 1;
+        }
+    }
+    const char* const keys[] = {"cells", "labels", "playback", "transport", "cellColors", "clipTransforms"};
+    size_t keepColumns = static_cast<size_t>(std::clamp(columns, 1, kColumnCount));
+    for (size_t l = 0; l < list.size() && l < keepLayers; ++l) {
+        const json& entry = list[l];
+        if (!entry.is_object()) {
+            continue;
+        }
+        for (const char* key : keys) {
+            const auto it = entry.find(key);
+            const auto plain = blank.find(key);
+            if (it == entry.end() || !it->is_array()) {
+                continue;
+            }
+            for (size_t c = keepColumns; c < it->size(); ++c) {
+                const bool same = plain != blank.end() && plain->is_array() && c < plain->size() && (*it)[c] == (*plain)[c];
+                if (!same && !(*it)[c].is_null()) {
+                    keepColumns = c + 1;
+                }
+            }
+        }
+    }
+    if (list.size() > keepLayers) {
+        list.erase(list.begin() + static_cast<std::ptrdiff_t>(keepLayers), list.end());
+    }
+    for (json& entry : list) {
+        if (!entry.is_object()) {
+            continue;
+        }
+        for (const char* key : keys) {
+            auto it = entry.find(key);
+            if (it != entry.end() && it->is_array() && it->size() > keepColumns) {
+                it->erase(it->begin() + static_cast<std::ptrdiff_t>(keepColumns), it->end());
+            }
+        }
+        auto active = entry.find("active");
+        if (active != entry.end() && active->is_number_integer() && active->get<int>() >= static_cast<int>(keepColumns)) {
+            *active = -1;
+        }
+    }
+    return list;
+}
+
+json layersToJson(const std::array<Layer, kLayerCount>& source, int layers = kLayerCount, int columns = kColumnCount) {
+    return trimmedLayers(layersToJsonFull(source), layers, columns);
+}
+
+json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
     const std::vector<ClipDef>& clips = clipLibrary();
     json layers = json::array();
     for (const Layer& layer : source) {
@@ -818,7 +903,9 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
 }
 
 void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, std::vector<std::string>* warnings) {
-    result = std::array<Layer, kLayerCount>{};
+    for (Layer& layer : result) {
+        layer = Layer{};
+    }
     if (!layers.is_array()) {
         return;
     }
@@ -1135,6 +1222,51 @@ DeckSettings deckSettingsFromJson(const json& node) {
 
 }
 
+std::string audioBusName(int bus) {
+    if (bus >= kAudioFxLayerBusBase) {
+        return "layer/" + std::to_string(bus - kAudioFxLayerBusBase + 1);
+    }
+    if (bus >= kAudioFxMasterBus) {
+        return "master";
+    }
+    return "group/" + std::to_string(bus + 1);
+}
+
+int audioBusFromName(const std::string& name) {
+    if (name == "master") {
+        return kAudioFxMasterBus;
+    }
+    const auto numberAfter = [&](const std::string& prefix, int count) {
+        if (name.rfind(prefix, 0) != 0 || name.size() <= prefix.size() || name.size() > prefix.size() + 2) {
+            return -1;
+        }
+        int value = 0;
+        for (size_t i = prefix.size(); i < name.size(); ++i) {
+            if (name[i] < '0' || name[i] > '9') {
+                return -1;
+            }
+            value = value * 10 + (name[i] - '0');
+        }
+        return value >= 1 && value <= count ? value - 1 : -1;
+    };
+    const int group = numberAfter("group/", kAudioFxGroupBuses);
+    if (group >= 0) {
+        return group;
+    }
+    const int layer = numberAfter("layer/", kAudioFxLayerBuses);
+    return layer >= 0 ? kAudioFxLayerBusBase + layer : -1;
+}
+
+int legacyAudioBus(int bus) {
+    if (bus < 0 || bus > 6) {
+        return -1;
+    }
+    if (bus < 2) {
+        return bus;
+    }
+    return bus == 2 ? kAudioFxMasterBus : kAudioFxLayerBusBase + (bus - 3);
+}
+
 std::string compositionToJson(const Composition& comp) {
     return compositionToJsonValue(comp).dump(2);
 }
@@ -1167,7 +1299,13 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     int resolution = std::clamp(comp.resolution, 0, kResolutionCount - 1);
     doc["resolution"] = json::array({kResolutions[resolution].width, kResolutions[resolution].height});
     doc["master"] = masterToJson(comp.master);
-    doc["layers"] = layersToJson(comp.layers);
+    doc["layers"] = layersToJson(comp.layers, comp.layerCount, comp.columnCount);
+    if (comp.layerCount != kDefaultLayerCount) {
+        doc["layerCount"] = comp.layerCount;
+    }
+    if (comp.columnCount != kDefaultColumnCount) {
+        doc["columnCount"] = comp.columnCount;
+    }
     if (!groupsAreDefault(comp.groups)) {
         doc["groups"] = groupsToJson(comp.groups);
     }
@@ -1185,7 +1323,7 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
                 continue;
             }
             json entry;
-            entry["bus"] = static_cast<int>(bus);
+            entry["strip"] = audioBusName(static_cast<int>(bus));
             entry["plugin"] = slot.plugin;
             if (!slot.state.empty()) {
                 entry["state"] = slot.state;
@@ -1221,9 +1359,12 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         json slot;
         slot["slot"] = i;
         slot["name"] = comp.deckNames[index];
+        if (comp.deckColors[index] != 0) {
+            slot["color"] = comp.deckColors[index];
+        }
         if (i != comp.activeDeck) {
             slot["master"] = masterToJson(comp.decks[index].master);
-            slot["layers"] = layersToJson(comp.decks[index].layers);
+            slot["layers"] = layersToJson(comp.decks[index].layers, comp.layerCount, comp.columnCount);
             if (!groupsAreDefault(comp.decks[index].groups)) {
                 slot["groups"] = groupsToJson(comp.decks[index].groups);
             }
@@ -1306,6 +1447,8 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         masterFromJson(*master, result.master, warnings);
     }
     layersFromJson(doc["layers"], result.layers, warnings);
+    result.layerCount = static_cast<int>(readNumber(doc, "layerCount", static_cast<float>(kDefaultLayerCount), 1.0f, static_cast<float>(kLayerCount)));
+    result.columnCount = static_cast<int>(readNumber(doc, "columnCount", static_cast<float>(kDefaultColumnCount), 1.0f, static_cast<float>(kColumnCount)));
     if (doc.contains("groups")) {
         groupsFromJson(doc["groups"], result.groups, warnings);
     }
@@ -1317,10 +1460,15 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     if (doc.contains("audioPlugins") && doc["audioPlugins"].is_array()) {
         for (const json& entry : doc["audioPlugins"]) {
-            if (!entry.is_object() || !entry.contains("bus") || !entry["bus"].is_number_integer()) {
+            if (!entry.is_object()) {
                 continue;
             }
-            const int bus = entry["bus"].get<int>();
+            int bus = -1;
+            if (entry.contains("strip") && entry["strip"].is_string()) {
+                bus = audioBusFromName(entry["strip"].get<std::string>());
+            } else if (entry.contains("bus") && entry["bus"].is_number_integer()) {
+                bus = legacyAudioBus(entry["bus"].get<int>());
+            }
             if (bus < 0 || bus >= kAudioFxBuses) {
                 continue;
             }
@@ -1369,8 +1517,10 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
                 const size_t i = static_cast<size_t>(index);
                 result.deckUsed[i] = true;
                 result.deckNames[i] = readString(slot, "name").substr(0, 40);
+                result.deckColors[i] = static_cast<std::uint8_t>(readNumber(slot, "color", 0.0f, 0.0f, 255.0f));
                 if (index != result.activeDeck && slot.contains("layers")) {
-                    DeckData data;
+                    auto dataStore = std::make_unique<DeckData>();
+                    DeckData& data = *dataStore;
                     if (slot.contains("master")) {
                         masterFromJson(slot["master"], data.master, warnings);
                     }
@@ -1442,7 +1592,8 @@ bool saveUserPreset(const Composition& comp, const std::string& name, std::strin
         error = "Please enter a name";
         return false;
     }
-    Composition copy = comp;
+    auto copyStore = std::make_unique<Composition>(comp);
+    Composition& copy = *copyStore;
     copy.name = clean;
     const fs::path file = presetPath(clean);
     if (keepNewerCopy(file, "format", kPresetFormat)) {

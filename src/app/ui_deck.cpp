@@ -3,12 +3,14 @@
 
 #include "app/deck_bar_probe.hpp"
 #include "app/ui_common.hpp"
+#include "core/composition_shape.hpp"
 #include "core/modulation.hpp"
 #include "core/novelty.hpp"
 #include "core/preset.hpp"
 #include "render/clip_library.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -52,7 +54,8 @@ void App::fillDeckFromLook(int index, const Composition& look) {
 }
 
 void App::loadFactoryBank() {
-    Composition comp = engine_.comp;
+    auto compStore = std::make_unique<Composition>(engine_.comp);
+    Composition& comp = *compStore;
     const std::vector<int>& bank = factoryBank();
     const std::vector<Composition>& factory = factoryPresets();
     comp.deckUsed.fill(false);
@@ -145,6 +148,11 @@ void App::drawDeckBar() {
             }
         }
         ImGui::PopStyleColor(colors);
+        if (comp.deckColors[static_cast<size_t>(d)] > 0) {
+            const ImVec2 a = ImGui::GetItemRectMin();
+            const ImVec2 b = ImGui::GetItemRectMax();
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(a.x, b.y - ui::px(3.0f)), b, cellPaletteColor(comp.deckColors[static_cast<size_t>(d)], 255));
+        }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
             std::string tip = deckDisplayName(comp, d);
             tip += used ? std::string("\n") + tr("Click to switch with a smooth transition") : std::string("\n") + tr("Empty. Click to start a new deck here");
@@ -168,6 +176,75 @@ void App::drawDeckBar() {
                     }
                 }
                 ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu(tr("Take a deck from a saved show"))) {
+                const std::vector<std::string> names = listUserPresets();
+                if (names.empty()) {
+                    ImGui::TextDisabled("%s", tr("No saved shows yet"));
+                }
+                for (const std::string& name : names) {
+                    if (ImGui::BeginMenu(name.c_str())) {
+                        static std::string cachedName;
+                        static std::string cachedError;
+                        static std::unique_ptr<Composition> cached;
+                        if (cachedName != name || !cached) {
+                            cached = std::make_unique<Composition>();
+                            cachedError.clear();
+                            if (!loadUserPreset(name, *cached, cachedError) && cachedError.empty()) {
+                                cachedError = "This show could not be read";
+                            }
+                            cachedName = name;
+                        }
+                        Composition* other = cached.get();
+                        const std::string& error = cachedError;
+                        if (error.empty()) {
+                            for (int od = 0; od < kDeckCount; ++od) {
+                                if (!other->deckUsed[static_cast<size_t>(od)] && od != other->activeDeck) {
+                                    continue;
+                                }
+                                ImGui::PushID(od);
+                                if (ImGui::MenuItem(deckDisplayName(*other, od).c_str(), nullptr, false, d != comp.activeDeck)) {
+                                    history_.checkpoint(comp);
+                                    if (importDeck(comp, *other, od, d)) {
+                                        toast(tr("Deck taken over"));
+                                    }
+                                }
+                                ImGui::PopID();
+                            }
+                        } else {
+                            ImGui::TextDisabled("%s", trMessage(error).c_str());
+                        }
+                        ImGui::EndMenu();
+                    }
+                }
+                ImGui::EndMenu();
+            }
+            if (d == comp.activeDeck) {
+                ImGui::SetItemTooltip("%s", tr("Switch to another deck first. The deck that plays cannot be replaced."));
+            }
+            if (ImGui::BeginMenu(tr("Colour"))) {
+                for (int color = 0; color < kCellColorCount; ++color) {
+                    ImGui::PushID(color);
+                    ImGui::ColorButton("##deckColorSwatch", ImGui::ColorConvertU32ToFloat4(cellPaletteColor(color, 255)), ImGuiColorEditFlags_NoTooltip, ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
+                    ImGui::SameLine();
+                    if (ImGui::MenuItem(tr(cellColorName(color)), nullptr, comp.deckColors[static_cast<size_t>(d)] == color)) {
+                        comp.deckColors[static_cast<size_t>(d)] = static_cast<std::uint8_t>(color);
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndMenu();
+            }
+            if (ImGui::MenuItem(tr("Insert an empty deck here"), nullptr, false, !comp.deckUsed[static_cast<size_t>(kDeckCount - 1)] && !engine_.transitioning())) {
+                history_.checkpoint(comp);
+                insertDeck(comp, d);
+            }
+            if (ImGui::MenuItem(tr("Move left"), nullptr, false, d > 0 && !engine_.transitioning())) {
+                history_.checkpoint(comp);
+                moveDeck(comp, d, d - 1);
+            }
+            if (ImGui::MenuItem(tr("Move right"), nullptr, false, d + 1 < kDeckCount && !engine_.transitioning())) {
+                history_.checkpoint(comp);
+                moveDeck(comp, d, d + 1);
             }
             ImGui::Separator();
             if (ImGui::MenuItem(tr("Clear deck"))) {
@@ -300,22 +377,26 @@ void App::drawDeck() {
     if (flat) {
         ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(cellPadX, cellPadY));
     }
-    const bool deckTable = ImGui::BeginTable("deck", kColumnCount + 1, flags, tableSize);
+    clampShape(comp);
+    const int shownColumns = comp.columnCount;
+    const int shownLayers = comp.layerCount;
+    const bool deckTable = ImGui::BeginTable("deck", shownColumns + 2, flags, tableSize);
     if (flat) {
         ImGui::PopStyleVar();
     }
     if (deckTable) {
         ImGui::TableSetupScrollFreeze(1, 1);
         ImGui::TableSetupColumn("##layers", ImGuiTableColumnFlags_WidthFixed, stripWidth);
-        for (int c = 0; c < kColumnCount; ++c) {
+        for (int c = 0; c < shownColumns; ++c) {
             ImGui::TableSetupColumn(("##column" + std::to_string(c)).c_str(), ImGuiTableColumnFlags_WidthFixed, cellW + columnExtra);
         }
+        ImGui::TableSetupColumn("##addColumn", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight() + columnExtra);
 
         ImGui::TableSetColumnWidth(0, stripWidth);
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
         drawLayerStripHeader(stripWidth);
-        for (int c = 0; c < kColumnCount; ++c) {
+        for (int c = 0; c < shownColumns; ++c) {
             ImGui::TableSetColumnIndex(c + 1);
             ImGui::PushID(c);
             std::string label = std::string(tr("Column ")) + std::to_string(c + 1);
@@ -351,9 +432,50 @@ void App::drawDeck() {
                 }
                 ImGui::EndDragDropTarget();
             }
-            ImGui::SetItemTooltip("%s", tr("Plays this column. Drop a clip here to put it into the selected layer."));
+            ImGui::SetItemTooltip("%s", tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+            if (ImGui::BeginPopupContextItem("##columnMenu")) {
+                const auto shape = [&](bool done, const char* text) {
+                    if (done) {
+                        toast(text);
+                    }
+                };
+                if (ImGui::MenuItem(tr("Insert a column before"), nullptr, false, comp.columnCount < kColumnCount)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    shape(insertColumn(comp, c), tr("Column inserted"));
+                }
+                if (ImGui::MenuItem(tr("Insert a column after"), nullptr, false, comp.columnCount < kColumnCount)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    shape(insertColumn(comp, c + 1), tr("Column inserted"));
+                }
+                if (ImGui::MenuItem(tr("Duplicate this column"), nullptr, false, comp.columnCount < kColumnCount)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    shape(duplicateColumn(comp, c), tr("Column duplicated"));
+                }
+                if (ImGui::MenuItem(tr("Move left"), nullptr, false, c > 0)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    shape(moveColumn(comp, c, c - 1), tr("Column moved"));
+                }
+                if (ImGui::MenuItem(tr("Move right"), nullptr, false, c + 1 < comp.columnCount)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    shape(moveColumn(comp, c, c + 1), tr("Column moved"));
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem(tr("Remove this column"), nullptr, false, comp.columnCount > 1)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    shape(removeColumn(comp, c), tr("Column removed"));
+                }
+                ImGui::EndPopup();
+            }
             ImGui::PopID();
         }
+        ImGui::TableSetColumnIndex(shownColumns + 1);
+        ImGui::BeginDisabled(comp.columnCount >= kColumnCount);
+        if (ImGui::Button("+##addColumnButton", ImVec2(ImGui::GetFrameHeight(), headerH))) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            insertColumn(comp, comp.columnCount);
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip(tr("Add a column at the end (up to %d)"), kColumnCount);
 
         if (layerStrip_.showComposition) {
             ImGui::TableNextRow(ImGuiTableRowFlags_None, compH);
@@ -361,7 +483,7 @@ void App::drawDeck() {
             drawCompositionStrip(compH);
         }
 
-        for (int row = kLayerCount - 1; row >= 0; --row) {
+        for (int row = shownLayers - 1; row >= 0; --row) {
             Layer& layer = comp.layers[static_cast<size_t>(row)];
             const float foldedH = labelH + 4.0f * unit;
             const float thisRowH = layer.folded ? foldedH : rowH;
@@ -372,7 +494,7 @@ void App::drawDeck() {
             }
             drawLayerStrip(row, thisRowH);
 
-            for (int c = 0; c < kColumnCount; ++c) {
+            for (int c = 0; c < shownColumns; ++c) {
                 ImGui::TableSetColumnIndex(c + 1);
                 ImGui::PushID(row * 1000 + c);
                 int clip = layer.cells[static_cast<size_t>(c)];
@@ -382,7 +504,7 @@ void App::drawDeck() {
                 if (c == 0) {
                     g_deckGridProbe.firstLeft = pos.x;
                 }
-                if (c == kColumnCount - 1) {
+                if (c == shownColumns - 1) {
                     g_deckGridProbe.lastRight = std::max(g_deckGridProbe.lastRight, pos.x + size.x);
                 }
                 const bool clicked = ImGui::InvisibleButton("cell", size);
@@ -633,6 +755,17 @@ void App::drawDeck() {
                 ImGui::PopID();
             }
         }
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::BeginDisabled(comp.layerCount >= kLayerCount);
+        if (ImGui::SmallButton(trId("+ Layer", "addLayerButton"))) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            if (insertLayer(comp, comp.layerCount)) {
+                selectedLayer_ = comp.layerCount - 1;
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip(tr("Add a layer on top (up to %d)"), kLayerCount);
         ImGui::EndTable();
     }
     drawCellBatchBar();

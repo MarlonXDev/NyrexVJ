@@ -9,6 +9,7 @@
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 
+#include <memory>
 #include <glad/gl.h>
 
 #include <nlohmann/json.hpp>
@@ -259,7 +260,8 @@ bool OfflineSystem::enqueue(const offline::JobSpec& spec, const OfflineContext& 
     if (!queue_.add(spec, problem, &created)) {
         return false;
     }
-    Composition comp;
+    auto compStore = std::make_unique<Composition>();
+    Composition& comp = *compStore;
     std::string error;
     std::vector<offline::Finding> findings;
     if (compositionFromJson(spec.show, comp, error, nullptr)) {

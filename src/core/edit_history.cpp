@@ -22,6 +22,7 @@ void EditHistory::capture(const Composition& comp, State& state) {
     state.decks = comp.decks;
     state.project = projectOf(comp);
     state.audioFx = comp.audioMix.fx;
+    state.shape = comp.layerCount * 100 + comp.columnCount;
     const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
     state.decks[active] = captureDeck(comp);
     for (DeckData& deck : state.decks) {
@@ -72,6 +73,9 @@ std::vector<EditHistory::Change> EditHistory::difference(const State& from, cons
     if (from.beatsPerBar != to.beatsPerBar) {
         add(PartKind::Bars, 0, 0, from.beatsPerBar, to.beatsPerBar);
     }
+    if (from.shape != to.shape) {
+        add(PartKind::Shape, 0, 0, from.shape, to.shape);
+    }
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
         if (from.audioFx.bus(bus) == to.audioFx.bus(bus)) {
             continue;
@@ -107,6 +111,8 @@ EditHistory::PartValue EditHistory::read(const State& state, const PartId& id) {
         return static_cast<bool>(state.deckUsed[deck]);
     case PartKind::Bars:
         return state.beatsPerBar;
+    case PartKind::Shape:
+        return state.shape;
     case PartKind::ProjectName:
         return state.project.name;
     case PartKind::ProjectTempo:
@@ -179,6 +185,12 @@ void EditHistory::write(Composition& comp, const PartId& id, const PartValue& va
     case PartKind::Bars:
         if (const int* bars = std::get_if<int>(&value)) {
             comp.beatsPerBar = *bars;
+        }
+        break;
+    case PartKind::Shape:
+        if (const int* shape = std::get_if<int>(&value)) {
+            comp.layerCount = std::clamp(*shape / 100, 1, kLayerCount);
+            comp.columnCount = std::clamp(*shape % 100, 1, kColumnCount);
         }
         break;
     case PartKind::ProjectName:

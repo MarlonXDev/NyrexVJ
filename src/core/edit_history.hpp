@@ -74,8 +74,9 @@ private:
         std::array<DeckData, kDeckCount> decks;
         Project project;
         AudioFxSettings audioFx;
+        int shape = 0;
         bool operator==(const State& other) const {
-            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx;
+            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape;
         }
     };
 
@@ -91,7 +92,8 @@ private:
         ProjectName,
         ProjectTempo,
         ProjectSize,
-        AudioFx
+        AudioFx,
+        Shape
     };
 
     struct PartId {

@@ -9,6 +9,7 @@
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
 
+#include <memory>
 #include <imgui.h>
 
 #include <algorithm>
@@ -707,7 +708,8 @@ void App::drawShowImport() {
                     }
                     if (!d.imported.compositionJson.empty()) {
                         if (ImGui::Button(tr("Open the show"))) {
-                            Composition comp;
+                            auto compStore = std::make_unique<Composition>();
+                            Composition& comp = *compStore;
                             std::string error;
                             std::vector<std::string> warnings;
                             if (compositionFromJson(d.imported.compositionJson, comp, error, &warnings)) {

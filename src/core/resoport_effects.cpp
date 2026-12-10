@@ -244,7 +244,7 @@ Place placeOf(const ChainEffect& effect, const FieldBuild& build) {
     Place place;
     if (effect.scope == kScopeLayer && (effect.layer < 0 || effect.layer >= kLayerCount)) {
         place.placed = false;
-        place.why = "NyrexVJ has 4 layers, this layer is not in the composition";
+        place.why = "NyrexVJ has 8 layers, this layer is not in the composition";
     } else if (effect.scope == kScopeGroup && (effect.group < 0 || effect.group >= kGroupCount || !build.groupTaken[static_cast<size_t>(effect.group)])) {
         place.placed = false;
         place.why = "this layer group is not one of the groups NyrexVJ took over";

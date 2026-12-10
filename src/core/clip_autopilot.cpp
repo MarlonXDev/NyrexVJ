@@ -1,5 +1,6 @@
 #include "core/clip_autopilot.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace nvj {
@@ -116,7 +117,7 @@ void AutopilotScheduler::update(double beat, bool beatUsable, double now, const 
         if (!reached) {
             continue;
         }
-        const int target = chooseFollowTarget(view.cells, kColumnCount, view.column, action, followRandom(seed_, l, state.step), &state.bag);
+        const int target = chooseFollowTarget(view.cells, std::clamp(view.columns, 1, kColumnCount), view.column, action, followRandom(seed_, l, state.step), &state.bag);
         if (target < 0) {
             state.finished = true;
             continue;

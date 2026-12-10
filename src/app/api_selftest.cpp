@@ -307,7 +307,9 @@ int runApiSelfTest(App& app, const std::string& outputPath) {
 
     Composition look = factoryPresets().front();
     rig.engine.applyComposition(look);
-    rig.settle();
+    for (int i = 0; i < 20; ++i) {
+        rig.frame();
+    }
 
     json status = rig.callJson("GET", "/api/v1/status");
     report.check(status.value("app", "") == "NyrexVJ", "status names the program");
@@ -370,8 +372,12 @@ int runApiSelfTest(App& app, const std::string& outputPath) {
         rig.settle();
         report.check(code == 200 && rig.engine.comp.layers[0].activeColumn == -1, "clearing a layer stops it");
     }
+    rig.engine.comp.layers[0].setCell(rig.engine.comp.columnCount - 1, -1);
+    for (int i = 0; i < 20; ++i) {
+        rig.frame();
+    }
     int empty = -1;
-    for (int column = 0; column < kColumnCount; ++column) {
+    for (int column = 0; column < rig.engine.comp.columnCount; ++column) {
         if (rig.engine.comp.layers[0].cells[static_cast<size_t>(column)] < 0) {
             empty = column;
             break;
@@ -424,7 +430,7 @@ int runApiSelfTest(App& app, const std::string& outputPath) {
     deleteUserPreset("ApiBrokenPreset");
 
     json layers = rig.callJson("GET", "/api/v1/layers");
-    report.check(layers.contains("layers") && layers["layers"].size() == kLayerCount, "the layers are listed");
+    report.check(layers.contains("layers") && layers["layers"].size() == static_cast<size_t>(rig.engine.comp.layerCount), "the layers are listed");
     json decks = rig.callJson("GET", "/api/v1/decks");
     report.check(decks.contains("decks") && decks["decks"].size() == kDeckCount, "the decks are listed");
     json clips = rig.callJson("GET", "/api/v1/clips");

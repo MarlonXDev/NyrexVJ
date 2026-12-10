@@ -627,12 +627,12 @@ void testSyntheticApplied() {
         layerXml(1, -1, builtIn({{"Position X", "100"}, {"Position Y", "10"}})) +
         layerXml(2, -1, builtIn({{"Scale", "150", true}}) + builtIn({{"Scale", "300"}})) +
         layerXml(3, -1, builtIn({{"Position X", "abc"}, {"Scale", "nan"}})) +
-        layerXml(4, -1, builtIn({{"Position X", "300"}})) +
+        layerXml(8, -1, builtIn({{"Position X", "300"}})) +
         deckXml("One",
                 clipXml(1, 2, "mid", builtIn({{"Position X", "-500"}, {"Scale", "1000"}}), transportXml(true, "<ValueRange name=\"startStop\" min=\"100\" max=\"3000\" />"), "1") +
                 clipXml(0, 0, "edge", builtIn({{"Position X", "100000"}, {"Scale", "1"}})) +
                 clipXml(2, 1, "zero", builtIn({{"Scale", "0"}})) +
-                clipXml(3, 9, "beyond", builtIn({{"Position X", "400"}}))) +
+                clipXml(3, 17, "beyond", builtIn({{"Position X", "400"}}))) +
         deckXml("Two", clipXml(2, 3, "other", builtIn({{"Scale", "400"}}))));
 
     Built off = buildXml(xml, false);
@@ -700,9 +700,9 @@ void testSyntheticApplied() {
     CHECK(animated != nullptr && animated->outcome == FieldOutcome::NotApplied && animated->reason.find("animated") != std::string::npos);
     const FieldResult* invalid = findField(report, kScopeLayer, "transform.position_x", 3);
     CHECK(invalid != nullptr && invalid->outcome == FieldOutcome::NotApplied && invalid->value == "not a number");
-    const FieldResult* outsideLayer = findField(report, kScopeLayer, "transform.position_x", 4);
+    const FieldResult* outsideLayer = findField(report, kScopeLayer, "transform.position_x", 8);
     CHECK(outsideLayer != nullptr && outsideLayer->outcome == FieldOutcome::Discarded);
-    const FieldResult* outsideClip = findField(report, kScopeClip, "transform.position_x", 3, 9);
+    const FieldResult* outsideClip = findField(report, kScopeClip, "transform.position_x", 3, 17);
     CHECK(outsideClip != nullptr && outsideClip->outcome == FieldOutcome::Discarded);
     const FieldResult* rotation = findField(report, kScopeComposition, "transform.rotation_z");
     CHECK(rotation == nullptr);

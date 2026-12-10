@@ -679,12 +679,12 @@ void testSyntheticApplied() {
     }
     const std::string compositionChain = builtinTransform() + wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "9", "5", true}, {"ParamRange", "Grain", "-1", "0"}}) + wrapped("FFGLEffect", "KZ", {});
     const std::string body = compositionPass(compositionChain) +
-        groupXml(chain(groupZero)) + groupXml("") + groupXml(chain(wrapped("SyntheticFrost", "11", {}))) +
+        groupXml(chain(groupZero)) + groupXml("") + groupXml("") + groupXml("") + groupXml(chain(wrapped("SyntheticFrost", "11", {}))) +
         "<Layer name=\"Layer\" layerIndex=\"0\" layerGroup=\"0\"><VideoTrack name=\"VideoTrack\">" + layerZero + "<ChoosableMixer name=\"Blend\"><RenderPass name=\"Alpha\" type=\"Alpha\" baseType=\"Mixer\" /></ChoosableMixer></VideoTrack></Layer>" +
         layerXml(1, -1, chain(wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "1", "5"}}, mixerXml("Add")) +
                               wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "1", "5"}}, mixerXml("Alpha", "<Params name=\"Params\"><ParamRange name=\"Opacity\" T=\"DOUBLE\" default=\"1\" value=\"0.5\" /></Params>")))) +
         layerXml(2, -1, chain(wrapped("SyntheticGone", "13", {{"ParamRange", "Amount", "1", "5"}}))) +
-        layerXml(5, -1, chain(wrapped("SyntheticFrost", "11", {}))) +
+        layerXml(9, -1, chain(wrapped("SyntheticFrost", "11", {}))) +
         deckXml("One", clipXml(0, 0, "placed", chain(builtinTransform() + wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "1", "5"}}))) +
                        clipXml(1, 1, "gen", chain(wrapped("SyntheticFrost", "11", {})), true));
     const Built built = buildXml(compositionXml(body), false, &rows);
@@ -758,14 +758,14 @@ void testSyntheticApplied() {
             CHECK(item.outcome == EffectOutcome::Unsupported && item.reason.find("no effect named No Such NyrexVJ Effect") != std::string::npos);
             sawGone = true;
         }
-        if (list[i].scope == kScopeLayer && list[i].layer == 5) {
-            CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("4 layers") != std::string::npos);
+        if (list[i].scope == kScopeLayer && list[i].layer == 9) {
+            CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("8 layers") != std::string::npos);
         }
         if (list[i].scope == kScopeGroup && list[i].group == 0 && list[i].chainIndex == 4) {
             CHECK(item.outcome == EffectOutcome::NoSlot && item.reason.find("4 effect slots") != std::string::npos);
             sawNoSlot = true;
         }
-        if (list[i].scope == kScopeGroup && list[i].group == 2) {
+        if (list[i].scope == kScopeGroup && list[i].group == 4) {
             CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("not one of the groups") != std::string::npos);
         }
         if (list[i].scope == kScopeClip && list[i].column == 0) {

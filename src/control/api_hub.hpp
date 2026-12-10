@@ -11,8 +11,8 @@
 namespace nvj::api {
 
 constexpr int kApiVersion = 1;
-constexpr int kLayers = 4;
-constexpr int kColumns = 8;
+constexpr int kLayers = 8;
+constexpr int kColumns = 16;
 constexpr int kSlots = 4;
 constexpr int kParams = 4;
 constexpr int kDecks = 16;
@@ -79,6 +79,8 @@ struct Snapshot {
     std::array<std::string, kDecks> deckNames;
     std::array<bool, kDecks> deckUsed{};
     std::array<LayerInfo, kLayers> layers{};
+    int layerCount = 4;
+    int columnCount = 8;
     std::array<SlotInfo, kSlots> masterFx{};
     std::vector<float> controlValues;
     std::vector<OutputInfo> outputs;

@@ -650,7 +650,8 @@ void testLayerFields() {
     }
     Composition clamped;
     CHECK(compositionFromJson(wild.dump(), clamped, error));
-    for (const Layer& layer : clamped.layers) {
+    for (int l = 0; l < kDefaultLayerCount; ++l) {
+        const Layer& layer = clamped.layers[static_cast<size_t>(l)];
         CHECK(layer.world == kWorldCount && layer.worldX == 4.0f && layer.worldY == 0.0f && layer.worldZ == -4.0f && layer.worldYaw == 180.0f && near(layer.worldScale, 0.1f));
     }
     nlohmann::json negative = json;
@@ -697,7 +698,7 @@ void testControls() {
     CHECK(near(comp.layers[0].worldX, 4.0f) && near(comp.layers[0].worldY, -4.0f) && near(comp.layers[0].worldYaw, 180.0f));
     CHECK(!router.set(controlTargetIndex("layer/1/world-x"), std::numeric_limits<float>::quiet_NaN(), false));
     CHECK(near(comp.layers[0].worldX, 4.0f));
-    CHECK(controlTargetIndex("layer/5/world-x") < 0);
+    CHECK(controlTargetIndex("layer/9/world-x") < 0);
     CHECK(controlTargetIndex("layer/1/world") < 0);
     const int reset = controlTargetIndex("master/feedback-reset");
     CHECK(reset >= 0 && controlTargetIndex("mixer/crossfader") == reset + 1);
